@@ -15,7 +15,7 @@ import {
 } from '@capi/ui'
 import {
   CheckIcon,
-  FileTextIcon,
+  FileCheckIcon,
   HourglassIcon,
   Trash2Icon,
   XIcon,
@@ -286,7 +286,7 @@ export function ImportHistory({
         >
           {opened && (
             <>
-              <SheetHeader className="flex-row items-center gap-3">
+              <SheetHeader className="flex-row items-center gap-3 pb-1">
                 <AccountIcon type={opened.type} />
                 <div className="min-w-0 flex-1">
                   <SheetTitle className="truncate">{opened.name}</SheetTitle>
@@ -304,7 +304,7 @@ export function ImportHistory({
                   </Button>
                 </SheetClose>
               </SheetHeader>
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6">
+              <div className="-mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-1 pb-6">
                 <ImportsBody
                   group={opened}
                   months={false}
@@ -563,22 +563,30 @@ function ImportsBody({
       {committed.length === 0 && pending.length === 0 ? (
         <p className="text-muted-foreground text-sm">Aucun import.</p>
       ) : (
-        <ul className="space-y-0.5">
+        <ul className="space-y-2">
           {shown.map((item) => (
             <li
               key={item.id}
               aria-label={`Import ${item.fileName}`}
-              className="flex items-center gap-2 py-1"
+              className="glass-well rounded-control flex items-center gap-2.5 py-1.5 pr-1 pl-2"
             >
-              <FileTextIcon
+              <span
                 aria-hidden
-                className="text-muted-foreground size-4 shrink-0"
-              />
-              <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                {formatShortPeriod(item.periodStart, item.periodEnd, thisYear)}
+                className="bg-success/15 text-success-foreground dark:text-success grid size-8 shrink-0 place-items-center rounded-full"
+              >
+                <FileCheckIcon className="size-4" />
               </span>
-              <span className="text-muted-foreground text-xs tabular-nums">
-                +{item.counts.inserted}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm leading-tight font-medium">
+                  {formatShortPeriod(
+                    item.periodStart,
+                    item.periodEnd,
+                    thisYear,
+                  )}
+                </span>
+                <span className="text-muted-foreground text-xs tabular-nums">
+                  +{item.counts.inserted}
+                </span>
               </span>
               <Button
                 size="sm"
