@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import type { MouseEvent } from 'react'
 import { expect, fn } from 'storybook/test'
 
 import {
@@ -40,7 +41,9 @@ export const Default: Story = {
           <PaginationLink href="#">1</PaginationLink>
         </PaginationItem>
         <PaginationItem>
-          <PaginationLink href="#" isActive>2</PaginationLink>
+          <PaginationLink href="#" isActive>
+            2
+          </PaginationLink>
         </PaginationItem>
         <PaginationItem>
           <PaginationLink href="#">3</PaginationLink>
@@ -57,28 +60,45 @@ export const Default: Story = {
 }
 
 export const ClickInteraction: Story = {
-  parameters: { docs: { description: { story: 'Click each link to verify navigation handlers fire.' } } },
-  render: () => {
-    const onClick = fn()
+  parameters: {
+    docs: {
+      description: {
+        story: 'Click each link to verify navigation handlers fire.',
+      },
+    },
+  },
+  args: { onClick: fn() },
+  render: ({ onClick }) => {
+    // The app routes in JavaScript: stop the browser following `#`, which
+    // would also reload the test runner's page.
+    const handle = (event: MouseEvent<HTMLAnchorElement>) => {
+      event.preventDefault()
+      onClick?.(event)
+    }
     return (
       <Pagination>
         <PaginationContent>
           <PaginationItem>
-            <PaginationLink href="#" onClick={onClick}>1</PaginationLink>
+            <PaginationLink href="#" onClick={handle}>
+              1
+            </PaginationLink>
           </PaginationItem>
           <PaginationItem>
-            <PaginationLink href="#" onClick={onClick} isActive>2</PaginationLink>
+            <PaginationLink href="#" onClick={handle} isActive>
+              2
+            </PaginationLink>
           </PaginationItem>
           <PaginationItem>
-            <PaginationLink href="#" onClick={onClick}>3</PaginationLink>
+            <PaginationLink href="#" onClick={handle}>
+              3
+            </PaginationLink>
           </PaginationItem>
         </PaginationContent>
       </Pagination>
     )
   },
-  play: async ({ canvas, userEvent }) => {
-    const page3 = canvas.getByRole('link', { name: '3' })
-    await userEvent.click(page3)
-    await expect(page3).toBeInTheDocument()
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('link', { name: '3' }))
+    await expect(args.onClick).toHaveBeenCalledOnce()
   },
 }

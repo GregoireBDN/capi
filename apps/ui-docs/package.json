@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "storybook dev -p 6006",
     "build-storybook": "storybook build",
+    "test": "vitest --project=storybook --run",
     "test-storybook": "vitest --project=storybook --run",
     "check-types": "tsc --noEmit"
   },
