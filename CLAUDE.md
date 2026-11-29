@@ -256,7 +256,7 @@ File-based routing via TanStack Router — routes live in `apps/web/src/routes/`
 
 ### PWA
 
-Installable PWA with a small hand-written service worker that caches only the static app shell: **never** `/api/*`, pages or anything private (do not add runtime caching of pages or API responses). Pages and the API answer `no-store`; every page carries a strict CSP (never `'unsafe-inline'` or `'unsafe-eval'` in `script-src`; a new inline script goes in `lib/inline-scripts.ts`). Staging (#454) is told apart at runtime only, by the web service's `APP_ENVIRONMENT=staging`: yellow header (`env-banner`) with « Staging », its own manifest, yellow icons and `theme-color`; production needs no variable and looks as before. Details: [`docs/domain/pwa.md`](docs/domain/pwa.md).
+Installable PWA with a small hand-written service worker that caches only the static app shell: **never** `/api/*`, pages or anything private (do not add runtime caching of pages or API responses). Pages and the API answer `no-store`; every page carries a strict CSP (never `'unsafe-inline'` or `'unsafe-eval'` in `script-src`; a new inline script goes in `lib/inline-scripts.ts`). Local, staging and production are told apart at runtime only (#454, #581), by the web service's `APP_ENVIRONMENT` (`local`, `staging`, `production`; unset: `local` outside a production build, else production): staging has a yellow header (`env-banner`) with « Staging », its own manifest, yellow icons and `theme-color`; a local server a hatched violet one (`env-banner-local`) with a laptop; production needs no variable and shows only the name. Details: [`docs/domain/pwa.md`](docs/domain/pwa.md).
 
 ## MCP server (`apps/mcp`)
 

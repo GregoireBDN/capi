@@ -195,20 +195,30 @@ describe('App shell sidebar (≥ md)', () => {
     ).toBeInTheDocument()
   })
 
-  it('is yellow with « Staging » on staging only (#454)', async () => {
+  it('is yellow with « Staging » on staging (#454)', async () => {
     await renderShell(true, [], 'staging')
     expect(header()).toHaveClass('env-banner')
-    expect(within(header()).getByTestId('staging-badge')).toHaveTextContent(
-      'Staging',
-    )
+    expect(header()).not.toHaveClass('env-banner-local')
+    const badge = within(header()).getByTestId('environment-badge')
+    expect(badge).toHaveAttribute('data-environment', 'staging')
+    expect(badge).toHaveTextContent('Staging')
     // The blue wordmark in dark mode too: the light one vanishes on yellow.
     expect(lightWordmark(header())).toBeNull()
   })
 
-  it('looks as it always did on production (#454)', async () => {
+  it('is violet and hatched with « Local » on a local server (#581)', async () => {
+    await renderShell(true, [], 'local')
+    expect(header()).toHaveClass('env-banner', 'env-banner-local')
+    const badge = within(header()).getByTestId('environment-badge')
+    expect(badge).toHaveAttribute('data-environment', 'local')
+    expect(badge).toHaveTextContent('Local')
+    expect(lightWordmark(header())).toBeNull()
+  })
+
+  it('looks as it always did on production: the name alone (#454, #581)', async () => {
     await renderShell(true)
     expect(header()).not.toHaveClass('env-banner')
-    expect(screen.queryByTestId('staging-badge')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('environment-badge')).not.toBeInTheDocument()
     // The light wordmark for dark mode (#464).
     expect(lightWordmark(header())).not.toBeNull()
   })
@@ -363,11 +373,27 @@ describe('App shell sidebar (< md)', () => {
     const sheet = await screen.findByRole('dialog', { name: 'Menu' })
     const top = sheet.querySelector('[data-sidebar=header]')
     expect(top).toHaveClass('env-banner')
-    expect(within(sheet).getByTestId('staging-badge')).toBeInTheDocument()
+    expect(within(sheet).getByTestId('environment-badge')).toHaveAttribute(
+      'data-environment',
+      'staging',
+    )
     expect(lightWordmark(sheet)).toBeNull()
   })
 
-  it('leaves the sheet’s top as it was on production (#454)', async () => {
+  it('gives the sheet a violet top with « Local » on a local server (#581)', async () => {
+    const ue = userEvent.setup()
+    await renderShell(false, [], 'local')
+    await ue.click(screen.getByRole('button', { name: 'Ouvrir le menu' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Menu' })
+    const top = sheet.querySelector('[data-sidebar=header]')
+    expect(top).toHaveClass('env-banner', 'env-banner-local')
+    expect(within(sheet).getByTestId('environment-badge')).toHaveAttribute(
+      'data-environment',
+      'local',
+    )
+  })
+
+  it('leaves the sheet’s top as it was on production (#454, #581)', async () => {
     const ue = userEvent.setup()
     await renderShell(false)
     await ue.click(screen.getByRole('button', { name: 'Ouvrir le menu' }))
@@ -375,7 +401,7 @@ describe('App shell sidebar (< md)', () => {
     expect(sheet.querySelector('[data-sidebar=header]')).not.toHaveClass(
       'env-banner',
     )
-    expect(within(sheet).queryByTestId('staging-badge')).toBeNull()
+    expect(within(sheet).queryByTestId('environment-badge')).toBeNull()
   })
 
   it('puts the page actions in the header’s « ⋮ » menu (#386)', async () => {

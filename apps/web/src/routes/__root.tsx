@@ -16,7 +16,7 @@ import { ENVIRONMENT_HEAD } from '../lib/pwa/environment-head'
 import appCss from '../globals.css?url'
 
 export const Route = createRootRoute({
-  // Production or staging (#454): the web service's `APP_ENVIRONMENT`, read
+  // Local, staging or production (#454, #581): `APP_ENVIRONMENT`, read
   // on the server; the client reads back what the server rendered.
   loader: () => readAppEnvironment(),
   head: ({ loaderData }) => {

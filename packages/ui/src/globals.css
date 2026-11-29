@@ -42,6 +42,23 @@
   color: var(--env-banner-foreground);
 }
 
+/*
+ * Local's banner (#581, the owner's « C · Chantier »): `env-banner` in violet,
+ * hatched like a building site, so a dev server is never taken for staging or
+ * production. Goes with `env-banner` on the same element.
+ * Usage: env-banner env-banner-local (header and the phone sheet's top, local)
+ */
+@utility env-banner-local {
+  --env-banner: var(--env-banner-local);
+  --env-banner-foreground: var(--env-banner-local-foreground);
+  --env-banner-muted-foreground: var(--env-banner-local-muted-foreground);
+  background-image: repeating-linear-gradient(
+    135deg,
+    oklch(1 0 0 / 22%) 0 8px,
+    transparent 8px 16px
+  );
+}
+
 /* =============================================================================
  * GLASS (« verre », #503 recipe A · Givré, #504)
  * =============================================================================
@@ -434,6 +451,11 @@
   --env-banner: oklch(0.88 0.16 95); /* #f9d544, the staging icons' tile */
   --env-banner-foreground: oklch(0.25 0.05 80);
   --env-banner-muted-foreground: oklch(0.42 0.07 80);
+
+  /* Local's header (#581, `env-banner-local`): violet, dark text ≥ 4.5:1 */
+  --env-banner-local: oklch(0.86 0.085 300);
+  --env-banner-local-foreground: oklch(0.25 0.07 300);
+  --env-banner-local-muted-foreground: oklch(0.4 0.09 300);
 }
 
 /* =============================================================================
@@ -543,6 +565,11 @@
   --env-banner: oklch(0.8 0.15 90); /* #e3b831 */
   --env-banner-foreground: oklch(0.2 0.04 80);
   --env-banner-muted-foreground: oklch(0.35 0.06 80);
+
+  /* Local's header (#581, `env-banner-local`): violet, dark text ≥ 4.5:1 */
+  --env-banner-local: oklch(0.74 0.12 300);
+  --env-banner-local-foreground: oklch(0.2 0.06 300);
+  --env-banner-local-muted-foreground: oklch(0.32 0.08 300);
 }
 
 /* =============================================================================
@@ -637,6 +664,11 @@
     --env-banner: oklch(0.8 0.15 90); /* #e3b831 */
     --env-banner-foreground: oklch(0.2 0.04 80);
     --env-banner-muted-foreground: oklch(0.35 0.06 80);
+
+    /* Local's header (#581, `env-banner-local`): violet, dark text ≥ 4.5:1 */
+    --env-banner-local: oklch(0.74 0.12 300);
+    --env-banner-local-foreground: oklch(0.2 0.06 300);
+    --env-banner-local-muted-foreground: oklch(0.32 0.08 300);
   }
 }
 
