@@ -321,13 +321,72 @@ function steps(preview) {
   return `<a class="test-link" href="/tester/${preview.number}"><span>🧪 Comment tester</span><span class="count">${count} étape${count > 1 ? 's' : ''} ›</span></a>`
 }
 
-const STATE_LABELS = {
-  up: 'En ligne',
-  starting: 'Démarrage',
-  failed: 'En échec',
+// Each state's icon, always the same small size beside the title: its tone
+// (orange = on its way, green = ready, grey = going, red = failed), its
+// drawing and its name (title and label). Images take about 6 minutes.
+const BUILD_MINUTES = 6
+const ICONS = {
+  hourglass:
+    '<path d="M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9"/>',
+  play: '<path d="M8 5v14l11-7z"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  refresh:
+    '<path d="M20 11a8 8 0 0 0-14.3-4.3L4 9M4 4v5h5M4 13a8 8 0 0 0 14.3 4.3L20 15M20 20v-5h-5"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  alert: '<path d="M12 5.5v8.5M12 18.5v.5"/>',
+}
+const STATES = {
+  building: ['wait', 'hourglass', 'Images en construction'],
+  'build-failed': ['bad', 'alert', 'Échec des images'],
+  starting: ['wait', 'play', 'Démarrage · ~1 min'],
+  up: ['ok', 'check', 'Prêt'],
+  failed: ['bad', 'alert', 'Échec'],
+  removing: ['gone', 'trash', 'Suppression'],
+}
+const TRANSITIONS = new Set(['building', 'starting', 'removing'])
+
+/** The icon of a preview's state; its name says the minutes left while
+ * images build. */
+export function stateBadge(preview, now = Date.now()) {
+  if (preview.state === 'up' && preview.updating)
+    return stateIcon(
+      'ok busy',
+      'refresh',
+      'Prêt · nouvelle version en construction',
+    )
+  const [tone, icon, text] = STATES[preview.state] ?? STATES.starting
+  if (preview.state !== 'building') return stateIcon(tone, icon, text)
+  const since = Date.parse(preview.since ?? '')
+  const left = Number.isNaN(since)
+    ? BUILD_MINUTES
+    : Math.max(1, BUILD_MINUTES - Math.floor((now - since) / 60000))
+  return stateIcon(tone, icon, `${text} · ~${left} min`)
+}
+const stateIcon = (tone, icon, text) =>
+  `<span class="badge ${tone}${TONES_BUSY.has(tone) ? ' busy' : ''}" role="img" aria-label="${escape(text)}" title="${escape(text)}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[icon]}</svg></span>`
+const TONES_BUSY = new Set(['wait', 'gone'])
+
+/** Whether the page should refresh by itself: something is on its way. */
+export const inTransition = (preview) =>
+  TRANSITIONS.has(preview.state) ||
+  (preview.state === 'up' && preview.updating === true)
+
+/** A preview that cannot be opened (building, starting, failed, being
+ * removed): its number, title and state only. */
+function waitingCard(preview) {
+  const n = preview.number
+  return `
+  <article class="card${preview.state === 'removing' ? ' gone' : ''}" id="pr-${n}">
+    <header class="card-head">
+      <a class="num" href="${escape(preview.pullUrl)}">#${n}</a>
+      <h2 class="title">${escape(preview.title)}</h2>
+      ${stateBadge(preview)}
+    </header>
+  </article>`
 }
 
 function card(preview, request, { confirmReset, confirmMerge, mergeEnabled }) {
+  if (preview.state !== 'up') return waitingCard(preview)
   const n = preview.number
   const look = request.look ?? preview.look
   const auto = request.autoSignIn ?? preview.autoSignIn
@@ -340,10 +399,9 @@ function card(preview, request, { confirmReset, confirmMerge, mergeEnabled }) {
   return `
   <article class="card" id="pr-${n}">
     <header class="card-head">
-      <span class="state ${escape(preview.state)}" title="${escape(STATE_LABELS[preview.state] ?? '')}"></span>
       <a class="num" href="${escape(preview.pullUrl)}">#${n}</a>
       <h2 class="title">${escape(preview.title)}</h2>
-      ${preview.visual ? '<span class="chip">visuel</span>' : ''}
+      ${stateBadge(preview)}
     </header>
     ${steps(preview)}
     ${review(preview, request, { confirmMerge, mergeEnabled })}
@@ -435,6 +493,7 @@ export async function renderPage(url) {
   const others = index.previews.length - index.visual.length
   const requests = await Promise.all(shown.map((p) => readRequest(p.number)))
   const busy = shown.some((p, i) => pending(p, requests[i]))
+  const moving = index.previews.some(inTransition)
   const cards = shown.map((p, i) =>
     card(p, requests[i], {
       confirmReset: confirm === String(p.number),
@@ -448,7 +507,7 @@ export async function renderPage(url) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-${busy ? '<meta http-equiv="refresh" content="5">' : ''}
+${busy ? '<meta http-equiv="refresh" content="5">' : moving ? '<meta http-equiv="refresh" content="15">' : ''}
 <title>Aperçus · Capi</title>
 ${HEAD_ICONS}
 <link rel="stylesheet" href="/panel.css">
@@ -461,7 +520,7 @@ ${HEAD_ICONS}
     <a class="filter" href="${all ? '/' : '/?tous'}">${all ? 'Visuels' : `Tous${others > 0 ? ` · ${others + index.visual.length}` : ''}`}</a>
   </nav>
   ${tokenNotice(index.mergeToken)}
-  ${cards.length ? cards.join('') : `<p class="empty">${all ? 'Aucun aperçu en ligne.' : 'Aucun aperçu visuel en ligne.'}</p>`}
+  ${cards.length ? cards.join('') : `<p class="empty">${all ? 'Aucun aperçu.' : 'Aucun aperçu visuel.'}</p>`}
 </main>
 </body>
 </html>`

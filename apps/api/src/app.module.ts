@@ -35,6 +35,7 @@ import { SpendingModule } from '#/spending/spending.module'
 import { TransactionsModule } from '#/transactions/transactions.module'
 import { TransactionEditModule } from '#/transactions/edit/transaction-edit.module'
 import { UserModule } from '#/user/user.module'
+import { DataExportModule } from '#/data-export/data-export.module'
 
 @Module({
   imports: [
@@ -52,6 +53,7 @@ import { UserModule } from '#/user/user.module'
     DatabaseModule,
     EmailModule,
     UserModule,
+    DataExportModule,
     AuthModule,
     // Remote MCP access (#78): no route at all unless REMOTE_MCP_ENABLED=true.
     RemoteMcpModule.register(env.remoteMcp.enabled),

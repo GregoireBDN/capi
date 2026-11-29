@@ -1,12 +1,14 @@
-# Runs capi-previews.service two minutes after the previous run ended
+# Runs capi-previews.service 30 seconds after the previous run ended, so a
+# merged pull request's preview goes within the minute (GitHub is asked with
+# ETags: an unchanged answer costs nothing)
 # (#599, docs/runbooks/previews.md).
 [Unit]
-Description=Capi pull request previews every two minutes
+Description=Capi pull request previews every 30 seconds
 
 [Timer]
 OnBootSec=3min
-OnUnitInactiveSec=2min
-RandomizedDelaySec=15s
+OnUnitInactiveSec=30s
+RandomizedDelaySec=5s
 
 [Install]
 WantedBy=timers.target

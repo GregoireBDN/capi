@@ -1054,6 +1054,74 @@
         ]
       }
     },
+    "/api/data-export/summary": {
+      "get": {
+        "operationId": "DataExportController_summary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataExportSummaryDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Count what the archive will hold",
+        "tags": [
+          "Data export"
+        ]
+      }
+    },
+    "/api/data-export": {
+      "get": {
+        "description": "One CSV per table, the bank rows of each bank account in the standard import format and a readable list of operations. Needs a fresh session: a password or passkey sign-in within the last 5 minutes.",
+        "operationId": "DataExportController_download",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The zip archive.",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Recent authentication required, or called with an access token."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Download every data of the signed-in user as a zip",
+        "tags": [
+          "Data export"
+        ]
+      }
+    },
     "/api/oauth/metadata": {
       "get": {
         "description": "Served publicly by the MCP adapter as `/.well-known/oauth-authorization-server`.",
@@ -9777,7 +9845,7 @@
     },
     "/api/envelopes/{id}/transactions": {
       "post": {
-        "description": "An expense keeps its category and counts once in the month; the envelope pays it (or `amountCents` of it) and adds that to the month’s budget. A transfer out carries the envelope’s money (or `amountCents` of it) to its other account.",
+        "description": "An expense keeps its category and counts once in the month; the envelope pays it (or `amountCents` of it) and adds that to the month’s budget. A transfer out carries the envelope’s money (or `amountCents` of it) to its other account. Balances, statistics and net worth do not change. Open to `write` tokens (#537); detaching stays session only.",
         "operationId": "EnvelopesController_attach",
         "parameters": [
           {
@@ -10957,6 +11025,42 @@
           "expiresAt",
           "current",
           "reuseDetectedAt"
+        ]
+      },
+      "DataExportSummaryDto": {
+        "type": "object",
+        "properties": {
+          "accounts": {
+            "type": "number",
+            "description": "Accounts, archived included."
+          },
+          "transactions": {
+            "type": "number",
+            "description": "Operations, entered by hand included."
+          },
+          "budgets": {
+            "type": "number",
+            "description": "Budget lines (targets and planned income)."
+          },
+          "envelopes": {
+            "type": "number"
+          },
+          "receivables": {
+            "type": "number",
+            "description": "Shares owed, both ways."
+          },
+          "investments": {
+            "type": "number",
+            "description": "Crypto holdings and the securities held in a PEA or a compte-titres."
+          }
+        },
+        "required": [
+          "accounts",
+          "transactions",
+          "budgets",
+          "envelopes",
+          "receivables",
+          "investments"
         ]
       },
       "AuthorizationDetailsDto": {

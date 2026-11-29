@@ -1,17 +1,17 @@
-import { Badge, Button } from '@capi/ui'
+import { Button, Card, CardContent } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { CheckCheckIcon, CheckIcon, XIcon } from 'lucide-react'
+import {
+  CheckCheckIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  SparklesIcon,
+  XIcon,
+} from 'lucide-react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import type { RecurringItemDto } from '#/api/types.gen'
-import { RecurringCategoryIcon } from './RecurringCategoryIcon'
-import { formatCalendarDate, formatCents } from '#/lib/money'
 import { plural } from '#/lib/plural'
-import {
-  CADENCE_LABELS,
-  confidenceLabel,
-  formatAmountPerPeriod,
-  HIGH_CONFIDENCE,
-} from './format'
+import { HIGH_CONFIDENCE } from './format'
 import {
   afterRecurringChanged,
   confirmedMessage,
@@ -19,11 +19,11 @@ import {
   recurringErrorMessage,
   updateRecurringItem,
 } from './queries'
+import { Monogram } from './RecurringAvatar'
+import { RowAmount } from './RecurringList'
 
-const percent = new Intl.NumberFormat('fr-FR', {
-  style: 'percent',
-  maximumFractionDigits: 0,
-})
+/** Suggestions shown before « + N autres ». */
+const FIRST_SHOWN = 4
 
 interface SuggestionsSectionProps {
   suggestions: RecurringItemDto[]
@@ -31,16 +31,22 @@ interface SuggestionsSectionProps {
 }
 
 /**
- * Detected series waiting for review: confirm (it joins the costs) or
- * dismiss (never suggested again). "Tout confirmer" confirms the
- * high-confidence ones in one request.
+ * Series the detector found since the last look (#545): one compact card,
+ * « 3 nouveaux » with their monograms, then one row each to keep (✓) or
+ * drop (✕, never suggested again) in one tap; the name opens the editor
+ * (its charges, its confidence). « Tout confirmer » keeps the
+ * high-confidence ones in one request. Detection runs after every import,
+ * so there is nothing to start by hand here.
  */
 export function SuggestionsSection({
   suggestions,
   onEdit,
 }: SuggestionsSectionProps) {
   const queryClient = useQueryClient()
+  const [showAll, setShowAll] = useState(false)
   const confident = suggestions.filter((s) => s.confidence >= HIGH_CONFIDENCE)
+  const shown = showAll ? suggestions : suggestions.slice(0, FIRST_SHOWN)
+  const hidden = suggestions.length - shown.length
 
   const review = useMutation({
     mutationFn: ({
@@ -73,110 +79,105 @@ export function SuggestionsSection({
   })
 
   return (
-    <section aria-labelledby="suggestions-title" className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="suggestions-title" className="font-semibold">
-          Suggestions{' '}
-          <span className="text-muted-foreground font-normal">
-            ({suggestions.length})
-          </span>
-        </h2>
-        {confident.length > 0 && (
-          <Button
-            size="sm"
-            outline
-            iconStart={<CheckCheckIcon />}
-            loading={confirmAll.isPending}
-            onClick={() => confirmAll.mutate()}
-          >
-            Tout confirmer ({confident.length})
-          </Button>
-        )}
-      </div>
-      <p className="text-muted-foreground text-sm">
-        Opérations qui reviennent régulièrement. Confirmez-les pour les suivre,
-        ignorez celles qui n’en sont pas.
-      </p>
-      <ul className="space-y-2" aria-label="Suggestions">
-        {suggestions.map((item) => (
-          <li key={item.id} className="glass-card rounded-card p-3">
-            <button
-              type="button"
-              className="hover:bg-muted/50 focus-visible:ring-ring/50 -m-1 flex w-[calc(100%+0.5rem)] min-w-0 items-start gap-2 rounded-lg p-1 text-left outline-none focus-visible:ring-[3px]"
-              onClick={() => onEdit(item)}
-              aria-label={`Détails de ${item.name}`}
+    <section aria-labelledby="suggestions-title">
+      <Card size="sm">
+        <CardContent className="space-y-2">
+          <div className="flex min-h-11 items-center gap-3">
+            <span
+              aria-hidden="true"
+              className="bg-primary text-primary-foreground grid size-7 shrink-0 place-items-center rounded-full"
             >
-              <RecurringCategoryIcon item={item} />
-              <span className="min-w-0 flex-1">
-                <span className="flex flex-wrap items-baseline justify-between gap-x-2">
-                  <span className="min-w-0 font-medium break-words">
-                    {item.name}
-                  </span>
-                  <span className="ml-auto shrink-0 text-sm font-semibold tabular-nums">
-                    {item.direction === 'credit' ? '+' : ''}
-                    {formatAmountPerPeriod(item)}
-                  </span>
-                </span>
-                <span className="text-muted-foreground block text-xs">
-                  {CADENCE_LABELS[item.cadence]} ·{' '}
-                  {plural(item.occurrenceCount, 'fois', 'fois')} depuis le{' '}
-                  {formatCalendarDate(item.firstSeenDate)}
-                </span>
-              </span>
-            </button>
-            <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              <Badge
-                variant={
-                  item.confidence >= HIGH_CONFIDENCE ? 'success' : 'secondary'
-                }
-                outline
-              >
-                {confidenceLabel(item.confidence)} ·{' '}
-                {percent.format(item.confidence)}
-              </Badge>
-              {item.amountType === 'variable' && (
-                <Badge variant="secondary" outline>
-                  {formatCents(item.minAmountCents)} –{' '}
-                  {formatCents(item.maxAmountCents)}
-                </Badge>
-              )}
-            </div>
-            <ol
-              aria-label="Dernières opérations"
-              className="text-muted-foreground mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-xs tabular-nums"
+              <SparklesIcon className="size-4" />
+            </span>
+            <h2
+              id="suggestions-title"
+              className="min-w-0 flex-1 font-medium whitespace-nowrap"
             >
-              {item.occurrences.slice(0, 3).map((occurrence) => (
-                <li key={occurrence.transactionId}>
-                  {formatCalendarDate(occurrence.date)} ·{' '}
-                  {formatCents(occurrence.amountCents)}
-                </li>
+              {plural(suggestions.length, 'nouveau', 'nouveaux')}
+            </h2>
+            <span aria-hidden="true" className="flex shrink-0 -space-x-2">
+              {suggestions.slice(0, 3).map((item) => (
+                <span key={item.id} className="ring-card rounded-full ring-2">
+                  <Monogram item={item} size="sm" />
+                </span>
               ))}
-            </ol>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <Button
-                size="sm"
-                iconStart={<CheckIcon />}
-                disabled={review.isPending}
-                onClick={() => review.mutate({ item, status: 'confirmed' })}
-                aria-label={`Confirmer ${item.name}`}
-              >
-                Confirmer
-              </Button>
+            </span>
+          </div>
+          <ul aria-label="Suggestions" className="space-y-1">
+            {shown.map((item) => (
+              <li key={item.id} className="flex items-center gap-2">
+                <button
+                  type="button"
+                  className="hover:bg-muted/50 focus-visible:ring-ring/50 rounded-control flex min-h-11 min-w-0 flex-1 items-center gap-3 px-1 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-inset"
+                  onClick={() => onEdit(item)}
+                  aria-label={`Détails de ${item.name}`}
+                >
+                  <Monogram item={item} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">
+                      {item.name}
+                    </span>
+                    <span className="text-muted-foreground block truncate text-xs tabular-nums">
+                      <RowAmount
+                        item={item}
+                        credit={item.direction === 'credit'}
+                      />
+                    </span>
+                  </span>
+                </button>
+                <Button
+                  size="default"
+                  iconOnly
+                  pill
+                  variant="secondary"
+                  outline
+                  disabled={review.isPending}
+                  onClick={() => review.mutate({ item, status: 'dismissed' })}
+                  aria-label={`Ignorer ${item.name}`}
+                >
+                  <XIcon />
+                </Button>
+                <Button
+                  size="default"
+                  iconOnly
+                  pill
+                  disabled={review.isPending}
+                  onClick={() => review.mutate({ item, status: 'confirmed' })}
+                  aria-label={`Confirmer ${item.name}`}
+                >
+                  <CheckIcon />
+                </Button>
+              </li>
+            ))}
+          </ul>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {hidden > 0 ? (
               <Button
                 size="sm"
                 variant="secondary"
-                outline
-                iconStart={<XIcon />}
-                disabled={review.isPending}
-                onClick={() => review.mutate({ item, status: 'dismissed' })}
-                aria-label={`Ignorer ${item.name}`}
+                ghost
+                iconStart={<ChevronDownIcon />}
+                onClick={() => setShowAll(true)}
               >
-                Ignorer
+                {plural(hidden, 'autre', 'autres')}
               </Button>
-            </div>
-          </li>
-        ))}
-      </ul>
+            ) : (
+              <span />
+            )}
+            {confident.length > 0 && (
+              <Button
+                size="sm"
+                outline
+                iconStart={<CheckCheckIcon />}
+                loading={confirmAll.isPending}
+                onClick={() => confirmAll.mutate()}
+              >
+                Tout confirmer ({confident.length})
+              </Button>
+            )}
+          </div>
+        </CardContent>
+      </Card>
     </section>
   )
 }

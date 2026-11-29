@@ -1,7 +1,7 @@
-import { Card, CardContent, CardDescription, CardHeader, cn } from '@capi/ui'
+import { Card, CardContent, cn } from '@capi/ui'
 import { ChevronDownIcon, ChevronRightIcon } from 'lucide-react'
 import type { RecurringItemDto } from '#/api/types.gen'
-import { RecurringCategoryIcon } from './RecurringCategoryIcon'
+import { RecurringAvatar } from './RecurringAvatar'
 import { formatCents } from '#/lib/money'
 import { plural } from '#/lib/plural'
 import { ROW_BUTTON, ROW_LIST } from '#/lib/row-list'
@@ -43,12 +43,6 @@ export function EndedSection({
             {plural(items.length, 'élément')}
           </span>
         </summary>
-        <CardHeader className="pt-0">
-          <CardDescription>
-            Hors des totaux et de la prévision ; leur historique est conservé.
-            Ouvrez-en un pour le réactiver.
-          </CardDescription>
-        </CardHeader>
         <CardContent>
           <ul className={ROW_LIST}>
             {items.map((item) => (
@@ -59,10 +53,10 @@ export function EndedSection({
                   aria-label={`Modifier ${item.name}`}
                   className={cn(
                     ROW_BUTTON,
-                    'flex min-w-0 items-start gap-2 p-3',
+                    'flex min-w-0 items-center gap-3 p-3',
                   )}
                 >
-                  <RecurringCategoryIcon item={item} />
+                  <RecurringAvatar item={item} today={today} />
                   <span className="min-w-0 flex-1 space-y-0.5">
                     <span className="flex flex-wrap items-baseline justify-between gap-x-2">
                       <span className="min-w-[7rem] flex-1 font-medium break-words">
