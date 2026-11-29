@@ -1,32 +1,26 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Alert,
   AlertDescription,
   AlertTitle,
   Card,
   CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  Field,
-  FieldLabel,
   NativeSelect,
   NativeSelectOption,
 } from '@capi/ui'
-import { CircleAlertIcon, UploadIcon } from 'lucide-react'
+import { CircleAlertIcon } from 'lucide-react'
 import { useState } from 'react'
 import {
   importProfilesControllerInspect,
   importsControllerPreview,
 } from '#/api'
 import type { AccountDto, CsvInspectionDto, ImportDetailDto } from '#/api'
-import { importKeys, MAX_FILE_BYTES, unwrap } from './api'
+import { importKeys, importsQuery, MAX_FILE_BYTES, unwrap } from './api'
+import { firstAccountId, guessAccountId } from './account-guess'
 import { isUnrecognisedFormat, uploadErrorMessage } from './errors'
 import { FileDropzone } from './FileDropzone'
 import { ProfileMappingForm } from './ProfileMappingForm'
 import { SavedFormats } from './SavedFormats'
-import { formatCents } from '#/lib/money'
-import { formatDate } from './format'
 
 interface UploadCardProps {
   /** Transactional accounts only. */
@@ -42,8 +36,18 @@ const ACCOUNT_TYPE_LABEL: Record<string, string> = {
   savings: 'Livret',
 }
 
-/** "Compte joint · Compte courant (CIC)", without repeating the type. */
-function accountLabel(account: AccountDto): string {
+/**
+ * "Livret A · CIC" for the chip (#540); the type too only when two accounts
+ * would read the same: "Compte joint · Compte courant (CIC)".
+ */
+function accountLabel(
+  account: AccountDto,
+  accounts: readonly AccountDto[],
+): string {
+  const short = (a: AccountDto) =>
+    a.institution ? `${a.name} · ${a.institution}` : a.name
+  const label = short(account)
+  if (accounts.filter((a) => short(a) === label).length < 2) return label
   const type = ACCOUNT_TYPE_LABEL[account.type] ?? account.type
   const name =
     account.name.toLowerCase() === type.toLowerCase()
@@ -61,11 +65,15 @@ export function UploadCard({
   defaultAccountId,
   onPreview,
 }: UploadCardProps) {
-  const [accountId, setAccountId] = useState(
-    accounts.find((a) => a.id === defaultAccountId)?.id ??
-      accounts.at(0)?.id ??
-      '',
-  )
+  const history = useQuery(importsQuery)
+  /** Picked by hand: wins over any guess. */
+  const [picked, setPicked] = useState<string | null>(null)
+  /** Guessed from the last file's name. */
+  const [guessed, setGuessed] = useState<string | null>(null)
+  const accountId =
+    picked ??
+    guessed ??
+    firstAccountId(accounts, history.data, defaultAccountId)
   const [error, setError] = useState<string | null>(null)
   /** A file in no known format, being mapped to a new one (#431). */
   const [mapping, setMapping] = useState<{
@@ -76,12 +84,12 @@ export function UploadCard({
   const queryClient = useQueryClient()
 
   const upload = useMutation({
-    mutationFn: async (file: File) => {
+    mutationFn: async ({ file, to }: { file: File; to: string }) => {
       try {
         // The format is recognised from the header (CIC, standard, saved).
         const detail = await unwrap(
           importsControllerPreview({
-            body: { file, accountId },
+            body: { file, accountId: to },
             throwOnError: false,
           }),
         )
@@ -111,6 +119,14 @@ export function UploadCard({
 
   function send(file: File) {
     setError(null)
+    if (picked === null && history.data) {
+      const guess = guessAccountId(file.name, history.data, accounts)
+      if (guess && guess !== accountId) {
+        setGuessed(guess)
+        upload.mutate({ file, to: guess })
+        return
+      }
+    }
     if (!isCsv(file)) {
       setError('Choisissez un fichier .csv exporté depuis votre banque.')
       return
@@ -119,49 +135,12 @@ export function UploadCard({
       setError('Le fichier dépasse la taille maximale de 5 Mo.')
       return
     }
-    upload.mutate(file)
+    upload.mutate({ file, to: accountId })
   }
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <UploadIcon className="text-muted-foreground size-4" />
-          Nouvel import
-        </CardTitle>
-        <CardDescription>
-          L’export CSV de votre banque, ou un fichier au format standard. Rien
-          n’est enregistré avant votre validation : vous verrez d’abord un
-          aperçu des opérations.
-        </CardDescription>
-      </CardHeader>
       <CardContent className="space-y-4">
-        <Field>
-          <FieldLabel htmlFor="import-account">Compte</FieldLabel>
-          <NativeSelect
-            id="import-account"
-            className="w-full"
-            value={accountId}
-            disabled={upload.isPending || mapping !== null}
-            onChange={(event) => {
-              setAccountId(event.target.value)
-              setError(null)
-            }}
-          >
-            {accounts.map((a) => (
-              <NativeSelectOption key={a.id} value={a.id}>
-                {accountLabel(a)}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-          {account?.balanceCents != null && account.balanceDate && (
-            <p className="text-muted-foreground text-xs">
-              Solde connu : {formatCents(account.balanceCents)} au{' '}
-              {formatDate(account.balanceDate)}
-            </p>
-          )}
-        </Field>
-
         {mapping ? (
           <ProfileMappingForm
             file={mapping.file}
@@ -174,9 +153,20 @@ export function UploadCard({
         ) : (
           <FileDropzone
             onFile={send}
+            title="Importer un relevé"
             disabled={!accountId}
             busy={upload.isPending}
-          />
+          >
+            <AccountChip
+              accounts={accounts}
+              value={accountId}
+              disabled={upload.isPending}
+              onChange={(id) => {
+                setPicked(id)
+                setError(null)
+              }}
+            />
+          </FileDropzone>
         )}
 
         {error && (
@@ -190,5 +180,34 @@ export function UploadCard({
         {!mapping && <SavedFormats />}
       </CardContent>
     </Card>
+  )
+}
+
+/** The account the file goes to, as a pill under the drop area (#540). */
+function AccountChip({
+  accounts,
+  value,
+  disabled,
+  onChange,
+}: {
+  accounts: readonly AccountDto[]
+  value: string
+  disabled: boolean
+  onChange: (id: string) => void
+}) {
+  return (
+    <NativeSelect
+      aria-label="Compte"
+      className="max-w-full [&>select]:rounded-full [&>select]:pl-4"
+      value={value}
+      disabled={disabled}
+      onChange={(event) => onChange(event.target.value)}
+    >
+      {accounts.map((a) => (
+        <NativeSelectOption key={a.id} value={a.id}>
+          {accountLabel(a, accounts)}
+        </NativeSelectOption>
+      ))}
+    </NativeSelect>
   )
 }

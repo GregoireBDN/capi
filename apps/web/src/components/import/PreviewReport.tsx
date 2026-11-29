@@ -164,13 +164,9 @@ export function AlreadyImportedBanner({ detail }: { detail: ImportDetailDto }) {
   return (
     <Alert variant="warning">
       <CopyIcon />
-      <AlertTitle>Fichier déjà importé</AlertTitle>
-      <AlertDescription>
-        Ce fichier a déjà été importé sur ce compte le{' '}
-        {formatDateTime(detail.alreadyImported.committedAt)}. Les opérations
-        déjà enregistrées sont reconnues comme doublons et ne seront pas
-        ajoutées une seconde fois.
-      </AlertDescription>
+      <AlertTitle>
+        Déjà importé le {formatDateTime(detail.alreadyImported.committedAt)}
+      </AlertTitle>
     </Alert>
   )
 }
@@ -189,10 +185,6 @@ export function ContinuityPanel({ report }: { report: ContinuityReportDto }) {
       <Alert>
         <InfoIcon />
         <AlertTitle>Soldes non vérifiés</AlertTitle>
-        <AlertDescription>
-          Le fichier ne contient pas assez de soldes pour vérifier qu’aucune
-          opération ne manque.
-        </AlertDescription>
       </Alert>
     )
   }
@@ -201,9 +193,6 @@ export function ContinuityPanel({ report }: { report: ContinuityReportDto }) {
       <Alert variant="success">
         <CircleCheckIcon />
         <AlertTitle>Soldes cohérents</AlertTitle>
-        <AlertDescription>
-          Chaque solde suit le précédent : aucune opération ne semble manquer.
-        </AlertDescription>
       </Alert>
     )
   }
@@ -241,10 +230,7 @@ export function IgnoredColumnsPanel({ columns }: { columns: string[] }) {
         {plural(columns.length, 'colonne ignorée', 'colonnes ignorées')}
       </AlertTitle>
       <AlertDescription>
-        <p>
-          Ces colonnes du fichier ne sont pas lues :{' '}
-          {columns.map((name) => `« ${name} »`).join(', ')}.
-        </p>
+        <p>Non lues : {columns.map((name) => `« ${name} »`).join(', ')}.</p>
       </AlertDescription>
     </Alert>
   )
@@ -269,18 +255,13 @@ export function ManualExpensesPanel({
       <AlertDescription>
         {matched > 0 && (
           <p>
-            {plural(matched, 'dépense retrouvée', 'dépenses retrouvées')} dans
-            le relevé : remplacée{matched > 1 ? 's' : ''} par l’opération de la
-            banque, en gardant catégorie et note.
+            {plural(matched, 'remplacée', 'remplacées')} par la banque,
+            catégorie et note gardées.
           </p>
         )}
         {unmatched.length > 0 && (
           <>
-            <p>
-              Sans opération correspondante, gardée
-              {unmatched.length > 1 ? 's' : ''} et marquée
-              {unmatched.length > 1 ? 's' : ''} à revoir :
-            </p>
+            <p>Pas dans le relevé, à revoir :</p>
             <ul className="mt-1 list-disc space-y-0.5 pl-4">
               {unmatched.map((expense) => (
                 <li key={expense.id}>
