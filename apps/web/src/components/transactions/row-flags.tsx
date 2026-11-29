@@ -154,12 +154,12 @@ export function RowFlags({
           key={key}
           title={label}
           className={cn(
-            'inline-flex size-[0.95rem] items-center justify-center rounded-full',
+            'inline-flex size-[0.85rem] items-center justify-center rounded-full',
             tone ?? (color ? undefined : 'text-muted-foreground'),
           )}
           style={color ? { ...TINT, color } : TINT}
         >
-          <Icon className="size-[0.58rem]" aria-hidden="true" />
+          <Icon className="size-[0.52rem]" aria-hidden="true" />
           <span className="sr-only">{label}</span>
         </span>
       ))}

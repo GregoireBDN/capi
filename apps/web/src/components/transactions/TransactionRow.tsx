@@ -194,11 +194,11 @@ export function TransactionRow({
       }}
     >
       {/*
-       * Line 1 (#512): the label, on up to two lines, and the amount, which
-       * never leaves its line (a short label keeps it beside it at 320px).
+       * Always two lines (#512, the owner's « tout le temps sur 2 lignes »):
+       * the label on one line, cut with « … », and the amount beside it.
        */}
       <span className="flex min-w-0 items-baseline justify-between gap-x-2">
-        <span className="line-clamp-2 min-w-0 flex-1 text-sm font-medium break-normal @xl:line-clamp-1 @xl:break-all">
+        <span className="min-w-0 flex-1 truncate text-sm font-medium">
           {name}
         </span>
         <Amount
@@ -209,10 +209,11 @@ export function TransactionRow({
         />
       </span>
       {/*
-       * Line 2: « Catégorie · Compte » on phones (wide pages have columns),
-       * a transfer's other account, then the flags at the end (#512).
+       * Line 2: the account (« Compte courant → PEA » for a linked
+       * transfer), the category only when no account is shown (its icon
+       * says it otherwise), then the flags, right-aligned under the amount.
        */}
-      <span className="text-muted-foreground mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
+      <span className="text-muted-foreground mt-0.5 flex h-[1.1rem] min-w-0 items-center gap-x-1.5 text-xs">
         {showDate && (
           <time
             dateTime={item.bookingDate}
@@ -221,35 +222,30 @@ export function TransactionRow({
             {formatCalendarDate(item.bookingDate)}
           </time>
         )}
-        {/* A linked transfer reads « Compte courant → PEA » instead. */}
-        {!link && (
-          <span
-            className={cn(
-              'max-w-full min-w-0 truncate @xl:hidden',
-              category === null && 'italic',
-            )}
-          >
-            {category ?? 'Sans catégorie'}
-          </span>
-        )}
+        <span
+          className={cn(
+            'min-w-0 truncate @xl:hidden',
+            (showAccount || link) && 'sr-only',
+            category === null && 'italic',
+          )}
+        >
+          {category ?? 'Sans catégorie'}
+        </span>
         {(showAccount || link) && (
           <span
             className={cn(
-              'max-w-full min-w-0 truncate',
+              'min-w-0 truncate',
+              // The other account of a transfer gets the room first.
+              link ? 'shrink-[3]' : 'shrink',
               // Wide pages show the account in its column from 42rem.
               !link && '@2xl:hidden',
             )}
           >
-            {!link && (
-              <span aria-hidden="true" className="mr-1.5 @xl:hidden">
-                ·
-              </span>
-            )}
             {accountLabel(item)}
           </span>
         )}
         {link && (
-          <span className="inline-flex max-w-full min-w-0 items-center gap-1">
+          <span className="inline-flex min-w-0 shrink items-center gap-1">
             <LinkArrow className="size-[0.6rem] shrink-0" aria-hidden="true" />
             <span className="truncate">
               <span className="sr-only">
@@ -260,7 +256,7 @@ export function TransactionRow({
           </span>
         )}
         {raw && (
-          <span className="hidden max-w-full min-w-0 truncate @xl:inline">
+          <span className="hidden min-w-0 shrink-[2] truncate @xl:inline">
             {raw}
           </span>
         )}
