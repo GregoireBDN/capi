@@ -176,7 +176,11 @@ describe('accounts_overview', () => {
     })
     const { text, isError } = await call('accounts_overview')
     expect(isError).toBe(false)
-    expect(text).not.toContain('libre')
+    expect(text).not.toContain('€ libre')
+    // No envelope: « libre » is still given, the bank balances (#528).
+    expect(text).toContain(
+      'Libre sur les comptes bancaires (soldes moins enveloppes, déjà comptées dans le patrimoine) : 1 234,56 €.',
+    )
     expect(text).toContain('Patrimoine net : 12 345,67 €')
     expect(text).toContain('soit +345,67 € depuis')
     expect(text).toContain(

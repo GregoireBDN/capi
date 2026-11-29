@@ -93,6 +93,28 @@ describe('Capi skill', () => {
     expect(all).toContain('confirm: true')
   })
 
+  it('asks the tools for the figures they give (#519 phase 1, #528)', () => {
+    const read = (file: string) => readFileSync(join(SKILL_DIR, file), 'utf8')
+    const finances = read('references/point-finances.md')
+    for (const cited of [
+      '`kind: income`',
+      '`kind: savings`',
+      '`months: 12`',
+      '« Libre sur les comptes bancaires »',
+      '« Moyennes par mois (mois complets) »',
+    ])
+      expect(finances).toContain(cited)
+    expect(read('references/projet.md')).toContain('`kind: savings`')
+    expect(read('references/crypto.md')).toContain('« sans coût connu »')
+    const skill = read('SKILL.md')
+    for (const row of [
+      '`spending_history` (`kind: income`)',
+      '`spending_history` (`kind: savings`)',
+      '`accounts_overview` (`months`)',
+    ])
+      expect(skill).toContain(row)
+  })
+
   it('is sent whole by the prompts, every file once, without frontmatter', () => {
     expect([...SKILL_FILES].sort()).toEqual(
       skillFiles()
