@@ -6,7 +6,7 @@ Every open pull request that changes the app gets its own copy of Capi on the se
 
 Moved word for word from `CLAUDE.md` by #626, which keeps a one-line summary of each and links here.
 
-- **Pull request previews** (#599, [`docs/runbooks/previews.md`]()): every push to a pull request that changes the app builds its images (`preview.yml`, never for a fork) and comments the address `capi-pr-<n>.gbodin.cloud` (tailnet, demo data only); the server pulls them by itself every two minutes (`deploy/preview.sh`, main's copy, at most 3 previews). Test a pull request there, from the phone, instead of a server on the owner's Mac. `gbodin.cloud` lists the running `visuel` ones (they take the slots first); `capi-previews.gbodin.cloud` switches a preview's look, demo sign-in and demo data through an allow-list (#608), and a preview signs in the demo account by itself (`auth/demo-sign-in.ts`: `DEMO_AUTO_SIGN_IN` and the `_staging` database only, never production data).
+- **Pull request previews** (#599, [`docs/runbooks/previews.md`]()): every push to a pull request that changes the app builds its images (`preview.yml`, never for a fork) and comments the address `capi-pr-<n>.gbodin.cloud` (tailnet, demo data only); the server pulls them by itself every two minutes (`deploy/preview.sh`, main's copy, at most 3 previews). Test a pull request there, from the phone, instead of a server on the owner's Mac. `gbodin.cloud` lists the running `visuel` ones (they take the slots first); `capi-previews.gbodin.cloud` switches a preview's look, demo sign-in and demo data through an allow-list (#608), merges a pull request waiting for the owner or opens its Claude thread to ask a fix (#630, owner's devices only, the tested commit only), and a preview signs in the demo account by itself (`auth/demo-sign-in.ts`: `DEMO_AUTO_SIGN_IN` and the `_staging` database only, never production data).
 
 ## How it works
 
@@ -31,7 +31,7 @@ Each preview is the compose project `capi-pr-<n>` in `/srv/capi-previews/pr-<n>`
 
 - **A new commit**: deployed on the first run after its images are pushed (about 2 minutes after the comment); the data is kept, migrations run on it. Until then the previous commit keeps running.
 - **A failed deploy**: the preview is stopped (data kept), the failure is written to `pr-<n>/.failed` and that commit is not tried again; the next commit is.
-- **Closed, merged, or idle for 7 days**: removed with its volume on the next run. Above 3 open previews, the least recently updated one goes.
+- **Closed, merged, or idle for 7 days**: removed with its volume on the next run (at most about 3 minutes after the merge, whoever merged it). A database volume left without its preview directory (a removal that failed halfway) is removed too. Above 3 open previews, the least recently updated one goes.
 - **Demo account**: `usertest@finances.test` / `usertest`, as on staging.
 
 The images stay in GHCR under their `pr-…` tags; clean them up from the package settings when they pile up.
@@ -49,8 +49,40 @@ gbodin.cloud (portal)            « À tester »: the running previews labelled 
 - **Order**: pull requests labelled `visuel` take the 3 slots first, then the most recently updated.
 - **Index**: every run of `preview.sh` writes `/srv/capi-previews/public/index.json` (number, title, labels, state, address, settings). The panel serves it at `/index.json`; the portal's Homepage reads it there, on the `proxy` network.
 - **Panel** (`deploy/preview-panel/`): a Node script with no dependency, in a read-only container running as `deploy`'s uid with no capability, **no Docker socket, no secret, no database**. It shows the index and writes what the owner asks to `requests/pr-<n>.json`, nothing else: plain HTML forms, no script in the page, a strict CSP, and a post is refused unless its `Origin` is the panel's own (a page elsewhere in the browser can't change a preview). `preview.sh sync` keeps it running and restarts it when the staging deploy installs new files.
-- **Applying**: the `capi-previews-apply.path` unit starts `preview.sh apply` (as `deploy`) when a request is written. It reads each request through an **allow-list** (`look` ∈ staging, production; `autoSignIn` a boolean; `reset` a short id): anything else is dropped and counted in the journal, never copied. A changed look or sign-in rewrites those two lines of the preview's `.env` and recreates `api` and `web`; a new reset id runs `seed-demo.js --reset` once. Within a few seconds; at the latest on the next `sync`.
+- **On the home screen**: the panel is its own little app, « Aperçus », with its own icon (`deploy/preview-panel/icon.svg`, violet stacked screens and a green tick, distinct from Capi's), served as `/apple-touch-icon.png` (180 px, inlined in `server.mjs` so the panel stays three files) with `/manifest.webmanifest`. On the iPhone: Safari › Partager › Sur l'écran d'accueil. It opens full screen. The name can be changed with `PANEL_APP_NAME`.
+- **Applying**: the `capi-previews-apply.path` unit starts `preview.sh apply` (as `deploy`) when a request is written. It reads each request through an **allow-list** (`look` ∈ staging, production; `autoSignIn` a boolean; `reset` a short id): anything else is dropped and counted in the journal, never copied. A changed look or sign-in rewrites those two lines of the preview's `.env`, copies main's compose files into the preview's folder again (as a deploy does) and recreates `api` and `web`; `DEMO_AUTO_SIGN_IN` is set on `api`, which reads it (it once sat under `migrate`, where the switch changed nothing); a new reset id runs `seed-demo.js --reset` once. Within a few seconds; at the latest on the next `sync`.
 - **Demo sign-in**: `POST /api/auth/demo-sign-in` signs in `usertest@finances.test` only when `DEMO_AUTO_SIGN_IN=true` **and** the database is the `_staging` one named by `DEMO_STAGING_DATABASE` (`apps/api/src/auth/demo-sign-in.ts`), otherwise 404. Only the preview override sets the variable, on by default. The sign-in page then signs in by itself, except right after « Se déconnecter » in the same tab (a « Compte démo » button then waits for a tap).
+
+## Merge or ask a fix from the panel (#630)
+
+```text
+card of a pull request labelled visuel or à-valider (not a draft), preview running
+  ├─ ✓ Fusionner → « Fusionner #n ? Version testée abc1234 » → ✓ Fusionner
+  │     panel   writes merge { id, sha, client } to requests/pr-<n>.json
+  │     apply   sha still the running commit and the pull request's head?
+  │             tailscale whois <client> names PREVIEW_OWNER_LOGIN?
+  │             GitHub GraphQL enablePullRequestAutoMerge(SQUASH, expectedHeadOid: sha)
+  │             (already mergeable: mergePullRequest, same commit)
+  │     card    « Fusion demandée » · « Une nouvelle version arrive » · « Refusée »
+  └─ ✎ Corriger → the Claude thread named in the pull request's body, else the pull request
+```
+
+- **Who waits for review**: the labels of `PREVIEW_REVIEW_LABELS` (`visuel`, `à-valider`), open, not a draft. The index gives each such preview its tested commit (`sha`: the pull request's head, only when that is the commit running) and its thread link (`threadUrl`).
+- **The tested commit**: the confirmation names it and the request carries it; `apply` refuses it if the preview or the pull request moved on, and GitHub refuses it if a push lands after (`expectedHeadOid`). The four required checks still gate the merge, the `main` ruleset is unchanged (no bypass). The merge is the owner's (his token), so `staging.yml` starts as usual.
+- **Who asked**: Caddy adds the device's address to `X-Forwarded-For`; the panel believes it only on connections from `caddy` (`PANEL_TRUSTED_PROXY`: another container on the `proxy` network, a preview's code included, can't pass as the phone) and keeps it only if it is a tailnet address. `apply` runs `tailscale whois --json <address>` and goes on only if its login is `PREVIEW_OWNER_LOGIN`. No address, no login set, no `tailscale`, an unknown key: refused, counted in the journal, nothing sent to GitHub.
+- **Once per request**: each tap gets a new id; `apply` records it (`pr-<n>/.merge`) before calling GitHub, so a request is never sent twice, and writes the outcome there for the card (`asked`, `merged`, `new-commit`, `refused`, `no-token`, `failed`).
+- **Corriger** is a link only: the attribution line of the body (`[project thread](https://claude.ai/code/project/…?thread=…)`), kept only when it matches `PREVIEW_THREAD_LINK_PATTERN` in full (checked by `preview.sh` and again by the panel); otherwise the pull request on GitHub. Nothing is sent anywhere.
+- **The token**: a fine-grained personal access token of the owner, repository `GregoireBDN/capi` only, Pull requests and Contents read/write, one year, in `/srv/capi-previews/github.env` (mode 600, owner `deploy`) with its expiry date and the owner's tailnet login:
+
+  ```text
+  GITHUB_TOKEN=github_pat_…
+  GITHUB_TOKEN_EXPIRES=2027-11-29
+  PREVIEW_OWNER_LOGIN=<login shown by tailscale whois>
+  ```
+
+  Read by `preview.sh apply` only and given to curl on its standard input: never in a container, the panel, the index, a command line or the journal. The index says only whether it is set and when it expires; the panel shows the date a month ahead, and « Fusionner » disappears once it has expired.
+
+- **Generic**: the repository, the labels and the thread link pattern are variables of the Capi block of `preview.sh`; the owner's login lives on the server, not in the repository.
 
 ### Why a preview never uses production data
 
@@ -58,7 +90,8 @@ The « Production » setting is the **look** only. A preview runs a pull request
 
 ### What stays open (accepted for now)
 
-- **Who reaches the panel**: anyone on the tailnet, like the previews and staging. The tailnet is the owner's devices only; an access gate (Tailscale identity headers or a sign-in) is out of scope of #608. With it someone on the tailnet can only switch a preview's look, its demo sign-in, or reset its demo data.
+- **Who reaches the panel**: anyone on the tailnet, like the previews and staging. The tailnet is the owner's devices only; an access gate (Tailscale identity headers or a sign-in) is out of scope of #608. With it someone on the tailnet can only switch a preview's look, its demo sign-in, or reset its demo data. A merge (#630) is the exception: it goes through only for the owner's own tailnet login (`tailscale whois`).
+- **The merge token** is a secret on the server: if `deploy` is compromised, it can merge pull requests of this repository once their checks pass (the ruleset still requires them), not push to `main` or change settings. Rotate it yearly, or at once if in doubt (Operate below).
 - **Anyone on the tailnet is signed in to a preview**: the demo account, demo data only, the same as typing its public password.
 - **Pull request titles** are shown on the portal and the panel: the repository is public, they are not secret.
 - **Login CSRF** is not a concern: the demo sign-in signs in the demo account only, on the preview's own origin.
@@ -94,22 +127,27 @@ Reuses the `deploy` user and its GHCR login (steps 1 and 2 of the [deploy runboo
   sudo systemctl daemon-reload && sudo systemctl enable --now capi-previews-apply.path
   ```
 
+- [ ] **Merge from the panel (#630)**: `deploy/setup-preview-panel.sh` asks for the token (GitHub › Settings › Developer settings › Fine-grained tokens: repository `GregoireBDN/capi` only, Pull requests and Contents read/write, 1 year), its expiry date and the tailnet login `tailscale whois` gives for the phone, and writes `github.env`. Then check, as `ops`: `sudo -u deploy tailscale whois --json <phone's tailnet address>` names the login (if refused: `sudo tailscale set --operator=deploy`, which replaces the current operator), and after a tap on ✓ Fusionner `sudo cat /srv/capi-previews/requests/pr-<n>.json` has a `client` address, not `null` (else Caddy does not see the device's tailnet address: infra side).
+
 ## Operate
 
-| What                  | How (on the server, as `deploy` unless noted)                                   |
-| --------------------- | ------------------------------------------------------------------------------- |
-| See what runs         | `ls /srv/capi-previews`, `docker ps --filter name=capi-pr-`                     |
-| Logs of the runs      | `journalctl -u capi-previews -n 50` (as `ops`)                                  |
-| Run now               | `sudo systemctl start capi-previews.service` (as `ops`)                         |
-| Remove one            | `/srv/capi-previews/preview.sh remove <n>`                                      |
-| Retry a failed commit | `rm /srv/capi-previews/pr-<n>/.failed`, then run now                            |
-| Fresh demo data       | ↺ in the panel, or `preview.sh remove <n>`, then run now                        |
-| Apply settings now    | `sudo systemctl start capi-previews-apply.service` (as `ops`)                   |
-| Panel logs            | `docker logs capi-previews-panel-panel-1`                                       |
-| Pause all previews    | `sudo systemctl disable --now capi-previews.timer` (as `ops`), then remove each |
+| What                    | How (on the server, as `deploy` unless noted)                                                                             |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| See what runs           | `ls /srv/capi-previews`, `docker ps --filter name=capi-pr-`                                                               |
+| Logs of the runs        | `journalctl -u capi-previews -n 50` (as `ops`)                                                                            |
+| Run now                 | `sudo systemctl start capi-previews.service` (as `ops`)                                                                   |
+| Remove one              | `/srv/capi-previews/preview.sh remove <n>`                                                                                |
+| Retry a failed commit   | `rm /srv/capi-previews/pr-<n>/.failed`, then run now                                                                      |
+| Fresh demo data         | ↺ in the panel, or `preview.sh remove <n>`, then run now                                                                  |
+| Apply settings now      | `sudo systemctl start capi-previews-apply.service` (as `ops`)                                                             |
+| Panel logs              | `docker logs capi-previews-panel-panel-1`                                                                                 |
+| Pause all previews      | `sudo systemctl disable --now capi-previews.timer` (as `ops`), then remove each                                           |
+| Rotate the merge token  | new token on GitHub, then `sudo -u deploy nano /srv/capi-previews/github.env` (token and expiry date), revoke the old one |
+| Turn merges off         | delete `GITHUB_TOKEN` from `github.env`: the cards keep « Corriger » only                                                 |
+| Why a merge was refused | `journalctl -u capi-previews-apply -n 20` (as `ops`): `pr-<n>: merge <outcome>`                                           |
 
 Sizing: each preview is capped at 384 MB for `api` and for `web`, plus its Postgres; three previews fit next to production and staging on the 8 GB server. `MAX_PREVIEWS`, `MAX_AGE_DAYS` and `PREVIEW_MEM_LIMIT` can be set in the service (`Environment=`) if that changes.
 
 ## Tests
 
-`deploy/test-preview.sh` runs `preview.sh` against a fake `docker` and a file of pull requests (no Docker, network or server), including the index, the `visuel` order and the settings allow-list; `node --test deploy/preview-panel/server.test.mjs` tests the panel (origin check, allow-list, escaping). The Deploy checks workflow runs both with shellcheck and actionlint. The demo sign-in's guard is `apps/api/src/auth/demo-sign-in.spec.ts`.
+`deploy/test-preview.sh` runs `preview.sh` against a fake `docker` and a file of pull requests (no Docker, network or server), including the index, the `visuel` order, the settings allow-list and the merge (a fake `tailscale` and a fake `curl` for GitHub: who waits for review, the tested commit, the identity check, the token kept off command lines and logs); `node --test deploy/preview-panel/server.test.mjs` tests the panel (origin check, allow-list, escaping, the merge form, the client address and the thread link). The Deploy checks workflow runs both with shellcheck and actionlint. The demo sign-in's guard is `apps/api/src/auth/demo-sign-in.spec.ts`.

@@ -10,11 +10,26 @@
 // by the capi-previews-apply.path unit) checks each request against its own
 // allow-list and applies it. No Docker socket, secret or database here.
 //
+// Merge (#630): the card of a pull request waiting for the owner (`review` in
+// the index) has « ✓ Fusionner », which confirms the tested commit and writes
+// `merge: { id, sha, client }` to the same request file (`client` is the
+// tailnet address of the device, from X-Forwarded-For, believed only when the
+// connection comes from the proxy, PANEL_TRUSTED_PROXY). preview.sh checks
+// with `tailscale whois` that it is the owner's and asks GitHub; its answer
+// comes back in the index. « ✎ Corriger » is a plain link to the pull
+// request's Claude thread, or to the pull request. Still no token here.
+//
+// Home-screen icon: « Aperçus », its own icon (deploy/preview-panel/icon.svg),
+// distinct from the app's. The 180 px PNG is inlined below (ICON_PNG) so the
+// panel stays three files.
+//
 // Node's standard library only: nothing to install, run read-only by
 // deploy/preview-panel/compose.yml.
 import { randomBytes } from 'node:crypto'
+import { lookup } from 'node:dns/promises'
 import { readFile, rename, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
+import { BlockList, isIPv6 } from 'node:net'
 import { join } from 'node:path'
 
 const PUBLIC_DIR = process.env.PANEL_PUBLIC_DIR ?? '/data/public'
@@ -24,10 +39,21 @@ const CSS_FILE =
 const ORIGIN = process.env.PANEL_ORIGIN ?? 'https://capi-previews.gbodin.cloud'
 const PORT = Number(process.env.PANEL_PORT ?? 8080)
 const MAX_BODY = 1024
+// The only link « Corriger » may open besides the pull request (generic:
+// PANEL_THREAD_LINK_PATTERN, the same as preview.sh's).
+const THREAD_LINK = new RegExp(
+  process.env.PANEL_THREAD_LINK_PATTERN ??
+    '^https://claude\\.ai/code/project/[A-Za-z0-9_]+\\?thread=[A-Za-z0-9_]+$',
+)
+
+const TAILNET = new BlockList()
+TAILNET.addSubnet('100.64.0.0', 10, 'ipv4')
+TAILNET.addSubnet('fd7a:115c:a1e0::', 48, 'ipv6')
+const APP_NAME = process.env.PANEL_APP_NAME ?? 'Aperçus'
 
 const SECURITY_HEADERS = {
   'Content-Security-Policy':
-    "default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+    "default-src 'none'; style-src 'self'; img-src 'self'; manifest-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
   'X-Frame-Options': 'DENY',
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
@@ -44,6 +70,52 @@ const escape = (value) =>
   )
 
 const validNumber = (value) => /^[1-9][0-9]{0,5}$/.test(value)
+const validSha = (value) =>
+  typeof value === 'string' && /^[0-9a-f]{40}$/.test(value)
+const validId = (value) =>
+  typeof value === 'string' && /^[0-9a-z]{1,32}$/.test(value)
+const plainAddress = (value) => String(value ?? '').replace(/^::ffff:/, '')
+
+export function isTailnet(address) {
+  try {
+    return TAILNET.check(address, isIPv6(address) ? 'ipv6' : 'ipv4')
+  } catch {
+    return false
+  }
+}
+
+/**
+ * The tailnet address of the device behind the request: the last
+ * X-Forwarded-For entry, the one the proxy added, believed only when the
+ * connection comes from the proxy itself. `null` otherwise (preview.sh then
+ * refuses the merge).
+ */
+export async function clientAddress(req) {
+  const proxy = process.env.PANEL_TRUSTED_PROXY ?? 'caddy'
+  let proxies
+  try {
+    proxies = (await lookup(proxy, { all: true })).map((a) =>
+      plainAddress(a.address),
+    )
+  } catch {
+    return null
+  }
+  if (!proxies.includes(plainAddress(req.socket.remoteAddress))) return null
+  const forwarded = String(req.headers['x-forwarded-for'] ?? '')
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean)
+  const last = plainAddress(forwarded.at(-1))
+  return last && isTailnet(last) ? last : null
+}
+
+/** The link of « Corriger »: the pull request's Claude thread, or the pull request. */
+export function fixLink(preview) {
+  return typeof preview.threadUrl === 'string' &&
+    THREAD_LINK.test(preview.threadUrl)
+    ? preview.threadUrl
+    : preview.pullUrl
+}
 
 export async function readIndex() {
   try {
@@ -74,7 +146,7 @@ export async function readRequest(n) {
  * form holds nothing the panel offers. Only the allow-listed settings are
  * kept, whatever the file held before.
  */
-export function nextRequest(current, form) {
+export function nextRequest(current, form, { preview, client } = {}) {
   const next = {}
   if (current.look === 'staging' || current.look === 'production')
     next.look = current.look
@@ -85,6 +157,17 @@ export function nextRequest(current, form) {
     /^[0-9a-z]{1,32}$/.test(current.reset)
   ) {
     next.reset = current.reset
+  }
+  // A merge asked before is kept, so a setting changed meanwhile can't lose it.
+  const merge = current.merge
+  if (
+    merge &&
+    typeof merge === 'object' &&
+    validId(merge.id) &&
+    validSha(merge.sha) &&
+    (merge.client === null || isTailnet(String(merge.client)))
+  ) {
+    next.merge = { id: merge.id, sha: merge.sha, client: merge.client }
   }
   const look = form.get('look')
   const auto = form.get('autoSignIn')
@@ -101,6 +184,17 @@ export function nextRequest(current, form) {
     next.reset = randomBytes(6).toString('hex')
     changed = true
   }
+  // Only the commit the preview runs, of a pull request waiting for review.
+  const sha = form.get('merge')
+  if (sha !== null) {
+    if (!preview?.review || !validSha(sha) || sha !== preview.sha) return null
+    next.merge = {
+      id: randomBytes(6).toString('hex'),
+      sha,
+      client: client ?? null,
+    }
+    changed = true
+  }
   return changed ? next : null
 }
 
@@ -114,14 +208,80 @@ async function writeRequest(n, request) {
   await rename(tmp, file)
 }
 
+/** A merge asked that preview.sh has not answered yet. */
+function mergePending(preview, request) {
+  return (
+    (request.merge?.id !== undefined &&
+      request.merge.id !== preview.merge?.id) ||
+    preview.merge?.outcome === 'sending'
+  )
+}
+
 /** What the owner asked that preview.sh has not applied yet. */
 function pending(preview, request) {
   return (
+    mergePending(preview, request) ||
     (request.look !== undefined && request.look !== preview.look) ||
     (request.autoSignIn !== undefined &&
       request.autoSignIn !== preview.autoSignIn) ||
     (request.reset !== undefined && request.reset !== preview.reset)
   )
+}
+
+// Few words, an icon and a colour each (the owner reads them on the phone).
+const MERGE_STATES = {
+  sending: ['wait', '… Envoi'],
+  asked: ['ok', '✓ Demandée'],
+  merged: ['ok', '✓ Fusionnée'],
+  'new-commit': ['warn', '↻ Nouvelle version'],
+  refused: ['bad', '✕ Refusée'],
+  'no-token': ['bad', '🔑 Jeton'],
+  failed: ['bad', '⚠ GitHub'],
+}
+const pill = ([tone, text]) =>
+  `<span class="pill ${tone}">${escape(text)}</span>`
+
+/** The review block of a card: Fusionner (or its confirmation) and Corriger. */
+function review(preview, request, { confirmMerge, mergeEnabled }) {
+  if (!preview.review || preview.state !== 'up') return ''
+  const n = preview.number
+  const fix = `<a class="btn ghost" href="${escape(fixLink(preview))}">✎ Corriger</a>`
+  if (confirmMerge && preview.sha && mergeEnabled) {
+    // The confirmation is the tested commit on the button itself.
+    return `<form method="post" action="/pr/${n}" class="btns">
+      <a class="btn ghost" href="/#pr-${n}">Annuler</a><button name="merge" value="${escape(preview.sha)}" class="btn ok"><span>✓ <code>${escape(preview.sha.slice(0, 7))}</code></span></button>
+    </form>`
+  }
+  const last =
+    preview.merge && preview.merge.id === request.merge?.id
+      ? preview.merge.outcome
+      : undefined
+  let slot
+  if (mergePending(preview, request)) slot = pill(MERGE_STATES.sending)
+  else if (last === 'asked' || last === 'merged')
+    slot = pill(MERGE_STATES[last])
+  else if (!mergeEnabled) slot = ''
+  else if (!preview.sha) slot = pill(MERGE_STATES['new-commit'])
+  else {
+    // After a refusal the button stays, its outcome beside it.
+    const outcome = MERGE_STATES[last]
+    slot = `<a class="btn ok" href="/?merge=${n}#pr-${n}">✓ Fusionner</a>${outcome ? pill(outcome) : ''}`
+  }
+  return `<div class="btns">${slot}${fix}</div>`
+}
+
+function tokenNotice(token) {
+  if (!token || !token.expires) return ''
+  const date = new Intl.DateTimeFormat('fr-FR', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  }).format(new Date(`${token.expires}T00:00:00Z`))
+  if (!token.enabled)
+    return `<p class="notice">${pill(['bad', '🔑 Jeton expiré'])}</p>`
+  return token.expiresSoon
+    ? `<p class="notice">${pill(['warn', `🔑 Jeton · ${date}`])}</p>`
+    : ''
 }
 
 const STATE_LABELS = {
@@ -130,7 +290,7 @@ const STATE_LABELS = {
   failed: 'En échec',
 }
 
-function card(preview, request, { confirmReset }) {
+function card(preview, request, { confirmReset, confirmMerge, mergeEnabled }) {
   const n = preview.number
   const look = request.look ?? preview.look
   const auto = request.autoSignIn ?? preview.autoSignIn
@@ -148,6 +308,7 @@ function card(preview, request, { confirmReset }) {
       <h2 class="title">${escape(preview.title)}</h2>
       ${preview.visual ? '<span class="chip">visuel</span>' : ''}
     </header>
+    ${review(preview, request, { confirmMerge, mergeEnabled })}
     <form method="post" action="${action}" class="seg" aria-label="Apparence">
       ${seg('staging', 'Staging')}${seg('production', 'Production')}
     </form>
@@ -174,12 +335,18 @@ export async function renderPage(url) {
   const index = await readIndex()
   const all = url.searchParams.has('tous')
   const confirm = url.searchParams.get('reset')
+  const confirmMerge = url.searchParams.get('merge')
+  const mergeEnabled = index.mergeToken?.enabled === true
   const shown = all ? index.previews : index.previews.filter((p) => p.visual)
   const others = index.previews.length - index.visual.length
   const requests = await Promise.all(shown.map((p) => readRequest(p.number)))
   const busy = shown.some((p, i) => pending(p, requests[i]))
   const cards = shown.map((p, i) =>
-    card(p, requests[i], { confirmReset: confirm === String(p.number) }),
+    card(p, requests[i], {
+      confirmReset: confirm === String(p.number),
+      confirmMerge: confirmMerge === String(p.number),
+      mergeEnabled,
+    }),
   )
   return `<!doctype html>
 <html lang="fr">
@@ -189,6 +356,7 @@ export async function renderPage(url) {
 <meta name="color-scheme" content="light dark">
 ${busy ? '<meta http-equiv="refresh" content="5">' : ''}
 <title>Aperçus · Capi</title>
+${HEAD_ICONS}
 <link rel="stylesheet" href="/panel.css">
 </head>
 <body>
@@ -198,11 +366,41 @@ ${busy ? '<meta http-equiv="refresh" content="5">' : ''}
     <h1>Aperçus</h1>
     <a class="filter" href="${all ? '/' : '/?tous'}">${all ? 'Visuels' : `Tous${others > 0 ? ` · ${others + index.visual.length}` : ''}`}</a>
   </nav>
+  ${tokenNotice(index.mergeToken)}
   ${cards.length ? cards.join('') : `<p class="empty">${all ? 'Aucun aperçu en ligne.' : 'Aucun aperçu visuel en ligne.'}</p>`}
 </main>
 </body>
 </html>`
 }
+
+// The page as a home-screen app: name, icon, full screen, the page's colours.
+const HEAD_ICONS = `<link rel="icon" type="image/png" href="/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="${escape(APP_NAME)}">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#eef1f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f141c" media="(prefers-color-scheme: dark)">`
+
+const MANIFEST = JSON.stringify({
+  name: APP_NAME,
+  short_name: APP_NAME,
+  start_url: '/',
+  scope: '/',
+  display: 'standalone',
+  background_color: '#eef1f6',
+  theme_color: '#eef1f6',
+  icons: [
+    { src: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
+  ],
+})
+
+// icon.svg drawn at 180 × 180, 64 colours (iOS rounds the corners itself).
+const ICON_PNG = Buffer.from(
+  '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',
+  'base64',
+)
 
 async function readForm(req) {
   const chunks = []
@@ -232,6 +430,19 @@ export async function handle(req, res) {
     if (req.method === 'GET' && url.pathname === '/') {
       return send(res, 200, await renderPage(url))
     }
+    // iOS also asks for the -precomposed name when it adds the page.
+    if (
+      req.method === 'GET' &&
+      (url.pathname === '/apple-touch-icon.png' ||
+        url.pathname === '/apple-touch-icon-precomposed.png')
+    ) {
+      return send(res, 200, ICON_PNG, 'image/png', {
+        'Cache-Control': 'public, max-age=86400',
+      })
+    }
+    if (req.method === 'GET' && url.pathname === '/manifest.webmanifest') {
+      return send(res, 200, MANIFEST, 'application/manifest+json')
+    }
     if (req.method === 'GET' && url.pathname === '/panel.css') {
       return send(res, 200, await readFile(CSS_FILE), 'text/css; charset=utf-8')
     }
@@ -257,15 +468,29 @@ export async function handle(req, res) {
       }
       const n = match[1]
       const index = await readIndex()
-      if (
-        !validNumber(n) ||
-        !index.previews.some((p) => String(p.number) === n)
-      ) {
-        return send(res, 404, 'Not found', 'text/plain')
-      }
+      const preview = validNumber(n)
+        ? index.previews.find((p) => String(p.number) === n)
+        : undefined
+      if (!preview) return send(res, 404, 'Not found', 'text/plain')
       const form = await readForm(req)
       if (!form) return send(res, 413, 'Payload Too Large', 'text/plain')
-      const next = nextRequest(await readRequest(n), form)
+      if (form.has('merge') && index.mergeToken?.enabled !== true) {
+        return send(res, 409, 'Conflict', 'text/plain')
+      }
+      // A new commit deployed since the confirmation: back to the card, which
+      // says so; nothing is asked.
+      if (
+        form.has('merge') &&
+        validSha(form.get('merge')) &&
+        preview.review &&
+        form.get('merge') !== preview.sha
+      ) {
+        return send(res, 303, '', 'text/plain', { Location: `/#pr-${n}` })
+      }
+      const next = nextRequest(await readRequest(n), form, {
+        preview,
+        client: form.has('merge') ? await clientAddress(req) : null,
+      })
       if (!next) return send(res, 400, 'Bad Request', 'text/plain')
       await writeRequest(n, next)
       return send(res, 303, '', 'text/plain', { Location: `/#pr-${n}` })

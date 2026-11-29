@@ -1,0 +1,198 @@
+import { cn } from '@capi/ui'
+import { useQuery } from '@tanstack/react-query'
+import {
+  CalendarClockIcon,
+  HandCoinsIcon,
+  HandIcon,
+  HandshakeIcon,
+  PencilLineIcon,
+  ReceiptTextIcon,
+  StickyNoteIcon,
+  ZapIcon,
+} from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import type { CSSProperties } from 'react'
+import type { AccountType, TransactionDto } from '#/api/types.gen'
+import { ACCOUNT_TYPE_ICONS } from '#/components/accounts/labels'
+import { categoryIconComponent } from '#/components/categories/category-icons'
+import { envelopeColor } from '#/components/envelopes/format'
+import { envelopesQuery } from '#/components/envelopes/queries'
+import { OWE_TONE, OWED_TONE } from '#/components/owed/DebtArrows'
+import { othersPartCents } from '#/components/owed/shares'
+import { accountsQuery } from '#/lib/queries'
+import { formatCents } from '#/lib/money'
+
+/** A round tile tinted with its own text colour. */
+const TINT: CSSProperties = {
+  backgroundColor: 'color-mix(in srgb, currentColor 16%, transparent)',
+}
+
+/** One flag of a row (#512): a glyph on a tile of its colour, and its name. */
+interface Flag {
+  key: string
+  icon: LucideIcon
+  label: string
+  /** A text colour class, or a CSS colour in `color`. */
+  tone?: string
+  color?: string
+}
+
+/** The account types of every account, transactional or not (#512). */
+export function useAccountTypes(): ReadonlyMap<string, AccountType> {
+  const accounts = useQuery({
+    ...accountsQuery,
+    select: (list) =>
+      new Map(list.map((account) => [account.id, account.type])),
+  })
+  return accounts.data ?? EMPTY
+}
+const EMPTY: ReadonlyMap<string, AccountType> = new Map()
+
+/** The envelope that paid a row, once the envelopes are loaded. */
+function useEnvelope(id: string | null) {
+  const envelopes = useQuery({
+    ...envelopesQuery(true),
+    enabled: id !== null,
+  })
+  return id === null
+    ? null
+    : (envelopes.data?.find((envelope) => envelope.id === id) ?? null)
+}
+
+/**
+ * « Partagée : ma part 31,66 € (Alex remboursé) », or « Payé par Sam » for
+ * what the owner owes.
+ */
+export function owedLabel(item: TransactionDto): string {
+  const debt = item.shares.find((s) => s.direction === 'i_owe')
+  if (debt) {
+    return `Payé par ${debt.contactName}, je dois ${formatCents(debt.amountCents)}${debt.state === 'repaid' ? ' (remboursé)' : debt.state === 'forgiven' ? ' (abandonné)' : ''}`
+  }
+  const shared = othersPartCents(item)
+  const states = item.shares
+    .map(
+      (s) =>
+        `${s.contactName} ${s.state === 'repaid' ? 'remboursé' : s.state === 'forgiven' ? 'abandonné' : `${formatCents(s.repaidCents)} sur ${formatCents(s.amountCents)}${s.forgivenCents > 0 ? `, ${formatCents(s.forgivenCents)} abandonnés` : ''}`}`,
+    )
+    .join(', ')
+  return `Partagée : ma part ${formatCents(-item.amountCents - shared)} (${states})`
+}
+
+/**
+ * A row's flags (#512, the owner's « A · Pastilles »), most telling first:
+ * the envelope that paid it in its colour, money owed (green: owed to me,
+ * orange: I owe, #484), a repayment, a prepaid subscription, a one-off, a
+ * note, a hand correction, an entry by hand. Each a small tinted glyph with
+ * its name for screen readers and as a tooltip.
+ */
+export function RowFlags({
+  item,
+  className,
+}: {
+  item: TransactionDto
+  className?: string
+}) {
+  const envelope = useEnvelope(item.envelopeId)
+  const corrected =
+    item.originalAmountCents !== null || item.originalBookingDate !== null
+  const debt = item.shares.some((s) => s.direction === 'i_owe')
+  const flags: (Flag | false)[] = [
+    item.envelopeId !== null && {
+      key: 'envelope',
+      icon: categoryIconComponent(envelope?.icon ?? 'piggy-bank'),
+      color: envelope ? envelopeColor(envelope) : 'var(--primary)',
+      label: `Enveloppe${envelope ? ` ${envelope.name}` : ''}${item.envelopeAmountCents ? ` : ${formatCents(item.envelopeAmountCents)}` : ''}`,
+    },
+    item.shares.length > 0 && {
+      key: 'shares',
+      // Someone paid it for me (« Je dois à … ») or I paid for others.
+      icon: debt ? ReceiptTextIcon : HandCoinsIcon,
+      tone: debt ? OWE_TONE : OWED_TONE,
+      label: owedLabel(item),
+    },
+    item.repayments.length > 0 && {
+      key: 'repayment',
+      icon: HandshakeIcon,
+      tone: OWED_TONE,
+      label: `Remboursement : ${item.repayments
+        .map((r) => `${formatCents(r.amountCents)} ${r.contactName}`)
+        .join(', ')}`,
+    },
+    item.prepaidItemId !== null && {
+      key: 'prepaid',
+      icon: CalendarClockIcon,
+      tone: 'text-chart-7',
+      label: item.prepaidTermMonths
+        ? `Abonnement prépayé ${item.prepaidTermMonths} mois`
+        : 'Abonnement prépayé',
+    },
+    item.isOneOff && {
+      key: 'one-off',
+      icon: ZapIcon,
+      tone: 'text-chart-4',
+      label: 'Exceptionnelle',
+    },
+    item.note !== null &&
+      item.note !== '' && {
+        key: 'note',
+        icon: StickyNoteIcon,
+        label: `Note : ${item.note}`,
+      },
+    corrected && {
+      key: 'corrected',
+      icon: PencilLineIcon,
+      label: 'Montant ou date corrigé à la main',
+    },
+    item.manual && { key: 'manual', icon: HandIcon, label: 'Saisie à la main' },
+  ]
+  const shown = flags.filter((flag): flag is Flag => flag !== false)
+  if (shown.length === 0) return null
+  return (
+    <span className={cn('inline-flex shrink-0 gap-0.5', className)}>
+      {shown.map(({ key, icon: Icon, label, tone, color }) => (
+        <span
+          key={key}
+          title={label}
+          className={cn(
+            'inline-flex size-[0.85rem] items-center justify-center rounded-full',
+            tone ?? (color ? undefined : 'text-muted-foreground'),
+          )}
+          style={color ? { ...TINT, color } : TINT}
+        >
+          <Icon className="size-[0.52rem]" aria-hidden="true" />
+          <span className="sr-only">{label}</span>
+        </span>
+      ))}
+    </span>
+  )
+}
+
+/**
+ * The account's type as a small badge on the corner of the category tile
+ * (#512): a wallet for a checking account, a piggy bank for savings…
+ * Solid (its tint over the card), so the tile under it doesn't show through.
+ */
+export function AccountCornerBadge({
+  type,
+  className,
+}: {
+  type: AccountType
+  className?: string
+}) {
+  const { icon: Icon, color } = ACCOUNT_TYPE_ICONS[type]
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'ring-card absolute -right-1 -bottom-1 grid size-[0.8rem] place-items-center rounded-full ring-2',
+        className,
+      )}
+      style={{
+        color,
+        backgroundColor: `color-mix(in srgb, ${color} 22%, var(--card))`,
+      }}
+    >
+      <Icon className="size-[0.5rem]" />
+    </span>
+  )
+}

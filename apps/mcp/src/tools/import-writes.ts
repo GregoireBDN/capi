@@ -45,12 +45,27 @@ const DEFAULT_FILE_NAME = 'releve.csv'
 const UNRECOGNISED = 'Unrecognised CSV format'
 
 /**
- * The standard cash format (docs/domain/import-formats.md), told in the
- * « Format non reconnu » error: what Claude converts any statement into. The
- * tool description only names it; the method lives in the Capi skill (#497).
+ * The standard cash format (docs/domain/import-formats.md), what Claude
+ * converts any statement into. One description of it for the MCP: the
+ * « Format non reconnu » error and the tool descriptions are built from it,
+ * and `skill.test.ts` checks that the Skill's guide (`import-releve.md`) and
+ * the domain doc say the same (#533).
  */
-export const STANDARD_FORMAT_HELP =
-  'Standard format: a header line `date;amount;label;balance` (balance optional, value_date optional; columns in any order, unknown ones are listed and ignored), dates YYYY-MM-DD, amounts signed in euros (negative = money out, `.` or `,` as decimal mark, no thousands separator but a space), one line per bank operation as printed, UTF-8, `;` `,` or tab as separator (quote a label holding the separator).'
+export const STANDARD_FORMAT = {
+  required: ['date', 'amount', 'label'],
+  optional: ['balance', 'value_date'],
+  /** The header Claude writes: the required columns and the balance. */
+  header: 'date;amount;label;balance',
+  dateLayout: 'YYYY-MM-DD',
+  decimalMarks: ['.', ','],
+  /** Separators detected on the header line (tab written `tab`). */
+  separators: [';', ',', 'tab'],
+  encoding: 'UTF-8',
+} as const
+
+/** The format in one sentence, told in the « Format non reconnu » error. The
+ * tool description only names it; the method lives in the Capi skill (#497). */
+export const STANDARD_FORMAT_HELP = `Standard format: a header line \`${STANDARD_FORMAT.header}\` (${STANDARD_FORMAT.optional.map((c) => `${c} optional`).join(', ')}; columns in any order, unknown ones are listed and ignored), dates ${STANDARD_FORMAT.dateLayout}, amounts signed in euros (negative = money out, ${STANDARD_FORMAT.decimalMarks.map((m) => `\`${m}\``).join(' or ')} as decimal mark, no thousands separator but a space), one line per bank operation as printed, ${STANDARD_FORMAT.encoding}, ${STANDARD_FORMAT.separators.map((c) => (c === 'tab' ? 'or tab' : `\`${c}\``)).join(' ')} as separator (quote a label holding the separator).`
 
 const UNRECOGNISED_HELP = `Format non reconnu : ce n'est ni l'export CIC, ni le format standard, ni un format enregistré dans l'application. Convertissez le relevé au format standard et renvoyez-le dans content. ${STANDARD_FORMAT_HELP} Rien n'a été importé.`
 /** New rows listed in a preview; the counts always cover all of them. */
@@ -345,7 +360,7 @@ function describePreview(
 export const previewBankImportTool = defineTool({
   name: 'preview_bank_import',
   title: 'Aperçu d’un import de relevé',
-  description: `Preview a bank statement for a checking or savings account: new, already imported and conflicting rows, the running balance check, proposed categories. The file is the CIC CSV export, a CSV of a format saved in the app, or any statement converted to the standard format (header \`date;amount;label;balance\`, signed euros, YYYY-MM-DD; method: Capi skill, « import de relevé »). Give filePath (owner's machine) or content (the CSV text). ${NOTHING_WRITTEN} The previewId expires after 24 hours.`,
+  description: `Preview a bank statement for a checking or savings account: new, already imported and conflicting rows, the running balance check, proposed categories. The file is the CIC CSV export, a CSV of a format saved in the app, or any statement converted to the standard format (header \`${STANDARD_FORMAT.header}\`, signed euros, ${STANDARD_FORMAT.dateLayout}; method: Capi skill, « import de relevé »). Give filePath (owner's machine) or content (the CSV text). ${NOTHING_WRITTEN} The previewId expires after 24 hours.`,
   write: { idempotent: true },
   inputSchema: {
     account: z
@@ -366,7 +381,7 @@ export const previewBankImportTool = defineTool({
       .max(IMPORT_FILE_MAX_BYTES)
       .optional()
       .describe(
-        'The CSV text, header line included: usually a statement converted to the standard format (`date;amount;label;balance`), or a CIC export.',
+        `The CSV text, header line included: usually a statement converted to the standard format (\`${STANDARD_FORMAT.header}\`), or a CIC export.`,
       ),
     fileName: z
       .string()

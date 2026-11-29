@@ -1,9 +1,12 @@
-# Pull request previews (#608, docs/runbooks/previews.md): applies the
-# settings asked from the panel (look, demo sign-in, fresh demo data), without
-# calling GitHub. Started by capi-previews-apply.path when a request is written.
+# Pull request previews (#608, #630, docs/runbooks/previews.md): applies what
+# the panel asked (look, demo sign-in, fresh demo data) and, for the owner's
+# devices only, a merge through GitHub's API with the token of
+# /srv/capi-previews/github.env. Started by capi-previews-apply.path when a
+# request is written.
 [Unit]
-Description=Capi pull request previews: apply the panel's settings
-After=docker.service
+Description=Capi pull request previews: apply the panel's requests
+After=docker.service network-online.target
+Wants=network-online.target
 ConditionPathExists=/srv/capi-previews/preview.sh
 
 [Service]
