@@ -209,13 +209,13 @@ describe('SubscriptionsPage', () => {
         screen.getByRole('heading', { name: 'Abonnements', level: 3 })
           .parentElement!.textContent,
       ),
-    ).toContain('12,99 € / mois')
+    ).toContain('12,99 € par mois')
     expect(
       text(
         screen.getByRole('heading', { name: 'Autres charges fixes', level: 3 })
           .parentElement!.textContent,
       ),
-    ).toContain('4,00 € / mois')
+    ).toContain('4,00 € par mois')
     // No button to start the detection: it runs after every import.
     expect(
       screen.queryByRole('button', { name: 'Analyser mes opérations' }),
@@ -248,7 +248,9 @@ describe('SubscriptionsPage', () => {
     })
     expect(text(row.textContent)).toContain('Streamflix12,99 €')
     expect(text(row.textContent)).toContain('+2,00 € depuis mars')
-    expect(text(row.textContent)).toContain('Prochain dans 5 jours')
+    // One short line; the price change is an arrow, named for screen
+    // readers, and in words in the editor (#545).
+    expect(text(row.textContent)).toContain('dans 5 jours')
     // Its initial on its category's colour heads the row (#545).
     const monogram = row.querySelector<HTMLElement>('[data-slot="monogram"]')!
     expect(monogram).toHaveTextContent('S')
@@ -303,7 +305,6 @@ describe('SubscriptionsPage', () => {
       name: 'Modifier Hébergeur Exemple',
     })
     expect(text(row.textContent)).toContain('Hébergeur Exemple7,50 €')
-    expect(text(row.textContent)).toContain('Prépayé · 180,00 € pour 24 mois')
     expect(text(row.textContent)).toContain('Renouvellement dans 14 jours')
     // A ring fills up over the term: 716 of 731 days gone.
     expect(row.querySelector('[data-slot="prepaid-ring"]')).toHaveAttribute(
@@ -554,9 +555,7 @@ describe('SubscriptionsPage', () => {
         name: 'Modifier Streamflix',
       })
       expect(text(row.textContent)).toContain('Résilié · fin le 12 nov.')
-      expect(text(row.textContent)).toContain(
-        'Prochain dans 5 jours · dernière échéance',
-      )
+      expect(text(row.textContent)).toContain('dans 5 jours')
       const timeline = screen.getByRole('list', {
         name: 'Prochains prélèvements',
       })

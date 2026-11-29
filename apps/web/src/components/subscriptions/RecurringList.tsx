@@ -1,9 +1,11 @@
 import { Badge, cn } from '@capi/ui'
 import {
   BanIcon,
+  RefreshCwIcon,
   TrendingDownIcon,
   TrendingUpIcon,
   TriangleAlertIcon,
+  UsersIcon,
 } from 'lucide-react'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { RecurringAvatar } from './RecurringAvatar'
@@ -17,7 +19,6 @@ import {
   formatEnd,
   formatPriceChange,
   formatRelativeDay,
-  periodAfter,
   shareText,
 } from './format'
 
@@ -30,41 +31,100 @@ interface RecurringListProps {
   onEdit: (item: RecurringItemDto) => void
 }
 
+/**
+ * A row's one line under its bar (#545: the details are in the editor): when
+ * the next charge comes, a prepaid plan's renewal date, an end that comes
+ * first, or when an inactive series was last seen.
+ */
 function NextDate({ item, today }: { item: RecurringItemDto; today: string }) {
   if (!item.active)
-    return <>Dernière fois {formatRelativeDay(item.lastSeenDate, today)}</>
-  if (!item.nextExpectedDate) return null
+    return <>Inactif · {formatRelativeDay(item.lastSeenDate, today)}</>
+  const next = item.nextExpectedDate
   const { endedOn } = item
-  if (endedOn !== null && item.nextExpectedDate >= endedOn)
-    return item.termMonths ? (
-      <>
-        Payé jusqu’au {formatDayMonth(item.nextExpectedDate, today)}, pas de
-        renouvellement
-      </>
-    ) : (
-      <>Plus de prélèvement attendu</>
-    )
-  const late = item.nextExpectedDate < today
-  if (item.termMonths) {
-    // A renewal is years away: its date says more than « dans 412 jours ».
-    const soon = Math.abs(daysBetween(today, item.nextExpectedDate)) <= 30
+  if (endedOn !== null && (next === null || next >= endedOn)) {
     return (
-      <>
-        Renouvellement{' '}
-        {soon
-          ? formatRelativeDay(item.nextExpectedDate, today)
-          : `le ${formatDayMonth(item.nextExpectedDate, today)}`}
-      </>
+      <span className="inline-flex items-center gap-1">
+        <BanIcon aria-hidden="true" className="size-3.5" />
+        fin le {formatDayMonth(endedOn, today)}
+      </span>
     )
   }
-  const last =
-    endedOn !== null && periodAfter(item, item.nextExpectedDate) >= endedOn
+  if (!next) return null
+  if (item.termMonths) {
+    return (
+      <span className="inline-flex items-center gap-1">
+        <RefreshCwIcon aria-hidden="true" className="size-3.5" />
+        <span className="sr-only">Renouvellement </span>
+        {Math.abs(daysBetween(today, next)) <= 30
+          ? formatRelativeDay(next, today)
+          : formatDayMonth(next, today)}
+      </span>
+    )
+  }
+  return <>{formatRelativeDay(next, today)}</>
+}
+
+/**
+ * What changed, as icons at the end of a row's line (#545), each named for
+ * screen readers; the editor says it in words.
+ */
+function RowSignals({
+  item,
+  today,
+  credit,
+}: {
+  item: RecurringItemDto
+  today: string
+  credit: boolean
+}) {
+  const priceChange = formatPriceChange(item, today)
+  const end = formatEnd(item, today)
+  const showsEnd =
+    end !== null &&
+    item.active &&
+    item.nextExpectedDate !== null &&
+    item.nextExpectedDate < item.endedOn!
+  const charged = formatChargedAfterEnd(item, today)
+  if (!priceChange && !showsEnd && !charged && !item.share) return null
+  const up = (item.priceChangeCents ?? 0) > 0
   return (
-    <>
-      {late ? 'Attendu ' : 'Prochain '}
-      {formatRelativeDay(item.nextExpectedDate, today)}
-      {last ? ' · dernière échéance' : ''}
-    </>
+    <span className="ml-auto flex shrink-0 items-center gap-1.5 [&_svg]:size-3.5">
+      {priceChange && (
+        <span
+          className={cn(
+            'flex items-center',
+            up === !credit
+              ? 'text-warning-foreground dark:text-warning'
+              : 'text-success-foreground dark:text-success',
+          )}
+        >
+          {up ? (
+            <TrendingUpIcon aria-hidden="true" />
+          ) : (
+            <TrendingDownIcon aria-hidden="true" />
+          )}
+          <span className="sr-only">{priceChange}</span>
+        </span>
+      )}
+      {item.share && (
+        <span className="text-muted-foreground flex items-center">
+          <UsersIcon aria-hidden="true" />
+          <span className="sr-only">{shareText(item)}</span>
+        </span>
+      )}
+      {showsEnd && (
+        <span className="text-foreground flex items-center">
+          <BanIcon aria-hidden="true" />
+          <span className="sr-only">{end}</span>
+        </span>
+      )}
+      {charged && (
+        <span className="text-warning-foreground dark:text-warning flex items-center">
+          <TriangleAlertIcon aria-hidden="true" />
+          <span className="sr-only">{charged}</span>
+        </span>
+      )}
+    </span>
   )
 }
 
@@ -109,8 +169,8 @@ export function RowAmount({
     : item.typicalAmountCents
   return (
     <>
-      {credit ? '+' : ''}
       {item.amountType === 'variable' && !item.termMonths ? '~ ' : ''}
+      {credit ? '+' : ''}
       {formatCents(cents)}
       {!monthly && (
         <span className="text-muted-foreground text-xs font-normal">
@@ -162,13 +222,12 @@ export function RecurringList({
         </h3>
         <span className="text-muted-foreground ml-auto shrink-0 text-sm whitespace-nowrap tabular-nums">
           {credit ? '+' : ''}
-          {formatCents(Math.round(activeYearly / 12))} / mois
+          {formatCents(Math.round(activeYearly / 12))}
+          <span className="sr-only"> par mois</span>
         </span>
       </div>
       <ul className={ROW_LIST}>
         {sorted.map((item) => {
-          const priceChange = formatPriceChange(item, today)
-          const end = formatEnd(item, today)
           return (
             <li key={item.id}>
               <button
@@ -178,7 +237,7 @@ export function RecurringList({
                 data-active={item.active}
                 className={cn(
                   ROW_BUTTON,
-                  'flex min-w-0 items-center gap-3 p-3 data-[active=false]:opacity-70',
+                  'flex min-w-0 items-center gap-3 px-3 py-2 data-[active=false]:opacity-60',
                 )}
               >
                 <RecurringAvatar item={item} today={today} />
@@ -207,61 +266,12 @@ export function RecurringList({
                       }}
                     />
                   </span>
-                  <span className="flex flex-wrap justify-between gap-x-2 text-xs">
-                    <span className="text-muted-foreground">
+                  <span className="text-muted-foreground flex items-center gap-2 text-xs">
+                    <span className="min-w-0 truncate">
                       <NextDate item={item} today={today} />
                     </span>
-                    {priceChange && (
-                      <span
-                        className={cn(
-                          'ml-auto flex shrink-0 items-center gap-1 font-medium whitespace-nowrap',
-                          (item.priceChangeCents ?? 0) > 0 === !credit
-                            ? 'text-warning-foreground dark:text-warning'
-                            : 'text-success-foreground dark:text-success',
-                        )}
-                      >
-                        {(item.priceChangeCents ?? 0) > 0 ? (
-                          <TrendingUpIcon
-                            aria-hidden="true"
-                            className="size-3.5"
-                          />
-                        ) : (
-                          <TrendingDownIcon
-                            aria-hidden="true"
-                            className="size-3.5"
-                          />
-                        )}
-                        {priceChange}
-                      </span>
-                    )}
+                    <RowSignals item={item} today={today} credit={credit} />
                   </span>
-                  {item.termMonths && (
-                    <span className="text-muted-foreground block text-xs tabular-nums">
-                      Prépayé · {formatCents(item.typicalAmountCents)} pour{' '}
-                      {item.termMonths} mois
-                    </span>
-                  )}
-                  {item.share && (
-                    <span className="text-muted-foreground block text-xs">
-                      {shareText(item)}
-                    </span>
-                  )}
-                  {end && (
-                    <span className="flex items-center gap-1 text-xs font-medium">
-                      <BanIcon aria-hidden="true" className="size-3.5" />
-                      {end}
-                    </span>
-                  )}
-                  {(item.chargedAfterEnd || (!item.active && !end)) && (
-                    <span className="flex flex-wrap gap-1.5 pt-1">
-                      <ChargedAfterEndBadge item={item} today={today} />
-                      {!item.active && !end && (
-                        <Badge variant="secondary" outline>
-                          Inactif
-                        </Badge>
-                      )}
-                    </span>
-                  )}
                 </span>
               </button>
             </li>

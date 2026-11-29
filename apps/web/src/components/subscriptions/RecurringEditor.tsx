@@ -26,6 +26,8 @@ import {
   CalendarIcon,
   CheckIcon,
   RotateCcwIcon,
+  TrendingDownIcon,
+  TrendingUpIcon,
   TriangleAlertIcon,
   XIcon,
 } from 'lucide-react'
@@ -49,6 +51,7 @@ import {
   formatDayMonth,
   formatEnd,
   formatPrepaid,
+  formatPriceChange,
 } from './format'
 import { RecurringShareSection } from '#/components/owed/RecurringShareSection'
 import { PrepaidTermControl } from './PrepaidTermControl'
@@ -251,6 +254,25 @@ export function RecurringEditor({
                   {formatCents(item.yearlyCostCents)} par an ·{' '}
                   {item.accountName}
                 </p>
+                {/* What the row shows only as an arrow (#545). */}
+                {formatPriceChange(item, today) && (
+                  <p
+                    className={cn(
+                      'flex items-center gap-1 text-sm font-medium',
+                      (item.priceChangeCents ?? 0) > 0 ===
+                        (item.direction === 'debit')
+                        ? 'text-warning-foreground dark:text-warning'
+                        : 'text-success-foreground dark:text-success',
+                    )}
+                  >
+                    {(item.priceChangeCents ?? 0) > 0 ? (
+                      <TrendingUpIcon aria-hidden="true" className="size-4" />
+                    ) : (
+                      <TrendingDownIcon aria-hidden="true" className="size-4" />
+                    )}
+                    {formatPriceChange(item, today)}
+                  </p>
+                )}
               </div>
               <form
                 id={`${id}-form`}

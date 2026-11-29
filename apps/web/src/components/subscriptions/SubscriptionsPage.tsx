@@ -130,7 +130,7 @@ export function SubscriptionsPage() {
   }
 
   return (
-    <div className="@container space-y-6">
+    <div className="@container mx-auto max-w-2xl space-y-6">
       <PageHeader
         title="Abonnements"
         actions={[
