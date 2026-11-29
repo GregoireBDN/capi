@@ -279,13 +279,56 @@ function tokenNotice(token) {
     : ''
 }
 
-const STATE_LABELS = {
-  up: 'En ligne',
-  starting: 'Démarrage',
-  failed: 'En échec',
+// Each state's pill: its tone (colour, and a blinking dot while something is
+// happening) and its words. Images take about 6 minutes, a start about one.
+const BUILD_MINUTES = 6
+const STATES = {
+  building: ['busy', 'Images'],
+  'build-failed': ['bad', 'Échec des images'],
+  starting: ['busy', 'Démarrage · ~1 min'],
+  up: ['ok', 'Prêt'],
+  failed: ['bad', 'Échec'],
+  removing: ['gone', 'Suppression'],
+}
+const TRANSITIONS = new Set(['building', 'starting', 'removing'])
+
+/** The pill of a preview's state, with the minutes left while images build. */
+export function stateBadge(preview, now = Date.now()) {
+  if (preview.state === 'up' && preview.updating)
+    return statePill('busy', 'Prêt · nouvelle version')
+  const [tone, text] = STATES[preview.state] ?? STATES.starting
+  if (preview.state !== 'building') return statePill(tone, text)
+  const since = Date.parse(preview.since ?? '')
+  const left = Number.isNaN(since)
+    ? BUILD_MINUTES
+    : Math.max(1, BUILD_MINUTES - Math.floor((now - since) / 60000))
+  return statePill(tone, `${text} · ~${left} min`)
+}
+const statePill = (tone, text) =>
+  `<span class="badge ${tone}"><span class="dot" aria-hidden="true"></span>${escape(text)}</span>`
+
+/** Whether the page should refresh by itself: something is on its way. */
+export const inTransition = (preview) =>
+  TRANSITIONS.has(preview.state) ||
+  (preview.state === 'up' && preview.updating === true)
+
+/** A preview that cannot be opened (building, starting, failed, being
+ * removed): its number, title and state only. */
+function waitingCard(preview) {
+  const n = preview.number
+  return `
+  <article class="card${preview.state === 'removing' ? ' gone' : ''}" id="pr-${n}">
+    <header class="card-head">
+      <a class="num" href="${escape(preview.pullUrl)}">#${n}</a>
+      <h2 class="title">${escape(preview.title)}</h2>
+      ${preview.visual ? '<span class="chip">visuel</span>' : ''}
+    </header>
+    ${stateBadge(preview)}
+  </article>`
 }
 
 function card(preview, request, { confirmReset, confirmMerge, mergeEnabled }) {
+  if (preview.state !== 'up') return waitingCard(preview)
   const n = preview.number
   const look = request.look ?? preview.look
   const auto = request.autoSignIn ?? preview.autoSignIn
@@ -298,11 +341,11 @@ function card(preview, request, { confirmReset, confirmMerge, mergeEnabled }) {
   return `
   <article class="card" id="pr-${n}">
     <header class="card-head">
-      <span class="state ${escape(preview.state)}" title="${escape(STATE_LABELS[preview.state] ?? '')}"></span>
       <a class="num" href="${escape(preview.pullUrl)}">#${n}</a>
       <h2 class="title">${escape(preview.title)}</h2>
       ${preview.visual ? '<span class="chip">visuel</span>' : ''}
     </header>
+    ${stateBadge(preview)}
     ${review(preview, request, { confirmMerge, mergeEnabled })}
     <form method="post" action="${action}" class="seg" aria-label="Apparence">
       ${seg('staging', 'Staging')}${seg('production', 'Production')}
@@ -336,6 +379,7 @@ export async function renderPage(url) {
   const others = index.previews.length - index.visual.length
   const requests = await Promise.all(shown.map((p) => readRequest(p.number)))
   const busy = shown.some((p, i) => pending(p, requests[i]))
+  const moving = index.previews.some(inTransition)
   const cards = shown.map((p, i) =>
     card(p, requests[i], {
       confirmReset: confirm === String(p.number),
@@ -349,7 +393,7 @@ export async function renderPage(url) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-${busy ? '<meta http-equiv="refresh" content="5">' : ''}
+${busy ? '<meta http-equiv="refresh" content="5">' : moving ? '<meta http-equiv="refresh" content="15">' : ''}
 <title>Aperçus · Capi</title>
 <link rel="stylesheet" href="/panel.css">
 </head>
@@ -361,7 +405,7 @@ ${busy ? '<meta http-equiv="refresh" content="5">' : ''}
     <a class="filter" href="${all ? '/' : '/?tous'}">${all ? 'Visuels' : `Tous${others > 0 ? ` · ${others + index.visual.length}` : ''}`}</a>
   </nav>
   ${tokenNotice(index.mergeToken)}
-  ${cards.length ? cards.join('') : `<p class="empty">${all ? 'Aucun aperçu en ligne.' : 'Aucun aperçu visuel en ligne.'}</p>`}
+  ${cards.length ? cards.join('') : `<p class="empty">${all ? 'Aucun aperçu.' : 'Aucun aperçu visuel.'}</p>`}
 </main>
 </body>
 </html>`

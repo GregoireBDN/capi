@@ -37,11 +37,11 @@ ssh "$target" 'set -e
     sudo -u deploy tee /srv/capi-previews/panel.env >/dev/null'
 
 echo "== systemd: apply the panel's settings when it writes one"
-for unit in capi-previews-apply.service capi-previews-apply.path; do
+for unit in capi-previews-apply.service capi-previews-apply.path capi-previews.timer; do
   # shellcheck disable=SC2029 # $unit is ours, expanded here on purpose
   capi_file "deploy/systemd/$unit" | ssh "$target" "sudo tee /etc/systemd/system/$unit >/dev/null"
 done
-ssh "$target" 'sudo systemctl daemon-reload && sudo systemctl enable --now capi-previews-apply.path'
+ssh "$target" 'sudo systemctl daemon-reload && sudo systemctl enable --now capi-previews-apply.path && sudo systemctl restart capi-previews.timer'
 
 echo "== Caddy: capi-previews.gbodin.cloud"
 # Copied in place (cp, not mv): the container mounts the file itself, a new

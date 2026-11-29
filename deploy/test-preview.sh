@@ -64,6 +64,10 @@ if [[ $cmd == config ]]; then
   fi
   exit 0
 fi
+# What the index said while a preview was being removed or pulled.
+if [[ $cmd == down || $cmd == pull ]]; then
+  cp "$PREVIEWS_DIR/public/index.json" "$FAKE_STATE/index-at-$cmd.json" 2>/dev/null || true
+fi
 [[ $cmd == run ]] && cmd="run ${args[*]: -1}"
 echo "$project $cmd" >>"$FAKE_STATE/calls"
 if grep -qx -- "$project $cmd" "$FAKE_STATE/fail" 2>/dev/null; then exit 1; fi
@@ -112,7 +116,7 @@ chmod +x "$work/bin/curl"
 srv=$work/srv
 state=$work/state
 export PATH="$work/bin:$PATH" PREVIEWS_DIR=$srv FAKE_STATE=$state
-export PREVIEW_PULLS_FILE=$work/pulls.json HEALTH_RETRIES=2 HEALTH_INTERVAL=0
+export PREVIEW_PULLS_FILE=$work/pulls.json PREVIEW_RUNS_FILE=$work/runs.json HEALTH_RETRIES=2 HEALTH_INTERVAL=0
 
 fails=0
 check() {
@@ -129,6 +133,7 @@ reset() {
   mkdir -p "$srv/public" "$srv/requests" "$state"
   cp "$here/../docker-compose.prod.yml" "$here/../docker-compose.preview.yml" "$srv/"
   : >"$state/calls"
+  echo '{"workflow_runs": []}' >"$work/runs.json"
 }
 
 sha() { printf '%040d' "$1" | tr 0 "${2:-a}"; }
@@ -420,6 +425,38 @@ check "index: merge off without a token" '[[ $(index "d[\"mergeToken\"][\"enable
 printf 'GITHUB_TOKEN=test-token-0123\nGITHUB_TOKEN_EXPIRES=%s\n' "$(date -u -d '10 days' +%F)" >>"$srv/github.env"
 run apply
 check "index: expiry within a month shown" '[[ $(index "(d[\"mergeToken\"][\"enabled\"], d[\"mergeToken\"][\"expiresSoon\"])") == "(True, True)" ]]'
+
+echo "# states: building, build failed, starting, updating, removing"
+reset
+# runs 'number:status[:conclusion[:sha letter]]' ...
+runs() {
+  local spec n status conclusion letter out=()
+  for spec in "$@"; do
+    IFS=: read -r n status conclusion letter <<<"$spec"
+    out+=("{\"head_sha\":\"$(sha "$n" "${letter:-a}")\",\"status\":\"$status\",\"conclusion\":$([[ -n $conclusion ]] && echo "\"$conclusion\"" || echo null),\"run_started_at\":\"2026-11-29T08:00:00Z\"}")
+  done
+  local joined
+  joined=$(printf '%s,' "${out[@]}")
+  echo "{\"workflow_runs\":[${joined%,}]}" >"$work/runs.json"
+}
+state_of() { index "{p[\"number\"]: p[\"state\"] for p in d[\"previews\"]}.get($1)"; }
+pulls 81:5 82:6 83:7
+image 81
+runs 82:in_progress 83:completed:failure
+run sync
+check "81 up, 82 building, 83 build failed" '[[ $(state_of 81) == up && $(state_of 82) == building && $(state_of 83) == build-failed ]]'
+check "building has its start, no preview directory" '[[ $(index "[p[\"since\"] for p in d[\"previews\"] if p[\"number\"] == 82][0]") == 2026-11-29T08:00:00Z && ! -e $srv/pr-82 ]]'
+check "while pulling, 81 was starting" '[[ $(python3 -I -c "import json; print({p[\"number\"]: p[\"state\"] for p in json.load(open(\"$state/index-at-pull.json\"))[\"previews\"]}.get(81))") == starting ]]'
+check "no .deploying left" '[[ ! -e $srv/pr-81/.deploying ]]'
+pulls 81:1::b
+runs 81:queued::b
+run sync
+check "81 still up, updating" '[[ $(state_of 81) == up && $(index "[p[\"updating\"] for p in d[\"previews\"] if p[\"number\"] == 81]") == "[True]" ]]'
+pulls 82:6
+runs
+run sync
+check "while removing, 81 was removing" '[[ $(python3 -I -c "import json; print({p[\"number\"]: p[\"state\"] for p in json.load(open(\"$state/index-at-down.json\"))[\"previews\"]}.get(81))") == removing ]]'
+check "then gone; a finished build without images is not listed" '[[ $(index "[p[\"number\"] for p in d[\"previews\"]]") == "[]" ]]'
 
 echo "# the GitHub API failing changes nothing"
 reset

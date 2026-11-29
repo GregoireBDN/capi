@@ -68,7 +68,8 @@ const writeIndex = (
   )
 await writeIndex()
 
-const { handle, nextRequest, isTailnet } = await import('./server.mjs')
+const { handle, nextRequest, isTailnet, stateBadge, inTransition } =
+  await import('./server.mjs')
 let server
 let base
 before(async () => {
@@ -172,11 +173,7 @@ const cardOf = (html, n) => html.split(`id="pr-${n}"`)[1].split('</article>')[0]
 test('a pull request waiting for review: Fusionner, and Corriger to its thread', async () => {
   const html = await page('/?tous')
   assert.match(cardOf(html, 14), /href="\/\?merge=14#pr-14">✓ Fusionner/)
-  assert.ok(
-    cardOf(html, 14).includes(
-      `href="${THREAD}">✎ Corriger`,
-    ),
-  )
+  assert.ok(cardOf(html, 14).includes(`href="${THREAD}">✎ Corriger`))
   // No tested commit yet (a new one is building): no Fusionner; a link that is
   // not a Claude thread is never shown, the pull request is.
   assert.doesNotMatch(cardOf(html, 15), /merge=15/)
@@ -295,4 +292,53 @@ test("preview.sh's answer shows on the card; the token's expiry a month ahead", 
   } finally {
     await writeIndex()
   }
+})
+
+test('each state has its pill; only a ready preview can be opened', async () => {
+  const now = Date.parse('2026-11-29T08:02:30Z')
+  assert.match(
+    stateBadge(
+      preview(1, { state: 'building', since: '2026-11-29T08:00:00Z' }),
+      now,
+    ),
+    /badge busy.*Images · ~4 min/,
+  )
+  assert.match(
+    stateBadge(
+      preview(1, { state: 'building', since: '2026-11-29T07:00:00Z' }),
+      now,
+    ),
+    /~1 min/,
+  )
+  assert.match(
+    stateBadge(preview(1, { state: 'removing' })),
+    /badge gone.*Suppression/,
+  )
+  assert.match(stateBadge(preview(1, { state: 'build-failed' })), /badge bad/)
+  assert.match(
+    stateBadge(preview(1, { updating: true })),
+    /badge busy.*nouvelle version/,
+  )
+  assert.match(stateBadge(preview(1)), /badge ok.*Prêt/)
+  assert.ok(inTransition(preview(1, { state: 'starting' })))
+  assert.ok(!inTransition(preview(1)))
+
+  await writeIndex([
+    preview(20, {
+      visual: true,
+      labels: ['visuel'],
+      state: 'building',
+      since: '',
+    }),
+    preview(21, { visual: true, labels: ['visuel'], state: 'removing' }),
+    preview(22, { visual: true, labels: ['visuel'] }),
+  ])
+  const html = await (await fetch(base + '/')).text()
+  assert.match(html, /http-equiv="refresh" content="15"/)
+  assert.match(html, /class="card gone" id="pr-21"/)
+  const opens = [
+    ...html.matchAll(/href="https:\/\/capi-pr-(\d+)[^"]*">Ouvrir/g),
+  ].map((m) => m[1])
+  assert.deepEqual(opens, ['22'])
+  await writeIndex()
 })

@@ -13,6 +13,11 @@
   --green: #1f9d55;
   --red: #d64545;
   --grey: #c7ced9;
+  --green-soft: #e2f5ea;
+  --green-ink: #1f7a45;
+  --blue-ink: #1d4fc4;
+  --red-soft: #fbe4e4;
+  --red-ink: #b42f2f;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -25,6 +30,11 @@
     --soft: #222b38;
     --blue-soft: #1d2a47;
     --grey: #3a4556;
+    --green-soft: #15301f;
+    --green-ink: #6fd69b;
+    --blue-ink: #9dbbff;
+    --red-soft: #3a1c1c;
+    --red-ink: #ff9b9b;
     color-scheme: dark;
   }
 }
@@ -128,21 +138,53 @@ button {
   color: var(--blue);
   font-weight: 600;
 }
-.state {
-  width: 10px;
-  height: 10px;
+.badge {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--soft);
+  color: var(--muted);
+}
+.badge .dot {
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   flex: none;
-  background: var(--grey);
+  background: currentColor;
 }
-.state.up {
-  background: var(--green);
+.badge.ok {
+  background: var(--green-soft);
+  color: var(--green-ink);
 }
-.state.starting {
-  background: var(--yellow);
+.badge.busy {
+  background: var(--blue-soft);
+  color: var(--blue-ink);
 }
-.state.failed {
-  background: var(--red);
+.badge.bad {
+  background: var(--red-soft);
+  color: var(--red-ink);
+}
+.badge.busy .dot,
+.badge.gone .dot {
+  animation: pulse 1.4s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .badge .dot {
+    animation: none !important;
+  }
+}
+.card.gone {
+  opacity: 0.6;
 }
 .seg {
   display: grid;
