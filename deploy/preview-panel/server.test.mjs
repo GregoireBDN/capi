@@ -174,7 +174,7 @@ test('a pull request waiting for review: Fusionner, and Corriger to its thread',
   assert.match(cardOf(html, 14), /href="\/\?merge=14#pr-14">✓ Fusionner/)
   assert.ok(
     cardOf(html, 14).includes(
-      `href="${THREAD.replace('&', '&amp;')}">✎ Corriger`,
+      `href="${THREAD}">✎ Corriger`,
     ),
   )
   // No tested commit yet (a new one is building): no Fusionner; a link that is
