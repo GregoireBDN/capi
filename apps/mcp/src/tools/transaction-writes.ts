@@ -67,7 +67,7 @@ export const addTransactionTool = defineTool({
   name: 'add_transaction',
   title: 'Ajouter une opération',
   description:
-    'Enter a transaction by hand (expense, income or internal transfer), e.g. "12,50 € at the bakery yesterday". It counts at once; the bank row replaces it on import, with its category and note. The preview shows same-day same-amount transactions already there: one blocks the create unless allowDuplicate.',
+    'Enter a transaction by hand (expense, income or internal transfer), e.g. "12,50 € at the bakery yesterday". The bank row replaces it on import, keeping its category and note. A same-day same-amount transaction blocks it unless allowDuplicate.',
   write: { idempotent: true },
   inputSchema: {
     amount: z
@@ -108,7 +108,7 @@ export const addTransactionTool = defineTool({
       .max(100)
       .optional()
       .describe(
-        'Open checking, savings or meal-voucher (titres-restaurant) account name: a meal-voucher card payment goes on that account, its monthly credit too (income, category Titres-restaurant). Default: the main checking account.',
+        'Open checking, savings or meal-voucher account name. Default: the main checking account.',
       ),
     oneOff: z
       .boolean()
@@ -119,7 +119,7 @@ export const addTransactionTool = defineTool({
       .boolean()
       .optional()
       .describe(
-        'true only when the owner confirmed it is really another transaction of the same amount on the same day.',
+        'true only when the owner confirmed it is another transaction.',
       ),
     confirm: confirmSchema,
   },

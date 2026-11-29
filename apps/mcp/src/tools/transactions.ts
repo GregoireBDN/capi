@@ -80,7 +80,7 @@ export const searchTransactionsTool = defineTool({
   name: 'search_transactions',
   title: 'Rechercher des opérations',
   description:
-    'Search booked transactions by month or date range, category, account, text and kind, newest first. Returns the matching rows with their id (amounts signed: negative = money out) and totals of income and expenses over every match (internal transfers are never counted as income or expense).',
+    'Search booked transactions by month or dates, category, account, text and kind. Rows with their id (negative = money out) and income and expense totals of every match (transfers never count).',
   inputSchema: {
     month: z
       .string()

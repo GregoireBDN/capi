@@ -10163,6 +10163,7 @@
         ]
       },
       "patch": {
+        "description": "Open to write tokens. A closed month refuses ticks and notes until it is reopened in the app.",
         "operationId": "MonthCloseController_update",
         "parameters": [
           {
