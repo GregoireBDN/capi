@@ -696,14 +696,15 @@ describe('ImportPage — preview', () => {
   })
 })
 
-/** The account's import, then its undo. */
+/** The account's row opens its imports; then the import's « Annuler ». */
 async function openUndo(user: ReturnType<typeof userEvent.setup>) {
-  const card = await screen.findByRole('group', { name: 'Compte test' })
-  expect(
-    within(card).getByLabelText('Import old-export.csv'),
-  ).toHaveTextContent(/^1 → 28 févr\.( 2026)? · \+12$/)
+  await user.click(await screen.findByRole('button', { name: 'Compte test' }))
+  const item = await screen.findByRole('listitem', {
+    name: 'Import old-export.csv',
+  })
+  expect(item).toHaveTextContent(/^1 → 28 févr\.( 2026)?\+12Annuler$/)
   await user.click(
-    within(card).getByRole('button', {
+    within(item).getByRole('button', {
       name: 'Annuler l’import old-export.csv',
     }),
   )
@@ -717,16 +718,14 @@ describe('ImportPage — history', () => {
     })
     api.importsControllerList.mockResolvedValue(ok([committedSummary]))
     setup()
-    const card = await screen.findByRole('group', { name: 'Compte test' })
+    const row = await screen.findByRole('button', { name: 'Compte test' })
     // February imported, March missing, April under way.
-    const months = within(card).getAllByRole('listitem')
+    const months = within(row).getAllByRole('listitem')
     expect(months.map((m) => m.dataset.coverage).slice(-3)).toEqual([
       'full',
       'gap',
       'current',
     ])
-    // The import shown lights up its month.
-    expect(months.at(-3)).toHaveAttribute('data-highlight', 'true')
     vi.useRealTimers()
   })
 
@@ -810,8 +809,14 @@ describe('ImportPage — history', () => {
     await openUndo(user)
     await user.click(await screen.findByRole('button', { name: 'Conserver' }))
     await waitFor(() =>
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+      expect(
+        screen.queryByText('Annuler cet import ?'),
+      ).not.toBeInTheDocument(),
     )
+    // Back on the account's imports, still there.
+    expect(
+      screen.getByRole('listitem', { name: 'Import old-export.csv' }),
+    ).toBeInTheDocument()
     expect(api.importsControllerRemove).not.toHaveBeenCalled()
   })
 
@@ -823,6 +828,7 @@ describe('ImportPage — history', () => {
     )
     api.importsControllerFindOne.mockResolvedValue(ok(pendingDetail))
     const { user } = setup()
+    await user.click(await screen.findByRole('button', { name: 'Compte test' }))
     const item = await screen.findByRole('group', {
       name: 'Aperçu en attente export-test.csv',
     })
