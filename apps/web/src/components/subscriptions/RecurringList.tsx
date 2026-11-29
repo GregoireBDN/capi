@@ -1,23 +1,20 @@
 import { Badge, cn } from '@capi/ui'
 import {
   BanIcon,
-  ChevronRightIcon,
   TrendingDownIcon,
   TrendingUpIcon,
   TriangleAlertIcon,
 } from 'lucide-react'
 import type { RecurringItemDto } from '#/api/types.gen'
-import { RecurringCategoryIcon } from './RecurringCategoryIcon'
+import { RecurringAvatar } from './RecurringAvatar'
 import { formatCents } from '#/lib/money'
 import { ROW_BUTTON, ROW_LIST } from '#/lib/row-list'
 import {
-  CADENCE_LABELS,
-  formatAmountPerPeriod,
+  CADENCE_UNITS,
   daysBetween,
   formatChargedAfterEnd,
   formatDayMonth,
   formatEnd,
-  formatPrepaid,
   formatPriceChange,
   formatRelativeDay,
   periodAfter,
@@ -26,8 +23,9 @@ import {
 
 interface RecurringListProps {
   title: string
-  description?: string
   items: RecurringItemDto[]
+  /** The page's biggest monthly cost, so every section's bars compare. */
+  maxMonthlyCents?: number
   today: string
   onEdit: (item: RecurringItemDto) => void
 }
@@ -94,17 +92,55 @@ export function ChargedAfterEndBadge({
 }
 
 /**
- * One group of confirmed items. Each row shows the actual amount per period
- * and, when the cadence is not monthly, its monthly equivalent; the next
- * expected date; a badge when the price changed or the series stopped.
- * Tapping a row opens the editor.
+ * A row's amount: a month's when the item is monthly or prepaid (its
+ * monthly equivalent), otherwise its period's with the period after it
+ * (« 48,00 € / an »); « ~ » for a variable amount.
+ */
+export function RowAmount({
+  item,
+  credit,
+}: {
+  item: RecurringItemDto
+  credit: boolean
+}) {
+  const monthly = item.termMonths !== null || item.cadence === 'monthly'
+  const cents = item.termMonths
+    ? item.monthlyEquivalentCents
+    : item.typicalAmountCents
+  return (
+    <>
+      {credit ? '+' : ''}
+      {item.amountType === 'variable' && !item.termMonths ? '~ ' : ''}
+      {formatCents(cents)}
+      {!monthly && (
+        <span className="text-muted-foreground text-xs font-normal">
+          {' '}
+          / {CADENCE_UNITS[item.cadence]}
+        </span>
+      )}
+    </>
+  )
+}
+
+/** What a row's bar measures: the owner's part of a month (#359). */
+export function monthlyShare(item: RecurringItemDto) {
+  return Math.round(item.ownYearlyCostCents / 12)
+}
+
+/**
+ * One group of confirmed items (#545, the owner's « A · Barres »), the
+ * biggest first. Each row: the item's monogram (a ring for a prepaid plan),
+ * its name and amount per period, a bar of its monthly cost against the
+ * page's biggest one (`maxMonthlyCents`), and under it the next date and
+ * what changed (price, end, a charge after the end). Tapping a row opens
+ * the editor.
  */
 export function RecurringList({
   title,
-  description,
   items,
   today,
   onEdit,
+  maxMonthlyCents,
 }: RecurringListProps) {
   if (items.length === 0) return null
   const headingId = `recurring-${title.replace(/\W+/g, '-').toLowerCase()}`
@@ -113,21 +149,24 @@ export function RecurringList({
     .filter((item) => item.active && !item.ended)
     // The owner's part of an item shared with a contact (#359).
     .reduce((sum, item) => sum + item.ownYearlyCostCents, 0)
+  const sorted = [...items].sort(
+    (a, b) =>
+      monthlyShare(b) - monthlyShare(a) || a.name.localeCompare(b.name, 'fr'),
+  )
+  const max = Math.max(maxMonthlyCents ?? 0, ...sorted.map(monthlyShare), 1)
   return (
     <section aria-labelledby={headingId} className="space-y-2">
-      <div className="flex items-baseline justify-between gap-2">
-        <h3 id={headingId} className="font-semibold">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+        <h3 id={headingId} className="font-semibold break-normal">
           {title}
         </h3>
-        <span className="text-muted-foreground shrink-0 text-sm whitespace-nowrap tabular-nums">
+        <span className="text-muted-foreground ml-auto shrink-0 text-sm whitespace-nowrap tabular-nums">
+          {credit ? '+' : ''}
           {formatCents(Math.round(activeYearly / 12))} / mois
         </span>
       </div>
-      {description && (
-        <p className="text-muted-foreground text-sm">{description}</p>
-      )}
       <ul className={ROW_LIST}>
-        {items.map((item) => {
+        {sorted.map((item) => {
           const priceChange = formatPriceChange(item, today)
           const end = formatEnd(item, today)
           return (
@@ -139,46 +178,35 @@ export function RecurringList({
                 data-active={item.active}
                 className={cn(
                   ROW_BUTTON,
-                  'flex min-w-0 items-start gap-2 p-3 data-[active=false]:opacity-70',
+                  'flex min-w-0 items-center gap-3 p-3 data-[active=false]:opacity-70',
                 )}
               >
-                <RecurringCategoryIcon item={item} />
-                <span className="min-w-0 flex-1 space-y-0.5">
-                  {/* Each fact beside what it is about: the price change
-                      under the price, the end date under the next date. */}
-                  <span className="flex flex-wrap items-baseline justify-between gap-x-2">
-                    <span className="min-w-0 font-medium break-words">
+                <RecurringAvatar item={item} today={today} />
+                <span className="min-w-0 flex-1 space-y-1">
+                  {/* The amount stays beside the name, which is cut
+                      first (the editor shows it whole). */}
+                  <span className="flex items-baseline gap-x-2">
+                    <span className="min-w-0 flex-1 truncate font-medium">
                       {item.name}
                     </span>
-                    <span className="ml-auto max-w-full text-right font-semibold whitespace-nowrap tabular-nums">
-                      {credit ? '+' : ''}
-                      {formatAmountPerPeriod(item)}
+                    <span className="shrink-0 text-right font-semibold whitespace-nowrap tabular-nums">
+                      <RowAmount item={item} credit={credit} />
                     </span>
                   </span>
-                  <span className="text-muted-foreground flex flex-wrap justify-between gap-x-2 text-xs">
-                    <span className="truncate">
-                      {item.termMonths
-                        ? `Prépayé ${item.termMonths} mois`
-                        : CADENCE_LABELS[item.cadence]}
-                      {item.categoryName ? ` · ${item.categoryName}` : ''}
-                    </span>
-                    {item.termMonths ? (
-                      <span className="ml-auto shrink-0 tabular-nums">
-                        {formatPrepaid(item)}
-                      </span>
-                    ) : (
-                      item.cadence !== 'monthly' && (
-                        <span className="ml-auto shrink-0 tabular-nums">
-                          ≈ {formatCents(item.monthlyEquivalentCents)} / mois
-                        </span>
-                      )
-                    )}
+                  <span
+                    aria-hidden="true"
+                    className="bg-muted block h-1.5 overflow-hidden rounded-full"
+                  >
+                    <span
+                      data-slot="recurring-bar"
+                      className="block h-full min-w-1.5 rounded-full"
+                      style={{
+                        width: `${(monthlyShare(item) / max) * 100}%`,
+                        backgroundColor:
+                          item.categoryColor ?? 'var(--muted-foreground)',
+                      }}
+                    />
                   </span>
-                  {item.share && (
-                    <span className="text-muted-foreground block text-xs">
-                      {shareText(item)}
-                    </span>
-                  )}
                   <span className="flex flex-wrap justify-between gap-x-2 text-xs">
                     <span className="text-muted-foreground">
                       <NextDate item={item} today={today} />
@@ -207,6 +235,17 @@ export function RecurringList({
                       </span>
                     )}
                   </span>
+                  {item.termMonths && (
+                    <span className="text-muted-foreground block text-xs tabular-nums">
+                      Prépayé · {formatCents(item.typicalAmountCents)} pour{' '}
+                      {item.termMonths} mois
+                    </span>
+                  )}
+                  {item.share && (
+                    <span className="text-muted-foreground block text-xs">
+                      {shareText(item)}
+                    </span>
+                  )}
                   {end && (
                     <span className="flex items-center gap-1 text-xs font-medium">
                       <BanIcon aria-hidden="true" className="size-3.5" />
@@ -224,10 +263,6 @@ export function RecurringList({
                     </span>
                   )}
                 </span>
-                <ChevronRightIcon
-                  aria-hidden="true"
-                  className="text-muted-foreground mt-1 size-4 shrink-0"
-                />
               </button>
             </li>
           )

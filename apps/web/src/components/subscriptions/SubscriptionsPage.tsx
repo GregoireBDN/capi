@@ -35,11 +35,10 @@ import { AddPrepaidSheet } from './AddPrepaidSheet'
 import { EndedSection } from './EndedSection'
 import { EndRecurringSheet } from './EndRecurringSheet'
 import { RecurringEditor } from './RecurringEditor'
-import { RecurringKpis } from './RecurringKpis'
-import { RecurringList } from './RecurringList'
+import { monthlyShare, RecurringList } from './RecurringList'
 import { RenewalReminders } from './RenewalReminders'
+import { countedItems, RecurringSummary } from './RecurringSummary'
 import { SuggestionsSection } from './SuggestionsSection'
-import { UpcomingTimeline } from './UpcomingTimeline'
 
 function PageSkeleton() {
   return (
@@ -108,22 +107,34 @@ export function SubscriptionsPage() {
   }, [empty, mutateDetect])
   const searching = empty && detect.isPending
 
-  const analyse = (
-    <Button
-      iconStart={<ScanSearchIcon />}
-      loading={detect.isPending}
-      onClick={() => detect.mutate({ automatic: false })}
-    >
-      Analyser mes opérations
-    </Button>
-  )
+  // The debit sections' bars measure against the biggest monthly cost;
+  // recurring incomes against their own.
+  const maxMonthlyCents = groups
+    ? Math.max(
+        0,
+        ...countedItems([
+          ...groups.subscriptions,
+          ...groups.fixed,
+          ...groups.variable,
+        ]).map(monthlyShare),
+      )
+    : 0
+
+  // Detection runs after every import (#545): a second look is rare, so it
+  // waits in the menu (the empty page offers it as a button).
+  const relaunch = {
+    label: 'Relancer la recherche',
+    icon: <ScanSearchIcon />,
+    loading: detect.isPending,
+    onSelect: () => detect.mutate({ automatic: false }),
+  }
 
   return (
     <div className="@container space-y-6">
       <PageHeader
         title="Abonnements"
-        description="Abonnements, charges fixes et revenus qui reviennent chaque semaine, mois ou année."
         actions={[
+          ...(empty ? [] : [relaunch]),
           {
             label: 'Ajouter un abonnement prépayé',
             icon: <CalendarClockIcon />,
@@ -155,7 +166,7 @@ export function SubscriptionsPage() {
           }
           description={
             searching
-              ? 'Loyer, abonnements, assurances ou salaire sont repérés dans vos opérations importées.'
+              ? undefined
               : 'Il faut quelques mois d’opérations pour repérer loyer, abonnements ou salaire. L’analyse se relance à chaque import.'
           }
           actions={
@@ -173,7 +184,7 @@ export function SubscriptionsPage() {
                   iconStart={<ScanSearchIcon />}
                   onClick={() => detect.mutate({ automatic: false })}
                 >
-                  Relancer l’analyse
+                  Relancer la recherche
                 </Button>
               </>
             )
@@ -183,8 +194,11 @@ export function SubscriptionsPage() {
 
       {groups && !empty && (
         <>
-          <div className="flex justify-end">{analyse}</div>
-          <RecurringKpis groups={groups} />
+          <RecurringSummary
+            groups={groups}
+            items={list.data ?? []}
+            today={today}
+          />
 
           <RenewalReminders
             items={list.data ?? []}
@@ -200,39 +214,35 @@ export function SubscriptionsPage() {
           )}
 
           {confirmedCount > 0 && (
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-6 @3xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] @3xl:items-start">
-              <section
-                aria-label="Opérations récurrentes"
-                className="space-y-5"
-              >
-                <RecurringList
-                  title="Abonnements"
-                  items={groups.subscriptions}
-                  today={today}
-                  onEdit={setEditing}
-                />
-                <RecurringList
-                  title="Autres charges fixes"
-                  items={groups.fixed}
-                  today={today}
-                  onEdit={setEditing}
-                />
-                <RecurringList
-                  title="Charges variables"
-                  description="Récurrentes, mais pas comptées comme charges fixes."
-                  items={groups.variable}
-                  today={today}
-                  onEdit={setEditing}
-                />
-                <RecurringList
-                  title="Revenus récurrents"
-                  items={groups.incomes}
-                  today={today}
-                  onEdit={setEditing}
-                />
-              </section>
-              <UpcomingTimeline items={list.data ?? []} today={today} />
-            </div>
+            <section aria-label="Opérations récurrentes" className="space-y-5">
+              <RecurringList
+                title="Abonnements"
+                items={groups.subscriptions}
+                today={today}
+                onEdit={setEditing}
+                maxMonthlyCents={maxMonthlyCents}
+              />
+              <RecurringList
+                title="Autres charges fixes"
+                items={groups.fixed}
+                today={today}
+                onEdit={setEditing}
+                maxMonthlyCents={maxMonthlyCents}
+              />
+              <RecurringList
+                title="Charges variables"
+                items={groups.variable}
+                today={today}
+                onEdit={setEditing}
+                maxMonthlyCents={maxMonthlyCents}
+              />
+              <RecurringList
+                title="Revenus récurrents"
+                items={groups.incomes}
+                today={today}
+                onEdit={setEditing}
+              />
+            </section>
           )}
 
           <EndedSection

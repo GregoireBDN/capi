@@ -11,7 +11,7 @@ import {
   UNDO_TOAST_MS,
   updateRecurringItem,
 } from './queries'
-import { RecurringCategoryIcon } from './RecurringCategoryIcon'
+import { RecurringAvatar } from './RecurringAvatar'
 
 /**
  * Prepaid subscriptions renewing within 30 days (#314, `renewalReminder`):
@@ -65,7 +65,7 @@ export function RenewalReminders({
         <Card key={item.id} size="sm">
           <CardContent className="space-y-3">
             <div className="flex items-start gap-2">
-              <RecurringCategoryIcon item={item} />
+              <RecurringAvatar item={item} today={today} />
               <div className="min-w-0 flex-1 space-y-0.5">
                 <p className="font-medium break-words">
                   {item.name} se renouvelle{' '}

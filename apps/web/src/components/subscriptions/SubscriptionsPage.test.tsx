@@ -196,29 +196,49 @@ describe('SubscriptionsPage', () => {
     vi.useRealTimers()
   })
 
-  it('shows the monthly total and its parts as the sections split them', async () => {
+  it('answers with the monthly total, the sum of its sections (#545)', async () => {
     renderPage()
-    const parts = await screen.findByRole('list', {
-      name: 'Répartition des charges',
-    })
-    const card = parts.closest('[data-slot="card"]')!
+    const answer = (await screen.findByText('Chaque mois')).closest(
+      '[data-slot="answer-figure"]',
+    )!
     // Streamflix (12,99 €) + Cotisation carte (48 € a year); the inactive
-    // item and the suggestions are left out.
-    expect(text(card.textContent)).toContain('16,99 € / mois')
-    expect(text(card.textContent)).toContain('204 € par an · 2 charges')
-    const rows = within(parts).getAllByRole('listitem')
-    expect(rows).toHaveLength(2)
-    for (const [row, label, amount, share] of [
-      [rows[0], 'Abonnements', '12,99 €', '76 %'],
-      [rows[1], 'Autres charges fixes', '4,00 €', '24 %'],
-    ] as const) {
-      expect(text(row.textContent)).toContain(label)
-      expect(text(row.textContent)).toContain('1 élément')
-      expect(text(row.textContent)).toContain(amount)
-      expect(text(row.textContent)).toContain(share)
-    }
-    // Recurring incomes have their own section, not a figure here.
-    expect(card.textContent).not.toContain('Revenus')
+    // item, the suggestions and the incomes are left out.
+    expect(text(answer.textContent)).toContain('16,99 €')
+    expect(
+      text(
+        screen.getByRole('heading', { name: 'Abonnements', level: 3 })
+          .parentElement!.textContent,
+      ),
+    ).toContain('12,99 € / mois')
+    expect(
+      text(
+        screen.getByRole('heading', { name: 'Autres charges fixes', level: 3 })
+          .parentElement!.textContent,
+      ),
+    ).toContain('4,00 € / mois')
+    // No button to start the detection: it runs after every import.
+    expect(
+      screen.queryByRole('button', { name: 'Analyser mes opérations' }),
+    ).toBeNull()
+  })
+
+  it('draws each row bar against the biggest monthly cost', async () => {
+    renderPage()
+    const row = await screen.findByRole('button', {
+      name: 'Modifier Streamflix',
+    })
+    const bar = row.querySelector<HTMLElement>('[data-slot="recurring-bar"]')!
+    expect(bar.style.width).toBe('100%')
+    const yearly = screen.getByRole('button', {
+      name: 'Modifier Cotisation carte',
+    })
+    // 4,00 € of 12,99 € a month.
+    expect(
+      Number.parseFloat(
+        yearly.querySelector<HTMLElement>('[data-slot="recurring-bar"]')!.style
+          .width,
+      ),
+    ).toBeCloseTo(30.8, 0)
   })
 
   it('lists confirmed items with price change, cadence and inactive badges', async () => {
@@ -226,21 +246,18 @@ describe('SubscriptionsPage', () => {
     const row = await screen.findByRole('button', {
       name: 'Modifier Streamflix',
     })
-    expect(text(row.textContent)).toContain('12,99 € / mois')
+    expect(text(row.textContent)).toContain('Streamflix12,99 €')
     expect(text(row.textContent)).toContain('+2,00 € depuis mars')
     expect(text(row.textContent)).toContain('Prochain dans 5 jours')
-    // Its category's icon heads the row (#288).
-    expect(
-      row
-        .querySelector('[data-slot="category-icon"] svg')
-        ?.getAttribute('class'),
-    ).toContain('lucide-repeat')
+    // Its initial on its category's colour heads the row (#545).
+    const monogram = row.querySelector<HTMLElement>('[data-slot="monogram"]')!
+    expect(monogram).toHaveTextContent('S')
+    expect(monogram.style.backgroundColor).toBe('rgb(124, 58, 237)')
 
     const yearly = screen.getByRole('button', {
       name: 'Modifier Cotisation carte',
     })
     expect(text(yearly.textContent)).toContain('48,00 € / an')
-    expect(text(yearly.textContent)).toContain('≈ 4,00 € / mois')
 
     const inactive = screen.getByRole('button', {
       name: 'Modifier Vidéo Exemple',
@@ -253,10 +270,10 @@ describe('SubscriptionsPage', () => {
     const timeline = await screen.findByRole('list', {
       name: 'Prochains prélèvements',
     })
-    expect(within(timeline).getByText('Streamflix')).toBeInTheDocument()
+    expect(text(timeline.textContent)).toContain('11 nov.Streamflix')
     // Yearly (March) and inactive items are not expected in the window.
-    expect(within(timeline).queryByText('Cotisation carte')).toBeNull()
-    expect(within(timeline).queryByText('Vidéo Exemple')).toBeNull()
+    expect(timeline).not.toHaveTextContent('Cotisation carte')
+    expect(timeline).not.toHaveTextContent('Vidéo Exemple')
   })
 
   it('shows a prepaid plan monthly, and its renewal to keep or cancel (#314)', async () => {
@@ -285,15 +302,19 @@ describe('SubscriptionsPage', () => {
     const row = await screen.findByRole('button', {
       name: 'Modifier Hébergeur Exemple',
     })
-    expect(text(row.textContent)).toContain('7,50 € / mois')
-    expect(text(row.textContent)).toContain('Prépayé 24 mois')
-    expect(text(row.textContent)).toContain('payé 180,00 € pour 24 mois')
+    expect(text(row.textContent)).toContain('Hébergeur Exemple7,50 €')
+    expect(text(row.textContent)).toContain('Prépayé · 180,00 € pour 24 mois')
     expect(text(row.textContent)).toContain('Renouvellement dans 14 jours')
+    // A ring fills up over the term: 716 of 731 days gone.
+    expect(row.querySelector('[data-slot="prepaid-ring"]')).toHaveAttribute(
+      'data-progress',
+      '0.98',
+    )
     // The renewal is among the upcoming debits.
     const timeline = screen.getByRole('list', {
       name: 'Prochains prélèvements',
     })
-    expect(within(timeline).getByText('Hébergeur Exemple')).toBeInTheDocument()
+    expect(timeline).toHaveTextContent('Hébergeur Exemple')
 
     const reminders = screen.getByRole('region', {
       name: 'Renouvellements à décider',
@@ -373,7 +394,7 @@ describe('SubscriptionsPage', () => {
     const user = userEvent.setup()
     renderPage()
     await user.click(
-      await screen.findByRole('button', { name: 'Analyser mes opérations' }),
+      await screen.findByRole('button', { name: 'Relancer la recherche' }),
     )
     await waitFor(() =>
       expect(api.recurringControllerDetect).toHaveBeenCalledOnce(),
@@ -539,7 +560,7 @@ describe('SubscriptionsPage', () => {
       const timeline = screen.getByRole('list', {
         name: 'Prochains prélèvements',
       })
-      expect(timeline).toHaveTextContent('StreamflixDernière échéance')
+      expect(timeline).toHaveTextContent('Streamflix · dernière échéance')
       expect(screen.queryByText('Abonnements résiliés')).toBeNull()
     })
 
@@ -575,7 +596,9 @@ describe('SubscriptionsPage', () => {
       expect(
         screen.getAllByRole('button', { name: 'Modifier Streamflix' }),
       ).toHaveLength(1)
-      expect(screen.getByText(/Aucun prélèvement attendu/)).toBeInTheDocument()
+      expect(
+        screen.queryByRole('list', { name: 'Prochains prélèvements' }),
+      ).toBeNull()
 
       await user.click(
         within(section).getByRole('button', { name: 'Modifier Streamflix' }),
@@ -689,7 +712,7 @@ describe('SubscriptionsPage', () => {
       screen.getByRole('link', { name: 'Importer un relevé' }),
     ).toHaveAttribute('href', expect.stringMatching(/^\/import/))
     expect(
-      screen.getByRole('button', { name: 'Relancer l’analyse' }),
+      screen.getByRole('button', { name: 'Relancer la recherche' }),
     ).toBeInTheDocument()
   })
 })
