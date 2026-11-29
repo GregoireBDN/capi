@@ -118,6 +118,13 @@ BUILDS=$PREVIEWS_DIR/.builds.json
 GITHUB_ENV_FILE=$PREVIEWS_DIR/github.env
 # A merge token expiring within this many days is shown on the panel.
 TOKEN_WARN_DAYS=${PREVIEW_TOKEN_WARN_DAYS:-31}
+# Seconds the timer waits after a sync before the next one (its
+# OnUnitInactiveSec), written to the index so the panel can tell when the
+# list next updates (#663). Set both together.
+SYNC_EVERY=${PREVIEW_SYNC_EVERY:-30}
+# When this sync looked at GitHub (set by `sync`); kept from the previous
+# index by the other commands.
+CHECKED_AT=
 
 log() { printf '[preview %s] %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*"; }
 
@@ -683,7 +690,7 @@ write_index() {
   PREVIEWS_DIR=$PREVIEWS_DIR PUBLIC_DIR=$PUBLIC_DIR META=$PULLS_META DOMAIN=$DOMAIN REPO=$REPO \
     BUILDS=$BUILDS REVIEW_LABELS=$REVIEW_LABELS TOKEN_EXPIRES=$(github_env GITHUB_TOKEN_EXPIRES) \
     TOKEN_SET=$([[ -n $(github_env GITHUB_TOKEN) ]] && echo 1) TOKEN_WARN_DAYS=$TOKEN_WARN_DAYS \
-    THREAD_LINK_PATTERN=$THREAD_LINK_PATTERN python3 -I -c '
+    THREAD_LINK_PATTERN=$THREAD_LINK_PATTERN CHECKED_AT=$CHECKED_AT SYNC_EVERY=$SYNC_EVERY python3 -I -c '
 import datetime, glob, json, os, re
 root, domain, repo = os.environ["PREVIEWS_DIR"], os.environ["DOMAIN"], os.environ["REPO"]
 review_labels = set(os.environ["REVIEW_LABELS"].split(","))
@@ -809,8 +816,24 @@ for n, build in builds.items():
         "look": "staging", "autoSignIn": True, "reset": "",
     })
 previews.sort(key=lambda p: (not p["visual"], -p["number"]))
+# The last sync (#663): this one, or the one the previous index named.
+checked = os.environ.get("CHECKED_AT", "")
+if not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", checked):
+    try:
+        with open(os.path.join(os.environ["PUBLIC_DIR"], "index.json")) as f:
+            checked = str(json.load(f).get("checkedAt") or "")
+    except (OSError, ValueError, AttributeError):
+        checked = ""
+    if not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", checked):
+        checked = ""
+try:
+    every = int(os.environ.get("SYNC_EVERY", ""))
+except ValueError:
+    every = 30
 index = {
     "updatedAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    "checkedAt": checked,
+    "checkEvery": every,
     "previews": previews,
     "visual": [p for p in previews if p["visual"]],
     "mergeToken": token,
@@ -953,6 +976,9 @@ sync() {
     rm -f "$PREVIEWS_DIR/pr-${line%%:*}/.deploying"
     write_index
   done
+  # The index apply writes says this sync is over (#663): the timer starts
+  # the next one SYNC_EVERY seconds after this run ends.
+  CHECKED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
   apply || failed=1
   panel || failed=1
   return "$failed"
