@@ -13,7 +13,7 @@ import { defineConfig, devices } from '@playwright/test'
  * requests/min per IP) throttles a full run: run a page or a project at a time
  * (`-g dashboard`, `--project=w320`) or use a throwaway API instance whose
  * limit is raised. See "Mobile layout conventions" in
- * docs/domain/web-mobile-layout.md.
+ * docs/domain/web-conventions.md.
  */
 const WEB_URL = process.env['WEB_URL'] ?? 'http://localhost:3000'
 
