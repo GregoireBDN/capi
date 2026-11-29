@@ -275,7 +275,9 @@ async function expectCentred(canvasElement: HTMLElement) {
       for (const fraction of FRACTIONS) {
         const measures = await measureSpecimens(canvasElement, fraction)
         console.info(
-          `[alignement ${mode} +${fraction}]`,
+          '[alignement] %s +%s %s',
+          mode,
+          fraction,
           JSON.stringify(measures.map(({ name, dx, dy }) => [name, dx, dy])),
         )
         failures.push(
