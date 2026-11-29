@@ -3,10 +3,14 @@
  * values found in the owner's documents (Google Drive folder, read by Claude,
  * never by the app).
  */
+import { z } from 'zod'
 import type {
   AccountDto,
   AccountHoldingsDto,
   AccountType,
+  CryptoPendingDto,
+  CryptoPendingItemDto,
+  DividendsDto,
   InvestmentAccountSummaryDto,
   InvestmentsSummaryDto,
   PositionsDto,
@@ -203,13 +207,94 @@ export function holdingLines(data: AccountHoldingsDto | undefined): string[] {
   })
 }
 
+/**
+ * A compte-titres' dividends (#414, #535): information only, never in a
+ * value, an invested amount or a statistic. With `detail`, each one of the
+ * last twelve months (newest first).
+ */
+export function dividendLines(
+  data: DividendsDto | undefined,
+  today: string,
+  detail = false,
+): string[] {
+  if (!data || data.dividends.length === 0) return []
+  const lines = [
+    `  Dividendes sur 12 mois : ${euros(data.last12MonthsCents)} (${euros(data.totalCents)} en tout ; information seulement, hors valeur et investi)`,
+  ]
+  if (!detail) return lines
+  const yearAgo = `${Number(today.slice(0, 4)) - 1}${today.slice(4)}`
+  for (const d of data.dividends.filter((d) => d.paidOn > yearAgo)) {
+    const security = d.securityName
+      ? ` · ${d.securityName}${d.isin ? ` (${d.isin})` : ''}`
+      : d.isin
+        ? ` · ${d.isin}`
+        : ''
+    lines.push(
+      `  · ${frenchDate(d.paidOn)} : ${euros(d.amountCents)}${security}`,
+    )
+  }
+  return lines
+}
+
+function day(iso: string): string {
+  return frenchDate(parisToday(new Date(iso)))
+}
+
+/** « D’où viennent ces 0,1 BTC ? », the app's own question (#373). */
+function pendingQuestion(item: CryptoPendingItemDto): string {
+  const coins = `${frenchQuantity(item.quantity)} ${item.symbol}`
+  if (item.type === 'opening') {
+    return `Prix de revient de vos ${coins} arrivés avant le ${day(item.at)} ? (lus à la première lecture)`
+  }
+  const verb = item.type === 'arrival' ? 'arrivés' : 'partis'
+  const from = day(item.from)
+  const to = day(item.at)
+  const when = from === to ? `le ${to}` : `entre le ${from} et le ${to}`
+  return item.type === 'arrival'
+    ? `D’où viennent ces ${coins} ? (${verb} ${when})`
+    : `Où sont partis ces ${coins} ? (${verb} ${when})`
+}
+
+/**
+ * A crypto account's « À préciser » (#373, #535): their number, and with
+ * `detail` each question with what could be its other side (account names,
+ * quantities and days only, never an address or a hash).
+ */
+export function pendingLines(
+  data: CryptoPendingDto | undefined,
+  detail = false,
+): string[] {
+  if (!data || data.items.length === 0) return []
+  const lines = [
+    `  À préciser : ${data.items.length} mouvement(s) à expliquer dans l'application (page du compte › « À préciser »)${detail ? ' :' : ''}`,
+  ]
+  if (!detail) return lines
+  for (const item of data.items) {
+    lines.push(`  · ${pendingQuestion(item)}`)
+    const candidates = item.candidates.map(
+      (c) =>
+        `${c.accountName}, ${frenchQuantity(c.quantity)} ${item.symbol} le ${day(c.at)}`,
+    )
+    if (candidates.length > 0) {
+      lines.push(`    peut-être : ${candidates.join(' ; ')}`)
+    }
+  }
+  return lines
+}
+
 export const listInvestmentAccountsTool = defineTool({
   name: 'list_investment_accounts',
   title: 'Comptes de placement',
   description:
-    "Open investment accounts (PEA, compte-titres, life insurance, employee savings, crypto) with their institution, crypto source, last value and its date, what was invested with the latent result and rate (crypto: the cost of the coins held, carried across transfers between the owner's accounts; coins of unknown cost named apart; the realised gain of sales), whether they are stale, and the lines of a PEA or a compte-titres (ISIN, quantity, value, PRU and result, then its cash) or a crypto account's assets (quantity, value, cost, result). Call it before importing statement values: only documents dated after the last snapshot need importing, and it gives the account names add_investment_snapshots, sync_security_positions and sync_crypto_holdings accept.",
-  inputSchema: {},
-  async run({ api }) {
+    "Open investment accounts (PEA, compte-titres, life insurance, employee savings, crypto): institution, crypto source, last value and date, invested amount with result and rate (crypto: cost of the coins held, unknown costs apart, realised gain), stale ones; a PEA's or compte-titres' lines (ISIN, quantity, value, PRU, result, cash) and dividends over 12 months (information only); a crypto account's assets and its « À préciser » count (answered in the app). With `account`: that account, its dividends of the year and each « À préciser » question. Call it before importing statement values (only documents after the last snapshot); it gives the names the investment write tools accept.",
+  inputSchema: {
+    account: z
+      .string()
+      .max(100)
+      .optional()
+      .describe('An investment account, for its detail.'),
+  },
+  async run({ api, now }, args) {
     const [summary, accounts] = await Promise.all([
       api.get<InvestmentsSummaryDto>('/api/investments/summary'),
       listAccounts(api),
@@ -218,9 +303,17 @@ export const listInvestmentAccountsTool = defineTool({
       return "Aucun compte de placement ouvert. Pour en ajouter un, voir create_investment_account (la création se fait dans l'application)."
     }
     const byId = new Map(accounts.map((a) => [a.id, a]))
+    const detail = args.account !== undefined
+    let rows = summary.accounts
+    if (args.account !== undefined) {
+      const open = accounts.filter((a) => rows.some((row) => row.id === a.id))
+      const picked = pickAccount(open, args.account)
+      rows = rows.filter((row) => row.id === picked.id)
+    }
+    const today = parisToday(now())
     // The lines of a PEA or a compte-titres (ADR 0006, #413, #414), under
     // its row.
-    const withLines = summary.accounts.filter((row) => takesPositions(row.type))
+    const withLines = rows.filter((row) => takesPositions(row.type))
     const positions = new Map(
       await Promise.all(
         withLines.map(
@@ -232,34 +325,68 @@ export const listInvestmentAccountsTool = defineTool({
         ),
       ),
     )
-    // A crypto account's assets (#523): stored prices only, never a refresh.
-    const holdings = new Map(
+    // A compte-titres' dividends (#414, #535): information only.
+    const dividends = new Map(
       await Promise.all(
-        summary.accounts
-          .filter((row) => row.type === 'crypto')
+        rows
+          .filter((row) => row.type === 'securities')
           .map(
             async (row) =>
               [
                 row.id,
-                await api.get<AccountHoldingsDto>(
-                  `/api/accounts/${row.id}/holdings`,
+                await api.get<DividendsDto>(
+                  `/api/accounts/${row.id}/dividends`,
                 ),
               ] as const,
           ),
       ),
     )
-    const stale = summary.accounts.filter(
-      (a) => a.stale || a.valueCents === null,
+    const cryptoRows = rows.filter((row) => row.type === 'crypto')
+    // A crypto account's « À préciser » (#373, #535).
+    const pending = new Map(
+      await Promise.all(
+        cryptoRows.map(
+          async (row) =>
+            [
+              row.id,
+              await api.get<CryptoPendingDto>(
+                `/api/accounts/${row.id}/crypto-pending`,
+              ),
+            ] as const,
+        ),
+      ),
     )
+    // A crypto account's assets (#523): stored prices only, never a refresh.
+    const holdings = new Map(
+      await Promise.all(
+        cryptoRows.map(
+          async (row) =>
+            [
+              row.id,
+              await api.get<AccountHoldingsDto>(
+                `/api/accounts/${row.id}/holdings`,
+              ),
+            ] as const,
+        ),
+      ),
+    )
+    const stale = rows.filter((a) => a.stale || a.valueCents === null)
     const lines = [
-      `Placements : ${euros(summary.totals.valueCents)} au total (dernières valeurs connues).`,
-      '',
-      ...summary.accounts.flatMap((row) => [
+      ...(detail
+        ? []
+        : [
+            `Placements : ${euros(summary.totals.valueCents)} au total (dernières valeurs connues).`,
+            '',
+          ]),
+      ...rows.flatMap((row) => [
         accountLine(row, byId.get(row.id)),
         ...positionLines(positions.get(row.id)),
+        ...dividendLines(dividends.get(row.id), today, detail),
         ...holdingLines(holdings.get(row.id)),
+        ...pendingLines(pending.get(row.id), detail),
       ]),
     ]
+    if (detail) return lines.join('\n')
     lines.push(
       '',
       stale.length > 0
