@@ -2,6 +2,16 @@
 
 From Wednesday to Sunday (#601; Monday and Tuesday are rest days, see [routines](routines.md)), the Claude project starts the next ready tickets by itself, one development thread per ticket, **up to 6 at once**. The owner never labels or writes anything for a ticket to start: every ticket that waits for nothing is ready, and he only answers decision cards and tests previews from the phone. Nothing runs on the server or on the owner's Mac (the agents stay in Claude Code's cloud; previews run on the server, [previews runbook](previews.md)).
 
+## In short
+
+Moved word for word from `CLAUDE.md` by #626, which keeps a one-line summary of each and links here.
+
+- **Morning routine** (#601, this page): from Wednesday to Sunday (the owner's week starts on Friday, when his weekly limit resets; Monday and Tuesday are rest days) the Claude project starts every ready issue in roadmap order, one thread each, `prêt` → `en-cours`, at most 6 open `en-cours` issues (3 visual) at once, one migration at a time: at 6:00, 12:00 and 18:00 Europe/Paris and as soon as an issue closes. Ready is computed, never set by hand: no open GitHub « blocked by » issue, not an epic, `à-toi`, `proposition` or `pas-maintenant` (owner's rule, 2026-11-29); a closing thread relabels the issues it was blocking. A thread decides alone how to build its ticket and auto-merges non-visual PRs; it asks the owner by decision card for a visual direction (2–3 mockups), a `visuel` PR (preview link, « Fusionner · Corriger »), an `à-valider` PR, a change of scope or anything irreversible; releases stay the owner's. Follow-up work becomes a new issue (with its « blocked by » link if it waits for one). The other routines (the morning brings GitHub up to date first; security audit on Friday, maintainability on Saturday, product proposals on Sunday, at most 6 cards a week; a Thursday review of the week, the artifacts and a release proposal; a month-end reminder on the 1st) file `proposition` issues with one decision card each, « Oui » removing the label: [`docs/runbooks/routines.md`](routines.md).
+
+## Auto-merge
+
+- **Auto-merge** (#600): `.github/workflows/pr-labels.yml` labels a PR `visuel` when it changes `apps/web/**`, `packages/ui/**` or `apps/ui-docs/**` (the owner tests it on the phone), and `à-valider` when it changes `apps/api/drizzle/**`, `apps/api/src/auth/**`, `.github/workflows/**`, `deploy/**` or a `docker-compose*.yml` (the owner reads it). A development session that opens a PR waits for that workflow (a few seconds), then, if the PR has **neither label**, enables auto-merge (squash) with its own GitHub access, never with `GITHUB_TOKEN` (a merge by it would not start staging); the four required checks still gate it. A labelled PR waits for the owner; a `visuel` one always says **what to test** (2–5 steps: screen, action, what he should see) in its « À tester » section, on its card and on the « Routines Capi » page ([morning routine](#decision-rules)), and the workflow turns auto-merge off on it if anyone enables it or a later push adds a label. Releases to production stay the owner's tag and approval.
+
 ## When a ticket is ready
 
 Readiness is computed, never chosen by hand (owner's rule, 2026-11-29: « tous mes tickets sont prêts, sauf ceux qui dépendent d'un autre »):

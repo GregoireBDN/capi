@@ -4,6 +4,7 @@ Each feature's details, moved out of [`CLAUDE.md`](../../CLAUDE.md) by #422 so t
 
 | File                                                 | What it holds                                                                                             |
 | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| [`several-users.md`](several-users.md)               | Owner in place, request scope, the two locks, database specs                                              |
 | [`transactions.md`](transactions.md)                 | Kind follows category, transfer links, manual transactions, hand edits, splits, the transaction editor    |
 | [`money-owed.md`](money-owed.md)                     | Contacts, receivables, repayments, the counting rule, shared recurring items, « Dépenses partagées »      |
 | [`recurring.md`](recurring.md)                       | Detection, prepaid subscriptions, cancellation                                                            |

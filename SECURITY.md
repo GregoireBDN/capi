@@ -2,6 +2,12 @@
 
 Capi is a single-user, self-hosted app holding personal financial data. Production is only reachable through Tailscale.
 
+## In short
+
+Moved word for word from `CLAUDE.md` by #626, which keeps a one-line summary of each and links here.
+
+- **Security checks** ([`SECURITY.md`]()): `security.yml` (on every PR, push to main, weekly and release: `pnpm audit --prod` gated by `.github/security/audit-allowlist.json` through `scripts/audit-prod.mjs`, Semgrep, gitleaks) and `container-scan.yml` (Trivy on the API, web and MCP adapter images when a Dockerfile changes, weekly, and in `release.yml` before pushing). Every job declares least-privilege `permissions:`; actions are pinned by full commit SHA with the version in a comment, scanner and base images by digest (Dependabot bumps them). An accepted finding needs a `fix` issue and an allow-list entry with its reason. pnpm (`packageManager`, pinned with its sha512) enforces `minimumReleaseAge` (7 days), `trustPolicy: no-downgrade` and `blockExoticSubdeps` from `pnpm-workspace.yaml` whenever it resolves; an exception is an exact `name@version` in `minimumReleaseAgeExclude` / `trustPolicyExclude` with a commented reason (see the file and `SECURITY.md`), never a lowered setting. The manual audit (#102) lives in `docs/security/`: threat model, ASVS 4.0 L2 checklist, dated report and `pentest/stack.sh` (re-runnable checks against a throwaway `capi-audit` stack); re-run it and update the checklist when auth, the proxy or the deployment changes.
+
 ## Reporting a vulnerability
 
 Do not open a public issue or PR describing it. Report it privately to the owner (GitHub: Security → Report a vulnerability, or directly). Never include real financial data (CSV rows, labels, amounts, balances, account numbers) or a live secret in a report: describe it, or use synthetic values.
