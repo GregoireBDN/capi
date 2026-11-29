@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { decideInstallPrompt } from './install-decision'
 import type { InstallInputs } from './install-decision'
 
-const NOTHING = { never: false, alwaysOpen: false, dismissed: false }
+const NOTHING = {
+  never: false,
+  alwaysOpen: false,
+  saidInstalled: false,
+  dismissed: false,
+}
 
 function decide(over: Partial<InstallInputs>) {
   return decideInstallPrompt({
@@ -51,7 +56,7 @@ describe('decideInstallPrompt (#539)', () => {
       expect(decide({ canPrompt: false })).toBe('none')
     })
 
-    it('« Ne plus me demander » and « Non » in this tab silence it', () => {
+    it('« Ne plus me demander » and « Non » (until a reload) silence it', () => {
       for (const browser of ['chromium', 'ios', 'mac-safari'] as const) {
         const base = { browser, canPrompt: true, installed: null }
         expect(decide({ ...base, choices: { ...NOTHING, never: true } })).toBe(
@@ -61,6 +66,33 @@ describe('decideInstallPrompt (#539)', () => {
           decide({ ...base, choices: { ...NOTHING, dismissed: true } }),
         ).toBe('none')
       }
+    })
+  })
+
+  describe('Safari, told « C’est fait »', () => {
+    it('reminds where the app is, since a tab cannot open it', () => {
+      const said = { ...NOTHING, saidInstalled: true }
+      expect(
+        decide({
+          browser: 'ios',
+          mobile: true,
+          installed: null,
+          choices: said,
+        }),
+      ).toBe('home-screen')
+      expect(
+        decide({ browser: 'mac-safari', installed: null, choices: said }),
+      ).toBe('home-screen')
+    })
+
+    it('believes the browser over it where the browser knows', () => {
+      expect(
+        decide({
+          canPrompt: true,
+          installed: false,
+          choices: { ...NOTHING, saidInstalled: true },
+        }),
+      ).toBe('install')
     })
   })
 

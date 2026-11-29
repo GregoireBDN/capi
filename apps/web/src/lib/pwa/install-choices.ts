@@ -2,38 +2,39 @@ import type { InstallChoices } from './install-decision'
 
 /**
  * The install prompt's choices (#539), per browser: nothing sensitive, no API.
- * « Ne plus me demander » and « Toujours ouvrir dans l'app » last
- * (`localStorage`); « Non » and « Rester ici » only for this tab
- * (`sessionStorage`), so the next launch asks again. Storage refused (a
+ * « Ne plus me demander », « Toujours ouvrir dans l'app » and « C'est fait »
+ * (Safari, which cannot tell it is installed) last (`localStorage`); « Non »,
+ * « Rester ici » or a tap outside only until the page is loaded again (the
+ * owner: a reload asks again unless « Ne plus me demander » was ticked), kept
+ * in memory so moving between pages does not ask again. Storage refused (a
  * private window) behaves as if nothing was chosen.
  */
 const NEVER_KEY = 'capi:install-never'
 const ALWAYS_OPEN_KEY = 'capi:install-always-open'
-const DISMISSED_KEY = 'capi:install-dismissed'
+const SAID_INSTALLED_KEY = 'capi:install-done'
 
-type Area = 'local' | 'session'
+let dismissed = false
 
-function area(which: Area): Storage | null {
+function storage(): Storage | null {
   try {
-    if (typeof window === 'undefined') return null
-    return which === 'local' ? window.localStorage : window.sessionStorage
+    return typeof window === 'undefined' ? null : window.localStorage
   } catch {
     return null
   }
 }
 
-function read(which: Area, key: string): boolean {
+function read(key: string): boolean {
   try {
-    return area(which)?.getItem(key) === '1'
+    return storage()?.getItem(key) === '1'
   } catch {
     return false
   }
 }
 
-function write(which: Area, key: string, value: boolean) {
+function write(key: string, value: boolean) {
   try {
-    if (value) area(which)?.setItem(key, '1')
-    else area(which)?.removeItem(key)
+    if (value) storage()?.setItem(key, '1')
+    else storage()?.removeItem(key)
   } catch {
     // Not saved: asked again next time.
   }
@@ -41,21 +42,34 @@ function write(which: Area, key: string, value: boolean) {
 
 export function readInstallChoices(): InstallChoices {
   return {
-    never: read('local', NEVER_KEY),
-    alwaysOpen: read('local', ALWAYS_OPEN_KEY),
-    dismissed: read('session', DISMISSED_KEY),
+    never: read(NEVER_KEY),
+    alwaysOpen: read(ALWAYS_OPEN_KEY),
+    saidInstalled: read(SAID_INSTALLED_KEY),
+    dismissed,
   }
 }
 
+/** Off: also forgets « C'est fait », so a removed app is offered again. */
 export function setNeverAsk(value: boolean) {
-  write('local', NEVER_KEY, value)
+  write(NEVER_KEY, value)
+  if (!value) write(SAID_INSTALLED_KEY, false)
 }
 
 export function setAlwaysOpen(value: boolean) {
-  write('local', ALWAYS_OPEN_KEY, value)
+  write(ALWAYS_OPEN_KEY, value)
 }
 
-/** « Non » or « Rester ici »: not again in this tab. */
-export function dismissForThisTab() {
-  write('session', DISMISSED_KEY, true)
+/** « C'est fait » under Safari's how-to: Safari cannot see it otherwise. */
+export function setSaidInstalled(value: boolean) {
+  write(SAID_INSTALLED_KEY, value)
+}
+
+/** « Non », « Rester ici », a tap outside: not again until a reload. */
+export function dismissUntilReload() {
+  dismissed = true
+}
+
+/** For tests: a fresh page load. */
+export function resetDismissal() {
+  dismissed = false
 }

@@ -16,6 +16,7 @@ export function InstallSettings() {
   const [choices, setChoices] = useState({
     never: false,
     alwaysOpen: false,
+    saidInstalled: false,
     dismissed: false,
   })
   useEffect(() => setChoices(readInstallChoices()), [])

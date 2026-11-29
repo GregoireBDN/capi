@@ -25,10 +25,11 @@ import {
   readInstallPrompt,
 } from '#/lib/pwa/install-allowed'
 import {
-  dismissForThisTab,
+  dismissUntilReload,
   readInstallChoices,
   setAlwaysOpen,
   setNeverAsk,
+  setSaidInstalled,
 } from '#/lib/pwa/install-choices'
 import { decideInstallPrompt } from '#/lib/pwa/install-decision'
 import type { InstallPromptKind } from '#/lib/pwa/install-decision'
@@ -173,29 +174,34 @@ function InstallSheet({
   const [pending, setPending] = useState(false)
   const copy = COPY[kind]
 
-  /** « Non », « Rester ici », ✕ or a tap outside: asked again next launch. */
+  /** « Non », « Rester ici » or a tap outside: asked again after a reload. */
   const decline = () => {
     if (ticked && kind !== 'open') setNeverAsk(true)
-    dismissForThisTab()
+    dismissUntilReload()
     onDone()
   }
 
-  /** « OK » under a how-to: the same, the owner read it. */
-  const acknowledge = decline
+  /** « C'est fait » under Safari's how-to: Safari cannot see it otherwise. */
+  const done = () => {
+    setSaidInstalled(true)
+    if (ticked) setNeverAsk(true)
+    dismissUntilReload()
+    onDone()
+  }
 
   const install = async () => {
     if (ticked) setNeverAsk(true)
     setPending(true)
     const accepted = await promptInstall()
     setPending(false)
-    // Refused in the browser's own dialog: not again in this tab.
-    if (!accepted) dismissForThisTab()
+    // Refused in the browser's own dialog: not again until a reload.
+    if (!accepted) dismissUntilReload()
     onDone()
   }
 
   const open = () => {
     if (ticked) setAlwaysOpen(true)
-    dismissForThisTab()
+    dismissUntilReload()
     openInInstalledApp()
     onHanded()
   }
@@ -222,8 +228,17 @@ function InstallSheet({
               {copy.title}
             </SheetTitle>
             {/* The how-to says it with its steps; the others show one icon. */}
-            <SheetDescription className="sr-only">
-              {copy.description}
+            {/* A tab cannot open the app there: says where it is. */}
+            <SheetDescription
+              className={
+                kind === 'home-screen'
+                  ? 'text-muted-foreground text-sm text-balance'
+                  : 'sr-only'
+              }
+            >
+              {kind === 'home-screen' && onMac()
+                ? 'Ouvrez-la depuis le Dock.'
+                : copy.description}
             </SheetDescription>
           </div>
 
@@ -266,14 +281,25 @@ function InstallSheet({
                 <SecondButton onClick={decline}>Rester ici</SecondButton>
               </>
             )}
-            {(kind === 'howto-ios' ||
-              kind === 'howto-mac' ||
-              kind === 'home-screen') && (
+            {(kind === 'howto-ios' || kind === 'howto-mac') && (
+              <>
+                <Button
+                  size="lg"
+                  fullWidth
+                  className="rounded-xl"
+                  onClick={done}
+                >
+                  C’est fait
+                </Button>
+                <SecondButton onClick={decline}>Plus tard</SecondButton>
+              </>
+            )}
+            {kind === 'home-screen' && (
               <Button
                 size="lg"
                 fullWidth
                 className="rounded-xl"
-                onClick={acknowledge}
+                onClick={decline}
               >
                 OK
               </Button>
@@ -436,5 +462,16 @@ function GuideTile({
         {caption}
       </span>
     </li>
+  )
+}
+
+function onMac(): boolean {
+  return (
+    typeof navigator !== 'undefined' &&
+    detectBrowser(
+      navigator.userAgent,
+      navigator.platform,
+      navigator.maxTouchPoints,
+    ).browser === 'mac-safari'
   )
 }

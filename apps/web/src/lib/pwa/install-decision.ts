@@ -29,7 +29,9 @@ export interface InstallChoices {
   never: boolean
   /** « Toujours ouvrir dans l'app »: the tab hands over at once. */
   alwaysOpen: boolean
-  /** « Non » / « Rester ici » in this tab: asked again on the next launch. */
+  /** « C'est fait » under Safari's how-to (Safari cannot tell by itself). */
+  saidInstalled: boolean
+  /** « Non » / « Rester ici » / a tap outside: asked again after a reload. */
   dismissed: boolean
 }
 
@@ -58,7 +60,7 @@ export type InstallPromptKind =
   | 'howto-mac'
   /** Installed, computer: Ouvrir / Rester ici / Toujours ouvrir dans l'app. */
   | 'open'
-  /** Installed, Android: open it from the home screen. */
+  /** Installed where a tab cannot open it (Android, Safari): a reminder. */
   | 'home-screen'
   /** « Toujours ouvrir dans l'app » saved: hand over at once. */
   | 'handoff'
@@ -67,11 +69,16 @@ export function decideInstallPrompt(input: InstallInputs): InstallPromptKind {
   const { choices } = input
   if (!input.allowed || input.standalone) return 'none'
 
-  if (input.installed === true) {
+  // Safari never knows: it believes the owner's « C'est fait ».
+  const installed =
+    input.installed === true ||
+    (input.installed !== false && choices.saidInstalled)
+
+  if (installed) {
     if (input.mobile || input.browser !== 'chromium') {
       return choices.never || choices.dismissed ? 'none' : 'home-screen'
     }
-    // « Rester ici » in this tab wins over « Toujours », for this tab only.
+    // « Rester ici » wins over « Toujours » until the page is loaded again.
     if (choices.dismissed) return 'none'
     if (choices.alwaysOpen) return 'handoff'
     return choices.never ? 'none' : 'open'
