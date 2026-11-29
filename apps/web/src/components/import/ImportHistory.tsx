@@ -282,7 +282,7 @@ export function ImportHistory({
         <SheetContent
           side="bottom"
           showCloseButton={false}
-          className="mx-auto max-h-[90svh] w-full max-w-2xl overflow-y-auto rounded-t-xl"
+          className="mx-auto max-h-[90svh] w-full max-w-2xl rounded-t-xl"
         >
           {opened && (
             <>
@@ -304,7 +304,7 @@ export function ImportHistory({
                   </Button>
                 </SheetClose>
               </SheetHeader>
-              <div className="px-4 pb-6">
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6">
                 <ImportsBody
                   group={opened}
                   months={false}
