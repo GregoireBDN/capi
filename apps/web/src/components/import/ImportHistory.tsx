@@ -3,6 +3,7 @@ import {
   Button,
   Card,
   CardContent,
+  cn,
   ConfirmDialog,
   Sheet,
   SheetContent,
@@ -25,6 +26,7 @@ import { toast } from 'sonner'
 import { importsControllerFindOne, importsControllerRemove } from '#/api'
 import type { AccountDto, ImportDetailDto, ImportSummaryDto } from '#/api'
 import { currentDay } from '#/lib/calendar'
+import { ROW_BUTTON, ROW_LIST } from '#/lib/row-list'
 import { importKeys, importsQuery, unwrap } from './api'
 import { genericErrorMessage } from './errors'
 import {
@@ -209,19 +211,18 @@ export function ImportHistory({
 
   return (
     <section aria-label="Imports par compte">
-      <Card className="py-0">
-        <CardContent className="divide-border divide-y px-0">
-          {groups.map((group) => (
+      <ul className={ROW_LIST}>
+        {groups.map((group) => (
+          <li key={group.id}>
             <AccountRow
-              key={group.id}
               group={group}
               today={today}
               activeId={activeId}
               onOpen={() => setOpenId(group.id)}
             />
-          ))}
-        </CardContent>
-      </Card>
+          </li>
+        ))}
+      </ul>
 
       <Sheet
         open={opened !== undefined}
@@ -309,7 +310,7 @@ function AccountRow({ group, today, activeId, onOpen }: AccountRowProps) {
       type="button"
       onClick={onOpen}
       aria-label={group.name}
-      className="hover:bg-muted/40 flex w-full items-center gap-3 px-4 py-3 text-left transition-colors first:rounded-t-[inherit] last:rounded-b-[inherit]"
+      className={cn(ROW_BUTTON, 'flex items-center gap-3 px-3 py-2.5')}
     >
       <span
         aria-hidden
@@ -318,8 +319,10 @@ function AccountRow({ group, today, activeId, onOpen }: AccountRowProps) {
         <Icon className="size-4" />
       </span>
       <span className="min-w-0 flex-1 space-y-1.5">
-        <span className="flex items-baseline justify-between gap-2">
-          <span className="truncate font-medium">{group.name}</span>
+        <span className="flex items-center justify-between gap-2">
+          <span className="truncate leading-tight font-medium">
+            {group.name}
+          </span>
           <span className="text-muted-foreground flex shrink-0 items-center gap-1 text-xs whitespace-nowrap">
             {waiting ? (
               <HourglassIcon
@@ -428,7 +431,7 @@ function AccountImports({
         {committed.length === 0 && pending.length === 0 ? (
           <p className="text-muted-foreground text-sm">Aucun import.</p>
         ) : (
-          <ul className="divide-border divide-y">
+          <ul className="space-y-0.5">
             {committed.map((item) => (
               <li
                 key={item.id}
