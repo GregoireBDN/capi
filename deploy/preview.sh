@@ -135,9 +135,9 @@ repo = os.environ["REPO"].lower()
 meta = {}
 limit = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=int(os.environ["MAX_AGE_DAYS"]))
 rows = []
-heading = re.compile(r"^##[ \t]*" + re.escape(os.environ["TEST_HEADING"]) + r"[ \t]*$", re.M | re.I)
-item = re.compile(r"^[ \t]*(?:[0-9]{1,2}[.)]|[-*+])[ \t]+(?:\[[ xX]\][ \t]+)?(.+)$", re.M)
-path = re.compile(r"^`(/[A-Za-z0-9/_.~?=&%-]{0,100})`[ \t]*")
+heading = re.compile(r"^##[ \t]*" + re.escape(os.environ["TEST_HEADING"]) + r"[ \t]*(?:\n|\Z)", re.M | re.I)
+item = re.compile(r"^[ \t]*(?:[0-9]{1,2}[.)]|[-*+])[ \t]+(?:\[[ xX]\][ \t]+)?(.+)", re.M)
+path = re.compile(r"^\x60(/[A-Za-z0-9/_.~?=&%-]{0,100})\x60[ \t]*")
 # The steps of the body'"'"'s test section: list items, comments and HTML dropped,
 # plain text; an optional leading path in backticks, kept apart.
 def steps(body):
@@ -154,7 +154,7 @@ def steps(body):
         where = link.group(1) if link else ""
         text = text[link.end():] if link else text
         text = re.sub(r"<[^>]*>", "", text)
-        text = re.sub(r"\*\*|__|`", "", text)
+        text = re.sub(r"\*\*|__|\x60", "", text)
         text = " ".join(text.split())[:200]
         if text:
             out.append({"text": text, "path": where})
