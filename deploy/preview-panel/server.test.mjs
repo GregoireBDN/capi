@@ -301,7 +301,7 @@ test('each state has its pill; only a ready preview can be opened', async () => 
       preview(1, { state: 'building', since: '2026-11-29T08:00:00Z' }),
       now,
     ),
-    /badge busy.*Images · ~4 min/,
+    /badge wait busy.*Images en construction · ~4 min/,
   )
   assert.match(
     stateBadge(
@@ -312,12 +312,12 @@ test('each state has its pill; only a ready preview can be opened', async () => 
   )
   assert.match(
     stateBadge(preview(1, { state: 'removing' })),
-    /badge gone.*Suppression/,
+    /badge gone busy.*Suppression/,
   )
   assert.match(stateBadge(preview(1, { state: 'build-failed' })), /badge bad/)
   assert.match(
     stateBadge(preview(1, { updating: true })),
-    /badge busy.*nouvelle version/,
+    /badge ok busy.*nouvelle version/,
   )
   assert.match(stateBadge(preview(1)), /badge ok.*Prêt/)
   assert.ok(inTransition(preview(1, { state: 'starting' })))

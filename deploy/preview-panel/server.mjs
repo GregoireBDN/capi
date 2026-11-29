@@ -279,33 +279,50 @@ function tokenNotice(token) {
     : ''
 }
 
-// Each state's pill: its tone (colour, and a blinking dot while something is
-// happening) and its words. Images take about 6 minutes, a start about one.
+// Each state's icon, always the same small size beside the title: its tone
+// (orange = on its way, green = ready, grey = going, red = failed), its
+// drawing and its name (title and label). Images take about 6 minutes.
 const BUILD_MINUTES = 6
+const ICONS = {
+  hourglass:
+    '<path d="M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9"/>',
+  play: '<path d="M8 5v14l11-7z"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  refresh:
+    '<path d="M20 11a8 8 0 0 0-14.3-4.3L4 9M4 4v5h5M4 13a8 8 0 0 0 14.3 4.3L20 15M20 20v-5h-5"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  alert: '<path d="M12 5.5v8.5M12 18.5v.5"/>',
+}
 const STATES = {
-  building: ['busy', 'Images'],
-  'build-failed': ['bad', 'Échec des images'],
-  starting: ['busy', 'Démarrage · ~1 min'],
-  up: ['ok', 'Prêt'],
-  failed: ['bad', 'Échec'],
-  removing: ['gone', 'Suppression'],
+  building: ['wait', 'hourglass', 'Images en construction'],
+  'build-failed': ['bad', 'alert', 'Échec des images'],
+  starting: ['wait', 'play', 'Démarrage · ~1 min'],
+  up: ['ok', 'check', 'Prêt'],
+  failed: ['bad', 'alert', 'Échec'],
+  removing: ['gone', 'trash', 'Suppression'],
 }
 const TRANSITIONS = new Set(['building', 'starting', 'removing'])
 
-/** The pill of a preview's state, with the minutes left while images build. */
+/** The icon of a preview's state; its name says the minutes left while
+ * images build. */
 export function stateBadge(preview, now = Date.now()) {
   if (preview.state === 'up' && preview.updating)
-    return statePill('busy', 'Prêt · nouvelle version')
-  const [tone, text] = STATES[preview.state] ?? STATES.starting
-  if (preview.state !== 'building') return statePill(tone, text)
+    return stateIcon(
+      'ok busy',
+      'refresh',
+      'Prêt · nouvelle version en construction',
+    )
+  const [tone, icon, text] = STATES[preview.state] ?? STATES.starting
+  if (preview.state !== 'building') return stateIcon(tone, icon, text)
   const since = Date.parse(preview.since ?? '')
   const left = Number.isNaN(since)
     ? BUILD_MINUTES
     : Math.max(1, BUILD_MINUTES - Math.floor((now - since) / 60000))
-  return statePill(tone, `${text} · ~${left} min`)
+  return stateIcon(tone, icon, `${text} · ~${left} min`)
 }
-const statePill = (tone, text) =>
-  `<span class="badge ${tone}"><span class="dot" aria-hidden="true"></span>${escape(text)}</span>`
+const stateIcon = (tone, icon, text) =>
+  `<span class="badge ${tone}${TONES_BUSY.has(tone) ? ' busy' : ''}" role="img" aria-label="${escape(text)}" title="${escape(text)}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[icon]}</svg></span>`
+const TONES_BUSY = new Set(['wait', 'gone'])
 
 /** Whether the page should refresh by itself: something is on its way. */
 export const inTransition = (preview) =>
@@ -321,9 +338,8 @@ function waitingCard(preview) {
     <header class="card-head">
       <a class="num" href="${escape(preview.pullUrl)}">#${n}</a>
       <h2 class="title">${escape(preview.title)}</h2>
-      ${preview.visual ? '<span class="chip">visuel</span>' : ''}
+      ${stateBadge(preview)}
     </header>
-    ${stateBadge(preview)}
   </article>`
 }
 
@@ -343,9 +359,8 @@ function card(preview, request, { confirmReset, confirmMerge, mergeEnabled }) {
     <header class="card-head">
       <a class="num" href="${escape(preview.pullUrl)}">#${n}</a>
       <h2 class="title">${escape(preview.title)}</h2>
-      ${preview.visual ? '<span class="chip">visuel</span>' : ''}
+      ${stateBadge(preview)}
     </header>
-    ${stateBadge(preview)}
     ${review(preview, request, { confirmMerge, mergeEnabled })}
     <form method="post" action="${action}" class="seg" aria-label="Apparence">
       ${seg('staging', 'Staging')}${seg('production', 'Production')}
