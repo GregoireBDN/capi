@@ -1,0 +1,61 @@
+# Web: glass (verre)
+
+Part of [web conventions](web-conventions.md), split by #627. The domain rules, workflow conventions and architecture of [`CLAUDE.md`](../../CLAUDE.md) apply here too.
+
+## Verre (glass)
+
+The look the owner chose for the whole app (#503, recipe « A · Givré », the month bar of #502 extended).
+Tokens and utilities in `packages/ui/src/globals.css` (#504), shown over a busy page in Storybook « Foundations / Verre ».
+The redesign (#505–#509) moved every family onto them and #510 swept what was left: no old token, no divider, no hand-set `bg-popover` or ad hoc shadow remains in `apps/web`.
+
+| Utility                       | Where                                         | What                                                                                                                  |
+| ----------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `glass-chrome`                | header, month bar, sidebar                    | `--glass-chrome` (90 %), blur `--glass-blur`, shadow below, no sheen, no line                                         |
+| `glass-panel`                 | sheets, dialogs, popovers, menus, toasts      | `--glass-panel` (`--popover` at 94 %), blur, sheen, `shadow-glass-lg`                                                 |
+| `glass-card`                  | cards on the page                             | opaque `--card`, sheen, `--glass-shadow-md`, no ring, rows separated by space                                         |
+| `glass-well`                  | a segmented control's thumb                   | opaque `--card`, sheen, `--glass-shadow-sm`                                                                           |
+| `glass-bar`                   | the month toolbar's bars (#505)               | opaque `--card`, slightly hollow (inner shadow), no border                                                            |
+| `glass-key`                   | the month toolbar's keys (#505)               | `--primary` with white text, sheen on top, a shadow of its colour; flat when disabled                                 |
+| `glass-field`                 | fields, search bars, pickers (#507)           | a faint hollow, no border; `-filled` raised once filled, `-focus` primary edge and glow, `-invalid` red tint and edge |
+| `glass-overlay`               | behind a sheet or a dialog                    | light veil, 2px blur                                                                                                  |
+| `bg-glass-fill`               | secondary and icon buttons, a segmented track | `--foreground` at 6 %, no border                                                                                      |
+| `shadow-glass-primary`        | the solid primary button                      | a soft shadow in the primary colour                                                                                   |
+| `glass-solid`                 | every solid button (#506)                     | sheen on top + a soft shadow in its own colour (`--glass-tint`), composes with focus rings                            |
+| `text-glass-muted-foreground` | muted text on the chrome and on panels        | `--foreground` at 75 % (`muted-foreground` drops to 3.7:1 when black content is under the chrome)                     |
+
+**Fields** (#507, the owner's « B · Creusé »): every field of `@capi/ui` (`Input`, `SearchField`, `InputGroup`, `Textarea`, `PasswordInput`, `InputOTP`, `DateField`, `NativeSelect`, `FilterControl` / `FilterToggle`) is a `glass-field` hollow while empty and rises once filled (`glass-field-filled`;
+`:placeholder-shown`, so a field without placeholder gets « »); a field-like button hand-rolled in `apps/web` (e.g. `CategoryPicker`'s trigger) takes the same classes from `fieldSurface` (or `fieldGroupSurface` for a box around its control, `@capi/ui`) and `glass-field-focus` while its list is open.
+Focus and invalid are box shadows only (no layout jump), the edge ≥ 3:1; an error also shows an icon (`FieldError`).
+A chosen filter is tinted with its value's colour, its name small above the value inside the control.
+A filter control opening a popover is one button set or not (#544, the owner's « A.
+Comme un champ rempli »): « 🏛 Compte ⌄ » hollow while empty, « [value badge] **Livret A** ⌄ » raised like a filled field once set, icon, name and ⌄ centred together, no small label and no ×, « Tous … » in its list clearing it (a phone's full-width rows of the « Filtres » page keep the tint, the name above and ×);
+it is given its width (Mouvements' « Compte »: `w-[7.5rem] sm:w-[10rem]`), so it keeps its place and size once set. **Lists of choices** (`OptionRow`): rounded tiles inset in their list;
+the chosen one a solid raised tile of the primary colour (`glass-key`, like the header's buttons) with a white check, seen at a glance in both themes (#544, the owner's « B.
+Bleu plein »). Check boxes and radios: `--card` with an inner edge, primary with `shadow-glass-primary` when on; switches and sliders: a hollow track, a white knob.
+Storybook « Foundations / Champs en verre ».
+
+Radii: `rounded-card` (1.1rem), `rounded-sheet` (1.4rem, a sheet's top corners), `rounded-control` (0.8rem, fields and buttons; icon buttons round).
+
+**Buttons and selectors** (#506, the owner's « Voile »): solid buttons `glass-solid`; `secondary` (solid or outline) the glass fill; the other outlines a faint fill of their intent (primary and danger 8 %, others 15 %) with the label in its colour, never a border; ghost text only, the glass fill on hover; `iconOnly` round; pressed: down 1px, the shadow drops.
+`Toggle` and chips (`CHIP_CLASS`, `SpendingTrend`) the glass fill, on tinted `primary/12`; `SegmentedControl` a glass track (`rounded-control`) with a raised `glass-well`-like thumb; outline `Badge` tinted like the outline buttons.
+Labels ≥ 4.5:1 and the focus ring (`ring/85`) ≥ 3:1 on the page and on a card, light and dark (Storybook « Forms / Button / Glass »).
+
+- **One blurred layer at a time**: only the chrome and floating panels blur; nothing inside a panel blurs again, cards, fields and buttons never do (cost on long lists, muddy glass on glass).
+- **No lines**: no `border`, `border-b`, `ring-1` or `divide-y` between or around surfaces; depth comes from the shadows.
+- **App chrome** (#505): the header (`AppHeader`, `glass-chrome`), the month bar, the sidebar (column and phone sheet) and `NavTabs` (folder tabs like the month bar's) are one glass family with no line anywhere: a soft shadow below the header (none on a month page, where the bar's shadow ends the block), on the sidebar's page side, round glass buttons for ☰ and « ⋮ » (`bg-glass-fill`), group titles and breadcrumb separators in `--glass-muted-foreground`.
+  One frame on every page (the owner's « A · Bandeau fixe », #505): a month page starts with its toolbar (`MonthBarSlot`, the owner's « barre d'outils + état » then « piste 4 »), the top of the page above its title, scrolling with it, not part of the header (which keeps its shadow on every page).
+  It is two white bars, slightly hollow (`glass-bar`), holding keys in the primary colour with white text and a shadow of their colour (`glass-key`): Mouvements' « Résumé · Opérations » (two equal halves, the current page a key, the other flat in the text's colour;
+  the review count a small badge at the top right of « Opérations » on a phone, beside it on a computer, the label always centred alone) and the month (`PeriodBar`: ‹ · 📅 month · ›, round arrows, the month a key opening the month picker, the calendar in the text's colour; a disabled arrow keeps its key's shape, faded).
+  On a phone the bars are stacked, 56px high with 48px keys, the month short (« Nov. 2026 », the calendar left out under 300px), without its state (too much room, the owner);
+  on a computer they sit side by side (the tabs 15rem), 44px with 36px keys, and between the month and › its state and a thin gauge (`PeriodBarStatus`, `lib/month-state.ts` from `GET /coverage` and the closed months: « Données jusqu'au 16 nov. · comparées au 1–16 oct. » in blue as far as the days known, « Mois complet » full green, « ✓ Clôturé le 3 oct. », « Aucune donnée importée » empty), which replaces the page's `PeriodNote` there.
+- **Cards and lists** (#508, the owner's « A · Espace seul »): `Card` is a glass card (`bg-card` + sheen + `--glass-shadow-md`, spelled out so a page can still tint it with a `bg-*` class: a warning or danger card is a 5–7 % tint, never a coloured ring).
+  Rows inside a card or a list are separated by space only (`space-y-*`), never by a line (a list on its own whose rows are buttons: `ROW_LIST`, a glass card; inside a card: `DIVIDED_LIST`; their rows `ROW_BUTTON`, rounded tiles on hover, `lib/row-list.ts`); an empty state on the page is a `glass-card`; a day or group heading is small muted text, not a grey band.
+  A list inside a sheet sits on a tinted block (`bg-muted/40 rounded-control`).
+  A chosen tile shows `ring-2 ring-primary` and a light primary tint.
+  A floating bar on the page (bulk actions, the month close's bar, the rule offer) is a `glass-panel`.
+  Dashed borders stay only where they mean « drop a file » or « add ».
+- **Fallbacks**: without `backdrop-filter`, or with `prefers-reduced-transparency: reduce`, `--glass-chrome-alpha` and `--glass-panel-alpha` turn 100 % and the blurs 0 (same colours, opaque).
+  Staging's `env-banner` (on the header and the sidebar's top; the month toolbar stays white) makes `--glass-chrome` the opaque yellow and `--month-band` (the folder tab and the month's band, the app's light blue elsewhere) a pale yellow (#504, the owner's « A · jaune clair ») and maps `--glass-muted-foreground` and `--glass-fill` onto its dark text; the shadow stays.
+  The PWA `theme-color` is unchanged.
+- **Contrast** (worst case, measured over black, white, mid-grey and colours under the surface): on the chrome, `foreground` 12.9:1 and `glass-muted-foreground` 6.5:1 light / 7.9:1 dark; `muted-foreground` (3.7:1) and `destructive` (4.1:1) are not used on the chrome in light.
+  On panels and cards, every text token is ≥ 4.5:1.
