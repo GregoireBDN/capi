@@ -2,6 +2,12 @@
 
 Every open pull request that changes the app gets its own copy of Capi on the server (#599), at `https://capi-pr-<number>.gbodin.cloud`, reachable from the tailnet only, with **demo data only**. It replaces the test servers that ran on the owner's Mac: a pull request is tested from the phone, with the computer off.
 
+## In short
+
+Moved word for word from `CLAUDE.md` by #626, which keeps a one-line summary of each and links here.
+
+- **Pull request previews** (#599, [`docs/runbooks/previews.md`]()): every push to a pull request that changes the app builds its images (`preview.yml`, never for a fork) and comments the address `capi-pr-<n>.gbodin.cloud` (tailnet, demo data only); the server pulls them by itself every two minutes (`deploy/preview.sh`, main's copy, at most 3 previews). Test a pull request there, from the phone, instead of a server on the owner's Mac. `gbodin.cloud` lists the running `visuel` ones (they take the slots first); `capi-previews.gbodin.cloud` switches a preview's look, demo sign-in and demo data through an allow-list (#608), and a preview signs in the demo account by itself (`auth/demo-sign-in.ts`: `DEMO_AUTO_SIGN_IN` and the `_staging` database only, never production data).
+
 ## How it works
 
 ```text

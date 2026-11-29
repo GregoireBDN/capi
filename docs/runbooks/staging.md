@@ -2,6 +2,12 @@
 
 Staging (#421) runs `main` between a merge and a release: every merge to `main` builds the images and deploys them to a second compose project on the server, with **demo data only**: seeded on an empty database, then kept between deploys and reset only on demand (#494). Production keeps its own flow (`vX.Y.Z` tags, owner approval, [deploy runbook](deploy.md)); the two share the server, Caddy and the GHCR images, nothing else.
 
+## In short
+
+Moved word for word from `CLAUDE.md` by #626, which keeps a one-line summary of each and links here.
+
+- **Staging** (#421, [`docs/runbooks/staging.md`]()): every push to `main` runs `.github/workflows/staging.yml`: CI (reusable), the images pushed as `sha-<short>` (Trivy first), then `deploy.sh --staging` in the `staging` environment (no reviewer): project `capi-staging`, its own `.env`, volume and secrets, **demo data only**, seeded on an empty database and kept between deploys, reset only on demand (the manual run's `reset_demo`, `deploy.sh --staging --reset-demo`, #494), yellow on screen (`APP_ENVIRONMENT=staging` on `web`, #454). A merge reaches staging with no manual step; a failed staging deploy never touches production. Details: [`docs/domain/containerisation.md`](../domain/containerisation.md#staging-stack).
+
 ## How it works
 
 ```text
