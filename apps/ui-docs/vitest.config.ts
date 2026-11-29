@@ -24,7 +24,16 @@ export default defineConfig({
             enabled: true,
             provider: 'playwright',
             headless: true,
-            instances: [{ browser: 'chromium' }],
+            // On CI (GitHub's runners) use the Google Chrome they ship, so
+            // no browser download or workflow step is needed (#651). Locally,
+            // Playwright's Chromium: `pnpm --filter @capi/ui-docs exec
+            // playwright install chromium` once.
+            instances: [
+              {
+                browser: 'chromium',
+                ...(process.env.CI ? { launch: { channel: 'chrome' } } : {}),
+              },
+            ],
           },
           setupFiles: [resolve(dir, '.storybook/vitest.setup.ts')],
         },

@@ -391,11 +391,15 @@ export const ClickInteraction: Story = {
  * When `loading` is true the button must be disabled and clicks must not propagate.
  */
 export const LoadingDoesNotFire: Story = {
-  args: { children: 'Submitting…', loading: true },
+  // A spy of its own: the meta's `fn()` is shared with the story above,
+  // which has just clicked it.
+  args: { children: 'Submitting…', loading: true, onClick: fn() },
   play: async ({ args, canvas, userEvent }) => {
     const btn = canvas.getByRole('button', { name: /submitting/i })
     await expect(btn).toBeDisabled()
-    await userEvent.click(btn)
+    // A loading button also has `pointer-events: none`: click it anyway, as
+    // a script or an assistive tool could, to prove no handler runs.
+    await userEvent.setup({ pointerEventsCheck: 0 }).click(btn)
     await expect(args.onClick).not.toHaveBeenCalled()
   },
 }

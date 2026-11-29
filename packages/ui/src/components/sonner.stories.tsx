@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useEffect } from 'react'
-import { expect, screen, within } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
 import { toast } from 'sonner'
 
 import { Button } from './button'
@@ -192,7 +192,11 @@ export const ClickShowsToast: Story = {
   ),
   play: async ({ canvasElement, userEvent }) => {
     const canvas = within(canvasElement)
+    // The Toaster renders outside the story's canvas.
+    const body = within(canvasElement.ownerDocument.body)
     await userEvent.click(canvas.getByRole('button', { name: /afficher/i }))
-    await expect(await screen.findByText(/enregistré/i)).toBeVisible()
+    // The toast fades in (opacity 0 on its first frame): wait for it.
+    const title = await body.findByText(/enregistré/i)
+    await waitFor(() => expect(title).toBeVisible())
   },
 }
