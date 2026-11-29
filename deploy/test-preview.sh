@@ -26,6 +26,10 @@ if [[ $1 == manifest ]]; then
   grep -qx -- "${3##*:}" "$FAKE_STATE/images" 2>/dev/null
   exit
 fi
+if [[ $1 == volume && $2 == ls ]]; then
+  cat "$FAKE_STATE/volumes" 2>/dev/null || true
+  exit 0
+fi
 if [[ $1 == volume ]]; then
   echo "volume $*" >>"$FAKE_STATE/calls"
   exit 0
@@ -195,6 +199,25 @@ pulls 41:5
 : >"$state/calls"
 run sync
 check "pr-40 down -v despite its empty version" '[[ "$(calls)" == *"capi-pr-40 down"* ]] && [[ ! -e $srv/pr-40 ]]'
+
+echo "# a removal whose compose files fail still removes the volume"
+reset
+pulls 42:5
+image 42
+run sync
+echo "capi-pr-42 down" >"$state/fail"
+pulls 43:5
+: >"$state/calls"
+run sync || true
+check "pr-42 removed by name, volume too" '[[ "$(calls)" == *"volume volume rm -f capi-pr-42_db_data"* ]] && [[ ! -e $srv/pr-42 ]]'
+
+echo "# a volume left without its preview is removed"
+reset
+pulls 44:5
+image 44
+printf 'capi-pr-44_db_data\ncapi-pr-611_db_data\nfinances_db_data\ncapi-pr-x_db_data\n' >"$state/volumes"
+run sync
+check "611's volume removed, 44 and the others kept" '[[ "$(calls)" == *"volume volume rm -f capi-pr-611_db_data"* ]] && [[ "$(calls)" != *"rm -f capi-pr-44_db_data"* && "$(calls)" != *finances_db_data* && "$(calls)" != *capi-pr-x* ]] && [[ -d $srv/pr-44 ]]'
 
 echo "# a preview never takes production's or staging's alias"
 reset

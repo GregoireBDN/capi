@@ -31,7 +31,7 @@ Each preview is the compose project `capi-pr-<n>` in `/srv/capi-previews/pr-<n>`
 
 - **A new commit**: deployed on the first run after its images are pushed (about 2 minutes after the comment); the data is kept, migrations run on it. Until then the previous commit keeps running.
 - **A failed deploy**: the preview is stopped (data kept), the failure is written to `pr-<n>/.failed` and that commit is not tried again; the next commit is.
-- **Closed, merged, or idle for 7 days**: removed with its volume on the next run. Above 3 open previews, the least recently updated one goes.
+- **Closed, merged, or idle for 7 days**: removed with its volume on the next run (at most about 3 minutes after the merge, whoever merged it). A database volume left without its preview directory (a removal that failed halfway) is removed too. Above 3 open previews, the least recently updated one goes.
 - **Demo account**: `usertest@finances.test` / `usertest`, as on staging.
 
 The images stay in GHCR under their `pr-…` tags; clean them up from the package settings when they pile up.
