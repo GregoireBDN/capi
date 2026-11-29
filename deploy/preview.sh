@@ -184,15 +184,21 @@ healthy() {
     >/dev/null 2>&1
 }
 
-# deploy N VERSION — returns non-zero (and stops the preview) on failure.
-deploy() {
-  local n=$1 version=$2 dir=$PREVIEWS_DIR/pr-$1 config alias services i db_service
-  log "pr-$n: deploying $version (was: $(running_version "$n" || true))"
-  mkdir -p "$dir"
+# install_compose_files N — main's compose files into the preview's folder.
+install_compose_files() {
+  local dir=$PREVIEWS_DIR/pr-$1 i
   for i in "${COMPOSE_FILES[@]}"; do
     cp "$PREVIEWS_DIR/$i" "$dir/$i.tmp"
     mv -f "$dir/$i.tmp" "$dir/$i"
   done
+}
+
+# deploy N VERSION — returns non-zero (and stops the preview) on failure.
+deploy() {
+  local n=$1 version=$2 dir=$PREVIEWS_DIR/pr-$1 config alias services db_service
+  log "pr-$n: deploying $version (was: $(running_version "$n" || true))"
+  mkdir -p "$dir"
+  install_compose_files "$n"
   write_env "$n" "$version"
   settings_to_env "$n" || true
 
@@ -318,6 +324,9 @@ apply() {
     valid_number "$n" || continue
     [[ -n $(running_version "$n") ]] || continue
     if settings_to_env "$n"; then
+      # Main's files, as on a deploy: a fix to the override reaches a preview
+      # whose pull request has no new commit since.
+      install_compose_files "$n"
       compose_in "$n" up -d --no-deps api web || {
         log "pr-$n: could not apply the settings"
         failed=1
