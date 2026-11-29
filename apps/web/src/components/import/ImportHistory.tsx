@@ -14,19 +14,22 @@ import {
 } from '@capi/ui'
 import {
   CheckIcon,
-  ChevronRightIcon,
   FileTextIcon,
   HourglassIcon,
-  LandmarkIcon,
-  PiggyBankIcon,
   Trash2Icon,
 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { importsControllerFindOne, importsControllerRemove } from '#/api'
-import type { AccountDto, ImportDetailDto, ImportSummaryDto } from '#/api'
+import type {
+  AccountDto,
+  AccountType,
+  ImportDetailDto,
+  ImportSummaryDto,
+} from '#/api'
 import { currentDay } from '#/lib/calendar'
-import { ROW_BUTTON, ROW_LIST } from '#/lib/row-list'
+import { ROW_BUTTON } from '#/lib/row-list'
+import { ACCOUNT_TYPE_ICONS } from '#/components/accounts/labels'
 import { importKeys, importsQuery, unwrap } from './api'
 import { genericErrorMessage } from './errors'
 import {
@@ -50,7 +53,7 @@ interface ImportHistoryProps {
 interface AccountImports {
   id: string
   name: string
-  type: string
+  type: AccountType
   institution: string | null
   imports: ImportSummaryDto[]
 }
@@ -211,7 +214,7 @@ export function ImportHistory({
 
   return (
     <section aria-label="Imports par compte">
-      <ul className={ROW_LIST}>
+      <ul className="space-y-3">
         {groups.map((group) => (
           <li key={group.id}>
             <AccountRow
@@ -304,50 +307,50 @@ function AccountRow({ group, today, activeId, onOpen }: AccountRowProps) {
   const waiting = group.imports.some(
     (i) => i.status === 'pending' && i.id !== activeId,
   )
-  const Icon = group.type === 'savings' ? PiggyBankIcon : LandmarkIcon
+  const icon = ACCOUNT_TYPE_ICONS[group.type]
   return (
     <button
       type="button"
       onClick={onOpen}
       aria-label={group.name}
-      className={cn(ROW_BUTTON, 'flex items-center gap-3 px-3 py-2.5')}
+      className={cn(
+        ROW_BUTTON,
+        'glass-card rounded-card block space-y-2.5 px-4 py-3',
+      )}
     >
-      <span
-        aria-hidden
-        className="bg-muted hidden size-9 shrink-0 place-items-center rounded-full min-[400px]:grid"
-      >
-        <Icon className="size-4" />
-      </span>
-      <span className="min-w-0 flex-1 space-y-1.5">
-        <span className="flex items-center justify-between gap-2">
-          <span className="truncate leading-tight font-medium">
-            {group.name}
-          </span>
-          <span className="text-muted-foreground flex shrink-0 items-center gap-1 text-xs whitespace-nowrap">
-            {waiting ? (
-              <HourglassIcon
-                aria-label="Aperçu en attente"
-                className="text-warning-foreground dark:text-warning size-3.5"
+      <span className="flex items-center gap-2">
+        <span
+          aria-hidden
+          className={cn(
+            'grid size-7 shrink-0 place-items-center rounded-full',
+            icon.className,
+          )}
+        >
+          <icon.icon className="size-3.5" />
+        </span>
+        <span className="min-w-0 flex-1 truncate text-sm leading-tight font-medium">
+          {group.name}
+        </span>
+        <span className="text-muted-foreground flex shrink-0 items-center gap-1 text-xs whitespace-nowrap">
+          {waiting ? (
+            <HourglassIcon
+              aria-label="Aperçu en attente"
+              className="text-warning-foreground dark:text-warning size-3.5"
+            />
+          ) : (
+            last && (
+              <CheckIcon
+                aria-label="Dernier import"
+                className="text-success-foreground dark:text-success size-3.5"
               />
-            ) : (
-              last && (
-                <CheckIcon
-                  aria-label="Dernier import"
-                  className="text-success-foreground dark:text-success size-3.5"
-                />
-              )
-            )}
-            <span className="hidden min-[360px]:inline">
-              {last ? lastDay(last, today.slice(0, 4)) : !waiting && 'Aucun'}
-            </span>
+            )
+          )}
+          <span>
+            {last ? lastDay(last, today.slice(0, 4)) : !waiting && 'Aucun'}
           </span>
         </span>
-        <MonthDots months={coverageMonths(group.imports, today)} />
       </span>
-      <ChevronRightIcon
-        aria-hidden
-        className="text-muted-foreground size-4 shrink-0"
-      />
+      <MonthDots months={coverageMonths(group.imports, today)} />
     </button>
   )
 }
