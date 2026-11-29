@@ -1,32 +1,48 @@
-# Runbook — the morning routine
+# Runbook — starting tickets (morning routine and refills)
 
-Every morning from Wednesday to Sunday (#601; Monday and Tuesday are rest days, see [routines](routines.md)), a scheduled task of the Claude project starts the next tickets the owner marked ready, one development thread per ticket, at most 3 at once. The owner never has to write a message for a ticket to start: he labels it, then answers decision cards and tests previews from the phone. Nothing runs on the server or on the owner's Mac (the agents stay in Claude Code's cloud; previews run on the server, [previews runbook](previews.md)).
+From Wednesday to Sunday (#601; Monday and Tuesday are rest days, see [routines](routines.md)), the Claude project starts the next ready tickets by itself, one development thread per ticket, **up to 6 at once**. The owner never labels or writes anything for a ticket to start: every ticket that waits for nothing is ready, and he only answers decision cards and tests previews from the phone. Nothing runs on the server or on the owner's Mac (the agents stay in Claude Code's cloud; previews run on the server, [previews runbook](previews.md)).
 
-## The two labels
+## When a ticket is ready
 
-| Label      | Who sets it                          | Meaning                                                              |
-| ---------- | ------------------------------------ | -------------------------------------------------------------------- |
-| `prêt`     | the owner, only him                  | ready to start: scope and acceptance criteria are what he wants      |
-| `en-cours` | the routine, when it starts a thread | a thread works on it; counts towards the 3 until the issue is closed |
+Readiness is computed, never chosen by hand (owner's rule, 2026-11-29: « tous mes tickets sont prêts, sauf ceux qui dépendent d'un autre »):
 
-- **Nothing starts without `prêt`.** An issue without it is never picked, whatever its milestone or priority. A thread never adds `prêt`, to its own issue or another.
-- On start the routine **replaces** `prêt` with `en-cours` on the issue (so a ticket is never started twice).
-- **At most 3**: the routine counts the **open** issues labelled `en-cours`. Closing the issue (its PR's `Closes #n`) frees the slot. A thread that stops without closing it (the owner says stop, the ticket is split or abandoned) removes `en-cours` itself, and puts `prêt` back only if the owner asks.
-- 3 is the number of previews the server keeps (`preview.sh`, at most 3), so every visual PR in progress has its preview.
+- **A dependency is a GitHub « blocked by » link** (the issue's Relationships › Blocked by; REST `issues/<n>/dependencies/blocked_by`). A sentence like « after #n » in a body is not one: whoever files or tidies an issue that truly waits for another adds the link. Epics and their sub-issues are not dependencies.
+- An open issue is **ready** when none of its blockers is open, and it is none of: an `epic`; labelled `à-toi` (the owner's own task, such as a re-import with his data); labelled `proposition` (an idea from an audit the owner has not said « Oui » to, see [routines](routines.md#how-a-proposal-becomes-work)); labelled `pas-maintenant` (the owner set it aside); `area:infra` work on the server (it belongs to the « Serveur gbodin.cloud » project).
+- The label **`prêt`** shows it: every run and every finishing thread recomputes it, adding it to ready issues and removing it from those that gained an open blocker. **When an issue closes, the issues it was blocking become `prêt` at once** if it was their last open blocker: the closing thread does it (REST `issues/<n>/dependencies/blocking`), and the next run catches anything missed.
+
+| Label            | Set by                                | Meaning                                                              |
+| ---------------- | ------------------------------------- | -------------------------------------------------------------------- |
+| `prêt`           | computed (runs and finishing threads) | waits for nothing: the next free slot may start it                   |
+| `en-cours`       | the run, when it starts a thread      | a thread works on it; counts towards the 6 until the issue is closed |
+| `à-toi`          | the owner or a thread                 | the owner's own task, never started by a run                         |
+| `pas-maintenant` | the owner                             | set aside; ready again when he removes it                            |
+
+- On start the run **replaces** `prêt` with `en-cours` (so a ticket is never started twice).
+- **At most 6** open `en-cours` issues, of which **at most 3 visual** (`area:web` or `area:ui`, the PRs that get the `visuel` label): the server keeps 3 previews (`preview.sh`). Closing the issue (its PR's `Closes #n`) frees the slot. A thread that stops without closing it (the owner says stop, the ticket is split or abandoned) removes `en-cours` itself and lets the next run recompute `prêt`.
+- **No collisions**: never two tickets in progress on the same screen, the same MCP tool or the same file a ticket names; **one database migration at a time** (a ticket that adds one waits while another thread holds one). A ticket skipped for that stays `prêt` and goes first next time.
+- Follow-up work found by a thread becomes a new issue, `prêt` like any other unless it waits for one (then it gets its « blocked by » link).
+
+## When tickets start
+
+Slots are filled as soon as they free up, so the day is not limited to one batch:
+
+- **On every close**: a development thread whose issue closes (its PR merged) relabels the issues it was blocking, then messages the coordinator « place libre ». The coordinator runs the choice below at once and starts the next ticket, any day the routines run.
+- **Scheduled refills** at **6:00, 12:00 and 18:00** Europe/Paris, Wednesday to Sunday (the scheduled task « Routine du matin Capi »). The 6:00 run brings GitHub up to date first; the others only recompute `prêt` and fill the free slots. They catch a slot freed by a thread that stopped, a ticket unblocked by hand, an owner's « Oui ».
+- The owner can always ask the coordinator to start a given ticket now.
 
 ## The run
 
-At 6:00 Europe/Paris, Wednesday to Sunday, the scheduled task wakes the project's coordinator, which:
+The scheduled task wakes the project's coordinator, which starts a thread « Routine du matin du <date> » (« Relance de 12 h / 18 h » for the others; the refill on a close is done by the coordinator itself). It:
 
-1. brings GitHub up to date first ([routines](routines.md#github-up-to-date-first-step-of-every-morning-run)): closed issues, `en-cours` left behind, labels, milestones, the roadmap page;
-1. counts the open `en-cours` issues; `3 − count` slots are free (none: nothing starts);
-1. lists the open `prêt` issues and orders them **by the « Roadmap Capi » page** (its order of chantiers and lots), then by milestone, then oldest issue first;
-1. skips an issue that depends on an open issue (« after #n », « needs #n » in its body) or that needs a database migration while another thread holds one (one migration at a time, see the multi-user rule in `CLAUDE.md`), and takes the next;
-1. for each issue taken: `prêt` → `en-cours`, then starts a thread named after the issue's goal, with the issue number and a link to this page;
-1. posts **one short morning message** in the project chat: started today, waiting for the owner (a decision card or a preview to test, with links), merged since the last run. Nothing to report: no message.
-1. writes its recap to the « Routines Capi » page (`runs` collection, routine `matin`, see [routines](routines.md#every-run-leaves-its-recap-on--routines-capi-)): started tickets as `demarre`, cards and previews waiting for the owner as `attente`, merges as `fusionne`.
+1. at 6:00 only, brings GitHub up to date first ([routines](routines.md#github-up-to-date-first-step-of-every-morning-run)): closed issues, `en-cours` left behind, labels, milestones, the roadmap page;
+1. recomputes `prêt` on every open issue (above);
+1. counts the open `en-cours` issues: `6 − count` slots, and `3 − visual count` for visual ones (none: nothing starts);
+1. orders the `prêt` issues **by the « Roadmap Capi » page** (its order of chantiers and lots), then by milestone, then oldest first, and takes them in that order, skipping one that would collide (same screen, file or MCP tool, a second migration, a fourth visual);
+1. for each issue taken: `prêt` → `en-cours`, then hands the list to the coordinator (number, goal in French, link), which starts one thread per issue named after its goal, with a link to this page;
+1. posts **one short message** in the project chat only when something started or waits for the owner: started, waiting for him (a decision card or a preview to test, with links), merged since the last run.
+1. writes its recap to the « Routines Capi » page (`runs` collection, routine `matin`, see [routines](routines.md#every-run-leaves-its-recap-on--routines-capi-)): started tickets as `demarre`, cards and previews waiting for the owner as `attente`, merges as `fusionne`. A refill rewrites the same day's document (`matin-<date>`), adding its items.
 
-The task fires into the coordinator's session; the coordinator is the only one that starts threads.
+The coordinator is the only one that starts threads; a scheduled task can only wake it.
 
 ## Decision rules
 
@@ -37,7 +53,7 @@ What a development thread decides alone, and what goes to the owner. When in dou
 - How to build what the issue says: code layout, names, tests, refactors inside the ticket's scope.
 - Following `CLAUDE.md` and `docs/domain/` (they win over the issue's wording when they conflict on a domain rule; the thread says so).
 - Fixing its own failing checks, review comments from bots, rebases on `main`.
-- Splitting off follow-up work as a **new issue without `prêt`** (the owner decides when it starts).
+- Splitting off follow-up work as a **new issue** (ready like any other; a « blocked by » link if it waits for another one).
 - A non-visual PR (no `visuel` / `à-valider` label): enables auto-merge (squash) as soon as the labels workflow has run (`CLAUDE.md` › Auto-merge, #600). The four required checks gate it.
 
 **Asks the owner, with a decision card (2–4 options, one recommended)**
@@ -53,10 +69,11 @@ What a development thread decides alone, and what goes to the owner. When in dou
 
 - A production release: tags `vX.Y.Z` and the `production` approval stay the owner's ([deploy runbook](deploy.md)).
 - Pushing to `main`, skipping or disabling a test to get green, real financial data anywhere.
-- Starting another ticket: one thread = one issue = one PR (or a short series for one issue).
+- Starting another ticket: one thread = one issue = one PR (or a short series for one issue). When its issue closes, it relabels the issues it was blocking and tells the coordinator a slot is free; the coordinator starts the next.
 
 ## Owner's side
 
-- Mark a ticket ready: add `prêt` on GitHub (from the phone too). It starts on the next morning run, or now if he asks the coordinator.
+- Nothing to do for a ticket to start: it starts when it waits for nothing and a slot is free.
+- Make a ticket wait: add a « blocked by » link on GitHub, or the label `pas-maintenant` (remove it to release it). Keep one for himself: `à-toi`.
 - Stop one: tell its thread, or remove `en-cours` and close or relabel the issue.
-- Change the time or pause the routine: ask the coordinator (the scheduled task « Routine du matin »).
+- Start one now, change the times or the number of slots, pause: ask the coordinator (the scheduled task « Routine du matin Capi »).
