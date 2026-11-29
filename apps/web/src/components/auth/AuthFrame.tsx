@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { cn } from '@capi/ui'
-import { StagingBadge } from '#/components/app-shell/StagingBadge'
+import { EnvironmentBadge } from '#/components/app-shell/EnvironmentBadge'
 import { CapiWordmark } from '#/components/brand/CapiWordmark'
 import { useAppEnvironment } from '#/lib/app-environment'
 
@@ -43,13 +43,17 @@ function AuthBackdrop() {
 }
 
 function AuthBrand() {
-  const staging = useAppEnvironment() === 'staging'
+  const environment = useAppEnvironment()
   return (
     <header className="flex flex-col items-center gap-1.5 text-center">
-      {/* Staging's flask beside the name, as in the header (#504). */}
+      {/* The environment's mark beside the name, as in the header (#504,
+          #581), larger here; none on production. */}
       <div className="flex items-center gap-2">
         <CapiWordmark className="h-14 [@media(max-height:700px)]:h-10" />
-        {staging && <StagingBadge className="size-9 [&_svg]:size-[0.9rem]" />}
+        <EnvironmentBadge
+          environment={environment}
+          className="size-9 [&_svg]:size-[0.9rem]"
+        />
       </div>
       <p className="text-muted-foreground text-sm [@media(max-height:700px)]:hidden">
         Vos comptes, d’un coup d’œil.
