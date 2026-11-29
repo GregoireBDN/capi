@@ -34,7 +34,7 @@ import {
   undoDescription,
 } from './format'
 import { coverageMonths } from './import-coverage'
-import { MonthStrip } from './MonthStrip'
+import { MonthStrip, MonthTrack } from './MonthStrip'
 
 interface ImportHistoryProps {
   /** The bank accounts, one card each (#540). */
@@ -321,10 +321,7 @@ function AccountRow({ group, today, activeId, onOpen }: AccountRowProps) {
         <span className="block truncate font-medium">{group.name}</span>
         <span className="flex items-center gap-3">
           <span className="min-w-0 flex-1">
-            <MonthStrip
-              months={coverageMonths(group.imports, today)}
-              labels={false}
-            />
+            <MonthTrack months={coverageMonths(group.imports, today)} />
           </span>
           <span className="text-muted-foreground flex w-16 shrink-0 items-center justify-end gap-1 text-xs whitespace-nowrap">
             {waiting ? (

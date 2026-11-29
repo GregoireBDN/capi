@@ -31,14 +31,7 @@ function date(month: string): Date {
  * An account's last months as bars (#540): green imported, light green in
  * part, dashed red missing. The month's initial under each bar.
  */
-export function MonthStrip({
-  months,
-  labels = true,
-}: {
-  months: readonly CoverageMonth[]
-  /** The month's initial under each bar. */
-  labels?: boolean
-}) {
+export function MonthStrip({ months }: { months: readonly CoverageMonth[] }) {
   return (
     <ol
       aria-label="Mois importés"
@@ -57,14 +50,45 @@ export function MonthStrip({
             aria-hidden
             className={cn('h-4 w-full rounded-sm', BAR[coverage])}
           />
-          {labels && (
-            <span
-              aria-hidden
-              className="text-muted-foreground text-[0.55rem] leading-none uppercase"
-            >
-              {monthName.format(date(month)).charAt(0)}
-            </span>
-          )}
+          <span
+            aria-hidden
+            className="text-muted-foreground text-[0.55rem] leading-none uppercase"
+          >
+            {monthName.format(date(month)).charAt(0)}
+          </span>
+          <span className="sr-only">
+            {monthName.format(date(month))} : {SPOKEN[coverage]}
+          </span>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+const TRACK: Record<MonthCoverage, string | undefined> = {
+  full: 'bg-success',
+  partial: 'bg-success/50',
+  gap: 'bg-destructive',
+  before: undefined,
+  current: undefined,
+}
+
+/**
+ * The same months as one bar (#540, the owner's « Une barre » for an
+ * account's row): green imported, a red piece where a month is missing.
+ */
+export function MonthTrack({ months }: { months: readonly CoverageMonth[] }) {
+  return (
+    <ol
+      aria-label="Mois importés"
+      className="bg-muted flex h-2.5 w-full overflow-hidden rounded-full"
+    >
+      {months.map(({ month, coverage }) => (
+        <li
+          key={month}
+          data-coverage={coverage}
+          className={cn('h-full flex-1', TRACK[coverage])}
+        >
           <span className="sr-only">
             {monthName.format(date(month))} : {SPOKEN[coverage]}
           </span>
