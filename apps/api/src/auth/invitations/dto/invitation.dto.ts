@@ -1,0 +1,128 @@
+import { applyDecorators } from '@nestjs/common'
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
+import type { RegistrationResponseJSON } from '@simplewebauthn/server'
+import {
+  IsByteLength,
+  IsEmail,
+  IsObject,
+  IsOptional,
+  IsString,
+  MaxLength,
+  MinLength,
+} from 'class-validator'
+import { PASSWORD_MAX_BYTES, PASSWORD_MIN_LENGTH } from '#/auth/auth.constants'
+import { PASSKEY_NAME_MAX_LENGTH } from '#/auth/passkeys/passkeys.constants'
+
+/** An invitation code: 43 URL-safe characters; bounded before any hashing. */
+const CodeField = () =>
+  applyDecorators(
+    IsString(),
+    MinLength(1),
+    MaxLength(128),
+    ApiProperty({ type: String, maxLength: 128 }),
+  )
+
+export class CreateInvitationDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(255)
+  @ApiProperty({ type: String, maxLength: 255 })
+  name!: string
+
+  @IsEmail()
+  @MaxLength(255)
+  @ApiProperty({ type: String, format: 'email' })
+  email!: string
+}
+
+export class InvitationDto {
+  @ApiProperty({ type: String, format: 'uuid' })
+  id!: string
+
+  @ApiProperty({ type: String })
+  name!: string
+
+  @ApiProperty({ type: String })
+  email!: string
+
+  @ApiProperty({ type: String, format: 'date-time' })
+  createdAt!: string
+
+  @ApiProperty({ type: String, format: 'date-time' })
+  expiresAt!: string
+
+  @ApiProperty({ enum: ['pending', 'expired'] })
+  state!: 'pending' | 'expired'
+}
+
+export class IssuedInvitationDto {
+  @ApiProperty({ type: InvitationDto })
+  invitation!: InvitationDto
+
+  @ApiProperty({
+    type: String,
+    description:
+      'The sign-up link, its code in the fragment. Returned only here, never again.',
+  })
+  link!: string
+
+  @ApiProperty({
+    type: Boolean,
+    description: 'Whether the invitation email went out (false without SMTP).',
+  })
+  emailed!: boolean
+}
+
+export class InvitationCodeDto {
+  @CodeField()
+  code!: string
+}
+
+export class InvitationPreviewDto {
+  @ApiProperty({ type: String })
+  email!: string
+
+  @ApiProperty({ type: String })
+  name!: string
+
+  @ApiProperty({ type: String, nullable: true })
+  invitedBy!: string | null
+}
+
+export class AcceptInvitationDto {
+  @CodeField()
+  code!: string
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(255)
+  @ApiProperty({ type: String, maxLength: 255 })
+  name!: string
+
+  /** At least one of `password` and `passkey`. */
+  @IsOptional()
+  @IsString()
+  @MinLength(PASSWORD_MIN_LENGTH, {
+    message: `password must be at least ${PASSWORD_MIN_LENGTH} characters`,
+  })
+  @IsByteLength(0, PASSWORD_MAX_BYTES, {
+    message: `password must be at most ${PASSWORD_MAX_BYTES} bytes`,
+  })
+  @ApiPropertyOptional({ type: String, minLength: PASSWORD_MIN_LENGTH })
+  password?: string
+
+  @IsOptional()
+  @IsObject()
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: true,
+    description: 'Result of `startRegistration()` (RegistrationResponseJSON).',
+  })
+  passkey?: RegistrationResponseJSON
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(PASSKEY_NAME_MAX_LENGTH)
+  @ApiPropertyOptional({ type: String, maxLength: PASSKEY_NAME_MAX_LENGTH })
+  passkeyName?: string
+}

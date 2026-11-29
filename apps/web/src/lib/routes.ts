@@ -23,8 +23,11 @@ export const ROUTES = {
   settingsAccess: '/settings/access',
   settingsDanger: '/settings/danger',
   settingsContacts: '/settings/contacts',
+  settingsFriends: '/settings/friends',
   categories: '/categories',
   rules: '/rules',
   verifyEmail: '/verify-email',
+  signUp: '/inscription',
+  welcome: '/bienvenue',
   oauthAuthorize: '/oauth/authorize',
 } as const

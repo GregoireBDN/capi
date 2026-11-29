@@ -46,6 +46,17 @@ export interface PasskeyView {
   lastUsedAt: string | null
 }
 
+/** A creation response checked by `verifyCreation`, not saved yet. */
+export interface VerifiedPasskey {
+  info: NonNullable<
+    Awaited<ReturnType<typeof verifyRegistrationResponse>>['registrationInfo']
+  >
+  transports: string[]
+}
+
+/** The database, or a transaction of it. */
+type Executor = Pick<DatabaseService['db'], 'insert'>
+
 export interface RelyingParty {
   rpId: string
   origin: string
@@ -163,10 +174,22 @@ export class PasskeysService {
     now = new Date(),
   ): Promise<PublicKeyCredentialCreationOptionsJSON> {
     assertFreshSession(user, now)
+    return this.creationOptions(user.sub, now)
+  }
+
+  /**
+   * Options to create a passkey for `userId`, the challenge stored for that
+   * user. Called for the signed-in user (above) and for an invited one
+   * finishing their sign-up (#546, the invitation code checked first).
+   */
+  async creationOptions(
+    userId: string,
+    now = new Date(),
+  ): Promise<PublicKeyCredentialCreationOptionsJSON> {
     const [owner] = await this.db.db
       .select({ email: usersTable.email, name: usersTable.name })
       .from(usersTable)
-      .where(eq(usersTable.id, user.sub))
+      .where(eq(usersTable.id, userId))
     if (!owner) throw new UnauthorizedException(AUTH_ERRORS.USER_NOT_FOUND)
 
     const existing = await this.db.db
@@ -175,7 +198,7 @@ export class PasskeysService {
         transports: webauthnCredentialsTable.transports,
       })
       .from(webauthnCredentialsTable)
-      .where(eq(webauthnCredentialsTable.userId, user.sub))
+      .where(eq(webauthnCredentialsTable.userId, userId))
     if (existing.length >= MAX_PASSKEYS) {
       throw new BadRequestException(PASSKEY_ERRORS.TOO_MANY)
     }
@@ -186,7 +209,7 @@ export class PasskeysService {
       rpID: rpId,
       userName: owner.email,
       userDisplayName: owner.name,
-      userID: userHandleBytes(user.sub),
+      userID: userHandleBytes(userId),
       timeout: WEBAUTHN_CEREMONY_TIMEOUT_MS,
       attestationType: 'none',
       // The same authenticator can't be registered twice.
@@ -200,7 +223,7 @@ export class PasskeysService {
         userVerification: 'required',
       },
     })
-    await this.storeChallenge('registration', options.challenge, user.sub, now)
+    await this.storeChallenge('registration', options.challenge, userId, now)
     return options
   }
 
@@ -211,10 +234,32 @@ export class PasskeysService {
     now = new Date(),
   ): Promise<PasskeyView> {
     assertFreshSession(user, now)
+    const verified = await this.verifyCreation(user.sub, response, now)
+
+    const [{ total }] = await this.db.db
+      .select({ total: count() })
+      .from(webauthnCredentialsTable)
+      .where(eq(webauthnCredentialsTable.userId, user.sub))
+    if (total >= MAX_PASSKEYS)
+      throw new BadRequestException(PASSKEY_ERRORS.TOO_MANY)
+
+    return this.storeCredential(this.db.db, user.sub, verified, name)
+  }
+
+  /**
+   * Checks a creation response against the challenge stored for `userId`
+   * (spent whatever the outcome). Nothing is written: `storeCredential`
+   * does it, in the caller's transaction when it has one.
+   */
+  async verifyCreation(
+    userId: string,
+    response: RegistrationResponseJSON,
+    now = new Date(),
+  ): Promise<VerifiedPasskey> {
     const expectedChallenge = await this.consumeChallenge(
       response,
       'registration',
-      user.sub,
+      userId,
       now,
     )
     const { rpId, origin } = this.relyingParty()
@@ -233,24 +278,28 @@ export class PasskeysService {
     if (!verification.verified) {
       throw new BadRequestException(PASSKEY_ERRORS.REGISTRATION_FAILED)
     }
+    return {
+      info: verification.registrationInfo,
+      transports: response.response.transports ?? [],
+    }
+  }
 
-    const [{ total }] = await this.db.db
-      .select({ total: count() })
-      .from(webauthnCredentialsTable)
-      .where(eq(webauthnCredentialsTable.userId, user.sub))
-    if (total >= MAX_PASSKEYS)
-      throw new BadRequestException(PASSKEY_ERRORS.TOO_MANY)
-
-    const { credential, credentialDeviceType, credentialBackedUp } =
-      verification.registrationInfo
-    const [row] = await this.db.db
+  /** Saves a verified passkey for `userId` with `executor` (a transaction or the db). */
+  async storeCredential(
+    executor: Executor,
+    userId: string,
+    { info, transports }: VerifiedPasskey,
+    name: string | undefined,
+  ): Promise<PasskeyView> {
+    const { credential, credentialDeviceType, credentialBackedUp } = info
+    const [row] = await executor
       .insert(webauthnCredentialsTable)
       .values({
-        userId: user.sub,
+        userId,
         credentialId: credential.id,
         publicKey: Buffer.from(credential.publicKey).toString('base64url'),
         counter: credential.counter,
-        transports: credential.transports ?? response.response.transports ?? [],
+        transports: credential.transports ?? transports,
         deviceType: credentialDeviceType,
         backedUp: credentialBackedUp,
         name: name?.trim() || DEFAULT_PASSKEY_NAME,

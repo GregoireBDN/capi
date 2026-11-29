@@ -297,6 +297,14 @@ describe.skipIf(!process.env.DATABASE_URL).each([
         }
       }
 
+      // B's invitations (#546): the ones B sent (their user_id is the
+      // invited user's), reached by an admin route A is no admin of.
+      idsB.set('invitations', [
+        ...(await tx.execute<Record<string, unknown>>(
+          sql`select * from invitations where invited_by = ${userB}`,
+        )),
+      ])
+
       const lineB = firstOf('position_lines')
       if (lineB) {
         const [security] = await tx.execute<{ isin: string }>(
@@ -373,6 +381,7 @@ describe.skipIf(!process.env.DATABASE_URL).each([
             'crypto-imports': 'crypto_imports',
             envelopes: 'envelopes',
             oauth: 'oauth_grants',
+            invitations: 'invitations',
           }
           if (prefix === 'transactions') {
             return firstOf('transactions', (row) =>
@@ -734,10 +743,29 @@ describe.skipIf(!process.env.DATABASE_URL).each([
 })
 
 /**
- * B's rows the demo has no use for: a passkey, a session, an OAuth grant,
- * an import profile, a wallet's key and token, an offset.
+ * B's rows the demo has no use for: an invitation, a passkey, a session, an
+ * OAuth grant, an import profile, a wallet's key and token, an offset.
  */
 async function seedMissingRows(tx: Tx, userId: string) {
+  // An invitation B sent (#546), B made admin for it.
+  await tx
+    .update(usersTable)
+    .set({ role: 'admin' })
+    .where(sql`${usersTable.id} = ${userId}`)
+  const [invited] = await tx
+    .insert(usersTable)
+    .values({
+      email: `invited-by-${userId}@capi.test`,
+      name: 'Invité de B',
+      status: 'invited',
+    })
+    .returning({ id: usersTable.id })
+  await tx.insert(schema.invitationsTable).values({
+    userId: invited.id,
+    invitedBy: userId,
+    codeHash: 'b'.repeat(64),
+    expiresAt: new Date(Date.now() + 86_400_000),
+  })
   await tx.insert(schema.webauthnCredentialsTable).values({
     userId,
     credentialId: `cred-${userId}`,

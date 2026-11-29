@@ -12,9 +12,11 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as InscriptionRouteImport } from './routes/inscription'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as AppSettingsRouteImport } from './routes/_app/_settings'
+import { Route as AppBienvenueRouteImport } from './routes/_app/bienvenue'
 import { Route as AppBudgetRouteImport } from './routes/_app/budget'
 import { Route as AppCryptoRouteImport } from './routes/_app/crypto'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
@@ -42,6 +44,7 @@ import { Route as AppSettingsSettingsAccessRouteImport } from './routes/_app/_se
 import { Route as AppSettingsSettingsAccountRouteImport } from './routes/_app/_settings/settings.account'
 import { Route as AppSettingsSettingsContactsRouteImport } from './routes/_app/_settings/settings.contacts'
 import { Route as AppSettingsSettingsDangerRouteImport } from './routes/_app/_settings/settings.danger'
+import { Route as AppSettingsSettingsFriendsRouteImport } from './routes/_app/_settings/settings.friends'
 import { Route as AppSettingsSettingsSecurityRouteImport } from './routes/_app/_settings/settings.security'
 
 const IndexRoute = IndexRouteImport.update({
@@ -58,6 +61,11 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const InscriptionRoute = InscriptionRouteImport.update({
+  id: '/inscription',
+  path: '/inscription',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
@@ -70,6 +78,11 @@ const VerifyEmailRoute = VerifyEmailRouteImport.update({
 } as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/_settings',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppBienvenueRoute = AppBienvenueRouteImport.update({
+  id: '/bienvenue',
+  path: '/bienvenue',
   getParentRoute: () => AppRoute,
 } as any)
 const AppBudgetRoute = AppBudgetRouteImport.update({
@@ -212,6 +225,12 @@ const AppSettingsSettingsDangerRoute =
     path: '/settings/danger',
     getParentRoute: () => AppSettingsRoute,
   } as any)
+const AppSettingsSettingsFriendsRoute =
+  AppSettingsSettingsFriendsRouteImport.update({
+    id: '/settings/friends',
+    path: '/settings/friends',
+    getParentRoute: () => AppSettingsRoute,
+  } as any)
 const AppSettingsSettingsSecurityRoute =
   AppSettingsSettingsSecurityRouteImport.update({
     id: '/settings/security',
@@ -222,8 +241,10 @@ const AppSettingsSettingsSecurityRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/inscription': typeof InscriptionRoute
   '/reset-password': typeof ResetPasswordRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/bienvenue': typeof AppBienvenueRoute
   '/budget': typeof AppBudgetRoute
   '/crypto': typeof AppCryptoRoute
   '/dashboard': typeof AppDashboardRoute
@@ -250,14 +271,17 @@ export interface FileRoutesByFullPath {
   '/settings/account': typeof AppSettingsSettingsAccountRoute
   '/settings/contacts': typeof AppSettingsSettingsContactsRoute
   '/settings/danger': typeof AppSettingsSettingsDangerRoute
+  '/settings/friends': typeof AppSettingsSettingsFriendsRoute
   '/settings/security': typeof AppSettingsSettingsSecurityRoute
   '/settings/': typeof AppSettingsSettingsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/inscription': typeof InscriptionRoute
   '/reset-password': typeof ResetPasswordRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/bienvenue': typeof AppBienvenueRoute
   '/budget': typeof AppBudgetRoute
   '/crypto': typeof AppCryptoRoute
   '/dashboard': typeof AppDashboardRoute
@@ -284,6 +308,7 @@ export interface FileRoutesByTo {
   '/settings/account': typeof AppSettingsSettingsAccountRoute
   '/settings/contacts': typeof AppSettingsSettingsContactsRoute
   '/settings/danger': typeof AppSettingsSettingsDangerRoute
+  '/settings/friends': typeof AppSettingsSettingsFriendsRoute
   '/settings/security': typeof AppSettingsSettingsSecurityRoute
   '/settings': typeof AppSettingsSettingsIndexRoute
 }
@@ -292,9 +317,11 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
   '/auth': typeof AuthRoute
+  '/inscription': typeof InscriptionRoute
   '/reset-password': typeof ResetPasswordRoute
   '/verify-email': typeof VerifyEmailRoute
   '/_app/_settings': typeof AppSettingsRouteWithChildren
+  '/_app/bienvenue': typeof AppBienvenueRoute
   '/_app/budget': typeof AppBudgetRoute
   '/_app/crypto': typeof AppCryptoRoute
   '/_app/dashboard': typeof AppDashboardRoute
@@ -321,6 +348,7 @@ export interface FileRoutesById {
   '/_app/_settings/settings/account': typeof AppSettingsSettingsAccountRoute
   '/_app/_settings/settings/contacts': typeof AppSettingsSettingsContactsRoute
   '/_app/_settings/settings/danger': typeof AppSettingsSettingsDangerRoute
+  '/_app/_settings/settings/friends': typeof AppSettingsSettingsFriendsRoute
   '/_app/_settings/settings/security': typeof AppSettingsSettingsSecurityRoute
   '/_app/_settings/settings/': typeof AppSettingsSettingsIndexRoute
 }
@@ -329,8 +357,10 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/inscription'
     | '/reset-password'
     | '/verify-email'
+    | '/bienvenue'
     | '/budget'
     | '/crypto'
     | '/dashboard'
@@ -357,14 +387,17 @@ export interface FileRouteTypes {
     | '/settings/account'
     | '/settings/contacts'
     | '/settings/danger'
+    | '/settings/friends'
     | '/settings/security'
     | '/settings/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
+    | '/inscription'
     | '/reset-password'
     | '/verify-email'
+    | '/bienvenue'
     | '/budget'
     | '/crypto'
     | '/dashboard'
@@ -391,6 +424,7 @@ export interface FileRouteTypes {
     | '/settings/account'
     | '/settings/contacts'
     | '/settings/danger'
+    | '/settings/friends'
     | '/settings/security'
     | '/settings'
   id:
@@ -398,9 +432,11 @@ export interface FileRouteTypes {
     | '/'
     | '/_app'
     | '/auth'
+    | '/inscription'
     | '/reset-password'
     | '/verify-email'
     | '/_app/_settings'
+    | '/_app/bienvenue'
     | '/_app/budget'
     | '/_app/crypto'
     | '/_app/dashboard'
@@ -427,6 +463,7 @@ export interface FileRouteTypes {
     | '/_app/_settings/settings/account'
     | '/_app/_settings/settings/contacts'
     | '/_app/_settings/settings/danger'
+    | '/_app/_settings/settings/friends'
     | '/_app/_settings/settings/security'
     | '/_app/_settings/settings/'
   fileRoutesById: FileRoutesById
@@ -435,6 +472,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
   AuthRoute: typeof AuthRoute
+  InscriptionRoute: typeof InscriptionRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
   ApiSplatRoute: typeof ApiSplatRoute
@@ -464,6 +502,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/inscription': {
+      id: '/inscription'
+      path: '/inscription'
+      fullPath: '/inscription'
+      preLoaderRoute: typeof InscriptionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reset-password': {
       id: '/reset-password'
       path: '/reset-password'
@@ -483,6 +528,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AppSettingsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/bienvenue': {
+      id: '/_app/bienvenue'
+      path: '/bienvenue'
+      fullPath: '/bienvenue'
+      preLoaderRoute: typeof AppBienvenueRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/budget': {
@@ -674,6 +726,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsSettingsDangerRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/_settings/settings/friends': {
+      id: '/_app/_settings/settings/friends'
+      path: '/settings/friends'
+      fullPath: '/settings/friends'
+      preLoaderRoute: typeof AppSettingsSettingsFriendsRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
     '/_app/_settings/settings/security': {
       id: '/_app/_settings/settings/security'
       path: '/settings/security'
@@ -692,6 +751,7 @@ interface AppSettingsRouteChildren {
   AppSettingsSettingsAccountRoute: typeof AppSettingsSettingsAccountRoute
   AppSettingsSettingsContactsRoute: typeof AppSettingsSettingsContactsRoute
   AppSettingsSettingsDangerRoute: typeof AppSettingsSettingsDangerRoute
+  AppSettingsSettingsFriendsRoute: typeof AppSettingsSettingsFriendsRoute
   AppSettingsSettingsSecurityRoute: typeof AppSettingsSettingsSecurityRoute
   AppSettingsSettingsIndexRoute: typeof AppSettingsSettingsIndexRoute
 }
@@ -704,6 +764,7 @@ const AppSettingsRouteChildren: AppSettingsRouteChildren = {
   AppSettingsSettingsAccountRoute: AppSettingsSettingsAccountRoute,
   AppSettingsSettingsContactsRoute: AppSettingsSettingsContactsRoute,
   AppSettingsSettingsDangerRoute: AppSettingsSettingsDangerRoute,
+  AppSettingsSettingsFriendsRoute: AppSettingsSettingsFriendsRoute,
   AppSettingsSettingsSecurityRoute: AppSettingsSettingsSecurityRoute,
   AppSettingsSettingsIndexRoute: AppSettingsSettingsIndexRoute,
 }
@@ -714,6 +775,7 @@ const AppSettingsRouteWithChildren = AppSettingsRoute._addFileChildren(
 
 interface AppRouteChildren {
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
+  AppBienvenueRoute: typeof AppBienvenueRoute
   AppBudgetRoute: typeof AppBudgetRoute
   AppCryptoRoute: typeof AppCryptoRoute
   AppDashboardRoute: typeof AppDashboardRoute
@@ -735,6 +797,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppSettingsRoute: AppSettingsRouteWithChildren,
+  AppBienvenueRoute: AppBienvenueRoute,
   AppBudgetRoute: AppBudgetRoute,
   AppCryptoRoute: AppCryptoRoute,
   AppDashboardRoute: AppDashboardRoute,
@@ -760,6 +823,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
   AuthRoute: AuthRoute,
+  InscriptionRoute: InscriptionRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   VerifyEmailRoute: VerifyEmailRoute,
   ApiSplatRoute: ApiSplatRoute,

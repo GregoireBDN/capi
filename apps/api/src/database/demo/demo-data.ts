@@ -842,6 +842,8 @@ export async function generateDemoData(
         options.bcryptRounds ?? BCRYPT_SALT_ROUNDS,
       ),
       emailVerifiedAt: new Date(),
+      // The demo owner is the admin (#546): a preview can try invitations.
+      role: options.user ? 'user' : 'admin',
     })
     .returning({ id: usersTable.id })
   // Every row below is the demo owner's (ADR 0009).

@@ -235,16 +235,40 @@ describe('AuthService', () => {
       expect(mockEmail.sendPasswordReset).not.toHaveBeenCalled()
     })
 
-    it('does nothing silently for accounts without a password', async () => {
+    it('does nothing silently for an invited user (#546)', async () => {
       mockDb.select.mockReturnValue(
         buildChain([
-          { id: 'id', email: 'nopassword@test.com', passwordHash: null },
+          {
+            id: 'id',
+            email: 'nopassword@test.com',
+            passwordHash: null,
+            status: 'invited',
+          },
         ]),
       )
 
       await service.forgotPassword({ email: 'nopassword@test.com' })
 
       expect(mockEmail.sendPasswordReset).not.toHaveBeenCalled()
+    })
+
+    it('lets a passkey-only account set a password by email (#546)', async () => {
+      mockDb.select.mockReturnValue(
+        buildChain([
+          {
+            id: 'user-id',
+            email: 'passkey@test.com',
+            passwordHash: null,
+            status: 'active',
+          },
+        ]),
+      )
+      mockDb.update.mockReturnValue(buildChain([]))
+      mockDb.insert.mockReturnValue(buildChain([]))
+
+      await service.forgotPassword({ email: 'passkey@test.com' })
+
+      expect(mockEmail.sendPasswordReset).toHaveBeenCalledOnce()
     })
 
     it('sends a reset email for password accounts', async () => {
