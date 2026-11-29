@@ -29,14 +29,11 @@ import { NewAccountButton } from '#/components/accounts/AccountEditor'
 import { PageHeader } from '#/components/app-shell/PageHeader'
 import { useRegisterPageAction } from '#/components/app-shell/page-actions'
 import { coverageQuery } from '#/components/month/coverage'
-import { repaymentSuggestionsQuery } from '#/components/owed/queries'
-import { groupItems } from '#/components/subscriptions/format'
-import { recurringListQuery } from '#/components/subscriptions/queries'
-import { currentDay, currentMonth, shiftMonth } from '#/lib/calendar'
+import { currentDay, currentMonth } from '#/lib/calendar'
 import { ROUTES } from '#/lib/routes'
 import { DashboardTodos } from './DashboardTodos'
 import { GlanceCard } from './GlanceCard'
-import { buildTodos, isStale } from './glance'
+import { isStale } from './glance'
 import type { Todo } from './glance'
 import {
   BalancesElement,
@@ -54,7 +51,11 @@ import { groupWidgets } from './layout/group'
 import type { Block } from './layout/group'
 import { dashboardLayoutQuery } from './layout/queries'
 import { MonthEnvelopes } from './MonthEnvelopes'
-import { dashboardOverviewQuery, dashboardReviewQuery } from './queries'
+import {
+  dashboardOverviewQuery,
+  dashboardReviewQuery,
+  dashboardTodosQuery,
+} from './queries'
 
 const longDay = new Intl.DateTimeFormat('fr-FR', {
   weekday: 'long',
@@ -69,8 +70,6 @@ export function formatToday(day: string): string {
   const text = longDay.format(new Date(Date.UTC(year, month - 1, date)))
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
-
-const BANK_TYPES = new Set(['checking', 'savings'])
 
 function DashboardSkeleton() {
   return (
@@ -95,13 +94,10 @@ function DashboardSkeleton() {
 export function DashboardPage({ banner }: { banner?: ReactNode }) {
   const today = currentDay()
   const month = currentMonth()
-  const previousMonth = shiftMonth(month, -1)
   const overview = useQuery(dashboardOverviewQuery())
   const review = useQuery(dashboardReviewQuery(month))
-  const previous = useQuery(dashboardReviewQuery(previousMonth))
   const coverage = useQuery(coverageQuery)
-  const repayments = useQuery(repaymentSuggestionsQuery)
-  const recurring = useQuery(recurringListQuery)
+  const todosQuery = useQuery(dashboardTodosQuery)
   const layout = useQuery(dashboardLayoutQuery)
   const [editor, setEditor] = useState<{
     open: boolean
@@ -123,49 +119,8 @@ export function DashboardPage({ banner }: { banner?: ReactNode }) {
   const dataUntil = coverage.data?.dataUntil ?? null
   const stale = isStale(dataUntil, today)
 
-  const todos =
-    data && coverage.data
-      ? buildTodos({
-          today,
-          dataUntil,
-          hasBankAccount: data.accounts.some((account) =>
-            BANK_TYPES.has(account.type),
-          ),
-          // Only a month that has data can be closed.
-          previous:
-            previous.data && coverage.data.months.includes(previousMonth)
-              ? {
-                  month: previousMonth,
-                  closed: previous.data.closedAt !== null,
-                  missing: previous.data.missing.length,
-                  nextMonthBudgeted: previous.data.nextMonthBudgeted,
-                }
-              : null,
-          reviewCount: data.reviewCount,
-          repayments: (repayments.data ?? []).map((suggestion) => ({
-            contactName: suggestion.contactName,
-            amountCents: suggestion.amountCents,
-          })),
-          renewals: (recurring.data ?? [])
-            .filter(
-              (item) =>
-                item.status === 'confirmed' &&
-                item.renewalReminder &&
-                item.renewalDate !== null,
-            )
-            .map((item) => ({
-              id: item.id,
-              name: item.name,
-              renewalDate: item.renewalDate!,
-            })),
-          suggestedSubscriptions: recurring.data
-            ? groupItems(recurring.data).suggestions.length
-            : 0,
-          staleValues: data.accounts.filter(
-            (account) => account.group === 'investments' && account.stale,
-          ).length,
-        })
-      : []
+  // « À faire » is computed by the API (#532), as the MCP reads it.
+  const todos: Todo[] = todosQuery.data ?? []
 
   return (
     <div className="@container space-y-3">

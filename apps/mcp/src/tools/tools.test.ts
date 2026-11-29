@@ -96,6 +96,7 @@ describe('tool list', () => {
       'subscriptions',
       'sync_crypto_holdings',
       'sync_security_positions',
+      'todo_list',
       'update_rule',
     ])
     const writeTools = new Set([

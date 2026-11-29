@@ -173,7 +173,7 @@ export const addInvestmentSnapshotsTool = defineTool({
             .max(20)
             .optional()
             .describe(
-              'Net contributions to date (deposits minus withdrawals) in euros, when the statement gives them. Left out: the day keeps the contributions it has.',
+              'Net contributions to date (deposits minus withdrawals) in euros, when the statement gives them. Left out: the day keeps its contributions.',
             ),
         }),
       )
@@ -433,7 +433,7 @@ export const syncCryptoHoldingsTool = defineTool({
   name: 'sync_crypto_holdings',
   title: 'Mettre à jour des avoirs crypto',
   description:
-    "Set the quantities held at one location (wallet or exchange label) of a crypto account with the manual source, from an export or statement. The list becomes that location's hand-entered lines; imported or synced lines are never touched. Hand-entered lines left out go to quantity 0 (deleted in the app). Quantities are exact decimal strings, never rounded. Method: Capi skill, « placements ».",
+    "Set the quantities held at one location (wallet or exchange label) of a manual crypto account, from an export or statement. The list becomes that location's hand-entered lines; imported or synced lines are kept. Hand-entered lines left out go to quantity 0 (deleted in the app). Quantities are exact decimal strings, never rounded. Method: Capi skill, « placements ».",
   write: { idempotent: true },
   inputSchema: {
     account: z
@@ -460,7 +460,7 @@ export const syncCryptoHoldingsTool = defineTool({
             .string()
             .max(60)
             .describe(
-              'Quantity held, copied digit for digit from the export as text, e.g. "0.01234567" (up to 18 decimals). Greater than 0: leave sold-out assets out.',
+              'Quantity held, copied digit for digit as text, e.g. "0.01234567" (up to 18 decimals). Greater than 0: leave sold-out assets out.',
             ),
           invested: z
             .string()
@@ -830,7 +830,7 @@ export const setInvestedAmountTool = defineTool({
 export const createInvestmentAccountTool = defineTool({
   name: 'create_investment_account',
   title: 'Préparer un compte de placement',
-  description: `Check a new investment account (a vehicle in the documents with no account yet) before the owner creates it in the app: tokens cannot create accounts, so this writes nothing. Says whether that name exists (open or archived) and gives the fields to enter (Comptes → Ajouter un compte); then call list_investment_accounts again. ${INVESTMENT_TYPE_DESCRIPTION}`,
+  description: `Check a new investment account (in the documents, with no account yet) before the owner creates it in the app: tokens cannot create accounts, so this writes nothing. Says whether that name exists (open or archived) and gives the fields to enter (Comptes → Ajouter un compte); then call list_investment_accounts again. ${INVESTMENT_TYPE_DESCRIPTION}`,
   inputSchema: {
     name: z
       .string()

@@ -1,0 +1,136 @@
+/**
+ * The dashboard's « À faire » (#405, #495), moved from the web app to the API
+ * (#532) so that the web and the MCP list the same things. A pure function,
+ * tested apart from the reads that feed it (`todos.service.ts`).
+ */
+import { daysBetween } from '#/investments/days'
+
+/**
+ * Bank data older than this many days is stale: « À faire » asks for an
+ * import (as the forecast does with `FORECAST_STALE_AFTER_DAYS`). The web
+ * keeps the same constant for its « données au … » notes.
+ */
+export const BANK_STALE_AFTER_DAYS = 7
+
+/** True when the bank data stops more than `BANK_STALE_AFTER_DAYS` before today. */
+export function isBankDataStale(
+  dataUntil: string | null,
+  today: string,
+): boolean {
+  return (
+    dataUntil !== null && daysBetween(dataUntil, today) > BANK_STALE_AFTER_DAYS
+  )
+}
+
+export type Todo =
+  | { kind: 'import'; dataUntil: string | null; ageDays: number | null }
+  | { kind: 'close'; month: string; missing: number }
+  | { kind: 'budget'; month: string }
+  | { kind: 'review'; count: number }
+  | {
+      kind: 'repayment'
+      count: number
+      contactName: string
+      amountCents: number
+    }
+  | { kind: 'renewal'; id: string; name: string; renewalDate: string }
+  | { kind: 'subscriptions'; count: number }
+  | { kind: 'values'; count: number }
+
+export type TodoKind = Todo['kind']
+
+export const TODO_KINDS: readonly TodoKind[] = [
+  'import',
+  'close',
+  'budget',
+  'review',
+  'repayment',
+  'renewal',
+  'subscriptions',
+  'values',
+]
+
+export interface TodoInput {
+  /** Today in Europe/Paris. */
+  today: string
+  /** The latest bank data of every account (`coverageSummary`). */
+  dataUntil: string | null
+  /** Whether the owner has an account fed by imports. */
+  hasBankAccount: boolean
+  /**
+   * The month before the current one: closed or not, its accounts left to
+   * update and whether the month after it (the current one) has a budget.
+   * Null when it has no data (only a month with data can be closed).
+   */
+  previous: {
+    month: string
+    closed: boolean
+    missing: number
+    nextMonthBudgeted: boolean
+  } | null
+  reviewCount: number
+  /** Recent transfers that look like a repayment (« À revoir »). */
+  repayments: Array<{ contactName: string; amountCents: number }>
+  /** Prepaid plans renewing soon, not decided yet. */
+  renewals: Array<{ id: string; name: string; renewalDate: string }>
+  /** Recurring series detected and not confirmed or dismissed yet. */
+  suggestedSubscriptions: number
+  /** Investment accounts whose value is older than their update rhythm. */
+  staleValues: number
+}
+
+/**
+ * The things to do, most pressing first: a stale import (every figure
+ * below depends on it), last month to close, then the current month's
+ * budget once it is, the review queue, repayments to link, prepaid renewals,
+ * detected subscriptions to check and investment values to update. Empty
+ * when all is done.
+ */
+export function buildTodos(input: TodoInput): Todo[] {
+  const todos: Todo[] = []
+  if (input.hasBankAccount) {
+    if (input.dataUntil === null) {
+      todos.push({ kind: 'import', dataUntil: null, ageDays: null })
+    } else if (isBankDataStale(input.dataUntil, input.today)) {
+      todos.push({
+        kind: 'import',
+        dataUntil: input.dataUntil,
+        ageDays: daysBetween(input.dataUntil, input.today),
+      })
+    }
+  }
+  const previous = input.previous
+  if (previous && !previous.closed) {
+    todos.push({
+      kind: 'close',
+      month: previous.month,
+      missing: previous.missing,
+    })
+  } else if (previous && !previous.nextMonthBudgeted) {
+    todos.push({ kind: 'budget', month: input.today.slice(0, 7) })
+  }
+  if (input.reviewCount > 0) {
+    todos.push({ kind: 'review', count: input.reviewCount })
+  }
+  if (input.repayments.length > 0) {
+    const [first] = input.repayments
+    todos.push({
+      kind: 'repayment',
+      count: input.repayments.length,
+      contactName: first.contactName,
+      amountCents: first.amountCents,
+    })
+  }
+  for (const renewal of [...input.renewals].sort((a, b) =>
+    a.renewalDate.localeCompare(b.renewalDate),
+  )) {
+    todos.push({ kind: 'renewal', ...renewal })
+  }
+  if (input.suggestedSubscriptions > 0) {
+    todos.push({ kind: 'subscriptions', count: input.suggestedSubscriptions })
+  }
+  if (input.staleValues > 0) {
+    todos.push({ kind: 'values', count: input.staleValues })
+  }
+  return todos
+}

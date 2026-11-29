@@ -16,6 +16,7 @@ import { CoverageModule } from '#/coverage/coverage.module'
 import { CryptoModule } from '#/crypto/crypto.module'
 import { CryptoImportsModule } from '#/imports/crypto/crypto-imports.module'
 import { DashboardModule } from '#/dashboard/dashboard.module'
+import { TodosModule } from '#/dashboard/todos/todos.module'
 import { DatabaseModule } from '#/database/database.module'
 import { OwnerScopeInterceptor } from '#/database/request-scope/owner-scope.interceptor'
 import { EmailModule } from '#/email/email.module'
@@ -63,6 +64,7 @@ import { UserModule } from '#/user/user.module'
     OwedModule,
     BudgetsModule,
     DashboardModule,
+    TodosModule,
     SpendingModule,
     InvestmentsModule,
     PositionsModule,
