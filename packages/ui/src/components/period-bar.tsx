@@ -34,6 +34,13 @@ type PeriodBarLabelProps = Omit<React.ComponentProps<'button'>, 'children'> & {
   text: string
   /** Shown instead of `text` in containers under 420px ("nov. 2026"): a phone. */
   shortText?: string
+  /**
+   * Every text the label can show ("Janvier 2026" … "Décembre 2026"): it
+   * keeps the room of the widest, so changing period moves nothing (#591).
+   */
+  reserve?: readonly string[]
+  /** The same for `shortText` ("Janv. 2026" … "Déc. 2026"). */
+  shortReserve?: readonly string[]
 }
 
 /** How far the period's data goes, drawn by its gauge. */
@@ -138,9 +145,12 @@ function PeriodBar({
 function PeriodBarLabel({
   text,
   shortText,
+  reserve = [],
+  shortReserve = [],
   className,
   ...props
 }: PeriodBarLabelProps) {
+  const short = shortText !== undefined
   return (
     <Button
       data-slot="period-bar-label"
@@ -148,24 +158,62 @@ function PeriodBarLabel({
       ghost
       className={cn(
         PIECE,
-        'h-[calc(2rem+4px)] md:h-[calc(2rem-8px)] min-h-0 min-w-0 flex-1 gap-1.5 rounded-full px-3 text-base leading-none font-semibold',
+        'h-[calc(2rem+4px)] md:h-[calc(2rem-8px)] min-h-0 min-w-0 flex-1 rounded-full px-3 text-base leading-none font-semibold tabular-nums',
         className,
       )}
       {...props}
     >
-      <CalendarDaysIcon
-        aria-hidden
-        // In the text's colour, as high as its capitals (the owner, #505);
-        // left out on the narrowest phones, so the month stays whole.
-        className="hidden size-[1.05em]! shrink-0 @[300px]:block"
-      />
-      <span aria-live="polite" className="min-w-0 truncate">
-        <span className={shortText ? 'hidden @[420px]:inline' : undefined}>
-          {text}
+      {/* One cell holding the period and, invisible, every other one it can
+          show: the label is as wide as the widest, the period centred in it,
+          so the arrows and the state stay put when it changes (#591). */}
+      <span className="grid min-w-0 place-items-center">
+        <span className="col-start-1 row-start-1 flex max-w-full min-w-0 items-center gap-1.5">
+          <CalendarDaysIcon
+            aria-hidden
+            // In the text's colour, as high as its capitals (the owner, #505);
+            // left out on the narrowest phones, so the month stays whole.
+            className="hidden size-[1.05em]! shrink-0 @[300px]:block"
+          />
+          <span aria-live="polite" className="min-w-0 truncate">
+            <span className={short ? 'hidden @[420px]:inline' : undefined}>
+              {text}
+            </span>
+            {short && <span className="@[420px]:hidden">{shortText}</span>}
+          </span>
         </span>
-        {shortText && <span className="@[420px]:hidden">{shortText}</span>}
+        {reserve.map((room) => (
+          <Room key={room} text={room} short={short ? 'long' : undefined} />
+        ))}
+        {short &&
+          shortReserve.map((room) => (
+            <Room key={`short-${room}`} text={room} short="short" />
+          ))}
       </span>
     </Button>
+  )
+}
+
+/**
+ * The room of one text a `PeriodBarLabel` can show, invisible: its words
+ * are drawn by CSS (`content: attr()`), so they are neither read nor found
+ * twice on the page.
+ */
+function Room({ text, short }: { text: string; short?: 'long' | 'short' }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'invisible col-start-1 row-start-1 flex min-w-0 items-center gap-1.5 overflow-hidden',
+        short === 'long' && 'hidden @[420px]:flex',
+        short === 'short' && '@[420px]:hidden',
+      )}
+    >
+      <span className="hidden size-[1.05em] shrink-0 @[300px]:block" />
+      <span
+        data-room={text}
+        className="whitespace-pre after:content-[attr(data-room)]"
+      />
+    </span>
   )
 }
 

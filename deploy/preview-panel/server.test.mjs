@@ -178,11 +178,7 @@ const cardOf = (html, n) => html.split(`id="pr-${n}"`)[1].split('</article>')[0]
 test('a pull request waiting for review: Fusionner, and Corriger to its thread', async () => {
   const html = await page('/?tous')
   assert.match(cardOf(html, 14), /href="\/\?merge=14#pr-14">✓ Fusionner/)
-  assert.ok(
-    cardOf(html, 14).includes(
-      `href="${THREAD}">✎ Corriger`,
-    ),
-  )
+  assert.ok(cardOf(html, 14).includes(`href="${THREAD}">✎ Corriger`))
   // No tested commit yet (a new one is building): no Fusionner; a link that is
   // not a Claude thread is never shown, the pull request is.
   assert.doesNotMatch(cardOf(html, 15), /merge=15/)

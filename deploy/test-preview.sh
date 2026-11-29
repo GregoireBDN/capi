@@ -26,6 +26,10 @@ if [[ $1 == manifest ]]; then
   grep -qx -- "${3##*:}" "$FAKE_STATE/images" 2>/dev/null
   exit
 fi
+if [[ $1 == volume && $2 == ls ]]; then
+  cat "$FAKE_STATE/volumes" 2>/dev/null || true
+  exit 0
+fi
 if [[ $1 == volume ]]; then
   echo "volume $*" >>"$FAKE_STATE/calls"
   exit 0
@@ -235,6 +239,25 @@ pulls 41:5
 run sync
 check "pr-40 down -v despite its empty version" '[[ "$(calls)" == *"capi-pr-40 down"* ]] && [[ ! -e $srv/pr-40 ]]'
 
+echo "# a removal whose compose files fail still removes the volume"
+reset
+pulls 42:5
+image 42
+run sync
+echo "capi-pr-42 down" >"$state/fail"
+pulls 43:5
+: >"$state/calls"
+run sync || true
+check "pr-42 removed by name, volume too" '[[ "$(calls)" == *"volume volume rm -f capi-pr-42_db_data"* ]] && [[ ! -e $srv/pr-42 ]]'
+
+echo "# a volume left without its preview is removed"
+reset
+pulls 44:5
+image 44
+printf 'capi-pr-44_db_data\ncapi-pr-611_db_data\nfinances_db_data\ncapi-pr-x_db_data\n' >"$state/volumes"
+run sync
+check "611's volume removed, 44 and the others kept" '[[ "$(calls)" == *"volume volume rm -f capi-pr-611_db_data"* ]] && [[ "$(calls)" != *"rm -f capi-pr-44_db_data"* && "$(calls)" != *finances_db_data* && "$(calls)" != *capi-pr-x* ]] && [[ -d $srv/pr-44 ]]'
+
 echo "# a preview never takes production's or staging's alias"
 reset
 pulls 50:5
@@ -256,6 +279,8 @@ check "new previews: staging look, demo sign-in on" 'grep -qx PREVIEW_APP_ENVIRO
 
 echo "# settings from the panel: allow-list only"
 cp "$srv/pr-72/.env" "$work/env-before"
+# main's override changed since the deploy (a fix merged, no new commit here)
+echo "# main's newer override" >>"$srv/docker-compose.preview.yml"
 cat >"$srv/requests/pr-72.json" <<'JSON'
 {"look": "production", "autoSignIn": false, "DATABASE_URL": "postgres://x@capi-db/finances", "look2": "x"}
 JSON
@@ -265,6 +290,7 @@ check "apply succeeds" '[[ $rc -eq 0 ]]'
 check "look and sign-in written" 'grep -qx PREVIEW_APP_ENVIRONMENT=production "$srv/pr-72/.env" && grep -qx PREVIEW_AUTO_SIGN_IN=false "$srv/pr-72/.env"'
 check "nothing else in .env changed" '[[ "$(grep -v ^PREVIEW_ "$srv/pr-72/.env")" == "$(grep -v ^PREVIEW_ "$work/env-before")" ]]'
 check "api and web recreated, nothing else" '[[ "$(calls)" == "capi-pr-72 up" ]]'
+check "main's compose files installed before recreating" 'cmp -s "$srv/docker-compose.preview.yml" "$srv/pr-72/docker-compose.preview.yml"'
 check "unknown keys logged as a count only" 'grep -q "pr-72: ignored 2 setting(s)" "$work/out" && ! grep -q finances "$work/out"'
 check "index shows the applied settings" '[[ $(index "[(p[\"look\"], p[\"autoSignIn\"]) for p in d[\"visual\"]]") == "[('"'"'production'"'"', False)]" ]]'
 : >"$state/calls"
@@ -403,6 +429,14 @@ mkdir -p "$srv/pr-60"
 echo "not json" >"$PREVIEW_PULLS_FILE"
 run sync && rc=0 || rc=$?
 check "fails, preview kept" '[[ $rc -ne 0 && -d $srv/pr-60 && -z "$(calls)" ]]'
+
+echo "# the demo sign-in setting reaches the running API"
+# The API reads DEMO_AUTO_SIGN_IN; under `migrate` it did nothing (the panel's
+# switch changed no page). Its service is the last two-space key above it.
+service_of() {
+  awk -v key="$1:" '/^  [a-z][a-z0-9_-]*:$/ { s = $1 } $1 == key { sub(":", "", s); print s }' "$here/../docker-compose.preview.yml"
+}
+check "DEMO_AUTO_SIGN_IN is set on the api service only" '[[ "$(service_of DEMO_AUTO_SIGN_IN)" == api ]]'
 
 if ((fails)); then
   cat "$work/all"

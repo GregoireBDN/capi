@@ -44,7 +44,9 @@ function itemLine(item: RecurringItemDto): string {
       ? ` [prix ${signedEuros(item.priceChangeCents)} le ${frenchDate(item.priceChangedOn)}]`
       : ''
   const suggested =
-    item.status === 'suggested' ? ' [détecté, non confirmé]' : ''
+    item.status === 'suggested'
+      ? ' [détecté, non confirmé : review_subscriptions]'
+      : ''
   const ending =
     item.endedOn && !item.ended
       ? ` [résilié, plus de prélèvement à partir du ${frenchDate(item.endedOn)}]`
@@ -104,7 +106,7 @@ export const subscriptionsTool = defineTool({
     ]
     if (summary.suggestedCount > 0) {
       lines.push(
-        `${summary.suggestedCount} élément(s) détecté(s) à confirmer dans l'application.`,
+        `${summary.suggestedCount} élément(s) détecté(s) à confirmer ou écarter (review_subscriptions, avec l'accord du propriétaire).`,
       )
     }
 

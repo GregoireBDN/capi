@@ -24,7 +24,8 @@
 # MAX_AGE_DAYS days get one, the most recently updated first, at most
 # MAX_PREVIEWS at once. A pull request whose images are not pushed yet keeps
 # its running preview, or gets none. Closed, merged, stale or extra previews
-# are removed with their volume. A failed deploy stops that preview (its data
+# are removed with their volume, and so is a volume left without its
+# preview's directory. A failed deploy stops that preview (its data
 # is kept) and the next run tries again.
 #
 # Settings (#608): the panel (deploy/preview-panel, capi-previews.gbodin.cloud)
@@ -266,15 +267,21 @@ healthy() {
     >/dev/null 2>&1
 }
 
-# deploy N VERSION — returns non-zero (and stops the preview) on failure.
-deploy() {
-  local n=$1 version=$2 dir=$PREVIEWS_DIR/pr-$1 config alias services i db_service
-  log "pr-$n: deploying $version (was: $(running_version "$n" || true))"
-  mkdir -p "$dir"
+# install_compose_files N — main's compose files into the preview's folder.
+install_compose_files() {
+  local dir=$PREVIEWS_DIR/pr-$1 i
   for i in "${COMPOSE_FILES[@]}"; do
     cp "$PREVIEWS_DIR/$i" "$dir/$i.tmp"
     mv -f "$dir/$i.tmp" "$dir/$i"
   done
+}
+
+# deploy N VERSION — returns non-zero (and stops the preview) on failure.
+deploy() {
+  local n=$1 version=$2 dir=$PREVIEWS_DIR/pr-$1 config alias services db_service
+  log "pr-$n: deploying $version (was: $(running_version "$n" || true))"
+  mkdir -p "$dir"
+  install_compose_files "$n"
   write_env "$n" "$version"
   settings_to_env "$n" || true
 
@@ -326,9 +333,10 @@ remove() {
   local n=$1 dir=$PREVIEWS_DIR/pr-$1
   valid_number "$n" || usage
   log "pr-$n: removing"
-  if [[ -f $dir/.env && -f $dir/${COMPOSE_FILES[0]} ]]; then
-    compose_in "$n" down -v --remove-orphans
-  else
+  # Without its files, or when they cannot be read, by the project's name:
+  # the directory goes below, so a volume left now would never be seen again.
+  if ! [[ -f $dir/.env && -f $dir/${COMPOSE_FILES[0]} ]] ||
+    ! compose_in "$n" down -v --remove-orphans; then
     docker compose -p "capi-pr-$n" down --remove-orphans
     docker volume rm -f "capi-pr-${n}_db_data" >/dev/null
   fi
@@ -604,6 +612,9 @@ apply() {
     valid_number "$n" || continue
     [[ -n $(running_version "$n") ]] || continue
     if settings_to_env "$n"; then
+      # Main's files, as on a deploy: a fix to the override reaches a preview
+      # whose pull request has no new commit since.
+      install_compose_files "$n"
       compose_in "$n" up -d --no-deps api web || {
         log "pr-$n: could not apply the settings"
         failed=1
@@ -752,6 +763,12 @@ panel() {
     { log "panel: could not start"; return 1; }
 }
 
+# The pull request numbers of the previews' database volumes on this host.
+orphan_volumes() {
+  docker volume ls -q --filter name=capi-pr- 2>/dev/null |
+    sed -n 's/^capi-pr-\([1-9][0-9]\{0,5\}\)_db_data$/\1/p' || true
+}
+
 sync() {
   local pulls line n sha version keep=() deploys=() failed=0 dir
 
@@ -782,6 +799,14 @@ sync() {
     n=${dir##*/pr-}
     valid_number "$n" || continue
     if [[ " ${keep[*]} " != *" $n "* ]]; then
+      remove "$n" || failed=1
+    fi
+  done
+  # A database volume whose directory is gone (a removal that failed halfway,
+  # before #608) is removed too: no directory means nothing else sees it.
+  for n in $(orphan_volumes); do
+    if [[ " ${keep[*]} " != *" $n "* && ! -e $PREVIEWS_DIR/pr-$n ]]; then
+      log "pr-$n: volume left without its preview"
       remove "$n" || failed=1
     fi
   done
