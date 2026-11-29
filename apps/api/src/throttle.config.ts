@@ -31,6 +31,8 @@ export const THROTTLE_LIMITS = {
    */
   oauthRegister: 5,
   oauthToken: 20,
+  /** « Télécharger mes données » (#548): each archive reads every table. */
+  dataExport: 5,
 } as const
 
 /**
