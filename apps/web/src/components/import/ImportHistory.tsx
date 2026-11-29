@@ -198,7 +198,7 @@ export function ImportHistory({
   return (
     <section
       aria-label="Imports par compte"
-      className="grid items-start gap-3 md:grid-cols-2"
+      className="space-y-3"
     >
       {groups.map((group) => (
         <AccountCard
