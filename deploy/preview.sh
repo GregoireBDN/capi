@@ -58,6 +58,11 @@
 # « Corriger » is a link only: the Claude thread named in the pull request's
 # body (THREAD_LINK_PATTERN), or the pull request itself.
 #
+# How to test (#644): the list items of the body's TEST_HEADING section
+# become the preview's `steps` in the index, plain text, at most 8 of 200
+# characters; a step may start with a path in backticks (`/comptes`), opened
+# on the preview. The panel shows them on « 🧪 Tester ».
+#
 # Every run writes $PREVIEWS_DIR/public/index.json, the running previews with
 # their title, labels and settings, read by the panel and the gbodin.cloud
 # portal. Pull requests labelled `visuel` take the preview slots first.
@@ -92,6 +97,8 @@ REVIEW_LABELS=${PREVIEW_REVIEW_LABELS:-visuel,à-valider}
 # The Claude thread link of a pull request's body (« Corriger »), kept only
 # when it matches in full.
 THREAD_LINK_PATTERN=${PREVIEW_THREAD_LINK_PATTERN:-'^https://claude\.ai/code/project/[A-Za-z0-9_]+\?thread=[A-Za-z0-9_]+$'}
+# The heading of the pull request body's section that says how to test it.
+TEST_HEADING=${PREVIEW_TEST_HEADING:-À tester}
 # --- end of Capi's settings ---
 
 GITHUB_API=${PREVIEW_GITHUB_API:-https://api.github.com}
@@ -121,12 +128,39 @@ open_pulls() {
     json=$(curl -fsS --max-time 30 -H 'Accept: application/vnd.github+json' \
       "https://api.github.com/repos/$REPO/pulls?state=open&per_page=100")
   fi
-  REPO=$REPO MAX_AGE_DAYS=$MAX_AGE_DAYS META=$PULLS_META THREAD_LINK_PATTERN=$THREAD_LINK_PATTERN python3 -I -c '
+  REPO=$REPO MAX_AGE_DAYS=$MAX_AGE_DAYS META=$PULLS_META THREAD_LINK_PATTERN=$THREAD_LINK_PATTERN \
+    TEST_HEADING=$TEST_HEADING python3 -I -c '
 import datetime, json, os, re, sys
 repo = os.environ["REPO"].lower()
 meta = {}
 limit = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=int(os.environ["MAX_AGE_DAYS"]))
 rows = []
+heading = re.compile(r"^##[ \t]*" + re.escape(os.environ["TEST_HEADING"]) + r"[ \t]*$", re.M | re.I)
+item = re.compile(r"^[ \t]*(?:[0-9]{1,2}[.)]|[-*+])[ \t]+(?:\[[ xX]\][ \t]+)?(.+)$", re.M)
+path = re.compile(r"^`(/[A-Za-z0-9/_.~?=&%-]{0,100})`[ \t]*")
+# The steps of the body'"'"'s test section: list items, comments and HTML dropped,
+# plain text; an optional leading path in backticks, kept apart.
+def steps(body):
+    start = heading.search(body)
+    if not start:
+        return []
+    section = body[start.end():]
+    end = re.search(r"^#{1,2}[ \t]", section, re.M)
+    section = re.sub(r"<!--.*?(-->|$)", "", section[: end.start() if end else None], flags=re.S)
+    out = []
+    for m in item.finditer(section):
+        text = m.group(1).strip()
+        link = path.match(text)
+        where = link.group(1) if link else ""
+        text = text[link.end():] if link else text
+        text = re.sub(r"<[^>]*>", "", text)
+        text = re.sub(r"\*\*|__|`", "", text)
+        text = " ".join(text.split())[:200]
+        if text:
+            out.append({"text": text, "path": where})
+        if len(out) == 8:
+            break
+    return out
 try:
     pulls = json.load(sys.stdin)
 except ValueError:
@@ -151,6 +185,7 @@ for pr in pulls:
         "draft": pr.get("draft") is True,
         "sha": sha,
         "thread": thread,
+        "steps": steps(str(pr.get("body") or "")),
     }
 tmp = os.environ["META"] + ".tmp"
 with open(tmp, "w") as f:
@@ -637,6 +672,19 @@ token = {
     "expires": expires,
     "expiresSoon": days_left is not None and days_left <= int(os.environ["TOKEN_WARN_DAYS"]),
 }
+# The steps kept by open_pulls, checked again: text and an optional path.
+def clean_steps(value):
+    out = []
+    for step in value if isinstance(value, list) else []:
+        if not isinstance(step, dict):
+            continue
+        text = " ".join(str(step.get("text") or "").split())[:200]
+        where = str(step.get("path") or "")
+        if not re.fullmatch(r"/[A-Za-z0-9/_.~?=&%-]{0,100}", where):
+            where = ""
+        if text:
+            out.append({"text": text, "path": where})
+    return out[:8]
 previews = []
 for d in glob.glob(os.path.join(root, "pr-*")):
     n = d.rsplit("pr-", 1)[1]
@@ -667,6 +715,7 @@ for d in glob.glob(os.path.join(root, "pr-*")):
         "review": review,
         "sha": tested,
         "threadUrl": thread,
+        "steps": clean_steps(info.get("steps")),
         "merge": merge_state(d),
         "look": env(text, "PREVIEW_APP_ENVIRONMENT") or "staging",
         "autoSignIn": (env(text, "PREVIEW_AUTO_SIGN_IN") or "true") == "true",

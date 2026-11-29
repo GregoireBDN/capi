@@ -308,7 +308,7 @@ def pr(n, labels, body="", draft=False):
             "body": body, "updated_at": updated,
             "head": {"sha": str(n) * 20, "repo": {"full_name": "GregoireBDN/capi"}}}
 json.dump([
-    pr(80, ["visuel"], "<!-- x -->\n_Requested by **G** · [project thread](%s)_\n" % thread),
+    pr(80, ["visuel"], "<!-- x -->\n_Requested by **G** · [project thread](%s)_\n\n## Summary\n\n- not a step\n\n## À tester\n\n<!-- 1. a comment -->\n1. `/comptes` **Comptes** › touche un compte → la liste <b>tient</b>\n2. `javascript:x` Budget\n- [ ] Tout en bas\n\n## How tested\n\n1. pnpm test\n" % thread),
     pr(81, [], "[project thread](https://evil.example/?thread=x)"),
     pr(82, ["à-valider"], "[project thread](%s\"><script>)" % thread, draft=True),
 ], open(path, "w"))
@@ -327,6 +327,8 @@ echo '{"UserProfile":{"LoginName":"friend@example.com"}}' >"$state/whois/100.101
 echo "$SHA80" >"$state/gh-head"
 run sync
 check "index: 80 waits for review, with its tested commit and thread" '[[ $(index "[(p[\"review\"], p[\"sha\"], p[\"threadUrl\"]) for p in d[\"previews\"] if p[\"number\"] == 80][0]") == "(True, '"'"'$SHA80'"'"', '"'"'$THREAD'"'"')" ]]'
+check "index: 80's test steps, plain text, paths checked (#644)" '[[ $(index "[(s[\"text\"], s[\"path\"]) for p in d[\"previews\"] if p[\"number\"] == 80 for s in p[\"steps\"]]") == "[('"'"'Comptes › touche un compte → la liste tient'"'"', '"'"'/comptes'"'"'), ('"'"'javascript:x Budget'"'"', '"'"''"'"'), ('"'"'Tout en bas'"'"', '"'"''"'"')]" ]]'
+check "index: no test section, no steps" '[[ $(index "[p[\"steps\"] for p in d[\"previews\"] if p[\"number\"] == 81][0]") == "[]" ]]'
 check "index: 81 (no label) and 82 (draft) do not; bad links dropped" '[[ $(index "[(p[\"number\"], p[\"review\"], p[\"sha\"], p[\"threadUrl\"]) for p in d[\"previews\"] if p[\"number\"] != 80]") == "[(82, False, '"'"''"'"', '"'"''"'"'), (81, False, '"'"''"'"', '"'"''"'"')]" ]]'
 check "index: merge token enabled, expiry far, never the token" '[[ $(index "(d[\"mergeToken\"][\"enabled\"], d[\"mergeToken\"][\"expiresSoon\"])") == "(True, False)" ]] && ! grep -q test-token "$srv/public/index.json"'
 check "sync calls nothing on GitHub" '[[ ! -e $state/github ]]'

@@ -19,6 +19,12 @@
 // comes back in the index. « ✎ Corriger » is a plain link to the pull
 // request's Claude thread, or to the pull request. Still no token here.
 //
+// How to test (#644): the index gives each preview the « À tester » steps of
+// its pull request body (`steps`, plain text, read by preview.sh); a card
+// with steps links to /tester/<n>, one numbered step per line, the expected
+// result apart, a path opened on the preview, and « ✓ Fusionner » at the end
+// when the pull request waits for review.
+//
 // Node's standard library only: nothing to install, run read-only by
 // deploy/preview-panel/compose.yml.
 import { randomBytes } from 'node:crypto'
@@ -102,6 +108,30 @@ export async function clientAddress(req) {
     .filter(Boolean)
   const last = plainAddress(forwarded.at(-1))
   return last && isTailnet(last) ? last : null
+}
+
+const validPath = (value) =>
+  typeof value === 'string' && /^\/[A-Za-z0-9/_.~?=&%-]{0,100}$/.test(value)
+
+/**
+ * The test steps of a preview, checked again: at most 8, plain text of 200
+ * characters, an optional path on the preview. Each is split at its first
+ * « → » into what to do and what to see.
+ */
+export function testSteps(preview) {
+  if (!Array.isArray(preview.steps)) return []
+  return preview.steps
+    .filter((step) => step && typeof step.text === 'string' && step.text.trim())
+    .slice(0, 8)
+    .map((step) => {
+      const text = step.text.replace(/\s+/g, ' ').trim().slice(0, 200)
+      const cut = text.indexOf('→')
+      return {
+        action: (cut >= 0 ? text.slice(0, cut) : text).trim(),
+        expect: cut >= 0 ? text.slice(cut + 1).trim() : '',
+        path: validPath(step.path) ? step.path : '',
+      }
+    })
 }
 
 /** The link of « Corriger »: the pull request's Claude thread, or the pull request. */
@@ -279,6 +309,13 @@ function tokenNotice(token) {
     : ''
 }
 
+/** The card's link to its test page, when its pull request says how to test. */
+function steps(preview) {
+  const count = testSteps(preview).length
+  if (!count) return ''
+  return `<a class="test-link" href="/tester/${preview.number}"><span>🧪 Comment tester</span><span class="count">${count} étape${count > 1 ? 's' : ''} ›</span></a>`
+}
+
 const STATE_LABELS = {
   up: 'En ligne',
   starting: 'Démarrage',
@@ -303,6 +340,7 @@ function card(preview, request, { confirmReset, confirmMerge, mergeEnabled }) {
       <h2 class="title">${escape(preview.title)}</h2>
       ${preview.visual ? '<span class="chip">visuel</span>' : ''}
     </header>
+    ${steps(preview)}
     ${review(preview, request, { confirmMerge, mergeEnabled })}
     <form method="post" action="${action}" class="seg" aria-label="Apparence">
       ${seg('staging', 'Staging')}${seg('production', 'Production')}
@@ -324,6 +362,61 @@ function card(preview, request, { confirmReset, confirmMerge, mergeEnabled }) {
     }
     ${busy ? '<p class="toast">Application en cours…</p>' : ''}
   </article>`
+}
+
+/** /tester/<n>: the steps of one preview, big and numbered, for the phone. */
+export async function renderTestPage(n) {
+  const index = await readIndex()
+  const preview = validNumber(n)
+    ? index.previews.find((p) => String(p.number) === n)
+    : undefined
+  if (!preview) return null
+  const list = testSteps(preview)
+  const base = String(preview.url).replace(/\/$/, '')
+  const items = list.map(
+    (step, i) => `
+    <li class="step">
+      <span class="step-num">${i + 1}</span>
+      <div class="step-body">
+        <p class="step-do">${escape(step.action)}</p>
+        ${step.expect ? `<p class="step-see">✓ ${escape(step.expect)}</p>` : ''}
+      </div>
+      ${step.path ? `<a class="step-go" href="${escape(base + step.path)}" aria-label="Ouvrir ${escape(step.path)} sur l'aperçu">↗</a>` : ''}
+    </li>`,
+  )
+  const canMerge =
+    preview.review &&
+    preview.state === 'up' &&
+    preview.sha &&
+    index.mergeToken?.enabled === true
+  return `<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Tester #${preview.number} · Aperçus</title>
+<link rel="stylesheet" href="/panel.css">
+</head>
+<body>
+<main>
+  <nav class="top">
+    <a class="back" href="/#pr-${preview.number}" aria-label="Aperçus">‹</a>
+    <h1>🧪 Tester <a class="num" href="${escape(preview.pullUrl)}">#${preview.number}</a></h1>
+  </nav>
+  <p class="test-title">${escape(preview.title)}</p>
+  ${
+    items.length
+      ? `<ol class="steps">${items.join('')}</ol>`
+      : '<p class="empty">Pas d\'étapes dans la pull request.</p>'
+  }
+  <div class="btns">
+    <a class="btn" href="${escape(preview.url)}">Ouvrir l'aperçu</a>
+    ${canMerge ? `<a class="btn ok" href="/?merge=${preview.number}#pr-${preview.number}">✓ Fusionner</a>` : ''}
+  </div>
+</main>
+</body>
+</html>`
 }
 
 export async function renderPage(url) {
@@ -394,6 +487,13 @@ export async function handle(req, res) {
   try {
     if (req.method === 'GET' && url.pathname === '/') {
       return send(res, 200, await renderPage(url))
+    }
+    const tester = /^\/tester\/([^/]+)$/.exec(url.pathname)
+    if (req.method === 'GET' && tester) {
+      const page = await renderTestPage(tester[1])
+      return page
+        ? send(res, 200, page)
+        : send(res, 404, 'Not found', 'text/plain')
     }
     if (req.method === 'GET' && url.pathname === '/panel.css') {
       return send(res, 200, await readFile(CSS_FILE), 'text/css; charset=utf-8')

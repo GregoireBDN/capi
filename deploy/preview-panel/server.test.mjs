@@ -45,6 +45,11 @@ const previews = [
     review: true,
     sha: SHA14,
     threadUrl: THREAD,
+    steps: [
+      { text: 'Comptes › touche un compte → la liste tient', path: '/comptes' },
+      { text: 'Budget <b>gras</b> › rien', path: 'javascript:alert(1)' },
+      { text: '   ', path: '/x' },
+    ],
   }),
   preview(15, {
     visual: true,
@@ -68,7 +73,8 @@ const writeIndex = (
   )
 await writeIndex()
 
-const { handle, nextRequest, isTailnet } = await import('./server.mjs')
+const { handle, nextRequest, isTailnet, testSteps } =
+  await import('./server.mjs')
 let server
 let base
 before(async () => {
@@ -295,4 +301,42 @@ test("preview.sh's answer shows on the card; the token's expiry a month ahead", 
   } finally {
     await writeIndex()
   }
+})
+
+test('a card with test steps links to its test page; one without does not', async () => {
+  const html = await (await fetch(base + '/')).text()
+  assert.match(html, /href="\/tester\/14"[^>]*>.*2 étapes/s)
+  assert.doesNotMatch(html, /href="\/tester\/12"/)
+})
+
+test('the test page: numbered steps, expected result apart, path on the preview, Fusionner', async () => {
+  const res = await fetch(base + '/tester/14')
+  const html = await res.text()
+  assert.equal(res.status, 200)
+  assert.match(res.headers.get('content-security-policy'), /default-src 'none'/)
+  assert.match(html, /<p class="step-do">Comptes › touche un compte<\/p>/)
+  assert.match(html, /<p class="step-see">✓ la liste tient<\/p>/)
+  assert.match(html, /href="https:\/\/capi-pr-14\.gbodin\.cloud\/comptes"/)
+  assert.match(html, /Budget &lt;b&gt;gras&lt;\/b&gt;/)
+  assert.doesNotMatch(html, /javascript:/)
+  assert.doesNotMatch(html, /<script/)
+  assert.match(html, /href="\/\?merge=14#pr-14"/)
+  assert.equal((html.match(/class="step"/g) ?? []).length, 2)
+})
+
+test('the test page of a preview without steps or unknown', async () => {
+  const html = await (await fetch(base + '/tester/12')).text()
+  assert.match(html, /Pas d'étapes/)
+  assert.doesNotMatch(html, /Fusionner/)
+  assert.equal((await fetch(base + '/tester/99')).status, 404)
+  assert.equal((await fetch(base + '/tester/..%2Fx')).status, 404)
+})
+
+test('testSteps keeps at most 8 steps of 200 characters', () => {
+  const steps = testSteps({
+    steps: Array.from({ length: 12 }, () => ({ text: 'x'.repeat(300) })),
+  })
+  assert.equal(steps.length, 8)
+  assert.equal(steps[0].action.length, 200)
+  assert.deepEqual(testSteps({ steps: 'nope' }), [])
 })
