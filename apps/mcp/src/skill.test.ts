@@ -34,7 +34,8 @@ function skillFiles(): { path: string; text: string }[] {
  * methods go in the Skill, not here. Raised from 45,000 to 50,000 by the
  * owner's choice in #529, to leave room for the few new tools of #519's
  * phase 2 (envelopes, rules, subscriptions review); slim existing
- * descriptions before raising it again (done for `todo_list`, #532). */
+ * descriptions before raising it again (done for `todo_list`, #532, and for
+ * `year_review`, #666). */
 const TOOL_DEFINITIONS_BUDGET = 50_000
 
 describe('Capi skill', () => {
@@ -287,7 +288,7 @@ describe('tool definitions size', () => {
   it(`stays under ${TOOL_DEFINITIONS_BUDGET} characters`, async () => {
     const { client } = await connect({})
     const { tools: listed } = await client.listTools()
-    expect(listed).toHaveLength(44)
+    expect(listed).toHaveLength(45)
     const size = listed.reduce((sum, t) => sum + JSON.stringify(t).length, 0)
     expect(size).toBeLessThanOrEqual(TOOL_DEFINITIONS_BUDGET)
   })

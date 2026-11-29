@@ -27,6 +27,7 @@ import { Route as AppSavingsRouteImport } from './routes/_app/savings'
 import { Route as AppSpendingRouteImport } from './routes/_app/spending'
 import { Route as AppSubscriptionsRouteImport } from './routes/_app/subscriptions'
 import { Route as AppTransactionsRouteImport } from './routes/_app/transactions'
+import { Route as AppYearReviewRouteImport } from './routes/_app/year-review'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as OauthAuthorizeRouteImport } from './routes/oauth.authorize'
 import { Route as AppSettingsCategoriesRouteImport } from './routes/_app/_settings/categories'
@@ -131,6 +132,11 @@ const AppSubscriptionsRoute = AppSubscriptionsRouteImport.update({
 const AppTransactionsRoute = AppTransactionsRouteImport.update({
   id: '/transactions',
   path: '/transactions',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppYearReviewRoute = AppYearReviewRouteImport.update({
+  id: '/year-review',
+  path: '/year-review',
   getParentRoute: () => AppRoute,
 } as any)
 const ApiSplatRoute = ApiSplatRouteImport.update({
@@ -242,6 +248,7 @@ export interface FileRoutesByFullPath {
   '/spending': typeof AppSpendingRoute
   '/subscriptions': typeof AppSubscriptionsRoute
   '/transactions': typeof AppTransactionsRoute
+  '/year-review': typeof AppYearReviewRoute
   '/api/$': typeof ApiSplatRoute
   '/oauth/authorize': typeof OauthAuthorizeRoute
   '/categories': typeof AppSettingsCategoriesRoute
@@ -277,6 +284,7 @@ export interface FileRoutesByTo {
   '/spending': typeof AppSpendingRoute
   '/subscriptions': typeof AppSubscriptionsRoute
   '/transactions': typeof AppTransactionsRoute
+  '/year-review': typeof AppYearReviewRoute
   '/api/$': typeof ApiSplatRoute
   '/oauth/authorize': typeof OauthAuthorizeRoute
   '/categories': typeof AppSettingsCategoriesRoute
@@ -315,6 +323,7 @@ export interface FileRoutesById {
   '/_app/spending': typeof AppSpendingRoute
   '/_app/subscriptions': typeof AppSubscriptionsRoute
   '/_app/transactions': typeof AppTransactionsRoute
+  '/_app/year-review': typeof AppYearReviewRoute
   '/api/$': typeof ApiSplatRoute
   '/oauth/authorize': typeof OauthAuthorizeRoute
   '/_app/_settings/categories': typeof AppSettingsCategoriesRoute
@@ -352,6 +361,7 @@ export interface FileRouteTypes {
     | '/spending'
     | '/subscriptions'
     | '/transactions'
+    | '/year-review'
     | '/api/$'
     | '/oauth/authorize'
     | '/categories'
@@ -387,6 +397,7 @@ export interface FileRouteTypes {
     | '/spending'
     | '/subscriptions'
     | '/transactions'
+    | '/year-review'
     | '/api/$'
     | '/oauth/authorize'
     | '/categories'
@@ -424,6 +435,7 @@ export interface FileRouteTypes {
     | '/_app/spending'
     | '/_app/subscriptions'
     | '/_app/transactions'
+    | '/_app/year-review'
     | '/api/$'
     | '/oauth/authorize'
     | '/_app/_settings/categories'
@@ -579,6 +591,13 @@ declare module '@tanstack/react-router' {
       path: '/transactions'
       fullPath: '/transactions'
       preLoaderRoute: typeof AppTransactionsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/year-review': {
+      id: '/_app/year-review'
+      path: '/year-review'
+      fullPath: '/year-review'
+      preLoaderRoute: typeof AppYearReviewRouteImport
       parentRoute: typeof AppRoute
     }
     '/api/$': {
@@ -747,6 +766,7 @@ interface AppRouteChildren {
   AppSpendingRoute: typeof AppSpendingRoute
   AppSubscriptionsRoute: typeof AppSubscriptionsRoute
   AppTransactionsRoute: typeof AppTransactionsRoute
+  AppYearReviewRoute: typeof AppYearReviewRoute
   AppAccountsAccountIdRoute: typeof AppAccountsAccountIdRoute
   AppEnvelopesEnvelopeIdRoute: typeof AppEnvelopesEnvelopeIdRoute
   AppOwedContactIdRoute: typeof AppOwedContactIdRoute
@@ -768,6 +788,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSpendingRoute: AppSpendingRoute,
   AppSubscriptionsRoute: AppSubscriptionsRoute,
   AppTransactionsRoute: AppTransactionsRoute,
+  AppYearReviewRoute: AppYearReviewRoute,
   AppAccountsAccountIdRoute: AppAccountsAccountIdRoute,
   AppEnvelopesEnvelopeIdRoute: AppEnvelopesEnvelopeIdRoute,
   AppOwedContactIdRoute: AppOwedContactIdRoute,

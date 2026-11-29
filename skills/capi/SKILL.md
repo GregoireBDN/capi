@@ -50,6 +50,7 @@ For a plain question, call the read tool that fits, without loading a method fil
 | Net worth over time                              | `accounts_overview` (`months`)       |
 | Envelopes                                        | `savings_and_goals`                  |
 | How the month will end                           | `month_end_forecast`                 |
+| How the year went (« Bilan de l'année »)         | `year_review`                        |
 | Subscriptions, fixed costs, renewals             | `subscriptions`                      |
 | Who owes what                                    | `owed_to_me`                         |
 | Investments, crypto per asset                    | `list_investment_accounts`           |
@@ -65,6 +66,7 @@ Answer in a few lines: the figure, its period and how far the data goes, and the
 - **Subscriptions**: a confirmed quarterly or yearly debit shows as a prepaid item (term, monthly equivalent, renewal date). Detected items not yet confirmed are flagged: once the owner agrees, confirm or dismiss them with `review_subscriptions` (preview first). Cancelling (« Résilier »): `cancel_subscription`, see [references/operations.md](references/operations.md).
 - **Two writes the owner must ask for**: `cancel_subscription` and `forgive_debt`. Only when the owner asked for it in this conversation, never on your own initiative or as a step of a review; besides the preview, the client asks the owner to approve each of these calls.
 - **Money owed**: the owner's spending already counts only their own part of a shared expense; what is owed is never part of net worth; offsetting both sides is « Compenser », in the app.
+- **Year review** (« Bilan de l'année »): `year_review` gives the year's figures; while the year is partial, say how far the data goes and that the year before is compared up to the same day; a year before whose data does not start in January is not compared. Lead with what was kept and the savings rate, then the two or three months or categories that stand out, never every line.
 - **Forecast**: it projects from the day after the imported data ends, not from today; with old data, say it is only indicative and suggest importing the statement.
 
 ## Methods
