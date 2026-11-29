@@ -170,11 +170,13 @@ function PeriodBarLabel({
         <span className="col-start-1 row-start-1 flex max-w-full min-w-0 items-center gap-1.5">
           <CalendarDaysIcon
             aria-hidden
-            // In the text's colour, as high as its capitals (the owner, #505);
-            // left out on the narrowest phones, so the month stays whole.
-            className="hidden size-[1.05em]! shrink-0 @[300px]:block"
+            // In the text's colour, a little higher than its capitals (the
+            // owner, #505), 1em so that it and the capitals land on whole
+            // pixels (#563); left out on the narrowest phones, so the month
+            // stays whole.
+            className="hidden size-[1em]! shrink-0 @[300px]:block"
           />
-          <span aria-live="polite" className="min-w-0 truncate">
+          <span aria-live="polite" className="cap-trim-truncate min-w-0">
             <span className={short ? 'hidden @[420px]:inline' : undefined}>
               {text}
             </span>
@@ -208,7 +210,7 @@ function Room({ text, short }: { text: string; short?: 'long' | 'short' }) {
         short === 'short' && '@[420px]:hidden',
       )}
     >
-      <span className="hidden size-[1.05em] shrink-0 @[300px]:block" />
+      <span className="hidden size-[1em] shrink-0 @[300px]:block" />
       <span
         data-room={text}
         className="whitespace-pre after:content-[attr(data-room)]"

@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react'
 
+import { useWholePixel } from '../hooks/use-whole-pixel'
 import { cn } from '../lib/utils'
 
 /*
@@ -23,11 +24,13 @@ function countText(value: number): string {
 }
 
 /**
- * The look of a count. Its text stays white whatever the parent does on
+ * The look of a count. Its digits are centred on their ink (#563): trimmed
+ * to the capitals (`cap-trim`), proportional (a tabular « 1 » sits right of
+ * its cell's centre), the disc kept on whole pixels (`useWholePixel`). Its text stays white whatever the parent does on
  * hover or focus (a menu item recolours every child: `focus:**:text-…`).
  */
 export const COUNT_PILL =
-  'bg-primary text-primary-foreground! **:text-primary-foreground! flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full px-1 text-[11px] leading-none font-semibold tabular-nums'
+  'bg-primary text-primary-foreground! **:text-primary-foreground! flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full px-1 text-[11px] leading-none font-semibold'
 
 interface CountProps {
   /** Hidden at 0 by the caller: render it only when something waits. */
@@ -43,13 +46,17 @@ function CountPill({
   className,
   ...props
 }: CountProps & Omit<ComponentProps<'span'>, 'children'>) {
+  const ref = useWholePixel<HTMLSpanElement>()
   return (
     <span
+      ref={ref}
       data-slot="count-pill"
       className={cn(COUNT_PILL, className)}
       {...props}
     >
-      <span aria-hidden>{countText(value)}</span>
+      <span aria-hidden className="cap-trim proportional-nums">
+        {countText(value)}
+      </span>
       <span className="sr-only">, {label}</span>
     </span>
   )
@@ -74,8 +81,10 @@ function NotificationCount({
   radius?: string
 } & Omit<ComponentProps<'span'>, 'children'>) {
   const inset = `calc(${radius} * ${CORNER_INSET})`
+  const ref = useWholePixel<HTMLSpanElement>()
   return (
     <span
+      ref={ref}
       data-slot="notification-count"
       className={cn(
         COUNT_PILL,
@@ -85,7 +94,9 @@ function NotificationCount({
       style={{ top: inset, right: inset, ...style }}
       {...props}
     >
-      <span aria-hidden>{countText(value)}</span>
+      <span aria-hidden className="cap-trim proportional-nums">
+        {countText(value)}
+      </span>
       <span className="sr-only">, {label}</span>
     </span>
   )

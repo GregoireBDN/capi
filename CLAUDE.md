@@ -253,6 +253,7 @@ File-based routing via TanStack Router — routes live in `apps/web/src/routes/`
 - **Touch targets ≥ 44×44 px** (`touch-hitbox`), adjacent hit areas never overlapping.
 - **No horizontal page scroll down to 320px**: amounts never break inside, labels beside a value keep their words, tabular data scrolls inside its card.
 - **Cards in a row keep their own height** (`items-start`); only KPI tiles share a row height.
+- **Centred to the pixel** (#563): a label in a control is centred on its capitals (`cap-trim`), a count or icon on its ink, within 0.5px, checked by Storybook's « Foundations / Alignement » ([rule](docs/domain/web-conventions.md#centring-to-the-pixel)).
 
 ### PWA
 
