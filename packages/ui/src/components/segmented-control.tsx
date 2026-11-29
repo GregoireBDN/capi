@@ -3,6 +3,7 @@
 import { ToggleGroup as ToggleGroupPrimitive } from 'radix-ui'
 import * as React from 'react'
 
+import { capText } from '../lib/cap-text'
 import { cn } from '../lib/utils'
 
 /* ============================================================================
@@ -144,6 +145,7 @@ function SegmentedControlItem({
   className,
   value,
   onFocus,
+  children,
   ...props
 }: SegmentedControlItemProps) {
   const context = React.useContext(SegmentedControlContext)
@@ -203,7 +205,10 @@ function SegmentedControlItem({
         className,
       )}
       {...props}
-    />
+    >
+      {/* Text centred on its capitals (#563). */}
+      {props.asChild ? children : capText(children)}
+    </ToggleGroupPrimitive.Item>
   )
 }
 
