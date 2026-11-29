@@ -67,7 +67,7 @@ export const addTransactionTool = defineTool({
   name: 'add_transaction',
   title: 'Ajouter une opération',
   description:
-    'Enter a transaction by hand (expense, income or internal transfer), e.g. "12,50 € at the bakery yesterday". It counts at once; the bank row replaces it on import, keeping its category and note. The preview shows same-day same-amount transactions already there: one blocks the create unless allowDuplicate.',
+    'Enter a transaction by hand (expense, income or internal transfer), e.g. "12,50 € at the bakery yesterday". It counts at once; the bank row replaces it on import, with its category and note. The preview shows same-day same-amount transactions already there: one blocks the create unless allowDuplicate.',
   write: { idempotent: true },
   inputSchema: {
     amount: z
@@ -80,7 +80,7 @@ export const addTransactionTool = defineTool({
       .enum(KINDS)
       .optional()
       .describe(
-        "Only without a category (a categorized transaction has its category's kind); default expense. transfer = move between the owner's own accounts, never counted as income or expense.",
+        "Only without a category (a categorized transaction has its category's kind); default expense. transfer = move between own accounts, never income or expense.",
       ),
     category: z
       .string()
@@ -108,7 +108,7 @@ export const addTransactionTool = defineTool({
       .max(100)
       .optional()
       .describe(
-        'Open checking, savings or meal-voucher (titres-restaurant) account name: a payment with the meal-voucher card goes on that account, its monthly credit too (income, category Titres-restaurant). Default: the main checking account.',
+        'Open checking, savings or meal-voucher (titres-restaurant) account name: a meal-voucher card payment goes on that account, its monthly credit too (income, category Titres-restaurant). Default: the main checking account.',
       ),
     oneOff: z
       .boolean()
@@ -251,7 +251,7 @@ export const categorizeTransactionsTool = defineTool({
   name: 'categorize_transactions',
   title: 'Catégoriser des opérations',
   description:
-    'Set the category of one or several transactions (by id), filed by hand so rules never overwrite it; they leave the review queue and take the category\'s kind (to change a kind, choose a category of that kind). "uncategorized" removes the category. A category for the whole transaction ends a split. counterpart links transfers to the other account.',
+    'Set the category of transactions (by id), filed by hand so rules never overwrite it; they leave the review queue and take the category\'s kind (to change a kind, choose a category of that kind). "uncategorized" removes the category. A category for the whole transaction ends a split. counterpart links transfers to the other account.',
   write: { idempotent: true },
   inputSchema: {
     ids: transactionIdsSchema,
@@ -266,7 +266,7 @@ export const categorizeTransactionsTool = defineTool({
       .enum(KINDS)
       .optional()
       .describe(
-        'Only with category "uncategorized": the kind left without a category, e.g. transfer for a move between the owner\'s own accounts. Default: kept. With a category, the kind is the category\'s.',
+        'Only with category "uncategorized": the kind left without a category, e.g. transfer for a move between own accounts. Default: kept.',
       ),
     counterpart: counterpartSchema,
     confirm: confirmSchema,

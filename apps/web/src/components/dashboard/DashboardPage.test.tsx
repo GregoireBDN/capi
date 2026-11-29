@@ -21,8 +21,8 @@ const api = vi.hoisted(() => ({
   forecastControllerForecast: vi.fn(),
   budgetsControllerEnvelopes: vi.fn(),
   coverageControllerCoverage: vi.fn(),
-  receivablesControllerSuggestions: vi.fn(),
   recurringControllerList: vi.fn(),
+  todosControllerTodos: vi.fn(),
   dashboardLayoutControllerGet: vi.fn(),
   dashboardLayoutControllerReplace: vi.fn(),
   dashboardLayoutControllerReset: vi.fn(),
@@ -280,8 +280,10 @@ beforeEach(() => {
   mockReviews()
   api.dashboardControllerOverview.mockImplementation(() => ok(overview))
   api.coverageControllerCoverage.mockImplementation(() => ok(coverage))
-  api.receivablesControllerSuggestions.mockImplementation(() => ok([]))
   api.recurringControllerList.mockImplementation(() => ok([]))
+  api.todosControllerTodos.mockImplementation(() =>
+    ok({ today: '2026-11-21', todos: [] }),
+  )
   api.forecastControllerForecast.mockImplementation(() => ok(forecast()))
   api.dashboardLayoutControllerGet.mockImplementation(() =>
     ok({ custom: false, widgets: DEFAULT_LAYOUT }),
@@ -533,54 +535,30 @@ describe('DashboardPage', () => {
     api.coverageControllerCoverage.mockImplementation(() =>
       ok({ ...coverage, dataUntil: '2026-11-11' }),
     )
-    mockReviews(current, {
-      ...previous,
-      closed: false,
-      closedAt: null,
-      missing: [
-        {
-          id: pea.id,
-          name: pea.name,
-          type: pea.type,
-          group: 'investments',
-          lastDate: '2026-09-30',
-        },
-      ],
-    })
-    api.dashboardControllerOverview.mockImplementation(() =>
+    // As `GET /dashboard/todos` computes them (#532, `todos.spec.ts`).
+    api.todosControllerTodos.mockImplementation(() =>
       ok({
-        ...overview,
-        reviewCount: 7,
-        accounts: [checking, { ...pea, stale: true }],
+        today: '2026-11-21',
+        todos: [
+          { kind: 'import', dataUntil: '2026-11-11', ageDays: 10 },
+          { kind: 'close', month: '2026-10', missing: 1 },
+          { kind: 'review', count: 7 },
+          {
+            kind: 'repayment',
+            count: 1,
+            contactName: 'Camille',
+            amountCents: 2_400,
+          },
+          {
+            kind: 'renewal',
+            id: '30000000-0000-4000-8000-000000000002',
+            name: 'Antivirus test',
+            renewalDate: '2026-12-02',
+          },
+          { kind: 'subscriptions', count: 1 },
+          { kind: 'values', count: 1 },
+        ],
       }),
-    )
-    api.receivablesControllerSuggestions.mockImplementation(() =>
-      ok([
-        {
-          transactionId: '40000000-0000-4000-8000-000000000001',
-          bookingDate: '2026-11-18',
-          label: 'VIR TEST',
-          amountCents: 2_400,
-          direction: 'owed_to_me',
-          contactId: '50000000-0000-4000-8000-000000000001',
-          contactName: 'Camille',
-          links: [],
-        },
-      ]),
-    )
-    api.recurringControllerList.mockImplementation(() =>
-      ok([
-        recurring({
-          id: '30000000-0000-4000-8000-000000000002',
-          name: 'Antivirus test',
-          renewalReminder: true,
-          renewalDate: '2026-12-02',
-        }),
-        recurring({
-          id: '30000000-0000-4000-8000-000000000003',
-          status: 'suggested',
-        }),
-      ]),
     )
     renderPage()
 
@@ -621,7 +599,12 @@ describe('DashboardPage', () => {
   })
 
   it('asks for the month’s budget once last month is closed', async () => {
-    mockReviews(current, { ...previous, nextMonthBudgeted: false })
+    api.todosControllerTodos.mockImplementation(() =>
+      ok({
+        today: '2026-11-21',
+        todos: [{ kind: 'budget', month: '2026-11' }],
+      }),
+    )
     renderPage()
     const todos = await screen.findByRole('region', { name: 'À faire' })
     expect(
@@ -629,16 +612,6 @@ describe('DashboardPage', () => {
         name: /Préparer le budget de novembre/,
       }),
     ).toHaveAttribute('href', '/budget')
-  })
-
-  it('never asks to close a month without data', async () => {
-    api.coverageControllerCoverage.mockImplementation(() =>
-      ok({ ...coverage, months: ['2026-11'] }),
-    )
-    mockReviews(current, { ...previous, closed: false, closedAt: null })
-    renderPage()
-    await screen.findByTestId('left-to-spend')
-    expect(screen.queryByText(/Clôturer/)).not.toBeInTheDocument()
   })
 
   it('shows skeletons while loading', () => {

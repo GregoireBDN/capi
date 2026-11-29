@@ -42,9 +42,12 @@ import {
 } from './transaction-writes.js'
 import { splitTransactionTool } from './split-writes.js'
 import { searchTransactionsTool } from './transactions.js'
+import { todoListTool } from './todos.js'
 
 export const readTools = [
   accountsOverviewTool,
+  // #532: the dashboard's « À faire ».
+  todoListTool,
   searchTransactionsTool,
   listCategoriesTool,
   spendingByCategoryTool,

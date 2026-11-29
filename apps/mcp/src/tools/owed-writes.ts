@@ -198,7 +198,7 @@ export const linkRepaymentTool = defineTool({
   name: 'link_repayment',
   title: 'Lier un remboursement',
   description:
-    'Link a transfer to what it repays: money in from someone who owed the owner, or money out repaying someone who paid for him. The linked part is neither income nor spending. `items`: "auto" (the oldest open items adding up to the transfer, else the closest without going over) or item ids from owed_to_me with optional amounts. Never past the transfer or what is left on an item. Unlinking is done in the app.',
+    'Link a transfer to what it repays: money in from someone who owed the owner, or out to someone who paid for him. The linked part is neither income nor spending. `items`: "auto" (the oldest open items adding up to the transfer, else the closest without going over) or item ids from owed_to_me with optional amounts. Never past the transfer or what is left on an item. Unlinking is done in the app.',
   write: { idempotent: true },
   inputSchema: {
     id: z
