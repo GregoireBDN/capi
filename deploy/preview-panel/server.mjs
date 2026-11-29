@@ -223,52 +223,59 @@ function pending(preview, request) {
   )
 }
 
-const MERGE_MESSAGES = {
-  asked: '✓ Fusion demandée : elle se fait dès que les vérifications passent.',
-  merged: '✓ Fusionnée.',
-  'new-commit': 'Une nouvelle version arrive : teste-la avant de fusionner.',
-  refused: 'Fusion refusée : appareil ou demande non reconnus.',
-  'no-token': 'Fusion impossible : le jeton GitHub manque ou a expiré.',
-  failed: 'GitHub n’a pas répondu : réessaie dans un moment.',
+// Few words, an icon and a colour each (the owner reads them on the phone).
+const MERGE_STATES = {
+  sending: ['wait', '… Envoi'],
+  asked: ['ok', '✓ Demandée'],
+  merged: ['ok', '✓ Fusionnée'],
+  'new-commit': ['warn', '↻ Nouvelle version'],
+  refused: ['bad', '✕ Refusée'],
+  'no-token': ['bad', '🔑 Jeton'],
+  failed: ['bad', '⚠ GitHub'],
 }
+const pill = ([tone, text]) =>
+  `<span class="pill ${tone}">${escape(text)}</span>`
 
 /** The review block of a card: Fusionner (or its confirmation) and Corriger. */
 function review(preview, request, { confirmMerge, mergeEnabled }) {
   if (!preview.review || preview.state !== 'up') return ''
   const n = preview.number
+  const fix = `<a class="btn ghost" href="${escape(fixLink(preview))}">✎ Corriger</a>`
+  if (confirmMerge && preview.sha && mergeEnabled) {
+    // The confirmation is the tested commit on the button itself.
+    return `<form method="post" action="/pr/${n}" class="btns">
+      <a class="btn ghost" href="/#pr-${n}">Annuler</a><button name="merge" value="${escape(preview.sha)}" class="btn ok"><span>✓ <code>${escape(preview.sha.slice(0, 7))}</code></span></button>
+    </form>`
+  }
   const last =
     preview.merge && preview.merge.id === request.merge?.id
       ? preview.merge.outcome
       : undefined
-  const message = MERGE_MESSAGES[last]
-  if (confirmMerge && preview.sha && mergeEnabled) {
-    return `<form method="post" action="/pr/${n}" class="confirm">
-      <span>Fusionner #${n} ? Version testée <code>${escape(preview.sha.slice(0, 7))}</code>, les vérifications doivent encore passer.</span>
-      <div class="btns"><a class="btn ghost" href="/#pr-${n}">Annuler</a><button name="merge" value="${escape(preview.sha)}" class="btn ok">✓ Fusionner</button></div>
-    </form>`
+  let slot
+  if (mergePending(preview, request)) slot = pill(MERGE_STATES.sending)
+  else if (last === 'asked' || last === 'merged')
+    slot = pill(MERGE_STATES[last])
+  else if (!mergeEnabled) slot = ''
+  else if (!preview.sha) slot = pill(MERGE_STATES['new-commit'])
+  else {
+    // After a refusal the button stays, its outcome beside it.
+    const outcome = MERGE_STATES[last]
+    slot = `<a class="btn ok" href="/?merge=${n}#pr-${n}">✓ Fusionner</a>${outcome ? pill(outcome) : ''}`
   }
-  const done =
-    ['asked', 'merged'].includes(last) || mergePending(preview, request)
-  const merge =
-    done || !mergeEnabled
-      ? ''
-      : preview.sha
-        ? `<a class="btn ok" href="/?merge=${n}#pr-${n}">✓ Fusionner</a>`
-        : '<span class="btn ghost off" aria-disabled="true">Nouvelle version en route…</span>'
-  return `<div class="btns">${merge}<a class="btn ghost" href="${escape(fixLink(preview))}">✎ Corriger</a></div>
-    ${message && !mergePending(preview, request) ? `<p class="note">${escape(message)}</p>` : ''}`
+  return `<div class="btns">${slot}${fix}</div>`
 }
 
 function tokenNotice(token) {
   if (!token || !token.expires) return ''
   const date = new Intl.DateTimeFormat('fr-FR', {
-    dateStyle: 'long',
+    day: 'numeric',
+    month: 'short',
     timeZone: 'UTC',
   }).format(new Date(`${token.expires}T00:00:00Z`))
   if (!token.enabled)
-    return `<p class="notice">Jeton GitHub expiré le ${escape(date)} : renouvelle-le pour fusionner d’ici.</p>`
+    return `<p class="notice">${pill(['bad', '🔑 Jeton expiré'])}</p>`
   return token.expiresSoon
-    ? `<p class="notice">Jeton GitHub : expire le ${escape(date)}, à renouveler.</p>`
+    ? `<p class="notice">${pill(['warn', `🔑 Jeton · ${date}`])}</p>`
     : ''
 }
 

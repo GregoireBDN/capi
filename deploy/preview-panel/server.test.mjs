@@ -190,8 +190,12 @@ test('a pull request waiting for review: Fusionner, and Corriger to its thread',
 
 test('Fusionner confirms the tested commit first', async () => {
   const html = cardOf(await page('/?merge=14'), 14)
-  assert.match(html, /Version testée <code>aaaaaaa<\/code>/)
-  assert.match(html, new RegExp(`<button name="merge" value="${SHA14}"`))
+  assert.match(
+    html,
+    new RegExp(
+      `<button name="merge" value="${SHA14}" class="btn ok"><span>✓ <code>aaaaaaa</code>`,
+    ),
+  )
 })
 
 test('a merge is written with the tested commit and the tailnet address from the proxy', async () => {
@@ -212,6 +216,7 @@ test('a merge is written with the tested commit and the tailnet address from the
   const html = await page('/')
   assert.match(html, /http-equiv="refresh"/)
   assert.doesNotMatch(cardOf(html, 14), /merge=14/)
+  assert.match(cardOf(html, 14), /… Envoi/)
 })
 
 test('the client address: last X-Forwarded-For entry, tailnet only, from the proxy only', async () => {
@@ -257,7 +262,8 @@ test('a merge only for the tested commit of a pull request waiting for review', 
   })
   try {
     assert.equal((await post('/pr/14', `merge=${SHA14}`)).status, 409)
-    assert.match(await page('/'), /Jeton GitHub expiré le 1 novembre 2026/)
+    assert.match(await page('/'), /🔑 Jeton expiré/)
+    assert.doesNotMatch(cardOf(await page('/'), 14), /Fusionner/)
   } finally {
     await writeIndex()
   }
@@ -281,11 +287,11 @@ test("preview.sh's answer shows on the card; the token's expiry a month ahead", 
   })
   try {
     const html = await page('/')
-    assert.match(cardOf(html, 14), /Une nouvelle version arrive/)
     assert.match(
-      html,
-      /Jeton GitHub : expire le 20 décembre 2026, à renouveler/,
+      cardOf(html, 14),
+      /✓ Fusionner<\/a><span class="pill warn">↻ Nouvelle version/,
     )
+    assert.match(html, /🔑 Jeton · 20 déc\./)
   } finally {
     await writeIndex()
   }
