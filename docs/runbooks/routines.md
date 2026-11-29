@@ -1,19 +1,21 @@
 # Runbook — the project's routines
 
-Scheduled tasks of the Claude project that keep Capi moving without the owner writing a message (2026-11-28, after #601). Each one wakes the project's coordinator, which starts **one thread** for the run (the work stays out of the project chat) and posts at most one short message. The owner's only job is to answer decision cards: **yes or no to a task**, a visual direction, a merge. He keeps proposing ideas himself whenever he wants; they go through the same `prêt` label.
+Scheduled tasks of the Claude project that keep Capi moving without the owner writing a message (2026-11-28, after #601). Each one wakes the project's coordinator, which starts **one thread** for the run (the work stays out of the project chat) and posts at most one short message. The owner's only job is to answer decision cards: **yes or no to a task**, a visual direction, a merge. He keeps proposing ideas himself whenever he wants: an issue he files is ready as soon as it waits for no other ([morning routine](morning-routine.md#when-a-ticket-is-ready)).
 
 ## The week
 
 The owner's week starts on **Friday**, when his weekly usage limit resets, and **Monday and Tuesday are rest days**: no routine runs, so a limit nearly spent by then is not used up by automation. Audits run early in the week, while the limit is full; the review closes it on Thursday. Round hours only.
 
-| When (Europe/Paris)   | Routine                                        | Produces                                                                                         |
-| --------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Wed–Sun 6:00          | Morning: GitHub up to date, then ready tickets | backlog fixed, up to 3 threads ([morning routine](morning-routine.md))                           |
-| Fri 20:00             | Security audit                                 | up to 2 proposals, one card each                                                                 |
-| Sat 20:00             | Maintainability audit (for an AI)              | up to 2 refactor proposals, one card each                                                        |
-| Sun 20:00             | Product proposals                              | 2 evolution ideas (3 if the audits left room), one card each                                     |
-| Thu 20:00             | Weekly review and artifacts                    | the week in one message, artifacts updated, stale ones proposed for deletion, a release proposed |
-| 1st of the month 9:00 | Month-end reminder                             | one message: import the statements, then « Bilan du mois »                                       |
+| When (Europe/Paris)    | Routine                                        | Produces                                                                                         |
+| ---------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Wed–Sun 6:00           | Morning: GitHub up to date, then ready tickets | backlog fixed, free slots filled, up to 6 tickets ([morning routine](morning-routine.md))        |
+| Wed–Sun 12:00, 18:00   | Refills (same scheduled task)                  | `prêt` recomputed, free slots filled                                                             |
+| Wed–Sun, on each close | Refill by the coordinator                      | the next ready ticket starts as soon as one closes                                               |
+| Fri 20:00              | Security audit                                 | up to 2 proposals, one card each                                                                 |
+| Sat 20:00              | Maintainability audit (for an AI)              | up to 2 refactor proposals, one card each                                                        |
+| Sun 20:00              | Product proposals                              | 2 evolution ideas (3 if the audits left room), one card each                                     |
+| Thu 20:00              | Weekly review and artifacts                    | the week in one message, artifacts updated, stale ones proposed for deletion, a release proposed |
+| 1st of the month 9:00  | Month-end reminder                             | one message: import the statements, then « Bilan du mois »                                       |
 
 Evening runs land after the day's work and before the next morning run, so a « Oui » given in the evening starts the next morning (Sunday evening's starts on Wednesday).
 
@@ -42,14 +44,14 @@ The owner reads his routines on a page, not in conversations. Every run, whateve
 
 ```text
 audit thread ── finds something ──> GitHub issue (template, type + area labels, milestone)
-                                    + label `proposition`, never `prêt`
+                                    + label `proposition` (not ready while it has it)
                                     + one decision card to the owner
-owner's card:  « Oui »        → `proposition` → `prêt`   (starts on a morning run)
+owner's card:  « Oui »        → `proposition` removed    (ready unless blocked; next free slot)
                « Plus tard »  → stays `proposition`       (re-offered at most once, after 4 weeks)
                « Non »        → issue closed as not planned, label kept (never proposed again)
 ```
 
-- **At most 6 cards a week for all audits**: 2 for security, 2 for maintainability, 2 for proposals (which may use what the other two left, 3 at most), the most valuable first; the rest stays in the run's report. With at most 3 tickets in progress, more would pile up. Fewer is better than noise: a run with nothing worth doing says so in one line.
+- **At most 6 cards a week for all audits**: 2 for security, 2 for maintainability, 2 for proposals (which may use what the other two left, 3 at most), the most valuable first; the rest stays in the run's report. The cards are the owner's attention, not the slots (6 tickets in progress): fewer, better cards. Fewer is better than noise: a run with nothing worth doing says so in one line.
 - **No duplicates**: before filing, the thread searches open and closed issues (including the ones closed « Non »).
 - **Small and clear**: each proposal is one ticket a thread can finish (Context / Scope / Acceptance criteria / Out of scope), with its cost in a word (petit, moyen, gros) and why now.
 - A finding that is a **live security risk** (a secret in the repo, a high or critical advisory with no allow-list entry, an exposed port) is reported to the owner at once, in the run's thread, not batched.
