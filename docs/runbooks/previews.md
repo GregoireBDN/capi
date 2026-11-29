@@ -6,7 +6,7 @@ Every open pull request that changes the app gets its own copy of Capi on the se
 
 Moved word for word from `CLAUDE.md` by #626, which keeps a one-line summary of each and links here.
 
-- **Pull request previews** (#599, [`docs/runbooks/previews.md`]()): every push to a pull request that changes the app builds its images (`preview.yml`, never for a fork) and comments the address `capi-pr-<n>.gbodin.cloud` (tailnet, demo data only); the server pulls them by itself every two minutes (`deploy/preview.sh`, main's copy, at most 3 previews). Test a pull request there, from the phone, instead of a server on the owner's Mac. `gbodin.cloud` lists the running `visuel` ones (they take the slots first); `capi-previews.gbodin.cloud` switches a preview's look, demo sign-in and demo data through an allow-list (#608), merges a pull request waiting for the owner or opens its Claude thread to ask a fix (#630, owner's devices only, the tested commit only), shows the pull request's « À tester » steps on « 🧪 Tester » (#644), and a preview signs in the demo account by itself (`auth/demo-sign-in.ts`: `DEMO_AUTO_SIGN_IN` and the `_staging` database only, never production data).
+- **Pull request previews** (#599, [`docs/runbooks/previews.md`]()): every push to a pull request that changes the app builds its images (`preview.yml`, never for a fork) and comments the address `capi-pr-<n>.gbodin.cloud` (tailnet, demo data only); the server pulls them by itself every 30 seconds (`deploy/preview.sh`, main's copy, at most 3 previews). Test a pull request there, from the phone, instead of a server on the owner's Mac. `gbodin.cloud` lists the running `visuel` ones (they take the slots first); `capi-previews.gbodin.cloud` switches a preview's look, demo sign-in and demo data through an allow-list (#608), merges a pull request waiting for the owner or opens its Claude thread to ask a fix (#630, owner's devices only, the tested commit only), shows the pull request's « À tester » steps on « 🧪 Tester » (#644), and a preview signs in the demo account by itself (`auth/demo-sign-in.ts`: `DEMO_AUTO_SIGN_IN` and the `_staging` database only, never production data).
 
 ## How it works
 
@@ -16,9 +16,10 @@ push to a pull request (a branch of this repository, never a fork)
        ├─ images    build, Trivy, push ghcr.io/gregoirebdn/capi-{api,web}:pr-<n>-<short commit>
        └─ comment   the preview's address on the pull request (one comment, updated)
 
-on the server, every 2 minutes (systemd timer capi-previews, user deploy)
+on the server, 30 s after the previous run (systemd timer capi-previews, user deploy)
   └─ /srv/capi-previews/preview.sh sync
-       ├─ read the open pull requests (GitHub's public API, no token)
+       ├─ read the open pull requests (GitHub's public API, no token, ETags)
+       ├─ for those without images yet, read the Preview workflow's runs: building or failed
        ├─ keep at most 3: this repository's, updated in the last 7 days, most recent first
        ├─ remove the other previews (stack and volume)
        └─ deploy a kept pull request whose new images are in GHCR:
@@ -31,8 +32,10 @@ Each preview is the compose project `capi-pr-<n>` in `/srv/capi-previews/pr-<n>`
 
 - **A new commit**: deployed on the first run after its images are pushed (about 2 minutes after the comment); the data is kept, migrations run on it. Until then the previous commit keeps running.
 - **A failed deploy**: the preview is stopped (data kept), the failure is written to `pr-<n>/.failed` and that commit is not tried again; the next commit is.
-- **Closed, merged, or idle for 7 days**: removed with its volume on the next run (at most about 3 minutes after the merge, whoever merged it). A database volume left without its preview directory (a removal that failed halfway) is removed too. Above 3 open previews, the least recently updated one goes.
+- **Closed, merged, or idle for 7 days**: removed with its volume on the next run (within a minute of the merge, whoever merged it). A database volume left without its preview directory (a removal that failed halfway) is removed too. Above 3 open previews, the least recently updated one goes.
 - **Demo account**: `usertest@finances.test` / `usertest`, as on staging.
+- **States on the panel** (a pill on each card, the index's `state`): `building` (images, ~6 min from the workflow run's start), `build-failed`, `starting` (being deployed), `up` (`updating` while a newer commit builds), `failed` (its deploy) and `removing` (its pull request is closed). Only an `up` preview can be opened or set; the page refreshes itself while one is on its way.
+- **GitHub's limit**: without a token the API allows 60 requests an hour. Every request is conditional (`If-None-Match`, answers and ETags in `.cache/`): an unchanged answer (304) does not count, so a run every 30 seconds costs only the changes. The workflow runs are asked only while an open pull request waits for its images. A refused request changes nothing, as before.
 
 The images stay in GHCR under their `pr-…` tags; clean them up from the package settings when they pile up.
 
@@ -150,6 +153,7 @@ Reuses the `deploy` user and its GHCR login (steps 1 and 2 of the [deploy runboo
 | See what runs           | `ls /srv/capi-previews`, `docker ps --filter name=capi-pr-`                                                               |
 | Logs of the runs        | `journalctl -u capi-previews -n 50` (as `ops`)                                                                            |
 | Run now                 | `sudo systemctl start capi-previews.service` (as `ops`)                                                                   |
+| Timer of 30 s (once)    | `deploy/setup-preview-panel.sh` again from the Mac (installs the timer, restarts it)                                      |
 | Remove one              | `/srv/capi-previews/preview.sh remove <n>`                                                                                |
 | Retry a failed commit   | `rm /srv/capi-previews/pr-<n>/.failed`, then run now                                                                      |
 | Fresh demo data         | ↺ in the panel, or `preview.sh remove <n>`, then run now                                                                  |

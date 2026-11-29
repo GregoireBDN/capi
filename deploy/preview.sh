@@ -64,9 +64,12 @@
 # characters; a step may start with a path in backticks (`/comptes`), opened
 # on the preview. The panel shows them on « 🧪 Tester ».
 #
-# Every run writes $PREVIEWS_DIR/public/index.json, the running previews with
-# their title, labels and settings, read by the panel and the gbodin.cloud
-# portal. Pull requests labelled `visuel` take the preview slots first.
+# Every run writes $PREVIEWS_DIR/public/index.json, the previews with their
+# title, labels, settings and state, read by the panel and the gbodin.cloud
+# portal: `building` (images being built, from the image workflow's runs),
+# `build-failed`, `starting` (being deployed), `up` (`updating` while a newer
+# commit builds), `failed` (its deploy) and `removing` (pull request closed).
+# Pull requests labelled `visuel` take the preview slots first.
 #
 # Logs go to stdout (the journal): pull request numbers, image tags and
 # outcomes only, never a token, an address or a login.
@@ -98,11 +101,19 @@ REVIEW_LABELS=${PREVIEW_REVIEW_LABELS:-visuel,à-valider}
 # The Claude thread link of a pull request's body (« Corriger »), kept only
 # when it matches in full.
 THREAD_LINK_PATTERN=${PREVIEW_THREAD_LINK_PATTERN:-'^https://claude\.ai/code/project/[A-Za-z0-9_]+\?thread=[A-Za-z0-9_]+$'}
+# The workflow that builds a pull request's images: its runs say which
+# previews are still being built.
+PREVIEW_WORKFLOW=${PREVIEW_WORKFLOW:-preview.yml}
 # The heading of the pull request body's section that says how to test it.
 TEST_HEADING=${PREVIEW_TEST_HEADING:-À tester}
 # --- end of Capi's settings ---
 
 GITHUB_API=${PREVIEW_GITHUB_API:-https://api.github.com}
+# GitHub's answers and their ETags, kept between runs (conditional requests).
+CACHE_DIR=$PREVIEWS_DIR/.cache
+# The open pull requests whose images are being built (or failed to build),
+# written by `sync` for the index: {"<number>": {"state", "since"}}.
+BUILDS=$PREVIEWS_DIR/.builds.json
 # The owner's token and login for merges (#630): mode 600, read by `apply` only.
 GITHUB_ENV_FILE=$PREVIEWS_DIR/github.env
 # A merge token expiring within this many days is shown on the panel.
@@ -117,6 +128,35 @@ usage() {
 
 valid_number() { [[ $1 =~ ^[1-9][0-9]{0,5}$ ]]; }
 
+# github_get NAME PATH — a GET on GitHub's public API, without a token. The
+# answer and its ETag are kept in $CACHE_DIR/NAME.*: an unchanged answer
+# (304) is read from there and does not count against the hourly limit, so
+# `sync` can run every 30 seconds.
+github_get() {
+  local name=$1 path=$2 body=$CACHE_DIR/$1.json etag=$CACHE_DIR/$1.etag tmp headers status
+  local args=(-sS --max-time 30 -H 'Accept: application/vnd.github+json')
+  mkdir -p "$CACHE_DIR"
+  if [[ -s $body ]] && grep -Eqx '(W/)?"[0-9A-Za-z]{1,128}"' "$etag" 2>/dev/null; then
+    args+=(-H "If-None-Match: $(cat "$etag")")
+  fi
+  tmp=$(mktemp "$CACHE_DIR/.$name.XXXXXX")
+  headers=$(mktemp "$CACHE_DIR/.$name.headers.XXXXXX")
+  status=$(curl "${args[@]}" -o "$tmp" -D "$headers" -w '%{http_code}' "$GITHUB_API$path") || status=000
+  case $status in
+    200)
+      tr -d '\r' <"$headers" | sed -n 's/^[Ee][Tt][Aa][Gg]: *//p' | tail -n 1 >"$etag"
+      mv -f "$tmp" "$body"
+      ;;
+    304) rm -f "$tmp" ;;
+    *)
+      rm -f "$tmp" "$headers"
+      return 1
+      ;;
+  esac
+  rm -f "$headers"
+  cat "$body"
+}
+
 # Open pull requests worth a preview, one line each, those labelled `visuel`
 # first, then the most recently updated: `<number> <head commit>`. Their
 # titles and labels go to $PULLS_META. PREVIEW_PULLS_FILE replaces the API
@@ -126,8 +166,7 @@ open_pulls() {
   if [[ -n ${PREVIEW_PULLS_FILE:-} ]]; then
     json=$(cat "$PREVIEW_PULLS_FILE")
   else
-    json=$(curl -fsS --max-time 30 -H 'Accept: application/vnd.github+json' \
-      "https://api.github.com/repos/$REPO/pulls?state=open&per_page=100")
+    json=$(github_get pulls "/repos/$REPO/pulls?state=open&per_page=100")
   fi
   REPO=$REPO MAX_AGE_DAYS=$MAX_AGE_DAYS META=$PULLS_META THREAD_LINK_PATTERN=$THREAD_LINK_PATTERN \
     TEST_HEADING=$TEST_HEADING python3 -I -c '
@@ -642,7 +681,7 @@ apply() {
 write_index() {
   [[ -d $PUBLIC_DIR ]] || return 0
   PREVIEWS_DIR=$PREVIEWS_DIR PUBLIC_DIR=$PUBLIC_DIR META=$PULLS_META DOMAIN=$DOMAIN REPO=$REPO \
-    REVIEW_LABELS=$REVIEW_LABELS TOKEN_EXPIRES=$(github_env GITHUB_TOKEN_EXPIRES) \
+    BUILDS=$BUILDS REVIEW_LABELS=$REVIEW_LABELS TOKEN_EXPIRES=$(github_env GITHUB_TOKEN_EXPIRES) \
     TOKEN_SET=$([[ -n $(github_env GITHUB_TOKEN) ]] && echo 1) TOKEN_WARN_DAYS=$TOKEN_WARN_DAYS \
     THREAD_LINK_PATTERN=$THREAD_LINK_PATTERN python3 -I -c '
 import datetime, glob, json, os, re
@@ -654,6 +693,13 @@ try:
         meta = json.load(f)
 except (OSError, ValueError):
     meta = {}
+try:
+    with open(os.environ["BUILDS"]) as f:
+        builds = json.load(f)
+    if not isinstance(builds, dict):
+        builds = {}
+except (OSError, ValueError):
+    builds = {}
 def read(path):
     try:
         with open(path) as f:
@@ -703,7 +749,15 @@ for d in glob.glob(os.path.join(root, "pr-*")):
         continue
     text = read(os.path.join(d, ".env"))
     version = env(text, "CAPI_VERSION")
-    state = "up" if version else ("failed" if read(os.path.join(d, ".failed")) else "starting")
+    # removing (its pull request is closed) > starting (being deployed) >
+    # up > failed (its last deploy) > starting (nothing deployed yet).
+    if os.path.exists(os.path.join(d, ".removing")):
+        state = "removing"
+    elif os.path.exists(os.path.join(d, ".deploying")):
+        state = "starting"
+    else:
+        state = "up" if version else ("failed" if read(os.path.join(d, ".failed")) else "starting")
+    build = builds.get(n) if isinstance(builds.get(n), dict) else {}
     info = meta.get(n, {})
     labels = info.get("labels", [])
     sha = str(info.get("sha") or "")
@@ -720,6 +774,9 @@ for d in glob.glob(os.path.join(root, "pr-*")):
         "labels": labels,
         "visual": "visuel" in labels,
         "state": state,
+        # A newer commit of a running preview whose images are being built.
+        "updating": state == "up" and build.get("state") == "building",
+        "since": "",
         "version": version,
         "url": "https://capi-pr-%s.%s" % (n, domain),
         "pullUrl": "https://github.com/%s/pull/%s" % (repo, n),
@@ -731,6 +788,25 @@ for d in glob.glob(os.path.join(root, "pr-*")):
         "look": env(text, "PREVIEW_APP_ENVIRONMENT") or "staging",
         "autoSignIn": (env(text, "PREVIEW_AUTO_SIGN_IN") or "true") == "true",
         "reset": read(os.path.join(d, ".reset")).strip(),
+    })
+# Open pull requests with no preview yet, their images being built (or failed).
+known = {p["number"] for p in previews}
+for n, build in builds.items():
+    if not re.fullmatch(r"[1-9][0-9]{0,5}", n) or int(n) in known or not isinstance(build, dict):
+        continue
+    if build.get("state") not in ("building", "build-failed") or n not in meta:
+        continue
+    info = meta[n]
+    labels = info.get("labels", [])
+    previews.append({
+        "number": int(n), "label": "#" + n,
+        "title": info.get("title") or "Pull request #" + n,
+        "labels": labels, "visual": "visuel" in labels,
+        "state": build["state"], "updating": False, "since": str(build.get("since") or "")[:20],
+        "version": "", "url": "https://capi-pr-%s.%s" % (n, domain),
+        "pullUrl": "https://github.com/%s/pull/%s" % (repo, n),
+        "review": False, "sha": "", "threadUrl": "", "merge": None,
+        "look": "staging", "autoSignIn": True, "reset": "",
     })
 previews.sort(key=lambda p: (not p["visual"], -p["number"]))
 index = {
@@ -769,8 +845,54 @@ orphan_volumes() {
     sed -n 's/^capi-pr-\([1-9][0-9]\{0,5\}\)_db_data$/\1/p' || true
 }
 
+# builds N:SHA... — writes $BUILDS: which of these pull requests (open, no
+# images yet for their head commit) have that commit's image workflow
+# queued or running (`building`, with its start) or failed (`build-failed`).
+# Asked of GitHub only when there is one; an unreadable answer keeps the
+# previous file. PREVIEW_RUNS_FILE replaces the API (tests).
+builds() {
+  local json
+  if (($# == 0)); then
+    echo '{}' >"$BUILDS"
+    return 0
+  fi
+  if [[ -n ${PREVIEW_RUNS_FILE:-} ]]; then
+    json=$(cat "$PREVIEW_RUNS_FILE")
+  else
+    json=$(github_get runs "/repos/$REPO/actions/workflows/$PREVIEW_WORKFLOW/runs?event=pull_request&per_page=50") ||
+      { log "could not read the image builds"; return 0; }
+  fi
+  WAITING="$*" OUT=$BUILDS python3 -I -c '
+import json, os, re, sys
+try:
+    runs = json.load(sys.stdin).get("workflow_runs") or []
+except (ValueError, AttributeError):
+    sys.exit(0)
+out = {}
+for item in os.environ["WAITING"].split():
+    n, sha = item.split(":", 1)
+    # The latest run of that commit (GitHub lists the newest first).
+    run = next((r for r in runs if isinstance(r, dict) and r.get("head_sha") == sha), None)
+    if not run:
+        continue
+    since = str(run.get("run_started_at") or run.get("created_at") or "")
+    if not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", since):
+        since = ""
+    if run.get("status") != "completed":
+        out[n] = {"state": "building", "since": since}
+    elif run.get("conclusion") == "failure":
+        out[n] = {"state": "build-failed", "since": since}
+tmp = os.environ["OUT"] + ".tmp"
+with open(tmp, "w") as f:
+    json.dump(out, f)
+os.replace(tmp, os.environ["OUT"])
+' <<<"$json"
+}
+
 sync() {
-  local pulls line n sha version keep=() deploys=() failed=0 dir
+  local pulls line n sha version keep=() deploys=() waiting=() gone=() failed=0 dir
+  # Left by a run that was stopped halfway: this run decides again.
+  rm -f "$PREVIEWS_DIR"/pr-*/.deploying "$PREVIEWS_DIR"/pr-*/.removing
 
   if ! pulls=$(open_pulls); then
     log "could not read the open pull requests; nothing changed"
@@ -790,17 +912,31 @@ sync() {
     elif [[ -n $(running_version "$n") ]]; then
       # The new commit's images are still building: keep the running one.
       keep+=("$n")
+      waiting+=("$n:$sha")
+    else
+      waiting+=("$n:$sha")
     fi
   done <<<"$pulls"
+  builds "${waiting[@]}" || true
 
-  # Remove first, so the memory is free before anything starts.
+  # Remove first, so the memory is free before anything starts. The index
+  # shows them as being removed meanwhile, and the deploys to come as starting.
   for dir in "$PREVIEWS_DIR"/pr-*; do
     [[ -d $dir ]] || continue
     n=${dir##*/pr-}
     valid_number "$n" || continue
     if [[ " ${keep[*]} " != *" $n "* ]]; then
-      remove "$n" || failed=1
+      gone+=("$n")
+      : >"$dir/.removing"
     fi
+  done
+  for line in "${deploys[@]}"; do
+    mkdir -p "$PREVIEWS_DIR/pr-${line%%:*}"
+    : >"$PREVIEWS_DIR/pr-${line%%:*}/.deploying"
+  done
+  write_index
+  for n in "${gone[@]}"; do
+    remove "$n" || failed=1
   done
   # A database volume whose directory is gone (a removal that failed halfway,
   # before #608) is removed too: no directory means nothing else sees it.
@@ -811,8 +947,11 @@ sync() {
     fi
   done
 
+  ((${#gone[@]} == 0)) || write_index
   for line in "${deploys[@]}"; do
     deploy "${line%%:*}" "${line#*:}" || failed=1
+    rm -f "$PREVIEWS_DIR/pr-${line%%:*}/.deploying"
+    write_index
   done
   apply || failed=1
   panel || failed=1
