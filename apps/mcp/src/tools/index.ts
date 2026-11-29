@@ -33,6 +33,7 @@ import { listRulesTool, updateRuleTool } from './rules.js'
 import { savingsTool } from './savings.js'
 import { spendingByCategoryTool, spendingHistoryTool } from './spending.js'
 import { subscriptionsTool } from './subscriptions.js'
+import { reviewSubscriptionsTool } from './subscription-writes.js'
 import {
   addTransactionTool,
   categorizeTransactionsTool,
@@ -104,6 +105,8 @@ export const writeTools = [
   // #518: create an envelope, add to one from « libre » (the rest in the app).
   createEnvelopeTool,
   addToEnvelopeTool,
+  // #527: confirm or dismiss detected subscriptions (cancelling above).
+  reviewSubscriptionsTool,
 ]
 
 export const tools = [...readTools, ...writeTools]
