@@ -49,6 +49,7 @@ const api = vi.hoisted(() => ({
   coverageControllerCoverage: vi.fn(),
   investmentsControllerSummary: vi.fn(),
   recurringControllerDeclarePrepaid: vi.fn(),
+  envelopesControllerList: vi.fn(),
 }))
 const toast = vi.hoisted(() =>
   Object.assign(vi.fn(), {
@@ -477,6 +478,50 @@ describe('TransactionsPage', () => {
     expect(
       screen.getByRole('region', { name: 'Mercredi 4 novembre 2026' }),
     ).toBeInTheDocument()
+  })
+
+  it('reads every property of a row without opening it (#512)', async () => {
+    const envelopeId = 'e0000000-0000-4000-8000-000000000001'
+    api.envelopesControllerList.mockReturnValue(
+      ok([
+        { id: envelopeId, name: 'Vacances test', icon: 'plane', color: null },
+      ]),
+    )
+    const paid = transaction(4, {
+      bookingDate: '2026-11-03',
+      merchant: 'Fakesport',
+      categoryId: groceries.id,
+      category: { ...groceries },
+      manual: true,
+      envelopeId,
+      envelopeAmountCents: 2_000,
+    })
+    const linked = transaction(5, {
+      bookingDate: '2026-11-03',
+      merchant: 'Vers PEA',
+      rawLabel: 'VIR SEPA VERS PEA',
+      amountCents: -20_000,
+      kind: 'transfer',
+      categoryId: savings.id,
+      category: { ...savings },
+      counterpartAccountId: accounts[1].id,
+      counterpartAccountName: 'PEA test',
+    })
+    api.transactionsControllerList.mockReturnValue(listOf([paid, linked]))
+    setup()
+    const row = await screen.findByRole('listitem', { name: 'Fakesport' })
+    // Its category (the account only with several open ones), its flags.
+    expect(row).toHaveTextContent('Courses')
+    expect(row).toHaveTextContent('Saisie à la main')
+    await waitFor(() =>
+      expect(row).toHaveTextContent(
+        `Enveloppe Vacances test : ${euros(2_000)}`,
+      ),
+    )
+    // A linked transfer reads « Compte test → PEA test ».
+    const transfer = screen.getByRole('listitem', { name: 'Vers PEA' })
+    expect(transfer).toHaveTextContent('Compte test')
+    expect(transfer).toHaveTextContent('Virement interne, Vers PEA test')
   })
 
   it('reads the filters from the URL', async () => {
