@@ -101,14 +101,17 @@ const PUBLIC_ROUTES = [
  * only change hand-entered lines of manual-source crypto accounts, 403
  * otherwise, `CryptoService.assertTokenMayWrite`). Account creation stays
  * session-only.
- * close_months (#342) uses `POST /api/month-close/:month/close`; reopening,
- * ticking steps and notes stay session-only.
+ * close_months (#342) uses `POST /api/month-close/:month/close` and
+ * update_month_review (#534) `PATCH /api/month-close/:month` (ticks and notes);
+ * reopening stays session-only.
  * split_transaction (#357) uses `PUT /api/transactions/:id/splits`; undoing a
  * split stays session-only.
  * The others were opened with the tokens for scripts and later tools.
  */
 const TOKEN_MUTATING_ROUTES: Record<string, TokenAccessLevel> = {
   'PATCH /api/categorization-rules/:id': 'write',
+  // #534: update_month_review (MCP) ticks steps and writes the notes.
+  'PATCH /api/month-close/:month': 'write',
   'PATCH /api/recurring/:id': 'write',
   'PATCH /api/transactions/:id': 'write',
   'PATCH /api/transactions/manual/:id': 'write',
@@ -595,7 +598,7 @@ describe('API route audit', () => {
       })
     })
 
-    it('lets a write token close a past month, never reopen it (#342)', async () => {
+    it('lets a write token tick, write notes and close a past month, never reopen it (#342, #534)', async () => {
       await asOwner(async ({ id }) => {
         const tokens = app.get(AccessTokensService, { strict: false })
         const read = await tokens.create(id, { name: 'Read', scope: 'read' })
@@ -603,12 +606,15 @@ describe('API route audit', () => {
         const calls = [
           [read.token, 'GET', '/api/month-close', 200],
           [read.token, 'GET', '/api/month-close/2020-01', 200],
+          [read.token, 'PATCH', '/api/month-close/2020-01', 403],
+          [write.token, 'PATCH', '/api/month-close/2020-01', 200],
           [read.token, 'POST', '/api/month-close/2020-01/close', 403],
           [write.token, 'POST', '/api/month-close/2020-01/close', 200],
           [write.token, 'POST', '/api/month-close/2020-01/close', 409],
+          // Closed: ticks and notes wait for a reopen, done in the app only.
+          [write.token, 'PATCH', '/api/month-close/2020-01', 409],
           [write.token, 'POST', '/api/month-close/2020-01/reopen', 403],
           [read.token, 'POST', '/api/month-close/2020-01/reopen', 403],
-          [write.token, 'PATCH', '/api/month-close/2020-01', 403],
           // Not over yet: the current month and later ones are refused.
           [write.token, 'POST', '/api/month-close/2999-01/close', 400],
         ] as const
@@ -618,7 +624,12 @@ describe('API route audit', () => {
             url,
             remoteAddress: nextIp(),
             headers: { authorization: `Bearer ${token}` },
-            payload: method === 'GET' ? undefined : {},
+            payload:
+              method === 'GET'
+                ? undefined
+                : method === 'PATCH'
+                  ? { acknowledged: ['recurring'], notes: 'Note fictive' }
+                  : {},
           })
           expect(res.statusCode, `${method} ${url}`).toBe(status)
         }

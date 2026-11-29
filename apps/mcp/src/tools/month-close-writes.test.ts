@@ -257,3 +257,180 @@ describe('close_months', () => {
     expect(text).toContain('Pas clôturés : octobre 2026.')
   })
 })
+
+// update_month_review (#534): ticks the subscriptions step and writes the
+// notes through PATCH /month-close/:month, preview first; a closed month is
+// refused. Synthetic data only.
+describe('update_month_review', () => {
+  const MONTH = '2026-10'
+  const URL_PATH = `/api/month-close/${MONTH}`
+
+  function reviewApi({
+    closed = false,
+    acknowledged = [] as string[],
+    notes = null as string | null,
+    suggestedCount = 0,
+    patch = undefined as number | undefined,
+  } = {}) {
+    const state = { acknowledged: [...acknowledged], notes }
+    const dto = () => {
+      const base = closeDto(MONTH, { closed }) as unknown as Record<
+        string,
+        unknown
+      >
+      const seen = state.acknowledged.includes('recurring')
+      return {
+        ...base,
+        acknowledged: [...state.acknowledged],
+        notes: state.notes,
+        changes: [],
+        recurring: {
+          suggestedCount,
+          priceChanges: [
+            {
+              name: 'Abonnement fictif',
+              previousAmountCents: -999,
+              latestAmountCents: -1299,
+              priceChangedOn: '2026-10-05',
+            },
+          ],
+          chargedAfterEnd: [],
+        },
+        steps: (base.steps as { key: string; done: boolean }[]).map((s) =>
+          s.key === 'recurring'
+            ? { ...s, done: seen && suggestedCount === 0 }
+            : s,
+        ),
+      } as unknown as MonthCloseDto
+    }
+    return {
+      [`GET ${URL_PATH}`]: dto,
+      [`PATCH ${URL_PATH}`]: (_url: URL, body: unknown) => {
+        if (patch) return jsonError(patch, { message: 'Refusé' })
+        const b = body as { acknowledged?: string[]; notes?: string | null }
+        if (b.acknowledged) state.acknowledged = b.acknowledged
+        if (b.notes !== undefined) state.notes = b.notes
+        return dto()
+      },
+    }
+  }
+
+  it('previews the tick and the notes, writing nothing', async () => {
+    const { call, writes } = await connect(reviewApi({ notes: 'Ancienne' }))
+    const { text, isError } = await call('update_month_review', {
+      month: MONTH,
+      recurringSeen: true,
+      notes: 'Mois calme, rien à signaler',
+    })
+    expect(isError).toBe(false)
+    expect(writes()).toHaveLength(0)
+    expect(text).toContain('APERÇU')
+    expect(text).toContain(
+      '- Abonnements et charges fixes : pas cochée → cochée (vu : 1 changement(s) de prix)',
+    )
+    expect(text).toContain('- Notes actuelles : « Ancienne »')
+    expect(text).toContain(
+      '- Nouvelles notes : « Mois calme, rien à signaler »',
+    )
+    expect(text).toContain('confirm: true')
+  })
+
+  it('ticks and writes once, then changes nothing more', async () => {
+    const { call, writes } = await connect(
+      reviewApi({ acknowledged: ['budget'] }),
+    )
+    const args = {
+      month: MONTH,
+      recurringSeen: true,
+      notes: 'Note fictive',
+      confirm: true,
+    }
+    const { text, isError } = await call('update_month_review', args)
+    expect(isError).toBe(false)
+    expect(writes()).toHaveLength(1)
+    expect(writes()[0]?.method).toBe('PATCH')
+    expect(writes()[0]?.body).toEqual({
+      acknowledged: ['budget', 'recurring'],
+      notes: 'Note fictive',
+    })
+    expect(text).toContain('Bilan mis à jour.')
+    expect(text).toContain('Étape Abonnements et charges fixes : faite.')
+    expect(text).toContain(
+      'Pour annuler : update_month_review month "2026-10", recurringSeen: false, notes "", confirm: true.',
+    )
+
+    const again = await call('update_month_review', args)
+    expect(again.isError).toBe(false)
+    expect(writes()).toHaveLength(1)
+    expect(again.text).toContain('Rien à modifier')
+  })
+
+  it('clears the notes with "" and sends only what changes', async () => {
+    const { call, writes } = await connect(reviewApi({ notes: 'À effacer' }))
+    await call('update_month_review', {
+      month: MONTH,
+      notes: '',
+      confirm: true,
+    })
+    expect(writes()[0]?.body).toEqual({ notes: null })
+  })
+
+  it('says the step stays open while detected subscriptions wait', async () => {
+    const { call } = await connect(reviewApi({ suggestedCount: 2 }))
+    const { text } = await call('update_month_review', {
+      month: MONTH,
+      recurringSeen: true,
+      confirm: true,
+    })
+    expect(text).toContain('2 abonnement(s) détecté(s)')
+    expect(text).toContain(
+      'Étape Abonnements et charges fixes : encore ouverte.',
+    )
+  })
+
+  it('refuses a closed month before writing', async () => {
+    const { call, writes } = await connect(reviewApi({ closed: true }))
+    const { text, isError } = await call('update_month_review', {
+      month: MONTH,
+      notes: 'Trop tard',
+      confirm: true,
+    })
+    expect(isError).toBe(true)
+    expect(text).toContain('est clôturé')
+    expect(text).toContain('Bilan du mois › Rouvrir')
+    expect(writes()).toHaveLength(0)
+  })
+
+  it('refuses a call with nothing to change', async () => {
+    const { call, calls } = await connect(reviewApi())
+    const { text, isError } = await call('update_month_review', {
+      month: MONTH,
+      confirm: true,
+    })
+    expect(isError).toBe(true)
+    expect(text).toContain('Indiquez recurringSeen ou notes')
+    expect(calls).toHaveLength(0)
+  })
+
+  it('explains that a read token cannot tick', async () => {
+    const { call } = await connect(reviewApi({ patch: 403 }))
+    const { text, isError } = await call('update_month_review', {
+      month: MONTH,
+      recurringSeen: true,
+      confirm: true,
+    })
+    expect(isError).toBe(true)
+    expect(text).toMatch(/lecture seule.*Rien n'a été modifié/s)
+  })
+
+  it('reports a month closed meanwhile in the app', async () => {
+    const { call } = await connect(reviewApi({ patch: 409 }))
+    const { text, isError } = await call('update_month_review', {
+      month: MONTH,
+      recurringSeen: true,
+      confirm: true,
+    })
+    expect(isError).toBe(true)
+    expect(text).toContain("vient d'être clôturé")
+  })
+})

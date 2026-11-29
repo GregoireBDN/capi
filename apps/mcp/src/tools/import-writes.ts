@@ -360,7 +360,7 @@ function describePreview(
 export const previewBankImportTool = defineTool({
   name: 'preview_bank_import',
   title: 'Aperçu d’un import de relevé',
-  description: `Preview a bank statement for a checking or savings account: new, already imported and conflicting rows, the running balance check, proposed categories. The file is the CIC CSV export, a CSV of a format saved in the app, or any statement converted to the standard format (header \`${STANDARD_FORMAT.header}\`, signed euros, ${STANDARD_FORMAT.dateLayout}; method: Capi skill, « import de relevé »). Give filePath (owner's machine) or content (the CSV text). ${NOTHING_WRITTEN} The previewId expires after 24 hours.`,
+  description: `Preview a bank statement for a checking or savings account: new, duplicate and conflicting rows, balance check, categories. File: the CIC CSV, a format saved in the app, or a statement converted to the standard format (header \`${STANDARD_FORMAT.header}\`, signed euros, ${STANDARD_FORMAT.dateLayout}; method: Capi skill, « import de relevé »). Give filePath (owner's machine) or content (the CSV text). ${NOTHING_WRITTEN} The previewId expires after 24 hours.`,
   write: { idempotent: true },
   inputSchema: {
     account: z
