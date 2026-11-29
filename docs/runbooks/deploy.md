@@ -2,6 +2,12 @@
 
 How a version reaches the server, how to set the pipeline up once, and how to roll back. Decisions: [ADR 0001](../adr/0001-multi-app-hosting.md) §5–6. The production stack itself (`docker-compose.prod.yml`, `/srv/capi/.env`, first start) is described in the production stack runbook (#28). Every merge to `main` also deploys to **staging** (demo data only, no approval, `deploy.sh --staging`): see the [staging runbook](staging.md) (#421).
 
+## In short
+
+Moved word for word from `CLAUDE.md` by #626, which keeps a one-line summary of each and links here.
+
+- Releases are git tags `vX.Y.Z` on `main`. Pushing one runs `.github/workflows/release.yml`: CI (`ci.yml` as a reusable workflow), then the API, web and MCP adapter images are scanned with Trivy and pushed to GHCR (`ghcr.io/gregoirebdn/capi-{api,web,mcp}`, tags `vX.Y.Z` and `sha-<short>`) and, once the owner approves the `production` environment (required reviewer, `v*` tags and `main` only), deployed over Tailscale with `deploy/deploy.sh` (pull, migrate, seed, `up -d`, health check, automatic rollback to the previous version). Running the workflow manually with an existing tag redeploys it without rebuilding (rollback). Setup, releasing and rollback: [`docs/runbooks/deploy.md`](). `deploy/test-deploy.sh` tests `deploy.sh` with a fake `docker` (run by the `Deploy checks` workflow, with shellcheck and actionlint).
+
 ## How it works
 
 ```text
