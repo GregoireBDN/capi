@@ -1,5 +1,8 @@
 import { z } from 'zod'
 import type {
+  AccountDto,
+  EnvelopeOfferDto,
+  EnvelopeOffersDto,
   EnvelopeSummaryDto,
   InvestmentAccountSummaryDto,
   InvestmentFlowsDto,
@@ -19,6 +22,7 @@ import {
   table,
 } from '../format.js'
 import { ACCOUNT_TYPE_LABELS } from './labels.js'
+import { listAccounts } from './lookup.js'
 import { defineTool } from './tool.js'
 
 export function flowLine(flow: MonthFlowDto): string {
@@ -120,6 +124,51 @@ export function investmentFlowLines(flows: InvestmentFlowsDto): string[] {
   ]
 }
 
+/**
+ * « À ranger » (#537): what the app offers to put in envelopes. Nothing is
+ * attached without the owner; Claude only shows them, and attaches an
+ * expense or a transfer out with add_to_envelope once the owner agrees.
+ */
+export function offerLines(
+  offers: EnvelopeOffersDto,
+  accounts: AccountDto[],
+): string[] {
+  const total =
+    offers.savings.length + offers.transfers.length + offers.expenses.length
+  if (total === 0) return ['À ranger : rien.']
+  const name = (id: string | null) =>
+    accounts.find((a) => a.id === id)?.name ?? '?'
+  const line = (
+    what: string,
+    o: EnvelopeOfferDto,
+    choices: string,
+    withId: boolean,
+  ) => {
+    const t = o.transaction
+    const to = t.counterpartAccountId
+      ? ` → ${name(t.counterpartAccountId)}`
+      : ''
+    return `- ${what} : ${frenchDate(t.bookingDate)} · ${signedEuros(t.amountCents)} · ${t.label} · ${name(t.accountId)}${to} · ${choices}${withId ? ` · id ${t.transactionId}` : ''}`
+  }
+  const holds = (o: EnvelopeOfferDto) =>
+    o.envelopes
+      .map((e) => `${e.name} (${euros(e.amountCents)} sur ce compte)`)
+      .join(' ou ')
+  return [
+    `À ranger (${total}, à proposer au propriétaire ; une dépense ou un virement se range avec add_to_envelope et son id, une épargne se répartit dans l'application) :`,
+    ...offers.expenses.map((o) => line('Dépense', o, holds(o), true)),
+    ...offers.transfers.map((o) => line('Virement', o, holds(o), true)),
+    ...offers.savings.map((o) =>
+      line(
+        'Épargne à répartir',
+        o,
+        `selon la clé : ${o.envelopes.map((e) => `${e.name} ${euros(e.amountCents)}`).join(', ')}`,
+        false,
+      ),
+    ),
+  ]
+}
+
 /** An envelope (#429): what it holds, where, and what is still needed. */
 export function envelopeLine(envelope: EnvelopeSummaryDto): string {
   const plan = envelope.plan
@@ -163,7 +212,7 @@ export const savingsTool = defineTool({
   name: 'savings_and_goals',
   title: 'Épargne et enveloppes',
   description:
-    "Savings, in the app's words: « Épargné » (income + expenses, transfers excluded, this month and per month) vs the monthly « Cible » and averages; « Mis de côté » (moved to savings and investments); « Livrets et placements » (invested, value, gain); where invested money went (linked transfers per month); and the envelopes (never counted twice, net worth unchanged) per account, what each paid and still needs per month. Read only: create_envelope and add_to_envelope write envelopes.",
+    "Savings in the app's words: « Épargné » (income + expenses, transfers excluded) per month vs « Cible » and averages; « Mis de côté »; « Livrets et placements » (invested, value, gain); where invested money went; envelopes per account, what each paid and needs per month; « À ranger » offers with ids. Read only: create_envelope, add_to_envelope write.",
   inputSchema: {
     months: z
       .number()
@@ -176,18 +225,21 @@ export const savingsTool = defineTool({
       ),
   },
   async run({ api }, args) {
-    const [overview, flows, movements, envelopes] = await Promise.all([
-      api.get<SavingsOverviewDto>('/api/savings/overview', {
-        months: args.months,
-      }),
-      api.get<InvestmentFlowsDto>('/api/investments/flows', {
-        months: args.months,
-      }),
-      api.get<InvestmentMovementsDto>('/api/investments/movements', {
-        months: args.months,
-      }),
-      api.get<EnvelopeSummaryDto[]>('/api/envelopes'),
-    ])
+    const [overview, flows, movements, envelopes, offers, accounts] =
+      await Promise.all([
+        api.get<SavingsOverviewDto>('/api/savings/overview', {
+          months: args.months,
+        }),
+        api.get<InvestmentFlowsDto>('/api/investments/flows', {
+          months: args.months,
+        }),
+        api.get<InvestmentMovementsDto>('/api/investments/movements', {
+          months: args.months,
+        }),
+        api.get<EnvelopeSummaryDto[]>('/api/envelopes'),
+        api.get<EnvelopeOffersDto>('/api/envelopes/offers'),
+        listAccounts(api),
+      ])
     const { stock, averages } = overview
     const lines = [
       `Épargné en ${frenchMonth(overview.period.month)} : ${flowLine(overview.current)}.`,
@@ -248,6 +300,7 @@ export const savingsTool = defineTool({
         ? 'Enveloppes : aucune.'
         : `Enveloppes (argent mis de côté, déjà compté dans les soldes) : ${euros(envelopes.reduce((sum, e) => sum + e.totalCents, 0))}.`,
       ...envelopes.map(envelopeLine),
+      ...(envelopes.length === 0 ? [] : offerLines(offers, accounts)),
     )
     return lines.join('\n')
   },
