@@ -227,7 +227,9 @@ describe('categorize_transactions counterpart', () => {
     expect(category.isError).toBe(true)
     expect(category.text).toContain('Seul un virement interne')
 
-    const expense = await connect(routes([transfer(ID_1, { kind: 'expense' })]))
+    const expense = await connect(
+      routes([transfer(ID_1, { kind: 'expense' })]),
+    )
     const row = await expense.call('categorize_transactions', {
       ids: [ID_1],
       counterpart: 'PEA',
