@@ -1,4 +1,5 @@
 import { TanStackDevtools } from '@tanstack/react-devtools'
+import { useEffect } from 'react'
 import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { Toaster } from '@capi/ui'
@@ -16,7 +17,7 @@ import {
   ZOD_JITLESS_SCRIPT,
 } from '../lib/inline-scripts'
 import { ENVIRONMENT_HEAD } from '../lib/pwa/environment-head'
-import { readInstallPrompt } from '../lib/pwa/install-allowed'
+import { forcedInThisTab, readInstallPrompt } from '../lib/pwa/install-allowed'
 
 import appCss from '../globals.css?url'
 
@@ -76,6 +77,11 @@ export const Route = createRootRoute({
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   const { environment, installPrompt } = Route.useLoaderData()
+  // `?installer` on any first page, the sign-in page included: kept for the
+  // tab before a redirect drops it (#539).
+  useEffect(() => {
+    forcedInThisTab(window.location.search)
+  }, [])
   const { themeColor } = ENVIRONMENT_HEAD[environment]
   return (
     // `data-environment` and `data-install-prompt`: read back by the client

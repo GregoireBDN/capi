@@ -51,7 +51,7 @@ services:
       # demo's and the address capi-pr-<n>.
       APP_ENVIRONMENT: ${PREVIEW_APP_ENVIRONMENT:-staging}
       # Never offers to install the app (#539): a preview is not kept.
-      # `?installer` in the address still shows it, to test it here.
+      # `/installer` still shows it in that tab, to test it here.
       INSTALL_PROMPT: 'off'
     networks:
       default: {}
