@@ -156,7 +156,10 @@ async function without(elements: Element[]): Promise<Shot> {
 }
 
 /** Measures every `[data-specimen]` under `root`. */
-export async function measureSpecimens(root: HTMLElement): Promise<Measure[]> {
+export async function measureSpecimens(
+  root: HTMLElement,
+  fraction = 0,
+): Promise<Measure[]> {
   await document.fonts.ready
   const specimens = [...root.querySelectorAll<HTMLElement>('[data-specimen]')]
   const parts = specimens.map((specimen) => ({
@@ -173,18 +176,25 @@ export async function measureSpecimens(root: HTMLElement): Promise<Measure[]> {
       )
     }
   }
-  // Every specimen on whole pixels: Chromium draws a text's baseline on a
-  // whole CSS pixel, so a box at x.5 shows its text up to 0.5px off whatever
-  // its own layout does. The check is about the primitive's layout.
+  // Every specimen on whole pixels, or at `fraction` of one for those that
+  // keep themselves on whole pixels (`data-anywhere`: the count discs, with
+  // `useWholePixel`). Chromium draws an HTML text's baseline on a whole CSS
+  // pixel, so a box landing at y.5 shows its text up to 0.5px high or low
+  // (the owner saw it on the « 18 » of a tab, #563): a disc that small must
+  // not depend on where the page puts it. A larger control's label keeps
+  // that half pixel.
   for (const { specimen } of parts) {
     specimen.style.left = specimen.style.top = ''
   }
   for (const { specimen } of parts) {
     const { left, top } = specimen.getBoundingClientRect()
     specimen.style.position = 'relative'
-    specimen.style.left = `${Math.round(left) - left}px`
-    specimen.style.top = `${Math.round(top) - top}px`
+    const shift = specimen.dataset['anywhere'] === undefined ? 0 : fraction
+    specimen.style.left = `${Math.round(left) - left + shift}px`
+    specimen.style.top = `${Math.round(top) - top + shift}px`
   }
+  // What re-places itself on a layout change (`useWholePixel`) does it now.
+  window.dispatchEvent(new Event('resize'))
 
   // No transition between the shots (a theme switch, a hover fading out).
   const still = document.createElement('style')

@@ -68,6 +68,7 @@ function Specimen({
   box,
   refInk,
   axes,
+  anywhere,
   children,
 }: {
   name: string
@@ -75,6 +76,8 @@ function Specimen({
   box?: string
   refInk?: string
   axes?: 'xy' | 'x' | 'y'
+  /** Measured at every fraction of a pixel, not only on whole ones. */
+  anywhere?: boolean
   children: ReactNode
 }) {
   return (
@@ -84,6 +87,7 @@ function Specimen({
       data-box={box}
       data-ref={refInk}
       data-axes={axes}
+      data-anywhere={anywhere || undefined}
       className="flex min-h-[44px] min-w-0 items-center"
     >
       {children}
@@ -113,11 +117,12 @@ function Specimens() {
             name={`CountPill ${value}`}
             box={PILL}
             ink={DIGITS}
+            anywhere
           >
             <CountPill value={value} label="à revoir" />
           </Specimen>
         ))}
-        <Specimen name="NotificationCount 3" box={PILL} ink={DIGITS}>
+        <Specimen name="NotificationCount 3" box={PILL} ink={DIGITS} anywhere>
           <span className="relative inline-flex">
             <Button variant="secondary" pill>
               MAI
@@ -253,6 +258,9 @@ function Specimens() {
   )
 }
 
+/** Where each specimen lands within a pixel: the page puts it anywhere. */
+const FRACTIONS = [0, 0.25, 0.5, 0.75]
+
 async function expectCentred(canvasElement: HTMLElement) {
   // Only under `test-storybook` (Vitest's browser mode): the Storybook UI
   // has no screenshot.
@@ -264,12 +272,18 @@ async function expectCentred(canvasElement: HTMLElement) {
     for (const mode of ['light', 'dark'] as const) {
       html.classList.remove('light', 'dark')
       html.classList.add(mode)
-      const measures = await measureSpecimens(canvasElement)
-      console.info(
-        `[alignement ${mode}]`,
-        JSON.stringify(measures.map(({ name, dx, dy }) => [name, dx, dy])),
-      )
-      failures.push(...offCentre(measures).map((line) => `${mode} · ${line}`))
+      for (const fraction of FRACTIONS) {
+        const measures = await measureSpecimens(canvasElement, fraction)
+        console.info(
+          `[alignement ${mode} +${fraction}]`,
+          JSON.stringify(measures.map(({ name, dx, dy }) => [name, dx, dy])),
+        )
+        failures.push(
+          ...offCentre(measures).map(
+            (line) => `${mode} · +${fraction}px · ${line}`,
+          ),
+        )
+      }
     }
   } finally {
     html.className = theme

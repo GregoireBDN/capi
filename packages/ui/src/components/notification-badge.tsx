@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react'
 
+import { useWholePixel } from '../hooks/use-whole-pixel'
 import { cn } from '../lib/utils'
 
 /*
@@ -24,8 +25,8 @@ function countText(value: number): string {
 
 /**
  * The look of a count. Its digits are centred on their ink (#563): trimmed
- * to the capitals (`cap-trim`) and proportional, since a tabular « 1 » sits
- * right of its cell's centre. Its text stays white whatever the parent does on
+ * to the capitals (`cap-trim`), proportional (a tabular « 1 » sits right of
+ * its cell's centre), the disc kept on whole pixels (`useWholePixel`). Its text stays white whatever the parent does on
  * hover or focus (a menu item recolours every child: `focus:**:text-…`).
  */
 export const COUNT_PILL =
@@ -45,8 +46,10 @@ function CountPill({
   className,
   ...props
 }: CountProps & Omit<ComponentProps<'span'>, 'children'>) {
+  const ref = useWholePixel<HTMLSpanElement>()
   return (
     <span
+      ref={ref}
       data-slot="count-pill"
       className={cn(COUNT_PILL, className)}
       {...props}
@@ -78,8 +81,10 @@ function NotificationCount({
   radius?: string
 } & Omit<ComponentProps<'span'>, 'children'>) {
   const inset = `calc(${radius} * ${CORNER_INSET})`
+  const ref = useWholePixel<HTMLSpanElement>()
   return (
     <span
+      ref={ref}
       data-slot="notification-count"
       className={cn(
         COUNT_PILL,
