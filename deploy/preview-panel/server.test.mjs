@@ -166,17 +166,42 @@ test('nextRequest keeps nothing outside the allow-list from the old file', () =>
   assert.deepEqual(next, { look: 'production', autoSignIn: true })
 })
 
+test('the page has its own home-screen icon and manifest', async () => {
+  const html = await (await fetch(base + '/')).text()
+  assert.match(
+    html,
+    /<link rel="apple-touch-icon" href="\/apple-touch-icon.png">/,
+  )
+  assert.match(html, /<link rel="manifest" href="\/manifest.webmanifest">/)
+  assert.match(html, /apple-mobile-web-app-title" content="Aperçus"/)
+  const icon = await fetch(base + '/apple-touch-icon.png')
+  assert.equal(icon.status, 200)
+  assert.equal(icon.headers.get('content-type'), 'image/png')
+  const bytes = Buffer.from(await icon.arrayBuffer())
+  assert.equal(bytes.subarray(1, 4).toString(), 'PNG')
+  assert.equal(bytes.readUInt32BE(16), 180)
+  assert.equal(
+    (await fetch(base + '/apple-touch-icon-precomposed.png')).status,
+    200,
+  )
+  const res = await fetch(base + '/manifest.webmanifest')
+  assert.match(
+    res.headers.get('content-security-policy'),
+    /manifest-src 'self'/,
+  )
+  const manifest = await res.json()
+  assert.equal(manifest.name, 'Aperçus')
+  assert.equal(manifest.display, 'standalone')
+  assert.equal(manifest.icons[0].src, '/apple-touch-icon.png')
+})
+
 const page = async (path = '/') => (await fetch(base + path)).text()
 const cardOf = (html, n) => html.split(`id="pr-${n}"`)[1].split('</article>')[0]
 
 test('a pull request waiting for review: Fusionner, and Corriger to its thread', async () => {
   const html = await page('/?tous')
   assert.match(cardOf(html, 14), /href="\/\?merge=14#pr-14">✓ Fusionner/)
-  assert.ok(
-    cardOf(html, 14).includes(
-      `href="${THREAD}">✎ Corriger`,
-    ),
-  )
+  assert.ok(cardOf(html, 14).includes(`href="${THREAD}">✎ Corriger`))
   // No tested commit yet (a new one is building): no Fusionner; a link that is
   // not a Claude thread is never shown, the pull request is.
   assert.doesNotMatch(cardOf(html, 15), /merge=15/)
