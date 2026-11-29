@@ -56,9 +56,11 @@ const TRANSACTION_PARAM = {
 
 /**
  * Envelopes (#429, ADR 0008). Tokens and the MCP read them. A `write` token
- * may only create one and add to one from « libre » (#518, the MCP's
- * `create_envelope` and `add_to_envelope`); every other write (change,
- * delete, moves out of an envelope, attaching, splits, keys) is session only.
+ * may only create one, add to one from « libre » (#518, the MCP's
+ * `create_envelope` and `add_to_envelope`) and attach an expense or a
+ * transfer out to one (#537, `add_to_envelope` with `transaction`); every
+ * other write (change, delete, moves out of an envelope, detaching, splits,
+ * keys) is session only.
  */
 @ApiTags('Envelopes')
 @ApiCookieAuth('token')
@@ -201,10 +203,11 @@ export class EnvelopesController {
 
   @Post('envelopes/:id/transactions')
   @HttpCode(200)
+  @TokenAccess('write')
   @ApiOperation({
     summary: 'Attach an expense or a transfer out to an envelope',
     description:
-      'An expense keeps its category and counts once in the month; the envelope pays it (or `amountCents` of it) and adds that to the month’s budget. A transfer out carries the envelope’s money (or `amountCents` of it) to its other account.',
+      'An expense keeps its category and counts once in the month; the envelope pays it (or `amountCents` of it) and adds that to the month’s budget. A transfer out carries the envelope’s money (or `amountCents` of it) to its other account. Balances, statistics and net worth do not change. Open to `write` tokens (#537); detaching stays session only.',
   })
   @ApiParam(ID_PARAM)
   @ApiBody({ type: AttachTransactionDto })

@@ -17,6 +17,30 @@
 }
 
 /**
+ * Centred on the capitals (#563)
+ * Trims a label's box to its capitals and baseline, so a flex box centring it
+ * centres what the eye centres: the caps and x-height, not the line box. Put
+ * it on the element holding the text (a block or flex item: a `span` in a
+ * flex button), never on the box itself. Engines that round a font's ascent
+ * and descent to whole pixels (Chromium) otherwise draw small text up to 1px
+ * high; those without `text-box` (Firefox) fall back to the line box, centred
+ * within 0.01em for Instrument Sans. Descenders and accents overflow the
+ * trimmed box: clip it sideways only (`cap-trim-truncate`), never `truncate`.
+ * Usage: cap-trim (most labels), cap-trim-truncate (a label cut with « … »)
+ */
+@utility cap-trim {
+  text-box: trim-both cap alphabetic;
+}
+
+@utility cap-trim-truncate {
+  text-box: trim-both cap alphabetic;
+  overflow-x: clip;
+  overflow-y: visible;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/**
  * Environment banner (#454)
  * Paints a bar in the staging yellow (`--env-banner`) and maps the tokens its
  * content reads (text, muted text, hovers, borders, the header's backdrop)

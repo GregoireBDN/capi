@@ -1,6 +1,7 @@
 /**
  * Envelopes from Claude (#518): create the envelope a project budget ends
- * with, and add to one from « libre ». An envelope is never a transaction
+ * with, add to one from « libre », and let one pay an expense or carry a
+ * transfer out (#537). An envelope is never a transaction
  * (ADR 0008): balances, statistics and net worth stay as they are. Changing,
  * deleting or taking money out of an envelope stays in the app.
  */
@@ -9,14 +10,28 @@ import type {
   AccountDto,
   AccountEnvelopesDto,
   CreateEnvelopeDto,
+  EnvelopeDetailDto,
   EnvelopeSummaryDto,
+  TransactionDto,
 } from '../api/types.js'
 import type { ApiClient } from '../api/client.js'
-import { euros, frenchDate, parseEuros } from '../format.js'
-import { DATE_PATTERN, listAccounts, normalize, pickAccount } from './lookup.js'
+import { euros, frenchDate, ofMonth, parseEuros } from '../format.js'
+import {
+  DATE_PATTERN,
+  listAccounts,
+  normalize,
+  pickAccount,
+  UUID_PATTERN,
+} from './lookup.js'
 import { envelopeLine } from './savings.js'
 import { defineTool, ToolInputError } from './tool.js'
-import { confirmSchema, PREVIEW_FOOTER, PREVIEW_HEADER } from './write.js'
+import {
+  confirmSchema,
+  loadTransactions,
+  PREVIEW_FOOTER,
+  PREVIEW_HEADER,
+  transactionRef,
+} from './write.js'
 
 /** Accounts an envelope starts on in one call. */
 const MAX_START = 5
@@ -162,45 +177,198 @@ export const createEnvelopeTool = defineTool({
   },
 })
 
+/** The envelope in use named so (exact, else the only one containing it). */
+function pickEnvelope(
+  envelopes: EnvelopeSummaryDto[],
+  input: string,
+): EnvelopeSummaryDto {
+  const wanted = normalize(input)
+  const exact = envelopes.filter((e) => normalize(e.name) === wanted)
+  const matches =
+    exact.length > 0
+      ? exact
+      : envelopes.filter((e) => normalize(e.name).includes(wanted))
+  const envelope = matches.length === 1 ? matches[0] : undefined
+  if (!envelope) {
+    throw new ToolInputError(
+      `L'enveloppe « ${input} » ${matches.length > 1 ? 'est ambiguë' : 'est introuvable'}. Enveloppes : ${envelopes.map((e) => e.name).join(', ') || 'aucune (create_envelope)'}. ${NOTHING}`,
+    )
+  }
+  return envelope
+}
+
+function heldBy(current: AccountEnvelopesDto, envelopeId: string): number {
+  return (
+    current.envelopes.find((e) => e.envelopeId === envelopeId)?.amountCents ?? 0
+  )
+}
+
+/** The owner's part of an expense: minus what others owe him (#359). */
+function ownPart(t: TransactionDto): number {
+  const owed = t.shares
+    .filter((s) => s.direction === 'owed_to_me')
+    .reduce((sum, s) => sum + Math.abs(s.amountCents), 0)
+  return Math.abs(t.amountCents) - owed
+}
+
+/** Where what the envelope pays goes in the month's budget (ADR 0008 §5). */
+function budgetLine(t: TransactionDto, amount: number): string {
+  const names =
+    t.splits.length > 0
+      ? [...new Set(t.splits.map((s) => s.category.name))]
+      : [t.category?.name ?? 'sans catégorie']
+  return `- Budget ${ofMonth(t.bookingDate.slice(0, 7))} : ${euros(amount)} payés par l'enveloppe s'ajoutent à ${names.join(', ')} (la dépense garde sa catégorie et compte une fois).`
+}
+
+/**
+ * Let an envelope pay an expense or carry a transfer out (#537): the
+ * envelope's money on the account goes down, « libre » up, and no balance,
+ * statistic or net worth changes. Attaching twice changes nothing more;
+ * detaching stays in the app.
+ */
+async function attach(
+  api: ApiClient,
+  envelope: EnvelopeSummaryDto,
+  transactionId: string,
+  amountText: string | undefined,
+  confirm: boolean | undefined,
+): Promise<string> {
+  const [t] = await loadTransactions(api, [transactionId])
+  if (!t) throw new ToolInputError(`Opération introuvable. ${NOTHING}`)
+  if (t.envelopeId !== null) {
+    if (t.envelopeId === envelope.id) {
+      return `« ${envelope.name} » paie déjà ${euros(Math.abs(t.envelopeAmountCents ?? 0))} de ${transactionRef(t)} : rien n'a changé.`
+    }
+    throw new ToolInputError(
+      `${transactionRef(t)} est déjà rangée dans une autre enveloppe : à détacher dans l'application. ${NOTHING}`,
+    )
+  }
+  const expense = t.kind === 'expense' && t.amountCents < 0
+  const transfer = t.kind === 'transfer' && t.amountCents < 0
+  if (t.accountId === null || (!expense && !transfer)) {
+    throw new ToolInputError(
+      `Une enveloppe ne paie qu'une dépense ou un virement sortant d'un de vos comptes ; ${transactionRef(t)} n'en est pas un (un remboursement se range dans l'application). ${NOTHING}`,
+    )
+  }
+  if (transfer && t.counterpartAccountId === null) {
+    throw new ToolInputError(
+      `Liez d'abord ce virement à son autre compte (categorize_transactions, counterpart). ${NOTHING}`,
+    )
+  }
+  const limit = expense ? ownPart(t) : -t.amountCents
+  if (limit <= 0) {
+    throw new ToolInputError(
+      `Rien de cette dépense n'est à votre charge (d'autres vous la doivent). ${NOTHING}`,
+    )
+  }
+  const current = await api.get<AccountEnvelopesDto>(
+    `/api/accounts/${t.accountId}/envelopes`,
+  )
+  const held = heldBy(current, envelope.id)
+  const account = t.accountName ?? 'ce compte'
+  const amount =
+    amountText === undefined
+      ? Math.min(limit, held)
+      : cents(amountText, 'Montant')
+  if (amount > limit) {
+    throw new ToolInputError(
+      `${euros(amount)} : plus que ${expense ? 'votre part de la dépense' : 'le virement'} (${euros(limit)}). ${NOTHING}`,
+    )
+  }
+  if (amount <= 0 || amount > held) {
+    throw new ToolInputError(
+      `« ${envelope.name} » n'a que ${euros(held)} sur ${account} : impossible d'en payer ${euros(amount > 0 ? amount : limit)}. Ajoutez-y d'abord de l'argent (add_to_envelope sans transaction). ${NOTHING}`,
+    )
+  }
+  const free = current.freeCents ?? 0
+  const lines = [
+    `« ${envelope.name} » ${expense ? 'paie' : 'suit'} ${euros(amount)} de ${transactionRef(t)}`,
+    `- ${account} : « ${envelope.name} » ${euros(held)} → ${euros(held - amount)} · « libre » ${euros(free)} → ${euros(free + amount)} (solde inchangé)`,
+  ]
+  if (expense) lines.push(budgetLine(t, amount))
+  else {
+    const other = await api.get<AccountEnvelopesDto>(
+      `/api/accounts/${t.counterpartAccountId}/envelopes`,
+    )
+    const there = heldBy(other, envelope.id)
+    const otherFree = other.freeCents ?? 0
+    lines.push(
+      `- ${t.counterpartAccountName ?? 'Autre compte'} : « ${envelope.name} » ${euros(there)} → ${euros(there + amount)} · « libre » ${euros(otherFree)} → ${euros(otherFree - amount)} (solde inchangé)`,
+    )
+  }
+  lines.push('Aucun solde, statistique ni patrimoine ne change.')
+
+  if (confirm !== true) {
+    return [PREVIEW_HEADER, ...lines, '', PREVIEW_FOOTER].join('\n')
+  }
+  const after = await api.send<EnvelopeDetailDto>(
+    'POST',
+    `/api/envelopes/${envelope.id}/transactions`,
+    { transactionId: t.id, amountCents: amount },
+  )
+  return [
+    `Fait : « ${envelope.name} » ${expense ? 'a payé' : 'suit'} ${euros(amount)} de ${transactionRef(t)} ; il y reste ${euros(after.totalCents)} en tout.`,
+    ...lines.slice(1),
+    "Pour la détacher : dans l'application, sur l'opération.",
+  ].join('\n')
+}
+
 export const addToEnvelopeTool = defineTool({
   name: 'add_to_envelope',
   title: 'Ajouter à une enveloppe',
   description:
-    'Add money to an envelope from an account’s « libre » (balance unchanged); each confirmed call adds.',
+    'Add money to an envelope from an account’s « libre » (balance unchanged; each call adds), or with transaction let it pay that expense or transfer out (once).',
   write: { idempotent: false },
   inputSchema: {
     envelope: z.string().max(100),
-    account: z.string().max(100),
-    amount: amountSchema,
+    account: z.string().max(100).optional().describe('Not with transaction.'),
+    amount: amountSchema
+      .optional()
+      .describe('With transaction: default all it can.'),
+    transaction: z
+      .string()
+      .regex(UUID_PATTERN)
+      .optional()
+      .describe(
+        'Expense or transfer out id (« À ranger », search_transactions).',
+      ),
     confirm: confirmSchema,
   },
   async run({ api }, args) {
-    if (args.envelope.trim() === '' || args.account.trim() === '') {
-      throw new ToolInputError(`Indiquez l'enveloppe et le compte. ${NOTHING}`)
+    if (args.envelope.trim() === '') {
+      throw new ToolInputError(`Indiquez l'enveloppe. ${NOTHING}`)
+    }
+    if (args.transaction !== undefined) {
+      if (args.account !== undefined) {
+        throw new ToolInputError(
+          `Avec transaction, le compte est celui de l'opération : retirez account. ${NOTHING}`,
+        )
+      }
+      const envelopes = await api.get<EnvelopeSummaryDto[]>('/api/envelopes')
+      return attach(
+        api,
+        pickEnvelope(envelopes, args.envelope),
+        args.transaction,
+        args.amount,
+        args.confirm,
+      )
+    }
+    if (args.account === undefined || args.account.trim() === '') {
+      throw new ToolInputError(`Indiquez le compte. ${NOTHING}`)
+    }
+    if (args.amount === undefined) {
+      throw new ToolInputError(`Indiquez le montant. ${NOTHING}`)
     }
     const amountCents = cents(args.amount, 'Montant')
     const [envelopes, accounts] = await Promise.all([
       api.get<EnvelopeSummaryDto[]>('/api/envelopes'),
       listAccounts(api),
     ])
-    const wanted = normalize(args.envelope)
-    const exact = envelopes.filter((e) => normalize(e.name) === wanted)
-    const matches =
-      exact.length > 0
-        ? exact
-        : envelopes.filter((e) => normalize(e.name).includes(wanted))
-    const envelope = matches.length === 1 ? matches[0] : undefined
-    if (!envelope) {
-      throw new ToolInputError(
-        `L'enveloppe « ${args.envelope} » ${matches.length > 1 ? 'est ambiguë' : 'est introuvable'}. Enveloppes : ${envelopes.map((e) => e.name).join(', ') || 'aucune (create_envelope)'}. ${NOTHING}`,
-      )
-    }
+    const envelope = pickEnvelope(envelopes, args.envelope)
     const account = pickAccount(accounts, args.account)
     const current = await split(api, account)
     const line = freeLine(account, current, amountCents)
-    const held =
-      current.envelopes.find((e) => e.envelopeId === envelope.id)
-        ?.amountCents ?? 0
+    const held = heldBy(current, envelope.id)
 
     if (args.confirm !== true) {
       return [

@@ -30,7 +30,7 @@ function skillFiles(): { path: string; text: string }[] {
 }
 
 /** Upper bound of the tool definitions sent on `tools/list`, in characters
- * (50,306 before #497, 43,006 after it, 41,366 after the slimming of #529):
+ * (50,306 before #497, 43,006 after it, 41,366 after the slimming of #529; descriptions slimmed again for `update_month_review`, #534):
  * methods go in the Skill, not here. Raised from 45,000 to 50,000 by the
  * owner's choice in #529, to leave room for the few new tools of #519's
  * phase 2 (envelopes, rules, subscriptions review); slim existing
@@ -287,7 +287,7 @@ describe('tool definitions size', () => {
   it(`stays under ${TOOL_DEFINITIONS_BUDGET} characters`, async () => {
     const { client } = await connect({})
     const { tools: listed } = await client.listTools()
-    expect(listed).toHaveLength(43)
+    expect(listed).toHaveLength(44)
     const size = listed.reduce((sum, t) => sum + JSON.stringify(t).length, 0)
     expect(size).toBeLessThanOrEqual(TOOL_DEFINITIONS_BUDGET)
   })

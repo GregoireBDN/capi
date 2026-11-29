@@ -830,7 +830,7 @@ export const setInvestedAmountTool = defineTool({
 export const createInvestmentAccountTool = defineTool({
   name: 'create_investment_account',
   title: 'Préparer un compte de placement',
-  description: `Check a new investment account (in the documents, with no account yet) before the owner creates it in the app: tokens cannot create accounts, so this writes nothing. Says whether that name exists (open or archived) and gives the fields to enter (Comptes → Ajouter un compte); then call list_investment_accounts again. ${INVESTMENT_TYPE_DESCRIPTION}`,
+  description: `Check a new investment account before the owner creates it in the app (tokens cannot create accounts; writes nothing): whether the name exists (open or archived) and the fields to enter (Comptes → Ajouter un compte). ${INVESTMENT_TYPE_DESCRIPTION}`,
   inputSchema: {
     name: z
       .string()

@@ -58,7 +58,7 @@ Series found by the detector (`suggested`, `confirmed`, `dismissed`); a detectio
 
 ### Envelopes (#429)
 
-Money set aside for a goal, split across accounts ([ADR 0008](docs/adr/0008-envelopes.md)). **Never a transaction**: an envelope's amount on an account is the sum of its `envelope_movements` (ledger: `start`, `move`, `split`, `transfer`, `spend`), « libre » = balance − envelopes, and nothing that reads balances, net worth or statistics reads them. A balance under its envelopes is reported (`shortfallCents`), **never reduced automatically**; savings are split by an account's key only as offers the owner confirms. An attached expense keeps its category and counts once; what the envelope paid **adds to that month's budget** of its categories (`envelopes/paid.ts`). Every write is session only, except creating one and adding to one from « libre » (#518, the MCP's `create_envelope` / `add_to_envelope`, `write` token); the MCP reads them. Details: [`docs/domain/envelopes.md`](docs/domain/envelopes.md#in-short).
+Money set aside for a goal, split across accounts ([ADR 0008](docs/adr/0008-envelopes.md)). **Never a transaction**: an envelope's amount on an account is the sum of its `envelope_movements` (ledger: `start`, `move`, `split`, `transfer`, `spend`), « libre » = balance − envelopes, and nothing that reads balances, net worth or statistics reads them. A balance under its envelopes is reported (`shortfallCents`), **never reduced automatically**; savings are split by an account's key only as offers the owner confirms. An attached expense keeps its category and counts once; what the envelope paid **adds to that month's budget** of its categories (`envelopes/paid.ts`). Every write is session only, except creating one, adding to one from « libre » (#518) and attaching an expense or a transfer out to one (#537): the MCP's `create_envelope` / `add_to_envelope`, `write` token; the MCP reads them. Details: [`docs/domain/envelopes.md`](docs/domain/envelopes.md#in-short).
 
 ### Month comparisons
 
@@ -253,6 +253,7 @@ File-based routing via TanStack Router — routes live in `apps/web/src/routes/`
 - **Touch targets ≥ 44×44 px** (`touch-hitbox`), adjacent hit areas never overlapping.
 - **No horizontal page scroll down to 320px**: amounts never break inside, labels beside a value keep their words, tabular data scrolls inside its card.
 - **Cards in a row keep their own height** (`items-start`); only KPI tiles share a row height.
+- **Centred to the pixel** (#563): a label in a control is centred on its capitals (`cap-trim`), a count or icon on its ink, within 0.5px, checked by Storybook's « Foundations / Alignement » ([rule](docs/domain/web-conventions.md#centring-to-the-pixel)).
 
 ### PWA
 

@@ -76,7 +76,9 @@ function Checkbox({ className, ...props }: CheckboxProps) {
           ].join(' '),
         )}
       >
-        <CheckIcon className="size-3.5" />
+        {/* Lucide draws its check 0.5 of 24 above the middle (y 6–17):
+            moved down by that much, so its ink is centred (#563). */}
+        <CheckIcon className="size-3.5 translate-y-[2.083%]" />
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   )

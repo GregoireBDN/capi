@@ -10,11 +10,20 @@ import type {
   MonthCloseStep,
 } from '../api/types.js'
 import { ApiError } from '../api/client.js'
-import { addMonths, frenchDate, frenchMonth, parisToday } from '../format.js'
+import {
+  addMonths,
+  frenchDate,
+  frenchMonth,
+  ofMonth,
+  parisToday,
+} from '../format.js'
 import { MONTH_PATTERN } from './lookup.js'
 import { STEP_LABELS } from './month-close.js'
 import { defineTool, ToolInputError } from './tool.js'
 import { confirmSchema, PREVIEW_FOOTER, PREVIEW_HEADER } from './write.js'
+
+/** Longest note of a month (`MONTH_CLOSE_NOTES_MAX` of the API). */
+export const MONTH_NOTES_MAX = 4000
 
 /** Months closed by one call at most (each preview reads the month's review). */
 export const MAX_MONTHS_PER_CALL = 24
@@ -57,7 +66,7 @@ function openSteps(close: MonthCloseDto): string[] {
     'recurring',
     close.recurring.suggestedCount > 0
       ? `${close.recurring.suggestedCount} abonnement(s) détecté(s) à confirmer`
-      : "pas cochée dans l'application",
+      : 'pas cochée (update_month_review)',
   )
   add('budget', "pas cochée dans l'application")
   add('savings', "pas cochée dans l'application")
@@ -74,7 +83,7 @@ export const closeMonthsTool = defineTool({
   name: 'close_months',
   title: 'Clôturer des mois',
   description:
-    'Close months of the « Bilan du mois »: freezes each report as the data stands now. Past months only. `month` closes one; `allBefore: true` every past month left open since the first one ever closed (`from` when none was). Open steps do not block a close: the preview lists them. Reopening is done in the app.',
+    'Close past months of « Bilan du mois » (freezes each report). `month`: one; `allBefore: true`: every past month left open since the first one closed (`from` when none was). Open steps do not block it. Reopening: in the app.',
   write: { idempotent: true },
   inputSchema: {
     month: z
@@ -227,6 +236,141 @@ export const closeMonthsTool = defineTool({
         : []),
       ...laterLine,
       REOPEN_HINT,
+    ].join('\n')
+  },
+})
+
+const showNotes = (notes: string | null) =>
+  notes ? `« ${notes} »` : '(aucune)'
+
+/**
+ * Ticking the review's steps and writing the month's notes from Claude (#534):
+ * `PATCH /month-close/:month`, the same as « Vu » and the notes in the app.
+ * Only `recurring` is still ticked by hand (budget and savings are always done
+ * since #541). A closed month refuses both until it is reopened in the app.
+ */
+export const updateMonthReviewTool = defineTool({
+  name: 'update_month_review',
+  title: 'Bilan du mois : cocher, noter',
+  description:
+    'Tick « Abonnements et charges fixes » as seen in « Bilan du mois », and set the month notes. Not on a closed month.',
+  write: { idempotent: true },
+  inputSchema: {
+    month: z.string().regex(MONTH_PATTERN).describe('Month YYYY-MM.'),
+    recurringSeen: z
+      .boolean()
+      .optional()
+      .describe('true ticks, false unticks.'),
+    notes: z
+      .string()
+      .trim()
+      .max(MONTH_NOTES_MAX)
+      .optional()
+      .describe('Replace the notes; "" clears them.'),
+    confirm: confirmSchema,
+  },
+  async run({ api }, args) {
+    if (args.recurringSeen === undefined && args.notes === undefined) {
+      throw new ToolInputError(
+        "Indiquez recurringSeen ou notes. Rien n'a été modifié.",
+      )
+    }
+    const month = args.month
+    const close = await api.get<MonthCloseDto>(`/api/month-close/${month}`)
+    if (close.status === 'closed') {
+      throw new ToolInputError(
+        `Le bilan ${ofMonth(month)} est clôturé (le ${frenchDate(close.closedAt)}) : ses étapes et ses notes ne changent plus. ${REOPEN_HINT} Rien n'a été modifié.`,
+      )
+    }
+
+    const label = STEP_LABELS.recurring
+    const ticked = close.acknowledged.includes('recurring')
+    const tick =
+      args.recurringSeen !== undefined && args.recurringSeen !== ticked
+    const currentNotes = close.notes ?? null
+    const nextNotes =
+      args.notes === undefined ? currentNotes : args.notes || null
+    const note = nextNotes !== currentNotes
+
+    if (!tick && !note) {
+      return [
+        `Rien à modifier dans le bilan ${ofMonth(month)} :`,
+        ...(args.recurringSeen !== undefined
+          ? [`- ${label} : ${ticked ? 'déjà cochée' : 'déjà pas cochée'}.`]
+          : []),
+        ...(args.notes !== undefined
+          ? [`- Notes déjà ${showNotes(currentNotes)}.`]
+          : []),
+      ].join('\n')
+    }
+
+    const { priceChanges, chargedAfterEnd, suggestedCount } = close.recurring
+    const lines = [`Bilan ${ofMonth(month)} :`]
+    if (tick) {
+      const seen = [
+        ...(priceChanges.length > 0
+          ? [`${priceChanges.length} changement(s) de prix`]
+          : []),
+        ...(chargedAfterEnd.length > 0
+          ? [`${chargedAfterEnd.length} prélèvement(s) après résiliation`]
+          : []),
+      ]
+      lines.push(
+        `- ${label} : ${ticked ? 'cochée → pas cochée' : 'pas cochée → cochée'}${seen.length > 0 ? ` (vu : ${seen.join(', ')})` : ''}`,
+      )
+      if (args.recurringSeen && suggestedCount > 0) {
+        lines.push(
+          `  L'étape reste ouverte tant que ${suggestedCount} abonnement(s) détecté(s) ne sont pas confirmés ou ignorés (review_subscriptions).`,
+        )
+      }
+    }
+    if (note) {
+      lines.push(
+        `- Notes actuelles : ${showNotes(currentNotes)}`,
+        `- Nouvelles notes : ${showNotes(nextNotes)}`,
+      )
+    }
+    if (args.confirm !== true) {
+      return [PREVIEW_HEADER, ...lines, '', PREVIEW_FOOTER].join('\n')
+    }
+
+    const body: { acknowledged?: string[]; notes?: string | null } = {}
+    if (tick) {
+      body.acknowledged = args.recurringSeen
+        ? [...close.acknowledged, 'recurring']
+        : close.acknowledged.filter((step) => step !== 'recurring')
+    }
+    if (note) body.notes = nextNotes
+    let saved: MonthCloseDto
+    try {
+      saved = await api.send<MonthCloseDto>(
+        'PATCH',
+        `/api/month-close/${month}`,
+        body,
+      )
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 409) {
+        throw new ToolInputError(
+          `Le bilan ${ofMonth(month)} vient d'être clôturé dans l'application. ${REOPEN_HINT} Rien n'a été modifié.`,
+        )
+      }
+      throw error
+    }
+    const done = saved.steps.find((s) => s.key === 'recurring')?.done
+    const undo = [
+      `month "${month}"`,
+      ...(tick ? [`recurringSeen: ${!args.recurringSeen}`] : []),
+      ...(note ? [`notes ${JSON.stringify(currentNotes ?? '')}`] : []),
+      'confirm: true',
+    ]
+    return [
+      'Bilan mis à jour.',
+      ...lines.slice(1),
+      ...(tick
+        ? [`Étape ${label} : ${done ? 'faite' : 'encore ouverte'}.`]
+        : []),
+      '',
+      `Pour annuler : update_month_review ${undo.join(', ')}.`,
     ].join('\n')
   },
 })
