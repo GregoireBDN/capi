@@ -18,7 +18,7 @@ import {
   HourglassIcon,
   Trash2Icon,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { importsControllerFindOne, importsControllerRemove } from '#/api'
 import type {
@@ -99,6 +99,25 @@ function groupByAccount(
   return [...groups.values()]
 }
 
+/** Above this width (16px pixels, as Tailwind's `lg`), every account is open. */
+const WIDE_QUERY = '(min-width: 1024px)'
+
+/**
+ * Whether the screen is a computer's (#540, the owner's « Tout ouvert »):
+ * false until mounted, so the server and a phone render the cards.
+ */
+function useWideScreen(): boolean {
+  const [wide, setWide] = useState(false)
+  useEffect(() => {
+    const query = window.matchMedia(WIDE_QUERY)
+    const onChange = () => setWide(query.matches)
+    onChange()
+    query.addEventListener('change', onChange)
+    return () => query.removeEventListener('change', onChange)
+  }, [])
+  return wide
+}
+
 export function ImportHistory({
   accounts,
   onResume,
@@ -110,6 +129,7 @@ export function ImportHistory({
   const [toUndo, setToUndo] = useState<ImportDetailDto | null>(null)
   // The account whose imports are open in the sheet.
   const [openId, setOpenId] = useState<string | null>(null)
+  const wide = useWideScreen()
 
   const refresh = () =>
     Promise.all([
@@ -214,21 +234,45 @@ export function ImportHistory({
 
   return (
     <section aria-label="Imports par compte">
-      <ul className="space-y-3">
-        {groups.map((group) => (
-          <li key={group.id}>
-            <AccountRow
-              group={group}
-              today={today}
-              activeId={activeId}
-              onOpen={() => setOpenId(group.id)}
-            />
-          </li>
-        ))}
-      </ul>
+      {wide ? (
+        <ul className="space-y-4">
+          {groups.map((group) => (
+            <li
+              key={group.id}
+              aria-label={group.name}
+              className="glass-card rounded-card space-y-4 px-5 py-4"
+            >
+              <AccountHeader group={group} today={today} activeId={activeId} />
+              <ImportsBody
+                group={group}
+                today={today}
+                activeId={activeId}
+                busyId={busyId}
+                limit={4}
+                onUndo={(item) => prepareUndo.mutate(item)}
+                onDiscard={(item) => remove.mutate(item)}
+                onResume={(item) => resume.mutate(item)}
+              />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <ul className="space-y-3">
+          {groups.map((group) => (
+            <li key={group.id}>
+              <AccountRow
+                group={group}
+                today={today}
+                activeId={activeId}
+                onOpen={() => setOpenId(group.id)}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
 
       <Sheet
-        open={opened !== undefined}
+        open={!wide && opened !== undefined}
         onOpenChange={(open) => {
           if (!open) setOpenId(null)
         }}
@@ -238,18 +282,26 @@ export function ImportHistory({
           className="mx-auto max-h-[90svh] w-full max-w-2xl overflow-y-auto rounded-t-xl"
         >
           {opened && (
-            <AccountImports
-              group={opened}
-              today={today}
-              activeId={activeId}
-              busyId={busyId}
-              onUndo={(item) => prepareUndo.mutate(item)}
-              onDiscard={(item) => remove.mutate(item)}
-              onResume={(item) => {
-                setOpenId(null)
-                resume.mutate(item)
-              }}
-            />
+            <>
+              <SheetHeader>
+                <SheetTitle>{opened.name}</SheetTitle>
+                <LastImport group={opened} today={today} />
+              </SheetHeader>
+              <div className="px-4 pb-6">
+                <ImportsBody
+                  group={opened}
+                  today={today}
+                  activeId={activeId}
+                  busyId={busyId}
+                  onUndo={(item) => prepareUndo.mutate(item)}
+                  onDiscard={(item) => remove.mutate(item)}
+                  onResume={(item) => {
+                    setOpenId(null)
+                    resume.mutate(item)
+                  }}
+                />
+              </div>
+            </>
           )}
         </SheetContent>
       </Sheet>
@@ -303,10 +355,6 @@ interface AccountRowProps {
  * waits), its 12 months; the row opens its imports.
  */
 function AccountRow({ group, today, activeId, onOpen }: AccountRowProps) {
-  const last = group.imports.find((i) => i.status === 'committed')
-  const waiting = group.imports.some(
-    (i) => i.status === 'pending' && i.id !== activeId,
-  )
   const icon = ACCOUNT_TYPE_ICONS[group.type]
   return (
     <button
@@ -331,145 +379,203 @@ function AccountRow({ group, today, activeId, onOpen }: AccountRowProps) {
         <span className="min-w-0 flex-1 truncate text-sm leading-tight font-medium">
           {group.name}
         </span>
-        <span className="text-muted-foreground flex shrink-0 items-center gap-1 text-xs whitespace-nowrap">
-          {waiting ? (
-            <HourglassIcon
-              aria-label="Aperçu en attente"
-              className="text-warning-foreground dark:text-warning size-3.5"
-            />
-          ) : (
-            last && (
-              <CheckIcon
-                aria-label="Dernier import"
-                className="text-success-foreground dark:text-success size-3.5"
-              />
-            )
-          )}
-          <span>
-            {last ? lastDay(last, today.slice(0, 4)) : !waiting && 'Aucun'}
-          </span>
-        </span>
+        <ImportStatus group={group} today={today} activeId={activeId} />
       </span>
       <MonthDots months={coverageMonths(group.imports, today)} />
     </button>
   )
 }
 
-interface AccountImportsProps {
+interface StatusProps {
+  group: AccountImports
+  today: string
+  activeId?: string
+}
+
+/** ✓ and the day of the last import, or an hourglass while one waits. */
+function ImportStatus({ group, today, activeId }: StatusProps) {
+  const last = group.imports.find((i) => i.status === 'committed')
+  const waiting = group.imports.some(
+    (i) => i.status === 'pending' && i.id !== activeId,
+  )
+  return (
+    <span className="text-muted-foreground flex shrink-0 items-center gap-1 text-xs whitespace-nowrap">
+      {waiting ? (
+        <HourglassIcon
+          aria-label="Aperçu en attente"
+          className="text-warning-foreground dark:text-warning size-3.5"
+        />
+      ) : (
+        last && (
+          <CheckIcon
+            aria-label="Dernier import"
+            className="text-success-foreground dark:text-success size-3.5"
+          />
+        )
+      )}
+      <span>
+        {last ? lastDay(last, today.slice(0, 4)) : !waiting && 'Aucun'}
+      </span>
+    </span>
+  )
+}
+
+/** The sheet's description: the day of the last import. */
+function LastImport({ group, today }: Omit<StatusProps, 'activeId'>) {
+  const last = group.imports.find((i) => i.status === 'committed')
+  return (
+    <SheetDescription className={last ? undefined : 'sr-only'}>
+      {last
+        ? `Dernier import le ${lastDay(last, today.slice(0, 4))}`
+        : 'Les imports de ce compte'}
+    </SheetDescription>
+  )
+}
+
+/** An open account's head on a computer: icon, name, bank, last import. */
+function AccountHeader({ group, today, activeId }: StatusProps) {
+  const icon = ACCOUNT_TYPE_ICONS[group.type]
+  return (
+    <div className="flex items-center gap-3">
+      <span
+        aria-hidden
+        className={cn(
+          'grid size-10 shrink-0 place-items-center rounded-full',
+          icon.className,
+        )}
+      >
+        <icon.icon className="size-4" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <h3 className="truncate leading-tight font-medium">{group.name}</h3>
+        {group.institution && (
+          <p className="text-muted-foreground text-xs">{group.institution}</p>
+        )}
+      </div>
+      <ImportStatus group={group} today={today} activeId={activeId} />
+    </div>
+  )
+}
+
+interface ImportsBodyProps {
   group: AccountImports
   today: string
   activeId?: string
   busyId?: string
+  /** Imports shown before « Voir les N autres » (all when absent). */
+  limit?: number
   onUndo: (item: ImportSummaryDto) => void
   onDiscard: (item: ImportSummaryDto) => void
   onResume: (item: ImportSummaryDto) => void
 }
 
-/** The sheet of an account: its months, then each import with « Annuler ». */
-function AccountImports({
+/**
+ * An account's months, then each import with « Annuler »: in its sheet on a
+ * phone, open in its card on a computer.
+ */
+function ImportsBody({
   group,
   today,
   activeId,
   busyId,
+  limit,
   onUndo,
   onDiscard,
   onResume,
-}: AccountImportsProps) {
+}: ImportsBodyProps) {
+  const [all, setAll] = useState(false)
   const committed = group.imports.filter((i) => i.status === 'committed')
   const pending = group.imports.filter(
     (i) => i.status === 'pending' && i.id !== activeId,
   )
   const thisYear = today.slice(0, 4)
-  const last = committed.at(0)
+  const shown = limit && !all ? committed.slice(0, limit) : committed
+  const hidden = committed.length - shown.length
   return (
-    <>
-      <SheetHeader>
-        <SheetTitle>{group.name}</SheetTitle>
-        <SheetDescription className={last ? undefined : 'sr-only'}>
-          {last
-            ? `Dernier import le ${lastDay(last, thisYear)}`
-            : 'Les imports de ce compte'}
-        </SheetDescription>
-      </SheetHeader>
-      <div className="space-y-4 px-4 pb-6">
-        <MonthStrip months={coverageMonths(group.imports, today)} />
+    <div className="space-y-4">
+      <MonthStrip months={coverageMonths(group.imports, today)} />
 
-        {pending.map((item) => (
-          <div
-            key={item.id}
-            role="group"
-            aria-label={`Aperçu en attente ${item.fileName}`}
-            className="bg-warning/15 rounded-control flex items-center gap-2 py-1 pr-1 pl-3 text-sm"
+      {pending.map((item) => (
+        <div
+          key={item.id}
+          role="group"
+          aria-label={`Aperçu en attente ${item.fileName}`}
+          className="bg-warning/15 rounded-control flex items-center gap-2 py-1 pr-1 pl-3 text-sm"
+        >
+          <HourglassIcon
+            aria-hidden
+            className="text-warning-foreground dark:text-warning size-4 shrink-0"
+          />
+          <span className="min-w-0 flex-1 truncate font-medium">
+            En attente
+          </span>
+          <Button
+            size="sm"
+            variant="secondary"
+            outline
+            loading={busyId === item.id}
+            onClick={() => onResume(item)}
           >
-            <HourglassIcon
-              aria-hidden
-              className="text-warning-foreground dark:text-warning size-4 shrink-0"
-            />
-            <span className="min-w-0 flex-1 truncate font-medium">
-              En attente
-            </span>
-            <Button
-              size="sm"
-              variant="secondary"
-              outline
-              loading={busyId === item.id}
-              onClick={() => onResume(item)}
-            >
-              Reprendre
-            </Button>
-            <Button
-              size="sm"
-              iconOnly
-              variant="secondary"
-              ghost
-              aria-label="Supprimer l’aperçu"
-              disabled={busyId === item.id}
-              onClick={() => onDiscard(item)}
-            >
-              <Trash2Icon />
-            </Button>
-          </div>
-        ))}
+            Reprendre
+          </Button>
+          <Button
+            size="sm"
+            iconOnly
+            variant="secondary"
+            ghost
+            aria-label="Supprimer l’aperçu"
+            disabled={busyId === item.id}
+            onClick={() => onDiscard(item)}
+          >
+            <Trash2Icon />
+          </Button>
+        </div>
+      ))}
 
-        {committed.length === 0 && pending.length === 0 ? (
-          <p className="text-muted-foreground text-sm">Aucun import.</p>
-        ) : (
-          <ul className="space-y-0.5">
-            {committed.map((item) => (
-              <li
-                key={item.id}
-                aria-label={`Import ${item.fileName}`}
-                className="flex items-center gap-2 py-1"
+      {committed.length === 0 && pending.length === 0 ? (
+        <p className="text-muted-foreground text-sm">Aucun import.</p>
+      ) : (
+        <ul className="space-y-0.5">
+          {shown.map((item) => (
+            <li
+              key={item.id}
+              aria-label={`Import ${item.fileName}`}
+              className="flex items-center gap-2 py-1"
+            >
+              <FileTextIcon
+                aria-hidden
+                className="text-muted-foreground size-4 shrink-0"
+              />
+              <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                {formatShortPeriod(item.periodStart, item.periodEnd, thisYear)}
+              </span>
+              <span className="text-muted-foreground text-xs tabular-nums">
+                +{item.counts.inserted}
+              </span>
+              <Button
+                size="sm"
+                variant="danger"
+                ghost
+                aria-label={`Annuler l’import ${item.fileName}`}
+                disabled={busyId === item.id}
+                onClick={() => onUndo(item)}
               >
-                <FileTextIcon
-                  aria-hidden
-                  className="text-muted-foreground size-4 shrink-0"
-                />
-                <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                  {formatShortPeriod(
-                    item.periodStart,
-                    item.periodEnd,
-                    thisYear,
-                  )}
-                </span>
-                <span className="text-muted-foreground text-xs tabular-nums">
-                  +{item.counts.inserted}
-                </span>
-                <Button
-                  size="sm"
-                  variant="danger"
-                  ghost
-                  aria-label={`Annuler l’import ${item.fileName}`}
-                  disabled={busyId === item.id}
-                  onClick={() => onUndo(item)}
-                >
-                  Annuler
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </>
+                Annuler
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {hidden > 0 && (
+        <Button
+          size="sm"
+          variant="secondary"
+          ghost
+          onClick={() => setAll(true)}
+        >
+          {hidden === 1 ? 'Voir l’autre import' : `Voir les ${hidden} autres`}
+        </Button>
+      )}
+    </div>
   )
 }

@@ -729,6 +729,53 @@ describe('ImportPage — history', () => {
     vi.useRealTimers()
   })
 
+  it('opens every account on a computer, its imports and « Annuler » in place', async () => {
+    const matchMedia = vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string) =>
+        ({
+          matches: query === '(min-width: 1024px)',
+          media: query,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        }) as unknown as MediaQueryList,
+    )
+    const older = Array.from({ length: 5 }, (_, index) => ({
+      ...committedSummary,
+      id: `older-${index}`,
+      fileName: `older-${index}.csv`,
+      committedAt: `2025-0${index + 1}-01T10:00:00.000Z`,
+    }))
+    api.importsControllerList.mockResolvedValue(
+      ok([committedSummary, ...older]),
+    )
+    api.importsControllerFindOne.mockResolvedValue(ok(committedDetail))
+    const { user } = setup()
+
+    const card = await screen.findByRole('listitem', { name: 'Compte test' })
+    expect(
+      screen.queryByRole('button', { name: 'Compte test' }),
+    ).not.toBeInTheDocument()
+    expect(
+      within(card).getAllByRole('listitem', { name: /^Import / }),
+    ).toHaveLength(4)
+    await user.click(
+      within(card).getByRole('button', { name: 'Voir les 2 autres' }),
+    )
+    expect(
+      within(card).getAllByRole('listitem', { name: /^Import / }),
+    ).toHaveLength(6)
+
+    await user.click(
+      within(card).getByRole('button', {
+        name: 'Annuler l’import old-export.csv',
+      }),
+    )
+    expect(await screen.findByRole('dialog')).toHaveTextContent(
+      'Annuler cet import ?',
+    )
+    matchMedia.mockRestore()
+  })
+
   it('undoes a committed import after confirmation', async () => {
     api.importsControllerList.mockResolvedValue(ok([committedSummary]))
     api.importsControllerFindOne.mockResolvedValue(ok(committedDetail))
