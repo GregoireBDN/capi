@@ -4,8 +4,7 @@ import {
   createRootRoute,
   createRouter,
 } from '@tanstack/react-router'
-import { render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { ROUTES } from '#/lib/routes'
 import { PrivacyNotice } from './PrivacyNotice'
@@ -18,46 +17,23 @@ async function renderNotice() {
     history: createMemoryHistory({ initialEntries: ['/'] }),
   })
   render(<RouterProvider router={router} />)
-  return screen.findByRole('button', { name: /Vos relevés/ })
+  return screen.findByRole('list', { name: 'Vos données' })
 }
 
 describe('PrivacyNotice (#552)', () => {
-  it('shows one tile per fact, every answer folded', async () => {
-    await renderNotice()
-    for (const fact of PRIVACY_FACTS) {
-      expect(
-        screen.getByRole('button', { name: new RegExp(fact.title) }),
-      ).toHaveAttribute('aria-expanded', 'false')
-      expect(screen.queryByText(fact.detail)).not.toBeInTheDocument()
-    }
+  it('shows one row per fact, each answer written in full', async () => {
+    const list = await renderNotice()
+    const rows = within(list).getAllByRole('listitem')
+    expect(rows).toHaveLength(PRIVACY_FACTS.length)
+    PRIVACY_FACTS.forEach((fact, index) => {
+      expect(rows[index]).toHaveTextContent(fact.title)
+      expect(rows[index]).toHaveTextContent(fact.detail)
+    })
   })
 
-  it('a tap shows the whole answer, a second tap folds it', async () => {
-    const user = userEvent.setup()
-    const tile = await renderNotice()
-    const who = screen.getByRole('button', { name: /L’admin/ })
-
-    await user.click(who)
-    expect(who).toHaveAttribute('aria-expanded', 'true')
+  it('says who can read the data and how long backups keep it', async () => {
+    await renderNotice()
     expect(screen.getByText(/peut techniquement tout lire/)).toBeVisible()
-
-    await user.click(tile)
-    expect(who).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByText(/peut techniquement tout lire/)).toBeNull()
-    expect(screen.getByText(/Les relevés que vous importez/)).toBeVisible()
-
-    await user.click(tile)
-    expect(screen.queryByText(/Les relevés que vous importez/)).toBeNull()
-  })
-
-  it('says how long backups keep a copy', async () => {
-    const user = userEvent.setup()
-    await renderNotice()
-    await user.click(
-      screen.getByRole('button', {
-        name: new RegExp(`${BACKUP_RETENTION_MONTHS} mois de copies`),
-      }),
-    )
     expect(
       screen.getByText(new RegExp(`jusqu’à ${BACKUP_RETENTION_MONTHS} mois`)),
     ).toBeVisible()
