@@ -4,7 +4,7 @@ import type { CoverageMonth, MonthCoverage } from './import-coverage'
 const BAR: Record<MonthCoverage, string> = {
   full: 'bg-success',
   partial: 'bg-success/40',
-  gap: 'bg-destructive/15 border-destructive/70 border border-dashed',
+  gap: 'bg-destructive',
   before: 'bg-muted',
   current: 'border-muted-foreground/40 border border-dashed',
 }
