@@ -6,6 +6,7 @@ import {
   cn,
   ConfirmDialog,
   Sheet,
+  SheetClose,
   SheetContent,
   SheetDescription,
   SheetHeader,
@@ -17,6 +18,7 @@ import {
   FileTextIcon,
   HourglassIcon,
   Trash2Icon,
+  XIcon,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
@@ -39,7 +41,7 @@ import {
   undoDescription,
 } from './format'
 import { coverageMonths } from './import-coverage'
-import { MonthDots, MonthStrip } from './MonthStrip'
+import { MonthStrip } from './MonthStrip'
 
 interface ImportHistoryProps {
   /** The bank accounts, one card each (#540). */
@@ -279,17 +281,33 @@ export function ImportHistory({
       >
         <SheetContent
           side="bottom"
+          showCloseButton={false}
           className="mx-auto max-h-[90svh] w-full max-w-2xl overflow-y-auto rounded-t-xl"
         >
           {opened && (
             <>
-              <SheetHeader>
-                <SheetTitle>{opened.name}</SheetTitle>
-                <LastImport group={opened} today={today} />
+              <SheetHeader className="flex-row items-center gap-3">
+                <AccountIcon type={opened.type} />
+                <div className="min-w-0 flex-1">
+                  <SheetTitle className="truncate">{opened.name}</SheetTitle>
+                  <LastImport group={opened} today={today} />
+                </div>
+                <SheetClose asChild>
+                  <Button
+                    size="sm"
+                    iconOnly
+                    variant="secondary"
+                    ghost
+                    aria-label="Fermer"
+                  >
+                    <XIcon />
+                  </Button>
+                </SheetClose>
               </SheetHeader>
               <div className="px-4 pb-6">
                 <ImportsBody
                   group={opened}
+                  months={false}
                   today={today}
                   activeId={activeId}
                   busyId={busyId}
@@ -363,7 +381,7 @@ function AccountRow({ group, today, activeId, onOpen }: AccountRowProps) {
       aria-label={group.name}
       className={cn(
         ROW_BUTTON,
-        'glass-card rounded-card block space-y-2.5 px-4 py-3',
+        'glass-card rounded-card block space-y-3 px-4 py-3',
       )}
     >
       <span className="flex items-center gap-2">
@@ -381,7 +399,7 @@ function AccountRow({ group, today, activeId, onOpen }: AccountRowProps) {
         </span>
         <ImportStatus group={group} today={today} activeId={activeId} />
       </span>
-      <MonthDots months={coverageMonths(group.imports, today)} />
+      <MonthStrip months={coverageMonths(group.imports, today)} />
     </button>
   )
 }
@@ -432,20 +450,27 @@ function LastImport({ group, today }: Omit<StatusProps, 'activeId'>) {
   )
 }
 
+/** The account type's icon in its coloured circle. */
+function AccountIcon({ type }: { type: AccountType }) {
+  const icon = ACCOUNT_TYPE_ICONS[type]
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'grid size-10 shrink-0 place-items-center rounded-full',
+        icon.className,
+      )}
+    >
+      <icon.icon className="size-4" />
+    </span>
+  )
+}
+
 /** An open account's head on a computer: icon, name, bank, last import. */
 function AccountHeader({ group, today, activeId }: StatusProps) {
-  const icon = ACCOUNT_TYPE_ICONS[group.type]
   return (
     <div className="flex items-center gap-3">
-      <span
-        aria-hidden
-        className={cn(
-          'grid size-10 shrink-0 place-items-center rounded-full',
-          icon.className,
-        )}
-      >
-        <icon.icon className="size-4" />
-      </span>
+      <AccountIcon type={group.type} />
       <div className="min-w-0 flex-1">
         <h3 className="truncate leading-tight font-medium">{group.name}</h3>
         {group.institution && (
@@ -464,6 +489,8 @@ interface ImportsBodyProps {
   busyId?: string
   /** Imports shown before « Voir les N autres » (all when absent). */
   limit?: number
+  /** Whether to show the months (the phone's card shows them already). */
+  months?: boolean
   onUndo: (item: ImportSummaryDto) => void
   onDiscard: (item: ImportSummaryDto) => void
   onResume: (item: ImportSummaryDto) => void
@@ -479,6 +506,7 @@ function ImportsBody({
   activeId,
   busyId,
   limit,
+  months = true,
   onUndo,
   onDiscard,
   onResume,
@@ -493,7 +521,7 @@ function ImportsBody({
   const hidden = committed.length - shown.length
   return (
     <div className="space-y-4">
-      <MonthStrip months={coverageMonths(group.imports, today)} />
+      {months && <MonthStrip months={coverageMonths(group.imports, today)} />}
 
       {pending.map((item) => (
         <div

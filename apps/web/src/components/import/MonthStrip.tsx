@@ -64,36 +64,3 @@ export function MonthStrip({ months }: { months: readonly CoverageMonth[] }) {
     </ol>
   )
 }
-
-const DOT: Record<MonthCoverage, string> = {
-  full: 'bg-success',
-  partial: 'bg-success/40',
-  gap: 'bg-destructive',
-  before: 'bg-muted',
-  current: 'border-muted-foreground/50 border border-dashed',
-}
-
-/**
- * The same months as dots (#540, the owner's « Pastilles » for an account's
- * row): green imported, light green in part, red missing.
- */
-export function MonthDots({ months }: { months: readonly CoverageMonth[] }) {
-  return (
-    <ol
-      aria-label="Mois importés"
-      className="flex items-center justify-between gap-0.5"
-    >
-      {months.map(({ month, coverage }) => (
-        <li
-          key={month}
-          data-coverage={coverage}
-          className={cn('size-2.5 shrink-0 rounded-full', DOT[coverage])}
-        >
-          <span className="sr-only">
-            {monthName.format(date(month))} : {SPOKEN[coverage]}
-          </span>
-        </li>
-      ))}
-    </ol>
-  )
-}
