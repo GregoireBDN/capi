@@ -695,6 +695,46 @@ describe('API route audit', () => {
       })
     })
 
+    it('hands the data archive to a fresh session only, never to a token (#548)', async () => {
+      await asOwner(async ({ id, cookie }) => {
+        const tokens = app.get(AccessTokensService, { strict: false })
+        const write = await tokens.create(id, { name: 'Write', scope: 'write' })
+        for (const url of ['/api/data-export', '/api/data-export/summary']) {
+          const res = await app.inject({
+            method: 'GET',
+            url,
+            remoteAddress: nextIp(),
+            headers: { authorization: `Bearer ${write.token}` },
+          })
+          expect(res.statusCode, url).toBe(403)
+        }
+
+        const stale = app.get(JwtService, { strict: false }).sign({
+          sub: id,
+          auth_time: Math.floor(Date.now() / 1000) - 3_600,
+        })
+        const refused = await send('GET', '/api/data-export', `token=${stale}`)
+        expect(refused.statusCode).toBe(403)
+        expect(refused.body).toContain('Recent authentication required')
+        // The counts only read: a session that is not fresh may see them.
+        const summary = await send(
+          'GET',
+          '/api/data-export/summary',
+          `token=${stale}`,
+        )
+        expect(summary.statusCode).toBe(200)
+        expect(summary.json()).toMatchObject({ accounts: 0, transactions: 0 })
+
+        const res = await send('GET', '/api/data-export', cookie)
+        expect(res.statusCode).toBe(200)
+        expect(res.headers['content-type']).toBe('application/zip')
+        expect(res.headers['content-disposition']).toMatch(
+          /^attachment; filename="capi-\d{4}-\d{2}-\d{2}\.zip"$/,
+        )
+        expect(res.rawPayload.subarray(0, 2).toString()).toBe('PK')
+      })
+    })
+
     it('deletes the signed-in owner account', async () => {
       await asOwner(async ({ id, cookie, tx }) => {
         const res = await send('DELETE', '/api/profile', cookie)

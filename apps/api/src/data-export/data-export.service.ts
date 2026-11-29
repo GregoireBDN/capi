@@ -1,0 +1,356 @@
+import { Injectable, Logger } from '@nestjs/common'
+import { amount, text, toCsv, type CsvCell } from '#/common/csv'
+import { sql } from 'drizzle-orm'
+import { DatabaseService } from '#/database/database.service'
+import { parisToday } from '#/investments/days'
+import { zip, type ZipEntry } from './zip'
+
+/**
+ * Private tables left out of the archive, with why: state of the wallet
+ * sync that the app rebuilds by itself, nothing the user typed or imported.
+ */
+export const LEFT_OUT_TABLES: Record<string, string> = {
+  crypto_bitcoin_scans: 'progress of the wallet sync, rebuilt by the next one',
+  crypto_bitcoin_scan_addresses:
+    'balances read address by address by the wallet sync, rebuilt by it',
+}
+
+/**
+ * Columns left out: `user_id` (the same on every row) and a wallet's public
+ * key, which reveals its whole history and would then lie in a downloads
+ * folder or a backup; the owner keeps it in their wallet app.
+ */
+const LEFT_OUT_COLUMNS: Record<string, readonly string[]> = {
+  crypto_wallet_keys: ['public_key'],
+}
+
+/**
+ * Every query names the owner too: row-level security already keeps them to
+ * the user's rows (ADR 0009), but an archive leaves the app, so it does not
+ * rest on one lock (a superuser, as on a local database, bypasses it).
+ */
+const MINE = sql`user_id = app_user_id()`
+
+/** Account types fed by bank imports (`BANK_ACCOUNT_TYPES`). */
+const BANK_TYPES = ['checking', 'savings'] as const
+
+/** What the « Mes données » screen shows before the download. */
+export interface DataExportSummary {
+  accounts: number
+  transactions: number
+  budgets: number
+  envelopes: number
+  receivables: number
+  investments: number
+}
+
+type Column = {
+  name: string
+  type: string
+}
+
+/**
+ * « Télécharger mes données » (#548, GDPR portability): every private table
+ * of the signed-in user as a CSV, the bank rows of each bank account in the
+ * app's standard import format, and a readable list of operations, in one
+ * zip. It runs in the request's owner scope, so row-level security keeps it
+ * to the user's own rows (ADR 0009). Cells are written with the shared CSV
+ * rules (`@capi/shared` › `csv.ts`): text neutralised against formulas,
+ * amounts in euros with a decimal comma. Logs counts only.
+ */
+@Injectable()
+export class DataExportService {
+  private readonly logger = new Logger(DataExportService.name)
+
+  constructor(private readonly database: DatabaseService) {}
+
+  private get db() {
+    return this.database.db
+  }
+
+  async summary(): Promise<DataExportSummary> {
+    const [row] = await this.db.execute<
+      Record<keyof DataExportSummary, string>
+    >(sql`
+      select
+        (select count(*) from accounts where ${MINE}) as accounts,
+        (select count(*) from transactions where ${MINE}) as transactions,
+        (select count(*) from budgets where ${MINE}) as budgets,
+        (select count(*) from envelopes where ${MINE}) as envelopes,
+        (select count(*) from receivables where ${MINE}) as receivables,
+        (select count(*) from crypto_holdings where ${MINE})
+          + (select count(distinct (s.account_id, l.security_id))
+               from position_lines l
+               join position_statements s on s.id = l.statement_id
+              where l.user_id = app_user_id())
+          as investments
+    `)
+    return {
+      accounts: Number(row.accounts),
+      transactions: Number(row.transactions),
+      budgets: Number(row.budgets),
+      envelopes: Number(row.envelopes),
+      receivables: Number(row.receivables),
+      investments: Number(row.investments),
+    }
+  }
+
+  /** The archive and its file name (`capi-<today>.zip`). */
+  async archive(now = new Date()): Promise<{ fileName: string; zip: Buffer }> {
+    const entries: ZipEntry[] = []
+    let rows = 0
+
+    for (const table of await this.privateTables()) {
+      const file = await this.tableCsv(table)
+      rows += file.rows
+      entries.push({ path: `tables/${table}.csv`, content: file.csv })
+    }
+    const securities = await this.securitiesCsv()
+    entries.push({ path: 'tables/securities.csv', content: securities })
+
+    const statements = await this.bankStatements()
+    entries.push(...statements)
+    entries.push({ path: 'operations.csv', content: await this.operations() })
+
+    const today = parisToday(now)
+    entries.unshift({ path: 'LISEZMOI.txt', content: readme(today) })
+    this.logger.log(
+      { files: entries.length, rows, statements: statements.length },
+      'Data export built',
+    )
+    // A byte order mark, so that Excel reads the CSV files as UTF-8.
+    const files = entries.map((e) =>
+      e.path.endsWith('.csv') ? { ...e, content: `\uFEFF${e.content}` } : e,
+    )
+    return { fileName: `capi-${today}.zip`, zip: zip(files, now) }
+  }
+
+  /**
+   * Tables holding the user's rows: row-level security forced and a
+   * `user_id` (ADR 0009), less `LEFT_OUT_TABLES`. Read from the catalog, so
+   * a new private table is exported without anyone thinking of it.
+   */
+  async privateTables(): Promise<string[]> {
+    const tables = await this.db.execute<{ name: string }>(sql`
+      select c.relname as name
+        from pg_class c
+        join pg_namespace n on n.oid = c.relnamespace
+       where n.nspname = 'public'
+         and c.relkind = 'r'
+         and c.relforcerowsecurity
+         and exists (select 1 from pg_attribute a
+                      where a.attrelid = c.oid and a.attname = 'user_id'
+                        and not a.attisdropped)
+       order by c.relname
+    `)
+    return tables.map((t) => t.name).filter((t) => !(t in LEFT_OUT_TABLES))
+  }
+
+  private async columns(table: string): Promise<Column[]> {
+    const left = LEFT_OUT_COLUMNS[table] ?? []
+    const columns = await this.db.execute<Column>(sql`
+      select a.attname as name, format_type(a.atttypid, a.atttypmod) as type
+        from pg_attribute a
+       where a.attrelid = ${`public.${table}`}::regclass
+         and a.attnum > 0 and not a.attisdropped
+       order by a.attnum
+    `)
+    return columns.filter((c) => c.name !== 'user_id' && !left.includes(c.name))
+  }
+
+  private async tableCsv(
+    table: string,
+  ): Promise<{ csv: string; rows: number }> {
+    const columns = await this.columns(table)
+    const names = columns.map((c) => c.name)
+    const order = names.includes('created_at')
+      ? sql`order by created_at, ${sql.identifier(names[0])}`
+      : sql`order by ${sql.identifier(names[0])}`
+    // Every value as text from Postgres: exact numerics, dates untouched.
+    const select = sql.join(
+      columns.map(
+        (c) =>
+          sql`${sql.identifier(c.name)}::text as ${sql.identifier(c.name)}`,
+      ),
+      sql`, `,
+    )
+    const data = await this.db.execute<Record<string, string | null>>(
+      sql`select ${select} from ${sql.identifier(table)} where ${MINE} ${order}`,
+    )
+    const header = columns.map((c) => text(headerName(c)))
+    const lines = data.map((row) => columns.map((c) => cell(c, row[c.name])))
+    return { csv: toCsv([header, ...lines]), rows: data.length }
+  }
+
+  /** The securities the user's lines and dividends name (global rows). */
+  private async securitiesCsv(): Promise<string> {
+    const rows = await this.db.execute<Record<string, string | null>>(sql`
+      select s.id::text as id, s.isin::text as isin, s.name, s.ticker, s.exchange
+        from securities s
+       where s.id in (select security_id from position_lines where ${MINE})
+          or s.id in (select security_id from dividends where ${MINE})
+       order by s.isin
+    `)
+    const columns = ['id', 'isin', 'name', 'ticker', 'exchange']
+    return toCsv([
+      columns.map(text),
+      ...rows.map((r) => columns.map((c) => text(r[c] ?? ''))),
+    ])
+  }
+
+  /**
+   * Bank rows of each bank account in the standard cash format
+   * (`docs/domain/import-formats.md`): the bank's own amount and date, so
+   * importing the file again into the same account adds nothing.
+   */
+  private async bankStatements(): Promise<ZipEntry[]> {
+    const accounts = await this.db.execute<{ id: string; name: string }>(sql`
+      select id::text as id, name from accounts
+       where ${MINE} and type in (${sql.join(
+         BANK_TYPES.map((t) => sql`${t}`),
+         sql`, `,
+       )})
+       order by created_at, id
+    `)
+    const used = new Set<string>()
+    const entries: ZipEntry[] = []
+    for (const account of accounts) {
+      const rows = await this.db.execute<{
+        date: string
+        amount: string
+        label: string
+        balance: string | null
+        value_date: string | null
+      }>(sql`
+        select bank_booking_date::text as date, bank_amount_cents::text as amount,
+               raw_label as label, balance_after_cents::text as balance,
+               value_date::text as value_date
+          from transactions
+         where ${MINE} and account_id = ${account.id} and not manual
+         order by bank_booking_date, created_at, id
+      `)
+      if (rows.length === 0) continue
+      entries.push({
+        path: `releves/${fileSlug(account.name, used)}.csv`,
+        content: toCsv([
+          ['date', 'amount', 'label', 'balance', 'value_date'].map(text),
+          ...rows.map((r) => [
+            text(r.date),
+            cents(r.amount),
+            text(r.label),
+            cents(r.balance),
+            text(r.value_date ?? ''),
+          ]),
+        ]),
+      })
+    }
+    return entries
+  }
+
+  /** Every operation, readable in a spreadsheet: names instead of ids. */
+  private async operations(): Promise<string> {
+    const rows = await this.db.execute<{
+      date: string
+      account: string | null
+      amount: string
+      label: string
+      kind: string
+      category: string | null
+      split: boolean
+      note: string | null
+    }>(sql`
+      select t.booking_date::text as date, a.name as account,
+             t.amount_cents::text as amount, t.raw_label as label,
+             t.kind::text as kind, c.name as category,
+             exists (select 1 from transaction_splits s
+                      where s.transaction_id = t.id) as split,
+             t.note
+        from transactions t
+        left join accounts a on a.id = t.account_id
+        left join categories c on c.id = t.category_id
+       where t.user_id = app_user_id()
+       order by t.booking_date, t.created_at, t.id
+    `)
+    return toCsv([
+      [
+        'date',
+        'compte',
+        'montant',
+        'libellé',
+        'type',
+        'catégorie',
+        'ventilée',
+        'note',
+      ].map(text),
+      ...rows.map((r) => [
+        text(r.date),
+        text(r.account ?? ''),
+        cents(r.amount),
+        text(r.label),
+        text(r.kind),
+        text(r.category ?? ''),
+        text(r.split ? 'oui' : 'non'),
+        text(r.note ?? ''),
+      ]),
+    ])
+  }
+}
+
+const isInteger = (type: string) =>
+  type === 'bigint' || type === 'integer' || type === 'smallint'
+
+/** `amount_cents` holds cents but is written in euros: `amount_eur`. */
+function headerName(column: Column): string {
+  return isInteger(column.type) && column.name.endsWith('_cents')
+    ? `${column.name.slice(0, -'_cents'.length)}_eur`
+    : column.name
+}
+
+function cell(column: Column, value: string | null): CsvCell {
+  if (value === null) return text('')
+  if (isInteger(column.type) && column.name.endsWith('_cents'))
+    return cents(value)
+  return text(value)
+}
+
+/** Integer cents read as text (`bigint`) → euros with a decimal comma. */
+function cents(value: string | null): CsvCell {
+  if (value === null) return amount(null)
+  const n = Number(value)
+  if (!Number.isSafeInteger(n)) throw new RangeError('Amount not in cents')
+  return amount(n)
+}
+
+/** A file name from an account's name: ASCII, unique within the archive. */
+function fileSlug(name: string, used: Set<string>): string {
+  const base =
+    name
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 60) || 'compte'
+  let slug = base
+  for (let i = 2; used.has(slug); i++) slug = `${base}-${i}`
+  used.add(slug)
+  return slug
+}
+
+function readme(today: string): string {
+  return [
+    `Capi · mes données au ${today}`,
+    '',
+    'operations.csv   toutes les opérations, avec leur compte et leur catégorie.',
+    'releves/         les lignes bancaires de chaque compte courant ou livret, au',
+    '                 format standard de Capi (date;amount;label;balance) :',
+    '                 Relevés > importer le fichier dans le même compte.',
+    'tables/          chaque table, telle que Capi la garde (une ligne par ligne).',
+    '',
+    'Fichiers CSV séparés par « ; », encodés en UTF-8. Les montants sont en euros,',
+    'virgule décimale (colonnes *_eur). Un texte qui commencerait par = + - ou @',
+    'est précédé d’une apostrophe pour qu’un tableur ne le lise pas comme une formule.',
+    'Clés publiques des portefeuilles crypto non incluses : gardez-les dans leur appli.',
+    '',
+  ].join('\r\n')
+}
