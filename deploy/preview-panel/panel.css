@@ -221,6 +221,47 @@ button {
   background: var(--red);
   color: #fff;
 }
+.btn.ok {
+  background: var(--green);
+  color: #fff;
+}
+.btn code {
+  font-family: ui-monospace, Menlo, monospace;
+}
+.pill {
+  flex: 1;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pill.ok {
+  background: color-mix(in srgb, var(--green) 16%, transparent);
+  color: var(--green);
+}
+.pill.warn {
+  background: color-mix(in srgb, var(--yellow) 28%, transparent);
+  color: var(--fg);
+}
+.pill.bad {
+  background: color-mix(in srgb, var(--red) 14%, transparent);
+  color: var(--red);
+}
+.pill.wait {
+  background: var(--soft);
+  color: var(--muted);
+}
+.notice {
+  margin: 0;
+  display: flex;
+}
+.notice .pill {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 0 14px;
+}
 .confirm {
   display: flex;
   flex-direction: column;

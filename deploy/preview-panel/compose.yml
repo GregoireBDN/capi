@@ -5,7 +5,8 @@
 #
 # It only reads the index preview.sh writes (public/) and writes one request
 # file per pull request (requests/): no Docker socket, no secret, no database,
-# no other volume. preview.sh checks every request against its allow-list.
+# no other volume. preview.sh checks every request against its allow-list,
+# and asks GitHub itself for a merge (#630): the token never comes here.
 name: capi-previews-panel
 
 services:
@@ -28,6 +29,9 @@ services:
     environment:
       PANEL_ORIGIN: https://capi-previews.gbodin.cloud
       PANEL_PORT: '8080'
+      # X-Forwarded-For (the device's tailnet address, for a merge, #630) is
+      # believed only on connections from this host: the proxy.
+      PANEL_TRUSTED_PROXY: caddy
     volumes:
       - ./server.mjs:/app/server.mjs:ro
       - ./panel.css:/app/panel.css:ro
