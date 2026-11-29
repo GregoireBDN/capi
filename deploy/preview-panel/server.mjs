@@ -10,6 +10,15 @@
 // by the capi-previews-apply.path unit) checks each request against its own
 // allow-list and applies it. No Docker socket, secret or database here.
 //
+// Merge (#630): the card of a pull request waiting for the owner (`review` in
+// the index) has « ✓ Fusionner », which confirms the tested commit and writes
+// `merge: { id, sha, client }` to the same request file (`client` is the
+// tailnet address of the device, from X-Forwarded-For, believed only when the
+// connection comes from the proxy, PANEL_TRUSTED_PROXY). preview.sh checks
+// with `tailscale whois` that it is the owner's and asks GitHub; its answer
+// comes back in the index. « ✎ Corriger » is a plain link to the pull
+// request's Claude thread, or to the pull request. Still no token here.
+//
 // Home-screen icon: « Aperçus », its own icon (deploy/preview-panel/icon.svg),
 // distinct from the app's. The 180 px PNG is inlined below (ICON_PNG) so the
 // panel stays three files.
@@ -17,8 +26,10 @@
 // Node's standard library only: nothing to install, run read-only by
 // deploy/preview-panel/compose.yml.
 import { randomBytes } from 'node:crypto'
+import { lookup } from 'node:dns/promises'
 import { readFile, rename, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
+import { BlockList, isIPv6 } from 'node:net'
 import { join } from 'node:path'
 
 const PUBLIC_DIR = process.env.PANEL_PUBLIC_DIR ?? '/data/public'
@@ -28,6 +39,16 @@ const CSS_FILE =
 const ORIGIN = process.env.PANEL_ORIGIN ?? 'https://capi-previews.gbodin.cloud'
 const PORT = Number(process.env.PANEL_PORT ?? 8080)
 const MAX_BODY = 1024
+// The only link « Corriger » may open besides the pull request (generic:
+// PANEL_THREAD_LINK_PATTERN, the same as preview.sh's).
+const THREAD_LINK = new RegExp(
+  process.env.PANEL_THREAD_LINK_PATTERN ??
+    '^https://claude\\.ai/code/project/[A-Za-z0-9_]+\\?thread=[A-Za-z0-9_]+$',
+)
+
+const TAILNET = new BlockList()
+TAILNET.addSubnet('100.64.0.0', 10, 'ipv4')
+TAILNET.addSubnet('fd7a:115c:a1e0::', 48, 'ipv6')
 const APP_NAME = process.env.PANEL_APP_NAME ?? 'Aperçus'
 
 const SECURITY_HEADERS = {
@@ -49,6 +70,52 @@ const escape = (value) =>
   )
 
 const validNumber = (value) => /^[1-9][0-9]{0,5}$/.test(value)
+const validSha = (value) =>
+  typeof value === 'string' && /^[0-9a-f]{40}$/.test(value)
+const validId = (value) =>
+  typeof value === 'string' && /^[0-9a-z]{1,32}$/.test(value)
+const plainAddress = (value) => String(value ?? '').replace(/^::ffff:/, '')
+
+export function isTailnet(address) {
+  try {
+    return TAILNET.check(address, isIPv6(address) ? 'ipv6' : 'ipv4')
+  } catch {
+    return false
+  }
+}
+
+/**
+ * The tailnet address of the device behind the request: the last
+ * X-Forwarded-For entry, the one the proxy added, believed only when the
+ * connection comes from the proxy itself. `null` otherwise (preview.sh then
+ * refuses the merge).
+ */
+export async function clientAddress(req) {
+  const proxy = process.env.PANEL_TRUSTED_PROXY ?? 'caddy'
+  let proxies
+  try {
+    proxies = (await lookup(proxy, { all: true })).map((a) =>
+      plainAddress(a.address),
+    )
+  } catch {
+    return null
+  }
+  if (!proxies.includes(plainAddress(req.socket.remoteAddress))) return null
+  const forwarded = String(req.headers['x-forwarded-for'] ?? '')
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean)
+  const last = plainAddress(forwarded.at(-1))
+  return last && isTailnet(last) ? last : null
+}
+
+/** The link of « Corriger »: the pull request's Claude thread, or the pull request. */
+export function fixLink(preview) {
+  return typeof preview.threadUrl === 'string' &&
+    THREAD_LINK.test(preview.threadUrl)
+    ? preview.threadUrl
+    : preview.pullUrl
+}
 
 export async function readIndex() {
   try {
@@ -79,7 +146,7 @@ export async function readRequest(n) {
  * form holds nothing the panel offers. Only the allow-listed settings are
  * kept, whatever the file held before.
  */
-export function nextRequest(current, form) {
+export function nextRequest(current, form, { preview, client } = {}) {
   const next = {}
   if (current.look === 'staging' || current.look === 'production')
     next.look = current.look
@@ -90,6 +157,17 @@ export function nextRequest(current, form) {
     /^[0-9a-z]{1,32}$/.test(current.reset)
   ) {
     next.reset = current.reset
+  }
+  // A merge asked before is kept, so a setting changed meanwhile can't lose it.
+  const merge = current.merge
+  if (
+    merge &&
+    typeof merge === 'object' &&
+    validId(merge.id) &&
+    validSha(merge.sha) &&
+    (merge.client === null || isTailnet(String(merge.client)))
+  ) {
+    next.merge = { id: merge.id, sha: merge.sha, client: merge.client }
   }
   const look = form.get('look')
   const auto = form.get('autoSignIn')
@@ -106,6 +184,17 @@ export function nextRequest(current, form) {
     next.reset = randomBytes(6).toString('hex')
     changed = true
   }
+  // Only the commit the preview runs, of a pull request waiting for review.
+  const sha = form.get('merge')
+  if (sha !== null) {
+    if (!preview?.review || !validSha(sha) || sha !== preview.sha) return null
+    next.merge = {
+      id: randomBytes(6).toString('hex'),
+      sha,
+      client: client ?? null,
+    }
+    changed = true
+  }
   return changed ? next : null
 }
 
@@ -119,14 +208,80 @@ async function writeRequest(n, request) {
   await rename(tmp, file)
 }
 
+/** A merge asked that preview.sh has not answered yet. */
+function mergePending(preview, request) {
+  return (
+    (request.merge?.id !== undefined &&
+      request.merge.id !== preview.merge?.id) ||
+    preview.merge?.outcome === 'sending'
+  )
+}
+
 /** What the owner asked that preview.sh has not applied yet. */
 function pending(preview, request) {
   return (
+    mergePending(preview, request) ||
     (request.look !== undefined && request.look !== preview.look) ||
     (request.autoSignIn !== undefined &&
       request.autoSignIn !== preview.autoSignIn) ||
     (request.reset !== undefined && request.reset !== preview.reset)
   )
+}
+
+// Few words, an icon and a colour each (the owner reads them on the phone).
+const MERGE_STATES = {
+  sending: ['wait', '… Envoi'],
+  asked: ['ok', '✓ Demandée'],
+  merged: ['ok', '✓ Fusionnée'],
+  'new-commit': ['warn', '↻ Nouvelle version'],
+  refused: ['bad', '✕ Refusée'],
+  'no-token': ['bad', '🔑 Jeton'],
+  failed: ['bad', '⚠ GitHub'],
+}
+const pill = ([tone, text]) =>
+  `<span class="pill ${tone}">${escape(text)}</span>`
+
+/** The review block of a card: Fusionner (or its confirmation) and Corriger. */
+function review(preview, request, { confirmMerge, mergeEnabled }) {
+  if (!preview.review || preview.state !== 'up') return ''
+  const n = preview.number
+  const fix = `<a class="btn ghost" href="${escape(fixLink(preview))}">✎ Corriger</a>`
+  if (confirmMerge && preview.sha && mergeEnabled) {
+    // The confirmation is the tested commit on the button itself.
+    return `<form method="post" action="/pr/${n}" class="btns">
+      <a class="btn ghost" href="/#pr-${n}">Annuler</a><button name="merge" value="${escape(preview.sha)}" class="btn ok"><span>✓ <code>${escape(preview.sha.slice(0, 7))}</code></span></button>
+    </form>`
+  }
+  const last =
+    preview.merge && preview.merge.id === request.merge?.id
+      ? preview.merge.outcome
+      : undefined
+  let slot
+  if (mergePending(preview, request)) slot = pill(MERGE_STATES.sending)
+  else if (last === 'asked' || last === 'merged')
+    slot = pill(MERGE_STATES[last])
+  else if (!mergeEnabled) slot = ''
+  else if (!preview.sha) slot = pill(MERGE_STATES['new-commit'])
+  else {
+    // After a refusal the button stays, its outcome beside it.
+    const outcome = MERGE_STATES[last]
+    slot = `<a class="btn ok" href="/?merge=${n}#pr-${n}">✓ Fusionner</a>${outcome ? pill(outcome) : ''}`
+  }
+  return `<div class="btns">${slot}${fix}</div>`
+}
+
+function tokenNotice(token) {
+  if (!token || !token.expires) return ''
+  const date = new Intl.DateTimeFormat('fr-FR', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  }).format(new Date(`${token.expires}T00:00:00Z`))
+  if (!token.enabled)
+    return `<p class="notice">${pill(['bad', '🔑 Jeton expiré'])}</p>`
+  return token.expiresSoon
+    ? `<p class="notice">${pill(['warn', `🔑 Jeton · ${date}`])}</p>`
+    : ''
 }
 
 const STATE_LABELS = {
@@ -135,7 +290,7 @@ const STATE_LABELS = {
   failed: 'En échec',
 }
 
-function card(preview, request, { confirmReset }) {
+function card(preview, request, { confirmReset, confirmMerge, mergeEnabled }) {
   const n = preview.number
   const look = request.look ?? preview.look
   const auto = request.autoSignIn ?? preview.autoSignIn
@@ -153,6 +308,7 @@ function card(preview, request, { confirmReset }) {
       <h2 class="title">${escape(preview.title)}</h2>
       ${preview.visual ? '<span class="chip">visuel</span>' : ''}
     </header>
+    ${review(preview, request, { confirmMerge, mergeEnabled })}
     <form method="post" action="${action}" class="seg" aria-label="Apparence">
       ${seg('staging', 'Staging')}${seg('production', 'Production')}
     </form>
@@ -179,12 +335,18 @@ export async function renderPage(url) {
   const index = await readIndex()
   const all = url.searchParams.has('tous')
   const confirm = url.searchParams.get('reset')
+  const confirmMerge = url.searchParams.get('merge')
+  const mergeEnabled = index.mergeToken?.enabled === true
   const shown = all ? index.previews : index.previews.filter((p) => p.visual)
   const others = index.previews.length - index.visual.length
   const requests = await Promise.all(shown.map((p) => readRequest(p.number)))
   const busy = shown.some((p, i) => pending(p, requests[i]))
   const cards = shown.map((p, i) =>
-    card(p, requests[i], { confirmReset: confirm === String(p.number) }),
+    card(p, requests[i], {
+      confirmReset: confirm === String(p.number),
+      confirmMerge: confirmMerge === String(p.number),
+      mergeEnabled,
+    }),
   )
   return `<!doctype html>
 <html lang="fr">
@@ -204,6 +366,7 @@ ${HEAD_ICONS}
     <h1>Aperçus</h1>
     <a class="filter" href="${all ? '/' : '/?tous'}">${all ? 'Visuels' : `Tous${others > 0 ? ` · ${others + index.visual.length}` : ''}`}</a>
   </nav>
+  ${tokenNotice(index.mergeToken)}
   ${cards.length ? cards.join('') : `<p class="empty">${all ? 'Aucun aperçu en ligne.' : 'Aucun aperçu visuel en ligne.'}</p>`}
 </main>
 </body>
@@ -305,15 +468,29 @@ export async function handle(req, res) {
       }
       const n = match[1]
       const index = await readIndex()
-      if (
-        !validNumber(n) ||
-        !index.previews.some((p) => String(p.number) === n)
-      ) {
-        return send(res, 404, 'Not found', 'text/plain')
-      }
+      const preview = validNumber(n)
+        ? index.previews.find((p) => String(p.number) === n)
+        : undefined
+      if (!preview) return send(res, 404, 'Not found', 'text/plain')
       const form = await readForm(req)
       if (!form) return send(res, 413, 'Payload Too Large', 'text/plain')
-      const next = nextRequest(await readRequest(n), form)
+      if (form.has('merge') && index.mergeToken?.enabled !== true) {
+        return send(res, 409, 'Conflict', 'text/plain')
+      }
+      // A new commit deployed since the confirmation: back to the card, which
+      // says so; nothing is asked.
+      if (
+        form.has('merge') &&
+        validSha(form.get('merge')) &&
+        preview.review &&
+        form.get('merge') !== preview.sha
+      ) {
+        return send(res, 303, '', 'text/plain', { Location: `/#pr-${n}` })
+      }
+      const next = nextRequest(await readRequest(n), form, {
+        preview,
+        client: form.has('merge') ? await clientAddress(req) : null,
+      })
       if (!next) return send(res, 400, 'Bad Request', 'text/plain')
       await writeRequest(n, next)
       return send(res, 303, '', 'text/plain', { Location: `/#pr-${n}` })

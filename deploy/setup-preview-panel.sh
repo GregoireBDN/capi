@@ -60,6 +60,26 @@ echo "== portal: « À tester »"
 infra_file portal/config/services.yaml | ssh "$target" 'sudo tee /srv/portal/config/services.yaml >/dev/null &&
   cd /srv/portal && docker compose restart homepage'
 
+echo "== merge from the panel (#630): the owner's GitHub token"
+# Asked here and sent through ssh's standard input: never on a command line,
+# in this shell's history or in a log. Left as it is when already set.
+if ssh "$target" 'sudo -u deploy grep -q "^GITHUB_TOKEN=." /srv/capi-previews/github.env 2>/dev/null'; then
+  echo "github.env already holds a token (rotate it by hand, see the runbook)"
+else
+  echo "Fine-grained token: repository GregoireBDN/capi only, Pull requests + Contents read/write, 1 year."
+  read -rsp "Token (empty to skip): " token && echo
+  if [[ -n $token ]]; then
+    read -rp "Its expiry date (YYYY-MM-DD): " expires
+    read -rp "Your tailnet login (tailscale whois, e.g. you@github): " login
+    printf 'GITHUB_TOKEN=%s\nGITHUB_TOKEN_EXPIRES=%s\nPREVIEW_OWNER_LOGIN=%s\n' "$token" "$expires" "$login" |
+      ssh "$target" 'sudo -u deploy sh -c "umask 077; cat > /srv/capi-previews/github.env"'
+  fi
+  unset token
+fi
+# `deploy` must read who a tailnet address is (tailscale whois).
+ssh "$target" 'sudo -u deploy tailscale whois --json "$(tailscale ip -4)" >/dev/null' ||
+  echo "deploy can't run tailscale whois: sudo tailscale set --operator=deploy (see the runbook)" >&2
+
 echo "== tooling from main (staging deploy step), then a first run"
 cat <<'MSG'
 If /srv/capi-previews/preview-panel is missing, run Actions › Staging › Run workflow
