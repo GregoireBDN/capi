@@ -42,7 +42,7 @@ For a plain question, call the read tool that fits, without loading a method fil
 | A trend over several months, a monthly average   | `spending_history`         |
 | Where the budget stands                          | `budget_status`            |
 | Finding transactions (a shop, an amount, a note) | `search_transactions`      |
-| Balances, net worth                              | `accounts_overview`        |
+| Balances, net worth (its history: `months`)      | `accounts_overview`        |
 | Savings, envelopes                               | `savings_and_goals`        |
 | How the month will end                           | `month_end_forecast`       |
 | Subscriptions, fixed costs, renewals             | `subscriptions`            |
