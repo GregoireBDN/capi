@@ -4,6 +4,14 @@ Part of [web conventions](web-conventions.md), split by #627. The domain rules, 
 
 ## Mobile layout conventions
 
+Moved word for word from `CLAUDE.md` by #626, which keeps a one-line summary of each and links here.
+
+**Mobile layout conventions** (remember the 22px root: `rem` is ~1.4× the usual, while media-query breakpoints stay in 16px units, so `md` is still 768px):
+
+- **Touch targets ≥ 44×44 px.** The `touch-hitbox` utility (`@capi/ui/globals.css`) grows a small, positioned control's hit area with an invisible `::after`; `Button`, `Toggle`, `AlertAction` and chart data `summary`s use it on `pointer: coarse`, `Checkbox`/`Switch`/`RadioGroupItem` always; dropdown items and `size="sm"` native selects are 44px high on touch screens. Keep adjacent targets far enough apart that their hit areas don't overlap (e.g. `min-h-11` rows for radios).
+- **No horizontal page scroll down to 320px.** Amounts never break inside (`whitespace-nowrap`); the body's `overflow-wrap: anywhere` lets a squeezed flex item break its words, so labels beside a value keep theirs (`break-normal`, the value cut with « … »: `SettingRow` / `SettingSwitchRow` in `@capi/ui`, #325) and an email wraps only after its `@`; in list rows the amounts go under the label when both don't fit (`flex-wrap`, label `min-w-[7rem] flex-1`, amounts `ml-auto`). Button labels wrap rather than overflow. KPI tiles size their value on the tile (`@container` + `cqi`); they stack one per row on phones (`grid-cols-1 @lg:grid-cols-2 @2xl:grid-cols-4`) and `StatCard` puts its sparkline beside the figures when the tile is at least 260px wide, so a tile stays wider than tall; its value never wraps and is sized on its own column and on the length of the text (#211). Genuinely tabular data scrolls inside its card: `Table` shows a fade on the clipped edge and becomes focusable.
+- **Cards in a row keep their own height.** Page grids that put different cards side by side use `items-start` (or stack short cards in one column), so no card is stretched to its neighbour's height with an empty area below its content; only KPI tiles share a row height (#210).
+
 - **Month pages** (#401, the owner's « B. Barre du mois »): the month is never a card nor a box on the page: it is a bar at the top of the page's column (‹ · 📅 month · ›, round grey arrows), out of the scrolling area under the header on every width (#418), moved by its arrows, never by a swipe (#446; `MonthNavigator`, `PeriodBar`, `MonthBarSlot`; see [Month comparisons](months-and-dashboard.md)).
 - **Page header** (#246): every page opens with `PageHeader` (`app-shell/PageHeader.tsx`).
   Its title stays on one line on phones (`text-xl`, `md:text-2xl`; « Prévision fin de mois » is the longest that fits at 320px, so keep titles that short) and its description goes below it, smaller.

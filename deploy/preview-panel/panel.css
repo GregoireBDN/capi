@@ -13,6 +13,12 @@
   --green: #1f9d55;
   --red: #d64545;
   --grey: #c7ced9;
+  --green-soft: #e2f5ea;
+  --green-ink: #1f7a45;
+  --orange-soft: #fdebd8;
+  --orange-ink: #a64b00;
+  --red-soft: #fbe4e4;
+  --red-ink: #b42f2f;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -25,6 +31,12 @@
     --soft: #222b38;
     --blue-soft: #1d2a47;
     --grey: #3a4556;
+    --green-soft: #15301f;
+    --green-ink: #6fd69b;
+    --orange-soft: #3a2614;
+    --orange-ink: #ffb066;
+    --red-soft: #3a1c1c;
+    --red-ink: #ff9b9b;
     color-scheme: dark;
   }
 }
@@ -120,29 +132,57 @@ button {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.chip {
-  font-size: 12px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--blue-soft);
-  color: var(--blue);
-  font-weight: 600;
-}
-.state {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
+.badge {
   flex: none;
-  background: var(--grey);
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
 }
-.state.up {
-  background: var(--green);
+.badge svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
-.state.starting {
-  background: var(--yellow);
+.badge.wait {
+  background: var(--orange-soft);
+  color: var(--orange-ink);
 }
-.state.failed {
-  background: var(--red);
+.badge.wait svg path[d^='M8 5'] {
+  fill: currentColor;
+}
+.badge.ok {
+  background: var(--green-soft);
+  color: var(--green-ink);
+}
+.badge.bad {
+  background: var(--red-soft);
+  color: var(--red-ink);
+}
+.badge.gone {
+  background: var(--soft);
+  color: var(--muted);
+}
+.badge.busy svg {
+  animation: pulse 1.4s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .badge svg {
+    animation: none !important;
+  }
+}
+.card.gone {
+  opacity: 0.6;
 }
 .seg {
   display: grid;
@@ -221,6 +261,47 @@ button {
   background: var(--red);
   color: #fff;
 }
+.btn.ok {
+  background: var(--green);
+  color: #fff;
+}
+.btn code {
+  font-family: ui-monospace, Menlo, monospace;
+}
+.pill {
+  flex: 1;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pill.ok {
+  background: color-mix(in srgb, var(--green) 16%, transparent);
+  color: var(--green);
+}
+.pill.warn {
+  background: color-mix(in srgb, var(--yellow) 28%, transparent);
+  color: var(--fg);
+}
+.pill.bad {
+  background: color-mix(in srgb, var(--red) 14%, transparent);
+  color: var(--red);
+}
+.pill.wait {
+  background: var(--soft);
+  color: var(--muted);
+}
+.notice {
+  margin: 0;
+  display: flex;
+}
+.notice .pill {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 0 14px;
+}
 .confirm {
   display: flex;
   flex-direction: column;
@@ -241,4 +322,79 @@ button {
   .switch::after {
     transition: none;
   }
+}
+/* How to test (#644): the card's link and the test page. */
+.test-link {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--blue-soft);
+  color: var(--blue);
+  font-weight: 600;
+}
+.test-link .count {
+  font-weight: 500;
+  white-space: nowrap;
+}
+.top h1 .num {
+  font-size: 1rem;
+}
+.test-title {
+  margin: -6px 0 0;
+  color: var(--muted);
+}
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: var(--card);
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  padding: 14px;
+}
+.step-num {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--blue);
+  color: #fff;
+  font-weight: 700;
+}
+.step-body {
+  flex: 1;
+  min-width: 0;
+}
+.step-do {
+  margin: 4px 0 0;
+  font-weight: 600;
+}
+.step-see {
+  margin: 6px 0 0;
+  color: var(--green);
+}
+.step-go {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: -6px -6px -6px 0;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--soft);
+  font-size: 1.1rem;
 }

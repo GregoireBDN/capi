@@ -24,7 +24,14 @@ export default defineConfig({
             enabled: true,
             provider: 'playwright',
             headless: true,
-            instances: [{ browser: 'chromium' }],
+            instances: [
+              {
+                browser: 'chromium',
+                // 2×, like a phone: Foundations/Alignement measures ink to
+                // the half CSS pixel (#563).
+                context: { deviceScaleFactor: 2 },
+              },
+            ],
           },
           setupFiles: [resolve(dir, '.storybook/vitest.setup.ts')],
         },

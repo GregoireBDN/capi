@@ -1,9 +1,13 @@
-// create_envelope and add_to_envelope (#518): a preview without confirm
+// create_envelope and add_to_envelope (#518, attaching with #537): a preview without confirm
 // writes nothing, confirm writes once, more than « libre » is refused before
 // any write, a read token gets « lecture seule ». Synthetic data only.
 import { describe, expect, it } from 'vitest'
-import type { AccountEnvelopesDto, EnvelopeSummaryDto } from '../api/types.js'
-import { checking, livret } from '../test/fixtures.js'
+import type {
+  AccountEnvelopesDto,
+  EnvelopeSummaryDto,
+  TransactionDto,
+} from '../api/types.js'
+import { checking, livret, transaction } from '../test/fixtures.js'
 import { connect, jsonError } from '../test/mock-api.js'
 
 const JAPAN_ID = '00000000-0000-4000-8000-0000000000e1'
@@ -230,6 +234,191 @@ describe('add_to_envelope', () => {
     const { call } = await connect(envelopesApi([envelope()], 403))
     const { text, isError } = await call('add_to_envelope', {
       ...ADD,
+      confirm: true,
+    })
+    expect(isError).toBe(true)
+    expect(text).toMatch(/lecture seule.*Rien n'a été modifié/s)
+  })
+})
+
+describe('add_to_envelope with transaction (#537)', () => {
+  const HOTEL_ID = '00000000-0000-4000-8000-0000000000a1'
+  const hotel: TransactionDto = {
+    ...transaction,
+    id: HOTEL_ID,
+    amountCents: -71_500,
+    rawLabel: 'HOTEL FICTIF',
+    accountId: livret.id,
+    accountName: livret.name,
+  }
+  const moveOut: TransactionDto = {
+    ...hotel,
+    amountCents: -50_000,
+    rawLabel: 'VIR VERS COURANT TEST',
+    kind: 'transfer',
+    categoryId: null,
+    category: null,
+    counterpartAccountId: checking.id,
+    counterpartAccountName: checking.name,
+  }
+  const held = [
+    {
+      envelopeId: JAPAN_ID,
+      name: 'Voyage Japon',
+      icon: null,
+      color: null,
+      archived: false,
+      amountCents: 30_000,
+      shareOfBalance: null,
+    },
+  ]
+
+  function attachApi(t: TransactionDto, status?: number) {
+    return {
+      ...envelopesApi([envelope()]),
+      'GET /api/transactions': { items: [t], total: 1, page: 1, limit: 100 },
+      [`GET /api/accounts/${livret.id}/envelopes`]: accountSplit(
+        livret.id,
+        100_000,
+        500_000,
+        held,
+      ),
+      [`POST /api/envelopes/${JAPAN_ID}/transactions`]: (
+        _url: URL,
+        body: { amountCents: number },
+      ) =>
+        status
+          ? jsonError(status, { message: 'Refusé' })
+          : { ...envelope(), totalCents: 30_000 - body.amountCents },
+    }
+  }
+
+  const PAY = { envelope: 'japon', transaction: HOTEL_ID }
+
+  it('previews what the envelope pays, « libre » and the budget, writing nothing', async () => {
+    const { call, writes } = await connect(attachApi(hotel))
+    const { text, isError } = await call('add_to_envelope', PAY)
+    expect(isError).toBe(false)
+    expect(text).toContain('APERÇU')
+    expect(text).toContain(
+      '« Voyage Japon » paie 300,00 € de 03/11/2026 · -715,00 € · HOTEL FICTIF · Livret A',
+    )
+    expect(text).toContain(
+      '- Livret A : « Voyage Japon » 300,00 € → 0,00 € · « libre » 4 000,00 € → 4 300,00 € (solde inchangé)',
+    )
+    expect(text).toContain(
+      "- Budget de novembre 2026 : 300,00 € payés par l'enveloppe s'ajoutent à Courses",
+    )
+    expect(text).toContain('Aucun solde, statistique ni patrimoine ne change.')
+    expect(writes()).toHaveLength(0)
+  })
+
+  it('attaches with confirm through the attach route, with the previewed amount', async () => {
+    const { call, writes } = await connect(attachApi(hotel))
+    const { text } = await call('add_to_envelope', {
+      ...PAY,
+      amount: '200',
+      confirm: true,
+    })
+    expect(text).toContain('Fait : « Voyage Japon » a payé 200,00 €')
+    expect(text).toContain('il y reste 100,00 € en tout')
+    expect(writes().map((c) => `${c.method} ${c.url.pathname}`)).toEqual([
+      `POST /api/envelopes/${JAPAN_ID}/transactions`,
+    ])
+    expect(writes()[0]?.body).toEqual({
+      transactionId: HOTEL_ID,
+      amountCents: 20_000,
+    })
+  })
+
+  it('changes nothing when the envelope already pays it', async () => {
+    const { call, writes } = await connect(
+      attachApi({
+        ...hotel,
+        envelopeId: JAPAN_ID,
+        envelopeAmountCents: -30_000,
+      }),
+    )
+    const { text, isError } = await call('add_to_envelope', {
+      ...PAY,
+      confirm: true,
+    })
+    expect(isError).toBe(false)
+    expect(text).toContain('paie déjà 300,00 €')
+    expect(text).toContain("rien n'a changé")
+    expect(writes()).toHaveLength(0)
+  })
+
+  it('carries a transfer out to its other account', async () => {
+    const { call } = await connect(attachApi(moveOut))
+    const { text } = await call('add_to_envelope', PAY)
+    expect(text).toContain('« Voyage Japon » suit 300,00 €')
+    expect(text).toContain(
+      '- Compte courant : « Voyage Japon » 0,00 € → 300,00 € · « libre » 1 234,56 € → 934,56 € (solde inchangé)',
+    )
+    expect(text).not.toContain('Budget')
+  })
+
+  it('keeps to the owner’s part of a shared expense', async () => {
+    const shared: TransactionDto = {
+      ...hotel,
+      amountCents: -20_000,
+      shares: [
+        {
+          id: '00000000-0000-4000-8000-0000000000b1',
+          direction: 'owed_to_me',
+          contactId: '00000000-0000-4000-8000-0000000000b2',
+          contactName: 'Ami Test',
+          splitId: null,
+          amountCents: 15_000,
+          repaidCents: 0,
+          forgivenCents: 0,
+          billCents: null,
+          state: 'open',
+        },
+      ],
+    }
+    const { call, writes } = await connect(attachApi(shared))
+    const preview = await call('add_to_envelope', PAY)
+    expect(preview.text).toContain('« Voyage Japon » paie 50,00 €')
+    const tooMuch = await call('add_to_envelope', {
+      ...PAY,
+      amount: '60',
+      confirm: true,
+    })
+    expect(tooMuch.isError).toBe(true)
+    expect(tooMuch.text).toContain('votre part de la dépense (50,00 €)')
+    expect(writes()).toHaveLength(0)
+  })
+
+  it('refuses more than the envelope holds, an income, or an account, before any write', async () => {
+    const cases: [TransactionDto, Record<string, unknown>, string][] = [
+      [hotel, { amount: '300,01' }, "n'a que 300,00 € sur Livret A"],
+      [
+        { ...hotel, amountCents: 250_000, kind: 'income' },
+        {},
+        "ne paie qu'une dépense ou un virement sortant",
+      ],
+      [hotel, { account: 'Livret A' }, 'retirez account'],
+    ]
+    for (const [t, extra, message] of cases) {
+      const { call, writes } = await connect(attachApi(t))
+      const { text, isError } = await call('add_to_envelope', {
+        ...PAY,
+        ...extra,
+        confirm: true,
+      })
+      expect(isError, message).toBe(true)
+      expect(text).toContain(message)
+      expect(text).toContain("Rien n'a été modifié")
+      expect(writes()).toHaveLength(0)
+    }
+  })
+
+  it('explains that a read token cannot attach', async () => {
+    const { call } = await connect(attachApi(hotel, 403))
+    const { text, isError } = await call('add_to_envelope', {
+      ...PAY,
       confirm: true,
     })
     expect(isError).toBe(true)

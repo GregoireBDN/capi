@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import {
   BotIcon,
+  DatabaseIcon,
   ListFilterIcon,
   ShieldCheckIcon,
   TagsIcon,
@@ -153,6 +154,16 @@ export function SettingsPage({ user }: { user: UserDto }) {
             />
           </SettingsGroup>
         )}
+
+        <SettingsGroup label="Mes données">
+          <SettingsLinkRow
+            to={ROUTES.settingsData}
+            icon={DatabaseIcon}
+            tone="info"
+            title="Mes données"
+            state="Télécharger"
+          />
+        </SettingsGroup>
 
         {/* The account deletion stays last, alone. */}
         <SettingsGroup label="Zone dangereuse">

@@ -10,11 +10,17 @@ import { formatCents } from '#/lib/money'
 export function Amount({
   cents,
   transfer = false,
+  icon = true,
   className,
 }: {
   cents: number
   /** A move between the owner's own accounts. */
   transfer?: boolean
+  /**
+   * The ⇄ before a transfer; a row that says it otherwise leaves it out, so
+   * the amount stays narrow (#512).
+   */
+  icon?: boolean
   className?: string
 }) {
   return (
@@ -27,7 +33,7 @@ export function Amount({
         className,
       )}
     >
-      {transfer && (
+      {transfer && icon && (
         <ArrowLeftRightIcon
           className="size-[0.7rem] shrink-0"
           aria-label="Virement interne"

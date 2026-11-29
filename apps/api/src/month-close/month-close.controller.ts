@@ -39,10 +39,10 @@ const MONTH_PARAM = {
 } as const
 
 /**
- * Guided month-end review (#75). Reading is open to read tokens; closing is
- * open to write tokens (#342, the MCP's `close_months`); ticking steps, notes
- * and reopening are session-only (the default for mutating routes), so undoing
- * a close stays in the app.
+ * Guided month-end review (#75). Reading is open to read tokens; ticking steps
+ * and notes (#534, the MCP's `update_month_review`) and closing (#342, the
+ * MCP's `close_months`) are open to write tokens; reopening is session-only
+ * (the default for mutating routes), so undoing a close stays in the app.
  */
 @ApiTags('Month close')
 @ApiCookieAuth('token')
@@ -76,8 +76,13 @@ export class MonthCloseController {
   }
 
   @Patch(':month')
+  // #534: the MCP's `update_month_review` ticks steps and writes the notes
+  // after the owner agreed to its preview; a closed month still refuses (409).
+  @TokenAccess('write')
   @ApiOperation({
     summary: 'Save the notes and the steps marked as seen',
+    description:
+      'Open to write tokens. A closed month refuses ticks and notes until it is reopened in the app.',
   })
   @ApiParam(MONTH_PARAM)
   @ApiBody({ type: UpdateMonthCloseDto })

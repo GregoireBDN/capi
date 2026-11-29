@@ -21,7 +21,7 @@ import {
   monthCloseStatusTool,
   reviewQueueTool,
 } from './month-close.js'
-import { closeMonthsTool } from './month-close-writes.js'
+import { closeMonthsTool, updateMonthReviewTool } from './month-close-writes.js'
 import { integrityChecksTool } from './integrity.js'
 import { monthReviewTool } from './review.js'
 import { owedToMeTool } from './owed.js'
@@ -33,6 +33,7 @@ import { listRulesTool, updateRuleTool } from './rules.js'
 import { savingsTool } from './savings.js'
 import { spendingByCategoryTool, spendingHistoryTool } from './spending.js'
 import { subscriptionsTool } from './subscriptions.js'
+import { reviewSubscriptionsTool } from './subscription-writes.js'
 import {
   addTransactionTool,
   categorizeTransactionsTool,
@@ -41,9 +42,12 @@ import {
 } from './transaction-writes.js'
 import { splitTransactionTool } from './split-writes.js'
 import { searchTransactionsTool } from './transactions.js'
+import { todoListTool } from './todos.js'
 
 export const readTools = [
   accountsOverviewTool,
+  // #532: the dashboard's « À faire ».
+  todoListTool,
   searchTransactionsTool,
   listCategoriesTool,
   spendingByCategoryTool,
@@ -92,6 +96,8 @@ export const writeTools = [
   setInvestedAmountTool,
   // #342: close past months (reopening stays in the app).
   closeMonthsTool,
+  // #534: tick the review's subscriptions step, write the month's notes.
+  updateMonthReviewTool,
   // #357: split a transaction, refund parts included (undo in the app).
   splitTransactionTool,
   // #359: share an expense, link a repayment (letting go stays in the app).
@@ -104,6 +110,8 @@ export const writeTools = [
   // #518: create an envelope, add to one from « libre » (the rest in the app).
   createEnvelopeTool,
   addToEnvelopeTool,
+  // #527: confirm or dismiss detected subscriptions (cancelling above).
+  reviewSubscriptionsTool,
 ]
 
 export const tools = [...readTools, ...writeTools]

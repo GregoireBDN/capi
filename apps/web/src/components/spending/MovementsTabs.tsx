@@ -77,7 +77,7 @@ export function MovementsTabs({
                     // A round disc, not a tag (the owner, #434), like a
                     // notification on a phone, on the label's capitals on a
                     // computer.
-                    className="absolute bottom-[calc(100%-0.45em)] left-[calc(100%-0.1em)] h-[18px] min-w-[18px] px-0.5 text-[10px] tabular-nums md:top-1/2 md:bottom-auto md:left-full md:ml-1.5 md:h-[20px] md:min-w-[20px] md:-translate-y-[calc(50%+1px)] md:px-0 md:text-[11px] [&>span]:[text-box:trim-both_cap_alphabetic]"
+                    className="absolute bottom-[calc(100%-0.45em)] left-[calc(100%-0.1em)] h-[18px] min-w-[18px] px-0.5 text-[10px] md:top-1/2 md:bottom-auto md:left-full md:ml-1.5 md:h-[20px] md:min-w-[20px] md:-translate-y-[calc(50%+1px)] md:px-0 md:text-[11px]"
                     value={reviewCount}
                     label={plural(
                       reviewCount,

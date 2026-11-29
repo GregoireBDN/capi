@@ -1,8 +1,12 @@
+import { z } from 'zod'
 import type {
   AccountEnvelopesDto,
   DashboardAccountDto,
+  DashboardControllerHistoryData,
+  DashboardHistoryDto,
   DashboardOverviewDto,
   EnvelopeSummaryDto,
+  HistoryMonthDto,
 } from '../api/types.js'
 import {
   euros,
@@ -10,6 +14,7 @@ import {
   frenchDate,
   frenchMonth,
   signedEuros,
+  table,
 } from '../format.js'
 import { ACCOUNT_TYPE_LABELS } from './labels.js'
 import { defineTool } from './tool.js'
@@ -27,6 +32,66 @@ function envelopesPart(split: AccountEnvelopesDto | undefined): string {
   return split.freeCents === null
     ? ` · ${held}`
     : ` · ${held} · ${euros(split.freeCents)} libre`
+}
+
+/** `INVESTMENT_ACCOUNT_TYPES`: the dashboard's « placements » group. */
+const INVESTMENT_TYPES: DashboardAccountDto['type'][] = [
+  'brokerage',
+  'securities',
+  'life_insurance',
+  'employee_savings',
+  'crypto',
+]
+
+/** Last day of a `YYYY-MM` month (calendar only, no time zone). */
+function monthEndDate(month: string): string {
+  const [year, m] = month.split('-').map(Number)
+  const day = new Date(Date.UTC(year!, m!, 0)).getUTCDate()
+  return `${month}-${String(day).padStart(2, '0')}`
+}
+
+/**
+ * Month ends of net worth over `months` months (#525), from
+ * `GET /api/dashboard/history`: `months + 1` entries so the change spans the
+ * whole period; the last one is the current month, as of today.
+ */
+function historyPart(months: number, data: DashboardHistoryDto): string[] {
+  const split = (m: HistoryMonthDto) => {
+    const investments = m.accounts
+      .filter((a) => INVESTMENT_TYPES.includes(a.type))
+      .reduce((sum, a) => sum + a.balanceCents, 0)
+    const total = m.netWorthCents ?? 0
+    return { investments, cash: total - investments }
+  }
+  const known = data.months.filter((m) => m.netWorthCents !== null)
+  const first = known[0]
+  const last = data.months[data.months.length - 1]
+  const lines = ['', `Historique du patrimoine sur ${months} mois :`]
+  if (!first || !last || last.netWorthCents === null) {
+    lines.push('Aucun solde connu sur la période.')
+    return lines
+  }
+  const since =
+    first === data.months[0]
+      ? `fin ${frenchMonth(first.month)}`
+      : `fin ${frenchMonth(first.month)}, premier solde connu`
+  lines.push(
+    `Évolution depuis ${since} : ${signedEuros(last.netWorthCents - first.netWorthCents!)} (de ${euros(first.netWorthCents!)} à ${euros(last.netWorthCents)}). La dernière ligne est le mois en cours, au chiffre d'aujourd'hui.`,
+    '',
+    table(
+      ['Fin de mois', 'Patrimoine', 'Liquidités', 'Placements'],
+      data.months.map((m) => {
+        const label =
+          m === last
+            ? `${frenchMonth(m.month)} (aujourd'hui)`
+            : frenchDate(monthEndDate(m.month))
+        if (m.netWorthCents === null) return [label, 'inconnu', '', '']
+        const { cash, investments } = split(m)
+        return [label, euros(m.netWorthCents), euros(cash), euros(investments)]
+      }),
+    ),
+  )
+  return lines
 }
 
 function accountLine(
@@ -48,14 +113,31 @@ export const accountsOverviewTool = defineTool({
   name: 'accounts_overview',
   title: 'Comptes et patrimoine',
   description:
-    'Net worth (total, cash, investments) with its change since the last month end, and every open account with its latest balance and date. Flags accounts that are not up to date. Gives « libre » (balance − envelopes). Call it first to learn the account names other tools accept.',
-  inputSchema: {},
-  async run({ api }) {
-    const [overview, envelopes] = await Promise.all([
+    'Net worth (total, cash, investments) with its change since the last month end, and every open account with its latest balance and date. Flags accounts that are not up to date. Gives « libre » (balance − envelopes). With `months`, also the month ends of net worth (cash, investments) and the change over the period. Call it first to learn the account names other tools accept.',
+  inputSchema: {
+    months: z
+      .number()
+      .int()
+      .min(1)
+      .max(120)
+      .optional()
+      .describe('Net worth history over this many months, e.g. 12, 36, 120.'),
+  },
+  async run({ api }, args) {
+    const historyQuery =
+      args.months === undefined
+        ? undefined
+        : ({
+            months: args.months + 1,
+          } satisfies DashboardControllerHistoryData['query'])
+    const [overview, envelopes, history] = await Promise.all([
       api.get<DashboardOverviewDto>('/api/dashboard/overview'),
       api.get<EnvelopeSummaryDto[]>('/api/envelopes', {
         includeArchived: true,
       }),
+      historyQuery === undefined
+        ? undefined
+        : api.get<DashboardHistoryDto>('/api/dashboard/history', historyQuery),
     ])
     const { netWorth, accounts } = overview
     // One request per account holding envelopes, so « libre » is the API's.
@@ -105,20 +187,24 @@ export const accountsOverviewTool = defineTool({
         ...inGroup.map((a) => accountLine(a, splits.get(a.id))),
       )
     }
-    if (splits.size > 0) {
-      const free = accounts
-        .filter((a) => BANK_TYPES.includes(a.type) && a.balanceCents !== null)
-        .reduce(
-          (sum, a) =>
-            sum + (splits.get(a.id)?.freeCents ?? a.balanceCents ?? 0),
-          0,
-        )
+    // Always given (#528), so the Skill never has Claude add balances up.
+    const bank = accounts.filter(
+      (a) => BANK_TYPES.includes(a.type) && a.balanceCents !== null,
+    )
+    if (bank.length > 0) {
+      const free = bank.reduce(
+        (sum, a) => sum + (splits.get(a.id)?.freeCents ?? a.balanceCents ?? 0),
+        0,
+      )
       lines.push(
         '',
         `Libre sur les comptes bancaires (soldes moins enveloppes, déjà comptées dans le patrimoine) : ${euros(free)}.`,
       )
     }
     if (accounts.length === 0) lines.push('', 'Aucun compte ouvert.')
+    if (history !== undefined && args.months !== undefined) {
+      lines.push(...historyPart(args.months, history))
+    }
     return lines.join('\n')
   },
 })

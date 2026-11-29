@@ -8,6 +8,8 @@ import type {
   AccountHoldingsDto,
   BulkSnapshotsDto,
   CryptoAssetDto,
+  CryptoPendingDto,
+  DividendsDto,
   InvestedBasePreviewDto,
   InvestedFiguresDto,
   InvestmentsSummaryDto,
@@ -54,6 +56,12 @@ const ledger: AccountDto = {
   name: 'Portefeuille Test',
   cryptoSource: 'wallet',
 }
+const cto: AccountDto = {
+  ...pea,
+  id: '00000000-0000-4000-8000-000000000009',
+  name: 'CTO Test',
+  type: 'securities',
+}
 const accounts = [
   checking,
   livret,
@@ -63,6 +71,7 @@ const accounts = [
   archivedPee,
   binance,
   ledger,
+  cto,
 ]
 
 function snapshot(
@@ -181,6 +190,118 @@ function holdings(
   }
 }
 
+function noPending(accountId: string): CryptoPendingDto {
+  return { accountId, items: [], answered: [] }
+}
+
+const ledgerPending: CryptoPendingDto = {
+  accountId: ledger.id,
+  items: [
+    {
+      movementId: '00000000-0000-4000-8000-0000000000b1',
+      type: 'arrival',
+      assetId: 'bitcoin',
+      symbol: 'BTC',
+      quantity: '0.100000000000000000',
+      from: '2026-10-03T08:00:00.000Z',
+      at: '2026-10-10T08:00:00.000Z',
+      candidates: [
+        {
+          movementId: '00000000-0000-4000-8000-0000000000b2',
+          accountId: binance.id,
+          accountName: binance.name,
+          kind: 'withdrawal',
+          quantity: '0.1',
+          at: '2026-10-05T12:00:00.000Z',
+        },
+      ],
+    },
+    {
+      movementId: '00000000-0000-4000-8000-0000000000b3',
+      type: 'departure',
+      assetId: 'ethereum',
+      symbol: 'ETH',
+      quantity: '0.5',
+      from: '2026-11-01T08:00:00.000Z',
+      at: '2026-11-01T08:00:00.000Z',
+      candidates: [],
+    },
+    {
+      movementId: '00000000-0000-4000-8000-0000000000b4',
+      type: 'opening',
+      assetId: 'bitcoin',
+      symbol: 'BTC',
+      quantity: '0.02',
+      from: '2026-09-01T08:00:00.000Z',
+      at: '2026-09-01T08:00:00.000Z',
+      candidates: [],
+    },
+  ],
+  answered: [],
+}
+
+const ctoDividends: DividendsDto = {
+  accountId: cto.id,
+  totalCents: 18_050,
+  last12MonthsCents: 12_000,
+  dividends: [
+    {
+      id: '00000000-0000-4000-8000-0000000000c1',
+      paidOn: '2026-06-15',
+      amountCents: 12_000,
+      isin: 'ZZ00DIVID001',
+      securityName: 'Action fictive',
+    },
+    {
+      id: '00000000-0000-4000-8000-0000000000c2',
+      paidOn: '2025-11-14',
+      amountCents: 6_050,
+      isin: null,
+      securityName: null,
+    },
+  ],
+}
+
+function ctoRow(): InvestmentsSummaryDto['accounts'][number] {
+  return {
+    id: cto.id,
+    name: cto.name,
+    type: 'securities',
+    institution: 'Banque Test',
+    valueCents: 500_000,
+    valueDate: '2026-10-31',
+    contributionsCents: 400_000,
+    contributionsDate: '2026-10-31',
+    contributionsSource: 'typed',
+    linkedTransfersCount: 0,
+    unknownCostCount: 0,
+    unknownCost: [],
+    realised: null,
+    linkedAfterValueCents: 0,
+    gainCents: 100_000,
+    returnRate: 0.25,
+    daysSinceLatest: 14,
+    staleAfterDays: 31,
+    stale: false,
+  }
+}
+
+const emptyPositions = (accountId: string): PositionsDto => ({
+  accountId,
+  asOf: null,
+  cashCents: 0,
+  lines: [],
+  totals: {
+    valueCents: 0,
+    pricedValueCents: 0,
+    costCents: 0,
+    gainCents: 0,
+    withoutPriceCount: 0,
+    withoutCostCount: 0,
+  },
+  statements: [],
+})
+
 describe('list_investment_accounts', () => {
   it('lists investment accounts with their last value and the stale ones', async () => {
     const summary: InvestmentsSummaryDto = {
@@ -262,6 +383,7 @@ describe('list_investment_accounts', () => {
           staleAfterDays: 35,
           stale: false,
         },
+        ctoRow(),
       ],
     }
     const positions: PositionsDto = {
@@ -299,6 +421,12 @@ describe('list_investment_accounts', () => {
       '/api/investments/summary': summary,
       '/api/accounts': accounts,
       [`/api/accounts/${pea.id}/positions`]: positions,
+      [`/api/accounts/${cto.id}/positions`]: emptyPositions(cto.id),
+      [`GET /api/accounts/${cto.id}/dividends`]: ctoDividends,
+      [`GET /api/accounts/${cryptoWallet.id}/crypto-pending`]: noPending(
+        cryptoWallet.id,
+      ),
+      [`GET /api/accounts/${ledger.id}/crypto-pending`]: ledgerPending,
       [`GET /api/accounts/${cryptoWallet.id}/holdings`]: holdings(
         cryptoWallet.id,
         [],
@@ -359,6 +487,18 @@ describe('list_investment_accounts', () => {
       '  · BTC : 0,123456789012345679, 3 000,00 € (cours 61234,56 €, PAS À JOUR : cours du 13/11/2026), coût 4 000,00 €, résultat -1 000,00 €, dont 0,1 sans coût connu ; 0,123456789012345678 à Ledger, 0,000000000000000001 sans lieu',
     )
     expect(text).toContain('  · ETH : 2, sans cours, dont 2 sans coût connu')
+    // A compte-titres' dividends (#535): information only, beside its row.
+    expect(text).toContain(
+      '  Dividendes sur 12 mois : 120,00 € (180,50 € en tout ; information seulement, hors valeur et investi)',
+    )
+    expect(text).not.toContain('Action fictive')
+    // « À préciser » counted per crypto account; none said for an account
+    // without any; the questions only with `account`.
+    expect(text).toContain(
+      "  À préciser : 3 mouvement(s) à expliquer dans l'application (page du compte › « À préciser »)",
+    )
+    expect(text.match(/À préciser :/g)).toHaveLength(1)
+    expect(text).not.toContain('D’où viennent')
     // Stored values only: no price request or chain read.
     expect(
       calls.filter((c) => /\/(refresh|sync|valuate)$/.test(c.url.pathname)),
@@ -366,6 +506,99 @@ describe('list_investment_accounts', () => {
     expect(calls.every((c) => c.method === 'GET')).toBe(true)
     expect(text).toContain('À mettre à jour : PEA, Crypto Test.')
     expect(text).toContain('Archivés (non modifiables) : PEE Ancien.')
+  })
+})
+
+describe('list_investment_accounts with an account (#535)', () => {
+  function summaryWith(
+    rows: InvestmentsSummaryDto['accounts'],
+  ): InvestmentsSummaryDto {
+    return {
+      totals: {
+        valueCents: 0,
+        contributionsCents: null,
+        gainCents: null,
+        returnRate: null,
+        withoutContributionsCount: 0,
+        withoutValueCount: 0,
+        staleCount: 0,
+      },
+      accounts: rows,
+    }
+  }
+  const ledgerRow: InvestmentsSummaryDto['accounts'][number] = {
+    ...ctoRow(),
+    id: ledger.id,
+    name: ledger.name,
+    type: 'crypto',
+    institution: null,
+    contributionsSource: 'coins',
+    realised: null,
+  }
+
+  it("lists a crypto account's « À préciser » questions, no address or hash", async () => {
+    const { call, calls } = await connect({
+      '/api/investments/summary': summaryWith([ctoRow(), ledgerRow]),
+      '/api/accounts': accounts,
+      [`GET /api/accounts/${ledger.id}/crypto-pending`]: ledgerPending,
+      [`GET /api/accounts/${ledger.id}/holdings`]: holdings(ledger.id, [], []),
+    })
+    const { text, isError } = await call('list_investment_accounts', {
+      account: 'portefeuille',
+    })
+    expect(isError).toBe(false)
+    expect(text).toContain(
+      '- Portefeuille Test (crypto, portefeuille synchronisé)',
+    )
+    expect(text).not.toContain('CTO Test')
+    expect(text).toContain('À préciser : 3 mouvement(s)')
+    expect(text).toContain(
+      '  · D’où viennent ces 0,1 BTC ? (arrivés entre le 03/10/2026 et le 10/10/2026)',
+    )
+    expect(text).toContain(
+      '    peut-être : Plateforme Test, 0,1 BTC le 05/10/2026',
+    )
+    expect(text).toContain(
+      '  · Où sont partis ces 0,5 ETH ? (partis le 01/11/2026)',
+    )
+    expect(text).toContain(
+      '  · Prix de revient de vos 0,02 BTC arrivés avant le 01/09/2026 ? (lus à la première lecture)',
+    )
+    expect(text).not.toMatch(/movementId|0000-4000/)
+    // Only the named account is read.
+    expect(calls.some((c) => c.url.pathname.includes(cto.id))).toBe(false)
+    expect(calls.every((c) => c.method === 'GET')).toBe(true)
+  })
+
+  it("lists a compte-titres' dividends of the last twelve months", async () => {
+    const { call } = await connect({
+      '/api/investments/summary': summaryWith([ctoRow(), ledgerRow]),
+      '/api/accounts': accounts,
+      [`/api/accounts/${cto.id}/positions`]: emptyPositions(cto.id),
+      [`GET /api/accounts/${cto.id}/dividends`]: ctoDividends,
+    })
+    const { text, isError } = await call('list_investment_accounts', {
+      account: 'CTO Test',
+    })
+    expect(isError).toBe(false)
+    expect(text).toContain('Dividendes sur 12 mois : 120,00 €')
+    expect(text).toContain(
+      '  · 15/06/2026 : 120,00 € · Action fictive (ZZ00DIVID001)',
+    )
+    // Paid on 14/11/2025, the same day a year ago: out of the twelve months.
+    expect(text).not.toContain('14/11/2025')
+  })
+
+  it('names the choices for an unknown account', async () => {
+    const { call } = await connect({
+      '/api/investments/summary': summaryWith([ctoRow(), ledgerRow]),
+      '/api/accounts': accounts,
+    })
+    const { text, isError } = await call('list_investment_accounts', {
+      account: 'Compte courant',
+    })
+    expect(isError).toBe(true)
+    expect(text).toContain('introuvable')
   })
 })
 

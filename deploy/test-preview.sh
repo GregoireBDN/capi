@@ -26,6 +26,10 @@ if [[ $1 == manifest ]]; then
   grep -qx -- "${3##*:}" "$FAKE_STATE/images" 2>/dev/null
   exit
 fi
+if [[ $1 == volume && $2 == ls ]]; then
+  cat "$FAKE_STATE/volumes" 2>/dev/null || true
+  exit 0
+fi
 if [[ $1 == volume ]]; then
   echo "volume $*" >>"$FAKE_STATE/calls"
   exit 0
@@ -60,16 +64,59 @@ if [[ $cmd == config ]]; then
   fi
   exit 0
 fi
+# What the index said while a preview was being removed or pulled.
+if [[ $cmd == down || $cmd == pull ]]; then
+  cp "$PREVIEWS_DIR/public/index.json" "$FAKE_STATE/index-at-$cmd.json" 2>/dev/null || true
+fi
 [[ $cmd == run ]] && cmd="run ${args[*]: -1}"
 echo "$project $cmd" >>"$FAKE_STATE/calls"
 if grep -qx -- "$project $cmd" "$FAKE_STATE/fail" 2>/dev/null; then exit 1; fi
 SHIM
 chmod +x "$work/bin/docker"
 
+# Fake tailscale: `whois --json <address>` prints $FAKE_STATE/whois/<address>,
+# or fails like an unknown address. Every call is recorded.
+cat >"$work/bin/tailscale" <<'SHIM'
+#!/usr/bin/env bash
+echo "tailscale $*" >>"$FAKE_STATE/tailscale"
+[[ $1 == whois && $2 == --json ]] || exit 99
+cat "$FAKE_STATE/whois/$3" 2>/dev/null
+SHIM
+chmod +x "$work/bin/tailscale"
+
+# Fake curl, for GitHub's GraphQL API only (the pull request list comes from a
+# file). It records the operation of each call in $FAKE_STATE/github, the
+# command line in $FAKE_STATE/curl-args and whether the token came through
+# the config on its standard input, and answers from $FAKE_STATE/gh-head (the
+# pull request's head commit) and $FAKE_STATE/gh-enable (an error answer).
+cat >"$work/bin/curl" <<'SHIM'
+#!/usr/bin/env bash
+set -euo pipefail
+echo "$*" >>"$FAKE_STATE/curl-args"
+config=$(cat)
+grep -q 'header = "Authorization: Bearer test-token-0123"' <<<"$config" && auth=token || auth=none
+data=
+for arg in "$@"; do [[ $arg == @* ]] && data=$(cat "${arg#@}"); done
+case $data in
+  *enablePullRequestAutoMerge*) op=enable ;;
+  *mergePullRequest*) op=merge ;;
+  *pullRequest\(number*) op=query ;;
+  *) op=unknown ;;
+esac
+echo "$op $auth" >>"$FAKE_STATE/github"
+case $op in
+  query) printf '{"data":{"repository":{"pullRequest":{"id":"PR_node","headRefOid":"%s","state":"OPEN","isDraft":false}}}}' "$(cat "$FAKE_STATE/gh-head")" ;;
+  enable) cat "$FAKE_STATE/gh-enable" 2>/dev/null || echo '{"data":{"enablePullRequestAutoMerge":{"clientMutationId":null}}}' ;;
+  merge) echo '{"data":{"mergePullRequest":{"clientMutationId":null}}}' ;;
+  *) exit 22 ;;
+esac
+SHIM
+chmod +x "$work/bin/curl"
+
 srv=$work/srv
 state=$work/state
 export PATH="$work/bin:$PATH" PREVIEWS_DIR=$srv FAKE_STATE=$state
-export PREVIEW_PULLS_FILE=$work/pulls.json HEALTH_RETRIES=2 HEALTH_INTERVAL=0
+export PREVIEW_PULLS_FILE=$work/pulls.json PREVIEW_RUNS_FILE=$work/runs.json HEALTH_RETRIES=2 HEALTH_INTERVAL=0
 
 fails=0
 check() {
@@ -86,6 +133,7 @@ reset() {
   mkdir -p "$srv/public" "$srv/requests" "$state"
   cp "$here/../docker-compose.prod.yml" "$here/../docker-compose.preview.yml" "$srv/"
   : >"$state/calls"
+  echo '{"workflow_runs": []}' >"$work/runs.json"
 }
 
 sha() { printf '%040d' "$1" | tr 0 "${2:-a}"; }
@@ -196,6 +244,25 @@ pulls 41:5
 run sync
 check "pr-40 down -v despite its empty version" '[[ "$(calls)" == *"capi-pr-40 down"* ]] && [[ ! -e $srv/pr-40 ]]'
 
+echo "# a removal whose compose files fail still removes the volume"
+reset
+pulls 42:5
+image 42
+run sync
+echo "capi-pr-42 down" >"$state/fail"
+pulls 43:5
+: >"$state/calls"
+run sync || true
+check "pr-42 removed by name, volume too" '[[ "$(calls)" == *"volume volume rm -f capi-pr-42_db_data"* ]] && [[ ! -e $srv/pr-42 ]]'
+
+echo "# a volume left without its preview is removed"
+reset
+pulls 44:5
+image 44
+printf 'capi-pr-44_db_data\ncapi-pr-611_db_data\nfinances_db_data\ncapi-pr-x_db_data\n' >"$state/volumes"
+run sync
+check "611's volume removed, 44 and the others kept" '[[ "$(calls)" == *"volume volume rm -f capi-pr-611_db_data"* ]] && [[ "$(calls)" != *"rm -f capi-pr-44_db_data"* && "$(calls)" != *finances_db_data* && "$(calls)" != *capi-pr-x* ]] && [[ -d $srv/pr-44 ]]'
+
 echo "# a preview never takes production's or staging's alias"
 reset
 pulls 50:5
@@ -217,6 +284,8 @@ check "new previews: staging look, demo sign-in on" 'grep -qx PREVIEW_APP_ENVIRO
 
 echo "# settings from the panel: allow-list only"
 cp "$srv/pr-72/.env" "$work/env-before"
+# main's override changed since the deploy (a fix merged, no new commit here)
+echo "# main's newer override" >>"$srv/docker-compose.preview.yml"
 cat >"$srv/requests/pr-72.json" <<'JSON'
 {"look": "production", "autoSignIn": false, "DATABASE_URL": "postgres://x@capi-db/finances", "look2": "x"}
 JSON
@@ -226,6 +295,7 @@ check "apply succeeds" '[[ $rc -eq 0 ]]'
 check "look and sign-in written" 'grep -qx PREVIEW_APP_ENVIRONMENT=production "$srv/pr-72/.env" && grep -qx PREVIEW_AUTO_SIGN_IN=false "$srv/pr-72/.env"'
 check "nothing else in .env changed" '[[ "$(grep -v ^PREVIEW_ "$srv/pr-72/.env")" == "$(grep -v ^PREVIEW_ "$work/env-before")" ]]'
 check "api and web recreated, nothing else" '[[ "$(calls)" == "capi-pr-72 up" ]]'
+check "main's compose files installed before recreating" 'cmp -s "$srv/docker-compose.preview.yml" "$srv/pr-72/docker-compose.preview.yml"'
 check "unknown keys logged as a count only" 'grep -q "pr-72: ignored 2 setting(s)" "$work/out" && ! grep -q finances "$work/out"'
 check "index shows the applied settings" '[[ $(index "[(p[\"look\"], p[\"autoSignIn\"]) for p in d[\"visual\"]]") == "[('"'"'production'"'"', False)]" ]]'
 : >"$state/calls"
@@ -257,12 +327,153 @@ echo "# a removed preview loses its request"
 run remove 71
 check "request and index entry gone" '[[ ! -e $srv/requests/pr-71.json ]] && [[ $(index "[p[\"number\"] for p in d[\"previews\"]]") == "[72, 73]" ]]'
 
+echo "# merge from the panel (#630): who waits for review, the tested commit, the thread link"
+reset
+mkdir -p "$state/whois"
+THREAD='https://claude.ai/code/project/chan_01Abc?thread=cmsg_01Def'
+python3 -I - "$PREVIEW_PULLS_FILE" "$(ago '5 minutes')" "$THREAD" <<'PY'
+import json, sys
+path, updated, thread = sys.argv[1:]
+def pr(n, labels, body="", draft=False):
+    return {"number": n, "title": "Title %d" % n, "labels": [{"name": l} for l in labels], "draft": draft,
+            "body": body, "updated_at": updated,
+            "head": {"sha": str(n) * 20, "repo": {"full_name": "GregoireBDN/capi"}}}
+json.dump([
+    pr(80, ["visuel"], "<!-- x -->\n_Requested by **G** · [project thread](%s)_\n\n## Summary\n\n- not a step\n\n## À tester\n\n<!-- 1. a comment -->\n1. `/comptes` **Comptes** › touche un compte → la liste <b>tient</b>\n2. `javascript:x` Budget\n- [ ] Tout en bas\n\n## How tested\n\n1. pnpm test\n" % thread),
+    pr(81, [], "[project thread](https://evil.example/?thread=x)"),
+    pr(82, ["à-valider"], "[project thread](%s\"><script>)" % thread, draft=True),
+], open(path, "w"))
+PY
+# These pull requests' head commits: their number, 20 times.
+head_of() { printf '%s' "$1$1$1$1$1$1$1$1$1$1$1$1$1$1$1$1$1$1$1$1"; }
+SHA80=$(head_of 80)
+for n in 80 81 82; do echo "pr-$n-$(head_of $n | cut -c1-7)" >>"$state/images"; done
+(
+  umask 077
+  printf 'GITHUB_TOKEN=test-token-0123\nGITHUB_TOKEN_EXPIRES=%s\nPREVIEW_OWNER_LOGIN=owner@example.com\n' \
+    "$(date -u -d '200 days' +%F)" >"$srv/github.env"
+)
+echo '{"UserProfile":{"LoginName":"owner@example.com"}}' >"$state/whois/100.101.102.103"
+echo '{"UserProfile":{"LoginName":"friend@example.com"}}' >"$state/whois/100.101.102.104"
+echo "$SHA80" >"$state/gh-head"
+run sync
+check "index: 80 waits for review, with its tested commit and thread" '[[ $(index "[(p[\"review\"], p[\"sha\"], p[\"threadUrl\"]) for p in d[\"previews\"] if p[\"number\"] == 80][0]") == "(True, '"'"'$SHA80'"'"', '"'"'$THREAD'"'"')" ]]'
+check "index: 80's test steps, plain text, paths checked (#644)" '[[ $(index "[(s[\"text\"], s[\"path\"]) for p in d[\"previews\"] if p[\"number\"] == 80 for s in p[\"steps\"]]") == "[('"'"'Comptes › touche un compte → la liste tient'"'"', '"'"'/comptes'"'"'), ('"'"'javascript:x Budget'"'"', '"'"''"'"'), ('"'"'Tout en bas'"'"', '"'"''"'"')]" ]]'
+check "index: no test section, no steps" '[[ $(index "[p[\"steps\"] for p in d[\"previews\"] if p[\"number\"] == 81][0]") == "[]" ]]'
+check "index: 81 (no label) and 82 (draft) do not; bad links dropped" '[[ $(index "[(p[\"number\"], p[\"review\"], p[\"sha\"], p[\"threadUrl\"]) for p in d[\"previews\"] if p[\"number\"] != 80]") == "[(82, False, '"'"''"'"', '"'"''"'"'), (81, False, '"'"''"'"', '"'"''"'"')]" ]]'
+check "index: merge token enabled, expiry far, never the token" '[[ $(index "(d[\"mergeToken\"][\"enabled\"], d[\"mergeToken\"][\"expiresSoon\"])") == "(True, False)" ]] && ! grep -q test-token "$srv/public/index.json"'
+check "sync calls nothing on GitHub" '[[ ! -e $state/github ]]'
+
+ask() { printf '{"look": "staging", "merge": {"id": "%s", "sha": "%s", "client": "%s"}}' "$2" "$3" "$4" >"$srv/requests/pr-$1.json"; }
+outcome() { python3 -I -c "import json; print(json.load(open('$srv/pr-$1/.merge'))['outcome'])"; }
+github() { cat "$state/github" 2>/dev/null; }
+clear_github() { rm -f "$state/github" "$state/tailscale"; }
+
+ask 80 m1 "$SHA80" 100.101.102.103
+run apply
+check "owner's merge: auto-merge asked, token on stdin" '[[ $(outcome 80) == asked && "$(github)" == "query token
+enable token" ]]'
+check "the card's answer is in the index" '[[ $(index "[p[\"merge\"][\"outcome\"] for p in d[\"previews\"] if p[\"number\"] == 80][0]") == asked ]]'
+check "the token is in no command line, log or index" '! grep -rq test-token "$state/curl-args" "$work/all" "$srv/public" "$srv/pr-80"'
+check "the journal has the number and outcome only" 'grep -q "pr-80: merge asked" "$work/out" && ! grep -q -e 100.101 -e owner@ "$work/all"'
+clear_github
+run apply
+check "same request again: not sent twice" '[[ -z "$(github)" ]]'
+
+ask 80 m2 "$(head_of 79)" 100.101.102.103
+run apply
+check "another commit than the running one: refused, nothing sent" '[[ $(outcome 80) == new-commit && -z "$(github)" ]]'
+
+ask 80 m3 "$SHA80" 100.101.102.103
+head_of 99 >"$state/gh-head"
+run apply
+check "a push after the test: refused by the head check" '[[ $(outcome 80) == new-commit && "$(github)" == "query token" ]]'
+echo "$SHA80" >"$state/gh-head"
+clear_github
+
+echo '{"errors":[{"message":"Pull request is in clean status"}]}' >"$state/gh-enable"
+ask 80 m4 "$SHA80" 100.101.102.103
+run apply
+check "already mergeable: merged at once, bound to the commit" '[[ $(outcome 80) == merged && "$(github)" == "query token
+enable token
+merge token" ]]'
+rm "$state/gh-enable"
+clear_github
+
+ask 80 m5 "$SHA80" 100.101.102.104
+run apply
+check "another tailnet login: refused, nothing sent" '[[ $(outcome 80) == refused && -z "$(github)" ]]'
+clear_github
+ask 80 m6 "$SHA80" 192.168.1.20
+run apply
+check "an address outside the tailnet: refused without whois" '[[ $(outcome 80) == refused && -z "$(github)" && ! -e $state/tailscale ]]'
+printf '{"merge": {"id": "m7", "sha": "%s", "client": "100.101.102.103", "force": true}}' "$SHA80" >"$srv/requests/pr-80.json"
+run apply
+check "an unknown key: refused, nothing sent" '[[ $(outcome 80) == refused && -z "$(github)" ]]'
+ask 81 m8 "$(head_of 81)" 100.101.102.103
+run apply
+check "a pull request not waiting for review: refused" '[[ $(outcome 81) == refused && -z "$(github)" ]]'
+
+sed -i '/^PREVIEW_OWNER_LOGIN=/d' "$srv/github.env"
+ask 80 m9 "$SHA80" 100.101.102.103
+run apply
+check "no owner login set: refused (fail closed)" '[[ $(outcome 80) == refused && -z "$(github)" ]]'
+echo 'PREVIEW_OWNER_LOGIN=owner@example.com' >>"$srv/github.env"
+sed -i '/^GITHUB_TOKEN=/d' "$srv/github.env"
+ask 80 m10 "$SHA80" 100.101.102.103
+run apply
+check "no token: refused, nothing sent" '[[ $(outcome 80) == no-token && -z "$(github)" ]]'
+check "index: merge off without a token" '[[ $(index "d[\"mergeToken\"][\"enabled\"]") == False ]]'
+printf 'GITHUB_TOKEN=test-token-0123\nGITHUB_TOKEN_EXPIRES=%s\n' "$(date -u -d '10 days' +%F)" >>"$srv/github.env"
+run apply
+check "index: expiry within a month shown" '[[ $(index "(d[\"mergeToken\"][\"enabled\"], d[\"mergeToken\"][\"expiresSoon\"])") == "(True, True)" ]]'
+
+echo "# states: building, build failed, starting, updating, removing"
+reset
+# runs 'number:status[:conclusion[:sha letter]]' ...
+runs() {
+  local spec n status conclusion letter out=()
+  for spec in "$@"; do
+    IFS=: read -r n status conclusion letter <<<"$spec"
+    out+=("{\"head_sha\":\"$(sha "$n" "${letter:-a}")\",\"status\":\"$status\",\"conclusion\":$([[ -n $conclusion ]] && echo "\"$conclusion\"" || echo null),\"run_started_at\":\"2026-11-29T08:00:00Z\"}")
+  done
+  local joined
+  joined=$(printf '%s,' "${out[@]}")
+  echo "{\"workflow_runs\":[${joined%,}]}" >"$work/runs.json"
+}
+state_of() { index "{p[\"number\"]: p[\"state\"] for p in d[\"previews\"]}.get($1)"; }
+pulls 81:5 82:6 83:7
+image 81
+runs 82:in_progress 83:completed:failure
+run sync
+check "81 up, 82 building, 83 build failed" '[[ $(state_of 81) == up && $(state_of 82) == building && $(state_of 83) == build-failed ]]'
+check "building has its start, no preview directory" '[[ $(index "[p[\"since\"] for p in d[\"previews\"] if p[\"number\"] == 82][0]") == 2026-11-29T08:00:00Z && ! -e $srv/pr-82 ]]'
+check "while pulling, 81 was starting" '[[ $(python3 -I -c "import json; print({p[\"number\"]: p[\"state\"] for p in json.load(open(\"$state/index-at-pull.json\"))[\"previews\"]}.get(81))") == starting ]]'
+check "no .deploying left" '[[ ! -e $srv/pr-81/.deploying ]]'
+pulls 81:1::b
+runs 81:queued::b
+run sync
+check "81 still up, updating" '[[ $(state_of 81) == up && $(index "[p[\"updating\"] for p in d[\"previews\"] if p[\"number\"] == 81]") == "[True]" ]]'
+pulls 82:6
+runs
+run sync
+check "while removing, 81 was removing" '[[ $(python3 -I -c "import json; print({p[\"number\"]: p[\"state\"] for p in json.load(open(\"$state/index-at-down.json\"))[\"previews\"]}.get(81))") == removing ]]'
+check "then gone; a finished build without images is not listed" '[[ $(index "[p[\"number\"] for p in d[\"previews\"]]") == "[]" ]]'
+
 echo "# the GitHub API failing changes nothing"
 reset
 mkdir -p "$srv/pr-60"
 echo "not json" >"$PREVIEW_PULLS_FILE"
 run sync && rc=0 || rc=$?
 check "fails, preview kept" '[[ $rc -ne 0 && -d $srv/pr-60 && -z "$(calls)" ]]'
+
+echo "# the demo sign-in setting reaches the running API"
+# The API reads DEMO_AUTO_SIGN_IN; under `migrate` it did nothing (the panel's
+# switch changed no page). Its service is the last two-space key above it.
+service_of() {
+  awk -v key="$1:" '/^  [a-z][a-z0-9_-]*:$/ { s = $1 } $1 == key { sub(":", "", s); print s }' "$here/../docker-compose.preview.yml"
+}
+check "DEMO_AUTO_SIGN_IN is set on the api service only" '[[ "$(service_of DEMO_AUTO_SIGN_IN)" == api ]]'
 
 if ((fails)); then
   cat "$work/all"

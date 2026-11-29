@@ -99,7 +99,7 @@ async function main() {
     if (options.commit) {
       // The history may hold years of rent, subscriptions and salaries: find
       // the recurring series now, as a bank import does, so Abonnements isn't
-      // empty until "Analyser mes opérations" is pressed (#214).
+      // empty until a detection runs (#214).
       const recurring = await new RecurringService({ db } as never).detect()
       console.log(
         `Recurring detection: ${recurring.createdCount} new suggestion(s)`,

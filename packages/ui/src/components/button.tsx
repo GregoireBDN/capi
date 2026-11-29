@@ -3,6 +3,7 @@ import { Slot } from 'radix-ui'
 import * as React from 'react'
 
 import { Spinner } from './spinner'
+import { capText } from '../lib/cap-text'
 import { cn } from '../lib/utils'
 
 /* ============================================================================
@@ -410,7 +411,8 @@ function Button({
           {displayIconStart && (
             <span className="inline-flex">{displayIconStart}</span>
           )}
-          {children}
+          {/* Text centred on its capitals (#563). */}
+          {capText(children)}
           {iconEnd && <span className="inline-flex">{iconEnd}</span>}
         </>
       )}

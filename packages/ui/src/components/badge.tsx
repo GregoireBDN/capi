@@ -2,6 +2,7 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { Slot } from 'radix-ui'
 import * as React from 'react'
 
+import { capText } from '../lib/cap-text'
 import { cn } from '../lib/utils'
 
 /* ============================================================================
@@ -172,6 +173,7 @@ function Badge({
   variant = 'primary',
   outline = false,
   asChild = false,
+  children,
   ...props
 }: BadgeProps) {
   const Comp = asChild ? Slot.Root : 'span'
@@ -186,7 +188,10 @@ function Badge({
       data-visual-style={visualStyle}
       className={cn(badgeBase(), variantClasses, className)}
       {...props}
-    />
+    >
+      {/* Text centred on its capitals (#563). */}
+      {asChild ? children : capText(children)}
+    </Comp>
   )
 }
 

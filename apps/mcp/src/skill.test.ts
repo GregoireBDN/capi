@@ -7,8 +7,11 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { investmentsImportPrompt } from './investments-prompt.js'
+import { monthReviewPrompt } from './prompts.js'
 import { connect } from './test/mock-api.js'
 import { PROMPT_FILES, SKILL_FILES, skillBundle } from './skill.js'
+import { STANDARD_FORMAT, STANDARD_FORMAT_HELP } from './tools/import-writes.js'
 import { tools } from './tools/index.js'
 
 const SKILL_DIR = join(
@@ -27,11 +30,11 @@ function skillFiles(): { path: string; text: string }[] {
 }
 
 /** Upper bound of the tool definitions sent on `tools/list`, in characters
- * (50,306 before #497, 43,006 after it, 41,366 after the slimming of #529):
+ * (50,306 before #497, 43,006 after it, 41,366 after the slimming of #529; descriptions slimmed again for `update_month_review`, #534):
  * methods go in the Skill, not here. Raised from 45,000 to 50,000 by the
  * owner's choice in #529, to leave room for the few new tools of #519's
  * phase 2 (envelopes, rules, subscriptions review); slim existing
- * descriptions before raising it again. */
+ * descriptions before raising it again (done for `todo_list`, #532). */
 const TOOL_DEFINITIONS_BUDGET = 50_000
 
 describe('Capi skill', () => {
@@ -87,10 +90,33 @@ describe('Capi skill', () => {
       'create_rule',
       'create_envelope',
       'add_to_envelope',
+      'review_subscriptions',
     ])
       expect(all).toContain(`\`${name}\``)
     expect(all).toContain('date;amount;label;balance')
     expect(all).toContain('confirm: true')
+  })
+
+  it('asks the tools for the figures they give (#519 phase 1, #528)', () => {
+    const read = (file: string) => readFileSync(join(SKILL_DIR, file), 'utf8')
+    const finances = read('references/point-finances.md')
+    for (const cited of [
+      '`kind: income`',
+      '`kind: savings`',
+      '`months: 12`',
+      '« Libre sur les comptes bancaires »',
+      '« Moyennes par mois (mois complets) »',
+    ])
+      expect(finances).toContain(cited)
+    expect(read('references/projet.md')).toContain('`kind: savings`')
+    expect(read('references/crypto.md')).toContain('« sans coût connu »')
+    const skill = read('SKILL.md')
+    for (const row of [
+      '`spending_history` (`kind: income`)',
+      '`spending_history` (`kind: savings`)',
+      '`accounts_overview` (`months`)',
+    ])
+      expect(skill).toContain(row)
   })
 
   it('is sent whole by the prompts, every file once, without frontmatter', () => {
@@ -131,11 +157,137 @@ describe('Capi skill', () => {
   })
 })
 
+/** Tool names written in backticks in a text. */
+function toolsNamed(text: string): Set<string> {
+  const names = new Set(tools.map((t) => t.name))
+  return new Set(
+    [...text.matchAll(/`([a-z]+(?:_[a-z]+)+)`|\b([a-z]+(?:_[a-z]+)+)\b/g)]
+      .map(([, quoted, bare]) => quoted ?? bare ?? '')
+      .filter((name) => names.has(name)),
+  )
+}
+
+/** The text of a prompt's single message. */
+function promptText(result: ReturnType<typeof monthReviewPrompt>): string {
+  const content = result.messages[0]?.content
+  return content?.type === 'text' ? content.text : ''
+}
+
+describe('prompts and their guides (#533)', () => {
+  const now = new Date('2026-11-15T10:00:00Z')
+  const prompts = [
+    {
+      name: 'revue_du_mois',
+      text: promptText(monthReviewPrompt(now, '2026-10')),
+      files: PROMPT_FILES.monthReview,
+    },
+    {
+      name: 'importer_mes_investissements',
+      text: promptText(investmentsImportPrompt(now, undefined)),
+      files: PROMPT_FILES.investments,
+    },
+  ]
+
+  it.each(prompts)(
+    '$name sends its guide as is and names no tool of its own',
+    ({ text, files }) => {
+      const bundle = skillBundle(files)
+      expect(text.endsWith(bundle)).toBe(true)
+      // The method lives in the Skill only: the prompt's own words name no
+      // tool, so its tools are exactly its guide's.
+      const intro = text.slice(0, text.length - bundle.length)
+      expect([...toolsNamed(intro)]).toEqual([])
+      expect(toolsNamed(text)).toEqual(toolsNamed(bundle))
+    },
+  )
+})
+
+/** The lines of a Markdown section, from its `## <heading>` to the next. */
+function section(text: string, heading: string): string {
+  const start = text.indexOf(`\n## ${heading}`)
+  expect(start, heading).toBeGreaterThanOrEqual(0)
+  const end = text.indexOf('\n## ', start + 1)
+  return text.slice(start, end < 0 ? undefined : end)
+}
+
+function csvHeader(text: string): string | undefined {
+  return /```csv\n([^\n]+)\n/.exec(text)?.[1]
+}
+
+function bullet(text: string, start: string): string {
+  const line = text.split('\n').find((l) => l.startsWith(`- ${start}`))
+  expect(line, start).toBeDefined()
+  return line ?? ''
+}
+
+function backticked(text: string): string[] {
+  return [...text.matchAll(/`([^`]+)`/g)].map(([, v]) => v ?? '')
+}
+
+describe('standard format, said the same everywhere (#533)', () => {
+  const { required, optional, header, dateLayout, decimalMarks, separators } =
+    STANDARD_FORMAT
+  const guide = section(
+    readFileSync(join(SKILL_DIR, 'references/import-releve.md'), 'utf8'),
+    '3. The standard format',
+  )
+  const domain = section(
+    readFileSync(
+      join(SKILL_DIR, '../../docs/domain/import-formats.md'),
+      'utf8',
+    ),
+    'Standard cash format',
+  )
+
+  it('has a header made of its required columns and the balance', () => {
+    expect(header).toBe([...required, 'balance'].join(';'))
+    expect(STANDARD_FORMAT_HELP).toContain(`\`${header}\``)
+  })
+
+  it('is the Skill guide’s format', () => {
+    expect(csvHeader(guide)).toBe(header)
+    const columns = bullet(guide, 'Required header:')
+    const [requiredHeader, ...others] = backticked(columns)
+    expect(requiredHeader).toBe(required.join(';'))
+    expect(others.sort()).toEqual([...optional].sort())
+    expect(backticked(bullet(guide, '`date`'))).toContain(dateLayout)
+    const amount = bullet(guide, '`amount`')
+    expect(amount).toMatch(/negative = money going out/)
+    for (const mark of decimalMarks) expect(backticked(amount)).toContain(mark)
+    const encoding = bullet(guide, STANDARD_FORMAT.encoding)
+    for (const separator of separators)
+      expect(encoding).toContain(
+        separator === 'tab' ? 'a tab' : `\`${separator}\``,
+      )
+  })
+
+  it('is the domain doc’s format, the one the API reads', () => {
+    expect(csvHeader(domain)).toBe(header)
+    const rows = [
+      ...domain.matchAll(/^\| `([a-z_]+)` +\|[^|]*\| (yes|no) +\|(.*)\|$/gm),
+    ]
+    const columns = (needed: string) =>
+      rows
+        .filter(([, , r]) => r === needed)
+        .map(([, c]) => c)
+        .sort()
+    expect(columns('yes')).toEqual([...required].sort())
+    expect(columns('no')).toEqual([...optional].sort())
+    const date = rows.find(([, c]) => c === 'date')?.[3] ?? ''
+    expect(date).toContain(`\`${dateLayout}\``)
+    const encoding = bullet(domain, `**Encoding** ${STANDARD_FORMAT.encoding}`)
+    for (const separator of separators)
+      expect(encoding).toContain(
+        separator === 'tab' ? 'tab' : `\`${separator}\``,
+      )
+  })
+})
+
 describe('tool definitions size', () => {
   it(`stays under ${TOOL_DEFINITIONS_BUDGET} characters`, async () => {
     const { client } = await connect({})
     const { tools: listed } = await client.listTools()
-    expect(listed).toHaveLength(41)
+    expect(listed).toHaveLength(44)
     const size = listed.reduce((sum, t) => sum + JSON.stringify(t).length, 0)
     expect(size).toBeLessThanOrEqual(TOOL_DEFINITIONS_BUDGET)
   })

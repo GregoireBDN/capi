@@ -275,6 +275,10 @@ export function MonthNavigator({
   const inShell = useInShell()
   const slot = usePageMonthSlot()
   const name = label ?? formatMonth(month)
+  const yearMonths = Array.from(
+    { length: 12 },
+    (_, index) => `${month.slice(0, 4)}-${String(index + 1).padStart(2, '0')}`,
+  )
   // How far the month's data goes, on a computer only: on a phone it would
   // take too much room (the owner, #505).
   const state =
@@ -312,6 +316,12 @@ export function MonthNavigator({
             aria-label={`${name}, choisir un mois`}
             text={name}
             shortText={label ?? capitalise(formatShortMonth(month))}
+            // The room of the year's widest month, so changing month moves
+            // neither the arrows nor the state (#591).
+            reserve={yearMonths.map(formatMonth)}
+            shortReserve={yearMonths.map((m) =>
+              capitalise(formatShortMonth(m)),
+            )}
             // As wide as its name beside the state on a computer.
             className="md:flex-none"
           />

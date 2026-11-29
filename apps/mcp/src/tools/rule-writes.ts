@@ -80,7 +80,7 @@ export const createRuleTool = defineTool({
       .boolean()
       .optional()
       .describe(
-        'true: also re-run the rules on existing transactions (uncategorized ones and those filed by a rule) once it is created. Default false: only future imports.',
+        'true: also re-run the rules on existing transactions (uncategorized or filed by a rule) once created. Default false: only future imports.',
       ),
     confirm: confirmSchema,
   },

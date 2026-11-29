@@ -1332,6 +1332,74 @@
         ]
       }
     },
+    "/api/data-export/summary": {
+      "get": {
+        "operationId": "DataExportController_summary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataExportSummaryDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Count what the archive will hold",
+        "tags": [
+          "Data export"
+        ]
+      }
+    },
+    "/api/data-export": {
+      "get": {
+        "description": "One CSV per table, the bank rows of each bank account in the standard import format and a readable list of operations. Needs a fresh session: a password or passkey sign-in within the last 5 minutes.",
+        "operationId": "DataExportController_download",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The zip archive.",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Recent authentication required, or called with an access token."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Download every data of the signed-in user as a zip",
+        "tags": [
+          "Data export"
+        ]
+      }
+    },
     "/api/oauth/metadata": {
       "get": {
         "description": "Served publicly by the MCP adapter as `/.well-known/oauth-authorization-server`.",
@@ -6543,6 +6611,37 @@
         ]
       }
     },
+    "/api/dashboard/todos": {
+      "get": {
+        "description": "What is waiting, most pressing first: bank data older than 7 days (or none yet), last month to close (else the current month’s budget to prepare), transactions to review, transfers that look like a repayment, prepaid renewals to decide, detected recurring items to confirm, investment values to update. Empty when all is done. Read only.",
+        "operationId": "TodosController_todos",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodosDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "The dashboard’s « À faire »",
+        "tags": [
+          "Dashboard"
+        ]
+      }
+    },
     "/api/spending/by-category": {
       "get": {
         "description": "Every `expense` transaction of the month, netted per category (refunds reduce their category), with the previous month and the average of the previous full months. Transfers never count; one-offs only with `includeOneOffs=true`.",
@@ -10024,7 +10123,7 @@
     },
     "/api/envelopes/{id}/transactions": {
       "post": {
-        "description": "An expense keeps its category and counts once in the month; the envelope pays it (or `amountCents` of it) and adds that to the month’s budget. A transfer out carries the envelope’s money (or `amountCents` of it) to its other account.",
+        "description": "An expense keeps its category and counts once in the month; the envelope pays it (or `amountCents` of it) and adds that to the month’s budget. A transfer out carries the envelope’s money (or `amountCents` of it) to its other account. Balances, statistics and net worth do not change. Open to `write` tokens (#537); detaching stays session only.",
         "operationId": "EnvelopesController_attach",
         "parameters": [
           {
@@ -10410,6 +10509,7 @@
         ]
       },
       "patch": {
+        "description": "Open to write tokens. A closed month refuses ticks and notes until it is reopened in the app.",
         "operationId": "MonthCloseController_update",
         "parameters": [
           {
@@ -11349,6 +11449,42 @@
         "required": [
           "code",
           "name"
+        ]
+      },
+      "DataExportSummaryDto": {
+        "type": "object",
+        "properties": {
+          "accounts": {
+            "type": "number",
+            "description": "Accounts, archived included."
+          },
+          "transactions": {
+            "type": "number",
+            "description": "Operations, entered by hand included."
+          },
+          "budgets": {
+            "type": "number",
+            "description": "Budget lines (targets and planned income)."
+          },
+          "envelopes": {
+            "type": "number"
+          },
+          "receivables": {
+            "type": "number",
+            "description": "Shares owed, both ways."
+          },
+          "investments": {
+            "type": "number",
+            "description": "Crypto holdings and the securities held in a PEA or a compte-titres."
+          }
+        },
+        "required": [
+          "accounts",
+          "transactions",
+          "budgets",
+          "envelopes",
+          "receivables",
+          "investments"
         ]
       },
       "AuthorizationDetailsDto": {
@@ -19063,6 +19199,103 @@
           "flow",
           "budget",
           "missing"
+        ]
+      },
+      "TodoKind": {
+        "type": "string",
+        "enum": [
+          "import",
+          "close",
+          "budget",
+          "review",
+          "repayment",
+          "renewal",
+          "subscriptions",
+          "values"
+        ],
+        "description": "`import` (bank data stale or none yet), `close` (last month to close), `budget` (the current month has no budget), `review` (transactions to review), `repayment` (transfers that look like a repayment), `renewal` (a prepaid plan renewing soon), `subscriptions` (detected recurring items to confirm), `values` (investment values to update)."
+      },
+      "TodoDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "description": "`import` (bank data stale or none yet), `close` (last month to close), `budget` (the current month has no budget), `review` (transactions to review), `repayment` (transfers that look like a repayment), `renewal` (a prepaid plan renewing soon), `subscriptions` (detected recurring items to confirm), `values` (investment values to update).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TodoKind"
+              }
+            ]
+          },
+          "dataUntil": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "`import`: the latest day of bank data, null when there is none yet."
+          },
+          "ageDays": {
+            "type": "integer",
+            "nullable": true,
+            "description": "`import`: days since `dataUntil`, null without data."
+          },
+          "month": {
+            "type": "string",
+            "example": "2026-10",
+            "description": "`close`: the month to close; `budget`: the month to budget."
+          },
+          "missing": {
+            "type": "integer",
+            "description": "`close`: accounts to update before closing."
+          },
+          "count": {
+            "type": "integer",
+            "description": "`review`, `repayment`, `subscriptions`, `values`: how many items."
+          },
+          "contactName": {
+            "type": "string",
+            "description": "`repayment`: the person of the first suggestion."
+          },
+          "amountCents": {
+            "type": "integer",
+            "description": "`repayment`: the first suggestion’s amount, in cents."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "`renewal`: the recurring item."
+          },
+          "name": {
+            "type": "string",
+            "description": "`renewal`: its name."
+          },
+          "renewalDate": {
+            "type": "string",
+            "format": "date",
+            "description": "`renewal`: the day it renews."
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "TodosDto": {
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date",
+            "description": "Today in Europe/Paris, the day the list is computed for."
+          },
+          "todos": {
+            "description": "Most pressing first; empty when all is done.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TodoDto"
+            }
+          }
+        },
+        "required": [
+          "today",
+          "todos"
         ]
       },
       "SpendingKind": {

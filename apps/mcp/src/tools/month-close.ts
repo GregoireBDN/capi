@@ -3,6 +3,8 @@ import type {
   BudgetSuggestionsDto,
   MonthCloseDto,
   MonthCloseStep,
+  RepaymentSuggestionDto,
+  TransactionDto,
   TransactionListDto,
 } from '../api/types.js'
 import {
@@ -34,7 +36,7 @@ export const monthCloseStatusTool = defineTool({
   name: 'month_close_status',
   title: 'Bilan du mois : étapes',
   description:
-    'Steps of « Bilan du mois » (default: the previous month) and what is left in each: statements not imported to the month end or with balance gaps, transactions in review, recurring items to confirm, price changes, budget, savings target and envelopes, investment values missing at the month end, closed or not. Steps are ticked in the app; close_months closes the month.',
+    'Steps of « Bilan du mois » (default: the previous month) and what is left in each: statements, review queue, subscriptions and price changes, budget, savings and envelopes, investment values, close.',
   inputSchema: {
     month: z
       .string()
@@ -106,7 +108,7 @@ export const monthCloseStatusTool = defineTool({
     )
     if (close.acknowledged.length > 0) {
       lines.push(
-        `Étapes cochées dans l'application : ${close.acknowledged.map((k) => STEP_LABELS[k]).join(', ')}.`,
+        `Étapes cochées : ${close.acknowledged.map((k) => STEP_LABELS[k]).join(', ')}.`,
       )
     }
     if (close.notes) lines.push(`Notes : ${close.notes}`)
@@ -119,11 +121,30 @@ export const monthCloseStatusTool = defineTool({
   },
 })
 
+/** « Remboursement de Camille ? » (#526): the transfer and what it would settle. */
+export function repaymentSuggestionLine(s: RepaymentSuggestionDto): string {
+  const from = s.direction === 'owed_to_me' ? 'de' : 'à'
+  const items = s.links
+    .map((l) => `${l.receivableId} (${euros(l.amountCents)})`)
+    .join(', ')
+  return `- ${frenchDate(s.bookingDate)} · ${s.label} · ${signedEuros(s.amountCents)} : remboursement ${from} ${s.contactName} ? id ${s.transactionId} · éléments : ${items}`
+}
+
+/** A review row, with « Prépayé 12 mois ? » when the API offers it (#439). */
+function reviewLine(t: TransactionDto): string {
+  const p = t.prepaidSuggestion
+  if (!p) return transactionLine(t)
+  const earlier = p.earlierOn
+    ? `, déjà débité le ${frenchDate(p.earlierOn)}`
+    : ''
+  return `${transactionLine(t)}\n  Prépayé ${p.termMonths} mois ?${earlier} (à déclarer dans l’application)`
+}
+
 export const reviewQueueTool = defineTool({
   name: 'review_queue',
   title: 'Opérations à revoir',
   description:
-    'Transactions to review (uncategorized or flagged; in the app, the « À revoir » filter of Opérations), newest first, with their id so they can be categorized (categorize_transactions), marked one-off or annotated.',
+    'What to review (in the app, « À revoir »): first the transfers that look like a repayment, with the transfer id and the item ids to pass to link_repayment (ask the owner first); then the transactions to review (uncategorized or flagged), newest first, with their id for categorize_transactions, mark_one_off or a note, and « Prépayé 12 mois ? » on a large debit that may be a yearly fee (declared in the app).',
   inputSchema: {
     month: z
       .string()
@@ -139,18 +160,35 @@ export const reviewQueueTool = defineTool({
       .describe('Rows, default 50.'),
   },
   async run({ api }, args) {
-    const list = await api.get<TransactionListDto>('/api/transactions', {
-      needsReview: true,
-      month: args.month,
-      limit: args.limit ?? 50,
-    })
+    const [list, allSuggestions] = await Promise.all([
+      api.get<TransactionListDto>('/api/transactions', {
+        needsReview: true,
+        month: args.month,
+        limit: args.limit ?? 50,
+      }),
+      api.get<RepaymentSuggestionDto[]>('/api/receivables/suggestions'),
+    ])
+    const suggestions = args.month
+      ? allSuggestions.filter((s) => s.bookingDate.startsWith(args.month ?? ''))
+      : allSuggestions
     const scope = args.month ? ` en ${frenchMonth(args.month)}` : ''
-    if (list.total === 0) return `Aucune opération à revoir${scope}.`
-    return [
+    const lines: string[] = []
+    if (suggestions.length > 0) {
+      lines.push(
+        `${suggestions.length} remboursement(s) à confirmer${scope} (link_repayment avec l’id du virement et ces éléments) :`,
+        ...suggestions.map(repaymentSuggestionLine),
+      )
+    }
+    if (list.total === 0) {
+      lines.push(`Aucune opération à revoir${scope}.`)
+      return lines.join('\n')
+    }
+    lines.push(
       `${list.total} opération(s) à revoir${scope}${list.items.length < list.total ? `, les ${list.items.length} plus récentes` : ''} :`,
-      ...list.items.map(transactionLine),
+      ...list.items.map(reviewLine),
       'Dans l’application : Opérations, filtre « À revoir ».',
-    ].join('\n')
+    )
+    return lines.join('\n')
   },
 })
 

@@ -1,0 +1,96 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
+import { TODO_KINDS, type TodoKind } from './todos'
+
+/**
+ * One thing to do (#532). Which fields are set depends on `kind`; the others
+ * are absent (see `Todo` in `todos.ts`).
+ */
+export class TodoDto {
+  @ApiProperty({
+    enum: TODO_KINDS,
+    enumName: 'TodoKind',
+    description:
+      '`import` (bank data stale or none yet), `close` (last month to close), `budget` (the current month has no budget), `review` (transactions to review), `repayment` (transfers that look like a repayment), `renewal` (a prepaid plan renewing soon), `subscriptions` (detected recurring items to confirm), `values` (investment values to update).',
+  })
+  kind!: TodoKind
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'date',
+    nullable: true,
+    description:
+      '`import`: the latest day of bank data, null when there is none yet.',
+  })
+  dataUntil?: string | null
+
+  @ApiPropertyOptional({
+    type: 'integer',
+    nullable: true,
+    description: '`import`: days since `dataUntil`, null without data.',
+  })
+  ageDays?: number | null
+
+  @ApiPropertyOptional({
+    type: String,
+    example: '2026-10',
+    description: '`close`: the month to close; `budget`: the month to budget.',
+  })
+  month?: string
+
+  @ApiPropertyOptional({
+    type: 'integer',
+    description: '`close`: accounts to update before closing.',
+  })
+  missing?: number
+
+  @ApiPropertyOptional({
+    type: 'integer',
+    description:
+      '`review`, `repayment`, `subscriptions`, `values`: how many items.',
+  })
+  count?: number
+
+  @ApiPropertyOptional({
+    type: String,
+    description: '`repayment`: the person of the first suggestion.',
+  })
+  contactName?: string
+
+  @ApiPropertyOptional({
+    type: 'integer',
+    description: '`repayment`: the first suggestion’s amount, in cents.',
+  })
+  amountCents?: number
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    description: '`renewal`: the recurring item.',
+  })
+  id?: string
+
+  @ApiPropertyOptional({ type: String, description: '`renewal`: its name.' })
+  name?: string
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'date',
+    description: '`renewal`: the day it renews.',
+  })
+  renewalDate?: string
+}
+
+export class TodosDto {
+  @ApiProperty({
+    type: String,
+    format: 'date',
+    description: 'Today in Europe/Paris, the day the list is computed for.',
+  })
+  today!: string
+
+  @ApiProperty({
+    type: [TodoDto],
+    description: 'Most pressing first; empty when all is done.',
+  })
+  todos!: TodoDto[]
+}

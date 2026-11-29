@@ -105,14 +105,17 @@ const PUBLIC_ROUTES = [
  * only change hand-entered lines of manual-source crypto accounts, 403
  * otherwise, `CryptoService.assertTokenMayWrite`). Account creation stays
  * session-only.
- * close_months (#342) uses `POST /api/month-close/:month/close`; reopening,
- * ticking steps and notes stay session-only.
+ * close_months (#342) uses `POST /api/month-close/:month/close` and
+ * update_month_review (#534) `PATCH /api/month-close/:month` (ticks and notes);
+ * reopening stays session-only.
  * split_transaction (#357) uses `PUT /api/transactions/:id/splits`; undoing a
  * split stays session-only.
  * The others were opened with the tokens for scripts and later tools.
  */
 const TOKEN_MUTATING_ROUTES: Record<string, TokenAccessLevel> = {
   'PATCH /api/categorization-rules/:id': 'write',
+  // #534: update_month_review (MCP) ticks steps and writes the notes.
+  'PATCH /api/month-close/:month': 'write',
   'PATCH /api/recurring/:id': 'write',
   'PATCH /api/transactions/:id': 'write',
   'PATCH /api/transactions/manual/:id': 'write',
@@ -132,10 +135,13 @@ const TOKEN_MUTATING_ROUTES: Record<string, TokenAccessLevel> = {
   'POST /api/categorization-rules/matches': 'read',
   'POST /api/categorization-rules/preview': 'read',
   'POST /api/categorization-rules/suggest': 'read',
-  // #518: create_envelope and add_to_envelope (MCP); changing, deleting,
-  // taking money out, attaching, splits and keys stay session-only.
+  // #518: create_envelope and add_to_envelope (MCP), #537: attaching an
+  // expense or a transfer out (add_to_envelope with `transaction`);
+  // changing, deleting, taking money out, detaching, splits and keys stay
+  // session-only.
   'POST /api/envelopes': 'write',
   'POST /api/envelopes/:id/top-up': 'write',
+  'POST /api/envelopes/:id/transactions': 'write',
   // MCP bank import tools (#103): the preview → commit flow, nothing else.
   'POST /api/imports/:id/commit': 'write',
   'POST /api/imports/preview': 'write',
@@ -599,7 +605,7 @@ describe('API route audit', () => {
       })
     })
 
-    it('lets a write token close a past month, never reopen it (#342)', async () => {
+    it('lets a write token tick, write notes and close a past month, never reopen it (#342, #534)', async () => {
       await asOwner(async ({ id }) => {
         const tokens = app.get(AccessTokensService, { strict: false })
         const read = await tokens.create(id, { name: 'Read', scope: 'read' })
@@ -607,12 +613,15 @@ describe('API route audit', () => {
         const calls = [
           [read.token, 'GET', '/api/month-close', 200],
           [read.token, 'GET', '/api/month-close/2020-01', 200],
+          [read.token, 'PATCH', '/api/month-close/2020-01', 403],
+          [write.token, 'PATCH', '/api/month-close/2020-01', 200],
           [read.token, 'POST', '/api/month-close/2020-01/close', 403],
           [write.token, 'POST', '/api/month-close/2020-01/close', 200],
           [write.token, 'POST', '/api/month-close/2020-01/close', 409],
+          // Closed: ticks and notes wait for a reopen, done in the app only.
+          [write.token, 'PATCH', '/api/month-close/2020-01', 409],
           [write.token, 'POST', '/api/month-close/2020-01/reopen', 403],
           [read.token, 'POST', '/api/month-close/2020-01/reopen', 403],
-          [write.token, 'PATCH', '/api/month-close/2020-01', 403],
           // Not over yet: the current month and later ones are refused.
           [write.token, 'POST', '/api/month-close/2999-01/close', 400],
         ] as const
@@ -622,7 +631,12 @@ describe('API route audit', () => {
             url,
             remoteAddress: nextIp(),
             headers: { authorization: `Bearer ${token}` },
-            payload: method === 'GET' ? undefined : {},
+            payload:
+              method === 'GET'
+                ? undefined
+                : method === 'PATCH'
+                  ? { acknowledged: ['recurring'], notes: 'Note fictive' }
+                  : {},
           })
           expect(res.statusCode, `${method} ${url}`).toBe(status)
         }
@@ -682,6 +696,46 @@ describe('API route audit', () => {
         expect((await send('DELETE', url, cookie)).statusCode).toBe(204)
         expect((await send('GET', url, cookie)).statusCode).toBe(404)
         expect((await send('DELETE', url, cookie)).statusCode).toBe(404)
+      })
+    })
+
+    it('hands the data archive to a fresh session only, never to a token (#548)', async () => {
+      await asOwner(async ({ id, cookie }) => {
+        const tokens = app.get(AccessTokensService, { strict: false })
+        const write = await tokens.create(id, { name: 'Write', scope: 'write' })
+        for (const url of ['/api/data-export', '/api/data-export/summary']) {
+          const res = await app.inject({
+            method: 'GET',
+            url,
+            remoteAddress: nextIp(),
+            headers: { authorization: `Bearer ${write.token}` },
+          })
+          expect(res.statusCode, url).toBe(403)
+        }
+
+        const stale = app.get(JwtService, { strict: false }).sign({
+          sub: id,
+          auth_time: Math.floor(Date.now() / 1000) - 3_600,
+        })
+        const refused = await send('GET', '/api/data-export', `token=${stale}`)
+        expect(refused.statusCode).toBe(403)
+        expect(refused.body).toContain('Recent authentication required')
+        // The counts only read: a session that is not fresh may see them.
+        const summary = await send(
+          'GET',
+          '/api/data-export/summary',
+          `token=${stale}`,
+        )
+        expect(summary.statusCode).toBe(200)
+        expect(summary.json()).toMatchObject({ accounts: 0, transactions: 0 })
+
+        const res = await send('GET', '/api/data-export', cookie)
+        expect(res.statusCode).toBe(200)
+        expect(res.headers['content-type']).toBe('application/zip')
+        expect(res.headers['content-disposition']).toMatch(
+          /^attachment; filename="capi-\d{4}-\d{2}-\d{2}\.zip"$/,
+        )
+        expect(res.rawPayload.subarray(0, 2).toString()).toBe('PK')
       })
     })
 

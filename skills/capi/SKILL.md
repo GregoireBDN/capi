@@ -21,7 +21,7 @@ Other answers from a tool: too many requests (429), wait the time it gives, then
 2. **Moves between the owner's own accounts are never income or expenses** (checking → Livret A, → PEA…). Their kind is `transfer`; never add them to spending or income.
 3. **Preview first, always.** Call every write tool first without `confirm`: it only reads and returns the exact preview of what would change. Show that preview and wait for the owner's explicit agreement (« oui », « vas-y », "yes") before calling the same tool again with the same arguments and `confirm: true`. An agreement covers the preview shown, nothing after it. Calling again changes nothing more (the tools are idempotent).
 4. **Amounts as text.** Pass amounts in euros as text (`"12,50"`, `"1 234,56"`) and crypto quantities as exact decimal text (`"0.01234567"`), digit for digit from the document. Never a floating-point number, never rounded.
-5. **No deleting.** No tool deletes or reopens anything. Deleting a transaction, a rule, an import or a line, reopening a month, creating an account, ticking a step of the review: tell the owner what to do in the app.
+5. **No deleting.** No tool deletes or reopens anything. Deleting a transaction, a rule, an import or a line, reopening a month, creating an account: tell the owner what to do in the app.
 6. **Partial months.** Statements are imported by hand, so the current month is often partial: the tools say how far the data goes and compare like for like. Repeat what they say (« données jusqu'au 18/11 ») instead of drawing conclusions from an incomplete month.
 7. **Privacy.** Never copy elsewhere (another tool, a file, a message outside the conversation) an account or contract number, a name, an address or the content of one of the owner's documents. Only the extracted values go to the Capi tools.
 8. **Read-only access.** If a write tool answers « lecture seule », say so: it takes a token or a connection allowed to write (« Autoriser les modifications »). Do not retry.
@@ -36,19 +36,24 @@ Other answers from a tool: too many requests (429), wait the time it gives, then
 
 For a plain question, call the read tool that fits, without loading a method file:
 
-| Question                                         | Tool                       |
-| ------------------------------------------------ | -------------------------- |
-| A month's spending, by category                  | `spending_by_category`     |
-| A trend over several months, a monthly average   | `spending_history`         |
-| Where the budget stands                          | `budget_status`            |
-| Finding transactions (a shop, an amount, a note) | `search_transactions`      |
-| Balances, net worth                              | `accounts_overview`        |
-| Savings, envelopes                               | `savings_and_goals`        |
-| How the month will end                           | `month_end_forecast`       |
-| Subscriptions, fixed costs, renewals             | `subscriptions`            |
-| Who owes what                                    | `owed_to_me`               |
-| Investments                                      | `list_investment_accounts` |
-| What was imported, up to when                    | `list_imports`             |
+| Question                                         | Tool                                 |
+| ------------------------------------------------ | ------------------------------------ |
+| A month's spending, by category                  | `spending_by_category`               |
+| A trend over several months, a monthly average   | `spending_history`                   |
+| Income by source, its monthly average            | `spending_history` (`kind: income`)  |
+| What is set aside, per savings account           | `spending_history` (`kind: savings`) |
+| What is saved each month, the savings rate       | `savings_and_goals`                  |
+| Where the budget stands                          | `budget_status`                      |
+| Finding transactions (a shop, an amount, a note) | `search_transactions`                |
+| Ce qu'il y a à faire                             | `todo_list`                          |
+| Balances, « libre », net worth                   | `accounts_overview`                  |
+| Net worth over time                              | `accounts_overview` (`months`)       |
+| Envelopes                                        | `savings_and_goals`                  |
+| How the month will end                           | `month_end_forecast`                 |
+| Subscriptions, fixed costs, renewals             | `subscriptions`                      |
+| Who owes what                                    | `owed_to_me`                         |
+| Investments, crypto per asset                    | `list_investment_accounts`           |
+| What was imported, up to when                    | `list_imports`                       |
 
 Answer in a few lines: the figure, its period and how far the data goes, and the comparison the tool gives. For example (synthetic figures):
 
@@ -56,8 +61,8 @@ Answer in a few lines: the figure, its period and how far the data goes, and the
 
 ## Good to know
 
-- **Envelopes** (« Enveloppes »): money set aside for a project, spread across accounts (they replaced the former savings goals). Never a transaction: they change no balance and no statistic; « libre » is the balance minus the envelopes. A balance below its envelopes is reported, never changed. What an envelope paid adds to that month's budget of its categories. Claude creates one (`create_envelope`) or adds to one from « libre » (`add_to_envelope`) only after the owner agreed, preview first; changing, deleting or taking money out of one is done in the app.
-- **Subscriptions**: a confirmed quarterly or yearly debit shows as a prepaid item (term, monthly equivalent, renewal date). Detected items not yet confirmed are flagged: the owner confirms them in « Abonnements ». Cancelling (« Résilier »): `cancel_subscription`, see [references/operations.md](references/operations.md).
+- **Envelopes** (« Enveloppes »): money set aside for a project, spread across accounts (they replaced the former savings goals). Never a transaction: they change no balance and no statistic; « libre » is the balance minus the envelopes. A balance below its envelopes is reported, never changed. What an envelope paid adds to that month's budget of its categories. Claude creates one (`create_envelope`), adds to one from « libre » (`add_to_envelope`) or lets one pay an expense or a transfer out (`add_to_envelope` with `transaction`, the « À ranger » ids of `savings_and_goals`) only after the owner agreed, preview first; changing, deleting, detaching or taking money out of one is done in the app.
+- **Subscriptions**: a confirmed quarterly or yearly debit shows as a prepaid item (term, monthly equivalent, renewal date). Detected items not yet confirmed are flagged: once the owner agrees, confirm or dismiss them with `review_subscriptions` (preview first). Cancelling (« Résilier »): `cancel_subscription`, see [references/operations.md](references/operations.md).
 - **Two writes the owner must ask for**: `cancel_subscription` and `forgive_debt`. Only when the owner asked for it in this conversation, never on your own initiative or as a step of a review; besides the preview, the client asks the owner to approve each of these calls.
 - **Money owed**: the owner's spending already counts only their own part of a shared expense; what is owed is never part of net worth; offsetting both sides is « Compenser », in the app.
 - **Forecast**: it projects from the day after the imported data ends, not from today; with old data, say it is only indicative and suggest importing the statement.

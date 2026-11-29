@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type {
   AccountEnvelopesDto,
   BudgetMonthDto,
+  DashboardHistoryDto,
   DashboardOverviewDto,
   EnvelopesDto,
   ForecastDto,
@@ -82,6 +83,7 @@ describe('tool list', () => {
       'owed_to_me',
       'preview_bank_import',
       'review_queue',
+      'review_subscriptions',
       'savings_and_goals',
       'search_transactions',
       'set_budget_targets',
@@ -94,6 +96,8 @@ describe('tool list', () => {
       'subscriptions',
       'sync_crypto_holdings',
       'sync_security_positions',
+      'todo_list',
+      'update_month_review',
       'update_rule',
     ])
     const writeTools = new Set([
@@ -111,6 +115,7 @@ describe('tool list', () => {
       'preview_bank_import',
       'commit_bank_import',
       'close_months',
+      'update_month_review',
       'split_transaction',
       'share_expense',
       'link_repayment',
@@ -118,6 +123,7 @@ describe('tool list', () => {
       'forgive_debt',
       'create_envelope',
       'add_to_envelope',
+      'review_subscriptions',
     ])
     // #597: the client asks the owner to approve each of these calls.
     const destructive = new Set(['cancel_subscription', 'forgive_debt'])
@@ -175,7 +181,11 @@ describe('accounts_overview', () => {
     })
     const { text, isError } = await call('accounts_overview')
     expect(isError).toBe(false)
-    expect(text).not.toContain('libre')
+    expect(text).not.toContain('€ libre')
+    // No envelope: « libre » is still given, the bank balances (#528).
+    expect(text).toContain(
+      'Libre sur les comptes bancaires (soldes moins enveloppes, déjà comptées dans le patrimoine) : 1 234,56 €.',
+    )
     expect(text).toContain('Patrimoine net : 12 345,67 €')
     expect(text).toContain('soit +345,67 € depuis')
     expect(text).toContain(
@@ -183,6 +193,90 @@ describe('accounts_overview', () => {
     )
     expect(text).toContain(
       'PEA (PEA, Banque Test) : 10 000,00 € au 30/09/2026 — pas à jour',
+    )
+  })
+  it('adds the month ends of net worth with `months` (#525)', async () => {
+    const overview: DashboardOverviewDto = {
+      netWorth: {
+        totalCents: 1234567,
+        cashCents: 234567,
+        investmentsCents: 1000000,
+        previousMonthEnd: '2026-10-31',
+        previousMonthEndCents: 1200000,
+        unknownBalanceCount: 0,
+      },
+      accounts: [
+        { ...checking, group: 'cash', dataUntil: '2026-11-10', stale: false },
+      ],
+      period: period(),
+      current: flow({ month: '2026-11' }),
+      previous: flow(),
+      reviewCount: 0,
+    }
+    const month = (
+      m: string,
+      balances: [typeof checking, number][],
+    ): DashboardHistoryDto['months'][number] => ({
+      month: m,
+      incomeCents: 0,
+      expenseCents: 0,
+      netCents: 0,
+      netWorthCents:
+        balances.length === 0
+          ? null
+          : balances.reduce((sum, [, c]) => sum + c, 0),
+      accounts: balances.map(([a, balanceCents]) => ({
+        accountId: a.id,
+        type: a.type,
+        balanceCents,
+      })),
+    })
+    const history: DashboardHistoryDto = {
+      months: [
+        month('2026-08', []),
+        month('2026-09', [[checking, 100000]]),
+        month('2026-10', [
+          [checking, 200000],
+          [pea, 1000000],
+        ]),
+        month('2026-11', [
+          [checking, 234567],
+          [livret, 0],
+          [pea, 1000000],
+        ]),
+      ],
+    }
+    const routes = {
+      '/api/dashboard/overview': overview,
+      '/api/envelopes': [],
+      '/api/dashboard/history': history,
+    }
+    const plain = await connect(routes)
+    const before = await plain.call('accounts_overview')
+    expect(before.text).not.toContain('Historique')
+    expect(
+      plain.calls.some((c) => c.url.pathname === '/api/dashboard/history'),
+    ).toBe(false)
+
+    const { call, calls } = await connect(routes)
+    const { text, isError } = await call('accounts_overview', { months: 3 })
+    expect(isError).toBe(false)
+    expect(text.startsWith(before.text)).toBe(true)
+    expect(
+      calls
+        .find((c) => c.url.pathname === '/api/dashboard/history')!
+        .url.searchParams.get('months'),
+    ).toBe('4')
+    expect(text).toContain('Historique du patrimoine sur 3 mois :')
+    expect(text).toContain(
+      "Évolution depuis fin septembre 2026, premier solde connu : +11 345,67 € (de 1 000,00 € à 12 345,67 €). La dernière ligne est le mois en cours, au chiffre d'aujourd'hui.",
+    )
+    expect(text).toContain('| 31/08/2026 | inconnu |  |  |')
+    expect(text).toContain(
+      '| 31/10/2026 | 12 000,00 € | 2 000,00 € | 10 000,00 € |',
+    )
+    expect(text).toContain(
+      "| novembre 2026 (aujourd'hui) | 12 345,67 € | 2 345,67 € | 10 000,00 € |",
     )
   })
   it('gives « libre » and the shortfall of accounts holding envelopes (#522)', async () => {
@@ -1006,7 +1100,7 @@ describe('subscriptions', () => {
     )
     expect(text).not.toMatch(/- 20\/01\/2027/)
     expect(text).toContain('Salle de sport')
-    expect(text).toContain('[détecté, non confirmé]')
+    expect(text).toContain('[détecté, non confirmé : review_subscriptions]')
     expect(text).not.toContain('Ancien abonnement')
     expect(text).toContain('[prix +2,00 € le 05/10/2026]')
   })
@@ -1320,8 +1414,51 @@ describe('savings_and_goals', () => {
         },
       },
     }
+    const offer = (
+      transactionId: string,
+      accountId: string,
+      amountCents: number,
+      label: string,
+      envelopes: { name: string; amountCents: number }[],
+      counterpartAccountId: string | null = null,
+    ) => ({
+      transaction: {
+        transactionId,
+        accountId,
+        bookingDate: '2026-11-03',
+        amountCents,
+        label,
+        categoryId: null,
+        counterpartAccountId,
+      },
+      envelopes: envelopes.map((e) => ({ envelopeId: 'e1', ...e })),
+    })
     const { call } = await connect({
       '/api/savings/overview': overview,
+      '/api/accounts': [checking, livret],
+      // « À ranger » (#537): what the app offers to put in envelopes.
+      '/api/envelopes/offers': {
+        savings: [
+          offer('s1', livret.id, 20000, 'VIR EPARGNE TEST', [
+            { name: 'Lisbonne', amountCents: 10000 },
+          ]),
+        ],
+        transfers: [
+          offer(
+            't1',
+            livret.id,
+            -15000,
+            'VIR VERS COURANT TEST',
+            [{ name: 'Lisbonne', amountCents: 30000 }],
+            checking.id,
+          ),
+        ],
+        expenses: [
+          offer('x1', checking.id, -8500, 'HOTEL FICTIF', [
+            { name: 'Lisbonne', amountCents: 10000 },
+          ]),
+        ],
+      },
       '/api/envelopes': [
         {
           id: 'e1',
@@ -1392,6 +1529,17 @@ describe('savings_and_goals', () => {
     expect(text).toContain(
       '- Lisbonne : 400,00 € sur 800,00 € (50 %) · Livret test 300,00 €, Courant test 100,00 € · a payé 85,00 € · pour le 30/06/2027 · 50,00 € par mois pendant 8 mois',
     )
+    expect(text).toContain('À ranger (3, à proposer au propriétaire')
+    expect(text).toContain(
+      '- Dépense : 03/11/2026 · -85,00 € · HOTEL FICTIF · Compte courant · Lisbonne (100,00 € sur ce compte) · id x1',
+    )
+    expect(text).toContain(
+      '- Virement : 03/11/2026 · -150,00 € · VIR VERS COURANT TEST · Livret A → Compte courant · Lisbonne (300,00 € sur ce compte) · id t1',
+    )
+    expect(text).toContain(
+      '- Épargne à répartir : 03/11/2026 · +200,00 € · VIR EPARGNE TEST · Livret A · selon la clé : Lisbonne 100,00 €',
+    )
+    expect(text).not.toContain('id s1')
     // The app's words (#407): Épargné, Mis de côté, Livrets et placements, Cible.
     expect(text).toContain(
       'Mis de côté en novembre 2026 : +900,00 € (livrets +400,00 €, placements +500,00 €).',

@@ -776,7 +776,9 @@ describe('AccountDetailPage', () => {
         2,
       ),
     )
-  })
+    // Calendar, sheet and typing: over 5 s on a loaded CI runner (failed
+    // #653 and #654 on 2026-11-29) while it takes about 1 s locally.
+  }, 15_000)
 
   it('edits and deletes a value', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
