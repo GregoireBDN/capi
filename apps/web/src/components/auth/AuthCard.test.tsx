@@ -90,16 +90,23 @@ describe('AuthCard', () => {
     expect(signUp()).not.toBeInTheDocument()
   })
 
-  it('shows the staging flask beside the name on staging only (#504)', () => {
-    const { unmount } = render(
-      <AppEnvironmentProvider value="staging">
-        <AuthCard registrationOpen={false} />
-      </AppEnvironmentProvider>,
-    )
-    expect(screen.getByTestId('staging-badge')).toHaveTextContent('Staging')
-    unmount()
+  it.each([
+    ['staging', 'Staging'],
+    ['local', 'Local'],
+  ] as const)(
+    'shows the %s mark beside the name (#504, #581)',
+    (environment, word) => {
+      render(
+        <AppEnvironmentProvider value={environment}>
+          <AuthCard registrationOpen={false} />
+        </AppEnvironmentProvider>,
+      )
+      expect(screen.getByTestId('environment-badge')).toHaveTextContent(word)
+    },
+  )
 
+  it('shows no mark on production (#581)', () => {
     render(<AuthCard registrationOpen={false} />)
-    expect(screen.queryByTestId('staging-badge')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('environment-badge')).not.toBeInTheDocument()
   })
 })

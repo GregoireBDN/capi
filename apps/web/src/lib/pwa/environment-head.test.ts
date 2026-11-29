@@ -51,6 +51,14 @@ describe('ENVIRONMENT_HEAD (#454)', () => {
     })
   })
 
+  it('gives a local server production’s files with a violet theme (#581)', () => {
+    const { themeColor, ...files } = ENVIRONMENT_HEAD.local
+    const { themeColor: _production, ...productionFiles } =
+      ENVIRONMENT_HEAD.production
+    expect(files).toEqual(productionFiles)
+    expect(themeColor).toEqual({ light: '#d9c5ff', dark: '#b699eb' })
+  })
+
   it('gives staging its own manifest, yellow icons and a yellow theme', () => {
     const staging = ENVIRONMENT_HEAD.staging
     const m = manifest(staging.manifest)
