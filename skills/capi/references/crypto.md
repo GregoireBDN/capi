@@ -15,13 +15,13 @@ Ask for every place holding coins: each exchange (Binance, Coinbase, others), ea
 
 ## 3. Check that everything matches
 
-With `list_investment_accounts` and `savings_and_goals`:
+With `list_investment_accounts` (each crypto account's assets: exact quantity, value, cost, result, the part « sans coût connu », and the places holding them) and `savings_and_goals`:
 
-- **Quantities**: per account and asset, ask the owner the quantity their exchange or Ledger Live shows and compare, digit for digit. A gap: an export that starts too late, a missing exchange, a staking reward not exported.
+- **Quantities**: per account and asset, ask the owner the quantity their exchange or Ledger Live shows and compare it with the tool's, digit for digit. A gap: an export that starts too late, a missing exchange, a staking reward not exported.
 - **Transfers**: a withdrawal from an exchange should appear once, linked to the Ledger's deposit; the total invested must not have moved with it. Moves left unlinked are in « À préciser ».
-- **Cost**: list the coins « sans coût connu » per account; each one is an answer to give in the app.
+- **Cost**: the coins « sans coût connu » are named per account and per asset; each one is an answer to give in the app.
 - `integrity_checks` for the month: crypto holdings against the last complete read.
 
 ## 4. Result
 
-Once everything matches, give per asset and per place: quantity, value, invested (cost), result in euros and %, and the realised gain of the year, as the tools give them. Mention the coins still of unknown cost and that the figures exclude them.
+Once everything matches, give from `list_investment_accounts`, per account and asset: quantity, value, cost, result, and where it is held; then the account's result and rate and its realised gain of the year. Copy them as the tool writes them, never a sum or a rate of your own. Mention the coins still of unknown cost and that the figures exclude them.

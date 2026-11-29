@@ -187,14 +187,15 @@ export const accountsOverviewTool = defineTool({
         ...inGroup.map((a) => accountLine(a, splits.get(a.id))),
       )
     }
-    if (splits.size > 0) {
-      const free = accounts
-        .filter((a) => BANK_TYPES.includes(a.type) && a.balanceCents !== null)
-        .reduce(
-          (sum, a) =>
-            sum + (splits.get(a.id)?.freeCents ?? a.balanceCents ?? 0),
-          0,
-        )
+    // Always given (#528), so the Skill never has Claude add balances up.
+    const bank = accounts.filter(
+      (a) => BANK_TYPES.includes(a.type) && a.balanceCents !== null,
+    )
+    if (bank.length > 0) {
+      const free = bank.reduce(
+        (sum, a) => sum + (splits.get(a.id)?.freeCents ?? a.balanceCents ?? 0),
+        0,
+      )
       lines.push(
         '',
         `Libre sur les comptes bancaires (soldes moins enveloppes, déjà comptées dans le patrimoine) : ${euros(free)}.`,

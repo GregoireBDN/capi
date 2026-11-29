@@ -36,19 +36,23 @@ Other answers from a tool: too many requests (429), wait the time it gives, then
 
 For a plain question, call the read tool that fits, without loading a method file:
 
-| Question                                         | Tool                       |
-| ------------------------------------------------ | -------------------------- |
-| A month's spending, by category                  | `spending_by_category`     |
-| A trend over several months, a monthly average   | `spending_history`         |
-| Where the budget stands                          | `budget_status`            |
-| Finding transactions (a shop, an amount, a note) | `search_transactions`      |
-| Balances, net worth (its history: `months`)      | `accounts_overview`        |
-| Savings, envelopes                               | `savings_and_goals`        |
-| How the month will end                           | `month_end_forecast`       |
-| Subscriptions, fixed costs, renewals             | `subscriptions`            |
-| Who owes what                                    | `owed_to_me`               |
-| Investments                                      | `list_investment_accounts` |
-| What was imported, up to when                    | `list_imports`             |
+| Question                                         | Tool                                 |
+| ------------------------------------------------ | ------------------------------------ |
+| A month's spending, by category                  | `spending_by_category`               |
+| A trend over several months, a monthly average   | `spending_history`                   |
+| Income by source, its monthly average            | `spending_history` (`kind: income`)  |
+| What is set aside, per savings account           | `spending_history` (`kind: savings`) |
+| What is saved each month, the savings rate       | `savings_and_goals`                  |
+| Where the budget stands                          | `budget_status`                      |
+| Finding transactions (a shop, an amount, a note) | `search_transactions`                |
+| Balances, « libre », net worth                   | `accounts_overview`                  |
+| Net worth over time                              | `accounts_overview` (`months`)       |
+| Envelopes                                        | `savings_and_goals`                  |
+| How the month will end                           | `month_end_forecast`                 |
+| Subscriptions, fixed costs, renewals             | `subscriptions`                      |
+| Who owes what                                    | `owed_to_me`                         |
+| Investments, crypto per asset                    | `list_investment_accounts`           |
+| What was imported, up to when                    | `list_imports`                       |
 
 Answer in a few lines: the figure, its period and how far the data goes, and the comparison the tool gives. For example (synthetic figures):
 

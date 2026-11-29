@@ -4,13 +4,14 @@ A full picture of the owner's money, their projects, and a short plan that respe
 
 ## 1. Facts first (read only)
 
-Call, in one go: `accounts_overview`, `spending_history` (last 6 to 12 months), `budget_status`, `savings_and_goals`, `subscriptions`, `owed_to_me`, `list_investment_accounts`, `month_end_forecast`. Then give, in a few lines each:
+Call, in one go: `accounts_overview` with `months: 12` (net worth over the year), `savings_and_goals`, `spending_history` (expenses) and `spending_history` with `kind: income`, then `kind: savings` (last 12 months each), `budget_status`, `subscriptions`, `owed_to_me`, `list_investment_accounts`, `month_end_forecast`. Every figure below is read from them: say which, never recompute it. Then give, in a few lines each:
 
-- **Income and spending**: monthly average of each over the complete months, and what is saved (income − spending, transfers excluded). Savings rate = saved ÷ income.
-- **Fixed costs**: subscriptions and fixed bills per month, as a share of income.
-- **Emergency fund** (« matelas de sécurité »): what sits on checking and savings accounts minus the envelopes (« libre », given by `accounts_overview`: never subtract it yourself), counted in months of spending. Rule of thumb: 3 to 6 months; more with irregular income.
+- **Income, spending and what is saved**: the « Moyennes par mois (mois complets) » of `savings_and_goals` (3, 6 and 12 months): income, spending, « épargné » (income − spending, transfers excluded) and the savings rate (« taux »). Where income comes from: `spending_history` `kind: income`, by category with its average; where the savings went (« Mis de côté » per savings account or investment): `spending_history` `kind: savings`.
+- **Fixed costs**: the confirmed recurring debits per month of `subscriptions` (subscriptions, fixed costs), as a share of the average income.
+- **Emergency fund** (« matelas de sécurité »): the « Libre sur les comptes bancaires » line of `accounts_overview` (balances minus envelopes; without it, no envelope exists and every bank balance is free), counted in months of the average spending. Rule of thumb: 3 to 6 months; more with irregular income.
+- **Net worth over time**: the month ends and the change over the year from `accounts_overview` (`months`), cash and investments apart; for a longer view, `months: 36` or more.
 - **Envelopes**: each one, its amount against its target and date, on pace or late.
-- **Investments**: value by type (PEA, compte-titres, life insurance, employee savings, crypto), invested vs value, share of net worth.
+- **Investments**: value by type (PEA, compte-titres, life insurance, employee savings, crypto), invested vs value and result, as `list_investment_accounts` gives them (crypto per asset), and their share of net worth.
 - **Owed**: what others owe, never counted in net worth.
 - Say how far the data goes. If the last import is old, say the review is only indicative.
 
