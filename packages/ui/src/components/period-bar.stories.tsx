@@ -175,3 +175,86 @@ export const WithStatus: Story = {
     </div>
   ),
 }
+
+const MONTHS = Array.from({ length: 12 }, (_, index) => index)
+/** Every month of the year, long and short: the room the period keeps (#591). */
+const RESERVE = MONTHS.map(long)
+const RESERVE_SHORT = MONTHS.map((index) => {
+  const text = short(index)
+  return text.charAt(0).toUpperCase() + text.slice(1)
+})
+
+/**
+ * Every month one under the other (#591): the period keeps the room of the
+ * widest name, so the arrows, the period and the state never move or resize
+ * when the month changes, on a phone or a computer.
+ */
+export const StableWidth: Story = {
+  args: Default.args,
+  render: () => (
+    <div className="space-y-6">
+      {[
+        { width: 880, status: true, label: 'Computer, with the state' },
+        { width: 390, status: false, label: '390px (phone)' },
+        { width: 320, status: false, label: '320px (phone)' },
+      ].map(({ width, status, label }) => (
+        <figure key={width} className="space-y-1.5">
+          <figcaption className="text-muted-foreground text-xs">
+            {label}
+          </figcaption>
+          <div className="space-y-1" style={{ width }}>
+            {MONTHS.map((index) => (
+              <div
+                key={index}
+                data-month={index}
+                className="@container bg-glass-chrome px-2 py-1"
+              >
+                <PeriodBar
+                  aria-label="Mois"
+                  previous={{ label: 'Mois précédent', onClick: noop }}
+                  next={{ label: 'Mois suivant', onClick: noop }}
+                >
+                  <PeriodBarLabel
+                    text={long(index)}
+                    shortText={RESERVE_SHORT[index]}
+                    reserve={RESERVE}
+                    shortReserve={RESERVE_SHORT}
+                    className={status ? 'flex-none' : undefined}
+                  />
+                  {status && (
+                    <PeriodBarStatus
+                      tone={index === 10 ? 'partial' : 'complete'}
+                      text={
+                        index === 10
+                          ? 'Données jusqu’au 16 nov. · comparées au 1–16 oct.'
+                          : 'Mois complet'
+                      }
+                      shortText={index === 10 ? 'Jusqu’au 16 nov.' : undefined}
+                      progress={16 / 30}
+                    />
+                  )}
+                </PeriodBar>
+              </div>
+            ))}
+          </div>
+        </figure>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    // Every period of a column is as wide, and starts at the same place.
+    for (const frame of canvasElement.querySelectorAll('figure')) {
+      const labels = [
+        ...frame.querySelectorAll('[data-slot="period-bar-label"]'),
+      ].map((label) => label.getBoundingClientRect())
+      for (const rect of labels) {
+        await expect(Math.round(rect.width)).toBe(Math.round(labels[0].width))
+        await expect(Math.round(rect.left)).toBe(Math.round(labels[0].left))
+      }
+    }
+    // Each bar fits its frame, 320px included.
+    for (const bar of canvasElement.querySelectorAll('[data-month]')) {
+      await expect(bar.scrollWidth).toBeLessThanOrEqual(bar.clientWidth)
+    }
+  },
+}
