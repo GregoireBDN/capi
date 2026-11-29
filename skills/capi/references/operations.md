@@ -11,6 +11,8 @@ The tools describe their own arguments; this file says when to use which, and wh
 - The date is today in Europe/Paris unless the owner says otherwise, never in the future.
 - The preview shows transactions already there on the same day with the same amount: one blocks the entry until the owner confirms it is a different one.
 - When the statement is imported, the bank's line replaces the entered one and keeps its category and note.
+- Exceptional (left out of averages): `mark_one_off` once it is entered.
+- « En fait c'était 14,50 € » on a transaction entered by hand: `add_transaction` with its `id` and only what changes (amount, date, label, account); the preview shows before → after. An imported line never changes (the bank's values).
 
 ## Filing
 

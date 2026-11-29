@@ -36,7 +36,7 @@ export const monthCloseStatusTool = defineTool({
   name: 'month_close_status',
   title: 'Bilan du mois : étapes',
   description:
-    'Steps of « Bilan du mois » (default: the previous month) and what is left in each: statements not imported to the month end or with balance gaps, transactions in review, recurring items to confirm, price changes, budget, savings target and envelopes, investment values missing at the month end, closed or not. Steps are ticked in the app; close_months closes the month.',
+    'Steps of « Bilan du mois » (default: the previous month) and what is left in each: statements, review queue, subscriptions and price changes, budget, savings and envelopes, investment values, close.',
   inputSchema: {
     month: z
       .string()
@@ -108,7 +108,7 @@ export const monthCloseStatusTool = defineTool({
     )
     if (close.acknowledged.length > 0) {
       lines.push(
-        `Étapes cochées dans l'application : ${close.acknowledged.map((k) => STEP_LABELS[k]).join(', ')}.`,
+        `Étapes cochées : ${close.acknowledged.map((k) => STEP_LABELS[k]).join(', ')}.`,
       )
     }
     if (close.notes) lines.push(`Notes : ${close.notes}`)

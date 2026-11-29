@@ -19,3 +19,13 @@ Moved to [`web-mobile-layout.md`](web-mobile-layout.md#mobile-layout-conventions
 ## Verre (glass)
 
 Moved to [`web-glass.md`](web-glass.md#verre-glass).
+
+## Centring to the pixel
+
+The owner checks alignment to the pixel (#563): a count, an icon or a label in a fixed box is centred on its **ink**, not on its line box, within **0.5 CSS px**, measured on the rendered pixels.
+
+- **Labels are centred on their capitals**: the text in a control sits in an element with `cap-trim` (`text-box: trim-both cap alphabetic`, in `@capi/ui/globals.css`), so the flex box centres the capitals the eye centres. `Button`, `Badge`, `Toggle`, `SegmentedControlItem` and `Kbd` wrap their plain-text children in one (`capText`, `lib/cap-text.tsx`); a caller passing its own element gives it `cap-trim`. A label cut with « … » takes `cap-trim-truncate`, never `truncate`: the trimmed box clips descenders and accents unless it clips sideways only. Without it Chromium, which rounds a font's ascent and descent to whole pixels, draws small text up to 1.6px high; Firefox, which has no `text-box`, falls back to the line box, centred within 0.01em for Instrument Sans.
+- **A number alone in a disc** (`CountPill`, `NotificationCount`) uses proportional digits (a tabular « 1 » sits 0.5px right of its cell's centre; columns of numbers keep `tabular-nums`) and keeps its disc on whole pixels (`useWholePixel`, `hooks/use-whole-pixel.ts`, a margin of less than a pixel): browsers draw an HTML text's baseline on a whole pixel, so digits in a disc landing at y.5 sat half a pixel high or low depending on where the page put it (the owner saw it on the « 18 » of Mouvements' tab). A larger control's label keeps that half pixel. The check measures the discs at four fractions of a pixel.
+- **Sizes in whole pixels**: Chromium draws a text's baseline on a whole CSS pixel, so a box or an icon of 23.1px moves its neighbour's text by up to 0.5px. A fixed box and the icon beside a label get whole-pixel sizes (the month bar's calendar is `1em`, 22px at the app's root).
+- **An icon is centred on its drawing, not its grid**: one drawn off its 24px grid's middle is moved by that much, in percent of its own size, where it is used for its centre (`Checkbox`'s check, 0.5 of 24 high: `translate-y-[2.083%]`). An icon in a button takes the label's colour, never a lower opacity.
+- **Checked automatically**: Storybook's « Foundations / Alignement » (`apps/ui-docs/src/foundations/alignment/`) renders every primitive that puts text or an icon in a fixed box, screenshots it with and without its ink (Vitest browser mode, 2×, light and dark) and fails above 0.5px; `pnpm --filter @capi/ui-docs test-storybook`. A new primitive of that kind gets a specimen there.

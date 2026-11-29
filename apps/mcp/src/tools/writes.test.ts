@@ -188,6 +188,162 @@ describe('add_transaction', () => {
   })
 })
 
+describe('add_transaction with id (#536)', () => {
+  const manual = tx(ID_1, {
+    manual: true,
+    amountCents: -1250,
+    rawLabel: 'Boulangerie',
+    bookingDate: '2026-11-13',
+  })
+  const routes = (rows: TransactionDto[] = [manual]) => ({
+    '/api/accounts': accounts,
+    'GET /api/transactions': (url: URL): TransactionListDto => {
+      const ids = url.searchParams.get('ids')?.split(',')
+      const items = ids
+        ? rows.filter((r) => ids.includes(r.id))
+        : rows.filter(
+            (r) =>
+              r.accountId === url.searchParams.get('accountId') &&
+              r.bookingDate === url.searchParams.get('from'),
+          )
+      return { items, total: items.length, page: 1, limit: 100 }
+    },
+    [`PATCH /api/transactions/manual/${ID_1}`]: (_url: URL, body: unknown) => {
+      const b = body as { amountCents?: number; direction?: string }
+      return {
+        ...manual,
+        amountCents:
+          b.amountCents === undefined
+            ? manual.amountCents
+            : b.direction === 'in'
+              ? b.amountCents
+              : -b.amountCents,
+      }
+    },
+  })
+
+  it('previews before → after, then sends only what changed', async () => {
+    const { call, writes } = await connect(routes())
+    const preview = await call('add_transaction', { id: ID_1, amount: '14,50' })
+    expect(preview.isError).toBe(false)
+    expect(preview.text).toContain('APERÇU')
+    expect(preview.text).toMatch(/Montant : -12,50\s€ → -14,50\s€/)
+    expect(writes()).toHaveLength(0)
+
+    const { text } = await call('add_transaction', {
+      id: ID_1,
+      amount: '14,50',
+      date: '2026-11-12',
+      account: 'titres',
+      confirm: true,
+    })
+    expect(writes()).toHaveLength(1)
+    expect(writes()[0]?.body).toEqual({
+      amountCents: 1450,
+      direction: 'out',
+      bookingDate: '2026-11-12',
+      accountId: mealVoucher.id,
+    })
+    expect(text).toContain('Opération corrigée')
+    expect(text).toContain(
+      `add_transaction id "${ID_1}", amount "-12,50", date "2026-11-13", account "${checking.name}", confirm: true`,
+    )
+  })
+
+  it('changes nothing when the values are already those', async () => {
+    const { call, writes } = await connect(routes())
+    const { text } = await call('add_transaction', {
+      id: ID_1,
+      amount: '12,50',
+      label: 'Boulangerie',
+      confirm: true,
+    })
+    expect(text).toContain('Rien à modifier')
+    expect(writes()).toHaveLength(0)
+  })
+
+  it('refuses an imported row before any write', async () => {
+    const { call, writes } = await connect(routes([tx(ID_1)]))
+    const { text, isError } = await call('add_transaction', {
+      id: ID_1,
+      amount: '14,50',
+      confirm: true,
+    })
+    expect(isError).toBe(true)
+    expect(text).toContain("vient d'un import")
+    expect(writes()).toHaveLength(0)
+  })
+
+  it('checks the duplicates on the new day, leaving itself out', async () => {
+    const other = tx(ID_2, {
+      manual: true,
+      amountCents: -1450,
+      bookingDate: '2026-11-13',
+    })
+    const { call, writes } = await connect(routes([manual, other]))
+    const blocked = await call('add_transaction', {
+      id: ID_1,
+      amount: '14,50',
+      confirm: true,
+    })
+    expect(blocked.text).toContain("Rien n'a été modifié")
+    expect(blocked.text).toContain(ID_2)
+    expect(writes()).toHaveLength(0)
+
+    await call('add_transaction', {
+      id: ID_1,
+      amount: '14,50',
+      allowDuplicate: true,
+      confirm: true,
+    })
+    expect(writes()).toHaveLength(1)
+  })
+
+  it.each([
+    [{ category: 'courses' }, /categorize_transactions/],
+    [{ date: '2026-11-15' }, /dans le futur/],
+    [{ account: 'PEA' }, /n'est pas un compte courant/],
+    [{ amount: '0' }, /invalide/],
+  ])('refuses %o before writing', async (args, message) => {
+    const { call, writes } = await connect(routes())
+    const { text, isError } = await call('add_transaction', {
+      id: ID_1,
+      ...args,
+      confirm: true,
+    })
+    expect(isError).toBe(true)
+    expect(text).toMatch(message)
+    expect(writes()).toHaveLength(0)
+  })
+
+  it('refuses an amount change on a split row', async () => {
+    const split = { ...manual, splits: [{}, {}] } as unknown as TransactionDto
+    const { call, writes } = await connect(routes([split]))
+    const { text, isError } = await call('add_transaction', {
+      id: ID_1,
+      amount: '14,50',
+      confirm: true,
+    })
+    expect(isError).toBe(true)
+    expect(text).toContain('ventilée')
+    expect(writes()).toHaveLength(0)
+  })
+
+  it('says « lecture seule » with a read token', async () => {
+    const { call } = await connect({
+      ...routes(),
+      [`PATCH /api/transactions/manual/${ID_1}`]: jsonError(403, {}),
+    })
+    const { text, isError } = await call('add_transaction', {
+      id: ID_1,
+      label: 'Pâtisserie',
+      confirm: true,
+    })
+    expect(isError).toBe(true)
+    expect(text).toMatch(/lecture seule/)
+  })
+})
+
 describe('categorize_transactions', () => {
   const rows = [
     uncategorized(ID_1),

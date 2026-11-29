@@ -21,7 +21,7 @@ import {
   monthCloseStatusTool,
   reviewQueueTool,
 } from './month-close.js'
-import { closeMonthsTool } from './month-close-writes.js'
+import { closeMonthsTool, updateMonthReviewTool } from './month-close-writes.js'
 import { integrityChecksTool } from './integrity.js'
 import { monthReviewTool } from './review.js'
 import { owedToMeTool } from './owed.js'
@@ -42,9 +42,12 @@ import {
 } from './transaction-writes.js'
 import { splitTransactionTool } from './split-writes.js'
 import { searchTransactionsTool } from './transactions.js'
+import { todoListTool } from './todos.js'
 
 export const readTools = [
   accountsOverviewTool,
+  // #532: the dashboard's « À faire ».
+  todoListTool,
   searchTransactionsTool,
   listCategoriesTool,
   spendingByCategoryTool,
@@ -93,6 +96,8 @@ export const writeTools = [
   setInvestedAmountTool,
   // #342: close past months (reopening stays in the app).
   closeMonthsTool,
+  // #534: tick the review's subscriptions step, write the month's notes.
+  updateMonthReviewTool,
   // #357: split a transaction, refund parts included (undo in the app).
   splitTransactionTool,
   // #359: share an expense, link a repayment (letting go stays in the app).

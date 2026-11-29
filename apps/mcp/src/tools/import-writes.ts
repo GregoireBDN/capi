@@ -360,7 +360,7 @@ function describePreview(
 export const previewBankImportTool = defineTool({
   name: 'preview_bank_import',
   title: 'Aperçu d’un import de relevé',
-  description: `Preview a bank statement for a checking or savings account, like the app's import page: new, already imported and conflicting rows, the running balance check, proposed categories. The file is the CIC CSV export, a CSV of a format saved in the app, or any other statement converted into the standard format (header \`${STANDARD_FORMAT.header}\`, signed euros, ${STANDARD_FORMAT.dateLayout}; full method: Capi skill, « import de relevé »). Give filePath (owner's machine) or content (the CSV text). ${NOTHING_WRITTEN} The previewId expires after 24 hours.`,
+  description: `Preview a bank statement for a checking or savings account: new, duplicate and conflicting rows, balance check, categories. File: the CIC CSV, a format saved in the app, or a statement converted to the standard format (header \`${STANDARD_FORMAT.header}\`, signed euros, ${STANDARD_FORMAT.dateLayout}; method: Capi skill, « import de relevé »). Give filePath (owner's machine) or content (the CSV text). ${NOTHING_WRITTEN} The previewId expires after 24 hours.`,
   write: { idempotent: true },
   inputSchema: {
     account: z
@@ -374,14 +374,14 @@ export const previewBankImportTool = defineTool({
       .max(4096)
       .optional()
       .describe(
-        'Absolute path of the .csv file on the owner’s machine (~ allowed), at most 5 MB, sent as is: the CIC export (Windows-1252), a standard-format file or a file of a format saved in the app.',
+        'Absolute path of the .csv file on the owner’s machine (~ allowed), at most 5 MB, sent as is: the CIC export (Windows-1252), a standard-format file or one of a format saved in the app.',
       ),
     content: z
       .string()
       .max(IMPORT_FILE_MAX_BYTES)
       .optional()
       .describe(
-        `The CSV text itself, header line included: usually a statement you converted into the standard format (\`${STANDARD_FORMAT.header}\`), or the text of a CIC export.`,
+        `The CSV text, header line included: usually a statement converted to the standard format (\`${STANDARD_FORMAT.header}\`), or a CIC export.`,
       ),
     fileName: z
       .string()

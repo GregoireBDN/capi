@@ -32,6 +32,9 @@ export default defineConfig({
               {
                 browser: 'chromium',
                 ...(process.env.CI ? { launch: { channel: 'chrome' } } : {}),
+                // 2×, like a phone: Foundations/Alignement measures ink to
+                // the half CSS pixel (#563).
+                context: { deviceScaleFactor: 2 },
               },
             ],
           },

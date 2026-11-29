@@ -21,7 +21,7 @@ Other answers from a tool: too many requests (429), wait the time it gives, then
 2. **Moves between the owner's own accounts are never income or expenses** (checking → Livret A, → PEA…). Their kind is `transfer`; never add them to spending or income.
 3. **Preview first, always.** Call every write tool first without `confirm`: it only reads and returns the exact preview of what would change. Show that preview and wait for the owner's explicit agreement (« oui », « vas-y », "yes") before calling the same tool again with the same arguments and `confirm: true`. An agreement covers the preview shown, nothing after it. Calling again changes nothing more (the tools are idempotent).
 4. **Amounts as text.** Pass amounts in euros as text (`"12,50"`, `"1 234,56"`) and crypto quantities as exact decimal text (`"0.01234567"`), digit for digit from the document. Never a floating-point number, never rounded.
-5. **No deleting.** No tool deletes or reopens anything. Deleting a transaction, a rule, an import or a line, reopening a month, creating an account, ticking a step of the review: tell the owner what to do in the app.
+5. **No deleting.** No tool deletes or reopens anything. Deleting a transaction, a rule, an import or a line, reopening a month, creating an account: tell the owner what to do in the app.
 6. **Partial months.** Statements are imported by hand, so the current month is often partial: the tools say how far the data goes and compare like for like. Repeat what they say (« données jusqu'au 18/11 ») instead of drawing conclusions from an incomplete month.
 7. **Privacy.** Never copy elsewhere (another tool, a file, a message outside the conversation) an account or contract number, a name, an address or the content of one of the owner's documents. Only the extracted values go to the Capi tools.
 8. **Read-only access.** If a write tool answers « lecture seule », say so: it takes a token or a connection allowed to write (« Autoriser les modifications »). Do not retry.
@@ -45,6 +45,7 @@ For a plain question, call the read tool that fits, without loading a method fil
 | What is saved each month, the savings rate       | `savings_and_goals`                  |
 | Where the budget stands                          | `budget_status`                      |
 | Finding transactions (a shop, an amount, a note) | `search_transactions`                |
+| Ce qu'il y a à faire                             | `todo_list`                          |
 | Balances, « libre », net worth                   | `accounts_overview`                  |
 | Net worth over time                              | `accounts_overview` (`months`)       |
 | Envelopes                                        | `savings_and_goals`                  |

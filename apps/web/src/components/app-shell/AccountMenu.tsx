@@ -141,9 +141,7 @@ function Avatar({ name, size }: { name: string; size: 'sm' | 'lg' }) {
         size === 'sm' ? 'size-[44px] text-[15px]' : 'size-[56px] text-[20px]',
       )}
     >
-      <span className="block [text-box:trim-both_cap_alphabetic]">
-        {initials(name)}
-      </span>
+      <span className="cap-trim block">{initials(name)}</span>
     </span>
   )
 }

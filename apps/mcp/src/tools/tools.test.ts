@@ -96,6 +96,8 @@ describe('tool list', () => {
       'subscriptions',
       'sync_crypto_holdings',
       'sync_security_positions',
+      'todo_list',
+      'update_month_review',
       'update_rule',
     ])
     const writeTools = new Set([
@@ -113,6 +115,7 @@ describe('tool list', () => {
       'preview_bank_import',
       'commit_bank_import',
       'close_months',
+      'update_month_review',
       'split_transaction',
       'share_expense',
       'link_repayment',

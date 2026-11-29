@@ -11,7 +11,7 @@ Ask for every place holding coins: each exchange (Binance, Coinbase, others), ea
 1. **Exchanges first, full history.** Binance and Coinbase: the « Transactions » export since the account was opened, imported in the app (« Crypto › Ajouter › Une plateforme »). An exchange Capi does not read: a manual crypto account, its holdings recorded with `sync_crypto_holdings` (see [placements.md](placements.md)).
 2. **The Ledger as a wallet**: « Ajouter › Un wallet › Ledger », with each account's **public key** (xpub, or the `0x` address for Ethereum and tokens), never the 24 words. The app reads the balances from the chain.
 3. **The Ledger Live history**: in Ledger Live « Paramètres › Comptes › Exporter l'historique des opérations », then « Importer l'historique Ledger Live » in the wallet's « ⋮ ». Transfers are matched by transaction hash, then by amount and date with the exchanges' withdrawals.
-4. **« À préciser »** on each account page: answer every arrival or departure left (« Depuis une plateforme », « Achetés ailleurs » with the price paid, « Reçus gratuitement », « Vendus ou donnés »). A coin without an answer has no known cost and stays out of the gains.
+4. **« À préciser »** on each account page: answer every arrival or departure left (« Depuis une plateforme », « Achetés ailleurs » with the price paid, « Reçus gratuitement », « Vendus ou donnés »). A coin without an answer has no known cost and stays out of the gains. `list_investment_accounts` with `account` lists each question and its possible other sides, to walk the owner through them.
 
 ## 3. Check that everything matches
 
