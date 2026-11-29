@@ -19,6 +19,16 @@
 // comes back in the index. « ✎ Corriger » is a plain link to the pull
 // request's Claude thread, or to the pull request. Still no token here.
 //
+// How to test (#644): the index gives each preview the « À tester » steps of
+// its pull request body (`steps`, plain text, read by preview.sh); a card
+// with steps links to /tester/<n>, one numbered step per line, the expected
+// result apart, a path opened on the preview, and « ✓ Fusionner » at the end
+// when the pull request waits for review.
+//
+// Home-screen icon: « Aperçus », its own icon (deploy/preview-panel/icon.svg),
+// distinct from the app's. The 180 px PNG is inlined below (ICON_PNG) so the
+// panel stays three files.
+//
 // Node's standard library only: nothing to install, run read-only by
 // deploy/preview-panel/compose.yml.
 import { randomBytes } from 'node:crypto'
@@ -45,10 +55,11 @@ const THREAD_LINK = new RegExp(
 const TAILNET = new BlockList()
 TAILNET.addSubnet('100.64.0.0', 10, 'ipv4')
 TAILNET.addSubnet('fd7a:115c:a1e0::', 48, 'ipv6')
+const APP_NAME = process.env.PANEL_APP_NAME ?? 'Aperçus'
 
 const SECURITY_HEADERS = {
   'Content-Security-Policy':
-    "default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+    "default-src 'none'; style-src 'self'; img-src 'self'; manifest-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
   'X-Frame-Options': 'DENY',
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
@@ -102,6 +113,30 @@ export async function clientAddress(req) {
     .filter(Boolean)
   const last = plainAddress(forwarded.at(-1))
   return last && isTailnet(last) ? last : null
+}
+
+const validPath = (value) =>
+  typeof value === 'string' && /^\/[A-Za-z0-9/_.~?=&%-]{0,100}$/.test(value)
+
+/**
+ * The test steps of a preview, checked again: at most 8, plain text of 200
+ * characters, an optional path on the preview. Each is split at its first
+ * « → » into what to do and what to see.
+ */
+export function testSteps(preview) {
+  if (!Array.isArray(preview.steps)) return []
+  return preview.steps
+    .filter((step) => step && typeof step.text === 'string' && step.text.trim())
+    .slice(0, 8)
+    .map((step) => {
+      const text = step.text.replace(/\s+/g, ' ').trim().slice(0, 200)
+      const cut = text.indexOf('→')
+      return {
+        action: (cut >= 0 ? text.slice(0, cut) : text).trim(),
+        expect: cut >= 0 ? text.slice(cut + 1).trim() : '',
+        path: validPath(step.path) ? step.path : '',
+      }
+    })
 }
 
 /** The link of « Corriger »: the pull request's Claude thread, or the pull request. */
@@ -279,6 +314,13 @@ function tokenNotice(token) {
     : ''
 }
 
+/** The card's link to its test page, when its pull request says how to test. */
+function steps(preview) {
+  const count = testSteps(preview).length
+  if (!count) return ''
+  return `<a class="test-link" href="/tester/${preview.number}"><span>🧪 Comment tester</span><span class="count">${count} étape${count > 1 ? 's' : ''} ›</span></a>`
+}
+
 // Each state's icon, always the same small size beside the title: its tone
 // (orange = on its way, green = ready, grey = going, red = failed), its
 // drawing and its name (title and label). Images take about 6 minutes.
@@ -361,6 +403,7 @@ function card(preview, request, { confirmReset, confirmMerge, mergeEnabled }) {
       <h2 class="title">${escape(preview.title)}</h2>
       ${stateBadge(preview)}
     </header>
+    ${steps(preview)}
     ${review(preview, request, { confirmMerge, mergeEnabled })}
     <form method="post" action="${action}" class="seg" aria-label="Apparence">
       ${seg('staging', 'Staging')}${seg('production', 'Production')}
@@ -382,6 +425,62 @@ function card(preview, request, { confirmReset, confirmMerge, mergeEnabled }) {
     }
     ${busy ? '<p class="toast">Application en cours…</p>' : ''}
   </article>`
+}
+
+/** /tester/<n>: the steps of one preview, big and numbered, for the phone. */
+export async function renderTestPage(n) {
+  const index = await readIndex()
+  const preview = validNumber(n)
+    ? index.previews.find((p) => String(p.number) === n)
+    : undefined
+  if (!preview) return null
+  const list = testSteps(preview)
+  const base = String(preview.url).replace(/\/$/, '')
+  const items = list.map(
+    (step, i) => `
+    <li class="step">
+      <span class="step-num">${i + 1}</span>
+      <div class="step-body">
+        <p class="step-do">${escape(step.action)}</p>
+        ${step.expect ? `<p class="step-see">✓ ${escape(step.expect)}</p>` : ''}
+      </div>
+      ${step.path ? `<a class="step-go" href="${escape(base + step.path)}" aria-label="Ouvrir ${escape(step.path)} sur l'aperçu">↗</a>` : ''}
+    </li>`,
+  )
+  const canMerge =
+    preview.review &&
+    preview.state === 'up' &&
+    preview.sha &&
+    index.mergeToken?.enabled === true
+  return `<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Tester #${preview.number} · Aperçus</title>
+${HEAD_ICONS}
+<link rel="stylesheet" href="/panel.css">
+</head>
+<body>
+<main>
+  <nav class="top">
+    <a class="back" href="/#pr-${preview.number}" aria-label="Aperçus">‹</a>
+    <h1>🧪 Tester <a class="num" href="${escape(preview.pullUrl)}">#${preview.number}</a></h1>
+  </nav>
+  <p class="test-title">${escape(preview.title)}</p>
+  ${
+    items.length
+      ? `<ol class="steps">${items.join('')}</ol>`
+      : '<p class="empty">Pas d\'étapes dans la pull request.</p>'
+  }
+  <div class="btns">
+    <a class="btn" href="${escape(preview.url)}">Ouvrir l'aperçu</a>
+    ${canMerge ? `<a class="btn ok" href="/?merge=${preview.number}#pr-${preview.number}">✓ Fusionner</a>` : ''}
+  </div>
+</main>
+</body>
+</html>`
 }
 
 export async function renderPage(url) {
@@ -410,6 +509,7 @@ export async function renderPage(url) {
 <meta name="color-scheme" content="light dark">
 ${busy ? '<meta http-equiv="refresh" content="5">' : moving ? '<meta http-equiv="refresh" content="15">' : ''}
 <title>Aperçus · Capi</title>
+${HEAD_ICONS}
 <link rel="stylesheet" href="/panel.css">
 </head>
 <body>
@@ -425,6 +525,35 @@ ${busy ? '<meta http-equiv="refresh" content="5">' : moving ? '<meta http-equiv=
 </body>
 </html>`
 }
+
+// The page as a home-screen app: name, icon, full screen, the page's colours.
+const HEAD_ICONS = `<link rel="icon" type="image/png" href="/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="${escape(APP_NAME)}">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#eef1f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f141c" media="(prefers-color-scheme: dark)">`
+
+const MANIFEST = JSON.stringify({
+  name: APP_NAME,
+  short_name: APP_NAME,
+  start_url: '/',
+  scope: '/',
+  display: 'standalone',
+  background_color: '#eef1f6',
+  theme_color: '#eef1f6',
+  icons: [
+    { src: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
+  ],
+})
+
+// icon.svg drawn at 180 × 180, 64 colours (iOS rounds the corners itself).
+const ICON_PNG = Buffer.from(
+  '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',
+  'base64',
+)
 
 async function readForm(req) {
   const chunks = []
@@ -453,6 +582,26 @@ export async function handle(req, res) {
   try {
     if (req.method === 'GET' && url.pathname === '/') {
       return send(res, 200, await renderPage(url))
+    }
+    // iOS also asks for the -precomposed name when it adds the page.
+    if (
+      req.method === 'GET' &&
+      (url.pathname === '/apple-touch-icon.png' ||
+        url.pathname === '/apple-touch-icon-precomposed.png')
+    ) {
+      return send(res, 200, ICON_PNG, 'image/png', {
+        'Cache-Control': 'public, max-age=86400',
+      })
+    }
+    if (req.method === 'GET' && url.pathname === '/manifest.webmanifest') {
+      return send(res, 200, MANIFEST, 'application/manifest+json')
+    }
+    const tester = /^\/tester\/([^/]+)$/.exec(url.pathname)
+    if (req.method === 'GET' && tester) {
+      const page = await renderTestPage(tester[1])
+      return page
+        ? send(res, 200, page)
+        : send(res, 404, 'Not found', 'text/plain')
     }
     if (req.method === 'GET' && url.pathname === '/panel.css') {
       return send(res, 200, await readFile(CSS_FILE), 'text/css; charset=utf-8')

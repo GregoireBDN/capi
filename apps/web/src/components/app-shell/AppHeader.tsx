@@ -8,7 +8,11 @@ import { ROUTES } from '#/lib/routes'
 import { AccountMenu } from './AccountMenu'
 import { useSetPageActionsSlot, useSetPageBackSlot } from './page-actions'
 import { CapiWordmark } from '#/components/brand/CapiWordmark'
-import { StagingBadge } from './StagingBadge'
+import {
+  EnvironmentBadge,
+  environmentBanner,
+  onEnvironmentBanner,
+} from './EnvironmentBadge'
 
 /**
  * Header of the authenticated layout, on every width (#386, the owner's
@@ -36,8 +40,10 @@ import { StagingBadge } from './StagingBadge'
  * Glass (#505): one block with the month bar and the sidebar, a soft
  * shadow below instead of a line, round glass buttons.
  *
- * On staging (#454, `APP_ENVIRONMENT`) it is yellow (`env-banner`) with
- * « Staging » beside the name, so it is never taken for production.
+ * Its colour and the mark beside the name tell the environment (#454, #581,
+ * `APP_ENVIRONMENT`, the owner's « C · Chantier »): violet and hatched on a
+ * local server, yellow on staging, the usual glass and the name alone on
+ * production (`EnvironmentBadge`).
  */
 export function AppHeader({ user }: { user: UserDto }) {
   const { openMobile, setOpenMobile } = useSidebar()
@@ -47,7 +53,7 @@ export function AppHeader({ user }: { user: UserDto }) {
   // not mounted until opened, and Mouvements' « ⋮ » and Opérations' chip read
   // it (`useKnownReviewCount`). ☰ shows no dot (the owner, #393).
   useReviewCount()
-  const staging = useAppEnvironment() === 'staging'
+  const environment = useAppEnvironment()
 
   return (
     <header
@@ -56,7 +62,7 @@ export function AppHeader({ user }: { user: UserDto }) {
         // Glass chrome (#505): no line below, a soft shadow instead; on a
         // month page the bar's shadow ends the block (`globals.css`).
         'glass-chrome group/header relative z-20 flex h-12 shrink-0 items-center gap-1 px-2 md:gap-2 md:px-3',
-        staging && 'env-banner',
+        environmentBanner(environment),
       )}
     >
       <a
@@ -84,8 +90,11 @@ export function AppHeader({ user }: { user: UserDto }) {
       >
         {/* 44px like the buttons, moved down by half the « p »'s descender
             so « Ca » sits on the header's middle line (#434). */}
-        <CapiWordmark className="h-8 translate-y-[9%]" onBanner={staging} />
-        {staging && <StagingBadge />}
+        <CapiWordmark
+          className="h-8 translate-y-[9%]"
+          onBanner={onEnvironmentBanner(environment)}
+        />
+        <EnvironmentBadge environment={environment} />
       </Link>
       <div
         ref={setBackSlot}

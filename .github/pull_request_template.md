@@ -6,7 +6,9 @@ Closes #
 
 ## À tester
 
-<!-- Visual PRs (`visuel`): 2 to 5 steps for the owner on the preview, each « screen › action → what he should see ». Delete for other PRs. -->
+<!-- Every PR that changes the app (it gets a preview): 2 to 5 numbered French steps for the owner on the preview, each « Écran › action → ce qu'il doit voir », optionally starting with the page's path in backticks. Shown on « 🧪 Tester » in the previews panel (#644). Example:
+1. `/comptes` Comptes › regarde la liste → chaque compte tient sur une ligne
+Delete for PRs without a preview (docs, MCP only, CI). -->
 
 ## How tested
 

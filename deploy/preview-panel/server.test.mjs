@@ -45,6 +45,11 @@ const previews = [
     review: true,
     sha: SHA14,
     threadUrl: THREAD,
+    steps: [
+      { text: 'Comptes › touche un compte → la liste tient', path: '/comptes' },
+      { text: 'Budget <b>gras</b> › rien', path: 'javascript:alert(1)' },
+      { text: '   ', path: '/x' },
+    ],
   }),
   preview(15, {
     visual: true,
@@ -68,7 +73,7 @@ const writeIndex = (
   )
 await writeIndex()
 
-const { handle, nextRequest, isTailnet, stateBadge, inTransition } =
+const { handle, nextRequest, isTailnet, stateBadge, inTransition, testSteps } =
   await import('./server.mjs')
 let server
 let base
@@ -165,6 +170,35 @@ test('nextRequest keeps nothing outside the allow-list from the old file', () =>
     new URLSearchParams('autoSignIn=on'),
   )
   assert.deepEqual(next, { look: 'production', autoSignIn: true })
+})
+
+test('the page has its own home-screen icon and manifest', async () => {
+  const html = await (await fetch(base + '/')).text()
+  assert.match(
+    html,
+    /<link rel="apple-touch-icon" href="\/apple-touch-icon.png">/,
+  )
+  assert.match(html, /<link rel="manifest" href="\/manifest.webmanifest">/)
+  assert.match(html, /apple-mobile-web-app-title" content="Aperçus"/)
+  const icon = await fetch(base + '/apple-touch-icon.png')
+  assert.equal(icon.status, 200)
+  assert.equal(icon.headers.get('content-type'), 'image/png')
+  const bytes = Buffer.from(await icon.arrayBuffer())
+  assert.equal(bytes.subarray(1, 4).toString(), 'PNG')
+  assert.equal(bytes.readUInt32BE(16), 180)
+  assert.equal(
+    (await fetch(base + '/apple-touch-icon-precomposed.png')).status,
+    200,
+  )
+  const res = await fetch(base + '/manifest.webmanifest')
+  assert.match(
+    res.headers.get('content-security-policy'),
+    /manifest-src 'self'/,
+  )
+  const manifest = await res.json()
+  assert.equal(manifest.name, 'Aperçus')
+  assert.equal(manifest.display, 'standalone')
+  assert.equal(manifest.icons[0].src, '/apple-touch-icon.png')
 })
 
 const page = async (path = '/') => (await fetch(base + path)).text()
@@ -341,4 +375,42 @@ test('each state has its pill; only a ready preview can be opened', async () => 
   ].map((m) => m[1])
   assert.deepEqual(opens, ['22'])
   await writeIndex()
+})
+
+test('a card with test steps links to its test page; one without does not', async () => {
+  const html = await (await fetch(base + '/')).text()
+  assert.match(html, /href="\/tester\/14"[^>]*>.*2 étapes/s)
+  assert.doesNotMatch(html, /href="\/tester\/12"/)
+})
+
+test('the test page: numbered steps, expected result apart, path on the preview, Fusionner', async () => {
+  const res = await fetch(base + '/tester/14')
+  const html = await res.text()
+  assert.equal(res.status, 200)
+  assert.match(res.headers.get('content-security-policy'), /default-src 'none'/)
+  assert.match(html, /<p class="step-do">Comptes › touche un compte<\/p>/)
+  assert.match(html, /<p class="step-see">✓ la liste tient<\/p>/)
+  assert.match(html, /href="https:\/\/capi-pr-14\.gbodin\.cloud\/comptes"/)
+  assert.match(html, /Budget &lt;b&gt;gras&lt;\/b&gt;/)
+  assert.doesNotMatch(html, /javascript:/)
+  assert.doesNotMatch(html, /<script/)
+  assert.match(html, /href="\/\?merge=14#pr-14"/)
+  assert.equal((html.match(/class="step"/g) ?? []).length, 2)
+})
+
+test('the test page of a preview without steps or unknown', async () => {
+  const html = await (await fetch(base + '/tester/12')).text()
+  assert.match(html, /Pas d'étapes/)
+  assert.doesNotMatch(html, /Fusionner/)
+  assert.equal((await fetch(base + '/tester/99')).status, 404)
+  assert.equal((await fetch(base + '/tester/..%2Fx')).status, 404)
+})
+
+test('testSteps keeps at most 8 steps of 200 characters', () => {
+  const steps = testSteps({
+    steps: Array.from({ length: 12 }, () => ({ text: 'x'.repeat(300) })),
+  })
+  assert.equal(steps.length, 8)
+  assert.equal(steps[0].action.length, 200)
+  assert.deepEqual(testSteps({ steps: 'nope' }), [])
 })

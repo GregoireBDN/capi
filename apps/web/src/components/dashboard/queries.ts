@@ -3,8 +3,10 @@ import {
   dashboardControllerHistory,
   dashboardControllerOverview,
   dashboardControllerReview,
+  todosControllerTodos,
 } from '#/api'
 import { unwrap } from '#/lib/queries'
+import type { Todo } from './glance'
 
 /** Months of history shown by the charts and the net worth sparkline. */
 export const HISTORY_MONTHS = 12
@@ -16,6 +18,7 @@ export const dashboardKeys = {
   history: (months: number) => ['dashboard', 'history', months] as const,
   review: (month: string | undefined) =>
     ['dashboard', 'review', month ?? 'default'] as const,
+  todos: ['dashboard', 'todos'] as const,
 }
 
 /**
@@ -68,3 +71,19 @@ export function dashboardReviewQuery(month?: string) {
     placeholderData: keepPreviousData,
   })
 }
+
+/**
+ * « À faire » (#532), computed by the API for the web and the MCP alike.
+ * Refetched on mount: imports, the review queue and the month close change
+ * it elsewhere.
+ */
+export const dashboardTodosQuery = queryOptions({
+  queryKey: dashboardKeys.todos,
+  queryFn: async () => {
+    const data = await unwrap(todosControllerTodos({ throwOnError: false }))
+    // Each kind carries its own fields (`Todo`); the DTO lists them all as
+    // optional.
+    return data.todos as Todo[]
+  },
+  staleTime: 0,
+})

@@ -6,7 +6,7 @@ Every open pull request that changes the app gets its own copy of Capi on the se
 
 Moved word for word from `CLAUDE.md` by #626, which keeps a one-line summary of each and links here.
 
-- **Pull request previews** (#599, [`docs/runbooks/previews.md`]()): every push to a pull request that changes the app builds its images (`preview.yml`, never for a fork) and comments the address `capi-pr-<n>.gbodin.cloud` (tailnet, demo data only); the server pulls them by itself every 30 seconds (`deploy/preview.sh`, main's copy, at most 3 previews). Test a pull request there, from the phone, instead of a server on the owner's Mac. `gbodin.cloud` lists the running `visuel` ones (they take the slots first); `capi-previews.gbodin.cloud` switches a preview's look, demo sign-in and demo data through an allow-list (#608), merges a pull request waiting for the owner or opens its Claude thread to ask a fix (#630, owner's devices only, the tested commit only), and a preview signs in the demo account by itself (`auth/demo-sign-in.ts`: `DEMO_AUTO_SIGN_IN` and the `_staging` database only, never production data).
+- **Pull request previews** (#599, [`docs/runbooks/previews.md`]()): every push to a pull request that changes the app builds its images (`preview.yml`, never for a fork) and comments the address `capi-pr-<n>.gbodin.cloud` (tailnet, demo data only); the server pulls them by itself every 30 seconds (`deploy/preview.sh`, main's copy, at most 3 previews). Test a pull request there, from the phone, instead of a server on the owner's Mac. `gbodin.cloud` lists the running `visuel` ones (they take the slots first); `capi-previews.gbodin.cloud` switches a preview's look, demo sign-in and demo data through an allow-list (#608), merges a pull request waiting for the owner or opens its Claude thread to ask a fix (#630, owner's devices only, the tested commit only), shows the pull request's « À tester » steps on « 🧪 Tester » (#644), and a preview signs in the demo account by itself (`auth/demo-sign-in.ts`: `DEMO_AUTO_SIGN_IN` and the `_staging` database only, never production data).
 
 ## How it works
 
@@ -52,8 +52,23 @@ gbodin.cloud (portal)            « À tester »: the running previews labelled 
 - **Order**: pull requests labelled `visuel` take the 3 slots first, then the most recently updated.
 - **Index**: every run of `preview.sh` writes `/srv/capi-previews/public/index.json` (number, title, labels, state, address, settings). The panel serves it at `/index.json`; the portal's Homepage reads it there, on the `proxy` network.
 - **Panel** (`deploy/preview-panel/`): a Node script with no dependency, in a read-only container running as `deploy`'s uid with no capability, **no Docker socket, no secret, no database**. It shows the index and writes what the owner asks to `requests/pr-<n>.json`, nothing else: plain HTML forms, no script in the page, a strict CSP, and a post is refused unless its `Origin` is the panel's own (a page elsewhere in the browser can't change a preview). `preview.sh sync` keeps it running and restarts it when the staging deploy installs new files.
+- **On the home screen**: the panel is its own little app, « Aperçus », with its own icon (`deploy/preview-panel/icon.svg`, violet stacked screens and a green tick, distinct from Capi's), served as `/apple-touch-icon.png` (180 px, inlined in `server.mjs` so the panel stays three files) with `/manifest.webmanifest`. On the iPhone: Safari › Partager › Sur l'écran d'accueil. It opens full screen. The name can be changed with `PANEL_APP_NAME`.
 - **Applying**: the `capi-previews-apply.path` unit starts `preview.sh apply` (as `deploy`) when a request is written. It reads each request through an **allow-list** (`look` ∈ staging, production; `autoSignIn` a boolean; `reset` a short id): anything else is dropped and counted in the journal, never copied. A changed look or sign-in rewrites those two lines of the preview's `.env`, copies main's compose files into the preview's folder again (as a deploy does) and recreates `api` and `web`; `DEMO_AUTO_SIGN_IN` is set on `api`, which reads it (it once sat under `migrate`, where the switch changed nothing); a new reset id runs `seed-demo.js --reset` once. Within a few seconds; at the latest on the next `sync`.
 - **Demo sign-in**: `POST /api/auth/demo-sign-in` signs in `usertest@finances.test` only when `DEMO_AUTO_SIGN_IN=true` **and** the database is the `_staging` one named by `DEMO_STAGING_DATABASE` (`apps/api/src/auth/demo-sign-in.ts`), otherwise 404. Only the preview override sets the variable, on by default. The sign-in page then signs in by itself, except right after « Se déconnecter » in the same tab (a « Compte démo » button then waits for a tap).
+
+## How to test (#644)
+
+```text
+PR body                                  panel card                 /tester/<n>
+## À tester                              🧪 Comment tester · 2 ›     ① Comptes › regarde la liste  ↗
+1. `/comptes` Comptes › regarde la liste                               ✓ chaque compte tient…
+   → chaque compte tient sur une ligne                              ② …
+2. Touche « Livret A » → le solde s'affiche                         [Ouvrir l'aperçu] [✓ Fusionner]
+```
+
+- **Read by `preview.sh`** with the pull request list (no extra call): the list items of the section headed `PREVIEW_TEST_HEADING` (`À tester`, Capi's settings block), up to the next heading; comments and HTML dropped, plain text only, at most 8 steps of 200 characters. A leading path in backticks (`` `/comptes` ``) is kept apart when it matches `/[A-Za-z0-9/_.~?=&%-]*` and opened on the preview (↗). The index gives each preview its `steps`; the panel checks them again.
+- **The panel**: a card with steps gets « 🧪 Comment tester · N étapes »; `/tester/<n>` shows them big and numbered, what to see after « → » in green, « Ouvrir l'aperçu », and « ✓ Fusionner » (the card's confirmation) when the pull request waits for review. No steps, no link.
+- **Who writes them**: every session that opens a pull request changing the app (template, `CLAUDE.md`).
 
 ## Merge or ask a fix from the panel (#630)
 
