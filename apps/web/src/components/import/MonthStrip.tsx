@@ -65,29 +65,29 @@ export function MonthStrip({ months }: { months: readonly CoverageMonth[] }) {
   )
 }
 
-const TRACK: Record<MonthCoverage, string | undefined> = {
+const DOT: Record<MonthCoverage, string> = {
   full: 'bg-success',
-  partial: 'bg-success/50',
+  partial: 'bg-success/40',
   gap: 'bg-destructive',
-  before: undefined,
-  current: undefined,
+  before: 'bg-muted',
+  current: 'border-muted-foreground/50 border border-dashed',
 }
 
 /**
- * The same months as one bar (#540, the owner's « Une barre » for an
- * account's row): green imported, a red piece where a month is missing.
+ * The same months as dots (#540, the owner's « Pastilles » for an account's
+ * row): green imported, light green in part, red missing.
  */
-export function MonthTrack({ months }: { months: readonly CoverageMonth[] }) {
+export function MonthDots({ months }: { months: readonly CoverageMonth[] }) {
   return (
     <ol
       aria-label="Mois importés"
-      className="bg-muted flex h-2.5 w-full overflow-hidden rounded-full"
+      className="flex items-center justify-between gap-0.5"
     >
       {months.map(({ month, coverage }) => (
         <li
           key={month}
           data-coverage={coverage}
-          className={cn('h-full flex-1', TRACK[coverage])}
+          className={cn('size-2.5 shrink-0 rounded-full', DOT[coverage])}
         >
           <span className="sr-only">
             {monthName.format(date(month))} : {SPOKEN[coverage]}

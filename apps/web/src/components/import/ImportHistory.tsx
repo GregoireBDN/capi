@@ -34,7 +34,7 @@ import {
   undoDescription,
 } from './format'
 import { coverageMonths } from './import-coverage'
-import { MonthStrip, MonthTrack } from './MonthStrip'
+import { MonthDots, MonthStrip } from './MonthStrip'
 
 interface ImportHistoryProps {
   /** The bank accounts, one card each (#540). */
@@ -318,12 +318,9 @@ function AccountRow({ group, today, activeId, onOpen }: AccountRowProps) {
         <Icon className="size-4" />
       </span>
       <span className="min-w-0 flex-1 space-y-1.5">
-        <span className="block truncate font-medium">{group.name}</span>
-        <span className="flex items-center gap-3">
-          <span className="min-w-0 flex-1">
-            <MonthTrack months={coverageMonths(group.imports, today)} />
-          </span>
-          <span className="text-muted-foreground flex w-16 shrink-0 items-center justify-end gap-1 text-xs whitespace-nowrap">
+        <span className="flex items-baseline justify-between gap-2">
+          <span className="truncate font-medium">{group.name}</span>
+          <span className="text-muted-foreground flex shrink-0 items-center gap-1 text-xs whitespace-nowrap">
             {waiting ? (
               <HourglassIcon
                 aria-label="Aperçu en attente"
@@ -337,9 +334,12 @@ function AccountRow({ group, today, activeId, onOpen }: AccountRowProps) {
                 />
               )
             )}
-            {last ? lastDay(last, today.slice(0, 4)) : !waiting && 'Aucun'}
+            <span className="hidden min-[360px]:inline">
+              {last ? lastDay(last, today.slice(0, 4)) : !waiting && 'Aucun'}
+            </span>
           </span>
         </span>
+        <MonthDots months={coverageMonths(group.imports, today)} />
       </span>
       <ChevronRightIcon
         aria-hidden
@@ -374,12 +374,15 @@ function AccountImports({
     (i) => i.status === 'pending' && i.id !== activeId,
   )
   const thisYear = today.slice(0, 4)
+  const last = committed.at(0)
   return (
     <>
       <SheetHeader>
         <SheetTitle>{group.name}</SheetTitle>
-        <SheetDescription className="sr-only">
-          Les imports de ce compte
+        <SheetDescription className={last ? undefined : 'sr-only'}>
+          {last
+            ? `Dernier import le ${lastDay(last, thisYear)}`
+            : 'Les imports de ce compte'}
         </SheetDescription>
       </SheetHeader>
       <div className="space-y-4 px-4 pb-6">
