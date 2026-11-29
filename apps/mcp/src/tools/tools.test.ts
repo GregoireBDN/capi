@@ -1414,8 +1414,51 @@ describe('savings_and_goals', () => {
         },
       },
     }
+    const offer = (
+      transactionId: string,
+      accountId: string,
+      amountCents: number,
+      label: string,
+      envelopes: { name: string; amountCents: number }[],
+      counterpartAccountId: string | null = null,
+    ) => ({
+      transaction: {
+        transactionId,
+        accountId,
+        bookingDate: '2026-11-03',
+        amountCents,
+        label,
+        categoryId: null,
+        counterpartAccountId,
+      },
+      envelopes: envelopes.map((e) => ({ envelopeId: 'e1', ...e })),
+    })
     const { call } = await connect({
       '/api/savings/overview': overview,
+      '/api/accounts': [checking, livret],
+      // « À ranger » (#537): what the app offers to put in envelopes.
+      '/api/envelopes/offers': {
+        savings: [
+          offer('s1', livret.id, 20000, 'VIR EPARGNE TEST', [
+            { name: 'Lisbonne', amountCents: 10000 },
+          ]),
+        ],
+        transfers: [
+          offer(
+            't1',
+            livret.id,
+            -15000,
+            'VIR VERS COURANT TEST',
+            [{ name: 'Lisbonne', amountCents: 30000 }],
+            checking.id,
+          ),
+        ],
+        expenses: [
+          offer('x1', checking.id, -8500, 'HOTEL FICTIF', [
+            { name: 'Lisbonne', amountCents: 10000 },
+          ]),
+        ],
+      },
       '/api/envelopes': [
         {
           id: 'e1',
@@ -1486,6 +1529,17 @@ describe('savings_and_goals', () => {
     expect(text).toContain(
       '- Lisbonne : 400,00 € sur 800,00 € (50 %) · Livret test 300,00 €, Courant test 100,00 € · a payé 85,00 € · pour le 30/06/2027 · 50,00 € par mois pendant 8 mois',
     )
+    expect(text).toContain('À ranger (3, à proposer au propriétaire')
+    expect(text).toContain(
+      '- Dépense : 03/11/2026 · -85,00 € · HOTEL FICTIF · Compte courant · Lisbonne (100,00 € sur ce compte) · id x1',
+    )
+    expect(text).toContain(
+      '- Virement : 03/11/2026 · -150,00 € · VIR VERS COURANT TEST · Livret A → Compte courant · Lisbonne (300,00 € sur ce compte) · id t1',
+    )
+    expect(text).toContain(
+      '- Épargne à répartir : 03/11/2026 · +200,00 € · VIR EPARGNE TEST · Livret A · selon la clé : Lisbonne 100,00 €',
+    )
+    expect(text).not.toContain('id s1')
     // The app's words (#407): Épargné, Mis de côté, Livrets et placements, Cible.
     expect(text).toContain(
       'Mis de côté en novembre 2026 : +900,00 € (livrets +400,00 €, placements +500,00 €).',
