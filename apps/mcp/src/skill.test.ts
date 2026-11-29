@@ -87,6 +87,7 @@ describe('Capi skill', () => {
       'create_rule',
       'create_envelope',
       'add_to_envelope',
+      'review_subscriptions',
     ])
       expect(all).toContain(`\`${name}\``)
     expect(all).toContain('date;amount;label;balance')
@@ -157,7 +158,7 @@ describe('tool definitions size', () => {
   it(`stays under ${TOOL_DEFINITIONS_BUDGET} characters`, async () => {
     const { client } = await connect({})
     const { tools: listed } = await client.listTools()
-    expect(listed).toHaveLength(41)
+    expect(listed).toHaveLength(42)
     const size = listed.reduce((sum, t) => sum + JSON.stringify(t).length, 0)
     expect(size).toBeLessThanOrEqual(TOOL_DEFINITIONS_BUDGET)
   })

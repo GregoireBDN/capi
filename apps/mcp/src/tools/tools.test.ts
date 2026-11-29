@@ -83,6 +83,7 @@ describe('tool list', () => {
       'owed_to_me',
       'preview_bank_import',
       'review_queue',
+      'review_subscriptions',
       'savings_and_goals',
       'search_transactions',
       'set_budget_targets',
@@ -119,6 +120,7 @@ describe('tool list', () => {
       'forgive_debt',
       'create_envelope',
       'add_to_envelope',
+      'review_subscriptions',
     ])
     // #597: the client asks the owner to approve each of these calls.
     const destructive = new Set(['cancel_subscription', 'forgive_debt'])
@@ -1095,7 +1097,7 @@ describe('subscriptions', () => {
     )
     expect(text).not.toMatch(/- 20\/01\/2027/)
     expect(text).toContain('Salle de sport')
-    expect(text).toContain('[détecté, non confirmé]')
+    expect(text).toContain('[détecté, non confirmé : review_subscriptions]')
     expect(text).not.toContain('Ancien abonnement')
     expect(text).toContain('[prix +2,00 € le 05/10/2026]')
   })

@@ -1,58 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import type { ReceivableDto, RecurringItemDto } from '../api/types.js'
-import { checking, restaurants } from '../test/fixtures.js'
+import type { ReceivableDto } from '../api/types.js'
+import { restaurants, streamflix } from '../test/fixtures.js'
 import { type Call, connect } from '../test/mock-api.js'
 
 const ITEM = '00000000-0000-4000-8000-0000000000e1'
-
-const streamflix: RecurringItemDto = {
-  id: '00000000-0000-4000-8000-0000000000r1',
-  accountId: checking.id,
-  accountName: checking.name,
-  merchantKey: 'streamflix',
-  searchText: 'STREAMFLIX',
-  name: 'Streamflix',
-  direction: 'debit',
-  status: 'confirmed',
-  categoryId: null,
-  categorySlug: null,
-  categoryName: 'Loisirs',
-  categoryColor: null,
-  categoryIcon: null,
-  isFixedCost: false,
-  isSubscription: true,
-  cadence: 'monthly',
-  detectedCadence: 'monthly',
-  cadenceOverridden: false,
-  amountType: 'fixed',
-  typicalAmountCents: 1399,
-  latestAmountCents: 1399,
-  minAmountCents: 1199,
-  maxAmountCents: 1399,
-  yearlyCostCents: 16788,
-  monthlyEquivalentCents: 1399,
-  previousAmountCents: 1199,
-  priceChangeCents: 200,
-  priceChangedOn: '2026-10-05',
-  confidence: 0.9,
-  active: true,
-  firstSeenDate: '2025-01-05',
-  lastSeenDate: '2026-11-05',
-  nextExpectedDate: '2026-12-05',
-  occurrenceCount: 23,
-  occurrences: [],
-  amountRuns: [],
-  notes: null,
-  endedOn: null,
-  ended: false,
-  chargedAfterEnd: null,
-  termMonths: null,
-  renewalDate: null,
-  renewalReminder: false,
-  share: null,
-  ownMonthlyEquivalentCents: 1399,
-  ownYearlyCostCents: 16788,
-}
 
 const share: ReceivableDto = {
   id: ITEM,
