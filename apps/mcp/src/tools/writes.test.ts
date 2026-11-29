@@ -7,6 +7,7 @@ import type {
   CategorizationRuleDto,
   CategorizationRulePreviewDto,
   MonthCloseDto,
+  RepaymentSuggestionDto,
   TransactionDto,
   TransactionListDto,
 } from '../api/types.js'
@@ -893,12 +894,66 @@ describe('month-end review', () => {
   it('review_queue lists transactions with their ids', async () => {
     const { call, calls } = await connect({
       '/api/transactions': listRoute([uncategorized(ID_1)]),
+      '/api/receivables/suggestions': [],
     })
     const { text } = await call('review_queue', { month: '2026-11' })
-    expect(calls[0]?.url.searchParams.get('needsReview')).toBe('true')
+    const list = calls.find((c) => c.url.pathname === '/api/transactions')
+    expect(list?.url.searchParams.get('needsReview')).toBe('true')
+    expect(text).not.toContain('remboursement')
     expect(text).toContain('1 opération(s) à revoir en novembre 2026')
     expect(text).toContain(`id ${ID_1}`)
     expect(text).toContain('Opérations, filtre « À revoir »')
+  })
+
+  it('review_queue starts with repayments, then prepaid suggestions (#526)', async () => {
+    const transfer = '00000000-0000-4000-8000-0000000000b1'
+    const item = '00000000-0000-4000-8000-0000000000c1'
+    const yearly = tx(ID_2, {
+      categoryId: null,
+      category: null,
+      needsReview: true,
+      rawLabel: 'PRLV ASSURANCE TEST',
+      amountCents: -24000,
+      prepaidSuggestion: {
+        kind: 'renewal',
+        termMonths: 12,
+        earlierOn: '2025-11-05',
+      },
+    })
+    const repayment: RepaymentSuggestionDto = {
+      transactionId: transfer,
+      bookingDate: '2026-11-10',
+      label: 'VIR ALEX TEST',
+      amountCents: 3000,
+      direction: 'owed_to_me',
+      contactId: '00000000-0000-4000-8000-0000000000e1',
+      contactName: 'Alex',
+      links: [{ receivableId: item, amountCents: 3000 }],
+    }
+    // An October repayment is left out of a November review.
+    const october = {
+      ...repayment,
+      transactionId: ID_3,
+      bookingDate: '2026-10-30',
+    }
+    const { call, writes } = await connect({
+      '/api/transactions': listRoute([yearly, uncategorized(ID_1)]),
+      '/api/receivables/suggestions': [repayment, october],
+    })
+    const { text } = await call('review_queue', { month: '2026-11' })
+    expect(writes()).toHaveLength(0)
+    expect(text).toContain('1 remboursement(s) à confirmer en novembre 2026')
+    expect(text).toContain(
+      `remboursement de Alex ? id ${transfer} · éléments : ${item} (30,00 €)`,
+    )
+    expect(text).not.toContain(ID_3)
+    expect(text.indexOf('remboursement de Alex')).toBeLessThan(
+      text.indexOf('opération(s) à revoir'),
+    )
+    expect(text).toContain(
+      'Prépayé 12 mois ?, déjà débité le 05/11/2025 (à déclarer dans l’application)',
+    )
+    expect(text.match(/Prépayé/g)).toHaveLength(1)
   })
 
   it('budget_suggestions reads the suggestions without saving', async () => {

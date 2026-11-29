@@ -8,7 +8,7 @@ What the tools cannot do (values typed by hand, ticking a step, reopening a mont
 
 1. **Where the review stands.** `month_close_status` (month) and `month_review` (month). Sum up what is left, step by step.
 2. **Statements.** If accounts are not up to date at the end of the month or have a balance gap: `list_imports`, then ask for the file and follow [import-releve.md](import-releve.md) (or the owner imports it in the app). Run `month_close_status` again afterwards.
-3. **Transactions to review.** `review_queue` (month). Propose a category for each: `list_categories`, and `search_transactions` to see how similar transactions are already filed. Group those that go together and make one `categorize_transactions` per group (preview first). Point out:
+3. **Transactions to review.** `review_queue` (month). It starts with the transfers that look like a repayment (« Remboursement de … ? »): ask the owner, then `link_repayment` with the transfer id and the items listed (preview first). A large debit marked « Prépayé 12 mois ? » may be a yearly fee: tell the owner, who declares it in the app. Then propose a category for each: `list_categories`, and `search_transactions` to see how similar transactions are already filed. Group those that go together and make one `categorize_transactions` per group (preview first). Point out:
    - moves between the owner's accounts (a transfer-kind category, or `kind: transfer` without a category);
    - one-off expenses or income (`mark_one_off`);
    - a merchant that comes back: propose a rule with `create_rule` (see [operations.md](operations.md#rules)).
