@@ -17,13 +17,18 @@ type Rgb = [number, number, number]
 
 /** The value of `name` in the first block that follows `selector`. */
 function token(selector: string, name: string): Rgb {
-  const block = css.slice(css.indexOf(selector))
-  const match = new RegExp(
-    `${name}:\\s*oklch\\(([\\d.]+) ([\\d.]+) ([\\d.]+)\\)`,
-  ).exec(block)
-  if (!match) throw new Error(`${name} missing after ${selector}`)
-  const [l, c, h] = match.slice(1).map(Number) as [number, number, number]
-  return oklchToLinear(l, c, h)
+  let block = css.slice(css.indexOf(selector))
+  // Skip uses such as `--env-banner: var(...)`: the first oklch value wins.
+  for (;;) {
+    const at = block.indexOf(`${name}:`)
+    if (at < 0) throw new Error(`${name} missing after ${selector}`)
+    block = block.slice(at + name.length + 1)
+    const match = /^\s*oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)/.exec(block)
+    if (match) {
+      const [l, c, h] = match.slice(1).map(Number) as [number, number, number]
+      return oklchToLinear(l, c, h)
+    }
+  }
 }
 
 function oklchToLinear(l: number, c: number, h: number): Rgb {
