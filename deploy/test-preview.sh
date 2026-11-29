@@ -66,6 +66,45 @@ if grep -qx -- "$project $cmd" "$FAKE_STATE/fail" 2>/dev/null; then exit 1; fi
 SHIM
 chmod +x "$work/bin/docker"
 
+# Fake tailscale: `whois --json <address>` prints $FAKE_STATE/whois/<address>,
+# or fails like an unknown address. Every call is recorded.
+cat >"$work/bin/tailscale" <<'SHIM'
+#!/usr/bin/env bash
+echo "tailscale $*" >>"$FAKE_STATE/tailscale"
+[[ $1 == whois && $2 == --json ]] || exit 99
+cat "$FAKE_STATE/whois/$3" 2>/dev/null
+SHIM
+chmod +x "$work/bin/tailscale"
+
+# Fake curl, for GitHub's GraphQL API only (the pull request list comes from a
+# file). It records the operation of each call in $FAKE_STATE/github, the
+# command line in $FAKE_STATE/curl-args and whether the token came through
+# the config on its standard input, and answers from $FAKE_STATE/gh-head (the
+# pull request's head commit) and $FAKE_STATE/gh-enable (an error answer).
+cat >"$work/bin/curl" <<'SHIM'
+#!/usr/bin/env bash
+set -euo pipefail
+echo "$*" >>"$FAKE_STATE/curl-args"
+config=$(cat)
+grep -q 'header = "Authorization: Bearer test-token-0123"' <<<"$config" && auth=token || auth=none
+data=
+for arg in "$@"; do [[ $arg == @* ]] && data=$(cat "${arg#@}"); done
+case $data in
+  *enablePullRequestAutoMerge*) op=enable ;;
+  *mergePullRequest*) op=merge ;;
+  *pullRequest\(number*) op=query ;;
+  *) op=unknown ;;
+esac
+echo "$op $auth" >>"$FAKE_STATE/github"
+case $op in
+  query) printf '{"data":{"repository":{"pullRequest":{"id":"PR_node","headRefOid":"%s","state":"OPEN","isDraft":false}}}}' "$(cat "$FAKE_STATE/gh-head")" ;;
+  enable) cat "$FAKE_STATE/gh-enable" 2>/dev/null || echo '{"data":{"enablePullRequestAutoMerge":{"clientMutationId":null}}}' ;;
+  merge) echo '{"data":{"mergePullRequest":{"clientMutationId":null}}}' ;;
+  *) exit 22 ;;
+esac
+SHIM
+chmod +x "$work/bin/curl"
+
 srv=$work/srv
 state=$work/state
 export PATH="$work/bin:$PATH" PREVIEWS_DIR=$srv FAKE_STATE=$state
@@ -256,6 +295,105 @@ check "an invalid reset id is ignored" '[[ -z "$(calls)" ]]'
 echo "# a removed preview loses its request"
 run remove 71
 check "request and index entry gone" '[[ ! -e $srv/requests/pr-71.json ]] && [[ $(index "[p[\"number\"] for p in d[\"previews\"]]") == "[72, 73]" ]]'
+
+echo "# merge from the panel (#630): who waits for review, the tested commit, the thread link"
+reset
+mkdir -p "$state/whois"
+THREAD='https://claude.ai/code/project/chan_01Abc?thread=cmsg_01Def'
+python3 -I - "$PREVIEW_PULLS_FILE" "$(ago '5 minutes')" "$THREAD" <<'PY'
+import json, sys
+path, updated, thread = sys.argv[1:]
+def pr(n, labels, body="", draft=False):
+    return {"number": n, "title": "Title %d" % n, "labels": [{"name": l} for l in labels], "draft": draft,
+            "body": body, "updated_at": updated,
+            "head": {"sha": str(n) * 20, "repo": {"full_name": "GregoireBDN/capi"}}}
+json.dump([
+    pr(80, ["visuel"], "<!-- x -->\n_Requested by **G** · [project thread](%s)_\n" % thread),
+    pr(81, [], "[project thread](https://evil.example/?thread=x)"),
+    pr(82, ["à-valider"], "[project thread](%s\"><script>)" % thread, draft=True),
+], open(path, "w"))
+PY
+# These pull requests' head commits: their number, 20 times.
+head_of() { printf '%s' "$1$1$1$1$1$1$1$1$1$1$1$1$1$1$1$1$1$1$1$1"; }
+SHA80=$(head_of 80)
+for n in 80 81 82; do echo "pr-$n-$(head_of $n | cut -c1-7)" >>"$state/images"; done
+(
+  umask 077
+  printf 'GITHUB_TOKEN=test-token-0123\nGITHUB_TOKEN_EXPIRES=%s\nPREVIEW_OWNER_LOGIN=owner@example.com\n' \
+    "$(date -u -d '200 days' +%F)" >"$srv/github.env"
+)
+echo '{"UserProfile":{"LoginName":"owner@example.com"}}' >"$state/whois/100.101.102.103"
+echo '{"UserProfile":{"LoginName":"friend@example.com"}}' >"$state/whois/100.101.102.104"
+echo "$SHA80" >"$state/gh-head"
+run sync
+check "index: 80 waits for review, with its tested commit and thread" '[[ $(index "[(p[\"review\"], p[\"sha\"], p[\"threadUrl\"]) for p in d[\"previews\"] if p[\"number\"] == 80][0]") == "(True, '"'"'$SHA80'"'"', '"'"'$THREAD'"'"')" ]]'
+check "index: 81 (no label) and 82 (draft) do not; bad links dropped" '[[ $(index "[(p[\"number\"], p[\"review\"], p[\"sha\"], p[\"threadUrl\"]) for p in d[\"previews\"] if p[\"number\"] != 80]") == "[(82, False, '"'"''"'"', '"'"''"'"'), (81, False, '"'"''"'"', '"'"''"'"')]" ]]'
+check "index: merge token enabled, expiry far, never the token" '[[ $(index "(d[\"mergeToken\"][\"enabled\"], d[\"mergeToken\"][\"expiresSoon\"])") == "(True, False)" ]] && ! grep -q test-token "$srv/public/index.json"'
+check "sync calls nothing on GitHub" '[[ ! -e $state/github ]]'
+
+ask() { printf '{"look": "staging", "merge": {"id": "%s", "sha": "%s", "client": "%s"}}' "$2" "$3" "$4" >"$srv/requests/pr-$1.json"; }
+outcome() { python3 -I -c "import json; print(json.load(open('$srv/pr-$1/.merge'))['outcome'])"; }
+github() { cat "$state/github" 2>/dev/null; }
+clear_github() { rm -f "$state/github" "$state/tailscale"; }
+
+ask 80 m1 "$SHA80" 100.101.102.103
+run apply
+check "owner's merge: auto-merge asked, token on stdin" '[[ $(outcome 80) == asked && "$(github)" == "query token
+enable token" ]]'
+check "the card's answer is in the index" '[[ $(index "[p[\"merge\"][\"outcome\"] for p in d[\"previews\"] if p[\"number\"] == 80][0]") == asked ]]'
+check "the token is in no command line, log or index" '! grep -rq test-token "$state/curl-args" "$work/all" "$srv/public" "$srv/pr-80"'
+check "the journal has the number and outcome only" 'grep -q "pr-80: merge asked" "$work/out" && ! grep -q -e 100.101 -e owner@ "$work/all"'
+clear_github
+run apply
+check "same request again: not sent twice" '[[ -z "$(github)" ]]'
+
+ask 80 m2 "$(head_of 79)" 100.101.102.103
+run apply
+check "another commit than the running one: refused, nothing sent" '[[ $(outcome 80) == new-commit && -z "$(github)" ]]'
+
+ask 80 m3 "$SHA80" 100.101.102.103
+head_of 99 >"$state/gh-head"
+run apply
+check "a push after the test: refused by the head check" '[[ $(outcome 80) == new-commit && "$(github)" == "query token" ]]'
+echo "$SHA80" >"$state/gh-head"
+clear_github
+
+echo '{"errors":[{"message":"Pull request is in clean status"}]}' >"$state/gh-enable"
+ask 80 m4 "$SHA80" 100.101.102.103
+run apply
+check "already mergeable: merged at once, bound to the commit" '[[ $(outcome 80) == merged && "$(github)" == "query token
+enable token
+merge token" ]]'
+rm "$state/gh-enable"
+clear_github
+
+ask 80 m5 "$SHA80" 100.101.102.104
+run apply
+check "another tailnet login: refused, nothing sent" '[[ $(outcome 80) == refused && -z "$(github)" ]]'
+clear_github
+ask 80 m6 "$SHA80" 192.168.1.20
+run apply
+check "an address outside the tailnet: refused without whois" '[[ $(outcome 80) == refused && -z "$(github)" && ! -e $state/tailscale ]]'
+printf '{"merge": {"id": "m7", "sha": "%s", "client": "100.101.102.103", "force": true}}' "$SHA80" >"$srv/requests/pr-80.json"
+run apply
+check "an unknown key: refused, nothing sent" '[[ $(outcome 80) == refused && -z "$(github)" ]]'
+ask 81 m8 "$(head_of 81)" 100.101.102.103
+run apply
+check "a pull request not waiting for review: refused" '[[ $(outcome 81) == refused && -z "$(github)" ]]'
+
+sed -i '/^PREVIEW_OWNER_LOGIN=/d' "$srv/github.env"
+ask 80 m9 "$SHA80" 100.101.102.103
+run apply
+check "no owner login set: refused (fail closed)" '[[ $(outcome 80) == refused && -z "$(github)" ]]'
+echo 'PREVIEW_OWNER_LOGIN=owner@example.com' >>"$srv/github.env"
+sed -i '/^GITHUB_TOKEN=/d' "$srv/github.env"
+ask 80 m10 "$SHA80" 100.101.102.103
+run apply
+check "no token: refused, nothing sent" '[[ $(outcome 80) == no-token && -z "$(github)" ]]'
+check "index: merge off without a token" '[[ $(index "d[\"mergeToken\"][\"enabled\"]") == False ]]'
+printf 'GITHUB_TOKEN=test-token-0123\nGITHUB_TOKEN_EXPIRES=%s\n' "$(date -u -d '10 days' +%F)" >>"$srv/github.env"
+run apply
+check "index: expiry within a month shown" '[[ $(index "(d[\"mergeToken\"][\"enabled\"], d[\"mergeToken\"][\"expiresSoon\"])") == "(True, True)" ]]'
 
 echo "# the GitHub API failing changes nothing"
 reset

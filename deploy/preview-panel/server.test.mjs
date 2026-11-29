@@ -11,6 +11,7 @@ const root = await mkdtemp(join(tmpdir(), 'panel-'))
 process.env.PANEL_PUBLIC_DIR = join(root, 'public')
 process.env.PANEL_REQUESTS_DIR = join(root, 'requests')
 process.env.PANEL_ORIGIN = ORIGIN
+process.env.PANEL_TRUSTED_PROXY = '127.0.0.1'
 await mkdir(process.env.PANEL_PUBLIC_DIR)
 await mkdir(process.env.PANEL_REQUESTS_DIR)
 
@@ -29,6 +30,8 @@ const preview = (number, extra = {}) => ({
   reset: '',
   ...extra,
 })
+const SHA14 = 'a'.repeat(40)
+const THREAD = 'https://claude.ai/code/project/chan_01Abc?thread=cmsg_01Def'
 const previews = [
   preview(12, {
     visual: true,
@@ -36,13 +39,36 @@ const previews = [
     title: 'Verre <script>alert(1)</script>',
   }),
   preview(13),
+  preview(14, {
+    visual: true,
+    labels: ['visuel'],
+    review: true,
+    sha: SHA14,
+    threadUrl: THREAD,
+  }),
+  preview(15, {
+    visual: true,
+    labels: ['visuel'],
+    review: true,
+    sha: '',
+    threadUrl: 'https://evil.example/"><b>x',
+  }),
 ]
-await writeFile(
-  join(process.env.PANEL_PUBLIC_DIR, 'index.json'),
-  JSON.stringify({ previews, visual: previews.filter((p) => p.visual) }),
-)
+const writeIndex = (
+  list = previews,
+  mergeToken = { enabled: true, expires: '2027-11-29', expiresSoon: false },
+) =>
+  writeFile(
+    join(process.env.PANEL_PUBLIC_DIR, 'index.json'),
+    JSON.stringify({
+      previews: list,
+      visual: list.filter((p) => p.visual),
+      mergeToken,
+    }),
+  )
+await writeIndex()
 
-const { handle, nextRequest } = await import('./server.mjs')
+const { handle, nextRequest, isTailnet } = await import('./server.mjs')
 let server
 let base
 before(async () => {
@@ -138,4 +164,129 @@ test('nextRequest keeps nothing outside the allow-list from the old file', () =>
     new URLSearchParams('autoSignIn=on'),
   )
   assert.deepEqual(next, { look: 'production', autoSignIn: true })
+})
+
+const page = async (path = '/') => (await fetch(base + path)).text()
+const cardOf = (html, n) => html.split(`id="pr-${n}"`)[1].split('</article>')[0]
+
+test('a pull request waiting for review: Fusionner, and Corriger to its thread', async () => {
+  const html = await page('/?tous')
+  assert.match(cardOf(html, 14), /href="\/\?merge=14#pr-14">✓ Fusionner/)
+  assert.ok(
+    cardOf(html, 14).includes(
+      `href="${THREAD.replace('&', '&amp;')}">✎ Corriger`,
+    ),
+  )
+  // No tested commit yet (a new one is building): no Fusionner; a link that is
+  // not a Claude thread is never shown, the pull request is.
+  assert.doesNotMatch(cardOf(html, 15), /merge=15/)
+  assert.match(
+    cardOf(html, 15),
+    /href="https:\/\/github.com\/GregoireBDN\/capi\/pull\/15">✎ Corriger/,
+  )
+  assert.doesNotMatch(html, /evil\.example/)
+  assert.doesNotMatch(cardOf(html, 13), /Fusionner|Corriger/)
+})
+
+test('Fusionner confirms the tested commit first', async () => {
+  const html = cardOf(await page('/?merge=14'), 14)
+  assert.match(html, /Version testée <code>aaaaaaa<\/code>/)
+  assert.match(html, new RegExp(`<button name="merge" value="${SHA14}"`))
+})
+
+test('a merge is written with the tested commit and the tailnet address from the proxy', async () => {
+  const res = await post('/pr/14', `merge=${SHA14}`, {
+    'X-Forwarded-For': '100.101.102.103',
+  })
+  assert.equal(res.status, 303)
+  const { merge } = await request(14)
+  assert.match(merge.id, /^[0-9a-f]{12}$/)
+  assert.deepEqual(
+    { ...merge, id: 'x' },
+    { id: 'x', sha: SHA14, client: '100.101.102.103' },
+  )
+  // A setting changed meanwhile keeps the merge asked.
+  await post('/pr/14', 'look=production')
+  assert.deepEqual((await request(14)).merge, merge)
+  // Not answered yet: the card says it is on its way and refreshes.
+  const html = await page('/')
+  assert.match(html, /http-equiv="refresh"/)
+  assert.doesNotMatch(cardOf(html, 14), /merge=14/)
+})
+
+test('the client address: last X-Forwarded-For entry, tailnet only, from the proxy only', async () => {
+  const client = async (xff) => {
+    await post('/pr/14', `merge=${SHA14}`, { 'X-Forwarded-For': xff })
+    return (await request(14)).merge.client
+  }
+  assert.equal(await client('192.168.1.2'), null)
+  assert.equal(await client('100.101.102.104, 192.168.1.2'), null)
+  assert.equal(await client('8.8.8.8, 100.101.102.104'), '100.101.102.104')
+  assert.equal(await client('fd7a:115c:a1e0::12'), 'fd7a:115c:a1e0::12')
+  // Another container on the proxy network can't pass as the owner's phone.
+  process.env.PANEL_TRUSTED_PROXY = '10.9.9.9'
+  try {
+    assert.equal(await client('100.101.102.103'), null)
+  } finally {
+    process.env.PANEL_TRUSTED_PROXY = '127.0.0.1'
+  }
+  assert.ok(isTailnet('100.64.0.1') && isTailnet('100.127.255.254'))
+  assert.ok(
+    !isTailnet('100.128.0.1') &&
+      !isTailnet('fd7a:115c:a1e1::1') &&
+      !isTailnet('x'),
+  )
+})
+
+test('a merge only for the tested commit of a pull request waiting for review', async () => {
+  assert.equal((await post('/pr/13', `merge=${'b'.repeat(40)}`)).status, 400)
+  assert.equal((await post('/pr/14', 'merge=../x')).status, 400)
+  const before = (await request(14)).merge
+  const moved = await post('/pr/14', `merge=${'c'.repeat(40)}`)
+  assert.equal(moved.status, 303)
+  assert.deepEqual((await request(14)).merge, before)
+  assert.equal(
+    (await post('/pr/14', `merge=${SHA14}`, { Origin: 'https://evil.example' }))
+      .status,
+    403,
+  )
+  await writeIndex(previews, {
+    enabled: false,
+    expires: '2026-11-01',
+    expiresSoon: true,
+  })
+  try {
+    assert.equal((await post('/pr/14', `merge=${SHA14}`)).status, 409)
+    assert.match(await page('/'), /Jeton GitHub expiré le 1 novembre 2026/)
+  } finally {
+    await writeIndex()
+  }
+})
+
+test("preview.sh's answer shows on the card; the token's expiry a month ahead", async () => {
+  const { merge } = await request(14)
+  const answered = previews.map((p) =>
+    p.number === 14
+      ? {
+          ...p,
+          look: 'production',
+          merge: { id: merge.id, outcome: 'new-commit', at: '' },
+        }
+      : p,
+  )
+  await writeIndex(answered, {
+    enabled: true,
+    expires: '2026-12-20',
+    expiresSoon: true,
+  })
+  try {
+    const html = await page('/')
+    assert.match(cardOf(html, 14), /Une nouvelle version arrive/)
+    assert.match(
+      html,
+      /Jeton GitHub : expire le 20 décembre 2026, à renouveler/,
+    )
+  } finally {
+    await writeIndex()
+  }
 })
