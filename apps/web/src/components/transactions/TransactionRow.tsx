@@ -1,17 +1,5 @@
 import { Button, cn } from '@capi/ui'
-import {
-  CalendarClockIcon,
-  CheckIcon,
-  HandCoinsIcon,
-  HandIcon,
-  HandshakeIcon,
-  PencilLineIcon,
-  ReceiptTextIcon,
-  StickyNoteIcon,
-  TagIcon,
-  ZapIcon,
-} from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, TagIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { AmountField } from '#/components/amount/AmountField'
 import type { CategoryDto, TransactionDto } from '#/api/types.gen'
@@ -21,7 +9,7 @@ import {
   expenseAmountError,
   ManualTransactionSheet,
 } from '#/components/expenses/ManualTransactionSheet'
-import { formatCalendarDate, formatCents } from '#/lib/money'
+import { formatCalendarDate } from '#/lib/money'
 import { Amount } from './Amount'
 import { CategoryMenu } from './CategoryMenu'
 import type { TransactionChanges } from './changes'
@@ -31,12 +19,12 @@ import {
   displayLabel,
   secondaryLabel,
 } from './labels'
-import { othersPartCents } from '#/components/owed/shares'
 import {
   PrepaidSuggestionButton,
   prepaidSuggestionText,
 } from '#/components/subscriptions/PrepaidSuggestionButton'
 import type { TransactionEditActions } from './edit-options'
+import { AccountCornerBadge, RowFlags, useAccountTypes } from './row-flags'
 
 /**
  * Columns once the page is ≥ 36rem wide (rems of the 22px root, container
@@ -84,76 +72,6 @@ interface TransactionRowProps extends TransactionRowActions {
    * « Classer » (the editor opens on the categories).
    */
   onValidate?: () => void
-}
-
-/** Small flags of a row, as icons with an accessible name (#266). */
-function Flags({ item }: { item: TransactionDto }) {
-  const corrected =
-    item.originalAmountCents !== null || item.originalBookingDate !== null
-  const flags: { on: boolean; icon: LucideIcon; label: string }[] = [
-    { on: item.isOneOff, icon: ZapIcon, label: 'Exceptionnelle' },
-    {
-      on: item.prepaidItemId !== null,
-      icon: CalendarClockIcon,
-      label: item.prepaidTermMonths
-        ? `Abonnement prépayé ${item.prepaidTermMonths} mois`
-        : 'Abonnement prépayé',
-    },
-    { on: item.manual, icon: HandIcon, label: 'Saisie à la main' },
-    {
-      on: corrected,
-      icon: PencilLineIcon,
-      label: 'Montant ou date corrigé à la main',
-    },
-    // Money owed (#359): who owes what on it, what it repays.
-    {
-      on: item.shares.length > 0,
-      // Someone paid it for me (« Je dois à … ») or I paid for others.
-      icon: item.shares.some((s) => s.direction === 'i_owe')
-        ? ReceiptTextIcon
-        : HandCoinsIcon,
-      label: owedLabel(item),
-    },
-    {
-      on: item.repayments.length > 0,
-      icon: HandshakeIcon,
-      label: `Remboursement : ${item.repayments
-        .map((r) => `${formatCents(r.amountCents)} ${r.contactName}`)
-        .join(', ')}`,
-    },
-    {
-      on: item.note !== null && item.note !== '',
-      icon: StickyNoteIcon,
-      label: `Note : ${item.note ?? ''}`,
-    },
-  ]
-  return flags
-    .filter((flag) => flag.on)
-    .map(({ icon: Icon, label }) => (
-      <span key={label} title={label} className="inline-flex">
-        <Icon className="size-[0.6rem]" aria-hidden="true" />
-        <span className="sr-only">{label}</span>
-      </span>
-    ))
-}
-
-/**
- * « Partagée : ma part 31,66 € (Alex remboursé) », or « Payé par Sam » for
- * what the owner owes.
- */
-function owedLabel(item: TransactionDto): string {
-  const debt = item.shares.find((s) => s.direction === 'i_owe')
-  if (debt) {
-    return `Payé par ${debt.contactName}, je dois ${formatCents(debt.amountCents)}${debt.state === 'repaid' ? ' (remboursé)' : debt.state === 'forgiven' ? ' (abandonné)' : ''}`
-  }
-  const shared = othersPartCents(item)
-  const states = item.shares
-    .map(
-      (s) =>
-        `${s.contactName} ${s.state === 'repaid' ? 'remboursé' : s.state === 'forgiven' ? 'abandonné' : `${formatCents(s.repaidCents)} sur ${formatCents(s.amountCents)}${s.forgivenCents > 0 ? `, ${formatCents(s.forgivenCents)} abandonnés` : ''}`}`,
-    )
-    .join(', ')
-  return `Partagée : ma part ${formatCents(-item.amountCents - shared)} (${states})`
 }
 
 /** Names of a split's categories, or the category of the row. */
@@ -246,6 +164,10 @@ export function TransactionRow({
   const raw = secondaryLabel(item)
   const category = categoryText(item)
   const transfer = item.kind === 'transfer'
+  const accountTypes = useAccountTypes()
+  // A transfer linked to its other account (#296).
+  const link = transfer && item.counterpartAccountName !== null
+  const LinkArrow = item.amountCents < 0 ? ArrowRightIcon : ArrowLeftIcon
 
   // Leaving the amount edit hands the focus back to its button.
   const wasEditing = useRef(editingAmount)
@@ -271,65 +193,92 @@ export function TransactionRow({
         setOpen(true)
       }}
     >
-      {/* The amount goes under the label when both don't fit (320px). */}
-      <span className="flex min-w-0 flex-wrap items-start justify-between gap-x-3">
-        <span className="line-clamp-2 min-w-[7rem] flex-1 text-sm font-medium break-words @xl:line-clamp-1 @xl:min-w-0 @xl:break-all">
+      {/*
+       * Line 1 (#512): the label, on up to two lines, and the amount, which
+       * never leaves its line (a short label keeps it beside it at 320px).
+       */}
+      <span className="flex min-w-0 items-baseline justify-between gap-x-2">
+        <span className="line-clamp-2 min-w-0 flex-1 text-sm font-medium break-normal @xl:line-clamp-1 @xl:break-all">
           {name}
         </span>
         <Amount
           cents={item.amountCents}
           transfer={transfer}
-          className="ml-auto text-sm @xl:hidden"
+          icon={false}
+          className="shrink-0 text-sm @xl:hidden"
         />
       </span>
-      <span className="text-muted-foreground mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs empty:hidden">
+      {/*
+       * Line 2: « Catégorie · Compte » on phones (wide pages have columns),
+       * a transfer's other account, then the flags at the end (#512).
+       */}
+      <span className="text-muted-foreground mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
         {showDate && (
-          <time dateTime={item.bookingDate} className="whitespace-nowrap">
+          <time
+            dateTime={item.bookingDate}
+            className="shrink-0 whitespace-nowrap"
+          >
             {formatCalendarDate(item.bookingDate)}
           </time>
         )}
-        {/* Phones: the category and the account; wide pages have columns. */}
-        <span
-          className={cn(
-            'max-w-full truncate @xl:hidden',
-            category === null && 'italic',
-          )}
-        >
-          {category ?? 'Sans catégorie'}
-        </span>
-        {showAccount && (
-          <span className="max-w-full truncate @xl:hidden">
-            <span aria-hidden="true">{'·\u00a0'}</span>
+        {/* A linked transfer reads « Compte courant → PEA » instead. */}
+        {!link && (
+          <span
+            className={cn(
+              'max-w-full min-w-0 truncate @xl:hidden',
+              category === null && 'italic',
+            )}
+          >
+            {category ?? 'Sans catégorie'}
+          </span>
+        )}
+        {(showAccount || link) && (
+          <span
+            className={cn(
+              'max-w-full min-w-0 truncate',
+              // Wide pages show the account in its column from 42rem.
+              !link && '@2xl:hidden',
+            )}
+          >
+            {!link && (
+              <span aria-hidden="true" className="mr-1.5 @xl:hidden">
+                ·
+              </span>
+            )}
             {accountLabel(item)}
           </span>
         )}
-        {transfer && item.counterpartAccountName && (
-          <span className="max-w-full truncate">
-            <span aria-hidden="true">{'·\u00a0'}</span>
-            {counterpartLabel(item)} {item.counterpartAccountName}
+        {link && (
+          <span className="inline-flex max-w-full min-w-0 items-center gap-1">
+            <LinkArrow className="size-[0.6rem] shrink-0" aria-hidden="true" />
+            <span className="truncate">
+              <span className="sr-only">
+                {`Virement interne, ${counterpartLabel(item)} `}
+              </span>
+              {item.counterpartAccountName}
+            </span>
           </span>
         )}
         {raw && (
-          <span className="hidden max-w-full truncate @xl:inline">{raw}</span>
-        )}
-        {showAccount && (
-          <span className="hidden whitespace-nowrap @xl:inline @2xl:hidden">
-            {accountLabel(item)}
+          <span className="hidden max-w-full min-w-0 truncate @xl:inline">
+            {raw}
           </span>
         )}
-        {/* Filtered on « À revoir », every row is: no badge (#322). */}
-        {item.needsReview && !onValidate && (
-          <span className="bg-warning text-warning-foreground rounded-full px-1.5 text-[0.7rem] font-medium whitespace-nowrap">
-            À revoir
-          </span>
-        )}
-        {/* What the action beside « Valider » answers (#439). */}
-        {item.needsReview && onValidate && item.prepaidSuggestion && (
-          <span className="text-foreground bg-glass-fill rounded-full px-1.5 text-[0.7rem] font-medium whitespace-nowrap">
-            {prepaidSuggestionText(item)}
-          </span>
-        )}
-        <Flags item={item} />
+        <span className="ml-auto flex shrink-0 items-center gap-1 pl-1 empty:hidden">
+          <RowFlags item={item} />
+          {/* Filtered on « À revoir », every row is: no badge (#322). */}
+          {item.needsReview && !onValidate && (
+            <span className="bg-warning text-warning-foreground rounded-full px-1.5 text-[0.62rem] font-medium whitespace-nowrap">
+              À revoir
+            </span>
+          )}
+          {/* What the action beside « Valider » answers (#439). */}
+          {item.needsReview && onValidate && item.prepaidSuggestion && (
+            <span className="text-foreground bg-glass-fill rounded-full px-1.5 text-[0.62rem] font-medium whitespace-nowrap">
+              {prepaidSuggestionText(item)}
+            </span>
+          )}
+        </span>
       </span>
     </button>
   )
@@ -347,6 +296,15 @@ export function TransactionRow({
       selected={selected}
       review={item.needsReview}
     />
+  )
+  // The account's type on the tile's corner (#512), when the row has one.
+  const accountType =
+    item.accountId === null ? undefined : accountTypes.get(item.accountId)
+  const tile = (
+    <span className="relative">
+      {avatar}
+      {accountType && !selected && <AccountCornerBadge type={accountType} />}
+    </span>
   )
 
   return (
@@ -371,11 +329,11 @@ export function TransactionRow({
           onClick={() => onSelectedChange(!selected)}
           className="focus-visible:ring-ring/50 relative flex size-8 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-[3px]"
         >
-          {avatar}
+          {tile}
         </button>
       ) : (
         <span className="flex size-8 shrink-0 items-center justify-center">
-          {avatar}
+          {tile}
         </span>
       )}
       {triggerButton}
