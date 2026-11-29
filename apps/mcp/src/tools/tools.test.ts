@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type {
   AccountEnvelopesDto,
   BudgetMonthDto,
+  DashboardHistoryDto,
   DashboardOverviewDto,
   EnvelopesDto,
   ForecastDto,
@@ -183,6 +184,90 @@ describe('accounts_overview', () => {
     )
     expect(text).toContain(
       'PEA (PEA, Banque Test) : 10 000,00 € au 30/09/2026 — pas à jour',
+    )
+  })
+  it('adds the month ends of net worth with `months` (#525)', async () => {
+    const overview: DashboardOverviewDto = {
+      netWorth: {
+        totalCents: 1234567,
+        cashCents: 234567,
+        investmentsCents: 1000000,
+        previousMonthEnd: '2026-10-31',
+        previousMonthEndCents: 1200000,
+        unknownBalanceCount: 0,
+      },
+      accounts: [
+        { ...checking, group: 'cash', dataUntil: '2026-11-10', stale: false },
+      ],
+      period: period(),
+      current: flow({ month: '2026-11' }),
+      previous: flow(),
+      reviewCount: 0,
+    }
+    const month = (
+      m: string,
+      balances: [typeof checking, number][],
+    ): DashboardHistoryDto['months'][number] => ({
+      month: m,
+      incomeCents: 0,
+      expenseCents: 0,
+      netCents: 0,
+      netWorthCents:
+        balances.length === 0
+          ? null
+          : balances.reduce((sum, [, c]) => sum + c, 0),
+      accounts: balances.map(([a, balanceCents]) => ({
+        accountId: a.id,
+        type: a.type,
+        balanceCents,
+      })),
+    })
+    const history: DashboardHistoryDto = {
+      months: [
+        month('2026-08', []),
+        month('2026-09', [[checking, 100000]]),
+        month('2026-10', [
+          [checking, 200000],
+          [pea, 1000000],
+        ]),
+        month('2026-11', [
+          [checking, 234567],
+          [livret, 0],
+          [pea, 1000000],
+        ]),
+      ],
+    }
+    const routes = {
+      '/api/dashboard/overview': overview,
+      '/api/envelopes': [],
+      '/api/dashboard/history': history,
+    }
+    const plain = await connect(routes)
+    const before = await plain.call('accounts_overview')
+    expect(before.text).not.toContain('Historique')
+    expect(
+      plain.calls.some((c) => c.url.pathname === '/api/dashboard/history'),
+    ).toBe(false)
+
+    const { call, calls } = await connect(routes)
+    const { text, isError } = await call('accounts_overview', { months: 3 })
+    expect(isError).toBe(false)
+    expect(text.startsWith(before.text)).toBe(true)
+    expect(
+      calls
+        .find((c) => c.url.pathname === '/api/dashboard/history')!
+        .url.searchParams.get('months'),
+    ).toBe('4')
+    expect(text).toContain('Historique du patrimoine sur 3 mois :')
+    expect(text).toContain(
+      "Évolution depuis fin septembre 2026, premier solde connu : +11 345,67 € (de 1 000,00 € à 12 345,67 €). La dernière ligne est le mois en cours, au chiffre d'aujourd'hui.",
+    )
+    expect(text).toContain('| 31/08/2026 | inconnu |  |  |')
+    expect(text).toContain(
+      '| 31/10/2026 | 12 000,00 € | 2 000,00 € | 10 000,00 € |',
+    )
+    expect(text).toContain(
+      "| novembre 2026 (aujourd'hui) | 12 345,67 € | 2 345,67 € | 10 000,00 € |",
     )
   })
   it('gives « libre » and the shortfall of accounts holding envelopes (#522)', async () => {
