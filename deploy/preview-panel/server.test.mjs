@@ -453,7 +453,7 @@ test('nextCheck: seconds left, a sync on, late, or nothing to say', () => {
 test('next.css: the countdown length, numbers only', async () => {
   assert.equal(
     nextStyle(new URLSearchParams('s=23&of=35')),
-    '.ring{--n:23;--from:65.7%;--for:23s}\n',
+    '.next-bar{--from:34.3%;--for:23s}\n',
   )
   for (const query of ['s=0&of=35', 's=40&of=35', 's=1;}&of=35', 'of=35', ''])
     assert.equal(nextStyle(new URLSearchParams(query)), '')
@@ -477,7 +477,11 @@ test('the page shows the next check and refreshes just after it', async () => {
   )
   try {
     let html = await (await fetch(base)).text()
-    const left = Number(/class="ring-n">(\d+)</.exec(html)?.[1])
+    const left = Number(
+      /class="next-bar" role="img" aria-label="Prochaine vérification dans (\d+) s"/.exec(
+        html,
+      )?.[1],
+    )
     assert.ok(left >= 20 && left <= 26, String(left))
     assert.match(html, /aria-label="Prochaine vérification dans \d+ s"/)
     assert.match(html, /href="\/next\.css\?s=\d+&amp;of=35"/)
@@ -497,13 +501,14 @@ test('the page shows the next check and refreshes just after it', async () => {
       }),
     )
     html = await (await fetch(base)).text()
-    assert.match(html, /class="ring late"[^>]*>⏱ \d+ min</)
+    assert.match(html, /class="next-bar late"/)
+    assert.match(html, /class="late-note"[^>]*>⏱ \d+ min</)
     assert.match(html, /aria-label="Dernière vérification il y a \d+ min"/)
     assert.doesNotMatch(html, /next\.css/)
     assert.match(html, /<meta http-equiv="refresh" content="60">/)
   } finally {
     await writeIndex()
   }
-  // An index without checkedAt (an older preview.sh): no ring, as before.
-  assert.doesNotMatch(await (await fetch(base)).text(), /class="ring/)
+  // An index without checkedAt (an older preview.sh): no line, as before.
+  assert.doesNotMatch(await (await fetch(base)).text(), /class="next-bar/)
 })
