@@ -371,6 +371,73 @@ export const inTransition = (preview) =>
   TRANSITIONS.has(preview.state) ||
   (preview.state === 'up' && preview.updating === true)
 
+// When the list next updates (#663): preview.sh writes `checkedAt` when a
+// sync ends and `checkEvery`, the timer's pause between two (generic:
+// PREVIEW_SYNC_EVERY). The next one starts about checkEvery seconds later,
+// plus the timer's random delay; the page refreshes itself just after it.
+// The line is CSS only (no script in the page): its length comes from
+// /next.css, a stylesheet of the same origin.
+const RANDOM_DELAY = 5
+const LATE_MINUTES = 10
+
+/** The next check: `soon` (seconds left of `of`), `running` (due: a sync is
+ * on, or about to be), `late` (none for LATE_MINUTES, `minutes` since the
+ * last), or null when the index does not say. */
+export function nextCheck(index, now = Date.now()) {
+  const checked = Date.parse(index?.checkedAt ?? '')
+  if (Number.isNaN(checked)) return null
+  const every =
+    Number.isInteger(index.checkEvery) &&
+    index.checkEvery >= 5 &&
+    index.checkEvery <= 3600
+      ? index.checkEvery
+      : 30
+  const of = every + RANDOM_DELAY
+  const left = Math.ceil((checked + of * 1000 - now) / 1000)
+  if (left > 0) return { state: 'soon', seconds: Math.min(left, of), of }
+  const minutes = Math.floor((now - checked) / 60000)
+  if (minutes < LATE_MINUTES) return { state: 'running' }
+  return { state: 'late', minutes }
+}
+
+/** Seconds before the page refreshes itself, for the next check. */
+export function refreshAfter(next) {
+  if (!next) return null
+  if (next.state === 'soon') return next.seconds + 2
+  return next.state === 'running' ? 10 : 60
+}
+
+/** The line under the title bar: it fills up until the next check, moves
+ * while a sync is on, and turns orange when none came for a while. */
+function nextBar(next) {
+  if (!next) return ''
+  const text =
+    next.state === 'soon'
+      ? `Prochaine vérification dans ${next.seconds} s`
+      : next.state === 'running'
+        ? 'Vérification en cours'
+        : `Dernière vérification il y a ${next.minutes} min`
+  const kind = next.state === 'soon' ? '' : ` ${next.state}`
+  return `<div class="next-bar${kind}" role="img" aria-label="${text}" title="${text}"><span></span></div>`
+}
+
+/** Beside « Tous » only when late: how long since the last check. */
+const lateNote = (next) =>
+  next?.state === 'late'
+    ? `<span class="late-note" aria-hidden="true">⏱ ${next.minutes} min</span>`
+    : ''
+
+/** /next.css?s=<seconds left>&of=<seconds between two checks>: the
+ * line's length, numbers only. */
+export function nextStyle(params) {
+  const int = (value) =>
+    /^[1-9][0-9]{0,3}$/.test(value ?? '') ? Number(value) : null
+  const of = int(params.get('of'))
+  const s = int(params.get('s'))
+  if (!of || !s || of > 3605 || s > of) return ''
+  return `.next-bar{--from:${Math.round(((of - s) / of) * 1000) / 10}%;--for:${s}s}\n`
+}
+
 /** A preview that cannot be opened (building, starting, failed, being
  * removed): its number, title and state only. */
 function waitingCard(preview) {
@@ -494,6 +561,12 @@ export async function renderPage(url) {
   const requests = await Promise.all(shown.map((p) => readRequest(p.number)))
   const busy = shown.some((p, i) => pending(p, requests[i]))
   const moving = index.previews.some(inTransition)
+  const next = nextCheck(index)
+  const refresh = Math.min(
+    busy ? 5 : Infinity,
+    moving ? 15 : Infinity,
+    refreshAfter(next) ?? Infinity,
+  )
   const cards = shown.map((p, i) =>
     card(p, requests[i], {
       confirmReset: confirm === String(p.number),
@@ -507,18 +580,21 @@ export async function renderPage(url) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-${busy ? '<meta http-equiv="refresh" content="5">' : moving ? '<meta http-equiv="refresh" content="15">' : ''}
+${Number.isFinite(refresh) ? `<meta http-equiv="refresh" content="${refresh}">` : ''}
 <title>Aperçus · Capi</title>
 ${HEAD_ICONS}
 <link rel="stylesheet" href="/panel.css">
+${next?.state === 'soon' ? `<link rel="stylesheet" href="/next.css?s=${next.seconds}&amp;of=${next.of}">` : ''}
 </head>
 <body>
 <main>
   <nav class="top">
     <a class="back" href="https://gbodin.cloud" aria-label="gbodin.cloud">‹</a>
     <h1>Aperçus</h1>
+    ${lateNote(next)}
     <a class="filter" href="${all ? '/' : '/?tous'}">${all ? 'Visuels' : `Tous${others > 0 ? ` · ${others + index.visual.length}` : ''}`}</a>
   </nav>
+  ${nextBar(next)}
   ${tokenNotice(index.mergeToken)}
   ${cards.length ? cards.join('') : `<p class="empty">${all ? 'Aucun aperçu.' : 'Aucun aperçu visuel.'}</p>`}
 </main>
@@ -602,6 +678,14 @@ export async function handle(req, res) {
       return page
         ? send(res, 200, page)
         : send(res, 404, 'Not found', 'text/plain')
+    }
+    if (req.method === 'GET' && url.pathname === '/next.css') {
+      return send(
+        res,
+        200,
+        nextStyle(url.searchParams),
+        'text/css; charset=utf-8',
+      )
     }
     if (req.method === 'GET' && url.pathname === '/panel.css') {
       return send(res, 200, await readFile(CSS_FILE), 'text/css; charset=utf-8')

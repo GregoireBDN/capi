@@ -1,25 +1,32 @@
 import { cn, Spinner } from '@capi/ui'
 import { FileUpIcon } from 'lucide-react'
 import { useId, useState } from 'react'
+import type { ReactNode } from 'react'
 
 interface FileDropzoneProps {
   onFile: (file: File) => void
   disabled?: boolean
   busy?: boolean
-  /** Line under the label (format and size limit). */
+  /** What a tap does. */
+  title?: string
+  /** Line under the title (format and size limit). */
   hint?: string
+  /** Under the label: the account the file goes to (#540). */
+  children?: ReactNode
 }
 
 /**
- * CSV picker: a tap opens the native file picker (phones), a drop works on
- * desktop. The input is reset after each pick so the same file can be sent
- * again.
+ * CSV picker: a tap opens the native file picker (phones), a drop anywhere
+ * on the area works on desktop. The input is reset after each pick so the
+ * same file can be sent again.
  */
 export function FileDropzone({
   onFile,
   disabled,
   busy,
-  hint = 'Export CSV de votre banque, 5 Mo maximum',
+  title = 'Choisir un fichier CSV',
+  hint,
+  children,
 }: FileDropzoneProps) {
   const inputId = useId()
   const [dragging, setDragging] = useState(false)
@@ -31,8 +38,7 @@ export function FileDropzone({
   }
 
   return (
-    <label
-      htmlFor={inputId}
+    <div
       data-dragging={dragging || undefined}
       onDragOver={(event) => {
         event.preventDefault()
@@ -45,32 +51,48 @@ export function FileDropzone({
         pick(event.dataTransfer.files)
       }}
       className={cn(
-        'flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 py-6 text-center transition-colors',
+        'rounded-card flex flex-col items-center gap-3 border-2 border-dashed px-4 py-5 text-center transition-colors',
         'focus-within:ring-ring focus-within:ring-2 focus-within:ring-offset-2',
-        'hover:border-primary/50 data-[dragging]:border-primary data-[dragging]:bg-primary/5',
-        inactive && 'pointer-events-none opacity-60',
+        'data-[dragging]:border-primary data-[dragging]:bg-primary/5',
       )}
     >
-      {busy ? (
-        <>
-          <Spinner className="size-6" />
-          <span className="text-sm font-medium" role="status">
+      <label
+        htmlFor={inputId}
+        className={cn(
+          'flex cursor-pointer flex-col items-center gap-2',
+          inactive && 'pointer-events-none opacity-60',
+        )}
+      >
+        <span
+          aria-hidden
+          className="bg-primary/10 text-primary grid size-12 place-items-center rounded-full"
+        >
+          {busy ? (
+            <Spinner className="size-6" />
+          ) : (
+            <FileUpIcon className="size-6" />
+          )}
+        </span>
+        {busy ? (
+          <span className="font-semibold" role="status">
             Analyse du fichier…
           </span>
-        </>
-      ) : (
-        <>
-          <FileUpIcon className="text-muted-foreground size-7" />
-          <span className="text-sm font-medium">
-            Choisir un fichier CSV
-            <span className="text-muted-foreground hidden font-normal md:inline">
-              {' '}
-              ou le déposer ici
+        ) : (
+          <>
+            <span className="font-semibold">
+              {title}
+              <span className="text-muted-foreground hidden font-normal md:inline">
+                {' '}
+                ou le déposer ici
+              </span>
             </span>
-          </span>
-          <span className="text-muted-foreground text-xs">{hint}</span>
-        </>
-      )}
+            {hint && (
+              <span className="text-muted-foreground text-xs">{hint}</span>
+            )}
+          </>
+        )}
+      </label>
+      {children}
       <input
         id={inputId}
         type="file"
@@ -83,6 +105,6 @@ export function FileDropzone({
           event.target.value = ''
         }}
       />
-    </label>
+    </div>
   )
 }

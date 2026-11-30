@@ -598,7 +598,9 @@ describe('ImportPage — preview', () => {
       }),
     )
     await user.upload(await screen.findByLabelText('Fichier CSV'), csv())
-    expect(await screen.findByText('Fichier déjà importé')).toBeInTheDocument()
+    expect(
+      await screen.findByText(/^Déjà importé le 01\/03\/2026/),
+    ).toBeInTheDocument()
   })
 
   it('commits the conflict decisions and the category overrides of imported rows', async () => {
@@ -694,7 +696,86 @@ describe('ImportPage — preview', () => {
   })
 })
 
+/** The account's row opens its imports; then the import's « Annuler ». */
+async function openUndo(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole('button', { name: 'Compte test' }))
+  const item = await screen.findByRole('listitem', {
+    name: 'Import old-export.csv',
+  })
+  expect(item).toHaveTextContent(/^1 → 28 févr\.( 2026)?\+12Annuler$/)
+  await user.click(
+    within(item).getByRole('button', {
+      name: 'Annuler l’import old-export.csv',
+    }),
+  )
+}
+
 describe('ImportPage — history', () => {
+  it('shows each account with its months and missing ones', async () => {
+    vi.useFakeTimers({
+      toFake: ['Date'],
+      now: new Date('2026-04-10T10:00:00Z'),
+    })
+    api.importsControllerList.mockResolvedValue(ok([committedSummary]))
+    setup()
+    const row = await screen.findByRole('button', { name: 'Compte test' })
+    // February imported, March missing, April under way.
+    const months = within(row).getAllByRole('listitem')
+    expect(months.map((m) => m.dataset.coverage).slice(-3)).toEqual([
+      'full',
+      'gap',
+      'current',
+    ])
+    vi.useRealTimers()
+  })
+
+  it('opens every account on a computer, its imports and « Annuler » in place', async () => {
+    const matchMedia = vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string) =>
+        ({
+          matches: query === '(min-width: 1024px)',
+          media: query,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        }) as unknown as MediaQueryList,
+    )
+    const older = Array.from({ length: 5 }, (_, index) => ({
+      ...committedSummary,
+      id: `older-${index}`,
+      fileName: `older-${index}.csv`,
+      committedAt: `2025-0${index + 1}-01T10:00:00.000Z`,
+    }))
+    api.importsControllerList.mockResolvedValue(
+      ok([committedSummary, ...older]),
+    )
+    api.importsControllerFindOne.mockResolvedValue(ok(committedDetail))
+    const { user } = setup()
+
+    const card = await screen.findByRole('listitem', { name: 'Compte test' })
+    expect(
+      screen.queryByRole('button', { name: 'Compte test' }),
+    ).not.toBeInTheDocument()
+    expect(
+      within(card).getAllByRole('listitem', { name: /^Import / }),
+    ).toHaveLength(4)
+    await user.click(
+      within(card).getByRole('button', { name: 'Voir les 2 autres' }),
+    )
+    expect(
+      within(card).getAllByRole('listitem', { name: /^Import / }),
+    ).toHaveLength(6)
+
+    await user.click(
+      within(card).getByRole('button', {
+        name: 'Annuler l’import old-export.csv',
+      }),
+    )
+    expect(await screen.findByRole('dialog')).toHaveTextContent(
+      'Annuler cet import ?',
+    )
+    matchMedia.mockRestore()
+  })
+
   it('undoes a committed import after confirmation', async () => {
     api.importsControllerList.mockResolvedValue(ok([committedSummary]))
     api.importsControllerFindOne.mockResolvedValue(ok(committedDetail))
@@ -708,16 +789,7 @@ describe('ImportPage — history', () => {
     )
     const { user } = setup()
 
-    const item = await screen.findByRole('listitem', {
-      name: 'Import old-export.csv',
-    })
-    expect(item).toHaveTextContent('Validé')
-    expect(item).toHaveTextContent('du 01/02/2026 au 28/02/2026')
-    expect(item).toHaveTextContent('12 ajoutées')
-
-    await user.click(
-      within(item).getByRole('button', { name: 'Annuler l’import' }),
-    )
+    await openUndo(user)
     const dialog = await screen.findByRole('dialog')
     expect(dialog).toHaveTextContent(
       '12 opérations ajoutées par « old-export.csv » sur Compte test seront supprimées. Cette action est irréversible.',
@@ -762,12 +834,7 @@ describe('ImportPage — history', () => {
       }),
     )
     const { user } = setup()
-    const item = await screen.findByRole('listitem', {
-      name: 'Import old-export.csv',
-    })
-    await user.click(
-      within(item).getByRole('button', { name: 'Annuler l’import' }),
-    )
+    await openUndo(user)
     const dialog = await screen.findByRole('dialog')
     expect(dialog).toHaveTextContent(
       'dont 4 modifiées à la main et 2 rapprochées de vos saisies : ces 2 saisies seront remises comme saisies manuelles. Réimporter le fichier ne rendra pas les modifications.',
@@ -786,16 +853,17 @@ describe('ImportPage — history', () => {
     api.importsControllerList.mockResolvedValue(ok([committedSummary]))
     api.importsControllerFindOne.mockResolvedValue(ok(committedDetail))
     const { user } = setup()
-    const item = await screen.findByRole('listitem', {
-      name: 'Import old-export.csv',
-    })
-    await user.click(
-      within(item).getByRole('button', { name: 'Annuler l’import' }),
-    )
+    await openUndo(user)
     await user.click(await screen.findByRole('button', { name: 'Conserver' }))
     await waitFor(() =>
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+      expect(
+        screen.queryByText('Annuler cet import ?'),
+      ).not.toBeInTheDocument(),
     )
+    // Back on the account's imports, still there.
+    expect(
+      screen.getByRole('listitem', { name: 'Import old-export.csv' }),
+    ).toBeInTheDocument()
     expect(api.importsControllerRemove).not.toHaveBeenCalled()
   })
 
@@ -807,8 +875,9 @@ describe('ImportPage — history', () => {
     )
     api.importsControllerFindOne.mockResolvedValue(ok(pendingDetail))
     const { user } = setup()
-    const item = await screen.findByRole('listitem', {
-      name: 'Import export-test.csv',
+    await user.click(await screen.findByRole('button', { name: 'Compte test' }))
+    const item = await screen.findByRole('group', {
+      name: 'Aperçu en attente export-test.csv',
     })
     expect(item).toHaveTextContent('En attente')
     await user.click(within(item).getByRole('button', { name: 'Reprendre' }))

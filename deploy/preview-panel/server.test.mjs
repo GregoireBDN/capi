@@ -73,8 +73,17 @@ const writeIndex = (
   )
 await writeIndex()
 
-const { handle, nextRequest, isTailnet, stateBadge, inTransition, testSteps } =
-  await import('./server.mjs')
+const {
+  handle,
+  nextRequest,
+  isTailnet,
+  stateBadge,
+  inTransition,
+  testSteps,
+  nextCheck,
+  refreshAfter,
+  nextStyle,
+} = await import('./server.mjs')
 let server
 let base
 before(async () => {
@@ -413,4 +422,93 @@ test('testSteps keeps at most 8 steps of 200 characters', () => {
   assert.equal(steps.length, 8)
   assert.equal(steps[0].action.length, 200)
   assert.deepEqual(testSteps({ steps: 'nope' }), [])
+})
+
+test('nextCheck: seconds left, a sync on, late, or nothing to say', () => {
+  const at = Date.parse('2026-11-29T10:00:00Z')
+  const index = { checkedAt: '2026-11-29T10:00:00Z', checkEvery: 30 }
+  assert.deepEqual(nextCheck(index, at + 12_000), {
+    state: 'soon',
+    seconds: 23,
+    of: 35,
+  })
+  // A clock a little ahead never shows more than one interval.
+  assert.equal(nextCheck(index, at - 60_000).seconds, 35)
+  assert.deepEqual(nextCheck(index, at + 40_000), { state: 'running' })
+  assert.deepEqual(nextCheck(index, at + 9 * 60_000), { state: 'running' })
+  assert.deepEqual(nextCheck(index, at + 12 * 60_000), {
+    state: 'late',
+    minutes: 12,
+  })
+  assert.equal(nextCheck({}, at), null)
+  assert.equal(nextCheck({ checkedAt: 'soon' }, at), null)
+  // An odd interval falls back to the timer's 30 s.
+  assert.equal(nextCheck({ ...index, checkEvery: '<b>' }, at).of, 35)
+  assert.equal(refreshAfter({ state: 'soon', seconds: 23, of: 35 }), 25)
+  assert.equal(refreshAfter({ state: 'running' }), 10)
+  assert.equal(refreshAfter({ state: 'late', minutes: 12 }), 60)
+  assert.equal(refreshAfter(null), null)
+})
+
+test('next.css: the countdown length, numbers only', async () => {
+  assert.equal(
+    nextStyle(new URLSearchParams('s=23&of=35')),
+    '.next-bar{--from:34.3%;--for:23s}\n',
+  )
+  for (const query of ['s=0&of=35', 's=40&of=35', 's=1;}&of=35', 'of=35', ''])
+    assert.equal(nextStyle(new URLSearchParams(query)), '')
+  const res = await fetch(`${base}/next.css?s=5&of=35`)
+  assert.equal(res.headers.get('content-type'), 'text/css; charset=utf-8')
+  assert.match(await res.text(), /--for:5s/)
+})
+
+test('the page shows the next check and refreshes just after it', async () => {
+  // A preview with nothing on its way: only the next check refreshes the page.
+  const quiet = [preview(90, { visual: true, labels: ['visuel'] })]
+  const at = new Date(Date.now() - 10_000).toISOString().slice(0, 19) + 'Z'
+  await writeFile(
+    join(process.env.PANEL_PUBLIC_DIR, 'index.json'),
+    JSON.stringify({
+      previews: quiet,
+      visual: quiet,
+      checkedAt: at,
+      checkEvery: 30,
+    }),
+  )
+  try {
+    let html = await (await fetch(base)).text()
+    const left = Number(
+      /class="next-bar" role="img" aria-label="Prochaine vérification dans (\d+) s"/.exec(
+        html,
+      )?.[1],
+    )
+    assert.ok(left >= 20 && left <= 26, String(left))
+    assert.match(html, /aria-label="Prochaine vérification dans \d+ s"/)
+    assert.match(html, /href="\/next\.css\?s=\d+&amp;of=35"/)
+    assert.match(
+      html,
+      new RegExp(`<meta http-equiv="refresh" content="${left + 2}">`),
+    )
+    assert.doesNotMatch(html, /style=|<script/)
+
+    await writeFile(
+      join(process.env.PANEL_PUBLIC_DIR, 'index.json'),
+      JSON.stringify({
+        previews: quiet,
+        visual: quiet,
+        checkedAt: '2026-01-01T00:00:00Z',
+        checkEvery: 30,
+      }),
+    )
+    html = await (await fetch(base)).text()
+    assert.match(html, /class="next-bar late"/)
+    assert.match(html, /class="late-note"[^>]*>⏱ \d+ min</)
+    assert.match(html, /aria-label="Dernière vérification il y a \d+ min"/)
+    assert.doesNotMatch(html, /next\.css/)
+    assert.match(html, /<meta http-equiv="refresh" content="60">/)
+  } finally {
+    await writeIndex()
+  }
+  // An index without checkedAt (an older preview.sh): no line, as before.
+  assert.doesNotMatch(await (await fetch(base)).text(), /class="next-bar/)
 })

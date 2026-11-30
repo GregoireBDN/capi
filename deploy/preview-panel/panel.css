@@ -398,3 +398,70 @@ button {
   background: var(--soft);
   font-size: 1.1rem;
 }
+/* When the list next updates (#663): a line under the title bar that fills
+   up until the next check (its start and length from /next.css). */
+@property --done {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 0%;
+}
+.next-bar {
+  --from: 0%;
+  --for: 1s;
+  height: 4px;
+  margin-top: -8px;
+  border-radius: 999px;
+  background: var(--soft);
+  overflow: hidden;
+}
+.next-bar span {
+  display: block;
+  height: 100%;
+  width: var(--done);
+  border-radius: inherit;
+  background: var(--blue);
+  animation: bar-fill var(--for) linear forwards;
+}
+@keyframes bar-fill {
+  from {
+    --done: var(--from);
+  }
+  to {
+    --done: 100%;
+  }
+}
+.next-bar.running span {
+  width: 30%;
+  animation: bar-slide 1.2s ease-in-out infinite alternate;
+}
+@keyframes bar-slide {
+  from {
+    translate: 0;
+  }
+  to {
+    translate: 233%;
+  }
+}
+.next-bar.late span {
+  width: 100%;
+  background: var(--orange-ink);
+  animation: none;
+}
+.late-note {
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--orange-soft);
+  color: var(--orange-ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .next-bar.running span {
+    animation: none;
+    width: 100%;
+    opacity: 0.5;
+  }
+}

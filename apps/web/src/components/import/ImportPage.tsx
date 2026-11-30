@@ -1,5 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
-import { Button, Card, CardContent, Skeleton } from '@capi/ui'
+import {
+  Button,
+  Card,
+  CardContent,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  Skeleton,
+} from '@capi/ui'
+import { InfoIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { ImportDetailDto } from '#/api'
 import { PageHeader } from '#/components/app-shell/PageHeader'
@@ -93,15 +102,46 @@ export function ImportPage({ accountId }: { accountId?: string } = {}) {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Relevés"
-        description="Importez l’export CSV de votre banque : les doublons sont détectés et rien n’est enregistré avant votre validation."
-      />
+      <PageHeader title="Relevés" titleAddon={<HowItWorks />} />
       {main}
       <ImportHistory
+        accounts={transactional}
         onResume={(detail) => openPreview(detail)}
         activeId={step.name === 'preview' ? step.detail.id : undefined}
       />
     </div>
+  )
+}
+
+/**
+ * What the page used to say in sentences (#540), one tap away: the formats,
+ * the preview before anything is written, what undoing does.
+ */
+function HowItWorks() {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          size="sm"
+          iconOnly
+          variant="secondary"
+          ghost
+          className="touch-hitbox"
+          aria-label="Comment ça marche"
+        >
+          <InfoIcon />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-72 space-y-2 text-sm">
+        <p>L’export CSV de la banque, ou le format standard. 5 Mo maximum.</p>
+        <p>
+          Rien n’est enregistré avant « Valider » ; les doublons sont écartés.
+        </p>
+        <p>
+          Annuler un import supprime ses opérations et remet les saisies qu’il
+          avait remplacées.
+        </p>
+      </PopoverContent>
+    </Popover>
   )
 }
