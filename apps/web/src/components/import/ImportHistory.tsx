@@ -286,7 +286,7 @@ export function ImportHistory({
         >
           {opened && (
             <>
-              <SheetHeader className="flex-row items-center gap-3 pb-1">
+              <SheetHeader className="bg-glass-chrome shadow-glass-chrome relative z-10 shrink-0 flex-row items-center gap-3 rounded-t-xl pb-3">
                 <AccountIcon type={opened.type} />
                 <div className="min-w-0 flex-1">
                   <SheetTitle className="truncate">{opened.name}</SheetTitle>
@@ -294,17 +294,16 @@ export function ImportHistory({
                 </div>
                 <SheetClose asChild>
                   <Button
-                    size="sm"
                     iconOnly
                     variant="secondary"
-                    ghost
                     aria-label="Fermer"
+                    className="aspect-square size-[40px] min-h-0 shrink-0 rounded-full p-0 [&_svg]:size-[18px]"
                   >
                     <XIcon />
                   </Button>
                 </SheetClose>
               </SheetHeader>
-              <div className="-mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-1 pb-6">
+              <div className="-mt-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-4 pb-6">
                 <ImportsBody
                   group={opened}
                   months={false}
@@ -568,7 +567,7 @@ function ImportsBody({
             <li
               key={item.id}
               aria-label={`Import ${item.fileName}`}
-              className="glass-well rounded-control flex items-center gap-2.5 py-1.5 pr-1 pl-2"
+              className="glass-card rounded-control flex items-center gap-2.5 py-1.5 pr-1 pl-2"
             >
               <span
                 aria-hidden
