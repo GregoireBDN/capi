@@ -1,13 +1,26 @@
 /**
  * Registers `/sw.js` (emitted by `plugins/service-worker.ts` in production
- * builds only) and reports waiting updates.
+ * builds only) and handles new versions (#676).
  *
- * Update policy: a new worker waits until the user accepts the "Nouvelle
- * version disponible" toast, then takes over and every open page reloads.
- * Activating it behind the user's back (skipWaiting on install) would delete
- * the previous precache while an old page may still lazy-load chunks that the
- * new deploy no longer serves.
+ * The page and the worker of one build share a build id. When a new worker
+ * waits, the page asks its build id:
+ * - the same as the page's: the page already runs that version (it was loaded
+ *   after the deploy, its new chunks came from the network), so the worker is
+ *   activated at once, without a toast and without reloading this page;
+ * - another one, or no answer: the "Nouvelle version disponible" toast; on
+ *   "Recharger" the worker takes over and the page reloads.
+ * Activating a newer worker behind the user's back (skipWaiting on install)
+ * would delete the previous precache while an old page may still lazy-load
+ * chunks that the new deploy no longer serves.
+ *
+ * Whether to reload is decided when the controller changes, not at
+ * registration: a page claimed after it loaded must still reload for a later
+ * version, and a page already current never reloads.
  */
+import { GET_VERSION, SKIP_WAITING, readVersionReply } from '#/sw/messages'
+
+/** Replaced at build time (`plugins/service-worker.ts`). */
+declare const __CAPI_BUILD_ID__: string
 
 export const SERVICE_WORKER_URL = '/sw.js'
 
@@ -22,9 +35,70 @@ export function shouldRegisterServiceWorker(env: {
 
 /** Re-check for a new version at most this often when the app is reopened. */
 const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000
+/** A worker that has not answered by then is treated as unknown. */
+const VERSION_TIMEOUT_MS = 2000
+/** After "Recharger", reload anyway if the worker has not taken over. */
+const RELOAD_FALLBACK_MS = 3000
+
+export type WaitingWorkerAction =
+  /** First install: the worker activates by itself. */
+  | 'none'
+  /** The page already runs this version: activate it silently. */
+  | 'activate'
+  /** A newer (or unknown) version: show the toast. */
+  | 'offer'
+
+export function waitingWorkerAction(input: {
+  /** The page has a controller (an older worker), so this is an update. */
+  controlled: boolean
+  pageBuild: string
+  /** The waiting worker's build id, null when it did not answer. */
+  workerBuild: string | null
+}): WaitingWorkerAction {
+  if (!input.controlled) return 'none'
+  return input.workerBuild === input.pageBuild ? 'activate' : 'offer'
+}
+
+export function shouldReloadOnControllerChange(input: {
+  /** "Recharger" was pressed on this page. */
+  clicked: boolean
+  /** The page had a controller before this change (else: first install). */
+  hadController: boolean
+  pageBuild: string
+  /** The new controller's build id, null when it did not answer. */
+  workerBuild: string | null
+}): boolean {
+  if (input.clicked) return true
+  // The first install's `clients.claim()` never reloads the page.
+  if (!input.hadController) return false
+  // Another tab activated a version: reload unless this page already runs it.
+  return input.workerBuild !== input.pageBuild
+}
+
+/** Asks a worker its build id; null if it does not answer in time. */
+function askBuild(worker: ServiceWorker): Promise<string | null> {
+  return new Promise((resolve) => {
+    const channel = new MessageChannel()
+    const timer = window.setTimeout(() => {
+      channel.port1.close()
+      resolve(null)
+    }, VERSION_TIMEOUT_MS)
+    channel.port1.onmessage = (event: MessageEvent) => {
+      window.clearTimeout(timer)
+      channel.port1.close()
+      resolve(readVersionReply(event.data))
+    }
+    try {
+      worker.postMessage({ type: GET_VERSION }, [channel.port2])
+    } catch {
+      window.clearTimeout(timer)
+      resolve(null)
+    }
+  })
+}
 
 export interface ServiceWorkerHandlers {
-  /** A new version is installed and waiting; call `activate` to switch. */
+  /** A newer version is installed and waiting; call `activate` to switch. */
   onUpdateReady: (activate: () => void) => void
 }
 
@@ -38,33 +112,76 @@ export async function registerServiceWorker({
   })
   if (!shouldRegister) return
 
+  const pageBuild = __CAPI_BUILD_ID__
   const container = navigator.serviceWorker
-  // A page already controlled is running the previous version: reload it when
-  // the new worker takes over. On the very first install `clients.claim()`
-  // also fires `controllerchange`, which must not reload.
-  const wasControlled = container.controller !== null
+  let clicked = false
   let reloading = false
-  container.addEventListener('controllerchange', () => {
-    if (!wasControlled || reloading) return
+  const reload = () => {
+    if (reloading) return
     reloading = true
     window.location.reload()
+  }
+
+  let controlled = container.controller !== null
+  container.addEventListener('controllerchange', () => {
+    const hadController = controlled
+    const controller = container.controller
+    controlled = controller !== null
+    if (clicked) {
+      reload()
+      return
+    }
+    if (!controller) return
+    void askBuild(controller).then((workerBuild) => {
+      if (
+        shouldReloadOnControllerChange({
+          clicked,
+          hadController,
+          pageBuild,
+          workerBuild,
+        })
+      ) {
+        reload()
+      }
+    })
   })
 
   const registration = await container.register(SERVICE_WORKER_URL, {
     scope: '/',
   })
 
-  const notify = (worker: ServiceWorker | null) => {
-    // Without a controller this is the first install, not an update.
-    if (!worker || !container.controller) return
-    onUpdateReady(() => worker.postMessage({ type: 'SKIP_WAITING' }))
+  const activate = () => {
+    clicked = true
+    // The worker waiting now, not the one seen when the toast was shown: it
+    // may have been replaced by a newer deploy or activated by another tab.
+    const waiting = registration.waiting
+    if (!waiting) {
+      reload()
+      return
+    }
+    waiting.postMessage({ type: SKIP_WAITING })
+    window.setTimeout(reload, RELOAD_FALLBACK_MS)
   }
 
-  notify(registration.waiting)
+  const handleWaiting = async (worker: ServiceWorker | null) => {
+    if (!worker) return
+    const action = waitingWorkerAction({
+      controlled: container.controller !== null,
+      pageBuild,
+      workerBuild: await askBuild(worker),
+    })
+    if (action === 'activate') {
+      worker.postMessage({ type: SKIP_WAITING })
+    } else if (action === 'offer') {
+      onUpdateReady(activate)
+    }
+  }
+
+  void handleWaiting(registration.waiting)
   registration.addEventListener('updatefound', () => {
     const installing = registration.installing
     installing?.addEventListener('statechange', () => {
-      if (installing.state === 'installed') notify(installing)
+      if (installing.state === 'installed') void handleWaiting(installing)
     })
   })
 

@@ -18,10 +18,13 @@ import {
   staleCaches,
 } from '../routing'
 import type { PrecacheManifest } from '../routing'
+import { readWorkerRequest, versionReply } from '../messages'
 
 declare const self: ServiceWorkerGlobalScope
 /** Replaced at build time with the precache manifest (JSON literal). */
 declare const __SW_MANIFEST__: PrecacheManifest
+/** Replaced at build time with the build id the page carries too (#676). */
+declare const __CAPI_BUILD_ID__: string
 
 const manifest = __SW_MANIFEST__
 const CACHE = shellCacheName(manifest.version)
@@ -61,16 +64,15 @@ self.addEventListener('activate', (event) => {
   )
 })
 
-// New versions wait until the user accepts the "Nouvelle version disponible"
-// toast (see `lib/pwa/service-worker-registration.ts`).
+// New versions wait until the page activates them: silently when the page
+// already runs this build, after the "Nouvelle version disponible" toast
+// otherwise (see `lib/pwa/service-worker-registration.ts`).
 self.addEventListener('message', (event) => {
-  const data: unknown = event.data
-  if (
-    typeof data === 'object' &&
-    data !== null &&
-    (data as { type?: unknown }).type === 'SKIP_WAITING'
-  ) {
+  const request = readWorkerRequest(event.data)
+  if (request === 'SKIP_WAITING') {
     void self.skipWaiting()
+  } else if (request === 'GET_VERSION') {
+    event.ports[0]?.postMessage(versionReply(__CAPI_BUILD_ID__))
   }
 })
 
