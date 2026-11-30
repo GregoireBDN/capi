@@ -17,7 +17,7 @@ export const monthEndForecastTool = defineTool({
   name: 'month_end_forecast',
   title: 'Prévision de fin de mois',
   description:
-    'Projected balance of the checking accounts at the end of the current month, from the day after the imported data ends: current balance, confirmed recurring debits and credits still expected, an estimate of day-to-day spending, the lowest point and the first day under a threshold (not checked when the data is more than 7 days old: the forecast is then indicative).',
+    'Projected month-end balance of the checking accounts, from the day after the imported data ends: recurring items still expected, day-to-day estimate, lowest point, first day under a threshold (indicative once the data is over 7 days old).',
   inputSchema: {
     accounts: z
       .array(z.string().max(100))

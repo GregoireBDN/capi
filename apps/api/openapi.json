@@ -6848,6 +6848,762 @@
         ]
       }
     },
+    "/api/year-review": {
+      "get": {
+        "description": "Income, expenses and what was kept over the year and month by month (transfers between own accounts never count, one-offs do), the categories that cost the most and the one that grew the most against the year before (like for like while the year is partial), the net worth at the start of the year and now, and, for the current year, the recurring debits’ yearly cost and the envelopes reached.",
+        "operationId": "YearReviewController_review",
+        "parameters": [
+          {
+            "description": "Calendar year. Default: the current year in Europe/Paris when it has data, else the year the data stops in.",
+            "required": false,
+            "name": "year",
+            "in": "query",
+            "schema": {
+              "minimum": 2000,
+              "maximum": 2099,
+              "example": 2026,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YearReviewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid year."
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "A year at a glance (« Bilan de l’année »)",
+        "tags": [
+          "Year review"
+        ]
+      }
+    },
+    "/api/envelopes": {
+      "get": {
+        "description": "Money set aside for a goal: never a transaction, so net worth and statistics are untouched. Each envelope comes with its total, what it paid, its amount per account and the monthly amount needed to reach its target by its due date.",
+        "operationId": "EnvelopesController_list",
+        "parameters": [
+          {
+            "required": false,
+            "name": "includeArchived",
+            "in": "query",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EnvelopeSummaryDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Envelopes with what they hold per account and their plan",
+        "tags": [
+          "Envelopes"
+        ]
+      },
+      "post": {
+        "description": "`start` takes an amount per account from its « libre »; the money does not move.",
+        "operationId": "EnvelopesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEnvelopeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeSummaryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, unknown or non-expense category, unknown account, or more than « libre »."
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Create an envelope",
+        "tags": [
+          "Envelopes"
+        ]
+      }
+    },
+    "/api/envelopes/offers": {
+      "get": {
+        "description": "Nothing is attached without the owner: each offer is confirmed, or answered « Non » (`POST /envelopes/offers/:transactionId/dismiss`).",
+        "operationId": "EnvelopesController_offers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeOffersDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Savings to split, transfers and expenses to attach",
+        "tags": [
+          "Envelopes"
+        ]
+      }
+    },
+    "/api/envelopes/month": {
+      "get": {
+        "description": "Each envelope that paid an expense booked in the month: paid, put aside, what is left, and per category (what it adds to the month’s budget).",
+        "operationId": "EnvelopesController_month",
+        "parameters": [
+          {
+            "description": "YYYY-MM; default the current month in Europe/Paris.",
+            "required": false,
+            "name": "month",
+            "in": "query",
+            "schema": {
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "example": "2026-10",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeMonthDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "What envelopes paid in a month, per category",
+        "tags": [
+          "Envelopes"
+        ]
+      }
+    },
+    "/api/envelopes/{id}": {
+      "get": {
+        "operationId": "EnvelopesController_detail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeDetailDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "An envelope with its history and movements",
+        "tags": [
+          "Envelopes"
+        ]
+      },
+      "patch": {
+        "description": "Omitted fields keep their value; `categoryIds` replaces them.",
+        "operationId": "EnvelopesController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEnvelopeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeSummaryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Change, archive or restore an envelope",
+        "tags": [
+          "Envelopes"
+        ]
+      },
+      "delete": {
+        "description": "Its money goes back to « libre »; balances do not change.",
+        "operationId": "EnvelopesController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Delete an envelope",
+        "tags": [
+          "Envelopes"
+        ]
+      }
+    },
+    "/api/envelopes/moves": {
+      "post": {
+        "description": "The balance does not change. Never more than the envelope (or « libre ») holds there.",
+        "operationId": "EnvelopesController_move",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveEnvelopeMoneyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountEnvelopesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Move money between envelopes and « libre » on one account",
+        "tags": [
+          "Envelopes"
+        ]
+      }
+    },
+    "/api/envelopes/{id}/top-up": {
+      "post": {
+        "description": "A move from « libre » into the envelope on one account (#518): the balance does not change, never more than « libre ». Open to `write` tokens; taking money out of an envelope stays session only.",
+        "operationId": "EnvelopesController_topUp",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TopUpEnvelopeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountEnvelopesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, archived envelope, or more than « libre »."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown envelope or account."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Add money to an envelope from an account’s « libre »",
+        "tags": [
+          "Envelopes"
+        ]
+      }
+    },
+    "/api/envelopes/{id}/transactions": {
+      "post": {
+        "description": "An expense keeps its category and counts once in the month; the envelope pays it (or `amountCents` of it) and adds that to the month’s budget. A transfer out carries the envelope’s money (or `amountCents` of it) to its other account. Balances, statistics and net worth do not change. Open to `write` tokens (#537); detaching stays session only.",
+        "operationId": "EnvelopesController_attach",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttachTransactionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "Already attached to an envelope."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Attach an expense or a transfer out to an envelope",
+        "tags": [
+          "Envelopes"
+        ]
+      }
+    },
+    "/api/envelopes/{id}/transactions/{transactionId}": {
+      "delete": {
+        "operationId": "EnvelopesController_detach",
+        "parameters": [
+          {
+            "name": "transactionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeDetailDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "The envelope would fall below zero on an account."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Detach an expense, a transfer or a saving split",
+        "tags": [
+          "Envelopes"
+        ]
+      }
+    },
+    "/api/envelopes/splits/{transactionId}": {
+      "post": {
+        "description": "The shares given, else the account’s key (rounded down to the cent, the rest « libre »).",
+        "operationId": "EnvelopesController_applySplit",
+        "parameters": [
+          {
+            "name": "transactionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplySplitDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountEnvelopesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "Already split."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Split a saving between envelopes",
+        "tags": [
+          "Envelopes"
+        ]
+      }
+    },
+    "/api/envelopes/offers/{transactionId}/dismiss": {
+      "post": {
+        "operationId": "EnvelopesController_dismiss",
+        "parameters": [
+          {
+            "name": "transactionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "« Non » to the envelope offers on a transaction",
+        "tags": [
+          "Envelopes"
+        ]
+      }
+    },
+    "/api/accounts/{id}/envelopes": {
+      "get": {
+        "description": "« Libre » is the balance minus the envelopes; `shortfallCents` is what is missing when the balance falls under them (never reduced automatically). With the account’s split key.",
+        "operationId": "EnvelopesController_forAccount",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountEnvelopesDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "An account split between its envelopes and « libre »",
+        "tags": [
+          "Envelopes"
+        ]
+      }
+    },
+    "/api/accounts/{id}/envelope-key": {
+      "put": {
+        "description": "Each envelope’s share of the new savings arriving on the account, in basis points; at most 10 000 in all, the rest is « libre ». Applied as offers the owner confirms.",
+        "operationId": "EnvelopesController_setSplitKey",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSplitKeyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountEnvelopesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Set an account’s split key",
+        "tags": [
+          "Envelopes"
+        ]
+      }
+    },
     "/api/accounts/{id}/snapshots": {
       "get": {
         "description": "Oldest first. Any account type.",
@@ -9721,715 +10477,6 @@
         "summary": "Set or clear the monthly savings target",
         "tags": [
           "Savings"
-        ]
-      }
-    },
-    "/api/envelopes": {
-      "get": {
-        "description": "Money set aside for a goal: never a transaction, so net worth and statistics are untouched. Each envelope comes with its total, what it paid, its amount per account and the monthly amount needed to reach its target by its due date.",
-        "operationId": "EnvelopesController_list",
-        "parameters": [
-          {
-            "required": false,
-            "name": "includeArchived",
-            "in": "query",
-            "schema": {
-              "default": false,
-              "type": "boolean"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/EnvelopeSummaryDto"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Envelopes with what they hold per account and their plan",
-        "tags": [
-          "Envelopes"
-        ]
-      },
-      "post": {
-        "description": "`start` takes an amount per account from its « libre »; the money does not move.",
-        "operationId": "EnvelopesController_create",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateEnvelopeDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EnvelopeSummaryDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid body, unknown or non-expense category, unknown account, or more than « libre »."
-          },
-          "401": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Create an envelope",
-        "tags": [
-          "Envelopes"
-        ]
-      }
-    },
-    "/api/envelopes/offers": {
-      "get": {
-        "description": "Nothing is attached without the owner: each offer is confirmed, or answered « Non » (`POST /envelopes/offers/:transactionId/dismiss`).",
-        "operationId": "EnvelopesController_offers",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EnvelopeOffersDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Savings to split, transfers and expenses to attach",
-        "tags": [
-          "Envelopes"
-        ]
-      }
-    },
-    "/api/envelopes/month": {
-      "get": {
-        "description": "Each envelope that paid an expense booked in the month: paid, put aside, what is left, and per category (what it adds to the month’s budget).",
-        "operationId": "EnvelopesController_month",
-        "parameters": [
-          {
-            "description": "YYYY-MM; default the current month in Europe/Paris.",
-            "required": false,
-            "name": "month",
-            "in": "query",
-            "schema": {
-              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
-              "example": "2026-10",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EnvelopeMonthDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "What envelopes paid in a month, per category",
-        "tags": [
-          "Envelopes"
-        ]
-      }
-    },
-    "/api/envelopes/{id}": {
-      "get": {
-        "operationId": "EnvelopesController_detail",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EnvelopeDetailDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "An envelope with its history and movements",
-        "tags": [
-          "Envelopes"
-        ]
-      },
-      "patch": {
-        "description": "Omitted fields keep their value; `categoryIds` replaces them.",
-        "operationId": "EnvelopesController_update",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateEnvelopeDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EnvelopeSummaryDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": ""
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Change, archive or restore an envelope",
-        "tags": [
-          "Envelopes"
-        ]
-      },
-      "delete": {
-        "description": "Its money goes back to « libre »; balances do not change.",
-        "operationId": "EnvelopesController_remove",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": ""
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Delete an envelope",
-        "tags": [
-          "Envelopes"
-        ]
-      }
-    },
-    "/api/envelopes/moves": {
-      "post": {
-        "description": "The balance does not change. Never more than the envelope (or « libre ») holds there.",
-        "operationId": "EnvelopesController_move",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MoveEnvelopeMoneyDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AccountEnvelopesDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": ""
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Move money between envelopes and « libre » on one account",
-        "tags": [
-          "Envelopes"
-        ]
-      }
-    },
-    "/api/envelopes/{id}/top-up": {
-      "post": {
-        "description": "A move from « libre » into the envelope on one account (#518): the balance does not change, never more than « libre ». Open to `write` tokens; taking money out of an envelope stays session only.",
-        "operationId": "EnvelopesController_topUp",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TopUpEnvelopeDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AccountEnvelopesDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid body, archived envelope, or more than « libre »."
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": "Unknown envelope or account."
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Add money to an envelope from an account’s « libre »",
-        "tags": [
-          "Envelopes"
-        ]
-      }
-    },
-    "/api/envelopes/{id}/transactions": {
-      "post": {
-        "description": "An expense keeps its category and counts once in the month; the envelope pays it (or `amountCents` of it) and adds that to the month’s budget. A transfer out carries the envelope’s money (or `amountCents` of it) to its other account. Balances, statistics and net worth do not change. Open to `write` tokens (#537); detaching stays session only.",
-        "operationId": "EnvelopesController_attach",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AttachTransactionDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EnvelopeDetailDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": ""
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": ""
-          },
-          "409": {
-            "description": "Already attached to an envelope."
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Attach an expense or a transfer out to an envelope",
-        "tags": [
-          "Envelopes"
-        ]
-      }
-    },
-    "/api/envelopes/{id}/transactions/{transactionId}": {
-      "delete": {
-        "operationId": "EnvelopesController_detach",
-        "parameters": [
-          {
-            "name": "transactionId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EnvelopeDetailDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": ""
-          },
-          "409": {
-            "description": "The envelope would fall below zero on an account."
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Detach an expense, a transfer or a saving split",
-        "tags": [
-          "Envelopes"
-        ]
-      }
-    },
-    "/api/envelopes/splits/{transactionId}": {
-      "post": {
-        "description": "The shares given, else the account’s key (rounded down to the cent, the rest « libre »).",
-        "operationId": "EnvelopesController_applySplit",
-        "parameters": [
-          {
-            "name": "transactionId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ApplySplitDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AccountEnvelopesDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": ""
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": ""
-          },
-          "409": {
-            "description": "Already split."
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Split a saving between envelopes",
-        "tags": [
-          "Envelopes"
-        ]
-      }
-    },
-    "/api/envelopes/offers/{transactionId}/dismiss": {
-      "post": {
-        "operationId": "EnvelopesController_dismiss",
-        "parameters": [
-          {
-            "name": "transactionId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": ""
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "« Non » to the envelope offers on a transaction",
-        "tags": [
-          "Envelopes"
-        ]
-      }
-    },
-    "/api/accounts/{id}/envelopes": {
-      "get": {
-        "description": "« Libre » is the balance minus the envelopes; `shortfallCents` is what is missing when the balance falls under them (never reduced automatically). With the account’s split key.",
-        "operationId": "EnvelopesController_forAccount",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AccountEnvelopesDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "An account split between its envelopes and « libre »",
-        "tags": [
-          "Envelopes"
-        ]
-      }
-    },
-    "/api/accounts/{id}/envelope-key": {
-      "put": {
-        "description": "Each envelope’s share of the new savings arriving on the account, in basis points; at most 10 000 in all, the rest is « libre ». Applied as offers the owner confirms.",
-        "operationId": "EnvelopesController_setSplitKey",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SetSplitKeyDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AccountEnvelopesDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": ""
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Set an account’s split key",
-        "tags": [
-          "Envelopes"
         ]
       }
     },
@@ -19731,6 +19778,1253 @@
           "sameDaysAverageCents"
         ]
       },
+      "YearPeriodDto": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "integer",
+            "example": 2026
+          },
+          "dataUntil": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Latest day with data overall (see `GET /coverage`), never after today in Europe/Paris."
+          },
+          "status": {
+            "description": "`complete`: the data reaches 31 December. `partial`: it stops inside the year, known up to `until`, and the year before is compared up to the same day. `empty`: no data in the year.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PeriodStatus"
+              }
+            ]
+          },
+          "until": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Last day the figures go up to; null when `empty`."
+          },
+          "previousYear": {
+            "type": "integer",
+            "example": 2025
+          },
+          "previousUntil": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Last day of the previous year taken in the comparison: the same day when `partial`, 31 December when `complete`, null when `empty`."
+          },
+          "defaultYear": {
+            "type": "integer",
+            "example": 2026
+          }
+        },
+        "required": [
+          "year",
+          "dataUntil",
+          "status",
+          "until",
+          "previousYear",
+          "previousUntil",
+          "defaultYear"
+        ]
+      },
+      "YearFlowDto": {
+        "type": "object",
+        "properties": {
+          "incomeCents": {
+            "type": "integer",
+            "description": "Income, positive cents."
+          },
+          "expenseCents": {
+            "type": "integer",
+            "description": "Expenses, negative cents (refunds net them)."
+          },
+          "savedCents": {
+            "type": "integer",
+            "description": "incomeCents + expenseCents: what was kept. Transfers between own accounts never count."
+          },
+          "savingsRate": {
+            "type": "number",
+            "nullable": true,
+            "description": "savedCents / incomeCents, null without income."
+          }
+        },
+        "required": [
+          "incomeCents",
+          "expenseCents",
+          "savedCents",
+          "savingsRate"
+        ]
+      },
+      "YearMonthDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-11",
+            "description": "YYYY-MM."
+          },
+          "status": {
+            "description": "As `GET /coverage`: an `empty` month has no figures.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PeriodStatus"
+              }
+            ]
+          },
+          "throughDay": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Day the figures go up to when `partial`."
+          },
+          "incomeCents": {
+            "type": "integer"
+          },
+          "expenseCents": {
+            "type": "integer",
+            "description": "Negative cents."
+          },
+          "savedCents": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "month",
+          "status",
+          "throughDay",
+          "incomeCents",
+          "expenseCents",
+          "savedCents"
+        ]
+      },
+      "YearCategoryDto": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Null for the expenses without a category."
+          },
+          "slug": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "color": {
+            "type": "string",
+            "nullable": true
+          },
+          "icon": {
+            "nullable": true,
+            "description": "Icon shown with the category (a Lucide icon name).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CategoryIcon"
+              }
+            ]
+          },
+          "spentCents": {
+            "type": "integer",
+            "description": "Spent over the year up to `until`, positive cents."
+          },
+          "previousSpentCents": {
+            "type": "integer",
+            "description": "Spent over the previous year up to `previousUntil` (like for like), positive cents."
+          },
+          "deltaCents": {
+            "type": "integer",
+            "description": "spent − previousSpent."
+          }
+        },
+        "required": [
+          "categoryId",
+          "slug",
+          "name",
+          "color",
+          "icon",
+          "spentCents",
+          "previousSpentCents",
+          "deltaCents"
+        ]
+      },
+      "YearNetWorthDto": {
+        "type": "object",
+        "properties": {
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "description": "The last day of the year before (the start of the year)."
+          },
+          "startCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Net worth then, null when no account had a balance."
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Today in Europe/Paris, or 31 December for a past year."
+          },
+          "endCents": {
+            "type": "integer",
+            "nullable": true
+          }
+        },
+        "required": [
+          "startDate",
+          "startCents",
+          "endDate",
+          "endCents"
+        ]
+      },
+      "YearRecurringDto": {
+        "type": "object",
+        "properties": {
+          "yearlyCents": {
+            "type": "integer",
+            "description": "Yearly cost of the active confirmed debits (the owner’s part), as `GET /recurring/summary`."
+          },
+          "count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "yearlyCents",
+          "count"
+        ]
+      },
+      "YearEnvelopesDto": {
+        "type": "object",
+        "properties": {
+          "reachedCount": {
+            "type": "integer",
+            "description": "Active envelopes with a target that reached it."
+          },
+          "withTargetCount": {
+            "type": "integer",
+            "description": "Active envelopes with a target."
+          }
+        },
+        "required": [
+          "reachedCount",
+          "withTargetCount"
+        ]
+      },
+      "YearReviewDto": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/YearPeriodDto"
+          },
+          "years": {
+            "description": "Years with at least one transaction, oldest first.",
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "totals": {
+            "description": "The year up to `until`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/YearFlowDto"
+              }
+            ]
+          },
+          "previous": {
+            "nullable": true,
+            "description": "The previous year up to `previousUntil` (like for like); null when the data does not start in its January (a year known in part is not compared) or it has no transaction in that range.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/YearFlowDto"
+              }
+            ]
+          },
+          "months": {
+            "description": "The 12 months, January first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/YearMonthDto"
+            }
+          },
+          "categories": {
+            "description": "The 5 expense categories that cost the most, one-offs included.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/YearCategoryDto"
+            }
+          },
+          "otherCents": {
+            "type": "integer",
+            "description": "Expenses outside `categories`, positive cents."
+          },
+          "biggestIncrease": {
+            "nullable": true,
+            "description": "The category that grew the most against the previous year (like for like); null when `previous` is null or nothing grew.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/YearCategoryDto"
+              }
+            ]
+          },
+          "netWorth": {
+            "$ref": "#/components/schemas/YearNetWorthDto"
+          },
+          "recurring": {
+            "nullable": true,
+            "description": "Today’s recurring debits; only for the current year.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/YearRecurringDto"
+              }
+            ]
+          },
+          "envelopes": {
+            "nullable": true,
+            "description": "Today’s envelopes; only for the current year.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/YearEnvelopesDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "period",
+          "years",
+          "totals",
+          "previous",
+          "months",
+          "categories",
+          "otherCents",
+          "biggestIncrease",
+          "netWorth",
+          "recurring",
+          "envelopes"
+        ]
+      },
+      "EnvelopeAccountAmountDto": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountName": {
+            "type": "string"
+          },
+          "amountCents": {
+            "type": "integer",
+            "description": "What the envelope holds on the account. Below 0 only after an import was undone or an account deleted (reported, never refused)."
+          }
+        },
+        "required": [
+          "accountId",
+          "accountName",
+          "amountCents"
+        ]
+      },
+      "EnvelopePlanDto": {
+        "type": "object",
+        "properties": {
+          "remainingCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Target − total, at least 0; null without a target."
+          },
+          "progressRatio": {
+            "type": "number",
+            "nullable": true,
+            "description": "Total / target."
+          },
+          "reached": {
+            "type": "boolean"
+          },
+          "monthsLeft": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Month ends left until the due date (at least 1 until it)."
+          },
+          "targetDatePassed": {
+            "type": "boolean"
+          },
+          "requiredMonthlyCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "What is missing spread over the month ends left (« 221 € par mois »); null without a target or a due date, or once it has passed."
+          }
+        },
+        "required": [
+          "remainingCents",
+          "progressRatio",
+          "reached",
+          "monthsLeft",
+          "targetDatePassed",
+          "requiredMonthlyCents"
+        ]
+      },
+      "EnvelopeSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string",
+            "nullable": true
+          },
+          "color": {
+            "type": "string",
+            "nullable": true
+          },
+          "targetCents": {
+            "type": "integer",
+            "nullable": true
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "categoryIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "totalCents": {
+            "type": "integer",
+            "description": "What it holds now, all accounts."
+          },
+          "paidCents": {
+            "type": "integer",
+            "description": "What it paid of expenses, all time (refunds deducted)."
+          },
+          "putAsideCents": {
+            "type": "integer",
+            "description": "Put aside so far: what it holds + what it paid."
+          },
+          "accounts": {
+            "description": "Per account where it holds or held money, non-zero only.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnvelopeAccountAmountDto"
+            }
+          },
+          "plan": {
+            "$ref": "#/components/schemas/EnvelopePlanDto"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "icon",
+          "color",
+          "targetCents",
+          "dueDate",
+          "archived",
+          "categoryIds",
+          "totalCents",
+          "paidCents",
+          "putAsideCents",
+          "accounts",
+          "plan"
+        ]
+      },
+      "EnvelopeOfferTransactionDto": {
+        "type": "object",
+        "properties": {
+          "transactionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bookingDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "amountCents": {
+            "type": "integer"
+          },
+          "label": {
+            "type": "string"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "counterpartAccountId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "transactionId",
+          "accountId",
+          "bookingDate",
+          "amountCents",
+          "label",
+          "categoryId",
+          "counterpartAccountId"
+        ]
+      },
+      "EnvelopeOfferChoiceDto": {
+        "type": "object",
+        "properties": {
+          "envelopeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "amountCents": {
+            "type": "integer",
+            "description": "For a saving: its share by the key. For a transfer or an expense: what the envelope holds on the account."
+          }
+        },
+        "required": [
+          "envelopeId",
+          "name",
+          "amountCents"
+        ]
+      },
+      "EnvelopeOfferDto": {
+        "type": "object",
+        "properties": {
+          "transaction": {
+            "$ref": "#/components/schemas/EnvelopeOfferTransactionDto"
+          },
+          "envelopes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnvelopeOfferChoiceDto"
+            }
+          }
+        },
+        "required": [
+          "transaction",
+          "envelopes"
+        ]
+      },
+      "EnvelopeOffersDto": {
+        "type": "object",
+        "properties": {
+          "savings": {
+            "description": "Savings arrived on an account with a split key, each envelope’s share by the key.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnvelopeOfferDto"
+            }
+          },
+          "transfers": {
+            "description": "Transfers out of an account where envelopes hold money, the envelopes that could follow them.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnvelopeOfferDto"
+            }
+          },
+          "expenses": {
+            "description": "Expenses in an envelope’s categories on an account where it holds money.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnvelopeOfferDto"
+            }
+          }
+        },
+        "required": [
+          "savings",
+          "transfers",
+          "expenses"
+        ]
+      },
+      "EnvelopeCategoryPaidDto": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "paidCents": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "categoryId",
+          "paidCents"
+        ]
+      },
+      "EnvelopeMonthItemDto": {
+        "type": "object",
+        "properties": {
+          "envelopeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string",
+            "nullable": true
+          },
+          "color": {
+            "type": "string",
+            "nullable": true
+          },
+          "paidCents": {
+            "type": "integer",
+            "description": "What it paid this month."
+          },
+          "putAsideCents": {
+            "type": "integer",
+            "description": "Put aside so far (what it holds now + what it ever paid)."
+          },
+          "leftCents": {
+            "type": "integer",
+            "description": "What it holds now (« Il reste »)."
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnvelopeCategoryPaidDto"
+            }
+          }
+        },
+        "required": [
+          "envelopeId",
+          "name",
+          "icon",
+          "color",
+          "paidCents",
+          "putAsideCents",
+          "leftCents",
+          "categories"
+        ]
+      },
+      "EnvelopeMonthDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-10"
+          },
+          "paidCents": {
+            "type": "integer"
+          },
+          "envelopes": {
+            "description": "Envelopes that paid something this month.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnvelopeMonthItemDto"
+            }
+          }
+        },
+        "required": [
+          "month",
+          "paidCents",
+          "envelopes"
+        ]
+      },
+      "EnvelopeHistoryAccountDto": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amountCents": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "accountId",
+          "amountCents"
+        ]
+      },
+      "EnvelopeHistoryMonthDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-10"
+          },
+          "totalCents": {
+            "type": "integer",
+            "description": "Held at the month’s end."
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnvelopeHistoryAccountDto"
+            }
+          }
+        },
+        "required": [
+          "month",
+          "totalCents",
+          "accounts"
+        ]
+      },
+      "EnvelopeMovementReason": {
+        "type": "string",
+        "enum": [
+          "start",
+          "move",
+          "split",
+          "transfer",
+          "spend"
+        ],
+        "description": "`start` taken from « libre » at creation, `move` a hand move, `split` its share of a saving, `transfer` an attached transfer (one leg per account), `spend` what it paid of an expense."
+      },
+      "EnvelopeMovementDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amountCents": {
+            "type": "integer"
+          },
+          "onDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "reason": {
+            "description": "`start` taken from « libre » at creation, `move` a hand move, `split` its share of a saving, `transfer` an attached transfer (one leg per account), `spend` what it paid of an expense.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EnvelopeMovementReason"
+              }
+            ]
+          },
+          "counterEnvelopeId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "A move’s other envelope; null = « libre »."
+          },
+          "transactionId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "accountId",
+          "amountCents",
+          "onDate",
+          "reason",
+          "counterEnvelopeId",
+          "transactionId",
+          "note"
+        ]
+      },
+      "EnvelopeDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string",
+            "nullable": true
+          },
+          "color": {
+            "type": "string",
+            "nullable": true
+          },
+          "targetCents": {
+            "type": "integer",
+            "nullable": true
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "categoryIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "totalCents": {
+            "type": "integer",
+            "description": "What it holds now, all accounts."
+          },
+          "paidCents": {
+            "type": "integer",
+            "description": "What it paid of expenses, all time (refunds deducted)."
+          },
+          "putAsideCents": {
+            "type": "integer",
+            "description": "Put aside so far: what it holds + what it paid."
+          },
+          "accounts": {
+            "description": "Per account where it holds or held money, non-zero only.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnvelopeAccountAmountDto"
+            }
+          },
+          "plan": {
+            "$ref": "#/components/schemas/EnvelopePlanDto"
+          },
+          "history": {
+            "description": "The last 12 month ends (Europe/Paris), oldest first (« Évolution »).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnvelopeHistoryMonthDto"
+            }
+          },
+          "movements": {
+            "description": "Its latest 200 movements, newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnvelopeMovementDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "icon",
+          "color",
+          "targetCents",
+          "dueDate",
+          "archived",
+          "categoryIds",
+          "totalCents",
+          "paidCents",
+          "putAsideCents",
+          "accounts",
+          "plan",
+          "history",
+          "movements"
+        ]
+      },
+      "EnvelopeStartDto": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amountCents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000,
+            "description": "Taken from the account’s « libre »; the money does not move."
+          }
+        },
+        "required": [
+          "accountId",
+          "amountCents"
+        ]
+      },
+      "CreateEnvelopeDto": {
+        "type": "object",
+        "properties": {
+          "icon": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 40,
+            "description": "Icon name of the web app (`plane`, `gift`…)."
+          },
+          "color": {
+            "type": "string",
+            "nullable": true,
+            "example": "#0284c7"
+          },
+          "targetCents": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 1000000000,
+            "description": "The amount aimed at; null = no target."
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Calendar day it is for; null = no due date."
+          },
+          "categoryIds": {
+            "maxItems": 20,
+            "description": "Expense categories it pays for (offers only). On update, replaces them.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "start": {
+            "maxItems": 20,
+            "description": "« Pour commencer »: an amount per account, taken from its « libre » (400 beyond it).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnvelopeStartDto"
+            }
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "UpdateEnvelopeDto": {
+        "type": "object",
+        "properties": {
+          "icon": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 40,
+            "description": "Icon name of the web app (`plane`, `gift`…)."
+          },
+          "color": {
+            "type": "string",
+            "nullable": true,
+            "example": "#0284c7"
+          },
+          "targetCents": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 1000000000,
+            "description": "The amount aimed at; null = no target."
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Calendar day it is for; null = no due date."
+          },
+          "categoryIds": {
+            "maxItems": 20,
+            "description": "Expense categories it pays for (offers only). On update, replaces them.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "archived": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MoveEnvelopeMoneyDto": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fromEnvelopeId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The envelope the money leaves; null = « libre »."
+          },
+          "toEnvelopeId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The envelope the money goes to; null = « libre »."
+          },
+          "amountCents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "accountId",
+          "fromEnvelopeId",
+          "toEnvelopeId",
+          "amountCents"
+        ]
+      },
+      "AccountEnvelopeDto": {
+        "type": "object",
+        "properties": {
+          "envelopeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string",
+            "nullable": true
+          },
+          "color": {
+            "type": "string",
+            "nullable": true
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "amountCents": {
+            "type": "integer"
+          },
+          "shareOfBalance": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Its share of the balance in basis points (« 22 % du solde »); null without a positive balance."
+          }
+        },
+        "required": [
+          "envelopeId",
+          "name",
+          "icon",
+          "color",
+          "archived",
+          "amountCents",
+          "shareOfBalance"
+        ]
+      },
+      "SplitKeyEntryDto": {
+        "type": "object",
+        "properties": {
+          "envelopeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "basisPoints": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "envelopeId",
+          "basisPoints"
+        ]
+      },
+      "AccountEnvelopesDto": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "balanceCents": {
+            "type": "integer",
+            "nullable": true
+          },
+          "balanceDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "envelopes": {
+            "description": "Envelopes holding money here (non-zero), largest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountEnvelopeDto"
+            }
+          },
+          "allocatedCents": {
+            "type": "integer",
+            "description": "Σ of the envelopes here."
+          },
+          "freeCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "« Libre »: balance − envelopes; negative when the balance is under its envelopes; null without a balance."
+          },
+          "shortfallCents": {
+            "type": "integer",
+            "description": "What is missing to cover the envelopes (« Il manque 150 € »), 0 when covered. Never reduced automatically."
+          },
+          "splitKey": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SplitKeyEntryDto"
+            }
+          },
+          "freeBasisPoints": {
+            "type": "integer",
+            "description": "What the key leaves « libre », in basis points."
+          }
+        },
+        "required": [
+          "accountId",
+          "balanceCents",
+          "balanceDate",
+          "envelopes",
+          "allocatedCents",
+          "freeCents",
+          "shortfallCents",
+          "splitKey",
+          "freeBasisPoints"
+        ]
+      },
+      "TopUpEnvelopeDto": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amountCents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000,
+            "description": "Taken from the account’s « libre »; the money does not move."
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "accountId",
+          "amountCents"
+        ]
+      },
+      "AttachTransactionDto": {
+        "type": "object",
+        "properties": {
+          "transactionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amountCents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000,
+            "description": "How much the envelope pays of the expense, or carries with the transfer (positive). Default: all of it, at most what the envelope holds on the account."
+          }
+        },
+        "required": [
+          "transactionId"
+        ]
+      },
+      "SplitShareDto": {
+        "type": "object",
+        "properties": {
+          "envelopeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amountCents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000
+          }
+        },
+        "required": [
+          "envelopeId",
+          "amountCents"
+        ]
+      },
+      "ApplySplitDto": {
+        "type": "object",
+        "properties": {
+          "shares": {
+            "maxItems": 50,
+            "description": "The shares to set aside, at most the saving in all. Default: the account’s split key.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SplitShareDto"
+            }
+          }
+        }
+      },
+      "SplitKeyShareDto": {
+        "type": "object",
+        "properties": {
+          "envelopeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "basisPoints": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000,
+            "description": "Share of each new saving, in basis points (500 = 5 %)."
+          }
+        },
+        "required": [
+          "envelopeId",
+          "basisPoints"
+        ]
+      },
+      "SetSplitKeyDto": {
+        "type": "object",
+        "properties": {
+          "shares": {
+            "maxItems": 50,
+            "description": "The whole key of the account (replaces it); at most 10 000 in all, the rest is « libre ». Empty = no key.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SplitKeyShareDto"
+            }
+          }
+        },
+        "required": [
+          "shares"
+        ]
+      },
       "SnapshotSource": {
         "type": "string",
         "enum": [
@@ -23891,918 +25185,6 @@
         },
         "required": [
           "monthlyTargetCents"
-        ]
-      },
-      "EnvelopeAccountAmountDto": {
-        "type": "object",
-        "properties": {
-          "accountId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "accountName": {
-            "type": "string"
-          },
-          "amountCents": {
-            "type": "integer",
-            "description": "What the envelope holds on the account. Below 0 only after an import was undone or an account deleted (reported, never refused)."
-          }
-        },
-        "required": [
-          "accountId",
-          "accountName",
-          "amountCents"
-        ]
-      },
-      "EnvelopePlanDto": {
-        "type": "object",
-        "properties": {
-          "remainingCents": {
-            "type": "integer",
-            "nullable": true,
-            "description": "Target − total, at least 0; null without a target."
-          },
-          "progressRatio": {
-            "type": "number",
-            "nullable": true,
-            "description": "Total / target."
-          },
-          "reached": {
-            "type": "boolean"
-          },
-          "monthsLeft": {
-            "type": "integer",
-            "nullable": true,
-            "description": "Month ends left until the due date (at least 1 until it)."
-          },
-          "targetDatePassed": {
-            "type": "boolean"
-          },
-          "requiredMonthlyCents": {
-            "type": "integer",
-            "nullable": true,
-            "description": "What is missing spread over the month ends left (« 221 € par mois »); null without a target or a due date, or once it has passed."
-          }
-        },
-        "required": [
-          "remainingCents",
-          "progressRatio",
-          "reached",
-          "monthsLeft",
-          "targetDatePassed",
-          "requiredMonthlyCents"
-        ]
-      },
-      "EnvelopeSummaryDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "icon": {
-            "type": "string",
-            "nullable": true
-          },
-          "color": {
-            "type": "string",
-            "nullable": true
-          },
-          "targetCents": {
-            "type": "integer",
-            "nullable": true
-          },
-          "dueDate": {
-            "type": "string",
-            "format": "date",
-            "nullable": true
-          },
-          "archived": {
-            "type": "boolean"
-          },
-          "categoryIds": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          "totalCents": {
-            "type": "integer",
-            "description": "What it holds now, all accounts."
-          },
-          "paidCents": {
-            "type": "integer",
-            "description": "What it paid of expenses, all time (refunds deducted)."
-          },
-          "putAsideCents": {
-            "type": "integer",
-            "description": "Put aside so far: what it holds + what it paid."
-          },
-          "accounts": {
-            "description": "Per account where it holds or held money, non-zero only.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/EnvelopeAccountAmountDto"
-            }
-          },
-          "plan": {
-            "$ref": "#/components/schemas/EnvelopePlanDto"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "icon",
-          "color",
-          "targetCents",
-          "dueDate",
-          "archived",
-          "categoryIds",
-          "totalCents",
-          "paidCents",
-          "putAsideCents",
-          "accounts",
-          "plan"
-        ]
-      },
-      "EnvelopeOfferTransactionDto": {
-        "type": "object",
-        "properties": {
-          "transactionId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "accountId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "bookingDate": {
-            "type": "string",
-            "format": "date"
-          },
-          "amountCents": {
-            "type": "integer"
-          },
-          "label": {
-            "type": "string"
-          },
-          "categoryId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "counterpartAccountId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          }
-        },
-        "required": [
-          "transactionId",
-          "accountId",
-          "bookingDate",
-          "amountCents",
-          "label",
-          "categoryId",
-          "counterpartAccountId"
-        ]
-      },
-      "EnvelopeOfferChoiceDto": {
-        "type": "object",
-        "properties": {
-          "envelopeId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "amountCents": {
-            "type": "integer",
-            "description": "For a saving: its share by the key. For a transfer or an expense: what the envelope holds on the account."
-          }
-        },
-        "required": [
-          "envelopeId",
-          "name",
-          "amountCents"
-        ]
-      },
-      "EnvelopeOfferDto": {
-        "type": "object",
-        "properties": {
-          "transaction": {
-            "$ref": "#/components/schemas/EnvelopeOfferTransactionDto"
-          },
-          "envelopes": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/EnvelopeOfferChoiceDto"
-            }
-          }
-        },
-        "required": [
-          "transaction",
-          "envelopes"
-        ]
-      },
-      "EnvelopeOffersDto": {
-        "type": "object",
-        "properties": {
-          "savings": {
-            "description": "Savings arrived on an account with a split key, each envelope’s share by the key.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/EnvelopeOfferDto"
-            }
-          },
-          "transfers": {
-            "description": "Transfers out of an account where envelopes hold money, the envelopes that could follow them.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/EnvelopeOfferDto"
-            }
-          },
-          "expenses": {
-            "description": "Expenses in an envelope’s categories on an account where it holds money.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/EnvelopeOfferDto"
-            }
-          }
-        },
-        "required": [
-          "savings",
-          "transfers",
-          "expenses"
-        ]
-      },
-      "EnvelopeCategoryPaidDto": {
-        "type": "object",
-        "properties": {
-          "categoryId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "paidCents": {
-            "type": "integer"
-          }
-        },
-        "required": [
-          "categoryId",
-          "paidCents"
-        ]
-      },
-      "EnvelopeMonthItemDto": {
-        "type": "object",
-        "properties": {
-          "envelopeId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "icon": {
-            "type": "string",
-            "nullable": true
-          },
-          "color": {
-            "type": "string",
-            "nullable": true
-          },
-          "paidCents": {
-            "type": "integer",
-            "description": "What it paid this month."
-          },
-          "putAsideCents": {
-            "type": "integer",
-            "description": "Put aside so far (what it holds now + what it ever paid)."
-          },
-          "leftCents": {
-            "type": "integer",
-            "description": "What it holds now (« Il reste »)."
-          },
-          "categories": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/EnvelopeCategoryPaidDto"
-            }
-          }
-        },
-        "required": [
-          "envelopeId",
-          "name",
-          "icon",
-          "color",
-          "paidCents",
-          "putAsideCents",
-          "leftCents",
-          "categories"
-        ]
-      },
-      "EnvelopeMonthDto": {
-        "type": "object",
-        "properties": {
-          "month": {
-            "type": "string",
-            "example": "2026-10"
-          },
-          "paidCents": {
-            "type": "integer"
-          },
-          "envelopes": {
-            "description": "Envelopes that paid something this month.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/EnvelopeMonthItemDto"
-            }
-          }
-        },
-        "required": [
-          "month",
-          "paidCents",
-          "envelopes"
-        ]
-      },
-      "EnvelopeHistoryAccountDto": {
-        "type": "object",
-        "properties": {
-          "accountId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "amountCents": {
-            "type": "integer"
-          }
-        },
-        "required": [
-          "accountId",
-          "amountCents"
-        ]
-      },
-      "EnvelopeHistoryMonthDto": {
-        "type": "object",
-        "properties": {
-          "month": {
-            "type": "string",
-            "example": "2026-10"
-          },
-          "totalCents": {
-            "type": "integer",
-            "description": "Held at the month’s end."
-          },
-          "accounts": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/EnvelopeHistoryAccountDto"
-            }
-          }
-        },
-        "required": [
-          "month",
-          "totalCents",
-          "accounts"
-        ]
-      },
-      "EnvelopeMovementReason": {
-        "type": "string",
-        "enum": [
-          "start",
-          "move",
-          "split",
-          "transfer",
-          "spend"
-        ],
-        "description": "`start` taken from « libre » at creation, `move` a hand move, `split` its share of a saving, `transfer` an attached transfer (one leg per account), `spend` what it paid of an expense."
-      },
-      "EnvelopeMovementDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "accountId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "amountCents": {
-            "type": "integer"
-          },
-          "onDate": {
-            "type": "string",
-            "format": "date"
-          },
-          "reason": {
-            "description": "`start` taken from « libre » at creation, `move` a hand move, `split` its share of a saving, `transfer` an attached transfer (one leg per account), `spend` what it paid of an expense.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/EnvelopeMovementReason"
-              }
-            ]
-          },
-          "counterEnvelopeId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true,
-            "description": "A move’s other envelope; null = « libre »."
-          },
-          "transactionId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "note": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "required": [
-          "id",
-          "accountId",
-          "amountCents",
-          "onDate",
-          "reason",
-          "counterEnvelopeId",
-          "transactionId",
-          "note"
-        ]
-      },
-      "EnvelopeDetailDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "icon": {
-            "type": "string",
-            "nullable": true
-          },
-          "color": {
-            "type": "string",
-            "nullable": true
-          },
-          "targetCents": {
-            "type": "integer",
-            "nullable": true
-          },
-          "dueDate": {
-            "type": "string",
-            "format": "date",
-            "nullable": true
-          },
-          "archived": {
-            "type": "boolean"
-          },
-          "categoryIds": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          "totalCents": {
-            "type": "integer",
-            "description": "What it holds now, all accounts."
-          },
-          "paidCents": {
-            "type": "integer",
-            "description": "What it paid of expenses, all time (refunds deducted)."
-          },
-          "putAsideCents": {
-            "type": "integer",
-            "description": "Put aside so far: what it holds + what it paid."
-          },
-          "accounts": {
-            "description": "Per account where it holds or held money, non-zero only.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/EnvelopeAccountAmountDto"
-            }
-          },
-          "plan": {
-            "$ref": "#/components/schemas/EnvelopePlanDto"
-          },
-          "history": {
-            "description": "The last 12 month ends (Europe/Paris), oldest first (« Évolution »).",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/EnvelopeHistoryMonthDto"
-            }
-          },
-          "movements": {
-            "description": "Its latest 200 movements, newest first.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/EnvelopeMovementDto"
-            }
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "icon",
-          "color",
-          "targetCents",
-          "dueDate",
-          "archived",
-          "categoryIds",
-          "totalCents",
-          "paidCents",
-          "putAsideCents",
-          "accounts",
-          "plan",
-          "history",
-          "movements"
-        ]
-      },
-      "EnvelopeStartDto": {
-        "type": "object",
-        "properties": {
-          "accountId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "amountCents": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 1000000000,
-            "description": "Taken from the account’s « libre »; the money does not move."
-          }
-        },
-        "required": [
-          "accountId",
-          "amountCents"
-        ]
-      },
-      "CreateEnvelopeDto": {
-        "type": "object",
-        "properties": {
-          "icon": {
-            "type": "string",
-            "nullable": true,
-            "maxLength": 40,
-            "description": "Icon name of the web app (`plane`, `gift`…)."
-          },
-          "color": {
-            "type": "string",
-            "nullable": true,
-            "example": "#0284c7"
-          },
-          "targetCents": {
-            "type": "integer",
-            "nullable": true,
-            "minimum": 1,
-            "maximum": 1000000000,
-            "description": "The amount aimed at; null = no target."
-          },
-          "dueDate": {
-            "type": "string",
-            "format": "date",
-            "nullable": true,
-            "description": "Calendar day it is for; null = no due date."
-          },
-          "categoryIds": {
-            "maxItems": 20,
-            "description": "Expense categories it pays for (offers only). On update, replaces them.",
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 100
-          },
-          "start": {
-            "maxItems": 20,
-            "description": "« Pour commencer »: an amount per account, taken from its « libre » (400 beyond it).",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/EnvelopeStartDto"
-            }
-          }
-        },
-        "required": [
-          "name"
-        ]
-      },
-      "UpdateEnvelopeDto": {
-        "type": "object",
-        "properties": {
-          "icon": {
-            "type": "string",
-            "nullable": true,
-            "maxLength": 40,
-            "description": "Icon name of the web app (`plane`, `gift`…)."
-          },
-          "color": {
-            "type": "string",
-            "nullable": true,
-            "example": "#0284c7"
-          },
-          "targetCents": {
-            "type": "integer",
-            "nullable": true,
-            "minimum": 1,
-            "maximum": 1000000000,
-            "description": "The amount aimed at; null = no target."
-          },
-          "dueDate": {
-            "type": "string",
-            "format": "date",
-            "nullable": true,
-            "description": "Calendar day it is for; null = no due date."
-          },
-          "categoryIds": {
-            "maxItems": 20,
-            "description": "Expense categories it pays for (offers only). On update, replaces them.",
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 100
-          },
-          "archived": {
-            "type": "boolean"
-          }
-        }
-      },
-      "MoveEnvelopeMoneyDto": {
-        "type": "object",
-        "properties": {
-          "accountId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "fromEnvelopeId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true,
-            "description": "The envelope the money leaves; null = « libre »."
-          },
-          "toEnvelopeId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true,
-            "description": "The envelope the money goes to; null = « libre »."
-          },
-          "amountCents": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 1000000000
-          },
-          "note": {
-            "type": "string",
-            "nullable": true,
-            "maxLength": 500
-          }
-        },
-        "required": [
-          "accountId",
-          "fromEnvelopeId",
-          "toEnvelopeId",
-          "amountCents"
-        ]
-      },
-      "AccountEnvelopeDto": {
-        "type": "object",
-        "properties": {
-          "envelopeId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "icon": {
-            "type": "string",
-            "nullable": true
-          },
-          "color": {
-            "type": "string",
-            "nullable": true
-          },
-          "archived": {
-            "type": "boolean"
-          },
-          "amountCents": {
-            "type": "integer"
-          },
-          "shareOfBalance": {
-            "type": "integer",
-            "nullable": true,
-            "description": "Its share of the balance in basis points (« 22 % du solde »); null without a positive balance."
-          }
-        },
-        "required": [
-          "envelopeId",
-          "name",
-          "icon",
-          "color",
-          "archived",
-          "amountCents",
-          "shareOfBalance"
-        ]
-      },
-      "SplitKeyEntryDto": {
-        "type": "object",
-        "properties": {
-          "envelopeId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "basisPoints": {
-            "type": "integer"
-          }
-        },
-        "required": [
-          "envelopeId",
-          "basisPoints"
-        ]
-      },
-      "AccountEnvelopesDto": {
-        "type": "object",
-        "properties": {
-          "accountId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "balanceCents": {
-            "type": "integer",
-            "nullable": true
-          },
-          "balanceDate": {
-            "type": "string",
-            "format": "date",
-            "nullable": true
-          },
-          "envelopes": {
-            "description": "Envelopes holding money here (non-zero), largest first.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AccountEnvelopeDto"
-            }
-          },
-          "allocatedCents": {
-            "type": "integer",
-            "description": "Σ of the envelopes here."
-          },
-          "freeCents": {
-            "type": "integer",
-            "nullable": true,
-            "description": "« Libre »: balance − envelopes; negative when the balance is under its envelopes; null without a balance."
-          },
-          "shortfallCents": {
-            "type": "integer",
-            "description": "What is missing to cover the envelopes (« Il manque 150 € »), 0 when covered. Never reduced automatically."
-          },
-          "splitKey": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SplitKeyEntryDto"
-            }
-          },
-          "freeBasisPoints": {
-            "type": "integer",
-            "description": "What the key leaves « libre », in basis points."
-          }
-        },
-        "required": [
-          "accountId",
-          "balanceCents",
-          "balanceDate",
-          "envelopes",
-          "allocatedCents",
-          "freeCents",
-          "shortfallCents",
-          "splitKey",
-          "freeBasisPoints"
-        ]
-      },
-      "TopUpEnvelopeDto": {
-        "type": "object",
-        "properties": {
-          "accountId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "amountCents": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 1000000000,
-            "description": "Taken from the account’s « libre »; the money does not move."
-          },
-          "note": {
-            "type": "string",
-            "nullable": true,
-            "maxLength": 500
-          }
-        },
-        "required": [
-          "accountId",
-          "amountCents"
-        ]
-      },
-      "AttachTransactionDto": {
-        "type": "object",
-        "properties": {
-          "transactionId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "amountCents": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 1000000000,
-            "description": "How much the envelope pays of the expense, or carries with the transfer (positive). Default: all of it, at most what the envelope holds on the account."
-          }
-        },
-        "required": [
-          "transactionId"
-        ]
-      },
-      "SplitShareDto": {
-        "type": "object",
-        "properties": {
-          "envelopeId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "amountCents": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 1000000000
-          }
-        },
-        "required": [
-          "envelopeId",
-          "amountCents"
-        ]
-      },
-      "ApplySplitDto": {
-        "type": "object",
-        "properties": {
-          "shares": {
-            "maxItems": 50,
-            "description": "The shares to set aside, at most the saving in all. Default: the account’s split key.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SplitShareDto"
-            }
-          }
-        }
-      },
-      "SplitKeyShareDto": {
-        "type": "object",
-        "properties": {
-          "envelopeId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "basisPoints": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 10000,
-            "description": "Share of each new saving, in basis points (500 = 5 %)."
-          }
-        },
-        "required": [
-          "envelopeId",
-          "basisPoints"
-        ]
-      },
-      "SetSplitKeyDto": {
-        "type": "object",
-        "properties": {
-          "shares": {
-            "maxItems": 50,
-            "description": "The whole key of the account (replaces it); at most 10 000 in all, the rest is « libre ». Empty = no key.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SplitKeyShareDto"
-            }
-          }
-        },
-        "required": [
-          "shares"
         ]
       },
       "ClosedMonthDto": {

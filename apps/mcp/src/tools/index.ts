@@ -24,6 +24,7 @@ import {
 import { closeMonthsTool, updateMonthReviewTool } from './month-close-writes.js'
 import { integrityChecksTool } from './integrity.js'
 import { monthReviewTool } from './review.js'
+import { yearReviewTool } from './year-review.js'
 import { owedToMeTool } from './owed.js'
 import { linkRepaymentTool, shareExpenseTool } from './owed-writes.js'
 import { cancelSubscriptionTool, forgiveDebtTool } from './sensitive-writes.js'
@@ -59,6 +60,8 @@ export const readTools = [
   monthEndForecastTool,
   savingsTool,
   monthReviewTool,
+  // #666: the year at a glance.
+  yearReviewTool,
   monthCloseStatusTool,
   // #427: the review's « Cohérence des chiffres ».
   integrityChecksTool,

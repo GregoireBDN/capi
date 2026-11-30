@@ -99,6 +99,7 @@ describe('tool list', () => {
       'todo_list',
       'update_month_review',
       'update_rule',
+      'year_review',
     ])
     const writeTools = new Set([
       'add_investment_snapshots',

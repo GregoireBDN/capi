@@ -23,7 +23,7 @@ export const monthReviewTool = defineTool({
   name: 'month_review',
   title: 'Bilan du mois',
   description:
-    'Month-end review (default: the previous calendar month): whether every account is up to date for it, net worth at the month end and its change split into what was saved and the rest (market moves, value updates), income/expenses, and spending against the budget with the categories furthest above and below their target.',
+    'Month-end review (default: the previous month): accounts up to date, net worth change split into saved and the rest, income/expenses, budget with the categories furthest from target.',
   inputSchema: {
     month: z
       .string()

@@ -278,6 +278,8 @@ for n in 71 72 73 74; do image $n; done
 run sync
 check "72 (visuel), 71, 73 deployed, not 74" '[[ -d $srv/pr-71 && -d $srv/pr-72 && -d $srv/pr-73 && ! -e $srv/pr-74 ]]'
 index() { python3 -I -c "import json,sys; d=json.load(open('$srv/public/index.json')); print($1)"; }
+check "index: this sync's time and the timer's pause (#663)" '[[ $(index "d[\"checkEvery\"]") == 30 && $(index "d[\"checkedAt\"]") =~ ^20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$ ]]'
+cp "$srv/public/index.json" "$work/index-synced.json"
 check "index lists the three, visual first" '[[ $(index "[p[\"number\"] for p in d[\"previews\"]]") == "[72, 73, 71]" ]]'
 check "index: visual list, title, address, settings" '[[ $(index "[(p[\"number\"], p[\"title\"], p[\"url\"], p[\"look\"], p[\"autoSignIn\"]) for p in d[\"visual\"]]") == "[(72, '"'"'Title 72'"'"', '"'"'https://capi-pr-72.gbodin.cloud'"'"', '"'"'staging'"'"', True)]" ]]'
 check "new previews: staging look, demo sign-in on" 'grep -qx PREVIEW_APP_ENVIRONMENT=staging "$srv/pr-72/.env" && grep -qx PREVIEW_AUTO_SIGN_IN=true "$srv/pr-72/.env"'
@@ -297,10 +299,17 @@ check "nothing else in .env changed" '[[ "$(grep -v ^PREVIEW_ "$srv/pr-72/.env")
 check "api and web recreated, nothing else" '[[ "$(calls)" == "capi-pr-72 up" ]]'
 check "main's compose files installed before recreating" 'cmp -s "$srv/docker-compose.preview.yml" "$srv/pr-72/docker-compose.preview.yml"'
 check "unknown keys logged as a count only" 'grep -q "pr-72: ignored 2 setting(s)" "$work/out" && ! grep -q finances "$work/out"'
+check "apply keeps the last sync's time" '[[ $(index "d[\"checkedAt\"]") == $(python3 -I -c "import json; print(json.load(open(\"$work/index-synced.json\"))[\"checkedAt\"])") ]]'
 check "index shows the applied settings" '[[ $(index "[(p[\"look\"], p[\"autoSignIn\"]) for p in d[\"visual\"]]") == "[('"'"'production'"'"', False)]" ]]'
 : >"$state/calls"
 run apply
 check "same settings again: no call" '[[ -z "$(calls)" ]]'
+check "index: the looks offered, in order, with their labels (#581)" '[[ $(index "[(l[\"value\"], l[\"label\"]) for l in d[\"looks\"]]") == "[('"'"'local'"'"', '"'"'💻 Dév'"'"'), ('"'"'staging'"'"', '"'"'Staging'"'"'), ('"'"'production'"'"', '"'"'Prod'"'"')]" ]]'
+echo '{"look": "local"}' >"$srv/requests/pr-72.json"
+run apply
+check "the local look (Dév) is allowed" 'grep -qx PREVIEW_APP_ENVIRONMENT=local "$srv/pr-72/.env"'
+echo '{"look": "production", "autoSignIn": false}' >"$srv/requests/pr-72.json"
+run apply
 
 echo "# a value outside the allow-list keeps the default"
 echo '{"look": "prod-data", "autoSignIn": "yes"}' >"$srv/requests/pr-73.json"
@@ -334,13 +343,13 @@ THREAD='https://claude.ai/code/project/chan_01Abc?thread=cmsg_01Def'
 python3 -I - "$PREVIEW_PULLS_FILE" "$(ago '5 minutes')" "$THREAD" <<'PY'
 import json, sys
 path, updated, thread = sys.argv[1:]
-def pr(n, labels, body="", draft=False):
-    return {"number": n, "title": "Title %d" % n, "labels": [{"name": l} for l in labels], "draft": draft,
+def pr(n, labels, body="", draft=False, title=None):
+    return {"number": n, "title": title or "Title %d" % n, "labels": [{"name": l} for l in labels], "draft": draft,
             "body": body, "updated_at": updated,
             "head": {"sha": str(n) * 20, "repo": {"full_name": "GregoireBDN/capi"}}}
 json.dump([
-    pr(80, ["visuel"], "<!-- x -->\n_Requested by **G** · [project thread](%s)_\n\n## Summary\n\n- not a step\n\n## À tester\n\n<!-- 1. a comment -->\n1. `/comptes` **Comptes** › touche un compte → la liste <b>tient</b>\n2. `javascript:x` Budget\n- [ ] Tout en bas\n\n## How tested\n\n1. pnpm test\n" % thread),
-    pr(81, [], "[project thread](https://evil.example/?thread=x)"),
+    pr(80, ["visuel"], "<!-- x -->\n_Requested by **G** · [project thread](%s)_\n\n## Summary\n\n- not a step\n\n## Aperçu\n\n<!-- un titre -->\n**Comptes** sur une ligne\nChaque compte <i>tient</i>\nsur une seule ligne.\n\n## À tester\n\n<!-- 1. a comment -->\n1. `/comptes` **Comptes** › touche un compte → la liste <b>tient</b>\n2. `javascript:x` Budget\n- [ ] Tout en bas\n\n## How tested\n\n1. pnpm test\n" % thread),
+    pr(81, [], "[project thread](https://evil.example/?thread=x)", title="feat(web)!: show the month bar"),
     pr(82, ["à-valider"], "[project thread](%s\"><script>)" % thread, draft=True),
 ], open(path, "w"))
 PY
@@ -359,6 +368,8 @@ echo "$SHA80" >"$state/gh-head"
 run sync
 check "index: 80 waits for review, with its tested commit and thread" '[[ $(index "[(p[\"review\"], p[\"sha\"], p[\"threadUrl\"]) for p in d[\"previews\"] if p[\"number\"] == 80][0]") == "(True, '"'"'$SHA80'"'"', '"'"'$THREAD'"'"')" ]]'
 check "index: 80's test steps, plain text, paths checked (#644)" '[[ $(index "[(s[\"text\"], s[\"path\"]) for p in d[\"previews\"] if p[\"number\"] == 80 for s in p[\"steps\"]]") == "[('"'"'Comptes › touche un compte → la liste tient'"'"', '"'"'/comptes'"'"'), ('"'"'javascript:x Budget'"'"', '"'"''"'"'), ('"'"'Tout en bas'"'"', '"'"''"'"')]" ]]'
+check "index: 80's title and sentence from its Aperçu section" '[[ $(index "[(p[\"title\"], p[\"summary\"]) for p in d[\"previews\"] if p[\"number\"] == 80][0]") == "('"'"'Comptes sur une ligne'"'"', '"'"'Chaque compte tient sur une seule ligne.'"'"')" ]]'
+check "index: no Aperçu section, the title without its commit type" '[[ $(index "[(p[\"title\"], p[\"summary\"]) for p in d[\"previews\"] if p[\"number\"] in (81, 82)]") == "[('"'"'Title 82'"'"', '"'"''"'"'), ('"'"'Show the month bar'"'"', '"'"''"'"')]" ]]'
 check "index: no test section, no steps" '[[ $(index "[p[\"steps\"] for p in d[\"previews\"] if p[\"number\"] == 81][0]") == "[]" ]]'
 check "index: 81 (no label) and 82 (draft) do not; bad links dropped" '[[ $(index "[(p[\"number\"], p[\"review\"], p[\"sha\"], p[\"threadUrl\"]) for p in d[\"previews\"] if p[\"number\"] != 80]") == "[(82, False, '"'"''"'"', '"'"''"'"'), (81, False, '"'"''"'"', '"'"''"'"')]" ]]'
 check "index: merge token enabled, expiry far, never the token" '[[ $(index "(d[\"mergeToken\"][\"enabled\"], d[\"mergeToken\"][\"expiresSoon\"])") == "(True, False)" ]] && ! grep -q test-token "$srv/public/index.json"'

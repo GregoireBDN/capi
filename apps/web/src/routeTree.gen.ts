@@ -13,6 +13,8 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as InscriptionRouteImport } from './routes/inscription'
+import { Route as InstallerRouteImport } from './routes/installer'
+import { Route as OpenRouteImport } from './routes/open'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as AppSettingsRouteImport } from './routes/_app/_settings'
@@ -29,6 +31,7 @@ import { Route as AppSavingsRouteImport } from './routes/_app/savings'
 import { Route as AppSpendingRouteImport } from './routes/_app/spending'
 import { Route as AppSubscriptionsRouteImport } from './routes/_app/subscriptions'
 import { Route as AppTransactionsRouteImport } from './routes/_app/transactions'
+import { Route as AppYearReviewRouteImport } from './routes/_app/year-review'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as OauthAuthorizeRouteImport } from './routes/oauth.authorize'
 import { Route as AppSettingsCategoriesRouteImport } from './routes/_app/_settings/categories'
@@ -66,6 +69,16 @@ const AuthRoute = AuthRouteImport.update({
 const InscriptionRoute = InscriptionRouteImport.update({
   id: '/inscription',
   path: '/inscription',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InstallerRoute = InstallerRouteImport.update({
+  id: '/installer',
+  path: '/installer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OpenRoute = OpenRouteImport.update({
+  id: '/open',
+  path: '/open',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -145,6 +158,11 @@ const AppSubscriptionsRoute = AppSubscriptionsRouteImport.update({
 const AppTransactionsRoute = AppTransactionsRouteImport.update({
   id: '/transactions',
   path: '/transactions',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppYearReviewRoute = AppYearReviewRouteImport.update({
+  id: '/year-review',
+  path: '/year-review',
   getParentRoute: () => AppRoute,
 } as any)
 const ApiSplatRoute = ApiSplatRouteImport.update({
@@ -255,6 +273,8 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/inscription': typeof InscriptionRoute
+  '/installer': typeof InstallerRoute
+  '/open': typeof OpenRoute
   '/reset-password': typeof ResetPasswordRoute
   '/verify-email': typeof VerifyEmailRoute
   '/bienvenue': typeof AppBienvenueRoute
@@ -270,6 +290,7 @@ export interface FileRoutesByFullPath {
   '/spending': typeof AppSpendingRoute
   '/subscriptions': typeof AppSubscriptionsRoute
   '/transactions': typeof AppTransactionsRoute
+  '/year-review': typeof AppYearReviewRoute
   '/api/$': typeof ApiSplatRoute
   '/oauth/authorize': typeof OauthAuthorizeRoute
   '/categories': typeof AppSettingsCategoriesRoute
@@ -294,6 +315,8 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/inscription': typeof InscriptionRoute
+  '/installer': typeof InstallerRoute
+  '/open': typeof OpenRoute
   '/reset-password': typeof ResetPasswordRoute
   '/verify-email': typeof VerifyEmailRoute
   '/bienvenue': typeof AppBienvenueRoute
@@ -309,6 +332,7 @@ export interface FileRoutesByTo {
   '/spending': typeof AppSpendingRoute
   '/subscriptions': typeof AppSubscriptionsRoute
   '/transactions': typeof AppTransactionsRoute
+  '/year-review': typeof AppYearReviewRoute
   '/api/$': typeof ApiSplatRoute
   '/oauth/authorize': typeof OauthAuthorizeRoute
   '/categories': typeof AppSettingsCategoriesRoute
@@ -335,6 +359,8 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/auth': typeof AuthRoute
   '/inscription': typeof InscriptionRoute
+  '/installer': typeof InstallerRoute
+  '/open': typeof OpenRoute
   '/reset-password': typeof ResetPasswordRoute
   '/verify-email': typeof VerifyEmailRoute
   '/_app/_settings': typeof AppSettingsRouteWithChildren
@@ -351,6 +377,7 @@ export interface FileRoutesById {
   '/_app/spending': typeof AppSpendingRoute
   '/_app/subscriptions': typeof AppSubscriptionsRoute
   '/_app/transactions': typeof AppTransactionsRoute
+  '/_app/year-review': typeof AppYearReviewRoute
   '/api/$': typeof ApiSplatRoute
   '/oauth/authorize': typeof OauthAuthorizeRoute
   '/_app/_settings/categories': typeof AppSettingsCategoriesRoute
@@ -377,6 +404,8 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/inscription'
+    | '/installer'
+    | '/open'
     | '/reset-password'
     | '/verify-email'
     | '/bienvenue'
@@ -392,6 +421,7 @@ export interface FileRouteTypes {
     | '/spending'
     | '/subscriptions'
     | '/transactions'
+    | '/year-review'
     | '/api/$'
     | '/oauth/authorize'
     | '/categories'
@@ -416,6 +446,8 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/inscription'
+    | '/installer'
+    | '/open'
     | '/reset-password'
     | '/verify-email'
     | '/bienvenue'
@@ -431,6 +463,7 @@ export interface FileRouteTypes {
     | '/spending'
     | '/subscriptions'
     | '/transactions'
+    | '/year-review'
     | '/api/$'
     | '/oauth/authorize'
     | '/categories'
@@ -456,6 +489,8 @@ export interface FileRouteTypes {
     | '/_app'
     | '/auth'
     | '/inscription'
+    | '/installer'
+    | '/open'
     | '/reset-password'
     | '/verify-email'
     | '/_app/_settings'
@@ -472,6 +507,7 @@ export interface FileRouteTypes {
     | '/_app/spending'
     | '/_app/subscriptions'
     | '/_app/transactions'
+    | '/_app/year-review'
     | '/api/$'
     | '/oauth/authorize'
     | '/_app/_settings/categories'
@@ -498,6 +534,8 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   AuthRoute: typeof AuthRoute
   InscriptionRoute: typeof InscriptionRoute
+  InstallerRoute: typeof InstallerRoute
+  OpenRoute: typeof OpenRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
   ApiSplatRoute: typeof ApiSplatRoute
@@ -532,6 +570,20 @@ declare module '@tanstack/react-router' {
       path: '/inscription'
       fullPath: '/inscription'
       preLoaderRoute: typeof InscriptionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/installer': {
+      id: '/installer'
+      path: '/installer'
+      fullPath: '/installer'
+      preLoaderRoute: typeof InstallerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/open': {
+      id: '/open'
+      path: '/open'
+      fullPath: '/open'
+      preLoaderRoute: typeof OpenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -644,6 +696,13 @@ declare module '@tanstack/react-router' {
       path: '/transactions'
       fullPath: '/transactions'
       preLoaderRoute: typeof AppTransactionsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/year-review': {
+      id: '/_app/year-review'
+      path: '/year-review'
+      fullPath: '/year-review'
+      preLoaderRoute: typeof AppYearReviewRouteImport
       parentRoute: typeof AppRoute
     }
     '/api/$': {
@@ -831,6 +890,7 @@ interface AppRouteChildren {
   AppSpendingRoute: typeof AppSpendingRoute
   AppSubscriptionsRoute: typeof AppSubscriptionsRoute
   AppTransactionsRoute: typeof AppTransactionsRoute
+  AppYearReviewRoute: typeof AppYearReviewRoute
   AppAccountsAccountIdRoute: typeof AppAccountsAccountIdRoute
   AppEnvelopesEnvelopeIdRoute: typeof AppEnvelopesEnvelopeIdRoute
   AppOwedContactIdRoute: typeof AppOwedContactIdRoute
@@ -853,6 +913,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSpendingRoute: AppSpendingRoute,
   AppSubscriptionsRoute: AppSubscriptionsRoute,
   AppTransactionsRoute: AppTransactionsRoute,
+  AppYearReviewRoute: AppYearReviewRoute,
   AppAccountsAccountIdRoute: AppAccountsAccountIdRoute,
   AppEnvelopesEnvelopeIdRoute: AppEnvelopesEnvelopeIdRoute,
   AppOwedContactIdRoute: AppOwedContactIdRoute,
@@ -867,6 +928,8 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   AuthRoute: AuthRoute,
   InscriptionRoute: InscriptionRoute,
+  InstallerRoute: InstallerRoute,
+  OpenRoute: OpenRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   VerifyEmailRoute: VerifyEmailRoute,
   ApiSplatRoute: ApiSplatRoute,
