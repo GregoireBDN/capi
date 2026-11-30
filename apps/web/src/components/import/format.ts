@@ -319,3 +319,36 @@ export function fileValuesOf(
   }
   return { values, bad }
 }
+
+const shortDay = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+})
+const shortDayYear = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
+
+/** `2026-11-25` → "25 nov.", with the year when it is not `thisYear`. */
+export function formatShortDay(date: string, thisYear?: string): string {
+  const value = new Date(`${date}T00:00:00Z`)
+  return (date.slice(0, 4) === thisYear ? shortDay : shortDayYear).format(value)
+}
+
+/** "1 → 28 févr.", "3 janv. → 2 mars 2025", or "—" when unknown (#540). */
+export function formatShortPeriod(
+  start: string | null,
+  end: string | null,
+  thisYear?: string,
+): string {
+  if (!start || !end) return '—'
+  const to = formatShortDay(end, thisYear)
+  if (start === end) return to
+  if (start.slice(0, 7) === end.slice(0, 7)) {
+    return `${Number(start.slice(8))} → ${to}`
+  }
+  return `${formatShortDay(start, end.slice(0, 4))} → ${to}`
+}
