@@ -1,13 +1,18 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { RefreshCwIcon, UserPlusIcon, XIcon } from 'lucide-react'
+import {
+  MailCheckIcon,
+  MailWarningIcon,
+  RefreshCwIcon,
+  UserPlusIcon,
+  XIcon,
+} from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { Button, Field, FieldError, FieldLabel, Input, Spinner } from '@capi/ui'
 import type { InvitationDto, IssuedInvitationDto } from '#/api/types.gen'
-import { CopyBlock } from '#/components/access/CopyBlock'
 import { SettingsGroup } from '#/components/settings/SettingsList'
 import {
   cancelInvitation,
@@ -31,9 +36,10 @@ const expiryFormat = new Intl.DateTimeFormat('fr-FR', {
 })
 
 /**
- * Réglages › Amis (#546, admin only): invite someone by name and email, then
- * copy the link (sent by email too when the server has SMTP); the pending
- * invitations with « Nouveau lien » (the old one stops working) and
+ * Réglages › Amis (#546, admin only): invite someone by name and email; the
+ * link goes to them by email only, never shown here, so the admin can't open
+ * their sign-up page (owner's rule, 2026-11-30). The pending invitations
+ * with « Renvoyer » (a new email, the old link stops working) and
  * « Annuler ». The full users page comes with #560.
  */
 export function FriendsSettings() {
@@ -119,24 +125,11 @@ export function FriendsSettings() {
           loading={form.formState.isSubmitting}
           iconStart={<UserPlusIcon />}
         >
-          Créer l’invitation
+          Envoyer l’invitation
         </Button>
       </form>
 
-      {issued && (
-        <div className="glass-card rounded-card space-y-2 p-4">
-          <CopyBlock
-            label={`Lien pour ${issued.invitation.name}`}
-            text={issued.link}
-            copiedMessage="Lien copié"
-          />
-          <p className="text-muted-foreground text-sm">
-            {issued.emailed
-              ? `Envoyé aussi par email. Valable 7 jours, une seule fois.`
-              : `Envoyez-le vous-même. Valable 7 jours, une seule fois.`}
-          </p>
-        </div>
-      )}
+      {issued && <SentNotice issued={issued} />}
 
       {invitations.isPending ? (
         <div className="flex justify-center py-2">
@@ -192,10 +185,10 @@ function PendingRow({
           ghost
           disabled={busy}
           iconStart={<RefreshCwIcon />}
-          aria-label={`Nouveau lien pour ${invitation.name}`}
+          aria-label={`Renvoyer l’invitation à ${invitation.name}`}
           onClick={onResend}
         >
-          Nouveau lien
+          Renvoyer
         </Button>
         <Button
           type="button"
@@ -210,5 +203,45 @@ function PendingRow({
         </Button>
       </div>
     </li>
+  )
+}
+
+/** What happened to the email; the link itself never reaches this page. */
+function SentNotice({ issued }: { issued: IssuedInvitationDto }) {
+  const { name, email } = issued.invitation
+  return (
+    <div
+      role="status"
+      className="glass-card rounded-card flex items-start gap-3 p-4 text-sm"
+    >
+      <span
+        aria-hidden
+        className={
+          issued.emailed
+            ? 'bg-primary/10 text-primary grid size-9 shrink-0 place-items-center rounded-full [&_svg]:size-5'
+            : 'bg-warning/15 text-warning grid size-9 shrink-0 place-items-center rounded-full [&_svg]:size-5'
+        }
+      >
+        {issued.emailed ? <MailCheckIcon /> : <MailWarningIcon />}
+      </span>
+      {issued.emailed ? (
+        <p>
+          Invitation envoyée à <strong className="font-semibold">{name}</strong>{' '}
+          <span className="text-muted-foreground break-all">({email})</span>.
+          <span className="text-muted-foreground block">
+            Le lien est valable 7 jours, une seule fois.
+          </span>
+        </p>
+      ) : (
+        <p>
+          L’email pour <strong className="font-semibold">{name}</strong> n’est
+          pas parti.
+          <span className="text-muted-foreground block">
+            Ce serveur n’envoie pas d’emails pour l’instant. L’invitation attend
+            : « Renvoyer » quand l’envoi marchera.
+          </span>
+        </p>
+      )}
+    </div>
   )
 }

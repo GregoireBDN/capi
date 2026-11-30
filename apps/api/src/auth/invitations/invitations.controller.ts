@@ -77,7 +77,7 @@ export class InvitationsController {
   @ApiOperation({
     summary: 'Invite someone (admin)',
     description:
-      'Creates their user, `invited` (no password, no sign-in), and a single-use code valid 7 days; emails the link when SMTP is on, and returns it once to copy.',
+      'Creates their user, `invited` (no password, no sign-in), and a single-use code valid 7 days; emails the link to the invited person only (never returned: the admin cannot open it).',
   })
   @ApiBody({ type: CreateInvitationDto })
   @ApiCreatedResponse({ type: IssuedInvitationDto })
@@ -95,7 +95,7 @@ export class InvitationsController {
   @HttpCode(200)
   @ApiOperation({
     summary: 'Resend an invitation (admin)',
-    description: 'A new code and link; the previous one stops working.',
+    description: 'Emails a new code; the previous one stops working.',
   })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @ApiOkResponse({ type: IssuedInvitationDto })

@@ -39,12 +39,13 @@ export interface InvitationView {
   state: 'pending' | 'expired'
 }
 
-/** A new or resent invitation: the only time its link is ever returned. */
+/**
+ * A new or resent invitation. Its link is never returned: only the invited
+ * person receives it, by email, so the admin can never open it (#546).
+ */
 export interface IssuedInvitation {
   invitation: InvitationView
-  /** `<APP_URL>/inscription#code=…`, to copy when there is no SMTP. */
-  link: string
-  /** Whether the email went out (false without SMTP). */
+  /** Whether the email went out (false without SMTP, or when it failed). */
   emailed: boolean
 }
 
@@ -363,11 +364,11 @@ export class InvitationsService {
         })
         emailed = true
       } catch {
-        // The admin still has the link to copy; the error may quote it.
+        // The admin resends it later; the error may quote the link.
         this.logger.warn('Invitation email not sent')
       }
     }
-    return { invitation, link, emailed }
+    return { invitation, emailed }
   }
 }
 

@@ -24,8 +24,8 @@ import { invitationsTable } from './invitations.schema'
  * Invitations (#546) through the real Nest + Fastify stack and the test
  * database: the admin invites, the invited user can't sign in, the sign-up
  * page uses the code once (password or passkey), every refusal is the same
- * 400. Each test runs in a rolled-back transaction; SMTP is off in specs
- * (the link is returned to copy).
+ * 400. Each test runs in a rolled-back transaction; the link reaches a fake
+ * mailbox, never the admin.
  */
 
 vi.mock('#/config/logger', async (importOriginal) => {
@@ -52,6 +52,8 @@ describe.skipIf(!process.env.DATABASE_URL)('Invitations (HTTP)', () => {
   let client: postgres.Sql
   let db: Db
   let currentTx: Db | undefined
+  let smtpOn = true
+  let mailbox: { to: string; link: string }[] = []
   let jwt: JwtService
 
   beforeAll(async () => {
@@ -66,12 +68,20 @@ describe.skipIf(!process.env.DATABASE_URL)('Invitations (HTTP)', () => {
         },
         ping: () => Promise.resolve(),
       })
-      // No SMTP: the admin copies the link (the email itself has its own spec).
+      // The link reaches the invited person by email only: the fake mailbox
+      // keeps it, as the test's only way to read a code (the email itself has
+      // its own spec).
       .overrideProvider(EmailService)
       .useValue({
-        enabled: false,
+        get enabled() {
+          return smtpOn
+        },
         sendEmailVerification: () => Promise.resolve(),
-        sendInvitation: () => Promise.resolve(),
+        sendPasswordReset: () => Promise.resolve(),
+        sendInvitation: (to: string, link: string) => {
+          mailbox.push({ to, link })
+          return Promise.resolve()
+        },
       })
       .compile()
     app = moduleRef.createNestApplication<NestFastifyApplication>(
@@ -128,6 +138,8 @@ describe.skipIf(!process.env.DATABASE_URL)('Invitations (HTTP)', () => {
     await db
       .transaction(async (tx) => {
         currentTx = tx
+        smtpOn = true
+        mailbox = []
         const [admin, user] = await tx
           .insert(usersTable)
           .values([
@@ -168,22 +180,51 @@ describe.skipIf(!process.env.DATABASE_URL)('Invitations (HTTP)', () => {
     expect(res.statusCode, res.body).toBe(201)
     const body = res.json<{
       invitation: { id: string }
-      link: string
       emailed: boolean
     }>()
-    const code = decodeURIComponent(body.link.split('#code=')[1])
-    return { ...body, code }
+    return { ...body, code: lastCodeSentTo(email) }
+  }
+
+  function lastCodeSentTo(email: string) {
+    const mail = [...mailbox].reverse().find((m) => m.to === email)
+    if (!mail) throw new Error(`No invitation email to ${email}`)
+    return decodeURIComponent(mail.link.split('#code=')[1])
   }
 
   const accept = (payload: object, ip?: string) =>
     call('POST', '/api/auth/invitation/accept', { payload, ip })
 
   describe('invite', () => {
-    it('creates an invited user that cannot sign in, and a link to copy', async () => {
+    it('creates the invitation without SMTP, says it was not emailed, and never shows the link', async () => {
       await inWorld(async (world) => {
-        const { link, code, emailed } = await invite(world)
-        expect(link).toMatch(/\/inscription#code=/)
-        expect(emailed).toBe(false)
+        smtpOn = false
+        const res = await call('POST', '/api/invitations', {
+          cookie: world.admin,
+          payload: { name: 'Ami Fictif', email: 'nosmtp@example.test' },
+        })
+        expect(res.statusCode).toBe(201)
+        expect(res.json<{ emailed: boolean }>().emailed).toBe(false)
+        expect(res.body).not.toContain('code=')
+        expect(mailbox).toEqual([])
+      })
+    })
+
+    it('creates an invited user that cannot sign in, and emails the link only to them', async () => {
+      await inWorld(async (world) => {
+        const res = await call('POST', '/api/invitations', {
+          cookie: world.admin,
+          payload: { name: 'Ami Fictif', email: 'friend@example.test' },
+        })
+        expect(res.statusCode).toBe(201)
+        // The admin never gets the link or the code.
+        expect(Object.keys(res.json())).toEqual(['invitation', 'emailed'])
+        expect(res.json<{ emailed: boolean }>().emailed).toBe(true)
+        expect(res.body).not.toContain('code=')
+        const [mail] = mailbox
+        expect(mail.to).toBe('friend@example.test')
+        expect(mail.link).toMatch(/\/inscription#code=/)
+        const code = lastCodeSentTo('friend@example.test')
+        expect(res.body).not.toContain(code)
 
         const [friend] = await world.tx
           .select()
@@ -390,9 +431,8 @@ describe.skipIf(!process.env.DATABASE_URL)('Invitations (HTTP)', () => {
         expect(again.statusCode).toBe(200)
         await check(resent.code)
         // The new code works.
-        const newCode = decodeURIComponent(
-          again.json<{ link: string }>().link.split('#code=')[1],
-        )
+        expect(again.body).not.toContain('code=')
+        const newCode = lastCodeSentTo('resent@example.test')
         expect(
           (await accept({ code: newCode, name: 'Ami', password: PASSWORD }))
             .statusCode,

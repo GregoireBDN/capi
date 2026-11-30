@@ -1087,7 +1087,7 @@
         ]
       },
       "post": {
-        "description": "Creates their user, `invited` (no password, no sign-in), and a single-use code valid 7 days; emails the link when SMTP is on, and returns it once to copy.",
+        "description": "Creates their user, `invited` (no password, no sign-in), and a single-use code valid 7 days; emails the link to the invited person only (never returned: the admin cannot open it).",
         "operationId": "InvitationsController_create",
         "parameters": [],
         "requestBody": {
@@ -1134,7 +1134,7 @@
     },
     "/api/invitations/{id}/resend": {
       "post": {
-        "description": "A new code and link; the previous one stops working.",
+        "description": "Emails a new code; the previous one stops working.",
         "operationId": "InvitationsController_resend",
         "parameters": [
           {
@@ -11374,18 +11374,13 @@
           "invitation": {
             "$ref": "#/components/schemas/InvitationDto"
           },
-          "link": {
-            "type": "string",
-            "description": "The sign-up link, its code in the fragment. Returned only here, never again."
-          },
           "emailed": {
             "type": "boolean",
-            "description": "Whether the invitation email went out (false without SMTP)."
+            "description": "Whether the invitation email went out (false without SMTP or when sending failed: resend it). The link itself is never returned."
           }
         },
         "required": [
           "invitation",
-          "link",
           "emailed"
         ]
       },

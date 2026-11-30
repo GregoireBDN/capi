@@ -70,7 +70,7 @@ export function CopyBlock({
  * the LAN in dev) the older `execCommand('copy')` on a hidden field still
  * works.
  */
-export async function writeClipboard(text: string): Promise<void> {
+async function writeClipboard(text: string): Promise<void> {
   if (window.isSecureContext) {
     await navigator.clipboard.writeText(text)
     return

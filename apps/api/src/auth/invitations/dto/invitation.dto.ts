@@ -60,15 +60,9 @@ export class IssuedInvitationDto {
   invitation!: InvitationDto
 
   @ApiProperty({
-    type: String,
-    description:
-      'The sign-up link, its code in the fragment. Returned only here, never again.',
-  })
-  link!: string
-
-  @ApiProperty({
     type: Boolean,
-    description: 'Whether the invitation email went out (false without SMTP).',
+    description:
+      'Whether the invitation email went out (false without SMTP or when sending failed: resend it). The link itself is never returned.',
   })
   emailed!: boolean
 }
