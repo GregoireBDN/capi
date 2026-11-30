@@ -15,6 +15,7 @@ How Capi sends email (#677): the verification link at sign-up, the password rese
 
 ## Privacy
 
+- **No tracking**: no tracking pixel, no link through a redirector. Every image is the inline logo and every link points at `APP_URL` (`templates.spec.ts`). The relay must not add any either: Brevo (chosen for production, infra #29) tracks opens and clicks with no documented per-message switch over SMTP, so it can't be turned off from Capi (#677); see the PR #681 for the choice of relay.
 - Logs carry the kind (`verification`, `password-reset`, `test`) and an **error class** only (`smtpErrorClass`: the nodemailer `code` and the SMTP `responseCode`, e.g. `EAUTH 535`), never the recipient, the link, the subject or the body. An SMTP error's `message` and `response` may quote the address (« 550 <ami@…> unknown »): they are never logged, returned or shown. `email.service.spec.ts` checks every log line.
 - Links in emails carry single-use tokens; only their SHA-256 is stored (auth, invitations).
 - Synthetic addresses only in specs and fixtures (`@exemple.test`, `@example.test`).
