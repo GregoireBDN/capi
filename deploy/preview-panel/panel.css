@@ -196,40 +196,6 @@ button {
 .card.gone {
   opacity: 0.6;
 }
-.seg {
-  display: grid;
-  grid-auto-columns: 1fr;
-  grid-auto-flow: column;
-  background: var(--soft);
-  border-radius: 14px;
-  padding: 3px;
-}
-.seg-item {
-  min-height: 44px;
-  border-radius: 11px;
-  background: none;
-  font-weight: 600;
-  color: var(--muted);
-}
-/* Each look in its app's colours (#581): staging yellow, local hatched violet,
-   production blue; any other look the plain blue. */
-.seg-item.on,
-.chip.look-production {
-  background: var(--blue);
-  color: #fff;
-}
-.seg-item.on.look-staging,
-.chip.look-staging {
-  background: var(--yellow);
-  color: var(--on-yellow);
-}
-.seg-item.on.look-local,
-.chip.look-local {
-  background: var(--violet)
-    repeating-linear-gradient(135deg, #ffffff38 0 8px, transparent 8px 16px);
-  color: var(--on-violet);
-}
-/* The first things to do: open the preview, how to test it. */
 /* The card's main buttons, one height: « Ouvrir » and « Tester » each the
    card's full width, merge and fix side by side, equal. */
 .go {
@@ -250,96 +216,52 @@ button {
   background: var(--blue-soft);
   color: var(--blue);
 }
-/* The settings, folded: the look and sign-in shown on the fold. */
-.set {
-  background: var(--soft);
-  border-radius: 16px;
-}
-.set > summary {
-  list-style: none;
-  min-height: 48px;
+/* The settings, one row of round buttons: the look in its app's colours
+   (#581: local hatched violet, staging yellow, any other blue), 🔑 (green
+   when on), ↺. */
+.bar {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 14px;
-  font-weight: 600;
-  cursor: pointer;
 }
-.set > summary::-webkit-details-marker {
-  display: none;
-}
-.chev {
+.bar-label {
+  margin-right: auto;
   color: var(--muted);
-  transition: transform 0.15s;
-}
-.set[open] .chev {
-  transform: rotate(90deg);
-}
-.chips {
-  margin-left: auto;
-  display: flex;
-  gap: 6px;
-}
-.chip {
-  font-size: 0.8rem;
-  font-weight: 700;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--card);
-}
-.set > .in {
-  padding: 4px 10px 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.set .seg {
-  background: var(--card);
-}
-.set .line {
-  padding: 0 4px;
-}
-.small {
-  align-self: flex-start;
-  min-height: 44px;
-  padding: 0 14px;
-  display: flex;
-  align-items: center;
-  border-radius: 12px;
-  background: var(--card);
+  font-size: 0.85rem;
   font-weight: 600;
 }
-.line {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
+.bar form {
+  display: contents;
 }
-.switch {
-  margin-left: auto;
-  width: 52px;
-  height: 32px;
-  border-radius: 999px;
-  background: var(--grey);
-  position: relative;
+.round {
   flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: var(--soft);
+  font-size: 1.2rem;
 }
-.switch::after {
-  content: '';
-  position: absolute;
-  left: 4px;
-  top: 4px;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: #fff;
-  transition: left 0.15s;
+.round.on {
+  background: var(--green-soft);
 }
-.switch.on {
+.round.look {
+  width: auto;
+  padding: 0 16px;
+  font-size: 0.9rem;
+  font-weight: 700;
   background: var(--blue);
+  color: #fff;
 }
-.switch.on::after {
-  left: 24px;
+.round.look-staging {
+  background: var(--yellow);
+  color: var(--on-yellow);
+}
+.round.look-local {
+  background: var(--violet)
+    repeating-linear-gradient(135deg, #ffffff38 0 8px, transparent 8px 16px);
+  color: var(--on-violet);
 }
 .btns {
   display: flex;
@@ -435,12 +357,6 @@ button {
   text-align: center;
   color: var(--muted);
   padding: 40px 0;
-}
-@media (prefers-reduced-motion: reduce) {
-  .switch::after,
-  .chev {
-    transition: none;
-  }
 }
 /* How to test (#644): the test page. */
 .top h1 .num {

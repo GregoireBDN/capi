@@ -138,9 +138,14 @@ test('a setting from the page is written as a request', async () => {
   await post('/pr/12', 'reset=confirm')
   assert.match((await request(12)).reset, /^[0-9a-f]{12}$/)
   // Back to the card, its settings still open.
-  assert.equal(res.headers.get('location'), '/?reglages=12#pr-12')
-  const html = await (await fetch(base + '/?reglages=12')).text()
-  assert.match(cardOf(html, 12), /<details class="set" open>/)
+  assert.equal(res.headers.get('location'), '/#pr-12')
+  // The settings row: 🔑 off now (asked), ↺ asks to confirm.
+  const html = cardOf(await (await fetch(base + '/')).text(), 12)
+  assert.match(
+    html,
+    /name="autoSignIn" value="on" class="round" aria-pressed="false"/,
+  )
+  assert.match(html, /<a class="round" href="\/\?reset=12#pr-12"/)
 })
 
 test('on an iPhone, a preview opens in Safari itself, not an in-app view', async () => {
@@ -175,7 +180,7 @@ test('on an iPhone, a preview opens in Safari itself, not an in-app view', async
   )
 })
 
-test('one look only: no switch, its chip on the fold', async () => {
+test('one look only: its pill, no switch', async () => {
   await writeFile(
     join(process.env.PANEL_PUBLIC_DIR, 'index.json'),
     JSON.stringify({
@@ -186,8 +191,11 @@ test('one look only: no switch, its chip on the fold', async () => {
   )
   try {
     const html = cardOf(await (await fetch(base + '/')).text(), 12)
-    assert.doesNotMatch(html, /class="seg/)
-    assert.match(html, /<span class="chip look-local">💻 Dév</)
+    assert.doesNotMatch(html, /name="look"/)
+    assert.match(
+      html,
+      /<span class="round look look-local" title="Apparence">💻 Dév</,
+    )
   } finally {
     await writeIndex()
   }
@@ -210,8 +218,11 @@ test('the looks come from the index; an unknown one is refused', async () => {
   )
   try {
     const html = cardOf(await (await fetch(base + '/')).text(), 12)
-    assert.match(html, /<form[^>]*class="seg looks-3"/)
-    assert.match(html, /value="local" class="seg-item">💻 Dév</)
+    // Its look (production, asked before) switches to the next one.
+    assert.match(
+      html,
+      /name="look" value="staging" class="round look look-production"/,
+    )
     assert.match(html, /&lt;b&gt;Prod/)
     assert.doesNotMatch(html, /Bad Value/)
     assert.equal((await post('/pr/12', 'look=local')).status, 303)
