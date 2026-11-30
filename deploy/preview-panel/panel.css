@@ -486,79 +486,70 @@ button {
   background: var(--soft);
   font-size: 1.1rem;
 }
-/* When the list next updates (#663): a ring beside the title that empties
-   until the next check, its seconds counting down (lengths from /next.css). */
-@property --left {
+/* When the list next updates (#663): a line under the title bar that fills
+   up until the next check (its start and length from /next.css). */
+@property --done {
   syntax: '<percentage>';
   inherits: true;
   initial-value: 0%;
 }
-@property --s {
-  syntax: '<integer>';
-  inherits: true;
-  initial-value: 0;
-}
-.ring {
-  --n: 0;
+.next-bar {
   --from: 0%;
   --for: 1s;
-  --left: var(--from);
-  --s: var(--n);
-  width: 44px;
-  height: 44px;
-  flex: none;
+  height: 4px;
+  margin-top: -8px;
   border-radius: 999px;
-  display: grid;
-  place-items: center;
-  background:
-    radial-gradient(closest-side, var(--card) 76%, transparent 78%),
-    conic-gradient(var(--blue) var(--left), var(--soft) 0);
-  color: var(--blue);
-  font-weight: 700;
-  font-size: 0.8rem;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  animation: ring-empty var(--for) linear forwards;
+  background: var(--soft);
+  overflow: hidden;
 }
-.ring-n {
-  font-size: 0;
-  counter-reset: s var(--s);
+.next-bar span {
+  display: block;
+  height: 100%;
+  width: var(--done);
+  border-radius: inherit;
+  background: var(--blue);
+  animation: bar-fill var(--for) linear forwards;
 }
-.ring-n::after {
-  content: counter(s);
-  font-size: 0.8rem;
-}
-@keyframes ring-empty {
+@keyframes bar-fill {
   from {
-    --left: var(--from);
-    --s: var(--n);
+    --done: var(--from);
   }
   to {
-    --left: 0%;
-    --s: 0;
+    --done: 100%;
   }
 }
-.ring.running {
-  background:
-    radial-gradient(closest-side, var(--card) 76%, transparent 78%),
-    conic-gradient(var(--blue) 25%, var(--soft) 0);
-  animation: ring-turn 1.2s linear infinite;
+.next-bar.running span {
+  width: 30%;
+  animation: bar-slide 1.2s ease-in-out infinite alternate;
 }
-@keyframes ring-turn {
+@keyframes bar-slide {
+  from {
+    translate: 0;
+  }
   to {
-    rotate: 1turn;
+    translate: 233%;
   }
 }
-.ring.late {
-  width: auto;
-  padding: 0 12px;
-  background: var(--orange-soft);
-  color: var(--orange-ink);
-  white-space: nowrap;
+.next-bar.late span {
+  width: 100%;
+  background: var(--orange-ink);
   animation: none;
 }
+.late-note {
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--orange-soft);
+  color: var(--orange-ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
 @media (prefers-reduced-motion: reduce) {
-  .ring.running {
+  .next-bar.running span {
     animation: none;
+    width: 100%;
+    opacity: 0.5;
   }
 }

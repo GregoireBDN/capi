@@ -404,7 +404,7 @@ export const inTransition = (preview) =>
 // sync ends and `checkEvery`, the timer's pause between two (generic:
 // PREVIEW_SYNC_EVERY). The next one starts about checkEvery seconds later,
 // plus the timer's random delay; the page refreshes itself just after it.
-// The countdown is CSS only (no script in the page): its length comes from
+// The line is CSS only (no script in the page): its length comes from
 // /next.css, a stylesheet of the same origin.
 const RANDOM_DELAY = 5
 const LATE_MINUTES = 10
@@ -436,30 +436,35 @@ export function refreshAfter(next) {
   return next.state === 'running' ? 10 : 60
 }
 
-/** The ring beside the title: seconds left, a sync on, or how late. */
-function nextRing(next) {
+/** The line under the title bar: it fills up until the next check, moves
+ * while a sync is on, and turns orange when none came for a while. */
+function nextBar(next) {
   if (!next) return ''
-  if (next.state === 'soon') {
-    const text = `Prochaine vérification dans ${next.seconds} s`
-    return `<span class="ring" role="img" aria-label="${text}" title="${text}"><span class="ring-n">${next.seconds}</span></span>`
-  }
-  if (next.state === 'running') {
-    const text = 'Vérification en cours'
-    return `<span class="ring running" role="img" aria-label="${text}" title="${text}"></span>`
-  }
-  const text = `Dernière vérification il y a ${next.minutes} min`
-  return `<span class="ring late" role="img" aria-label="${text}" title="${text}">⏱ ${next.minutes} min</span>`
+  const text =
+    next.state === 'soon'
+      ? `Prochaine vérification dans ${next.seconds} s`
+      : next.state === 'running'
+        ? 'Vérification en cours'
+        : `Dernière vérification il y a ${next.minutes} min`
+  const kind = next.state === 'soon' ? '' : ` ${next.state}`
+  return `<div class="next-bar${kind}" role="img" aria-label="${text}" title="${text}"><span></span></div>`
 }
 
+/** Beside « Tous » only when late: how long since the last check. */
+const lateNote = (next) =>
+  next?.state === 'late'
+    ? `<span class="late-note" aria-hidden="true">⏱ ${next.minutes} min</span>`
+    : ''
+
 /** /next.css?s=<seconds left>&of=<seconds between two checks>: the
- * countdown's length, numbers only. */
+ * line's length, numbers only. */
 export function nextStyle(params) {
   const int = (value) =>
     /^[1-9][0-9]{0,3}$/.test(value ?? '') ? Number(value) : null
   const of = int(params.get('of'))
   const s = int(params.get('s'))
   if (!of || !s || of > 3605 || s > of) return ''
-  return `.ring{--n:${s};--from:${Math.round((s / of) * 1000) / 10}%;--for:${s}s}\n`
+  return `.next-bar{--from:${Math.round(((of - s) / of) * 1000) / 10}%;--for:${s}s}\n`
 }
 
 /**
@@ -660,9 +665,10 @@ ${next?.state === 'soon' ? `<link rel="stylesheet" href="/next.css?s=${next.seco
   <nav class="top">
     <a class="back" href="https://gbodin.cloud" aria-label="gbodin.cloud">‹</a>
     <h1>Aperçus</h1>
-    ${nextRing(next)}
+    ${lateNote(next)}
     <a class="filter" href="${all ? '/' : '/?tous'}">${all ? 'Visuels' : `Tous${others > 0 ? ` · ${others + index.visual.length}` : ''}`}</a>
   </nav>
+  ${nextBar(next)}
   ${tokenNotice(index.mergeToken)}
   ${cards.length ? cards.join('') : `<p class="empty">${all ? 'Aucun aperçu.' : 'Aucun aperçu visuel.'}</p>`}
 </main>
