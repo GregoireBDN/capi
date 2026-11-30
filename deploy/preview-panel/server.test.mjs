@@ -175,6 +175,24 @@ test('on an iPhone, a preview opens in Safari itself, not an in-app view', async
   )
 })
 
+test('one look only: no switch, its chip on the fold', async () => {
+  await writeFile(
+    join(process.env.PANEL_PUBLIC_DIR, 'index.json'),
+    JSON.stringify({
+      previews: previews.map((p) => ({ ...p, look: 'local' })),
+      visual: previews.filter((p) => p.visual),
+      looks: [{ value: 'local', label: '💻 Dév' }],
+    }),
+  )
+  try {
+    const html = cardOf(await (await fetch(base + '/')).text(), 12)
+    assert.doesNotMatch(html, /class="seg/)
+    assert.match(html, /<span class="chip look-local">💻 Dév</)
+  } finally {
+    await writeIndex()
+  }
+})
+
 test('the looks come from the index; an unknown one is refused', async () => {
   const looks = [
     { value: 'staging', label: 'Staging' },

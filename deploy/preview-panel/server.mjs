@@ -253,10 +253,12 @@ function mergePending(preview, request) {
 }
 
 /** What the owner asked that preview.sh has not applied yet. */
-function pending(preview, request) {
+// A look no longer offered (`looks`) waits for nothing: preview.sh drops it.
+function pending(preview, request, looks = DEFAULT_LOOKS) {
   return (
     mergePending(preview, request) ||
-    (request.look !== undefined && request.look !== preview.look) ||
+    (looks.some((l) => l.value === request.look) &&
+      request.look !== preview.look) ||
     (request.autoSignIn !== undefined &&
       request.autoSignIn !== preview.autoSignIn) ||
     (request.reset !== undefined && request.reset !== preview.reset)
@@ -519,9 +521,12 @@ function card(
 ) {
   if (preview.state !== 'up') return waitingCard(preview)
   const n = preview.number
-  const look = request.look ?? preview.look
+  // A look asked before that is no longer offered: the running one.
+  const look = looks.some((l) => l.value === request.look)
+    ? request.look
+    : preview.look
   const auto = request.autoSignIn ?? preview.autoSignIn
-  const busy = pending(preview, request)
+  const busy = pending(preview, request, looks)
   const action = `/pr/${n}`
   const chosen = looks.find((l) => l.value === look)
   const seg = ({ value, label }) =>
@@ -542,9 +547,13 @@ function card(
         <span class="chips">${chosen ? `<span class="chip look-${escape(chosen.value)}">${escape(chosen.label)}</span>` : ''}${auto ? '<span class="chip" title="Connexion auto">🔑</span>' : ''}</span>
       </summary>
       <div class="in">
-        <form method="post" action="${action}" class="seg looks-${looks.length}" aria-label="Apparence">
+        ${
+          looks.length > 1
+            ? `<form method="post" action="${action}" class="seg looks-${looks.length}" aria-label="Apparence">
           ${looks.map(seg).join('')}
-        </form>
+        </form>`
+            : ''
+        }
         <form method="post" action="${action}" class="line">
           <span>🔑 Connexion auto</span>
           <button name="autoSignIn" value="${auto ? 'off' : 'on'}" class="switch${auto ? ' on' : ''}" role="switch" aria-checked="${auto}" aria-label="Connexion automatique au compte démo"></button>
@@ -628,7 +637,8 @@ export async function renderPage(url, userAgent = '') {
   // filter and no way back to the portal, the panel is its own app.
   const shown = index.previews
   const requests = await Promise.all(shown.map((p) => readRequest(p.number)))
-  const busy = shown.some((p, i) => pending(p, requests[i]))
+  const looks = looksOf(index)
+  const busy = shown.some((p, i) => pending(p, requests[i], looks))
   const moving = index.previews.some(inTransition)
   const next = nextCheck(index)
   const refresh = Math.min(
@@ -637,7 +647,6 @@ export async function renderPage(url, userAgent = '') {
     refreshAfter(next) ?? Infinity,
   )
   const settings = url.searchParams.get('reglages')
-  const looks = looksOf(index)
   const cards = shown.map((p, i) =>
     card(p, requests[i], {
       confirmReset: confirm === String(p.number),

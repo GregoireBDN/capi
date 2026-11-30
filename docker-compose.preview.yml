@@ -46,10 +46,10 @@ services:
 
   web:
     environment:
-      # Yellow, like staging (#454), unless the owner picks the production
-      # look in the settings panel (#608): the look only, the data stays the
-      # demo's and the address capi-pr-<n>.
-      APP_ENVIRONMENT: ${PREVIEW_APP_ENVIRONMENT:-staging}
+      # Hatched violet, like a local server (#581): only the staging server
+      # looks like staging. The look only, the data stays the demo's and the
+      # address capi-pr-<n>.
+      APP_ENVIRONMENT: ${PREVIEW_APP_ENVIRONMENT:-local}
       # Never offers to install the app (#539): a preview is not kept.
       # `/installer` still shows it in that tab, to test it here.
       INSTALL_PROMPT: 'off'

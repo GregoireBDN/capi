@@ -281,41 +281,44 @@ index() { python3 -I -c "import json,sys; d=json.load(open('$srv/public/index.js
 check "index: this sync's time and the timer's pause (#663)" '[[ $(index "d[\"checkEvery\"]") == 30 && $(index "d[\"checkedAt\"]") =~ ^20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$ ]]'
 cp "$srv/public/index.json" "$work/index-synced.json"
 check "index lists the three, visual first" '[[ $(index "[p[\"number\"] for p in d[\"previews\"]]") == "[72, 73, 71]" ]]'
-check "index: visual list, title, address, settings" '[[ $(index "[(p[\"number\"], p[\"title\"], p[\"url\"], p[\"look\"], p[\"autoSignIn\"]) for p in d[\"visual\"]]") == "[(72, '"'"'Title 72'"'"', '"'"'https://capi-pr-72.gbodin.cloud'"'"', '"'"'staging'"'"', True)]" ]]'
-check "new previews: staging look, demo sign-in on" 'grep -qx PREVIEW_APP_ENVIRONMENT=staging "$srv/pr-72/.env" && grep -qx PREVIEW_AUTO_SIGN_IN=true "$srv/pr-72/.env"'
+check "index: visual list, title, address, settings" '[[ $(index "[(p[\"number\"], p[\"title\"], p[\"url\"], p[\"look\"], p[\"autoSignIn\"]) for p in d[\"visual\"]]") == "[(72, '"'"'Title 72'"'"', '"'"'https://capi-pr-72.gbodin.cloud'"'"', '"'"'local'"'"', True)]" ]]'
+check "new previews: the Dév (local) look, demo sign-in on" 'grep -qx PREVIEW_APP_ENVIRONMENT=local "$srv/pr-72/.env" && grep -qx PREVIEW_AUTO_SIGN_IN=true "$srv/pr-72/.env"'
 
 echo "# settings from the panel: allow-list only"
 cp "$srv/pr-72/.env" "$work/env-before"
 # main's override changed since the deploy (a fix merged, no new commit here)
 echo "# main's newer override" >>"$srv/docker-compose.preview.yml"
 cat >"$srv/requests/pr-72.json" <<'JSON'
-{"look": "production", "autoSignIn": false, "DATABASE_URL": "postgres://x@capi-db/finances", "look2": "x"}
+{"look": "local", "autoSignIn": false, "DATABASE_URL": "postgres://x@capi-db/finances", "look2": "x"}
 JSON
 : >"$state/calls"
 run apply && rc=0 || rc=$?
 check "apply succeeds" '[[ $rc -eq 0 ]]'
-check "look and sign-in written" 'grep -qx PREVIEW_APP_ENVIRONMENT=production "$srv/pr-72/.env" && grep -qx PREVIEW_AUTO_SIGN_IN=false "$srv/pr-72/.env"'
+check "look and sign-in written" 'grep -qx PREVIEW_APP_ENVIRONMENT=local "$srv/pr-72/.env" && grep -qx PREVIEW_AUTO_SIGN_IN=false "$srv/pr-72/.env"'
 check "nothing else in .env changed" '[[ "$(grep -v ^PREVIEW_ "$srv/pr-72/.env")" == "$(grep -v ^PREVIEW_ "$work/env-before")" ]]'
 check "api and web recreated, nothing else" '[[ "$(calls)" == "capi-pr-72 up" ]]'
 check "main's compose files installed before recreating" 'cmp -s "$srv/docker-compose.preview.yml" "$srv/pr-72/docker-compose.preview.yml"'
 check "unknown keys logged as a count only" 'grep -q "pr-72: ignored 2 setting(s)" "$work/out" && ! grep -q finances "$work/out"'
 check "apply keeps the last sync's time" '[[ $(index "d[\"checkedAt\"]") == $(python3 -I -c "import json; print(json.load(open(\"$work/index-synced.json\"))[\"checkedAt\"])") ]]'
-check "index shows the applied settings" '[[ $(index "[(p[\"look\"], p[\"autoSignIn\"]) for p in d[\"visual\"]]") == "[('"'"'production'"'"', False)]" ]]'
+check "index shows the applied settings" '[[ $(index "[(p[\"look\"], p[\"autoSignIn\"]) for p in d[\"visual\"]]") == "[('"'"'local'"'"', False)]" ]]'
 : >"$state/calls"
 run apply
 check "same settings again: no call" '[[ -z "$(calls)" ]]'
-check "index: the looks offered, in order, with their labels (#581)" '[[ $(index "[(l[\"value\"], l[\"label\"]) for l in d[\"looks\"]]") == "[('"'"'local'"'"', '"'"'💻 Dév'"'"'), ('"'"'staging'"'"', '"'"'Staging'"'"'), ('"'"'production'"'"', '"'"'Prod'"'"')]" ]]'
+check "index: the looks offered, in order, with their labels (#581)" '[[ $(index "[(l[\"value\"], l[\"label\"]) for l in d[\"looks\"]]") == "[('"'"'local'"'"', '"'"'💻 Dév'"'"')]" ]]'
 echo '{"look": "local"}' >"$srv/requests/pr-72.json"
 run apply
 check "the local look (Dév) is allowed" 'grep -qx PREVIEW_APP_ENVIRONMENT=local "$srv/pr-72/.env"'
-echo '{"look": "production", "autoSignIn": false}' >"$srv/requests/pr-72.json"
+echo '{"look": "staging", "autoSignIn": false}' >"$srv/requests/pr-72.json"
 run apply
+echo '{"look": "staging"}' >"$srv/requests/pr-73.json"
+run apply
+check "neither production nor staging is offered on a preview" 'grep -qx PREVIEW_APP_ENVIRONMENT=local "$srv/pr-73/.env"'
 
 echo "# a value outside the allow-list keeps the default"
 echo '{"look": "prod-data", "autoSignIn": "yes"}' >"$srv/requests/pr-73.json"
 : >"$state/calls"
 run apply
-check "pr-73 untouched" '[[ -z "$(calls)" ]] && grep -qx PREVIEW_APP_ENVIRONMENT=staging "$srv/pr-73/.env"'
+check "pr-73 untouched" '[[ -z "$(calls)" ]] && grep -qx PREVIEW_APP_ENVIRONMENT=local "$srv/pr-73/.env"'
 echo '[1, 2]' >"$srv/requests/pr-73.json"
 run apply && rc=0 || rc=$?
 check "a request that is not an object changes nothing" '[[ $rc -eq 0 ]] && grep -qx PREVIEW_AUTO_SIGN_IN=true "$srv/pr-73/.env"'
