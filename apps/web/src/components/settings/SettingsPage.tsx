@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import {
   BotIcon,
   DatabaseIcon,
+  EyeIcon,
   ListFilterIcon,
   ShieldCheckIcon,
   TagsIcon,
@@ -137,6 +138,13 @@ export function SettingsPage({ user }: { user: UserDto }) {
             tone="info"
             title="Mes données"
             state="Télécharger"
+          />
+          <SettingsLinkRow
+            to={ROUTES.settingsPrivacy}
+            icon={EyeIcon}
+            tone="info"
+            title="Vos données ici"
+            state="Où, qui, combien de temps"
           />
         </SettingsGroup>
 

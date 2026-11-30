@@ -22,6 +22,7 @@ export const ROUTES = {
   settingsSecurity: '/settings/security',
   settingsAccess: '/settings/access',
   settingsData: '/settings/data',
+  settingsPrivacy: '/settings/privacy',
   settingsDanger: '/settings/danger',
   settingsContacts: '/settings/contacts',
   categories: '/categories',
