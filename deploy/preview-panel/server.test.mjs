@@ -114,17 +114,19 @@ const request = async (n) =>
     ),
   )
 
-test('the page lists the visual previews, titles escaped, no script', async () => {
+test('the page lists every preview, visual first, titles escaped, no script', async () => {
   const res = await fetch(base + '/')
   const html = await res.text()
   assert.equal(res.status, 200)
   assert.match(res.headers.get('content-security-policy'), /default-src 'none'/)
   assert.match(html, /#12/)
-  assert.doesNotMatch(html, /#13</)
+  assert.match(html, /#13</)
+  assert.ok(html.indexOf('id="pr-12"') < html.indexOf('id="pr-13"'))
+  // No way back to the portal, no filter.
+  assert.doesNotMatch(html, /class="back"|class="filter"/)
   assert.match(html, /Verre &lt;script&gt;/)
   assert.match(html, /<p class="summary">Une phrase &lt;b&gt;en français/)
   assert.doesNotMatch(html, /<script/)
-  assert.match(await (await fetch(base + '/?tous')).text(), /#13</)
 })
 
 test('a setting from the page is written as a request', async () => {
@@ -290,7 +292,7 @@ const page = async (path = '/') => (await fetch(base + path)).text()
 const cardOf = (html, n) => html.split(`id="pr-${n}"`)[1].split('</article>')[0]
 
 test('a pull request waiting for review: Fusionner, and Corriger to its thread', async () => {
-  const html = await page('/?tous')
+  const html = await page('/')
   assert.match(cardOf(html, 14), /href="\/\?merge=14#pr-14">✓ Fusionner/)
   assert.ok(cardOf(html, 14).includes(`href="${THREAD}">✎ Corriger`))
   // No tested commit yet (a new one is building): no Fusionner; a link that is

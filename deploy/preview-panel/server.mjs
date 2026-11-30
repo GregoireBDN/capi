@@ -621,12 +621,12 @@ ${HEAD_ICONS}
 
 export async function renderPage(url, userAgent = '') {
   const index = await readIndex()
-  const all = url.searchParams.has('tous')
   const confirm = url.searchParams.get('reset')
   const confirmMerge = url.searchParams.get('merge')
   const mergeEnabled = index.mergeToken?.enabled === true
-  const shown = all ? index.previews : index.previews.filter((p) => p.visual)
-  const others = index.previews.length - index.visual.length
+  // Every preview, those labelled `visuel` first (preview.sh's order): no
+  // filter and no way back to the portal, the panel is its own app.
+  const shown = index.previews
   const requests = await Promise.all(shown.map((p) => readRequest(p.number)))
   const busy = shown.some((p, i) => pending(p, requests[i]))
   const moving = index.previews.some(inTransition)
@@ -663,14 +663,12 @@ ${next?.state === 'soon' ? `<link rel="stylesheet" href="/next.css?s=${next.seco
 <body>
 <main>
   <nav class="top">
-    <a class="back" href="https://gbodin.cloud" aria-label="gbodin.cloud">‹</a>
     <h1>Aperçus</h1>
     ${lateNote(next)}
-    <a class="filter" href="${all ? '/' : '/?tous'}">${all ? 'Visuels' : `Tous${others > 0 ? ` · ${others + index.visual.length}` : ''}`}</a>
   </nav>
   ${nextBar(next)}
   ${tokenNotice(index.mergeToken)}
-  ${cards.length ? cards.join('') : `<p class="empty">${all ? 'Aucun aperçu.' : 'Aucun aperçu visuel.'}</p>`}
+  ${cards.length ? cards.join('') : '<p class="empty">Aucun aperçu.</p>'}
 </main>
 </body>
 </html>`

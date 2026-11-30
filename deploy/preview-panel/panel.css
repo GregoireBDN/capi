@@ -92,8 +92,7 @@ button {
   margin: 0;
   flex: 1;
 }
-.back,
-.filter {
+.back {
   min-width: 44px;
   min-height: 44px;
   display: grid;
@@ -101,11 +100,7 @@ button {
   border-radius: 999px;
   background: var(--card);
   font-weight: 600;
-  padding: 0 14px;
-}
-.back {
   font-size: 1.4rem;
-  padding: 0;
 }
 .card {
   background: var(--card);
