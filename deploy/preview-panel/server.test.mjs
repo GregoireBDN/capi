@@ -37,6 +37,7 @@ const previews = [
     visual: true,
     labels: ['visuel'],
     title: 'Verre <script>alert(1)</script>',
+    summary: 'Une phrase <b>en français</b>.',
   }),
   preview(13),
   preview(14, {
@@ -76,6 +77,7 @@ await writeIndex()
 const {
   handle,
   nextRequest,
+  outLink,
   isTailnet,
   stateBadge,
   inTransition,
@@ -112,16 +114,19 @@ const request = async (n) =>
     ),
   )
 
-test('the page lists the visual previews, titles escaped, no script', async () => {
+test('the page lists every preview, visual first, titles escaped, no script', async () => {
   const res = await fetch(base + '/')
   const html = await res.text()
   assert.equal(res.status, 200)
   assert.match(res.headers.get('content-security-policy'), /default-src 'none'/)
   assert.match(html, /#12/)
-  assert.doesNotMatch(html, /#13</)
+  assert.match(html, /#13</)
+  assert.ok(html.indexOf('id="pr-12"') < html.indexOf('id="pr-13"'))
+  // No way back to the portal, no filter.
+  assert.doesNotMatch(html, /class="back"|class="filter"/)
   assert.match(html, /Verre &lt;script&gt;/)
+  assert.match(html, /<p class="summary">Une phrase &lt;b&gt;en français/)
   assert.doesNotMatch(html, /<script/)
-  assert.match(await (await fetch(base + '/?tous')).text(), /#13</)
 })
 
 test('a setting from the page is written as a request', async () => {
@@ -132,6 +137,71 @@ test('a setting from the page is written as a request', async () => {
   assert.deepEqual(await request(12), { look: 'production', autoSignIn: false })
   await post('/pr/12', 'reset=confirm')
   assert.match((await request(12)).reset, /^[0-9a-f]{12}$/)
+  // Back to the card, its settings still open.
+  assert.equal(res.headers.get('location'), '/?reglages=12#pr-12')
+  const html = await (await fetch(base + '/?reglages=12')).text()
+  assert.match(cardOf(html, 12), /<details class="set" open>/)
+})
+
+test('on an iPhone, a preview opens in Safari itself, not an in-app view', async () => {
+  const iphone = {
+    headers: {
+      'user-agent':
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148',
+    },
+  }
+  const html = await (await fetch(base + '/', iphone)).text()
+  assert.match(
+    cardOf(html, 14),
+    /href="x-safari-https:\/\/capi-pr-14\.gbodin\.cloud">Ouvrir/,
+  )
+  const test = await (await fetch(base + '/tester/14', iphone)).text()
+  assert.match(
+    test,
+    /href="x-safari-https:\/\/capi-pr-14\.gbodin\.cloud\/comptes"/,
+  )
+  assert.match(
+    test,
+    /href="x-safari-https:\/\/capi-pr-14\.gbodin\.cloud">Ouvrir l'aperçu/,
+  )
+  const desktop = await (await fetch(base + '/')).text()
+  assert.match(
+    cardOf(desktop, 14),
+    /href="https:\/\/capi-pr-14\.gbodin\.cloud">Ouvrir/,
+  )
+  assert.equal(
+    outLink('javascript:x', iphone.headers['user-agent']),
+    'javascript:x',
+  )
+})
+
+test('the looks come from the index; an unknown one is refused', async () => {
+  const looks = [
+    { value: 'staging', label: 'Staging' },
+    { value: 'local', label: '💻 Dév' },
+    { value: 'Bad Value', label: 'x' },
+    { value: 'production', label: '<b>Prod</b>' },
+  ]
+  await writeFile(
+    join(process.env.PANEL_PUBLIC_DIR, 'index.json'),
+    JSON.stringify({
+      previews,
+      visual: previews.filter((p) => p.visual),
+      looks,
+    }),
+  )
+  try {
+    const html = cardOf(await (await fetch(base + '/')).text(), 12)
+    assert.match(html, /<form[^>]*class="seg looks-3"/)
+    assert.match(html, /value="local" class="seg-item">💻 Dév</)
+    assert.match(html, /&lt;b&gt;Prod/)
+    assert.doesNotMatch(html, /Bad Value/)
+    assert.equal((await post('/pr/12', 'look=local')).status, 303)
+    assert.equal((await request(12)).look, 'local')
+    assert.equal((await post('/pr/12', 'look=preview')).status, 400)
+  } finally {
+    await writeIndex()
+  }
 })
 
 test('a post from another origin, or without one, is refused', async () => {
@@ -179,6 +249,14 @@ test('nextRequest keeps nothing outside the allow-list from the old file', () =>
     new URLSearchParams('autoSignIn=on'),
   )
   assert.deepEqual(next, { look: 'production', autoSignIn: true })
+  // Only the looks the index offers.
+  assert.equal(
+    nextRequest({}, new URLSearchParams('look=local'), {
+      looks: ['staging', 'local'],
+    }).look,
+    'local',
+  )
+  assert.equal(nextRequest({}, new URLSearchParams('look=local')), null)
 })
 
 test('the page has its own home-screen icon and manifest', async () => {
@@ -214,7 +292,7 @@ const page = async (path = '/') => (await fetch(base + path)).text()
 const cardOf = (html, n) => html.split(`id="pr-${n}"`)[1].split('</article>')[0]
 
 test('a pull request waiting for review: Fusionner, and Corriger to its thread', async () => {
-  const html = await page('/?tous')
+  const html = await page('/')
   assert.match(cardOf(html, 14), /href="\/\?merge=14#pr-14">✓ Fusionner/)
   assert.ok(cardOf(html, 14).includes(`href="${THREAD}">✎ Corriger`))
   // No tested commit yet (a new one is building): no Fusionner; a link that is
@@ -388,7 +466,7 @@ test('each state has its pill; only a ready preview can be opened', async () => 
 
 test('a card with test steps links to its test page; one without does not', async () => {
   const html = await (await fetch(base + '/')).text()
-  assert.match(html, /href="\/tester\/14"[^>]*>.*2 étapes/s)
+  assert.match(html, /href="\/tester\/14"[^>]*>🧪 Tester · 2</)
   assert.doesNotMatch(html, /href="\/tester\/12"/)
 })
 

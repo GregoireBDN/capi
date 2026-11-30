@@ -34,7 +34,7 @@
 # allow-listed settings below and applies them. Nothing else in a preview's
 # `.env` can be changed from there: never a database, a secret or an address.
 #
-#   look        staging | production   the web's APP_ENVIRONMENT (the look only)
+#   look        one of LOOKS           the web's APP_ENVIRONMENT (the look only)
 #   autoSignIn  true | false           DEMO_AUTO_SIGN_IN, the demo sign-in
 #   reset       a short id             new id = seed-demo --reset (fresh data)
 #
@@ -63,6 +63,11 @@
 # become the preview's `steps` in the index, plain text, at most 8 of 200
 # characters; a step may start with a path in backticks (`/comptes`), opened
 # on the preview. The panel shows them on « 🧪 Tester ».
+#
+# Its name for the owner: the body's SUMMARY_HEADING section, a short title on
+# its first line (at most 80 characters) and a sentence after it (200), plain
+# text, become the preview's `title` and `summary`. With no such section, the
+# pull request's title without its conventional commit type.
 #
 # Every run writes $PREVIEWS_DIR/public/index.json, the previews with their
 # title, labels, settings and state, read by the panel and the gbodin.cloud
@@ -106,6 +111,14 @@ THREAD_LINK_PATTERN=${PREVIEW_THREAD_LINK_PATTERN:-'^https://claude\.ai/code/pro
 PREVIEW_WORKFLOW=${PREVIEW_WORKFLOW:-preview.yml}
 # The heading of the pull request body's section that says how to test it.
 TEST_HEADING=${PREVIEW_TEST_HEADING:-À tester}
+# The heading of the section that names it for the owner: a short title, then
+# a sentence, in the owner's language (the pull request's own title stays as is).
+SUMMARY_HEADING=${PREVIEW_SUMMARY_HEADING:-Aperçu}
+# The looks a preview can take (its web's APP_ENVIRONMENT, never its data),
+# `value=label` separated by commas, in the panel's order, and the one a new
+# preview takes (Capi's three looks, #581).
+LOOKS=${PREVIEW_LOOKS:-local=💻 Dév,staging=Staging,production=Prod}
+DEFAULT_LOOK=${PREVIEW_DEFAULT_LOOK:-staging}
 # --- end of Capi's settings ---
 
 GITHUB_API=${PREVIEW_GITHUB_API:-https://api.github.com}
@@ -176,38 +189,56 @@ open_pulls() {
     json=$(github_get pulls "/repos/$REPO/pulls?state=open&per_page=100")
   fi
   REPO=$REPO MAX_AGE_DAYS=$MAX_AGE_DAYS META=$PULLS_META THREAD_LINK_PATTERN=$THREAD_LINK_PATTERN \
-    TEST_HEADING=$TEST_HEADING python3 -I -c '
+    TEST_HEADING=$TEST_HEADING SUMMARY_HEADING=$SUMMARY_HEADING python3 -I -c '
 import datetime, json, os, re, sys
 repo = os.environ["REPO"].lower()
 meta = {}
 limit = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=int(os.environ["MAX_AGE_DAYS"]))
 rows = []
-heading = re.compile(r"^##[ \t]*" + re.escape(os.environ["TEST_HEADING"]) + r"[ \t]*(?:\n|\Z)", re.M | re.I)
+def heading_of(name):
+    return re.compile(r"^##[ \t]*" + re.escape(name) + r"[ \t]*(?:\n|\Z)", re.M | re.I)
+heading = heading_of(os.environ["TEST_HEADING"])
+summary_heading = heading_of(os.environ["SUMMARY_HEADING"])
 item = re.compile(r"^[ \t]*(?:[0-9]{1,2}[.)]|[-*+])[ \t]+(?:\[[ xX]\][ \t]+)?(.+)", re.M)
 path = re.compile(r"^\x60(/[A-Za-z0-9/_.~?=&%-]{0,100})\x60[ \t]*")
+# A section of the body, up to the next heading, comments dropped.
+def section_of(body, start):
+    section = body[start.end():]
+    end = re.search(r"^#{1,2}[ \t]", section, re.M)
+    return re.sub(r"<!--.*?(-->|$)", "", section[: end.start() if end else None], flags=re.S)
+def plain(text):
+    text = re.sub(r"<[^>]*>", "", text)
+    return " ".join(re.sub(r"\*\*|__|\x60", "", text).split())
 # The steps of the body'"'"'s test section: list items, comments and HTML dropped,
 # plain text; an optional leading path in backticks, kept apart.
 def steps(body):
     start = heading.search(body)
     if not start:
         return []
-    section = body[start.end():]
-    end = re.search(r"^#{1,2}[ \t]", section, re.M)
-    section = re.sub(r"<!--.*?(-->|$)", "", section[: end.start() if end else None], flags=re.S)
+    section = section_of(body, start)
     out = []
     for m in item.finditer(section):
         text = m.group(1).strip()
         link = path.match(text)
         where = link.group(1) if link else ""
         text = text[link.end():] if link else text
-        text = re.sub(r"<[^>]*>", "", text)
-        text = re.sub(r"\*\*|__|\x60", "", text)
-        text = " ".join(text.split())[:200]
+        text = plain(text)[:200]
         if text:
             out.append({"text": text, "path": where})
         if len(out) == 8:
             break
     return out
+# The owner'"'"'s name for it: the summary section'"'"'s first line is a short title,
+# the lines after it one sentence. Else the pull request'"'"'s title without its
+# conventional commit type (« feat(web): »).
+def named(body, title):
+    start = summary_heading.search(body)
+    lines = [plain(re.sub(r"^[ \t]*(?:[-*+]|#+)[ \t]+", "", l)) for l in section_of(body, start).splitlines()] if start else []
+    lines = [l for l in lines if l]
+    if lines:
+        return lines[0][:80], " ".join(lines[1:])[:200]
+    short = re.sub(r"^[a-z]+(?:\([^)]{0,40}\))?!?:[ \t]*", "", title)
+    return (short[:1].upper() + short[1:] or title)[:200], ""
 try:
     pulls = json.load(sys.stdin)
 except ValueError:
@@ -226,8 +257,10 @@ for pr in pulls:
     # The Claude thread that opened it, from the attribution line of its body.
     link = re.search(r"\[project thread\]\((https://[^)\s]{1,300})\)", str(pr.get("body") or ""))
     thread = link.group(1) if link and re.fullmatch(os.environ["THREAD_LINK_PATTERN"], link.group(1)) else ""
+    title, summary = named(str(pr.get("body") or ""), str(pr.get("title") or "")[:200])
     meta[str(int(pr["number"]))] = {
-        "title": str(pr.get("title") or "")[:200],
+        "title": title,
+        "summary": summary,
         "labels": labels[:10],
         "draft": pr.get("draft") is True,
         "sha": sha,
@@ -292,7 +325,7 @@ TRUSTED_PROXIES=loopback,uniquelocal
 WEB_TRUSTED_PROXIES=caddy
 APP_MEM_LIMIT=$MEM_LIMIT
 COMPOSE_PROFILES=
-PREVIEW_APP_ENVIRONMENT=staging
+PREVIEW_APP_ENVIRONMENT=$DEFAULT_LOOK
 PREVIEW_AUTO_SIGN_IN=true
 EOF
     )
@@ -395,9 +428,12 @@ remove() {
 # unreadable request gives the defaults; an unknown key or value is dropped
 # (and counted, never its text).
 requested_settings() {
-  REQUEST=$REQUESTS_DIR/pr-$1.json python3 -I -c '
+  REQUEST=$REQUESTS_DIR/pr-$1.json LOOKS=$LOOKS DEFAULT_LOOK=$DEFAULT_LOOK python3 -I -c '
 import json, os, re
-look, auto, reset, dropped = "staging", "true", "-", 0
+looks = [l.split("=", 1)[0].strip() for l in os.environ["LOOKS"].split(",")]
+looks = [l for l in looks if re.fullmatch(r"[a-z][a-z0-9-]{0,19}", l)] or ["staging"]
+look = os.environ["DEFAULT_LOOK"] if os.environ["DEFAULT_LOOK"] in looks else looks[0]
+auto, reset, dropped = "true", "-", 0
 try:
     with open(os.environ["REQUEST"], "rb") as f:
         raw = f.read(4097)
@@ -407,7 +443,7 @@ except (OSError, ValueError):
 if not isinstance(request, dict):
     request, dropped = {}, 1
 for key, value in request.items():
-    if key == "look" and value in ("staging", "production"):
+    if key == "look" and value in looks:
         look = value
     elif key == "autoSignIn" and isinstance(value, bool):
         auto = "true" if value else "false"
@@ -690,9 +726,19 @@ write_index() {
   PREVIEWS_DIR=$PREVIEWS_DIR PUBLIC_DIR=$PUBLIC_DIR META=$PULLS_META DOMAIN=$DOMAIN REPO=$REPO \
     BUILDS=$BUILDS REVIEW_LABELS=$REVIEW_LABELS TOKEN_EXPIRES=$(github_env GITHUB_TOKEN_EXPIRES) \
     TOKEN_SET=$([[ -n $(github_env GITHUB_TOKEN) ]] && echo 1) TOKEN_WARN_DAYS=$TOKEN_WARN_DAYS \
-    THREAD_LINK_PATTERN=$THREAD_LINK_PATTERN CHECKED_AT=$CHECKED_AT SYNC_EVERY=$SYNC_EVERY python3 -I -c '
+    THREAD_LINK_PATTERN=$THREAD_LINK_PATTERN CHECKED_AT=$CHECKED_AT SYNC_EVERY=$SYNC_EVERY \
+    LOOKS=$LOOKS DEFAULT_LOOK=$DEFAULT_LOOK python3 -I -c '
 import datetime, glob, json, os, re
 root, domain, repo = os.environ["PREVIEWS_DIR"], os.environ["DOMAIN"], os.environ["REPO"]
+# The looks offered on the panel, in order: value and label.
+looks = []
+for pair in os.environ["LOOKS"].split(","):
+    value, _, label = pair.partition("=")
+    value, label = value.strip(), " ".join(label.split())[:20]
+    if re.fullmatch(r"[a-z][a-z0-9-]{0,19}", value) and value not in [l["value"] for l in looks]:
+        looks.append({"value": value, "label": label or value})
+values = [l["value"] for l in looks]
+default_look = os.environ["DEFAULT_LOOK"] if os.environ["DEFAULT_LOOK"] in values else (values or ["staging"])[0]
 review_labels = set(os.environ["REVIEW_LABELS"].split(","))
 today = datetime.datetime.now(datetime.timezone.utc).date()
 try:
@@ -778,6 +824,7 @@ for d in glob.glob(os.path.join(root, "pr-*")):
         "number": int(n),
         "label": "#" + n,
         "title": info.get("title") or "Pull request #" + n,
+        "summary": str(info.get("summary") or "")[:200],
         "labels": labels,
         "visual": "visuel" in labels,
         "state": state,
@@ -792,7 +839,7 @@ for d in glob.glob(os.path.join(root, "pr-*")):
         "threadUrl": thread,
         "steps": clean_steps(info.get("steps")),
         "merge": merge_state(d),
-        "look": env(text, "PREVIEW_APP_ENVIRONMENT") or "staging",
+        "look": env(text, "PREVIEW_APP_ENVIRONMENT") or default_look,
         "autoSignIn": (env(text, "PREVIEW_AUTO_SIGN_IN") or "true") == "true",
         "reset": read(os.path.join(d, ".reset")).strip(),
     })
@@ -808,12 +855,13 @@ for n, build in builds.items():
     previews.append({
         "number": int(n), "label": "#" + n,
         "title": info.get("title") or "Pull request #" + n,
+        "summary": str(info.get("summary") or "")[:200],
         "labels": labels, "visual": "visuel" in labels,
         "state": build["state"], "updating": False, "since": str(build.get("since") or "")[:20],
         "version": "", "url": "https://capi-pr-%s.%s" % (n, domain),
         "pullUrl": "https://github.com/%s/pull/%s" % (repo, n),
         "review": False, "sha": "", "threadUrl": "", "merge": None,
-        "look": "staging", "autoSignIn": True, "reset": "",
+        "look": default_look, "autoSignIn": True, "reset": "",
     })
 previews.sort(key=lambda p: (not p["visual"], -p["number"]))
 # The last sync (#663): this one, or the one the previous index named.
@@ -837,6 +885,7 @@ index = {
     "previews": previews,
     "visual": [p for p in previews if p["visual"]],
     "mergeToken": token,
+    "looks": looks,
 }
 tmp = os.path.join(os.environ["PUBLIC_DIR"], ".index.json.tmp")
 with open(tmp, "w") as f:

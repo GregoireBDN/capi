@@ -35,7 +35,7 @@ Each preview is the compose project `capi-pr-<n>` in `/srv/capi-previews/pr-<n>`
 - **Closed, merged, or idle for 7 days**: removed with its volume on the next run (within a minute of the merge, whoever merged it). A database volume left without its preview directory (a removal that failed halfway) is removed too. Above 3 open previews, the least recently updated one goes.
 - **Demo account**: `usertest@finances.test` / `usertest`, as on staging.
 - **States on the panel** (a pill on each card, the index's `state`): `building` (images, ~6 min from the workflow run's start), `build-failed`, `starting` (being deployed), `up` (`updating` while a newer commit builds), `failed` (its deploy) and `removing` (its pull request is closed). Only an `up` preview can be opened or set; the page refreshes itself while one is on its way.
-- **Next update** (#663): a thin line under the title bar fills up until the server's next check (its seconds in its label); the page refreshes itself just after it. A sync writes its end time (`checkedAt`) and the timer's pause (`checkEvery`, `PREVIEW_SYNC_EVERY`, 30 s, set it with the timer's `OnUnitInactiveSec`) in the index; the panel adds the timer's random delay (5 s). Past that the line moves back and forth (a sync is on, deploys included; the page refreshes every 10 s); with no sync for 10 minutes it turns orange and « ⏱ N min » shows beside « Tous » (GitHub unreachable, the timer stopped): look at `journalctl -u capi-previews`. The line is CSS only (the panel has no script): its start and length comes from `/next.css?s=<left>&of=<interval>`, a stylesheet of the panel's own origin, numbers only.
+- **Next update** (#663): a thin line under the title bar fills up until the server's next check (its seconds in its label); the page refreshes itself just after it. A sync writes its end time (`checkedAt`) and the timer's pause (`checkEvery`, `PREVIEW_SYNC_EVERY`, 30 s, set it with the timer's `OnUnitInactiveSec`) in the index; the panel adds the timer's random delay (5 s). Past that the line moves back and forth (a sync is on, deploys included; the page refreshes every 10 s); with no sync for 10 minutes it turns orange and « ⏱ N min » shows beside the title (GitHub unreachable, the timer stopped): look at `journalctl -u capi-previews`. The line is CSS only (the panel has no script): its start and length comes from `/next.css?s=<left>&of=<interval>`, a stylesheet of the panel's own origin, numbers only.
 - **GitHub's limit**: without a token the API allows 60 requests an hour. Every request is conditional (`If-None-Match`, answers and ETags in `.cache/`): an unchanged answer (304) does not count, so a run every 30 seconds costs only the changes. The workflow runs are asked only while an open pull request waits for its images. A refused request changes nothing, as before.
 
 The images stay in GHCR under their `pr-…` tags; clean them up from the package settings when they pile up.
@@ -70,6 +70,24 @@ PR body                                  panel card                 /tester/<n>
 - **Read by `preview.sh`** with the pull request list (no extra call): the list items of the section headed `PREVIEW_TEST_HEADING` (`À tester`, Capi's settings block), up to the next heading; comments and HTML dropped, plain text only, at most 8 steps of 200 characters. A leading path in backticks (`` `/comptes` ``) is kept apart when it matches `/[A-Za-z0-9/_.~?=&%-]*` and opened on the preview (↗). The index gives each preview its `steps`; the panel checks them again.
 - **The panel**: a card with steps gets « 🧪 Comment tester · N étapes »; `/tester/<n>` shows them big and numbered, what to see after « → » in green, « Ouvrir l'aperçu », and « ✓ Fusionner » (the card's confirmation) when the pull request waits for review. No steps, no link.
 - **Who writes them**: every session that opens a pull request changing the app (template, `CLAUDE.md`).
+
+## The card: French name, order, looks
+
+```text
+PR body                       card
+## Aperçu                    Abonnements groupés par mois          ✓
+Abonnements groupés par mois  Les renouvellements sont rangés…
+Les renouvellements sont      #672
+rangés par mois…              [ Ouvrir ↗ ] [ 🧪 Tester · 3 ]
+                              [ ✓ Fusionner ] [ ✎ Corriger ]
+                              › ⚙️ Réglages        [Staging] [🔑]
+```
+
+- **Its name**: `preview.sh` reads the body's section headed `PREVIEW_SUMMARY_HEADING` (`Aperçu`): its first line is the card's `title` (80 characters), the lines after it its `summary` (200), plain text. With no section, the pull request's title without its conventional commit type (`feat(web): `). The gbodin.cloud portal shows the same `title`. The backlog and the pull request stay in English.
+- **The page**: every preview, `visuel` first; no « Tous » filter and no way back to the portal (the panel is its own home-screen app).
+- **Its order**: « Ouvrir » and « 🧪 Tester » (full width) first, « ✓ Fusionner » / « ✎ Corriger » side by side, then the settings folded under « ⚙️ Réglages » (`<details>`, no script), the chosen look and the sign-in shown on the fold; it stays open after a setting is sent (`/?reglages=<n>`).
+- **Looks**: `PREVIEW_LOOKS` (`value=label`, comma separated, Capi's settings block) lists the looks offered, written to the index as `looks`; `PREVIEW_DEFAULT_LOOK` (`staging`) is a new preview's. Capi's: `local` (« 💻 Dév », the hatched violet of #581), `staging`, `production`. Only the web's `APP_ENVIRONMENT` changes, never the data.
+- **Safari on the iPhone**: on an iPhone or iPad the panel links a preview as `x-safari-https://…` (iOS 17), so the home-screen panel opens Safari itself rather than an in-app view.
 
 ## Merge or ask a fix from the panel (#630)
 

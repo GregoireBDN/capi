@@ -4,6 +4,13 @@
 
 Closes #
 
+## Aperçu
+
+<!-- Every PR that gets a preview: a short French title on the first line (≤ 80 characters), then one French sentence saying what changes for the owner. The previews panel shows them instead of the English title. Example:
+Comptes sur une ligne
+Chaque compte tient sur une seule ligne, sur ordinateur aussi.
+Delete for PRs without a preview. -->
+
 ## À tester
 
 <!-- Every PR that changes the app (it gets a preview): 2 to 5 numbered French steps for the owner on the preview, each « Écran › action → ce qu'il doit voir », optionally starting with the page's path in backticks. Shown on « 🧪 Tester » in the previews panel (#644). Example:
