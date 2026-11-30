@@ -71,6 +71,23 @@ PR body                                  panel card                 /tester/<n>
 - **The panel**: a card with steps gets « 🧪 Comment tester · N étapes »; `/tester/<n>` shows them big and numbered, what to see after « → » in green, « Ouvrir l'aperçu », and « ✓ Fusionner » (the card's confirmation) when the pull request waits for review. No steps, no link.
 - **Who writes them**: every session that opens a pull request changing the app (template, `CLAUDE.md`).
 
+## The card: French name, order, looks
+
+```text
+PR body                       card
+## Aperçu                    Abonnements groupés par mois          ✓
+Abonnements groupés par mois  Les renouvellements sont rangés…
+Les renouvellements sont      #672
+rangés par mois…              [ Ouvrir ↗ ] [ 🧪 Tester · 3 ]
+                              [ ✓ Fusionner ] [ ✎ Corriger ]
+                              › ⚙️ Réglages        [Staging] [🔑]
+```
+
+- **Its name**: `preview.sh` reads the body's section headed `PREVIEW_SUMMARY_HEADING` (`Aperçu`): its first line is the card's `title` (80 characters), the lines after it its `summary` (200), plain text. With no section, the pull request's title without its conventional commit type (`feat(web): `). The gbodin.cloud portal shows the same `title`. The backlog and the pull request stay in English.
+- **Its order**: « Ouvrir » and « 🧪 Tester » first, then « ✓ Fusionner » / « ✎ Corriger », then the settings folded under « ⚙️ Réglages » (`<details>`, no script), the chosen look and the sign-in shown on the fold; it stays open after a setting is sent (`/?reglages=<n>`).
+- **Looks**: `PREVIEW_LOOKS` (`value=label`, comma separated, Capi's settings block) lists the looks offered, written to the index as `looks`; `PREVIEW_DEFAULT_LOOK` (`staging`) is a new preview's. Capi's: `local` (« 💻 Dév », the hatched violet of #581), `staging`, `production`. Only the web's `APP_ENVIRONMENT` changes, never the data.
+- **Safari on the iPhone**: on an iPhone or iPad the panel links a preview as `x-safari-https://…` (iOS 17), so the home-screen panel opens Safari itself rather than an in-app view.
+
 ## Merge or ask a fix from the panel (#630)
 
 ```text

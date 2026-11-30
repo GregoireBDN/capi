@@ -1,8 +1,10 @@
 // Settings panel of the pull request previews (#608, docs/runbooks/previews.md).
 //
 // A page per server, https://capi-previews.gbodin.cloud (tailnet only): one card
-// per running preview with its look (staging or production), the demo sign-in
-// and a « fresh demo data » button. Plain HTML forms, no script in the page.
+// per running preview, named in the owner's words (the pull request body's
+// « Aperçu » section, read by preview.sh), with « Ouvrir », « Tester », merge
+// or fix, and its settings folded: its look (the index's `looks`), the demo
+// sign-in and a « fresh demo data » button. Plain HTML forms, no script in the page.
 //
 // It holds no power of its own on purpose: it reads the index preview.sh
 // writes (/data/public/index.json) and writes what the owner asks to
@@ -176,10 +178,13 @@ export async function readRequest(n) {
  * form holds nothing the panel offers. Only the allow-listed settings are
  * kept, whatever the file held before.
  */
-export function nextRequest(current, form, { preview, client } = {}) {
+export function nextRequest(
+  current,
+  form,
+  { preview, client, looks = DEFAULT_LOOKS.map((l) => l.value) } = {},
+) {
   const next = {}
-  if (current.look === 'staging' || current.look === 'production')
-    next.look = current.look
+  if (looks.includes(current.look)) next.look = current.look
   if (typeof current.autoSignIn === 'boolean')
     next.autoSignIn = current.autoSignIn
   if (
@@ -202,7 +207,7 @@ export function nextRequest(current, form, { preview, client } = {}) {
   const look = form.get('look')
   const auto = form.get('autoSignIn')
   let changed = false
-  if (look === 'staging' || look === 'production') {
+  if (looks.includes(look)) {
     next.look = look
     changed = true
   }
@@ -318,7 +323,31 @@ function tokenNotice(token) {
 function steps(preview) {
   const count = testSteps(preview).length
   if (!count) return ''
-  return `<a class="test-link" href="/tester/${preview.number}"><span>🧪 Comment tester</span><span class="count">${count} étape${count > 1 ? 's' : ''} ›</span></a>`
+  return `<a class="btn test" href="/tester/${preview.number}" aria-label="Comment tester, ${count} étape${count > 1 ? 's' : ''}">🧪 Tester · ${count}</a>`
+}
+
+// The looks a preview can take, from the index (preview.sh's LOOKS): a short
+// lowercase value and its label. Older indexes name none: staging, production.
+const DEFAULT_LOOKS = [
+  { value: 'staging', label: 'Staging' },
+  { value: 'production', label: 'Production' },
+]
+export function looksOf(index) {
+  const looks = Array.isArray(index?.looks)
+    ? index.looks.filter(
+        (l) =>
+          l &&
+          typeof l.value === 'string' &&
+          /^[a-z][a-z0-9-]{0,19}$/.test(l.value) &&
+          typeof l.label === 'string' &&
+          l.label.trim(),
+      )
+    : []
+  return looks.length
+    ? looks
+        .slice(0, 4)
+        .map((l) => ({ value: l.value, label: l.label.trim().slice(0, 20) }))
+    : DEFAULT_LOOKS
 }
 
 // Each state's icon, always the same small size beside the title: its tone
@@ -433,64 +462,104 @@ export function nextStyle(params) {
   return `.ring{--n:${s};--from:${Math.round((s / of) * 1000) / 10}%;--for:${s}s}\n`
 }
 
+/**
+ * A preview's address as a link that leaves the panel. On an iPhone or iPad
+ * the panel, once on the home screen, would open it in an in-app Safari view
+ * (no tabs, no sign-in kept): `x-safari-https://` (iOS 17) opens Safari
+ * itself. Elsewhere the address as is.
+ */
+export function outLink(href, userAgent = '') {
+  return /\b(iPhone|iPad|iPod)\b/.test(String(userAgent)) &&
+    /^https:\/\//.test(href)
+    ? `x-safari-${href}`
+    : href
+}
+
+/** A card's head: its title and sentence in the owner's words (the index's
+ * `title` and `summary`, from the pull request body), its number under them,
+ * its state on the right. */
+function cardHead(preview) {
+  const summary =
+    typeof preview.summary === 'string'
+      ? preview.summary.trim().slice(0, 200)
+      : ''
+  return `<header class="card-head">
+      <div class="name">
+        <h2 class="title">${escape(preview.title)}</h2>
+        ${summary ? `<p class="summary">${escape(summary)}</p>` : ''}
+        <a class="num" href="${escape(preview.pullUrl)}">#${preview.number}</a>
+      </div>
+      ${stateBadge(preview)}
+    </header>`
+}
+
 /** A preview that cannot be opened (building, starting, failed, being
  * removed): its number, title and state only. */
 function waitingCard(preview) {
   const n = preview.number
   return `
   <article class="card${preview.state === 'removing' ? ' gone' : ''}" id="pr-${n}">
-    <header class="card-head">
-      <a class="num" href="${escape(preview.pullUrl)}">#${n}</a>
-      <h2 class="title">${escape(preview.title)}</h2>
-      ${stateBadge(preview)}
-    </header>
+    ${cardHead(preview)}
   </article>`
 }
 
-function card(preview, request, { confirmReset, confirmMerge, mergeEnabled }) {
+// A card that can be opened: what the owner does most first (open it, how to
+// test it), merge or fix, then its settings folded under « ⚙️ Réglages », the
+// chosen look and sign-in shown on the fold. Opened again after a setting is
+// sent (`?reglages=<n>`), or when « Données neuves » asks to confirm.
+function card(
+  preview,
+  request,
+  { confirmReset, confirmMerge, mergeEnabled, open, looks, userAgent },
+) {
   if (preview.state !== 'up') return waitingCard(preview)
   const n = preview.number
   const look = request.look ?? preview.look
   const auto = request.autoSignIn ?? preview.autoSignIn
   const busy = pending(preview, request)
   const action = `/pr/${n}`
-  const seg = (value, text) =>
-    `<button name="look" value="${value}" class="seg-item${look === value ? ` on ${value}` : ''}"${
+  const chosen = looks.find((l) => l.value === look)
+  const seg = ({ value, label }) =>
+    `<button name="look" value="${escape(value)}" class="seg-item${look === value ? ` on look-${escape(value)}` : ''}"${
       look === value ? ' aria-pressed="true"' : ''
-    }>${text}</button>`
+    }>${escape(label)}</button>`
   return `
   <article class="card" id="pr-${n}">
-    <header class="card-head">
-      <a class="num" href="${escape(preview.pullUrl)}">#${n}</a>
-      <h2 class="title">${escape(preview.title)}</h2>
-      ${stateBadge(preview)}
-    </header>
-    ${steps(preview)}
+    ${cardHead(preview)}
+    <div class="go">
+      <a class="btn" href="${escape(outLink(preview.url, userAgent))}">Ouvrir ↗</a>
+      ${steps(preview)}
+    </div>
     ${review(preview, request, { confirmMerge, mergeEnabled })}
-    <form method="post" action="${action}" class="seg" aria-label="Apparence">
-      ${seg('staging', 'Staging')}${seg('production', 'Production')}
-    </form>
-    <form method="post" action="${action}" class="line">
-      <span>🔑 Connexion auto</span>
-      <button name="autoSignIn" value="${auto ? 'off' : 'on'}" class="switch${auto ? ' on' : ''}" role="switch" aria-checked="${auto}" aria-label="Connexion automatique au compte démo"></button>
-    </form>
-    ${
-      confirmReset
-        ? `<form method="post" action="${action}" class="confirm">
-      <span>Effacer et recharger les données démo ?</span>
-      <div class="btns"><a class="btn ghost" href="/#pr-${n}">Annuler</a><button name="reset" value="confirm" class="btn danger">↺ Effacer</button></div>
-    </form>`
-        : `<div class="btns">
-      <a class="btn" href="${escape(preview.url)}">Ouvrir</a>
-      <a class="btn ghost" href="/?reset=${n}#pr-${n}">↺ Données neuves</a>
-    </div>`
-    }
-    ${busy ? '<p class="toast">Application en cours…</p>' : ''}
+    <details class="set"${open || confirmReset || busy ? ' open' : ''}>
+      <summary>
+        <span class="chev" aria-hidden="true">›</span>⚙️ Réglages
+        <span class="chips">${chosen ? `<span class="chip look-${escape(chosen.value)}">${escape(chosen.label)}</span>` : ''}${auto ? '<span class="chip" title="Connexion auto">🔑</span>' : ''}</span>
+      </summary>
+      <div class="in">
+        <form method="post" action="${action}" class="seg looks-${looks.length}" aria-label="Apparence">
+          ${looks.map(seg).join('')}
+        </form>
+        <form method="post" action="${action}" class="line">
+          <span>🔑 Connexion auto</span>
+          <button name="autoSignIn" value="${auto ? 'off' : 'on'}" class="switch${auto ? ' on' : ''}" role="switch" aria-checked="${auto}" aria-label="Connexion automatique au compte démo"></button>
+        </form>
+        ${
+          confirmReset
+            ? `<form method="post" action="${action}" class="confirm">
+          <span>Effacer et recharger les données démo ?</span>
+          <div class="btns"><a class="btn ghost" href="/?reglages=${n}#pr-${n}">Annuler</a><button name="reset" value="confirm" class="btn danger">↺ Effacer</button></div>
+        </form>`
+            : `<a class="small" href="/?reset=${n}#pr-${n}">↺ Données neuves</a>`
+        }
+        ${busy ? '<p class="toast">Application en cours…</p>' : ''}
+      </div>
+    </details>
   </article>`
 }
 
 /** /tester/<n>: the steps of one preview, big and numbered, for the phone. */
-export async function renderTestPage(n) {
+export async function renderTestPage(n, userAgent = '') {
   const index = await readIndex()
   const preview = validNumber(n)
     ? index.previews.find((p) => String(p.number) === n)
@@ -506,7 +575,7 @@ export async function renderTestPage(n) {
         <p class="step-do">${escape(step.action)}</p>
         ${step.expect ? `<p class="step-see">✓ ${escape(step.expect)}</p>` : ''}
       </div>
-      ${step.path ? `<a class="step-go" href="${escape(base + step.path)}" aria-label="Ouvrir ${escape(step.path)} sur l'aperçu">↗</a>` : ''}
+      ${step.path ? `<a class="step-go" href="${escape(outLink(base + step.path, userAgent))}" aria-label="Ouvrir ${escape(step.path)} sur l'aperçu">↗</a>` : ''}
     </li>`,
   )
   const canMerge =
@@ -537,7 +606,7 @@ ${HEAD_ICONS}
       : '<p class="empty">Pas d\'étapes dans la pull request.</p>'
   }
   <div class="btns">
-    <a class="btn" href="${escape(preview.url)}">Ouvrir l'aperçu</a>
+    <a class="btn" href="${escape(outLink(preview.url, userAgent))}">Ouvrir l'aperçu</a>
     ${canMerge ? `<a class="btn ok" href="/?merge=${preview.number}#pr-${preview.number}">✓ Fusionner</a>` : ''}
   </div>
 </main>
@@ -545,7 +614,7 @@ ${HEAD_ICONS}
 </html>`
 }
 
-export async function renderPage(url) {
+export async function renderPage(url, userAgent = '') {
   const index = await readIndex()
   const all = url.searchParams.has('tous')
   const confirm = url.searchParams.get('reset')
@@ -562,11 +631,16 @@ export async function renderPage(url) {
     moving ? 15 : Infinity,
     refreshAfter(next) ?? Infinity,
   )
+  const settings = url.searchParams.get('reglages')
+  const looks = looksOf(index)
   const cards = shown.map((p, i) =>
     card(p, requests[i], {
       confirmReset: confirm === String(p.number),
       confirmMerge: confirmMerge === String(p.number),
       mergeEnabled,
+      open: settings === String(p.number),
+      looks,
+      userAgent,
     }),
   )
   return `<!doctype html>
@@ -651,7 +725,7 @@ export async function handle(req, res) {
   const url = new URL(req.url ?? '/', 'http://panel.invalid')
   try {
     if (req.method === 'GET' && url.pathname === '/') {
-      return send(res, 200, await renderPage(url))
+      return send(res, 200, await renderPage(url, req.headers['user-agent']))
     }
     // iOS also asks for the -precomposed name when it adds the page.
     if (
@@ -668,7 +742,7 @@ export async function handle(req, res) {
     }
     const tester = /^\/tester\/([^/]+)$/.exec(url.pathname)
     if (req.method === 'GET' && tester) {
-      const page = await renderTestPage(tester[1])
+      const page = await renderTestPage(tester[1], req.headers['user-agent'])
       return page
         ? send(res, 200, page)
         : send(res, 404, 'Not found', 'text/plain')
@@ -728,10 +802,13 @@ export async function handle(req, res) {
       const next = nextRequest(await readRequest(n), form, {
         preview,
         client: form.has('merge') ? await clientAddress(req) : null,
+        looks: looksOf(index).map((l) => l.value),
       })
       if (!next) return send(res, 400, 'Bad Request', 'text/plain')
       await writeRequest(n, next)
-      return send(res, 303, '', 'text/plain', { Location: `/#pr-${n}` })
+      // Back to the card, its settings still open after a setting.
+      const back = form.has('merge') ? '/' : `/?reglages=${n}`
+      return send(res, 303, '', 'text/plain', { Location: `${back}#pr-${n}` })
     }
     return send(res, 404, 'Not found', 'text/plain')
   } catch {
