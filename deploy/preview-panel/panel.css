@@ -235,9 +235,12 @@ button {
   color: var(--on-violet);
 }
 /* The first things to do: open the preview, how to test it. */
-/* The card's main buttons (open, test, merge, fix) all the same size: two
-   equal columns, one height. */
-.go,
+/* The card's main buttons, one height: « Ouvrir » and « Tester » each the
+   card's full width, merge and fix side by side, equal. */
+.go {
+  display: grid;
+  gap: 8px;
+}
 .card > .btns {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -247,9 +250,6 @@ button {
 .card > .btns > * {
   min-height: 52px;
   font-size: 1rem;
-}
-.go > :only-child {
-  grid-column: 1 / -1;
 }
 .btn.test {
   background: var(--blue-soft);
