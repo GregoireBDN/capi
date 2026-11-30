@@ -48,6 +48,10 @@
       "inputs": ["$TURBO_DEFAULT$", ".env*", "../../skills/capi/**"],
       "outputs": ["dist/**"]
     },
+    "@capi/ui-docs#test": {
+      "dependsOn": ["^build"],
+      "passThroughEnv": ["CI"]
+    },
     "@capi/mcp#test": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", "../../skills/capi/**"]

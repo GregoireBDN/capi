@@ -46,6 +46,7 @@ import { Route as AppSettingsSettingsContactsRouteImport } from './routes/_app/_
 import { Route as AppSettingsSettingsDangerRouteImport } from './routes/_app/_settings/settings.danger'
 import { Route as AppSettingsSettingsDataRouteImport } from './routes/_app/_settings/settings.data'
 import { Route as AppSettingsSettingsFriendsRouteImport } from './routes/_app/_settings/settings.friends'
+import { Route as AppSettingsSettingsPrivacyRouteImport } from './routes/_app/_settings/settings.privacy'
 import { Route as AppSettingsSettingsSecurityRouteImport } from './routes/_app/_settings/settings.security'
 
 const IndexRoute = IndexRouteImport.update({
@@ -237,6 +238,12 @@ const AppSettingsSettingsFriendsRoute =
     path: '/settings/friends',
     getParentRoute: () => AppSettingsRoute,
   } as any)
+const AppSettingsSettingsPrivacyRoute =
+  AppSettingsSettingsPrivacyRouteImport.update({
+    id: '/settings/privacy',
+    path: '/settings/privacy',
+    getParentRoute: () => AppSettingsRoute,
+  } as any)
 const AppSettingsSettingsSecurityRoute =
   AppSettingsSettingsSecurityRouteImport.update({
     id: '/settings/security',
@@ -279,6 +286,7 @@ export interface FileRoutesByFullPath {
   '/settings/danger': typeof AppSettingsSettingsDangerRoute
   '/settings/data': typeof AppSettingsSettingsDataRoute
   '/settings/friends': typeof AppSettingsSettingsFriendsRoute
+  '/settings/privacy': typeof AppSettingsSettingsPrivacyRoute
   '/settings/security': typeof AppSettingsSettingsSecurityRoute
   '/settings/': typeof AppSettingsSettingsIndexRoute
 }
@@ -317,6 +325,7 @@ export interface FileRoutesByTo {
   '/settings/danger': typeof AppSettingsSettingsDangerRoute
   '/settings/data': typeof AppSettingsSettingsDataRoute
   '/settings/friends': typeof AppSettingsSettingsFriendsRoute
+  '/settings/privacy': typeof AppSettingsSettingsPrivacyRoute
   '/settings/security': typeof AppSettingsSettingsSecurityRoute
   '/settings': typeof AppSettingsSettingsIndexRoute
 }
@@ -358,6 +367,7 @@ export interface FileRoutesById {
   '/_app/_settings/settings/danger': typeof AppSettingsSettingsDangerRoute
   '/_app/_settings/settings/data': typeof AppSettingsSettingsDataRoute
   '/_app/_settings/settings/friends': typeof AppSettingsSettingsFriendsRoute
+  '/_app/_settings/settings/privacy': typeof AppSettingsSettingsPrivacyRoute
   '/_app/_settings/settings/security': typeof AppSettingsSettingsSecurityRoute
   '/_app/_settings/settings/': typeof AppSettingsSettingsIndexRoute
 }
@@ -398,6 +408,7 @@ export interface FileRouteTypes {
     | '/settings/danger'
     | '/settings/data'
     | '/settings/friends'
+    | '/settings/privacy'
     | '/settings/security'
     | '/settings/'
   fileRoutesByTo: FileRoutesByTo
@@ -436,6 +447,7 @@ export interface FileRouteTypes {
     | '/settings/danger'
     | '/settings/data'
     | '/settings/friends'
+    | '/settings/privacy'
     | '/settings/security'
     | '/settings'
   id:
@@ -476,6 +488,7 @@ export interface FileRouteTypes {
     | '/_app/_settings/settings/danger'
     | '/_app/_settings/settings/data'
     | '/_app/_settings/settings/friends'
+    | '/_app/_settings/settings/privacy'
     | '/_app/_settings/settings/security'
     | '/_app/_settings/settings/'
   fileRoutesById: FileRoutesById
@@ -752,6 +765,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsSettingsFriendsRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/_settings/settings/privacy': {
+      id: '/_app/_settings/settings/privacy'
+      path: '/settings/privacy'
+      fullPath: '/settings/privacy'
+      preLoaderRoute: typeof AppSettingsSettingsPrivacyRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
     '/_app/_settings/settings/security': {
       id: '/_app/_settings/settings/security'
       path: '/settings/security'
@@ -772,6 +792,7 @@ interface AppSettingsRouteChildren {
   AppSettingsSettingsDangerRoute: typeof AppSettingsSettingsDangerRoute
   AppSettingsSettingsDataRoute: typeof AppSettingsSettingsDataRoute
   AppSettingsSettingsFriendsRoute: typeof AppSettingsSettingsFriendsRoute
+  AppSettingsSettingsPrivacyRoute: typeof AppSettingsSettingsPrivacyRoute
   AppSettingsSettingsSecurityRoute: typeof AppSettingsSettingsSecurityRoute
   AppSettingsSettingsIndexRoute: typeof AppSettingsSettingsIndexRoute
 }
@@ -786,6 +807,7 @@ const AppSettingsRouteChildren: AppSettingsRouteChildren = {
   AppSettingsSettingsDangerRoute: AppSettingsSettingsDangerRoute,
   AppSettingsSettingsDataRoute: AppSettingsSettingsDataRoute,
   AppSettingsSettingsFriendsRoute: AppSettingsSettingsFriendsRoute,
+  AppSettingsSettingsPrivacyRoute: AppSettingsSettingsPrivacyRoute,
   AppSettingsSettingsSecurityRoute: AppSettingsSettingsSecurityRoute,
   AppSettingsSettingsIndexRoute: AppSettingsSettingsIndexRoute,
 }
