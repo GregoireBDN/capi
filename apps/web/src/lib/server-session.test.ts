@@ -293,6 +293,41 @@ describe('resolveServerSession (SSR guard)', () => {
   })
 })
 
+describe('resolveServerSession and the client IP (#668)', () => {
+  beforeEach(() => forgetRefreshes())
+
+  it('sends the client IP on `me` and on the refresh', async () => {
+    const api = createFakeApi()
+    api.issue('access-0', 'refresh-0')
+    api.expire('access-0')
+
+    await resolveServerSession('token=access-0; refresh_token=refresh-0', {
+      apiUrl: API_URL,
+      fetch: api.fetch,
+      clientIp: '203.0.113.7',
+    })
+
+    const sent = vi.mocked(api.fetch).mock.calls.map(([, init]) =>
+      new Headers(init?.headers).get('x-forwarded-for'),
+    )
+    expect(sent).toHaveLength(3)
+    expect(sent).toEqual(['203.0.113.7', '203.0.113.7', '203.0.113.7'])
+  })
+
+  it('sends no X-Forwarded-For without a client IP', async () => {
+    const api = createFakeApi()
+    api.issue('access-0', 'refresh-0')
+
+    await resolveServerSession('token=access-0', {
+      apiUrl: API_URL,
+      fetch: api.fetch,
+    })
+
+    const [[, init]] = vi.mocked(api.fetch).mock.calls
+    expect(new Headers(init?.headers).has('x-forwarded-for')).toBe(false)
+  })
+})
+
 describe('resolveServerSession when the API cannot tell (#292)', () => {
   beforeEach(() => {
     forgetRefreshes()

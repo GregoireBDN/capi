@@ -248,7 +248,7 @@ File-based routing via TanStack Router — routes live in `apps/web/src/routes/`
 
 **Mobile**: the app is mainly used from the phone — design mobile-first. It is installable as a PWA (see below); `viewport-fit=cover` is set, and `body` is padded with `env(safe-area-inset-*)` in `globals.css`.
 
-**Mobile layout conventions** (the 22px root: `rem` is ~1.4× the usual, breakpoints stay in 16px units; details in [`docs/domain/web-mobile-layout.md`](docs/domain/web-mobile-layout.md#mobile-layout-conventions)):
+**Mobile layout conventions** (the 22px root: `rem` is ~1.4× the usual, breakpoints stay in 16px units; details in [`docs/domain/web-mobile-layout.md`](docs/domain/web-mobile-layout.md#mobile-layout-conventions); checked on every web or UI pull request by `mobile-layout.yml`, #668, only new failures fail):
 
 - **Touch targets ≥ 44×44 px** (`touch-hitbox`), adjacent hit areas never overlapping.
 - **No horizontal page scroll down to 320px**: amounts never break inside, labels beside a value keep their words, tabular data scrolls inside its card.

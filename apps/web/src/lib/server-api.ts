@@ -1,4 +1,9 @@
-import { getRequest, getRequestHeader } from '@tanstack/react-start/server'
+import {
+  getRequest,
+  getRequestHeader,
+  getRequestIP,
+} from '@tanstack/react-start/server'
+import { resolveClientIp, trustedProxies } from '#/lib/client-ip'
 
 /**
  * Origin of the API as reached from the web server (SSR calls and the `/api`
@@ -35,4 +40,18 @@ export function getRequestCookieHeader(): string | undefined {
 export function withServerCookies(): { headers?: Record<string, string> } {
   const cookie = getRequestCookieHeader()
   return cookie ? { headers: { cookie } } : {}
+}
+
+/**
+ * The browser's IP for the current request, by the same rule as the `/api`
+ * proxy (`X-Forwarded-For` believed only from `TRUSTED_PROXIES`). SSR calls
+ * send it on (`forwardedFor`), so the API's per-IP rate limits count each
+ * client, not the web server's one address (#668).
+ */
+export function serverClientIp(): string | undefined {
+  return resolveClientIp(
+    getRequestIP(),
+    getRequestHeader('x-forwarded-for'),
+    trustedProxies(),
+  )
 }
