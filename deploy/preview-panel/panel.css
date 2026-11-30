@@ -398,3 +398,79 @@ button {
   background: var(--soft);
   font-size: 1.1rem;
 }
+/* When the list next updates (#663): a ring beside the title that empties
+   until the next check, its seconds counting down (lengths from /next.css). */
+@property --left {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 0%;
+}
+@property --s {
+  syntax: '<integer>';
+  inherits: true;
+  initial-value: 0;
+}
+.ring {
+  --n: 0;
+  --from: 0%;
+  --for: 1s;
+  --left: var(--from);
+  --s: var(--n);
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(closest-side, var(--card) 76%, transparent 78%),
+    conic-gradient(var(--blue) var(--left), var(--soft) 0);
+  color: var(--blue);
+  font-weight: 700;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  animation: ring-empty var(--for) linear forwards;
+}
+.ring-n {
+  font-size: 0;
+  counter-reset: s var(--s);
+}
+.ring-n::after {
+  content: counter(s);
+  font-size: 0.8rem;
+}
+@keyframes ring-empty {
+  from {
+    --left: var(--from);
+    --s: var(--n);
+  }
+  to {
+    --left: 0%;
+    --s: 0;
+  }
+}
+.ring.running {
+  background:
+    radial-gradient(closest-side, var(--card) 76%, transparent 78%),
+    conic-gradient(var(--blue) 25%, var(--soft) 0);
+  animation: ring-turn 1.2s linear infinite;
+}
+@keyframes ring-turn {
+  to {
+    rotate: 1turn;
+  }
+}
+.ring.late {
+  width: auto;
+  padding: 0 12px;
+  background: var(--orange-soft);
+  color: var(--orange-ink);
+  white-space: nowrap;
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ring.running {
+    animation: none;
+  }
+}
