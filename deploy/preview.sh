@@ -116,9 +116,11 @@ TEST_HEADING=${PREVIEW_TEST_HEADING:-À tester}
 SUMMARY_HEADING=${PREVIEW_SUMMARY_HEADING:-Aperçu}
 # The looks a preview can take (its web's APP_ENVIRONMENT, never its data),
 # `value=label` separated by commas, in the panel's order, and the one a new
-# preview takes (Capi's three looks, #581).
-LOOKS=${PREVIEW_LOOKS:-local=💻 Dév,staging=Staging,production=Prod}
-DEFAULT_LOOK=${PREVIEW_DEFAULT_LOOK:-staging}
+# preview takes. Capi's previews all look like a local server (« Dév », #581):
+# the staging server alone looks like staging, production alone like
+# production (owner's choice), so the panel offers no choice (one look).
+LOOKS=${PREVIEW_LOOKS:-local=💻 Dév}
+DEFAULT_LOOK=${PREVIEW_DEFAULT_LOOK:-local}
 # --- end of Capi's settings ---
 
 GITHUB_API=${PREVIEW_GITHUB_API:-https://api.github.com}
