@@ -26,7 +26,7 @@ const transport = vi.hoisted(() => ({
 vi.mock('nodemailer', () => ({ createTransport: () => transport }))
 
 const TO = 'ami.fictif@exemple.test'
-const LINK = 'http://localhost:3000/reset-password?token=0123456789abcdef'
+const LINK = 'http://localhost:3000/reset-password?jeton=lien-fictif'
 
 function smtpError(code: string, responseCode?: number) {
   // Real SMTP errors quote the recipient in their message and response.
@@ -122,8 +122,8 @@ describe('EmailService', () => {
     for (const line of logs) {
       expect(line).not.toContain(TO)
       expect(line).not.toContain('exemple.test')
-      expect(line).not.toContain('token')
-      expect(line).not.toContain('0123456789abcdef')
+      expect(line).not.toContain('jeton')
+      expect(line).not.toContain('lien-fictif')
       expect(line).not.toContain('Réinitialisation')
     }
     expect(logs.join('\n')).toContain(
