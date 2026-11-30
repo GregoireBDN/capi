@@ -36,7 +36,8 @@ export class HealthController {
     return this.health.check([
       () => this.database.isHealthy('database'),
       // SMTP is optional in production: when it is not configured, no email
-      // is sent and there is nothing to check (see `config/env.ts`).
+      // is sent and there is nothing to check (see `config/env.ts`). When it
+      // is, a failure is reported as degraded, never fatal (#677).
       ...(this.smtp.enabled ? [() => this.smtp.isHealthy('smtp')] : []),
     ])
   }

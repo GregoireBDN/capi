@@ -19,6 +19,7 @@ const api = vi.hoisted(() => ({
   categorizationRulesControllerList: vi.fn(),
   accessTokensControllerList: vi.fn(),
   oAuthConsentControllerGrants: vi.fn(),
+  emailAdminControllerStatus: vi.fn(),
 }))
 vi.mock('#/api', () => api)
 
@@ -95,6 +96,9 @@ beforeEach(() => {
   api.categorizationRulesControllerList.mockImplementation(() => ok(list(57)))
   api.accessTokensControllerList.mockImplementation(() => ok(list(1)))
   api.oAuthConsentControllerGrants.mockImplementation(() => ok([]))
+  api.emailAdminControllerStatus.mockImplementation(() =>
+    ok({ admin: false, configured: false, from: null }),
+  )
 })
 
 describe('SettingsPage', () => {
@@ -128,6 +132,23 @@ describe('SettingsPage', () => {
       within(link('Claude et accès')).getByText('1 accès actif'),
     ).toBeInTheDocument()
     expect(link('Zone dangereuse')).toHaveTextContent('Supprimer le compte')
+  })
+
+  it('shows Emails to the admin only (#677)', async () => {
+    await renderPage()
+    expect(
+      screen.queryByRole('link', { name: startsWith('Emails') }),
+    ).toBeNull()
+  })
+
+  it('shows the admin where emails come from', async () => {
+    api.emailAdminControllerStatus.mockImplementation(() =>
+      ok({ admin: true, configured: true, from: 'capi@example.test' }),
+    )
+    await renderPage()
+    const link = await screen.findByRole('link', { name: startsWith('Emails') })
+    expect(link).toHaveAttribute('href', '/settings/emails')
+    expect(link).toHaveTextContent('capi@example.test')
   })
 
   it('counts the tokens alone while remote access is off', async () => {

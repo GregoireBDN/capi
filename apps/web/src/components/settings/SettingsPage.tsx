@@ -4,6 +4,7 @@ import {
   DatabaseIcon,
   EyeIcon,
   ListFilterIcon,
+  MailIcon,
   ShieldCheckIcon,
   TagsIcon,
   TriangleAlertIcon,
@@ -14,6 +15,7 @@ import type { UserDto } from '#/api/types.gen'
 import { accessTokensQuery } from '#/components/access-tokens/queries'
 import { PageHeader } from '#/components/app-shell/PageHeader'
 import { grantsQuery } from '#/components/oauth/queries'
+import { emailStatusQuery } from '#/components/email-settings/queries'
 import { contactsQuery } from '#/components/owed/queries'
 import { passkeysQuery } from '#/components/passkeys/queries'
 import { rulesQuery } from '#/components/rules/queries'
@@ -39,6 +41,7 @@ export function SettingsPage({ user }: { user: UserDto }) {
   const tokens = useQuery(accessTokensQuery)
   const grants = useQuery(grantsQuery)
   const contacts = useQuery(contactsQuery())
+  const emailStatus = useQuery(emailStatusQuery)
 
   const activeCategories = categories.data?.filter((c) => !c.archivedAt)
 
@@ -148,6 +151,23 @@ export function SettingsPage({ user }: { user: UserDto }) {
             state="Où, qui, combien de temps"
           />
         </SettingsGroup>
+
+        {/* The admin's only (#677). */}
+        {emailStatus.data?.admin && (
+          <SettingsGroup label="Administration">
+            <SettingsLinkRow
+              to={ROUTES.settingsEmails}
+              icon={MailIcon}
+              tone="muted"
+              title="Emails"
+              state={
+                emailStatus.data.configured
+                  ? emailStatus.data.from
+                  : 'Pas configuré'
+              }
+            />
+          </SettingsGroup>
+        )}
 
         {/* Saved in this browser (#539). */}
         <InstallSettings />

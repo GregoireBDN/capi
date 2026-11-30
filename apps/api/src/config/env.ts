@@ -134,7 +134,14 @@ const envSchema = z.object({
     .transform((value) => value === 'true'),
   SMTP_USER: z.string().optional(),
   SMTP_PASSWORD: z.string().optional(),
+  // The sender's address: emails go out as `Capi <EMAIL_FROM>` (#677), with
+  // their Message-ID on its domain. A value with its own name (`Name <a@b>`)
+  // is kept as is. EMAIL_REPLY_TO (optional) receives the answers.
   EMAIL_FROM: z.string().default('noreply@capi.app'),
+  EMAIL_REPLY_TO: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.string().min(1).optional(),
+  ),
 
   // Crypto prices (CoinGecko public API, key-less). Only asset ids are sent.
   // Anything but the literal "false" keeps it enabled.

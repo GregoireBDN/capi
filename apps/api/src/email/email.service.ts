@@ -1,13 +1,74 @@
+import { randomUUID } from 'node:crypto'
 import { Injectable, Logger } from '@nestjs/common'
-import * as nodemailer from 'nodemailer'
 import { render } from '@react-email/render'
+import * as nodemailer from 'nodemailer'
+import type { ReactElement } from 'react'
 import { env } from '#/config/env'
+import { LOGO_CID, LOGO_PNG_BASE64 } from './logo'
+import {
+  EmailSendError,
+  isTransientSmtpError,
+  smtpErrorClass,
+  withTimeout,
+} from './smtp-errors'
 import { ResetPasswordEmail } from './templates/reset-password'
+import { TestEmail } from './templates/test-email'
 import { VerifyEmail } from './templates/verify-email'
+
+/**
+ * What an email is, for the logs: a fixed word, never the recipient, the
+ * link or the body (Privacy rules).
+ */
+export type EmailKind = 'verification' | 'password-reset' | 'test'
+
+/** One email: its subject and its React Email template. */
+export interface EmailTemplate {
+  subject: string
+  element: ReactElement
+}
+
+export type SendResult = 'sent' | 'skipped'
+
+/** The address part of `EMAIL_FROM` (`a@b`, or `Name <a@b>`). */
+export function fromAddress(from: string): string {
+  return from.match(/<([^>]+)>/)?.[1]?.trim() ?? from.trim()
+}
+
+/** The domain of `EMAIL_FROM`, for `Message-ID`. */
+export function fromDomain(from: string): string {
+  return fromAddress(from).split('@').pop() || 'localhost'
+}
+
+/** `Capi <EMAIL_FROM>`, unless `EMAIL_FROM` already names its sender. */
+export function fromHeader(
+  from: string,
+): string | nodemailer.SendMailOptions['from'] {
+  return from.includes('<') ? from : { name: 'Capi', address: from.trim() }
+}
+
+/** The email's HTML and its plain-text part, from one template. */
+export async function renderEmail(
+  element: ReactElement,
+): Promise<{ html: string; text: string }> {
+  const [html, text] = await Promise.all([
+    render(element),
+    render(element, { plainText: true }),
+  ])
+  return { html, text }
+}
+
+/** Tries per email, and the waits between them (#677). */
+export const SEND_ATTEMPTS = 3
+const RETRY_DELAYS_MS = [1_000, 4_000]
+/** `/api/health` must answer quickly even when SMTP hangs. */
+const VERIFY_TIMEOUT_MS = 5_000
 
 @Injectable()
 export class EmailService {
   private readonly logger = new Logger(EmailService.name)
+
+  /** Waits between tries; specs set it to zeros. */
+  retryDelaysMs: readonly number[] = RETRY_DELAYS_MS
 
   /**
    * `null` when SMTP is not configured (production without `SMTP_HOST`): emails
@@ -22,6 +83,11 @@ export class EmailService {
         auth: env.SMTP_USER
           ? { user: env.SMTP_USER, pass: env.SMTP_PASSWORD }
           : undefined,
+        // Nodemailer waits up to two minutes by default: a request that
+        // sends an email would hang that long on a dead server.
+        connectionTimeout: 10_000,
+        greetingTimeout: 10_000,
+        socketTimeout: 20_000,
       })
     : null
 
@@ -30,41 +96,102 @@ export class EmailService {
     return this.transporter !== null
   }
 
+  /** The sender's address (`EMAIL_FROM`), shown to the admin. */
+  get from(): string {
+    return fromAddress(env.EMAIL_FROM)
+  }
+
   /**
-   * Verify the SMTP connection/credentials without sending mail. Used by the
-   * health check to surface a broken mail pipeline.
+   * Verify the SMTP connection/credentials without sending mail, within 5
+   * seconds. Used by the health check, which reports a failure without
+   * failing (#677).
    */
   async verifyConnection(): Promise<void> {
     if (!this.transporter) throw new Error('SMTP is not configured')
-    await this.transporter.verify()
+    await withTimeout(this.transporter.verify(), VERIFY_TIMEOUT_MS)
+  }
+
+  /**
+   * The one way out for every email (#677): HTML and plain text, the logo
+   * attached inline, `From: Capi <EMAIL_FROM>`, `Reply-To` when set, a
+   * `Message-ID` on the sender's domain. Transient failures are tried again
+   * (3 tries in all); then an `EmailSendError` naming the kind and the error
+   * class only. Logs never carry the recipient, the link or the body.
+   */
+  async sendMail(
+    kind: EmailKind,
+    to: string,
+    template: EmailTemplate,
+  ): Promise<SendResult> {
+    if (!this.transporter) {
+      this.logger.warn(
+        `SMTP is not configured (SMTP_HOST): ${kind} email not sent`,
+      )
+      return 'skipped'
+    }
+    const { html, text } = await renderEmail(template.element)
+    const message: nodemailer.SendMailOptions = {
+      from: fromHeader(env.EMAIL_FROM),
+      to,
+      ...(env.EMAIL_REPLY_TO ? { replyTo: env.EMAIL_REPLY_TO } : {}),
+      subject: template.subject,
+      html,
+      text,
+      date: new Date(),
+      messageId: `<${randomUUID()}@${fromDomain(env.EMAIL_FROM)}>`,
+      attachments: [
+        {
+          filename: 'capi.png',
+          content: LOGO_PNG_BASE64,
+          encoding: 'base64',
+          contentType: 'image/png',
+          cid: LOGO_CID,
+        },
+      ],
+    }
+
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await this.transporter.sendMail(message)
+        if (attempt > 1) this.logger.log(`${kind} email sent on try ${attempt}`)
+        return 'sent'
+      } catch (error) {
+        const errorClass = smtpErrorClass(error)
+        const again = attempt < SEND_ATTEMPTS && isTransientSmtpError(error)
+        this.logger.warn(
+          `${kind} email: try ${attempt} of ${SEND_ATTEMPTS} failed (${errorClass})${again ? ', trying again' : ''}`,
+        )
+        if (!again) throw new EmailSendError(kind, errorClass, attempt)
+        await sleep(this.retryDelaysMs[attempt - 1] ?? 0)
+      }
+    }
   }
 
   async sendEmailVerification(to: string, verifyUrl: string): Promise<void> {
-    if (!this.transporter) return this.skip('verification')
-    const html = await render(VerifyEmail({ verifyUrl }))
-    await this.transporter.sendMail({
-      from: env.EMAIL_FROM,
-      to,
+    await this.sendMail('verification', to, {
       subject: 'Vérifiez votre adresse email',
-      html,
+      element: VerifyEmail({ verifyUrl }),
     })
   }
 
   async sendPasswordReset(to: string, resetUrl: string): Promise<void> {
-    if (!this.transporter) return this.skip('password reset')
-    const html = await render(ResetPasswordEmail({ resetUrl }))
-    await this.transporter.sendMail({
-      from: env.EMAIL_FROM,
-      to,
+    await this.sendMail('password-reset', to, {
       subject: 'Réinitialisation de votre mot de passe',
-      html,
+      element: ResetPasswordEmail({ resetUrl }),
     })
   }
 
-  /** Never logs the recipient or the link (it carries a token). */
-  private skip(kind: string): void {
-    this.logger.warn(
-      `SMTP is not configured (SMTP_HOST): ${kind} email not sent`,
-    )
+  /** Réglages › Emails (#677): a test email to the admin's own address. */
+  sendTest(to: string): Promise<SendResult> {
+    return this.sendMail('test', to, {
+      subject: 'Email de test de Capi',
+      element: TestEmail({ sentAt: new Date() }),
+    })
   }
+}
+
+function sleep(ms: number): Promise<void> {
+  return ms > 0
+    ? new Promise((resolve) => setTimeout(resolve, ms))
+    : Promise.resolve()
 }

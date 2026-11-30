@@ -1,10 +1,15 @@
 import { Injectable } from '@nestjs/common'
 import { HealthIndicatorResult, HealthIndicatorService } from '@nestjs/terminus'
 import { EmailService } from '#/email/email.service'
+import { smtpErrorClass } from '#/email/smtp-errors'
 
 /**
- * Verifies the SMTP connection/credentials so a broken mail pipeline surfaces
- * on `/health` instead of failing silently the next time an email is sent.
+ * Verifies the SMTP connection/credentials so a broken mail pipeline shows on
+ * `/health`. It never fails the check (#677): `/health` gates container
+ * health and deploy rollbacks, and a mail outage must not roll back a deploy.
+ * A failure is reported as `{ status: 'up', state: 'degraded', error: <class> }`
+ * (Terminus knows only up and down), with the error class only, never its
+ * message (it may quote an address).
  */
 @Injectable()
 export class SmtpHealthIndicator {
@@ -24,7 +29,7 @@ export class SmtpHealthIndicator {
       await this.emailService.verifyConnection()
       return indicator.up()
     } catch (error) {
-      return indicator.down({ message: (error as Error).message })
+      return indicator.up({ state: 'degraded', error: smtpErrorClass(error) })
     }
   }
 }

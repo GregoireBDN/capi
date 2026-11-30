@@ -842,6 +842,12 @@ export async function generateDemoData(
         options.bcryptRounds ?? BCRYPT_SALT_ROUNDS,
       ),
       emailVerifiedAt: new Date(),
+      // The main demo user signed up with its first month of data, before
+      // the friend (`DEMO_FRIEND`, created now): the oldest account is the
+      // admin (#677, Réglages › Emails), as the owner is in production.
+      ...(options.user
+        ? {}
+        : { createdAt: new Date(`${firstMonth}T08:00:00Z`) }),
     })
     .returning({ id: usersTable.id })
   // Every row below is the demo owner's (ADR 0009).
