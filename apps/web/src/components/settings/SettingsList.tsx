@@ -3,7 +3,9 @@ import type { LinkProps } from '@tanstack/react-router'
 import { cn } from '@capi/ui/lib/utils'
 import { ChevronRightIcon } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { useId } from 'react'
 import type { ReactNode } from 'react'
+import { Switch } from '@capi/ui'
 
 /**
  * The Réglages list (#300), iPhone style like the transaction editor
@@ -130,6 +132,32 @@ export function SettingsLinkRow({
           className="text-muted-foreground size-4 shrink-0"
         />
       </Link>
+    </li>
+  )
+}
+
+/** A row with a switch, saved at once (#539): the name is the switch's label. */
+export function SettingsSwitchRow({
+  icon,
+  tone = 'muted',
+  title,
+  checked,
+  onCheckedChange,
+}: {
+  icon: LucideIcon
+  tone?: SettingsTone
+  title: string
+  checked: boolean
+  onCheckedChange: (checked: boolean) => void
+}) {
+  const id = useId()
+  return (
+    <li className={ROW}>
+      <SettingsIcon icon={icon} tone={tone} />
+      <label htmlFor={id} className="min-w-0 flex-1 cursor-pointer font-medium">
+        {title}
+      </label>
+      <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} />
     </li>
   )
 }

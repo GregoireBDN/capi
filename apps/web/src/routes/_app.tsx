@@ -9,6 +9,7 @@ import { PageActionsSlotProvider } from '#/components/app-shell/page-actions'
 import { useAuth } from '#/lib/auth-context'
 import { requireUser } from '#/lib/auth-guard'
 import { readSidebarOpen } from '#/lib/sidebar-state'
+import { InstallPrompt } from '#/components/pwa/InstallPrompt'
 
 /**
  * Authenticated layout (pathless): every route under `routes/_app/` requires a
@@ -93,6 +94,8 @@ function AppLayout() {
           </SidebarInset>
         </div>
       </PageActionsSlotProvider>
+      {/* Install Capi, or open it in the installed app (#539). */}
+      <InstallPrompt />
     </SidebarProvider>
   )
 }

@@ -1,4 +1,5 @@
 import { TanStackDevtools } from '@tanstack/react-devtools'
+import { useEffect } from 'react'
 import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { Toaster } from '@capi/ui'
@@ -10,17 +11,26 @@ import {
   readAppEnvironment,
 } from '../lib/app-environment'
 import { AuthProvider } from '../lib/auth-context'
-import { THEME_INIT_SCRIPT, ZOD_JITLESS_SCRIPT } from '../lib/inline-scripts'
+import {
+  INSTALL_EVENT_SCRIPT,
+  THEME_INIT_SCRIPT,
+  ZOD_JITLESS_SCRIPT,
+} from '../lib/inline-scripts'
 import { ENVIRONMENT_HEAD } from '../lib/pwa/environment-head'
+import { forcedInThisTab, readInstallPrompt } from '../lib/pwa/install-allowed'
 
 import appCss from '../globals.css?url'
 
 export const Route = createRootRoute({
   // Local, staging or production (#454, #581): `APP_ENVIRONMENT`, read
-  // on the server; the client reads back what the server rendered.
-  loader: () => readAppEnvironment(),
+  // on the server; the client reads back what the server rendered. The same
+  // for whether this server offers to install the app (#539).
+  loader: () => ({
+    environment: readAppEnvironment(),
+    installPrompt: readInstallPrompt(),
+  }),
   head: ({ loaderData }) => {
-    const env = ENVIRONMENT_HEAD[loaderData ?? 'production']
+    const env = ENVIRONMENT_HEAD[loaderData?.environment ?? 'production']
     return {
       meta: [
         {
@@ -66,15 +76,27 @@ export const Route = createRootRoute({
 })
 
 function RootDocument({ children }: { children: React.ReactNode }) {
-  const environment = Route.useLoaderData()
+  const { environment, installPrompt } = Route.useLoaderData()
+  // `?installer` on any first page, the sign-in page included: kept for the
+  // tab before a redirect drops it (#539).
+  useEffect(() => {
+    forcedInThisTab(window.location.search)
+  }, [])
   const { themeColor } = ENVIRONMENT_HEAD[environment]
   return (
-    // `data-environment`: read back by the client (`ENVIRONMENT_ATTRIBUTE`).
-    <html lang="fr" suppressHydrationWarning data-environment={environment}>
+    // `data-environment` and `data-install-prompt`: read back by the client
+    // (`ENVIRONMENT_ATTRIBUTE`, `INSTALL_PROMPT_ATTRIBUTE`).
+    <html
+      lang="fr"
+      suppressHydrationWarning
+      data-environment={environment}
+      data-install-prompt={installPrompt ? 'on' : 'off'}
+    >
       <head>
         {/* Allowed by their hashes in the CSP (`lib/security-headers.ts`). */}
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: ZOD_JITLESS_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: INSTALL_EVENT_SCRIPT }} />
         <HeadContent />
         {/* Rendered here: `head()` keeps a single meta per name. */}
         <meta

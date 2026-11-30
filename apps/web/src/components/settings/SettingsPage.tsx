@@ -20,6 +20,7 @@ import { rulesQuery } from '#/components/rules/queries'
 import { sessionsQuery } from '#/components/sessions/queries'
 import { categoriesQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
+import { InstallSettings } from './InstallSettings'
 import { SettingsGroup, SettingsLinkRow } from './SettingsList'
 import { accessSummary, countLabel, securitySummary } from './settings-summary'
 
@@ -147,6 +148,9 @@ export function SettingsPage({ user }: { user: UserDto }) {
             state="Où, qui, combien de temps"
           />
         </SettingsGroup>
+
+        {/* Saved in this browser (#539). */}
+        <InstallSettings />
 
         {/* The account deletion stays last, alone. */}
         <SettingsGroup label="Zone dangereuse">

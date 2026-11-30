@@ -12,6 +12,22 @@
   "background_color": "#f4f7fc",
   "categories": ["finance"],
   "prefer_related_applications": false,
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "/manifest.json",
+      "id": "/"
+    }
+  ],
+  "launch_handler": {
+    "client_mode": "focus-existing"
+  },
+  "protocol_handlers": [
+    {
+      "protocol": "web+capi",
+      "url": "/open?to=%s"
+    }
+  ],
   "icons": [
     {
       "src": "/icons/icon-192.png",

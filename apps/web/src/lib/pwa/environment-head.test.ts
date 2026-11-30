@@ -17,6 +17,9 @@ interface Manifest {
   background_color: string
   icons: Icon[]
   shortcuts: { icons: Icon[] }[]
+  id: string
+  related_applications: { platform: string; url: string; id: string }[]
+  protocol_handlers: { protocol: string; url: string }[]
 }
 
 function manifest(href: string): Manifest {
@@ -103,6 +106,7 @@ describe('ENVIRONMENT_HEAD (#454)', () => {
       description: '',
       theme_color: '',
       background_color: '',
+      related_applications: [],
     }
     expect({ ...staging, ...own, ...icons(staging) }).toEqual({
       ...production,
@@ -110,4 +114,17 @@ describe('ENVIRONMENT_HEAD (#454)', () => {
       ...icons(production),
     })
   })
+
+  it.each(['/manifest.json', '/manifest-staging.json'])(
+    'lets %s know it is installed and take a hand-over (#539)',
+    (href) => {
+      const m = manifest(href)
+      expect(m.related_applications).toEqual([
+        { platform: 'webapp', url: href, id: m.id },
+      ])
+      expect(m.protocol_handlers).toEqual([
+        { protocol: 'web+capi', url: '/open?to=%s' },
+      ])
+    },
+  )
 })
