@@ -368,6 +368,21 @@ button {
   background: var(--green);
   color: #fff;
 }
+/* A button that can't be pressed yet: greyed, its label still readable. */
+.btn.off {
+  background: var(--soft);
+  color: var(--muted);
+  cursor: default;
+}
+.merge-note {
+  margin: -4px 0 0;
+  display: flex;
+}
+.merge-note .pill {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 0 12px;
+}
 .btn code {
   font-family: ui-monospace, Menlo, monospace;
 }

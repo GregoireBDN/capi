@@ -313,15 +313,25 @@ test('a pull request waiting for review: Fusionner, and Corriger to its thread',
   const html = await page('/')
   assert.match(cardOf(html, 14), /href="\/\?merge=14#pr-14">✓ Fusionner/)
   assert.ok(cardOf(html, 14).includes(`href="${THREAD}">✎ Corriger`))
-  // No tested commit yet (a new one is building): no Fusionner; a link that is
-  // not a Claude thread is never shown, the pull request is.
+  // No tested commit yet (a new one is building): Fusionner greyed out; a link
+  // that is not a Claude thread is never shown, the pull request is.
   assert.doesNotMatch(cardOf(html, 15), /merge=15/)
+  assert.match(
+    cardOf(html, 15),
+    /<span class="btn ok off" aria-disabled="true">↻ Nouvelle version/,
+  )
   assert.match(
     cardOf(html, 15),
     /href="https:\/\/github.com\/GregoireBDN\/capi\/pull\/15">✎ Corriger/,
   )
   assert.doesNotMatch(html, /evil\.example/)
-  assert.doesNotMatch(cardOf(html, 13), /Fusionner|Corriger/)
+  // Not waiting for the owner: both buttons still there, Fusionner greyed.
+  assert.match(
+    cardOf(html, 13),
+    /<span class="btn ok off" aria-disabled="true">✓ Fusionner/,
+  )
+  assert.match(cardOf(html, 13), /✎ Corriger/)
+  assert.doesNotMatch(cardOf(html, 13), /merge=13/)
 })
 
 test('Fusionner confirms the tested commit first', async () => {
@@ -399,7 +409,8 @@ test('a merge only for the tested commit of a pull request waiting for review', 
   try {
     assert.equal((await post('/pr/14', `merge=${SHA14}`)).status, 409)
     assert.match(await page('/'), /🔑 Jeton expiré/)
-    assert.doesNotMatch(cardOf(await page('/'), 14), /Fusionner/)
+    assert.doesNotMatch(cardOf(await page('/'), 14), /merge=14/)
+    assert.match(cardOf(await page('/'), 14), /btn ok off/)
   } finally {
     await writeIndex()
   }
@@ -425,7 +436,7 @@ test("preview.sh's answer shows on the card; the token's expiry a month ahead", 
     const html = await page('/')
     assert.match(
       cardOf(html, 14),
-      /✓ Fusionner<\/a><span class="pill warn">↻ Nouvelle version/,
+      /✓ Fusionner<\/a>.*<p class="merge-note"><span class="pill warn">↻ Nouvelle version/s,
     )
     assert.match(html, /🔑 Jeton · 20 déc\./)
   } finally {

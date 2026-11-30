@@ -278,33 +278,45 @@ const MERGE_STATES = {
 const pill = ([tone, text]) =>
   `<span class="pill ${tone}">${escape(text)}</span>`
 
-/** The review block of a card: Fusionner (or its confirmation) and Corriger. */
+/**
+ * The merge row of every running card: « ✓ Fusionner » and « ✎ Corriger »,
+ * always there. Fusionner is a link only when the pull request waits for the
+ * owner (`review`), its tested commit is known and the token works; otherwise
+ * it is greyed out, its label the merge's state when there is one
+ * (« … Envoi », « ✓ Demandée », « ↻ Nouvelle version »…). After a refusal the
+ * button works again and the outcome shows under the row.
+ */
 function review(preview, request, { confirmMerge, mergeEnabled }) {
-  if (!preview.review || preview.state !== 'up') return ''
+  if (preview.state !== 'up') return ''
   const n = preview.number
   const fix = `<a class="btn ghost" href="${escape(fixLink(preview))}">✎ Corriger</a>`
-  if (confirmMerge && preview.sha && mergeEnabled) {
+  const canMerge = preview.review && preview.sha && mergeEnabled
+  if (confirmMerge && canMerge) {
     // The confirmation is the tested commit on the button itself.
     return `<form method="post" action="/pr/${n}" class="btns">
       <a class="btn ghost" href="/#pr-${n}">Annuler</a><button name="merge" value="${escape(preview.sha)}" class="btn ok"><span>✓ <code>${escape(preview.sha.slice(0, 7))}</code></span></button>
     </form>`
   }
+  const off = (text) =>
+    `<span class="btn ok off" aria-disabled="true">${escape(text)}</span>`
   const last =
     preview.merge && preview.merge.id === request.merge?.id
       ? preview.merge.outcome
       : undefined
   let slot
-  if (mergePending(preview, request)) slot = pill(MERGE_STATES.sending)
-  else if (last === 'asked' || last === 'merged')
-    slot = pill(MERGE_STATES[last])
-  else if (!mergeEnabled) slot = ''
-  else if (!preview.sha) slot = pill(MERGE_STATES['new-commit'])
-  else {
-    // After a refusal the button stays, its outcome beside it.
+  let note = ''
+  if (preview.review && mergePending(preview, request))
+    slot = off(MERGE_STATES.sending[1])
+  else if (preview.review && (last === 'asked' || last === 'merged'))
+    slot = off(MERGE_STATES[last][1])
+  else if (preview.review && mergeEnabled && !preview.sha)
+    slot = off(MERGE_STATES['new-commit'][1])
+  else if (canMerge) {
+    slot = `<a class="btn ok" href="/?merge=${n}#pr-${n}">✓ Fusionner</a>`
     const outcome = MERGE_STATES[last]
-    slot = `<a class="btn ok" href="/?merge=${n}#pr-${n}">✓ Fusionner</a>${outcome ? pill(outcome) : ''}`
-  }
-  return `<div class="btns">${slot}${fix}</div>`
+    if (outcome) note = `<p class="merge-note">${pill(outcome)}</p>`
+  } else slot = off('✓ Fusionner')
+  return `<div class="btns">${slot}${fix}</div>${note}`
 }
 
 function tokenNotice(token) {
