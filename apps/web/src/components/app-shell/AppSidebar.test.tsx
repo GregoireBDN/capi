@@ -61,6 +61,7 @@ async function renderAtWithRouter(path: string) {
     '/transactions/$id',
     '/budget',
     '/month-review',
+    '/year-review',
     '/subscriptions',
     '/savings',
     '/crypto',
@@ -102,6 +103,7 @@ describe('AppSidebar', () => {
       ['Mouvements', '/spending'],
       ['Budget', '/budget'],
       ['Bilan du mois', '/month-review'],
+      ['Bilan de l’année', '/year-review'],
       ['Abonnements', '/subscriptions'],
     ])
     expect(group('Patrimoine')).toEqual([

@@ -1,6 +1,7 @@
 import {
   ActivityIcon,
   BitcoinIcon,
+  CalendarRangeIcon,
   FileUpIcon,
   LandmarkIcon,
   LayoutDashboardIcon,
@@ -21,6 +22,7 @@ export interface NavItem {
     | 'spending'
     | 'budget'
     | 'monthReview'
+    | 'yearReview'
     | 'subscriptions'
     | 'savings'
     | 'owed'
@@ -107,6 +109,12 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         label: 'Bilan du mois',
         to: ROUTES.monthReview,
         icon: NotebookPenIcon,
+      },
+      // The year at a glance (#666).
+      {
+        label: 'Bilan de l’année',
+        to: ROUTES.yearReview,
+        icon: CalendarRangeIcon,
       },
       { label: 'Abonnements', to: ROUTES.subscriptions, icon: RepeatIcon },
     ],

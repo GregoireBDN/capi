@@ -69,7 +69,7 @@ export const subscriptionsTool = defineTool({
   name: 'subscriptions',
   title: 'Abonnements et prélèvements à venir',
   description:
-    'Recurring debits (subscriptions, fixed costs) with monthly and yearly cost, recurring income, and the debits expected soon. Prepaid ones show term, monthly equivalent (payment ÷ term) and renewal. Unconfirmed detections are flagged; dismissed and inactive left out. Cancelled ones are listed apart with their end date (flagged when charged after it); a future end still counts until then.',
+    'Recurring debits (subscriptions, fixed costs) with monthly and yearly cost, recurring income, debits expected soon. Prepaid: term, monthly equivalent, renewal. Unconfirmed detections flagged. Cancelled ones apart with their end date (flagged if charged after it).',
   inputSchema: {
     upcoming_days: z
       .number()
