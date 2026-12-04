@@ -67,6 +67,10 @@ const PUBLIC_ROUTES = [
   'GET /api/auth/demo-sign-in',
   'POST /api/auth/demo-sign-in',
   'POST /api/auth/register',
+  // Invitation sign-up (#546): the code in the body, rate limited.
+  'POST /api/auth/invitation',
+  'POST /api/auth/invitation/passkey-options',
+  'POST /api/auth/invitation/accept',
   'POST /api/auth/login',
   'POST /api/auth/refresh',
   'POST /api/auth/logout',

@@ -31,6 +31,10 @@ export class UserDto {
   })
   emailVerifiedAt!: string | null
 
+  /** `admin` may invite (#546); it gives no access to anyone's data. */
+  @ApiProperty({ enum: ['admin', 'user'] })
+  role!: 'admin' | 'user'
+
   @ApiProperty({ type: String, format: 'date-time' })
   createdAt!: string
 

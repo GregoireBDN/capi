@@ -1,61 +1,26 @@
 {
   "openapi": "3.0.0",
   "paths": {
-    "/api/profile": {
-      "patch": {
-        "operationId": "ProfileController_update",
+    "/api/email/status": {
+      "get": {
+        "operationId": "EmailAdminController_status",
         "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateProfileDto"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserDto"
+                  "$ref": "#/components/schemas/EmailStatusDto"
                 }
               }
             }
-          },
-          "400": {
-            "description": "Invalid body."
-          },
-          "401": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Update the name or theme of the signed-in user",
-        "tags": [
-          "Profile"
-        ]
-      },
-      "delete": {
-        "description": "Needs a fresh session: a password or passkey sign-in within the last 5 minutes.",
-        "operationId": "ProfileController_remove",
-        "parameters": [],
-        "responses": {
-          "204": {
-            "description": ""
           },
           "401": {
             "description": ""
           },
           "403": {
-            "description": "Recent authentication required, or called with an access token."
+            "description": "Called with an access token."
           }
         },
         "security": [
@@ -63,9 +28,43 @@
             "token": []
           }
         ],
-        "summary": "Delete the signed-in user account",
+        "summary": "Whether the signed-in user administers the emails, and their setup",
         "tags": [
-          "Profile"
+          "Email"
+        ]
+      }
+    },
+    "/api/email/test": {
+      "post": {
+        "description": "Answers what happened: sent, failed (with the SMTP error class) or not configured.",
+        "operationId": "EmailAdminController_sendTest",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailTestResultDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Not the admin, or called with an access token."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Send a test email to the admin's own address",
+        "tags": [
+          "Email"
         ]
       }
     },
@@ -1051,6 +1050,352 @@
         "summary": "End a session",
         "tags": [
           "Auth"
+        ]
+      }
+    },
+    "/api/invitations": {
+      "get": {
+        "operationId": "InvitationsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InvitationDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not an admin."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Invitations not used yet (admin)",
+        "tags": [
+          "Invitations"
+        ]
+      },
+      "post": {
+        "description": "Creates their user, `invited` (no password, no sign-in), and a single-use code valid 7 days; emails the link to the invited person only (never returned: the admin cannot open it).",
+        "operationId": "InvitationsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateInvitationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuedInvitationDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": "Not an admin."
+          },
+          "409": {
+            "description": "An account already uses this email."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Invite someone (admin)",
+        "tags": [
+          "Invitations"
+        ]
+      }
+    },
+    "/api/invitations/{id}/resend": {
+      "post": {
+        "description": "Emails a new code; the previous one stops working.",
+        "operationId": "InvitationsController_resend",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuedInvitationDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Resend an invitation (admin)",
+        "tags": [
+          "Invitations"
+        ]
+      }
+    },
+    "/api/invitations/{id}": {
+      "delete": {
+        "description": "Deletes the invited user with it.",
+        "operationId": "InvitationsController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Cancel an invitation (admin)",
+        "tags": [
+          "Invitations"
+        ]
+      }
+    },
+    "/api/auth/invitation": {
+      "post": {
+        "operationId": "InvitationSignUpController_preview",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationCodeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationPreviewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Wrong, used, expired or revoked code."
+          },
+          "429": {
+            "description": ""
+          }
+        },
+        "summary": "What the sign-up page shows from a code",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/invitation/passkey-options": {
+      "post": {
+        "operationId": "InvitationSignUpController_passkeyOptions",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationCodeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "WebAuthn options for `startRegistration()` / `startAuthentication()`."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Wrong, used, expired or revoked code."
+          },
+          "429": {
+            "description": ""
+          }
+        },
+        "summary": "Start creating the passkey of an invited user",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/invitation/accept": {
+      "post": {
+        "description": "Name, and a password, a passkey or both. Spends the code; sets the session cookies.",
+        "operationId": "InvitationSignUpController_accept",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptInvitationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Wrong, used, expired or revoked code; no password nor passkey; passkey verification failed."
+          },
+          "429": {
+            "description": ""
+          }
+        },
+        "summary": "Finish an invited account and sign in",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/profile": {
+      "patch": {
+        "operationId": "ProfileController_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body."
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Update the name or theme of the signed-in user",
+        "tags": [
+          "Profile"
+        ]
+      },
+      "delete": {
+        "description": "Needs a fresh session: a password or passkey sign-in within the last 5 minutes.",
+        "operationId": "ProfileController_remove",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Recent authentication required, or called with an access token."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Delete the signed-in user account",
+        "tags": [
+          "Profile"
         ]
       }
     },
@@ -10535,23 +10880,53 @@
       }
     },
     "schemas": {
-      "UpdateProfileDto": {
+      "EmailStatusDto": {
         "type": "object",
         "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 255
+          "admin": {
+            "type": "boolean",
+            "description": "Whether the signed-in user is an admin (`users.role`): only they may send the test email."
           },
-          "theme": {
+          "configured": {
+            "type": "boolean",
+            "description": "Whether SMTP is configured (SMTP_HOST). Admin only, else false."
+          },
+          "from": {
+            "type": "string",
+            "nullable": true,
+            "description": "The sender address (EMAIL_FROM). Admin only, else null."
+          }
+        },
+        "required": [
+          "admin",
+          "configured",
+          "from"
+        ]
+      },
+      "EmailTestResultDto": {
+        "type": "object",
+        "properties": {
+          "status": {
             "type": "string",
             "enum": [
-              "light",
-              "dark",
-              "auto"
+              "sent",
+              "failed",
+              "not_configured"
             ]
+          },
+          "to": {
+            "type": "string",
+            "description": "The admin's own address."
+          },
+          "error": {
+            "type": "string",
+            "description": "When it failed: the SMTP error class (`EAUTH 535`, `ECONNECTION`, `TIMEOUT`…), never its message."
           }
-        }
+        },
+        "required": [
+          "status",
+          "to"
+        ]
       },
       "UserDto": {
         "type": "object",
@@ -10579,6 +10954,13 @@
             "format": "date-time",
             "nullable": true
           },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "user"
+            ]
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -10593,6 +10975,7 @@
           "email",
           "name",
           "theme",
+          "role",
           "createdAt",
           "updatedAt"
         ]
@@ -11073,6 +11456,157 @@
           "current",
           "reuseDetectedAt"
         ]
+      },
+      "InvitationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "expired"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "createdAt",
+          "expiresAt",
+          "state"
+        ]
+      },
+      "CreateInvitationDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          }
+        },
+        "required": [
+          "name",
+          "email"
+        ]
+      },
+      "IssuedInvitationDto": {
+        "type": "object",
+        "properties": {
+          "invitation": {
+            "$ref": "#/components/schemas/InvitationDto"
+          },
+          "emailed": {
+            "type": "boolean",
+            "description": "Whether the invitation email went out (false without SMTP or when sending failed: resend it). The link itself is never returned."
+          }
+        },
+        "required": [
+          "invitation",
+          "emailed"
+        ]
+      },
+      "InvitationCodeDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "InvitationPreviewDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "invitedBy": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "email",
+          "name",
+          "invitedBy"
+        ]
+      },
+      "AcceptInvitationDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "password": {
+            "type": "string",
+            "minLength": 12
+          },
+          "passkey": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Result of `startRegistration()` (RegistrationResponseJSON)."
+          },
+          "passkeyName": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      },
+      "UpdateProfileDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "theme": {
+            "type": "string",
+            "enum": [
+              "light",
+              "dark",
+              "auto"
+            ]
+          }
+        }
       },
       "DataExportSummaryDto": {
         "type": "object",

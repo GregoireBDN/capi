@@ -13,6 +13,8 @@ export const THROTTLE_LIMITS = {
   /** Sensitive auth routes (bruteforce / credential stuffing / email spam). */
   login: 5,
   register: 5,
+  /** Invitation sign-up (#546): like `register`, the code can't be guessed. */
+  invitation: 5,
   forgotPassword: 3,
   resendVerification: 3,
   /**
@@ -33,6 +35,8 @@ export const THROTTLE_LIMITS = {
   oauthToken: 20,
   /** « Télécharger mes données » (#548): each archive reads every table. */
   dataExport: 5,
+  /** « Envoyer un email de test » (#677, the admin page #560). */
+  testEmail: 3,
 } as const
 
 /**

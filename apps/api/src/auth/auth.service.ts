@@ -101,8 +101,9 @@ export class AuthService {
   ) {}
 
   /**
-   * Capi is single-user: public registration is only open until the first
-   * account exists. Afterwards `register` is rejected with 403.
+   * Open sign-up only creates the first account (the admin), until it exists.
+   * Afterwards `register` is rejected with 403: everyone else comes in by an
+   * invitation (#546, `InvitationsService`).
    */
   async isRegistrationOpen(): Promise<boolean> {
     const [existing] = await this.db.db
@@ -137,6 +138,9 @@ export class AuthService {
           email: dto.email,
           name: dto.name,
           passwordHash,
+          // The very first account is the admin (ADR 0009): it invites the
+          // others (#546).
+          role: 'admin',
           // Without SMTP the address can never be verified by email: the
           // single owner is trusted from the start (see verifiedWithoutSmtp).
           emailVerifiedAt: env.smtpEnabled ? null : new Date(),
@@ -563,7 +567,10 @@ export class AuthService {
       .from(usersTable)
       .where(eq(usersTable.email, dto.email))
 
-    if (!user || !user.passwordHash) return
+    // An invited user has no account to recover yet (#546): their link is
+    // the invitation. A passkey-only account (an invitation finished with
+    // Face ID) may set its first password this way.
+    if (!user || user.status === 'invited') return
 
     // Only the latest link works: earlier unused ones are spent.
     await this.spendResetTokens(user.id, new Date())
