@@ -86,7 +86,9 @@ export function SavingsPage({
 
   return (
     <div ref={page} className="@container space-y-6">
-      <PageHeader title="Épargne" />
+      {/* Patrimoine's second tab (#713): the page's title is Patrimoine's,
+          the tabs above it say which one is shown, as on Budget. */}
+      <PageHeader title="Patrimoine" />
 
       {/* The month is in the app header (#401) from the first render:
           the current month until the API says which month it shows. */}
