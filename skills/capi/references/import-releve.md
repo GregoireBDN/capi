@@ -44,3 +44,5 @@ Show it to the owner, sum up the conflicts and the balance gaps. A « Format non
 ## 5. Committing
 
 Once the owner agrees: `commit_bank_import` (`previewId`, `confirm: true`). Conflicts stay aside, unless the owner says they are not duplicates (`includeConflicts: true`). The answer lists the transactions that went to « À revoir », with their id: go on with filing them ([operations.md](operations.md)). A preview expires after 24 hours; committing twice changes nothing. Undoing an import is done in the app (« Relevés » page).
+
+**Missing subscription charges** (#661): Capi creates a confirmed subscription's charge ahead, on its day (« Prévu »), and the import replaces it with the bank row, even at a new price (the preview names both amounts). When the preview says a charge is missing from the statement (« pas prélevé le … »), ask the owner whether the subscription was cancelled: the answer is given in the app before « Valider l'import » (« Résilier », « Plus tard », « Supprimer »), or later with `cancel_subscription`; committing from here keeps the charge and flags it for review.

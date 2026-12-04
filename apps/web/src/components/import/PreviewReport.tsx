@@ -245,7 +245,10 @@ export function ManualExpensesPanel({
 }: {
   preview: ImportPreviewDto
 }) {
-  const matched = preview.rows.filter((row) => row.manualMatch).length
+  // Expected charges (#661) have their own panel.
+  const matched = preview.rows.filter(
+    (row) => row.manualMatch && !row.manualMatch.expected,
+  ).length
   const unmatched = preview.unmatchedManual
   if (matched === 0 && unmatched.length === 0) return null
   return (

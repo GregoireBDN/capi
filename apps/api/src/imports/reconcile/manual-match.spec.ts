@@ -4,6 +4,7 @@ import {
   type ManualExpense,
   manualLookupRange,
   matchManualExpenses,
+  missingExpected,
   unmatchedInPeriod,
 } from './manual-match'
 
@@ -168,5 +169,105 @@ describe('manualLookupRange', () => {
       from: '2026-10-27',
       to: '2026-12-05',
     })
+  })
+})
+
+describe('expected charges (#661)', () => {
+  const expected = (
+    id: string,
+    on: string,
+    amountCents: number,
+    merchantKey = 'STREAMFAKE',
+  ): ManualExpense => ({
+    id,
+    bookingDate: on,
+    amountCents,
+    rawLabel: 'Streamfake',
+    expected: { recurringItemId: 'r1', on, merchantKey, name: 'Streamfake' },
+  })
+  const bank = (
+    bookingDate: string,
+    amountCents: number,
+    merchantKey: string,
+  ) => ({
+    bookingDate,
+    amountCents,
+    rawLabel: 'PRLV SEPA STREAMFAKE',
+    merchantKey,
+  })
+
+  it('matches by merchant, whatever the amount', () => {
+    expect(
+      matchManualExpenses(
+        [bank('2026-12-06', -1349, 'STREAMFAKE')],
+        [expected('e1', '2026-12-05', -1099)],
+      ),
+    ).toEqual(['e1'])
+  })
+
+  it('never matches another merchant, even at the same amount', () => {
+    expect(
+      matchManualExpenses(
+        [bank('2026-12-05', -1099, 'OTHERFAKE')],
+        [expected('e1', '2026-12-05', -1099)],
+      ),
+    ).toEqual([null])
+  })
+
+  it('stays within the window around its day', () => {
+    expect(
+      matchManualExpenses(
+        [bank('2026-12-11', -1099, 'STREAMFAKE')],
+        [expected('e1', '2026-12-05', -1099)],
+      ),
+    ).toEqual([null])
+  })
+
+  it('goes before the ordinary manual matching, one to one', () => {
+    expect(
+      matchManualExpenses(
+        [
+          bank('2026-12-05', -1099, 'STREAMFAKE'),
+          bank('2026-12-05', -1099, 'STREAMFAKE'),
+        ],
+        [
+          expected('e1', '2026-12-05', -1099),
+          manual('m1', '2026-12-05', -1099),
+        ],
+      ),
+    ).toEqual(['e1', 'm1'])
+  })
+
+  it('prefers the closest day, then the same amount', () => {
+    expect(
+      matchManualExpenses(
+        [
+          bank('2026-12-06', -1349, 'STREAMFAKE'),
+          bank('2026-12-06', -1099, 'STREAMFAKE'),
+        ],
+        [expected('e1', '2026-12-05', -1099)],
+      ),
+    ).toEqual([null, 'e1'])
+  })
+
+  it('lists the charges a file covers without their row, apart from manual ones', () => {
+    const list = [
+      expected('e1', '2026-12-05', -1099),
+      expected('e2', '2026-12-28', -1099),
+      manual('m1', '2026-12-05', -500),
+    ]
+    expect(
+      missingExpected(list, new Set(), '2026-12-01', '2026-12-31').map(
+        (m) => m.id,
+      ),
+    ).toEqual(['e1'])
+    expect(
+      missingExpected(list, new Set(['e1']), '2026-12-01', '2026-12-31'),
+    ).toEqual([])
+    expect(
+      unmatchedInPeriod(list, new Set(), '2026-12-01', '2026-12-31').map(
+        (m) => m.id,
+      ),
+    ).toEqual(['m1'])
   })
 })

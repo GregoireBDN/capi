@@ -235,14 +235,16 @@ export function groupTransactions(
 /**
  * Date of the latest transaction of each account (any kind), capped at
  * `today`: series are judged stale against the data actually imported, not
- * against a calendar the imports have not reached yet.
+ * against a calendar the imports have not reached yet. An expected charge
+ * (#661) is no data: Capi wrote it from the series itself.
  */
 export function accountHorizons(
   transactions: readonly RecurringTransaction[],
   today: string,
 ): Map<string, string> {
   const horizons = new Map<string, string>()
-  for (const { accountId, bookingDate } of transactions) {
+  for (const { accountId, bookingDate, expectedMerchantKey } of transactions) {
+    if (expectedMerchantKey) continue
     const current = horizons.get(accountId)
     horizons.set(
       accountId,

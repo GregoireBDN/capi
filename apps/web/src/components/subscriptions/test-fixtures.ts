@@ -54,6 +54,7 @@ export function recurringItem(
     termMonths: null,
     renewalDate: null,
     renewalReminder: false,
+    createsExpected: true,
     share: null,
     ownMonthlyEquivalentCents: 0,
     ownYearlyCostCents: 0,

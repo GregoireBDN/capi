@@ -13653,6 +13653,29 @@
           "rawLabel"
         ]
       },
+      "ExpectedChargeLinkDto": {
+        "type": "object",
+        "properties": {
+          "recurringItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The subscription’s name."
+          },
+          "on": {
+            "type": "string",
+            "format": "date",
+            "description": "The occurrence’s day."
+          }
+        },
+        "required": [
+          "recurringItemId",
+          "name",
+          "on"
+        ]
+      },
       "ManualExpenseMatchDto": {
         "type": "object",
         "properties": {
@@ -13675,6 +13698,16 @@
             "type": "string",
             "format": "uuid",
             "nullable": true
+          },
+          "expected": {
+            "nullable": true,
+            "description": "An expected charge (#661): its subscription and occurrence. `amountCents` is the expected amount; a matched row carries the bank’s.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ExpectedChargeLinkDto"
+              }
+            ]
           }
         },
         "required": [
@@ -13682,7 +13715,8 @@
           "bookingDate",
           "amountCents",
           "rawLabel",
-          "categoryId"
+          "categoryId",
+          "expected"
         ]
       },
       "ImportPreviewRowDto": {
@@ -13839,6 +13873,13 @@
             "items": {
               "$ref": "#/components/schemas/ManualExpenseMatchDto"
             }
+          },
+          "missingExpected": {
+            "description": "Expected charges (#661) whose day and window the file covers without their bank row: « résilié ? » (`expectedDecisions` on commit; kept and flagged for review by default).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ManualExpenseMatchDto"
+            }
           }
         },
         "required": [
@@ -13847,7 +13888,8 @@
           "issues",
           "ignoredColumns",
           "rows",
-          "unmatchedManual"
+          "unmatchedManual",
+          "missingExpected"
         ]
       },
       "ImportUndoImpactDto": {
@@ -14028,6 +14070,37 @@
           "categoryId"
         ]
       },
+      "ExpectedDecision": {
+        "type": "string",
+        "enum": [
+          "end",
+          "keep",
+          "delete"
+        ],
+        "description": "`end` cancels the subscription from the occurrence’s day and deletes the charge, `keep` keeps it (flagged for review), `delete` deletes it."
+      },
+      "ExpectedDecisionDto": {
+        "type": "object",
+        "properties": {
+          "transactionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A missing expected charge of the preview (`missingExpected`)."
+          },
+          "action": {
+            "description": "`end` cancels the subscription from the occurrence’s day and deletes the charge, `keep` keeps it (flagged for review), `delete` deletes it.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ExpectedDecision"
+              }
+            ]
+          }
+        },
+        "required": [
+          "transactionId",
+          "action"
+        ]
+      },
       "CommitImportDto": {
         "type": "object",
         "properties": {
@@ -14043,6 +14116,13 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CategoryOverrideDto"
+            }
+          },
+          "expectedDecisions": {
+            "description": "Decision for the missing expected charges (#661). Without one, a charge is kept and flagged for review.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExpectedDecisionDto"
             }
           }
         }
@@ -14925,6 +15005,10 @@
             "nullable": true,
             "description": "Latest occurrence booked on or after `endedOn` (a cancellation that did not go through); null otherwise."
           },
+          "createsExpected": {
+            "type": "boolean",
+            "description": "« Créer l'opération à l'avance » (#661): the owner's switch, on by default. Charges are created only for a confirmed monthly or weekly debit that is not prepaid (`createsExpectedCharges`)."
+          },
           "termMonths": {
             "type": "integer",
             "minimum": 2,
@@ -15004,6 +15088,7 @@
           "endedOn",
           "ended",
           "chargedAfterEnd",
+          "createsExpected",
           "termMonths",
           "renewalDate",
           "share",
@@ -15259,6 +15344,10 @@
           "keepRenewal": {
             "type": "boolean",
             "description": "« Garder » (true): the owner keeps the coming renewal of a prepaid item, whose reminder then goes away; false shows it again."
+          },
+          "createsExpected": {
+            "type": "boolean",
+            "description": "« Créer l'opération à l'avance » (#661): Capi creates each charge of a confirmed monthly or weekly debit as a manual expense on its day."
           }
         }
       },
@@ -15610,6 +15699,18 @@
             "type": "boolean",
             "description": "Entered by hand (no import), replaced by its bank row on import."
           },
+          "expectedRecurringItemId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "An expected charge (« Prévu », #661): the subscription whose charge Capi created on its day, until the statement brings its bank row."
+          },
+          "expectedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "The occurrence an expected charge stands for (#661)."
+          },
           "prepaidItemId": {
             "type": "string",
             "format": "uuid",
@@ -15705,6 +15806,8 @@
           "isOneOff",
           "note",
           "manual",
+          "expectedRecurringItemId",
+          "expectedOn",
           "prepaidItemId",
           "prepaidTermMonths",
           "envelopeId",
