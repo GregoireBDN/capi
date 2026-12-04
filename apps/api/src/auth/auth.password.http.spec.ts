@@ -12,6 +12,7 @@ import { AppModule } from '#/app.module'
 import { AccessTokensService } from '#/auth/access-tokens/access-tokens.service'
 import { personalAccessTokensTable } from '#/auth/access-tokens/access-tokens.schema'
 import { AUTH_ERRORS, FRESH_AUTH_MAX_AGE_SECONDS } from '#/auth/auth.constants'
+import { AuthService } from '#/auth/auth.service'
 import {
   passwordResetTokensTable,
   refreshTokensTable,
@@ -349,17 +350,57 @@ describe.skipIf(!process.env.DATABASE_URL)(
     })
 
     describe('reset', () => {
+      // The email is sent after the answer (#733): wait for it.
       const requestLink = async () => {
+        const sent = resetUrls.length
         const res = await call('POST', '/api/auth/forgot-password', {
           payload: { email: EMAIL },
         })
         expect(res.statusCode).toBe(200)
+        await vi.waitFor(() => expect(resetUrls.length).toBe(sent + 1))
         return new URL(resetUrls.at(-1)!).searchParams.get('token')!
       }
       const reset = (token: string, body: object = {}) =>
         call('POST', '/api/auth/reset-password', {
           payload: { token, password: NEW_PASSWORD, ...body },
         })
+
+      it('answers at once, without waiting for the mailer (#733)', async () => {
+        await asOwner(async () => {
+          const email = app.get(EmailService)
+          const pending = vi
+            .spyOn(email, 'sendPasswordReset')
+            .mockReturnValue(new Promise<void>(() => undefined))
+          try {
+            const res = await call('POST', '/api/auth/forgot-password', {
+              payload: { email: EMAIL },
+            })
+            expect(res.statusCode).toBe(200)
+            expect(res.json()).toEqual({ success: true })
+            await vi.waitFor(() => expect(pending).toHaveBeenCalledOnce())
+          } finally {
+            pending.mockRestore()
+          }
+        })
+      })
+
+      it('answers an unknown address the same way (#733)', async () => {
+        await asOwner(async () => {
+          const work = vi.spyOn(app.get(AuthService), 'forgotPassword')
+          try {
+            const res = await call('POST', '/api/auth/forgot-password', {
+              payload: { email: 'nobody@example.test' },
+            })
+            expect(res.statusCode).toBe(200)
+            expect(res.json()).toEqual({ success: true })
+            await vi.waitFor(() => expect(work).toHaveBeenCalledOnce())
+            await work.mock.results[0]!.value
+            expect(resetUrls).toEqual([])
+          } finally {
+            work.mockRestore()
+          }
+        })
+      })
 
       it('ends every session, the one that asked included', async () => {
         await asOwner(async ({ id, tx }) => {

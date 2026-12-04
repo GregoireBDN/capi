@@ -1,4 +1,8 @@
-import { ForbiddenException, UnauthorizedException } from '@nestjs/common'
+import {
+  ForbiddenException,
+  Logger,
+  UnauthorizedException,
+} from '@nestjs/common'
 import { JwtService } from '@nestjs/jwt'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { seedDefaultCategories } from '#/categories/seed-default-categories'
@@ -224,6 +228,45 @@ describe('AuthService', () => {
           password: 'password123',
         }),
       ).rejects.toThrow(UnauthorizedException)
+    })
+  })
+
+  describe('requestPasswordReset (#733)', () => {
+    it('returns at once, even when the mailer never answers', () => {
+      mockDb.select.mockReturnValue(
+        buildChain([
+          { id: 'user-id', email: 'user@test.com', passwordHash: 'hash' },
+        ]),
+      )
+      mockDb.insert.mockReturnValue(buildChain([{}]))
+      mockEmail.sendPasswordReset.mockReturnValueOnce(
+        new Promise(() => undefined),
+      )
+
+      expect(
+        service.requestPasswordReset({ email: 'user@test.com' }),
+      ).toBeUndefined()
+    })
+
+    it('logs a failure without the address', async () => {
+      mockDb.select.mockReturnValue(
+        buildChain([
+          { id: 'user-id', email: 'user@test.com', passwordHash: 'hash' },
+        ]),
+      )
+      mockDb.insert.mockReturnValue(buildChain([{}]))
+      mockEmail.sendPasswordReset.mockRejectedValueOnce(
+        new Error('550 user@test.com refused'),
+      )
+      const warn = vi
+        .spyOn(Logger.prototype, 'warn')
+        .mockImplementation(() => undefined)
+
+      service.requestPasswordReset({ email: 'user@test.com' })
+
+      await vi.waitFor(() => expect(warn).toHaveBeenCalledOnce())
+      expect(JSON.stringify(warn.mock.calls)).not.toContain('user@test.com')
+      warn.mockRestore()
     })
   })
 
