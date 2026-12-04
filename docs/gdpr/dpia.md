@@ -1,0 +1,45 @@
+# Data protection impact assessment (Art. 35)
+
+Written 2026-12-04 for #571, following the CNIL method (context, principles, risks, measures) in short. To review before go-live (#579), whenever a new kind of data or an outside service is added, and at the latest every year.
+
+## Is it required?
+
+The CNIL [list of processing that needs a DPIA](https://www.cnil.fr/fr/liste-traitements-aipd-requise) does not name personal finance tools; the EDPB criteria (WP248) ask for a DPIA when two of nine are met. Capi meets one: **highly personal data** (financial data). It does not meet: large scale (at most 20 accounts, ADR 0010), systematic monitoring, evaluation or scoring, automated decisions with legal effect, matching of datasets from different controllers, vulnerable people, innovative technology, preventing the use of a right or a contract. So it is **not required**; it is done anyway because the data is a user's whole financial life, and kept short.
+
+## Context
+
+A free, invitation-only web app run by a private person. Users import their own bank statements; nothing connects to a bank. Data: see [`register.md`](register.md). Hosting: one EU VPS, encrypted off-site backups; emails through Resend ([`processors.md`](processors.md)). Public on `capi.<domain>` only, admin on the tailnet (ADR 0010).
+
+## Principles
+
+- **Purpose and minimisation**: only what the features need; no IBAN, no bank credentials, no identity document, no phone number. Import files are parsed, not stored. Notifications carry no amount or label (checked by the database, #721).
+- **Legal bases**: contract for the service, consent for push, legitimate interest for security and invitations ([`register.md`](register.md)).
+- **Retention**: per entry in the register; backups 12 months after deletion (#551 may shorten it).
+- **Information and rights**: `/confidentialite` before sign-up; access, portability, rectification and erasure are self-service ([`rights.md`](rights.md)).
+- **Processors**: DPAs and transfer bases in [`processors.md`](processors.md).
+
+## Risks
+
+| Risk                                                  | What would happen to a user                                                                | Main sources                                                                                                                    | Likelihood before measures                                                           |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| **Illegitimate access** (someone reads a user's data) | Their spending, income, debts and habits exposed; embarrassment, fraud targeting, pressure | Account takeover (phishing, reused password), a bug letting one user read another's rows, a stolen disk or backup, the operator | Significant (financial data is valuable; the service is reachable from the internet) |
+| **Unwanted change** (data altered)                    | Wrong balances and forecasts, bad decisions                                                | Takeover, a stolen access token, a bug                                                                                          | Limited                                                                              |
+| **Disappearance** (data lost)                         | Hours of re-import; history lost                                                           | Server loss, ransomware, a bad migration                                                                                        | Limited (the user keeps their bank statements)                                       |
+
+## Measures
+
+- **Isolation between users**: row-level security forced on every private table, a request scope per user, path ids checked before the handler (ADR 0009, `app.isolation.spec.ts`); multi-user audit #553 without high findings.
+- **Account security**: passkeys, long passwords checked against a breached list (#567), per-account lockout (#565), second factor for the admin (#566), sessions revocable from Réglages, short access tokens.
+- **Transport and edge**: TLS only, HSTS, strict CSP, no CDN or proxy reading the data (ADR 0010), the admin off the public internet.
+- **At rest**: server-side encryption of the most sensitive columns (#569), encrypted backups at another EU provider; operator access logged and shown to users (ADR 0011 A, #743); free text encrypted with each user's key before go-live (ADR 0011 B, #744).
+- **Logs**: never a label, an amount or a query string (#181), failed queries without their values.
+- **Exposure**: no analytics, no third-party script, no tracking pixel in emails.
+- **Detection and response**: monitoring and alerts (#570), the breach procedure ([`breach.md`](breach.md)), pentest before go-live (#572–#578).
+
+## Residual risks, accepted
+
+- The operator can still read amounts and dates, and could change the code to capture the next sign-in (said plainly in ADR 0011 and in the policy).
+- No protection against a large DDoS (ADR 0010): low availability need, acceptable.
+- A takeover of the user's own email box allows a password reset; passkeys and the second factor limit it.
+
+With the measures above, the residual likelihood of illegitimate access is judged **limited**, severity **significant**: acceptable for a free service among invited friends. No prior consultation of the CNIL is needed (Art. 36 applies only to a high residual risk).

@@ -1,0 +1,62 @@
+# Register of processing activities (Art. 30)
+
+Controller: the owner, as a private person (identity and contact: `apps/web/src/components/legal/controller.ts`). No joint controller, no representative, no DPO. Last reviewed: 2026-12-04 (#571).
+
+People concerned in every entry: **users** (invited adults with an account). Entry 2 also holds data about **third parties** named by a user (contacts in « Dépenses partagées », counterparties in bank labels). Entry 5 concerns **invitees** who have no account yet.
+
+## 1. Account and sign-in
+
+- **Purpose**: create and secure the user's account, sign in, keep sessions, recover access.
+- **Legal basis**: contract (Art. 6(1)(b), the terms of use).
+- **Data**: display name, email, password hash (bcrypt), passkeys (public key, device name), sessions (refresh token hash, device label, last use), email verification and password reset codes (hashes), personal access tokens and Claude connector grants (hashes, scope, last use).
+- **Recipients**: none; emails go through the email processor ([`processors.md`](processors.md)).
+- **Retention**: while the account exists; sessions 30 days without use; email codes 24 h, reset codes 1 h. Deleted with the account (cascade, #547), then present in backups up to `BACKUP_RETENTION_MONTHS` (12).
+
+## 2. Personal finance tracking (the service)
+
+- **Purpose**: import statements, categorize, show balances, budgets, envelopes, forecasts, investments, money owed, monthly reviews.
+- **Legal basis**: contract (Art. 6(1)(b)).
+- **Data**: accounts (name, type; no IBAN or account number is asked), transactions (date, amount, bank label, category, notes), imports (file name, counts; the file itself is not kept), budgets, envelopes, rules, recurring items, investment values and lines, crypto holdings (wallet public key, quantities, hashed transaction ids), contacts (a name chosen by the user) and what they owe, month reviews and notes.
+- **Sensitive data**: none is asked for. A bank label can reveal health, religion, union membership or political opinion (a pharmacy, a donation, a union fee); Capi does not look for, infer or use it. Covered by the security measures of the DPIA ([`dpia.md`](dpia.md)).
+- **Third parties' data**: a contact's chosen name and the amounts the user says they owe; labels naming a payee. Minimal, kept by the user, never contacted by Capi unless the contact is a Capi user the user links to (#561).
+- **Recipients**: the users the user chooses to share with (linked contacts, shared budget: only the shared rows, #561, #562). The operator can technically read the database (ADR 0011 option A: every direct access is logged and shown, #743; option B, encrypted free text, before go-live, #744).
+- **Retention**: while the account exists; deleted with it, then backups up to 12 months. A user can delete an import, an account or a transaction at any time.
+
+## 3. Service emails and notifications
+
+- **Purpose**: invitations, welcome, address verification, password reset, reminders the user switched on (#721–#724).
+- **Legal basis**: contract for service emails; **consent** for push notifications (the browser's permission plus the user's switch in Réglages › Notifications), withdrawn at any time there or in the browser.
+- **Data**: email address, display name; push subscription endpoint and keys per device; notification preferences, quiet hours, queued notifications (title and page only, never an amount or a label, checked by the database).
+- **Recipients**: email processor; the device's push service (Apple, Google, Mozilla), which receives an encrypted payload it cannot read.
+- **Retention**: preferences while the account exists; a device until it is removed or the push service answers 404/410; queued notifications until sent.
+
+## 4. Security and abuse prevention
+
+- **Purpose**: keep accounts and data safe, detect attacks, investigate incidents.
+- **Legal basis**: legitimate interest (Art. 6(1)(f): protecting users' financial data), and the security obligation of Art. 32.
+- **Data**: request logs (client IP, method, path without query, status, time; never a label, an amount or a query string, #181), rate-limit counters (in memory), token and connector audit (`access_token_audit`, `oauth_audit`: method, route pattern, status), admin journal (`admin_audit`: ids and action only), database access log (`database_accesses`, #743: when, role, kind).
+- **Recipients**: none.
+- **Retention**: container logs are dropped at every release (new containers) and rotated at 5 × 10 MB per service, so in practice a few weeks (a time limit: #760); token audits 90 days; database access log 12 months; admin journal: ids only, kept for the life of the service (pseudonymous; a deleted user's id points to nothing). Logs are never in backups.
+
+## 5. Invitations
+
+- **Purpose**: let the admin invite a friend by email (sign-up is by invitation only, ADR 0010).
+- **Legal basis**: legitimate interest of the admin and the invitee (an invitation the invitee is expecting).
+- **Data**: invitee's email and the name the admin typed; a hash of the invitation code.
+- **Recipients**: email processor.
+- **Retention**: the code is valid 7 days; the invited (not yet signed up) user row stays until the admin cancels it. Gap: an invitation never accepted should be removed by itself (#759).
+
+## 6. Backups
+
+- **Purpose**: restore the service after a loss.
+- **Legal basis**: legitimate interest and Art. 32 (availability and resilience).
+- **Data**: a nightly encrypted dump of the whole database (all of the above except logs).
+- **Recipients**: the backup storage processor (EU, encrypted before it leaves the server, key held by the owner).
+- **Retention**: 7 daily, 4 weekly, 12 monthly copies (ADR 0001 § 7); a deleted account disappears from the last copy after 12 months. Restoring a backup re-applies deletions made since (see [`rights.md`](rights.md#erasure)).
+
+## Not processed
+
+- No analytics, no tracking, no advertising, no profiling, no automated decision with legal or similar effect (automatic categorization is a suggestion the user corrects).
+- No cookie other than the session cookies, which are strictly necessary (no consent banner needed, Art. 82 of the French Data Protection Act).
+- The crypto price API receives asset ids and the asset search text only: no personal data.
+- Claude (the MCP connector) receives data only when the user connects it, at the user's request, under the user's own agreement with Anthropic: Anthropic is not Capi's processor.

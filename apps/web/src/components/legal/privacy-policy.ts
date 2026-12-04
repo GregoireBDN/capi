@@ -1,0 +1,136 @@
+import { BACKUP_RETENTION_MONTHS } from '#/components/privacy/privacy-facts'
+import { CONTROLLER } from './controller'
+import type { LegalSection } from './legal-text'
+
+/**
+ * `/confidentialite` (#571): the privacy policy (GDPR art. 13), in plain
+ * French. Every sentence must stay true: the register behind it is
+ * `docs/gdpr/register.md`, the processors `docs/gdpr/processors.md`.
+ */
+export const PRIVACY_POLICY: readonly LegalSection[] = [
+  {
+    id: 'qui',
+    title: 'Qui est responsable',
+    blocks: [
+      `Capi est un service gratuit, sur invitation, géré par un particulier : ${CONTROLLER.name}, responsable du traitement de vos données.`,
+      'Pour toute question ou demande sur vos données :',
+      { link: CONTROLLER.email, href: `mailto:${CONTROLLER.email}` },
+    ],
+  },
+  {
+    id: 'quoi',
+    title: 'Ce que Capi garde',
+    blocks: [
+      {
+        list: [
+          'Votre compte : nom, adresse e-mail, mot de passe (jamais en clair), clés Face ID ou d’empreinte (la partie publique seulement), appareils connectés.',
+          'Vos finances : relevés importés, opérations, soldes, catégories, budgets, enveloppes, placements, cryptos (clé publique de portefeuille), contacts et sommes dues, bilans et notes.',
+          'Pour la sécurité : adresse IP et page demandée dans les journaux du serveur, jamais un montant ni un libellé.',
+        ],
+      },
+      'Capi ne demande ni RIB, ni identifiants bancaires, ni pièce d’identité, ni numéro de téléphone. Le fichier importé n’est pas gardé, seulement les lignes que vous validez.',
+      'Un libellé bancaire peut en dire beaucoup (une pharmacie, un don, une cotisation). Capi ne les analyse pas et ne s’en sert que pour vous les montrer. Vous pouvez les modifier.',
+      'Les contacts que vous ajoutez sont des personnes : n’enregistrez que le nom qui vous suffit.',
+    ],
+  },
+  {
+    id: 'pourquoi',
+    title: 'Pourquoi, et sur quelle base',
+    blocks: [
+      {
+        list: [
+          'Vous rendre le service (votre compte, vos tableaux, vos rappels) : c’est l’exécution des conditions d’utilisation que vous acceptez en créant votre compte.',
+          'Protéger les comptes et les données (journaux, limites de tentatives) : l’intérêt légitime de tous les utilisateurs à ce que leurs données soient en sécurité.',
+          'Vous envoyer des notifications sur le téléphone : votre accord, que vous retirez quand vous voulez dans Réglages › Notifications.',
+        ],
+      },
+      'Aucune publicité, aucune statistique d’usage, aucun profilage. La catégorisation automatique est une suggestion que vous corrigez, jamais une décision.',
+    ],
+  },
+  {
+    id: 'acces',
+    title: 'Qui peut lire vos données',
+    blocks: [
+      {
+        list: [
+          'Vous.',
+          'Les personnes avec qui vous partagez quelque chose (un contact lié, un budget commun), et seulement ce que vous partagez.',
+          'La personne qui gère le serveur, comme tout hébergeur, en a techniquement les moyens. Elle ne consulte pas vos données sauf si vous lui demandez de l’aide. Tout accès direct à la base en dehors de l’application est enregistré et vous est montré dans Réglages › Vos données ici.',
+        ],
+      },
+      'Les autres utilisateurs ne voient jamais vos données.',
+    ],
+  },
+  {
+    id: 'prestataires',
+    title: 'Qui d’autre',
+    blocks: [
+      {
+        list: [
+          'Hostinger loue le serveur, situé dans l’Union européenne.',
+          'Un second hébergeur, dans l’Union européenne, garde chaque nuit une copie chiffrée de la base. Il ne peut pas la lire.',
+          'Resend envoie les e-mails de Capi (invitation, vérification, rappels). C’est une société américaine : l’adresse e-mail et le texte du message transitent par les États-Unis, encadrés par le Data Privacy Framework UE–États-Unis et des clauses contractuelles types. Les e-mails ne contiennent jamais de montant ni de libellé.',
+          'Le service de notifications de votre téléphone ou navigateur (Apple, Google, Mozilla) transmet un message chiffré qu’il ne peut pas lire.',
+          'Les cours des cryptos sont demandés à CoinGecko sans rien qui vous concerne : ni quantité, ni montant.',
+        ],
+      },
+      'Si vous branchez Claude (Réglages › Claude et accès), ce qu’il lit de vos comptes passe par Anthropic, à votre demande et selon votre propre contrat avec Anthropic. Sans ce branchement, rien de vos finances ne sort du serveur.',
+    ],
+  },
+  {
+    id: 'duree',
+    title: 'Combien de temps',
+    blocks: [
+      {
+        list: [
+          'Vos données : tant que votre compte existe.',
+          `Les copies de sauvegarde : jusqu’à ${BACKUP_RETENTION_MONTHS} mois après la suppression de votre compte, puis plus rien.`,
+          'Les journaux du serveur : effacés à chaque mise à jour de Capi, en pratique quelques semaines.',
+          'Les e-mails chez Resend : 30 jours.',
+          'Une session reste ouverte 30 jours sans utilisation. Un lien de vérification vaut 24 heures, un lien de mot de passe oublié 1 heure, une invitation 7 jours.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'droits',
+    title: 'Vos droits',
+    blocks: [
+      'Vous pouvez à tout moment, sans frais :',
+      {
+        list: [
+          'obtenir une copie de vos données et les emporter : Réglages › Mes données › Télécharger mes données ;',
+          'les corriger : directement dans l’application (votre adresse e-mail, sur demande) ;',
+          'les effacer : Réglages › Zone dangereuse › Supprimer mon compte ;',
+          'limiter leur utilisation ou vous y opposer, retirer votre accord aux notifications.',
+        ],
+      },
+      'Pour ce qui ne se fait pas dans l’application, écrivez à l’adresse ci-dessous. Réponse sous un mois au plus.',
+      { link: CONTROLLER.email, href: `mailto:${CONTROLLER.email}` },
+      'Si la réponse ne vous convient pas, vous pouvez vous adresser à la CNIL :',
+      { link: 'cnil.fr/plaintes', href: 'https://www.cnil.fr/fr/plaintes' },
+    ],
+  },
+  {
+    id: 'securite',
+    title: 'Sécurité',
+    blocks: [
+      'Connexion chiffrée uniquement, mots de passe et codes jamais gardés en clair, Face ID, séparation stricte des données de chaque utilisateur dans la base, sauvegardes chiffrées, aucun script de tiers dans les pages.',
+      'En cas de fuite qui vous concerne, la CNIL est prévenue sous 72 heures et vous êtes prévenu directement si le risque pour vous est élevé.',
+    ],
+  },
+  {
+    id: 'cookies',
+    title: 'Cookies',
+    blocks: [
+      'Capi ne pose que les cookies de session, indispensables pour rester connecté. Aucun cookie de mesure d’audience ni de publicité : il n’y a donc rien à accepter.',
+    ],
+  },
+  {
+    id: 'changements',
+    title: 'Si cette politique change',
+    blocks: [
+      'Un changement important vous est annoncé dans Capi ou par e-mail avant de s’appliquer. La date de la dernière mise à jour est en haut de cette page.',
+    ],
+  },
+]

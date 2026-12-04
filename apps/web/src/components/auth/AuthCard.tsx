@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Button } from '@capi/ui'
+import { LegalLinks } from '#/components/legal/LegalLinks'
 import { AuthFooter, AuthFrame, AuthPanel } from './AuthFrame'
 import { DemoSignIn } from './DemoSignIn'
 import { ForgotForm } from './ForgotForm'
@@ -80,6 +81,7 @@ export function AuthCard({
           </SwitchButton>
         </AuthFooter>
       )}
+      <LegalLinks consent={mode === 'register'} />
     </AuthFrame>
   )
 }
