@@ -24,6 +24,7 @@ Each feature's details, moved out of [`CLAUDE.md`](../../CLAUDE.md) by #422 so t
 | [`categorization.md`](categorization.md)             | Rule order, the review queue, categories and seed data                                                    |
 | [`auth-and-sessions.md`](auth-and-sessions.md)       | Sessions and cookies, passkeys, personal access tokens, remote MCP OAuth, SSR session renewal             |
 | [`emails.md`](emails.md)                             | Sending emails: one path, plain text, inline logo, retries, health, the test email, privacy               |
+| [`invitations.md`](invitations.md)                   | Invitations from the admin, the `/inscription` sign-up page, the first-run screen                         |
 | [`web-conventions.md`](web-conventions.md)           | Index of the three web files below                                                                        |
 | [`web-shell.md`](web-shell.md)                       | The app shell, page headers and actions, settings pages                                                   |
 | [`web-mobile-layout.md`](web-mobile-layout.md)       | Month pages, amounts, dates, pickers, sheets, mobile layout, the mobile audit                             |

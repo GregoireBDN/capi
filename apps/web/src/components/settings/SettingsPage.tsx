@@ -8,6 +8,7 @@ import {
   TagsIcon,
   TriangleAlertIcon,
   UserIcon,
+  UserPlusIcon,
   UsersIcon,
 } from 'lucide-react'
 import type { UserDto } from '#/api/types.gen'
@@ -15,6 +16,7 @@ import { accessTokensQuery } from '#/components/access-tokens/queries'
 import { PageHeader } from '#/components/app-shell/PageHeader'
 import { grantsQuery } from '#/components/oauth/queries'
 import { contactsQuery } from '#/components/owed/queries'
+import { invitationsQuery } from '#/components/invitations/queries'
 import { passkeysQuery } from '#/components/passkeys/queries'
 import { rulesQuery } from '#/components/rules/queries'
 import { sessionsQuery } from '#/components/sessions/queries'
@@ -39,6 +41,8 @@ export function SettingsPage({ user }: { user: UserDto }) {
   const tokens = useQuery(accessTokensQuery)
   const grants = useQuery(grantsQuery)
   const contacts = useQuery(contactsQuery())
+  const admin = user.role === 'admin'
+  const invitations = useQuery({ ...invitationsQuery, enabled: admin })
 
   const activeCategories = categories.data?.filter((c) => !c.archivedAt)
 
@@ -131,6 +135,27 @@ export function SettingsPage({ user }: { user: UserDto }) {
             }
           />
         </SettingsGroup>
+
+        {admin && (
+          <SettingsGroup label="Amis">
+            <SettingsLinkRow
+              to={ROUTES.settingsFriends}
+              icon={UserPlusIcon}
+              tone="success"
+              title="Inviter un ami"
+              state={
+                invitations.data
+                  ? countLabel(
+                      invitations.data.length,
+                      'invitation en attente',
+                      'invitations en attente',
+                      'Chacun son compte',
+                    )
+                  : null
+              }
+            />
+          </SettingsGroup>
+        )}
 
         <SettingsGroup label="Mes données">
           <SettingsLinkRow

@@ -36,6 +36,13 @@ export const registerSchema = z.object({
   password: newPasswordField,
 })
 
+/** Finishing an invited account with a password (#546): the email is locked. */
+export const invitationSchema = z.object({
+  name: z.string().trim().min(1, 'Nom requis'),
+  password: newPasswordField,
+})
+export type InvitationValues = z.infer<typeof invitationSchema>
+
 export const forgotSchema = z.object({
   email: emailField,
 })

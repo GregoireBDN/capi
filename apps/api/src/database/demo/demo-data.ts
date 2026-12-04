@@ -48,6 +48,7 @@ import {
   CryptoCostBasisService,
   cryptoInvestedOn,
 } from '#/crypto/cost-basis.service'
+import { invitationsTable } from '#/auth/invitations/invitations.schema'
 import { knownAsset } from '#/imports/crypto/assets'
 import { computeHoldings } from '#/imports/crypto/holdings'
 import { formatQuantity, parseQuantity } from '#/imports/crypto/quantity'
@@ -103,6 +104,19 @@ export const DEMO_FRIEND = {
   name: 'Ami démo',
   seed: 0x5eed_2027,
 } as const
+
+/**
+ * A pending invitation from the demo owner (#546), so a preview can try the
+ * invited friend's sign-up page: invitations go by email only and previews
+ * send none. Demo databases only; its code is public on purpose.
+ */
+export const DEMO_INVITATION = {
+  email: 'invitetest@finances.test',
+  name: 'Invitée démo',
+  code: 'demo-invitation',
+} as const
+/** Days the demo invitation stays valid (a real one: 7). */
+const DEMO_INVITATION_DAYS = 30
 
 /** Months of history before the current one. */
 export const DEMO_MONTHS = 14
@@ -842,12 +856,8 @@ export async function generateDemoData(
         options.bcryptRounds ?? BCRYPT_SALT_ROUNDS,
       ),
       emailVerifiedAt: new Date(),
-      // The main demo user signed up with its first month of data, before
-      // the friend (`DEMO_FRIEND`, created now): the oldest account is the
-      // admin (#677, the test email), as the owner is in production.
-      ...(options.user
-        ? {}
-        : { createdAt: new Date(`${firstMonth}T08:00:00Z`) }),
+      // The demo owner is the admin (#546): a preview can try invitations.
+      role: options.user ? 'user' : 'admin',
     })
     .returning({ id: usersTable.id })
   // Every row below is the demo owner's (ADR 0009).
@@ -2131,4 +2141,27 @@ async function seedPositions(
     options.today,
   )
   return { statements: options.days.length, values }
+}
+
+/** Adds `DEMO_INVITATION`, sent by `adminId` (see there). */
+export async function seedDemoInvitation(
+  db: DemoDb,
+  adminId: string,
+): Promise<void> {
+  const [invited] = await db
+    .insert(usersTable)
+    .values({
+      email: DEMO_INVITATION.email,
+      name: DEMO_INVITATION.name,
+      status: 'invited',
+    })
+    .returning({ id: usersTable.id })
+  await db.insert(invitationsTable).values({
+    userId: invited.id,
+    invitedBy: adminId,
+    codeHash: createHash('sha256')
+      .update(DEMO_INVITATION.code, 'utf8')
+      .digest('hex'),
+    expiresAt: new Date(Date.now() + DEMO_INVITATION_DAYS * 86_400_000),
+  })
 }

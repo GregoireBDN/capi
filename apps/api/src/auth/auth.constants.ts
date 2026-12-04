@@ -26,6 +26,8 @@ export const SESSION_MAX_LIFETIME_MS = 90 * 24 * 60 * 60 * 1000
 export const SESSION_REFRESH_REUSE_GRACE_MS = 60_000
 export const EMAIL_VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000
 export const PASSWORD_RESET_TTL_MS = 60 * 60 * 1000
+/** An invitation link works for 7 days (#546); resending makes a new one. */
+export const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000
 /**
  * A session counts as fresh for this long after a password or passkey sign-in
  * (`auth_time` claim). Adding or revoking a passkey, creating an access token
@@ -44,4 +46,10 @@ export const AUTH_ERRORS = {
   REAUTHENTICATION_REQUIRED: 'Recent authentication required',
   WRONG_CURRENT_PASSWORD: 'Current password is incorrect',
   SAME_PASSWORD: 'New password must differ from the current one',
+  /** Wrong, used, expired or revoked: one answer for all (#546). */
+  INVALID_INVITATION: 'Invalid or expired invitation',
+  /** An invitation sign-up needs a password, a passkey or both. */
+  NO_SIGN_IN_FACTOR: 'A password or a passkey is required',
+  EMAIL_TAKEN: 'An account already uses this email',
+  INVITATION_NOT_FOUND: 'Invitation not found',
 } as const

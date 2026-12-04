@@ -52,6 +52,7 @@ const WITHOUT_OWNER = new Set([
   'oauth_authorization_codes',
   'oauth_tokens',
   'oauth_audit',
+  'invitations',
 ])
 
 describe.skipIf(!process.env.DATABASE_URL)('row owners (ADR 0009)', () => {

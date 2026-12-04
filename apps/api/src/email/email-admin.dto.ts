@@ -5,7 +5,7 @@ export class EmailStatusDto {
   @ApiProperty({
     type: Boolean,
     description:
-      'Whether the signed-in user is the admin (the oldest account until roles land with #546): only they may send the test email.',
+      'Whether the signed-in user is an admin (`users.role`): only they may send the test email.',
   })
   admin!: boolean
 

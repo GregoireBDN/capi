@@ -10,8 +10,8 @@ import type { EmailService } from './email.service'
 import { EmailSendError } from './smtp-errors'
 
 /**
- * The admin's test email (#677, its screen in the admin page #560) against the test database: only the oldest
- * account is the admin, the test email goes to its own address, and a
+ * The admin's test email (#677, its screen in the admin page #560) against the test database: only an admin
+ * account sees it, the test email goes to its own address, and a
  * failure answers its class. Rolled back; synthetic users only.
  */
 
@@ -46,7 +46,7 @@ describe.skipIf(!process.env.DATABASE_URL)('EmailAdminService', () => {
           .values({
             email: 'proprio@exemple.test',
             name: 'Proprio',
-            createdAt: new Date('2000-01-01T00:00:00Z'),
+            role: 'admin',
           })
           .returning()
         const [friend] = await tx
@@ -54,7 +54,7 @@ describe.skipIf(!process.env.DATABASE_URL)('EmailAdminService', () => {
           .values({
             email: 'ami@exemple.test',
             name: 'Ami',
-            createdAt: new Date('2000-01-02T00:00:00Z'),
+            role: 'user',
           })
           .returning()
         await fn(
@@ -77,7 +77,7 @@ describe.skipIf(!process.env.DATABASE_URL)('EmailAdminService', () => {
     sendTest: vi.fn().mockResolvedValue('sent'),
   }
 
-  it('shows the settings to the oldest account only', async () => {
+  it('answers the admin only', async () => {
     await withUsers(configured, async (admin, { owner, friend }) => {
       await expect(admin.status(owner)).resolves.toEqual({
         admin: true,

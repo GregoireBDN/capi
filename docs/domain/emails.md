@@ -1,6 +1,6 @@
 # Emails
 
-How Capi sends email (#677): the verification link at sign-up, the password reset link, the admin's test email, and soon the invitations (#546) and notifications between users (#580). The look of the templates is #678; the production mailbox, its DNS and credentials live in the infra repo (GregoireBDN/infra#29, #31).
+How Capi sends email (#677): the verification link at sign-up, the password reset link, the invitations (#546), the admin's test email, and soon notifications between users (#580). The look of the templates is #678; the production mailbox, its DNS and credentials live in the infra repo (GregoireBDN/infra#29, #31).
 
 ## In short
 
@@ -16,7 +16,7 @@ How Capi sends email (#677): the verification link at sign-up, the password rese
 ## Privacy
 
 - **No tracking**: no tracking pixel, no link through a redirector. Every image is the inline logo and every link points at `APP_URL` (`templates.spec.ts`). The relay must not add any either: production sends through **Resend** over SMTP (`smtp.resend.com:465`, `SMTP_SECURE=true`, sender `Capi <capi@gbodin.cloud>`, infra #31), with open and click tracking off on its side; Brevo was dropped because its tracking can't be turned off (#677).
-- Logs carry the kind (`verification`, `password-reset`, `test`) and an **error class** only (`smtpErrorClass`: the nodemailer `code` and the SMTP `responseCode`, e.g. `EAUTH 535`), never the recipient, the link, the subject or the body. An SMTP error's `message` and `response` may quote the address (« 550 <ami@…> unknown »): they are never logged, returned or shown. `email.service.spec.ts` checks every log line.
+- Logs carry the kind (`verification`, `password-reset`, `invitation`, `test`) and an **error class** only (`smtpErrorClass`: the nodemailer `code` and the SMTP `responseCode`, e.g. `EAUTH 535`), never the recipient, the link, the subject or the body. An SMTP error's `message` and `response` may quote the address (« 550 <ami@…> unknown »): they are never logged, returned or shown. `email.service.spec.ts` checks every log line.
 - Links in emails carry single-use tokens; only their SHA-256 is stored (auth, invitations).
 - Synthetic addresses only in specs and fixtures (`@exemple.test`, `@example.test`).
 
@@ -25,7 +25,7 @@ How Capi sends email (#677): the verification link at sign-up, the password rese
 The API lets the admin check that emails leave: `GET /api/email/status` (`{ admin, configured, from }`, the last two only for the admin) and `POST /api/email/test` (sends the `test` template to the admin's own address and answers `sent`, `failed` with the SMTP error class, or `not_configured`; 403 for anyone else). Session only (`@TokenAccess('none')`), 3 tests a minute, outside the owner's transaction (it reads the identity table only and may wait for retries).
 
 - **No screen yet** (owner's choice, 2026-12-04): the button « Envoyer un email de test » belongs in the admin page (#560), not in everyone's Réglages.
-- **Admin** is the oldest account until roles land (#546 / #560, `users.role`, the oldest user backfilled admin); `EmailAdminService.isAdmin` then reads the role.
+- **Admin** is an active account with `users.role = 'admin'` (#546), the same rule as `AdminGuard`.
 
 ## Variables
 

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import { asc, eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { DatabaseService } from '#/database/database.service'
 import { usersTable } from '#/user/user.schema'
 import { EmailService } from './email.service'
@@ -7,9 +7,8 @@ import type { EmailStatusDto, EmailTestResultDto } from './email-admin.dto'
 import { EmailSendError, smtpErrorClass } from './smtp-errors'
 
 /**
- * The admin's test email (#677, its screen in the admin page #560), the admin's only. Until roles land with the
- * invitations (#546, `users.role`, the oldest user backfilled admin), the
- * admin is the oldest account: the owner who set up the instance.
+ * The admin's test email (#677, its screen in the admin page #560): an
+ * active account whose `users.role` is `admin` (#546), like `AdminGuard`.
  */
 @Injectable()
 export class EmailAdminService {
@@ -19,12 +18,17 @@ export class EmailAdminService {
   ) {}
 
   async isAdmin(userId: string): Promise<boolean> {
-    const [oldest] = await this.database.db
+    const [admin] = await this.database.db
       .select({ id: usersTable.id })
       .from(usersTable)
-      .orderBy(asc(usersTable.createdAt), asc(usersTable.id))
-      .limit(1)
-    return oldest?.id === userId
+      .where(
+        and(
+          eq(usersTable.id, userId),
+          eq(usersTable.role, 'admin'),
+          eq(usersTable.status, 'active'),
+        ),
+      )
+    return admin !== undefined
   }
 
   async status(userId: string): Promise<EmailStatusDto> {

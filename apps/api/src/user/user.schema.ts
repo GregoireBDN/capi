@@ -4,6 +4,24 @@ import { coreColumns } from '#/database/schema/core.schema'
 
 export const themeEnum = pgEnum('theme', ['light', 'dark', 'auto'])
 
+/**
+ * ADR 0009: the admin (the first account, the owner) invites the others
+ * (#546) and manages them (#560). Being admin gives no access to anyone's
+ * data.
+ */
+export const USER_ROLES = ['admin', 'user'] as const
+export type UserRole = (typeof USER_ROLES)[number]
+export const userRoleEnum = pgEnum('user_role', USER_ROLES)
+
+/**
+ * `invited`: created by an invitation (#546), not finished yet: no password,
+ * no passkey, no session or token (refused by the database). `active` once
+ * the invitation is accepted on the sign-up page.
+ */
+export const USER_STATUSES = ['invited', 'active'] as const
+export type UserStatus = (typeof USER_STATUSES)[number]
+export const userStatusEnum = pgEnum('user_status', USER_STATUSES)
+
 export const usersTable = pgTable('users', {
   ...coreColumns,
   email: varchar('email', { length: 255 }).notNull().unique(),
@@ -11,6 +29,8 @@ export const usersTable = pgTable('users', {
   passwordHash: varchar('password_hash', { length: 255 }),
   theme: themeEnum('theme').notNull().default('auto'),
   emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
+  role: userRoleEnum('role').notNull().default('user'),
+  status: userStatusEnum('status').notNull().default('active'),
 })
 
 export const insertUserSchema = createInsertSchema(usersTable).omit({
@@ -37,8 +57,9 @@ export const publicUserColumns = {
   name: usersTable.name,
   theme: usersTable.theme,
   emailVerifiedAt: usersTable.emailVerifiedAt,
+  role: usersTable.role,
   createdAt: usersTable.createdAt,
   updatedAt: usersTable.updatedAt,
 }
 
-export type PublicUser = Omit<SelectUser, 'passwordHash'>
+export type PublicUser = Omit<SelectUser, 'passwordHash' | 'status'>

@@ -11,6 +11,7 @@ import {
   smtpErrorClass,
   withTimeout,
 } from './smtp-errors'
+import { InvitationEmail } from './templates/invitation'
 import { ResetPasswordEmail } from './templates/reset-password'
 import { TestEmail } from './templates/test-email'
 import { VerifyEmail } from './templates/verify-email'
@@ -19,7 +20,11 @@ import { VerifyEmail } from './templates/verify-email'
  * What an email is, for the logs: a fixed word, never the recipient, the
  * link or the body (Privacy rules).
  */
-export type EmailKind = 'verification' | 'password-reset' | 'test'
+export type EmailKind =
+  | 'verification'
+  | 'password-reset'
+  | 'invitation'
+  | 'test'
 
 /** One email: its subject and its React Email template. */
 export interface EmailTemplate {
@@ -181,11 +186,25 @@ export class EmailService {
     })
   }
 
-  /** The admin's test email (#677, its screen in the admin page #560): a test email to the admin's own address. */
+  /** The admin's test email (#677, its screen in the admin page #560). */
   sendTest(to: string): Promise<SendResult> {
     return this.sendMail('test', to, {
       subject: 'Email de test de Capi',
       element: TestEmail({ sentAt: new Date() }),
+    })
+  }
+
+  /** The invitation link (#546): no tracking pixel, no redirect, the link as is. */
+  async sendInvitation(
+    to: string,
+    signUpUrl: string,
+    { invitedBy, name }: { invitedBy: string | null; name: string },
+  ): Promise<void> {
+    await this.sendMail('invitation', to, {
+      subject: invitedBy
+        ? `${invitedBy} vous invite sur Capi`
+        : 'Votre invitation sur Capi',
+      element: InvitationEmail({ signUpUrl, invitedBy, name }),
     })
   }
 }

@@ -219,7 +219,11 @@ function envelope(
     paidCents: 0,
     putAsideCents: 250_000,
     accounts: [
-      { accountId: LIVRET_ID, accountName: 'Livret test', amountCents: 250_000 },
+      {
+        accountId: LIVRET_ID,
+        accountName: 'Livret test',
+        amountCents: 250_000,
+      },
     ],
     plan: {
       remainingCents: 150_000,
@@ -408,9 +412,10 @@ describe('SavingsPage', () => {
   })
 
   it('compares the month in progress with the same days of the previous one', async () => {
-    // The note under the page reads the real « today »: keep it in November.
+    // November is the month in progress in these fixtures: pin today to it,
+    // only the date, so the test passes whatever month it runs in.
     vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(new Date('2026-11-02T12:00:00+01:00'))
+    vi.setSystemTime(new Date('2026-11-03T10:00:00Z'))
     onTestFinished(() => {
       vi.useRealTimers()
     })
@@ -649,9 +654,7 @@ describe('SavingsPage', () => {
         expenses: [],
       }),
     )
-    api.envelopesControllerApplySplit.mockImplementation(() =>
-      ok(envelope()),
-    )
+    api.envelopesControllerApplySplit.mockImplementation(() => ok(envelope()))
     renderPage()
     const offers = await card('À ranger')
     expect(offers).toHaveTextContent(text('Épargne sur Livret test'))

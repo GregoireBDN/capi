@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { renderEmail } from '#/email/email.service'
 import { LOGO_CID } from '#/email/logo'
+import { InvitationEmail } from './invitation'
 import { ResetPasswordEmail } from './reset-password'
 import { TestEmail } from './test-email'
 import { VerifyEmail } from './verify-email'
@@ -16,6 +17,11 @@ const LINK = `${APP_URL}/chemin?code=abc`
 const TEMPLATES = {
   'verify-email': VerifyEmail({ verifyUrl: LINK }),
   'reset-password': ResetPasswordEmail({ resetUrl: LINK }),
+  invitation: InvitationEmail({
+    signUpUrl: LINK,
+    invitedBy: 'Proprio',
+    name: 'Ami',
+  }),
   'test-email': TestEmail({ sentAt: new Date('2026-11-30T18:00:00Z') }),
 }
 
