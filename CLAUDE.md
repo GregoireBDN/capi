@@ -157,7 +157,7 @@ File-based routing in `apps/web/src/routes/` (`routeTree.gen.ts` is generated, n
 
 **Authenticated layout**: every signed-in page lives under `routes/_app.tsx` (files in `routes/_app/`), guarded during SSR. The shell, page headers, page actions, sheets, month bar and every other web convention: [`docs/domain/web-conventions.md`](docs/domain/web-conventions.md).
 
-**Styling**: Tailwind CSS v4 via `@tailwindcss/vite`. Global styles in `apps/web/src/globals.css`; shared design tokens come from `@capi/ui/globals.css`. Theme (light/dark/auto) is initialized via an inline script in `__root.tsx` before hydration to avoid a flash.
+**Styling**: Tailwind CSS v4 via `@tailwindcss/vite`. Global styles in `apps/web/src/globals.css`; shared design tokens come from `@capi/ui/globals.css`. **[`DESIGN.md`](DESIGN.md)** (#693, Google's format) is the design system for agents: its tokens are generated from that file (`node scripts/design-md.mjs --write`, checked by `pnpm lint`); read it before any UI work. Theme (light/dark/auto) is initialized via an inline script in `__root.tsx` before hydration to avoid a flash.
 
 **Mobile**: the app is mainly used from the phone — design mobile-first. It is installable as a PWA (see below); `viewport-fit=cover` is set, and `body` is padded with `env(safe-area-inset-*)` in `globals.css`.
 
