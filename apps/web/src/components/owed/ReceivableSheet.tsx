@@ -106,8 +106,8 @@ function ReceivableContent({
   const forgiveLabel = owedToMe
     ? 'Je ne me fais pas rembourser'
     : `${who} ne veut pas être remboursé`
-  // Noted by a linked person (#561): only they let it go.
-  const notedByThem = item.shared?.notedBy === 'them'
+  // Shared with a linked person (#561, #705): only the creditor lets go.
+  const onlyTheyLetGo = !owedToMe && !!item.shared
 
   const undoToast = (text: string, undo: () => Promise<unknown>) => {
     let undone = false
@@ -372,7 +372,7 @@ function ReceivableContent({
             >
               Réglé autrement
             </Button>
-            {!notedByThem && (
+            {!onlyTheyLetGo && (
               <Button
                 type="button"
                 ghost
@@ -386,7 +386,7 @@ function ReceivableContent({
             )}
           </div>
         )}
-        {item.state === 'forgiven' && !notedByThem && (
+        {item.state === 'forgiven' && !onlyTheyLetGo && (
           <Button
             type="button"
             variant="secondary"

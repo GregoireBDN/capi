@@ -12,7 +12,11 @@ import {
   linkedControllerAgree,
   linkedControllerAsk,
   linkedControllerDecline,
+  linkedControllerAgreePending,
   linkedControllerDispute,
+  linkedControllerDisputePending,
+  linkedControllerExpenses,
+  linkedControllerLinkPending,
   linkedControllerSetTitle,
   linkedControllerUnlink,
   owedControllerSummary,
@@ -233,6 +237,42 @@ export const disputeClaim = (id: string, note: string) =>
     linkedControllerDispute({
       path: { id },
       body: { note },
+      throwOnError: false,
+    }),
+  )
+/**
+ * What a linked person noted as owed to the owner (#705): his expenses it
+ * may be on, likeliest first.
+ */
+export const claimExpensesQuery = (claimId: string) =>
+  queryOptions({
+    queryKey: [...owedKeys.all, 'claim-expenses', claimId] as const,
+    queryFn: () =>
+      unwrap(
+        linkedControllerExpenses({
+          query: { claimId },
+          throwOnError: false,
+        }),
+      ),
+  })
+/** « D’accord » with one of his expenses: it becomes a share of it. */
+export const linkPendingClaim = (claimId: string, transactionId: string) =>
+  unwrap(
+    linkedControllerLinkPending({
+      body: { claimId, transactionId },
+      throwOnError: false,
+    }),
+  )
+/** « D’accord » before any expense of his is found. */
+export const agreePendingClaim = (claimId: string) =>
+  unwrap(
+    linkedControllerAgreePending({ body: { claimId }, throwOnError: false }),
+  )
+/** « Contester » before linking it. */
+export const disputePendingClaim = (claimId: string, note: string) =>
+  unwrap(
+    linkedControllerDisputePending({
+      body: { claimId, note },
       throwOnError: false,
     }),
   )
