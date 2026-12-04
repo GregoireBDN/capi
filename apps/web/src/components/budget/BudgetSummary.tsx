@@ -109,10 +109,10 @@ export function BudgetSummary({
             key={s.id}
             type="button"
             onClick={() => onOpenShared?.(s.id)}
-            className="glass-card focus-visible:ring-ring/50 inline-flex min-h-11 max-w-full items-center gap-2 self-start rounded-full py-1.5 pr-2 pl-2.5 text-sm outline-none focus-visible:ring-[3px]"
+            className="glass-card focus-visible:ring-ring/50 inline-flex min-h-11 max-w-full items-center gap-2 rounded-[1.25rem] py-1.5 pr-2 pl-2.5 text-sm outline-none focus-visible:ring-[3px]"
           >
             <MemberPair me={me?.name ?? '·'} partner={s.partnerName} />
-            <span className="min-w-0 truncate">
+            <span className="min-w-0 text-left">
               dont{' '}
               <b
                 className={cn(
