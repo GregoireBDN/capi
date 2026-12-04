@@ -204,6 +204,7 @@ describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
     `)
   }
 
+  // Two full demo users: slower than one on CI runners.
   it('leaves no row of the deleted user and keeps the other user whole', async () => {
     await inRollback(async (tx) => {
       const today = '2026-11-16'
@@ -248,7 +249,7 @@ describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
         .where(eq(usersTable.id, friend.id))
       expect(left).toEqual([])
     })
-  })
+  }, 60_000)
 
   async function newUser(tx: Tx, email: string, role: 'admin' | 'user') {
     const [created] = await tx
