@@ -2,7 +2,7 @@
 
 - **Status**: Proposed
 - **Date**: 2026-12-04
-- **Issue**: #564 (milestone M17 « Passage en public », epic #554); unblocks #565–#571, then the pentest #572–#578 and the go-live #579. Decides the open points of #567 (breached passwords), #568 (edge, HSTS) and #596 (operator access).
+- **Issue**: #564 (milestone M17 « Passage en public », epic #554); unblocks #565–#571, then the pentest #572–#578 and the go-live #579. Decides the open points of #567 (breached passwords) and #568 (edge, HSTS); operator access (#596) is ADR 0011.
 
 ## Context
 
@@ -53,7 +53,7 @@ Facts that shape the choice:
 
 **Rejected for now: a waiting list.** A public form collects emails of people who are not users (a new processing under GDPR) and attracts spam, for no gain while the admin invites by hand.
 
-**Rejected for now: open sign-up.** It turns a service for people the owner knows into one for strangers: abuse, support, legal duties of a public service at scale, and the operator-access question of §4 changes weight. It needs its own ADR, after a period of public use on invitation.
+**Rejected for now: open sign-up.** It turns a service for people the owner knows into one for strangers: abuse, support, legal duties of a public service at scale, and users would no longer know the operator (ADR 0011). It needs its own ADR, after a period of public use on invitation.
 
 ### 3. Authentication on a public host
 
@@ -66,7 +66,7 @@ Facts that shape the choice:
 ### 4. Data at rest and the operator
 
 - **Level 1 at go-live** (the owner's choice for the friends' version, 2026-11-27, #569): application-level encryption with a server-side key for wallet public keys and addresses, TOTP secrets, contact match labels and free-text notes; transactions stay in clear (search, rules, statistics need them); backups encrypted with a key not stored next to them.
-- **Operator access (#596)**: level 1 is kept for the public version too, because sign-up stays by invitation: every user knows who runs the server, and the notice says the administrator could technically read their data (#552, #571). **Per-user keys or end-to-end encryption are reconsidered by the ADR that would open sign-up** (§2), where users would no longer know the operator.
+- **Operator access (#596) is decided by [ADR 0011](0011-hiding-data-from-the-operator.md)** (PR #740), not here: whether whoever runs the server can read users' free text (per-user keys). Whatever it decides is a go-live condition (§7) and is said in the notice (#552, #571).
 - An audit trail of the operator's own database access is not added: root on the VPS can bypass any such log.
 
 ### 5. Edge settings (#568)
@@ -85,7 +85,7 @@ Facts that shape the choice:
 ### 7. Conditions for go-live (#554 order)
 
 1. This ADR accepted; the threat model and CLAUDE.md say what changes (this PR).
-2. Hardening merged and deployed: #565 lockout, #566 second factor, #567 bots / email / breached passwords, #568 public edge and admin on the tailnet, #569 encryption at rest and rotation, #570 monitoring, alerts and incident runbook (drill done), #571 GDPR documents.
+2. Hardening merged and deployed: #565 lockout, #566 second factor, #567 bots / email / breached passwords, #568 public edge and admin on the tailnet, #569 encryption at rest and rotation, the level of ADR 0011 (#596) if it is above 1, #570 monitoring, alerts and incident runbook (drill done), #571 GDPR documents.
 3. Audit and pentest by area, every finding fixed or accepted with a `fix` issue: #572 auth, #573 API, #574 front, #575 MCP / OAuth / prompt injection, #576 infra / CI, #577 fuzz and load.
 4. #578 final report and the owner's **go**.
 5. #579: rollback rehearsed, then the DNS switch, an outside scan showing only `capi.<domain>` (and the MCP host from Anthropic's range), a first week of daily watch.
@@ -96,4 +96,4 @@ Facts that shape the choice:
 - The infra repo (Serveur project) gets a second public listener and the `admin.capi` host; the #550 allow-list stays on every tailnet site. Capi gets an edge header read by the API and the admin-on-public refusal, both with specs.
 - The admin signs in on a host of its own, a subdomain of the app's (`admin.capi.<domain>`), so the RP id `capi.<domain>` stays valid for its passkeys and nobody's passkey is re-registered; the API accepts both origins (#568). The wildcard certificate does not cover a second level: Caddy gets one for that name by DNS-01, like the others.
 - No new third party sees user data: no CDN, no CAPTCHA, no breached-password API. DDoS resilience is accepted as low.
-- Open sign-up and stronger operator protection come back together, in a later ADR.
+- Open sign-up comes back in a later ADR; operator access is ADR 0011's.
