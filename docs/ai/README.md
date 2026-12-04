@@ -10,9 +10,9 @@ What a session working on the repository loads (CLAUDE.md) or reads when the tas
 
 | File                                  | Size     | Budget                                        | Role                                                                                      |
 | ------------------------------------- | -------- | --------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| [`CLAUDE.md`](../../CLAUDE.md)        | 39.0 KB  | 40.0 KB (98 %, `scripts/check-claude-md.mjs`) | Product, domain rules, workflow, commands, architecture in short; loaded by every session |
+| [`CLAUDE.md`](../../CLAUDE.md)        | 20.0 KB  | 25.0 KB (80 %, `scripts/check-claude-md.mjs`) | Product, domain rules, workflow, commands, architecture in short; loaded by every session |
 | `DESIGN.md`                           | not yet  | none                                          | Design tokens and do's and don'ts (#693), read before any screen                          |
-| [`docs/domain/`](../domain/README.md) | 318.2 KB | none                                          | 29 files, one per domain, read only for the feature being changed                         |
+| [`docs/domain/`](../domain/README.md) | 332.3 KB | none                                          | 30 files, one per domain, read only for the feature being changed                         |
 
 ## Claude Code skills (repository)
 
@@ -22,7 +22,7 @@ In `.claude/skills/`, loaded by Claude Code sessions on this repository when the
 | ---------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [`capi-design`](../../.claude/skills/capi-design/SKILL.md)       | 3.5 KB | How to design and build a Capi screen or component the owner will like, from mockups to the merged pull request. Use before any new page, redesign, component in @capi/ui, or visual change to apps/web, even a small one.                                                                                     |
 | [`capi-migration`](../../.claude/skills/capi-migration/SKILL.md) | 3.7 KB | How to change Capi's database schema safely, from the Drizzle schema to the constraint specs. Use whenever a change adds or alters a table, a column, an enum, a constraint, a trigger or a row-level security policy in apps/api.                                                                             |
-| [`capi-pr`](../../.claude/skills/capi-pr/SKILL.md)               | 3.6 KB | Branches, commits and pull requests on Capi, from the first commit to the merge. Use when committing, opening or updating a pull request, writing its « Aperçu » and « À tester » sections, or deciding whether it auto-merges or waits for the owner.                                                         |
+| [`capi-pr`](../../.claude/skills/capi-pr/SKILL.md)               | 3.7 KB | Branches, commits and pull requests on Capi, from the first commit to the merge. Use when committing, opening or updating a pull request, writing its « Aperçu » and « À tester » sections, or deciding whether it auto-merges or waits for the owner.                                                         |
 | [`capi-verif`](../../.claude/skills/capi-verif/SKILL.md)         | 3.2 KB | How to check a Capi change really works before calling it done, on a throwaway database with demo data, with phone and desktop screenshots and the owner's test steps. Use before saying a change is ready, before opening a pull request that changes the app, or when asked to run, screenshot or test Capi. |
 
 ## « Capi » Skill (claude.ai, Claude Desktop, MCP)
