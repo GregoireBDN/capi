@@ -336,3 +336,11 @@ export const DASHBOARD_ACCOUNT_WIDGET_TYPES = [
  */
 export const SHARED_CLAIM_STATES = ['new', 'accepted', 'disputed'] as const
 export type SharedClaimState = (typeof SHARED_CLAIM_STATES)[number]
+
+/**
+ * Who noted a shared claim (#705): the one it is owed to (`creditor`, #561)
+ * or the one who owes it (`debtor`, « X a payé pour moi »). The other
+ * answers it.
+ */
+export const SHARED_CLAIM_NOTERS = ['creditor', 'debtor'] as const
+export type SharedClaimNoter = (typeof SHARED_CLAIM_NOTERS)[number]

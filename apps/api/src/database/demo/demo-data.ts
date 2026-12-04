@@ -2253,5 +2253,46 @@ export async function seedDemoLink(
     .orderBy(asc(sharedClaimsTable.bookedOn))
     .limit(1)
   if (older?.toReceivableId) await linked.agree(older.toReceivableId)
+
+  // The other way (#705): the friend notes « Compte démo a payé pour moi »
+  // on one of the owner's recent restaurant bills, half of it, which Capi guesses
+  // on the owner's side (« Nouveau » in « On me doit »).
+  await setOwner(db, ownerId)
+  const [outing] = await db
+    .select({
+      bookingDate: transactionsTable.bookingDate,
+      amountCents: transactionsTable.amountCents,
+    })
+    .from(transactionsTable)
+    .where(
+      and(
+        eq(transactionsTable.categoryId, restaurants?.id ?? sql`null`),
+        lt(transactionsTable.amountCents, -2_000),
+        isNull(transactionsTable.paidByContactId),
+        sql`not exists (select 1 from ${receivablesTable} r where r.transaction_id = ${transactionsTable.id})`,
+        sql`not exists (select 1 from ${transactionSplitsTable} s where s.transaction_id = ${transactionsTable.id})`,
+      ),
+    )
+    .orderBy(desc(transactionsTable.bookingDate))
+    .limit(1)
+  await setOwner(db, friendId)
+  const [owner] = await db
+    .select({ id: contactsTable.id })
+    .from(contactsTable)
+    .where(eq(contactsTable.name, DEMO_NAME))
+  const [category] = await db
+    .select({ id: categoriesTable.id })
+    .from(categoriesTable)
+    .where(eq(categoriesTable.slug, 'restaurants_cafes'))
+  if (outing && owner && category) {
+    await owed().createDebt({
+      contactId: owner.id,
+      billCents: -outing.amountCents,
+      partCents: Math.floor(-outing.amountCents / 2),
+      categoryId: category.id,
+      bookingDate: outing.bookingDate,
+      label: 'Sortie',
+    })
+  }
   await setOwner(db, ownerId)
 }

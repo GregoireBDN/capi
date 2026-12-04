@@ -13,7 +13,10 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core'
 import { coreColumns } from '#/database/schema/core.schema'
-import { SHARED_CLAIM_STATES } from '#/database/schema/domain-enums'
+import {
+  SHARED_CLAIM_NOTERS,
+  SHARED_CLAIM_STATES,
+} from '#/database/schema/domain-enums'
 import { usersTable } from '#/user/user.schema'
 
 /** Longest title of a shared claim, what the other person reads. */
@@ -22,6 +25,11 @@ export const SHARED_TITLE_MAX = 80
 export const sharedClaimStateEnum = pgEnum(
   'shared_claim_state',
   SHARED_CLAIM_STATES,
+)
+
+export const sharedClaimNoterEnum = pgEnum(
+  'shared_claim_noter',
+  SHARED_CLAIM_NOTERS,
 )
 
 /**
@@ -83,6 +91,14 @@ export const contactLinksTable = pgTable(
  * `from_forgiven_cents`, `to_repaid_cents`), so the other side mirrors it in
  * its own rows. A side's receivable always has the claim's amount
  * (`shared_claims_amount_follows`); changing it makes the claim new again.
+ *
+ * Either side notes it (#705, `noted_by`): the one who owes may note
+ * « X a payé pour moi » (their `i_owe`, `to_receivable_id`); the one it is
+ * owed to then answers it and links it to an expense of theirs when they
+ * choose (`from_receivable_id`, null until then, and null again if they
+ * unlink it). The one who noted it writes the title, day and amount, the
+ * other answers; each side still writes its own receivable and what it
+ * settled.
  */
 export const sharedClaimsTable = pgTable(
   'shared_claims',
@@ -100,6 +116,8 @@ export const sharedClaimsTable = pgTable(
       .notNull()
       .references(() => usersTable.id, { onDelete: 'cascade' }),
     toReceivableId: uuid('to_receivable_id'),
+    /** Who noted it (#705); the other answers it. */
+    notedBy: sharedClaimNoterEnum('noted_by').notNull().default('creditor'),
     title: varchar('title', { length: SHARED_TITLE_MAX }).notNull(),
     bookedOn: date('booked_on', { mode: 'string' }).notNull(),
     /** Positive integer cents, the same on both sides. */

@@ -25,7 +25,9 @@ import type {
   AcceptLinkDto,
   AskLinkDto,
   ContactLinkInfoDto,
+  ExpenseGuessDto,
   IncomingLinkDto,
+  PendingClaimDto,
   SharedClaimInfoDto,
 } from './linked.dto'
 
@@ -305,6 +307,7 @@ export class LinkedService {
         fromUserId: c.fromUserId,
         fromReceivableId: c.fromReceivableId,
         toReceivableId: c.toReceivableId,
+        notedBy: c.notedBy,
         title: c.title,
         state: c.state,
         disputeNote: c.disputeNote,
@@ -319,41 +322,212 @@ export class LinkedService {
         ),
       )
     for (const row of rows) {
-      const mine = row.fromUserId === me
-      const id = mine ? row.fromReceivableId : row.toReceivableId
+      const creditor = row.fromUserId === me
+      const id = creditor ? row.fromReceivableId : row.toReceivableId
       if (id === null) continue
+      const iNoted = creditor === (row.notedBy === 'creditor')
       claims.set(id, {
-        notedBy: mine ? 'me' : 'them',
+        notedBy: iNoted ? 'me' : 'them',
         otherName: row.otherName,
         title: row.title,
         state: row.state,
         disputeNote: row.disputeNote,
-        removed: row.fromReceivableId === null,
+        removed:
+          (row.notedBy === 'creditor'
+            ? row.fromReceivableId
+            : row.toReceivableId) === null,
       })
     }
     return claims
   }
 
-  /** Per contact of the user, the claims they owe not answered yet. */
+  /**
+   * Per contact of the user, the claims the other noted for them and they
+   * have not answered yet (either way, #705), unless removed.
+   */
   async newByContact(executor: Executor): Promise<Map<string, number>> {
+    const c = sharedClaimsTable
+    const l = contactLinksTable
+    const contactId = sql<string>`case when ${l.fromUserId} = app_user_id() then ${l.fromContactId} else ${l.toContactId} end`
+    const rows = await executor
+      .select({ contactId, count: sql<number>`count(*)::int` })
+      .from(c)
+      .innerJoin(l, eq(l.id, c.linkId))
+      .where(and(eq(c.state, 'new'), ANSWERED_BY_ME, NOT_REMOVED))
+      .groupBy(contactId)
+    return new Map(rows.map((row) => [row.contactId, row.count]))
+  }
+
+  /**
+   * What the other noted as owed to the user (« X a payé pour moi », #705)
+   * that the user has not linked to an expense of theirs yet, unless
+   * removed: shown in « On me doit » with Capi's guess of the expense.
+   */
+  async pending(
+    executor: Executor,
+    contactId?: string,
+  ): Promise<PendingClaimDto[]> {
+    const c = sharedClaimsTable
+    const l = contactLinksTable
     const rows = await executor
       .select({
-        contactId: receivablesTable.contactId,
-        count: sql<number>`count(*)::int`,
+        claimId: c.id,
+        contactId: l.toContactId,
+        fromContactId: l.fromContactId,
+        linkFrom: l.fromUserId,
+        title: c.title,
+        bookedOn: c.bookedOn,
+        amountCents: c.amountCents,
+        state: c.state,
+        disputeNote: c.disputeNote,
+        otherName: usersTable.name,
       })
-      .from(sharedClaimsTable)
-      .innerJoin(
-        receivablesTable,
-        eq(receivablesTable.id, sharedClaimsTable.toReceivableId),
-      )
+      .from(c)
+      .innerJoin(l, eq(l.id, c.linkId))
+      .innerJoin(usersTable, eq(usersTable.id, c.toUserId))
       .where(
         and(
-          sql`${sharedClaimsTable.toUserId} = app_user_id()`,
-          eq(sharedClaimsTable.state, 'new'),
+          eq(c.notedBy, 'debtor'),
+          sql`${c.fromUserId} = app_user_id()`,
+          isNull(c.fromReceivableId),
+          isNotNull(c.toReceivableId),
         ),
       )
-      .groupBy(receivablesTable.contactId)
-    return new Map(rows.map((row) => [row.contactId, row.count]))
+      .orderBy(c.bookedOn, c.id)
+    const me = rows.length > 0 ? await currentUser(executor) : ''
+    const out: PendingClaimDto[] = []
+    for (const row of rows) {
+      const mine = (row.linkFrom === me ? row.fromContactId : row.contactId)!
+      if (contactId !== undefined && mine !== contactId) continue
+      out.push({
+        claimId: row.claimId,
+        contactId: mine,
+        otherName: row.otherName,
+        title: row.title,
+        bookedOn: row.bookedOn,
+        amountCents: row.amountCents,
+        state: row.state,
+        disputeNote: row.disputeNote,
+        guess: (await this.expenses(row.claimId, 1, executor))[0] ?? null,
+      })
+    }
+    return out
+  }
+
+  /**
+   * The user's expenses a claim noted for them may be on (#705), best
+   * first: paid from one of their accounts, not split, within a week of
+   * its day, with room left for it, not shared with that person yet.
+   */
+  async expenses(
+    claimId: string,
+    limit = 8,
+    executor: Executor = this.db,
+  ): Promise<ExpenseGuessDto[]> {
+    const claim = await this.pendingClaim(executor, claimId)
+    const t = transactionsTable
+    const used = sql`coalesce((select sum(r.amount_cents) from ${receivablesTable} r where r.transaction_id = ${t.id} and r.direction = 'owed_to_me'), 0) + coalesce((select sum(p.amount_cents) from ${receivablePaymentsTable} p where p.transaction_id = ${t.id}), 0)`
+    const days = sql`abs(${t.bookingDate} - ${claim.bookedOn}::date)`
+    const rows = await executor
+      .select({
+        transactionId: t.id,
+        label: sql<string>`coalesce(${t.merchant}, ${t.rawLabel})`,
+        bookingDate: t.bookingDate,
+        amountCents: t.amountCents,
+        categoryIcon: categoriesTable.icon,
+        categoryColor: categoriesTable.color,
+      })
+      .from(t)
+      .leftJoin(categoriesTable, eq(categoriesTable.id, t.categoryId))
+      .where(
+        and(
+          isNotNull(t.accountId),
+          eq(t.kind, 'expense'),
+          sql`-${t.amountCents} - (${used}) >= ${claim.amountCents}`,
+          sql`${days} <= 7`,
+          sql`not exists (select 1 from ${transactionSplitsTable} s where s.transaction_id = ${t.id})`,
+          sql`not exists (select 1 from ${receivablesTable} r where r.transaction_id = ${t.id} and r.contact_id = ${claim.contactId})`,
+        ),
+      )
+      .orderBy(
+        days,
+        sql`abs(-${t.amountCents} - 2 * ${claim.amountCents})`,
+        t.id,
+      )
+      .limit(limit)
+    return rows.map((row) => ({
+      transactionId: row.transactionId,
+      label: row.label,
+      bookingDate: row.bookingDate,
+      amountCents: -row.amountCents,
+      categoryIcon: row.categoryIcon,
+      categoryColor: row.categoryColor,
+    }))
+  }
+
+  /**
+   * A claim noted for the user as owed to them and not linked yet, locked
+   * when `lock`: its amount, day and the user's contact for the other.
+   */
+  async pendingClaim(executor: Executor, claimId: string, lock = false) {
+    const c = sharedClaimsTable
+    const l = contactLinksTable
+    const query = executor
+      .select({
+        id: c.id,
+        amountCents: c.amountCents,
+        bookedOn: c.bookedOn,
+        state: c.state,
+        contactId: sql<string>`case when ${l.fromUserId} = app_user_id() then ${l.fromContactId} else ${l.toContactId} end`,
+      })
+      .from(c)
+      .innerJoin(l, eq(l.id, c.linkId))
+      .where(
+        and(
+          eq(c.id, claimId),
+          eq(c.notedBy, 'debtor'),
+          sql`${c.fromUserId} = app_user_id()`,
+          isNull(c.fromReceivableId),
+          isNotNull(c.toReceivableId),
+        ),
+      )
+    const [claim] = lock ? await query.for('update', { of: c }) : await query
+    // The same answer for a claim that never existed or is someone else's.
+    if (!claim) throw new NotFoundException('Nothing to link here')
+    return claim
+  }
+
+  /** Links a claim noted for the user to their new share (`OwedService`). */
+  async linkShare(
+    tx: Tx,
+    claimId: string,
+    receivableId: string,
+    agree: boolean,
+  ): Promise<void> {
+    await tx
+      .update(sharedClaimsTable)
+      .set({
+        fromReceivableId: receivableId,
+        ...(agree ? { state: 'accepted' as const, disputeNote: null } : {}),
+      })
+      .where(eq(sharedClaimsTable.id, claimId))
+  }
+
+  /** « D’accord » / « Contester » on a claim not linked yet (#705). */
+  async answerPending(
+    claimId: string,
+    set: Pick<typeof sharedClaimsTable.$inferInsert, 'state' | 'disputeNote'>,
+  ): Promise<void> {
+    if (set.state === 'disputed' && !set.disputeNote?.trim()) {
+      throw new BadRequestException('note is empty')
+    }
+    await this.db.transaction(async (tx) => {
+      await this.pendingClaim(tx, claimId, true)
+      await tx
+        .update(sharedClaimsTable)
+        .set({ ...set, disputeNote: set.disputeNote?.trim() ?? null })
+        .where(eq(sharedClaimsTable.id, claimId))
+    })
   }
 
   /** « D’accord »: the user agrees with a claim they owe. */
@@ -375,12 +549,7 @@ export class LinkedService {
     const updated = await this.db
       .update(sharedClaimsTable)
       .set({ title: text })
-      .where(
-        and(
-          eq(sharedClaimsTable.fromReceivableId, receivableId),
-          sql`${sharedClaimsTable.fromUserId} = app_user_id()`,
-        ),
-      )
+      .where(notedByMeOn(receivableId))
       .returning({ id: sharedClaimsTable.id })
     if (updated.length === 0) {
       throw new NotFoundException('This share is not shared with anyone')
@@ -394,19 +563,17 @@ export class LinkedService {
     const updated = await this.db
       .update(sharedClaimsTable)
       .set(set)
-      .where(
-        and(
-          eq(sharedClaimsTable.toReceivableId, receivableId),
-          sql`${sharedClaimsTable.toUserId} = app_user_id()`,
-        ),
-      )
+      .where(answeredByMeOn(receivableId))
       .returning({ id: sharedClaimsTable.id })
     if (updated.length === 0) {
       throw new NotFoundException('Nobody noted this share for you')
     }
   }
 
-  /** Whether one of `receivableIds` is the side of a claim the user owes. */
+  /**
+   * Whether one of `receivableIds` is the side of a claim the user owes
+   * (noted by either): only the creditor lets it go.
+   */
   async owesClaimOn(
     executor: Executor,
     receivableIds: string[],
@@ -416,6 +583,29 @@ export class LinkedService {
       .select({ id: sharedClaimsTable.id })
       .from(sharedClaimsTable)
       .where(inArray(sharedClaimsTable.toReceivableId, receivableIds))
+      .limit(1)
+    return row !== undefined
+  }
+
+  /**
+   * Whether one of `receivableIds` is the side of a claim the other noted
+   * as owed by the user: disputed, never removed (#561). What the user
+   * noted themselves (#705) they remove like any item.
+   */
+  async owesNotedClaimOn(
+    executor: Executor,
+    receivableIds: string[],
+  ): Promise<boolean> {
+    if (receivableIds.length === 0) return false
+    const [row] = await executor
+      .select({ id: sharedClaimsTable.id })
+      .from(sharedClaimsTable)
+      .where(
+        and(
+          eq(sharedClaimsTable.notedBy, 'creditor'),
+          inArray(sharedClaimsTable.toReceivableId, receivableIds),
+        ),
+      )
       .limit(1)
     return row !== undefined
   }
@@ -451,15 +641,77 @@ export class LinkedService {
     const today = todayInParis(now)
     for (const link of links) {
       const mine = link.fromUserId === me
-      await this.shareNew(tx, {
+      const side = {
         linkId: link.id,
         contactId: (mine ? link.fromContactId : link.toContactId)!,
         otherId: (mine ? link.toUserId : link.fromUserId)!,
         acceptedAt: link.acceptedAt!,
-      })
+      }
+      await this.shareNew(tx, side)
+      await this.shareNewDebts(tx, me, side)
     }
-    await this.syncNoted(tx, me, today)
+    await this.syncNoted(tx, me, today, now)
     await this.syncOwed(tx, me, links, today, now)
+    await this.syncCredited(tx, me, today, now)
+  }
+
+  /**
+   * Shares the user's `i_owe` items towards a linked contact (« X a payé
+   * pour moi », #705) that are not a claim's side yet: those still open,
+   * and any made since the link. The other answers them in « On me doit ».
+   */
+  private async shareNewDebts(
+    tx: Tx,
+    me: string,
+    link: {
+      linkId: string
+      contactId: string
+      otherId: string
+      acceptedAt: Date
+    },
+  ): Promise<void> {
+    const r = receivablesTable
+    const t = transactionsTable
+    const s = transactionSplitsTable
+    const paid = sql`coalesce((select sum(p.amount_cents) from ${receivablePaymentsTable} p where p.receivable_id = ${r.id}), 0)`
+    const rows = await tx
+      .select({
+        id: r.id,
+        amountCents: r.amountCents,
+        bookingDate: t.bookingDate,
+        categoryName: categoriesTable.name,
+      })
+      .from(r)
+      .innerJoin(t, eq(t.id, r.transactionId))
+      .leftJoin(s, eq(s.id, r.splitId))
+      .leftJoin(
+        categoriesTable,
+        eq(categoriesTable.id, sql`coalesce(${s.categoryId}, ${t.categoryId})`),
+      )
+      .where(
+        and(
+          eq(r.contactId, link.contactId),
+          eq(r.direction, 'i_owe'),
+          sql`not exists (select 1 from ${sharedClaimsTable} c where c.to_receivable_id = ${r.id})`,
+          or(
+            sql`${r.amountCents} > ${paid} + ${r.forgivenCents}`,
+            gte(r.createdAt, link.acceptedAt),
+          ),
+        ),
+      )
+    if (rows.length === 0) return
+    await tx.insert(sharedClaimsTable).values(
+      rows.map((row) => ({
+        linkId: link.linkId,
+        notedBy: 'debtor' as const,
+        fromUserId: link.otherId,
+        toUserId: me,
+        toReceivableId: row.id,
+        title: row.categoryName ?? DEFAULT_TITLE,
+        bookedOn: row.bookingDate,
+        amountCents: row.amountCents,
+      })),
+    )
   }
 
   /**
@@ -518,17 +770,35 @@ export class LinkedService {
   }
 
   /** The claims the user noted: publish their side, mirror the other's. */
-  private async syncNoted(tx: Tx, me: string, today: string): Promise<void> {
+  private async syncNoted(
+    tx: Tx,
+    me: string,
+    today: string,
+    now: Date,
+  ): Promise<void> {
+    const c = sharedClaimsTable
     const claims = await tx
       .select()
-      .from(sharedClaimsTable)
+      .from(c)
       .where(
-        and(
-          eq(sharedClaimsTable.fromUserId, me),
-          isNotNull(sharedClaimsTable.fromReceivableId),
+        or(
+          and(
+            eq(c.notedBy, 'creditor'),
+            eq(c.fromUserId, me),
+            isNotNull(c.fromReceivableId),
+          ),
+          and(
+            eq(c.notedBy, 'debtor'),
+            eq(c.toUserId, me),
+            isNotNull(c.toReceivableId),
+          ),
         ),
       )
     for (const claim of claims) {
+      if (claim.notedBy === 'debtor') {
+        await this.syncNotedDebt(tx, claim, today, now)
+        continue
+      }
       const receivableId = claim.fromReceivableId!
       const own = await this.settledOn(tx, receivableId)
       if (!own) continue
@@ -569,6 +839,176 @@ export class LinkedService {
     }
   }
 
+  /**
+   * A claim the user noted as owed by them (#705): publish its day, amount
+   * and what they repaid; mirror what the creditor received or let go.
+   */
+  private async syncNotedDebt(
+    tx: Tx,
+    claim: typeof sharedClaimsTable.$inferSelect,
+    today: string,
+    now: Date,
+  ): Promise<void> {
+    const receivableId = claim.toReceivableId!
+    const own = await this.settledOn(tx, receivableId)
+    if (!own) return
+    const set: Partial<typeof sharedClaimsTable.$inferInsert> = {}
+    if (own.amountCents !== claim.amountCents) {
+      set.amountCents = own.amountCents
+      set.state = 'new'
+      set.disputeNote = null
+    }
+    if (own.bookingDate !== claim.bookedOn) set.bookedOn = own.bookingDate
+    const room = own.amountCents - own.realCents
+    const forgiven = Math.max(0, Math.min(claim.fromForgivenCents, room))
+    const mirrored = Math.max(
+      0,
+      Math.min(claim.fromRepaidCents - own.realCents, room - forgiven),
+    )
+    // Lowered first, raised last: the share is never exceeded.
+    if (mirrored < own.mirroredCents) {
+      await this.setMirrored(tx, receivableId, mirrored, own, today)
+    }
+    if (forgiven !== own.forgivenCents) {
+      await this.setForgiven(tx, receivableId, forgiven, now)
+    }
+    if (mirrored > own.mirroredCents) {
+      await this.setMirrored(tx, receivableId, mirrored, own, today)
+    }
+    if (own.realCents !== claim.toRepaidCents) set.toRepaidCents = own.realCents
+    if (Object.keys(set).length > 0) {
+      await tx
+        .update(sharedClaimsTable)
+        .set(set)
+        .where(eq(sharedClaimsTable.id, claim.id))
+    }
+  }
+
+  /**
+   * The claims noted for the user as owed to them (#705): once they linked
+   * one to an expense, it follows the amount (or goes back to « à relier »
+   * when it no longer fits), mirrors what the other repaid and publishes
+   * what the user received or let go. Removed by the other: gone here too
+   * unless settled.
+   */
+  private async syncCredited(
+    tx: Tx,
+    me: string,
+    today: string,
+    now: Date,
+  ): Promise<void> {
+    const c = sharedClaimsTable
+    const claims = await tx
+      .select()
+      .from(c)
+      .where(and(eq(c.notedBy, 'debtor'), eq(c.fromUserId, me)))
+    for (const claim of claims) {
+      const receivableId = claim.fromReceivableId
+      if (receivableId === null) {
+        if (claim.toReceivableId === null) {
+          await tx.delete(c).where(eq(c.id, claim.id))
+        } else if (
+          claim.fromRepaidCents !== 0 ||
+          claim.fromForgivenCents !== 0
+        ) {
+          await tx
+            .update(c)
+            .set({ fromRepaidCents: 0, fromForgivenCents: 0 })
+            .where(eq(c.id, claim.id))
+        }
+        continue
+      }
+      const own = await this.settledOn(tx, receivableId)
+      if (!own) continue
+      if (claim.toReceivableId === null) {
+        if (own.realCents + own.forgivenCents === 0) {
+          await this.unlinkShare(tx, claim.id, receivableId, own, today)
+          await tx.delete(c).where(eq(c.id, claim.id))
+        }
+        continue
+      }
+      if (own.amountCents !== claim.amountCents) {
+        const fits =
+          claim.amountCents >= own.realCents &&
+          claim.amountCents - own.amountCents <=
+            (await this.roomOn(tx, own.transactionId))
+        if (!fits) {
+          // It no longer fits: back to « à relier », unless repaid here.
+          if (own.realCents === 0) {
+            await this.setForgiven(tx, receivableId, 0, now)
+            await this.unlinkShare(tx, claim.id, receivableId, own, today)
+            await tx
+              .update(c)
+              .set({ fromRepaidCents: 0, fromForgivenCents: 0 })
+              .where(eq(c.id, claim.id))
+          }
+          continue
+        }
+        await this.setMirrored(tx, receivableId, 0, own, today)
+        const forgiven = Math.min(
+          own.forgivenCents,
+          claim.amountCents - own.realCents,
+        )
+        if (forgiven !== own.forgivenCents) {
+          await this.setForgiven(tx, receivableId, forgiven, now)
+          own.forgivenCents = forgiven
+        }
+        await tx
+          .update(receivablesTable)
+          .set({ amountCents: claim.amountCents })
+          .where(eq(receivablesTable.id, receivableId))
+        own.amountCents = claim.amountCents
+      }
+      const mirrored = Math.max(
+        0,
+        Math.min(
+          claim.toRepaidCents - own.realCents,
+          own.amountCents - own.realCents - own.forgivenCents,
+        ),
+      )
+      await this.setMirrored(tx, receivableId, mirrored, own, today)
+      const set: Partial<typeof sharedClaimsTable.$inferInsert> = {}
+      if (own.realCents !== claim.fromRepaidCents) {
+        set.fromRepaidCents = own.realCents
+      }
+      if (own.forgivenCents !== claim.fromForgivenCents) {
+        set.fromForgivenCents = own.forgivenCents
+      }
+      if (Object.keys(set).length > 0) {
+        await tx.update(c).set(set).where(eq(c.id, claim.id))
+      }
+    }
+  }
+
+  /** The user's share of a claim goes; the claim waits to be linked again. */
+  private async unlinkShare(
+    tx: Tx,
+    claimId: string,
+    receivableId: string,
+    own: Settled,
+    today: string,
+  ): Promise<void> {
+    await this.setMirrored(tx, receivableId, 0, own, today)
+    await tx
+      .update(sharedClaimsTable)
+      .set({ fromReceivableId: null })
+      .where(eq(sharedClaimsTable.id, claimId))
+    await tx
+      .delete(receivablesTable)
+      .where(eq(receivablesTable.id, receivableId))
+  }
+
+  /** What is left on an expense for more shares (unsplit expenses only). */
+  private async roomOn(tx: Tx, transactionId: string): Promise<number> {
+    const [row] = await tx.execute<{ room: string }>(
+      sql`select (-t.amount_cents
+        - coalesce((select sum(r.amount_cents) from ${receivablesTable} r where r.transaction_id = t.id and r.direction = 'owed_to_me'), 0)
+        - coalesce((select sum(p.amount_cents) from ${receivablePaymentsTable} p where p.transaction_id = t.id), 0))::bigint as room
+        from ${transactionsTable} t where t.id = ${transactionId}`,
+    )
+    return Number(row?.room ?? 0)
+  }
+
   /** The claims the user owes: write, follow and mirror their side. */
   private async syncOwed(
     tx: Tx,
@@ -591,7 +1031,12 @@ export class LinkedService {
     const claims = await tx
       .select()
       .from(sharedClaimsTable)
-      .where(eq(sharedClaimsTable.toUserId, me))
+      .where(
+        and(
+          eq(sharedClaimsTable.notedBy, 'creditor'),
+          eq(sharedClaimsTable.toUserId, me),
+        ),
+      )
     for (const claim of claims) {
       if (claim.toReceivableId === null) {
         if (claim.fromReceivableId === null) {
@@ -789,6 +1234,46 @@ interface Settled {
   realCents: number
   /** What the other side settled, mirrored here. */
   mirroredCents: number
+}
+
+const c = sharedClaimsTable
+
+/** Claims the signed-in user answers (the other noted them). */
+const ANSWERED_BY_ME = sql`case when ${c.notedBy} = 'creditor' then ${c.toUserId} else ${c.fromUserId} end = app_user_id()`
+
+/** Claims whose noter still holds their share. */
+const NOT_REMOVED = sql`(case when ${c.notedBy} = 'creditor' then ${c.fromReceivableId} else ${c.toReceivableId} end) is not null`
+
+/** The claim the signed-in user noted, on their share `receivableId`. */
+function notedByMeOn(receivableId: string) {
+  return or(
+    and(
+      eq(c.notedBy, 'creditor'),
+      eq(c.fromReceivableId, receivableId),
+      sql`${c.fromUserId} = app_user_id()`,
+    ),
+    and(
+      eq(c.notedBy, 'debtor'),
+      eq(c.toReceivableId, receivableId),
+      sql`${c.toUserId} = app_user_id()`,
+    ),
+  )
+}
+
+/** The claim the signed-in user answers, on their share `receivableId`. */
+function answeredByMeOn(receivableId: string) {
+  return or(
+    and(
+      eq(c.notedBy, 'creditor'),
+      eq(c.toReceivableId, receivableId),
+      sql`${c.toUserId} = app_user_id()`,
+    ),
+    and(
+      eq(c.notedBy, 'debtor'),
+      eq(c.fromReceivableId, receivableId),
+      sql`${c.fromUserId} = app_user_id()`,
+    ),
+  )
 }
 
 /** The signed-in user (`app.user_id`). */

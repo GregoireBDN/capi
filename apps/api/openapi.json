@@ -6427,6 +6427,177 @@
         ]
       }
     },
+    "/api/shared-claims/expenses": {
+      "get": {
+        "description": "What a linked person noted as owed to you (#705), not linked yet: your expenses a week around its day with room for it, likeliest first.",
+        "operationId": "LinkedController_expenses",
+        "parameters": [
+          {
+            "name": "claimId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ExpenseGuessDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Nothing to link here."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Expenses a claim noted for you may be on",
+        "tags": [
+          "Owed"
+        ]
+      }
+    },
+    "/api/shared-claims/link": {
+      "post": {
+        "description": "« D’accord » with the expense Capi found or another (#705): a share of it for them, of the noted amount. Session only.",
+        "operationId": "LinkedController_linkPending",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkPendingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceivableDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not an expense of yours, or no room."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Nothing to link here."
+          },
+          "409": {
+            "description": "They already have a share of it."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Link what a linked person noted to one of your expenses",
+        "tags": [
+          "Owed"
+        ]
+      }
+    },
+    "/api/shared-claims/agree": {
+      "post": {
+        "description": "« D’accord » without an expense yet (#705). Session only.",
+        "operationId": "LinkedController_agreePending",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PendingClaimRefDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Nothing to answer here."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Agree with what a linked person noted, before linking it",
+        "tags": [
+          "Owed"
+        ]
+      }
+    },
+    "/api/shared-claims/dispute": {
+      "post": {
+        "description": "« Contester », with a word for them (#705). Session only.",
+        "operationId": "LinkedController_disputePending",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisputePendingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Nothing to answer here."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Dispute what a linked person noted, before linking it",
+        "tags": [
+          "Owed"
+        ]
+      }
+    },
     "/api/budgets": {
       "get": {
         "description": "Planned income vs received (`income`, `income` lines of each planned category, transfers never), the balance of the plan (`plan.toSaveCents`) and, per budgeted expense category: target in effect, spent (expense transactions of the category, refunds deducted, transfers never counted), remaining, share used and status; totals; the spending outside budgeted categories; and how far the month’s data goes (`period`). Without `month`: the current month when it has data, else the month the data stops in.",
@@ -17344,6 +17515,109 @@
           "history"
         ]
       },
+      "ExpenseGuessDto": {
+        "type": "object",
+        "properties": {
+          "transactionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string",
+            "description": "Merchant, else bank label."
+          },
+          "bookingDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "amountCents": {
+            "type": "number",
+            "description": "Paid, positive cents."
+          },
+          "categoryIcon": {
+            "nullable": true,
+            "description": "Icon shown with the category (a Lucide icon name).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CategoryIcon"
+              }
+            ]
+          },
+          "categoryColor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "transactionId",
+          "label",
+          "bookingDate",
+          "amountCents",
+          "categoryIcon",
+          "categoryColor"
+        ]
+      },
+      "PendingClaimDto": {
+        "type": "object",
+        "properties": {
+          "claimId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "contactId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The user’s contact for the other."
+          },
+          "otherName": {
+            "type": "string",
+            "description": "The other user’s name."
+          },
+          "title": {
+            "type": "string"
+          },
+          "bookedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "amountCents": {
+            "type": "number",
+            "description": "Positive cents."
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SharedClaimState"
+              }
+            ]
+          },
+          "disputeNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "guess": {
+            "nullable": true,
+            "description": "The likeliest expense (a week around its day), else null.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ExpenseGuessDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "claimId",
+          "contactId",
+          "otherName",
+          "title",
+          "bookedOn",
+          "amountCents",
+          "state",
+          "disputeNote",
+          "guess"
+        ]
+      },
       "ExpectedRepaymentStatus": {
         "type": "string",
         "enum": [
@@ -17526,6 +17800,13 @@
               }
             ]
           },
+          "pendingClaims": {
+            "description": "What they noted as owed to the user, not linked to an expense of theirs yet (#705), oldest first; counted in `owedToMe` totals.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PendingClaimDto"
+            }
+          },
           "iOwe": {
             "description": "« Vous lui devez ».",
             "allOf": [
@@ -17567,6 +17848,7 @@
         "required": [
           "contact",
           "owedToMe",
+          "pendingClaims",
           "iOwe",
           "expected",
           "sharedItems",
@@ -18212,6 +18494,57 @@
         },
         "required": [
           "title"
+        ]
+      },
+      "LinkPendingDto": {
+        "type": "object",
+        "properties": {
+          "claimId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "transactionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One of the user’s expenses, not split."
+          },
+          "agree": {
+            "type": "boolean",
+            "description": "« D’accord » at the same time (default true)."
+          }
+        },
+        "required": [
+          "claimId",
+          "transactionId"
+        ]
+      },
+      "PendingClaimRefDto": {
+        "type": "object",
+        "properties": {
+          "claimId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "claimId"
+        ]
+      },
+      "DisputePendingDto": {
+        "type": "object",
+        "properties": {
+          "claimId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "claimId",
+          "note"
         ]
       },
       "BudgetPrepaidDto": {

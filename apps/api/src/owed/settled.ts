@@ -55,14 +55,17 @@ export async function assertNoSettledShare(
     )
     .limit(1)
   if (settled) throw new ConflictException(SETTLED_SHARE_MESSAGE)
-  // The side of a linked person's claim the owner owes (#561): disputed,
-  // never removed (the database refuses it too).
+  // The side of a claim a linked person noted as owed by the owner (#561):
+  // disputed, never removed (the database refuses it too).
   const [owed] = await executor
     .select({ id: receivablesTable.id })
     .from(receivablesTable)
     .innerJoin(
       sharedClaimsTable,
-      eq(sharedClaimsTable.toReceivableId, receivablesTable.id),
+      and(
+        eq(sharedClaimsTable.toReceivableId, receivablesTable.id),
+        eq(sharedClaimsTable.notedBy, 'creditor'),
+      ),
     )
     .where(inArray(receivablesTable.transactionId, transactionIds))
     .limit(1)

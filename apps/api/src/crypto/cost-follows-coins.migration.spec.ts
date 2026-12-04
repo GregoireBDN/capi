@@ -51,15 +51,17 @@ describe.skipIf(!process.env.DATABASE_URL)(
     it('moves a single-asset base to its opening, drops the others, keeps typed figures only', async () => {
       await client
         .begin(async (sql) => {
-          await sql.unsafe(`
-            ALTER TABLE accounts DROP CONSTRAINT accounts_invested_base_type;
-            ALTER TABLE crypto_movements DROP CONSTRAINT crypto_movements_given_cost;
-          `)
-          // Rows need an owner since 0058 (ADR 0009).
+          // Rows need an owner since 0058 (ADR 0009). Written before the
+          // ALTER TABLEs: a spec running alongside writes the same owner,
+          // then accounts, so taking the table locks first would deadlock.
           const [owner] = await sql`
             INSERT INTO users (email, name) VALUES ('spec-owner@capi.test', 'Spec owner')
             RETURNING id
           `
+          await sql.unsafe(`
+            ALTER TABLE accounts DROP CONSTRAINT accounts_invested_base_type;
+            ALTER TABLE crypto_movements DROP CONSTRAINT crypto_movements_given_cost;
+          `)
           await sql`select set_config('app.user_id', ${owner.id}, true)`
           const syncedAt = '2026-11-01T08:00:00Z'
           const [single] = await sql`

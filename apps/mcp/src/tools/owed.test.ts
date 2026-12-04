@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import type {
   ContactDto,
+  ContactOwedDto,
   OwedSummaryDto,
   ReceivableDto,
   RepaymentOptionsDto,
@@ -275,6 +276,60 @@ describe('owed_to_me', () => {
     expect(text).toContain('- Sam : 30,00 € de chaque côté')
     expect(text).toContain(
       'Demandes de liaison (à accepter dans l’app) :\n- Camille',
+    )
+  })
+
+  it('lists what a linked person noted, not linked to an expense yet (#705)', async () => {
+    const empty = {
+      totals: {
+        totalCents: 0,
+        repaidCents: 0,
+        forgivenCents: 0,
+        openCents: 0,
+      },
+      open: [],
+      history: [],
+    }
+    const detail: ContactOwedDto = {
+      contact: contact(ALEX, 'Alex', 1200),
+      owedToMe: {
+        ...empty,
+        totals: { ...empty.totals, totalCents: 1200, openCents: 1200 },
+      },
+      pendingClaims: [
+        {
+          claimId: ITEM,
+          contactId: ALEX,
+          otherName: 'Alex Fictif',
+          title: 'Cinéma',
+          bookedOn: '2026-11-28',
+          amountCents: 1200,
+          state: 'new',
+          disputeNote: null,
+          guess: {
+            transactionId: DINNER,
+            label: 'Pathé fictif',
+            bookingDate: '2026-11-28',
+            amountCents: 2400,
+            categoryIcon: null,
+            categoryColor: null,
+          },
+        },
+      ],
+      iOwe: empty,
+      expected: [],
+      sharedItems: [],
+      offsets: [],
+      offer: null,
+    }
+    const { call } = await connect({
+      'GET /api/contacts': [contact(ALEX, 'Alex', 1200)],
+      [`GET /api/contacts/${ALEX}/owed`]: detail,
+    })
+    const { text, isError } = await call('owed_to_me', { contact: 'Alex' })
+    expect(isError).toBe(false)
+    expect(text).toContain(
+      '- 28/11/2026 · Cinéma · 12,00 € · nouveau · sans doute Pathé fictif du 28/11/2026',
     )
   })
 
