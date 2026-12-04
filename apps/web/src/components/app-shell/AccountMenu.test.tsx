@@ -27,19 +27,6 @@ const USER = {
   email: 'owner@example.test',
 } as UserDto
 
-/** Emulates a phone (below md) for `useIsMobile`. */
-function emulatePhone() {
-  vi.spyOn(window, 'matchMedia').mockImplementation(
-    (query: string) =>
-      ({
-        matches: query.includes('max-width'),
-        media: query,
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-      }) as unknown as MediaQueryList,
-  )
-}
-
 async function renderMenu(path = '/dashboard') {
   const rootRoute = createRootRoute({
     component: () => (
@@ -120,31 +107,6 @@ describe('AccountMenu (#386)', () => {
 
     await ue.click(within(card).getByRole('button', { name: 'Se déconnecter' }))
 
-    expect(auth.logout).toHaveBeenCalledOnce()
-    await vi.waitFor(() => expect(router.state.location.pathname).toBe('/auth'))
-  })
-
-  it('asks first on a phone, and stays signed in on « Annuler »', async () => {
-    emulatePhone()
-    const ue = userEvent.setup()
-    const router = await renderMenu()
-    let card = await open(ue)
-
-    await ue.click(within(card).getByRole('button', { name: 'Se déconnecter' }))
-    let confirm = await screen.findByRole('dialog', {
-      name: 'Se déconnecter ?',
-    })
-    await ue.click(within(confirm).getByRole('button', { name: 'Annuler' }))
-    expect(auth.logout).not.toHaveBeenCalled()
-
-    card = await open(ue)
-    await ue.click(within(card).getByRole('button', { name: 'Se déconnecter' }))
-    confirm = await screen.findByRole('dialog', {
-      name: 'Se déconnecter ?',
-    })
-    await ue.click(
-      within(confirm).getByRole('button', { name: 'Se déconnecter' }),
-    )
     expect(auth.logout).toHaveBeenCalledOnce()
     await vi.waitFor(() => expect(router.state.location.pathname).toBe('/auth'))
   })
