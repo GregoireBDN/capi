@@ -145,7 +145,8 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
 
   return (
     <div className="@container mx-auto max-w-2xl space-y-4 pb-4">
-      <PageHeader title="Bilan du mois" />
+      {/* One « Bilans » page, « Mois · Année » on its toolbar (#712). */}
+      <PageHeader title="Bilans" />
 
       <MonthToolbar
         navigator={

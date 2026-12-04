@@ -29,7 +29,7 @@ export function PageTabs<TKey extends string>({
   tabs: readonly PageTab<TKey>[]
   current: TKey
   /** The search each tab carries (the month shown, when both are month pages). */
-  search?: (tab: PageTab<TKey>) => Record<string, string>
+  search?: (tab: PageTab<TKey>) => Record<string, string | number>
 }) {
   return (
     <nav

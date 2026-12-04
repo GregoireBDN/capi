@@ -9,7 +9,11 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute('/_app/year-review')({
   // Its year is in the month bar, like a month page's month (#401).
-  staticData: { monthBar: true },
+  staticData: {
+    monthBar: true,
+    // « Mois · Année », one « Bilans » entry (#712).
+    pageTabs: { page: 'reviews', tab: 'year' },
+  },
   validateSearch: (search: Record<string, unknown>) => {
     const { year } = searchSchema.parse(search)
     return year ? { year } : {}
