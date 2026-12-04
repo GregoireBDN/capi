@@ -32,6 +32,8 @@ vi.mock('@tanstack/react-start/server', () => ({
   getRequest: () => ctx().request,
   getRequestHeader: (name: string) =>
     ctx().request.headers.get(name) ?? undefined,
+  // The browser's socket address: not a trusted proxy, so it is the client.
+  getRequestIP: () => '203.0.113.9',
   appendResponseHeader: (name: string, value: string | string[]) => {
     for (const item of [value].flat()) ctx().responseHeaders.append(name, item)
   },
@@ -128,6 +130,15 @@ describe('requireUser during SSR', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.unstubAllEnvs()
+  })
+
+  it("sends the browser's IP to the API, on `me` and on the refresh (#668)", async () => {
+    await onPageRequest('token=expired; refresh_token=r0', requireUser)
+
+    const sent = fetchMock.mock.calls.map(([, init]) =>
+      new Headers(init?.headers).get('x-forwarded-for'),
+    )
+    expect(sent).toEqual(['203.0.113.9', '203.0.113.9', '203.0.113.9'])
   })
 
   it('renders with a valid access token and sets no cookie', async () => {

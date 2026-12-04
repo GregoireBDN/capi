@@ -227,7 +227,7 @@ export async function proxyToApi(
   )
 
   if (request.method === 'POST' && url.pathname === REFRESH_PATH) {
-    const response = await proxyRefresh(request, target)
+    const response = await proxyRefresh(request, { ...target, clientIp })
     if (response) return response
   }
   if (url.pathname === LOGOUT_PATH) forgetRefreshes()
