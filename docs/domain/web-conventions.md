@@ -2,6 +2,8 @@
 
 Split into three files by #627, so a thread loads only the part it changes. The headings below keep the old anchors, so older links still land.
 
+The design system in short (tokens generated from `globals.css`, the look, the Do's and Don'ts) is [`DESIGN.md`](../../DESIGN.md) (#693); this file keeps the details and the owner's choices.
+
 | File                                           | What it holds                                                                                                                      |
 | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | [`web-shell.md`](web-shell.md)                 | The authenticated layout, the header, the sidebar and navigation, page headers and actions, settings pages                         |
