@@ -15,7 +15,7 @@ It keeps the product, the non-negotiable rules, the workflow, the commands and t
 - savings and investments (PEA, life insurance, employee savings, crypto);
 - an end-of-month forecast.
 
-It is prototyped locally first, then deployed on a VPS and used from the phone as a PWA, ideally reachable only through Tailscale. Today there is exactly one user: no public sign-up, no third-party analytics. A few invited users, each seeing only their own data and what they choose to share, are being built (#538, [ADR 0009](docs/adr/0009-several-users.md)); sign-up stays invitation only.
+It is prototyped locally first, then deployed on a VPS and used from the phone as a PWA, reachable only through Tailscale until the public go-live of [ADR 0010](docs/adr/0010-public-internet.md) (accepted, #554): then only `capi.<domain>` is public, the admin, staging and previews stay on the tailnet, and sign-up stays by invitation. Today there is exactly one user: no public sign-up, no third-party analytics. A few invited users, each seeing only their own data and what they choose to share, are being built (#538, [ADR 0009](docs/adr/0009-several-users.md)); sign-up stays invitation only.
 
 ## Domain rules
 
