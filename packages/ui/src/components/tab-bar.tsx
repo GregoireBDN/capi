@@ -163,7 +163,7 @@ function TabBarEdge() {
 
 /**
  * Tab Bar Link
- * One place: its icon (26px), its name under it (11px semi-bold; 10px and
+ * One place: its icon (26px), its name under it (11px semi-bold; 10px medium and
  * tighter where the bar is narrower than 352px, so a fifth of the capsule
  * at 320px holds « Mouvements » whole), the whole height of the capsule to
  * the touch. The current one, on the pill, has its icon and name in
@@ -198,7 +198,7 @@ function TabBarLink({
           />
         )}
       </span>
-      <span className="text-[11px] leading-none font-semibold tracking-[-0.01em] whitespace-nowrap @max-[22rem]/tab-bar:text-[10px] @max-[22rem]/tab-bar:tracking-[-0.04em]">
+      <span className="text-[11px] leading-none font-semibold tracking-[-0.01em] whitespace-nowrap @max-[22rem]/tab-bar:text-[10px] @max-[22rem]/tab-bar:font-medium @max-[22rem]/tab-bar:tracking-[-0.045em]">
         {label}
       </span>
     </>
