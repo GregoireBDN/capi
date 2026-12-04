@@ -193,6 +193,24 @@ describe('proxyToApi (/api/* → API)', () => {
     expect(ssr.user).toEqual({ id: 'u1' })
   })
 
+  it('sends the client IP with a refresh it makes itself (#668)', async () => {
+    const api = upstream(() => rotatedResponse())
+
+    await proxyToApi(
+      new Request('http://web.test/api/auth/refresh', {
+        method: 'POST',
+        headers: { cookie: 'refresh_token=refresh-0' },
+      }),
+      { apiUrl: API_URL, fetch: api.fetch },
+      '203.0.113.7',
+    )
+
+    expect(api.calls).toHaveLength(1)
+    expect(new Headers(api.calls[0].init.headers).get('x-forwarded-for')).toBe(
+      '203.0.113.7',
+    )
+  })
+
   it('lets the API answer a refresh without a refresh cookie', async () => {
     const api = upstream(() =>
       Response.json({ statusCode: 401 }, { status: 401 }),

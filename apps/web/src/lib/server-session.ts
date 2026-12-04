@@ -66,10 +66,23 @@ export const SSR_RETRY_MAX_MS = 2_000
 export interface ApiTarget {
   /** Origin of the API as seen from the web server, e.g. `http://api:4000`. */
   apiUrl: string
+  /**
+   * The browser's IP (`resolveClientIp`), sent as `X-Forwarded-For` so the
+   * API rate-limits each client on its own rather than every SSR call and
+   * refresh as the web server's one address (#668).
+   */
+  clientIp?: string
   /** Injectable for tests; defaults to the global `fetch`. */
   fetch?: typeof fetch
   /** Injectable for tests; defaults to a timer. */
   sleep?: (ms: number) => Promise<void>
+}
+
+/** The `X-Forwarded-For` header naming the browser, when known. */
+export function forwardedFor(target: Pick<ApiTarget, 'clientIp'>): {
+  'x-forwarded-for'?: string
+} {
+  return target.clientIp ? { 'x-forwarded-for': target.clientIp } : {}
 }
 
 /** Result of a `POST /api/auth/refresh`, replayable to several callers. */
@@ -260,7 +273,7 @@ async function requestRefresh(
       new URL(REFRESH_PATH, target.apiUrl),
       {
         method: 'POST',
-        headers: { cookie: `${name}=${value}` },
+        headers: { cookie: `${name}=${value}`, ...forwardedFor(target) },
         redirect: 'manual',
       },
     )
@@ -304,7 +317,10 @@ async function fetchMeOnce(
   const doFetch = target.fetch ?? fetch
   try {
     const res = await doFetch(new URL(ME_PATH, target.apiUrl), {
-      headers: cookieHeader ? { cookie: cookieHeader } : {},
+      headers: {
+        ...(cookieHeader ? { cookie: cookieHeader } : {}),
+        ...forwardedFor(target),
+      },
       redirect: 'manual',
     })
     if (!res.ok) {

@@ -3,6 +3,9 @@ import path from 'node:path'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { AUDIT_ACCOUNTS, AUDIT_STORAGE } from './mobile-layout.setup'
+import { AUDIT_ATTACHMENT, CHECKS } from './mobile-layout.checks'
+import type { AuditReport, Check } from './mobile-layout.checks'
+import { KNOWN_FAILURES } from './mobile-layout.known'
 
 /**
  * Mobile layout audit (issue #27), run with `playwright.mobile.config.ts`:
@@ -15,6 +18,9 @@ import { AUDIT_ACCOUNTS, AUDIT_STORAGE } from './mobile-layout.setup'
  * a throwaway database, never the real one) and the owner's credentials in
  * MOBILE_AUDIT_EMAIL / MOBILE_AUDIT_PASSWORD. Screenshots and a JSON report
  * per page go to MOBILE_AUDIT_OUT (default `test-results/mobile-layout`).
+ *
+ * The failures already on `main` when CI started running it (#668) are listed
+ * in `mobile-layout.known.ts`: reported, but only a new one fails the run.
  */
 
 const EMAIL = process.env['MOBILE_AUDIT_EMAIL'] ?? ''
@@ -22,6 +28,17 @@ const PASSWORD = process.env['MOBILE_AUDIT_PASSWORD'] ?? ''
 const OUT = process.env['MOBILE_AUDIT_OUT'] ?? 'test-results/mobile-layout'
 const MIN_TARGET = 44
 const MIN_INPUT_FONT = 16
+
+/**
+ * A client address of its own for each test (198.18.0.0/15, the range kept
+ * for benchmarks), sent as `X-Forwarded-For`. A web server that trusts the
+ * runner (loopback, the default `TRUSTED_PROXIES`) passes it on, so every test
+ * gets its own bucket of the API's per-IP rate limit (60 requests a minute)
+ * instead of sharing one; a server that does not trust the runner ignores it.
+ */
+let nextClient = 0
+const clientAddress = (workerIndex: number) =>
+  `198.18.${workerIndex % 256}.${nextClient++ % 256}`
 
 type Step = (page: Page) => Promise<void>
 type Scenario = {
@@ -88,7 +105,11 @@ const SCENARIOS: Array<Scenario> = [
     name: 'auth-forgot',
     path: '/auth',
     signedIn: false,
-    step: clickFirst(/oubli/i),
+    // The password form is behind « Mot de passe » (passkey first).
+    step: async (page) => {
+      await page.getByRole('button', { name: /^Mot de passe$/ }).click()
+      await clickFirst(/oubli/i)(page)
+    },
   },
   { name: 'dashboard', path: '/dashboard' },
   {
@@ -179,7 +200,8 @@ const SCENARIOS: Array<Scenario> = [
     name: 'transactions-add',
     path: '/transactions?month=all',
     step: async (page) => {
-      await pageAction(/^Ajouter une opération$/)(page)
+      // « Ajouter une opération » became one item per kind (#386).
+      await pageAction(/^Ajouter un revenu$/)(page)
       await page.getByRole('dialog').waitFor()
     },
   },
@@ -236,7 +258,7 @@ const SCENARIOS: Array<Scenario> = [
       const list = dialog.getByRole('radiogroup', { name: 'Catégorie' })
       await list.getByRole('radio').first().click()
       await dialog.getByLabel(/^Addition payée par/).fill('60')
-      await dialog.getByRole('button', { name: 'Suivant' }).click()
+      await dialog.getByRole('button', { name: 'Suivant', exact: true }).click()
       await dialog.getByText(/^Je dois à/).waitFor()
     },
   },
@@ -245,7 +267,10 @@ const SCENARIOS: Array<Scenario> = [
     name: 'import-preview',
     path: '/import',
     step: async (page) => {
-      await clickFirst(/^Reprendre$/)(page)
+      // Only when an import waits for its preview (none in the demo data).
+      const resume = page.getByRole('button', { name: /^Reprendre$/ }).first()
+      test.skip(!(await resume.isVisible()), 'No import to resume')
+      await resume.click()
       await page
         .getByRole('button', { name: /Valider|Confirmer l’import/ })
         .waitFor()
@@ -553,6 +578,10 @@ test.describe('mobile layout', () => {
         const context = await browser.newContext({
           ...info.project.use,
           storageState: s.signedIn === false ? undefined : AUDIT_STORAGE,
+          extraHTTPHeaders: {
+            ...info.project.use.extraHTTPHeaders,
+            'X-Forwarded-For': clientAddress(info.workerIndex),
+          },
         })
         const page = await context.newPage()
         await page.emulateMedia({
@@ -608,19 +637,55 @@ test.describe('mobile layout', () => {
           path.join(dir, `${s.name}.json`),
           JSON.stringify(result, null, 2),
         )
-        expect.soft(result.overflow, 'horizontal scroll').toBe(false)
-        expect
-          .soft(result.dialogOverflow, 'dialog scrolling sideways')
-          .toEqual([])
-        expect
-          .soft(result.smallTargets, `targets < ${MIN_TARGET}px`)
-          .toEqual([])
-        expect
-          .soft(result.overflowingText, 'text wider than its box')
-          .toEqual([])
-        expect
-          .soft(result.smallInputs, `inputs < ${MIN_INPUT_FONT}px`)
-          .toEqual([])
+        // What each check found, as lines for the CI summary
+        // (mobile-layout.reporter.ts).
+        const found: Record<Check, Array<string>> = {
+          overflow: result.overflow
+            ? [`page ${result.scrollWidth}px wide`]
+            : [],
+          dialogOverflow: result.dialogOverflow,
+          smallTargets: result.smallTargets.map(
+            (i) => `<${i.tag}> « ${i.text} » ${i.w}×${i.h}px`,
+          ),
+          overflowingText: result.overflowingText.map(
+            (i) =>
+              `<${i.tag}> « ${i.text} » ${
+                i.h > i.w ? `${i.h}px in ${i.w}px` : 'out of its parent'
+              }`,
+          ),
+          smallInputs: result.smallInputs.map(
+            (i) => `<${i.tag}> « ${i.text} » ${i.w}px`,
+          ),
+        }
+        const known = KNOWN_FAILURES[info.project.name]?.[s.name] ?? []
+        const report: AuditReport = {
+          page: s.name,
+          path: target,
+          project: info.project.name,
+          viewport: info.project.use.viewport ?? null,
+          scheme,
+          failures: [],
+          known: [],
+          fixed: [],
+        }
+        for (const check of Object.keys(CHECKS) as Array<Check>) {
+          const items = found[check]
+          if (items.length === 0) {
+            if (known.includes(check)) report.fixed.push(check)
+            continue
+          }
+          const entry = { check, label: CHECKS[check], items }
+          if (known.includes(check)) report.known.push(entry)
+          else report.failures.push(entry)
+        }
+        await info.attach(AUDIT_ATTACHMENT, {
+          body: JSON.stringify(report),
+          contentType: 'application/json',
+        })
+        // A failure already in the known list (mobile-layout.known.ts) is
+        // reported, not failed: only a new one fails the run.
+        for (const { check, label } of report.failures)
+          expect.soft(found[check], label).toEqual([])
         await context.close()
       })
     }

@@ -11,6 +11,7 @@ import {
   Section,
   Text,
 } from '@react-email/components'
+import { LOGO_CID } from '#/email/logo'
 import { emailTokens as t } from '#/email/tokens'
 
 interface VerifyEmailProps {
@@ -32,7 +33,7 @@ export function VerifyEmail({ verifyUrl }: VerifyEmailProps) {
           {/* Header */}
           <Section style={header}>
             <Img
-              src={`${APP_URL}/logo.svg`}
+              src={`cid:${LOGO_CID}`}
               alt={APP_NAME}
               height={36}
               style={logoImg}

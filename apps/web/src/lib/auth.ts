@@ -9,15 +9,19 @@ import {
 import {
   getRequestCookieHeader,
   serverApiUrl,
+  serverClientIp,
   setRequestCookieHeader,
 } from '#/lib/server-api'
 import { loadCurrentUser } from '#/lib/current-user'
-import { resolveServerSession } from '#/lib/server-session'
+import { forwardedFor, resolveServerSession } from '#/lib/server-session'
 import { SessionUnavailableError } from '#/lib/session-errors'
 import type { UserDto } from '#/api/types.gen'
 
 function createServerClient() {
-  return createClient({ baseUrl: serverApiUrl() })
+  return createClient({
+    baseUrl: serverApiUrl(),
+    headers: forwardedFor({ clientIp: serverClientIp() }),
+  })
 }
 
 /**
@@ -33,6 +37,7 @@ export const getMe = createServerFn().handler(
   async (): Promise<UserDto | null> => {
     const session = await resolveServerSession(getRequestCookieHeader(), {
       apiUrl: serverApiUrl(),
+      clientIp: serverClientIp(),
     })
     if (session.setCookies.length > 0) {
       // Through the helper: `getResponseHeaders()` is a read-only snapshot

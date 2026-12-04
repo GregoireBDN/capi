@@ -222,7 +222,7 @@ Standard NestJS module structure: each domain has a `*.module.ts`, `*.controller
 
 **Auth (single user)**: password auth plus passkeys, no OAuth sign-in, no public sign-up once the owner exists. Use `@UseGuards(JwtGuard)` on every non-public route and read the user with `@CurrentUser()`. Read and set the session cookies only through the helpers of `auth/session-cookies.ts`. Routes that hand over or destroy the account need a fresh session (`FreshAuthGuard`). Personal access tokens and remote MCP OAuth tokens are read-only and deny-by-default for writes: a non-GET route is refused to tokens unless it declares `@TokenAccess('write')` (or `'read'` for a POST that saves nothing); `@TokenAccess('none')` locks a route to the session; never put `@TokenAccess('write')` on deletes, account or auth changes, or imports other than the bank CSV preview and commit; the routes open to tokens are the `TOKEN_MUTATING_ROUTES` allow-list of `app.routes.spec.ts`. Details (sessions, cookies, refresh rotation, passkeys, access tokens, remote MCP OAuth, SSR session renewal): [`docs/domain/auth-and-sessions.md`](docs/domain/auth-and-sessions.md).
 
-**Email**: `EmailModule` renders React Email templates (`apps/api/src/email/templates/*.tsx`) to HTML with `@react-email/render` (not the `react-email` CLI, whose preview server is never used) and sends them with `nodemailer` over SMTP (used for password reset). In dev, SMTP points at **Mailpit** (`localhost:1025`, web UI at `localhost:8025`) started by `docker compose`.
+**Email**: `EmailModule` renders React Email templates (`apps/api/src/email/templates/*.tsx`) with `@react-email/render` (not the `react-email` CLI) and sends them with `nodemailer` over SMTP, always through `EmailService.sendMail` (#677: HTML + plain text, logo attached inline never loaded from a URL, retries, logs with the kind and error class only; SMTP down never fails `/api/health`). In dev, SMTP points at **Mailpit** (`localhost:1025`, web UI at `localhost:8025`) started by `docker compose`. Details: [`docs/domain/emails.md`](docs/domain/emails.md).
 
 **Request bodies**: the global `ValidationPipe` (`whitelist`, `forbidNonWhitelisted`, `transform`) validates every DTO; JSON bodies nested deeper than 32 levels are refused with 400 before it runs (`common/http/json-depth.ts`, a Fastify `preValidation` hook, #182), since the pipe walks bodies recursively.
 
@@ -248,7 +248,7 @@ File-based routing via TanStack Router — routes live in `apps/web/src/routes/`
 
 **Mobile**: the app is mainly used from the phone — design mobile-first. It is installable as a PWA (see below); `viewport-fit=cover` is set, and `body` is padded with `env(safe-area-inset-*)` in `globals.css`.
 
-**Mobile layout conventions** (the 22px root: `rem` is ~1.4× the usual, breakpoints stay in 16px units; details in [`docs/domain/web-mobile-layout.md`](docs/domain/web-mobile-layout.md#mobile-layout-conventions)):
+**Mobile layout conventions** (the 22px root: `rem` is ~1.4× the usual, breakpoints stay in 16px units; details in [`docs/domain/web-mobile-layout.md`](docs/domain/web-mobile-layout.md#mobile-layout-conventions); checked on every web or UI pull request by `mobile-layout.yml`, #668, only new failures fail):
 
 - **Touch targets ≥ 44×44 px** (`touch-hitbox`), adjacent hit areas never overlapping.
 - **No horizontal page scroll down to 320px**: amounts never break inside, labels beside a value keep their words, tabular data scrolls inside its card.

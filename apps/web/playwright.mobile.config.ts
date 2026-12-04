@@ -9,11 +9,12 @@ import { defineConfig, devices } from '@playwright/test'
  *   pnpm exec playwright test -c playwright.mobile.config.ts
  *
  * Chromium only (mobile emulation of the WebKit devices too), so it says
- * nothing about real iOS Safari quirks. The API's global rate limit (60
- * requests/min per IP) throttles a full run: run a page or a project at a time
- * (`-g dashboard`, `--project=w320`) or use a throwaway API instance whose
- * limit is raised. See "Mobile layout conventions" in
- * docs/domain/web-conventions.md.
+ * nothing about real iOS Safari quirks. Each test sends its own client address
+ * (the API rate-limits per IP), which the web server passes on when it trusts
+ * the runner (loopback, the default). CI runs `w320` and `iphone-13` on every
+ * pull request that changes the web app or the UI (#668); failures already
+ * known are listed in `e2e/mobile-layout.known.ts`. See "Mobile layout
+ * conventions" in docs/domain/web-conventions.md.
  */
 const WEB_URL = process.env['WEB_URL'] ?? 'http://localhost:3000'
 
@@ -28,8 +29,14 @@ export default defineConfig({
   globalSetup: './e2e/mobile-layout.setup.ts',
   fullyParallel: true,
   workers: 6,
-  reporter: 'list',
-  use: { baseURL: WEB_URL },
+  // The summary reporter writes new failures to the GitHub job summary (#668).
+  reporter: [['list'], ['./e2e/mobile-layout.reporter.ts']],
+  use: {
+    baseURL: WEB_URL,
+    // On CI, the Google Chrome GitHub's Ubuntu runners ship: no browser
+    // download (as the Storybook tests, #651).
+    ...(process.env['CI'] ? { channel: 'chrome' } : {}),
+  },
   projects: [
     {
       name: 'w320',
