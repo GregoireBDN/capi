@@ -721,9 +721,9 @@
 }
 
 /*
- * The phone's navigation sheet (`Sidebar` below `md`, #446): it slides in
- * whole from the left on an iOS-like curve and its backdrop fades in step,
- * the same timing the app's swipe settles with (`useSidebarSwipe`). The
+ * The `Sidebar`'s sheet below `md` (#446; the app navigates with a tab bar
+ * there since #709): it slides in whole from the left on an iOS-like curve
+ * and its backdrop fades in step. The
  * `Sheet`'s short fade-and-slide is replaced here. Unlayered: it wins over
  * the animation utilities. The backdrop is the portal sibling just before
  * the sheet.

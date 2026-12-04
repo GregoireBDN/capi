@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common'
 import { and, eq } from 'drizzle-orm'
 import { DatabaseService } from '#/database/database.service'
 import { usersTable } from '#/user/user.schema'
+import { recordAdminAction } from '#/admin/admin-audit'
 import { EmailService } from './email.service'
 import type { EmailStatusDto, EmailTestResultDto } from './email-admin.dto'
 import { EmailSendError, smtpErrorClass } from './smtp-errors'
@@ -50,6 +51,7 @@ export class EmailAdminService {
       .from(usersTable)
       .where(eq(usersTable.id, userId))
     if (!user) return null
+    await recordAdminAction(this.database, userId, 'test_email')
     try {
       const result = await this.email.sendTest(user.email)
       return {

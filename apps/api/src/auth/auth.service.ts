@@ -317,10 +317,20 @@ export class AuthService {
    * or passkey alike: same cookies, rotation and reuse detection. The method
    * and a coarse device name are kept for the sessions list (#217).
    */
-  createSession(
+  async createSession(
     userId: string,
     { method, userAgent }: SessionSignIn,
   ): Promise<SessionTokens> {
+    // A suspended account (#560) gets no session, whichever way it signed in
+    // (the database refuses the token too). Otherwise the sign-in is dated
+    // for the admin's list.
+    const [signedIn] = await this.db.db
+      .update(usersTable)
+      .set({ lastSignInAt: new Date() })
+      .where(and(eq(usersTable.id, userId), isNull(usersTable.disabledAt)))
+      .returning({ id: usersTable.id })
+    if (!signedIn)
+      throw new UnauthorizedException(AUTH_ERRORS.ACCOUNT_SUSPENDED)
     return this.issueRefreshToken(userId, {
       familyId: crypto.randomUUID(),
       authenticatedAt: new Date(),

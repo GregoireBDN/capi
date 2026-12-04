@@ -3,7 +3,7 @@
 Sign-up stays closed after the first account (the admin, ADR 0009); everyone else comes in by an invitation.
 Rules shared with every auth route: [`auth-and-sessions.md`](auth-and-sessions.md).
 
-**Invitations** (`apps/api/src/auth/invitations/`, migration `0062`): the admin invites from Réglages › Amis (`FriendsSettings`, admin only, until the users page of #560).
+**Invitations** (`apps/api/src/auth/invitations/`, migration `0062`): the admin invites from Réglages › Utilisateurs (« Inviter », `InviteSheet`, admin only, #560).
 `POST /api/invitations` (name, email; session only, admin only: `AdminGuard` answers 404 to anyone else) creates the user with `users.status = 'invited'` (no password, no passkey) and an `invitations` row: the SHA-256 of a 32-byte code (`code_hash`, unique), who invited, `expires_at` (7 days, `INVITATION_TTL_MS`), `used_at`, `revoked_at`.
 The link `<APP_URL>/inscription#code=…` is **emailed to the invited person only** (`InvitationEmail`, no tracking, no redirect) and **never returned to the admin**, who can't open a friend's sign-up page (owner's rule, 2026-11-30): the answer says only whether the email left (`emailed`); without SMTP (staging, previews) or when sending fails, the invitation waits and « Renvoyer » sends it later. The code travels **in the fragment**, which no browser sends to a server, so no API, web or Caddy log can hold it, and the page removes it from the address bar.
 `GET /api/invitations` lists the pending ones (never a code), `POST /api/invitations/:id/resend` revokes the old code and emails a new one, `DELETE /api/invitations/:id` deletes the invited user (and the invitation with it).

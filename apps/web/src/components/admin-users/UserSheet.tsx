@@ -1,0 +1,289 @@
+import {
+  Button,
+  ConfirmDialog,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+  useIsMobile,
+} from '@capi/ui'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import {
+  ClockIcon,
+  PauseIcon,
+  PlayIcon,
+  RefreshCwIcon,
+  Trash2Icon,
+  WalletIcon,
+  XIcon,
+} from 'lucide-react'
+import type { ReactNode } from 'react'
+import { useEffect, useState } from 'react'
+import { toast } from 'sonner'
+import type { AdminUserDto } from '#/api/types.gen'
+import { ReauthSheet } from '#/components/auth/ReauthSheet'
+import {
+  cancelInvitation,
+  invitationErrorMessage,
+  invitationKeys,
+  resendInvitation,
+} from '#/components/invitations/queries'
+import { useAuth } from '#/lib/auth-context'
+import { needsReauth } from '#/lib/reauth'
+import { UserAvatar } from './UsersAdminPage'
+import {
+  adminErrorMessage,
+  adminUsersKeys,
+  reactivateUser,
+  removeUser,
+  suspendUser,
+} from './queries'
+import { accountsLabel, shortDay, signInLabel } from './user-labels'
+
+/**
+ * A user's sheet (#560): who, how many accounts, the last sign-in, and the
+ * actions: « Suspendre » / « Réactiver » and « Supprimer » (confirmed, a
+ * fresh session asked when the last sign-in is too old); for an invitation,
+ * « Renvoyer » and « Annuler ». From the bottom on a phone.
+ */
+export function UserSheet({
+  user,
+  now,
+  onClose,
+}: {
+  /** The user shown; `null` when closed. */
+  user: AdminUserDto | null
+  now: Date
+  onClose: () => void
+}) {
+  const isMobile = useIsMobile()
+  // Kept while the sheet animates out.
+  const [shown, setShown] = useState<AdminUserDto | null>(user)
+  useEffect(() => {
+    if (user) setShown(user)
+  }, [user])
+
+  return (
+    <Sheet
+      open={user !== null}
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+    >
+      <SheetContent side={isMobile ? 'bottom' : 'center'}>
+        {shown && <UserDetail user={shown} now={now} onDone={onClose} />}
+      </SheetContent>
+    </Sheet>
+  )
+}
+
+function Line({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return (
+    <li className="flex min-h-11 items-center gap-3 text-sm [&_svg]:size-5">
+      <span aria-hidden className="text-muted-foreground">
+        {icon}
+      </span>
+      {children}
+    </li>
+  )
+}
+
+function UserDetail({
+  user,
+  now,
+  onDone,
+}: {
+  user: AdminUserDto
+  now: Date
+  onDone: () => void
+}) {
+  const queryClient = useQueryClient()
+  const { user: admin } = useAuth()
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [reauthOpen, setReauthOpen] = useState(false)
+
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: adminUsersKeys.all }),
+      queryClient.invalidateQueries({ queryKey: invitationKeys.all }),
+    ])
+
+  const act = useMutation({
+    mutationFn: async (
+      action: 'suspend' | 'reactivate' | 'resend' | 'cancel',
+    ) => {
+      if (action === 'suspend') await suspendUser(user.id)
+      if (action === 'reactivate') await reactivateUser(user.id)
+      if (action === 'resend') await resendInvitation(user.invitationId!)
+      if (action === 'cancel') await cancelInvitation(user.invitationId!)
+      return action
+    },
+    onSuccess: async (action) => {
+      toast.success(
+        {
+          suspend: `${user.name} suspendu`,
+          reactivate: `${user.name} réactivé`,
+          resend: 'Invitation renvoyée',
+          cancel: 'Invitation annulée',
+        }[action],
+      )
+      if (action === 'cancel') onDone()
+      await refresh()
+    },
+    onError: (error, action) =>
+      toast.error(
+        action === 'resend' || action === 'cancel'
+          ? invitationErrorMessage(error)
+          : adminErrorMessage(error),
+      ),
+  })
+
+  const remove = useMutation({
+    mutationFn: () => removeUser(user.id),
+    onSuccess: async () => {
+      setConfirmOpen(false)
+      toast.success(`${user.name} supprimé`)
+      onDone()
+      await refresh()
+    },
+    onError: (error) => {
+      if (needsReauth(error)) {
+        setConfirmOpen(false)
+        setReauthOpen(true)
+      } else {
+        toast.error(adminErrorMessage(error))
+      }
+    },
+  })
+
+  const invited = user.state === 'invited'
+  const busy = act.isPending || remove.isPending
+
+  return (
+    <div className="flex flex-col gap-4 px-4 pt-6 pb-5">
+      <div className="flex items-center gap-3 pr-10">
+        <UserAvatar user={user} size="lg" />
+        <div className="min-w-0">
+          <SheetTitle className="font-heading truncate text-xl font-semibold">
+            {user.name}
+          </SheetTitle>
+          <SheetDescription className="text-muted-foreground truncate text-sm">
+            {user.email}
+          </SheetDescription>
+        </div>
+      </div>
+
+      <ul>
+        {invited ? (
+          <Line icon={<ClockIcon />}>
+            {user.invitationExpiresAt &&
+            Date.parse(user.invitationExpiresAt) > now.getTime()
+              ? `Lien valable jusqu’au ${shortDay(user.invitationExpiresAt)}`
+              : 'Lien expiré'}
+          </Line>
+        ) : (
+          <>
+            <Line icon={<WalletIcon />}>
+              {accountsLabel(user.accounts ?? 0)}
+            </Line>
+            <Line
+              icon={user.state === 'suspended' ? <PauseIcon /> : <ClockIcon />}
+            >
+              {user.state === 'suspended'
+                ? 'Suspendu'
+                : signInLabel(user.lastSignInAt, now)}
+            </Line>
+          </>
+        )}
+      </ul>
+
+      {/* Side by side, one under the other on the narrowest phones. */}
+      <div className="flex flex-wrap gap-2.5 [&>*]:min-w-[140px] [&>*]:flex-1">
+        {invited ? (
+          <>
+            <Button
+              size="lg"
+              variant="secondary"
+              disabled={busy || !user.invitationId}
+              iconStart={<RefreshCwIcon />}
+              onClick={() => act.mutate('resend')}
+            >
+              Renvoyer
+            </Button>
+            <Button
+              size="lg"
+              variant="danger"
+              outline
+              disabled={busy || !user.invitationId}
+              iconStart={<XIcon />}
+              onClick={() => act.mutate('cancel')}
+            >
+              Annuler
+            </Button>
+          </>
+        ) : (
+          <>
+            {user.state === 'suspended' ? (
+              <Button
+                size="lg"
+                variant="secondary"
+                disabled={busy}
+                iconStart={<PlayIcon />}
+                onClick={() => act.mutate('reactivate')}
+              >
+                Réactiver
+              </Button>
+            ) : (
+              <Button
+                size="lg"
+                variant="secondary"
+                disabled={busy}
+                iconStart={<PauseIcon />}
+                onClick={() => act.mutate('suspend')}
+              >
+                Suspendre
+              </Button>
+            )}
+            <ConfirmDialog
+              open={confirmOpen}
+              onOpenChange={setConfirmOpen}
+              onConfirm={() => remove.mutate()}
+              title={`Supprimer ${user.name} ?`}
+              description="Son compte et toutes ses données. Sans retour."
+              confirmLabel="Supprimer"
+              variant="danger"
+              loading={remove.isPending}
+              trigger={
+                <Button
+                  size="lg"
+                  variant="danger"
+                  outline
+                  disabled={busy}
+                  iconStart={<Trash2Icon />}
+                >
+                  Supprimer
+                </Button>
+              }
+            />
+          </>
+        )}
+      </div>
+
+      {admin && (
+        <ReauthSheet
+          open={reauthOpen}
+          onOpenChange={setReauthOpen}
+          email={admin.email}
+          purpose={`supprimer ${user.name}`}
+          continueLabel="Supprimer"
+          continueDescription="Dernière étape : son compte et toutes ses données seront supprimés."
+          continueVariant="danger"
+          onContinue={() => {
+            setReauthOpen(false)
+            remove.mutate()
+          }}
+        />
+      )}
+    </div>
+  )
+}
