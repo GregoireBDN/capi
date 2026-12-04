@@ -15,7 +15,7 @@ Expense targets and planned income in one `budgets` table (effective-dated, carr
 
 ## Shared budget (#562)
 
-A budget two linked users (#561) keep together, a couple's « Courses » or « Sorties ». Code: `apps/api/src/shared-budgets/`, migration `0069_shared_budgets` (#562).
+A budget two linked users (#561) keep together, a couple's « Courses » or « Sorties ». Code: `apps/api/src/shared-budgets/`, migration `0070_shared_budgets` (#562).
 
 - **Who**: one user starts it with a contact linked to their account (`POST /api/shared-budgets`), the other joins it from their budget page (`/join`), one per pair (DB). Leaving (`/leave`) also declines or cancels an invitation; each one's own data stays, the history stays with the one left (state `alone`) and goes with the last one out.
 - **Lines** (`shared_budget_lines`, `shared_budget_targets`): a name, an icon, a colour, and a target effective-dated from a month on like `budgets` (first of month, carried over; a null target ends the line from that month). Either member writes them.

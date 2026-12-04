@@ -146,7 +146,8 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
 
   return (
     <div className="@container mx-auto max-w-2xl space-y-4 pb-4">
-      <PageHeader title="Bilan du mois" />
+      {/* One « Bilans » page, « Mois · Année » on its toolbar (#712). */}
+      <PageHeader title="Bilans" />
 
       <MonthToolbar
         navigator={
@@ -199,7 +200,7 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
 
           <div
             data-sticky-bottom-bar
-            className="glass-panel short-screen:py-2 rounded-card sticky bottom-[calc(1rem+env(safe-area-inset-bottom))] z-10 flex items-center gap-2 p-2"
+            className="glass-panel short-screen:py-2 rounded-card sticky bottom-[calc(1rem+var(--page-safe-bottom,env(safe-area-inset-bottom)))] z-10 flex items-center gap-2 p-2"
           >
             <Button
               variant="secondary"

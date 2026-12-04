@@ -2,6 +2,7 @@ import { cn } from '@capi/ui'
 import { useMatches } from '@tanstack/react-router'
 import { useSetPageMonthSlot } from './page-actions'
 import { BudgetTabs } from '#/components/budget/BudgetTabs'
+import { ReviewTabs } from '#/components/month-close/ReviewTabs'
 import { MovementsTabs } from '#/components/spending/MovementsTabs'
 
 /**
@@ -13,7 +14,7 @@ import { MovementsTabs } from '#/components/spending/MovementsTabs'
  * from the first render until its month is in (`data-month-placeholder`,
  * hidden by `globals.css` then): nothing moves on load. A page with two
  * tabs (`staticData.pageTabs`: Mouvements « Résumé · Opérations », #498;
- * Budget « Budget · Abonnements », #711) has them first: before the month
+ * Budget « Budget · Abonnements », #711; Bilans « Mois · Année », #712) has them first: before the month
  * in the same bar on a computer, a bar of their own above it on a phone
  * (#505); alone on a tab without a month (Abonnements).
  */
@@ -28,10 +29,12 @@ export function MonthBarSlot() {
     select: (matches) => {
       const match = matches.find((m) => m.staticData.pageTabs)
       if (!match?.staticData.pageTabs) return null
-      const search = match.search as { month?: unknown }
+      const search = match.search as { month?: unknown; year?: unknown }
       return {
         ...match.staticData.pageTabs,
         month: typeof search.month === 'string' ? search.month : undefined,
+        // Bilans' year (#712), carried to the month and back.
+        year: typeof search.year === 'number' ? search.year : undefined,
       }
     },
   })
@@ -62,6 +65,12 @@ export function MonthBarSlot() {
             <div className={cn(BAR, 'md:w-[15rem] md:shrink-0')}>
               {tabs.page === 'movements' ? (
                 <MovementsTabs current={tabs.tab} month={tabs.month} />
+              ) : tabs.page === 'reviews' ? (
+                <ReviewTabs
+                  current={tabs.tab}
+                  month={tabs.month}
+                  year={tabs.year}
+                />
               ) : (
                 <BudgetTabs current={tabs.tab} month={tabs.month} />
               )}

@@ -28,6 +28,7 @@ import { HealthModule } from '#/health/health.module'
 import { ImportsModule } from '#/imports/imports.module'
 import { IntegrityModule } from '#/integrity/integrity.module'
 import { MonthCloseModule } from '#/month-close/month-close.module'
+import { NotificationsModule } from '#/notifications/notifications.module'
 import { OwedModule } from '#/owed/owed.module'
 import { InvestmentsModule } from '#/investments/investments.module'
 import { PositionsModule } from '#/positions/positions.module'
@@ -58,6 +59,7 @@ import { YearReviewModule } from '#/year-review/year-review.module'
     EmailModule,
     EmailAdminModule,
     AdminModule,
+    NotificationsModule,
     UserModule,
     DataExportModule,
     AuthModule,

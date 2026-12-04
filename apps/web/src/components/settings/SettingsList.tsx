@@ -161,3 +161,58 @@ export function SettingsSwitchRow({
     </li>
   )
 }
+
+/** A row that does something at once (« Envoyer un essai », #721). */
+export function SettingsButtonRow({
+  icon,
+  tone = 'muted',
+  title,
+  state,
+  disabled,
+  onClick,
+}: {
+  icon: LucideIcon
+  tone?: SettingsTone
+  title: string
+  state?: ReactNode
+  disabled?: boolean
+  onClick: () => void
+}) {
+  return (
+    <li>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={onClick}
+        className={cn(
+          ROW,
+          'hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px] focus-visible:ring-inset',
+          'transition-colors disabled:opacity-60',
+        )}
+      >
+        <SettingsIcon icon={icon} tone={tone} />
+        <RowText title={title} state={state} />
+      </button>
+    </li>
+  )
+}
+
+/** A row that only shows a state (« Ajoutez Capi à l’écran d’accueil »). */
+export function SettingsInfoRow({
+  icon,
+  tone = 'muted',
+  title,
+  state,
+}: {
+  icon: LucideIcon
+  tone?: SettingsTone
+  title: string
+  state: ReactNode
+}) {
+  return (
+    <li className={ROW}>
+      <SettingsIcon icon={icon} tone={tone} />
+      <RowText title={title} state={state} />
+    </li>
+  )
+}

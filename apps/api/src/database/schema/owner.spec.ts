@@ -60,6 +60,8 @@ const WITHOUT_OWNER = new Set([
   ...SHARED_TABLES,
   // Whether the instance ever had an account (#547), kept when none is left.
   'instance_claim',
+  // The server's Web Push key pair (#721), one for the instance.
+  'web_push_keys',
 ])
 
 describe.skipIf(!process.env.DATABASE_URL)('row owners (ADR 0009)', () => {
@@ -142,7 +144,7 @@ describe.skipIf(!process.env.DATABASE_URL)('row owners (ADR 0009)', () => {
     // identity table goes in WITHOUT_OWNER with its reason (ADR 0009 §1).
     expect(unowned).toEqual([])
     expect(tables.filter((t) => !WITHOUT_OWNER.has(t.table_name))).toHaveLength(
-      38,
+      42,
     )
   })
 

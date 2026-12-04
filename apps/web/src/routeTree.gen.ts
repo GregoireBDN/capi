@@ -24,6 +24,7 @@ import { Route as AppCryptoRouteImport } from './routes/_app/crypto'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppForecastRouteImport } from './routes/_app/forecast'
 import { Route as AppImportRouteImport } from './routes/_app/import'
+import { Route as AppMenuRouteImport } from './routes/_app/menu'
 import { Route as AppMonthReviewRouteImport } from './routes/_app/month-review'
 import { Route as AppNetWorthRouteImport } from './routes/_app/net-worth'
 import { Route as AppReviewRouteImport } from './routes/_app/review'
@@ -123,6 +124,11 @@ const AppForecastRoute = AppForecastRouteImport.update({
 const AppImportRoute = AppImportRouteImport.update({
   id: '/import',
   path: '/import',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMenuRoute = AppMenuRouteImport.update({
+  id: '/menu',
+  path: '/menu',
   getParentRoute: () => AppRoute,
 } as any)
 const AppMonthReviewRoute = AppMonthReviewRouteImport.update({
@@ -283,6 +289,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AppDashboardRoute
   '/forecast': typeof AppForecastRoute
   '/import': typeof AppImportRoute
+  '/menu': typeof AppMenuRoute
   '/month-review': typeof AppMonthReviewRoute
   '/net-worth': typeof AppNetWorthRoute
   '/review': typeof AppReviewRoute
@@ -325,6 +332,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AppDashboardRoute
   '/forecast': typeof AppForecastRoute
   '/import': typeof AppImportRoute
+  '/menu': typeof AppMenuRoute
   '/month-review': typeof AppMonthReviewRoute
   '/net-worth': typeof AppNetWorthRoute
   '/review': typeof AppReviewRoute
@@ -370,6 +378,7 @@ export interface FileRoutesById {
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/forecast': typeof AppForecastRoute
   '/_app/import': typeof AppImportRoute
+  '/_app/menu': typeof AppMenuRoute
   '/_app/month-review': typeof AppMonthReviewRoute
   '/_app/net-worth': typeof AppNetWorthRoute
   '/_app/review': typeof AppReviewRoute
@@ -414,6 +423,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/forecast'
     | '/import'
+    | '/menu'
     | '/month-review'
     | '/net-worth'
     | '/review'
@@ -456,6 +466,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/forecast'
     | '/import'
+    | '/menu'
     | '/month-review'
     | '/net-worth'
     | '/review'
@@ -500,6 +511,7 @@ export interface FileRouteTypes {
     | '/_app/dashboard'
     | '/_app/forecast'
     | '/_app/import'
+    | '/_app/menu'
     | '/_app/month-review'
     | '/_app/net-worth'
     | '/_app/review'
@@ -647,6 +659,13 @@ declare module '@tanstack/react-router' {
       path: '/import'
       fullPath: '/import'
       preLoaderRoute: typeof AppImportRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/menu': {
+      id: '/_app/menu'
+      path: '/menu'
+      fullPath: '/menu'
+      preLoaderRoute: typeof AppMenuRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/month-review': {
@@ -883,6 +902,7 @@ interface AppRouteChildren {
   AppDashboardRoute: typeof AppDashboardRoute
   AppForecastRoute: typeof AppForecastRoute
   AppImportRoute: typeof AppImportRoute
+  AppMenuRoute: typeof AppMenuRoute
   AppMonthReviewRoute: typeof AppMonthReviewRoute
   AppNetWorthRoute: typeof AppNetWorthRoute
   AppReviewRoute: typeof AppReviewRoute
@@ -906,6 +926,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppDashboardRoute: AppDashboardRoute,
   AppForecastRoute: AppForecastRoute,
   AppImportRoute: AppImportRoute,
+  AppMenuRoute: AppMenuRoute,
   AppMonthReviewRoute: AppMonthReviewRoute,
   AppNetWorthRoute: AppNetWorthRoute,
   AppReviewRoute: AppReviewRoute,

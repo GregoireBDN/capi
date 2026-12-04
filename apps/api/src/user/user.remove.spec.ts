@@ -160,6 +160,22 @@ describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
     await tx.execute(sql`
       insert into deleted_default_categories (user_id, slug) values (${friend}, 'slug-fictif')
     `)
+    // #721: a device, the quiet hours, a kind's choice, a waiting notification.
+    await tx.execute(sql`
+      insert into push_subscriptions (user_id, endpoint, p256dh, auth, device_name)
+      values (${friend}, 'https://push.exemple.test/547', repeat('B', 87), repeat('a', 22), 'iPhone')
+    `)
+    await tx.execute(sql`
+      insert into notification_preferences (user_id) values (${friend})
+    `)
+    await tx.execute(sql`
+      insert into notification_settings (user_id, kind, enabled, channel)
+      values (${friend}, 'budget_over', false, 'push')
+    `)
+    await tx.execute(sql`
+      insert into notification_queue (user_id, kind, title, url, channel, digest, deliver_after)
+      values (${friend}, 'budget_over', 'Budget dépassé', '/budget', 'push', true, now())
+    `)
     for (const table of [
       'email_verification_tokens',
       'password_reset_tokens',
