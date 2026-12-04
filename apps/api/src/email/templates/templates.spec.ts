@@ -32,6 +32,13 @@ const TEMPLATES = {
     lines: ['Budget Courses dépassé', 'Trois opérations à revoir'],
     openUrl: `${APP_URL}/dashboard`,
   }),
+  // #580: a friend's request, with its « Ne plus recevoir » link.
+  'repayment-request': NotificationEmail({
+    title: 'Alex te demande un remboursement',
+    lines: ['Restaurant · 19 nov.', 'Brasserie du Marché · 21 nov.'],
+    openUrl: `${APP_URL}/owed/00000000-0000-4000-8000-000000000001`,
+    unsubscribeUrl: `${APP_URL}/ne-plus-recevoir?u=x&k=repayment_requested&t=y`,
+  }),
 }
 
 describe.each(Object.entries(TEMPLATES))('%s', (name, element) => {

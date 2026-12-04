@@ -77,6 +77,8 @@ const PUBLIC_ROUTES = [
   'POST /api/auth/forgot-password',
   'POST /api/auth/reset-password',
   'POST /api/auth/verify-email',
+  // « Ne plus recevoir » from an email (#580): signed link, stops that kind.
+  'POST /api/notifications/unsubscribe',
   // Passkey sign-in (#100): it is how a session starts.
   'POST /api/auth/passkeys/authentication/options',
   'POST /api/auth/passkeys/authentication/verify',

@@ -4,12 +4,13 @@ import { NotificationSettingsService } from './notification-settings.service'
 import { NotificationsController } from './notifications.controller'
 import { NotificationsJob } from './notifications.job'
 import { NotificationsService } from './notifications.service'
+import { UnsubscribeController } from './unsubscribe.controller'
 import { WebPushService } from './web-push.service'
 
 /** Notifications on the phone and by email (#721, epic #727). */
 @Module({
   imports: [AuthModule],
-  controllers: [NotificationsController],
+  controllers: [NotificationsController, UnsubscribeController],
   providers: [
     WebPushService,
     NotificationsService,

@@ -16,6 +16,8 @@ export const THROTTLE_LIMITS = {
   /** Invitation sign-up (#546): like `register`, the code can't be guessed. */
   invitation: 5,
   forgotPassword: 3,
+  /** « Ne plus recevoir » from an email (#580): signed, no session. */
+  unsubscribe: 10,
   resendVerification: 3,
   /**
    * Passkeys: a sign-in or registration verification counts like a login

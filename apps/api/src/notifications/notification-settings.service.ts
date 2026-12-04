@@ -54,6 +54,32 @@ export class NotificationSettingsService {
     }
   }
 
+  /**
+   * « Ne plus recevoir » from an email (#580): the kind stops by email, as
+   * the current owner. Set to both, it stays on the phone; by email only, it
+   * is turned off. Security ones never stop (400).
+   */
+  async stopEmail(kind: string): Promise<{ stillOnPhone: boolean }> {
+    const definition = this.kinds[kind]
+    if (!definition) throw new BadRequestException('Unknown notification')
+    if (isLockedKind(kind)) {
+      throw new BadRequestException(
+        'Security notifications stay on, at least by email',
+      )
+    }
+    const current = (await this.read()).kinds.find((k) => k.kind === kind)!
+    if (!current.enabled || current.channel === 'push') {
+      return { stillOnPhone: current.enabled }
+    }
+    const onPhone = current.channel === 'both'
+    await this.updateKind({
+      kind,
+      enabled: onPhone,
+      channel: onPhone ? 'push' : current.channel,
+    })
+    return { stillOnPhone: onPhone }
+  }
+
   async updateKind(
     body: UpdateNotificationKindDto,
   ): Promise<NotificationKindSettingDto> {
