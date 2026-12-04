@@ -463,6 +463,13 @@
       "when": 1796379836945,
       "tag": "0065_linked_contacts",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1796381134769,
+      "tag": "0066_shared_claims_either_side",
+      "breakpoints": true
     }
   ]
 }

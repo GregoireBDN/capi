@@ -2,11 +2,13 @@ import {
   Body,
   Controller,
   Delete,
+  Get,
   HttpCode,
   Param,
   ParseUUIDPipe,
   Post,
   Put,
+  Query,
   UseGuards,
 } from '@nestjs/common'
 import {
@@ -19,6 +21,7 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiParam,
+  ApiQuery,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
@@ -32,6 +35,10 @@ import {
   ContactLinkInfoDto,
   DeclineLinkDto,
   DisputeClaimDto,
+  DisputePendingDto,
+  ExpenseGuessDto,
+  LinkPendingDto,
+  PendingClaimRefDto,
   SharedTitleDto,
 } from './linked.dto'
 import { LinkedService } from './linked.service'
@@ -169,5 +176,70 @@ export class LinkedController {
   ): Promise<ReceivableDto> {
     await this.linked.setTitle(id, dto.title)
     return this.owed.findReceivable(id)
+  }
+
+  @Get('shared-claims/expenses')
+  @ApiOperation({
+    summary: 'Expenses a claim noted for you may be on',
+    description:
+      'What a linked person noted as owed to you (#705), not linked yet: your expenses a week around its day with room for it, likeliest first.',
+  })
+  @ApiQuery({ name: 'claimId', type: String, format: 'uuid' })
+  @ApiOkResponse({ type: [ExpenseGuessDto] })
+  @ApiNotFoundResponse({ description: 'Nothing to link here.' })
+  async expenses(
+    @Query('claimId', ParseUUIDPipe) claimId: string,
+  ): Promise<ExpenseGuessDto[]> {
+    return this.linked.expenses(claimId)
+  }
+
+  @Post('shared-claims/link')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Link what a linked person noted to one of your expenses',
+    description:
+      '« D’accord » with the expense Capi found or another (#705): a share of it for them, of the noted amount. Session only.',
+  })
+  @ApiBody({ type: LinkPendingDto })
+  @ApiOkResponse({ type: ReceivableDto })
+  @ApiBadRequestResponse({
+    description: 'Not an expense of yours, or no room.',
+  })
+  @ApiConflictResponse({ description: 'They already have a share of it.' })
+  @ApiNotFoundResponse({ description: 'Nothing to link here.' })
+  async linkPending(@Body() dto: LinkPendingDto): Promise<ReceivableDto> {
+    return this.owed.linkPending(dto)
+  }
+
+  @Post('shared-claims/agree')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Agree with what a linked person noted, before linking it',
+    description: '« D’accord » without an expense yet (#705). Session only.',
+  })
+  @ApiBody({ type: PendingClaimRefDto })
+  @ApiNoContentResponse()
+  @ApiNotFoundResponse({ description: 'Nothing to answer here.' })
+  async agreePending(@Body() dto: PendingClaimRefDto): Promise<void> {
+    await this.linked.answerPending(dto.claimId, {
+      state: 'accepted',
+      disputeNote: null,
+    })
+  }
+
+  @Post('shared-claims/dispute')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Dispute what a linked person noted, before linking it',
+    description: '« Contester », with a word for them (#705). Session only.',
+  })
+  @ApiBody({ type: DisputePendingDto })
+  @ApiNoContentResponse()
+  @ApiNotFoundResponse({ description: 'Nothing to answer here.' })
+  async disputePending(@Body() dto: DisputePendingDto): Promise<void> {
+    await this.linked.answerPending(dto.claimId, {
+      state: 'disputed',
+      disputeNote: dto.note,
+    })
   }
 }

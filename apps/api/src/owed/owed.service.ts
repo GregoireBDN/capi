@@ -65,7 +65,11 @@ import {
   type UpdateContactDto,
   type UpdateReceivableDto,
 } from './dto/owed.dto'
-import type { ContactLinkInfoDto } from './linked/linked.dto'
+import type {
+  ContactLinkInfoDto,
+  LinkPendingDto,
+  PendingClaimDto,
+} from './linked/linked.dto'
 import {
   type ChargeReceivable,
   expectedRepayments,
@@ -277,6 +281,44 @@ export class OwedService {
       )
     })
     return this.transactions.findOne(dto.transactionId)
+  }
+
+  /**
+   * Links what a linked person noted as owed to the owner (« X a payé pour
+   * moi », #705) to one of his expenses: a share of that expense for his
+   * contact for them, of the claim's amount, and « D’accord » unless
+   * `agree` is false. 409 when that person already has a share of it; 400
+   * when it no longer fits.
+   */
+  async linkPending(dto: LinkPendingDto): Promise<ReceivableDto> {
+    const id = await this.write(async (tx) => {
+      const claim = await this.linked.pendingClaim(tx, dto.claimId, true)
+      const line = await this.expenseLine(tx, dto.transactionId, undefined)
+      const existing = await this.sharesOn(tx, line.transactionId)
+      if (existing.some((share) => share.contactId === claim.contactId)) {
+        throw new ConflictException(
+          'This person already has a share of this expense',
+        )
+      }
+      const used = await this.usedOnLine(tx, line)
+      if (used + claim.amountCents > Math.abs(line.amountCents)) {
+        throw new BadRequestException('The shares exceed the expense')
+      }
+      const [share] = await tx
+        .insert(receivablesTable)
+        .values({
+          direction: 'owed_to_me',
+          transactionId: line.transactionId,
+          splitId: line.splitId,
+          contactId: claim.contactId,
+          amountCents: claim.amountCents,
+        })
+        .returning({ id: receivablesTable.id })
+      await this.linked.linkShare(tx, claim.id, share.id, dto.agree ?? true)
+      await this.autoOffset(tx, [claim.contactId])
+      return share.id
+    })
+    return this.findReceivable(id)
   }
 
   /**
@@ -493,7 +535,9 @@ export class OwedService {
       if (row.repaidCents > 0 || row.forgivenCents > 0) {
         throw new ConflictException(SETTLED_SHARE_MESSAGE)
       }
-      await this.assertNotOwedClaim(tx, id, SHARED_SHARE_MESSAGE)
+      if (await this.linked.owesNotedClaimOn(tx, [id])) {
+        throw new ConflictException(SHARED_SHARE_MESSAGE)
+      }
       if (row.direction === 'i_owe') {
         await tx
           .delete(transactionsTable)
@@ -1142,7 +1186,7 @@ export class OwedService {
     const today = todayInParis(now)
     const month = today.slice(0, 7)
     await this.syncLinked(now)
-    const [rows, contacts, expected, links, linkRequests, fresh] =
+    const [rows, contacts, expected, links, linkRequests, fresh, pending] =
       await Promise.all([
         this.receivableRows(this.db),
         this.db.select().from(contactsTable),
@@ -1150,8 +1194,9 @@ export class OwedService {
         this.linked.linksOf(this.db),
         this.linked.incoming(this.db),
         this.linked.newByContact(this.db),
+        this.linked.pending(this.db),
       ])
-    const linked = { links, fresh }
+    const linked = { links, fresh, pending }
     const names = new Map(contacts.map((c) => [c.id, c.name]))
     const net = new Map<string, number>()
     for (const row of rows) {
@@ -1197,14 +1242,17 @@ export class OwedService {
       eq(receivablesTable.contactId, id),
     )
     const items = await this.toReceivables(this.db, rows)
+    const pending = await this.linked.pending(this.db, id)
+    const pendingCents = sum(pending.map((claim) => claim.amountCents))
     const direction = (d: ReceivableDirection): ContactDirectionDto => {
       const mine = items.filter((item) => item.direction === d)
+      const waiting = d === 'owed_to_me' ? pendingCents : 0
       return {
         totals: {
-          totalCents: sum(mine.map((item) => item.amountCents)),
+          totalCents: sum(mine.map((item) => item.amountCents)) + waiting,
           repaidCents: sum(mine.map((item) => item.repaidCents)),
           forgivenCents: sum(mine.map((item) => item.forgivenCents)),
-          openCents: sum(mine.map((item) => item.leftCents)),
+          openCents: sum(mine.map((item) => item.leftCents)) + waiting,
         },
         open: mine
           .filter((item) => item.state === 'open')
@@ -1237,11 +1285,12 @@ export class OwedService {
       [
         id,
         {
-          owedToMe: sum(
-            items
-              .filter((item) => item.direction === 'owed_to_me')
-              .map((item) => item.leftCents),
-          ),
+          owedToMe:
+            sum(
+              items
+                .filter((item) => item.direction === 'owed_to_me')
+                .map((item) => item.leftCents),
+            ) + pendingCents,
           iOwe: sum(
             items
               .filter((item) => item.direction === 'i_owe')
@@ -1269,6 +1318,7 @@ export class OwedService {
       offsets: offsets.map(toOffset),
       offer: offer.amountCents > 0 ? offer : null,
       owedToMe: direction('owed_to_me'),
+      pendingClaims: pending,
       iOwe: direction('i_owe'),
       expected: (await this.expected(today.slice(0, 7), today)).filter(
         (item) => item.contactId === id,
@@ -1498,6 +1548,7 @@ export class OwedService {
     linked: {
       links: Map<string, ContactLinkInfoDto>
       fresh: Map<string, number>
+      pending: PendingClaimDto[]
     },
   ): OwedListDto {
     const byContact = new Map<string, ReceivableRow[]>()
@@ -1507,16 +1558,35 @@ export class OwedService {
       list.push(row)
       byContact.set(row.contactId, list)
     }
+    // Noted for the owner by a linked person, not linked to an expense of
+    // his yet (#705): owed to him all the same.
+    const pending = new Map<string, PendingClaimDto[]>()
+    if (direction === 'owed_to_me') {
+      for (const claim of linked.pending) {
+        pending.set(claim.contactId, [
+          ...(pending.get(claim.contactId) ?? []),
+          claim,
+        ])
+        if (!byContact.has(claim.contactId)) byContact.set(claim.contactId, [])
+      }
+    }
     const contacts: OwedContactRowDto[] = []
     const settled: OwedContactRowDto[] = []
     for (const [contactId, items] of byContact) {
       const open = items.filter((row) => leftCents(row) > 0)
-      const oldest = open.map((row) => row.bookingDate).sort()[0] ?? null
+      const waiting = pending.get(contactId) ?? []
+      const oldest =
+        [
+          ...open.map((row) => row.bookingDate),
+          ...waiting.map((claim) => claim.bookedOn),
+        ].sort()[0] ?? null
       const entry = {
         contactId,
         name: names.get(contactId) ?? '',
-        owedCents: sum(open.map(leftCents)),
-        openCount: open.length,
+        owedCents:
+          sum(open.map(leftCents)) +
+          sum(waiting.map((claim) => claim.amountCents)),
+        openCount: open.length + waiting.length,
         oldestOpenDate: oldest,
         oldestOpenDays: oldest === null ? null : daysBetween(oldest, today),
         netCents: net.get(contactId) ?? 0,

@@ -565,7 +565,7 @@ describe.skipIf(!process.env.DATABASE_URL)('LinkedService (database)', () => {
               .where(eq(receivablesTable.id, item.id)),
           )
           // Sam's side can't be deleted while the claim holds it.
-          await refused(tx, '23503', (t) =>
+          await refused(tx, '23514', (t) =>
             t
               .delete(transactionsTable)
               .where(eq(transactionsTable.id, item.transactionId)),
@@ -633,6 +633,322 @@ describe.skipIf(!process.env.DATABASE_URL)('LinkedService (database)', () => {
           )
         },
       )
+    })
+  })
+
+  describe('what one notes as owed to the other (#705)', () => {
+    /** Sam's own account and bank row, written in Sam's session. */
+    async function samRow(
+      tx: Tx,
+      amountCents: number,
+      label = 'CB CINEMA FICTIF',
+      bookingDate = '2026-11-28',
+    ) {
+      const [account] = await tx
+        .insert(accountsTable)
+        .values({ name: 'Compte de Sam', type: 'checking' })
+        .returning()
+      const [bankImport] = await tx
+        .insert(importsTable)
+        .values({
+          accountId: account.id,
+          source: 'cic_csv',
+          fileName: 'releve-sam.csv',
+          fileHash: randomUUID(),
+          committedAt: new Date('2026-11-30T09:00:00Z'),
+        })
+        .returning()
+      const [row] = await tx
+        .insert(transactionsTable)
+        .values({
+          accountId: account.id,
+          importId: bankImport.id,
+          bookingDate,
+          amountCents,
+          rawLabel: label,
+          kind: 'expense',
+          dedupeHash: randomUUID().replace(/-/g, ''),
+        })
+        .returning({ id: transactionsTable.id })
+      return row.id
+    }
+
+    /** Alex notes « Sam a payé pour moi »: his part of a bill. */
+    async function alexOwes(f: Fixture, partCents: number, billCents = 2_400) {
+      await f.alex.act()
+      const [category] = await f.tx
+        .select({ id: categoriesTable.id })
+        .from(categoriesTable)
+        .where(eq(categoriesTable.slug, 'linked_restaurants'))
+      await f.alex.owed.createDebt(
+        {
+          contactId: f.samContact,
+          billCents,
+          partCents,
+          categoryId: category.id,
+          bookingDate: '2026-11-28',
+        },
+        NOW,
+      )
+      return (await f.alex.owed.contactOwed(f.samContact, NOW)).iOwe.open[0]
+    }
+
+    async function samContactOwed(f: Fixture) {
+      await f.sam.act()
+      const contactId = (await f.sam.owed.listContacts())[0].id
+      return f.sam.owed.contactOwed(contactId, NOW)
+    }
+
+    it('reaches the other’s « On me doit » with Capi’s guess, and « D’accord » links it', async () => {
+      await withFixture(async (f) => {
+        await f.link()
+        await f.sam.act()
+        const cinema = await samRow(f.tx, -2_400)
+        await samRow(f.tx, -1_000, 'CB BOULANGERIE FICTIVE')
+        await samRow(f.tx, -9_000, 'CB LOIN FICTIF', '2026-11-01')
+        const alexItem = await alexOwes(f, 1_200)
+        expect(alexItem.shared).toMatchObject({
+          notedBy: 'me',
+          state: 'new',
+          otherName: 'Sam Fictif',
+        })
+
+        const before = await samContactOwed(f)
+        expect(before.pendingClaims).toMatchObject([
+          {
+            title: 'Restaurants',
+            amountCents: 1_200,
+            bookedOn: '2026-11-28',
+            state: 'new',
+            otherName: 'Spec owner',
+            guess: { transactionId: cinema, amountCents: 2_400 },
+          },
+        ])
+        // Too small, or too far: never offered.
+        const claimId = before.pendingClaims[0].claimId
+        expect(
+          (await f.sam.linked.expenses(claimId)).map((e) => e.transactionId),
+        ).toEqual([cinema])
+        expect(before.owedToMe.totals.openCents).toBe(1_200)
+        const summary = await f.sam.owed.summary(NOW)
+        expect(summary.owedToMe.contacts).toMatchObject([
+          { name: 'Alex', owedCents: 1_200, newCount: 1, linked: true },
+        ])
+
+        const share = await f.sam.owed.linkPending({
+          claimId,
+          transactionId: cinema,
+        })
+        expect(share).toMatchObject({
+          direction: 'owed_to_me',
+          amountCents: 1_200,
+          shared: { notedBy: 'them', state: 'accepted', title: 'Restaurants' },
+        })
+        const after = await samContactOwed(f)
+        expect(after.pendingClaims).toEqual([])
+        expect(after.owedToMe.totals.openCents).toBe(1_200)
+        // Sam's spending: his half of the cinema, and his other rows.
+        expect(
+          (await f.sam.transactions.summary({ month: '2026-11' })).expenseCents,
+        ).toBe(-1_200 - 1_000 - 9_000)
+        await f.alex.act()
+        expect(
+          (await f.alex.owed.contactOwed(f.samContact, NOW)).iOwe.open[0]
+            .shared,
+        ).toMatchObject({ notedBy: 'me', state: 'accepted' })
+      })
+    })
+
+    it('settles both ways, and only the creditor lets go', async () => {
+      await withFixture(async (f) => {
+        await f.link()
+        await f.sam.act()
+        const cinema = await samRow(f.tx, -2_400)
+        const alexItem = await alexOwes(f, 1_200)
+        const { claimId } = (await samContactOwed(f)).pendingClaims[0]
+        const share = await f.sam.owed.linkPending({
+          claimId,
+          transactionId: cinema,
+        })
+        // Alex can't let go what he owes.
+        await f.alex.act()
+        await expect(f.alex.owed.forgive(alexItem.id, {}, NOW)).rejects.toThrow(
+          ConflictException,
+        )
+        // Alex repays 500 in cash: Sam's side shows it.
+        await f.alex.owed.linkRepayment(
+          {
+            items: [{ receivableId: alexItem.id, amountCents: 500 }],
+            paidOn: '2026-11-29',
+          },
+          NOW,
+        )
+        await f.alex.owed.summary(NOW)
+        await f.sam.act()
+        await f.sam.owed.summary(NOW)
+        expect(await f.sam.owed.findReceivable(share.id)).toMatchObject({
+          repaidCents: 500,
+          leftCents: 700,
+          payments: [{ amountCents: 500, mirrored: true }],
+        })
+        // Sam lets the rest go: Alex's side follows.
+        await f.sam.owed.forgive(share.id, {}, NOW)
+        await f.alex.act()
+        await f.alex.owed.summary(NOW)
+        expect(await f.alex.owed.findReceivable(alexItem.id)).toMatchObject({
+          repaidCents: 500,
+          forgivenCents: 700,
+          leftCents: 0,
+        })
+      })
+    })
+
+    it('follows a new amount, goes back to « à relier » when it no longer fits, and goes when removed', async () => {
+      await withFixture(async (f) => {
+        await f.link()
+        await f.sam.act()
+        const cinema = await samRow(f.tx, -2_400)
+        const alexItem = await alexOwes(f, 1_200, 5_000)
+        const { claimId } = (await samContactOwed(f)).pendingClaims[0]
+        const share = await f.sam.owed.linkPending({
+          claimId,
+          transactionId: cinema,
+        })
+        // A new amount: asked again, Sam's share follows.
+        await f.alex.act()
+        await f.alex.owed.updateReceivable(alexItem.id, { amountCents: 1_500 })
+        await f.alex.owed.summary(NOW)
+        await f.sam.act()
+        await f.sam.owed.summary(NOW)
+        expect(await f.sam.owed.findReceivable(share.id)).toMatchObject({
+          amountCents: 1_500,
+          shared: { state: 'new' },
+        })
+        // More than the cinema: back to « à relier ».
+        await f.alex.act()
+        await f.alex.owed.updateReceivable(alexItem.id, { amountCents: 3_000 })
+        await f.alex.owed.summary(NOW)
+        const back = await samContactOwed(f)
+        expect(back.pendingClaims).toMatchObject([
+          { claimId, amountCents: 3_000, guess: null },
+        ])
+        expect(back.owedToMe.open).toEqual([])
+        // Sam unlinking his share by hand does the same.
+        await f.alex.act()
+        await f.alex.owed.updateReceivable(alexItem.id, { amountCents: 1_200 })
+        await f.alex.owed.summary(NOW)
+        await f.sam.act()
+        const again = await f.sam.owed.linkPending({
+          claimId,
+          transactionId: cinema,
+        })
+        await f.sam.owed.deleteReceivable(again.id)
+        expect((await samContactOwed(f)).pendingClaims).toHaveLength(1)
+        // Alex removes it: gone on Sam's side.
+        await f.alex.act()
+        await f.alex.owed.deleteReceivable(alexItem.id)
+        expect((await samContactOwed(f)).pendingClaims).toEqual([])
+        await f.sam.act()
+        expect(await f.tx.select().from(sharedClaimsTable)).toEqual([])
+      })
+    })
+
+    it('keeps each side to its own columns, and the other’s rows private', async () => {
+      await withFixture(async (f) => {
+        await f.link()
+        await f.sam.act()
+        const cinema = await samRow(f.tx, -2_400)
+        const alexItem = await alexOwes(f, 1_200)
+        const { claimId } = (await samContactOwed(f)).pendingClaims[0]
+        const [claim] = await f.tx
+          .select()
+          .from(sharedClaimsTable)
+          .where(eq(sharedClaimsTable.id, claimId))
+        expect(claim).toMatchObject({
+          notedBy: 'debtor',
+          fromReceivableId: null,
+        })
+        // Sam reads none of Alex's rows: his expense, his part.
+        expect(
+          await f.tx
+            .select()
+            .from(receivablesTable)
+            .where(eq(receivablesTable.id, alexItem.id)),
+        ).toEqual([])
+        expect(
+          await f.tx
+            .select()
+            .from(transactionsTable)
+            .where(eq(transactionsTable.id, alexItem.transactionId)),
+        ).toEqual([])
+        // Sam can't change what Alex noted, nor write Alex's side.
+        await refused(f.tx, '23514', (t) =>
+          t
+            .update(sharedClaimsTable)
+            .set({ amountCents: 1 })
+            .where(eq(sharedClaimsTable.id, claimId)),
+        )
+        await refused(f.tx, '23514', (t) =>
+          t
+            .update(sharedClaimsTable)
+            .set({ toRepaidCents: 100 })
+            .where(eq(sharedClaimsTable.id, claimId)),
+        )
+        // Sam can't note a debt in Alex's name.
+        await refused(f.tx, '23514', (t) =>
+          t.insert(sharedClaimsTable).values({
+            linkId: claim.linkId,
+            notedBy: 'debtor',
+            fromUserId: f.sam.id,
+            toUserId: f.alex.id,
+            title: 'X',
+            bookedOn: '2026-11-28',
+            amountCents: 100,
+          }),
+        )
+        // Sam's share keeps the claim's amount.
+        const share = await f.sam.owed.linkPending({
+          claimId,
+          transactionId: cinema,
+        })
+        await refused(f.tx, '23514', (t) =>
+          t
+            .update(receivablesTable)
+            .set({ amountCents: 100 })
+            .where(eq(receivablesTable.id, share.id)),
+        )
+        // Alex can't answer for Sam, nor write Sam's side.
+        await f.alex.act()
+        await refused(f.tx, '23514', (t) =>
+          t
+            .update(sharedClaimsTable)
+            .set({ state: 'disputed', disputeNote: 'Non' })
+            .where(eq(sharedClaimsTable.id, claimId)),
+        )
+        await refused(f.tx, '23514', (t) =>
+          t
+            .update(sharedClaimsTable)
+            .set({ fromForgivenCents: 100 })
+            .where(eq(sharedClaimsTable.id, claimId)),
+        )
+        // Alex never reads Sam's expense or share.
+        expect(
+          await f.tx
+            .select()
+            .from(transactionsTable)
+            .where(eq(transactionsTable.id, cinema)),
+        ).toEqual([])
+        expect(
+          await f.tx
+            .select()
+            .from(receivablesTable)
+            .where(eq(receivablesTable.id, share.id)),
+        ).toEqual([])
+        // Nor can he guess on Sam's behalf.
+        await expect(f.alex.linked.expenses(claimId)).rejects.toThrow(
+          NotFoundException,
+        )
+      })
     })
   })
 })

@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Transform } from 'class-transformer'
 import {
+  IsBoolean,
   IsEmail,
   IsOptional,
   IsString,
@@ -12,6 +13,10 @@ import {
   SHARED_CLAIM_STATES,
   type SharedClaimState,
 } from '#/database/schema/domain-enums'
+import {
+  CATEGORY_ICON_DOC,
+  type CategoryIcon,
+} from '#/categories/category-icons'
 import { CONTACT_NAME_MAX } from '../contacts.schema'
 import { SHARED_TITLE_MAX } from './linked.schema'
 
@@ -154,4 +159,100 @@ export class SharedClaimInfoDto {
     description: 'The one who noted it removed it.',
   })
   removed!: boolean
+}
+
+/** One of the user's expenses a claim noted for them may be on (#705). */
+export class ExpenseGuessDto {
+  @ApiProperty({ type: String, format: 'uuid' })
+  transactionId!: string
+
+  @ApiProperty({ type: String, description: 'Merchant, else bank label.' })
+  label!: string
+
+  @ApiProperty({ type: String, format: 'date' })
+  bookingDate!: string
+
+  @ApiProperty({ type: Number, description: 'Paid, positive cents.' })
+  amountCents!: number
+
+  @ApiProperty(CATEGORY_ICON_DOC)
+  categoryIcon!: CategoryIcon | null
+
+  @ApiProperty({ type: String, nullable: true })
+  categoryColor!: string | null
+}
+
+/**
+ * What a linked user noted as owed to the user (« X a payé pour moi »,
+ * #705), not linked to one of the user's expenses yet: « Nouveau » in « On
+ * me doit », with Capi's guess of the expense.
+ */
+export class PendingClaimDto {
+  @ApiProperty({ type: String, format: 'uuid' })
+  claimId!: string
+
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    description: 'The user’s contact for the other.',
+  })
+  contactId!: string
+
+  @ApiProperty({ type: String, description: 'The other user’s name.' })
+  otherName!: string
+
+  @ApiProperty({ type: String })
+  title!: string
+
+  @ApiProperty({ type: String, format: 'date' })
+  bookedOn!: string
+
+  @ApiProperty({ type: Number, description: 'Positive cents.' })
+  amountCents!: number
+
+  @ApiProperty({ enum: SHARED_CLAIM_STATES, enumName: 'SharedClaimState' })
+  state!: SharedClaimState
+
+  @ApiProperty({ type: String, nullable: true })
+  disputeNote!: string | null
+
+  @ApiProperty({
+    type: ExpenseGuessDto,
+    nullable: true,
+    description: 'The likeliest expense (a week around its day), else null.',
+  })
+  guess!: ExpenseGuessDto | null
+}
+
+export class PendingClaimRefDto {
+  @ApiProperty({ type: String, format: 'uuid' })
+  @IsUUID()
+  claimId!: string
+}
+
+export class DisputePendingDto extends PendingClaimRefDto {
+  @ApiProperty({ type: String, maxLength: DISPUTE_NOTE_MAX })
+  @Transform(trim)
+  @IsString()
+  @MinLength(1)
+  @MaxLength(DISPUTE_NOTE_MAX)
+  note!: string
+}
+
+export class LinkPendingDto extends PendingClaimRefDto {
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    description: 'One of the user’s expenses, not split.',
+  })
+  @IsUUID()
+  transactionId!: string
+
+  @ApiPropertyOptional({
+    type: Boolean,
+    description: '« D’accord » at the same time (default true).',
+  })
+  @IsOptional()
+  @IsBoolean()
+  agree?: boolean
 }

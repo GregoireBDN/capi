@@ -32,6 +32,7 @@ import { CONTACT_NAME_MAX } from '../contacts.schema'
 import {
   ContactLinkInfoDto,
   IncomingLinkDto,
+  PendingClaimDto,
   SharedClaimInfoDto,
 } from '../linked/linked.dto'
 
@@ -934,6 +935,13 @@ export class ContactOwedDto {
     description: '« Il vous doit ».',
   })
   owedToMe!: ContactDirectionDto
+
+  @ApiProperty({
+    type: [PendingClaimDto],
+    description:
+      'What they noted as owed to the user, not linked to an expense of theirs yet (#705), oldest first; counted in `owedToMe` totals.',
+  })
+  pendingClaims!: PendingClaimDto[]
 
   @ApiProperty({
     type: ContactDirectionDto,
