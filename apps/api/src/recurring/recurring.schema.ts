@@ -110,6 +110,17 @@ export const recurringItemsTable = pgTable(
      */
     renewalKeptOn: date('renewal_kept_on', { mode: 'string' }),
     /**
+     * « Créer l'opération à l'avance » (#661): on a confirmed monthly or
+     * weekly debit, Capi creates its charge as a manual expense on its day
+     * (`recurring/expected-charges.ts`). The owner's.
+     */
+    createsExpected: boolean('creates_expected').notNull().default(true),
+    /**
+     * Latest occurrence the expected-charge job dealt with (#661): later
+     * runs only look after it, so a charge deleted by hand never comes back.
+     */
+    expectedThrough: date('expected_through', { mode: 'string' }),
+    /**
      * Shared with a contact (#359, the partner case): each charge booked
      * from `shareFrom` on gets their receivable (`origin = recurring`),
      * either `shareBps` of it (5000 = half) or `shareAmountCents`, unless it

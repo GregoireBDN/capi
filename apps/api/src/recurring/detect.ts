@@ -97,6 +97,12 @@ export interface RecurringTransaction {
   kind: TransactionKind
   categoryId: string | null
   isOneOff: boolean
+  /**
+   * The merchant key of the subscription an expected charge stands for
+   * (#661): the charge joins that series whatever its label. Absent (or
+   * null) on other rows.
+   */
+  expectedMerchantKey?: string | null
 }
 
 export interface Occurrence {
@@ -191,20 +197,18 @@ export function groupTransactions(
       transaction.rawLabel,
       transaction.amountCents,
     )
-    if (!normalized.merchantKey) continue
+    const merchantKey =
+      transaction.expectedMerchantKey ?? normalized.merchantKey
+    if (!merchantKey) continue
     const direction: RecurringDirection =
       transaction.amountCents < 0 ? 'debit' : 'credit'
-    const key = seriesKey(
-      transaction.accountId,
-      normalized.merchantKey,
-      direction,
-    )
+    const key = seriesKey(transaction.accountId, merchantKey, direction)
     let group = groups.get(key)
     if (!group) {
       group = {
         key,
         accountId: transaction.accountId,
-        merchantKey: normalized.merchantKey,
+        merchantKey,
         direction,
         occurrences: [],
       }

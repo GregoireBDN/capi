@@ -10,12 +10,14 @@ import {
   desc,
   eq,
   getTableColumns,
+  gt,
   inArray,
   isNotNull,
   isNull,
   lt,
   lte,
   ne,
+  or,
 } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { createHash } from 'node:crypto'
@@ -36,6 +38,7 @@ import {
   type SelectImport,
   receivablePaymentsTable,
   receivablesTable,
+  recurringItemsTable,
   envelopeMovementsTable,
   transactionSplitsTable,
   transactionsTable,
@@ -61,8 +64,10 @@ import { CsvFormatError, readCsvTable } from '#/imports/profiles/read-table'
 import { standardProfileFor } from '#/imports/profiles/standard-format'
 import {
   matchManualExpenses,
+  missingExpected,
   unmatchedInPeriod,
 } from '#/imports/reconcile/manual-match'
+import { normalizeLabel } from '#/imports/normalize/label'
 import {
   loadManualExpenses,
   noteFromManual,
@@ -80,6 +85,7 @@ import {
 } from '#/imports/preview/preview.types'
 import type {
   CommitImportDto,
+  ExpectedDecisionDto,
   FixImportLineDto,
   DeleteImportResultDto,
   ImportDetailDto,
@@ -274,7 +280,15 @@ export class ImportsService {
           : []
       const manualById = new Map(manual.map((m) => [m.id, m]))
       const matches = matchManualExpenses(
-        toInsert.map((row) => (row.status === 'new' ? row : null)),
+        toInsert.map((row) =>
+          row.status === 'new'
+            ? {
+                ...row,
+                merchantKey: normalizeLabel(row.rawLabel, row.amountCents)
+                  .merchantKey,
+              }
+            : null,
+        ),
         manual,
       )
       const replaced = new Map<number, StoredManualExpense>()
@@ -291,10 +305,10 @@ export class ImportsService {
         replaced,
       )
       // Bank row (by dedupe hash) replacing each manual transaction.
-      const replacing = new Map<string, string>()
+      const replacing = new Map<string, StoredManualExpense>()
       toInsert.forEach((row) => {
         const manualRow = replaced.get(row.index)
-        if (manualRow) replacing.set(row.dedupeHash, manualRow.id)
+        if (manualRow) replacing.set(row.dedupeHash, manualRow)
       })
       let inserted = 0
       const insertedIds: string[] = []
@@ -312,14 +326,19 @@ export class ImportsService {
         inserted += written.length
         insertedIds.push(...written.map((row) => row.id))
         // The split of a manual transaction moves to its bank row (same
-        // amount, so the parts still sum to it).
+        // amount, so the parts still sum to it); an expected charge billed
+        // at another price (#661) loses its split.
         for (const row of written) {
-          const manualId = replacing.get(row.dedupeHash)
-          if (manualId === undefined) continue
-          await tx
-            .update(transactionSplitsTable)
-            .set({ transactionId: row.id })
-            .where(eq(transactionSplitsTable.transactionId, manualId))
+          const absorbed = replacing.get(row.dedupeHash)
+          if (absorbed === undefined) continue
+          const manualId = absorbed.id
+          const bank = toInsert.find((r) => r.dedupeHash === row.dedupeHash)
+          if (bank?.amountCents === absorbed.amountCents) {
+            await tx
+              .update(transactionSplitsTable)
+              .set({ transactionId: row.id })
+              .where(eq(transactionSplitsTable.transactionId, manualId))
+          }
           // So do what is owed on it and the repayments linked to it (#359).
           await tx
             .update(receivablesTable)
@@ -337,7 +356,13 @@ export class ImportsService {
         }
       }
 
-      await this.settleManualExpenses(tx, record, manual, replaced)
+      await this.settleManualExpenses(
+        tx,
+        record,
+        manual,
+        replaced,
+        dto.expectedDecisions ?? [],
+      )
       // The other side of a transfer between two cash accounts (#296).
       await linkMatchingTransfers(tx, insertedIds)
       await this.flagYearlyFees(tx, insertedIds)
@@ -786,8 +811,51 @@ export class ImportsService {
     record: SelectImport,
     manual: StoredManualExpense[],
     replaced: Map<number, StoredManualExpense>,
+    decisions: readonly ExpectedDecisionDto[] = [],
   ): Promise<void> {
     const replacedIds = new Set([...replaced.values()].map((m) => m.id))
+    if (record.periodStart && record.periodEnd) {
+      // Expected charges with no bank row (#661): the owner's decision.
+      const missing = missingExpected(
+        manual,
+        replacedIds,
+        record.periodStart,
+        record.periodEnd,
+      )
+      const actions = new Map(decisions.map((d) => [d.transactionId, d.action]))
+      const flagged: string[] = []
+      for (const m of missing) {
+        const action = actions.get(m.id) ?? 'keep'
+        if (action === 'keep') {
+          flagged.push(m.id)
+          continue
+        }
+        if (action === 'end') {
+          // Cancelled from the occurrence's day (« Résilier »), unless an
+          // earlier end date stands; only a confirmed item has one.
+          await tx
+            .update(recurringItemsTable)
+            .set({ endedOn: m.expected!.on })
+            .where(
+              and(
+                eq(recurringItemsTable.id, m.expected!.recurringItemId),
+                eq(recurringItemsTable.status, 'confirmed'),
+                or(
+                  isNull(recurringItemsTable.endedOn),
+                  gt(recurringItemsTable.endedOn, m.expected!.on),
+                ),
+              ),
+            )
+        }
+        replacedIds.add(m.id)
+      }
+      if (flagged.length > 0) {
+        await tx
+          .update(transactionsTable)
+          .set({ needsReview: true })
+          .where(inArray(transactionsTable.id, flagged))
+      }
+    }
     if (replacedIds.size > 0) {
       await tx
         .delete(transactionsTable)
@@ -895,6 +963,15 @@ export class ImportsService {
                 bookingDate: manual.bookingDate,
                 rawLabel: manual.rawLabel,
                 note: manual.note,
+                ...(manual.expected
+                  ? {
+                      expected: {
+                        recurringItemId: manual.expected.recurringItemId,
+                        on: manual.expected.on,
+                        amountCents: manual.amountCents,
+                      },
+                    }
+                  : {}),
               },
             }
           : {}),
@@ -995,10 +1072,19 @@ export class ImportsService {
             ignoredColumns: preview.ignoredColumns ?? [],
             rows: preview.rows.map(({ dedupeHash: _hash, ...row }) => ({
               ...row,
-              manualMatch: row.manualMatch ?? null,
+              manualMatch: row.manualMatch
+                ? { ...row.manualMatch, expected: row.manualMatch.expected ?? null }
+                : null,
               fixedFrom: row.fixedFrom ? issueDto(row.fixedFrom) : null,
             })),
-            unmatchedManual: preview.unmatchedManual ?? [],
+            unmatchedManual: (preview.unmatchedManual ?? []).map((m) => ({
+              ...m,
+              expected: m.expected ?? null,
+            })),
+            missingExpected: (preview.missingExpected ?? []).map((m) => ({
+              ...m,
+              expected: m.expected ?? null,
+            })),
           }
         : null,
     }

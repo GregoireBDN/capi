@@ -1,5 +1,16 @@
 import { BadRequestException, Injectable, Optional } from '@nestjs/common'
-import { and, eq, gt, gte, inArray, lte, min, sql } from 'drizzle-orm'
+import {
+  and,
+  type Column,
+  eq,
+  gt,
+  gte,
+  inArray,
+  lte,
+  min,
+  type SQL,
+  sql,
+} from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { AccountsService, isBankAccount } from '#/accounts/accounts.service'
 import { dataUntilByAccount } from '#/coverage/coverage'
@@ -30,6 +41,15 @@ import {
 } from './project'
 
 type Db = PostgresJsDatabase<typeof schema>
+
+/**
+ * A line that is not an expected charge (#661): that one is an occurrence
+ * of its subscription, projected (or booked) with it, never day-to-day
+ * spending.
+ */
+function notExpectedCharge(transactionId: SQL | Column) {
+  return sql`not exists (select 1 from ${transactionsTable} e where e.id = ${transactionId} and e.expected_recurring_item_id is not null)`
+}
 
 export interface ForecastOptions {
   accountIds?: readonly string[]
@@ -302,6 +322,7 @@ export class ForecastService {
           inArray(lines.accountId, accountIds),
           eq(lines.kind, 'expense'),
           eq(lines.isOneOff, false),
+          notExpectedCharge(lines.id),
           gte(lines.bookingDate, from),
           lte(lines.bookingDate, periodEnd),
         ),
@@ -352,6 +373,7 @@ export class ForecastService {
           eq(t.manual, true),
           eq(t.kind, 'expense'),
           eq(t.isOneOff, false),
+          notExpectedCharge(t.id),
           knownUntil === null
             ? gte(t.bookingDate, today)
             : gt(t.bookingDate, knownUntil),

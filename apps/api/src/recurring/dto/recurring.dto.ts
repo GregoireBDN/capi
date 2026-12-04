@@ -187,6 +187,15 @@ export class UpdateRecurringItemDto {
   @ValidateIf((_o: object, value: unknown) => value !== undefined)
   @IsBoolean()
   keepRenewal?: boolean
+
+  @ApiPropertyOptional({
+    type: Boolean,
+    description:
+      "« Créer l'opération à l'avance » (#661): Capi creates each charge of a confirmed monthly or weekly debit as a manual expense on its day.",
+  })
+  @ValidateIf((_o: object, value: unknown) => value !== undefined)
+  @IsBoolean()
+  createsExpected?: boolean
 }
 
 export class DeclarePrepaidDto {
@@ -453,6 +462,13 @@ export class RecurringItemDto {
       'Latest occurrence booked on or after `endedOn` (a cancellation that did not go through); null otherwise.',
   })
   chargedAfterEnd!: string | null
+
+  @ApiProperty({
+    type: Boolean,
+    description:
+      "« Créer l'opération à l'avance » (#661): the owner's switch, on by default. Charges are created only for a confirmed monthly or weekly debit that is not prepaid (`createsExpectedCharges`).",
+  })
+  createsExpected!: boolean
 
   @ApiProperty({
     ...TERM_DOC,

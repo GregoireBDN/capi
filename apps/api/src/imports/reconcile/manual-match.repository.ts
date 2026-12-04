@@ -1,5 +1,9 @@
 import { and, asc, between, eq } from 'drizzle-orm'
-import { categoriesTable, transactionsTable } from '#/database/schema'
+import {
+  categoriesTable,
+  recurringItemsTable,
+  transactionsTable,
+} from '#/database/schema'
 import type { TransactionKind } from '#/database/schema/domain-enums'
 import type { DedupeExecutor } from '#/imports/dedupe/dedupe.repository'
 import { type ManualExpense, manualLookupRange } from './manual-match'
@@ -40,9 +44,17 @@ export async function loadManualExpenses(
       note: t.note,
       isOneOff: t.isOneOff,
       counterpartAccountId: t.counterpartAccountId,
+      expectedOn: t.expectedOn,
+      expectedItemId: recurringItemsTable.id,
+      expectedMerchantKey: recurringItemsTable.merchantKey,
+      expectedName: recurringItemsTable.name,
     })
     .from(t)
     .leftJoin(categoriesTable, eq(categoriesTable.id, t.categoryId))
+    .leftJoin(
+      recurringItemsTable,
+      eq(recurringItemsTable.id, t.expectedRecurringItemId),
+    )
     .where(
       and(
         eq(t.accountId, accountId),
@@ -51,7 +63,23 @@ export async function loadManualExpenses(
       ),
     )
     .orderBy(asc(t.bookingDate), asc(t.id))
-  return lock ? query.for('update', { of: t }) : query
+  const rows = await (lock ? query.for('update', { of: t }) : query)
+  return rows.map(
+    ({ expectedOn, expectedItemId, expectedMerchantKey, expectedName, ...row }) => ({
+      ...row,
+      expected:
+        expectedItemId !== null &&
+        expectedOn !== null &&
+        expectedMerchantKey !== null
+          ? {
+              recurringItemId: expectedItemId,
+              on: expectedOn,
+              merchantKey: expectedMerchantKey,
+              name: expectedName ?? '',
+            }
+          : null,
+    }),
+  )
 }
 
 /**
