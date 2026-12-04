@@ -18,6 +18,7 @@ import {
   PlusIcon,
   SparklesIcon,
   TargetIcon,
+  UsersIcon,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { PageHeader } from '#/components/app-shell/PageHeader'
@@ -36,11 +37,22 @@ import { IncomePlanCard } from './IncomePlanCard'
 import { IncomeSuggestionsSheet } from './IncomeSuggestionsSheet'
 import { SuggestionsSheet } from './SuggestionsSheet'
 import { UnbudgetedCard } from './UnbudgetedCard'
+import {
+  BudgetTabs,
+  SharedBudgetTab,
+  SharedInvitations,
+  sharedBudgetsQuery,
+  sharedTabs,
+  StartSharedBudgetSheet,
+} from '#/components/shared-budget/SharedBudgetTabs'
 
 interface BudgetPageProps {
   /** Month from the URL; the current month when absent. */
   month?: string
   onMonthChange: (month: string | undefined) => void
+  /** The shared budget shown (#562), from the URL; « Moi » when absent. */
+  sharedId?: string
+  onSharedChange?: (budgetId: string | undefined) => void
 }
 
 type EditorState =
@@ -78,8 +90,15 @@ function PageSkeleton() {
 export function BudgetPage({
   month: monthParam,
   onMonthChange,
+  sharedId,
+  onSharedChange = () => {},
 }: BudgetPageProps) {
   const today = currentMonth()
+  // Budgets shared with a linked user (#562): a tab each.
+  const shared = useQuery(sharedBudgetsQuery)
+  const tabs = sharedTabs(shared.data)
+  const sharedTab = tabs.find((tab) => tab.id === sharedId)
+  const [startOpen, setStartOpen] = useState(false)
   // Without a month in the URL, the API picks it (the current month when it
   // has data, else the month the data stops in); the history follows it.
   const budget = useQuery(budgetMonthQuery(monthParam))
@@ -111,7 +130,7 @@ export function BudgetPage({
   // The page's « add » are in its « ⋮ » (#386): a budget line, a planned
   // income.
   const inMenu = useRegisterPageAction(
-    budget.isSuccess && !empty
+    budget.isSuccess && !empty && !sharedTab
       ? {
           label: 'Ajouter un budget',
           icon: <TargetIcon />,
@@ -122,11 +141,20 @@ export function BudgetPage({
       : null,
   )
   useRegisterPageAction(
-    budget.isSuccess && available.income.length > 0
+    budget.isSuccess && available.income.length > 0 && !sharedTab
       ? {
           label: 'Ajouter un revenu',
           icon: <BanknoteArrowUpIcon />,
           onSelect: () => setEditor({ open: true, kind: 'income' }),
+        }
+      : null,
+  )
+  useRegisterPageAction(
+    !sharedTab && (shared.data?.candidates.length ?? 0) > 0
+      ? {
+          label: 'Budget commun',
+          icon: <UsersIcon />,
+          onSelect: () => setStartOpen(true),
         }
       : null,
   )
@@ -147,7 +175,8 @@ export function BudgetPage({
         period={budget.data?.period}
         actions={
           budget.isSuccess &&
-          !empty && (
+          !empty &&
+          !sharedTab && (
             <div className="flex flex-wrap gap-2 *:grow @[672px]:*:grow-0">
               <Button
                 outline
@@ -171,126 +200,155 @@ export function BudgetPage({
         }
       />
 
-      {budget.isPending && <PageSkeleton />}
+      <SharedInvitations
+        invitations={(shared.data?.budgets ?? []).filter(
+          (b) => b.state === 'invited',
+        )}
+        onJoined={onSharedChange}
+      />
+      <BudgetTabs
+        tabs={tabs}
+        value={sharedTab?.id}
+        onValueChange={onSharedChange}
+      />
+      <StartSharedBudgetSheet
+        open={startOpen}
+        onOpenChange={setStartOpen}
+        candidates={shared.data?.candidates ?? []}
+        onCreated={onSharedChange}
+      />
 
-      {budget.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>Impossible de charger le budget.</AlertTitle>
-          <AlertDescription>
-            <Button size="sm" outline onClick={() => void budget.refetch()}>
-              Réessayer
-            </Button>
-          </AlertDescription>
-        </Alert>
-      )}
-
-      {empty && (
-        <Empty className="glass-card">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <TargetIcon />
-            </EmptyMedia>
-            <EmptyTitle>
-              Aucun budget en {formatMonth(month).toLowerCase()}
-            </EmptyTitle>
-            <EmptyDescription>
-              Fixez un objectif mensuel par catégorie de dépenses. Partez de vos
-              dépenses des derniers mois pour aller plus vite.
-            </EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent className="flex flex-col gap-2 sm:flex-row sm:justify-center">
-            <Button
-              iconStart={<SparklesIcon />}
-              onClick={() => setSuggestOpen(true)}
-            >
-              Proposer des budgets
-            </Button>
-            <Button
-              outline
-              variant="secondary"
-              iconStart={<PlusIcon />}
-              disabled={available.expense.length === 0}
-              onClick={() => setEditor({ open: true, kind: 'expense' })}
-            >
-              Ajouter un budget
-            </Button>
-          </EmptyContent>
-        </Empty>
-      )}
-
-      {/* The page's answer first (#434), its lines under it. */}
-      {budget.isSuccess && !empty && <BudgetSummary data={budget.data} />}
-
-      {budget.isSuccess && !empty && (
-        <section aria-labelledby="budget-expenses" className="space-y-3">
-          <h2 id="budget-expenses" className="text-base font-semibold">
-            Dépenses prévues
-          </h2>
-          {/* What envelopes paid this month (#430): a line each. */}
-          <EnvelopeMonthLines month={month} />
-          <BudgetList
-            month={month}
-            items={budget.data.items}
-            onEdit={(item) =>
-              setEditor({
-                open: true,
-                kind: 'expense',
-                budget: {
-                  categoryId: item.categoryId,
-                  name: item.name,
-                  color: item.color,
-                  icon: item.icon,
-                  targetCents: item.targetCents,
-                  note: item.note,
-                  tracked: item.tracked,
-                },
-              })
-            }
-          />
-        </section>
-      )}
-
-      {budget.isSuccess && (
-        <IncomePlanCard
+      {sharedTab ? (
+        <SharedBudgetTab
+          key={sharedTab.id}
+          budget={sharedTab}
           month={month}
-          income={budget.data.income}
-          plan={budget.data.plan}
-          onPrepare={() => setPrepareOpen(true)}
-          addInPageMenu={inMenu}
-          onAdd={
-            available.income.length > 0
-              ? () => setEditor({ open: true, kind: 'income' })
-              : undefined
-          }
-          onEdit={(line) =>
-            setEditor({
-              open: true,
-              kind: 'income',
-              budget: {
-                categoryId: line.categoryId,
-                name: line.name,
-                color: line.color,
-                icon: line.icon,
-                targetCents: line.plannedCents,
-                note: line.note,
-                tracked: false,
-              },
-            })
-          }
+          onLeft={() => onSharedChange(undefined)}
         />
-      )}
+      ) : (
+        <>
+          {budget.isPending && <PageSkeleton />}
 
-      {budget.isSuccess && (
-        <UnbudgetedCard
-          month={month}
-          unbudgeted={budget.data.unbudgeted}
-          onAdd={(categoryId) =>
-            setEditor({ open: true, kind: 'expense', categoryId })
-          }
-        />
-      )}
+          {budget.isError && (
+            <Alert variant="destructive">
+              <AlertTitle>Impossible de charger le budget.</AlertTitle>
+              <AlertDescription>
+                <Button size="sm" outline onClick={() => void budget.refetch()}>
+                  Réessayer
+                </Button>
+              </AlertDescription>
+            </Alert>
+          )}
 
-      {history.isSuccess && <BudgetHistory history={history.data} />}
+          {empty && (
+            <Empty className="glass-card">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <TargetIcon />
+                </EmptyMedia>
+                <EmptyTitle>
+                  Aucun budget en {formatMonth(month).toLowerCase()}
+                </EmptyTitle>
+                <EmptyDescription>
+                  Fixez un objectif mensuel par catégorie de dépenses. Partez de
+                  vos dépenses des derniers mois pour aller plus vite.
+                </EmptyDescription>
+              </EmptyHeader>
+              <EmptyContent className="flex flex-col gap-2 sm:flex-row sm:justify-center">
+                <Button
+                  iconStart={<SparklesIcon />}
+                  onClick={() => setSuggestOpen(true)}
+                >
+                  Proposer des budgets
+                </Button>
+                <Button
+                  outline
+                  variant="secondary"
+                  iconStart={<PlusIcon />}
+                  disabled={available.expense.length === 0}
+                  onClick={() => setEditor({ open: true, kind: 'expense' })}
+                >
+                  Ajouter un budget
+                </Button>
+              </EmptyContent>
+            </Empty>
+          )}
+
+          {/* The page's answer first (#434), its lines under it. */}
+          {budget.isSuccess && !empty && <BudgetSummary data={budget.data} />}
+
+          {budget.isSuccess && !empty && (
+            <section aria-labelledby="budget-expenses" className="space-y-3">
+              <h2 id="budget-expenses" className="text-base font-semibold">
+                Dépenses prévues
+              </h2>
+              {/* What envelopes paid this month (#430): a line each. */}
+              <EnvelopeMonthLines month={month} />
+              <BudgetList
+                month={month}
+                items={budget.data.items}
+                onEdit={(item) =>
+                  setEditor({
+                    open: true,
+                    kind: 'expense',
+                    budget: {
+                      categoryId: item.categoryId,
+                      name: item.name,
+                      color: item.color,
+                      icon: item.icon,
+                      targetCents: item.targetCents,
+                      note: item.note,
+                      tracked: item.tracked,
+                    },
+                  })
+                }
+              />
+            </section>
+          )}
+
+          {budget.isSuccess && (
+            <IncomePlanCard
+              month={month}
+              income={budget.data.income}
+              plan={budget.data.plan}
+              onPrepare={() => setPrepareOpen(true)}
+              addInPageMenu={inMenu}
+              onAdd={
+                available.income.length > 0
+                  ? () => setEditor({ open: true, kind: 'income' })
+                  : undefined
+              }
+              onEdit={(line) =>
+                setEditor({
+                  open: true,
+                  kind: 'income',
+                  budget: {
+                    categoryId: line.categoryId,
+                    name: line.name,
+                    color: line.color,
+                    icon: line.icon,
+                    targetCents: line.plannedCents,
+                    note: line.note,
+                    tracked: false,
+                  },
+                })
+              }
+            />
+          )}
+
+          {budget.isSuccess && (
+            <UnbudgetedCard
+              month={month}
+              unbudgeted={budget.data.unbudgeted}
+              onAdd={(categoryId) =>
+                setEditor({ open: true, kind: 'expense', categoryId })
+              }
+            />
+          )}
+
+          {history.isSuccess && <BudgetHistory history={history.data} />}
+        </>
+      )}
 
       <BudgetEditor
         open={editor.open}

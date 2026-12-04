@@ -91,7 +91,9 @@ export function lineFigures(
         ? null
         : sum((row) => Number(row.bookedOn.slice(8, 10)) <= through)
     const paceCents =
-      through === null ? null : Math.round((targetCents * through) / daysInMonth)
+      through === null
+        ? null
+        : Math.round((targetCents * through) / daysInMonth)
     return {
       lineId,
       targetCents,

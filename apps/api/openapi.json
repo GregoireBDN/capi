@@ -4333,7 +4333,26 @@
       "get": {
         "description": "Writes the user’s own figures for the month, then reads both members’ per line (#562): target, total, each member’s part, compared like for like when a month is partial. Default: the current Europe/Paris month.",
         "operationId": "SharedBudgetsController_month",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "budget",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "month",
+            "in": "query",
+            "schema": {
+              "example": "2026-11",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -4367,7 +4386,26 @@
       "get": {
         "description": "The user’s own operations of the month in the line, and the other’s only where they share them.",
         "operationId": "SharedBudgetsController_line",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "line",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "month",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "example": "2026-11",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",

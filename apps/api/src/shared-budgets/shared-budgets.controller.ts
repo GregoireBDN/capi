@@ -17,6 +17,7 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiQuery,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
@@ -81,7 +82,10 @@ export class SharedBudgetsController {
 
   @Post('join')
   @HttpCode(204)
-  @ApiOperation({ summary: 'Join a shared budget', description: 'Session only.' })
+  @ApiOperation({
+    summary: 'Join a shared budget',
+    description: 'Session only.',
+  })
   @ApiBody({ type: SharedBudgetRefDto })
   @ApiNoContentResponse()
   @ApiConflictResponse({ description: 'Not an invitation to the user.' })
@@ -110,6 +114,7 @@ export class SharedBudgetsController {
     description:
       'Writes the user’s own figures for the month, then reads both members’ per line (#562): target, total, each member’s part, compared like for like when a month is partial. Default: the current Europe/Paris month.',
   })
+  @ApiQuery({ type: SharedMonthQueryDto })
   @ApiOkResponse({ type: SharedBudgetMonthDto })
   @ApiNotFoundResponse({ description: 'Unknown budget.' })
   month(@Query() query: SharedMonthQueryDto): Promise<SharedBudgetMonthDto> {
@@ -122,6 +127,7 @@ export class SharedBudgetsController {
     description:
       'The user’s own operations of the month in the line, and the other’s only where they share them.',
   })
+  @ApiQuery({ type: SharedLineQueryDto })
   @ApiOkResponse({ type: SharedLineDetailDto })
   @ApiNotFoundResponse({ description: 'Unknown line.' })
   line(@Query() query: SharedLineQueryDto): Promise<SharedLineDetailDto> {

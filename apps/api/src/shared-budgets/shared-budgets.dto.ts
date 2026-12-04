@@ -335,7 +335,10 @@ export class UpdateSharedLineDto {
   @Min(1)
   targetCents?: number
 
-  @ApiProperty({ ...MONTH_DOC, description: 'Month a new target applies from.' })
+  @ApiProperty({
+    ...MONTH_DOC,
+    description: 'Month a new target applies from.',
+  })
   @Matches(MONTH_PATTERN)
   month!: string
 }

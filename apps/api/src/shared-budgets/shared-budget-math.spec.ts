@@ -3,7 +3,9 @@ import { comparedThrough, lineFigures, lineStatus } from './shared-budget-math'
 
 describe('shared budget math (#562)', () => {
   it('compares through the earliest partial month, ignoring empty ones', () => {
-    expect(comparedThrough([{ status: 'complete', dataUntil: null }, null])).toBeNull()
+    expect(
+      comparedThrough([{ status: 'complete', dataUntil: null }, null]),
+    ).toBeNull()
     expect(
       comparedThrough([
         { status: 'partial', dataUntil: '2026-11-18' },
@@ -29,10 +31,30 @@ describe('shared budget math (#562)', () => {
     const [line] = lineFigures(
       [{ lineId: 'l', targetCents: 30000 }],
       [
-        { member: 'me', lineId: 'l', bookedOn: '2026-11-02', amountCents: 5000 },
-        { member: 'me', lineId: 'l', bookedOn: '2026-11-20', amountCents: 7000 },
-        { member: 'partner', lineId: 'l', bookedOn: '2026-11-08', amountCents: 3000 },
-        { member: 'partner', lineId: 'other', bookedOn: '2026-11-08', amountCents: 999 },
+        {
+          member: 'me',
+          lineId: 'l',
+          bookedOn: '2026-11-02',
+          amountCents: 5000,
+        },
+        {
+          member: 'me',
+          lineId: 'l',
+          bookedOn: '2026-11-20',
+          amountCents: 7000,
+        },
+        {
+          member: 'partner',
+          lineId: 'l',
+          bookedOn: '2026-11-08',
+          amountCents: 3000,
+        },
+        {
+          member: 'partner',
+          lineId: 'other',
+          bookedOn: '2026-11-08',
+          amountCents: 999,
+        },
       ],
       10,
       30,

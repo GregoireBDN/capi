@@ -55,7 +55,10 @@ import type {
   SharedOperationDto,
   UpdateSharedLineDto,
 } from './shared-budgets.dto'
-import { SHARED_LABEL_MAX, type SelectSharedBudget } from './shared-budgets.schema'
+import {
+  SHARED_LABEL_MAX,
+  type SelectSharedBudget,
+} from './shared-budgets.schema'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -392,14 +395,22 @@ export class SharedBudgetsService {
   }
 
   /** A line's operations: the user's own, the other's when shared. */
-  async lineDetail(lineId: string, month: string): Promise<SharedLineDetailDto> {
+  async lineDetail(
+    lineId: string,
+    month: string,
+  ): Promise<SharedLineDetailDto> {
     return this.db.transaction(async (tx) => {
       const line = await this.line(tx, lineId)
       const side = await this.side(tx, line.budgetId)
       const mapped = await tx
         .select({ categoryId: sharedBudgetCategoriesTable.categoryId })
         .from(sharedBudgetCategoriesTable)
-        .where(eq(sharedBudgetCategoriesTable.lineId, lineId))
+        .where(
+          and(
+            eq(sharedBudgetCategoriesTable.lineId, lineId),
+            eq(sharedBudgetCategoriesTable.userId, side.me),
+          ),
+        )
       const mine = await ownOperations(
         tx,
         mapped.map((m) => m.categoryId),
@@ -513,7 +524,13 @@ export class SharedBudgetsService {
         shareDetail: sharedBudgetCategoriesTable.shareDetail,
       })
       .from(sharedBudgetCategoriesTable)
-      .where(eq(sharedBudgetCategoriesTable.budgetId, side.budget.id))
+      .where(
+        and(
+          eq(sharedBudgetCategoriesTable.budgetId, side.budget.id),
+          // Row-level security keeps it to the user's; said again here.
+          eq(sharedBudgetCategoriesTable.userId, side.me),
+        ),
+      )
     const period = await resolvePeriod(executor, month)
     const t = transactionLinesView
     const operations =
@@ -539,8 +556,16 @@ export class SharedBudgetsService {
               ),
             )
     const byCategory = new Map(mapped.map((m) => [m.categoryId, m]))
-    const perDay = new Map<string, { lineId: string; bookedOn: string; amountCents: number }>()
-    const detail: { lineId: string; bookedOn: string; amountCents: number; label: string }[] = []
+    const perDay = new Map<
+      string,
+      { lineId: string; bookedOn: string; amountCents: number }
+    >()
+    const detail: {
+      lineId: string
+      bookedOn: string
+      amountCents: number
+      label: string
+    }[] = []
     for (const op of operations) {
       const mapping = byCategory.get(op.categoryId!)!
       // The owner's part is negative when spent: positive here.
@@ -558,7 +583,12 @@ export class SharedBudgetsService {
       const key = `${mapping.lineId}|${op.bookedOn}`
       const day = perDay.get(key)
       if (day) day.amountCents += amountCents
-      else perDay.set(key, { lineId: mapping.lineId, bookedOn: op.bookedOn, amountCents })
+      else
+        perDay.set(key, {
+          lineId: mapping.lineId,
+          bookedOn: op.bookedOn,
+          amountCents,
+        })
     }
     await executor
       .delete(sharedBudgetMonthsTable)
@@ -653,17 +683,27 @@ export class SharedBudgetsService {
       executor
         .select()
         .from(sharedBudgetCategoriesTable)
-        .where(eq(sharedBudgetCategoriesTable.budgetId, budgetId)),
+        .where(
+          and(
+            eq(sharedBudgetCategoriesTable.budgetId, budgetId),
+            eq(sharedBudgetCategoriesTable.userId, side.me),
+          ),
+        ),
     ])
     // The latest target on or before the month; a null one ends the line.
-    const targetOf = new Map<string, { targetCents: number | null; effectiveFrom: string }>()
+    const targetOf = new Map<
+      string,
+      { targetCents: number | null; effectiveFrom: string }
+    >()
     for (const row of targets) {
       if (!targetOf.has(row.lineId)) targetOf.set(row.lineId, row)
     }
     const active = lines.filter((l) => targetOf.get(l.id)?.targetCents != null)
     // The other member: whoever wrote a month that is not the user's.
     const partnerId =
-      side.partner ?? months.find((m) => m.memberUserId !== side.me)?.memberUserId ?? null
+      side.partner ??
+      months.find((m) => m.memberUserId !== side.me)?.memberUserId ??
+      null
     const memberOf = (userId: string) => (userId === side.me ? 'me' : 'partner')
     const rows: SpendingRow[] = spending
       .filter((s) => s.memberUserId === side.me || s.memberUserId === partnerId)
@@ -674,15 +714,25 @@ export class SharedBudgetsService {
         amountCents: s.amountCents,
       }))
     const monthOf = (userId: string | null) =>
-      userId === null ? undefined : months.find((m) => m.memberUserId === userId)
+      userId === null
+        ? undefined
+        : months.find((m) => m.memberUserId === userId)
     const mineMonth = monthOf(side.me)
     const partnerMonth = monthOf(partnerId)
     const asMember = (m: typeof mineMonth): MemberMonth | null =>
-      m ? { status: m.status as MemberMonth['status'], dataUntil: m.dataUntil } : null
-    const through = comparedThrough([asMember(mineMonth), asMember(partnerMonth)])
+      m
+        ? { status: m.status as MemberMonth['status'], dataUntil: m.dataUntil }
+        : null
+    const through = comparedThrough([
+      asMember(mineMonth),
+      asMember(partnerMonth),
+    ])
     const days = Number(monthEnd(month).slice(8, 10))
     const figures = lineFigures(
-      active.map((l) => ({ lineId: l.id, targetCents: targetOf.get(l.id)!.targetCents! })),
+      active.map((l) => ({
+        lineId: l.id,
+        targetCents: targetOf.get(l.id)!.targetCents!,
+      })),
       rows,
       through,
       days,
@@ -694,7 +744,9 @@ export class SharedBudgetsService {
     )
     const name = await partnerName(executor, side)
     const spent = (member: 'me' | 'partner') =>
-      rows.filter((r) => r.member === member).reduce((t, r) => t + r.amountCents, 0)
+      rows
+        .filter((r) => r.member === member)
+        .reduce((t, r) => t + r.amountCents, 0)
     const totals = figures.reduce(
       (acc, f) => ({
         targetCents: acc.targetCents + f.targetCents,
@@ -893,4 +945,3 @@ async function currentUser(executor: Executor): Promise<string> {
   if (!row?.id) throw new Error('No user in this transaction')
   return row.id
 }
-

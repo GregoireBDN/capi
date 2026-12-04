@@ -64,7 +64,10 @@ import { LinkedService } from '#/owed/linked/linked.service'
 import { sharedClaimsTable } from '#/owed/linked/linked.schema'
 import { OwedService } from '#/owed/owed.service'
 import { SharedBudgetsService } from '#/shared-budgets/shared-budgets.service'
-import { currentParisMonth, shiftMonth as shiftParisMonth } from '#/budgets/months'
+import {
+  currentParisMonth,
+  shiftMonth as shiftParisMonth,
+} from '#/budgets/months'
 import { RecurringService } from '#/recurring/recurring.service'
 import { AccountsService } from '#/accounts/accounts.service'
 import { EnvelopesService } from '#/envelopes/envelopes.service'
@@ -2315,9 +2318,27 @@ export async function seedDemoSharedBudget(
   const from = shiftParisMonth(current, -2)
   const months = [from, shiftParisMonth(current, -1), current]
   const lines = [
-    { name: 'Courses', icon: 'shopping-cart', color: '#1baf7a', targetCents: 50_000, slugs: ['groceries'] },
-    { name: 'Sorties', icon: 'beer', color: '#e87ba4', targetCents: 25_000, slugs: ['restaurants_cafes', 'leisure'] },
-    { name: 'Maison', icon: 'house', color: '#eda100', targetCents: 15_000, slugs: ['energy'] },
+    {
+      name: 'Courses',
+      icon: 'shopping-cart',
+      color: '#1baf7a',
+      targetCents: 140_000,
+      slugs: ['groceries'],
+    },
+    {
+      name: 'Sorties',
+      icon: 'beer',
+      color: '#e87ba4',
+      targetCents: 70_000,
+      slugs: ['restaurants_cafes', 'leisure'],
+    },
+    {
+      name: 'Maison',
+      icon: 'house',
+      color: '#eda100',
+      targetCents: 25_000,
+      slugs: ['energy'],
+    },
   ] as const
 
   await setOwner(db, ownerId)
@@ -2339,7 +2360,9 @@ export async function seedDemoSharedBudget(
       month: from,
     })
   }
-  const lineIds = (await shared.month(created.id, current)).lines.map((l) => l.id)
+  const lineIds = (await shared.month(created.id, current)).lines.map(
+    (l) => l.id,
+  )
   for (const userId of [ownerId, friendId]) {
     await setOwner(db, userId)
     for (const [index, line] of lines.entries()) {
