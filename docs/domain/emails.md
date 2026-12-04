@@ -13,10 +13,17 @@ How Capi sends email (#677): the verification link at sign-up, the password rese
 - **Health never blocked by SMTP**: `/api/health` checks SMTP only when it is configured, within 5 s, and reports a failure as `smtp: { status: 'up', state: 'degraded', error: '<class>' }` with an overall `ok`. `/health` gates container health and deploy rollbacks: a mail outage never rolls back a deploy.
 - **Not configured**: without `SMTP_HOST` (allowed in production only) nothing is sent, `sendMail` answers `skipped` and logs one line with the kind.
 
+## Look (#678)
+
+- **One layout**, `email/layout.tsx` (owner's choice « C · Étapes », 2026-12-04): a pale blue page, the Capi mark above a rounded white card, a short centred title and subtitle, numbered steps when there are some, one big full-width button with how long the link lasts under it, the raw link for mail apps where the button does nothing, one small line under the card. Every template is built from `EmailLayout`, `EmailText`, `EmailSteps` and `EmailButton`; colours in `email/tokens.ts`.
+- **Dark mode**: Apple Mail reads `prefers-color-scheme` and gets the dark colours through the `c-*` classes; Gmail ignores media queries and darkens the light colours by itself.
+- **Templates**: invitation (who invites, Capi in one line, Tailscale → share → Face ID, valid 7 days), **welcome** (new: sent once an invited friend's account is created, in the background, never delaying the sign-in; three first steps and « Ouvrir Capi »), address verification (24 h), password reset (1 h), the admin's test email. French, a few words, never an amount, a label or a balance.
+- **Preview**: `pnpm --filter @capi/api email:preview` writes every template with synthetic data to `apps/api/email-previews/` (git-ignored, the logo from a data URL) with an `index.html`. `templates.spec.ts` snapshots each one, HTML (`templates/__snapshots__/<name>.html`) and plain text, so a change of look shows in the diff.
+
 ## Privacy
 
 - **No tracking**: no tracking pixel, no link through a redirector. Every image is the inline logo and every link points at `APP_URL` (`templates.spec.ts`). The relay must not add any either: production sends through **Resend** over SMTP (`smtp.resend.com:465`, `SMTP_SECURE=true`, sender `Capi <capi@gbodin.cloud>`, infra #31), with open and click tracking off on its side; Brevo was dropped because its tracking can't be turned off (#677).
-- Logs carry the kind (`verification`, `password-reset`, `invitation`, `test`) and an **error class** only (`smtpErrorClass`: the nodemailer `code` and the SMTP `responseCode`, e.g. `EAUTH 535`), never the recipient, the link, the subject or the body. An SMTP error's `message` and `response` may quote the address (« 550 <ami@…> unknown »): they are never logged, returned or shown. `email.service.spec.ts` checks every log line.
+- Logs carry the kind (`verification`, `password-reset`, `invitation`, `welcome`, `test`) and an **error class** only (`smtpErrorClass`: the nodemailer `code` and the SMTP `responseCode`, e.g. `EAUTH 535`), never the recipient, the link, the subject or the body. An SMTP error's `message` and `response` may quote the address (« 550 <ami@…> unknown »): they are never logged, returned or shown. `email.service.spec.ts` checks every log line.
 - Links in emails carry single-use tokens; only their SHA-256 is stored (auth, invitations).
 - Synthetic addresses only in specs and fixtures (`@exemple.test`, `@example.test`).
 

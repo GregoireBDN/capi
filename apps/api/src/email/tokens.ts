@@ -1,26 +1,29 @@
-// Hex equivalents of the CSS variables defined in globals.css.
-// Used in email templates where CSS custom properties are not supported.
+// Colours of Capi's emails (#678): hex, since mail apps read no CSS
+// variables. The blue is the app's primary, oklch(0.54 0.2 264).
 
 export const emailTokens = {
-  // oklch(0.54 0.2 264) — royal blue
   primary: '#2f63e1',
   primaryFg: '#ffffff',
 
-  // oklch(0.975 0.007 260) — off-white with subtle blue tint
-  background: '#f4f6f9',
-  // oklch(l + 0.02) — slightly lighter than background
+  /** The pale blue page around the card. */
+  page: '#e8eefc',
   card: '#ffffff',
+  /** The numbered circles of the steps. */
+  chip: '#eaf0ff',
 
-  // oklch(0.22 0.025 55) — warm dark brown
+  // oklch(0.22 0.025 55): warm dark brown, the app's text colour
   foreground: '#1e1813',
-  // oklch(l + 0.33) — lightened foreground
   mutedFg: '#7a6e68',
+  /** The line under the card, on the blue page. */
+  footFg: '#6b7590',
 
-  // oklch(l - 0.085) — slightly darker than background
-  border: '#d7dbdf',
-
-  // oklch(61.892% 0.16585 18.437) — coral-red
-  destructive: '#e05252',
-
-  radius: '8px',
+  /** Apple Mail in dark mode (prefers-color-scheme). */
+  dark: {
+    page: '#0c1426',
+    card: '#161d2e',
+    chip: '#24304a',
+    chipFg: '#c9d6ff',
+    foreground: '#f2f4f8',
+    mutedFg: '#a3acbd',
+  },
 } as const

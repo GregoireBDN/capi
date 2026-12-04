@@ -5,13 +5,15 @@ import { InvitationEmail } from './invitation'
 import { ResetPasswordEmail } from './reset-password'
 import { TestEmail } from './test-email'
 import { VerifyEmail } from './verify-email'
+import { WelcomeEmail } from './welcome'
 
 /**
  * Every template (#677): a plain-text part, the logo as an inline
  * attachment, and no image loaded from a URL (APP_URL is on the tailnet
  * only, Gmail blocks SVG). Add each new template here.
  */
-const APP_URL = process.env['APP_URL'] ?? 'http://localhost:3000'
+// Fixed, so the snapshots never depend on the machine's APP_URL.
+const APP_URL = 'https://capi.exemple.test'
 const LINK = `${APP_URL}/chemin?code=abc`
 
 const TEMPLATES = {
@@ -22,10 +24,11 @@ const TEMPLATES = {
     invitedBy: 'Proprio',
     name: 'Ami',
   }),
+  welcome: WelcomeEmail({ name: 'Ami', appUrl: APP_URL }),
   'test-email': TestEmail({ sentAt: new Date('2026-11-30T18:00:00Z') }),
 }
 
-describe.each(Object.entries(TEMPLATES))('%s', (_, element) => {
+describe.each(Object.entries(TEMPLATES))('%s', (name, element) => {
   it('has a plain-text part', async () => {
     const { text } = await renderEmail(element)
     expect(text.trim().length).toBeGreaterThan(40)
@@ -50,5 +53,17 @@ describe.each(Object.entries(TEMPLATES))('%s', (_, element) => {
     for (const href of hrefs) {
       expect(href.startsWith(APP_URL)).toBe(true)
     }
+  })
+
+  // #678: the look and the words of every email, reviewed in the diff.
+  it('renders as before', async () => {
+    const { html, text } = await renderEmail(element)
+    expect(text).toMatchSnapshot()
+    await expect(html).toMatchFileSnapshot(`__snapshots__/${name}.html`)
+  })
+
+  it('never shows an amount', async () => {
+    const { text } = await renderEmail(element)
+    expect(text).not.toMatch(/€|\d+,\d{2}/)
   })
 })
