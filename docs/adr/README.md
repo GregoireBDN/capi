@@ -16,3 +16,4 @@ Each ADR states its **status** (Proposed, Accepted, Superseded by NNNN), the **c
 | [0008](0008-envelopes.md)                        | Envelopes: money set aside, split across accounts                  | Accepted |
 | [0009](0009-several-users.md)                    | Several users in one Capi: owner on every row, RLS, sharing        | Accepted |
 | [0010](0010-public-internet.md)                  | Capi on the public internet: one public host, admin on the tailnet | Accepted |
+| [0011](0011-hiding-data-from-the-operator.md)    | Hiding users' data from the server's operator                      | Accepted |
