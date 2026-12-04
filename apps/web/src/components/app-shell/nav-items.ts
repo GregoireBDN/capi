@@ -1,5 +1,5 @@
 import {
-  ActivityIcon,
+  ArrowRightLeftIcon,
   FileUpIcon,
   HouseIcon,
   LandmarkIcon,
@@ -117,7 +117,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       {
         label: 'Mouvements',
         to: ROUTES.spending,
-        icon: ActivityIcon,
+        icon: ArrowRightLeftIcon,
         badge: 'reviewCount',
         alsoActiveOn: [ROUTES.transactions],
         tab: { label: 'Mouvements' },

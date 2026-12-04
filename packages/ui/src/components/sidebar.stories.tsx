@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import {
-  ActivityIcon,
+  ArrowRightLeftIcon,
   FileUpIcon,
   HomeIcon,
   InboxIcon,
@@ -116,7 +116,7 @@ export const Basic: Story = {
 
 const appItems = [
   { title: 'Tableau de bord', icon: LayoutDashboardIcon },
-  { title: 'Mouvements', icon: ActivityIcon },
+  { title: 'Mouvements', icon: ArrowRightLeftIcon },
   { title: 'Opérations', icon: ListIcon },
   { title: 'À revoir', icon: InboxIcon },
   { title: 'Budget', icon: TargetIcon },
