@@ -4,6 +4,7 @@ import {
   Delete,
   HttpCode,
   Patch,
+  Post,
   UseGuards,
 } from '@nestjs/common'
 import {
@@ -46,6 +47,20 @@ export class ProfileController {
     @Body() dto: UpdateProfileDto,
   ): Promise<PublicUser> {
     return this.userService.update(sub, dto)
+  }
+
+  @Post('privacy-notice')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: "Record that the testers' notice was read (#670)",
+    description:
+      'Shown once before a first import; read on every device after this. Idempotent: the first date stays.',
+  })
+  @ApiOkResponse({ type: UserDto })
+  markPrivacyNoticeSeen(
+    @CurrentUser() { sub }: { sub: string },
+  ): Promise<PublicUser> {
+    return this.userService.markPrivacyNoticeSeen(sub)
   }
 
   @Delete()

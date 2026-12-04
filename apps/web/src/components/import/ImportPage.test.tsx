@@ -33,7 +33,17 @@ const api = vi.hoisted(() => ({
   importProfilesControllerCreate: vi.fn(),
   importProfilesControllerRemove: vi.fn(),
   importProfilesControllerUpdate: vi.fn(),
+  profileControllerMarkPrivacyNoticeSeen: vi.fn(),
 }))
+/** Signed-in user: none by default (the notice of #670 never opens). */
+const auth = vi.hoisted(() => ({
+  user: null as null | {
+    role: 'admin' | 'user'
+    privacyNoticeSeenAt: string | null
+  },
+  refresh: vi.fn(),
+}))
+vi.mock('#/lib/auth-context', () => ({ useAuth: () => auth }))
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 
 vi.mock('#/api', () => api)
@@ -85,6 +95,7 @@ function lineEl(lineNumber: number) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  auth.user = null
   api.accountsControllerList.mockResolvedValue(ok([account]))
   api.categoriesControllerList.mockResolvedValue(ok(categories))
   api.importsControllerList.mockResolvedValue(ok([]))
@@ -122,6 +133,62 @@ describe('ImportPage — first account', () => {
     expect(
       await screen.findByText('Créez votre premier compte'),
     ).toBeInTheDocument()
+  })
+})
+
+describe("ImportPage — testers' notice before a first import (#670)", () => {
+  const notice = () => screen.findByRole('dialog', { name: 'Avant d’importer' })
+
+  it('shows the notice to a friend with no import, dated on « J’ai compris »', async () => {
+    auth.user = { role: 'user', privacyNoticeSeenAt: null }
+    api.profileControllerMarkPrivacyNoticeSeen.mockResolvedValue(ok({}))
+    const { user } = setup()
+
+    const sheet = await notice()
+    expect(
+      within(sheet).getByRole('list', { name: 'Vos données' }),
+    ).toBeVisible()
+    await user.click(
+      within(sheet).getByRole('button', { name: 'J’ai compris' }),
+    )
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    )
+    expect(api.profileControllerMarkPrivacyNoticeSeen).toHaveBeenCalledOnce()
+    expect(auth.refresh).toHaveBeenCalledOnce()
+    expect(screen.getByLabelText('Fichier CSV')).toBeInTheDocument()
+  })
+
+  it('hides it for this visit only when closed without « J’ai compris »', async () => {
+    auth.user = { role: 'user', privacyNoticeSeenAt: null }
+    const { user } = setup()
+    await notice()
+    await user.keyboard('{Escape}')
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    )
+    expect(api.profileControllerMarkPrivacyNoticeSeen).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['the admin', { role: 'admin', privacyNoticeSeenAt: null }, []],
+    [
+      'a friend who read it',
+      { role: 'user', privacyNoticeSeenAt: '2026-12-01T10:00:00Z' },
+      [],
+    ],
+    [
+      'a friend who already imported',
+      { role: 'user', privacyNoticeSeenAt: null },
+      [committedSummary],
+    ],
+  ] as const)('never shows it to %s', async (_, who, imports) => {
+    auth.user = { ...who }
+    api.importsControllerList.mockResolvedValue(ok([...imports]))
+    setup()
+    expect(await screen.findByLabelText('Fichier CSV')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })
 

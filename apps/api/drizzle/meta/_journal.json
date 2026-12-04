@@ -449,6 +449,13 @@
       "when": 1796374505340,
       "tag": "0063_expected_charges",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1796377404539,
+      "tag": "0066_testers_notice_seen",
+      "breakpoints": true
     }
   ]
 }

@@ -35,6 +35,18 @@ export class UserDto {
   @ApiProperty({ enum: ['admin', 'user'] })
   role!: 'admin' | 'user'
 
+  /**
+   * When the testers' notice was read before a first import (#670); null
+   * until then, and always for the admin, who never sees it.
+   */
+  @ApiProperty({
+    type: String,
+    format: 'date-time',
+    nullable: true,
+    required: false,
+  })
+  privacyNoticeSeenAt!: string | null
+
   @ApiProperty({ type: String, format: 'date-time' })
   createdAt!: string
 
