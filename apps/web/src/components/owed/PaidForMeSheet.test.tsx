@@ -34,6 +34,7 @@ const SAM: ContactDto = {
   owedToMeCents: 0,
   iOweCents: 0,
   alwaysOffset: false,
+  link: null,
 }
 const category = (id: string, name: string): CategoryDto => ({
   id,

@@ -1,4 +1,5 @@
 import { cn } from '@capi/ui'
+import { Link2Icon } from 'lucide-react'
 
 /** Discs for contacts: one per name, never a meaning (#359). */
 const COLORS = [
@@ -28,16 +29,34 @@ export function initialsOf(name: string): string {
   return letters.toUpperCase()
 }
 
-/** A contact's initials on a disc of their own colour. */
+/**
+ * A contact's initials on a disc of their own colour; `linked`: a small link
+ * badge, the contact is linked to a Capi user (#561).
+ */
 export function ContactAvatar({
   name,
   size = 'md',
+  linked = false,
   className,
 }: {
   name: string
   size?: 'sm' | 'md'
+  linked?: boolean
   className?: string
 }) {
+  if (linked) {
+    return (
+      <span className="relative inline-flex shrink-0">
+        <ContactAvatar name={name} size={size} className={className} />
+        <span
+          aria-hidden
+          className="bg-primary text-primary-foreground ring-background absolute -right-1 -bottom-1 grid size-4 place-items-center rounded-full ring-2"
+        >
+          <Link2Icon className="size-2.5" />
+        </span>
+      </span>
+    )
+  }
   return (
     <span
       aria-hidden

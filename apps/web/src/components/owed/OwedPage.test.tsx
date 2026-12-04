@@ -38,6 +38,8 @@ const summary: OwedSummaryDto = {
         oldestOpenDate: '2026-10-05',
         oldestOpenDays: 46,
         netCents: 4500,
+        linked: false,
+        newCount: 0,
       },
     ],
     settled: [],
@@ -53,11 +55,14 @@ const summary: OwedSummaryDto = {
         oldestOpenDate: '2026-11-12',
         oldestOpenDays: 8,
         netCents: 4500,
+        linked: false,
+        newCount: 0,
       },
     ],
     settled: [],
   },
   expected: [],
+  linkRequests: [],
   offers: [
     {
       contactId: SAM,
