@@ -12,12 +12,13 @@ import {
   EmptyTitle,
   Skeleton,
 } from '@capi/ui'
-import { useQuery } from '@tanstack/react-query'
+import { useQueries, useQuery } from '@tanstack/react-query'
 import {
   BanknoteArrowUpIcon,
   PlusIcon,
   SparklesIcon,
   TargetIcon,
+  UsersIcon,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { PageHeader } from '#/components/app-shell/PageHeader'
@@ -36,11 +37,22 @@ import { IncomePlanCard } from './IncomePlanCard'
 import { IncomeSuggestionsSheet } from './IncomeSuggestionsSheet'
 import { SuggestionsSheet } from './SuggestionsSheet'
 import { UnbudgetedCard } from './UnbudgetedCard'
+import {
+  SharedBudgetSection,
+  sharedBudgetsShown,
+  SharedInvitations,
+  sharedBudgetsQuery,
+  StartSharedBudgetSheet,
+} from '#/components/shared-budget/SharedBudgetSection'
+import { sharedMonthQuery } from '#/components/shared-budget/queries'
 
 interface BudgetPageProps {
   /** Month from the URL; the current month when absent. */
   month?: string
   onMonthChange: (month: string | undefined) => void
+  /** The shared budget whose sheet is open (#562), from the URL. */
+  sharedId?: string
+  onSharedChange?: (budgetId: string | undefined) => void
 }
 
 type EditorState =
@@ -78,12 +90,28 @@ function PageSkeleton() {
 export function BudgetPage({
   month: monthParam,
   onMonthChange,
+  sharedId,
+  onSharedChange = () => {},
 }: BudgetPageProps) {
   const today = currentMonth()
   // Without a month in the URL, the API picks it (the current month when it
   // has data, else the month the data stops in); the history follows it.
   const budget = useQuery(budgetMonthQuery(monthParam))
   const month = monthParam ?? budget.data?.month ?? today
+  // Budgets shared with a linked user (#562, « A · Section »): a section
+  // each under the user's lines, counted in the big figure.
+  const shared = useQuery(sharedBudgetsQuery)
+  const sharedBudgets = sharedBudgetsShown(shared.data)
+  const sharedMonths = useQueries({
+    queries: sharedBudgets.map((b) => sharedMonthQuery(b.id, month)),
+  })
+    .flatMap((q) => (q.data ? [q.data] : []))
+    .filter((data) => data.lines.length > 0)
+  // Its categories that fill a shared line are counted there, not here.
+  const sharedCategoryIds = new Set(
+    sharedMonths.flatMap((data) => data.lines.flatMap((l) => l.categoryIds)),
+  )
+  const [startOpen, setStartOpen] = useState(false)
   const history = useQuery({
     ...budgetHistoryQuery(month),
     enabled: monthParam !== undefined || budget.isSuccess,
@@ -130,6 +158,15 @@ export function BudgetPage({
         }
       : null,
   )
+  useRegisterPageAction(
+    (shared.data?.candidates.length ?? 0) > 0
+      ? {
+          label: 'Budget commun',
+          icon: <UsersIcon />,
+          onSelect: () => setStartOpen(true),
+        }
+      : null,
+  )
   // The default month stays out of the URL.
   const go = (target: string) =>
     onMonthChange(
@@ -169,6 +206,19 @@ export function BudgetPage({
             </div>
           )
         }
+      />
+
+      <SharedInvitations
+        invitations={(shared.data?.budgets ?? []).filter(
+          (b) => b.state === 'invited',
+        )}
+        onJoined={onSharedChange}
+      />
+      <StartSharedBudgetSheet
+        open={startOpen}
+        onOpenChange={setStartOpen}
+        candidates={shared.data?.candidates ?? []}
+        onCreated={onSharedChange}
       />
 
       {budget.isPending && <PageSkeleton />}
@@ -219,7 +269,13 @@ export function BudgetPage({
       )}
 
       {/* The page's answer first (#434), its lines under it. */}
-      {budget.isSuccess && !empty && <BudgetSummary data={budget.data} />}
+      {budget.isSuccess && !empty && (
+        <BudgetSummary
+          data={budget.data}
+          shared={sharedMonths}
+          onOpenShared={onSharedChange}
+        />
+      )}
 
       {budget.isSuccess && !empty && (
         <section aria-labelledby="budget-expenses" className="space-y-3">
@@ -230,7 +286,9 @@ export function BudgetPage({
           <EnvelopeMonthLines month={month} />
           <BudgetList
             month={month}
-            items={budget.data.items}
+            items={budget.data.items.filter(
+              (item) => !sharedCategoryIds.has(item.categoryId),
+            )}
             onEdit={(item) =>
               setEditor({
                 open: true,
@@ -249,6 +307,16 @@ export function BudgetPage({
           />
         </section>
       )}
+
+      {sharedBudgets.map((b) => (
+        <SharedBudgetSection
+          key={b.id}
+          budget={b}
+          month={month}
+          open={b.id === sharedId}
+          onOpenChange={(open) => onSharedChange(open ? b.id : undefined)}
+        />
+      ))}
 
       {budget.isSuccess && (
         <IncomePlanCard

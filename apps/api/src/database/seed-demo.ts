@@ -14,6 +14,7 @@ import {
   hasExistingData,
   seedDemoInvitation,
   seedDemoLink,
+  seedDemoSharedBudget,
   wipeAllData,
 } from './demo/demo-data'
 import * as schema from './schema'
@@ -99,6 +100,8 @@ async function main() {
         .from(schema.usersTable)
         .where(eq(schema.usersTable.email, DEMO_FRIEND.email))
       await seedDemoLink(tx, admin.id, friend.id)
+      // A budget the two share (#562).
+      await seedDemoSharedBudget(tx, admin.id, friend.id)
       return main
     })
     if (!result && ifEmpty) {

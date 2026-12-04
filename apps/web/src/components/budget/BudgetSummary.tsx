@@ -1,6 +1,7 @@
 import { AnswerFigure, cn, ProgressMeter } from '@capi/ui'
-import { TargetIcon } from 'lucide-react'
-import type { BudgetMonthDto } from '#/api/types.gen'
+import { ChevronRightIcon, TargetIcon } from 'lucide-react'
+import type { BudgetMonthDto, SharedBudgetMonthDto } from '#/api/types.gen'
+import { MemberPair } from '#/components/shared-budget/DuoBar'
 import { formatWholeEuros } from '#/lib/money'
 import { formatBudgetAmount } from './amount'
 
@@ -37,10 +38,53 @@ function Count({
  * lines are over or near their target. What lies outside the budget is
  * the « Hors budget » card's; what was spent per category, Mouvements'.
  */
-export function BudgetSummary({ data }: { data: BudgetMonthDto }) {
-  const { totals } = data
+export function BudgetSummary({
+  data,
+  shared = [],
+  onOpenShared,
+}: {
+  data: BudgetMonthDto
+  /**
+   * The month of each shared budget with lines (#562, « A · Section »):
+   * counted in the big figure, « dont … avec … » under it.
+   */
+  shared?: readonly SharedBudgetMonthDto[]
+  onOpenShared?: (budgetId: string) => void
+}) {
+  // A category of the user's that fills a shared line counts there, never
+  // in their own budget too (#562, the owner's « A · Par catégorie »).
+  const mapped = new Set(
+    shared.flatMap((s) => s.lines.flatMap((l) => l.categoryIds)),
+  )
+  const moved = data.items.filter((item) => mapped.has(item.categoryId))
+  const less = (pick: (item: BudgetMonthDto['items'][number]) => number) =>
+    moved.reduce((total, item) => total + pick(item), 0)
+  const own = {
+    targetCents: data.totals.targetCents - less((i) => i.targetCents),
+    spentCents: data.totals.spentCents - less((i) => i.spentCents),
+    envelopePaidCents:
+      data.totals.envelopePaidCents - less((i) => i.envelopePaidCents),
+    remainingCents: data.totals.remainingCents - less((i) => i.remainingCents),
+    overCount:
+      data.totals.overCount - moved.filter((i) => i.status === 'over').length,
+    warningCount:
+      data.totals.warningCount -
+      moved.filter((i) => i.status === 'warning').length,
+  }
+  const sum = (pick: (s: SharedBudgetMonthDto) => number) =>
+    shared.reduce((total, s) => total + pick(s), 0)
+  const totals = {
+    remainingCents: own.remainingCents + sum((s) => s.totals.remainingCents),
+    // The envelopes' part is theirs (#430): the budget's own share.
+    spentCents:
+      own.spentCents - own.envelopePaidCents + sum((s) => s.totals.spentCents),
+    targetCents: own.targetCents + sum((s) => s.totals.targetCents),
+    overCount: own.overCount + sum((s) => s.totals.overCount),
+    warningCount: own.warningCount + sum((s) => s.totals.warningCount),
+  }
   const over = totals.remainingCents < 0
-  const near = !over && totals.percentUsed >= WARNING_THRESHOLD * 100
+  const near =
+    !over && totals.spentCents >= totals.targetCents * WARNING_THRESHOLD
   return (
     <AnswerFigure
       data-slot="budget-answer"
@@ -51,13 +95,43 @@ export function BudgetSummary({ data }: { data: BudgetMonthDto }) {
     >
       <ProgressMeter
         label="Total"
-        // The envelopes' part is theirs (#430): the budget's own share.
-        value={totals.spentCents - totals.envelopePaidCents}
+        value={totals.spentCents}
         target={totals.targetCents}
         valueFormatter={formatBudgetAmount}
         warningThreshold={WARNING_THRESHOLD}
         hideStatus
       />
+      {shared.map((s) => {
+        const me = s.members.find((m) => m.member === 'me')
+        const left = s.totals.remainingCents
+        return (
+          <button
+            key={s.id}
+            type="button"
+            onClick={() => onOpenShared?.(s.id)}
+            className="glass-card focus-visible:ring-ring/50 inline-flex min-h-11 max-w-full items-center gap-2 rounded-[1.25rem] py-1.5 pr-2 pl-2.5 text-sm outline-none focus-visible:ring-[3px]"
+          >
+            <MemberPair me={me?.name ?? '·'} partner={s.partnerName} />
+            <span className="min-w-0 text-left">
+              dont{' '}
+              <b
+                className={cn(
+                  'tabular-nums',
+                  left < 0 && 'text-chart-delta-bad',
+                )}
+              >
+                {left < 0 ? '−' : ''}
+                {formatWholeEuros(Math.abs(left))}
+              </b>{' '}
+              avec {s.partnerName}
+            </span>
+            <ChevronRightIcon
+              aria-hidden
+              className="text-muted-foreground size-4 shrink-0"
+            />
+          </button>
+        )
+      })}
       {(totals.overCount > 0 || totals.warningCount > 0) && (
         <div className="flex flex-wrap gap-2">
           {totals.overCount > 0 && (

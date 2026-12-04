@@ -6,7 +6,12 @@ import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { APP_ROLE } from '#/database/app-role'
 import type { DatabaseService } from '#/database/database.service'
-import { DEMO_FRIEND, generateDemoData } from '#/database/demo/demo-data'
+import {
+  DEMO_FRIEND,
+  generateDemoData,
+  seedDemoLink,
+  seedDemoSharedBudget,
+} from '#/database/demo/demo-data'
 import { setOwner } from '#/database/owner-scope'
 import * as schema from '#/database/schema'
 import {
@@ -241,6 +246,11 @@ describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
         .where(eq(usersTable.email, DEMO_FRIEND.email))
 
       await addTheRest(tx, friend.id, admin.id)
+      // Linked to each other (#561), sharing a budget (#562).
+      await tx.execute(sql.raw(`set local role ${APP_ROLE}`))
+      await seedDemoLink(tx, admin.id, friend.id)
+      await seedDemoSharedBudget(tx, admin.id, friend.id)
+      await tx.execute(sql`reset role`)
 
       const friendBefore = await rowsPerTable(tx, friend.id)
       const adminBefore = await rowsPerTable(tx, admin.id)
