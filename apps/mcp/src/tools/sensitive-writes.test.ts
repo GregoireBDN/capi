@@ -33,6 +33,7 @@ const share: ReceivableDto = {
   origin: 'manual',
   recurringItemId: null,
   payments: [],
+  shared: null,
 }
 
 const writes = (calls: Call[]) => calls.filter((c) => c.method !== 'GET')
