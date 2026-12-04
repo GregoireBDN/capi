@@ -63,27 +63,27 @@ function TabBar({ className, children, ...props }: TabBarProps) {
     <nav
       data-slot="tab-bar"
       className={cn(
-        '@container/tab-bar pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] @max-[22rem]/tab-bar:px-2',
+        '@container/tab-bar pointer-events-none absolute inset-x-0 bottom-0 z-20 pb-[max(0.75rem,env(safe-area-inset-bottom))]',
         className,
       )}
       {...props}
     >
       <ul
         data-sticky-bottom-bar
-        className="glass-panel pointer-events-auto relative mx-auto grid max-w-md grid-cols-5 items-center rounded-[1.6rem] px-1 pt-1.5 pb-2.5 @max-[22rem]/tab-bar:px-0"
+        className="glass-panel pointer-events-auto relative mx-auto grid w-[calc(100%-2rem)] max-w-[360px] grid-cols-5 items-center rounded-full px-[4px] pt-[5px] pb-[7px] @max-[22rem]/tab-bar:w-[calc(100%-1rem)] @max-[22rem]/tab-bar:px-0"
       >
         {current >= 0 && (
           // The dot under the current place, one fifth wide, moved by its slot.
           <span
             aria-hidden
             data-slot="tab-bar-dot"
-            className="pointer-events-none absolute bottom-[5px] left-1 flex w-[calc((100%-0.5rem)/5)] justify-center transition-transform duration-[420ms] motion-reduce:transition-none"
+            className="pointer-events-none absolute bottom-[3px] left-[4px] flex w-[calc((100%-8px)/5)] justify-center @max-[22rem]/tab-bar:left-0 @max-[22rem]/tab-bar:w-1/5 transition-transform duration-[420ms] motion-reduce:transition-none"
             style={{
               transform: `translateX(${current * 100}%)`,
               transitionTimingFunction: SPRING.replaceAll(',', ', '),
             }}
           >
-            <span className="bg-primary size-[5px] rounded-full" />
+            <span className="bg-primary size-[4px] rounded-full" />
           </span>
         )}
         {items.map((child, index) => (
@@ -121,7 +121,7 @@ function TabBarLink({
     <>
       <span
         data-slot="tab-bar-icon"
-        className="relative flex h-[28px] w-[44px] items-center justify-center [&_svg]:size-[22px] [&_svg]:shrink-0"
+        className="relative flex h-[24px] w-[44px] items-center justify-center [&_svg]:size-[21px] [&_svg]:shrink-0"
       >
         {/* Keyed on the state, so the lift replays on every arrival. */}
         <span
@@ -138,7 +138,7 @@ function TabBarLink({
           <NotificationCount
             value={count}
             label={countLabel ?? ''}
-            radius="14px"
+            radius="12px"
             className="ring-glass-panel"
           />
         )}
@@ -154,7 +154,7 @@ function TabBarLink({
       data-active={active || undefined}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'group/tab text-glass-muted-foreground relative flex min-h-11 w-full min-w-0 flex-col items-center gap-1 rounded-control no-underline select-none',
+        'group/tab text-glass-muted-foreground relative flex min-h-[44px] w-full min-w-0 flex-col items-center justify-center gap-[3px] rounded-control no-underline select-none',
         'data-active:text-foreground',
         'focus-visible:ring-ring/50 outline-none focus-visible:ring-3',
         className,
@@ -171,7 +171,7 @@ function TabBarLink({
 /**
  * Tab Bar Action
  * The place in the middle that acts instead of navigating (the « + »,
- * #709): a round solid key in the primary colour inside the capsule, 46px,
+ * #709): a round solid key in the primary colour inside the capsule, 42px,
  * its shadow of its own colour (`glass-solid`), named for screen readers
  * only. Its icon turns a quarter on a spring into a ✕ while what it opens
  * is open (`aria-expanded`).
@@ -190,7 +190,7 @@ function TabBarAction({
       aria-label={label}
       title={label}
       className={cn(
-        'bg-primary text-primary-foreground glass-solid flex size-[46px] shrink-0 items-center justify-center rounded-full select-none [&_svg]:size-[26px]',
+        'bg-primary text-primary-foreground glass-solid flex size-[42px] shrink-0 items-center justify-center rounded-full select-none [&_svg]:size-[22px]',
         '[&_svg]:transition-transform [&_svg]:duration-[320ms] [&_svg]:ease-[cubic-bezier(0.34,1.4,0.64,1)] aria-expanded:[&_svg]:rotate-45 motion-reduce:[&_svg]:transition-none',
         'hover:bg-primary/90 transition-transform active:scale-95',
         'focus-visible:ring-ring/50 outline-none focus-visible:ring-3',
