@@ -1,0 +1,546 @@
+import '#/load-env'
+import { eq, sql } from 'drizzle-orm'
+import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js'
+import postgres from 'postgres'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { DatabaseService } from '#/database/database.service'
+import { setOwner } from '#/database/owner-scope'
+import * as schema from '#/database/schema'
+import {
+  notificationPreferencesTable,
+  notificationQueueTable,
+  notificationSettingsTable,
+  pushSubscriptionsTable,
+  usersTable,
+  webPushKeysTable,
+} from '#/database/schema'
+import { asSpecOwner } from '#/database/testing/spec-owner'
+import type { EmailService } from '#/email/email.service'
+import {
+  EVERY_DAY,
+  type NotificationKindDefinition,
+} from './notification-kinds'
+import { DIGEST_TITLE, NotificationsService } from './notifications.service'
+import { type PushSender, WebPushService } from './web-push.service'
+
+/**
+ * The notifications' foundation (#721) against the test database: every
+ * test runs in a transaction that is rolled back, with a fake push service
+ * and a fake mailer. Synthetic data only.
+ */
+
+type Db = PostgresJsDatabase<typeof schema>
+type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
+
+const ROLLBACK = Symbol('rollback')
+
+/** A kind per behaviour; the real catalogue comes with #722–#726. */
+const KINDS: Record<string, NotificationKindDefinition> = {
+  budget_over: { urgent: false, defaultEnabled: true, defaultChannel: 'push' },
+  new_sign_in: { urgent: true, defaultEnabled: true, defaultChannel: 'both' },
+  off_by_default: {
+    urgent: true,
+    defaultEnabled: false,
+    defaultChannel: 'push',
+  },
+  evening: {
+    urgent: true,
+    defaultEnabled: true,
+    defaultChannel: 'push',
+    reminder: { defaultAtMinute: 21 * 60, defaultDays: EVERY_DAY },
+  },
+}
+
+// Friday 4 December 2026, Paris is UTC+1.
+const at = (paris: string) => new Date(`2026-12-04T${paris}:00+01:00`)
+
+/** A subscription as a browser would give it (fake keys, fake service). */
+function device(name: string) {
+  return {
+    endpoint: `https://push.exemple.test/${name}`,
+    p256dh: 'B'.repeat(87),
+    auth: 'a'.repeat(22),
+    deviceName: name,
+  }
+}
+
+interface Context {
+  tx: Tx
+  service: NotificationsService
+  pushes: { endpoint: string; payload: Record<string, unknown> }[]
+  mails: { kind: string; subject: string }[]
+  /** The status the fake push service answers, by endpoint. */
+  status: Map<string, number>
+}
+
+describe.skipIf(!process.env.DATABASE_URL)('NotificationsService', () => {
+  let client: postgres.Sql
+  let db: Db
+
+  beforeAll(() => {
+    client = postgres(process.env.DATABASE_URL!, { max: 1 })
+    db = drizzle(client, { schema })
+  })
+
+  afterAll(async () => {
+    await client.end()
+  })
+
+  async function inRollback(fn: (context: Context) => Promise<void>) {
+    await db
+      .transaction(async (tx) => {
+        await asSpecOwner(tx)
+        const database = DatabaseService.within(tx)
+        const context: Context = {
+          tx,
+          pushes: [],
+          mails: [],
+          status: new Map(),
+        } as unknown as Context
+        const sender: PushSender = async (subscription, payload) => {
+          const statusCode = context.status.get(subscription.endpoint) ?? 201
+          if (statusCode >= 400)
+            throw Object.assign(new Error(), { statusCode })
+          context.pushes.push({
+            endpoint: subscription.endpoint,
+            payload: JSON.parse(payload) as Record<string, unknown>,
+          })
+          return { statusCode }
+        }
+        const email = {
+          sendMail: vi.fn(
+            async (kind: string, _to: string, t: { subject: string }) => {
+              context.mails.push({ kind, subject: t.subject })
+              return 'sent'
+            },
+          ),
+        } as unknown as EmailService
+        context.service = new NotificationsService(
+          database,
+          new WebPushService(database, sender),
+          email,
+          KINDS,
+        )
+        await fn(context)
+        throw ROLLBACK
+      })
+      .catch((error: unknown) => {
+        if (error !== ROLLBACK) throw error
+      })
+  }
+
+  /** Expects `write` to be refused by the database (in a savepoint). */
+  async function refused(tx: Tx, write: (sp: Tx) => Promise<unknown>) {
+    await expect(tx.transaction(async (sp) => write(sp))).rejects.toThrow()
+  }
+
+  it('sends now, outside the quiet hours, to every device of the user', async () => {
+    await inRollback(async ({ tx, service, pushes }) => {
+      await tx
+        .insert(pushSubscriptionsTable)
+        .values([device('iphone'), device('mac')])
+      expect(
+        await service.notify(
+          'budget_over',
+          { title: 'Budget Courses dépassé', url: '/budget' },
+          at('10:00'),
+        ),
+      ).toBe('sent')
+      expect(pushes.map((push) => push.endpoint).sort()).toEqual([
+        'https://push.exemple.test/iphone',
+        'https://push.exemple.test/mac',
+      ])
+      // The payload: a short title, the page, the badge; never an amount.
+      expect(pushes[0].payload).toMatchInlineSnapshot(`
+        {
+          "badge": 0,
+          "title": "Budget Courses dépassé",
+          "url": "/budget",
+        }
+      `)
+      const rows = await tx.select().from(pushSubscriptionsTable)
+      expect(rows.every((row) => row.lastUsedAt !== null)).toBe(true)
+      expect(await service.pending()).toEqual([])
+    })
+  })
+
+  it("never sends to another user's devices", async () => {
+    await inRollback(async ({ tx, service, pushes }) => {
+      const owner = await asSpecOwner(tx)
+      const [friend] = await tx
+        .insert(usersTable)
+        .values({ email: 'ami@capi.test', name: 'Ami fictif' })
+        .returning({ id: usersTable.id })
+      await setOwner(tx, friend.id)
+      await tx.insert(pushSubscriptionsTable).values(device('friend-phone'))
+      await setOwner(tx, owner)
+      await tx.insert(pushSubscriptionsTable).values(device('owner-phone'))
+
+      await service.notify(
+        'budget_over',
+        { title: 'Budget Courses dépassé', url: '/budget' },
+        at('10:00'),
+      )
+      expect(pushes.map((push) => push.endpoint)).toEqual([
+        'https://push.exemple.test/owner-phone',
+      ])
+    })
+  })
+
+  it('deletes a device the push service says is gone (404, 410), keeps it on other errors', async () => {
+    await inRollback(async ({ tx, service, status }) => {
+      await tx
+        .insert(pushSubscriptionsTable)
+        .values([
+          device('gone'),
+          device('missing'),
+          device('busy'),
+          device('ok'),
+        ])
+      status.set('https://push.exemple.test/gone', 410)
+      status.set('https://push.exemple.test/missing', 404)
+      status.set('https://push.exemple.test/busy', 503)
+      await service.notify(
+        'budget_over',
+        { title: 'Budget Courses dépassé', url: '/budget' },
+        at('10:00'),
+      )
+      const left = await tx
+        .select({ name: pushSubscriptionsTable.deviceName })
+        .from(pushSubscriptionsTable)
+      expect(left.map((row) => row.name).sort()).toEqual(['busy', 'ok'])
+    })
+  })
+
+  it('holds what falls in the quiet hours until they end (22 h–8 h by default)', async () => {
+    await inRollback(async ({ tx, service, pushes }) => {
+      await tx.insert(pushSubscriptionsTable).values(device('iphone'))
+      expect(
+        await service.notify(
+          'new_sign_in',
+          { title: 'Nouvelle connexion', url: '/settings/security' },
+          at('23:30'),
+        ),
+      ).toBe('queued')
+      const [queued] = await service.pending()
+      expect(queued.deliverAfter.toISOString()).toBe('2026-12-05T07:00:00.000Z')
+
+      expect(await service.dispatchDue(new Date('2026-12-05T06:59:00Z'))).toBe(
+        0,
+      )
+      expect(pushes).toEqual([])
+      expect(await service.dispatchDue(new Date('2026-12-05T07:00:00Z'))).toBe(
+        1,
+      )
+      expect(pushes).toHaveLength(1)
+      expect(await service.dispatchDue(new Date('2026-12-05T07:01:00Z'))).toBe(
+        0,
+      )
+    })
+  })
+
+  it('follows the quiet hours the user chose, or none', async () => {
+    await inRollback(async ({ tx, service }) => {
+      await tx.insert(pushSubscriptionsTable).values(device('iphone'))
+      await tx.insert(notificationPreferencesTable).values({
+        quietStartMinute: 12 * 60,
+        quietEndMinute: 14 * 60,
+      })
+      const message = { title: 'Nouvelle connexion', url: '/settings' }
+      expect(await service.notify('new_sign_in', message, at('23:30'))).toBe(
+        'sent',
+      )
+      expect(await service.notify('new_sign_in', message, at('12:30'))).toBe(
+        'queued',
+      )
+      await tx
+        .update(notificationPreferencesTable)
+        .set({ quietHoursEnabled: false })
+      expect(await service.notify('new_sign_in', message, at('12:45'))).toBe(
+        'sent',
+      )
+    })
+  })
+
+  it('groups what can wait into one daily digest, urgent ones go at once', async () => {
+    await inRollback(async ({ tx, service, pushes }) => {
+      await tx.insert(pushSubscriptionsTable).values(device('iphone'))
+      await tx
+        .insert(notificationPreferencesTable)
+        .values({ digestEnabled: true, digestMinute: 19 * 60 })
+      expect(
+        await service.notify(
+          'budget_over',
+          { title: 'Budget Courses dépassé', url: '/budget' },
+          at('09:00'),
+        ),
+      ).toBe('queued')
+      await service.notify(
+        'budget_over',
+        { title: 'Budget Loisirs dépassé', url: '/budget' },
+        at('11:00'),
+      )
+      expect(
+        await service.notify(
+          'new_sign_in',
+          { title: 'Nouvelle connexion', url: '/settings/security' },
+          at('12:00'),
+        ),
+      ).toBe('sent')
+      expect(pushes.map((push) => push.payload.title)).toEqual([
+        'Nouvelle connexion',
+      ])
+
+      expect(await service.dispatchDue(at('19:00'))).toBe(1)
+      expect(pushes[1].payload).toEqual({
+        title: DIGEST_TITLE,
+        body: 'Budget Courses dépassé\nBudget Loisirs dépassé',
+        url: '/dashboard',
+        badge: 0,
+      })
+    })
+  })
+
+  it('sends nothing for a kind the user turned off (or off by default)', async () => {
+    await inRollback(async ({ tx, service, pushes }) => {
+      await tx.insert(pushSubscriptionsTable).values(device('iphone'))
+      await tx
+        .insert(notificationSettingsTable)
+        .values({ kind: 'budget_over', enabled: false, channel: 'push' })
+      const message = { title: 'Budget Courses dépassé', url: '/budget' }
+      expect(await service.notify('budget_over', message, at('10:00'))).toBe(
+        'off',
+      )
+      expect(await service.notify('off_by_default', message, at('10:00'))).toBe(
+        'off',
+      )
+      expect(pushes).toEqual([])
+      expect(await service.pending()).toEqual([])
+    })
+  })
+
+  it('sends by email on the email channel, and on both', async () => {
+    await inRollback(async ({ tx, service, pushes, mails }) => {
+      await tx.insert(pushSubscriptionsTable).values(device('iphone'))
+      await service.notify(
+        'new_sign_in',
+        { title: 'Nouvelle connexion', url: '/settings/security' },
+        at('10:00'),
+      )
+      expect(pushes).toHaveLength(1)
+      expect(mails).toEqual([
+        { kind: 'notification', subject: 'Nouvelle connexion' },
+      ])
+      await tx
+        .insert(notificationSettingsTable)
+        .values({ kind: 'budget_over', enabled: true, channel: 'email' })
+      await service.notify(
+        'budget_over',
+        { title: 'Budget Courses dépassé', url: '/budget' },
+        at('10:00'),
+      )
+      expect(pushes).toHaveLength(1)
+      expect(mails).toHaveLength(2)
+    })
+  })
+
+  it('refuses a text with an amount, a figure with cents or an account number, and another site', async () => {
+    await inRollback(async ({ service }) => {
+      for (const title of [
+        'Paiement de 40 €',
+        'Solde 1 234,56',
+        'Compte 30004 bloqué',
+        'Reste 12.50',
+      ]) {
+        await expect(
+          service.notify('new_sign_in', { title, url: '/' }, at('10:00')),
+        ).rejects.toThrow(/never shows an amount/)
+      }
+      await expect(
+        service.notify(
+          'new_sign_in',
+          { title: 'Nouvelle connexion', url: '//exemple.test' },
+          at('10:00'),
+        ),
+      ).rejects.toThrow(/page of the app/)
+      // Counts stay possible.
+      await expect(
+        service.notify(
+          'new_sign_in',
+          { title: '3 opérations à revoir', url: '/review' },
+          at('10:00'),
+        ),
+      ).resolves.toBe('sent')
+    })
+  })
+
+  it('queues a reminder once a day, from its time, on its days', async () => {
+    await inRollback(async ({ tx, service, pushes }) => {
+      await tx.insert(pushSubscriptionsTable).values(device('iphone'))
+      const write = vi.fn(async () => ({
+        title: 'Noter ma journée',
+        url: '/transactions',
+      }))
+      service.registerReminder('evening', write)
+
+      expect(await service.runReminders(at('20:59'))).toBe(0)
+      expect(await service.runReminders(at('21:00'))).toBe(1)
+      expect(pushes.map((push) => push.payload.title)).toEqual([
+        'Noter ma journée',
+      ])
+      expect(await service.runReminders(at('21:30'))).toBe(0)
+      expect(write).toHaveBeenCalledTimes(1)
+
+      // Not on a day the user left out: Saturday only, and today is Friday.
+      await tx
+        .update(notificationSettingsTable)
+        .set({ remindDays: 1 << 5, lastRemindedOn: null })
+        .where(eq(notificationSettingsTable.kind, 'evening'))
+      expect(await service.runReminders(at('21:45'))).toBe(0)
+    })
+  })
+
+  it('refuses a reminder kind that is not one', async () => {
+    await inRollback(async ({ service }) => {
+      expect(() =>
+        service.registerReminder('budget_over', async () => null),
+      ).toThrow(/Not a reminder kind/)
+    })
+  })
+
+  describe('database rules', () => {
+    it('refuses a subscription that is not https, or with bad keys or name', async () => {
+      await inRollback(async ({ tx }) => {
+        await refused(tx, (sp) =>
+          sp
+            .insert(pushSubscriptionsTable)
+            .values({ ...device('a'), endpoint: 'http://push.exemple.test/a' }),
+        )
+        await refused(tx, (sp) =>
+          sp
+            .insert(pushSubscriptionsTable)
+            .values({ ...device('b'), auth: 'x' }),
+        )
+        await refused(tx, (sp) =>
+          sp
+            .insert(pushSubscriptionsTable)
+            .values({ ...device('c'), deviceName: '' }),
+        )
+        await tx.insert(pushSubscriptionsTable).values(device('d'))
+        await refused(tx, (sp) =>
+          sp.insert(pushSubscriptionsTable).values(device('d')),
+        )
+      })
+    })
+
+    it('refuses quiet hours that start when they end, or a minute out of the day', async () => {
+      await inRollback(async ({ tx }) => {
+        await refused(tx, (sp) =>
+          sp
+            .insert(notificationPreferencesTable)
+            .values({ quietStartMinute: 600, quietEndMinute: 600 }),
+        )
+        await refused(tx, (sp) =>
+          sp
+            .insert(notificationPreferencesTable)
+            .values({ digestMinute: 1440 }),
+        )
+        await tx.insert(notificationPreferencesTable).values({})
+        await refused(tx, (sp) =>
+          sp.insert(notificationPreferencesTable).values({}),
+        )
+      })
+    })
+
+    it('refuses a reminder with a time but no days, or no day at all', async () => {
+      await inRollback(async ({ tx }) => {
+        await refused(tx, (sp) =>
+          sp.insert(notificationSettingsTable).values({
+            kind: 'evening',
+            enabled: true,
+            channel: 'push',
+            remindAtMinute: 1260,
+          }),
+        )
+        await refused(tx, (sp) =>
+          sp.insert(notificationSettingsTable).values({
+            kind: 'evening',
+            enabled: true,
+            channel: 'push',
+            remindAtMinute: 1260,
+            remindDays: 0,
+          }),
+        )
+        await refused(tx, (sp) =>
+          sp
+            .insert(notificationSettingsTable)
+            .values({ kind: 'Evening!', enabled: true, channel: 'push' }),
+        )
+      })
+    })
+
+    it('refuses a waiting notification with an amount or another site', async () => {
+      await inRollback(async ({ tx }) => {
+        const row = {
+          kind: 'budget_over',
+          title: 'Budget Courses dépassé',
+          url: '/budget',
+          channel: 'push' as const,
+          digest: false,
+          deliverAfter: at('10:00'),
+        }
+        await refused(tx, (sp) =>
+          sp
+            .insert(notificationQueueTable)
+            .values({ ...row, title: 'Dépense de 40 €' }),
+        )
+        await refused(tx, (sp) =>
+          sp
+            .insert(notificationQueueTable)
+            .values({ ...row, body: 'Solde 1 234,56' }),
+        )
+        await refused(tx, (sp) =>
+          sp
+            .insert(notificationQueueTable)
+            .values({ ...row, body: 'IBAN 76300040' }),
+        )
+        await refused(tx, (sp) =>
+          sp
+            .insert(notificationQueueTable)
+            .values({ ...row, url: '//exemple.test' }),
+        )
+        await refused(tx, (sp) =>
+          sp
+            .insert(notificationQueueTable)
+            .values({ ...row, url: 'https://exemple.test' }),
+        )
+        await refused(tx, (sp) =>
+          sp.insert(notificationQueueTable).values({ ...row, title: '' }),
+        )
+        await tx.insert(notificationQueueTable).values(row)
+      })
+    })
+
+    it('keeps one VAPID key pair for the instance', async () => {
+      await inRollback(async ({ tx, service }) => {
+        void service
+        const push = new WebPushService(DatabaseService.within(tx))
+        const key = await push.publicKey()
+        expect(key).toMatch(/^[A-Za-z0-9_-]{87}$/)
+        // A new server reads the same pair.
+        expect(
+          await new WebPushService(DatabaseService.within(tx)).publicKey(),
+        ).toBe(key)
+        await refused(tx, (sp) =>
+          sp.insert(webPushKeysTable).values({
+            publicKey: 'B'.repeat(87),
+            privateKey: 'a'.repeat(43),
+          }),
+        )
+        await refused(tx, (sp) =>
+          sp.execute(sql`update web_push_keys set singleton = false`),
+        )
+      })
+    })
+  })
+})

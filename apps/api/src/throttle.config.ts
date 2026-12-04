@@ -37,6 +37,8 @@ export const THROTTLE_LIMITS = {
   dataExport: 5,
   /** « Envoyer un email de test » (#677, the admin page #560). */
   testEmail: 3,
+  /** « Envoyer un essai » (#721): one push to the calling device. */
+  testPush: 5,
 } as const
 
 /**
