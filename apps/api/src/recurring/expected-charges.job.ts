@@ -4,7 +4,7 @@ import {
   Logger,
   type OnModuleDestroy,
 } from '@nestjs/common'
-import { asc } from 'drizzle-orm'
+import { asc, eq } from 'drizzle-orm'
 import { msUntilNextClose } from '#/crypto/daily-close/daily-values'
 import { DatabaseService, outsideOwnerScope } from '#/database/database.service'
 import { usersTable } from '#/database/schema'
@@ -53,6 +53,8 @@ export class ExpectedChargesJob implements OnModuleDestroy {
       const owners = await this.database.db
         .select({ id: usersTable.id })
         .from(usersTable)
+        // The admin account holds no data (#704).
+        .where(eq(usersTable.role, 'user'))
         .orderBy(asc(usersTable.createdAt), asc(usersTable.id))
       let created = 0
       for (const { id } of owners) {

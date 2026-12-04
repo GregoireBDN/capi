@@ -1,10 +1,10 @@
 import { Link } from '@tanstack/react-router'
+import { homeFor } from '#/lib/admin-account'
 import { Button, cn, useSidebar } from '@capi/ui'
 import { MenuIcon } from 'lucide-react'
 import type { UserDto } from '#/api/types.gen'
 import { useAppEnvironment } from '#/lib/app-environment'
 import { useReviewCount } from '#/lib/review-count'
-import { ROUTES } from '#/lib/routes'
 import { AccountMenu } from './AccountMenu'
 import { useSetPageActionsSlot, useSetPageBackSlot } from './page-actions'
 import { CapiWordmark } from '#/components/brand/CapiWordmark'
@@ -85,7 +85,7 @@ export function AppHeader({ user }: { user: UserDto }) {
         <MenuIcon />
       </Button>
       <Link
-        to={ROUTES.dashboard}
+        to={homeFor(user)}
         className="flex h-11 shrink-0 items-center gap-2 rounded-lg px-1 no-underline group-has-[[data-page-back]:not(:empty)]/header:max-md:hidden"
       >
         {/* 44px like the buttons, moved down by half the « p »'s descender

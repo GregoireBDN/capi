@@ -145,16 +145,13 @@ describe.skipIf(!process.env.DATABASE_URL)('Admin users (HTTP)', () => {
             { email: 'user@example.test', name: 'User Test', passwordHash },
           ])
           .returning({ id: usersTable.id })
-        // Two accounts for the user, one for the admin, written as each.
+        // Two accounts for the user, written as them; the admin holds none
+        // (#704).
         await setOwner(tx, user.id)
         await tx.insert(schema.accountsTable).values([
           { name: 'Compte fictif A', type: 'checking' },
           { name: 'Compte fictif B', type: 'savings' },
         ])
-        await setOwner(tx, admin.id)
-        await tx
-          .insert(schema.accountsTable)
-          .values({ name: 'Compte fictif C', type: 'checking' })
         await tx.execute(sql`select set_config('app.user_id', '', true)`)
         // From here on, the app reads and writes as the API does.
         await tx.execute(sql.raw(`set local role ${APP_ROLE}`))
@@ -196,7 +193,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Admin users (HTTP)', () => {
       expect(res.statusCode, res.body).toBe(200)
       const users = res.json<Record<string, unknown>[]>()
       expect(users.map((u) => [u.name, u.state, u.accounts, u.you])).toEqual([
-        ['Admin Test', 'active', 1, true],
+        ['Admin Test', 'active', 0, true],
         ['User Test', 'active', 2, false],
       ])
       expect(Object.keys(users[1]).sort()).toEqual(

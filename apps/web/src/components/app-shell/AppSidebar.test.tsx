@@ -36,8 +36,12 @@ beforeEach(() => {
   resetReviewCount()
   reviewCountIs(0)
 })
+const auth = vi.hoisted(() => ({ user: null as { role: string } | null }))
+beforeEach(() => {
+  auth.user = null
+})
 vi.mock('#/lib/auth-context', () => ({
-  useAuth: () => ({ user: null, refresh: vi.fn(), logout: vi.fn() }),
+  useAuth: () => ({ user: auth.user, refresh: vi.fn(), logout: vi.fn() }),
 }))
 
 /** Renders the sidebar inside a real in-memory router at `path`. */
@@ -72,6 +76,7 @@ async function renderAtWithRouter(path: string) {
     '/rules',
     '/settings',
     '/settings/security',
+    '/settings/users',
   ].map((p) =>
     createRoute({
       getParentRoute: () => rootRoute,
@@ -91,6 +96,23 @@ async function renderAtWithRouter(path: string) {
 }
 
 describe('AppSidebar', () => {
+  it('gives the admin account Utilisateurs and Réglages only (#704)', async () => {
+    auth.user = { role: 'admin' }
+    const nav = await renderAt('/settings/users')
+    expect(
+      nav
+        .getAllByRole('link')
+        .map((link) => [link.textContent, link.getAttribute('href')]),
+    ).toEqual([['Utilisateurs', '/settings/users']])
+    expect(nav.getByRole('link', { name: 'Utilisateurs' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    // Réglages stays at the foot, not current on Utilisateurs.
+    const settings = screen.getByRole('link', { name: 'Réglages' })
+    expect(settings).not.toHaveAttribute('aria-current')
+  })
+
   it('renders every page with its link, in its group, in order (#386)', async () => {
     const nav = await renderAt('/dashboard')
     const group = (name: string) =>

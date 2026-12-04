@@ -26,7 +26,8 @@ export interface NavItem {
     | 'owed'
     | 'crypto'
     | 'accounts'
-    | 'import']
+    | 'import'
+    | 'settingsUsers']
   icon: LucideIcon
   /**
    * Counter shown next to the label: the transactions to review, opening
@@ -141,6 +142,19 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   {
     label: 'Outils',
     items: [{ label: 'Relevés', to: ROUTES.import, icon: FileUpIcon }],
+  },
+]
+
+/**
+ * The admin account's navigation (#704): it manages the users and holds no
+ * money, so Utilisateurs is all it has beside Réglages.
+ */
+export const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
+  {
+    label: 'Administration',
+    items: [
+      { label: 'Utilisateurs', to: ROUTES.settingsUsers, icon: UsersRoundIcon },
+    ],
   },
 ]
 

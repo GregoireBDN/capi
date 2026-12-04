@@ -6,6 +6,7 @@ import { env } from '#/config/env'
 import { APP_ROLE, ensureAppRole } from './app-role'
 import { assertDemoTarget, DemoTargetError } from './demo/guard'
 import {
+  DEMO_ADMIN_EMAIL,
   DEMO_EMAIL,
   DEMO_FRIEND,
   DEMO_INVITATION,
@@ -87,18 +88,23 @@ async function main() {
       const main = await generateDemoData(tx)
       // A second user (#559): staging shows that neither sees the other.
       await generateDemoData(tx, { user: DEMO_FRIEND })
-      // A pending invitation (#546): previews send no email.
+      // A pending invitation (#546) from the admin account (#704):
+      // previews send no email.
       const [admin] = await tx
         .select({ id: schema.usersTable.id })
         .from(schema.usersTable)
-        .where(eq(schema.usersTable.email, DEMO_EMAIL))
+        .where(eq(schema.usersTable.email, DEMO_ADMIN_EMAIL))
       await seedDemoInvitation(tx, admin.id)
+      const [owner] = await tx
+        .select({ id: schema.usersTable.id })
+        .from(schema.usersTable)
+        .where(eq(schema.usersTable.email, DEMO_EMAIL))
       // The owner's « Alex » linked to the friend's account (#561).
       const [friend] = await tx
         .select({ id: schema.usersTable.id })
         .from(schema.usersTable)
         .where(eq(schema.usersTable.email, DEMO_FRIEND.email))
-      await seedDemoLink(tx, admin.id, friend.id)
+      await seedDemoLink(tx, owner.id, friend.id)
       return main
     })
     if (!result && ifEmpty) {
@@ -125,7 +131,8 @@ async function main() {
       `  ${c.snapshots} value snapshots, ${c.cryptoHoldings} crypto holdings, ${c.positionStatements} position statements, ${c.dividends} dividends, ${c.rules} rules, ${c.budgets} budget lines, ${c.envelopes} envelopes, ${c.recurringItems} recurring items`,
     )
     console.log(
-      `\nSign in with:\n  email:    ${DEMO_EMAIL} (or ${DEMO_FRIEND.email}, a second user with data of their own)\n  password: ${DEMO_PASSWORD}\n\nInvited friend's sign-up page: /inscription#code=${DEMO_INVITATION.code}`,
+      `\nSign in with:\n  email:    ${DEMO_EMAIL} (or ${DEMO_FRIEND.email}, a second user with data of their own;
+            ${DEMO_ADMIN_EMAIL}, the admin account, no data)\n  password: ${DEMO_PASSWORD}\n\nInvited friend's sign-up page: /inscription#code=${DEMO_INVITATION.code}`,
     )
   } finally {
     await client.end()

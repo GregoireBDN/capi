@@ -27,10 +27,14 @@ import { useAppEnvironment } from '#/lib/app-environment'
 import { plural } from '#/lib/plural'
 import { useReviewCount } from '#/lib/review-count'
 import { ROUTES } from '#/lib/routes'
+import { homeFor, isAdminAccount } from '#/lib/admin-account'
+import { useAuth } from '#/lib/auth-context'
 import {
+  ADMIN_NAV_GROUPS,
   NAV_GROUPS,
   carriedMonth,
   isNavEntryActive,
+  isNavItemActive,
   isSettingsPage,
 } from './nav-items'
 import type { NavItem } from './nav-items'
@@ -94,7 +98,13 @@ export function AppSidebar() {
   // The badge reads the query cache when the app provides one.
   const queryClient = useContext(QueryClientContext)
 
-  const onSettings = isSettingsPage(pathname)
+  // The admin account has its own short list (#704).
+  const { user } = useAuth()
+  const admin = user ? isAdminAccount(user) : false
+  const groups = admin ? ADMIN_NAV_GROUPS : NAV_GROUPS
+  const onSettings =
+    isSettingsPage(pathname) &&
+    !(admin && isNavItemActive(pathname, ROUTES.settingsUsers))
   // Local's and staging's top in their colour, like the header (#454, #581).
   const environment = useAppEnvironment()
 
@@ -191,7 +201,7 @@ export function AppSidebar() {
         {isMobile && (
           <SidebarHeader className={environmentBanner(environment)}>
             <Link
-              to={ROUTES.dashboard}
+              to={user ? homeFor(user) : ROUTES.dashboard}
               onClick={closeMobileSheet}
               className="flex min-h-11 min-w-0 items-center gap-2 rounded-md p-2 no-underline"
             >
@@ -206,7 +216,7 @@ export function AppSidebar() {
 
         <SidebarContent>
           <nav aria-label="Navigation principale" className="contents">
-            {NAV_GROUPS.map((group, index) => (
+            {groups.map((group, index) => (
               <SidebarGroup
                 key={group.label}
                 role="group"
@@ -254,6 +264,9 @@ export function AppSidebar() {
               >
                 <Link
                   to={ROUTES.settings}
+                  // Current as `onSettings` says, not on every page below
+                  // /settings (the admin's Utilisateurs has its own entry).
+                  activeOptions={{ exact: true }}
                   onClick={closeMobileSheet}
                   aria-current={onSettings ? 'page' : undefined}
                 >

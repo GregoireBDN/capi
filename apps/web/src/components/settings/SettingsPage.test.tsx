@@ -19,6 +19,8 @@ const api = vi.hoisted(() => ({
   categorizationRulesControllerList: vi.fn(),
   accessTokensControllerList: vi.fn(),
   oAuthConsentControllerGrants: vi.fn(),
+  adminUsersControllerList: vi.fn(),
+  contactsControllerList: vi.fn(),
 }))
 vi.mock('#/api', () => api)
 
@@ -52,7 +54,7 @@ const SECTIONS = [
   ['Zone dangereuse', '/settings/danger'],
 ] as const
 
-async function renderPage() {
+async function renderPage(user: UserDto = USER) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
@@ -60,14 +62,15 @@ async function renderPage() {
   const page = createRoute({
     getParentRoute: () => rootRoute,
     path: '/settings',
-    component: () => <SettingsPage user={USER} />,
+    component: () => <SettingsPage user={user} />,
   })
-  const others = SECTIONS.map(([, path]) => path).map((path) =>
-    createRoute({
-      getParentRoute: () => rootRoute,
-      path,
-      component: () => <p>Écran {path}</p>,
-    }),
+  const others = [...SECTIONS.map(([, path]) => path), '/settings/users'].map(
+    (path) =>
+      createRoute({
+        getParentRoute: () => rootRoute,
+        path,
+        component: () => <p>Écran {path}</p>,
+      }),
   )
   const router = createRouter({
     routeTree: rootRoute.addChildren([page, ...others]),
@@ -95,6 +98,8 @@ beforeEach(() => {
   api.categorizationRulesControllerList.mockImplementation(() => ok(list(57)))
   api.accessTokensControllerList.mockImplementation(() => ok(list(1)))
   api.oAuthConsentControllerGrants.mockImplementation(() => ok([]))
+  api.adminUsersControllerList.mockImplementation(() => ok(list(3)))
+  api.contactsControllerList.mockImplementation(() => ok([]))
 })
 
 describe('SettingsPage', () => {
@@ -157,5 +162,34 @@ describe('SettingsPage', () => {
     expect(
       screen.queryByRole('button', { name: 'Se déconnecter' }),
     ).not.toBeInTheDocument()
+  })
+
+  it('gives the admin account its account, security and the users only (#704)', async () => {
+    await renderPage({ ...USER, role: 'admin' })
+
+    expect(
+      screen.getByRole('link', { name: startsWith('Utilisateurs') }),
+    ).toHaveAttribute('href', '/settings/users')
+    for (const name of ['Compte', 'Sécurité']) {
+      expect(
+        screen.getByRole('link', { name: startsWith(name) }),
+      ).toBeInTheDocument()
+    }
+    for (const name of [
+      'Catégories',
+      'Règles',
+      'Contacts',
+      'Claude et accès',
+      'Mes données',
+      'Zone dangereuse',
+    ]) {
+      expect(
+        screen.queryByRole('link', { name: startsWith(name) }),
+      ).not.toBeInTheDocument()
+    }
+    // Nothing that reads data is asked for.
+    expect(api.categoriesControllerList).not.toHaveBeenCalled()
+    expect(api.categorizationRulesControllerList).not.toHaveBeenCalled()
+    expect(api.accessTokensControllerList).not.toHaveBeenCalled()
   })
 })

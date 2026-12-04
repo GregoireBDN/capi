@@ -5,13 +5,23 @@ import { coreColumns } from '#/database/schema/core.schema'
 export const themeEnum = pgEnum('theme', ['light', 'dark', 'auto'])
 
 /**
- * ADR 0009: the admin (the first account, the owner) invites the others
- * (#546) and manages them (#560). Being admin gives no access to anyone's
- * data.
+ * ADR 0009: the admin invites the others (#546) and manages them (#560).
+ * Being admin gives no access to anyone's data, and an admin account holds
+ * none (#704, database rule): the owner's money is on a regular account.
  */
 export const USER_ROLES = ['admin', 'user'] as const
 export type UserRole = (typeof USER_ROLES)[number]
 export const userRoleEnum = pgEnum('user_role', USER_ROLES)
+
+/**
+ * The admin account's address (#704): the owner's with `+admin` before the
+ * domain, delivered to the same mailbox. The same rule splits an existing
+ * owner in migration 0069.
+ */
+export function adminAddress(email: string): string {
+  const at = email.lastIndexOf('@')
+  return `${email.slice(0, at)}+admin${email.slice(at)}`
+}
 
 /**
  * `invited`: created by an invitation (#546), not finished yet: no password,

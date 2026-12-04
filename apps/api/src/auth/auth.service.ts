@@ -25,7 +25,7 @@ import {
 import type { RefreshToken, RefreshTokenRevokeReason } from '#/auth/auth.schema'
 import { EmailService } from '#/email/email.service'
 import { env } from '#/config/env'
-import { publicUserColumns, usersTable } from '#/user/user.schema'
+import { adminAddress, publicUserColumns, usersTable } from '#/user/user.schema'
 import {
   ACCESS_TOKEN_TTL_SECONDS,
   AUTH_ERRORS,
@@ -102,8 +102,9 @@ export class AuthService {
   ) {}
 
   /**
-   * Open sign-up only creates the first account (the admin), on an instance
-   * that never had one. Afterwards `register` is rejected with 403: everyone
+   * Open sign-up only creates the first account (the owner's, with the
+   * separate admin account beside it, #704), on an instance that never had
+   * one. Afterwards `register` is rejected with 403: everyone
    * else comes in by an invitation (#546, `InvitationsService`), and deleting
    * every account doesn't reopen it (#547, `instance_claim`).
    */
@@ -137,20 +138,31 @@ export class AuthService {
       if (!(await this.isRegistrationOpen(tx)))
         throw new ForbiddenException(AUTH_ERRORS.REGISTRATION_CLOSED)
 
+      // Without SMTP the address can never be verified by email: the
+      // single owner is trusted from the start (see verifiedWithoutSmtp).
+      const emailVerifiedAt = env.smtpEnabled ? null : new Date()
       const [created] = await tx
         .insert(usersTable)
         .values({
           email: dto.email,
           name: dto.name,
           passwordHash,
-          // The very first account is the admin (ADR 0009): it invites the
-          // others (#546).
-          role: 'admin',
-          // Without SMTP the address can never be verified by email: the
-          // single owner is trusted from the start (see verifiedWithoutSmtp).
-          emailVerifiedAt: env.smtpEnabled ? null : new Date(),
+          // The owner's own money lives on a regular account, like a
+          // friend's (#704).
+          role: 'user',
+          emailVerifiedAt,
         })
         .returning()
+      // The admin of the instance is a second account, holding no data
+      // (#704, ADR 0009): it invites and manages the others (#546, #560).
+      // Its plus address reaches the same mailbox; same password.
+      await tx.insert(usersTable).values({
+        email: adminAddress(dto.email),
+        name: dto.name,
+        passwordHash,
+        role: 'admin',
+        emailVerifiedAt,
+      })
       // The new owner starts with the default categories (ADR 0009: they
       // are per user, so the deploy seed has none to give before sign-up).
       await setOwner(tx, created.id)

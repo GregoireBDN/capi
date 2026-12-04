@@ -146,6 +146,21 @@ describe.skipIf(!process.env.DATABASE_URL)('row owners (ADR 0009)', () => {
     )
   })
 
+  it('refuses every private row to an admin account (#704)', async () => {
+    const missing = await db.execute<{ table_name: string }>(sql`
+      select p.tablename as table_name
+        from pg_policies p
+       where p.schemaname = 'public'
+         and p.policyname = p.tablename || '_owner'
+         and not exists (
+           select 1 from pg_trigger t
+            where t.tgrelid = ('public.' || p.tablename)::regclass
+              and t.tgname = p.tablename || '_not_for_admins'
+         )
+    `)
+    expect(missing.map((row) => row.table_name)).toEqual([])
+  })
+
   it('fills the owner from the request scope', async () => {
     await inRollback(async (tx) => {
       const first = await user(tx, 'premier@capi.test')
