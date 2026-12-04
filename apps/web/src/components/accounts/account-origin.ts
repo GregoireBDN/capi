@@ -46,7 +46,7 @@ const ORIGINS: Record<
     hasMonth: false,
   },
   'month-review': {
-    label: 'Bilan du mois',
+    label: 'Bilans',
     to: ROUTES.monthReview,
     hasMonth: true,
   },
