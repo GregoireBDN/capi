@@ -109,7 +109,9 @@ export function AddSheet({
               Ce que vous voulez ajouter.
             </SheetDescription>
           </SheetHeader>
-          <NavTiles className="grid-cols-3 gap-2.5 px-4">
+          {/* Three a row, then the last two wider: no empty cell (the
+              owner's mockups). */}
+          <NavTiles className="grid-cols-6 gap-2.5 px-4 sm:grid-cols-6 [&>li]:col-span-2 [&>li:nth-last-child(-n+2)]:col-span-3">
             {CHOICES.map((choice) => (
               <NavTile
                 key={choice.label}
