@@ -110,6 +110,20 @@ export const notificationSettingsTable = pgTable(
      * hand; null = the kind's default. Only the kinds that offer it.
      */
     onlyIfNothingNoted: boolean('only_if_nothing_noted'),
+    /**
+     * A monthly reminder's day (#724: « Clôturer le mois », « Valeurs des
+     * placements »), 1–28; null = the kind's default.
+     */
+    remindDayOfMonth: smallint('remind_day_of_month'),
+    /** « Relevé à importer » (#724): after how many days; null = default. */
+    staleAfterDays: smallint('stale_after_days'),
+    /** « Opérations à revoir » (#724): from how many; null = default. */
+    minCount: smallint('min_count'),
+    /**
+     * What the last reminder was about (#724: a month, a statement's last
+     * day, a count), so that the same occurrence never goes twice.
+     */
+    lastOccurrence: text('last_occurrence'),
   },
   (t) => [
     unique('notification_settings_kind_unique').on(t.userId, t.kind),
@@ -134,6 +148,25 @@ export const notificationSettingsTable = pgTable(
     check(
       'notification_settings_only_if_nothing_noted_kind',
       sql`${t.onlyIfNothingNoted} is null or ${t.kind} = 'note_my_day'`,
+    ),
+    // A monthly reminder's day exists in every month (#724).
+    check(
+      'notification_settings_day_of_month',
+      sql`${t.remindDayOfMonth} is null or (${t.kind} in ('close_month', 'investment_values') and ${t.remindDayOfMonth} between 1 and 28)`,
+    ),
+    // « Relevé à importer »'s delay: never sooner than « À faire » (7 days).
+    check(
+      'notification_settings_stale_after_days',
+      sql`${t.staleAfterDays} is null or (${t.kind} = 'statement_to_import' and ${t.staleAfterDays} between 7 and 60)`,
+    ),
+    // « Opérations à revoir »'s threshold.
+    check(
+      'notification_settings_min_count',
+      sql`${t.minCount} is null or (${t.kind} = 'to_review' and ${t.minCount} between 1 and 99)`,
+    ),
+    check(
+      'notification_settings_last_occurrence',
+      sql`${t.lastOccurrence} is null or length(${t.lastOccurrence}) between 1 and 40`,
     ),
   ],
 )

@@ -40,14 +40,31 @@ export type NotifyResult = 'off' | 'queued' | 'sent' | 'late'
 export interface ReminderContext {
   /** Today, Europe/Paris, `YYYY-MM-DD`. */
   today: string
+  now: Date
   /** « Seulement si je n'ai rien noté » (#723), null if the kind has none. */
   onlyIfNothingNoted: boolean | null
+  /** « Relevé à importer »'s delay in days (#724), null if none. */
+  staleAfterDays: number | null
+  /** « Opérations à revoir »'s threshold (#724), null if none. */
+  minCount: number | null
+  /** What the last reminder of the kind was about (#724); null = none. */
+  lastOccurrence: string | null
 }
 
-/** Writes a reminder's message when its time comes; null = nothing today. */
+/**
+ * A reminder's answer: a message (or null, nothing today), or with the
+ * occurrence it is about (#724), remembered once sent (or at once when
+ * `message` is null), so that the same one never goes twice.
+ */
+export type ReminderOutcome =
+  | NotificationMessage
+  | null
+  | { occurrence: string; message: NotificationMessage | null }
+
+/** Writes a reminder's message when its time comes. */
 export type ReminderMessage = (
   context: ReminderContext,
-) => Promise<NotificationMessage | null>
+) => Promise<ReminderOutcome>
 
 /**
  * Tells the current owner what another user asked of them (#580): reads the
@@ -88,7 +105,8 @@ export class NotificationsService {
 
   /** Gives a reminder kind its message (called by the kind's module). */
   registerReminder(kind: string, message: ReminderMessage): void {
-    if (!this.kinds[kind]?.reminder) {
+    const definition = this.kinds[kind]
+    if (!definition?.reminder && !definition?.atDigest) {
       throw new Error(`Not a reminder kind: ${kind}`)
     }
     this.reminders.set(kind, message)
@@ -178,26 +196,39 @@ export class NotificationsService {
   }
 
   /**
-   * Queues the reminders whose time has come today (Paris), each once a
-   * day, for the current owner. A reminder whose message is not written
-   * yet (`registerReminder`) is skipped.
+   * Queues the reminders whose time has come today (Paris), each looked at
+   * once a day, for the current owner: on its days at its time, a monthly
+   * one from its day of the month on (#724), a digest one at the digest's
+   * time (#724). A reminder whose message is not written yet
+   * (`registerReminder`) is skipped.
    */
   async runReminders(now: Date = new Date()): Promise<number> {
     const clock = parisClock(now)
+    let digestMinute: number | null = null
     let queued = 0
     for (const [kind, definition] of Object.entries(this.kinds)) {
       const write = this.reminders.get(kind)
-      if (!definition.reminder || !write) continue
+      if (!write || (!definition.reminder && !definition.atDigest)) continue
       const setting = await this.setting(kind, definition)
-      if (
-        !setting.enabled ||
-        setting.remindAtMinute === null ||
-        setting.remindDays === null ||
-        (setting.remindDays & (1 << clock.weekday)) === 0 ||
-        clock.minute < setting.remindAtMinute ||
-        setting.lastRemindedOn === clock.date
-      ) {
-        continue
+      if (!setting.enabled || setting.lastRemindedOn === clock.date) continue
+      if (definition.reminder) {
+        if (
+          setting.remindAtMinute === null ||
+          setting.remindDays === null ||
+          clock.minute < setting.remindAtMinute
+        ) {
+          continue
+        }
+        if (setting.remindDayOfMonth !== null) {
+          if (Number(clock.date.slice(8, 10)) < setting.remindDayOfMonth) {
+            continue
+          }
+        } else if ((setting.remindDays & (1 << clock.weekday)) === 0) {
+          continue
+        }
+      } else {
+        digestMinute ??= (await this.preferences()).digestMinute
+        if (clock.minute < digestMinute) continue
       }
       await this.database.db
         .insert(notificationSettingsTable)
@@ -205,8 +236,8 @@ export class NotificationsService {
           kind,
           enabled: setting.enabled,
           channel: setting.channel,
-          remindAtMinute: setting.remindAtMinute,
-          remindDays: setting.remindDays,
+          remindAtMinute: definition.reminder ? setting.remindAtMinute : null,
+          remindDays: definition.reminder ? setting.remindDays : null,
           lastRemindedOn: clock.date,
         })
         .onConflictDoUpdate({
@@ -216,15 +247,41 @@ export class NotificationsService {
           ],
           set: { lastRemindedOn: clock.date },
         })
-      const message = await write({
+      const outcome = await write({
         today: clock.date,
+        now,
         onlyIfNothingNoted: setting.onlyIfNothingNoted,
+        staleAfterDays: setting.staleAfterDays,
+        minCount: setting.minCount,
+        lastOccurrence: setting.lastOccurrence,
       })
-      if (!message) continue
-      const result = await this.notify(kind, message, now, {
-        reminderOn: clock.date,
-      })
-      if (result === 'queued' || result === 'sent') queued++
+      const { message, occurrence } =
+        outcome !== null && 'occurrence' in outcome
+          ? outcome
+          : { message: outcome, occurrence: null }
+      let remember = occurrence
+      // The same occurrence as last time went already.
+      if (
+        message &&
+        (occurrence === null || occurrence !== setting.lastOccurrence)
+      ) {
+        // A reminder goes at its own time; a digest one waits like any other.
+        const result = await this.notify(
+          kind,
+          message,
+          now,
+          definition.reminder ? { reminderOn: clock.date } : {},
+        )
+        if (result === 'queued' || result === 'sent') queued++
+        // Not sent (quiet hours): the same occurrence may go another day.
+        else remember = null
+      }
+      if (remember !== null && remember !== setting.lastOccurrence) {
+        await this.database.db
+          .update(notificationSettingsTable)
+          .set({ lastOccurrence: remember })
+          .where(eq(notificationSettingsTable.kind, kind))
+      }
     }
     return queued
   }
@@ -300,6 +357,15 @@ export class NotificationsService {
     const saved = await this.savedSetting(kind, definition)
     return {
       ...saved,
+      remindDayOfMonth: definition.reminder?.defaultDayOfMonth
+        ? (saved.remindDayOfMonth ?? definition.reminder.defaultDayOfMonth)
+        : null,
+      staleAfterDays: definition.staleAfterDays
+        ? (saved.staleAfterDays ?? definition.staleAfterDays)
+        : null,
+      minCount: definition.minCount
+        ? (saved.minCount ?? definition.minCount)
+        : null,
       onlyIfNothingNoted:
         definition.onlyIfNothingNoted === undefined
           ? null
@@ -324,6 +390,10 @@ export class NotificationsService {
         remindDays: definition.reminder?.defaultDays ?? null,
         lastRemindedOn: null,
         onlyIfNothingNoted: null,
+        remindDayOfMonth: null,
+        staleAfterDays: null,
+        minCount: null,
+        lastOccurrence: null,
       }
     )
   }

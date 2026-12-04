@@ -19,8 +19,11 @@ import {
   type NotificationChannel,
 } from '#/database/schema/domain-enums'
 import {
+  LAST_DAY_OF_MONTH,
+  MIN_COUNT_CHOICES,
   NOTIFICATION_FAMILIES,
   type NotificationFamily,
+  STALE_AFTER_DAYS_CHOICES,
 } from './notification-kinds'
 
 /** The server's Web Push public key (#721). */
@@ -174,6 +177,30 @@ export class NotificationKindSettingDto {
       '« Seulement si je n’ai rien noté aujourd’hui » (#723); null = the kind has no such option.',
   })
   onlyIfNothingNoted!: boolean | null
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description:
+      'A monthly reminder’s day, 1–28 (#724); null = not a monthly one.',
+  })
+  remindDayOfMonth!: number | null
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description:
+      '« Relevé à importer » (#724): after how many days (7, 14, 30); null = no such option.',
+  })
+  staleAfterDays!: number | null
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description:
+      '« Opérations à revoir » (#724): from how many (1, 10); null = no such option.',
+  })
+  minCount!: number | null
 }
 
 /** Quiet hours and the daily digest (#721, #722). */
@@ -257,6 +284,37 @@ export class UpdateNotificationKindDto {
   @IsOptional()
   @IsBoolean()
   onlyIfNothingNoted?: boolean
+
+  @ApiProperty({
+    type: Number,
+    required: false,
+    description: 'Monthly reminders only (#724): the day of the month, 1–28.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(LAST_DAY_OF_MONTH)
+  remindDayOfMonth?: number
+
+  @ApiProperty({
+    type: Number,
+    required: false,
+    enum: STALE_AFTER_DAYS_CHOICES,
+    description: '« Relevé à importer » only (#724): after how many days.',
+  })
+  @IsOptional()
+  @IsIn(STALE_AFTER_DAYS_CHOICES)
+  staleAfterDays?: number
+
+  @ApiProperty({
+    type: Number,
+    required: false,
+    enum: MIN_COUNT_CHOICES,
+    description: '« Opérations à revoir » only (#724): from how many.',
+  })
+  @IsOptional()
+  @IsIn(MIN_COUNT_CHOICES)
+  minCount?: number
 }
 
 /** « Ne plus recevoir » from an email (#580): the link's three parts. */

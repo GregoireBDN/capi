@@ -71,11 +71,10 @@ export const KINDS: Record<string, KindCopy> = {
   statement_to_import: {
     title: 'Relevé à importer',
     icon: UploadIcon,
-    example: 'Relevé du Compte courant à importer',
+    example: 'Dernier relevé au 20 novembre',
   },
   close_month: {
     title: 'Clôturer le mois',
-    when: 'Le 3 du mois',
     icon: CalendarCheckIcon,
     example: 'Clôturer novembre',
   },
@@ -87,17 +86,18 @@ export const KINDS: Record<string, KindCopy> = {
   },
   to_review: {
     title: 'Opérations à revoir',
+    when: 'À l’heure du résumé',
     icon: ListChecksIcon,
-    example: 'Des opérations à revoir',
+    example: '5 opérations à revoir',
   },
   investment_values: {
     title: 'Valeurs des placements',
-    when: 'Le 1er du mois',
     icon: ChartLineIcon,
-    example: 'PEA : valeur à mettre à jour',
+    example: '2 placements à mettre à jour',
   },
   repayments_to_link: {
     title: 'Remboursements à lier',
+    when: 'À l’heure du résumé',
     icon: HandCoinsIcon,
     example: 'Un remboursement à lier',
   },
@@ -264,6 +264,14 @@ export function daysLabel(days: number): string {
   return `${picked.length} jours`
 }
 
+/** « le 1er du mois », « le 3 du mois » (#724). */
+export function dayOfMonthLabel(day: number): string {
+  return `le ${day === 1 ? '1er' : day} du mois`
+}
+
+/** A monthly reminder's last day: every month has it (#724). */
+export const LAST_DAY_OF_MONTH = 28
+
 /** The line under a notification's name. */
 export function kindLine(
   setting: NotificationKindSettingDto,
@@ -273,7 +281,11 @@ export function kindLine(
     setting.reminder &&
     setting.remindAtMinute !== null &&
     setting.remindDays !== null
-      ? `${hourLabel(setting.remindAtMinute)}, ${daysLabel(setting.remindDays)}`
+      ? setting.remindDayOfMonth !== null
+        ? `${dayOfMonthLabel(setting.remindDayOfMonth)}, ${hourLabel(setting.remindAtMinute)}`
+        : copy.when
+          ? `${copy.when}, ${hourLabel(setting.remindAtMinute)}`
+          : `${hourLabel(setting.remindAtMinute)}, ${daysLabel(setting.remindDays)}`
       : copy.when
   const channel =
     setting.channel === 'email'

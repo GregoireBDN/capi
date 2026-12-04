@@ -42,6 +42,9 @@ const kind = (
   remindAtMinute: null,
   remindDays: null,
   onlyIfNothingNoted: null,
+  remindDayOfMonth: null,
+  staleAfterDays: null,
+  minCount: null,
   ...over,
 })
 
@@ -59,6 +62,31 @@ const SETTINGS: NotificationSettingsDto = {
       remindAtMinute: 21 * 60,
       remindDays: 127,
       onlyIfNothingNoted: true,
+    }),
+    kind({
+      kind: 'close_month',
+      family: 'reminders',
+      live: true,
+      reminder: true,
+      remindAtMinute: 10 * 60,
+      remindDays: 127,
+      remindDayOfMonth: 3,
+    }),
+    kind({
+      kind: 'statement_to_import',
+      family: 'reminders',
+      live: true,
+      reminder: true,
+      remindAtMinute: 10 * 60,
+      remindDays: 1 << 5,
+      staleAfterDays: 7,
+    }),
+    kind({
+      kind: 'to_review',
+      family: 'reminders',
+      live: true,
+      enabled: false,
+      minCount: 1,
     }),
     kind({ kind: 'budget_over', family: 'budget', live: true }),
     kind({
@@ -159,6 +187,60 @@ describe('Réglages › Notifications (#722)', () => {
     expect(api.notificationsControllerUpdateKind).toHaveBeenLastCalledWith(
       expect.objectContaining({
         body: expect.objectContaining({ onlyIfNothingNoted: false }),
+      }),
+    )
+  })
+
+  it('« Clôturer le mois »: a day of the month instead of days (#724)', async () => {
+    renderPage()
+    expect(await screen.findByText('Le 3 du mois, 10 h')).toBeInTheDocument()
+    await userEvent.click(
+      screen.getByRole('button', { name: /Clôturer le mois/ }),
+    )
+    const sheet = await screen.findByRole('dialog')
+    expect(within(sheet).queryByRole('button', { name: 'samedi' })).toBeNull()
+    expect(within(sheet).getByText('Le 3 du mois')).toBeVisible()
+    await userEvent.click(
+      within(sheet).getByRole('button', { name: 'Jour suivant' }),
+    )
+    expect(api.notificationsControllerUpdateKind).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        body: expect.objectContaining({
+          kind: 'close_month',
+          remindDayOfMonth: 4,
+        }),
+      }),
+    )
+  })
+
+  it('« Relevé à importer » and « Opérations à revoir »: their own option (#724)', async () => {
+    renderPage()
+    expect(await screen.findByText('À l’heure du résumé')).toBeInTheDocument()
+    await userEvent.click(
+      screen.getByRole('button', { name: /Relevé à importer/ }),
+    )
+    let sheet = await screen.findByRole('dialog')
+    await userEvent.click(
+      within(sheet).getByRole('radio', { name: '14 jours' }),
+    )
+    expect(api.notificationsControllerUpdateKind).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        body: expect.objectContaining({ staleAfterDays: 14 }),
+      }),
+    )
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(
+      screen.getByRole('button', { name: /Opérations à revoir/ }),
+    )
+    sheet = await screen.findByRole('dialog', { name: 'Opérations à revoir' })
+    // No time of its own: it comes with the digest.
+    expect(within(sheet).queryByLabelText('Heure')).toBeNull()
+    await userEvent.click(
+      within(sheet).getByRole('radio', { name: '10 opérations' }),
+    )
+    expect(api.notificationsControllerUpdateKind).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        body: expect.objectContaining({ kind: 'to_review', minCount: 10 }),
       }),
     )
   })
