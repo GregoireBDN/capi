@@ -1,6 +1,6 @@
 # ADR 0010 — Capi on the public internet: one public host, admin kept on the tailnet, invitation only
 
-- **Status**: Proposed
+- **Status**: Accepted (2026-12-04)
 - **Date**: 2026-12-04
 - **Issue**: #564 (milestone M17 « Passage en public », epic #554); unblocks #565–#571, then the pentest #572–#578 and the go-live #579. Decides the open points of #567 (breached passwords) and #568 (edge, HSTS); operator access (#596) is ADR 0011.
 
