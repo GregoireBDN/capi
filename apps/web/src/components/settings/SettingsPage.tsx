@@ -24,6 +24,7 @@ import { categoriesQuery } from '#/lib/queries'
 import { isAdminAccount } from '#/lib/admin-account'
 import { ROUTES } from '#/lib/routes'
 import { InstallSettings } from './InstallSettings'
+import { PushSettings } from './PushSettings'
 import { SettingsGroup, SettingsLinkRow } from './SettingsList'
 import { accessSummary, countLabel, securitySummary } from './settings-summary'
 
@@ -185,6 +186,9 @@ export function SettingsPage({ user }: { user: UserDto }) {
             />
           </SettingsGroup>
         )}
+
+        {/* This device's notifications (#721; their screen: #722). */}
+        <PushSettings />
 
         {/* Saved in this browser (#539). */}
         <InstallSettings />

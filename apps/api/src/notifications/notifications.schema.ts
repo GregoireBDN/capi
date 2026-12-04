@@ -1,0 +1,190 @@
+import { sql } from 'drizzle-orm'
+import {
+  boolean,
+  check,
+  date,
+  index,
+  pgEnum,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+  unique,
+} from 'drizzle-orm/pg-core'
+import { coreColumns } from '#/database/schema/core.schema'
+import { NOTIFICATION_CHANNELS } from '#/database/schema/domain-enums'
+import { ownerColumn } from '#/database/schema/owner'
+import { NOTIFICATION_TEXT_UNSAFE } from './notification-text'
+
+export const notificationChannelEnum = pgEnum(
+  'notification_channel',
+  NOTIFICATION_CHANNELS,
+)
+
+const unsafe = sql.raw(`'${NOTIFICATION_TEXT_UNSAFE}'`)
+
+/**
+ * One device that receives Capi's notifications (#721): a Web Push
+ * subscription, as the browser gave it. Only a 404 or 410 from the push
+ * service deletes it (the device unsubscribed); signing out never does.
+ */
+export const pushSubscriptionsTable = pgTable(
+  'push_subscriptions',
+  {
+    ...coreColumns,
+    userId: ownerColumn(),
+    endpoint: text('endpoint').notNull(),
+    /** The browser's public key (P-256, base64url). */
+    p256dh: text('p256dh').notNull(),
+    /** The browser's auth secret (base64url). */
+    auth: text('auth').notNull(),
+    deviceName: text('device_name').notNull(),
+    /** The last push the push service accepted. */
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+  },
+  (t) => [
+    unique('push_subscriptions_endpoint_unique').on(t.userId, t.endpoint),
+    check(
+      'push_subscriptions_endpoint_https',
+      sql`${t.endpoint} ~ '^https://' and char_length(${t.endpoint}) <= 2048`,
+    ),
+    check(
+      'push_subscriptions_keys_base64url',
+      sql`${t.p256dh} ~ '^[A-Za-z0-9_-]{40,200}={0,2}$' and ${t.auth} ~ '^[A-Za-z0-9_-]{16,64}={0,2}$'`,
+    ),
+    check(
+      'push_subscriptions_device_name_length',
+      sql`char_length(${t.deviceName}) between 1 and 60`,
+    ),
+  ],
+)
+
+/**
+ * The user's quiet hours and daily digest (#721); no row = the defaults.
+ * Times are minutes after midnight, Europe/Paris.
+ */
+export const notificationPreferencesTable = pgTable(
+  'notification_preferences',
+  {
+    ...coreColumns,
+    userId: ownerColumn(),
+    quietHoursEnabled: boolean('quiet_hours_enabled').notNull().default(true),
+    quietStartMinute: smallint('quiet_start_minute').notNull().default(1320),
+    quietEndMinute: smallint('quiet_end_minute').notNull().default(480),
+    digestEnabled: boolean('digest_enabled').notNull().default(false),
+    digestMinute: smallint('digest_minute').notNull().default(1140),
+  },
+  (t) => [
+    unique('notification_preferences_user_unique').on(t.userId),
+    check(
+      'notification_preferences_minutes',
+      sql`${t.quietStartMinute} between 0 and 1439 and ${t.quietEndMinute} between 0 and 1439 and ${t.digestMinute} between 0 and 1439`,
+    ),
+    check(
+      'notification_preferences_quiet_not_empty',
+      sql`${t.quietStartMinute} <> ${t.quietEndMinute}`,
+    ),
+  ],
+)
+
+/**
+ * The user's choice for one kind of notification (#721, its screen #722);
+ * no row = the kind's defaults (`notification-kinds.ts`). A reminder has a
+ * time and days (bit 0 = Monday … bit 6 = Sunday); `last_reminded_on`
+ * keeps it to once a day.
+ */
+export const notificationSettingsTable = pgTable(
+  'notification_settings',
+  {
+    ...coreColumns,
+    userId: ownerColumn(),
+    kind: text('kind').notNull(),
+    enabled: boolean('enabled').notNull(),
+    channel: notificationChannelEnum('channel').notNull(),
+    remindAtMinute: smallint('remind_at_minute'),
+    remindDays: smallint('remind_days'),
+    lastRemindedOn: date('last_reminded_on', { mode: 'string' }),
+  },
+  (t) => [
+    unique('notification_settings_kind_unique').on(t.userId, t.kind),
+    check(
+      'notification_settings_kind_format',
+      sql`${t.kind} ~ '^[a-z][a-z0-9_]{0,39}$'`,
+    ),
+    check(
+      'notification_settings_reminder_complete',
+      sql`(${t.remindAtMinute} is null) = (${t.remindDays} is null)`,
+    ),
+    check(
+      'notification_settings_reminder_values',
+      sql`(${t.remindAtMinute} is null or ${t.remindAtMinute} between 0 and 1439) and (${t.remindDays} is null or ${t.remindDays} between 1 and 127)`,
+    ),
+  ],
+)
+
+/**
+ * Notifications waiting to go (#721): until the end of the quiet hours, or
+ * the digest's time when `digest`. A row is deleted when it is sent. The
+ * text never carries an amount, a balance, a bank label or an account
+ * number: no `€`, no figure with cents, no run of five digits.
+ */
+export const notificationQueueTable = pgTable(
+  'notification_queue',
+  {
+    ...coreColumns,
+    userId: ownerColumn(),
+    kind: text('kind').notNull(),
+    title: text('title').notNull(),
+    body: text('body'),
+    /** The page the notification opens, a path of the app. */
+    url: text('url').notNull(),
+    channel: notificationChannelEnum('channel').notNull(),
+    digest: boolean('digest').notNull(),
+    deliverAfter: timestamp('deliver_after', { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    index().on(t.userId, t.deliverAfter),
+    check(
+      'notification_queue_kind_format',
+      sql`${t.kind} ~ '^[a-z][a-z0-9_]{0,39}$'`,
+    ),
+    check(
+      'notification_queue_text_length',
+      sql`char_length(${t.title}) between 1 and 80 and (${t.body} is null or char_length(${t.body}) between 1 and 160)`,
+    ),
+    check(
+      'notification_queue_text_has_no_amount',
+      sql`${t.title} !~ ${unsafe} and (${t.body} is null or ${t.body} !~ ${unsafe})`,
+    ),
+    check(
+      'notification_queue_url_is_app_path',
+      sql`${t.url} ~ '^/([^/\\\\]|$)' and char_length(${t.url}) <= 200`,
+    ),
+  ],
+)
+
+/**
+ * The server's VAPID key pair (#721), global: made once when the
+ * environment gives none (`VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY`), so
+ * previews and staging push without setup. One row at most.
+ */
+export const webPushKeysTable = pgTable(
+  'web_push_keys',
+  {
+    ...coreColumns,
+    singleton: boolean('singleton').notNull().default(true),
+    publicKey: text('public_key').notNull(),
+    privateKey: text('private_key').notNull(),
+  },
+  (t) => [
+    unique('web_push_keys_singleton_unique').on(t.singleton),
+    check('web_push_keys_singleton', sql`${t.singleton}`),
+    check(
+      'web_push_keys_base64url',
+      sql`${t.publicKey} ~ '^[A-Za-z0-9_-]{80,100}$' and ${t.privateKey} ~ '^[A-Za-z0-9_-]{40,50}$'`,
+    ),
+  ],
+)
+
+export type PushSubscriptionRow = typeof pushSubscriptionsTable.$inferSelect
+export type NotificationQueueRow = typeof notificationQueueTable.$inferSelect

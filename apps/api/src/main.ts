@@ -13,6 +13,7 @@ import { registerPermissionsPolicy } from './common/http/permissions-policy'
 import { registerSameOriginCheck } from './common/http/same-origin'
 import { CryptoDailyCloseService } from './crypto/daily-close/crypto-daily-close.service'
 import { ExpectedChargesJob } from './recurring/expected-charges.job'
+import { NotificationsJob } from './notifications/notifications.job'
 import { env } from './config/env'
 import { createFastifyAdapter } from './config/fastify-adapter'
 import { REQUEST_ID_HEADER } from './config/logger'
@@ -145,6 +146,8 @@ async function bootstrap() {
   if (env.CRYPTO_DAILY_CLOSE_ENABLED) app.get(CryptoDailyCloseService).start()
   // Subscriptions' charges created on their day (#661), the server only.
   app.get(ExpectedChargesJob).start()
+  // Reminders and waiting notifications, every minute (#721).
+  app.get(NotificationsJob).start()
 }
 
 bootstrap()

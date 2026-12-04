@@ -28,6 +28,18 @@ Le bouton ne marche pas ? Copiez ce lien : https://capi.exemple.test/chemin?code
 Pas pour vous ? Ignorez ce message, le lien expirera seul."
 `;
 
+exports[`notification > renders as before 1`] = `
+"Résumé du jour
+
+Budget Courses dépassé
+
+Trois opérations à revoir
+
+Ouvrir Capi https://capi.exemple.test/dashboard
+
+Tes notifications se règlent dans Capi, Réglages."
+`;
+
 exports[`reset-password > renders as before 1`] = `
 "Nouveau mot de passe
 

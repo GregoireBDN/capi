@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { renderEmail } from '#/email/email.service'
 import { LOGO_CID } from '#/email/logo'
 import { InvitationEmail } from './invitation'
+import { NotificationEmail } from './notification'
 import { ResetPasswordEmail } from './reset-password'
 import { TestEmail } from './test-email'
 import { VerifyEmail } from './verify-email'
@@ -26,6 +27,11 @@ const TEMPLATES = {
   }),
   welcome: WelcomeEmail({ name: 'Ami', appUrl: APP_URL }),
   'test-email': TestEmail({ sentAt: new Date('2026-11-30T18:00:00Z') }),
+  notification: NotificationEmail({
+    title: 'Résumé du jour',
+    lines: ['Budget Courses dépassé', 'Trois opérations à revoir'],
+    openUrl: `${APP_URL}/dashboard`,
+  }),
 }
 
 describe.each(Object.entries(TEMPLATES))('%s', (name, element) => {
