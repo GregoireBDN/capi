@@ -10,6 +10,14 @@ Capi tells the user things on the phone (Web Push) and by email (#721, epic #727
 - **Reminders** (time and days, Europe/Paris): `NotificationsJob` runs every minute for each user in a transaction of their own (`asOwner`): it queues the reminders whose time has come today (once a day: `last_reminded_on`) and sends what is due. A reminder kind registers its message with `registerReminder(kind, fn)`; `fn` may answer null (nothing today). Started by `main.ts` only, never by specs or scripts.
 - **Channels**: `webpush` (`WebPushService`, the `web-push` library, payload encrypted by it, TTL one day) and `email` (`EmailService.sendMail('notification', …)`, template `email/templates/notification.tsx`). A native app's channel (Capacitor, with the stores, #554) would be a third beside them.
 
+## Réglages › Notifications (#722)
+
+- The screen (`/settings/notifications`, `components/notifications/`), the owner's « A · Liste + feuille » (2026-12-04): this device and « Envoyer un essai », the devices with « Retirer », « Ne pas déranger » and « Résumé du jour » (a switch each, a tap on the name opens its times), then the notifications by family, a switch each; a tap on the name opens its sheet: Téléphone / Email / Les deux, a reminder's time and days, a preview of the text. Every change is saved at once.
+- **The catalogue** is `notification-kinds.ts`: the 29 kinds of the owner's page, each with its family and defaults. A kind is `live: false` until its ticket (#723–#726) starts sending it; Réglages lists it with « bientôt », and the choice made meanwhile is kept. The web app names and draws each kind in `components/notifications/kinds.ts` (a spec checks both lists match).
+- **Security is locked on**: a kind whose name starts with `security_` is always enabled and never push only (`isLockedKind`, 400 from the API, and the check `notification_settings_security_locked`).
+- Per-kind options (threshold, categories, delay…) come with each kind's ticket.
+- Routes (session only): `GET /api/notifications/settings` (every kind with the user's choice or its defaults, quiet hours, digest), `PUT /api/notifications/settings/kind`, `PUT /api/notifications/settings/preferences`, `DELETE /api/notifications/devices/:id` (« Retirer »; on this device the browser unsubscribes too).
+
 ## Devices
 
 - `push_subscriptions`: one row per device and user, `(user_id, endpoint)` unique, a name from the user agent (« iPhone », « Android », « Mac »…), `last_used_at` on each accepted push. **Only a 404 or 410 from the push service deletes it** (the device unsubscribed); signing out never does. Turning the switch off unsubscribes in the browser only: the next push gets 410 and the row goes.
@@ -21,7 +29,7 @@ Capi tells the user things on the phone (Web Push) and by email (#721, epic #727
 
 - The service worker (`apps/web/src/sw/worker/service-worker.ts`, logic in `sw/push.ts`): `push` **always** calls `showNotification` (iOS revokes the subscription of a site that pushes silently), with a fallback title « Capi » for an empty or broken push; it sets the app badge (`setAppBadge`) to the count the server sent, the operations in « À revoir », and clears it on 0. `notificationclick` opens the page named in the payload (a path of the app only, else the dashboard), in the open app when there is one.
 - iPhone and iPad: Web Push exists only in the installed app (iOS 16.4+, Capi on the home screen). In Safari, Réglages shows « Ajoutez Capi à l’écran d’accueil ». Android Chrome and computers: in the tab too.
-- Réglages › « Notifications sur cet appareil » (switch) and « Envoyer un essai » (`components/settings/PushSettings.tsx`, `lib/pwa/push.ts`): the permission is asked from that tap, as iOS requires. Hidden where Web Push does not exist (`pnpm dev`: the service worker is registered in production builds only).
+- Réglages › Notifications › « Notifications sur cet appareil » (switch) and « Envoyer un essai » (`components/settings/PushSettings.tsx`, `lib/pwa/push.ts`): the permission is asked from that tap, as iOS requires. Hidden where Web Push does not exist (`pnpm dev`: the service worker is registered in production builds only).
 - Security headers: nothing to add. The browser talks to the push service itself; `connect-src` and `worker-src` stay `'self'`.
 
 ## Logs

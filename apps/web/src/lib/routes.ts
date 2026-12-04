@@ -28,6 +28,7 @@ export const ROUTES = {
   settingsDanger: '/settings/danger',
   settingsContacts: '/settings/contacts',
   settingsUsers: '/settings/users',
+  settingsNotifications: '/settings/notifications',
   categories: '/categories',
   rules: '/rules',
   verifyEmail: '/verify-email',

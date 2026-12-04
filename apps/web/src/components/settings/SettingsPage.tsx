@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import {
+  BellIcon,
   BotIcon,
   DatabaseIcon,
   EyeIcon,
@@ -17,15 +18,20 @@ import { PageHeader } from '#/components/app-shell/PageHeader'
 import { grantsQuery } from '#/components/oauth/queries'
 import { contactsQuery } from '#/components/owed/queries'
 import { adminUsersQuery } from '#/components/admin-users/queries'
+import { notificationSettingsQuery } from '#/components/notifications/queries'
 import { passkeysQuery } from '#/components/passkeys/queries'
 import { rulesQuery } from '#/components/rules/queries'
 import { sessionsQuery } from '#/components/sessions/queries'
 import { categoriesQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
 import { InstallSettings } from './InstallSettings'
-import { PushSettings } from './PushSettings'
 import { SettingsGroup, SettingsLinkRow } from './SettingsList'
-import { accessSummary, countLabel, securitySummary } from './settings-summary'
+import {
+  accessSummary,
+  countLabel,
+  notificationsSummary,
+  securitySummary,
+} from './settings-summary'
 
 /**
  * Réglages (#300): one list of sections, like iOS Settings, each row with
@@ -44,6 +50,8 @@ export function SettingsPage({ user }: { user: UserDto }) {
   const contacts = useQuery(contactsQuery())
   const admin = user.role === 'admin'
   const users = useQuery({ ...adminUsersQuery, enabled: admin })
+
+  const notifications = useQuery(notificationSettingsQuery)
 
   const activeCategories = categories.data?.filter((c) => !c.archivedAt)
 
@@ -175,8 +183,16 @@ export function SettingsPage({ user }: { user: UserDto }) {
           />
         </SettingsGroup>
 
-        {/* This device's notifications (#721; their screen: #722). */}
-        <PushSettings />
+        {/* Every notification, this device, quiet hours (#721, #722). */}
+        <SettingsGroup label="Notifications">
+          <SettingsLinkRow
+            to={ROUTES.settingsNotifications}
+            icon={BellIcon}
+            tone="primary"
+            title="Notifications"
+            state={notificationsSummary(notifications.data)}
+          />
+        </SettingsGroup>
 
         {/* Saved in this browser (#539). */}
         <InstallSettings />

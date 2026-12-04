@@ -1,12 +1,26 @@
 import { ApiProperty } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import {
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsOptional,
   IsString,
+  Max,
+  Min,
   Matches,
   MaxLength,
   MinLength,
   ValidateNested,
 } from 'class-validator'
+import {
+  NOTIFICATION_CHANNELS,
+  type NotificationChannel,
+} from '#/database/schema/domain-enums'
+import {
+  NOTIFICATION_FAMILIES,
+  type NotificationFamily,
+} from './notification-kinds'
 
 /** The server's Web Push public key (#721). */
 export class PushKeyDto {
@@ -104,4 +118,124 @@ export class TestPushResultDto {
       '`gone`: the push service says the device unsubscribed (its row is deleted); `unknown_device`: not a device of this user.',
   })
   status!: 'sent' | 'gone' | 'failed' | 'unknown_device'
+}
+
+/** One notification's settings in Réglages › Notifications (#722). */
+export class NotificationKindSettingDto {
+  @ApiProperty({ type: String, description: 'The kind, e.g. `note_my_day`.' })
+  kind!: string
+
+  @ApiProperty({ type: String, enum: NOTIFICATION_FAMILIES })
+  family!: NotificationFamily
+
+  @ApiProperty({
+    type: Boolean,
+    description: 'Something sends it already; false = « Bientôt ».',
+  })
+  live!: boolean
+
+  @ApiProperty({
+    type: Boolean,
+    description: 'Security: always on, at least by email.',
+  })
+  locked!: boolean
+
+  @ApiProperty({ type: Boolean })
+  enabled!: boolean
+
+  @ApiProperty({ type: String, enum: NOTIFICATION_CHANNELS })
+  channel!: NotificationChannel
+
+  @ApiProperty({
+    type: Boolean,
+    description: 'A reminder: it has a time and days.',
+  })
+  reminder!: boolean
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: 'A reminder’s time, minutes after midnight (Paris).',
+  })
+  remindAtMinute!: number | null
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: 'A reminder’s days, bits (1 = Monday … 64 = Sunday).',
+  })
+  remindDays!: number | null
+}
+
+/** Quiet hours and the daily digest (#721, #722). */
+export class NotificationPreferencesDto {
+  @ApiProperty({ type: Boolean })
+  @IsBoolean()
+  quietHoursEnabled!: boolean
+
+  @ApiProperty({ type: Number, description: 'Minutes after midnight (Paris).' })
+  @IsInt()
+  @Min(0)
+  @Max(1439)
+  quietStartMinute!: number
+
+  @ApiProperty({ type: Number, description: 'Minutes after midnight (Paris).' })
+  @IsInt()
+  @Min(0)
+  @Max(1439)
+  quietEndMinute!: number
+
+  @ApiProperty({ type: Boolean })
+  @IsBoolean()
+  digestEnabled!: boolean
+
+  @ApiProperty({ type: Number, description: 'Minutes after midnight (Paris).' })
+  @IsInt()
+  @Min(0)
+  @Max(1439)
+  digestMinute!: number
+}
+
+/** Everything Réglages › Notifications shows but the devices. */
+export class NotificationSettingsDto extends NotificationPreferencesDto {
+  @ApiProperty({ type: () => NotificationKindSettingDto, isArray: true })
+  kinds!: NotificationKindSettingDto[]
+}
+
+/** One notification's new settings. */
+export class UpdateNotificationKindDto {
+  @ApiProperty({ type: String })
+  @IsString()
+  @Matches(/^[a-z][a-z0-9_]{0,39}$/)
+  kind!: string
+
+  @ApiProperty({ type: Boolean })
+  @IsBoolean()
+  enabled!: boolean
+
+  @ApiProperty({ type: String, enum: NOTIFICATION_CHANNELS })
+  @IsIn(NOTIFICATION_CHANNELS)
+  channel!: NotificationChannel
+
+  @ApiProperty({
+    type: Number,
+    required: false,
+    description: 'Reminders only: minutes after midnight (Paris).',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(1439)
+  remindAtMinute?: number
+
+  @ApiProperty({
+    type: Number,
+    required: false,
+    description: 'Reminders only: days as bits (1 = Monday … 64 = Sunday).',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(127)
+  remindDays?: number
 }

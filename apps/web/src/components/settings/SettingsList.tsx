@@ -45,7 +45,7 @@ export const SETTINGS_TONES = {
 
 export type SettingsTone = keyof typeof SETTINGS_TONES
 
-function SettingsIcon({
+export function SettingsIcon({
   icon: Icon,
   tone,
 }: {
@@ -158,6 +158,53 @@ export function SettingsSwitchRow({
         {title}
       </label>
       <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} />
+    </li>
+  )
+}
+
+/**
+ * A row with a switch whose name opens its detail (#722, a notification):
+ * the name and its state are one button, the switch saves at once.
+ */
+export function SettingsSwitchDetailRow({
+  icon,
+  tone = 'muted',
+  title,
+  state,
+  checked,
+  disabled,
+  onCheckedChange,
+  onOpen,
+}: {
+  icon: LucideIcon
+  tone?: SettingsTone
+  title: string
+  state?: ReactNode
+  checked: boolean
+  /** Locked (security): shown on, not changed. */
+  disabled?: boolean
+  onCheckedChange: (checked: boolean) => void
+  onOpen: () => void
+}) {
+  return (
+    <li className="flex min-h-14 w-full items-center gap-3 px-3 text-sm">
+      <button
+        type="button"
+        onClick={onOpen}
+        className={cn(
+          '-my-px flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 text-left',
+          'focus-visible:ring-ring/50 rounded-md outline-none focus-visible:ring-[3px]',
+        )}
+      >
+        <SettingsIcon icon={icon} tone={tone} />
+        <RowText title={title} state={state} />
+      </button>
+      <Switch
+        aria-label={title}
+        checked={checked}
+        disabled={disabled}
+        onCheckedChange={onCheckedChange}
+      />
     </li>
   )
 }
