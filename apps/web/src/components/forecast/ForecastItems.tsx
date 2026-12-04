@@ -112,8 +112,10 @@ export function ForecastItems({ forecast }: { forecast: ForecastDto }) {
           </ol>
         )}
         {estimate && estimate.days > 0 && (
-          <div className="flex items-start gap-2 pt-3 text-sm">
-            <span className="min-w-0 flex-1 space-y-0.5">
+          <div className="flex flex-wrap items-start gap-x-2 gap-y-1 pt-3 text-sm">
+            {/* At 320px the amount goes under the label rather than squeeze
+                « Dépenses courantes » and its badge out of their box. */}
+            <span className="min-w-[7rem] flex-1 space-y-0.5">
               <span className="flex flex-wrap items-center gap-2">
                 Dépenses courantes
                 <Badge variant="info" outline>
@@ -127,7 +129,9 @@ export function ForecastItems({ forecast }: { forecast: ForecastDto }) {
                 {formatShortDay(estimate.basedOnTo)}
               </span>
             </span>
-            <Amount cents={estimate.totalCents} approximate />
+            <span className="ml-auto">
+              <Amount cents={estimate.totalCents} approximate />
+            </span>
           </div>
         )}
       </CardContent>

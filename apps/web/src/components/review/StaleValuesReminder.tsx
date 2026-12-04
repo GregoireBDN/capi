@@ -48,7 +48,7 @@ export function StaleValuesReminder() {
                   to={ROUTES.account}
                   params={{ accountId: account.id }}
                   search={accountLinkSearch('review')}
-                  className="font-medium break-words hover:underline"
+                  className="touch-hitbox relative font-medium break-words hover:underline"
                 >
                   {account.name}
                 </Link>
