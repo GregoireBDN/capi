@@ -293,12 +293,17 @@ describe.skipIf(!process.env.DATABASE_URL)(
         expect(after.freeCents).toBe(450_000)
         expect(await netWorth(accounts)).toBe(before)
 
-        await envelopes.move({
-          accountId: livret,
-          fromEnvelopeId: b.id,
-          toEnvelopeId: null,
-          amountCents: 5_000,
-        })
+        // Dated like the first move: undated, it lands in the real current
+        // month and the November history no longer shows it.
+        await envelopes.move(
+          {
+            accountId: livret,
+            fromEnvelopeId: b.id,
+            toEnvelopeId: null,
+            amountCents: 5_000,
+          },
+          { now: NOW },
+        )
         await expect(
           envelopes.move({
             accountId: livret,
