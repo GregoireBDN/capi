@@ -30,6 +30,7 @@ const contact = (id: string, name: string, owedToMeCents = 0): ContactDto => ({
   owedToMeCents,
   iOweCents: 0,
   alwaysOffset: false,
+  link: null,
 })
 
 let contacts: ContactDto[]
