@@ -51,7 +51,7 @@ What changes:
 - **Search** runs in the API on the user's decrypted rows (a few thousand per user), or on a keyed blind index of label tokens; no more `ILIKE` in SQL.
 - **Rules and dedupe** run at import, while the user is signed in; the dedupe hash becomes an HMAC under the data key, so identical rows still match and the operator cannot test guesses.
 - **Wallet sync** needs addresses: it runs only while the user has a session, or the user accepts that their addresses stay level 1 (a per-wallet choice).
-- **Access tokens** carry their own wrapped copy of the data key; revoking the token destroys it.
+- **Access tokens** (the local MCP's token and the remote MCP's OAuth grant, ADR 0003) carry their own wrapped copy of the data key, so Claude keeps every use case on every device where the connector is set up; revoking the token destroys the copy.
 - **Shared objects** get a shared key per object, wrapped for each member's public key.
 - **Forgotten password** without the recovery key loses the encrypted text (labels show « illisible »), never the amounts. The reset email says so before anything happens.
 - **Admin, support, the integrity checks and the morning logs** never had the labels; nothing changes there.
