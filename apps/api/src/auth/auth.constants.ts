@@ -52,4 +52,6 @@ export const AUTH_ERRORS = {
   NO_SIGN_IN_FACTOR: 'A password or a passkey is required',
   EMAIL_TAKEN: 'An account already uses this email',
   INVITATION_NOT_FOUND: 'Invitation not found',
+  /** Suspended by the admin (#560): told only after the right password. */
+  ACCOUNT_SUSPENDED: 'Account suspended',
 } as const

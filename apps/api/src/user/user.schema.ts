@@ -40,6 +40,14 @@ export const usersTable = pgTable('users', {
   privacyNoticeSeenAt: timestamp('privacy_notice_seen_at', {
     withTimezone: true,
   }),
+  /**
+   * Suspended by the admin (#560): set, the user can't sign in or use a
+   * session, a token or an OAuth grant (all revoked by the database when it
+   * is set). Only an active user that isn't an admin can be suspended.
+   */
+  disabledAt: timestamp('disabled_at', { withTimezone: true }),
+  /** The last sign-in (password, passkey, sign-up), shown to the admin. */
+  lastSignInAt: timestamp('last_sign_in_at', { withTimezone: true }),
 })
 
 export const insertUserSchema = createInsertSchema(usersTable).omit({
@@ -72,4 +80,7 @@ export const publicUserColumns = {
   updatedAt: usersTable.updatedAt,
 }
 
-export type PublicUser = Omit<SelectUser, 'passwordHash' | 'status'>
+export type PublicUser = Omit<
+  SelectUser,
+  'passwordHash' | 'status' | 'disabledAt' | 'lastSignInAt'
+>

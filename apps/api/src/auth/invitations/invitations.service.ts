@@ -26,6 +26,7 @@ import { DatabaseService } from '#/database/database.service'
 import { setOwner } from '#/database/owner-scope'
 import { EmailService } from '#/email/email.service'
 import { usersTable } from '#/user/user.schema'
+import { recordAdminAction } from '#/admin/admin-audit'
 import { invitationsTable } from './invitations.schema'
 
 /** What the admin sees of a pending invitation: never the code or its hash. */
@@ -147,10 +148,15 @@ export class InvitationsService {
           expiresAt: new Date(now.getTime() + INVITATION_TTL_MS),
         })
         .returning()
-      return toView({ ...invitation, name: user.name, email }, now)
+      return {
+        ...toView({ ...invitation, name: user.name, email }, now),
+        userId: user.id,
+      }
     })
     this.logger.log('Invitation created')
-    return this.deliver(issued, code, adminId)
+    await recordAdminAction(this.db, adminId, 'invite', issued.userId)
+    const { userId: _invited, ...view } = issued
+    return this.deliver(view, code, adminId)
   }
 
   /** A new code for a pending invitation; the old one stops working. */
@@ -183,14 +189,21 @@ export class InvitationsService {
           expiresAt: new Date(now.getTime() + INVITATION_TTL_MS),
         })
         .returning()
-      return toView({ ...invitation, ...user }, now)
+      return { ...toView({ ...invitation, ...user }, now), userId: old.userId }
     })
     this.logger.log('Invitation resent')
-    return this.deliver(issued, code, adminId)
+    await recordAdminAction(
+      this.db,
+      adminId,
+      'resend_invitation',
+      issued.userId,
+    )
+    const { userId: _invited, ...view } = issued
+    return this.deliver(view, code, adminId)
   }
 
   /** Cancels a pending invitation: the invited user is deleted with it. */
-  async cancel(id: string): Promise<void> {
+  async cancel(adminId: string, id: string): Promise<void> {
     const deleted = await this.db.db.execute<{ id: string }>(sql`
       delete from ${usersTable}
       where ${usersTable.status} = 'invited'
@@ -206,6 +219,12 @@ export class InvitationsService {
       throw new NotFoundException(AUTH_ERRORS.INVITATION_NOT_FOUND)
     }
     this.logger.log('Invitation cancelled')
+    await recordAdminAction(
+      this.db,
+      adminId,
+      'cancel_invitation',
+      deleted[0].id,
+    )
   }
 
   /** What the sign-up page shows; the same 400 for every refusal. */

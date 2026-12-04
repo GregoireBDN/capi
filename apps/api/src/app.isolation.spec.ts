@@ -405,6 +405,8 @@ describe.skipIf(!process.env.DATABASE_URL).each([
               return firstOf('receivable_payments')?.id as string
             return firstOf('receivables')?.id as string
           }
+          // The admin page (#560) names a user: B, whose admin A is not.
+          if (prefix === 'admin') return userB
           if (prefix === 'auth') {
             if (path.includes('/passkeys/'))
               return firstOf('webauthn_credentials')?.id as string

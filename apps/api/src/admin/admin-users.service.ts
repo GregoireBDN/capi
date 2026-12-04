@@ -1,0 +1,179 @@
+import {
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common'
+import { and, asc, count, eq, isNull, ne, sql } from 'drizzle-orm'
+import { accountsTable } from '#/accounts/accounts.schema'
+import { invitationsTable } from '#/auth/invitations/invitations.schema'
+import { DatabaseService } from '#/database/database.service'
+import { setOwner } from '#/database/owner-scope'
+import { usersTable } from '#/user/user.schema'
+import { recordAdminAction } from './admin-audit'
+import type { AdminUserDto } from './admin-users.dto'
+
+export const ADMIN_USERS_ERRORS = {
+  /** Their own account: from Réglages › Compte, not from the admin page. */
+  SELF: 'Not on your own account',
+  /** An admin is never suspended or deleted from here. */
+  ADMIN: 'Not on an admin',
+  /** Only an active account is suspended; an invitation is cancelled. */
+  NOT_ACTIVE: 'Not an active account',
+} as const
+
+/**
+ * The admin's users page (#560, ADR 0009): the accounts of the instance,
+ * suspend, reactivate, delete. Reads the identity tables, and of each user's
+ * data only how many accounts they have, counted as that user (row-level
+ * security still applies) and returned as a number. Every action is written
+ * to the admin's journal.
+ */
+@Injectable()
+export class AdminUsersService {
+  private readonly logger = new Logger(AdminUsersService.name)
+
+  constructor(private readonly database: DatabaseService) {}
+
+  async list(adminId: string): Promise<AdminUserDto[]> {
+    const users = await this.database.db
+      .select({
+        id: usersTable.id,
+        name: usersTable.name,
+        email: usersTable.email,
+        role: usersTable.role,
+        status: usersTable.status,
+        disabledAt: usersTable.disabledAt,
+        lastSignInAt: usersTable.lastSignInAt,
+        createdAt: usersTable.createdAt,
+        invitationId: invitationsTable.id,
+        invitationExpiresAt: invitationsTable.expiresAt,
+      })
+      .from(usersTable)
+      .leftJoin(
+        invitationsTable,
+        and(
+          eq(invitationsTable.userId, usersTable.id),
+          isNull(invitationsTable.usedAt),
+          isNull(invitationsTable.revokedAt),
+        ),
+      )
+      .orderBy(
+        // The admin first, then the others as they joined.
+        asc(sql`${usersTable.role} <> 'admin'`),
+        asc(usersTable.createdAt),
+        asc(usersTable.id),
+      )
+
+    const accounts = await this.accountCounts(
+      users.filter((u) => u.status === 'active').map((u) => u.id),
+    )
+    return users.map((user) => ({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      state:
+        user.status === 'invited'
+          ? 'invited'
+          : user.disabledAt
+            ? 'suspended'
+            : 'active',
+      you: user.id === adminId,
+      lastSignInAt: user.lastSignInAt?.toISOString() ?? null,
+      accounts: accounts.get(user.id) ?? (user.status === 'active' ? 0 : null),
+      createdAt: user.createdAt.toISOString(),
+      invitationId: user.invitationId,
+      invitationExpiresAt: user.invitationExpiresAt?.toISOString() ?? null,
+    }))
+  }
+
+  /**
+   * How many accounts each user has: counted as that user, one after the
+   * other in one read-only transaction, so row-level security applies as
+   * for their own requests and nothing but the count leaves the database.
+   */
+  private async accountCounts(userIds: string[]): Promise<Map<string, number>> {
+    const counts = new Map<string, number>()
+    if (userIds.length === 0) return counts
+    await this.database.db.transaction(async (tx) => {
+      const [before] = await tx.execute<{ owner: string | null }>(
+        sql`select current_setting('app.user_id', true) as owner`,
+      )
+      for (const userId of userIds) {
+        await setOwner(tx, userId)
+        const [row] = await tx.select({ n: count() }).from(accountsTable)
+        counts.set(userId, row?.n ?? 0)
+      }
+      // Back to whoever the transaction was for (none on this route).
+      await tx.execute(
+        sql`select set_config('app.user_id', ${before?.owner ?? ''}, true)`,
+      )
+    })
+    return counts
+  }
+
+  /** Suspends an active user: the database ends their sessions and tokens. */
+  async suspend(adminId: string, id: string): Promise<void> {
+    await this.target(adminId, id)
+    const [done] = await this.database.db
+      .update(usersTable)
+      .set({ disabledAt: new Date() })
+      .where(
+        and(
+          eq(usersTable.id, id),
+          eq(usersTable.status, 'active'),
+          eq(usersTable.role, 'user'),
+          isNull(usersTable.disabledAt),
+        ),
+      )
+      .returning({ id: usersTable.id })
+    if (!done) throw new ConflictException(ADMIN_USERS_ERRORS.NOT_ACTIVE)
+    await recordAdminAction(this.database, adminId, 'suspend', id)
+    this.logger.log('User suspended')
+  }
+
+  /** Lifts a suspension; ended sessions and tokens stay ended. */
+  async reactivate(adminId: string, id: string): Promise<void> {
+    await this.target(adminId, id)
+    const [done] = await this.database.db
+      .update(usersTable)
+      .set({ disabledAt: null })
+      .where(
+        and(eq(usersTable.id, id), sql`${usersTable.disabledAt} is not null`),
+      )
+      .returning({ id: usersTable.id })
+    if (!done) throw new ConflictException(ADMIN_USERS_ERRORS.NOT_ACTIVE)
+    await recordAdminAction(this.database, adminId, 'reactivate', id)
+    this.logger.log('User reactivated')
+  }
+
+  /**
+   * Deletes a user and everything they own, like their own « Supprimer mon
+   * compte » (#547): every table points at `users` with `ON DELETE CASCADE`.
+   */
+  async remove(adminId: string, id: string): Promise<void> {
+    await this.target(adminId, id)
+    const deleted = await this.database.db
+      .delete(usersTable)
+      .where(and(eq(usersTable.id, id), ne(usersTable.role, 'admin')))
+      .returning({ id: usersTable.id })
+    if (deleted.length === 0) throw new NotFoundException()
+    await recordAdminAction(this.database, adminId, 'delete_user', id)
+    this.logger.log('User deleted by the admin')
+  }
+
+  /** The user an action names: another one, not an admin; 404 if unknown. */
+  private async target(adminId: string, id: string) {
+    const [user] = await this.database.db
+      .select({ id: usersTable.id, role: usersTable.role })
+      .from(usersTable)
+      .where(eq(usersTable.id, id))
+    if (!user) throw new NotFoundException()
+    if (user.id === adminId)
+      throw new ConflictException(ADMIN_USERS_ERRORS.SELF)
+    if (user.role === 'admin')
+      throw new ConflictException(ADMIN_USERS_ERRORS.ADMIN)
+    return user
+  }
+}
