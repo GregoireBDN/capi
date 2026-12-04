@@ -61,7 +61,7 @@ Money set aside for a goal ([ADR 0008](docs/adr/0008-envelopes.md)), **never a t
 
 ### Notifications (#721)
 
-Every notification goes through `NotificationsService.notify` (the user's choice, quiet hours, digest), and **its text never carries an amount, a balance, a bank label or an account number** (checked in code and by the database). A device is deleted only on a 404 / 410 from the push service. Details: [`docs/domain/notifications.md`](docs/domain/notifications.md).
+Every notification goes through `NotificationsService.notify` (the user's choice, quiet hours, digest), and **its text never carries an amount, a balance, a bank label or an account number** (checked in code and by the database). A push goes only to a known push service (`notifications/push-services.ts`, #764); a device is deleted only on a 404 / 410 from the push service or an endpoint outside that list. Details: [`docs/domain/notifications.md`](docs/domain/notifications.md).
 
 ### Month comparisons
 

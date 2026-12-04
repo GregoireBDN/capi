@@ -8,6 +8,7 @@ import {
   webPushKeysTable,
   type PushSubscriptionRow,
 } from './notifications.schema'
+import { isPushServiceEndpoint } from './push-services'
 
 /** What a push carries to the service worker (`apps/web/src/sw/push.ts`). */
 export interface PushPayload {
@@ -42,9 +43,10 @@ const TTL_SECONDS = 24 * 60 * 60
 /**
  * Web Push (#721): the server's VAPID keys, and one push to each device
  * of the current owner (row-level security). A 404 or 410 from the push
- * service means the device unsubscribed: its row is deleted, and that is
- * the only thing that deletes it. Logs carry the kind and the HTTP status
- * only, never the text or the endpoint.
+ * service means the device unsubscribed: its row is deleted. So is a row
+ * whose endpoint is not a known push service (#764), which is never
+ * called. Logs carry the kind and the HTTP status only, never the text or
+ * the endpoint.
  */
 @Injectable()
 export class WebPushService {
@@ -86,6 +88,15 @@ export class WebPushService {
     device: PushSubscriptionRow,
     payload: PushPayload,
   ): Promise<PushOutcome> {
+    // Only ever a known push service (#764): a row from before the check
+    // is never called, and goes like an unsubscribed device.
+    if (!isPushServiceEndpoint(device.endpoint)) {
+      await this.database.db
+        .delete(pushSubscriptionsTable)
+        .where(eq(pushSubscriptionsTable.id, device.id))
+      this.logger.warn(`push ${kind}: unknown push service, device removed`)
+      return 'gone'
+    }
     const keys = await this.vapidKeys()
     let status: number
     try {
