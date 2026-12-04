@@ -268,7 +268,7 @@ export function DashboardTodos({
             <button
               type="button"
               onClick={() => setExpanded(true)}
-              className="text-muted-foreground hover:text-foreground focus-visible:ring-ring flex min-h-[36px] w-full items-center justify-center gap-1 rounded-md text-xs font-medium outline-none focus-visible:ring-2"
+              className="text-muted-foreground hover:text-foreground focus-visible:ring-ring flex min-h-[44px] w-full items-center justify-center gap-1 rounded-md text-xs font-medium outline-none focus-visible:ring-2"
             >
               {hidden} autres
               <ChevronDownIcon aria-hidden className="size-4" />

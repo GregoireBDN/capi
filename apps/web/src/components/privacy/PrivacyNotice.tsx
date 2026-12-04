@@ -23,8 +23,11 @@ function Tint({ icon: Icon, tone }: { icon: LucideIcon; tone: SettingsTone }) {
   )
 }
 
-/** One row per question, its whole answer under its title. */
-function Rows() {
+/**
+ * One row per question, its whole answer under its title. Also shown in the
+ * sheet before a first import (#670).
+ */
+export function PrivacyFactRows({ brief = false }: { brief?: boolean }) {
   return (
     <ul
       aria-label="Vos données"
@@ -36,7 +39,7 @@ function Rows() {
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-medium">{f.title}</span>
             <span className="text-muted-foreground block text-xs text-pretty">
-              {f.detail}
+              {brief ? f.brief : f.detail}
             </span>
           </span>
         </li>
@@ -78,7 +81,7 @@ function Leave() {
 export function PrivacyNotice() {
   return (
     <div className="space-y-5">
-      <Rows />
+      <PrivacyFactRows />
       <Leave />
     </div>
   )

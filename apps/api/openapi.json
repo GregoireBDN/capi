@@ -1402,6 +1402,37 @@
         ]
       }
     },
+    "/api/profile/privacy-notice": {
+      "post": {
+        "description": "Shown once before a first import; read on every device after this. Idempotent: the first date stays.",
+        "operationId": "ProfileController_markPrivacyNoticeSeen",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Record that the testers' notice was read (#670)",
+        "tags": [
+          "Profile"
+        ]
+      }
+    },
     "/api/data-export/summary": {
       "get": {
         "operationId": "DataExportController_summary",
@@ -11461,6 +11492,11 @@
               "admin",
               "user"
             ]
+          },
+          "privacyNoticeSeenAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           },
           "createdAt": {
             "type": "string",

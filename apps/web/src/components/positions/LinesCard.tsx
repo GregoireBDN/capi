@@ -185,8 +185,9 @@ function LineRow({
           ISIN <span className="text-foreground font-mono">{line.isin}</span>
         </p>
         {/* More figures once unfolded (#413, the owner): two tiles a row
-            on a phone, three from 560px of card. */}
-        <div className="grid grid-cols-2 gap-1.5 @min-[560px]:grid-cols-3 @min-[560px]:gap-2">
+            on a phone, three from 560px of card, one on a 320px phone
+            (« +1 359,24 € » wider than half of it, #684). */}
+        <div className="grid grid-cols-1 gap-1.5 @min-[260px]:grid-cols-2 @min-[560px]:grid-cols-3 @min-[560px]:gap-2">
           <Fact label="Investi">
             {line.costCents === null ? '—' : formatCents(line.costCents)}
           </Fact>
@@ -505,13 +506,15 @@ export function LinesCard({
                   </span>
                   {/* Two lines like an ETF: the word and the amount, then
                       its share. */}
-                  <span className="grid min-w-0 flex-1 grid-cols-[auto_1fr] items-baseline gap-x-3 gap-y-0.5">
+                  {/* The amount goes under the word when both don't fit
+                      (320px, #684). */}
+                  <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-0.5">
                     <span className="font-medium break-normal">Liquidités</span>
-                    <span className="text-right font-medium whitespace-nowrap tabular-nums">
+                    <span className="ml-auto text-right font-medium whitespace-nowrap tabular-nums">
                       {rowAmount(data.cashCents)}
                     </span>
                     {total > 0 && (
-                      <span className="text-muted-foreground col-span-2 text-xs tabular-nums">
+                      <span className="text-muted-foreground basis-full text-xs tabular-nums">
                         {lineShare(data.cashCents, total)}
                       </span>
                     )}
