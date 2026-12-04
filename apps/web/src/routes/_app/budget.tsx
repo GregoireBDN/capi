@@ -6,7 +6,7 @@ import { isMonth } from '#/lib/calendar'
 /** `?month=YYYY-MM` (absent = current month); invalid values are dropped. */
 const searchSchema = z.object({
   month: z.string().refine(isMonth).optional().catch(undefined),
-  /** The shared budget's tab (#562); « Moi » when absent. */
+  /** The shared budget whose sheet is open (#562). */
   avec: z.string().uuid().optional().catch(undefined),
 })
 

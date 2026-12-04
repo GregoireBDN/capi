@@ -12,7 +12,7 @@ import {
   EmptyTitle,
   Skeleton,
 } from '@capi/ui'
-import { useQuery } from '@tanstack/react-query'
+import { useQueries, useQuery } from '@tanstack/react-query'
 import {
   BanknoteArrowUpIcon,
   PlusIcon,
@@ -38,19 +38,19 @@ import { IncomeSuggestionsSheet } from './IncomeSuggestionsSheet'
 import { SuggestionsSheet } from './SuggestionsSheet'
 import { UnbudgetedCard } from './UnbudgetedCard'
 import {
-  BudgetTabs,
-  SharedBudgetTab,
+  SharedBudgetSection,
+  sharedBudgetsShown,
   SharedInvitations,
   sharedBudgetsQuery,
-  sharedTabs,
   StartSharedBudgetSheet,
-} from '#/components/shared-budget/SharedBudgetTabs'
+} from '#/components/shared-budget/SharedBudgetSection'
+import { sharedMonthQuery } from '#/components/shared-budget/queries'
 
 interface BudgetPageProps {
   /** Month from the URL; the current month when absent. */
   month?: string
   onMonthChange: (month: string | undefined) => void
-  /** The shared budget shown (#562), from the URL; « Moi » when absent. */
+  /** The shared budget whose sheet is open (#562), from the URL. */
   sharedId?: string
   onSharedChange?: (budgetId: string | undefined) => void
 }
@@ -94,15 +94,20 @@ export function BudgetPage({
   onSharedChange = () => {},
 }: BudgetPageProps) {
   const today = currentMonth()
-  // Budgets shared with a linked user (#562): a tab each.
-  const shared = useQuery(sharedBudgetsQuery)
-  const tabs = sharedTabs(shared.data)
-  const sharedTab = tabs.find((tab) => tab.id === sharedId)
-  const [startOpen, setStartOpen] = useState(false)
   // Without a month in the URL, the API picks it (the current month when it
   // has data, else the month the data stops in); the history follows it.
   const budget = useQuery(budgetMonthQuery(monthParam))
   const month = monthParam ?? budget.data?.month ?? today
+  // Budgets shared with a linked user (#562, « A · Section »): a section
+  // each under the user's lines, counted in the big figure.
+  const shared = useQuery(sharedBudgetsQuery)
+  const sharedBudgets = sharedBudgetsShown(shared.data)
+  const sharedMonths = useQueries({
+    queries: sharedBudgets.map((b) => sharedMonthQuery(b.id, month)),
+  })
+    .flatMap((q) => (q.data ? [q.data] : []))
+    .filter((data) => data.lines.length > 0)
+  const [startOpen, setStartOpen] = useState(false)
   const history = useQuery({
     ...budgetHistoryQuery(month),
     enabled: monthParam !== undefined || budget.isSuccess,
@@ -130,7 +135,7 @@ export function BudgetPage({
   // The page's « add » are in its « ⋮ » (#386): a budget line, a planned
   // income.
   const inMenu = useRegisterPageAction(
-    budget.isSuccess && !empty && !sharedTab
+    budget.isSuccess && !empty
       ? {
           label: 'Ajouter un budget',
           icon: <TargetIcon />,
@@ -141,7 +146,7 @@ export function BudgetPage({
       : null,
   )
   useRegisterPageAction(
-    budget.isSuccess && available.income.length > 0 && !sharedTab
+    budget.isSuccess && available.income.length > 0
       ? {
           label: 'Ajouter un revenu',
           icon: <BanknoteArrowUpIcon />,
@@ -150,7 +155,7 @@ export function BudgetPage({
       : null,
   )
   useRegisterPageAction(
-    !sharedTab && (shared.data?.candidates.length ?? 0) > 0
+    (shared.data?.candidates.length ?? 0) > 0
       ? {
           label: 'Budget commun',
           icon: <UsersIcon />,
@@ -175,8 +180,7 @@ export function BudgetPage({
         period={budget.data?.period}
         actions={
           budget.isSuccess &&
-          !empty &&
-          !sharedTab && (
+          !empty && (
             <div className="flex flex-wrap gap-2 *:grow @[672px]:*:grow-0">
               <Button
                 outline
@@ -206,11 +210,6 @@ export function BudgetPage({
         )}
         onJoined={onSharedChange}
       />
-      <BudgetTabs
-        tabs={tabs}
-        value={sharedTab?.id}
-        onValueChange={onSharedChange}
-      />
       <StartSharedBudgetSheet
         open={startOpen}
         onOpenChange={setStartOpen}
@@ -218,137 +217,142 @@ export function BudgetPage({
         onCreated={onSharedChange}
       />
 
-      {sharedTab ? (
-        <SharedBudgetTab
-          key={sharedTab.id}
-          budget={sharedTab}
-          month={month}
-          onLeft={() => onSharedChange(undefined)}
-        />
-      ) : (
-        <>
-          {budget.isPending && <PageSkeleton />}
+      {budget.isPending && <PageSkeleton />}
 
-          {budget.isError && (
-            <Alert variant="destructive">
-              <AlertTitle>Impossible de charger le budget.</AlertTitle>
-              <AlertDescription>
-                <Button size="sm" outline onClick={() => void budget.refetch()}>
-                  Réessayer
-                </Button>
-              </AlertDescription>
-            </Alert>
-          )}
-
-          {empty && (
-            <Empty className="glass-card">
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <TargetIcon />
-                </EmptyMedia>
-                <EmptyTitle>
-                  Aucun budget en {formatMonth(month).toLowerCase()}
-                </EmptyTitle>
-                <EmptyDescription>
-                  Fixez un objectif mensuel par catégorie de dépenses. Partez de
-                  vos dépenses des derniers mois pour aller plus vite.
-                </EmptyDescription>
-              </EmptyHeader>
-              <EmptyContent className="flex flex-col gap-2 sm:flex-row sm:justify-center">
-                <Button
-                  iconStart={<SparklesIcon />}
-                  onClick={() => setSuggestOpen(true)}
-                >
-                  Proposer des budgets
-                </Button>
-                <Button
-                  outline
-                  variant="secondary"
-                  iconStart={<PlusIcon />}
-                  disabled={available.expense.length === 0}
-                  onClick={() => setEditor({ open: true, kind: 'expense' })}
-                >
-                  Ajouter un budget
-                </Button>
-              </EmptyContent>
-            </Empty>
-          )}
-
-          {/* The page's answer first (#434), its lines under it. */}
-          {budget.isSuccess && !empty && <BudgetSummary data={budget.data} />}
-
-          {budget.isSuccess && !empty && (
-            <section aria-labelledby="budget-expenses" className="space-y-3">
-              <h2 id="budget-expenses" className="text-base font-semibold">
-                Dépenses prévues
-              </h2>
-              {/* What envelopes paid this month (#430): a line each. */}
-              <EnvelopeMonthLines month={month} />
-              <BudgetList
-                month={month}
-                items={budget.data.items}
-                onEdit={(item) =>
-                  setEditor({
-                    open: true,
-                    kind: 'expense',
-                    budget: {
-                      categoryId: item.categoryId,
-                      name: item.name,
-                      color: item.color,
-                      icon: item.icon,
-                      targetCents: item.targetCents,
-                      note: item.note,
-                      tracked: item.tracked,
-                    },
-                  })
-                }
-              />
-            </section>
-          )}
-
-          {budget.isSuccess && (
-            <IncomePlanCard
-              month={month}
-              income={budget.data.income}
-              plan={budget.data.plan}
-              onPrepare={() => setPrepareOpen(true)}
-              addInPageMenu={inMenu}
-              onAdd={
-                available.income.length > 0
-                  ? () => setEditor({ open: true, kind: 'income' })
-                  : undefined
-              }
-              onEdit={(line) =>
-                setEditor({
-                  open: true,
-                  kind: 'income',
-                  budget: {
-                    categoryId: line.categoryId,
-                    name: line.name,
-                    color: line.color,
-                    icon: line.icon,
-                    targetCents: line.plannedCents,
-                    note: line.note,
-                    tracked: false,
-                  },
-                })
-              }
-            />
-          )}
-
-          {budget.isSuccess && (
-            <UnbudgetedCard
-              month={month}
-              unbudgeted={budget.data.unbudgeted}
-              onAdd={(categoryId) =>
-                setEditor({ open: true, kind: 'expense', categoryId })
-              }
-            />
-          )}
-
-          {history.isSuccess && <BudgetHistory history={history.data} />}
-        </>
+      {budget.isError && (
+        <Alert variant="destructive">
+          <AlertTitle>Impossible de charger le budget.</AlertTitle>
+          <AlertDescription>
+            <Button size="sm" outline onClick={() => void budget.refetch()}>
+              Réessayer
+            </Button>
+          </AlertDescription>
+        </Alert>
       )}
+
+      {empty && (
+        <Empty className="glass-card">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <TargetIcon />
+            </EmptyMedia>
+            <EmptyTitle>
+              Aucun budget en {formatMonth(month).toLowerCase()}
+            </EmptyTitle>
+            <EmptyDescription>
+              Fixez un objectif mensuel par catégorie de dépenses. Partez de vos
+              dépenses des derniers mois pour aller plus vite.
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent className="flex flex-col gap-2 sm:flex-row sm:justify-center">
+            <Button
+              iconStart={<SparklesIcon />}
+              onClick={() => setSuggestOpen(true)}
+            >
+              Proposer des budgets
+            </Button>
+            <Button
+              outline
+              variant="secondary"
+              iconStart={<PlusIcon />}
+              disabled={available.expense.length === 0}
+              onClick={() => setEditor({ open: true, kind: 'expense' })}
+            >
+              Ajouter un budget
+            </Button>
+          </EmptyContent>
+        </Empty>
+      )}
+
+      {/* The page's answer first (#434), its lines under it. */}
+      {budget.isSuccess && !empty && (
+        <BudgetSummary
+          data={budget.data}
+          shared={sharedMonths}
+          onOpenShared={onSharedChange}
+        />
+      )}
+
+      {budget.isSuccess && !empty && (
+        <section aria-labelledby="budget-expenses" className="space-y-3">
+          <h2 id="budget-expenses" className="text-base font-semibold">
+            Dépenses prévues
+          </h2>
+          {/* What envelopes paid this month (#430): a line each. */}
+          <EnvelopeMonthLines month={month} />
+          <BudgetList
+            month={month}
+            items={budget.data.items}
+            onEdit={(item) =>
+              setEditor({
+                open: true,
+                kind: 'expense',
+                budget: {
+                  categoryId: item.categoryId,
+                  name: item.name,
+                  color: item.color,
+                  icon: item.icon,
+                  targetCents: item.targetCents,
+                  note: item.note,
+                  tracked: item.tracked,
+                },
+              })
+            }
+          />
+        </section>
+      )}
+
+      {sharedBudgets.map((b) => (
+        <SharedBudgetSection
+          key={b.id}
+          budget={b}
+          month={month}
+          open={b.id === sharedId}
+          onOpenChange={(open) => onSharedChange(open ? b.id : undefined)}
+        />
+      ))}
+
+      {budget.isSuccess && (
+        <IncomePlanCard
+          month={month}
+          income={budget.data.income}
+          plan={budget.data.plan}
+          onPrepare={() => setPrepareOpen(true)}
+          addInPageMenu={inMenu}
+          onAdd={
+            available.income.length > 0
+              ? () => setEditor({ open: true, kind: 'income' })
+              : undefined
+          }
+          onEdit={(line) =>
+            setEditor({
+              open: true,
+              kind: 'income',
+              budget: {
+                categoryId: line.categoryId,
+                name: line.name,
+                color: line.color,
+                icon: line.icon,
+                targetCents: line.plannedCents,
+                note: line.note,
+                tracked: false,
+              },
+            })
+          }
+        />
+      )}
+
+      {budget.isSuccess && (
+        <UnbudgetedCard
+          month={month}
+          unbudgeted={budget.data.unbudgeted}
+          onAdd={(categoryId) =>
+            setEditor({ open: true, kind: 'expense', categoryId })
+          }
+        />
+      )}
+
+      {history.isSuccess && <BudgetHistory history={history.data} />}
 
       <BudgetEditor
         open={editor.open}

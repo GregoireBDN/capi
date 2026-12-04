@@ -7,7 +7,7 @@ import { formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
 import { DuoBar } from './DuoBar'
 import { sharedBudgetsQuery, sharedMonthQuery } from './queries'
-import { sharedTabs } from './SharedBudgetTabs'
+import { sharedBudgetsShown } from './SharedBudgetSection'
 
 /**
  * The shared budgets in the dashboard's « Budgets suivis » (#562): one row
@@ -19,7 +19,7 @@ export function SharedBudgetsGlance({
   month?: string
 } = {}) {
   const list = useQuery(sharedBudgetsQuery)
-  const tabs = sharedTabs(list.data)
+  const tabs = sharedBudgetsShown(list.data)
   const months = useQueries({
     queries: tabs.map((tab) => sharedMonthQuery(tab.id, month)),
   })
@@ -80,7 +80,7 @@ export function SharedBudgetsGlance({
  */
 export function SharedBudgetsCard({ month }: { month: string }) {
   const list = useQuery(sharedBudgetsQuery)
-  if (sharedTabs(list.data).length === 0) return null
+  if (sharedBudgetsShown(list.data).length === 0) return null
   return (
     <Card className="min-w-0 gap-1 px-2 pt-3 pb-2">
       <h2 className="px-2 text-sm font-semibold">Budgets communs</h2>

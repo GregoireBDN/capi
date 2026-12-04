@@ -60,7 +60,8 @@ function Legend({ members }: { members: readonly SharedMemberMonthDto[] }) {
   )
 }
 
-function LineRow({
+/** A shared line's row: its name, total against target, the two-colour bar. */
+export function SharedLineRow({
   line,
   onOpen,
 }: {
@@ -113,10 +114,9 @@ function LineRow({
 }
 
 /**
- * The shared tab of the budget page (#562, the owner's « A · Onglet »): what
- * is left for both as the big figure with a two-colour bar (the user blue,
- * the other violet) and each one's total, then one row per line. A row opens
- * its sheet.
+ * A shared budget as a whole (#562), in its sheet: what is left for both as
+ * the big figure with a two-colour bar (the user blue, the other violet) and
+ * each one's total, then one row per line. A row opens its sheet.
  */
 export function SharedBudgetView({
   data,
@@ -173,7 +173,7 @@ export function SharedBudgetView({
       <section aria-label="Lignes du budget commun" className="space-y-3">
         <ul className="space-y-2">
           {data.lines.map((line) => (
-            <LineRow
+            <SharedLineRow
               key={line.id}
               line={line}
               onOpen={() => onOpenLine(line)}

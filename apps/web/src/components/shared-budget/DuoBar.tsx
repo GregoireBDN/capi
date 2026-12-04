@@ -65,3 +65,33 @@ export function MemberDot({ member }: { member: 'me' | 'partner' }) {
     />
   )
 }
+
+/** The two members' initials on their colours, overlapping (#562). */
+export function MemberPair({
+  me,
+  partner,
+  className,
+}: {
+  me: string
+  partner: string
+  className?: string
+}) {
+  return (
+    <span aria-hidden className={cn('flex shrink-0 -space-x-1', className)}>
+      {(
+        [
+          ['me', me],
+          ['partner', partner],
+        ] as const
+      ).map(([member, name]) => (
+        <span
+          key={member}
+          className="ring-card grid size-5 place-items-center rounded-full text-[0.5rem] font-semibold text-white ring-2"
+          style={{ background: MEMBER_COLOR[member] }}
+        >
+          {name.slice(0, 1).toUpperCase()}
+        </span>
+      ))}
+    </span>
+  )
+}
