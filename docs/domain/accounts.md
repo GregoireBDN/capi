@@ -2,6 +2,16 @@
 
 Feature details moved out of [`CLAUDE.md`](../../CLAUDE.md) (#422). The domain rules, workflow conventions and architecture there apply here too.
 
+## In short
+
+Moved word for word from `CLAUDE.md` by #692, which keeps each rule in a line or two and links here.
+
+- Account types: `checking`, `savings`, `meal_voucher` (« Titres-restaurant »), `brokerage` (PEA), `securities` (« Compte-titres », #414), `life_insurance`, `employee_savings`, `crypto`.
+- **Lines by ISIN** (`POSITION_ACCOUNT_TYPES`): a PEA and a compte-titres hold them alike (statements, prices, computed values); only a PEA has a ceiling and a 5-year date, only a compte-titres records dividends (typed, information only: never in a value, an invested amount or a statistic).
+- **Transactional accounts** (checking, savings, meal voucher) have their balance from transactions. **Bank accounts** (checking, savings: `BANK_ACCOUNT_TYPES`, `isBankAccount`) are fed by imports; only they take a bank import, are checked for imports up to date (the month review's accounts to update, the month close's import step) and are projected by the forecast.
+
+Details (meal vouchers, archive or delete, a cash account's page, account lists): [`docs/domain/accounts.md`](accounts.md). Investment accounts (dated value snapshots, the lines of a PEA or a compte-titres, a compte-titres' dividends, one invested amount per account, the investment summary, Épargne): [`docs/domain/investments.md`](investments.md).
+
 ## Meal vouchers
 
 - **Meal vouchers** (#298, option 1 of the issue): the employer's card is a `meal_voucher` account whose transactions are all entered by hand (`ManualTransactionSheet`, MCP `add_transaction`): the monthly credit is `income` in the seeded « Titres-restaurant » category (`meal_vouchers`, detected as a recurring credit), each payment an `expense` in its real category (restaurants, groceries), never a transfer, so spending, budgets, the month review and the savings rate count both sides. Its balance is the sum of its transactions, or a balance snapshot plus what is booked after it (the editor's optional « Solde actuel » is stored as the balance at the end of yesterday; « Corriger le solde » on its page). It is in net worth as cash (money the owner holds, spendable on food only), never in the forecast (`GET /api/forecast` refuses it) nor in `coverage/` (manual only). Its page (`MealVoucherAccount.tsx`) has « Ajouter un paiement » / « Ajouter un crédit » in its « ⋮ » (#386), then the balance and the latest operations; the entry sheet offers it as « Payé avec » for restaurants and groceries and puts the credit on it. Its payments are capped at **25 € a day** (`MEAL_VOUCHER_DAILY_CAP_CENTS`, the legal cap): `POST|PATCH /transactions/manual` answers 400 (`capped at 25 €`) when the card's expenses out of one day, the edited one counted once, would go over it (credits and refunds never are); the sheet shows the day as a gauge (`VoucherDayGauge`: the 25 € bar with the day's card payments from `voucherDayQuery`, the edited one left out, then this one, red when over; « Reste 5 € » or « 13 € max ») on the amount and details steps, and greys out « Ajouter » over it: no error text, no toast. The provider's export and expiry dates are not handled.

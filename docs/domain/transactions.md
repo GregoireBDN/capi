@@ -2,6 +2,19 @@
 
 Feature details moved out of [`CLAUDE.md`](../../CLAUDE.md) (#422). The domain rules, workflow conventions and architecture there apply here too.
 
+## In short
+
+Moved word for word from `CLAUDE.md` by #692, which keeps each rule in a line or two and links here.
+
+- Every transaction has a `kind`: `expense`, `income` or `transfer`.
+- **A categorized transaction or split part has its category's kind, always** (#368, [ADR 0005](../adr/0005-data-model-consolidation.md) R1): an incoming amount in an expense category is a refund of it, an outgoing one in an income category lowers that income. `transactions.kind` is chosen freely only on an uncategorized row; the `transactions_kind_follows_category` trigger keeps it equal to the category's on every write path.
+- Moves between the user's own accounts (e.g. checking → Livret A, checking → PEA) are `transfer` and must **never** count as income or expense in any statistic, budget or forecast.
+- **Transfer links** (#296, [ADR 0004](../adr/0004-transfer-links-and-contributions.md)): `transactions.counterpart_account_id` names the other account of a transfer, only on transfers; a link removed by hand stays removed.
+
+- **The transaction editor saves everything at once** (#435): its steps and option screens (split, shares, repayments, prepaid…) edit one draft, nothing is saved while editing, ✕ with changes asks first; « Enregistrer » sends one `POST /api/transactions/:id/edit` that applies every change through the services of their own routes in **one database transaction** (all or nothing). Manual entry, bulk edits and the MCP keep their routes.
+
+Details (kind rules, transfer links, manual transactions, hand edits, splits, the transaction editor): [`docs/domain/transactions.md`](transactions.md).
+
 ## Kind and transfer links
 
 - **A categorized transaction or split part has its category's kind, always** (#368, [ADR 0005](../adr/0005-data-model-consolidation.md) R1): an incoming amount in an expense category is a **refund** of it (it nets its spending, budget and envelope), an outgoing one in an income category lowers that income, split or not. `transactions.kind` is chosen freely only on an uncategorized row (review queue); otherwise it is a copy the `transactions_kind_follows_category` trigger (`BEFORE INSERT OR UPDATE OF category_id, kind`) keeps equal to the category's on every write path, dropping a transfer link or a prepaid link the new kind refuses (the #367 check constraints forbid them). `transaction_lines.kind` is `coalesce(line's category kind, t.kind)`. `PATCH /api/transactions/:id`, `bulk-update` and manual transactions answer 400 for a `kind` other than the given category's, and a kind sent alone is refused on a row filed in a category of another kind (`transactions/category-kind.ts`). Rules have no kind of their own (`categorization_rules.kind` dropped): a rule filing transfers files them in a transfer category. To change the kind of a categorized row, choose a category of that kind: the editor's « Type › » does so (« Classer en revenu » lists the categories of that kind, or « Sans catégorie, à revoir »), the bulk « Changer le type… » is only offered when no selected row has a category. Migration `0040` put the rows that disagreed in review with their category's kind and printed only their count (`finances: …` notices are printed by `database/migrate.ts`).
