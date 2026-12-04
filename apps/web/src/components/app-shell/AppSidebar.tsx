@@ -1,7 +1,6 @@
-import { Link, useRouter, useRouterState } from '@tanstack/react-router'
+import { Link, useRouterState } from '@tanstack/react-router'
 import { QueryClientContext, useQuery } from '@tanstack/react-query'
 import { useContext } from 'react'
-import type { MouseEvent } from 'react'
 import { owedSummaryQuery } from '#/components/owed/queries'
 import { formatCents, formatWholeEuros } from '#/lib/money'
 import { ChevronsLeftIcon, ChevronsRightIcon, SettingsIcon } from 'lucide-react'
@@ -14,7 +13,6 @@ import {
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
-  SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -23,11 +21,10 @@ import {
   useSidebar,
 } from '@capi/ui'
 import { REVIEW_SEARCH } from '#/components/transactions/search'
-import { useAppEnvironment } from '#/lib/app-environment'
 import { plural } from '#/lib/plural'
 import { useReviewCount } from '#/lib/review-count'
 import { ROUTES } from '#/lib/routes'
-import { homeFor, isAdminAccount } from '#/lib/admin-account'
+import { isAdminAccount } from '#/lib/admin-account'
 import { useAuth } from '#/lib/auth-context'
 import {
   ADMIN_NAV_GROUPS,
@@ -38,14 +35,6 @@ import {
   isSettingsPage,
 } from './nav-items'
 import type { NavItem } from './nav-items'
-import { closeSheetThenNavigate } from './close-then-navigate'
-import { useSidebarSwipe } from './sidebar-swipe'
-import { CapiWordmark } from '#/components/brand/CapiWordmark'
-import {
-  EnvironmentBadge,
-  environmentBanner,
-  onEnvironmentBanner,
-} from './EnvironmentBadge'
 
 /**
  * Page icons a little larger than the menu default, the same size open and
@@ -81,19 +70,14 @@ function monthSearch(month: string | undefined): { month?: string } {
  * « Réglages » and the button that folds it. From `md` up it is a fixed
  * column under the header (`AppHeader`), folded down to its icons and back
  * by that button (or Cmd/Ctrl+B); folded, the page names show as tooltips
- * and a short rule replaces each group's title. Below `md` the
- * `@capi/ui` Sidebar renders it inside a sheet, opened from the
- * header's ☰, whose top links to the dashboard. Who is signed in, the theme
+ * and a short rule replaces each group's title. Below `md` it is not
+ * rendered: the tab bar at the bottom navigates (#709, `AppTabBar`). Who is signed in, the theme
  * and the sign-out are in the header's account menu (`AccountMenu`).
  */
 export function AppSidebar() {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const search = useRouterState({ select: (s) => s.location.search })
-  const { isMobile, open, openMobile, setOpenMobile, toggleSidebar } =
-    useSidebar()
-  const router = useRouter()
-  // On phones a sideways swipe opens and closes the sheet (#446).
-  useSidebarSwipe(isMobile, openMobile, setOpenMobile)
+  const { isMobile, open, toggleSidebar } = useSidebar()
   const reviewCount = useReviewCount()
   // The badge reads the query cache when the app provides one.
   const queryClient = useContext(QueryClientContext)
@@ -105,19 +89,6 @@ export function AppSidebar() {
   const onSettings =
     isSettingsPage(pathname) &&
     !(admin && isNavItemActive(pathname, ROUTES.settingsUsers))
-  // Local's and staging's top in their colour, like the header (#454, #581).
-  const environment = useAppEnvironment()
-
-  // The mobile sheet stays open across navigations unless we close it, and
-  // it is closed before the page changes (#419, `closeSheetThenNavigate`).
-  const closeMobileSheet = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (!isMobile) return
-    closeSheetThenNavigate(
-      event,
-      () => setOpenMobile(false),
-      (href) => void router.navigate({ href }),
-    )
-  }
 
   function renderItem(item: NavItem) {
     const { label, to, icon: Icon, badge } = item
@@ -138,7 +109,6 @@ export function AppSidebar() {
           <Link
             to={to}
             search={monthSearch(carriedMonth(pathname, search, to))}
-            onClick={closeMobileSheet}
             aria-current={active ? 'page' : undefined}
           >
             <Icon />
@@ -154,7 +124,6 @@ export function AppSidebar() {
           <Link
             to={ROUTES.transactions}
             search={REVIEW_SEARCH}
-            onClick={closeMobileSheet}
             data-testid={`nav-badge-${to}`}
             aria-label={plural(
               count,
@@ -188,6 +157,9 @@ export function AppSidebar() {
     )
   }
 
+  // Phones navigate with the tab bar (#709, `AppTabBar`): no sheet.
+  if (isMobile) return null
+
   return (
     <TooltipProvider delayDuration={300}>
       {/* From md up the column starts under the header (`AppHeader`),
@@ -196,24 +168,6 @@ export function AppSidebar() {
         collapsible="icon"
         className="md:top-[calc(env(safe-area-inset-top)+var(--app-header))] md:pt-0"
       >
-        {/* The sheet has no header above it: its top links to the
-            dashboard. From md up the logo is in the header. */}
-        {isMobile && (
-          <SidebarHeader className={environmentBanner(environment)}>
-            <Link
-              to={user ? homeFor(user) : ROUTES.dashboard}
-              onClick={closeMobileSheet}
-              className="flex min-h-11 min-w-0 items-center gap-2 rounded-md p-2 no-underline"
-            >
-              <CapiWordmark
-                className="h-10"
-                onBanner={onEnvironmentBanner(environment)}
-              />
-              <EnvironmentBadge environment={environment} />
-            </Link>
-          </SidebarHeader>
-        )}
-
         <SidebarContent>
           <nav aria-label="Navigation principale" className="contents">
             {groups.map((group, index) => (
@@ -267,7 +221,6 @@ export function AppSidebar() {
                   // Current as `onSettings` says, not on every page below
                   // /settings (the admin's Utilisateurs has its own entry).
                   activeOptions={{ exact: true }}
-                  onClick={closeMobileSheet}
                   aria-current={onSettings ? 'page' : undefined}
                 >
                   <SettingsIcon />
@@ -275,22 +228,20 @@ export function AppSidebar() {
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
-            {!isMobile && (
-              <SidebarMenuItem className="shrink-0">
-                <SidebarMenuButton
-                  tooltip="Agrandir le menu"
-                  aria-label={open ? 'Réduire le menu' : 'Agrandir le menu'}
-                  aria-expanded={open}
-                  onClick={toggleSidebar}
-                  className={cn(
-                    RAIL_BUTTON,
-                    'text-muted-foreground size-8 justify-center p-0',
-                  )}
-                >
-                  {open ? <ChevronsLeftIcon /> : <ChevronsRightIcon />}
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            )}
+            <SidebarMenuItem className="shrink-0">
+              <SidebarMenuButton
+                tooltip="Agrandir le menu"
+                aria-label={open ? 'Réduire le menu' : 'Agrandir le menu'}
+                aria-expanded={open}
+                onClick={toggleSidebar}
+                className={cn(
+                  RAIL_BUTTON,
+                  'text-muted-foreground size-8 justify-center p-0',
+                )}
+              >
+                {open ? <ChevronsLeftIcon /> : <ChevronsRightIcon />}
+              </SidebarMenuButton>
+            </SidebarMenuItem>
           </SidebarMenu>
         </SidebarFooter>
       </Sidebar>

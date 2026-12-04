@@ -261,7 +261,7 @@ spacing:
 - **Phone first.** Nothing scrolls sideways down to 320px; tabular data scrolls inside its card. Cards in a row keep their own height (`items-start`).
 - **Space, not lines.** Rows in a list or a card are separated by space (`space-y-*`); a day or group heading is small muted text, not a grey band.
 - **One hand.** Primary actions sit in a sticky bar at the bottom on a phone; detail opens in a sheet from the bottom; safe areas (`env(safe-area-inset-*)`) are respected.
-- **The frame.** A glass header on every page (logo or « ‹ back », the page's actions behind one « ⋮ »); a month page starts with its toolbar (« Résumé · Opérations » and ‹ month ›), stacked on a phone, side by side on a computer.
+- **The frame.** A glass header on every page (logo or « ‹ back », the page's actions behind one « ⋮ »); on a phone a frosted capsule floating at the bottom (Accueil, Mouvements, +, Budget, Menu; #709), the sidebar from `md` up; a month page starts with its toolbar (« Résumé · Opérations » and ‹ month ›), stacked on a phone, side by side on a computer.
 
 ## Elevation & Depth
 
@@ -280,14 +280,14 @@ Soft and rounded, never sharp: `rounded.card` (1.1rem) for cards, `rounded.sheet
 
 ## Motion & Micro-interaction
 
-Motion is short and physical, like iOS. The phone's navigation sheet slides in whole on `motion.sheet-swipe` (320ms, an iOS-like deceleration) with its backdrop fading in step, the same curve a swipe settles on; opened by a swipe, nothing replays. Sheets and menus use a short fade and slide. A pressed button moves down 1px and loses its shadow. Focus and invalid states are shadows only: nothing shifts. `prefers-reduced-motion` turns the slides off.
+Motion is short and physical, like iOS. The `Sidebar`'s sheet, where it is used, slides in whole on `motion.sheet-swipe` (320ms, an iOS-like deceleration) with its backdrop fading in step; the app's phones navigate with a tab bar instead (#709), whose current icon lifts and dot slides on a short spring. Sheets and menus use a short fade and slide. A pressed button moves down 1px and loses its shadow. Focus and invalid states are shadows only: nothing shifts. `prefers-reduced-motion` turns the slides off.
 
 ## Voice & Content Strategy
 
 - **Language:** French, for one owner. The interface says « vous ».
 - **Few words.** A row carries its name, an amount, maybe a bar and one short line; secondary facts become small icons and the words go in the detail sheet. Text-heavy cards are rejected.
 - **Capitalisation:** sentence case everywhere (« Nouvelle opération », « Bilan du mois »).
-- **Names that stay:** Comptes, Opérations, Mouvements (Résumé · Opérations), Budget (Budget · Abonnements), Épargne, Enveloppes, Dépenses partagées, Relevés, Bilan du mois, Réglages. One word per concept.
+- **Names that stay:** Comptes, Opérations, Mouvements (Résumé · Opérations), Budget (Budget · Abonnements), Bilans (Mois · Année), Épargne, Enveloppes, Dépenses partagées, Relevés, Réglages. One word per concept.
 - **Actions** are verbs naming the result (« Enregistrer », « Importer », « Compenser », « Résilier »), never « OK ».
 - **Empty states:** an icon, one short line, why, and the action that fixes it (`EmptyState`).
 - **Numbers and dates:** `1 234,56 €`, « 16 nov. », « Nov. 2026 » on a phone; amounts in cents until displayed; dates are calendar days, never shifted by a time zone.
@@ -355,6 +355,7 @@ components:
 - **Single choices:** `SegmentedControl` (glass track, raised thumb, 44px); a list of options (`OptionRow`) shows the chosen one as a solid primary tile with a white check (« B · Bleu plein »).
 - **Cards and lists** (#508, « A · Espace seul »): `Card` is a glass card; a warning card is a 5–7 % tint, never a coloured ring. Rows are rounded tiles on hover, separated by space.
 - **Floating layers** (#509): `Sheet` (bottom on a phone), `Dialog`, `Popover`, `DropdownMenu`, toasts: `glass-panel`.
+- **Navigation** (#709): `TabBar` on a phone (a floating `glass-panel` capsule, the current place's icon in primary, lifted, and a dot sliding under it, on one soft spring transition, never a keyframe, the + a round solid key inside it), `NavTile` for the Menu screen's pages (opaque card, icon on a chart-hue tint), the `Sidebar` from `md` up.
 - **Month toolbar** (#505): `glass-bar` bars holding `glass-key` keys; `PeriodBar` (‹ month ›) and the « Résumé · Opérations » tabs with their review count.
 - **Charts:** always a legend and the numbers beside them; no chart that needs reading to be understood.
 

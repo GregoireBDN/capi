@@ -3,6 +3,7 @@ import { Outlet, createFileRoute, redirect } from '@tanstack/react-router'
 import { SidebarInset, SidebarProvider } from '@capi/ui'
 import { AppSidebar } from '#/components/app-shell/AppSidebar'
 import { AppHeader } from '#/components/app-shell/AppHeader'
+import { AppTabBar } from '#/components/app-shell/AppTabBar'
 import { MonthBarSlot } from '#/components/app-shell/MonthBarSlot'
 import { APP_SCROLL_ID } from '#/components/app-shell/app-scroll'
 import { PageActionsSlotProvider } from '#/components/app-shell/page-actions'
@@ -73,7 +74,8 @@ function AppLayout() {
         <AppHeader user={currentUser} />
         <div className="flex min-h-0 min-w-0 flex-1">
           <AppSidebar />
-          <SidebarInset className="min-h-0 min-w-0">
+          {/* Positioned: the phone's tab bar floats at its bottom (#709). */}
+          <SidebarInset className="relative min-h-0 min-w-0">
             {/* The one area that scrolls (#418): sticky elements inside it
                 stick to its top (`top-0`), sticky bottom bars to the
                 window's bottom. `relative`: what a page positions absolutely
@@ -91,15 +93,19 @@ function AppLayout() {
               {/* The skip link's target (`AppHeader`): focused, the keys
                   scroll this area. The same space above the page's title on
                   every page and width (#418); the end clears the home
-                  indicator, the body no longer padding it. */}
+                  indicator, and on phones the tab bar (#709), the body no
+                  longer padding it. */}
               <div
                 id="main-content"
                 tabIndex={-1}
-                className="mx-auto w-full max-w-5xl px-4 pt-5 pb-[calc(2.5rem+env(safe-area-inset-bottom))] outline-none sm:px-6"
+                className="mx-auto w-full max-w-5xl px-4 pt-5 pb-[calc(2.5rem+var(--page-safe-bottom))] outline-none sm:px-6"
               >
                 <Outlet />
               </div>
             </div>
+            {/* The phone's navigation, a capsule floating over the end of
+                the page, which scrolls under it (#709). */}
+            <AppTabBar />
           </SidebarInset>
         </div>
       </PageActionsSlotProvider>

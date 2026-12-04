@@ -24,6 +24,7 @@ import { parseSidebarOpen } from '#/lib/sidebar-state'
 
 import { AppSidebar } from './AppSidebar'
 import { AppHeader } from './AppHeader'
+import { AppTabBar } from './AppTabBar'
 import { MonthBarSlot } from './MonthBarSlot'
 import { PageHeader } from './PageHeader'
 import { PageActionsSlotProvider } from './page-actions'
@@ -43,8 +44,12 @@ vi.mock('#/api', () => ({
     }),
   ),
 }))
+const auth = vi.hoisted(() => ({ user: null as { role: string } | null }))
+beforeEach(() => {
+  auth.user = null
+})
 vi.mock('#/lib/auth-context', () => ({
-  useAuth: () => ({ user: null, refresh: vi.fn(), logout: vi.fn() }),
+  useAuth: () => ({ user: auth.user, refresh: vi.fn(), logout: vi.fn() }),
 }))
 
 const user = {
@@ -85,6 +90,7 @@ async function renderShell(
                 <Outlet />
               </SidebarInset>
             </div>
+            <AppTabBar />
           </PageActionsSlotProvider>
         </SidebarProvider>
       </AppEnvironmentProvider>
@@ -174,9 +180,10 @@ describe('App shell sidebar (≥ md)', () => {
         name: 'Réduire le menu',
       }),
     ).toHaveAttribute('aria-expanded', 'true')
+    // No ☰: phones navigate with the tab bar (#709).
     expect(
       within(header()).queryByRole('button', { name: /le menu$/ }),
-    ).toHaveClass('md:hidden')
+    ).toBeNull()
     // Logo and account in the header.
     expect(
       within(header()).getByRole('link', { name: 'Capi' }),
@@ -275,7 +282,9 @@ describe('App shell sidebar (≥ md)', () => {
     expect(sidebar()).toHaveAttribute('data-state', 'collapsed')
     expect(sidebar()).toHaveAttribute('data-collapsible', 'icon')
     // Still on screen: the pages stay reachable.
-    expect(screen.getByRole('link', { name: 'Budget' })).toBeInTheDocument()
+    expect(
+      within(sidebar() as HTMLElement).getByRole('link', { name: 'Budget' }),
+    ).toBeInTheDocument()
     // The same control, which keeps the focus, unfolds it.
     expect(fold).toHaveAccessibleName('Agrandir le menu')
     expect(fold).toHaveAttribute('aria-expanded', 'false')
@@ -331,77 +340,114 @@ describe('App shell sidebar (< md)', () => {
     vi.restoreAllMocks()
   })
 
-  it('opens the navigation sheet from the header, with no fold button', async () => {
+  it('navigates with the tab bar: no ☰, no sheet, no sidebar (#709)', async () => {
     reviewQueue(12)
+    await renderShell(false)
+    expect(
+      screen.queryByRole('button', { name: /le menu$/ }),
+    ).not.toBeInTheDocument()
+    expect(document.querySelector('[data-slot=sidebar]')).toBeNull()
+
+    const bar = screen.getByRole('navigation', { name: 'Navigation' })
+    const links = within(bar).getAllByRole('link')
+    expect(links.map((link) => link.textContent)).toEqual([
+      'Accueil',
+      expect.stringMatching(/^12/),
+      'Budget',
+      'Menu',
+    ])
+    expect(links[1]).toHaveTextContent(/Mouvements$/)
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/dashboard',
+      '/spending',
+      '/budget',
+      '/menu',
+    ])
+    // The + adds, it does not navigate.
+    expect(
+      within(bar).getByRole('button', { name: 'Ajouter' }),
+    ).toBeInTheDocument()
+    // Accueil is current on the dashboard.
+    expect(links[0]).toHaveAttribute('aria-current', 'page')
+    // The « À revoir » count sits on Mouvements.
+    expect(await within(links[1]).findByText('12')).toBeInTheDocument()
+  })
+
+  it('gives the admin account Utilisateurs and Réglages, nothing to add (#704)', async () => {
+    auth.user = { role: 'admin' }
+    await renderShell(false)
+
+    const bar = screen.getByRole('navigation', { name: 'Navigation' })
+    expect(
+      within(bar)
+        .getAllByRole('link')
+        .map((link) => [link.textContent, link.getAttribute('href')]),
+    ).toEqual([
+      ['Utilisateurs', '/settings/users'],
+      ['Réglages', '/settings'],
+    ])
+    expect(
+      within(bar).queryByRole('button', { name: 'Ajouter' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('opens « Ajouter » from the + with what can be added (#710)', async () => {
     const ue = userEvent.setup()
     await renderShell(false)
-    // ☰ carries no dot (the owner, #393); the count is still loaded for
-    // the pages that show it.
-    await vi.waitFor(() =>
-      expect(transactionsControllerReviewCount).toHaveBeenCalled(),
+    const bar = screen.getByRole('navigation', { name: 'Navigation' })
+    const plus = within(bar).getByRole('button', { name: 'Ajouter' })
+    expect(plus).toHaveAttribute('aria-expanded', 'false')
+    await ue.click(plus)
+    const sheet = await screen.findByRole('dialog', { name: 'Ajouter' })
+    expect(
+      within(sheet)
+        .getAllByRole('button')
+        .map((button) => button.textContent)
+        .filter((text) => text !== ''),
+    ).toEqual(
+      expect.arrayContaining([
+        'Dépense',
+        'Revenu',
+        'Virement',
+        'Payé pour quelqu’un',
+        'Importer un relevé',
+      ]),
     )
-    expect(
-      screen.getByRole('button', { name: 'Ouvrir le menu' }),
-    ).not.toContainElement(
-      document.querySelector('[data-slot="notification-dot"]'),
-    )
-
-    expect(
-      screen.queryByRole('button', {
-        name: /Réduire le menu|Agrandir le menu/,
-      }),
-    ).not.toBeInTheDocument()
-
-    await ue.click(screen.getByRole('button', { name: 'Ouvrir le menu' }))
-
-    const sheet = await screen.findByRole('dialog', { name: 'Menu' })
-    expect(sheet).toBeInTheDocument()
-    // In the sheet, the header links to the dashboard instead.
-    expect(
-      screen.queryByRole('button', {
-        name: /Réduire le menu|Agrandir le menu/,
-      }),
-    ).not.toBeInTheDocument()
-    // The remembered desktop state is left alone.
-    expect(document.cookie).not.toContain('sidebar_state')
+    expect(plus).toHaveAttribute('aria-expanded', 'true')
   })
 
-  it('gives the sheet a yellow top with « Staging » on staging (#454)', async () => {
-    const ue = userEvent.setup()
-    await renderShell(false, [], 'staging')
-    await ue.click(screen.getByRole('button', { name: 'Ouvrir le menu' }))
-    const sheet = await screen.findByRole('dialog', { name: 'Menu' })
-    const top = sheet.querySelector('[data-sidebar=header]')
-    expect(top).toHaveClass('env-banner')
-    expect(within(sheet).getByTestId('environment-badge')).toHaveAttribute(
-      'data-environment',
-      'staging',
-    )
-    expect(lightWordmark(sheet)).toBeNull()
-  })
-
-  it('gives the sheet a violet top with « Local » on a local server (#581)', async () => {
-    const ue = userEvent.setup()
-    await renderShell(false, [], 'local')
-    await ue.click(screen.getByRole('button', { name: 'Ouvrir le menu' }))
-    const sheet = await screen.findByRole('dialog', { name: 'Menu' })
-    const top = sheet.querySelector('[data-sidebar=header]')
-    expect(top).toHaveClass('env-banner', 'env-banner-local')
-    expect(within(sheet).getByTestId('environment-badge')).toHaveAttribute(
-      'data-environment',
-      'local',
-    )
-  })
-
-  it('leaves the sheet’s top as it was on production (#454, #581)', async () => {
-    const ue = userEvent.setup()
+  it('moves to the place touched at once, back if nothing follows (#709)', async () => {
     await renderShell(false)
-    await ue.click(screen.getByRole('button', { name: 'Ouvrir le menu' }))
-    const sheet = await screen.findByRole('dialog', { name: 'Menu' })
-    expect(sheet.querySelector('[data-sidebar=header]')).not.toHaveClass(
-      'env-banner',
-    )
-    expect(within(sheet).queryByTestId('environment-badge')).toBeNull()
+    const bar = screen.getByRole('navigation', { name: 'Navigation' })
+    const budget = within(bar).getByRole('link', { name: 'Budget' })
+    vi.useFakeTimers()
+    try {
+      // The look moves at once; the page (`aria-current`) when it is there.
+      fireEvent.pointerDown(budget)
+      expect(budget).toHaveAttribute('data-active')
+      expect(
+        within(bar).getByRole('link', { name: 'Accueil' }),
+      ).not.toHaveAttribute('data-active')
+      // A touch that led nowhere (dragged away): back to the page's place.
+      act(() => {
+        vi.advanceTimersByTime(1500)
+      })
+      expect(budget).not.toHaveAttribute('data-active')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('keeps « Mouvements » current on Opérations, its sub-page', async () => {
+    const router = await renderShell(false)
+    await act(() => router.navigate({ to: '/transactions' }))
+    const bar = screen.getByRole('navigation', { name: 'Navigation' })
+    expect(
+      within(bar).getByRole('link', { name: /^Mouvements/ }),
+    ).toHaveAttribute('aria-current', 'page')
+    expect(
+      within(bar).getByRole('link', { name: 'Accueil' }),
+    ).not.toHaveAttribute('aria-current')
   })
 
   it('puts the page actions in the header’s « ⋮ » menu (#386)', async () => {
