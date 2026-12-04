@@ -35,6 +35,8 @@ export const THROTTLE_LIMITS = {
   oauthToken: 20,
   /** « Télécharger mes données » (#548): each archive reads every table. */
   dataExport: 5,
+  /** « Envoyer un email de test » (#677, the admin page #560). */
+  testEmail: 3,
 } as const
 
 /**

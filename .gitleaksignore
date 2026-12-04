@@ -1,0 +1,2 @@
+# False positive (#677): a fake reset link in a spec fixture, no real token.
+63a51596a23dcd0bb85ae1bdfab7f51420332a62:apps/api/src/email/email.service.spec.ts:generic-api-key:29

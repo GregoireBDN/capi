@@ -19,6 +19,7 @@ import { DashboardModule } from '#/dashboard/dashboard.module'
 import { TodosModule } from '#/dashboard/todos/todos.module'
 import { DatabaseModule } from '#/database/database.module'
 import { OwnerScopeInterceptor } from '#/database/request-scope/owner-scope.interceptor'
+import { EmailAdminModule } from '#/email/email-admin.module'
 import { EmailModule } from '#/email/email.module'
 import { ForecastModule } from '#/forecast/forecast.module'
 import { HealthModule } from '#/health/health.module'
@@ -53,6 +54,7 @@ import { YearReviewModule } from '#/year-review/year-review.module'
     }),
     DatabaseModule,
     EmailModule,
+    EmailAdminModule,
     UserModule,
     DataExportModule,
     AuthModule,

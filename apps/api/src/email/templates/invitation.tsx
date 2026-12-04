@@ -12,6 +12,7 @@ import {
   Text,
 } from '@react-email/components'
 
+import { LOGO_CID } from '#/email/logo'
 import { emailTokens as t } from '#/email/tokens'
 
 interface InvitationEmailProps {
@@ -43,7 +44,7 @@ export function InvitationEmail({
           {/* Header */}
           <Section style={header}>
             <Img
-              src={`${APP_URL}/logo.svg`}
+              src={`cid:${LOGO_CID}`}
               alt={APP_NAME}
               height={36}
               style={logoImg}
