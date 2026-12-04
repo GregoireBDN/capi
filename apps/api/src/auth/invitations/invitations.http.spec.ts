@@ -4,7 +4,7 @@ import { JwtService } from '@nestjs/jwt'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 import { Test } from '@nestjs/testing'
 import type { PublicKeyCredentialCreationOptionsJSON } from '@simplewebauthn/server'
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -499,7 +499,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Invitations (HTTP)', () => {
   })
 
   describe('first account', () => {
-    it('is the admin', async () => {
+    it("is the owner's, with a separate admin account that holds nothing (#704)", async () => {
       await db
         .transaction(async (tx) => {
           currentTx = tx
@@ -515,8 +515,30 @@ describe.skipIf(!process.env.DATABASE_URL)('Invitations (HTTP)', () => {
             },
           })
           expect(res.statusCode, res.body).toBe(201)
-          const [first] = await tx.select().from(usersTable)
-          expect(first).toMatchObject({ role: 'admin', status: 'active' })
+          const created = await tx
+            .select({
+              email: usersTable.email,
+              role: usersTable.role,
+              status: usersTable.status,
+              passwordHash: usersTable.passwordHash,
+            })
+            .from(usersTable)
+            .orderBy(usersTable.role)
+          expect(created).toMatchObject([
+            {
+              email: 'first+admin@example.test',
+              role: 'admin',
+              status: 'active',
+            },
+            { email: 'first@example.test', role: 'user', status: 'active' },
+          ])
+          // The same password signs in to both.
+          expect(created[0].passwordHash).toBe(created[1].passwordHash)
+          // The default categories went to the owner's account only.
+          const owners = await tx.execute<{ user_id: string; email: string }>(
+            sql`select distinct c.user_id, u.email from categories c join users u on u.id = c.user_id`,
+          )
+          expect(owners.map((row) => row.email)).toEqual(['first@example.test'])
           throw ROLLBACK
         })
         .catch((error: unknown) => {

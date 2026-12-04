@@ -8,6 +8,7 @@ import { APP_ROLE } from '#/database/app-role'
 import type { DatabaseService } from '#/database/database.service'
 import {
   DEMO_FRIEND,
+  DEMO_EMAIL,
   generateDemoData,
   seedDemoLink,
   seedDemoSharedBudget,
@@ -234,10 +235,12 @@ describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
       // As the demo seed writes: each user's services see their own rows.
       await tx.execute(sql.raw(`set local role ${APP_ROLE}`))
       await generateDemoData(tx, { today, bcryptRounds: 4 })
+      // The demo owner holds the data; the admin account beside it, none
+      // (#704).
       const [admin] = await tx
         .select({ id: usersTable.id })
         .from(usersTable)
-        .where(eq(usersTable.role, 'admin'))
+        .where(eq(usersTable.email, DEMO_EMAIL))
       await generateDemoData(tx, { today, bcryptRounds: 4, user: DEMO_FRIEND })
       await tx.execute(sql`reset role`)
       const [friend] = await tx

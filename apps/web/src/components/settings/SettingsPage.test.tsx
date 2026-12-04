@@ -19,6 +19,8 @@ const api = vi.hoisted(() => ({
   categorizationRulesControllerList: vi.fn(),
   accessTokensControllerList: vi.fn(),
   oAuthConsentControllerGrants: vi.fn(),
+  adminUsersControllerList: vi.fn(),
+  contactsControllerList: vi.fn(),
 }))
 vi.mock('#/api', () => api)
 
@@ -59,7 +61,7 @@ const SECTIONS = [
   ['Zone dangereuse', '/settings/danger'],
 ] as const
 
-async function renderPage() {
+async function renderPage(user: UserDto = USER) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
@@ -67,9 +69,13 @@ async function renderPage() {
   const page = createRoute({
     getParentRoute: () => rootRoute,
     path: '/settings',
-    component: () => <SettingsPage user={USER} />,
+    component: () => <SettingsPage user={user} />,
   })
-  const others = [...SECTIONS.map(([, path]) => path), '/auth'].map((path) =>
+  const others = [
+    ...SECTIONS.map(([, path]) => path),
+    '/auth',
+    '/settings/users',
+  ].map((path) =>
     createRoute({
       getParentRoute: () => rootRoute,
       path,
@@ -102,6 +108,8 @@ beforeEach(() => {
   api.categorizationRulesControllerList.mockImplementation(() => ok(list(57)))
   api.accessTokensControllerList.mockImplementation(() => ok(list(1)))
   api.oAuthConsentControllerGrants.mockImplementation(() => ok([]))
+  api.adminUsersControllerList.mockImplementation(() => ok(list(3)))
+  api.contactsControllerList.mockImplementation(() => ok([]))
 })
 
 describe('SettingsPage', () => {
@@ -192,5 +200,41 @@ describe('SettingsPage', () => {
     )
     expect(auth.logout).toHaveBeenCalledOnce()
     await vi.waitFor(() => expect(router.state.location.pathname).toBe('/auth'))
+  })
+
+  it('gives the admin account its account, security and the users only (#704)', async () => {
+    await renderPage({ ...USER, role: 'admin' })
+
+    expect(
+      screen.getByRole('link', { name: startsWith('Utilisateurs') }),
+    ).toHaveAttribute('href', '/settings/users')
+    for (const name of ['Compte', 'Sécurité']) {
+      expect(
+        screen.getByRole('link', { name: startsWith(name) }),
+      ).toBeInTheDocument()
+    }
+    for (const name of [
+      'Catégories',
+      'Règles',
+      'Contacts',
+      'Claude et accès',
+      'Mes données',
+      'Zone dangereuse',
+    ]) {
+      expect(
+        screen.queryByRole('link', { name: startsWith(name) }),
+      ).not.toBeInTheDocument()
+    }
+    // Nothing that reads data is asked for.
+    expect(api.categoriesControllerList).not.toHaveBeenCalled()
+    expect(api.categorizationRulesControllerList).not.toHaveBeenCalled()
+    expect(api.accessTokensControllerList).not.toHaveBeenCalled()
+    // Notifications are about money: none for the admin. Signing out stays.
+    expect(
+      screen.queryByRole('region', { name: 'Notifications' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Se déconnecter' }),
+    ).toBeInTheDocument()
   })
 })

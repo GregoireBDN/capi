@@ -76,6 +76,7 @@ describe('AuthService email verification tokens', () => {
       .mockReturnValueOnce(
         buildChain([{ id: 'user-1', email: 'new@test.com' }]),
       ) // user
+      .mockReturnValueOnce(buildChain([{}])) // its admin account (#704)
       .mockReturnValueOnce(buildChain([{}], inserted)) // verification token
       .mockReturnValueOnce(buildChain([{}])) // session refresh token
     // The sign-in dated, the user not suspended (#560).

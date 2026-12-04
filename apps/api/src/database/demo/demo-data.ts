@@ -44,6 +44,7 @@ import {
   usersTable,
 } from '#/database/schema'
 import type { TransactionKind } from '#/database/schema/domain-enums'
+import { adminAddress } from '#/user/user.schema'
 import {
   CryptoCostBasisService,
   cryptoInvestedOn,
@@ -102,6 +103,11 @@ export type DemoDb = Db | Tx
 export const DEMO_EMAIL = 'usertest@finances.test'
 export const DEMO_PASSWORD = 'usertest'
 export const DEMO_NAME = 'Compte démo'
+/**
+ * The demo's admin account (#704): no data, the Utilisateurs page only,
+ * same password. Created beside the demo owner, as a real sign-up does.
+ */
+export const DEMO_ADMIN_EMAIL = adminAddress(DEMO_EMAIL)
 /**
  * A second demo user (#559), with the same password: the two never see
  * each other's data, which staging shows by signing in as each.
@@ -853,20 +859,29 @@ export async function generateDemoData(
   const random = createRandom(options.user?.seed ?? PRNG_SEED)
 
   // Owner account, verified, password set directly (sign-up rules don't apply).
+  const passwordHash = await bcrypt.hash(
+    DEMO_PASSWORD,
+    options.bcryptRounds ?? BCRYPT_SALT_ROUNDS,
+  )
   const [owner] = await db
     .insert(usersTable)
     .values({
       email: options.user?.email ?? DEMO_EMAIL,
       name: options.user?.name ?? DEMO_NAME,
-      passwordHash: await bcrypt.hash(
-        DEMO_PASSWORD,
-        options.bcryptRounds ?? BCRYPT_SALT_ROUNDS,
-      ),
+      passwordHash,
       emailVerifiedAt: new Date(),
-      // The demo owner is the admin (#546): a preview can try invitations.
-      role: options.user ? 'user' : 'admin',
     })
     .returning({ id: usersTable.id })
+  if (!options.user) {
+    // Its separate admin account (#704): a preview can try invitations.
+    await db.insert(usersTable).values({
+      email: DEMO_ADMIN_EMAIL,
+      name: DEMO_NAME,
+      passwordHash,
+      emailVerifiedAt: new Date(),
+      role: 'admin',
+    })
+  }
   // Every row below is the demo owner's (ADR 0009).
   await setOwner(db, owner.id)
   await seedDefaultCategories(db, owner.id)

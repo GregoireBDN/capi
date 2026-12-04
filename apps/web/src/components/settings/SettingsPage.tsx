@@ -21,6 +21,7 @@ import { passkeysQuery } from '#/components/passkeys/queries'
 import { rulesQuery } from '#/components/rules/queries'
 import { sessionsQuery } from '#/components/sessions/queries'
 import { categoriesQuery } from '#/lib/queries'
+import { isAdminAccount } from '#/lib/admin-account'
 import { ROUTES } from '#/lib/routes'
 import { InstallSettings } from './InstallSettings'
 import { PhoneSignOut, PhoneThemeSettings } from './PhoneAccountSettings'
@@ -38,14 +39,16 @@ import { accessSummary, countLabel, securitySummary } from './settings-summary'
  * déconnecter » above the danger zone (both `md:hidden`).
  */
 export function SettingsPage({ user }: { user: UserDto }) {
+  // The admin account holds no money (#704): its account, its security and
+  // the users, nothing that reads data.
+  const admin = isAdminAccount(user)
   const passkeys = useQuery(passkeysQuery)
   const sessions = useQuery(sessionsQuery)
-  const categories = useQuery(categoriesQuery)
-  const rules = useQuery(rulesQuery)
-  const tokens = useQuery(accessTokensQuery)
-  const grants = useQuery(grantsQuery)
-  const contacts = useQuery(contactsQuery())
-  const admin = user.role === 'admin'
+  const categories = useQuery({ ...categoriesQuery, enabled: !admin })
+  const rules = useQuery({ ...rulesQuery, enabled: !admin })
+  const tokens = useQuery({ ...accessTokensQuery, enabled: !admin })
+  const grants = useQuery({ ...grantsQuery, enabled: !admin })
+  const contacts = useQuery({ ...contactsQuery(), enabled: !admin })
   const users = useQuery({ ...adminUsersQuery, enabled: admin })
 
   const activeCategories = categories.data?.filter((c) => !c.archivedAt)
@@ -77,70 +80,77 @@ export function SettingsPage({ user }: { user: UserDto }) {
 
         <PhoneThemeSettings />
 
-        <SettingsGroup label="Classement">
-          <SettingsLinkRow
-            to={ROUTES.categories}
-            icon={TagsIcon}
-            tone="warning"
-            title="Catégories"
-            state={
-              activeCategories
-                ? countLabel(
-                    activeCategories.length,
-                    'catégorie',
-                    'catégories',
-                    'Aucune catégorie',
-                  )
-                : null
-            }
-          />
-          <SettingsLinkRow
-            to={ROUTES.rules}
-            icon={ListFilterIcon}
-            tone="warning"
-            title="Règles"
-            state={
-              rules.data
-                ? countLabel(
-                    rules.data.length,
-                    'règle',
-                    'règles',
-                    'Aucune règle',
-                  )
-                : null
-            }
-          />
-          <SettingsLinkRow
-            to={ROUTES.settingsContacts}
-            icon={UsersIcon}
-            tone="warning"
-            title="Contacts"
-            state={
-              contacts.data
-                ? countLabel(
-                    contacts.data.length,
-                    'contact',
-                    'contacts',
-                    'Aucun contact',
-                  )
-                : null
-            }
-          />
-        </SettingsGroup>
+        {!admin && (
+          <SettingsGroup label="Classement">
+            <SettingsLinkRow
+              to={ROUTES.categories}
+              icon={TagsIcon}
+              tone="warning"
+              title="Catégories"
+              state={
+                activeCategories
+                  ? countLabel(
+                      activeCategories.length,
+                      'catégorie',
+                      'catégories',
+                      'Aucune catégorie',
+                    )
+                  : null
+              }
+            />
+            <SettingsLinkRow
+              to={ROUTES.rules}
+              icon={ListFilterIcon}
+              tone="warning"
+              title="Règles"
+              state={
+                rules.data
+                  ? countLabel(
+                      rules.data.length,
+                      'règle',
+                      'règles',
+                      'Aucune règle',
+                    )
+                  : null
+              }
+            />
+            <SettingsLinkRow
+              to={ROUTES.settingsContacts}
+              icon={UsersIcon}
+              tone="warning"
+              title="Contacts"
+              state={
+                contacts.data
+                  ? countLabel(
+                      contacts.data.length,
+                      'contact',
+                      'contacts',
+                      'Aucun contact',
+                    )
+                  : null
+              }
+            />
+          </SettingsGroup>
+        )}
 
-        <SettingsGroup label="Accès">
-          <SettingsLinkRow
-            to={ROUTES.settingsAccess}
-            icon={BotIcon}
-            tone="primary"
-            title="Claude et accès"
-            state={
-              tokens.data && !grants.isPending
-                ? accessSummary(tokens.data.length, grants.data?.length ?? null)
-                : null
-            }
-          />
-        </SettingsGroup>
+        {!admin && (
+          <SettingsGroup label="Accès">
+            <SettingsLinkRow
+              to={ROUTES.settingsAccess}
+              icon={BotIcon}
+              tone="primary"
+              title="Claude et accès"
+              state={
+                tokens.data && !grants.isPending
+                  ? accessSummary(
+                      tokens.data.length,
+                      grants.data?.length ?? null,
+                    )
+                  : null
+              }
+            />
+          </SettingsGroup>
+        )}
 
         {admin && (
           <SettingsGroup label="Administration">
@@ -163,41 +173,48 @@ export function SettingsPage({ user }: { user: UserDto }) {
           </SettingsGroup>
         )}
 
-        <SettingsGroup label="Mes données">
-          <SettingsLinkRow
-            to={ROUTES.settingsData}
-            icon={DatabaseIcon}
-            tone="info"
-            title="Mes données"
-            state="Télécharger"
-          />
-          <SettingsLinkRow
-            to={ROUTES.settingsPrivacy}
-            icon={EyeIcon}
-            tone="info"
-            title="Vos données ici"
-            state="Où, qui, combien de temps"
-          />
-        </SettingsGroup>
+        {!admin && (
+          <SettingsGroup label="Mes données">
+            <SettingsLinkRow
+              to={ROUTES.settingsData}
+              icon={DatabaseIcon}
+              tone="info"
+              title="Mes données"
+              state="Télécharger"
+            />
+            <SettingsLinkRow
+              to={ROUTES.settingsPrivacy}
+              icon={EyeIcon}
+              tone="info"
+              title="Vos données ici"
+              state="Où, qui, combien de temps"
+            />
+          </SettingsGroup>
+        )}
 
         {/* This device's notifications (#721; their screen: #722). */}
-        <PushSettings />
+        {/* Notifications are about the user's money (#721): none for the
+            admin account, which holds none. */}
+        {!admin && <PushSettings />}
 
         {/* Saved in this browser (#539). */}
         <InstallSettings />
 
         <PhoneSignOut />
 
-        {/* The account deletion stays last, alone. */}
-        <SettingsGroup label="Zone dangereuse">
-          <SettingsLinkRow
-            to={ROUTES.settingsDanger}
-            icon={TriangleAlertIcon}
-            tone="danger"
-            title="Zone dangereuse"
-            state="Supprimer le compte"
-          />
-        </SettingsGroup>
+        {/* The account deletion stays last, alone. The admin account has
+            none: it goes only once nobody else is left (#547). */}
+        {!admin && (
+          <SettingsGroup label="Zone dangereuse">
+            <SettingsLinkRow
+              to={ROUTES.settingsDanger}
+              icon={TriangleAlertIcon}
+              tone="danger"
+              title="Zone dangereuse"
+              state="Supprimer le compte"
+            />
+          </SettingsGroup>
+        )}
       </div>
     </div>
   )

@@ -23,7 +23,7 @@ Rules: [`CLAUDE.md`](../../../CLAUDE.md) › Several users and Workflow conventi
 `pnpm db:generate`, then add to the generated file what Drizzle does not write:
 
 - `CREATE TRIGGER "<table>_set_updated_at" … EXECUTE FUNCTION set_updated_at();` for a new table.
-- Private table: `UNIQUE (id, user_id)` if other tables point at it, composite foreign keys `(x_id, user_id)` to its parents, unique keys starting with `user_id`, `ENABLE` + `FORCE ROW LEVEL SECURITY` and its `<table>_owner` policy (copy a recent table's block).
+- Private table: `UNIQUE (id, user_id)` if other tables point at it, composite foreign keys `(x_id, user_id)` to its parents, unique keys starting with `user_id`, `ENABLE` + `FORCE ROW LEVEL SECURITY` and its `<table>_owner` policy (copy a recent table's block), and its `<table>_not_for_admins` trigger (an admin account holds no data, #704).
 - **Every invariant as a constraint**: a check, a foreign key with the right `ON DELETE`, a (partial) unique index, or a trigger when a check can't say it. A comment above each says the rule in one line.
 - **Existing rows first**: fix the rows that break a new rule when the fix is certain; otherwise stop with a count: `RAISE EXCEPTION '… % rows', n` (never the rows themselves).
 - A write path that changes a value a rule depends on clears what the new value forbids, in the same statement.

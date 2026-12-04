@@ -413,6 +413,7 @@ Finding 15 no longer holds: the owner chose real users in one instance (#538, 20
 - **Owner on every private row**: `user_id uuid NOT NULL DEFAULT app_user_id() REFERENCES users ON DELETE CASCADE` on the 13 root and 24 child tables (list in the ADR), `UNIQUE (id, user_id)` on every parent and composite foreign keys between private tables, so a link never crosses owners (#555).
 - **Per-user unique keys**: `(user_id, slug)` for `categories` and `deleted_default_categories`, `(user_id, key)` for `app_settings`, `(user_id, lower(name))` for `contacts`, `(user_id, month)` for `month_closes`, `(user_id, type)` and `(user_id, position)` for `dashboard_widgets`, `(user_id, delimiter, headers)` for `import_profiles`, `(user_id, public_key)` for `crypto_wallet_keys` (#555).
 - **Row-level security** on every private table (`user_id = app_user_id()`, `FORCE`), the API connected as `capi_app` (not the owner, no `BYPASSRLS`), `transaction_lines` with `security_invoker` (#557).
+- **No private row for an admin** (#704): the statement trigger `<table>_not_for_admins` on every private table, `users_admin_holds_no_data` on `users` (migration `0071`).
 - **Global**: `crypto_prices`, `crypto_price_history`, `crypto_asset_aliases`, `securities`, `security_prices`. **Identity** (already per user, outside RLS): `users` and the session, passkey, token and OAuth tables.
 - **Shared tables** (#561, #562): `user_connections` and one table per shared object with its members, read through a membership policy, each member writing only the rows that come from their own data.
 

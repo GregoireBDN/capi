@@ -1,4 +1,5 @@
 import '#/load-env'
+import { eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
 import { seedDefaultCategories } from '#/categories/seed-default-categories'
@@ -18,8 +19,12 @@ async function seed() {
   try {
     const db = drizzle(client, { schema })
     // Every user has their own categories (ADR 0009); a new user gets them
-    // at sign-up, so an instance without users seeds nothing.
-    const users = await db.select({ id: usersTable.id }).from(usersTable)
+    // at sign-up, so an instance without users seeds nothing. The admin
+    // account holds no data (#704).
+    const users = await db
+      .select({ id: usersTable.id })
+      .from(usersTable)
+      .where(eq(usersTable.role, 'user'))
     const totals = { inserted: 0, skipped: 0, deleted: 0, iconsFilled: 0 }
     for (const user of users) {
       const result = await db.transaction(async (tx) => {
