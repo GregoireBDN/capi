@@ -880,6 +880,8 @@ describe('ManualTransactionSheet (editing)', () => {
     isOneOff: false,
     note: null,
     manual: true,
+    expectedRecurringItemId: null,
+    expectedOn: null,
     prepaidItemId: null,
     prepaidTermMonths: null,
     envelopeId: null,

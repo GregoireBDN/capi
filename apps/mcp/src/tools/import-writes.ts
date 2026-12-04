@@ -354,6 +354,17 @@ function describePreview(
       `${preview.unmatchedManual.length} opération(s) saisie(s) à la main sur la période ne correspondent à aucune ligne du fichier : elles restent et seront marquées à revoir.`,
     )
   }
+  const missing = preview.missingExpected ?? []
+  if (missing.length > 0) {
+    lines.push(
+      '',
+      'Prélèvements prévus absents du relevé (résiliés ? à décider dans l’application avant de valider, sinon gardés et marqués à revoir) :',
+      ...missing.map(
+        (m) =>
+          `- ${m.expected?.name ?? m.rawLabel} : ${euros(-m.amountCents)} prévu le ${frenchDate(m.expected?.on ?? m.bookingDate)}`,
+      ),
+    )
+  }
   return lines
 }
 

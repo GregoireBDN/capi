@@ -1061,6 +1061,7 @@ describe('subscriptions', () => {
     termMonths: null,
     renewalDate: null,
     renewalReminder: false,
+    createsExpected: false,
     share: null,
     ownMonthlyEquivalentCents: 1399,
     ownYearlyCostCents: 16788,

@@ -54,7 +54,7 @@ Contacts, receivables (`owed_to_me` / `i_owe`) and their repayments; a receivabl
 
 ### Recurring items (Abonnements)
 
-Series found by the detector (`suggested`, `confirmed`, `dismissed`); a detection run refreshes the stats only, never the user's columns. Prepaid subscriptions (paid once for a term, on confirmed debits only) and cancellation (« Résilier », an end date `ended_on`, not a status). A confirmed quarterly or yearly debit **is** a prepaid item of term 3 / 12 (#439): its charges are its payments, out of averages, its renewal reminded; never a cadence rule in `transaction_lines`. Details: [`docs/domain/recurring.md`](docs/domain/recurring.md).
+Series found by the detector (`suggested`, `confirmed`, `dismissed`); a detection run refreshes the stats only, never the user's columns. Prepaid subscriptions (paid once for a term, on confirmed debits only) and cancellation (« Résilier », an end date `ended_on`, not a status). A confirmed quarterly or yearly debit **is** a prepaid item of term 3 / 12 (#439): its charges are its payments, out of averages, its renewal reminded; never a cadence rule in `transaction_lines`. A confirmed monthly or weekly debit's charge is created on its day as a manual **expected charge** (#661, « Prévu »), an occurrence of its series, replaced by its bank row at import by merchant key. Details: [`docs/domain/recurring.md`](docs/domain/recurring.md).
 
 ### Envelopes (#429)
 

@@ -154,6 +154,8 @@ function transaction(
     isOneOff: false,
     note: null,
     manual: false,
+    expectedRecurringItemId: null,
+    expectedOn: null,
     prepaidItemId: null,
     prepaidTermMonths: null,
     envelopeId: null,

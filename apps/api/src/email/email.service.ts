@@ -15,6 +15,7 @@ import { InvitationEmail } from './templates/invitation'
 import { ResetPasswordEmail } from './templates/reset-password'
 import { TestEmail } from './templates/test-email'
 import { VerifyEmail } from './templates/verify-email'
+import { WelcomeEmail } from './templates/welcome'
 
 /**
  * What an email is, for the logs: a fixed word, never the recipient, the
@@ -24,6 +25,7 @@ export type EmailKind =
   | 'verification'
   | 'password-reset'
   | 'invitation'
+  | 'welcome'
   | 'test'
 
 /** One email: its subject and its React Email template. */
@@ -205,6 +207,14 @@ export class EmailService {
         ? `${invitedBy} vous invite sur Capi`
         : 'Votre invitation sur Capi',
       element: InvitationEmail({ signUpUrl, invitedBy, name }),
+    })
+  }
+
+  /** Once an invited friend's account is created (#678). */
+  async sendWelcome(to: string, name: string): Promise<void> {
+    await this.sendMail('welcome', to, {
+      subject: 'Bienvenue sur Capi',
+      element: WelcomeEmail({ name, appUrl: env.APP_URL }),
     })
   }
 }

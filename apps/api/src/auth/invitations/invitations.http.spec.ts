@@ -54,6 +54,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Invitations (HTTP)', () => {
   let currentTx: Db | undefined
   let smtpOn = true
   let mailbox: { to: string; link: string }[] = []
+  let welcomed: { to: string; name: string }[] = []
   let jwt: JwtService
 
   beforeAll(async () => {
@@ -80,6 +81,10 @@ describe.skipIf(!process.env.DATABASE_URL)('Invitations (HTTP)', () => {
         sendPasswordReset: () => Promise.resolve(),
         sendInvitation: (to: string, link: string) => {
           mailbox.push({ to, link })
+          return Promise.resolve()
+        },
+        sendWelcome: (to: string, name: string) => {
+          welcomed.push({ to, name })
           return Promise.resolve()
         },
       })
@@ -140,6 +145,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Invitations (HTTP)', () => {
         currentTx = tx
         smtpOn = true
         mailbox = []
+        welcomed = []
         const [admin, user] = await tx
           .insert(usersTable)
           .values([
@@ -335,6 +341,8 @@ describe.skipIf(!process.env.DATABASE_URL)('Invitations (HTTP)', () => {
           .where(eq(usersTable.email, 'friend@example.test'))
         expect(friend).toMatchObject({ status: 'active', name: 'Ami' })
         expect(friend.emailVerifiedAt).not.toBeNull()
+        // #678: the welcome email, once, to the new account.
+        expect(welcomed).toEqual([{ to: 'friend@example.test', name: 'Ami' }])
 
         const login = await call('POST', '/api/auth/login', {
           payload: { email: 'friend@example.test', password: PASSWORD },

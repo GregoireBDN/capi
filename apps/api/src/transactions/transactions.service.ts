@@ -112,6 +112,8 @@ const transactionColumns = {
   isOneOff: transactionsTable.isOneOff,
   note: transactionsTable.note,
   manual: transactionsTable.manual,
+  expectedRecurringItemId: transactionsTable.expectedRecurringItemId,
+  expectedOn: transactionsTable.expectedOn,
   prepaidItemId: transactionsTable.prepaidItemId,
   prepaidTermMonths: sql<
     number | null
