@@ -75,6 +75,7 @@ import {
 } from '#/imports/reconcile/manual-match.repository'
 import { restoreAbsorbedManual, undoImpact } from '#/imports/undo/import-undo'
 import { deletePaymentsOfShares } from '#/owed/settled'
+import { SharedBudgetsService } from '#/shared-budgets/shared-budgets.service'
 import { RecurringService } from '#/recurring/recurring.service'
 import { linkMatchingTransfers } from '#/transactions/transfer-links/link-transfers'
 import { buildPreview, periodOf } from '#/imports/preview/build-preview'
@@ -148,6 +149,7 @@ export class ImportsService {
     private readonly profilesService: ImportProfilesService,
     // Optional so the service can be built without it (tests, scripts).
     @Optional() private readonly recurringService?: RecurringService,
+    @Optional() private readonly sharedBudgets?: SharedBudgetsService,
   ) {}
 
   private get db(): Db {
@@ -366,6 +368,12 @@ export class ImportsService {
       // The other side of a transfer between two cash accounts (#296).
       await linkMatchingTransfers(tx, insertedIds)
       await this.flagYearlyFees(tx, insertedIds)
+      // The user's months in a shared budget (#562): the other sees them
+      // without waiting for the user's next visit.
+      await this.sharedBudgets?.syncAll(
+        tx,
+        [...new Set(toInsert.map((row) => row.bookingDate.slice(0, 7)))],
+      )
 
       const previewDuplicates = rows.filter(
         (row) => row.status === 'duplicate',

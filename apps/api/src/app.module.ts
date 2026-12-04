@@ -11,6 +11,7 @@ import { AuthModule } from '#/auth/auth.module'
 import { RemoteMcpModule } from '#/auth/oauth/remote-mcp.module'
 import { env } from '#/config/env'
 import { BudgetsModule } from '#/budgets/budgets.module'
+import { SharedBudgetsModule } from '#/shared-budgets/shared-budgets.module'
 import { CategoriesModule } from '#/categories/categories.module'
 import { CoverageModule } from '#/coverage/coverage.module'
 import { CryptoModule } from '#/crypto/crypto.module'
@@ -68,6 +69,7 @@ import { YearReviewModule } from '#/year-review/year-review.module'
     TransactionEditModule,
     OwedModule,
     BudgetsModule,
+    SharedBudgetsModule,
     DashboardModule,
     TodosModule,
     SpendingModule,
