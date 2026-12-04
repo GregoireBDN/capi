@@ -1,17 +1,13 @@
-// Shared budget (#562): shared_budget lists the budgets, reads each joined
-// one's month and says each one's part. Synthetic names and amounts only.
+// Shared budget (#562): budget_status adds each joined budget's month with
+// each one's part. Synthetic names and amounts only.
 import { describe, expect, it } from 'vitest'
+import type { ApiClient } from '../api/client.js'
 import type { SharedBudgetMonthDto, SharedBudgetsDto } from '../api/types.js'
-import { connect } from '../test/mock-api.js'
+import { sharedBudgetsText } from './shared-budget.js'
 
 const BUDGET = '00000000-0000-4000-8000-0000000000c1'
 
-const list: SharedBudgetsDto = {
-  budgets: [{ id: BUDGET, partnerName: 'Sam', state: 'joined' }],
-  candidates: [],
-}
-
-const month: SharedBudgetMonthDto = {
+const month = {
   id: BUDGET,
   month: '2026-11',
   partnerName: 'Sam',
@@ -62,34 +58,38 @@ const month: SharedBudgetMonthDto = {
     overCount: 1,
     warningCount: 0,
   },
+} satisfies SharedBudgetMonthDto
+
+function stub(list: SharedBudgetsDto) {
+  const calls: { path: string; query?: unknown }[] = []
+  const api = {
+    get: (path: string, query?: unknown) => {
+      calls.push({ path, query })
+      return Promise.resolve(path === '/api/shared-budgets' ? list : month)
+    },
+  } as unknown as ApiClient
+  return { api, calls }
 }
 
-describe('shared_budget', () => {
+describe('shared budgets in budget_status', () => {
   it('reads each joined budget’s month with each one’s part', async () => {
-    const { call, calls } = await connect({
-      'GET /api/shared-budgets': list,
-      'GET /api/shared-budgets/month': month,
+    const { api, calls } = stub({
+      budgets: [{ id: BUDGET, partnerName: 'Sam', state: 'joined' }],
+      candidates: [],
     })
-    const { text, isError } = await call('shared_budget', { month: '2026-11' })
-    expect(isError).toBe(false)
-    expect(calls[1]?.url.searchParams.get('budget')).toBe(BUDGET)
-    expect(calls[1]?.url.searchParams.get('month')).toBe('2026-11')
+    const text = await sharedBudgetsText(api, '2026-11')
+    expect(calls[1]).toEqual({
+      path: '/api/shared-budgets/month',
+      query: { budget: BUDGET, month: '2026-11' },
+    })
     expect(text).toContain('Budget commun avec Sam')
     expect(text).toContain("connu jusqu'au")
     expect(text).toMatch(/- Sorties : 225,00\s€ sur 200,00\s€/)
     expect(text).toContain('dépassé')
   })
 
-  it('names who a budget could be shared with when there is none', async () => {
-    const { call } = await connect({
-      'GET /api/shared-budgets': {
-        budgets: [],
-        candidates: [
-          { contactId: '00000000-0000-4000-8000-0000000000c4', name: 'Sam' },
-        ],
-      },
-    })
-    const { text } = await call('shared_budget')
-    expect(text).toContain('Possible avec : Sam')
+  it('says nothing without a shared budget', async () => {
+    const { api } = stub({ budgets: [], candidates: [] })
+    expect(await sharedBudgetsText(api, undefined)).toBeNull()
   })
 })

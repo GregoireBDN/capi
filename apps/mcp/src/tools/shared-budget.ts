@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import type { ApiClient } from '../api/client.js'
 import type {
   SharedBudgetMonthDto,
   SharedBudgetsDto,
@@ -6,8 +6,6 @@ import type {
   SharedMemberMonthDto,
 } from '../api/types.js'
 import { euros, frenchDate, frenchMonth } from '../format.js'
-import { MONTH_PATTERN } from './lookup.js'
-import { defineTool } from './tool.js'
 
 const STATE_LABELS: Record<SharedBudgetMonthDto['state'], string> = {
   invited: "vous êtes invité, pas encore rejoint (à faire dans l'app)",
@@ -43,52 +41,39 @@ function line(l: SharedLineDto, partner: string): string {
 }
 
 /**
- * A budget shared with a linked user (#562): per line, the target, the
- * total and each one's part. Never the other's accounts or operations.
+ * The budgets shared with a linked user (#562), for budget_status: per line
+ * the target, the total and each one's part. Never the other's accounts or
+ * operations. Null when there is none.
  */
-export const sharedBudgetTool = defineTool({
-  name: 'shared_budget',
-  title: 'Budget commun',
-  description:
-    "Budgets shared with another Capi user (e.g. a couple's common budget, #562): per line the monthly target, what both spent and each one's part (each member's own categories fill the lines; transfers never count, a shared expense counts once). A member whose month is partial is shown so and compared like for like. Never the other's accounts or balances. Read only: lines, categories and joining are in the app.",
-  inputSchema: {
-    month: z
-      .string()
-      .regex(MONTH_PATTERN)
-      .optional()
-      .describe('Calendar month YYYY-MM. Default: the current month.'),
-  },
-  async run({ api }, args) {
-    const list = await api.get<SharedBudgetsDto>('/api/shared-budgets')
-    if (list.budgets.length === 0) {
-      return list.candidates.length > 0
-        ? `Aucun budget commun. Possible avec : ${list.candidates.map((c) => c.name).join(', ')} (à créer dans l'app, page Budget).`
-        : 'Aucun budget commun (il faut un contact relié à son compte Capi).'
+export async function sharedBudgetsText(
+  api: ApiClient,
+  month: string | undefined,
+): Promise<string | null> {
+  const list = await api.get<SharedBudgetsDto>('/api/shared-budgets')
+  if (list.budgets.length === 0) return null
+  const blocks: string[] = []
+  for (const budget of list.budgets) {
+    if (budget.state === 'invited') {
+      blocks.push(`Avec ${budget.partnerName} : ${STATE_LABELS.invited}.`)
+      continue
     }
-    const blocks: string[] = []
-    for (const budget of list.budgets) {
-      if (budget.state === 'invited') {
-        blocks.push(`Avec ${budget.partnerName} : ${STATE_LABELS.invited}.`)
-        continue
-      }
-      const month = await api.get<SharedBudgetMonthDto>(
-        '/api/shared-budgets/month',
-        { budget: budget.id, month: args.month },
+    const data = await api.get<SharedBudgetMonthDto>(
+      '/api/shared-budgets/month',
+      { budget: budget.id, month },
+    )
+    const lines = [
+      `Budget commun avec ${data.partnerName}, ${frenchMonth(data.month)} (${STATE_LABELS[data.state]}). Une catégorie reliée au commun n'y compte qu'une fois.`,
+      `Dépensé : ${data.members.map(member).join(' · ')}.`,
+    ]
+    if (data.lines.length === 0) {
+      lines.push('Aucune ligne pour ce mois.')
+    } else {
+      lines.push(
+        `Total : ${euros(data.totals.spentCents)} sur ${euros(data.totals.targetCents)}, reste ${euros(data.totals.remainingCents)} · ${data.totals.overCount} dépassée(s), ${data.totals.warningCount} à surveiller.`,
+        ...data.lines.map((l) => line(l, data.partnerName)),
       )
-      const lines = [
-        `Budget commun avec ${month.partnerName}, ${frenchMonth(month.month)} (${STATE_LABELS[month.state]}).`,
-        `Dépensé : ${month.members.map(member).join(' · ')}.`,
-      ]
-      if (month.lines.length === 0) {
-        lines.push('Aucune ligne pour ce mois.')
-      } else {
-        lines.push(
-          `Total : ${euros(month.totals.spentCents)} sur ${euros(month.totals.targetCents)}, reste ${euros(month.totals.remainingCents)} · ${month.totals.overCount} dépassée(s), ${month.totals.warningCount} à surveiller.`,
-          ...month.lines.map((l) => line(l, month.partnerName)),
-        )
-      }
-      blocks.push(lines.join('\n'))
     }
-    return blocks.join('\n\n')
-  },
-})
+    blocks.push(lines.join('\n'))
+  }
+  return blocks.join('\n\n')
+}
