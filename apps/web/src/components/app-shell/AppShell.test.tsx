@@ -193,9 +193,11 @@ describe('App shell sidebar (≥ md)', () => {
     expect(
       within(header()).queryByRole('button', { name: 'Actions de la page' }),
     ).toBeNull()
-    expect(
-      within(header()).getByRole('button', { name: 'Compte, Owner Test' }),
-    ).toBeInTheDocument()
+    // The avatar from `md` up only: a phone signs out in Réglages (#714).
+    const account = within(header()).getByRole('button', {
+      name: 'Compte, Owner Test',
+    })
+    expect(account.parentElement).toHaveClass('max-md:hidden')
   })
 
   it('is yellow with « Staging » on staging (#454)', async () => {
