@@ -106,16 +106,23 @@ function TabBar({ className, children, ...props }: TabBarProps) {
   )
 }
 
-/** The edge's blur layers: the deeper, the stronger (#756). */
+/**
+ * The edge's blur layers (#756): each one twice as strong as the one before,
+ * faded in a little lower, so the blur grows smoothly from nothing at the
+ * top of the edge to its strongest at the bottom of the screen.
+ */
 const EDGE_LAYERS = [
-  { blur: 1, from: 0, to: 35 },
-  { blur: 3, from: 25, to: 65 },
-  { blur: 8, from: 50, to: 90 },
+  { blur: 0.5, from: 0, to: 25 },
+  { blur: 1, from: 12, to: 37 },
+  { blur: 2, from: 25, to: 50 },
+  { blur: 4, from: 37, to: 62 },
+  { blur: 8, from: 50, to: 75 },
+  { blur: 16, from: 62, to: 87 },
 ] as const
 
 /**
  * The page's edge under the bar (#756, as iOS 26 does behind its tab bar):
- * from a little above the capsule to the bottom of the screen, what scrolls
+ * from 88px above the capsule to the bottom of the screen, what scrolls
  * there blurs more and more and fades into the background, so the capsule
  * reads on any content. Layers of growing blur, each faded in by a mask;
  * the background's tint alone where the glass is opaque
@@ -126,7 +133,7 @@ function TabBarEdge() {
     <div
       aria-hidden
       data-slot="tab-bar-edge"
-      className="pointer-events-none absolute inset-x-0 -top-8 bottom-0"
+      className="pointer-events-none absolute inset-x-0 -top-[88px] bottom-0"
     >
       {EDGE_LAYERS.map(({ blur, from, to }) => {
         const mask = `linear-gradient(to bottom, transparent ${from}%, black ${to}%)`
@@ -143,7 +150,14 @@ function TabBarEdge() {
           />
         )
       })}
-      <div className="from-background/0 via-background/45 to-background/85 absolute inset-0 bg-gradient-to-b" />
+      <div
+        className="absolute inset-0"
+        style={{
+          // An eased ramp: the tint creeps in, never a visible start.
+          background:
+            'linear-gradient(to bottom, transparent 0%, color-mix(in oklab, var(--background) 8%, transparent) 30%, color-mix(in oklab, var(--background) 30%, transparent) 55%, color-mix(in oklab, var(--background) 60%, transparent) 78%, color-mix(in oklab, var(--background) 80%, transparent) 100%)',
+        }}
+      />
     </div>
   )
 }
