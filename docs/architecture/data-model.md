@@ -338,7 +338,7 @@ These 13 tables are covered by [`docs/domain/auth-and-sessions.md`](../domain/au
 
 ### Notifications
 
-- **`push_subscriptions`**, **`notification_preferences`**, **`notification_settings`**, **`notification_queue`** (#721, [notifications](../domain/notifications.md)) — private: a device's Web Push subscription (https endpoint, base64url keys, name 1–60, unique `(user_id, endpoint)`; deleted only on a 404 / 410 from the push service), quiet hours and daily digest (minutes 0–1439, start ≠ end, one row per user), a kind's choice (on / off, channel, reminder time and days both or neither, days 1–127, kind `^[a-z][a-z0-9_]*$`), the notifications waiting to go (title 1–80, body ≤ 160, **no `€`, no figure with cents, no run of five digits**, url a path of the app; DB checks).
+- **`push_subscriptions`**, **`notification_preferences`**, **`notification_settings`**, **`notification_queue`** (#721, [notifications](../domain/notifications.md)) — private: a device's Web Push subscription (https endpoint, base64url keys, name 1–60, unique `(user_id, endpoint)`; deleted only on a 404 / 410 from the push service), quiet hours and daily digest (minutes 0–1439, start ≠ end, one row per user), a kind's choice (on / off, channel, reminder time and days both or neither, days 1–127, kind `^[a-z][a-z0-9_]*$`, `only_if_nothing_noted` on `note_my_day` only, #723), the notifications waiting to go (title 1–80, body ≤ 160, **no `€`, no figure with cents, no run of five digits**, url a path of the app; DB checks).
 - **`web_push_keys`** (#721) — global, one row at most (`singleton`): the server's VAPID key pair when the environment gives none.
 
 ### Access

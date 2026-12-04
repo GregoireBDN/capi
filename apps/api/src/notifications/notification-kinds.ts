@@ -46,6 +46,11 @@ export interface NotificationKindDefinition {
   defaultChannel: NotificationChannel
   /** A reminder: its default time (minutes after midnight) and days. */
   reminder?: { defaultAtMinute: number; defaultDays: number }
+  /**
+   * Offers « Seulement si je n'ai rien noté aujourd'hui » (#723), with this
+   * default; absent = no such option.
+   */
+  onlyIfNothingNoted?: boolean
 }
 
 /** Every day of the week, as `remind_days` bits (bit 0 = Monday). */
@@ -77,7 +82,9 @@ export const NOTIFICATION_KINDS: Readonly<
 > = {
   // Rappels
   note_my_day: later('reminders', true, {
+    live: true,
     reminder: { defaultAtMinute: 21 * 60, defaultDays: EVERY_DAY },
+    onlyIfNothingNoted: true,
   }),
   statement_to_import: later('reminders', true, {
     reminder: { defaultAtMinute: 10 * 60, defaultDays: SATURDAY },

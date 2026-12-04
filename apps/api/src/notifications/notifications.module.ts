@@ -4,6 +4,7 @@ import { NotificationSettingsService } from './notification-settings.service'
 import { NotificationsController } from './notifications.controller'
 import { NotificationsJob } from './notifications.job'
 import { NotificationsService } from './notifications.service'
+import { NoteMyDayReminder } from './reminders/note-my-day.reminder'
 import { UnsubscribeController } from './unsubscribe.controller'
 import { WebPushService } from './web-push.service'
 
@@ -16,6 +17,7 @@ import { WebPushService } from './web-push.service'
     NotificationsService,
     NotificationSettingsService,
     NotificationsJob,
+    NoteMyDayReminder,
   ],
   exports: [NotificationsService, NotificationsJob],
 })
