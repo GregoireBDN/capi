@@ -50,14 +50,17 @@ export function MonthBarSlot() {
       <div className="mx-auto w-full max-w-5xl px-4 pt-4 sm:px-6">
         <div
           data-slot="month-toolbar-bar"
-          className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3"
+          // Side by side as long as the month keeps room for ‹ · month · ›
+          // (12rem); under the tabs otherwise, as on a phone held sideways
+          // beside the sidebar (844px, #684).
+          className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center md:gap-3"
         >
           {tabs && (
             <div className={cn(BAR, 'md:w-[15rem] md:shrink-0')}>
               <MovementsTabs current={tabs.current} month={tabs.month} />
             </div>
           )}
-          <div className={cn(BAR, 'md:min-w-0 md:flex-1')}>
+          <div className={cn(BAR, 'md:min-w-[12rem] md:flex-1')}>
             <div
               ref={setMonthSlot}
               data-page-month

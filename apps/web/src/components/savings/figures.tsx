@@ -36,10 +36,12 @@ export function Stat({
   tone?: Tone
 }) {
   return (
-    <div className="bg-muted/50 @container min-w-0 rounded-lg px-3 py-2">
+    <div className="bg-muted/50 @container min-w-0 rounded-lg px-2 py-2">
       <p
         className={cn(
-          'text-[clamp(0.85rem,14cqi,1.05rem)] font-semibold whitespace-nowrap tabular-nums',
+          // Sized on the tile: at 320px « +1 184 € » was wider than a
+          // half (#684).
+          'text-[clamp(0.7rem,17cqi,1.05rem)] font-semibold whitespace-nowrap tabular-nums',
           TONE_TEXT[tone],
         )}
       >
@@ -64,8 +66,9 @@ export function FigureRow({
   dot?: string
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 text-sm">
-      <span className="text-muted-foreground flex min-w-0 items-center gap-1.5 break-normal">
+    // The figure goes under the label when both don't fit (320px, #684).
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
+      <span className="text-muted-foreground flex items-center gap-1.5 break-normal">
         {dot && (
           <span
             aria-hidden
@@ -76,7 +79,7 @@ export function FigureRow({
       </span>
       <span
         className={cn(
-          'font-medium whitespace-nowrap tabular-nums',
+          'ml-auto font-medium whitespace-nowrap tabular-nums',
           TONE_TEXT[tone],
         )}
       >

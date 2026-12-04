@@ -115,8 +115,10 @@ export function ForecastPath({
         />
       </span>
       <span
+        // A container: the figures are sized on its width (`cqi`), so a
+        // third of a 320px phone holds « 6 293 € » (#684).
         className={cn(
-          'relative grid pt-2.5 pb-2',
+          '@container relative grid pt-2.5 pb-2',
           steps.length === 3 ? 'grid-cols-3' : 'grid-cols-2',
         )}
       >
@@ -143,7 +145,9 @@ export function ForecastPath({
             <span
               className={cn(
                 'mt-1 font-bold whitespace-nowrap tabular-nums',
-                step.large ? 'text-lg leading-tight' : 'text-sm',
+                step.large
+                  ? 'text-[min(var(--text-lg),8cqi)] leading-tight'
+                  : 'text-[min(var(--text-sm),7cqi)]',
                 step.value,
               )}
             >

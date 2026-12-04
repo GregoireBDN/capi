@@ -108,14 +108,16 @@ export function Tile({
   return (
     <div
       className={cn(
-        'bg-muted/50 @container min-w-0 rounded-lg px-3 py-2',
+        // Narrow padding and a figure sized on the tile: at 320px half the
+        // card is narrower than « +1 554 € » at 0.8rem (#684).
+        'bg-muted/50 @container min-w-0 rounded-lg px-2 py-2',
         className,
       )}
     >
       <p className="text-muted-foreground truncate text-xs">{label}</p>
       <p
         className={cn(
-          'text-[clamp(0.8rem,14cqi,1.15rem)] font-semibold whitespace-nowrap tabular-nums',
+          'text-[clamp(0.7rem,15cqi,1.15rem)] font-semibold whitespace-nowrap tabular-nums',
           tone(cents),
         )}
       >

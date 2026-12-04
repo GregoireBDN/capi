@@ -140,19 +140,23 @@ function EnvelopeList({
     )
   }
   return (
-    <ul
-      className="grid grid-cols-3 gap-2 px-1 pt-1"
-      aria-label="Budgets suivis du mois"
-    >
-      {data.items.map((item) => (
-        <EnvelopeTile
-          key={item.categoryId}
-          item={item}
-          live={data.current}
-          onAdd={() => onAdd(item.categoryId)}
-        />
-      ))}
-    </ul>
+    // Three tiles a row, two on a 320px phone: a third left each one
+    // narrower than « 1 234 € » or « Courses » (#684).
+    <div className="@container">
+      <ul
+        className="grid grid-cols-2 gap-2 px-1 pt-1 @[270px]:grid-cols-3"
+        aria-label="Budgets suivis du mois"
+      >
+        {data.items.map((item) => (
+          <EnvelopeTile
+            key={item.categoryId}
+            item={item}
+            live={data.current}
+            onAdd={() => onAdd(item.categoryId)}
+          />
+        ))}
+      </ul>
+    </div>
   )
 }
 
@@ -191,7 +195,7 @@ function EnvelopeTile({
         type="button"
         aria-label={`Ajouter une dépense ${item.name}`}
         onClick={onAdd}
-        className="bg-muted/50 hover:bg-muted focus-visible:ring-ring/50 relative flex h-full w-full min-w-0 flex-col items-center gap-1 rounded-2xl px-1.5 pt-2.5 pb-2 text-center outline-none focus-visible:ring-[3px]"
+        className="bg-muted/50 hover:bg-muted focus-visible:ring-ring/50 relative flex h-full w-full min-w-0 flex-col items-center gap-1 rounded-2xl px-1 pt-2.5 pb-2 text-center outline-none focus-visible:ring-[3px]"
       >
         <span
           role="meter"
@@ -220,7 +224,7 @@ function EnvelopeTile({
             ? `−${formatWholeEuros(-item.remainingCents)}`
             : formatWholeEuros(item.remainingCents)}
         </span>
-        <span className="text-muted-foreground line-clamp-2 text-xs leading-tight break-normal">
+        <span className="text-muted-foreground line-clamp-3 max-w-full text-xs leading-tight hyphens-auto wrap-anywhere">
           {item.name}
         </span>
         <span
