@@ -101,7 +101,8 @@ export function YearReviewPage({ year, onYearChange }: YearReviewPageProps) {
         onYearChange={onYearChange}
       />
       <PageHeader
-        title="Bilan de l’année"
+        // One « Bilans » page, « Mois · Année » on its toolbar (#712).
+        title="Bilans"
         description={data ? describe(data) : 'L’année d’un coup d’œil'}
       />
       {query.isError && !data ? (

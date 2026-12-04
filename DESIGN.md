@@ -287,7 +287,7 @@ Motion is short and physical, like iOS. The `Sidebar`'s sheet, where it is used,
 - **Language:** French, for one owner. The interface says « vous ».
 - **Few words.** A row carries its name, an amount, maybe a bar and one short line; secondary facts become small icons and the words go in the detail sheet. Text-heavy cards are rejected.
 - **Capitalisation:** sentence case everywhere (« Nouvelle opération », « Bilan du mois »).
-- **Names that stay:** Comptes, Opérations, Mouvements (Résumé · Opérations), Budget (Budget · Abonnements), Épargne, Enveloppes, Dépenses partagées, Relevés, Bilan du mois, Réglages. One word per concept.
+- **Names that stay:** Comptes, Opérations, Mouvements (Résumé · Opérations), Budget (Budget · Abonnements), Bilans (Mois · Année), Épargne, Enveloppes, Dépenses partagées, Relevés, Réglages. One word per concept.
 - **Actions** are verbs naming the result (« Enregistrer », « Importer », « Compenser », « Résilier »), never « OK ».
 - **Empty states:** an icon, one short line, why, and the action that fixes it (`EmptyState`).
 - **Numbers and dates:** `1 234,56 €`, « 16 nov. », « Nov. 2026 » on a phone; amounts in cents until displayed; dates are calendar days, never shifted by a time zone.

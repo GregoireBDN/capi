@@ -1,7 +1,6 @@
 import {
   ActivityIcon,
   BitcoinIcon,
-  CalendarRangeIcon,
   FileUpIcon,
   HouseIcon,
   LandmarkIcon,
@@ -23,7 +22,6 @@ export interface NavItem {
     | 'spending'
     | 'budget'
     | 'monthReview'
-    | 'yearReview'
     | 'savings'
     | 'owed'
     | 'crypto'
@@ -39,7 +37,8 @@ export interface NavItem {
   /**
    * Sub-pages out of the sidebar whose current entry is this one (#393:
    * Opérations, Mouvements' second tab since #498, highlights « Mouvements »;
-   * Abonnements, Budget's second tab, highlights « Budget », #711).
+   * Abonnements, Budget's second tab, highlights « Budget », #711; the year's
+   * review highlights « Bilans », #712).
    */
   alsoActiveOn?: readonly string[]
   /**
@@ -132,17 +131,13 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         alsoActiveOn: [ROUTES.subscriptions],
         tab: { label: 'Budget' },
       },
+      // The month's and the year's reviews, « Mois · Année » (#712): the
+      // year (#666) keeps « Bilans » current.
       {
-        label: 'Bilan du mois',
+        label: 'Bilans',
         to: ROUTES.monthReview,
         icon: NotebookPenIcon,
-        tone: 'violet',
-      },
-      // The year at a glance (#666).
-      {
-        label: 'Bilan de l’année',
-        to: ROUTES.yearReview,
-        icon: CalendarRangeIcon,
+        alsoActiveOn: [ROUTES.yearReview],
         tone: 'violet',
       },
     ],
