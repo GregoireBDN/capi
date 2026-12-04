@@ -77,7 +77,7 @@ const at = (paris: string) => new Date(`2026-12-04T${paris}:00+01:00`)
 /** A subscription as a browser would give it (fake keys, fake service). */
 function device(name: string) {
   return {
-    endpoint: `https://push.exemple.test/${name}`,
+    endpoint: `https://fcm.googleapis.com/fcm/send/${name}`,
     p256dh: 'B'.repeat(87),
     auth: 'a'.repeat(22),
     deviceName: name,
@@ -179,8 +179,8 @@ describe.skipIf(!process.env.DATABASE_URL)('NotificationsService', () => {
         ),
       ).toBe('sent')
       expect(pushes.map((push) => push.endpoint).sort()).toEqual([
-        'https://push.exemple.test/iphone',
-        'https://push.exemple.test/mac',
+        'https://fcm.googleapis.com/fcm/send/iphone',
+        'https://fcm.googleapis.com/fcm/send/mac',
       ])
       // The payload: a short title, the page, the badge; never an amount.
       expect(pushes[0].payload).toMatchInlineSnapshot(`
@@ -214,7 +214,7 @@ describe.skipIf(!process.env.DATABASE_URL)('NotificationsService', () => {
         at('10:00'),
       )
       expect(pushes.map((push) => push.endpoint)).toEqual([
-        'https://push.exemple.test/owner-phone',
+        'https://fcm.googleapis.com/fcm/send/owner-phone',
       ])
     })
   })
@@ -229,9 +229,9 @@ describe.skipIf(!process.env.DATABASE_URL)('NotificationsService', () => {
           device('busy'),
           device('ok'),
         ])
-      status.set('https://push.exemple.test/gone', 410)
-      status.set('https://push.exemple.test/missing', 404)
-      status.set('https://push.exemple.test/busy', 503)
+      status.set('https://fcm.googleapis.com/fcm/send/gone', 410)
+      status.set('https://fcm.googleapis.com/fcm/send/missing', 404)
+      status.set('https://fcm.googleapis.com/fcm/send/busy', 503)
       await service.notify(
         'budget_over',
         { title: 'Budget Courses dépassé', url: '/budget' },
@@ -241,6 +241,30 @@ describe.skipIf(!process.env.DATABASE_URL)('NotificationsService', () => {
         .select({ name: pushSubscriptionsTable.deviceName })
         .from(pushSubscriptionsTable)
       expect(left.map((row) => row.name).sort()).toEqual(['busy', 'ok'])
+    })
+  })
+
+  it('never calls a stored device that is not a known push service (#764)', async () => {
+    await inRollback(async ({ tx, service, pushes }) => {
+      // A row from before the check: an internal host, never called.
+      await tx
+        .insert(pushSubscriptionsTable)
+        .values([
+          { ...device('internal'), endpoint: 'https://db.internal/x' },
+          device('ok'),
+        ])
+      await service.notify(
+        'budget_over',
+        { title: 'Budget Courses dépassé', url: '/budget' },
+        at('10:00'),
+      )
+      expect(pushes.map((push) => push.endpoint)).toEqual([
+        'https://fcm.googleapis.com/fcm/send/ok',
+      ])
+      const left = await tx
+        .select({ name: pushSubscriptionsTable.deviceName })
+        .from(pushSubscriptionsTable)
+      expect(left.map((row) => row.name)).toEqual(['ok'])
     })
   })
 
@@ -469,7 +493,10 @@ describe.skipIf(!process.env.DATABASE_URL)('NotificationsService', () => {
         await refused(tx, (sp) =>
           sp
             .insert(pushSubscriptionsTable)
-            .values({ ...device('a'), endpoint: 'http://push.exemple.test/a' }),
+            .values({
+              ...device('a'),
+              endpoint: 'http://fcm.googleapis.com/fcm/send/a',
+            }),
         )
         await refused(tx, (sp) =>
           sp
