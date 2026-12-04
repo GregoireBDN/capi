@@ -172,7 +172,7 @@ export function StartSharedBudgetSheet({
         <FormSheetBody>
           <ChoiceList
             label="Avec qui"
-            value={create.isPending ? (create.variables ?? null) : null}
+            value={create.isPending ? create.variables : null}
             choices={candidates.map((c) => ({
               id: c.contactId,
               label: c.name,

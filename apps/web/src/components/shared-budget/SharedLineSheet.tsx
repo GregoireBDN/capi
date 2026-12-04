@@ -176,7 +176,7 @@ function LineForm({
       </Field>
       <IconPicker
         value={icon}
-        onChange={(next) => setIcon(next as CategoryIconName)}
+        onChange={(next) => setIcon(next)}
         label="Icône"
         color={line?.color ?? 'var(--primary)'}
       />
