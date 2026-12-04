@@ -50,14 +50,6 @@ type Scenario = {
   step?: Step
 }
 
-const openNav: Step = async (page) => {
-  const trigger = page.getByRole('button', { name: 'Ouvrir le menu' })
-  // ≥ md the sidebar is a fixed column (the header's ☰ folds it): nothing
-  // to open.
-  if (!(await trigger.isVisible())) return
-  await trigger.click()
-  await page.getByRole('dialog').waitFor()
-}
 /** The header's avatar: the account menu (#386). */
 const openAccountMenu: Step = async (page) => {
   await page.getByRole('button', { name: /^Compte, / }).click()
@@ -152,7 +144,8 @@ const SCENARIOS: Array<Scenario> = [
     },
   },
   { name: 'net-worth', path: '/net-worth' },
-  { name: 'shell-nav', path: '/dashboard', step: openNav },
+  // The phone's Menu screen, opened from the tab bar (#709).
+  { name: 'shell-menu', path: '/menu' },
   { name: 'shell-account', path: '/dashboard', step: openAccountMenu },
   { name: 'spending', path: '/spending' },
   // Revenus and Épargne, the other two parts of Mouvements (#410).

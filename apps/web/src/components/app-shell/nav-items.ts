@@ -3,6 +3,7 @@ import {
   BitcoinIcon,
   CalendarRangeIcon,
   FileUpIcon,
+  HouseIcon,
   LandmarkIcon,
   LayoutDashboardIcon,
   NotebookPenIcon,
@@ -12,6 +13,7 @@ import {
   UsersRoundIcon,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import type { NavTileTone } from '@capi/ui'
 import { isMonth } from '#/lib/calendar'
 import { ROUTES } from '#/lib/routes'
 
@@ -41,6 +43,18 @@ export interface NavItem {
    * Opérations, Mouvements' second tab since #498, highlights « Mouvements »).
    */
   alsoActiveOn?: readonly string[]
+  /**
+   * A place of the phone's tab bar (#709): its name there, and its icon
+   * when it differs. Every other page is a tile of the Menu screen.
+   */
+  tab?: {
+    label: string
+    icon?: LucideIcon
+    /** Pages opened from it that keep it current (the dashboard's cards). */
+    alsoActiveOn?: readonly string[]
+  }
+  /** The hue of its tile on the phone's Menu screen (#709). */
+  tone?: NavTileTone
 }
 
 /**
@@ -94,6 +108,12 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         label: 'Tableau de bord',
         to: ROUTES.dashboard,
         icon: LayoutDashboardIcon,
+        // Its cards open the forecast and the net worth: still « Accueil ».
+        tab: {
+          label: 'Accueil',
+          icon: HouseIcon,
+          alsoActiveOn: [ROUTES.forecast, ROUTES.netWorth],
+        },
       },
       // Opérations is its second tab (#498, a sub-page since #393): it
       // keeps « Mouvements » current, and the « À revoir » count sits here.
@@ -103,40 +123,66 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: ActivityIcon,
         badge: 'reviewCount',
         alsoActiveOn: [ROUTES.transactions],
+        tab: { label: 'Mouvements' },
       },
-      { label: 'Budget', to: ROUTES.budget, icon: TargetIcon },
+      {
+        label: 'Budget',
+        to: ROUTES.budget,
+        icon: TargetIcon,
+        tab: { label: 'Budget' },
+      },
       {
         label: 'Bilan du mois',
         to: ROUTES.monthReview,
         icon: NotebookPenIcon,
+        tone: 'violet',
       },
       // The year at a glance (#666).
       {
         label: 'Bilan de l’année',
         to: ROUTES.yearReview,
         icon: CalendarRangeIcon,
+        tone: 'violet',
       },
-      { label: 'Abonnements', to: ROUTES.subscriptions, icon: RepeatIcon },
+      {
+        label: 'Abonnements',
+        to: ROUTES.subscriptions,
+        icon: RepeatIcon,
+        tone: 'orange',
+      },
     ],
   },
   {
     label: 'Patrimoine',
     items: [
-      { label: 'Comptes', to: ROUTES.accounts, icon: LandmarkIcon },
-      { label: 'Épargne', to: ROUTES.savings, icon: PiggyBankIcon },
-      { label: 'Crypto', to: ROUTES.crypto, icon: BitcoinIcon },
+      {
+        label: 'Comptes',
+        to: ROUTES.accounts,
+        icon: LandmarkIcon,
+        tone: 'blue',
+      },
+      {
+        label: 'Épargne',
+        to: ROUTES.savings,
+        icon: PiggyBankIcon,
+        tone: 'green',
+      },
+      { label: 'Crypto', to: ROUTES.crypto, icon: BitcoinIcon, tone: 'amber' },
       // What people owe the owner, both ways on its page (#359).
       {
         label: 'Dépenses partagées',
         to: ROUTES.owed,
         icon: UsersRoundIcon,
         badge: 'owedTotal',
+        tone: 'pink',
       },
     ],
   },
   {
     label: 'Outils',
-    items: [{ label: 'Relevés', to: ROUTES.import, icon: FileUpIcon }],
+    items: [
+      { label: 'Relevés', to: ROUTES.import, icon: FileUpIcon, tone: 'muted' },
+    ],
   },
 ]
 
@@ -144,6 +190,36 @@ export const NAV_GROUPS: readonly NavGroup[] = [
 export const NAV_ITEMS: readonly NavItem[] = NAV_GROUPS.flatMap(
   (group) => group.items,
 )
+
+/**
+ * The phone's tab bar (#709, the owner's « B · Le + au centre »): Accueil,
+ * Mouvements, Budget; the « + » sits between Mouvements and Budget and
+ * « Menu » ends it (`AppTabBar`).
+ */
+export const PHONE_TABS: readonly NavItem[] = NAV_ITEMS.filter(
+  (item) => item.tab !== undefined,
+)
+
+/** The pages without a tab: the tiles of the phone's Menu screen (#709). */
+export const MENU_ITEMS: readonly NavItem[] = NAV_ITEMS.filter(
+  (item) => item.tab === undefined,
+)
+
+/**
+ * The tab bar's current place on `pathname`: a tab's page or its
+ * sub-pages, else « Menu », which every other page is reached from (the
+ * Menu screen, its tiles' pages, Réglages).
+ */
+export function currentPhoneTab(pathname: string): string {
+  const tab = PHONE_TABS.find(
+    (item) =>
+      isNavEntryActive(pathname, item) ||
+      (item.tab?.alsoActiveOn ?? []).some((to) =>
+        isNavItemActive(pathname, to),
+      ),
+  )
+  return tab?.to ?? ROUTES.menu
+}
 
 /**
  * The settings pages (#261, #300): the Réglages list, its sections' screens

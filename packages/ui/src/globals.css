@@ -108,6 +108,15 @@
   box-shadow: var(--glass-shadow-chrome);
 }
 
+/* The chrome at the bottom of a phone: the tab bar (#709). The same glass,
+   its shadow above, on the page's side. */
+@utility glass-chrome-bottom {
+  background-color: var(--glass-chrome);
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
+  box-shadow: var(--glass-shadow-chrome-bottom);
+}
+
 /* A floating panel: sheet, dialog, popover, menu, toast. Nothing inside it
    blurs again. */
 @utility glass-panel {
@@ -445,6 +454,7 @@
   --glass-solid-edge: inset 0 1px 0 rgb(255 255 255 / 25%);
   --glass-shadow: rgb(15 23 42 / 35%);
   --glass-shadow-chrome: 0 10px 24px -14px var(--glass-shadow);
+  --glass-shadow-chrome-bottom: 0 -10px 24px -14px var(--glass-shadow);
   --glass-shadow-sm:
     0 0 0 1px rgb(15 23 42 / 6%), 0 4px 12px -8px rgb(15 23 42 / 25%);
   --glass-shadow-md:
@@ -721,9 +731,9 @@
 }
 
 /*
- * The phone's navigation sheet (`Sidebar` below `md`, #446): it slides in
- * whole from the left on an iOS-like curve and its backdrop fades in step,
- * the same timing the app's swipe settles with (`useSidebarSwipe`). The
+ * The `Sidebar`'s sheet below `md` (#446; the app navigates with a tab bar
+ * there since #709): it slides in whole from the left on an iOS-like curve
+ * and its backdrop fades in step. The
  * `Sheet`'s short fade-and-slide is replaced here. Unlayered: it wins over
  * the animation utilities. The backdrop is the portal sibling just before
  * the sheet.

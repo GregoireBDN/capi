@@ -119,7 +119,8 @@ function RootDocument({ children }: { children: React.ReactNode }) {
             <ServiceWorkerUpdates />
             <TanStackDevtools
               config={{
-                position: 'bottom-right',
+                // Off the phone's tab bar (#709), in development only.
+                position: 'middle-right',
               }}
               plugins={[
                 {
