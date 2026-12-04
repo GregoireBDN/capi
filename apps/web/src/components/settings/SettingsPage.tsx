@@ -8,7 +8,7 @@ import {
   TagsIcon,
   TriangleAlertIcon,
   UserIcon,
-  UserPlusIcon,
+  UsersRoundIcon,
   UsersIcon,
 } from 'lucide-react'
 import type { UserDto } from '#/api/types.gen'
@@ -16,7 +16,7 @@ import { accessTokensQuery } from '#/components/access-tokens/queries'
 import { PageHeader } from '#/components/app-shell/PageHeader'
 import { grantsQuery } from '#/components/oauth/queries'
 import { contactsQuery } from '#/components/owed/queries'
-import { invitationsQuery } from '#/components/invitations/queries'
+import { adminUsersQuery } from '#/components/admin-users/queries'
 import { passkeysQuery } from '#/components/passkeys/queries'
 import { rulesQuery } from '#/components/rules/queries'
 import { sessionsQuery } from '#/components/sessions/queries'
@@ -43,7 +43,7 @@ export function SettingsPage({ user }: { user: UserDto }) {
   const grants = useQuery(grantsQuery)
   const contacts = useQuery(contactsQuery())
   const admin = user.role === 'admin'
-  const invitations = useQuery({ ...invitationsQuery, enabled: admin })
+  const users = useQuery({ ...adminUsersQuery, enabled: admin })
 
   const activeCategories = categories.data?.filter((c) => !c.archivedAt)
 
@@ -138,19 +138,19 @@ export function SettingsPage({ user }: { user: UserDto }) {
         </SettingsGroup>
 
         {admin && (
-          <SettingsGroup label="Amis">
+          <SettingsGroup label="Administration">
             <SettingsLinkRow
-              to={ROUTES.settingsFriends}
-              icon={UserPlusIcon}
+              to={ROUTES.settingsUsers}
+              icon={UsersRoundIcon}
               tone="success"
-              title="Inviter un ami"
+              title="Utilisateurs"
               state={
-                invitations.data
+                users.data
                   ? countLabel(
-                      invitations.data.length,
-                      'invitation en attente',
-                      'invitations en attente',
-                      'Chacun son compte',
+                      users.data.length,
+                      'compte',
+                      'comptes',
+                      'Inviter',
                     )
                   : null
               }

@@ -1331,6 +1331,174 @@
         ]
       }
     },
+    "/api/admin/users": {
+      "get": {
+        "description": "Name, email, state, last sign-in and how many accounts: never an amount or any other data of the user.",
+        "operationId": "AdminUsersController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminUserDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": "Not an admin, or no such user."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Every account of the instance (admin)",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/admin/users/{id}/suspend": {
+      "post": {
+        "description": "They can no longer sign in; their sessions, access tokens and OAuth grants are revoked at once.",
+        "operationId": "AdminUsersController_suspend",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": "Not an admin, or no such user."
+          },
+          "409": {
+            "description": "Yourself, an admin, or not an active account."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Suspend a user (admin)",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/admin/users/{id}/reactivate": {
+      "post": {
+        "operationId": "AdminUsersController_reactivate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": "Not an admin, or no such user."
+          },
+          "409": {
+            "description": "Yourself, an admin, or not suspended."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Lift a suspension (admin)",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
+    "/api/admin/users/{id}": {
+      "delete": {
+        "description": "Same deletion as their own (#547). Needs a fresh session of the admin.",
+        "operationId": "AdminUsersController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": "Not an admin, or no such user."
+          },
+          "409": {
+            "description": "Yourself or an admin."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Delete a user and all their data (admin)",
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
     "/api/notifications/push-key": {
       "get": {
         "operationId": "NotificationsController_pushKey",
@@ -12279,6 +12447,78 @@
         "required": [
           "code",
           "name"
+        ]
+      },
+      "AdminUserDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "user"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "active",
+              "suspended",
+              "invited"
+            ]
+          },
+          "you": {
+            "type": "boolean",
+            "description": "The signed-in admin."
+          },
+          "lastSignInAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "accounts": {
+            "type": "number",
+            "nullable": true,
+            "description": "How many accounts; null for an invited user."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "invitationId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The pending invitation of an invited user."
+          },
+          "invitationExpiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "role",
+          "state",
+          "you",
+          "lastSignInAt",
+          "accounts",
+          "createdAt",
+          "invitationId",
+          "invitationExpiresAt"
         ]
       },
       "PushKeyDto": {

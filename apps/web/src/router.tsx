@@ -52,10 +52,13 @@ declare module '@tanstack/react-router' {
      */
     monthBar?: boolean
     /**
-     * One of Mouvements' two tabs (#498): « Résumé · Opérations » under the
-     * month, in the month bar.
+     * One of a page's two tabs, on the month's toolbar: Mouvements'
+     * « Résumé · Opérations » (#498), Budget's « Budget · Abonnements »
+     * (#711).
      */
-    movementsTab?: 'summary' | 'operations'
+    pageTabs?:
+      | { page: 'movements'; tab: 'summary' | 'operations' }
+      | { page: 'budget'; tab: 'budget' | 'subscriptions' }
   }
   interface Register {
     router: ReturnType<typeof getRouter>

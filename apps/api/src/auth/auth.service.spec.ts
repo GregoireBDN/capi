@@ -55,6 +55,8 @@ describe('AuthService', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     env.smtpEnabled = true
+    // createSession dates the sign-in of a user who isn't suspended (#560).
+    mockDb.update.mockReturnValue(buildChain([{ id: 'new-id' }]))
     service = new AuthService(
       { db: mockDb } as never,
       mockJwt as unknown as JwtService,

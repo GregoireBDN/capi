@@ -78,6 +78,8 @@ describe('AuthService email verification tokens', () => {
       ) // user
       .mockReturnValueOnce(buildChain([{}], inserted)) // verification token
       .mockReturnValueOnce(buildChain([{}])) // session refresh token
+    // The sign-in dated, the user not suspended (#560).
+    mockDb.update.mockReturnValue(buildChain([{ id: 'user-1' }]))
 
     await service.register({
       email: 'new@test.com',
