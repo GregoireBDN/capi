@@ -16,7 +16,7 @@ export const userRoleEnum = pgEnum('user_role', USER_ROLES)
 /**
  * The admin account's address (#704): the owner's with `+admin` before the
  * domain, delivered to the same mailbox. The same rule splits an existing
- * owner in migration 0070.
+ * owner in migration 0071.
  */
 export function adminAddress(email: string): string {
   const at = email.lastIndexOf('@')

@@ -4495,6 +4495,420 @@
         ]
       }
     },
+    "/api/shared-budgets": {
+      "get": {
+        "description": "The user’s shared budgets (#562) and the linked contacts a new one can be made with.",
+        "operationId": "SharedBudgetsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharedBudgetsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "List shared budgets",
+        "tags": [
+          "Budgets"
+        ]
+      },
+      "post": {
+        "description": "With a contact linked to their Capi account (#561); they join it from their budget page. Session only.",
+        "operationId": "SharedBudgetsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSharedBudgetDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharedBudgetSummaryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The contact is not linked."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown contact."
+          },
+          "409": {
+            "description": "A budget with them already exists."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Start a shared budget",
+        "tags": [
+          "Budgets"
+        ]
+      }
+    },
+    "/api/shared-budgets/join": {
+      "post": {
+        "description": "Session only.",
+        "operationId": "SharedBudgetsController_join",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SharedBudgetRefDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown budget."
+          },
+          "409": {
+            "description": "Not an invitation to the user."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Join a shared budget",
+        "tags": [
+          "Budgets"
+        ]
+      }
+    },
+    "/api/shared-budgets/leave": {
+      "post": {
+        "description": "Also declines an invitation or cancels one. The user’s own data stays; the budget’s history stays with the other, and goes with the last one out. Session only.",
+        "operationId": "SharedBudgetsController_leave",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SharedBudgetRefDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown budget."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Leave a shared budget",
+        "tags": [
+          "Budgets"
+        ]
+      }
+    },
+    "/api/shared-budgets/month": {
+      "get": {
+        "description": "Writes the user’s own figures for the month, then reads both members’ per line (#562): target, total, each member’s part, compared like for like when a month is partial. Default: the current Europe/Paris month.",
+        "operationId": "SharedBudgetsController_month",
+        "parameters": [
+          {
+            "name": "budget",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "month",
+            "in": "query",
+            "schema": {
+              "example": "2026-11",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharedBudgetMonthDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown budget."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "A month of a shared budget",
+        "tags": [
+          "Budgets"
+        ]
+      }
+    },
+    "/api/shared-budgets/line": {
+      "get": {
+        "description": "The user’s own operations of the month in the line, and the other’s only where they share them.",
+        "operationId": "SharedBudgetsController_line",
+        "parameters": [
+          {
+            "name": "line",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "month",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "example": "2026-11",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharedLineDetailDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown line."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "A shared line’s operations",
+        "tags": [
+          "Budgets"
+        ]
+      }
+    },
+    "/api/shared-budgets/lines": {
+      "post": {
+        "description": "Session only.",
+        "operationId": "SharedBudgetsController_createLine",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSharedLineDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown budget."
+          },
+          "409": {
+            "description": "The user has not joined yet."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Add a shared line",
+        "tags": [
+          "Budgets"
+        ]
+      },
+      "put": {
+        "description": "Its name, icon, colour, or its target from a month on (earlier months keep theirs). Session only.",
+        "operationId": "SharedBudgetsController_updateLine",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSharedLineDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown line."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Change a shared line",
+        "tags": [
+          "Budgets"
+        ]
+      }
+    },
+    "/api/shared-budgets/lines/end": {
+      "post": {
+        "description": "From a month on; earlier months keep it. Session only.",
+        "operationId": "SharedBudgetsController_endLine",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EndSharedLineDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown line."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "End a shared line",
+        "tags": [
+          "Budgets"
+        ]
+      }
+    },
+    "/api/shared-budgets/categories": {
+      "put": {
+        "description": "The user’s own expense categories that fill the line, and whether the other reads their operations (off by default). Session only.",
+        "operationId": "SharedBudgetsController_map",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MapSharedLineDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "Not the user’s expense categories."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown line."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Choose the categories of a shared line",
+        "tags": [
+          "Budgets"
+        ]
+      }
+    },
     "/api/transactions": {
       "get": {
         "description": "Filtered and paginated, newest booking date first unless `sort` says otherwise (ties broken by id). `needsReview=true` is the review queue.",
@@ -16508,6 +16922,510 @@
             "description": "« Créer l'opération à l'avance » (#661): Capi creates each charge of a confirmed monthly or weekly debit as a manual expense on its day."
           }
         }
+      },
+      "SharedBudgetState": {
+        "type": "string",
+        "enum": [
+          "invited",
+          "waiting",
+          "joined",
+          "alone"
+        ],
+        "description": "`invited`: the other created it, the user has not joined yet; `waiting`: the user created it, the other has not joined yet; `joined`: both are in it; `alone`: the other left, the history stays."
+      },
+      "SharedBudgetSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "partnerName": {
+            "type": "string",
+            "description": "The other member, by the user’s own contact for them (their account name otherwise)."
+          },
+          "state": {
+            "description": "`invited`: the other created it, the user has not joined yet; `waiting`: the user created it, the other has not joined yet; `joined`: both are in it; `alone`: the other left, the history stays.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SharedBudgetState"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "partnerName",
+          "state"
+        ]
+      },
+      "SharedBudgetCandidateDto": {
+        "type": "object",
+        "properties": {
+          "contactId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "contactId",
+          "name"
+        ]
+      },
+      "SharedBudgetsDto": {
+        "type": "object",
+        "properties": {
+          "budgets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SharedBudgetSummaryDto"
+            }
+          },
+          "candidates": {
+            "description": "Linked contacts (#561) without a shared budget with the user yet.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SharedBudgetCandidateDto"
+            }
+          }
+        },
+        "required": [
+          "budgets",
+          "candidates"
+        ]
+      },
+      "CreateSharedBudgetDto": {
+        "type": "object",
+        "properties": {
+          "contactId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A contact linked to a Capi user (#561)."
+          }
+        },
+        "required": [
+          "contactId"
+        ]
+      },
+      "SharedBudgetRefDto": {
+        "type": "object",
+        "properties": {
+          "budgetId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "budgetId"
+        ]
+      },
+      "SharedBudgetMember": {
+        "type": "string",
+        "enum": [
+          "me",
+          "partner"
+        ]
+      },
+      "SharedMemberMonthDto": {
+        "type": "object",
+        "properties": {
+          "member": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SharedBudgetMember"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "nullable": true,
+            "description": "Their month: `partial` up to `dataUntil`, `empty`, or null when they never opened it.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PeriodStatus"
+              }
+            ]
+          },
+          "dataUntil": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "syncedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When they last wrote their figures (their last visit)."
+          },
+          "spentCents": {
+            "type": "number",
+            "description": "Integer cents, every line."
+          }
+        },
+        "required": [
+          "member",
+          "name",
+          "status",
+          "dataUntil",
+          "syncedAt",
+          "spentCents"
+        ]
+      },
+      "SharedLineStatus": {
+        "type": "string",
+        "enum": [
+          "under",
+          "warning",
+          "over"
+        ]
+      },
+      "SharedLineDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "icon": {
+            "nullable": true,
+            "description": "Icon shown with the category (a Lucide icon name).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CategoryIcon"
+              }
+            ]
+          },
+          "color": {
+            "type": "string",
+            "nullable": true
+          },
+          "targetCents": {
+            "type": "number",
+            "description": "Monthly target, integer cents."
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "description": "Month the target applies from."
+          },
+          "meCents": {
+            "type": "number"
+          },
+          "partnerCents": {
+            "type": "number"
+          },
+          "spentCents": {
+            "type": "number",
+            "description": "Both members."
+          },
+          "remainingCents": {
+            "type": "number"
+          },
+          "comparedCents": {
+            "type": "number",
+            "nullable": true,
+            "description": "Partial month: both members through `comparedThrough` (like for like)."
+          },
+          "paceCents": {
+            "type": "number",
+            "nullable": true,
+            "description": "Partial month: the target at an even pace through that day."
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SharedLineStatus"
+              }
+            ]
+          },
+          "categoryIds": {
+            "description": "The user’s own categories that fill this line.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "shareDetail": {
+            "type": "boolean",
+            "description": "Whether the user shows the other the detail of this line."
+          },
+          "partnerShares": {
+            "type": "boolean",
+            "description": "Whether the other shows the user their detail."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "icon",
+          "color",
+          "targetCents",
+          "effectiveFrom",
+          "meCents",
+          "partnerCents",
+          "spentCents",
+          "remainingCents",
+          "comparedCents",
+          "paceCents",
+          "status",
+          "categoryIds",
+          "shareDetail",
+          "partnerShares"
+        ]
+      },
+      "SharedBudgetTotalsDto": {
+        "type": "object",
+        "properties": {
+          "targetCents": {
+            "type": "number"
+          },
+          "spentCents": {
+            "type": "number"
+          },
+          "remainingCents": {
+            "type": "number"
+          },
+          "overCount": {
+            "type": "number"
+          },
+          "warningCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "targetCents",
+          "spentCents",
+          "remainingCents",
+          "overCount",
+          "warningCount"
+        ]
+      },
+      "SharedBudgetMonthDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "month": {
+            "type": "string",
+            "example": "2026-11"
+          },
+          "partnerName": {
+            "type": "string"
+          },
+          "state": {
+            "description": "`invited`: the other created it, the user has not joined yet; `waiting`: the user created it, the other has not joined yet; `joined`: both are in it; `alone`: the other left, the history stays.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SharedBudgetState"
+              }
+            ]
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SharedMemberMonthDto"
+            }
+          },
+          "comparedThrough": {
+            "type": "number",
+            "nullable": true,
+            "description": "A member’s month is partial: the day both are compared through."
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SharedLineDto"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/SharedBudgetTotalsDto"
+          }
+        },
+        "required": [
+          "id",
+          "month",
+          "partnerName",
+          "state",
+          "members",
+          "comparedThrough",
+          "lines",
+          "totals"
+        ]
+      },
+      "SharedOperationDto": {
+        "type": "object",
+        "properties": {
+          "bookedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "label": {
+            "type": "string"
+          },
+          "amountCents": {
+            "type": "number",
+            "description": "Positive when spent."
+          }
+        },
+        "required": [
+          "bookedOn",
+          "label",
+          "amountCents"
+        ]
+      },
+      "SharedLineDetailDto": {
+        "type": "object",
+        "properties": {
+          "mine": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SharedOperationDto"
+            }
+          },
+          "partner": {
+            "nullable": true,
+            "description": "Null when the other does not share their detail.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SharedOperationDto"
+            }
+          }
+        },
+        "required": [
+          "mine",
+          "partner"
+        ]
+      },
+      "CreateSharedLineDto": {
+        "type": "object",
+        "properties": {
+          "budgetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "icon": {
+            "nullable": false,
+            "description": "Icon shown with the category (a Lucide icon name).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CategoryIcon"
+              }
+            ]
+          },
+          "color": {
+            "type": "string",
+            "example": "#1baf7a"
+          },
+          "targetCents": {
+            "type": "number",
+            "description": "Monthly target, integer cents."
+          },
+          "month": {
+            "type": "string",
+            "example": "2026-11",
+            "description": "First month of the line."
+          }
+        },
+        "required": [
+          "budgetId",
+          "name",
+          "targetCents",
+          "month"
+        ]
+      },
+      "UpdateSharedLineDto": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "icon": {
+            "nullable": false,
+            "description": "Icon shown with the category (a Lucide icon name).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CategoryIcon"
+              }
+            ]
+          },
+          "color": {
+            "type": "string"
+          },
+          "targetCents": {
+            "type": "number",
+            "description": "New monthly target from `month` on, integer cents."
+          },
+          "month": {
+            "type": "string",
+            "example": "2026-11",
+            "description": "Month a new target applies from."
+          }
+        },
+        "required": [
+          "lineId",
+          "month"
+        ]
+      },
+      "EndSharedLineDto": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "month": {
+            "type": "string",
+            "example": "2026-11",
+            "description": "First month without the line."
+          }
+        },
+        "required": [
+          "lineId",
+          "month"
+        ]
+      },
+      "MapSharedLineDto": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "categoryIds": {
+            "description": "The user’s own expense categories that fill the line (any other mapping of them in this budget moves here).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "shareDetail": {
+            "type": "boolean",
+            "description": "Show the other the operations of these categories (off by default)."
+          }
+        },
+        "required": [
+          "lineId",
+          "categoryIds",
+          "shareDetail"
+        ]
       },
       "TransactionSort": {
         "type": "string",
