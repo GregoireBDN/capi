@@ -189,8 +189,9 @@ export class AuthController {
   @HttpCode(200)
   @ApiBody({ type: ForgotPasswordDto })
   @ApiOkResponse({ schema: { example: { success: true } } })
-  async forgotPassword(@Body() dto: ForgotPasswordDto) {
-    await this.authService.forgotPassword(dto)
+  forgotPassword(@Body() dto: ForgotPasswordDto) {
+    // Answers before any lookup or email: same answer, same time (#733).
+    this.authService.requestPasswordReset(dto)
     return { success: true }
   }
 

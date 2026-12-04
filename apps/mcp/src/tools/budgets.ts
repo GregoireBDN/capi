@@ -10,6 +10,7 @@ import type {
   EnvelopesDto,
   IncomeSuggestionsDto,
 } from '../api/types.js'
+import { sharedBudgetsText } from './shared-budget.js'
 import {
   euros,
   frenchDate,
@@ -69,7 +70,7 @@ export const budgetStatusTool = defineTool({
   name: 'budget_status',
   title: 'Budget du mois',
   description:
-    "Budget of one month: planned income per category vs what came in (transfers never; a partial month vs what was due by the data's last day), what the plan leaves to save, spent vs target per budgeted expense category (refunds deducted), totals and the biggest unbudgeted spending. Without planned income: the income to plan (confirmed recurring credits). Current month: tracked envelopes with the even pace.",
+    "Budget of one month: planned income per category vs what came in (transfers never; a partial month vs what was due by the data's last day), what the plan leaves to save, spent vs target per budgeted expense category (refunds deducted), totals, biggest unbudgeted spending. Without planned income: income to plan (confirmed recurring credits). Current month: tracked envelopes, even pace. Shared budgets too.",
   inputSchema: {
     month: z
       .string()
@@ -151,6 +152,9 @@ export const budgetStatusTool = defineTool({
         ...envelopes.items.map(envelopeLine),
       )
     }
+    // #562: never fails the budget for its shared part.
+    const shared = await sharedBudgetsText(api, budget.month).catch(() => null)
+    if (shared) lines.push('', shared)
     return lines.join('\n')
   },
 })
