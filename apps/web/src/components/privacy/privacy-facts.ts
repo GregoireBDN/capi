@@ -55,10 +55,10 @@ export const PRIVACY_FACTS: PrivacyFact[] = [
     key: 'who',
     icon: EyeIcon,
     tone: 'warning',
-    title: 'L’admin',
-    brief: 'Peut tout lire. Les autres, jamais.',
+    title: 'Personne d’autre',
+    brief: 'Ni l’admin ni les autres ne les consultent.',
     detail:
-      'La personne qui gère le serveur, celle qui vous a invité, peut techniquement tout lire. Les autres utilisateurs ne voient jamais vos données, seulement ce que vous partagez avec eux.',
+      'La personne qui gère le serveur ne consulte pas vos données, sauf si vous lui demandez de l’aide. Comme tout hébergeur, elle en a techniquement les moyens. Les autres utilisateurs ne voient jamais vos données, seulement ce que vous partagez avec eux.',
   },
   {
     key: 'tracking',

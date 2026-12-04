@@ -33,7 +33,7 @@ describe('PrivacyNotice (#552)', () => {
 
   it('says who can read the data and how long backups keep it', async () => {
     await renderNotice()
-    expect(screen.getByText(/peut techniquement tout lire/)).toBeVisible()
+    expect(screen.getByText(/ne consulte pas vos données/)).toBeVisible()
     expect(
       screen.getByText(new RegExp(`jusqu’à ${BACKUP_RETENTION_MONTHS} mois`)),
     ).toBeVisible()
