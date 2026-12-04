@@ -51,7 +51,26 @@ export function BudgetSummary({
   shared?: readonly SharedBudgetMonthDto[]
   onOpenShared?: (budgetId: string) => void
 }) {
-  const own = data.totals
+  // A category of the user's that fills a shared line counts there, never
+  // in their own budget too (#562, the owner's « A · Par catégorie »).
+  const mapped = new Set(
+    shared.flatMap((s) => s.lines.flatMap((l) => l.categoryIds)),
+  )
+  const moved = data.items.filter((item) => mapped.has(item.categoryId))
+  const less = (pick: (item: BudgetMonthDto['items'][number]) => number) =>
+    moved.reduce((total, item) => total + pick(item), 0)
+  const own = {
+    targetCents: data.totals.targetCents - less((i) => i.targetCents),
+    spentCents: data.totals.spentCents - less((i) => i.spentCents),
+    envelopePaidCents:
+      data.totals.envelopePaidCents - less((i) => i.envelopePaidCents),
+    remainingCents: data.totals.remainingCents - less((i) => i.remainingCents),
+    overCount:
+      data.totals.overCount - moved.filter((i) => i.status === 'over').length,
+    warningCount:
+      data.totals.warningCount -
+      moved.filter((i) => i.status === 'warning').length,
+  }
   const sum = (pick: (s: SharedBudgetMonthDto) => number) =>
     shared.reduce((total, s) => total + pick(s), 0)
   const totals = {

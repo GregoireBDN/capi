@@ -107,6 +107,10 @@ export function BudgetPage({
   })
     .flatMap((q) => (q.data ? [q.data] : []))
     .filter((data) => data.lines.length > 0)
+  // Its categories that fill a shared line are counted there, not here.
+  const sharedCategoryIds = new Set(
+    sharedMonths.flatMap((data) => data.lines.flatMap((l) => l.categoryIds)),
+  )
   const [startOpen, setStartOpen] = useState(false)
   const history = useQuery({
     ...budgetHistoryQuery(month),
@@ -282,7 +286,9 @@ export function BudgetPage({
           <EnvelopeMonthLines month={month} />
           <BudgetList
             month={month}
-            items={budget.data.items}
+            items={budget.data.items.filter(
+              (item) => !sharedCategoryIds.has(item.categoryId),
+            )}
             onEdit={(item) =>
               setEditor({
                 open: true,
