@@ -122,7 +122,7 @@ const EDGE_LAYERS = [
 
 /**
  * The page's edge under the bar (#756, as iOS 26 does behind its tab bar):
- * from 88px above the capsule to the bottom of the screen, what scrolls
+ * from the capsule's top to the bottom of the screen, never above it, what scrolls
  * there blurs more and more and fades into the background, so the capsule
  * reads on any content. Layers of growing blur, each faded in by a mask;
  * the background's tint alone where the glass is opaque
@@ -133,7 +133,7 @@ function TabBarEdge() {
     <div
       aria-hidden
       data-slot="tab-bar-edge"
-      className="pointer-events-none absolute inset-x-0 -top-[88px] bottom-0"
+      className="pointer-events-none absolute inset-0"
     >
       {EDGE_LAYERS.map(({ blur, from, to }) => {
         const mask = `linear-gradient(to bottom, transparent ${from}%, black ${to}%)`
@@ -155,7 +155,7 @@ function TabBarEdge() {
         style={{
           // An eased ramp: the tint creeps in, never a visible start.
           background:
-            'linear-gradient(to bottom, transparent 0%, color-mix(in oklab, var(--background) 8%, transparent) 30%, color-mix(in oklab, var(--background) 30%, transparent) 55%, color-mix(in oklab, var(--background) 60%, transparent) 78%, color-mix(in oklab, var(--background) 80%, transparent) 100%)',
+            'linear-gradient(to bottom, transparent 0%, color-mix(in oklab, var(--background) 10%, transparent) 40%, color-mix(in oklab, var(--background) 40%, transparent) 75%, color-mix(in oklab, var(--background) 70%, transparent) 100%)',
         }}
       />
     </div>
