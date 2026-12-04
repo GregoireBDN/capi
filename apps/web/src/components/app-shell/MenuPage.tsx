@@ -14,8 +14,8 @@ import type { NavItem } from './nav-items'
 /**
  * The phone's Menu screen (#709, the owner's « B · Le + au centre »): what
  * has no place in the tab bar, two taps from any page. « Moi » on top (the
- * owner's name, to Réglages; the account menu stays on the header's
- * avatar until #714), then one large tile per page, in the sidebar's order
+ * owner's name, to Réglages, where a phone finds the theme and the
+ * sign-out since #714), then one large tile per page, in the sidebar's order
  * (`MENU_ITEMS`). Reachable on a computer too, where the sidebar already
  * lists them.
  */
@@ -36,7 +36,7 @@ export function MenuPage({ user }: { user: UserDto }) {
             {user.name}
           </span>
           <span className="text-muted-foreground text-sm leading-none">
-            Réglages
+            Réglages · Apparence
           </span>
         </span>
         <ChevronRightIcon

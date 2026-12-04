@@ -22,6 +22,13 @@ const api = vi.hoisted(() => ({
 }))
 vi.mock('#/api', () => api)
 
+const auth = vi.hoisted(() => ({ logout: vi.fn() }))
+const theme = vi.hoisted(() => ({ mode: 'auto', setPreference: vi.fn() }))
+vi.mock('#/lib/auth-context', () => ({ useAuth: () => auth }))
+vi.mock('#/lib/use-theme-preference', () => ({
+  useThemePreference: () => theme,
+}))
+
 /** Synthetic owner and lists only. */
 const USER = {
   id: '00000000-0000-4000-8000-000000000001',
@@ -62,7 +69,7 @@ async function renderPage() {
     path: '/settings',
     component: () => <SettingsPage user={USER} />,
   })
-  const others = SECTIONS.map(([, path]) => path).map((path) =>
+  const others = [...SECTIONS.map(([, path]) => path), '/auth'].map((path) =>
     createRoute({
       getParentRoute: () => rootRoute,
       path,
@@ -150,12 +157,40 @@ describe('SettingsPage', () => {
     expect(router.state.location.pathname).toBe('/settings/security')
   })
 
-  it('leaves the theme and the sign-out to the account menu (#386)', async () => {
+  it('has the theme on a phone, applied at once (#714)', async () => {
+    const ue = userEvent.setup()
     await renderPage()
 
-    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
-    expect(
-      screen.queryByRole('button', { name: 'Se déconnecter' }),
-    ).not.toBeInTheDocument()
+    const section = screen.getByRole('region', { name: 'Apparence' })
+    // Phones only: the computer has the header's account menu.
+    expect(section).toHaveClass('md:hidden')
+    const choice = within(section).getByRole('radiogroup', {
+      name: 'Apparence',
+    })
+    await ue.click(within(choice).getByRole('radio', { name: 'Sombre' }))
+    expect(theme.setPreference).toHaveBeenCalledWith('dark')
+  })
+
+  it('signs out on a phone after « Se déconnecter ? » (#714)', async () => {
+    auth.logout.mockResolvedValue(undefined)
+    const ue = userEvent.setup()
+    const router = await renderPage()
+
+    const row = screen.getByRole('button', { name: 'Se déconnecter' })
+    expect(row.parentElement).toHaveClass('md:hidden')
+    await ue.click(row)
+    let confirm = await screen.findByRole('dialog', {
+      name: 'Se déconnecter ?',
+    })
+    await ue.click(within(confirm).getByRole('button', { name: 'Annuler' }))
+    expect(auth.logout).not.toHaveBeenCalled()
+
+    await ue.click(screen.getByRole('button', { name: 'Se déconnecter' }))
+    confirm = await screen.findByRole('dialog', { name: 'Se déconnecter ?' })
+    await ue.click(
+      within(confirm).getByRole('button', { name: 'Se déconnecter' }),
+    )
+    expect(auth.logout).toHaveBeenCalledOnce()
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe('/auth'))
   })
 })
