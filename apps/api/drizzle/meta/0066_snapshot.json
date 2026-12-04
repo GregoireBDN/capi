@@ -1,6 +1,6 @@
 {
-  "id": "cdca33ad-effe-4334-a4e5-c29ec016a62c",
-  "prevId": "ffb5580b-6862-452d-99be-170a7523f31c",
+  "id": "57c89174-4333-4634-8d61-8f75c411d620",
+  "prevId": "2d52d347-5981-4d0d-bd85-c56a1d25bc86",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -5606,6 +5606,13 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
+        },
+        "mirrored": {
+          "name": "mirrored",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         }
       },
       "indexes": {
@@ -5726,6 +5733,10 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
+        "receivable_payments_mirrored_alone": {
+          "name": "receivable_payments_mirrored_alone",
+          "value": "not \"receivable_payments\".\"mirrored\" or (\"receivable_payments\".\"transaction_id\" is null and \"receivable_payments\".\"offset_id\" is null)"
+        },
         "receivable_payments_offset_without_transaction": {
           "name": "receivable_payments_offset_without_transaction",
           "value": "\"receivable_payments\".\"offset_id\" is null or \"receivable_payments\".\"transaction_id\" is null"
@@ -7767,6 +7778,429 @@
         }
       },
       "isRLSEnabled": false
+    },
+    "public.contact_links": {
+      "name": "contact_links",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "from_user_id": {
+          "name": "from_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "app_user_id()"
+        },
+        "from_contact_id": {
+          "name": "from_contact_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "to_email": {
+          "name": "to_email",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "to_user_id": {
+          "name": "to_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "to_contact_id": {
+          "name": "to_contact_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "accepted_at": {
+          "name": "accepted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "contact_links_from_contact_unique": {
+          "name": "contact_links_from_contact_unique",
+          "columns": [
+            {
+              "expression": "from_contact_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "contact_links_to_contact_unique": {
+          "name": "contact_links_to_contact_unique",
+          "columns": [
+            {
+              "expression": "to_contact_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "contact_links_to_user_id_index": {
+          "name": "contact_links_to_user_id_index",
+          "columns": [
+            {
+              "expression": "to_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "contact_links_to_email_index": {
+          "name": "contact_links_to_email_index",
+          "columns": [
+            {
+              "expression": "to_email",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "contact_links_from_user_id_users_id_fk": {
+          "name": "contact_links_from_user_id_users_id_fk",
+          "tableFrom": "contact_links",
+          "tableTo": "users",
+          "columnsFrom": [
+            "from_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "contact_links_to_user_id_users_id_fk": {
+          "name": "contact_links_to_user_id_users_id_fk",
+          "tableFrom": "contact_links",
+          "tableTo": "users",
+          "columnsFrom": [
+            "to_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "contact_links_accepted_together": {
+          "name": "contact_links_accepted_together",
+          "value": "(\"contact_links\".\"to_user_id\" is null) = (\"contact_links\".\"accepted_at\" is null) and (\"contact_links\".\"to_user_id\" is null) = (\"contact_links\".\"to_contact_id\" is null)"
+        },
+        "contact_links_two_people": {
+          "name": "contact_links_two_people",
+          "value": "\"contact_links\".\"to_user_id\" is null or \"contact_links\".\"to_user_id\" <> \"contact_links\".\"from_user_id\""
+        },
+        "contact_links_email_lower": {
+          "name": "contact_links_email_lower",
+          "value": "\"contact_links\".\"to_email\" = lower(\"contact_links\".\"to_email\")"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.shared_claims": {
+      "name": "shared_claims",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "link_id": {
+          "name": "link_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "from_user_id": {
+          "name": "from_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "app_user_id()"
+        },
+        "from_receivable_id": {
+          "name": "from_receivable_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "to_user_id": {
+          "name": "to_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "to_receivable_id": {
+          "name": "to_receivable_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "title": {
+          "name": "title",
+          "type": "varchar(80)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "booked_on": {
+          "name": "booked_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "amount_cents": {
+          "name": "amount_cents",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "state": {
+          "name": "state",
+          "type": "shared_claim_state",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'new'"
+        },
+        "dispute_note": {
+          "name": "dispute_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "from_repaid_cents": {
+          "name": "from_repaid_cents",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "from_forgiven_cents": {
+          "name": "from_forgiven_cents",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "to_repaid_cents": {
+          "name": "to_repaid_cents",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        }
+      },
+      "indexes": {
+        "shared_claims_from_receivable_unique": {
+          "name": "shared_claims_from_receivable_unique",
+          "columns": [
+            {
+              "expression": "from_receivable_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "shared_claims_to_receivable_unique": {
+          "name": "shared_claims_to_receivable_unique",
+          "columns": [
+            {
+              "expression": "to_receivable_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "shared_claims_link_id_index": {
+          "name": "shared_claims_link_id_index",
+          "columns": [
+            {
+              "expression": "link_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "shared_claims_from_user_id_index": {
+          "name": "shared_claims_from_user_id_index",
+          "columns": [
+            {
+              "expression": "from_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "shared_claims_to_user_id_index": {
+          "name": "shared_claims_to_user_id_index",
+          "columns": [
+            {
+              "expression": "to_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "shared_claims_link_id_contact_links_id_fk": {
+          "name": "shared_claims_link_id_contact_links_id_fk",
+          "tableFrom": "shared_claims",
+          "tableTo": "contact_links",
+          "columnsFrom": [
+            "link_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "shared_claims_from_user_id_users_id_fk": {
+          "name": "shared_claims_from_user_id_users_id_fk",
+          "tableFrom": "shared_claims",
+          "tableTo": "users",
+          "columnsFrom": [
+            "from_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "shared_claims_to_user_id_users_id_fk": {
+          "name": "shared_claims_to_user_id_users_id_fk",
+          "tableFrom": "shared_claims",
+          "tableTo": "users",
+          "columnsFrom": [
+            "to_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "shared_claims_amount_positive": {
+          "name": "shared_claims_amount_positive",
+          "value": "\"shared_claims\".\"amount_cents\" > 0"
+        },
+        "shared_claims_two_people": {
+          "name": "shared_claims_two_people",
+          "value": "\"shared_claims\".\"to_user_id\" <> \"shared_claims\".\"from_user_id\""
+        },
+        "shared_claims_settled_within_amount": {
+          "name": "shared_claims_settled_within_amount",
+          "value": "\"shared_claims\".\"from_repaid_cents\" >= 0 and \"shared_claims\".\"from_forgiven_cents\" >= 0 and \"shared_claims\".\"to_repaid_cents\" >= 0 and \"shared_claims\".\"from_repaid_cents\" + \"shared_claims\".\"from_forgiven_cents\" <= \"shared_claims\".\"amount_cents\" and \"shared_claims\".\"to_repaid_cents\" <= \"shared_claims\".\"amount_cents\""
+        },
+        "shared_claims_dispute_has_note": {
+          "name": "shared_claims_dispute_has_note",
+          "value": "(\"shared_claims\".\"state\" = 'disputed') = (\"shared_claims\".\"dispute_note\" is not null)"
+        }
+      },
+      "isRLSEnabled": false
     }
   },
   "enums": {
@@ -8079,6 +8513,15 @@
         "month_flows",
         "envelopes",
         "investments"
+      ]
+    },
+    "public.shared_claim_state": {
+      "name": "shared_claim_state",
+      "schema": "public",
+      "values": [
+        "new",
+        "accepted",
+        "disputed"
       ]
     }
   },

@@ -189,11 +189,21 @@ export const receivablePaymentsTable = pgTable(
     offsetId: uuid('offset_id').references(() => receivableOffsetsTable.id, {
       onDelete: 'cascade',
     }),
+    /**
+     * What the other side of a shared claim settled (#561), copied here by
+     * this side's own session: no transaction, no offset. A repayment of
+     * this side's own takes its place (`linkRepayment`).
+     */
+    mirrored: boolean('mirrored').notNull().default(false),
   },
   (t) => [
     index().on(t.receivableId),
     index().on(t.transactionId),
     index().on(t.offsetId),
+    check(
+      'receivable_payments_mirrored_alone',
+      sql`not ${t.mirrored} or (${t.transactionId} is null and ${t.offsetId} is null)`,
+    ),
     check(
       'receivable_payments_offset_without_transaction',
       sql`${t.offsetId} is null or ${t.transactionId} is null`,

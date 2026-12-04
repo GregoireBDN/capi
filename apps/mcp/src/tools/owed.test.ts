@@ -31,6 +31,7 @@ const contact = (id: string, name: string, owed = 0): ContactDto => ({
   owedToMeCents: owed,
   iOweCents: 0,
   alwaysOffset: false,
+  link: null,
 })
 
 /** A 95 € dinner paid by the owner. */
@@ -116,6 +117,7 @@ const item: ReceivableDto = {
   origin: 'manual',
   recurringItemId: null,
   payments: [],
+  shared: null,
 }
 
 const options: RepaymentOptionsDto = {
@@ -210,6 +212,8 @@ describe('owed_to_me', () => {
             oldestOpenDate: '2026-10-05',
             oldestOpenDays: 40,
             netCents: 4500,
+            linked: false,
+            newCount: 0,
           },
         ],
         settled: [
@@ -221,6 +225,8 @@ describe('owed_to_me', () => {
             oldestOpenDate: null,
             oldestOpenDays: null,
             netCents: 0,
+            linked: false,
+            newCount: 0,
           },
         ],
       },
@@ -235,11 +241,16 @@ describe('owed_to_me', () => {
             oldestOpenDate: '2026-11-02',
             oldestOpenDays: 12,
             netCents: 4500,
+            linked: false,
+            newCount: 0,
           },
         ],
         settled: [],
       },
       expected: [],
+      linkRequests: [
+        { id: ITEM, fromName: 'Camille', askedAt: '2026-11-14T10:00:00Z' },
+      ],
       offers: [
         {
           contactId: SAM,
@@ -262,6 +273,55 @@ describe('owed_to_me', () => {
     expect(text).toContain('- Sam : 30,00 € (1 dépense')
     expect(text).toContain('net : Sam vous doit 45,00 €')
     expect(text).toContain('- Sam : 30,00 € de chaque côté')
+    expect(text).toContain(
+      'Demandes de liaison (à accepter dans l’app) :\n- Camille',
+    )
+  })
+
+  it('says what a linked person answered, and what they noted (#561)', () => {
+    const sent = itemLine({
+      ...item,
+      repaidCents: 1000,
+      leftCents: 2167,
+      payments: [
+        {
+          id: TRANSFER,
+          receivableId: ITEM,
+          transactionId: null,
+          amountCents: 1000,
+          paidOn: '2026-11-12',
+          note: null,
+          label: null,
+          offsetId: null,
+          mirrored: true,
+        },
+      ],
+      shared: {
+        notedBy: 'me',
+        otherName: 'Alex Martin',
+        title: 'Pizzas',
+        state: 'disputed',
+        disputeNote: 'Déjà payé',
+        removed: false,
+      },
+    })
+    expect(sent).toContain('dont 10,00 € réglés de son côté')
+    expect(sent).toContain(
+      'partagé avec Alex Martin (« Pizzas ») : contesté « Déjà payé »',
+    )
+    const noted = itemLine({
+      ...item,
+      direction: 'i_owe',
+      shared: {
+        notedBy: 'them',
+        otherName: 'Alex Martin',
+        title: 'Pizzas',
+        state: 'new',
+        disputeNote: null,
+        removed: false,
+      },
+    })
+    expect(noted).toContain('noté par Alex Martin : nouveau, à confirmer')
   })
 })
 

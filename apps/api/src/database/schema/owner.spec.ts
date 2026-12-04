@@ -7,6 +7,7 @@ import { APP_ROLE } from '#/database/app-role'
 import { setOwner } from '#/database/owner-scope'
 import { asSpecOwner } from '#/database/testing/spec-owner'
 import * as schema from './index'
+import { SHARED_TABLES } from './shared-tables'
 import {
   accountsTable,
   appSettingsTable,
@@ -53,6 +54,8 @@ const WITHOUT_OWNER = new Set([
   'oauth_tokens',
   'oauth_audit',
   'invitations',
+  // Shared between two users, with a members policy (ADR 0009 § 5, #561).
+  ...SHARED_TABLES,
   // Whether the instance ever had an account (#547), kept when none is left.
   'instance_claim',
 ])
@@ -380,11 +383,33 @@ describe.skipIf(!process.env.DATABASE_URL)('row owners (ADR 0009)', () => {
       // LEVEL SECURITY and its "<table>_owner" policy (see 0060).
       expect(wrong).toEqual([])
       // Global and identity tables stay readable before a user is known.
+      const shared = new Set<string>(SHARED_TABLES)
       expect(
         tables
-          .filter((t) => WITHOUT_OWNER.has(t.table_name) && t.enabled)
+          .filter(
+            (t) =>
+              WITHOUT_OWNER.has(t.table_name) &&
+              !shared.has(t.table_name) &&
+              t.enabled,
+          )
           .map((t) => t.table_name),
       ).toEqual([])
+      // Shared tables (#561): locked, forced, read by their members only.
+      expect(
+        tables
+          .filter((t) => shared.has(t.table_name))
+          .map((t) => ({
+            table: t.table_name,
+            locked: t.enabled && t.forced,
+            policies: (t.policies ?? []).map((p) => p.split(':')[0]),
+          })),
+      ).toEqual(
+        SHARED_TABLES.map((table) => ({
+          table,
+          locked: true,
+          policies: [`${table}_members`],
+        })),
+      )
 
       const views = await db.execute<{
         name: string

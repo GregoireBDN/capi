@@ -1,4 +1,5 @@
 import {
+  Badge,
   Card,
   CardContent,
   EmptyState,
@@ -30,6 +31,7 @@ import { ROUTES } from '#/lib/routes'
 import { ContactAvatar } from './ContactAvatar'
 import { ageText, OLD_AFTER_DAYS } from './format'
 import type { OwedSide } from './format'
+import { LinkRequestCard } from './LinkSheets'
 import { OffsetOfferCard } from './OffsetOffer'
 import { PaidForMeSheet } from './PaidForMeSheet'
 import { owedErrorMessage, owedSummaryQuery } from './queries'
@@ -83,6 +85,10 @@ export function OwedPage({
         <SegmentedControlItem value="owed">On me doit</SegmentedControlItem>
         <SegmentedControlItem value="owe">Je dois</SegmentedControlItem>
       </SegmentedControl>
+
+      {(summary.data?.linkRequests ?? []).map((request) => (
+        <LinkRequestCard key={request.id} request={request} />
+      ))}
 
       {offers.length > 0 && (
         <div className="space-y-2">
@@ -196,9 +202,20 @@ function PersonRow({ row, side }: { row: OwedContactRowDto; side: OwedSide }) {
     <ItemListRow
       asChild
       compactWhenNarrow
-      icon={<ContactAvatar name={row.name} />}
+      icon={<ContactAvatar name={row.name} linked={row.linked} />}
       iconClassName="bg-transparent"
-      title={row.name}
+      title={
+        row.newCount > 0 ? (
+          <span className="flex items-center gap-2">
+            {row.name}
+            <Badge>
+              {row.newCount > 1 ? `${row.newCount} nouveaux` : 'Nouveau'}
+            </Badge>
+          </span>
+        ) : (
+          row.name
+        )
+      }
       subtitle={
         settled
           ? 'Tout réglé'

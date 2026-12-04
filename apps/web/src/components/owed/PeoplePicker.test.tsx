@@ -16,6 +16,7 @@ const contact = (id: string, name: string, archived = false): ContactDto => ({
   owedToMeCents: 0,
   iOweCents: 0,
   alwaysOffset: false,
+  link: null,
 })
 const CONTACTS = [
   contact('c1', 'Alex'),

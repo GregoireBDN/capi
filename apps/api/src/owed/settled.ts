@@ -1,11 +1,20 @@
 import { ConflictException } from '@nestjs/common'
-import { and, inArray, isNotNull, or, type SQLWrapper, sql } from 'drizzle-orm'
+import {
+  and,
+  eq,
+  inArray,
+  isNotNull,
+  or,
+  type SQLWrapper,
+  sql,
+} from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import type * as schema from '#/database/schema'
 import {
   receivableOffsetsTable,
   receivablePaymentsTable,
   receivablesTable,
+  sharedClaimsTable,
 } from '#/database/schema'
 
 type Db = PostgresJsDatabase<typeof schema>
@@ -46,7 +55,23 @@ export async function assertNoSettledShare(
     )
     .limit(1)
   if (settled) throw new ConflictException(SETTLED_SHARE_MESSAGE)
+  // The side of a linked person's claim the owner owes (#561): disputed,
+  // never removed (the database refuses it too).
+  const [owed] = await executor
+    .select({ id: receivablesTable.id })
+    .from(receivablesTable)
+    .innerJoin(
+      sharedClaimsTable,
+      eq(sharedClaimsTable.toReceivableId, receivablesTable.id),
+    )
+    .where(inArray(receivablesTable.transactionId, transactionIds))
+    .limit(1)
+  if (owed) throw new ConflictException(SHARED_SHARE_MESSAGE)
 }
+
+/** Answered (409) when the side of a shared claim that owes would go. */
+export const SHARED_SHARE_MESSAGE =
+  'A share noted by a linked person cannot be removed: dispute it instead'
 
 /**
  * Deletes the repayments linked to the receivables on the transactions

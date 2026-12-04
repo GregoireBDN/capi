@@ -36,6 +36,7 @@ import { currentDay } from '#/lib/calendar'
 import { formatCalendarDate, formatCents } from '#/lib/money'
 import { unwrap } from '#/lib/queries'
 import { stateText } from './format'
+import { DisputeForm, SharedPanel } from './LinkedClaim'
 import {
   afterOwedChanged,
   forgiveReceivable,
@@ -47,7 +48,7 @@ import {
   unlinkPayment,
 } from './queries'
 
-type Screen = 'main' | 'link' | 'other' | 'forgive'
+type Screen = 'main' | 'link' | 'other' | 'forgive' | 'dispute'
 
 /**
  * One item of a person's page (#359, owner's « A. Une feuille par
@@ -105,6 +106,8 @@ function ReceivableContent({
   const forgiveLabel = owedToMe
     ? 'Je ne me fais pas rembourser'
     : `${who} ne veut pas être remboursé`
+  // Noted by a linked person (#561): only they let it go.
+  const notedByThem = item.shared?.notedBy === 'them'
 
   const undoToast = (text: string, undo: () => Promise<unknown>) => {
     let undone = false
@@ -205,7 +208,9 @@ function ReceivableContent({
         ? 'Réglé autrement'
         : screen === 'forgive'
           ? forgiveLabel
-          : item.label
+          : screen === 'dispute'
+            ? 'Contester'
+            : item.label
   const owedText = `${owedToMe ? `${who} vous doit` : `Vous devez à ${who}`} ${formatCents(item.leftCents)}`
   const header = (
     <SheetBar
@@ -230,6 +235,16 @@ function ReceivableContent({
               })
             }
           />
+        </FormSheetBody>
+      </>
+    )
+  }
+  if (screen === 'dispute') {
+    return (
+      <>
+        {header}
+        <FormSheetBody>
+          <DisputeForm item={item} onDone={onClose} />
         </FormSheetBody>
       </>
     )
@@ -330,6 +345,14 @@ function ReceivableContent({
           <p className="text-muted-foreground text-xs">« {item.note} »</p>
         )}
 
+        {item.shared && (
+          <SharedPanel
+            item={item}
+            onDispute={() => setScreen('dispute')}
+            onDone={onClose}
+          />
+        )}
+
         {item.state === 'open' && (
           <div className="space-y-2">
             <Button
@@ -349,19 +372,21 @@ function ReceivableContent({
             >
               Réglé autrement
             </Button>
-            <Button
-              type="button"
-              ghost
-              variant="secondary"
-              className="w-full"
-              iconStart={<HandHeartIcon />}
-              onClick={() => setScreen('forgive')}
-            >
-              {forgiveLabel}
-            </Button>
+            {!notedByThem && (
+              <Button
+                type="button"
+                ghost
+                variant="secondary"
+                className="w-full"
+                iconStart={<HandHeartIcon />}
+                onClick={() => setScreen('forgive')}
+              >
+                {forgiveLabel}
+              </Button>
+            )}
           </div>
         )}
-        {item.state === 'forgiven' && (
+        {item.state === 'forgiven' && !notedByThem && (
           <Button
             type="button"
             variant="secondary"
@@ -389,7 +414,9 @@ function ReceivableContent({
                     {formatCalendarDate(payment.paidOn)} ·{' '}
                     {payment.offsetId
                       ? 'Compensé'
-                      : (payment.label ?? 'Réglé autrement')}
+                      : payment.mirrored
+                        ? `Réglé chez ${item.shared?.otherName ?? who}`
+                        : (payment.label ?? 'Réglé autrement')}
                   </span>
                   <span className="whitespace-nowrap tabular-nums">
                     {formatCents(payment.amountCents)}
@@ -409,7 +436,7 @@ function ReceivableContent({
                     >
                       Annuler la compensation
                     </Button>
-                  ) : (
+                  ) : payment.mirrored ? null : (
                     <Button
                       type="button"
                       size="sm"
