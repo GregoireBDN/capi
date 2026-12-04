@@ -1818,6 +1818,45 @@
         ]
       }
     },
+    "/api/notifications/unsubscribe": {
+      "post": {
+        "description": "Signed link of a notification email (#580): that kind stops by email (still on the phone when it was set to both). Security notifications never stop. No session.",
+        "operationId": "UnsubscribeController_unsubscribe",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnsubscribeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsubscribeResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A security notification."
+          },
+          "404": {
+            "description": "A link that is not valid."
+          }
+        },
+        "summary": "Stop a notification by email, from its link",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
     "/api/profile": {
       "patch": {
         "operationId": "ProfileController_update",
@@ -6996,6 +7035,98 @@
           }
         ],
         "summary": "Stop sharing a recurring item",
+        "tags": [
+          "Owed"
+        ]
+      }
+    },
+    "/api/contacts/{id}/repayment-request": {
+      "get": {
+        "description": "Their open shared claims (contested ones left out) and when the next request may be made: one every 7 days (#580).",
+        "operationId": "LinkedController_repaymentRequest",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Nothing to ask of a contact that is not linked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepaymentRequestStatusDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown contact."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "What « Demander » would ask a linked person",
+        "tags": [
+          "Owed"
+        ]
+      },
+      "post": {
+        "description": "Sends them a « Demande de remboursement » notification (their settings: phone, email or both) naming the open shared claims by title and day, never an amount (#580). One request every 7 days per person. Session only.",
+        "operationId": "LinkedController_askRepayment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RepaymentRequestStatusDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown contact."
+          },
+          "409": {
+            "description": "Not linked, or they owe nothing that can be asked."
+          },
+          "429": {
+            "description": "The last request is less than 7 days old."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Ask a linked person to repay",
         "tags": [
           "Owed"
         ]
@@ -13373,6 +13504,43 @@
         },
         "required": [
           "status"
+        ]
+      },
+      "UnsubscribeDto": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string",
+            "description": "The link’s signature."
+          }
+        },
+        "required": [
+          "user",
+          "kind",
+          "token"
+        ]
+      },
+      "UnsubscribeResultDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "stillOnPhone": {
+            "type": "boolean",
+            "description": "Whether the notification still reaches the phone (it was set to both)."
+          }
+        },
+        "required": [
+          "kind",
+          "stillOnPhone"
         ]
       },
       "UpdateProfileDto": {
@@ -20176,6 +20344,62 @@
             "description": "Charges booked from this day on get their share; the first day of the current month (Europe/Paris) by default."
           }
         }
+      },
+      "RequestableClaimDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "description": "The title the other reads."
+          },
+          "bookedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "remainingCents": {
+            "type": "number",
+            "description": "What is left to repay, integer cents."
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "bookedOn",
+          "remainingCents"
+        ]
+      },
+      "RepaymentRequestStatusDto": {
+        "type": "object",
+        "properties": {
+          "claims": {
+            "description": "What the person still owes on shared claims, oldest first; contested ones are left out.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RequestableClaimDto"
+            }
+          },
+          "lastRequestedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The last request to this person."
+          },
+          "nextAllowedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the next request may be made, if not now (one every 7 days)."
+          }
+        },
+        "required": [
+          "claims",
+          "lastRequestedAt",
+          "nextAllowedAt"
+        ]
       },
       "AskLinkDto": {
         "type": "object",

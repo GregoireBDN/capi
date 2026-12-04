@@ -10,6 +10,7 @@ import { join } from 'node:path'
 import { renderEmail } from './email.service'
 import { LOGO_CID, LOGO_PNG_BASE64 } from './logo'
 import { InvitationEmail } from './templates/invitation'
+import { NotificationEmail } from './templates/notification'
 import { ResetPasswordEmail } from './templates/reset-password'
 import { TestEmail } from './templates/test-email'
 import { VerifyEmail } from './templates/verify-email'
@@ -29,6 +30,12 @@ export const EMAIL_PREVIEWS = {
     resetUrl: `${APP}/reset-password?token=exemple`,
   }),
   test: TestEmail({ sentAt: new Date('2026-12-04T09:00:00Z') }),
+  'demande-remboursement': NotificationEmail({
+    title: 'Alex te demande un remboursement',
+    lines: ['Restaurant · 19 nov.', 'Brasserie du Marché · 21 nov.'],
+    openUrl: `${APP}/owed/exemple`,
+    unsubscribeUrl: `${APP}/ne-plus-recevoir?u=exemple&k=repayment_requested&t=exemple`,
+  }),
 }
 
 async function main() {

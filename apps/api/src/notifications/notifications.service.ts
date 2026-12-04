@@ -16,10 +16,12 @@ import {
 import {
   NOTIFICATION_CATALOGUE,
   NOTIFICATION_KINDS,
+  isLockedKind,
   type NotificationKindDefinition,
   type NotificationMessage,
 } from './notification-kinds'
 import { isAppPath, isSafeNotificationText } from './notification-text'
+import { unsubscribeUrl } from './unsubscribe'
 import {
   notificationPreferencesTable,
   notificationQueueTable,
@@ -33,6 +35,13 @@ export type NotifyResult = 'off' | 'queued' | 'sent'
 
 /** Writes a reminder's message when its time comes; null = nothing today. */
 export type ReminderMessage = () => Promise<NotificationMessage | null>
+
+/**
+ * Tells the current owner what another user asked of them (#580): reads the
+ * shared rows addressed to them, notifies, and marks them told, in their own
+ * session. Run by `NotificationsJob` for each user, before the reminders.
+ */
+export type InboxSource = (now: Date) => Promise<void>
 
 /** The digest's notification when it groups several. */
 export const DIGEST_TITLE = 'Résumé du jour'
@@ -50,6 +59,7 @@ const DIGEST_URL = '/dashboard'
 export class NotificationsService {
   private readonly logger = new Logger(NotificationsService.name)
   private readonly reminders = new Map<string, ReminderMessage>()
+  private readonly inboxes: InboxSource[] = []
   private readonly kinds: Readonly<Record<string, NotificationKindDefinition>>
 
   constructor(
@@ -69,6 +79,16 @@ export class NotificationsService {
       throw new Error(`Not a reminder kind: ${kind}`)
     }
     this.reminders.set(kind, message)
+  }
+
+  /** Adds what another user may ask of the owner (called by its module). */
+  registerInbox(source: InboxSource): void {
+    this.inboxes.push(source)
+  }
+
+  /** Turns what others asked of the current owner into notifications. */
+  async runInboxes(now: Date = new Date()): Promise<void> {
+    for (const source of this.inboxes) await source(now)
   }
 
   /**
@@ -210,10 +230,13 @@ export class NotificationsService {
     message: NotificationMessage,
   ): Promise<void> {
     const [user] = await this.database.db
-      .select({ email: usersTable.email })
+      .select({ id: usersTable.id, email: usersTable.email })
       .from(usersTable)
       .where(eq(usersTable.id, sql`app_user_id()`))
     if (!user) return
+    // « Ne plus recevoir » (#580): one kind, never a security one or the
+    // digest (several kinds: Réglages).
+    const stoppable = this.kinds[kind] !== undefined && !isLockedKind(kind)
     try {
       await this.email.sendMail('notification', user.email, {
         subject: message.title,
@@ -221,6 +244,9 @@ export class NotificationsService {
           title: message.title,
           lines: message.body ? message.body.split('\n') : [],
           openUrl: new URL(message.url, env.APP_URL).toString(),
+          ...(stoppable
+            ? { unsubscribeUrl: unsubscribeUrl(user.id, kind) }
+            : {}),
         }),
       })
     } catch {

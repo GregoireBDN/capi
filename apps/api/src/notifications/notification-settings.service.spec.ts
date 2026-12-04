@@ -233,6 +233,41 @@ describe.skipIf(!process.env.DATABASE_URL)(
       })
     })
 
+    it('stops a notification by email from its link, never security', async () => {
+      await inRollback(async (_tx, service) => {
+        // Both: it stays on the phone.
+        expect(await service.stopEmail('repayment_requested')).toEqual({
+          stillOnPhone: true,
+        })
+        const kind = (k: string) =>
+          service.read().then((s) => s.kinds.find((x) => x.kind === k)!)
+        expect(await kind('repayment_requested')).toMatchObject({
+          enabled: true,
+          channel: 'push',
+        })
+        // Email only: turned off.
+        await service.updateKind({
+          kind: 'budget_over',
+          enabled: true,
+          channel: 'email',
+        })
+        expect(await service.stopEmail('budget_over')).toEqual({
+          stillOnPhone: false,
+        })
+        expect(await kind('budget_over')).toMatchObject({ enabled: false })
+        // Already off by email: nothing changes.
+        expect(await service.stopEmail('budget_over')).toEqual({
+          stillOnPhone: false,
+        })
+        await expect(service.stopEmail('security_new_sign_in')).rejects.toThrow(
+          BadRequestException,
+        )
+        await expect(service.stopEmail('nope')).rejects.toThrow(
+          BadRequestException,
+        )
+      })
+    })
+
     it('never reads or changes another user’s choices', async () => {
       await inRollback(async (tx, service) => {
         const owner = await asSpecOwner(tx)

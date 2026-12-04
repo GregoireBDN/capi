@@ -40,6 +40,18 @@ Ouvrir Capi https://capi.exemple.test/dashboard
 Tes notifications se règlent dans Capi, Réglages."
 `;
 
+exports[`repayment-request > renders as before 1`] = `
+"Alex te demande un remboursement
+
+Restaurant · 19 nov.
+
+Brasserie du Marché · 21 nov.
+
+Ouvrir Capi https://capi.exemple.test/owed/00000000-0000-4000-8000-000000000001
+
+Tes notifications se règlent dans Capi, Réglages. Ne plus recevoir ces emails https://capi.exemple.test/ne-plus-recevoir?u=x&k=repayment_requested&t=y"
+`;
+
 exports[`reset-password > renders as before 1`] = `
 "Nouveau mot de passe
 

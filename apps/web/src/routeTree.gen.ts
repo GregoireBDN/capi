@@ -14,6 +14,7 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as InscriptionRouteImport } from './routes/inscription'
 import { Route as InstallerRouteImport } from './routes/installer'
+import { Route as NePlusRecevoirRouteImport } from './routes/ne-plus-recevoir'
 import { Route as OpenRouteImport } from './routes/open'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
@@ -76,6 +77,11 @@ const InscriptionRoute = InscriptionRouteImport.update({
 const InstallerRoute = InstallerRouteImport.update({
   id: '/installer',
   path: '/installer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NePlusRecevoirRoute = NePlusRecevoirRouteImport.update({
+  id: '/ne-plus-recevoir',
+  path: '/ne-plus-recevoir',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OpenRoute = OpenRouteImport.update({
@@ -287,6 +293,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/inscription': typeof InscriptionRoute
   '/installer': typeof InstallerRoute
+  '/ne-plus-recevoir': typeof NePlusRecevoirRoute
   '/open': typeof OpenRoute
   '/reset-password': typeof ResetPasswordRoute
   '/verify-email': typeof VerifyEmailRoute
@@ -331,6 +338,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/inscription': typeof InscriptionRoute
   '/installer': typeof InstallerRoute
+  '/ne-plus-recevoir': typeof NePlusRecevoirRoute
   '/open': typeof OpenRoute
   '/reset-password': typeof ResetPasswordRoute
   '/verify-email': typeof VerifyEmailRoute
@@ -377,6 +385,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/inscription': typeof InscriptionRoute
   '/installer': typeof InstallerRoute
+  '/ne-plus-recevoir': typeof NePlusRecevoirRoute
   '/open': typeof OpenRoute
   '/reset-password': typeof ResetPasswordRoute
   '/verify-email': typeof VerifyEmailRoute
@@ -424,6 +433,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/inscription'
     | '/installer'
+    | '/ne-plus-recevoir'
     | '/open'
     | '/reset-password'
     | '/verify-email'
@@ -468,6 +478,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/inscription'
     | '/installer'
+    | '/ne-plus-recevoir'
     | '/open'
     | '/reset-password'
     | '/verify-email'
@@ -513,6 +524,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/inscription'
     | '/installer'
+    | '/ne-plus-recevoir'
     | '/open'
     | '/reset-password'
     | '/verify-email'
@@ -560,6 +572,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   InscriptionRoute: typeof InscriptionRoute
   InstallerRoute: typeof InstallerRoute
+  NePlusRecevoirRoute: typeof NePlusRecevoirRoute
   OpenRoute: typeof OpenRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
@@ -602,6 +615,13 @@ declare module '@tanstack/react-router' {
       path: '/installer'
       fullPath: '/installer'
       preLoaderRoute: typeof InstallerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ne-plus-recevoir': {
+      id: '/ne-plus-recevoir'
+      path: '/ne-plus-recevoir'
+      fullPath: '/ne-plus-recevoir'
+      preLoaderRoute: typeof NePlusRecevoirRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/open': {
@@ -972,6 +992,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   InscriptionRoute: InscriptionRoute,
   InstallerRoute: InstallerRoute,
+  NePlusRecevoirRoute: NePlusRecevoirRoute,
   OpenRoute: OpenRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   VerifyEmailRoute: VerifyEmailRoute,

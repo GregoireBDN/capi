@@ -21,6 +21,7 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiParam,
+  ApiTooManyRequestsResponse,
   ApiQuery,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -42,6 +43,8 @@ import {
   SharedTitleDto,
 } from './linked.dto'
 import { LinkedService } from './linked.service'
+import { RepaymentRequestStatusDto } from './repayment-requests.dto'
+import { RepaymentRequestsService } from './repayment-requests.service'
 
 const ID_PARAM = { name: 'id', type: String, format: 'uuid' } as const
 
@@ -58,7 +61,48 @@ export class LinkedController {
   constructor(
     private readonly linked: LinkedService,
     private readonly owed: OwedService,
+    private readonly requests: RepaymentRequestsService,
   ) {}
+
+  @Get('contacts/:id/repayment-request')
+  @ApiOperation({
+    summary: 'What « Demander » would ask a linked person',
+    description:
+      'Their open shared claims (contested ones left out) and when the next request may be made: one every 7 days (#580).',
+  })
+  @ApiParam(ID_PARAM)
+  @ApiOkResponse({
+    type: RepaymentRequestStatusDto,
+    description: 'Nothing to ask of a contact that is not linked.',
+  })
+  @ApiNotFoundResponse({ description: 'Unknown contact.' })
+  repaymentRequest(
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<RepaymentRequestStatusDto> {
+    return this.requests.status(id)
+  }
+
+  @Post('contacts/:id/repayment-request')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Ask a linked person to repay',
+    description:
+      'Sends them a « Demande de remboursement » notification (their settings: phone, email or both) naming the open shared claims by title and day, never an amount (#580). One request every 7 days per person. Session only.',
+  })
+  @ApiParam(ID_PARAM)
+  @ApiOkResponse({ type: RepaymentRequestStatusDto })
+  @ApiConflictResponse({
+    description: 'Not linked, or they owe nothing that can be asked.',
+  })
+  @ApiTooManyRequestsResponse({
+    description: 'The last request is less than 7 days old.',
+  })
+  @ApiNotFoundResponse({ description: 'Unknown contact.' })
+  askRepayment(
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<RepaymentRequestStatusDto> {
+    return this.requests.request(id)
+  }
 
   @Post('contacts/:id/link')
   @HttpCode(200)

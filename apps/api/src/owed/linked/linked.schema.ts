@@ -159,3 +159,50 @@ export const sharedClaimsTable = pgTable(
 
 export type SelectContactLink = typeof contactLinksTable.$inferSelect
 export type SelectSharedClaim = typeof sharedClaimsTable.$inferSelect
+
+/** Days between two repayment requests to the same person (#580). */
+export const REPAYMENT_REQUEST_EVERY_DAYS = 7
+
+/**
+ * « Demander » on a linked person's page (#580, the owner's « A · Sur la
+ * personne »): the one it is owed to (`from_user_id`) asks the other
+ * (`to_user_id`) to repay the shared claims listed (`claim_ids`, theirs on
+ * this link, still open), at most once every
+ * {@link REPAYMENT_REQUEST_EVERY_DAYS} days per link. A **shared** table,
+ * read by its two members only. The one asked is told in their own session
+ * (`NotificationsJob`, as each user) and marks it `notified_at`; nobody
+ * else writes a row of theirs (the `repayment_requests_sides` trigger).
+ */
+export const repaymentRequestsTable = pgTable(
+  'repayment_requests',
+  {
+    ...coreColumns,
+    linkId: uuid('link_id')
+      .notNull()
+      .references(() => contactLinksTable.id, { onDelete: 'cascade' }),
+    fromUserId: uuid('from_user_id')
+      .notNull()
+      .default(sql`app_user_id()`)
+      .references(() => usersTable.id, { onDelete: 'cascade' }),
+    toUserId: uuid('to_user_id')
+      .notNull()
+      .references(() => usersTable.id, { onDelete: 'cascade' }),
+    claimIds: uuid('claim_ids').array().notNull(),
+    /** Set once by the one asked, when they were told. */
+    notifiedAt: timestamp('notified_at', { withTimezone: true }),
+  },
+  (t) => [
+    index().on(t.linkId, t.createdAt),
+    index().on(t.toUserId),
+    check(
+      'repayment_requests_two_people',
+      sql`${t.toUserId} <> ${t.fromUserId}`,
+    ),
+    check(
+      'repayment_requests_some_claims',
+      sql`cardinality(${t.claimIds}) between 1 and 100`,
+    ),
+  ],
+)
+
+export type SelectRepaymentRequest = typeof repaymentRequestsTable.$inferSelect

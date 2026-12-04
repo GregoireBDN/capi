@@ -13,6 +13,8 @@ import {
   linkedControllerAsk,
   linkedControllerDecline,
   linkedControllerAgreePending,
+  linkedControllerAskRepayment,
+  linkedControllerRepaymentRequest,
   linkedControllerDispute,
   linkedControllerDisputePending,
   linkedControllerExpenses,
@@ -368,3 +370,26 @@ export function owedErrorMessage(error: unknown): string {
   if (error.status === 403) return 'Reconnectez-vous pour faire ce changement.'
   return 'Impossible d’enregistrer. Réessayez.'
 }
+
+// --- « Demander » (#580) ---------------------------------------------------
+
+/** What « Demander » would ask a linked person, and when it may. */
+export const repaymentRequestQuery = (contactId: string) =>
+  queryOptions({
+    queryKey: [...owedKeys.contact(contactId), 'repayment-request'] as const,
+    queryFn: () =>
+      unwrap(
+        linkedControllerRepaymentRequest({
+          path: { id: contactId },
+          throwOnError: false,
+        }),
+      ),
+  })
+/** Sends the request: they get a notification, by email or on the phone. */
+export const askRepayment = (contactId: string) =>
+  unwrap(
+    linkedControllerAskRepayment({
+      path: { id: contactId },
+      throwOnError: false,
+    }),
+  )
