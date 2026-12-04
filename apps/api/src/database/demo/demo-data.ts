@@ -2255,7 +2255,7 @@ export async function seedDemoLink(
   if (older?.toReceivableId) await linked.agree(older.toReceivableId)
 
   // The other way (#705): the friend notes « Compte démo a payé pour moi »
-  // on one of the owner's recent expenses, half of it, which Capi guesses
+  // on one of the owner's recent restaurant bills, half of it, which Capi guesses
   // on the owner's side (« Nouveau » in « On me doit »).
   await setOwner(db, ownerId)
   const [outing] = await db
@@ -2266,7 +2266,7 @@ export async function seedDemoLink(
     .from(transactionsTable)
     .where(
       and(
-        eq(transactionsTable.kind, 'expense'),
+        eq(transactionsTable.categoryId, restaurants?.id ?? sql`null`),
         lt(transactionsTable.amountCents, -2_000),
         isNull(transactionsTable.paidByContactId),
         sql`not exists (select 1 from ${receivablesTable} r where r.transaction_id = ${transactionsTable.id})`,

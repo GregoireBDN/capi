@@ -16,6 +16,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   CheckIcon,
+  HandCoinsIcon,
   Link2Icon,
   MessageCircleIcon,
   SparklesIcon,
@@ -57,18 +58,13 @@ export function PendingClaimRow({
     <ItemListRow
       asChild
       compactWhenNarrow
-      icon={
-        <CategoryIcon
-          icon={claim.guess?.categoryIcon ?? undefined}
-          color={claim.guess?.categoryColor ?? null}
-        />
-      }
+      icon={<CategoryIcon icon={null} color={null} fallback={HandCoinsIcon} />}
       iconClassName="bg-transparent"
       title={
         fresh ? (
-          <span className="flex items-center gap-2">
-            {claim.title}
-            <Badge>Nouveau</Badge>
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="min-w-0 truncate">{claim.title}</span>
+            <Badge className="shrink-0">Nouveau</Badge>
           </span>
         ) : (
           claim.title
@@ -115,9 +111,12 @@ export function PendingClaimRow({
  */
 export function PendingClaimSheet({
   claim,
+  contactName,
   onOpenChange,
 }: {
   claim: PendingClaimDto | null
+  /** The owner's name for them, as on the page. */
+  contactName: string
   onOpenChange: (open: boolean) => void
 }) {
   const isMobile = useIsMobile()
@@ -131,6 +130,7 @@ export function PendingClaimSheet({
           <PendingClaimContent
             key={claim.claimId}
             claim={claim}
+            contactName={contactName}
             onClose={() => onOpenChange(false)}
           />
         )}
@@ -143,9 +143,11 @@ type Screen = 'main' | 'others' | 'dispute'
 
 function PendingClaimContent({
   claim,
+  contactName,
   onClose,
 }: {
   claim: PendingClaimDto
+  contactName: string
   onClose: () => void
 }) {
   const queryClient = useQueryClient()
@@ -165,7 +167,7 @@ function PendingClaimContent({
     onSuccess: () =>
       done(
         picked
-          ? `Relié à ${picked.label} · ${who} verra que vous êtes d’accord`
+          ? `Relié à ${picked.label}`
           : `${who} verra que vous êtes d’accord`,
       ),
     onError: (error) => toast.error(owedErrorMessage(error)),
@@ -180,7 +182,7 @@ function PendingClaimContent({
             ? 'Contester'
             : claim.title
       }
-      description={`${who} vous doit ${formatCents(claim.amountCents)}`}
+      description={`${contactName} vous doit ${formatCents(claim.amountCents)}`}
       onBack={screen !== 'main' ? () => setScreen('main') : undefined}
     />
   )

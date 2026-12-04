@@ -243,6 +243,7 @@ export function ContactOwedPage({
 
       <PendingClaimSheet
         claim={pendingClaim}
+        contactName={contact.name}
         onOpenChange={(next) => {
           if (!next) setPendingOpen(null)
         }}
@@ -400,9 +401,9 @@ function ItemRow({
       iconClassName="bg-transparent"
       title={
         isNewForMe(item) ? (
-          <span className="flex items-center gap-2">
-            {item.label}
-            <Badge>Nouveau</Badge>
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="min-w-0 truncate">{item.label}</span>
+            <Badge className="shrink-0">Nouveau</Badge>
           </span>
         ) : (
           item.label
