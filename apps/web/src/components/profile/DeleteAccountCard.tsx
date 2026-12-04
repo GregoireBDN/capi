@@ -7,13 +7,22 @@ import {
   CardTitle,
   ConfirmDialog,
 } from '@capi/ui'
-import { TriangleAlertIcon } from 'lucide-react'
+import { ArchiveIcon, Trash2Icon, TriangleAlertIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { profileControllerRemove } from '#/api'
 import { ReauthSheet } from '#/components/auth/ReauthSheet'
-import { unwrap } from '#/lib/queries'
+import { ApiRequestError, unwrap } from '#/lib/queries'
 import { needsReauth } from '#/lib/reauth'
+import { BACKUP_RETENTION_MONTHS } from '#/components/privacy/privacy-facts'
+
+/** What goes with the account (#547): every row the user owns. */
+const DELETED =
+  'Comptes, opérations, budgets, enveloppes, placements, dépenses partagées, passkeys et jetons d’accès.'
+const BACKUPS = `Les sauvegardes du serveur en gardent une copie jusqu’à ${BACKUP_RETENTION_MONTHS} mois, puis elle disparaît.`
+/** 409: the last admin stays while other users have an account. */
+const LAST_ADMIN =
+  'Vous êtes l’administrateur : d’autres personnes ont un compte ici, vous ne pouvez pas partir avant elles.'
 
 /**
  * Profile danger zone: deletes the account and all its data. The API wants a
@@ -41,6 +50,9 @@ export function DeleteAccountCard({
       if (needsReauth(error)) {
         setConfirmOpen(false)
         setReauthOpen(true)
+      } else if (error instanceof ApiRequestError && error.status === 409) {
+        setConfirmOpen(false)
+        toast.error(LAST_ADMIN)
       } else {
         toast.error('Impossible de supprimer le compte')
       }
@@ -57,17 +69,26 @@ export function DeleteAccountCard({
           Supprimer le compte
         </CardTitle>
         <CardDescription>
-          La suppression de votre compte est définitive. Toutes vos données
-          seront effacées et ne pourront pas être récupérées.
+          Définitif : tout ce que vous avez saisi ou importé est effacé.
         </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="space-y-4">
+        <ul className="space-y-2 text-sm text-muted-foreground">
+          <li className="flex gap-2">
+            <Trash2Icon className="mt-0.5 size-4 shrink-0 text-destructive" />
+            {DELETED}
+          </li>
+          <li className="flex gap-2">
+            <ArchiveIcon className="mt-0.5 size-4 shrink-0" />
+            {BACKUPS}
+          </li>
+        </ul>
         <ConfirmDialog
           open={confirmOpen}
           onOpenChange={setConfirmOpen}
           onConfirm={deleteAccount}
           title="Supprimer votre compte ?"
-          description="Cette action est irréversible. Toutes vos données seront définitivement supprimées et vous ne pourrez pas récupérer votre compte."
+          description={`Tout est effacé, sans retour possible. ${BACKUPS}`}
           confirmLabel="Supprimer définitivement"
           variant="danger"
           loading={deleting}

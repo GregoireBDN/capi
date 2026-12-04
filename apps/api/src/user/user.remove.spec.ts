@@ -1,0 +1,348 @@
+import '#/load-env'
+import { eq, sql } from 'drizzle-orm'
+import { drizzle, PostgresJsDatabase } from 'drizzle-orm/postgres-js'
+import { ConflictException } from '@nestjs/common'
+import postgres from 'postgres'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { APP_ROLE } from '#/database/app-role'
+import type { DatabaseService } from '#/database/database.service'
+import { DEMO_FRIEND, generateDemoData } from '#/database/demo/demo-data'
+import { setOwner } from '#/database/owner-scope'
+import * as schema from '#/database/schema'
+import {
+  contactsTable,
+  instanceClaimTable,
+  usersTable,
+} from '#/database/schema'
+import { OwedService } from '#/owed/owed.service'
+import { UserService } from './user.service'
+
+type Db = PostgresJsDatabase<typeof schema>
+type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
+
+const ROLLBACK = Symbol('rollback')
+
+/** Per-user tables this spec has no row in yet. */
+const STILL_EMPTY: string[] = [
+  // A saved format's mapping is checked by the database against its headers;
+  // its only link to the user is the cascading `user_id` that owner.spec checks.
+  'import_profiles',
+]
+
+describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
+  let client: postgres.Sql
+  let db: Db
+
+  beforeAll(() => {
+    client = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} })
+    db = drizzle(client, { schema })
+  })
+
+  afterAll(async () => {
+    await client.end()
+  })
+
+  async function inRollback(fn: (tx: Tx) => Promise<void>) {
+    await db
+      .transaction(async (tx) => {
+        await fn(tx)
+        throw ROLLBACK
+      })
+      .catch((error: unknown) => {
+        if (error !== ROLLBACK) throw error
+      })
+  }
+
+  /** Rows per table with a `user_id`, read as the tables' owner. */
+  async function rowsPerTable(tx: Tx, userId: string) {
+    await tx.execute(sql`reset role`)
+    const tables = await tx.execute<{ name: string }>(sql`
+      select c.table_name as name
+        from information_schema.columns c
+        join information_schema.tables t
+          on t.table_schema = c.table_schema and t.table_name = c.table_name
+       where c.table_schema = 'public' and c.column_name = 'user_id'
+         and t.table_type = 'BASE TABLE'
+       order by c.table_name
+    `)
+    const counts: Record<string, number> = {}
+    for (const { name } of tables) {
+      const [row] = await tx.execute<{ n: number }>(
+        sql`select count(*)::int as n from ${sql.identifier(name)} where user_id = ${userId}`,
+      )
+      counts[name] = row.n
+    }
+    return counts
+  }
+
+  /**
+   * What the demo doesn't write: an offset, a closed month's notes, the
+   * sign-in tables, a dashboard element, the invitation that brought the
+   * friend in. Synthetic values only.
+   */
+  async function addTheRest(tx: Tx, friend: string, admin: string) {
+    await setOwner(tx, friend)
+    await tx.execute(sql.raw(`set local role ${APP_ROLE}`))
+    const owed = new OwedService(
+      { db: tx } as unknown as DatabaseService,
+      undefined as never,
+      undefined as never,
+    )
+    const contacts = await tx
+      .select({ id: contactsTable.id })
+      .from(contactsTable)
+    let offsets = 0
+    for (const { id } of contacts) {
+      await owed.createOffset(id, {}).then(
+        () => (offsets += 1),
+        () => undefined,
+      )
+    }
+    expect(offsets).toBeGreaterThan(0)
+    await tx.execute(sql`reset role`)
+    await tx.execute(sql`
+      insert into month_closes (user_id, month, notes) values (${friend}, '2026-10', 'Note fictive');
+    `)
+    await tx.execute(sql`
+      insert into refresh_tokens (user_id, family_id, token_hash, expires_at)
+      values (${friend}, gen_random_uuid(), 'hash-fictif-547', now() + interval '1 day')
+    `)
+    await tx.execute(sql`
+      insert into personal_access_tokens (user_id, name, token_hash, token_prefix, scope)
+      values (${friend}, 'Jeton fictif', repeat('a', 64), 'fin_pat_aaaa', 'read')
+    `)
+    await tx.execute(sql`
+      insert into webauthn_credentials (user_id, credential_id, public_key, device_type, name)
+      values (${friend}, 'credential-fictif-547', 'cle-fictive', 'singleDevice', 'Clé fictive')
+    `)
+    await tx.execute(sql`
+      insert into invitations (user_id, invited_by, code_hash, expires_at, used_at)
+      values (${friend}, ${admin}, repeat('b', 64), now() + interval '1 day', now())
+    `)
+    await tx.execute(sql`
+      with widget as (
+        insert into dashboard_widgets (user_id, type, position, accounts_chosen)
+        values (${friend}, 'balances', 0, true) returning id
+      )
+      insert into dashboard_widget_accounts (user_id, widget_id, account_id, position)
+      select ${friend}, widget.id, accounts.id, 0
+        from widget, accounts where accounts.user_id = ${friend} limit 1
+    `)
+    await tx.execute(sql`
+      with widget as (
+        insert into dashboard_widgets (user_id, type, position, categories_chosen)
+        values (${friend}, 'tracked_budgets', 1, true) returning id
+      )
+      insert into dashboard_widget_categories (user_id, widget_id, category_id, position)
+      select ${friend}, widget.id, categories.id, 0
+        from widget, categories where categories.user_id = ${friend} limit 1
+    `)
+    await tx.execute(sql`
+      with widget as (
+        insert into dashboard_widgets (user_id, type, position, envelopes_chosen)
+        values (${friend}, 'envelopes', 2, true) returning id
+      )
+      insert into dashboard_widget_envelopes (user_id, widget_id, envelope_id)
+      select ${friend}, widget.id, envelopes.id
+        from widget, envelopes where envelopes.user_id = ${friend} limit 1
+    `)
+    await tx.execute(sql`
+      insert into envelope_offer_dismissals (user_id, transaction_id)
+      select ${friend}, id from transactions where user_id = ${friend} limit 1
+    `)
+    await tx.execute(sql`
+      insert into deleted_default_categories (user_id, slug) values (${friend}, 'slug-fictif')
+    `)
+    for (const table of [
+      'email_verification_tokens',
+      'password_reset_tokens',
+    ]) {
+      await tx.execute(sql`
+        insert into ${sql.identifier(table)} (user_id, token_hash, expires_at)
+        values (${friend}, ${`${table}-fictif`}, now() + interval '1 hour')
+      `)
+    }
+    await tx.execute(sql`
+      insert into webauthn_challenges (user_id, purpose, challenge, expires_at)
+      values (${friend}, 'registration', 'defi-fictif-547', now() + interval '5 minutes')
+    `)
+    await tx.execute(sql`
+      with client as (
+        insert into oauth_clients (client_id, client_name, redirect_uris)
+        values ('client-fictif-547', 'Client fictif', array['https://client.example.test/cb'])
+        returning id
+      ), grant_row as (
+        insert into oauth_grants (user_id, client_id, scope, resource, expires_at)
+        select ${friend}, client.id, 'read', 'https://capi.example.test/mcp', now() + interval '1 day'
+          from client
+      )
+      insert into oauth_authorization_codes
+        (code_hash, client_id, user_id, redirect_uri, code_challenge, scope, resource, expires_at)
+      select repeat('c', 64), client.id, ${friend}, 'https://client.example.test/cb',
+             'defi-pkce-fictif', 'read', 'https://capi.example.test/mcp', now() + interval '1 minute'
+        from client
+    `)
+    await tx.execute(sql`
+      with wallet as (
+        select id from accounts where user_id = ${friend} and type = 'crypto' limit 1
+      ), token as (
+        insert into crypto_wallet_tokens (user_id, account_id, asset_id, symbol, name)
+        select ${friend}, wallet.id, 'jeton-fictif', 'FIC', 'Jeton fictif' from wallet
+      ), wallet_key as (
+        insert into crypto_wallet_keys (user_id, account_id, family, public_key, chains)
+        select ${friend}, wallet.id, 'bitcoin', 'cle-publique-fictive', array['bitcoin']::crypto_chain[]
+          from wallet
+        returning id
+      ), scan as (
+        insert into crypto_bitcoin_scans (user_id, key_id, address_type)
+        select ${friend}, wallet_key.id, 'native_segwit' from wallet_key
+        returning id
+      )
+      insert into crypto_bitcoin_scan_addresses
+        (user_id, scan_id, branch, address_index, used, balance_sats, read_at)
+      select ${friend}, scan.id, 0, 0, true, 1000, now() from scan
+    `)
+  }
+
+  it('leaves no row of the deleted user and keeps the other user whole', async () => {
+    await inRollback(async (tx) => {
+      const today = '2026-11-16'
+      // As the demo seed writes: each user's services see their own rows.
+      await tx.execute(sql.raw(`set local role ${APP_ROLE}`))
+      await generateDemoData(tx, { today, bcryptRounds: 4 })
+      const [admin] = await tx
+        .select({ id: usersTable.id })
+        .from(usersTable)
+        .where(eq(usersTable.role, 'admin'))
+      await generateDemoData(tx, { today, bcryptRounds: 4, user: DEMO_FRIEND })
+      await tx.execute(sql`reset role`)
+      const [friend] = await tx
+        .select({ id: usersTable.id })
+        .from(usersTable)
+        .where(eq(usersTable.email, DEMO_FRIEND.email))
+
+      await addTheRest(tx, friend.id, admin.id)
+
+      const friendBefore = await rowsPerTable(tx, friend.id)
+      const adminBefore = await rowsPerTable(tx, admin.id)
+      // The demo fills most tables: the spec would prove little otherwise.
+      const empty = Object.entries(friendBefore)
+        .filter(([, n]) => n === 0)
+        .map(([name]) => name)
+      // Tables the demo and `addTheRest` leave empty; a new table shows up
+      // here until the spec gives it a row.
+      expect(empty).toEqual(STILL_EMPTY)
+
+      // As the API runs the request: the friend's scope, as capi_app.
+      await setOwner(tx, friend.id)
+      await tx.execute(sql.raw(`set local role ${APP_ROLE}`))
+      const service = new UserService({ db: tx } as unknown as DatabaseService)
+      await service.remove(friend.id)
+
+      const friendAfter = await rowsPerTable(tx, friend.id)
+      expect(Object.entries(friendAfter).filter(([, n]) => n > 0)).toEqual([])
+      expect(await rowsPerTable(tx, admin.id)).toEqual(adminBefore)
+      const left = await tx
+        .select({ id: usersTable.id })
+        .from(usersTable)
+        .where(eq(usersTable.id, friend.id))
+      expect(left).toEqual([])
+    })
+  })
+
+  async function newUser(tx: Tx, email: string, role: 'admin' | 'user') {
+    const [created] = await tx
+      .insert(usersTable)
+      .values({ email, name: 'Utilisateur fictif', role })
+      .returning({ id: usersTable.id })
+    return created.id
+  }
+
+  /** `write` fails with the Postgres error `code`, in a savepoint. */
+  async function refused(
+    tx: Tx,
+    code: string,
+    write: (nested: Tx) => Promise<unknown>,
+  ) {
+    await expect(
+      tx.transaction(async (nested) => {
+        await write(nested)
+      }),
+    ).rejects.toMatchObject({ cause: { code } })
+  }
+
+  /** Starts from an instance that never had an account (rolled back). */
+  async function emptyInstance(tx: Tx) {
+    await tx.delete(usersTable)
+    await tx.delete(instanceClaimTable)
+  }
+
+  it('refuses the last admin while other users exist, then lets them go last', async () => {
+    await inRollback(async (tx) => {
+      await emptyInstance(tx)
+      const admin = await newUser(tx, 'admin@capi.test', 'admin')
+      const friend = await newUser(tx, 'ami@capi.test', 'user')
+      const service = new UserService({ db: tx } as unknown as DatabaseService)
+
+      await expect(service.remove(admin)).rejects.toThrow(ConflictException)
+      // Whatever the write path: the database refuses it too.
+      await refused(tx, '23514', (nested) =>
+        nested.delete(usersTable).where(eq(usersTable.id, admin)),
+      )
+      await refused(tx, '23514', (nested) =>
+        nested
+          .update(usersTable)
+          .set({ role: 'user' })
+          .where(eq(usersTable.id, admin)),
+      )
+
+      // A second admin, or no one else left: the admin may go.
+      await service.remove(friend)
+      await service.remove(admin)
+      expect(await tx.select().from(usersTable)).toEqual([])
+    })
+  })
+
+  it('lets an admin go when another admin stays', async () => {
+    await inRollback(async (tx) => {
+      await emptyInstance(tx)
+      const first = await newUser(tx, 'admin@capi.test', 'admin')
+      await newUser(tx, 'admin2@capi.test', 'admin')
+      await newUser(tx, 'ami@capi.test', 'user')
+      const service = new UserService({ db: tx } as unknown as DatabaseService)
+      await service.remove(first)
+      expect(await tx.select().from(usersTable)).toHaveLength(2)
+    })
+  })
+
+  it('never reopens sign-up by deleting the last account', async () => {
+    await inRollback(async (tx) => {
+      await emptyInstance(tx)
+      // The very first account is accepted, and claims the instance.
+      const first = await newUser(tx, 'premier@capi.test', 'admin')
+      expect(await tx.select().from(instanceClaimTable)).toHaveLength(1)
+
+      await new UserService({ db: tx } as unknown as DatabaseService).remove(
+        first,
+      )
+      expect(await tx.select().from(usersTable)).toEqual([])
+      expect(await tx.select().from(instanceClaimTable)).toHaveLength(1)
+      // Whoever comes next is refused by the database itself.
+      await refused(tx, '23514', (nested) =>
+        newUser(nested, 'suivant@capi.test', 'admin'),
+      )
+      // Only the operator's deletion of the claim reopens it.
+      await tx.delete(instanceClaimTable)
+      await newUser(tx, 'suivant@capi.test', 'admin')
+    })
+  })
+
+  it('claims the instance once', async () => {
+    await inRollback(async (tx) => {
+      await emptyInstance(tx)
+      await newUser(tx, 'premier@capi.test', 'admin')
+      await newUser(tx, 'second@capi.test', 'user')
+      expect(await tx.select().from(instanceClaimTable)).toHaveLength(1)
+    })
+  })
+})

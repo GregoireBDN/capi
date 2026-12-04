@@ -94,8 +94,9 @@ describe('AuthService', () => {
 
     it('rejects when another sign-up wins the race (re-check under the lock)', async () => {
       mockDb.select
+        .mockReturnValueOnce(buildChain([])) // pre-check: never claimed
         .mockReturnValueOnce(buildChain([])) // pre-check: empty table
-        .mockReturnValueOnce(buildChain([{ id: 'owner-id' }])) // under the lock
+        .mockReturnValueOnce(buildChain([{ id: 'claim-id' }])) // under the lock
       await expect(service.register(dto)).rejects.toThrow(ForbiddenException)
       expect(mockDb.execute).toHaveBeenCalledOnce() // advisory lock taken
       expect(mockDb.insert).not.toHaveBeenCalled()
