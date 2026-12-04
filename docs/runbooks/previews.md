@@ -126,7 +126,7 @@ The « Production » setting is the **look** only. A preview runs a pull request
 
 ### What stays open (accepted for now)
 
-- **Who reaches the panel**: anyone on the tailnet, like the previews and staging. The tailnet is the owner's devices only; an access gate (Tailscale identity headers or a sign-in) is out of scope of #608. With it someone on the tailnet can only switch a preview's look, its demo sign-in, or reset its demo data. A merge (#630) is the exception: it goes through only for the owner's own tailnet login (`tailscale whois`).
+- **Who reaches the panel**: anyone on the tailnet, like the previews and staging. The tailnet is the owner's devices only; a friend the server is shared with gets 403 from Caddy on the panel, the previews and staging ([friends' access](friends-access.md#in-short), #550); an access gate (Tailscale identity headers or a sign-in) is out of scope of #608. With it someone on the tailnet can only switch a preview's look, its demo sign-in, or reset its demo data. A merge (#630) is the exception: it goes through only for the owner's own tailnet login (`tailscale whois`).
 - **The merge token** is a secret on the server: if `deploy` is compromised, it can merge pull requests of this repository once their checks pass (the ruleset still requires them), not push to `main` or change settings. Rotate it yearly, or at once if in doubt (Operate below).
 - **Anyone on the tailnet is signed in to a preview**: the demo account, demo data only, the same as typing its public password.
 - **Pull request titles** are shown on the portal and the panel: the repository is public, they are not secret.
