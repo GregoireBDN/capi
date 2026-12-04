@@ -470,6 +470,13 @@
       "when": 1796380820503,
       "tag": "0066_testers_notice_seen",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1796381846783,
+      "tag": "0067_shared_claims_either_side",
+      "breakpoints": true
     }
   ]
 }
