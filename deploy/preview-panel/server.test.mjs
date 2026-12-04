@@ -138,9 +138,14 @@ test('a setting from the page is written as a request', async () => {
   await post('/pr/12', 'reset=confirm')
   assert.match((await request(12)).reset, /^[0-9a-f]{12}$/)
   // Back to the card, its settings still open.
-  assert.equal(res.headers.get('location'), '/?reglages=12#pr-12')
-  const html = await (await fetch(base + '/?reglages=12')).text()
-  assert.match(cardOf(html, 12), /<details class="set" open>/)
+  assert.equal(res.headers.get('location'), '/#pr-12')
+  // The settings row: 🔑 off now (asked), ↺ asks to confirm.
+  const html = cardOf(await (await fetch(base + '/')).text(), 12)
+  assert.match(
+    html,
+    /name="autoSignIn" value="on" class="round" aria-pressed="false"/,
+  )
+  assert.match(html, /<a class="round" href="\/\?reset=12#pr-12"/)
 })
 
 test('on an iPhone, a preview opens in Safari itself, not an in-app view', async () => {
@@ -175,6 +180,27 @@ test('on an iPhone, a preview opens in Safari itself, not an in-app view', async
   )
 })
 
+test('one look only: its pill, no switch', async () => {
+  await writeFile(
+    join(process.env.PANEL_PUBLIC_DIR, 'index.json'),
+    JSON.stringify({
+      previews: previews.map((p) => ({ ...p, look: 'local' })),
+      visual: previews.filter((p) => p.visual),
+      looks: [{ value: 'local', label: '💻 Dév' }],
+    }),
+  )
+  try {
+    const html = cardOf(await (await fetch(base + '/')).text(), 12)
+    assert.doesNotMatch(html, /name="look"/)
+    assert.match(
+      html,
+      /<span class="round look look-local" title="Apparence">💻 Dév</,
+    )
+  } finally {
+    await writeIndex()
+  }
+})
+
 test('the looks come from the index; an unknown one is refused', async () => {
   const looks = [
     { value: 'staging', label: 'Staging' },
@@ -192,8 +218,11 @@ test('the looks come from the index; an unknown one is refused', async () => {
   )
   try {
     const html = cardOf(await (await fetch(base + '/')).text(), 12)
-    assert.match(html, /<form[^>]*class="seg looks-3"/)
-    assert.match(html, /value="local" class="seg-item">💻 Dév</)
+    // Its look (production, asked before) switches to the next one.
+    assert.match(
+      html,
+      /name="look" value="staging" class="round look look-production"/,
+    )
     assert.match(html, /&lt;b&gt;Prod/)
     assert.doesNotMatch(html, /Bad Value/)
     assert.equal((await post('/pr/12', 'look=local')).status, 303)
@@ -295,15 +324,25 @@ test('a pull request waiting for review: Fusionner, and Corriger to its thread',
   const html = await page('/')
   assert.match(cardOf(html, 14), /href="\/\?merge=14#pr-14">✓ Fusionner/)
   assert.ok(cardOf(html, 14).includes(`href="${THREAD}">✎ Corriger`))
-  // No tested commit yet (a new one is building): no Fusionner; a link that is
-  // not a Claude thread is never shown, the pull request is.
+  // No tested commit yet (a new one is building): Fusionner greyed out; a link
+  // that is not a Claude thread is never shown, the pull request is.
   assert.doesNotMatch(cardOf(html, 15), /merge=15/)
+  assert.match(
+    cardOf(html, 15),
+    /<span class="btn ok off" aria-disabled="true">↻ Nouvelle version/,
+  )
   assert.match(
     cardOf(html, 15),
     /href="https:\/\/github.com\/GregoireBDN\/capi\/pull\/15">✎ Corriger/,
   )
   assert.doesNotMatch(html, /evil\.example/)
-  assert.doesNotMatch(cardOf(html, 13), /Fusionner|Corriger/)
+  // Not waiting for the owner: both buttons still there, Fusionner greyed.
+  assert.match(
+    cardOf(html, 13),
+    /<span class="btn ok off" aria-disabled="true">✓ Fusionner/,
+  )
+  assert.match(cardOf(html, 13), /✎ Corriger/)
+  assert.doesNotMatch(cardOf(html, 13), /merge=13/)
 })
 
 test('Fusionner confirms the tested commit first', async () => {
@@ -381,7 +420,8 @@ test('a merge only for the tested commit of a pull request waiting for review', 
   try {
     assert.equal((await post('/pr/14', `merge=${SHA14}`)).status, 409)
     assert.match(await page('/'), /🔑 Jeton expiré/)
-    assert.doesNotMatch(cardOf(await page('/'), 14), /Fusionner/)
+    assert.doesNotMatch(cardOf(await page('/'), 14), /merge=14/)
+    assert.match(cardOf(await page('/'), 14), /btn ok off/)
   } finally {
     await writeIndex()
   }
@@ -407,7 +447,7 @@ test("preview.sh's answer shows on the card; the token's expiry a month ahead", 
     const html = await page('/')
     assert.match(
       cardOf(html, 14),
-      /✓ Fusionner<\/a><span class="pill warn">↻ Nouvelle version/,
+      /✓ Fusionner<\/a>.*<p class="merge-note"><span class="pill warn">↻ Nouvelle version/s,
     )
     assert.match(html, /🔑 Jeton · 20 déc\./)
   } finally {

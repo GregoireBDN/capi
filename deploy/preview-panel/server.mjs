@@ -253,10 +253,12 @@ function mergePending(preview, request) {
 }
 
 /** What the owner asked that preview.sh has not applied yet. */
-function pending(preview, request) {
+// A look no longer offered (`looks`) waits for nothing: preview.sh drops it.
+function pending(preview, request, looks = DEFAULT_LOOKS) {
   return (
     mergePending(preview, request) ||
-    (request.look !== undefined && request.look !== preview.look) ||
+    (looks.some((l) => l.value === request.look) &&
+      request.look !== preview.look) ||
     (request.autoSignIn !== undefined &&
       request.autoSignIn !== preview.autoSignIn) ||
     (request.reset !== undefined && request.reset !== preview.reset)
@@ -276,33 +278,45 @@ const MERGE_STATES = {
 const pill = ([tone, text]) =>
   `<span class="pill ${tone}">${escape(text)}</span>`
 
-/** The review block of a card: Fusionner (or its confirmation) and Corriger. */
+/**
+ * The merge row of every running card: « ✓ Fusionner » and « ✎ Corriger »,
+ * always there. Fusionner is a link only when the pull request waits for the
+ * owner (`review`), its tested commit is known and the token works; otherwise
+ * it is greyed out, its label the merge's state when there is one
+ * (« … Envoi », « ✓ Demandée », « ↻ Nouvelle version »…). After a refusal the
+ * button works again and the outcome shows under the row.
+ */
 function review(preview, request, { confirmMerge, mergeEnabled }) {
-  if (!preview.review || preview.state !== 'up') return ''
+  if (preview.state !== 'up') return ''
   const n = preview.number
   const fix = `<a class="btn ghost" href="${escape(fixLink(preview))}">✎ Corriger</a>`
-  if (confirmMerge && preview.sha && mergeEnabled) {
+  const canMerge = preview.review && preview.sha && mergeEnabled
+  if (confirmMerge && canMerge) {
     // The confirmation is the tested commit on the button itself.
     return `<form method="post" action="/pr/${n}" class="btns">
       <a class="btn ghost" href="/#pr-${n}">Annuler</a><button name="merge" value="${escape(preview.sha)}" class="btn ok"><span>✓ <code>${escape(preview.sha.slice(0, 7))}</code></span></button>
     </form>`
   }
+  const off = (text) =>
+    `<span class="btn ok off" aria-disabled="true">${escape(text)}</span>`
   const last =
     preview.merge && preview.merge.id === request.merge?.id
       ? preview.merge.outcome
       : undefined
   let slot
-  if (mergePending(preview, request)) slot = pill(MERGE_STATES.sending)
-  else if (last === 'asked' || last === 'merged')
-    slot = pill(MERGE_STATES[last])
-  else if (!mergeEnabled) slot = ''
-  else if (!preview.sha) slot = pill(MERGE_STATES['new-commit'])
-  else {
-    // After a refusal the button stays, its outcome beside it.
+  let note = ''
+  if (preview.review && mergePending(preview, request))
+    slot = off(MERGE_STATES.sending[1])
+  else if (preview.review && (last === 'asked' || last === 'merged'))
+    slot = off(MERGE_STATES[last][1])
+  else if (preview.review && mergeEnabled && !preview.sha)
+    slot = off(MERGE_STATES['new-commit'][1])
+  else if (canMerge) {
+    slot = `<a class="btn ok" href="/?merge=${n}#pr-${n}">✓ Fusionner</a>`
     const outcome = MERGE_STATES[last]
-    slot = `<a class="btn ok" href="/?merge=${n}#pr-${n}">✓ Fusionner</a>${outcome ? pill(outcome) : ''}`
-  }
-  return `<div class="btns">${slot}${fix}</div>`
+    if (outcome) note = `<p class="merge-note">${pill(outcome)}</p>`
+  } else slot = off('✓ Fusionner')
+  return `<div class="btns">${slot}${fix}</div>${note}`
 }
 
 function tokenNotice(token) {
@@ -480,6 +494,17 @@ export function outLink(href, userAgent = '') {
     : href
 }
 
+/** The look's round pill: the chosen look; with several looks offered, a
+ * button that switches to the next one. */
+function lookButton(action, looks, chosen) {
+  if (!chosen) return ''
+  const pill = `round look look-${escape(chosen.value)}`
+  if (looks.length < 2)
+    return `<span class="${pill}" title="Apparence">${escape(chosen.label)}</span>`
+  const next = looks[(looks.indexOf(chosen) + 1) % looks.length]
+  return `<form method="post" action="${action}"><button name="look" value="${escape(next.value)}" class="${pill}" aria-label="Apparence ${escape(chosen.label)}, passer à ${escape(next.label)}">${escape(chosen.label)}</button></form>`
+}
+
 /** A card's head: its title and sentence in the owner's words (the index's
  * `title` and `summary`, from the pull request body), its number under them,
  * its state on the right. */
@@ -509,25 +534,23 @@ function waitingCard(preview) {
 }
 
 // A card that can be opened: what the owner does most first (open it, how to
-// test it), merge or fix, then its settings folded under « ⚙️ Réglages », the
-// chosen look and sign-in shown on the fold. Opened again after a setting is
-// sent (`?reglages=<n>`), or when « Données neuves » asks to confirm.
+// test it), merge or fix, then one row of round settings: its look, the demo
+// sign-in (🔑, green when on) and fresh demo data (↺, confirmed below).
 function card(
   preview,
   request,
-  { confirmReset, confirmMerge, mergeEnabled, open, looks, userAgent },
+  { confirmReset, confirmMerge, mergeEnabled, looks, userAgent },
 ) {
   if (preview.state !== 'up') return waitingCard(preview)
   const n = preview.number
-  const look = request.look ?? preview.look
+  // A look asked before that is no longer offered: the running one.
+  const look = looks.some((l) => l.value === request.look)
+    ? request.look
+    : preview.look
   const auto = request.autoSignIn ?? preview.autoSignIn
-  const busy = pending(preview, request)
+  const busy = pending(preview, request, looks)
   const action = `/pr/${n}`
   const chosen = looks.find((l) => l.value === look)
-  const seg = ({ value, label }) =>
-    `<button name="look" value="${escape(value)}" class="seg-item${look === value ? ` on look-${escape(value)}` : ''}"${
-      look === value ? ' aria-pressed="true"' : ''
-    }>${escape(label)}</button>`
   return `
   <article class="card" id="pr-${n}">
     ${cardHead(preview)}
@@ -536,30 +559,23 @@ function card(
       ${steps(preview)}
     </div>
     ${review(preview, request, { confirmMerge, mergeEnabled })}
-    <details class="set"${open || confirmReset || busy ? ' open' : ''}>
-      <summary>
-        <span class="chev" aria-hidden="true">›</span>⚙️ Réglages
-        <span class="chips">${chosen ? `<span class="chip look-${escape(chosen.value)}">${escape(chosen.label)}</span>` : ''}${auto ? '<span class="chip" title="Connexion auto">🔑</span>' : ''}</span>
-      </summary>
-      <div class="in">
-        <form method="post" action="${action}" class="seg looks-${looks.length}" aria-label="Apparence">
-          ${looks.map(seg).join('')}
-        </form>
-        <form method="post" action="${action}" class="line">
-          <span>🔑 Connexion auto</span>
-          <button name="autoSignIn" value="${auto ? 'off' : 'on'}" class="switch${auto ? ' on' : ''}" role="switch" aria-checked="${auto}" aria-label="Connexion automatique au compte démo"></button>
-        </form>
-        ${
-          confirmReset
-            ? `<form method="post" action="${action}" class="confirm">
-          <span>Effacer et recharger les données démo ?</span>
-          <div class="btns"><a class="btn ghost" href="/?reglages=${n}#pr-${n}">Annuler</a><button name="reset" value="confirm" class="btn danger">↺ Effacer</button></div>
-        </form>`
-            : `<a class="small" href="/?reset=${n}#pr-${n}">↺ Données neuves</a>`
-        }
-        ${busy ? '<p class="toast">Application en cours…</p>' : ''}
-      </div>
-    </details>
+    <div class="bar">
+      <span class="bar-label">Réglages</span>
+      ${lookButton(action, looks, chosen)}
+      <form method="post" action="${action}">
+        <button name="autoSignIn" value="${auto ? 'off' : 'on'}" class="round${auto ? ' on' : ''}" aria-pressed="${auto}" aria-label="Connexion automatique au compte démo" title="Connexion auto">🔑</button>
+      </form>
+      <a class="round" href="/?reset=${n}#pr-${n}" aria-label="Données démo neuves" title="Données neuves">↺</a>
+    </div>
+    ${
+      confirmReset
+        ? `<form method="post" action="${action}" class="confirm">
+      <span>Effacer et recharger les données démo ?</span>
+      <div class="btns"><a class="btn ghost" href="/#pr-${n}">Annuler</a><button name="reset" value="confirm" class="btn danger">↺ Effacer</button></div>
+    </form>`
+        : ''
+    }
+    ${busy ? '<p class="toast">Application en cours…</p>' : ''}
   </article>`
 }
 
@@ -628,7 +644,8 @@ export async function renderPage(url, userAgent = '') {
   // filter and no way back to the portal, the panel is its own app.
   const shown = index.previews
   const requests = await Promise.all(shown.map((p) => readRequest(p.number)))
-  const busy = shown.some((p, i) => pending(p, requests[i]))
+  const looks = looksOf(index)
+  const busy = shown.some((p, i) => pending(p, requests[i], looks))
   const moving = index.previews.some(inTransition)
   const next = nextCheck(index)
   const refresh = Math.min(
@@ -636,14 +653,11 @@ export async function renderPage(url, userAgent = '') {
     moving ? 15 : Infinity,
     refreshAfter(next) ?? Infinity,
   )
-  const settings = url.searchParams.get('reglages')
-  const looks = looksOf(index)
   const cards = shown.map((p, i) =>
     card(p, requests[i], {
       confirmReset: confirm === String(p.number),
       confirmMerge: confirmMerge === String(p.number),
       mergeEnabled,
-      open: settings === String(p.number),
       looks,
       userAgent,
     }),
@@ -810,9 +824,7 @@ export async function handle(req, res) {
       })
       if (!next) return send(res, 400, 'Bad Request', 'text/plain')
       await writeRequest(n, next)
-      // Back to the card, its settings still open after a setting.
-      const back = form.has('merge') ? '/' : `/?reglages=${n}`
-      return send(res, 303, '', 'text/plain', { Location: `${back}#pr-${n}` })
+      return send(res, 303, '', 'text/plain', { Location: `/#pr-${n}` })
     }
     return send(res, 404, 'Not found', 'text/plain')
   } catch {

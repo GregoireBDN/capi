@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { build } from 'vite'
@@ -10,6 +11,36 @@ import {
 
 const SW_FILE_NAME = 'sw.js'
 const MANIFEST_PLACEHOLDER = '__SW_MANIFEST__'
+/** Global replaced by the build id in the app and in the worker (#676). */
+const BUILD_ID_GLOBAL = '__CAPI_BUILD_ID__'
+
+/**
+ * One id per build (`CAPI_BUILD_ID` when set, else the time and a few random
+ * bytes): the git SHA is not in the Docker build context. The page and the
+ * worker of one build carry the same id, so a page can tell whether a waiting
+ * worker is its own version or a newer one.
+ */
+export function createBuildId(env: NodeJS.ProcessEnv = process.env): string {
+  const fromEnv = env.CAPI_BUILD_ID?.trim()
+  if (fromEnv) return fromEnv
+  return `${Date.now().toString(36)}-${randomBytes(4).toString('hex')}`
+}
+
+/**
+ * Defines `__CAPI_BUILD_ID__` everywhere (dev too, so the app never meets an
+ * undefined global) and emits the worker with the same id in production.
+ */
+export function serviceWorker(buildId: string = createBuildId()): Plugin[] {
+  return [
+    {
+      name: 'finances:build-id',
+      config: () => ({
+        define: { [BUILD_ID_GLOBAL]: JSON.stringify(buildId) },
+      }),
+    },
+    serviceWorkerBundle(buildId),
+  ]
+}
 
 /**
  * Production-only: bundles `src/sw/worker/service-worker.ts` into `/sw.js` of the
@@ -24,7 +55,7 @@ const MANIFEST_PLACEHOLDER = '__SW_MANIFEST__'
  * Start/Nitro build (the SSR bundle and the `/api` server route are
  * untouched), and the worker stays a short, auditable file.
  */
-export function serviceWorker(): Plugin {
+function serviceWorkerBundle(buildId: string): Plugin {
   const root = import.meta.dirname
   const entry = path.resolve(root, '../src/sw/worker/service-worker.ts')
   const publicDir = path.resolve(root, '../public')
@@ -34,7 +65,7 @@ export function serviceWorker(): Plugin {
     apply: 'build',
     applyToEnvironment: (environment) => environment.name === 'client',
     async generateBundle(_options, bundle) {
-      const swSource = await bundleWorker(entry)
+      const swSource = await bundleWorker(entry, buildId)
       if (swSource.split(MANIFEST_PLACEHOLDER).length !== 2) {
         this.error(
           `${SW_FILE_NAME} must reference ${MANIFEST_PLACEHOLDER} once`,
@@ -71,9 +102,10 @@ export function serviceWorker(): Plugin {
 }
 
 /** Bundles the worker into one self-contained classic script (IIFE). */
-async function bundleWorker(entry: string): Promise<string> {
+async function bundleWorker(entry: string, buildId: string): Promise<string> {
   const result = await build({
     configFile: false,
+    define: { [BUILD_ID_GLOBAL]: JSON.stringify(buildId) },
     envFile: false,
     publicDir: false,
     logLevel: 'warn',
