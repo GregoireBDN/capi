@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import {
-  ActivityIcon,
+  ArrowRightLeftIcon,
   HouseIcon,
   LayoutGridIcon,
   PlusIcon,
@@ -39,7 +39,7 @@ function Bar({ count = 3 }: { count?: number }) {
         <TabBarLink href="#" icon={<HouseIcon />} label="Accueil" active />
         <TabBarLink
           href="#"
-          icon={<ActivityIcon />}
+          icon={<ArrowRightLeftIcon />}
           label="Mouvements"
           count={count}
           countLabel="opérations à revoir"
