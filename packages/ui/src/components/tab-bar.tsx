@@ -107,17 +107,16 @@ function TabBar({ className, children, ...props }: TabBarProps) {
 }
 
 /**
- * The edge's blur layers (#756): each one twice as strong as the one before,
+ * The edge's blur layers (#756): each one stronger than the one before (6px at most, the owner's « un petit peu moins flou »),
  * faded in a little lower, so the blur grows smoothly from nothing at the
  * top of the edge to its strongest at the bottom of the screen.
  */
 const EDGE_LAYERS = [
-  { blur: 0.5, from: 0, to: 25 },
-  { blur: 1, from: 12, to: 37 },
-  { blur: 2, from: 25, to: 50 },
-  { blur: 4, from: 37, to: 62 },
-  { blur: 8, from: 50, to: 75 },
-  { blur: 16, from: 62, to: 87 },
+  { blur: 0.5, from: 0, to: 30 },
+  { blur: 1, from: 15, to: 45 },
+  { blur: 2, from: 30, to: 60 },
+  { blur: 4, from: 45, to: 75 },
+  { blur: 6, from: 60, to: 90 },
 ] as const
 
 /**
@@ -155,7 +154,7 @@ function TabBarEdge() {
         style={{
           // An eased ramp: the tint creeps in, never a visible start.
           background:
-            'linear-gradient(to bottom, transparent 0%, color-mix(in oklab, var(--background) 10%, transparent) 40%, color-mix(in oklab, var(--background) 40%, transparent) 75%, color-mix(in oklab, var(--background) 70%, transparent) 100%)',
+            'linear-gradient(to bottom, transparent 0%, color-mix(in oklab, var(--background) 8%, transparent) 40%, color-mix(in oklab, var(--background) 30%, transparent) 75%, color-mix(in oklab, var(--background) 55%, transparent) 100%)',
         }}
       />
     </div>
