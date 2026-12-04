@@ -133,6 +133,11 @@ export function LoginForm({
         setError(rateLimitMessage(res.response))
         return
       }
+      if (JSON.stringify(res.error).includes('Account suspended')) {
+        // Suspended by the admin (#560): said only after the right password.
+        setError('Compte suspendu')
+        return
+      }
       const warning = rateLimitWarning(res.response)
       setError(
         warning

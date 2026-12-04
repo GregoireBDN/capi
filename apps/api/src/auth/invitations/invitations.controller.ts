@@ -118,8 +118,11 @@ export class InvitationsController {
   @ApiNoContentResponse()
   @ApiNotFoundResponse()
   @ApiForbiddenResponse({ description: 'Called with an access token.' })
-  async cancel(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
-    await this.invitations.cancel(id)
+  async cancel(
+    @CurrentUser() user: RequestUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    await this.invitations.cancel(user.sub, id)
   }
 }
 

@@ -31,7 +31,8 @@ export const emailVerificationTokensTable = pgTable(
  * `superseded` (a successor nobody used, dropped when its sibling was
  * renewed), `reuse` (the family was burned by reuse detection), `lifetime`
  * (absolute lifetime reached), `logout`, `signed_out` (ended from the sessions
- * list) and `password` (password reset or change). Null before #292.
+ * list), `password` (password reset or change) and `suspended` (the admin
+ * suspended the account, #560). Null before #292.
  */
 export const REFRESH_TOKEN_REVOKE_REASONS = [
   'rotated',
@@ -41,6 +42,7 @@ export const REFRESH_TOKEN_REVOKE_REASONS = [
   'logout',
   'signed_out',
   'password',
+  'suspended',
 ] as const
 export type RefreshTokenRevokeReason =
   (typeof REFRESH_TOKEN_REVOKE_REASONS)[number]

@@ -31,7 +31,7 @@ How Capi sends email (#677): the verification link at sign-up, the password rese
 
 The API lets the admin check that emails leave: `GET /api/email/status` (`{ admin, configured, from }`, the last two only for the admin) and `POST /api/email/test` (sends the `test` template to the admin's own address and answers `sent`, `failed` with the SMTP error class, or `not_configured`; 403 for anyone else). Session only (`@TokenAccess('none')`), 3 tests a minute, outside the owner's transaction (it reads the identity table only and may wait for retries).
 
-- **No screen yet** (owner's choice, 2026-12-04): the button « Envoyer un email de test » belongs in the admin page (#560), not in everyone's Réglages.
+- **Its screen** is the « Emails » row of Réglages › Utilisateurs (#560, admin only, `EmailsSheet`): the sender, whether SMTP is set up, « Envoyer un email de test » and the outcome in a few French words with the SMTP class (`smtp-error.ts`). Each test is a line of the admin's journal.
 - **Admin** is an active account with `users.role = 'admin'` (#546), the same rule as `AdminGuard`.
 
 ## Variables

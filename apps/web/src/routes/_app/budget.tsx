@@ -12,7 +12,7 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute('/_app/budget')({
   // Its month is in the app header (#401).
-  staticData: { monthBar: true },
+  staticData: { monthBar: true, pageTabs: { page: 'budget', tab: 'budget' } },
   validateSearch: (search: Record<string, unknown>) => {
     const { month, avec } = searchSchema.parse(search)
     return { ...(month ? { month } : {}), ...(avec ? { avec } : {}) }

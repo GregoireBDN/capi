@@ -54,6 +54,8 @@ const WITHOUT_OWNER = new Set([
   'oauth_tokens',
   'oauth_audit',
   'invitations',
+  // The admin's journal (#560): ids only, the instance's, not a user's data.
+  'admin_audit',
   // Shared between two users, with a members policy (ADR 0009 § 5, #561).
   ...SHARED_TABLES,
   // Whether the instance ever had an account (#547), kept when none is left.

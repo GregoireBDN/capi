@@ -8,7 +8,9 @@ import {
 } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
 import { JwtService } from '@nestjs/jwt'
+import { and, eq, isNotNull } from 'drizzle-orm'
 import type { FastifyRequest } from 'fastify'
+import { AUTH_ERRORS } from '#/auth/auth.constants'
 import { ACCESS_TOKEN_ERRORS } from '#/auth/access-tokens/access-tokens.constants'
 import {
   type AuthenticatedAccessToken,
@@ -21,6 +23,8 @@ import {
 import { OAUTH_ACCESS_TOKEN_PREFIX } from '#/auth/oauth/oauth.constants'
 import { OAuthService } from '#/auth/oauth/oauth.service'
 import { readAccessCookie } from '#/auth/session-cookies'
+import { DatabaseService } from '#/database/database.service'
+import { usersTable } from '#/user/user.schema'
 import type { RequestAccessToken } from '#/auth/request-user'
 import '#/auth/request-user'
 
@@ -57,10 +61,37 @@ export class JwtGuard implements CanActivate {
     private readonly accessTokens: AccessTokensService,
     // Absent in specs that build JwtGuard alone: OAuth tokens are then refused.
     @Optional() private readonly oauth?: OAuthService,
+    // Absent in specs that build JwtGuard alone: no suspension check.
+    @Optional() private readonly database?: DatabaseService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<FastifyRequest>()
+    await this.authenticate(context, request)
+    await this.refuseSuspended(request.user?.sub)
+    return true
+  }
+
+  /**
+   * A suspended account (#560) is refused at once, not when its access JWT
+   * expires: its tokens are revoked by the database, and this one lookup by
+   * primary key covers the JWT still in the browser.
+   */
+  private async refuseSuspended(userId: string | undefined): Promise<void> {
+    if (!userId || !this.database) return
+    const [suspended] = await this.database.db
+      .select({ id: usersTable.id })
+      .from(usersTable)
+      .where(and(eq(usersTable.id, userId), isNotNull(usersTable.disabledAt)))
+      .limit(1)
+    if (suspended)
+      throw new UnauthorizedException(AUTH_ERRORS.ACCOUNT_SUSPENDED)
+  }
+
+  private async authenticate(
+    context: ExecutionContext,
+    request: FastifyRequest,
+  ): Promise<boolean> {
     const bearer = readBearerToken(request.headers?.authorization)
     if (bearer !== undefined)
       return this.authenticateToken(context, request, bearer)
