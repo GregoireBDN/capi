@@ -73,6 +73,7 @@ function TabBar({ className, children, ...props }: TabBarProps) {
       )}
       {...props}
     >
+      <TabBarEdge />
       <ul
         data-sticky-bottom-bar
         className="glass-lens pointer-events-auto relative mx-auto grid h-[62px] w-[calc(100%-2.75rem)] max-w-[360px] grid-cols-5 items-center rounded-full px-[4px] @max-[22rem]/tab-bar:w-[calc(100%-1rem)] @max-[22rem]/tab-bar:px-[3px]"
@@ -102,6 +103,48 @@ function TabBar({ className, children, ...props }: TabBarProps) {
         ))}
       </ul>
     </nav>
+  )
+}
+
+/** The edge's blur layers: the deeper, the stronger (#756). */
+const EDGE_LAYERS = [
+  { blur: 1, from: 0, to: 35 },
+  { blur: 3, from: 25, to: 65 },
+  { blur: 8, from: 50, to: 90 },
+] as const
+
+/**
+ * The page's edge under the bar (#756, as iOS 26 does behind its tab bar):
+ * from a little above the capsule to the bottom of the screen, what scrolls
+ * there blurs more and more and fades into the background, so the capsule
+ * reads on any content. Layers of growing blur, each faded in by a mask;
+ * the background's tint alone where the glass is opaque
+ * (`--glass-lens-blur` 0).
+ */
+function TabBarEdge() {
+  return (
+    <div
+      aria-hidden
+      data-slot="tab-bar-edge"
+      className="pointer-events-none absolute inset-x-0 -top-8 bottom-0"
+    >
+      {EDGE_LAYERS.map(({ blur, from, to }) => {
+        const mask = `linear-gradient(to bottom, transparent ${from}%, black ${to}%)`
+        return (
+          <div
+            key={blur}
+            className="absolute inset-0"
+            style={{
+              backdropFilter: `blur(min(${blur}px, var(--glass-lens-blur)))`,
+              WebkitBackdropFilter: `blur(min(${blur}px, var(--glass-lens-blur)))`,
+              maskImage: mask,
+              WebkitMaskImage: mask,
+            }}
+          />
+        )
+      })}
+      <div className="from-background/0 via-background/45 to-background/85 absolute inset-0 bg-gradient-to-b" />
+    </div>
   )
 }
 

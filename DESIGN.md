@@ -357,7 +357,7 @@ components:
 - **Single choices:** `SegmentedControl` (glass track, raised thumb, 44px); a list of options (`OptionRow`) shows the chosen one as a solid primary tile with a white check (« B · Bleu plein »).
 - **Cards and lists** (#508, « A · Espace seul »): `Card` is a glass card; a warning card is a 5–7 % tint, never a coloured ring. Rows are rounded tiles on hover, separated by space.
 - **Floating layers** (#509): `Sheet` (bottom on a phone), `Dialog`, `Popover`, `DropdownMenu`, toasts: `glass-panel`.
-- **Navigation** (#709): `TabBar` on a phone (a floating capsule of clear glass, `glass-lens`, after the App Store of iOS 26: 26px icons, the current place in primary on a grey pill sliding there on one soft spring transition, never a keyframe, the + a round solid key inside it), `NavTile` for the Menu screen's pages (opaque card, icon on a chart-hue tint), the `Sidebar` from `md` up.
+- **Navigation** (#709): `TabBar` on a phone (a floating capsule of clear glass, `glass-lens`, after the App Store of iOS 26: the page's edge blurs progressively behind it, 26px icons, the current place in primary on a grey pill sliding there on one soft spring transition, never a keyframe, the + a round solid key inside it), `NavTile` for the Menu screen's pages (opaque card, icon on a chart-hue tint), the `Sidebar` from `md` up.
 - **Month toolbar** (#505): `glass-bar` bars holding `glass-key` keys; `PeriodBar` (‹ month ›) and the « Résumé · Opérations » tabs with their review count.
 - **Charts:** always a legend and the numbers beside them; no chart that needs reading to be understood.
 
