@@ -4,14 +4,15 @@ Decisions that shape the project beyond a single change. One file per decision, 
 
 Each ADR states its **status** (Proposed, Accepted, Superseded by NNNN), the **context**, the **decision** with the alternatives rejected and why, and its **consequences**.
 
-| #                                                | Decision                                                    | Status   |
-| ------------------------------------------------ | ----------------------------------------------------------- | -------- |
-| [0001](0001-multi-app-hosting.md)                | Multi-app hosting on a single VPS                           | Accepted |
-| [0002](0002-wallet-sync-privacy.md)              | Reading self-custody wallets from public endpoints          | Accepted |
-| [0003](0003-remote-mcp-oauth.md)                 | Remote MCP access with OAuth                                | Accepted |
-| [0004](0004-transfer-links-and-contributions.md) | Linking transfers to accounts, contributions from the links | Accepted |
-| [0005](0005-data-model-consolidation.md)         | Consolidating the data model before shared costs            | Proposed |
-| [0006](0006-security-positions.md)               | Security positions: lines, prices and value of an account   | Accepted |
-| [0007](0007-import-profiles.md)                  | One standard CSV format and import profiles per source      | Accepted |
-| [0008](0008-envelopes.md)                        | Envelopes: money set aside, split across accounts           | Accepted |
-| [0009](0009-several-users.md)                    | Several users in one Capi: owner on every row, RLS, sharing | Accepted |
+| #                                                | Decision                                                           | Status   |
+| ------------------------------------------------ | ------------------------------------------------------------------ | -------- |
+| [0001](0001-multi-app-hosting.md)                | Multi-app hosting on a single VPS                                  | Accepted |
+| [0002](0002-wallet-sync-privacy.md)              | Reading self-custody wallets from public endpoints                 | Accepted |
+| [0003](0003-remote-mcp-oauth.md)                 | Remote MCP access with OAuth                                       | Accepted |
+| [0004](0004-transfer-links-and-contributions.md) | Linking transfers to accounts, contributions from the links        | Accepted |
+| [0005](0005-data-model-consolidation.md)         | Consolidating the data model before shared costs                   | Proposed |
+| [0006](0006-security-positions.md)               | Security positions: lines, prices and value of an account          | Accepted |
+| [0007](0007-import-profiles.md)                  | One standard CSV format and import profiles per source             | Accepted |
+| [0008](0008-envelopes.md)                        | Envelopes: money set aside, split across accounts                  | Accepted |
+| [0009](0009-several-users.md)                    | Several users in one Capi: owner on every row, RLS, sharing        | Accepted |
+| [0010](0010-public-internet.md)                  | Capi on the public internet: one public host, admin on the tailnet | Proposed |
