@@ -1,6 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { Button, cn, useSidebar } from '@capi/ui'
-import { MenuIcon } from 'lucide-react'
+import { cn } from '@capi/ui'
 import type { UserDto } from '#/api/types.gen'
 import { useAppEnvironment } from '#/lib/app-environment'
 import { useReviewCount } from '#/lib/review-count'
@@ -18,9 +17,9 @@ import {
  * Header of the authenticated layout, on every width (#386, the owner's
  * direction « A », after Azure DevOps), above the sidebar:
  *
- * - ☰, on phones only: it opens the navigation sheet. From `md` up the
- *   sidebar is on screen and folds from its own foot (`AppSidebar`), which
- *   frees the header.
+ * - No ☰ (#709): on phones the navigation is the tab bar at the bottom
+ *   (`AppTabBar`); from `md` up the sidebar is on screen and folds from its
+ *   own foot (`AppSidebar`).
  * - The logo, back to the dashboard; a sub-page's way back (`PageBack`,
  *   #404) follows it from `md` up as a breadcrumb « Comptes › Compte
  *   courant », and takes its place on phones as « ‹ Comptes ».
@@ -46,12 +45,10 @@ import {
  * production (`EnvironmentBadge`).
  */
 export function AppHeader({ user }: { user: UserDto }) {
-  const { openMobile, setOpenMobile } = useSidebar()
   const setActionsSlot = useSetPageActionsSlot()
   const setBackSlot = useSetPageBackSlot()
-  // Loads the « À revoir » count on every width: on phones the sidebar is
-  // not mounted until opened, and Mouvements' « ⋮ » and Opérations' chip read
-  // it (`useKnownReviewCount`). ☰ shows no dot (the owner, #393).
+  // Loads the « À revoir » count on every width: Mouvements' « ⋮ » and
+  // Opérations' chip read it (`useKnownReviewCount`).
   useReviewCount()
   const environment = useAppEnvironment()
 
@@ -72,18 +69,6 @@ export function AppHeader({ user }: { user: UserDto }) {
       >
         Aller au contenu
       </a>
-      <Button
-        type="button"
-        variant="secondary"
-        iconOnly
-        // A round glass button like « ⋮ » (#505).
-        className="bg-glass-fill hover:bg-foreground/10 text-foreground relative rounded-full md:hidden [&_svg]:size-[1.1rem]"
-        aria-label="Ouvrir le menu"
-        aria-expanded={openMobile}
-        onClick={() => setOpenMobile(true)}
-      >
-        <MenuIcon />
-      </Button>
       <Link
         to={ROUTES.dashboard}
         className="flex h-11 shrink-0 items-center gap-2 rounded-lg px-1 no-underline group-has-[[data-page-back]:not(:empty)]/header:max-md:hidden"

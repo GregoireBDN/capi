@@ -130,7 +130,7 @@ export function AccountMenu({ user }: { user: UserDto }) {
 }
 
 /** The owner's initials on the primary colour, 44px (the header's button) or 56px. */
-function Avatar({ name, size }: { name: string; size: 'sm' | 'lg' }) {
+export function Avatar({ name, size }: { name: string; size: 'sm' | 'lg' }) {
   return (
     <span
       aria-hidden
