@@ -10607,7 +10607,7 @@
         "properties": {
           "admin": {
             "type": "boolean",
-            "description": "Whether the signed-in user is the admin (the oldest account until roles land with #546): only they see Réglages › Emails."
+            "description": "Whether the signed-in user is the admin (the oldest account until roles land with #546): only they may send the test email."
           },
           "configured": {
             "type": "boolean",

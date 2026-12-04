@@ -10,7 +10,7 @@ import type { EmailService } from './email.service'
 import { EmailSendError } from './smtp-errors'
 
 /**
- * Réglages › Emails (#677) against the test database: only the oldest
+ * The admin's test email (#677, its screen in the admin page #560) against the test database: only the oldest
  * account is the admin, the test email goes to its own address, and a
  * failure answers its class. Rolled back; synthetic users only.
  */

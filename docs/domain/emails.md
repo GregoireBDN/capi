@@ -20,12 +20,12 @@ How Capi sends email (#677): the verification link at sign-up, the password rese
 - Links in emails carry single-use tokens; only their SHA-256 is stored (auth, invitations).
 - Synthetic addresses only in specs and fixtures (`@exemple.test`, `@example.test`).
 
-## Réglages › Emails (admin)
+## Test email (admin)
 
-`/settings/emails`, under « Administration » in Réglages, shown to the admin only: the sender address, whether SMTP is configured, and « Envoyer un email de test », which sends the `test` template to the admin's own address and shows what happened (sent, the SMTP failure in French with its class, or not configured).
+The API lets the admin check that emails leave: `GET /api/email/status` (`{ admin, configured, from }`, the last two only for the admin) and `POST /api/email/test` (sends the `test` template to the admin's own address and answers `sent`, `failed` with the SMTP error class, or `not_configured`; 403 for anyone else). Session only (`@TokenAccess('none')`), 3 tests a minute, outside the owner's transaction (it reads the identity table only and may wait for retries).
 
-- API: `GET /api/email/status` (`{ admin, configured, from }`, the last two only for the admin) and `POST /api/email/test` (403 for anyone else), session only (`@TokenAccess('none')`), 3 tests a minute, outside the owner's transaction (it reads the identity table only and may wait for retries).
-- **Admin** is the oldest account until roles land with the invitations (#546, `users.role`, the oldest user backfilled admin); `EmailAdminService.isAdmin` then reads the role.
+- **No screen yet** (owner's choice, 2026-12-04): the button « Envoyer un email de test » belongs in the admin page (#560), not in everyone's Réglages.
+- **Admin** is the oldest account until roles land (#546 / #560, `users.role`, the oldest user backfilled admin); `EmailAdminService.isAdmin` then reads the role.
 
 ## Variables
 

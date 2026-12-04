@@ -1,11 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 
-/** Réglages › Emails (#677): whether the user sees it, and what it shows. */
+/** The admin's test email (#677, its screen in the admin page #560): whether the user sees it, and what it shows. */
 export class EmailStatusDto {
   @ApiProperty({
     type: Boolean,
     description:
-      'Whether the signed-in user is the admin (the oldest account until roles land with #546): only they see Réglages › Emails.',
+      'Whether the signed-in user is the admin (the oldest account until roles land with #546): only they may send the test email.',
   })
   admin!: boolean
 

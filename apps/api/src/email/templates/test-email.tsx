@@ -23,7 +23,7 @@ const sentAtFormat = new Intl.DateTimeFormat('fr-FR', {
 })
 
 /**
- * Réglages › Emails › « Envoyer un email de test » (#677): proves that
+ * « Envoyer un email de test » (#677, the admin page #560): proves that
  * Capi's emails leave and arrive. Its look follows the others until #678.
  */
 export function TestEmail({ sentAt }: TestEmailProps) {
@@ -43,7 +43,7 @@ export function TestEmail({ sentAt }: TestEmailProps) {
             />
             <Heading style={h1}>Les emails arrivent bien</Heading>
             <Text style={paragraph}>
-              Cet email de test a été envoyé depuis les réglages de Capi le{' '}
+              Cet email de test a été envoyé depuis Capi le{' '}
               {sentAtFormat.format(sentAt)}. Si tu le lis, les invitations et
               les liens de mot de passe arriveront aussi.
             </Text>

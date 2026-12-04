@@ -181,7 +181,7 @@ export class EmailService {
     })
   }
 
-  /** Réglages › Emails (#677): a test email to the admin's own address. */
+  /** The admin's test email (#677, its screen in the admin page #560): a test email to the admin's own address. */
   sendTest(to: string): Promise<SendResult> {
     return this.sendMail('test', to, {
       subject: 'Email de test de Capi',

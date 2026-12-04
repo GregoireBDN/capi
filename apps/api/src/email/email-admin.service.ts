@@ -7,7 +7,7 @@ import type { EmailStatusDto, EmailTestResultDto } from './email-admin.dto'
 import { EmailSendError, smtpErrorClass } from './smtp-errors'
 
 /**
- * Réglages › Emails (#677), the admin's only. Until roles land with the
+ * The admin's test email (#677, its screen in the admin page #560), the admin's only. Until roles land with the
  * invitations (#546, `users.role`, the oldest user backfilled admin), the
  * admin is the oldest account: the owner who set up the instance.
  */

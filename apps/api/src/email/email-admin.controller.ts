@@ -25,7 +25,7 @@ import { EmailStatusDto, EmailTestResultDto } from './email-admin.dto'
 import { EmailAdminService } from './email-admin.service'
 
 /**
- * Réglages › Emails (#677): the admin checks that Capi's emails leave.
+ * The admin's test email (#677, its screen in the admin page #560): the admin checks that Capi's emails leave.
  * Session only. It reads the identity table only, and a test email may take
  * a few seconds of retries: no owner transaction is held for it.
  */
