@@ -16,7 +16,7 @@ const toast = vi.hoisted(() =>
 vi.mock('#/lib/pwa/push', () => push)
 vi.mock('sonner', () => ({ toast }))
 
-const ENDPOINT = 'https://fcm.googleapis.com/fcm/send/appareil'
+const ENDPOINT = 'https://push.exemple.test/appareil'
 
 beforeEach(() => {
   vi.clearAllMocks()
