@@ -250,6 +250,93 @@ describe.skipIf(!process.env.DATABASE_URL)('database rules (#367)', () => {
       })
     })
 
+    describe('expected charges (#661)', () => {
+      async function setup(tx: Tx) {
+        const checking = await account(tx)
+        const [item] = await tx
+          .insert(recurringItemsTable)
+          .values(recurringItem(checking.id, { status: 'confirmed' }))
+          .returning()
+        return { checking, item }
+      }
+
+      it('refuses the link on a bank row', async () => {
+        await inRollback(async (tx) => {
+          const { checking, item } = await setup(tx)
+          const file = await bankImport(tx, checking.id)
+          await refused(tx, 'transactions_expected_only_manual', (nested) =>
+            nested.insert(transactionsTable).values(
+              bankRow(checking.id, file.id, {
+                expectedRecurringItemId: item.id,
+                expectedOn: '2026-12-05',
+              }),
+            ),
+          )
+        })
+      })
+
+      it('refuses a link without its date', async () => {
+        await inRollback(async (tx) => {
+          const { checking, item } = await setup(tx)
+          await refused(tx, 'transactions_expected_link_complete', (nested) =>
+            nested
+              .insert(transactionsTable)
+              .values(
+                manualRow(checking.id, { expectedRecurringItemId: item.id }),
+              ),
+          )
+        })
+      })
+
+      it('refuses a second charge for the same occurrence', async () => {
+        await inRollback(async (tx) => {
+          const { checking, item } = await setup(tx)
+          const charge = {
+            expectedRecurringItemId: item.id,
+            expectedOn: '2026-12-05',
+          }
+          await tx
+            .insert(transactionsTable)
+            .values(manualRow(checking.id, charge))
+          await refused(
+            tx,
+            'transactions_expected_occurrence_unique',
+            (nested) =>
+              nested.insert(transactionsTable).values(
+                manualRow(checking.id, {
+                  ...charge,
+                  dedupeHash: 'manual:00000000-0000-4000-8000-000000000002',
+                }),
+              ),
+          )
+        })
+      })
+
+      it('keeps the charge as an ordinary manual row when its item goes', async () => {
+        await inRollback(async (tx) => {
+          const { checking, item } = await setup(tx)
+          const [charge] = await tx
+            .insert(transactionsTable)
+            .values(
+              manualRow(checking.id, {
+                expectedRecurringItemId: item.id,
+                expectedOn: '2026-12-05',
+              }),
+            )
+            .returning()
+          await tx
+            .delete(recurringItemsTable)
+            .where(eq(recurringItemsTable.id, item.id))
+          const [after] = await tx
+            .select()
+            .from(transactionsTable)
+            .where(eq(transactionsTable.id, charge.id))
+          expect(after.expectedRecurringItemId).toBeNull()
+          expect(after.expectedOn).toBeNull()
+        })
+      })
+    })
+
     it('refuses a bank correction on a manual row', async () => {
       await inRollback(async (tx) => {
         const checking = await account(tx)

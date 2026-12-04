@@ -316,6 +316,23 @@ export class TransactionDto {
     format: 'uuid',
     nullable: true,
     description:
+      'An expected charge (« Prévu », #661): the subscription whose charge Capi created on its day, until the statement brings its bank row.',
+  })
+  expectedRecurringItemId!: string | null
+
+  @ApiProperty({
+    type: String,
+    format: 'date',
+    nullable: true,
+    description: 'The occurrence an expected charge stands for (#661).',
+  })
+  expectedOn!: string | null
+
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description:
       'Prepaid subscription this expense pays upfront (#314): counted in its month, left out of averages like a one-off.',
   })
   prepaidItemId!: string | null

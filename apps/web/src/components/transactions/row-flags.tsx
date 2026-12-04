@@ -1,6 +1,7 @@
 import { cn } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import {
+  CalendarCheckIcon,
   CalendarClockIcon,
   HandCoinsIcon,
   HandIcon,
@@ -143,7 +144,19 @@ export function RowFlags({
       icon: PencilLineIcon,
       label: 'Montant ou date corrigé à la main',
     },
-    item.manual && { key: 'manual', icon: HandIcon, label: 'Saisie à la main' },
+    // Created by Capi on a subscription's day (#661), not typed by hand.
+    item.expectedRecurringItemId !== null && {
+      key: 'expected',
+      icon: CalendarCheckIcon,
+      tone: 'text-chart-2',
+      label: 'Prévu : prélèvement créé par Capi, remplacé au relevé',
+    },
+    item.manual &&
+      item.expectedRecurringItemId === null && {
+        key: 'manual',
+        icon: HandIcon,
+        label: 'Saisie à la main',
+      },
   ]
   const shown = flags.filter((flag): flag is Flag => flag !== false)
   if (shown.length === 0) return null

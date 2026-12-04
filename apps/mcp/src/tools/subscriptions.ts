@@ -19,6 +19,14 @@ function itemKind(item: RecurringItemDto): string {
     item.isSubscription ? 'abonnement' : null,
     item.isFixedCost ? 'charge fixe' : null,
     item.amountType === 'variable' ? 'montant variable' : null,
+    // #661: its charge is created ahead, on its day (« Prévu »).
+    item.createsExpected &&
+    item.status === 'confirmed' &&
+    item.direction === 'debit' &&
+    item.termMonths === null &&
+    (item.cadence === 'monthly' || item.cadence === 'weekly')
+      ? 'opération créée à l’avance'
+      : null,
   ].filter(Boolean)
   return [cadence, ...kinds].join(', ')
 }

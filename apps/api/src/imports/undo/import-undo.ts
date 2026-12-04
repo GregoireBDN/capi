@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, type SQL, sql } from 'drizzle-orm'
+import { and, eq, inArray, isNotNull, type SQL, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import type * as schema from '#/database/schema'
 import {
@@ -8,6 +8,7 @@ import {
   type SelectTransaction,
   receivablePaymentsTable,
   receivablesTable,
+  recurringItemsTable,
   transactionSplitsTable,
   transactionsTable,
 } from '#/database/schema'
@@ -125,7 +126,10 @@ type AbsorbingRow = Pick<
  * note the row got from the typed label (`noteFromManual`) goes back to
  * being the label; a note written since stays.
  */
-export function restoredManual(row: AbsorbingRow): InsertTransaction {
+export function restoredManual(
+  row: AbsorbingRow,
+  itemExists = false,
+): InsertTransaction {
   const absorbed = row.absorbedManual
   const labelAsNote =
     absorbed.note === null && row.note === absorbed.rawLabel.trim()
@@ -134,7 +138,11 @@ export function restoredManual(row: AbsorbingRow): InsertTransaction {
     importId: null,
     bookingDate:
       row.originalBookingDate !== null ? row.bookingDate : absorbed.bookingDate,
-    amountCents: row.amountCents,
+    // An expected charge billed at another price (#661) gets its own back.
+    amountCents:
+      absorbed.expected && absorbed.expected.amountCents !== row.amountCents
+        ? absorbed.expected.amountCents
+        : row.amountCents,
     rawLabel: absorbed.rawLabel,
     kind: row.kind,
     categoryId: row.categoryId,
@@ -146,6 +154,13 @@ export function restoredManual(row: AbsorbingRow): InsertTransaction {
     prepaidItemId: row.prepaidItemId,
     manual: true,
     dedupeHash: manualDedupeHash(),
+    // Still the expected charge of its subscription (#661), when it exists.
+    ...(absorbed.expected && itemExists
+      ? {
+          expectedRecurringItemId: absorbed.expected.recurringItemId,
+          expectedOn: absorbed.expected.on,
+        }
+      : {}),
   }
 }
 
@@ -178,15 +193,43 @@ export async function restoreAbsorbedManual(
     })
     .from(t)
     .where(and(eq(t.importId, importId), isNotNull(t.absorbedManual)))
+  const itemIds = [
+    ...new Set(
+      rows.flatMap((row) =>
+        row.absorbedManual?.expected
+          ? [row.absorbedManual.expected.recurringItemId]
+          : [],
+      ),
+    ),
+  ]
+  const items = new Set(
+    itemIds.length === 0
+      ? []
+      : (
+          await tx
+            .select({ id: recurringItemsTable.id })
+            .from(recurringItemsTable)
+            .where(inArray(recurringItemsTable.id, itemIds))
+        ).map((item) => item.id),
+  )
   for (const { id, absorbedManual, ...row } of rows) {
+    const expected = absorbedManual!.expected
     const [restored] = await tx
       .insert(t)
-      .values(restoredManual({ ...row, absorbedManual: absorbedManual! }))
+      .values(
+        restoredManual(
+          { ...row, absorbedManual: absorbedManual! },
+          !!expected && items.has(expected.recurringItemId),
+        ),
+      )
       .returning({ id: t.id })
-    await tx
-      .update(transactionSplitsTable)
-      .set({ transactionId: restored.id })
-      .where(eq(transactionSplitsTable.transactionId, id))
+    // A split moved with the same amount only (#661).
+    if (!expected || expected.amountCents === row.amountCents) {
+      await tx
+        .update(transactionSplitsTable)
+        .set({ transactionId: restored.id })
+        .where(eq(transactionSplitsTable.transactionId, id))
+    }
     await tx
       .update(receivablesTable)
       .set({ transactionId: restored.id })

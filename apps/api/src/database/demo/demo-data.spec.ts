@@ -304,7 +304,9 @@ describe.skipIf(!process.env.DATABASE_URL)(
             amount: transactionsTable.amountCents,
             label: transactionsTable.rawLabel,
             kind: transactionsTable.kind,
-            hash: transactionsTable.dedupeHash,
+            // An expected charge (#661) has a random manual hash: its
+            // occurrence is its identity.
+            hash: sql<string>`case when ${transactionsTable.expectedOn} is null then ${transactionsTable.dedupeHash} else 'expected:' || ${transactionsTable.expectedOn} || ':' || ${transactionsTable.rawLabel} end`,
           })
           .from(transactionsTable)
           .innerJoin(
@@ -312,7 +314,12 @@ describe.skipIf(!process.env.DATABASE_URL)(
             eq(accountsTable.id, transactionsTable.accountId),
           )
           .where(eq(accountsTable.name, 'Compte courant'))
-          .orderBy(asc(transactionsTable.dedupeHash))
+          .then((rows) =>
+            rows.sort(
+              (a, b) =>
+                a.hash.localeCompare(b.hash) || a.date.localeCompare(b.date),
+            ),
+          )
       const first = await seeded((tx) => digest(tx))
       const second = await seeded((tx) => digest(tx))
       expect(first.length).toBeGreaterThan(0)

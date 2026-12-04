@@ -129,6 +129,28 @@ export class ConflictResolutionDto {
   action!: ConflictAction
 }
 
+export const EXPECTED_DECISIONS = ['end', 'keep', 'delete'] as const
+export type ExpectedDecision = (typeof EXPECTED_DECISIONS)[number]
+
+export class ExpectedDecisionDto {
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    description: 'A missing expected charge of the preview (`missingExpected`).',
+  })
+  @IsUUID()
+  transactionId!: string
+
+  @ApiProperty({
+    enum: EXPECTED_DECISIONS,
+    enumName: 'ExpectedDecision',
+    description:
+      '`end` cancels the subscription from the occurrence’s day and deletes the charge, `keep` keeps it (flagged for review), `delete` deletes it.',
+  })
+  @IsIn(EXPECTED_DECISIONS)
+  action!: ExpectedDecision
+}
+
 export class CategoryOverrideDto {
   @ApiProperty({ type: 'integer', minimum: 0 })
   @IsInt()
@@ -165,6 +187,18 @@ export class CommitImportDto {
   @ValidateNested({ each: true })
   @Type(() => CategoryOverrideDto)
   categoryOverrides?: CategoryOverrideDto[]
+
+  @ApiPropertyOptional({
+    type: [ExpectedDecisionDto],
+    description:
+      'Decision for the missing expected charges (#661). Without one, a charge is kept and flagged for review.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_ROW_ENTRIES)
+  @ValidateNested({ each: true })
+  @Type(() => ExpectedDecisionDto)
+  expectedDecisions?: ExpectedDecisionDto[]
 }
 
 // --- Fixing an unreadable line (#433) ----------------------------------------
@@ -437,6 +471,21 @@ export class ExistingTransactionDto {
   rawLabel!: string
 }
 
+export class ExpectedChargeLinkDto {
+  @ApiProperty({ type: String, format: 'uuid' })
+  recurringItemId!: string
+
+  @ApiProperty({ type: String, description: 'The subscription’s name.' })
+  name!: string
+
+  @ApiProperty({
+    type: String,
+    format: 'date',
+    description: 'The occurrence’s day.',
+  })
+  on!: string
+}
+
 export class ManualExpenseMatchDto {
   @ApiProperty({ type: String, format: 'uuid' })
   id!: string
@@ -452,6 +501,14 @@ export class ManualExpenseMatchDto {
 
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   categoryId!: string | null
+
+  @ApiProperty({
+    type: ExpectedChargeLinkDto,
+    nullable: true,
+    description:
+      'An expected charge (#661): its subscription and occurrence. `amountCents` is the expected amount; a matched row carries the bank’s.',
+  })
+  expected!: ExpectedChargeLinkDto | null
 }
 
 export class ImportPreviewRowDto {
@@ -564,6 +621,13 @@ export class ImportPreviewDto {
       'Expenses noted by hand in the file’s period that no row replaces: kept and flagged for review on commit.',
   })
   unmatchedManual!: ManualExpenseMatchDto[]
+
+  @ApiProperty({
+    type: [ManualExpenseMatchDto],
+    description:
+      'Expected charges (#661) whose day and window the file covers without their bank row: « résilié ? » (`expectedDecisions` on commit; kept and flagged for review by default).',
+  })
+  missingExpected!: ManualExpenseMatchDto[]
 }
 
 export class AlreadyImportedDto {
