@@ -533,7 +533,7 @@ describe.skipIf(!process.env.DATABASE_URL)('LinkedService (database)', () => {
   describe('database rules', () => {
     it('lets each side write only its own columns, the same amount on both sides', async () => {
       await withFixture(
-        async ({ tx, alex, sam, samContact, alexRow, link, samItem }) => {
+        async ({ tx, alex, samContact, alexRow, link, samItem }) => {
           const dinner = await alexRow(-9_000)
           await alex.act()
           await alex.owed.createShares({
