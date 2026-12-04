@@ -1499,6 +1499,160 @@
         ]
       }
     },
+    "/api/notifications/push-key": {
+      "get": {
+        "operationId": "NotificationsController_pushKey",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushKeyDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "The server's Web Push public key",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/api/notifications/devices": {
+      "get": {
+        "operationId": "NotificationsController_devices",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PushDeviceDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "The devices that receive the notifications",
+        "tags": [
+          "Notifications"
+        ]
+      },
+      "post": {
+        "operationId": "NotificationsController_subscribe",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubscribePushDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushDeviceDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Subscribe this device (or renew its keys and name)",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/api/notifications/test": {
+      "post": {
+        "description": "Right away, whatever the quiet hours: the user is holding the device.",
+        "operationId": "NotificationsController_test",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestPushDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestPushResultDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "« Envoyer un essai »: a push to the calling device",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
     "/api/profile": {
       "patch": {
         "operationId": "ProfileController_update",
@@ -12365,6 +12519,118 @@
           "createdAt",
           "invitationId",
           "invitationExpiresAt"
+        ]
+      },
+      "PushKeyDto": {
+        "type": "object",
+        "properties": {
+          "publicKey": {
+            "type": "string",
+            "description": "The VAPID public key, base64url: the `applicationServerKey` the browser subscribes with."
+          }
+        },
+        "required": [
+          "publicKey"
+        ]
+      },
+      "PushDeviceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deviceName": {
+            "type": "string"
+          },
+          "endpoint": {
+            "type": "string",
+            "description": "The push service URL, to recognise this device."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastUsedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "deviceName",
+          "endpoint",
+          "createdAt",
+          "lastUsedAt"
+        ]
+      },
+      "PushSubscriptionKeysDto": {
+        "type": "object",
+        "properties": {
+          "p256dh": {
+            "type": "string",
+            "description": "The browser's P-256 public key, base64url."
+          },
+          "auth": {
+            "type": "string",
+            "description": "The browser's auth secret, base64url."
+          }
+        },
+        "required": [
+          "p256dh",
+          "auth"
+        ]
+      },
+      "SubscribePushDto": {
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "description": "The push service's URL for this device."
+          },
+          "keys": {
+            "$ref": "#/components/schemas/PushSubscriptionKeysDto"
+          },
+          "deviceName": {
+            "type": "string",
+            "description": "A name for the device, e.g. « iPhone »."
+          }
+        },
+        "required": [
+          "endpoint",
+          "keys",
+          "deviceName"
+        ]
+      },
+      "TestPushDto": {
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "description": "The calling device's push service URL."
+          }
+        },
+        "required": [
+          "endpoint"
+        ]
+      },
+      "TestPushResultDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "sent",
+              "gone",
+              "failed",
+              "unknown_device"
+            ],
+            "description": "`gone`: the push service says the device unsubscribed (its row is deleted); `unknown_device`: not a device of this user."
+          }
+        },
+        "required": [
+          "status"
         ]
       },
       "UpdateProfileDto": {

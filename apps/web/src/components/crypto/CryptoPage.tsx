@@ -788,6 +788,8 @@ export function CryptoPage() {
     <div className="@container space-y-6">
       <PageHeader
         title="Crypto"
+        // A row of the Comptes list since #713: « ‹ Comptes » back to it.
+        back={{ label: 'Comptes', to: ROUTES.accounts }}
         description="Vos cryptos, toutes plateformes et wallets confondus."
         actions={
           // While the first answer comes, « Ajouter » is there already.

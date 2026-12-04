@@ -15,7 +15,7 @@ import { and, eq, isNotNull, isNull, ne, sql } from 'drizzle-orm'
 import { personalAccessTokensTable } from '#/auth/access-tokens/access-tokens.schema'
 import { describeDevice } from '#/auth/sessions/device'
 import { oauthGrantsTable } from '#/auth/oauth/oauth.schema'
-import { DatabaseService } from '#/database/database.service'
+import { DatabaseService, outsideOwnerScope } from '#/database/database.service'
 import {
   emailVerificationTokensTable,
   instanceClaimTable,
@@ -574,6 +574,20 @@ export class AuthService {
         and(eq(usersTable.id, user.id), isNull(usersTable.emailVerifiedAt)),
       )
     return { ...user, emailVerifiedAt }
+  }
+
+  /**
+   * « Mot de passe oublié » without telling whether the address has an
+   * account (#733): the lookup, the token and the email run after the
+   * answer, never awaited by the request, so a known and an unknown address
+   * answer alike and at once. A failure logs one line, without the address
+   * or the link.
+   */
+  requestPasswordReset(dto: ForgotPasswordDto): void {
+    outsideOwnerScope(() => this.forgotPassword(dto)).catch(() => {
+      // The error may quote the address or the link.
+      this.logger.warn('Password reset email not sent')
+    })
   }
 
   async forgotPassword(dto: ForgotPasswordDto): Promise<void> {

@@ -315,6 +315,15 @@ describe.skipIf(!process.env.DATABASE_URL)('Admin users (HTTP)', () => {
         .from(usersTable)
         .where(eq(usersTable.id, w.userId))
       expect(left).toEqual([])
+
+      // The access JWT still in their browser is refused at once (#734).
+      const read = await call('GET', '/api/accounts', { cookie: w.user })
+      expect(read.statusCode, read.body).toBe(401)
+      const write = await call('POST', '/api/accounts', {
+        cookie: w.user,
+        payload: { name: 'Compte fictif D', type: 'checking' },
+      })
+      expect(write.statusCode, write.body).toBe(401)
     })
   })
 

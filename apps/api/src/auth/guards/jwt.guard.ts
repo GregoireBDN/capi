@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
 import { JwtService } from '@nestjs/jwt'
-import { and, eq, isNotNull } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import type { FastifyRequest } from 'fastify'
 import { AUTH_ERRORS } from '#/auth/auth.constants'
 import { ACCESS_TOKEN_ERRORS } from '#/auth/access-tokens/access-tokens.constants'
@@ -61,30 +61,33 @@ export class JwtGuard implements CanActivate {
     private readonly accessTokens: AccessTokensService,
     // Absent in specs that build JwtGuard alone: OAuth tokens are then refused.
     @Optional() private readonly oauth?: OAuthService,
-    // Absent in specs that build JwtGuard alone: no suspension check.
+    // Absent in specs that build JwtGuard alone: no account check.
     @Optional() private readonly database?: DatabaseService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<FastifyRequest>()
     await this.authenticate(context, request)
-    await this.refuseSuspended(request.user?.sub)
+    await this.refuseGoneOrSuspended(request.user?.sub)
     return true
   }
 
   /**
-   * A suspended account (#560) is refused at once, not when its access JWT
-   * expires: its tokens are revoked by the database, and this one lookup by
-   * primary key covers the JWT still in the browser.
+   * A deleted (#734) or suspended (#560) account is refused at once, not when
+   * its access JWT expires: its tokens are gone or revoked by the database,
+   * and this one lookup by primary key covers the JWT still in the browser.
    */
-  private async refuseSuspended(userId: string | undefined): Promise<void> {
+  private async refuseGoneOrSuspended(
+    userId: string | undefined,
+  ): Promise<void> {
     if (!userId || !this.database) return
-    const [suspended] = await this.database.db
-      .select({ id: usersTable.id })
+    const [user] = await this.database.db
+      .select({ disabledAt: usersTable.disabledAt })
       .from(usersTable)
-      .where(and(eq(usersTable.id, userId), isNotNull(usersTable.disabledAt)))
+      .where(eq(usersTable.id, userId))
       .limit(1)
-    if (suspended)
+    if (!user) throw new UnauthorizedException()
+    if (user.disabledAt)
       throw new UnauthorizedException(AUTH_ERRORS.ACCOUNT_SUSPENDED)
   }
 

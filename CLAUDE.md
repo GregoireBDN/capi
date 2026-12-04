@@ -59,6 +59,10 @@ A detection run refreshes the stats only, never the user's columns. A confirmed 
 
 Money set aside for a goal ([ADR 0008](docs/adr/0008-envelopes.md)), **never a transaction**: nothing that reads balances, net worth or statistics reads them, and a balance under its envelopes is reported, **never reduced automatically**. Details and which writes the MCP may do: [`docs/domain/envelopes.md`](docs/domain/envelopes.md#in-short).
 
+### Notifications (#721)
+
+Every notification goes through `NotificationsService.notify` (the user's choice, quiet hours, digest), and **its text never carries an amount, a balance, a bank label or an account number** (checked in code and by the database). A device is deleted only on a 404 / 410 from the push service. Details: [`docs/domain/notifications.md`](docs/domain/notifications.md).
+
 ### Month comparisons
 
 Statements are imported by hand, so the current month is often empty or partial. Every page that compares months goes through `apps/api/src/coverage/` (a month is `complete`, `partial` or `empty`): a partial month is compared **like for like**, an empty month not at all, and the forecast projects from the day after `knownUntil`, never from today. Details: [`docs/domain/months-and-dashboard.md`](docs/domain/months-and-dashboard.md).
