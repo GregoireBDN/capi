@@ -5,7 +5,7 @@ description: How to change Capi's database schema safely, from the Drizzle schem
 
 # A migration on Capi
 
-Rules: [`CLAUDE.md`](../../../CLAUDE.md) › Several users and Workflow conventions (« Every business rule is also a database rule »), [`docs/architecture/data-model.md`](../../../docs/architecture/data-model.md#database-conventions), [`docs/domain/several-users.md`](../../../docs/domain/several-users.md), [ADR 0005](../../../docs/adr/0005-data-model-consolidation.md) and [ADR 0009](../../../docs/adr/0009-several-users.md). This is the method.
+Rules: [`CLAUDE.md`](../../../CLAUDE.md) › Several users and Workflow conventions (« Every business rule is also a database rule », in full in [`docs/runbooks/workflow.md`](../../../docs/runbooks/workflow.md)), [`docs/architecture/data-model.md`](../../../docs/architecture/data-model.md#database-conventions), [`docs/domain/several-users.md`](../../../docs/domain/several-users.md), [ADR 0005](../../../docs/adr/0005-data-model-consolidation.md) and [ADR 0009](../../../docs/adr/0009-several-users.md). This is the method.
 
 ## 0. Before starting
 

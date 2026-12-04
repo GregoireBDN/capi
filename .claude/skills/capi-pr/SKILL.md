@@ -5,7 +5,7 @@ description: Branches, commits and pull requests on Capi, from the first commit 
 
 # Commits and pull requests on Capi
 
-The rules are in [`CLAUDE.md`](../../../CLAUDE.md) › Workflow conventions and [`docs/runbooks/morning-routine.md`](../../../docs/runbooks/morning-routine.md#auto-merge). This is the method.
+The rules are in [`CLAUDE.md`](../../../CLAUDE.md) › Workflow conventions, in full in [`docs/runbooks/workflow.md`](../../../docs/runbooks/workflow.md), and [`docs/runbooks/morning-routine.md`](../../../docs/runbooks/morning-routine.md#auto-merge). This is the method.
 
 ## 1. Branch
 

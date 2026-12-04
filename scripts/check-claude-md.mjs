@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // CLAUDE.md budget (#626): every agent session loads CLAUDE.md, so it must stay
-// under 40 KB. Details belong in docs/ (docs/domain/README.md), CLAUDE.md keeps
+// under 25 KB (#692, was 40 KB). Details belong in docs/ (docs/domain/README.md), CLAUDE.md keeps
 // one line and a link. Also fails on a relative link to a file that does not exist.
 // Run by the root `pnpm lint`. Usage: node scripts/check-claude-md.mjs [path]
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const LIMIT_BYTES = 40 * 1024
+const LIMIT_BYTES = 25 * 1024
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const path = resolve(process.argv[2] ?? join(root, 'CLAUDE.md'))
