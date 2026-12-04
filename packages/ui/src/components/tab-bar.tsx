@@ -104,7 +104,7 @@ function TabBar({ className, children, ...props }: TabBarProps) {
  * One place: its icon, its name under it (11px; 10.5px and tighter where
  * the bar is narrower than 352px, so a fifth of the capsule at 320px holds
  * « Mouvements » whole), at least 44px to the touch. The current one is in
- * the text colour, semi-bold, its icon in primary, lifted 3px on the
+ * the text colour (same weight, so no name ever changes width), its icon in primary, lifted 3px on the
  * spring. A count sits astride the icon's top-right corner
  * (`NotificationCount`).
  */
@@ -150,7 +150,7 @@ function TabBarLink({
           />
         )}
       </span>
-      <span className="text-[11px] leading-none font-medium tracking-[-0.01em] whitespace-nowrap @max-[22rem]/tab-bar:text-[10px] @max-[22rem]/tab-bar:tracking-[-0.045em] transition-[font-weight] duration-200 group-data-active/tab:font-semibold motion-reduce:transition-none">
+      <span className="text-[11px] leading-none font-medium tracking-[-0.01em] whitespace-nowrap @max-[22rem]/tab-bar:text-[10px] @max-[22rem]/tab-bar:tracking-[-0.045em]">
         {label}
       </span>
     </>
@@ -162,7 +162,7 @@ function TabBarLink({
       aria-current={active ? 'page' : undefined}
       className={cn(
         'group/tab text-glass-muted-foreground relative flex min-h-[44px] w-full min-w-0 flex-col items-center justify-center gap-[3px] rounded-control no-underline select-none',
-        'data-active:text-foreground',
+        'data-active:text-foreground transition-colors duration-200 motion-reduce:transition-none',
         'focus-visible:ring-ring/50 outline-none focus-visible:ring-3',
         className,
       )}
@@ -178,7 +178,7 @@ function TabBarLink({
 /**
  * Tab Bar Action
  * The place in the middle that acts instead of navigating (the « + »,
- * #709): a round solid key in the primary colour inside the capsule, 42px,
+ * #709): a round solid key in the primary colour inside the capsule, 44px,
  * its shadow of its own colour (`glass-solid`), named for screen readers
  * only. Its icon turns a quarter on a spring into a ✕ while what it opens
  * is open (`aria-expanded`).
@@ -197,7 +197,7 @@ function TabBarAction({
       aria-label={label}
       title={label}
       className={cn(
-        'bg-primary text-primary-foreground glass-solid flex size-[42px] shrink-0 items-center justify-center rounded-full select-none [&_svg]:size-[22px]',
+        'bg-primary text-primary-foreground glass-solid flex size-[44px] shrink-0 items-center justify-center rounded-full select-none [&_svg]:size-[22px]',
         '[&_svg]:transition-transform [&_svg]:duration-[320ms] [&_svg]:ease-[cubic-bezier(0.34,1.4,0.64,1)] aria-expanded:[&_svg]:rotate-45 motion-reduce:[&_svg]:transition-none',
         'hover:bg-primary/90 transition-transform active:scale-95',
         'focus-visible:ring-ring/50 outline-none focus-visible:ring-3',
