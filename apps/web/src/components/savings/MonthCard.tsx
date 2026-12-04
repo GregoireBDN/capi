@@ -260,11 +260,16 @@ function MonthFigures({ overview }: { overview: SavingsOverviewDto }) {
           )}
         </div>
         {(recent.length > 0 || average !== null) && (
-          <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-3 text-xs">
+          // The dots and the average on one line, even at 320px (#684, the
+          // owner): « Moy. » there.
+          <div className="text-muted-foreground flex items-center justify-between gap-x-3 pt-3 text-xs">
             {target !== null && <ReachedDots months={recent} target={target} />}
             {average !== null && (
-              <span className="ml-auto">
-                Moyenne{' '}
+              <span className="ml-auto whitespace-nowrap">
+                <span aria-hidden className="@[300px]:hidden">
+                  Moy.
+                </span>
+                <span className="sr-only @[300px]:not-sr-only">Moyenne</span>{' '}
                 <span className="text-foreground font-medium tabular-nums">
                   {formatWholeEuros(average)}
                 </span>
@@ -552,7 +557,7 @@ function ReachedDots({
         })}
       </ol>
       <span
-        className="text-foreground font-medium tabular-nums"
+        className="text-foreground font-medium whitespace-nowrap tabular-nums"
         aria-label={`Cible atteinte ${reached} mois sur ${months.length}`}
       >
         {reached}/{months.length}

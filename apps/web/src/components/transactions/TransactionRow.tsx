@@ -44,10 +44,11 @@ const REVIEW_ROW_COLUMNS =
 const REVIEW_ROW_COLUMNS_WITH_ACCOUNT =
   '@2xl:grid-cols-[2rem_minmax(0,1fr)_11rem_8rem_7.5rem_8.5rem]'
 /**
- * The review action: a 44px icon on narrow pages (the label keeps its
- * room), its name beside the icon in the wide row.
+ * The review action: a 36px icon on narrow pages (its touch area stays
+ * 44px), its name beside the icon in the wide row (#684, the owner: 44px
+ * keys looked too big beside the row).
  */
-const REVIEW_ACTION = 'size-8 p-0 @xl:size-auto @xl:pr-2 @xl:pl-1.5'
+const REVIEW_ACTION = 'size-[36px] p-0 @xl:size-auto @xl:pr-2 @xl:pl-1.5'
 const REVIEW_ACTION_TEXT = 'sr-only @xl:not-sr-only'
 
 /** What the row's editor applies (#398): `TransactionEditActions`. */
@@ -205,7 +206,12 @@ export function TransactionRow({
           cents={item.amountCents}
           transfer={transfer}
           icon={false}
-          className="shrink-0 text-sm @xl:hidden"
+          className={cn(
+            'shrink-0 text-sm @xl:hidden',
+            // A row to review keeps the label's room for its actions: its
+            // amount goes to line 2 on a phone (#684).
+            onValidate && '@max-[360px]:hidden',
+          )}
         />
       </span>
       {/*
@@ -270,9 +276,19 @@ export function TransactionRow({
           )}
           {/* What the action beside « Valider » answers (#439). */}
           {item.needsReview && onValidate && item.prepaidSuggestion && (
-            <span className="text-foreground bg-glass-fill rounded-full px-1.5 text-[0.62rem] font-medium whitespace-nowrap">
+            // On a phone the calendar key says it (its label and title):
+            // line 2 holds the amount there (#684).
+            <span className="text-foreground bg-glass-fill rounded-full px-1.5 text-[0.62rem] font-medium whitespace-nowrap @max-[360px]:hidden">
               {prepaidSuggestionText(item)}
             </span>
+          )}
+          {onValidate && (
+            <Amount
+              cents={item.amountCents}
+              transfer={transfer}
+              icon={false}
+              className="hidden text-xs @max-[360px]:inline-flex"
+            />
           )}
         </span>
       </span>
@@ -396,11 +412,13 @@ export function TransactionRow({
       </span>
 
       {onValidate && (
-        // Two actions stack on a 320px phone: side by side they left the
-        // label and the amount less room than the amount alone (#684).
-        <span className="flex shrink-0 flex-col items-end justify-end gap-1 @[300px]:flex-row @[300px]:items-center">
+        <span className="flex shrink-0 justify-end gap-2 @xl:gap-1">
           {item.needsReview && (
-            <PrepaidSuggestionButton item={item} name={name} />
+            <PrepaidSuggestionButton
+              item={item}
+              name={name}
+              className="size-[36px] @xl:size-8"
+            />
           )}
           {item.needsReview && item.categoryId !== null && (
             <Button

@@ -9,13 +9,21 @@ import {
   EmptyState,
 } from '@capi/ui'
 import { Link } from '@tanstack/react-router'
-import { HandCoinsIcon, PencilIcon, PlusIcon, SparklesIcon } from 'lucide-react'
+import {
+  CheckIcon,
+  ClockIcon,
+  HandCoinsIcon,
+  PencilIcon,
+  PlusIcon,
+  SparklesIcon,
+  TriangleAlertIcon,
+} from 'lucide-react'
 import type {
   BudgetIncomeDto,
   BudgetIncomeLineDto,
   BudgetPlanDto,
 } from '#/api/types.gen'
-import { formatCents } from '#/lib/money'
+import { formatCents, formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
 
 interface IncomePlanCardProps {
@@ -45,9 +53,11 @@ function formatShortDay(date: string): string {
 }
 
 /**
- * Where a line stands, in words, and whether it calls for attention: what
- * came in against the plan for a month that is over, against what was due
- * by the data's last day for a partial one, nothing for an empty one.
+ * Where a line stands, in a few words, and whether it calls for attention:
+ * what came in against the plan for a month that is over, against what was
+ * due by the data's last day for a partial one, nothing for an empty one.
+ * One short line under the row's bar (#684, the owner: the row carries the
+ * minimum, as Abonnements' rows do); the bar says how much came in.
  */
 export function incomeLineState(line: BudgetIncomeLineDto): {
   text: string
@@ -56,10 +66,10 @@ export function incomeLineState(line: BudgetIncomeLineDto): {
   const received = line.receivedCents ?? 0
   switch (line.status) {
     case 'received':
-      return { text: `Reçu ${formatCents(received)}`, tone: 'good' }
+      return { text: 'Reçu', tone: 'good' }
     case 'short':
       return {
-        text: `Reçu ${formatCents(received)} · manque ${formatCents(
+        text: `Manque ${formatCents(
           (line.expectedByNowCents ?? line.plannedCents) - received,
         )}`,
         tone: 'warning',
@@ -67,29 +77,36 @@ export function incomeLineState(line: BudgetIncomeLineDto): {
     case 'missing':
       return { text: 'Pas reçu', tone: 'warning' }
     case 'so_far':
-      return {
-        text: `Reçu à ce jour ${formatCents(received)}`,
-        tone: 'muted',
-      }
+      return { text: `${formatCents(received)} reçus`, tone: 'muted' }
     case 'pending':
       if (line.expectedOn) {
         return {
-          text:
-            received > 0
-              ? `Reçu ${formatCents(received)} · attendu le ${formatShortDay(line.expectedOn)}`
-              : `Attendu le ${formatShortDay(line.expectedOn)}`,
+          text: `Attendu le ${formatShortDay(line.expectedOn)}`,
           tone: 'muted',
         }
       }
       return {
         text:
           line.receivedCents === null
-            ? 'Rien d’importé pour ce mois'
-            : `Reçu à ce jour ${formatCents(received)}`,
+            ? 'Rien d’importé'
+            : `${formatCents(received)} reçus`,
         tone: 'muted',
       }
   }
 }
+
+const TONE_ICONS = {
+  good: CheckIcon,
+  warning: TriangleAlertIcon,
+  muted: ClockIcon,
+} as const
+
+/** The bar's colour: what came in, in the line's tone. */
+const BAR_TONES = {
+  good: 'bg-chart-delta-good',
+  warning: 'bg-warning',
+  muted: 'bg-primary',
+} as const
 
 const TONES = {
   good: 'text-chart-delta-good',
@@ -155,6 +172,12 @@ export function IncomePlanCard({
             <ul className="space-y-1" aria-label="Revenus prévus par catégorie">
               {items.map((line) => {
                 const state = incomeLineState(line)
+                const StateIcon = TONE_ICONS[state.tone]
+                // Share of the plan that came in, for the bar.
+                const received =
+                  line.plannedCents > 0
+                    ? Math.min((line.receivedCents ?? 0) / line.plannedCents, 1)
+                    : 0
                 return (
                   <li
                     key={line.categoryId}
@@ -169,33 +192,46 @@ export function IncomePlanCard({
                         kind: 'income',
                       }}
                       aria-label={`Revenus ${line.name}`}
-                      className="hover:bg-muted/50 focus-visible:ring-ring/50 flex min-w-0 flex-1 items-center gap-2.5 rounded-lg py-1.5 pr-1 outline-none focus-visible:ring-[3px]"
+                      title={line.note ?? undefined}
+                      className="hover:bg-muted/50 focus-visible:ring-ring/50 flex min-w-0 flex-1 items-center gap-2 rounded-lg py-1.5 pr-1 outline-none focus-visible:ring-[3px]"
                     >
                       <CategoryIcon icon={line.icon} color={line.color} />
-                      <span className="min-w-0 flex-1">
-                        {/* The amount goes under the name when both don't
-                            fit (320px, #684): the name keeps its words. */}
-                        <span className="flex flex-wrap items-baseline gap-x-2">
-                          <span className="flex-1 basis-0 text-sm font-medium break-normal">
+                      {/* As Abonnements' rows (#684, the owner): the name
+                          and the amount, a bar of what came in, one short
+                          line. The note is in the editor. */}
+                      <span className="min-w-0 flex-1 space-y-1">
+                        <span className="flex items-baseline gap-2">
+                          <span className="min-w-0 flex-1 truncate text-sm font-medium">
                             {line.name}
                           </span>
-                          <span className="ml-auto shrink-0 text-sm font-medium whitespace-nowrap tabular-nums">
-                            {formatCents(line.plannedCents)}
+                          <span className="shrink-0 text-sm font-semibold whitespace-nowrap tabular-nums">
+                            {formatWholeEuros(line.plannedCents)}
                           </span>
                         </span>
                         <span
+                          aria-hidden
+                          className="bg-muted block h-1.5 overflow-hidden rounded-full"
+                        >
+                          <span
+                            className={cn(
+                              'block h-full rounded-full',
+                              BAR_TONES[state.tone],
+                            )}
+                            style={{ width: `${received * 100}%` }}
+                          />
+                        </span>
+                        <span
                           className={cn(
-                            'block text-xs break-normal',
+                            'flex min-w-0 items-center gap-1 text-xs',
                             TONES[state.tone],
                           )}
                         >
-                          {state.text}
+                          <StateIcon
+                            aria-hidden
+                            className="size-[0.7rem] shrink-0"
+                          />
+                          <span className="truncate">{state.text}</span>
                         </span>
-                        {line.note && (
-                          <span className="text-muted-foreground block truncate text-xs">
-                            {line.note}
-                          </span>
-                        )}
                       </span>
                     </Link>
                     <Button
@@ -203,6 +239,9 @@ export function IncomePlanCard({
                       ghost
                       iconOnly
                       aria-label={`Modifier le revenu prévu ${line.name}`}
+                      // 36px beside the row (its touch area stays 44px):
+                      // the name keeps its room at 320px (#684).
+                      className="size-[36px]"
                       onClick={() => onEdit(line)}
                     >
                       <PencilIcon />

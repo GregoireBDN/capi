@@ -494,13 +494,10 @@ describe('BudgetPage', () => {
     const rows = within(card).getAllByRole('listitem')
     expect(rows).toHaveLength(1)
     expect(rows[0]).toHaveAttribute('data-status', 'short')
-    expect(text(rows[0].textContent)).toContain('2 100,00 €')
-    expect(text(rows[0].textContent)).toContain(
-      'Reçu 2 050,00 € · manque 50,00 €',
-    )
-    expect(text(rows[0].textContent)).toContain(
-      'Estimation, à corriger avec la fiche de paie',
-    )
+    // One short line under the bar (#684); the note is in the editor.
+    expect(text(rows[0].textContent)).toContain('2 100 €')
+    expect(text(rows[0].textContent)).toContain('Manque 50,00 €')
+    expect(text(rows[0].textContent)).not.toContain('Estimation')
     expect(
       within(rows[0]).getByRole('link', { name: 'Revenus Salaire' }),
     ).toHaveAttribute(
