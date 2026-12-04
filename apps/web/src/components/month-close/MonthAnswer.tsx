@@ -280,7 +280,7 @@ function CategoryRow({ category }: { category: ReportCategoryDto }) {
   const over =
     category.targetCents !== null && category.amountCents > category.targetCents
   return (
-    <li className="flex min-h-12 items-center gap-3 px-2 py-1">
+    <li className="flex min-h-12 items-center gap-2 px-1 py-1">
       <CategoryIcon
         icon={category.icon}
         color={category.color}
@@ -288,7 +288,7 @@ function CategoryRow({ category }: { category: ReportCategoryDto }) {
       />
       {/* The amounts go under the name when both don't fit (320px, #684):
           the name keeps its words. */}
-      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5">
+      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
         <span className="flex-1 basis-0 text-sm break-normal">
           {categoryName(category)}
         </span>
