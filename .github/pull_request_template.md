@@ -15,7 +15,8 @@ Delete for PRs without a preview. -->
 
 <!-- Every PR that changes the app (it gets a preview): 2 to 5 numbered French steps for the owner on the preview, each « Écran › action → ce qu'il doit voir », optionally starting with the page's path in backticks. Shown on « 🧪 Tester » in the previews panel (#644). Example:
 1. `/comptes` Comptes › regarde la liste → chaque compte tient sur une ligne
-Delete for PRs without a preview (docs, MCP only, CI). -->
+Delete for PRs without a preview (docs, MCP only, CI).
+A PR that touches `skills/capi/` (preview or not) keeps this section with the step « Réinstaller le Skill : `pnpm skill:zip`, puis claude.ai › Réglages › Fonctionnalités › Skills › remplacer « capi » par `dist/skill-capi.zip` » (#695). -->
 
 ## How tested
 
