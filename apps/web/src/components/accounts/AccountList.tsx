@@ -33,10 +33,11 @@ export interface AccountListItem {
   /** Investments: the value is older than the account's update rhythm. */
   stale?: boolean
   /**
-   * What the row opens: the account page (default), or the transactions of
-   * the account (cash accounts on the dashboard).
+   * What the row opens: the account page (default), the transactions of
+   * the account (cash accounts on the dashboard), or the Crypto page (the
+   * crypto accounts' one row on Comptes, #713).
    */
-  link?: 'account' | 'transactions'
+  link?: 'account' | 'transactions' | 'crypto'
 }
 
 export interface AccountListGroup {
@@ -210,7 +211,9 @@ export function AccountListRow({
   return (
     // Phones: the name, then the value and its rate (#344).
     <ItemListRow asChild compactWhenNarrow {...row}>
-      {account.link === 'transactions' ? (
+      {account.link === 'crypto' ? (
+        <Link to={ROUTES.crypto} title="Voir les cryptos" />
+      ) : account.link === 'transactions' ? (
         <Link
           to={ROUTES.transactions}
           search={{ account: account.id }}

@@ -102,13 +102,11 @@ describe('AppSidebar', () => {
       ['Tableau de bord', '/dashboard'],
       ['Mouvements', '/spending'],
       ['Budget', '/budget'],
-      ['Bilan du mois', '/month-review'],
-      ['Bilan de l’année', '/year-review'],
+      ['Bilans', '/month-review'],
     ])
-    expect(group('Patrimoine')).toEqual([
-      ['Comptes', '/accounts'],
-      ['Épargne', '/savings'],
-      ['Crypto', '/crypto'],
+    // Comptes, Épargne and Crypto are one « Patrimoine » entry (#713).
+    expect(group('Avoirs')).toEqual([
+      ['Patrimoine', '/accounts'],
       ['Dépenses partagées', '/owed'],
     ])
     expect(group('Outils')).toEqual([['Relevés', '/import']])
@@ -119,6 +117,8 @@ describe('AppSidebar', () => {
     expect(nav.queryByRole('link', { name: 'Opérations' })).toBeNull()
     // Abonnements is a tab of Budget, out of the sidebar (#711).
     expect(nav.queryByRole('link', { name: 'Abonnements' })).toBeNull()
+    // The year's review is a tab of Bilans, out of the sidebar (#712).
+    expect(nav.queryByRole('link', { name: 'Bilan de l’année' })).toBeNull()
     // A rule between groups, shown while folded in place of their titles.
     expect(nav.getAllByTestId('nav-group-divider')).toHaveLength(
       NAV_GROUPS.length - 1,
@@ -178,12 +178,17 @@ describe('AppSidebar', () => {
     ).not.toHaveAttribute('aria-current')
   })
 
-  it('highlights "Comptes" on an account page', async () => {
-    const nav = await renderAt('/accounts/00000000-0000-0000-0000-000000000002')
-    expect(nav.getByRole('link', { name: 'Comptes' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    )
+  it.each([
+    '/accounts',
+    '/accounts/00000000-0000-0000-0000-000000000002',
+    '/savings',
+    '/crypto',
+  ])('highlights "Patrimoine" alone on %s (#713)', async (path) => {
+    const nav = await renderAt(path)
+    const current = nav
+      .getAllByRole('link')
+      .filter((link) => link.getAttribute('aria-current') === 'page')
+    expect(current).toEqual([nav.getByRole('link', { name: 'Patrimoine' })])
   })
 
   it.each(['/transactions', '/transactions/42'])(
@@ -204,6 +209,17 @@ describe('AppSidebar', () => {
       .filter((link) => link.getAttribute('aria-current') === 'page')
     expect(current).toEqual([nav.getByRole('link', { name: 'Budget' })])
   })
+
+  it.each(['/month-review', '/year-review'])(
+    'highlights "Bilans" alone on %s, one of its two tabs (#712)',
+    async (path) => {
+      const nav = await renderAt(path)
+      const current = nav
+        .getAllByRole('link')
+        .filter((link) => link.getAttribute('aria-current') === 'page')
+      expect(current).toEqual([nav.getByRole('link', { name: 'Bilans' })])
+    },
+  )
 
   it('carries the month from Opérations back to Mouvements (#393)', async () => {
     const nav = await renderAt('/transactions?month=2026-09')

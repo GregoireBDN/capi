@@ -484,6 +484,13 @@
       "when": 1796383921500,
       "tag": "0068_users_suspended_and_admin_audit",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1796388671833,
+      "tag": "0069_notifications_foundation",
+      "breakpoints": true
     }
   ]
 }
