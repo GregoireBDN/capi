@@ -40,3 +40,12 @@ export function accessSummary(tokens: number, apps: number | null): string {
     'Aucun accès',
   )
 }
+
+/** Notifications (#722): how many are on, « 14 activées ». */
+export function notificationsSummary(
+  settings: { kinds: { enabled: boolean }[] } | undefined,
+): string | null {
+  if (!settings) return null
+  const on = settings.kinds.filter((k) => k.enabled).length
+  return countLabel(on, 'activée', 'activées', 'Toutes coupées')
+}

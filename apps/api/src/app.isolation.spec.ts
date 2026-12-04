@@ -391,6 +391,7 @@ describe.skipIf(!process.env.DATABASE_URL).each([
             'crypto-imports': 'crypto_imports',
             envelopes: 'envelopes',
             oauth: 'oauth_grants',
+            notifications: 'push_subscriptions',
             invitations: 'invitations',
           }
           if (prefix === 'transactions') {
@@ -757,7 +758,7 @@ describe.skipIf(!process.env.DATABASE_URL).each([
 
 /**
  * B's rows the demo has no use for: an invitation, a passkey, a session, an
- * OAuth grant, an import profile, a wallet's key and token, an offset.
+ * OAuth grant, an import profile, a wallet's key and token, an offset, a push device.
  */
 async function seedMissingRows(tx: Tx, userId: string) {
   // An invitation B sent (#546). B stays a regular user: an admin account
@@ -782,6 +783,14 @@ async function seedMissingRows(tx: Tx, userId: string) {
     publicKey: 'synthetic-public-key',
     deviceType: 'multiDevice',
     name: 'Passkey B',
+  })
+  // A device that receives B's notifications (#721, « Retirer »: #722).
+  await tx.insert(schema.pushSubscriptionsTable).values({
+    userId,
+    endpoint: `https://push.exemple.test/${userId}`,
+    p256dh: 'B'.repeat(87),
+    auth: 'b'.repeat(22),
+    deviceName: 'iPhone',
   })
   await tx.insert(schema.refreshTokensTable).values({
     userId,

@@ -2,13 +2,12 @@ import { BellIcon, BellOffIcon, SendIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import {
-  
   readPushState,
   sendTestPush,
   turnPushOff,
-  turnPushOn
+  turnPushOn,
 } from '#/lib/pwa/push'
-import type {PushState} from '#/lib/pwa/push';
+import type { PushState } from '#/lib/pwa/push'
 import {
   SettingsButtonRow,
   SettingsGroup,
@@ -24,11 +23,15 @@ const TEST_RESULT = {
 } as const
 
 /**
- * This device's notifications (#721): on or off, and « Envoyer un essai ».
- * The full screen (every notification, quiet hours, digest, devices) comes
- * with Réglages › Notifications (#722).
+ * This device's notifications (#721): on or off, and « Envoyer un essai »,
+ * at the top of Réglages › Notifications (#722).
  */
-export function PushSettings() {
+export function PushSettings({
+  onChange,
+}: {
+  /** Called once this device is turned on or off (the devices list, #722). */
+  onChange?: () => void
+} = {}) {
   // Read after hydration: the server knows nothing of this device.
   const [push, setPush] = useState<{
     state: PushState
@@ -58,6 +61,7 @@ export function PushSettings() {
       toast.error('Impossible d’activer les notifications')
     } finally {
       setBusy(false)
+      onChange?.()
     }
   }
 

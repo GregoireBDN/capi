@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import {
+  BellIcon,
   BotIcon,
   DatabaseIcon,
   EyeIcon,
@@ -17,6 +18,7 @@ import { PageHeader } from '#/components/app-shell/PageHeader'
 import { grantsQuery } from '#/components/oauth/queries'
 import { contactsQuery } from '#/components/owed/queries'
 import { adminUsersQuery } from '#/components/admin-users/queries'
+import { notificationSettingsQuery } from '#/components/notifications/queries'
 import { passkeysQuery } from '#/components/passkeys/queries'
 import { rulesQuery } from '#/components/rules/queries'
 import { sessionsQuery } from '#/components/sessions/queries'
@@ -25,9 +27,13 @@ import { isAdminAccount } from '#/lib/admin-account'
 import { ROUTES } from '#/lib/routes'
 import { InstallSettings } from './InstallSettings'
 import { PhoneSignOut, PhoneThemeSettings } from './PhoneAccountSettings'
-import { PushSettings } from './PushSettings'
 import { SettingsGroup, SettingsLinkRow } from './SettingsList'
-import { accessSummary, countLabel, securitySummary } from './settings-summary'
+import {
+  accessSummary,
+  countLabel,
+  notificationsSummary,
+  securitySummary,
+} from './settings-summary'
 
 /**
  * Réglages (#300): one list of sections, like iOS Settings, each row with
@@ -50,6 +56,11 @@ export function SettingsPage({ user }: { user: UserDto }) {
   const grants = useQuery({ ...grantsQuery, enabled: !admin })
   const contacts = useQuery({ ...contactsQuery(), enabled: !admin })
   const users = useQuery({ ...adminUsersQuery, enabled: admin })
+
+  const notifications = useQuery({
+    ...notificationSettingsQuery,
+    enabled: !admin,
+  })
 
   const activeCategories = categories.data?.filter((c) => !c.archivedAt)
 
@@ -192,10 +203,19 @@ export function SettingsPage({ user }: { user: UserDto }) {
           </SettingsGroup>
         )}
 
-        {/* This device's notifications (#721; their screen: #722). */}
-        {/* Notifications are about the user's money (#721): none for the
-            admin account, which holds none. */}
-        {!admin && <PushSettings />}
+        {/* Every notification, this device, quiet hours (#721, #722); none
+            for the admin account, which holds no money (#704). */}
+        {!admin && (
+          <SettingsGroup label="Notifications">
+            <SettingsLinkRow
+              to={ROUTES.settingsNotifications}
+              icon={BellIcon}
+              tone="primary"
+              title="Notifications"
+              state={notificationsSummary(notifications.data)}
+            />
+          </SettingsGroup>
+        )}
 
         {/* Saved in this browser (#539). */}
         <InstallSettings />

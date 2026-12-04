@@ -1499,6 +1499,132 @@
         ]
       }
     },
+    "/api/notifications/settings": {
+      "get": {
+        "operationId": "NotificationsController_readSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationSettingsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Réglages › Notifications: every notification, quiet hours, digest",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/api/notifications/settings/kind": {
+      "put": {
+        "description": "Security notifications stay on, at least by email.",
+        "operationId": "NotificationsController_updateKind",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNotificationKindDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationKindSettingDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "One notification: on or off, channel, a reminder’s time and days",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/api/notifications/settings/preferences": {
+      "put": {
+        "operationId": "NotificationsController_updatePreferences",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationPreferencesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPreferencesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "« Ne pas déranger » and « Résumé du jour »",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
     "/api/notifications/push-key": {
       "get": {
         "operationId": "NotificationsController_pushKey",
@@ -1604,6 +1730,45 @@
           }
         ],
         "summary": "Subscribe this device (or renew its keys and name)",
+        "tags": [
+          "Notifications"
+        ]
+      }
+    },
+    "/api/notifications/devices/{id}": {
+      "delete": {
+        "operationId": "NotificationsController_removeDevice",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "« Retirer »: this device no longer receives the notifications",
         "tags": [
           "Notifications"
         ]
@@ -12933,6 +13098,169 @@
           "createdAt",
           "invitationId",
           "invitationExpiresAt"
+        ]
+      },
+      "NotificationKindSettingDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "The kind, e.g. `note_my_day`."
+          },
+          "family": {
+            "type": "string",
+            "enum": [
+              "reminders",
+              "budget",
+              "subscriptions",
+              "friends",
+              "investments",
+              "security"
+            ]
+          },
+          "live": {
+            "type": "boolean",
+            "description": "Something sends it already; false = « Bientôt »."
+          },
+          "locked": {
+            "type": "boolean",
+            "description": "Security: always on, at least by email."
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "push",
+              "email",
+              "both"
+            ]
+          },
+          "reminder": {
+            "type": "boolean",
+            "description": "A reminder: it has a time and days."
+          },
+          "remindAtMinute": {
+            "type": "number",
+            "nullable": true,
+            "description": "A reminder’s time, minutes after midnight (Paris)."
+          },
+          "remindDays": {
+            "type": "number",
+            "nullable": true,
+            "description": "A reminder’s days, bits (1 = Monday … 64 = Sunday)."
+          }
+        },
+        "required": [
+          "kind",
+          "family",
+          "live",
+          "locked",
+          "enabled",
+          "channel",
+          "reminder",
+          "remindAtMinute",
+          "remindDays"
+        ]
+      },
+      "NotificationSettingsDto": {
+        "type": "object",
+        "properties": {
+          "quietHoursEnabled": {
+            "type": "boolean"
+          },
+          "quietStartMinute": {
+            "type": "number",
+            "description": "Minutes after midnight (Paris)."
+          },
+          "quietEndMinute": {
+            "type": "number",
+            "description": "Minutes after midnight (Paris)."
+          },
+          "digestEnabled": {
+            "type": "boolean"
+          },
+          "digestMinute": {
+            "type": "number",
+            "description": "Minutes after midnight (Paris)."
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationKindSettingDto"
+            }
+          }
+        },
+        "required": [
+          "quietHoursEnabled",
+          "quietStartMinute",
+          "quietEndMinute",
+          "digestEnabled",
+          "digestMinute",
+          "kinds"
+        ]
+      },
+      "UpdateNotificationKindDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "push",
+              "email",
+              "both"
+            ]
+          },
+          "remindAtMinute": {
+            "type": "number",
+            "description": "Reminders only: minutes after midnight (Paris)."
+          },
+          "remindDays": {
+            "type": "number",
+            "description": "Reminders only: days as bits (1 = Monday … 64 = Sunday)."
+          }
+        },
+        "required": [
+          "kind",
+          "enabled",
+          "channel"
+        ]
+      },
+      "NotificationPreferencesDto": {
+        "type": "object",
+        "properties": {
+          "quietHoursEnabled": {
+            "type": "boolean"
+          },
+          "quietStartMinute": {
+            "type": "number",
+            "description": "Minutes after midnight (Paris)."
+          },
+          "quietEndMinute": {
+            "type": "number",
+            "description": "Minutes after midnight (Paris)."
+          },
+          "digestEnabled": {
+            "type": "boolean"
+          },
+          "digestMinute": {
+            "type": "number",
+            "description": "Minutes after midnight (Paris)."
+          }
+        },
+        "required": [
+          "quietHoursEnabled",
+          "quietStartMinute",
+          "quietEndMinute",
+          "digestEnabled",
+          "digestMinute"
         ]
       },
       "PushKeyDto": {

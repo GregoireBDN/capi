@@ -34,16 +34,29 @@ type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 
 const ROLLBACK = Symbol('rollback')
 
-/** A kind per behaviour; the real catalogue comes with #722–#726. */
+/** A kind per behaviour; the real catalogue: `notification-kinds.ts`. */
+const BASE = { family: 'reminders', live: true } as const
 const KINDS: Record<string, NotificationKindDefinition> = {
-  budget_over: { urgent: false, defaultEnabled: true, defaultChannel: 'push' },
-  new_sign_in: { urgent: true, defaultEnabled: true, defaultChannel: 'both' },
+  budget_over: {
+    ...BASE,
+    urgent: false,
+    defaultEnabled: true,
+    defaultChannel: 'push',
+  },
+  new_sign_in: {
+    ...BASE,
+    urgent: true,
+    defaultEnabled: true,
+    defaultChannel: 'both',
+  },
   off_by_default: {
+    ...BASE,
     urgent: true,
     defaultEnabled: false,
     defaultChannel: 'push',
   },
   evening: {
+    ...BASE,
     urgent: true,
     defaultEnabled: true,
     defaultChannel: 'push',

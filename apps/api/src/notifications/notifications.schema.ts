@@ -89,6 +89,7 @@ export const notificationPreferencesTable = pgTable(
 
 /**
  * The user's choice for one kind of notification (#721, its screen #722);
+ * a `security_*` kind is always enabled, never push only;
  * no row = the kind's defaults (`notification-kinds.ts`). A reminder has a
  * time and days (bit 0 = Monday … bit 6 = Sunday); `last_reminded_on`
  * keeps it to once a day.
@@ -114,6 +115,11 @@ export const notificationSettingsTable = pgTable(
     check(
       'notification_settings_reminder_complete',
       sql`(${t.remindAtMinute} is null) = (${t.remindDays} is null)`,
+    ),
+    // Réglages › Notifications (#722): security stays on, at least by email.
+    check(
+      'notification_settings_security_locked',
+      sql`${t.kind} !~ '^security_' or (${t.enabled} and ${t.channel} <> 'push')`,
     ),
     check(
       'notification_settings_reminder_values',

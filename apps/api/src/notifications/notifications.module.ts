@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common'
 import { AuthModule } from '#/auth/auth.module'
+import { NotificationSettingsService } from './notification-settings.service'
 import { NotificationsController } from './notifications.controller'
 import { NotificationsJob } from './notifications.job'
 import { NotificationsService } from './notifications.service'
@@ -9,7 +10,12 @@ import { WebPushService } from './web-push.service'
 @Module({
   imports: [AuthModule],
   controllers: [NotificationsController],
-  providers: [WebPushService, NotificationsService, NotificationsJob],
+  providers: [
+    WebPushService,
+    NotificationsService,
+    NotificationSettingsService,
+    NotificationsJob,
+  ],
   exports: [NotificationsService, NotificationsJob],
 })
 export class NotificationsModule {}

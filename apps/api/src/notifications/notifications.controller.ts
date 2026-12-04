@@ -1,17 +1,26 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
+  NotFoundException,
+  Param,
+  ParseUUIDPipe,
   Post,
+  Put,
   UseGuards,
 } from '@nestjs/common'
 import {
+  ApiBadRequestResponse,
   ApiBody,
   ApiCookieAuth,
   ApiForbiddenResponse,
+  ApiNoContentResponse,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiParam,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
@@ -21,9 +30,14 @@ import { TokenAccess } from '#/auth/access-tokens/token-access.decorator'
 import { JwtGuard } from '#/auth/guards/jwt.guard'
 import { DatabaseService } from '#/database/database.service'
 import { THROTTLE_LIMITS, THROTTLE_TTL } from '#/throttle.config'
+import { NotificationSettingsService } from './notification-settings.service'
 import {
+  NotificationKindSettingDto,
+  NotificationPreferencesDto,
+  NotificationSettingsDto,
   PushDeviceDto,
   PushKeyDto,
+  UpdateNotificationKindDto,
   SubscribePushDto,
   TestPushDto,
   TestPushResultDto,
@@ -56,7 +70,43 @@ export class NotificationsController {
   constructor(
     private readonly database: DatabaseService,
     private readonly push: WebPushService,
+    private readonly settings: NotificationSettingsService,
   ) {}
+
+  @Get('settings')
+  @ApiOperation({
+    summary:
+      'Réglages › Notifications: every notification, quiet hours, digest',
+  })
+  @ApiOkResponse({ type: NotificationSettingsDto })
+  readSettings(): Promise<NotificationSettingsDto> {
+    return this.settings.read()
+  }
+
+  @Put('settings/kind')
+  @ApiOperation({
+    summary: 'One notification: on or off, channel, a reminder’s time and days',
+    description: 'Security notifications stay on, at least by email.',
+  })
+  @ApiBody({ type: UpdateNotificationKindDto })
+  @ApiOkResponse({ type: NotificationKindSettingDto })
+  @ApiBadRequestResponse()
+  updateKind(
+    @Body() body: UpdateNotificationKindDto,
+  ): Promise<NotificationKindSettingDto> {
+    return this.settings.updateKind(body)
+  }
+
+  @Put('settings/preferences')
+  @ApiOperation({ summary: '« Ne pas déranger » and « Résumé du jour »' })
+  @ApiBody({ type: NotificationPreferencesDto })
+  @ApiOkResponse({ type: NotificationPreferencesDto })
+  @ApiBadRequestResponse()
+  updatePreferences(
+    @Body() body: NotificationPreferencesDto,
+  ): Promise<NotificationPreferencesDto> {
+    return this.settings.updatePreferences(body)
+  }
 
   @Get('push-key')
   @ApiOperation({ summary: "The server's Web Push public key" })
@@ -101,6 +151,24 @@ export class NotificationsController {
       })
       .returning()
     return toDto(row)
+  }
+
+  @Delete('devices/:id')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: '« Retirer »: this device no longer receives the notifications',
+  })
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiNoContentResponse()
+  @ApiNotFoundResponse()
+  async removeDevice(
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ): Promise<void> {
+    const removed = await this.database.db
+      .delete(pushSubscriptionsTable)
+      .where(eq(pushSubscriptionsTable.id, id))
+      .returning({ id: pushSubscriptionsTable.id })
+    if (removed.length === 0) throw new NotFoundException()
   }
 
   @Post('test')
