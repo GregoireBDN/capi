@@ -46,7 +46,11 @@ function treeBytes(path) {
 function frontmatter(path) {
   const block = /^---\n([\s\S]*?)\n---\n/.exec(read(path))?.[1] ?? ''
   const field = (key) =>
-    new RegExp(`^${key}:\\s*(.*)$`, 'm').exec(block)?.[1]?.trim() ?? ''
+    block
+      .split('\n')
+      .find((line) => line.startsWith(`${key}:`))
+      ?.slice(key.length + 1)
+      .trim() ?? ''
   return { name: field('name'), description: field('description') }
 }
 
@@ -62,12 +66,18 @@ function filesOf(dir) {
 
 // A number the enforcing script or test defines, so the page follows it.
 function constant(path, name) {
-  const match = new RegExp(`const ${name} = ([\\d_ *]+)`).exec(read(path))
-  if (!match)
+  const line = read(path)
+    .split('\n')
+    .find((text) => text.startsWith(`const ${name} = `))
+  const expression = line?.slice(`const ${name} = `.length).replace(/_/g, '')
+  if (!expression || !/^[\d *]+$/.test(expression.trim()))
     throw new Error(
       `${name} not found in ${path}: update scripts/ai-inventory.mjs`,
     )
-  return Function(`return ${match[1].replace(/_/g, '')}`)()
+  // A product of integers, e.g. `25 * 1024` or `50_000`.
+  return expression
+    .split('*')
+    .reduce((product, factor) => product * Number(factor.trim()), 1)
 }
 
 function repoSkills() {
