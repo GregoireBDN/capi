@@ -3,6 +3,7 @@ import { cn } from '@capi/ui/lib/utils'
 import { Link } from '@tanstack/react-router'
 import { DownloadIcon, Trash2Icon } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { SETTINGS_TONES } from '#/components/settings/SettingsList'
 import type { SettingsTone } from '#/components/settings/SettingsList'
 import { ROUTES } from '#/lib/routes'
@@ -76,12 +77,14 @@ function Leave() {
  * Réglages › Vos données ici (#552): the testers' notice, read before a
  * friend imports anything. The owner's direction « B · Une ligne par
  * question » (2026-11-29): what, where, who, trackers, Claude, how long,
- * each answer written in full; then how to leave.
+ * each answer written in full; then the database accesses (#743,
+ * `transparency`), then how to leave.
  */
-export function PrivacyNotice() {
+export function PrivacyNotice({ transparency }: { transparency?: ReactNode }) {
   return (
     <div className="space-y-5">
       <PrivacyFactRows />
+      {transparency}
       <Leave />
     </div>
   )

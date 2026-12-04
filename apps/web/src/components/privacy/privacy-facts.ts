@@ -58,7 +58,7 @@ export const PRIVACY_FACTS: PrivacyFact[] = [
     title: 'Personne d’autre',
     brief: 'Ni l’admin ni les autres ne les consultent.',
     detail:
-      'La personne qui gère le serveur ne consulte pas vos données, sauf si vous lui demandez de l’aide. Comme tout hébergeur, elle en a techniquement les moyens. Les autres utilisateurs ne voient jamais vos données, seulement ce que vous partagez avec eux.',
+      'La personne qui gère le serveur ne consulte pas vos données, sauf si vous lui demandez de l’aide. Comme tout hébergeur, elle en a techniquement les moyens : chaque fois qu’elle ouvre la base hors de l’app, c’est noté et affiché ici, dans Transparence. Les autres utilisateurs ne voient jamais vos données, seulement ce que vous partagez avec eux.',
   },
   {
     key: 'tracking',

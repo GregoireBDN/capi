@@ -4,7 +4,7 @@ import { drizzle } from 'drizzle-orm/postgres-js'
 import { migrate } from 'drizzle-orm/postgres-js/migrator'
 import postgres from 'postgres'
 import { env } from '#/config/env'
-import { ensureAppRole } from './app-role'
+import { DEPLOY_APPLICATION_NAME, ensureAppRole } from './app-role'
 
 /**
  * Applies the pending Drizzle migrations (`apps/api/drizzle/`) with Drizzle's
@@ -36,6 +36,8 @@ async function main() {
   // counts and never data, e.g. the rows #368 put in review).
   const client = postgres(env.MIGRATION_DATABASE_URL ?? env.DATABASE_URL, {
     max: 1,
+    // Filed as `deploy` in the database access log (#743).
+    connection: { application_name: DEPLOY_APPLICATION_NAME },
     onnotice: (notice) => {
       if (notice.message?.startsWith(MIGRATION_NOTICE_PREFIX)) {
         console.log(notice.message.slice(MIGRATION_NOTICE_PREFIX.length))
