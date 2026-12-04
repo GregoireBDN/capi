@@ -36,9 +36,10 @@ export function PageTabs<TKey extends string>({
       aria-label={label}
       data-slot="page-tabs"
       // On the month's white bar (#505, the owner's « piste 4 »), two equal
-      // halves: the current page a key in the primary colour (`glass-key`),
+      // halves, the wider label's half widening on the narrowest phones
+      // rather than letting it out (#711): the current page a key in the primary colour (`glass-key`),
       // the other flat in the text's colour, tinted on hover.
-      className="grid grid-cols-2 gap-1"
+      className="grid grid-cols-[repeat(2,minmax(min-content,1fr))] gap-1"
     >
       {/* A smaller label on the narrowest phones (320px): « Abonnements »
           keeps room around it in its half (#711). */}
