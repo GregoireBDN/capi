@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { categoryField, chooseCategory } from '#/test/category-picker'
+import { PRIVACY_FACTS } from '#/components/privacy/privacy-facts'
 import { ImportPage } from './ImportPage'
 import {
   account,
@@ -148,6 +149,12 @@ describe("ImportPage — testers' notice before a first import (#670)", () => {
     expect(
       within(sheet).getByRole('list', { name: 'Vos données' }),
     ).toBeVisible()
+    // A few words per row; the whole notice is one tap away.
+    expect(within(sheet).getByText(PRIVACY_FACTS[2].brief)).toBeVisible()
+    expect(within(sheet).queryByText(PRIVACY_FACTS[2].detail)).toBeNull()
+    expect(
+      within(sheet).getByRole('link', { name: 'Tout lire' }),
+    ).toHaveAttribute('href', '/settings/privacy')
     await user.click(
       within(sheet).getByRole('button', { name: 'J’ai compris' }),
     )

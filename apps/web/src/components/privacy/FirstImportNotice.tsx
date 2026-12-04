@@ -6,16 +6,18 @@ import {
   SheetTitle,
   useIsMobile,
 } from '@capi/ui'
+import { Link } from '@tanstack/react-router'
 import { ShieldCheckIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { profileControllerMarkPrivacyNoticeSeen } from '#/api'
 import { useAuth } from '#/lib/auth-context'
+import { ROUTES } from '#/lib/routes'
 import { PrivacyFactRows } from './PrivacyNotice'
 
 /**
  * « Avant d'importer » (#670): the testers' notice of Réglages › Vos données
- * ici (#552), once, before a friend's first import. « J'ai compris » dates it
+ * ici (#552) in a few words each (« Tout lire » opens the full one), once, before a friend's first import. « J'ai compris » dates it
  * on the server and continues to the import; closing it otherwise only hides
  * it until the next visit.
  */
@@ -65,7 +67,13 @@ export function FirstImportNotice({ onClose }: { onClose: () => void }) {
               Où vont vos données et qui peut les lire.
             </SheetDescription>
           </div>
-          <PrivacyFactRows />
+          <PrivacyFactRows brief />
+          <Link
+            to={ROUTES.settingsPrivacy}
+            className="text-primary touch-hitbox -mt-1 self-center text-sm font-medium"
+          >
+            Tout lire
+          </Link>
           {/* Kept in reach while the six answers scroll under it. */}
           <div className="from-popover via-popover sticky bottom-0 -mx-4 -mb-5 bg-linear-to-t to-transparent px-4 pt-4 pb-5">
             <Button
