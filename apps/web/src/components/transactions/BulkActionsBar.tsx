@@ -41,6 +41,9 @@ export function BulkActionsBar({
     <div
       role="region"
       data-sticky-bottom-bar
+      // A selection mode, like iOS: on a phone it takes the tab bar's place
+      // (globals.css), so the list keeps its middle (#709).
+      data-replaces-tab-bar
       aria-label="Actions groupées"
       className="glass-panel short-screen:flex-row short-screen:items-center short-screen:overflow-x-auto short-screen:py-2 sticky bottom-[calc(1rem+var(--page-safe-bottom,env(safe-area-inset-bottom)))] z-10 flex flex-col gap-2 rounded-card p-3 @2xl:flex-row @2xl:flex-wrap @2xl:items-center @2xl:gap-3"
     >
