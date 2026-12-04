@@ -16,8 +16,8 @@ export const NOTE_MY_DAY_URL = '/dashboard?add=expense'
 
 /** The reminder's text: no amount, ever (#721). */
 export const NOTE_MY_DAY_MESSAGE: NotificationMessage = {
-  title: 'Une dépense aujourd’hui ?',
-  body: 'Note-la en 10 s',
+  title: 'Noter ma journée',
+  body: 'Une dépense aujourd’hui ? Note-la en 10 s',
   url: NOTE_MY_DAY_URL,
 }
 

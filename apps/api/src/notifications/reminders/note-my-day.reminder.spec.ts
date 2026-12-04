@@ -66,8 +66,8 @@ describe('the text', () => {
     expect(isAppPath(NOTE_MY_DAY_URL)).toBe(true)
     expect(NOTE_MY_DAY_MESSAGE).toMatchInlineSnapshot(`
       {
-        "body": "Note-la en 10 s",
-        "title": "Une dépense aujourd’hui ?",
+        "body": "Une dépense aujourd’hui ? Note-la en 10 s",
+        "title": "Noter ma journée",
         "url": "/dashboard?add=expense",
       }
     `)
@@ -164,8 +164,8 @@ describe.skipIf(!process.env.DATABASE_URL)('NoteMyDayReminder', () => {
       expect(await service.runReminders(at('21:30'))).toBe(0)
       expect(pushes).toHaveLength(1)
       expect(pushes[0].payload).toMatchObject({
-        title: 'Une dépense aujourd’hui ?',
-        body: 'Note-la en 10 s',
+        title: 'Noter ma journée',
+        body: 'Une dépense aujourd’hui ? Note-la en 10 s',
         url: '/dashboard?add=expense',
       })
       // And again the next evening.

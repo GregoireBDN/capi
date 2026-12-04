@@ -132,7 +132,12 @@ describe('Réglages › Notifications (#722)', () => {
       await screen.findByRole('button', { name: /Noter ma journée/ }),
     )
     const sheet = await screen.findByRole('dialog')
-    expect(within(sheet).getByText(KINDS.note_my_day.example)).toBeVisible()
+    // Laid out as iOS draws it: the bold title, then the text (#723).
+    const preview = within(sheet).getByRole('img', {
+      name: `Aperçu : Noter ma journée. ${KINDS.note_my_day.example}`,
+    })
+    expect(within(preview).getByText('Noter ma journée')).toBeVisible()
+    expect(within(preview).getByText(KINDS.note_my_day.example)).toBeVisible()
     await userEvent.click(within(sheet).getByRole('radio', { name: /Email/ }))
     expect(api.notificationsControllerUpdateKind).toHaveBeenLastCalledWith(
       expect.objectContaining({

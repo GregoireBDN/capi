@@ -24,6 +24,7 @@ import {
   minuteOf,
   timeValue,
 } from './kinds'
+import { NotificationPreview } from './NotificationPreview'
 
 type Channel = NotificationKindSettingDto['channel']
 
@@ -190,17 +191,7 @@ function Detail({
 
       <div>
         <Label>Aperçu</Label>
-        <div className="glass-card rounded-card flex items-start gap-3 p-3 text-sm">
-          <img
-            src="/icons/icon-192.png"
-            alt=""
-            className="size-8 shrink-0 rounded-[8px]"
-          />
-          <div className="min-w-0">
-            <p className="font-semibold">Capi</p>
-            <p className="text-pretty">{copy.example}</p>
-          </div>
-        </div>
+        <NotificationPreview title={copy.title} body={copy.example} />
       </div>
     </div>
   )
