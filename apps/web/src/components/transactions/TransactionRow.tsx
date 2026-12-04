@@ -396,7 +396,9 @@ export function TransactionRow({
       </span>
 
       {onValidate && (
-        <span className="flex shrink-0 justify-end gap-1">
+        // Two actions stack on a 320px phone: side by side they left the
+        // label and the amount less room than the amount alone (#684).
+        <span className="flex shrink-0 flex-col items-end justify-end gap-1 @[300px]:flex-row @[300px]:items-center">
           {item.needsReview && (
             <PrepaidSuggestionButton item={item} name={name} />
           )}

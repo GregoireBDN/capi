@@ -39,7 +39,9 @@ export function Stat({
     <div className="bg-muted/50 @container min-w-0 rounded-lg px-3 py-2">
       <p
         className={cn(
-          'text-[clamp(0.85rem,14cqi,1.05rem)] font-semibold whitespace-nowrap tabular-nums',
+          // Sized on the tile: at 320px « +1 184 € » was wider than a
+          // half (#684).
+          'text-[clamp(0.7rem,17cqi,1.05rem)] font-semibold whitespace-nowrap tabular-nums',
           TONE_TEXT[tone],
         )}
       >

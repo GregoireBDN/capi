@@ -173,11 +173,13 @@ export function IncomePlanCard({
                     >
                       <CategoryIcon icon={line.icon} color={line.color} />
                       <span className="min-w-0 flex-1">
-                        <span className="flex items-baseline gap-x-2">
-                          <span className="min-w-0 flex-1 text-sm font-medium break-normal">
+                        {/* The amount goes under the name when both don't
+                            fit (320px, #684): the name keeps its words. */}
+                        <span className="flex flex-wrap items-baseline gap-x-2">
+                          <span className="flex-1 basis-0 text-sm font-medium break-normal">
                             {line.name}
                           </span>
-                          <span className="shrink-0 text-sm font-medium whitespace-nowrap tabular-nums">
+                          <span className="ml-auto shrink-0 text-sm font-medium whitespace-nowrap tabular-nums">
                             {formatCents(line.plannedCents)}
                           </span>
                         </span>

@@ -180,10 +180,12 @@ function MonthFigures({ overview }: { overview: SavingsOverviewDto }) {
 
   return (
     <>
-      <div className="space-y-4">
+      {/* The figure is sized on the card (`cqi`) under 2.6rem: at 320px
+          « −1 288 € » was wider than it (#684). */}
+      <div className="@container space-y-4">
         <p
           className={cn(
-            'text-[2.6rem] leading-none font-semibold tracking-tight whitespace-nowrap tabular-nums',
+            'text-[min(2.6rem,22cqi)] leading-none font-semibold tracking-tight whitespace-nowrap tabular-nums',
             net < 0 && 'text-chart-delta-bad',
           )}
         >

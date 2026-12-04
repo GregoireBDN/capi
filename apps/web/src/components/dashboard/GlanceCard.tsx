@@ -83,8 +83,10 @@ export function GlanceCard({
             to={ROUTES.budget}
             className="hover:bg-muted/40 focus-visible:ring-ring -mx-2 block space-y-2 rounded-lg px-2 py-1 outline-none focus-visible:ring-2"
           >
-            <span className="text-muted-foreground flex min-h-6 items-center justify-between gap-3 text-xs">
-              <span>
+            {/* « Reste · novembre » keeps its words: the data note goes
+                under it when both don't fit (320px, #684). */}
+            <span className="text-muted-foreground flex min-h-6 flex-wrap items-center justify-between gap-x-3 text-xs">
+              <span className="break-normal">
                 {pace.over ? 'Dépassé' : 'Reste'} · {month}
               </span>
               <span className="flex items-center gap-2">
@@ -94,7 +96,9 @@ export function GlanceCard({
             </span>
             {/* « B. Deux chiffres » (#495): what is left in large, what
                 that leaves per day for the days still to come beside it. */}
-            <span className="flex items-end gap-4">
+            {/* The figure per day goes under when both don't fit (320px,
+                #684). */}
+            <span className="flex flex-wrap items-end gap-x-8">
               <span
                 data-testid="left-to-spend"
                 className={cn(
@@ -105,7 +109,7 @@ export function GlanceCard({
                 {formatWholeEuros(Math.abs(pace.leftCents))}
               </span>
               {perDay !== null && (
-                <span data-testid="per-day" className="pb-1 pl-4 leading-tight">
+                <span data-testid="per-day" className="pb-1 leading-tight">
                   <span className="block text-lg font-semibold whitespace-nowrap tabular-nums">
                     {formatWholeEuros(perDay)}
                   </span>

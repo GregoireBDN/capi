@@ -88,13 +88,19 @@ export function EnvelopesSection() {
                           <span className="min-w-0 truncate text-sm font-medium">
                             {envelope.name}
                           </span>
-                          <span className="text-sm font-semibold whitespace-nowrap tabular-nums">
-                            {formatWholeEuros(envelope.totalCents)}
+                          {/* « 4 000 € / 50 000 € » breaks before its
+                              « / » only, at 320px (#684). */}
+                          <span className="ml-auto text-right text-sm font-semibold tabular-nums">
+                            <span className="whitespace-nowrap">
+                              {formatWholeEuros(envelope.totalCents)}
+                            </span>
                             {envelope.targetCents !== null && (
-                              <span className="text-muted-foreground font-normal">
+                              <>
                                 {' '}
-                                / {formatWholeEuros(envelope.targetCents)}
-                              </span>
+                                <span className="text-muted-foreground font-normal whitespace-nowrap">
+                                  / {formatWholeEuros(envelope.targetCents)}
+                                </span>
+                              </>
                             )}
                           </span>
                         </span>

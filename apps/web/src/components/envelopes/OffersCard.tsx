@@ -131,21 +131,25 @@ function OfferRow({
         <span className="bg-muted text-muted-foreground grid size-7 shrink-0 place-items-center rounded-full">
           <Icon aria-hidden className="size-[0.8rem]" />
         </span>
-        <p className="min-w-0 flex-1 text-sm">
-          <span className="block font-medium break-normal">
-            {kind === 'transfer'
-              ? `${accountName(t.accountId)} → ${accountName(t.counterpartAccountId)}`
-              : kind === 'saving'
-                ? `Épargne sur ${accountName(t.accountId)}`
-                : t.label}
+        {/* The amount goes under the label when both don't fit (320px,
+            #684): « Livret A → Compte courant » keeps its words. */}
+        <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-2.5">
+          <p className="min-w-[7rem] flex-1 text-sm">
+            <span className="block font-medium break-normal">
+              {kind === 'transfer'
+                ? `${accountName(t.accountId)} → ${accountName(t.counterpartAccountId)}`
+                : kind === 'saving'
+                  ? `Épargne sur ${accountName(t.accountId)}`
+                  : t.label}
+            </span>
+            <span className="text-muted-foreground block text-xs">
+              {formatCalendarDate(t.bookingDate)}
+            </span>
+          </p>
+          <span className="ml-auto text-sm font-semibold whitespace-nowrap tabular-nums">
+            {formatCents(amount)}
           </span>
-          <span className="text-muted-foreground block text-xs">
-            {formatCalendarDate(t.bookingDate)}
-          </span>
-        </p>
-        <span className="text-sm font-semibold whitespace-nowrap tabular-nums">
-          {formatCents(amount)}
-        </span>
+        </div>
       </div>
       <div className="flex flex-wrap gap-2 pl-9">
         {kind === 'saving' ? (
