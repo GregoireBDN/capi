@@ -44,6 +44,7 @@ For a plain question, call the read tool that fits, without loading a method fil
 | What is set aside, per savings account           | `spending_history` (`kind: savings`) |
 | What is saved each month, the savings rate       | `savings_and_goals`                  |
 | Where the budget stands                          | `budget_status`                      |
+| A budget shared with someone (couple)            | `shared_budget`                      |
 | Finding transactions (a shop, an amount, a note) | `search_transactions`                |
 | Ce qu'il y a à faire                             | `todo_list`                          |
 | Balances, « libre », net worth                   | `accounts_overview`                  |

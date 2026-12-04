@@ -43,6 +43,7 @@ import {
 } from './transaction-writes.js'
 import { splitTransactionTool } from './split-writes.js'
 import { searchTransactionsTool } from './transactions.js'
+import { sharedBudgetTool } from './shared-budget.js'
 import { todoListTool } from './todos.js'
 
 export const readTools = [
@@ -55,6 +56,8 @@ export const readTools = [
   spendingHistoryTool,
   budgetStatusTool,
   budgetHistoryTool,
+  // #562: a budget shared with a linked user.
+  sharedBudgetTool,
   budgetSuggestionsTool,
   subscriptionsTool,
   monthEndForecastTool,

@@ -11,6 +11,7 @@ import { envelopesQuery } from '#/components/expenses/queries'
 import { formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
 import { SeeLink } from './DashboardCardHeader'
+import { SharedBudgetsGlance } from '#/components/shared-budget/SharedBudgetsGlance'
 
 /** Same warning level as the budget page (80 % of the target). */
 const WARNING_THRESHOLD = 0.8
@@ -90,6 +91,8 @@ export function MonthEnvelopes({
             <Skeleton className="h-11 w-full" />
           </div>
         )}
+        {/* A budget shared with a linked user (#562). */}
+        <SharedBudgetsGlance />
         {!inMenu && (
           <div className="px-2 pt-1">
             <Button className="w-full" onClick={() => setSheet({ open: true })}>

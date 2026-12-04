@@ -90,6 +90,7 @@ describe('tool list', () => {
       'set_invested_amount',
       'set_transaction_note',
       'share_expense',
+      'shared_budget',
       'spending_by_category',
       'spending_history',
       'split_transaction',
