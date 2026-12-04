@@ -66,6 +66,11 @@ describe('AuthService sessions', () => {
   })
 
   describe('createSession', () => {
+    beforeEach(() => {
+      // Dates the sign-in of a user who isn't suspended (#560).
+      mockDb.update.mockReturnValue(buildChain([{ id: 'user-1' }]))
+    })
+
     it('stores only a hash of a random refresh token and returns the raw pair', async () => {
       const inserted: { values?: unknown } = {}
       mockDb.insert.mockReturnValue(buildChain([{}], inserted))
