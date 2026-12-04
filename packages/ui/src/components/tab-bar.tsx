@@ -48,13 +48,16 @@ const SPRING_EASE = SPRING.replaceAll(',', ', ')
 
 /**
  * Tab Bar
- * The phone's navigation (#709, the owner's « C · Capsule flottante »): a
- * frosted capsule floating above the bottom of the page, which scrolls under
- * it; five equal places, a dot under the current one that slides there on
- * a spring, the home indicator kept clear (`env(safe-area-inset-bottom)`).
- * Place it at the bottom of a positioned box over the page's scrolling
- * area; the page keeps its end clear of it. Give the `nav` an `aria-label`.
- * Marked as a bottom bar: toasts rise above it (`toast-clearance`).
+ * The phone's navigation (#709, the owner's « C · Capsule flottante »,
+ * refined after the App Store of iOS 26): a clear glass capsule
+ * (`glass-lens`) floating near the bottom of the page, which scrolls under
+ * it and shows through, blurred; five equal places, the current one on a
+ * soft pill that slides there on a spring, the home indicator kept clear
+ * (`env(safe-area-inset-bottom)`, the capsule sitting over its lower part
+ * as Apple's does). Place it at the bottom of a positioned box over the
+ * page's scrolling area; the page keeps its end clear of it. Give the
+ * `nav` an `aria-label`. Marked as a bottom bar: toasts rise above it
+ * (`toast-clearance`).
  */
 function TabBar({ className, children, ...props }: TabBarProps) {
   const items = React.Children.toArray(children).filter(React.isValidElement)
@@ -65,32 +68,35 @@ function TabBar({ className, children, ...props }: TabBarProps) {
     <nav
       data-slot="tab-bar"
       className={cn(
-        '@container/tab-bar pointer-events-none absolute inset-x-0 bottom-0 z-20 pb-[max(0.75rem,env(safe-area-inset-bottom))]',
+        '@container/tab-bar pointer-events-none absolute inset-x-0 bottom-0 z-20 pb-[max(0.75rem,calc(env(safe-area-inset-bottom)-12px))]',
         className,
       )}
       {...props}
     >
       <ul
         data-sticky-bottom-bar
-        className="glass-panel pointer-events-auto relative mx-auto grid w-[calc(100%-2rem)] max-w-[360px] grid-cols-5 items-center rounded-full px-[4px] pt-[5px] pb-[7px] @max-[22rem]/tab-bar:w-[calc(100%-1rem)] @max-[22rem]/tab-bar:px-0"
+        className="glass-lens pointer-events-auto relative mx-auto grid h-[62px] w-[calc(100%-2.75rem)] max-w-[360px] grid-cols-5 items-center rounded-full px-[4px] @max-[22rem]/tab-bar:w-[calc(100%-1rem)] @max-[22rem]/tab-bar:px-[3px]"
       >
         {current >= 0 && (
-          // The dot under the current place, one fifth wide, moved by its slot.
+          // The pill behind the current place, one fifth wide, moved by its slot.
           <span
             aria-hidden
-            data-slot="tab-bar-dot"
-            className="pointer-events-none absolute bottom-[3px] left-[4px] flex w-[calc((100%-8px)/5)] justify-center @max-[22rem]/tab-bar:left-0 @max-[22rem]/tab-bar:w-1/5 transition-transform duration-[420ms] motion-reduce:transition-none"
+            data-slot="tab-bar-pill"
+            className="pointer-events-none absolute inset-y-[4px] left-[4px] w-[calc((100%-8px)/5)] @max-[22rem]/tab-bar:left-[3px] @max-[22rem]/tab-bar:w-[calc((100%-6px)/5)] transition-transform duration-[420ms] motion-reduce:transition-none"
             style={{
               transform: `translateX(${current * 100}%)`,
               transitionTimingFunction: SPRING_EASE,
               willChange: 'transform',
             }}
           >
-            <span className="bg-primary size-[4px] rounded-full" />
+            <span className="bg-glass-fill block size-full rounded-full" />
           </span>
         )}
         {items.map((child, index) => (
-          <li key={index} className="flex min-w-0 justify-center">
+          <li
+            key={index}
+            className="relative flex h-full min-w-0 items-center justify-center"
+          >
             {child}
           </li>
         ))}
@@ -101,12 +107,12 @@ function TabBar({ className, children, ...props }: TabBarProps) {
 
 /**
  * Tab Bar Link
- * One place: its icon, its name under it (11px; 10.5px and tighter where
- * the bar is narrower than 352px, so a fifth of the capsule at 320px holds
- * « Mouvements » whole), at least 44px to the touch. The current one is in
- * the text colour (same weight, so no name ever changes width), its icon in primary, lifted 3px on the
- * spring. A count sits astride the icon's top-right corner
- * (`NotificationCount`).
+ * One place: its icon (26px), its name under it (11px semi-bold; 10px and
+ * tighter where the bar is narrower than 352px, so a fifth of the capsule
+ * at 320px holds « Mouvements » whole), the whole height of the capsule to
+ * the touch. The current one, on the pill, has its icon and name in
+ * primary; the others are in the text colour. A count sits astride the
+ * icon's top-right corner (`NotificationCount`).
  */
 function TabBarLink({
   icon,
@@ -124,33 +130,19 @@ function TabBarLink({
     <>
       <span
         data-slot="tab-bar-icon"
-        className="relative flex h-[24px] w-[44px] items-center justify-center [&_svg]:size-[21px] [&_svg]:shrink-0"
+        className="relative flex h-[26px] w-[44px] items-center justify-center [&_svg]:size-[26px] [&_svg]:shrink-0 [&_svg]:[stroke-width:2.1]"
       >
-        {/* One transition, both ways, on the compositor (`transform`,
-         * `will-change`): the lift eases in and out on the spring and keeps
-         * running while the next page renders, with no keyframe to snap
-         * back from (#709). */}
-        <span
-          className={cn(
-            'flex transition-[transform] duration-[420ms] will-change-transform motion-reduce:transition-none',
-            '[&_svg]:transition-[color,stroke-width] [&_svg]:duration-200 motion-reduce:[&_svg]:transition-none',
-            active &&
-              '[transform:translateY(-3px)] [&_svg]:text-primary [&_svg]:[stroke-width:2.4]',
-          )}
-          style={{ transitionTimingFunction: SPRING_EASE }}
-        >
-          {icon}
-        </span>
+        {icon}
         {count !== undefined && count > 0 && (
           <NotificationCount
             value={count}
             label={countLabel ?? ''}
-            radius="12px"
+            radius="13px"
             className="ring-glass-panel"
           />
         )}
       </span>
-      <span className="text-[11px] leading-none font-medium tracking-[-0.01em] whitespace-nowrap @max-[22rem]/tab-bar:text-[10px] @max-[22rem]/tab-bar:tracking-[-0.045em]">
+      <span className="text-[11px] leading-none font-semibold tracking-[-0.01em] whitespace-nowrap @max-[22rem]/tab-bar:text-[10px] @max-[22rem]/tab-bar:tracking-[-0.04em]">
         {label}
       </span>
     </>
@@ -161,8 +153,8 @@ function TabBarLink({
       data-active={active || undefined}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'group/tab text-glass-muted-foreground relative flex min-h-[44px] w-full min-w-0 flex-col items-center justify-center gap-[3px] rounded-control no-underline select-none',
-        'data-active:text-foreground transition-colors duration-200 motion-reduce:transition-none',
+        'group/tab text-foreground relative flex h-full min-h-[44px] w-full min-w-0 flex-col items-center justify-center gap-[4px] rounded-full no-underline select-none',
+        'data-active:text-primary transition-colors duration-200 motion-reduce:transition-none',
         'focus-visible:ring-ring/50 outline-none focus-visible:ring-3',
         className,
       )}
@@ -178,7 +170,7 @@ function TabBarLink({
 /**
  * Tab Bar Action
  * The place in the middle that acts instead of navigating (the « + »,
- * #709): a round solid key in the primary colour inside the capsule, 44px,
+ * #709): a round solid key in the primary colour inside the capsule, 48px,
  * its shadow of its own colour (`glass-solid`), named for screen readers
  * only. Its icon turns a quarter on a spring into a ✕ while what it opens
  * is open (`aria-expanded`).
@@ -197,7 +189,7 @@ function TabBarAction({
       aria-label={label}
       title={label}
       className={cn(
-        'bg-primary text-primary-foreground glass-solid flex size-[44px] shrink-0 items-center justify-center rounded-full select-none [&_svg]:size-[22px]',
+        'bg-primary text-primary-foreground glass-solid flex size-[48px] shrink-0 items-center justify-center rounded-full select-none [&_svg]:size-[24px] [&_svg]:[stroke-width:2.4]',
         '[&_svg]:transition-transform [&_svg]:duration-[320ms] [&_svg]:ease-[cubic-bezier(0.34,1.4,0.64,1)] aria-expanded:[&_svg]:rotate-45 motion-reduce:[&_svg]:transition-none',
         'hover:bg-primary/90 transition-transform active:scale-95',
         'focus-visible:ring-ring/50 outline-none focus-visible:ring-3',

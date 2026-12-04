@@ -59,6 +59,7 @@ colors:
     sidebar-ring: '#2f63e1'
     glass-chrome: '#f4f7fce6'
     glass-panel: '#fbfefff0'
+    glass-lens: '#fbfeff99'
     glass-shadow: '#0f172a59'
     glass-fill: '#24180f0f'
     glass-overlay: '#0f172a2e'
@@ -124,6 +125,7 @@ colors:
     sidebar-ring: '#00bce0'
     glass-chrome: '#090c1ae6'
     glass-panel: '#131726f0'
+    glass-lens: '#13172699'
     glass-shadow: '#00000099'
     glass-fill: '#f1eade0f'
     glass-overlay: '#00000066'
@@ -224,7 +226,7 @@ The palette is small: neutrals that carry the brand's warmth, one blue for actio
 - **Primary, royal blue (light) / sky blue (dark):** the logo's blue. The one colour of action: solid buttons, the month toolbar's keys, the chosen option, focus rings, links. Never decorative.
 - **Background and card:** an off-white with a hint of blue under near-white cards (light); deep indigo under slightly lighter indigo cards (dark). Cards are separated from the page by their shadow, not by a tint step alone.
 - **Foreground:** a warm dark brown (light) and a warm cream (dark), the warmth of the whole palette. `muted-foreground` for secondary text on the page; `glass-muted-foreground` (75 % foreground) for secondary text on glass, where `muted-foreground` drops under 4.5:1.
-- **Glass:** `glass-chrome` (the background at 90 %), `glass-panel` (the card at 94 %), `glass-fill` (foreground at 6 %, the hollow of fields, secondary and icon buttons), `glass-overlay` (the veil behind a sheet), `month-band` (primary at 9 %, the month's folder tab and band).
+- **Glass:** `glass-chrome` (the background at 90 %), `glass-panel` (the card at 94 %), `glass-lens` (the card at 60 %, the phone's tab bar), `glass-fill` (foreground at 6 %, the hollow of fields, secondary and icon buttons), `glass-overlay` (the veil behind a sheet), `month-band` (primary at 9 %, the month's folder tab and band).
 - **Status:** `success`, `warning`, `destructive`, `info`, each with a dark `-foreground` for text on it. Money owed to the owner is green, money the owner owes is orange.
 - **Charts:** eight categorical colours assigned in a fixed order (a 9th series folds into « Autres », `chart-other`), and finance meanings that never change: `chart-income` (aqua), `chart-expense` (orange), `chart-savings` (blue), `chart-target` (grey). Budget meters use `chart-warning` and `chart-over` with an icon and a label; KPI deltas `chart-delta-good` / `chart-delta-bad`.
 - **Environment:** `env-banner` (staging yellow) and `env-banner-local` (local violet), header and phone menu only.
@@ -355,7 +357,7 @@ components:
 - **Single choices:** `SegmentedControl` (glass track, raised thumb, 44px); a list of options (`OptionRow`) shows the chosen one as a solid primary tile with a white check (« B · Bleu plein »).
 - **Cards and lists** (#508, « A · Espace seul »): `Card` is a glass card; a warning card is a 5–7 % tint, never a coloured ring. Rows are rounded tiles on hover, separated by space.
 - **Floating layers** (#509): `Sheet` (bottom on a phone), `Dialog`, `Popover`, `DropdownMenu`, toasts: `glass-panel`.
-- **Navigation** (#709): `TabBar` on a phone (a floating `glass-panel` capsule, the current place's icon in primary, lifted, and a dot sliding under it, on one soft spring transition, never a keyframe, the + a round solid key inside it), `NavTile` for the Menu screen's pages (opaque card, icon on a chart-hue tint), the `Sidebar` from `md` up.
+- **Navigation** (#709): `TabBar` on a phone (a floating capsule of clear glass, `glass-lens`, after the App Store of iOS 26: 26px icons, the current place in primary on a grey pill sliding there on one soft spring transition, never a keyframe, the + a round solid key inside it), `NavTile` for the Menu screen's pages (opaque card, icon on a chart-hue tint), the `Sidebar` from `md` up.
 - **Month toolbar** (#505): `glass-bar` bars holding `glass-key` keys; `PeriodBar` (‹ month ›) and the « Résumé · Opérations » tabs with their review count.
 - **Charts:** always a legend and the numbers beside them; no chart that needs reading to be understood.
 
