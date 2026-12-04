@@ -1,5 +1,5 @@
 import '#/load-env'
-import { and, eq, isNull } from 'drizzle-orm'
+import { and, eq, isNull, sql } from 'drizzle-orm'
 import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -201,6 +201,10 @@ describe.skipIf(!process.env.DATABASE_URL)('invitations (database)', () => {
       expect(await Promise.all([first, second])).toEqual([1, 0])
     } finally {
       await db.delete(usersTable).where(eq(usersTable.id, userId))
+      // Committed above: the instance it claimed is never-used again (#547).
+      await db.execute(
+        sql`delete from instance_claim where not exists (select 1 from users)`,
+      )
     }
   })
 })

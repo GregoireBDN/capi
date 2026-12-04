@@ -56,6 +56,8 @@ const WITHOUT_OWNER = new Set([
   'invitations',
   // Shared between two users, with a members policy (ADR 0009 § 5, #561).
   ...SHARED_TABLES,
+  // Whether the instance ever had an account (#547), kept when none is left.
+  'instance_claim',
 ])
 
 describe.skipIf(!process.env.DATABASE_URL)('row owners (ADR 0009)', () => {
