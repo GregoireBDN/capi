@@ -15,7 +15,7 @@ How Capi sends email (#677): the verification link at sign-up, the password rese
 
 ## Privacy
 
-- **No tracking**: no tracking pixel, no link through a redirector. Every image is the inline logo and every link points at `APP_URL` (`templates.spec.ts`). The relay must not add any either: Brevo (chosen for production, infra #29) tracks opens and clicks with no documented per-message switch over SMTP, so it can't be turned off from Capi (#677); see the PR #681 for the choice of relay.
+- **No tracking**: no tracking pixel, no link through a redirector. Every image is the inline logo and every link points at `APP_URL` (`templates.spec.ts`). The relay must not add any either: production sends through **Resend** over SMTP (`smtp.resend.com:465`, `SMTP_SECURE=true`, sender `Capi <capi@gbodin.cloud>`, infra #31), with open and click tracking off on its side; Brevo was dropped because its tracking can't be turned off (#677).
 - Logs carry the kind (`verification`, `password-reset`, `test`) and an **error class** only (`smtpErrorClass`: the nodemailer `code` and the SMTP `responseCode`, e.g. `EAUTH 535`), never the recipient, the link, the subject or the body. An SMTP error's `message` and `response` may quote the address (« 550 <ami@…> unknown »): they are never logged, returned or shown. `email.service.spec.ts` checks every log line.
 - Links in emails carry single-use tokens; only their SHA-256 is stored (auth, invitations).
 - Synthetic addresses only in specs and fixtures (`@exemple.test`, `@example.test`).
@@ -42,4 +42,4 @@ How Capi sends email (#677): the verification link at sign-up, the password rese
 
 - **Dev**: `docker compose up -d` starts Mailpit (SMTP `localhost:1025`, inbox at `http://localhost:8025`): every email lands there, whatever the address.
 - **Staging and previews**: no email today (`SMTP_HOST: ''` in their compose overrides). #679 sends them to a shared test inbox (infra #30, Mailpit on the tailnet, accepts any address and never relays), so fake users can be tested from the phone.
-- **Production**: the Capi mailbox over SMTP once infra #29 and #31 are done; until then no email leaves.
+- **Production**: Resend over SMTP since 2026-12-04 (infra #31), sender `Capi <capi@gbodin.cloud>`; the credentials live in `/srv/capi/.env` only.
