@@ -1,0 +1,305 @@
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common'
+import { asc, count, eq, lte, sql } from 'drizzle-orm'
+import { env } from '#/config/env'
+import { DatabaseService } from '#/database/database.service'
+import type { NotificationChannel } from '#/database/schema/domain-enums'
+import { EmailService } from '#/email/email.service'
+import { NotificationEmail } from '#/email/templates/notification'
+import { transactionsTable } from '#/transactions/transactions.schema'
+import { usersTable } from '#/user/user.schema'
+import {
+  DEFAULT_PREFERENCES,
+  type DeliveryPreferences,
+  deliveryTime,
+  parisClock,
+} from './notification-clock'
+import {
+  NOTIFICATION_CATALOGUE,
+  NOTIFICATION_KINDS,
+  type NotificationKindDefinition,
+  type NotificationMessage,
+} from './notification-kinds'
+import { isAppPath, isSafeNotificationText } from './notification-text'
+import {
+  notificationPreferencesTable,
+  notificationQueueTable,
+  notificationSettingsTable,
+  type NotificationQueueRow,
+} from './notifications.schema'
+import { type PushPayload, WebPushService } from './web-push.service'
+
+/** What `notify` did. */
+export type NotifyResult = 'off' | 'queued' | 'sent'
+
+/** Writes a reminder's message when its time comes; null = nothing today. */
+export type ReminderMessage = () => Promise<NotificationMessage | null>
+
+/** The digest's notification when it groups several. */
+export const DIGEST_TITLE = 'Résumé du jour'
+const DIGEST_URL = '/dashboard'
+
+/**
+ * The one way out for every notification (#721), as the current owner:
+ * reads the user's choice for the kind (on or off, channel), their quiet
+ * hours and daily digest, queues the notification until it may go, and
+ * sends what is due by Web Push and / or email. The text is checked
+ * (`notification-text.ts`, and again by the database) so it never shows an
+ * amount, a balance, a bank label or an account number.
+ */
+@Injectable()
+export class NotificationsService {
+  private readonly logger = new Logger(NotificationsService.name)
+  private readonly reminders = new Map<string, ReminderMessage>()
+  private readonly kinds: Readonly<Record<string, NotificationKindDefinition>>
+
+  constructor(
+    @Inject(DatabaseService) private readonly database: DatabaseService,
+    @Inject(WebPushService) private readonly push: WebPushService,
+    @Inject(EmailService) private readonly email: EmailService,
+    @Optional()
+    @Inject(NOTIFICATION_CATALOGUE)
+    kinds?: Readonly<Record<string, NotificationKindDefinition>>,
+  ) {
+    this.kinds = kinds ?? NOTIFICATION_KINDS
+  }
+
+  /** Gives a reminder kind its message (called by the kind's module). */
+  registerReminder(kind: string, message: ReminderMessage): void {
+    if (!this.kinds[kind]?.reminder) {
+      throw new Error(`Not a reminder kind: ${kind}`)
+    }
+    this.reminders.set(kind, message)
+  }
+
+  /**
+   * Sends `message` as a notification of `kind` to the current owner, when
+   * their settings allow: now, or queued until the quiet hours end or the
+   * digest's time.
+   */
+  async notify(
+    kind: string,
+    message: NotificationMessage,
+    now: Date = new Date(),
+  ): Promise<NotifyResult> {
+    const definition = this.kinds[kind]
+    if (!definition) throw new Error(`Unknown notification kind: ${kind}`)
+    assertSafeMessage(message)
+    const setting = await this.setting(kind, definition)
+    if (!setting.enabled) return 'off'
+    const { at, digest } = deliveryTime(
+      now,
+      await this.preferences(),
+      !definition.urgent,
+    )
+    await this.database.db.insert(notificationQueueTable).values({
+      kind,
+      title: message.title,
+      body: message.body ?? null,
+      url: message.url,
+      channel: setting.channel,
+      digest,
+      deliverAfter: at,
+    })
+    if (at.getTime() > now.getTime()) return 'queued'
+    await this.dispatchDue(now)
+    return 'sent'
+  }
+
+  /**
+   * Sends the current owner's notifications that are due: each on its own,
+   * and those that waited for the digest as one per channel. A row is
+   * deleted before it is sent, so nothing goes twice.
+   */
+  async dispatchDue(now: Date = new Date()): Promise<number> {
+    const due = await this.database.db
+      .delete(notificationQueueTable)
+      .where(lte(notificationQueueTable.deliverAfter, now))
+      .returning()
+    if (due.length === 0) return 0
+    due.sort((a, b) => a.deliverAfter.getTime() - b.deliverAfter.getTime())
+    const badge = await this.badge()
+    let sent = 0
+    for (const row of due.filter((row) => !row.digest)) {
+      await this.send(row.kind, asMessage(row), row.channel, badge)
+      sent++
+    }
+    const digests = due.filter((row) => row.digest)
+    for (const channel of ['push', 'email', 'both'] as const) {
+      const rows = digests.filter((row) => row.channel === channel)
+      if (rows.length === 0) continue
+      await this.send(
+        rows.length === 1 ? rows[0].kind : 'digest',
+        rows.length === 1 ? asMessage(rows[0]) : digestMessage(rows),
+        channel,
+        badge,
+      )
+      sent++
+    }
+    return sent
+  }
+
+  /**
+   * Queues the reminders whose time has come today (Paris), each once a
+   * day, for the current owner. A reminder whose message is not written
+   * yet (`registerReminder`) is skipped.
+   */
+  async runReminders(now: Date = new Date()): Promise<number> {
+    const clock = parisClock(now)
+    let queued = 0
+    for (const [kind, definition] of Object.entries(this.kinds)) {
+      const write = this.reminders.get(kind)
+      if (!definition.reminder || !write) continue
+      const setting = await this.setting(kind, definition)
+      if (
+        !setting.enabled ||
+        setting.remindAtMinute === null ||
+        setting.remindDays === null ||
+        (setting.remindDays & (1 << clock.weekday)) === 0 ||
+        clock.minute < setting.remindAtMinute ||
+        setting.lastRemindedOn === clock.date
+      ) {
+        continue
+      }
+      await this.database.db
+        .insert(notificationSettingsTable)
+        .values({
+          kind,
+          enabled: setting.enabled,
+          channel: setting.channel,
+          remindAtMinute: setting.remindAtMinute,
+          remindDays: setting.remindDays,
+          lastRemindedOn: clock.date,
+        })
+        .onConflictDoUpdate({
+          target: [
+            notificationSettingsTable.userId,
+            notificationSettingsTable.kind,
+          ],
+          set: { lastRemindedOn: clock.date },
+        })
+      const message = await write()
+      if (message && (await this.notify(kind, message, now)) !== 'off') {
+        queued++
+      }
+    }
+    return queued
+  }
+
+  private async send(
+    kind: string,
+    message: NotificationMessage,
+    channel: NotificationChannel,
+    badge: number,
+  ): Promise<void> {
+    if (channel === 'push' || channel === 'both') {
+      const payload: PushPayload = {
+        title: message.title,
+        ...(message.body ? { body: message.body } : {}),
+        url: message.url,
+        badge,
+      }
+      await this.push.sendToAll(kind, payload)
+    }
+    if (channel === 'email' || channel === 'both') {
+      await this.sendEmail(kind, message)
+    }
+  }
+
+  private async sendEmail(
+    kind: string,
+    message: NotificationMessage,
+  ): Promise<void> {
+    const [user] = await this.database.db
+      .select({ email: usersTable.email })
+      .from(usersTable)
+      .where(eq(usersTable.id, sql`app_user_id()`))
+    if (!user) return
+    try {
+      await this.email.sendMail('notification', user.email, {
+        subject: message.title,
+        element: NotificationEmail({
+          title: message.title,
+          lines: message.body ? message.body.split('\n') : [],
+          openUrl: new URL(message.url, env.APP_URL).toString(),
+        }),
+      })
+    } catch {
+      // EmailService has logged the SMTP error class; the push still went.
+      this.logger.warn(`email ${kind}: not sent`)
+    }
+  }
+
+  /** The app badge: how many operations wait in « À revoir ». */
+  private async badge(): Promise<number> {
+    const [{ value }] = await this.database.db
+      .select({ value: count() })
+      .from(transactionsTable)
+      .where(eq(transactionsTable.needsReview, true))
+    return value
+  }
+
+  private async preferences(): Promise<DeliveryPreferences> {
+    const [row] = await this.database.db
+      .select()
+      .from(notificationPreferencesTable)
+      .limit(1)
+    return row ?? DEFAULT_PREFERENCES
+  }
+
+  private async setting(kind: string, definition: NotificationKindDefinition) {
+    const [row] = await this.database.db
+      .select()
+      .from(notificationSettingsTable)
+      .where(eq(notificationSettingsTable.kind, kind))
+      .limit(1)
+    return (
+      row ?? {
+        enabled: definition.defaultEnabled,
+        channel: definition.defaultChannel,
+        remindAtMinute: definition.reminder?.defaultAtMinute ?? null,
+        remindDays: definition.reminder?.defaultDays ?? null,
+        lastRemindedOn: null,
+      }
+    )
+  }
+
+  /** The queue of the current owner, oldest first (specs, the settings). */
+  pending(): Promise<NotificationQueueRow[]> {
+    return this.database.db
+      .select()
+      .from(notificationQueueTable)
+      .orderBy(asc(notificationQueueTable.deliverAfter))
+  }
+}
+
+/** Refuses a text a locked screen must never show (a programming error). */
+export function assertSafeMessage(message: NotificationMessage): void {
+  const texts = [message.title, message.body ?? '']
+  if (!texts.every(isSafeNotificationText)) {
+    throw new Error('A notification never shows an amount or a number')
+  }
+  if (!isAppPath(message.url)) {
+    throw new Error('A notification opens a page of the app')
+  }
+}
+
+/** A queued row as the message it carries. */
+function asMessage(row: NotificationQueueRow): NotificationMessage {
+  return {
+    title: row.title,
+    ...(row.body ? { body: row.body } : {}),
+    url: row.url,
+  }
+}
+
+/** The digest of several notifications: one title, their titles listed. */
+export function digestMessage(
+  rows: Pick<NotificationQueueRow, 'title'>[],
+): NotificationMessage {
+  const body = rows.map((row) => row.title).join('\n')
+  return {
+    title: DIGEST_TITLE,
+    body: body.length <= 160 ? body : `${body.slice(0, 159)}…`,
+    url: DIGEST_URL,
+  }
+}

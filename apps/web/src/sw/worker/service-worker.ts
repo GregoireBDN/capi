@@ -19,6 +19,7 @@ import {
 } from '../routing'
 import type { PrecacheManifest } from '../routing'
 import { readWorkerRequest, versionReply } from '../messages'
+import { appPath, readPush } from '../push'
 
 declare const self: ServiceWorkerGlobalScope
 /** Replaced at build time with the precache manifest (JSON literal). */
@@ -108,4 +109,47 @@ self.addEventListener('fetch', (event) => {
     )
   }
   // 'passthrough': not intercepted, the browser handles it as without a SW.
+})
+
+// Notifications (#721): every push shows a notification (iOS revokes a
+// subscription that pushes silently) and sets the app badge the server
+// counted (« À revoir »). Nothing is cached or stored.
+self.addEventListener('push', (event) => {
+  const shown = readPush(event.data?.text() ?? null)
+  event.waitUntil(
+    (async () => {
+      await self.registration.showNotification(shown.title, shown.options)
+      if (shown.badge === null || !('setAppBadge' in self.navigator)) return
+      try {
+        if (shown.badge > 0) await self.navigator.setAppBadge(shown.badge)
+        else await self.navigator.clearAppBadge()
+      } catch {
+        // The badge is a nicety: never fail the push for it.
+      }
+    })(),
+  )
+})
+
+// A tap opens the page the push named, in the open app when there is one.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const data = event.notification.data as { url?: unknown } | null
+  const url = new URL(appPath(data?.url), self.location.origin).href
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({
+        type: 'window',
+        includeUncontrolled: true,
+      })
+      const open = windows.find(
+        (client) => new URL(client.url).origin === self.location.origin,
+      )
+      if (open) {
+        await open.focus()
+        await open.navigate(url)
+        return
+      }
+      await self.clients.openWindow(url)
+    })(),
+  )
 })
