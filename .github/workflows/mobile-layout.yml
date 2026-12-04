@@ -1,0 +1,132 @@
+# Phone layout check (#668): on every pull request that changes the web app or
+# the UI, runs the mobile layout audit (apps/web/e2e/mobile-layout.spec.ts,
+# #27) against the PR's own API and web app built here, on demo data only:
+# no horizontal scroll, every control at least 44×44 px, inputs at 16 px, at
+# 320 px (`w320`) and on an iPhone 13 (`iphone-13`), light and dark.
+# Failures already on `main` when this started are listed in
+# apps/web/e2e/mobile-layout.known.ts and only reported; a new one fails the
+# job, with the page, the size and the control at fault in the job summary and
+# the screenshots in the `mobile-layout` artifact.
+name: Mobile layout
+
+on:
+  pull_request:
+    paths:
+      - 'apps/web/**'
+      - 'packages/ui/**'
+      - 'packages/shared/**'
+      - '.github/workflows/mobile-layout.yml'
+
+concurrency:
+  group: mobile-layout-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+
+jobs:
+  audit:
+    name: phone layout (320 px, 44 px)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: user
+          POSTGRES_PASSWORD: password
+          POSTGRES_DB: finances_demo
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U user -d finances_demo"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      # The owner role, for migrations and the demo seed; the API connects as
+      # `capi_app` (row-level security, #557), created by migrate.ts with
+      # APP_DB_PASSWORD (drawn in the first step, as JWT_SECRET). This job's
+      # own throwaway database, demo data only.
+      DATABASE_URL: postgres://user:password@localhost:5432/finances_demo
+      MOBILE_AUDIT_EMAIL: usertest@finances.test
+      MOBILE_AUDIT_PASSWORD: usertest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Draw this run's secrets
+        run: |
+          for name in APP_DB_PASSWORD JWT_SECRET; do
+            value=$(openssl rand -hex 32)
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+
+      - name: Database, migrations and demo data
+        run: |
+          echo "DATABASE_URL=${DATABASE_URL}" > apps/api/.env
+          pnpm --filter @capi/api exec tsx src/database/migrate.ts
+          pnpm --filter @capi/api db:demo --reset
+
+      - name: Build the API and the web app
+        run: pnpm turbo run build --filter=@capi/api --filter=@capi/web
+
+      - name: Start the API and the web app
+        env:
+          APP_URL: http://localhost:3000
+          PRICE_API_ENABLED: 'false'
+          WALLET_SYNC_ENABLED: 'false'
+          REMOTE_MCP_ENABLED: 'false'
+          API_URL: http://localhost:4000
+          # Never offers to install the app: it would cover every page.
+          INSTALL_PROMPT: 'off'
+        run: |
+          DATABASE_URL="postgres://capi_app:${APP_DB_PASSWORD}@localhost:5432/finances_demo" \
+            nohup node apps/api/dist/main > "$RUNNER_TEMP/api.log" 2>&1 &
+          # PORT for the web app only: the API reads it too (default 4000).
+          PORT=3000 nohup node apps/web/.output/server/index.mjs > "$RUNNER_TEMP/web.log" 2>&1 &
+          for _ in $(seq 60); do
+            api=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:4000/api/health || true)
+            web=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/auth || true)
+            if [ "$api" != 000 ] && [ "$web" = 200 ]; then exit 0; fi
+            sleep 1
+          done
+          echo "::error::The API or the web app did not start"
+          tail -n 30 "$RUNNER_TEMP/api.log" "$RUNNER_TEMP/web.log"
+          exit 1
+
+      - name: Mobile layout audit
+        working-directory: apps/web
+        run: >-
+          pnpm exec playwright test -c playwright.mobile.config.ts
+          --project=w320 --project=iphone-13
+
+      - name: Upload the screenshots
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mobile-layout
+          path: apps/web/test-results/mobile-layout
+          retention-days: 7
+          if-no-files-found: ignore
