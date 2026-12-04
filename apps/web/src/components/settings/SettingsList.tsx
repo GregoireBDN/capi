@@ -4,7 +4,7 @@ import { cn } from '@capi/ui/lib/utils'
 import { ChevronRightIcon } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useId } from 'react'
-import type { ReactNode } from 'react'
+import type { ComponentType, ReactNode } from 'react'
 import { Switch } from '@capi/ui'
 
 /**
@@ -45,11 +45,12 @@ export const SETTINGS_TONES = {
 
 export type SettingsTone = keyof typeof SETTINGS_TONES
 
-function SettingsIcon({
+/** A row's icon in its tinted square. */
+export function SettingsIcon({
   icon: Icon,
   tone,
 }: {
-  icon: LucideIcon
+  icon: LucideIcon | ComponentType
   tone: SettingsTone
 }) {
   return (

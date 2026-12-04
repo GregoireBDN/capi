@@ -50,10 +50,23 @@ type Scenario = {
   step?: Step
 }
 
-/** The header's avatar: the account menu (#386). */
-const openAccountMenu: Step = async (page) => {
-  await page.getByRole('button', { name: /^Compte, / }).click()
-  await page.getByRole('dialog', { name: 'Compte' }).waitFor()
+/**
+ * Theme and sign-out: « Se déconnecter ? » from Réglages on a phone (#714),
+ * the header's account menu (#386) on a wide page (landscape), the only
+ * place each width has them.
+ */
+const openSignOut: Step = async (page) => {
+  const row = page.getByRole('button', { name: 'Se déconnecter' })
+  const phone = await row.isVisible()
+  const button = phone ? row : page.getByRole('button', { name: /^Compte, / })
+  const dialog = page.getByRole('dialog', {
+    name: phone ? 'Se déconnecter ?' : 'Compte',
+  })
+  // A tap before hydration does nothing (the server's button): tap again.
+  await expect(async () => {
+    if (!(await dialog.isVisible())) await button.click()
+    await dialog.waitFor({ timeout: 2_000 })
+  }).toPass({ timeout: 20_000 })
 }
 const clickFirst =
   (name: RegExp, role: 'button' | 'checkbox' = 'button'): Step =>
@@ -146,7 +159,6 @@ const SCENARIOS: Array<Scenario> = [
   { name: 'net-worth', path: '/net-worth' },
   // The phone's Menu screen, opened from the tab bar (#709).
   { name: 'shell-menu', path: '/menu' },
-  { name: 'shell-account', path: '/dashboard', step: openAccountMenu },
   { name: 'spending', path: '/spending' },
   // Revenus and Épargne, the other two parts of Mouvements (#410).
   { name: 'spending-income', path: '/spending?vue=revenus' },
@@ -272,6 +284,7 @@ const SCENARIOS: Array<Scenario> = [
   { name: 'accounts', path: '/accounts' },
   { name: 'accounts-actions', path: '/accounts', step: openPageActions },
   { name: 'settings', path: '/settings' },
+  { name: 'settings-sign-out', path: '/settings', step: openSignOut },
   { name: 'settings-account', path: '/settings/account' },
   { name: 'settings-security', path: '/settings/security' },
   { name: 'settings-access', path: '/settings/access' },

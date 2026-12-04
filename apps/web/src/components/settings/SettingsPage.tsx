@@ -24,6 +24,7 @@ import { categoriesQuery } from '#/lib/queries'
 import { isAdminAccount } from '#/lib/admin-account'
 import { ROUTES } from '#/lib/routes'
 import { InstallSettings } from './InstallSettings'
+import { PhoneSignOut, PhoneThemeSettings } from './PhoneAccountSettings'
 import { PushSettings } from './PushSettings'
 import { SettingsGroup, SettingsLinkRow } from './SettingsList'
 import { accessSummary, countLabel, securitySummary } from './settings-summary'
@@ -31,9 +32,11 @@ import { accessSummary, countLabel, securitySummary } from './settings-summary'
 /**
  * Réglages (#300): one list of sections, like iOS Settings, each row with
  * its current state and opening its own screen. Replaces the former Profil
- * page, ten cards in one scroll. Since #386 the theme and « Se
+ * page, ten cards in one scroll. On a computer the theme and « Se
  * déconnecter » are in the account menu (`AccountMenu`, the header's
- * avatar), which opens this page: they are not repeated here.
+ * avatar, #386); a phone has no avatar since #714 and finds them here,
+ * « Moi » on top of its Menu: « Apparence » under the account, « Se
+ * déconnecter » above the danger zone (both `md:hidden`).
  */
 export function SettingsPage({ user }: { user: UserDto }) {
   // The admin account holds no money (#704): its account, its security and
@@ -74,6 +77,8 @@ export function SettingsPage({ user }: { user: UserDto }) {
             )}
           />
         </SettingsGroup>
+
+        <PhoneThemeSettings />
 
         {!admin && (
           <SettingsGroup label="Classement">
@@ -188,10 +193,14 @@ export function SettingsPage({ user }: { user: UserDto }) {
         )}
 
         {/* This device's notifications (#721; their screen: #722). */}
-        <PushSettings />
+        {/* Notifications are about the user's money (#721): none for the
+            admin account, which holds none. */}
+        {!admin && <PushSettings />}
 
         {/* Saved in this browser (#539). */}
         <InstallSettings />
+
+        <PhoneSignOut />
 
         {/* The account deletion stays last, alone. The admin account has
             none: it goes only once nobody else is left (#547). */}

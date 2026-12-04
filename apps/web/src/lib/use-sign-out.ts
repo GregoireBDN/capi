@@ -5,7 +5,7 @@ import { ROUTES } from '#/lib/routes'
 
 /**
  * Signs out and opens the sign-in page: the one sign-out of the app, shared
- * by the Réglages row and the sidebar's button (#353). `logout()` calls the
+ * by the computer's account menu and the phone's Réglages row (#714). `logout()` calls the
  * API (cookies cleared, `Clear-Site-Data: "cache"`) and drops the cached
  * current user.
  */

@@ -27,7 +27,9 @@ import {
  *   only on a page that has some: the same header everywhere (the owner's
  *   choice on #386, after trying them as icons, beside the title, and a
  *   permanent « + Ajouter une dépense »).
- * - The avatar: the account menu (`AccountMenu`).
+ * - The avatar, from `md` up: the account menu (`AccountMenu`). A phone
+ *   has none (#714): theme and sign-out are in Réglages, « Moi » on top of
+ *   the Menu tab.
  *
  * A month page's month is not in it: it is the bar at the top of the page's
  * column (`MonthBarSlot`, #401), at the top of the page (#505).
@@ -92,7 +94,9 @@ export function AppHeader({ user }: { user: UserDto }) {
           data-page-actions
           className="flex items-center gap-1 empty:hidden"
         />
-        <AccountMenu user={user} />
+        <div className="flex max-md:hidden">
+          <AccountMenu user={user} />
+        </div>
       </div>
     </header>
   )
