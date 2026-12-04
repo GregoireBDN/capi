@@ -1,6 +1,7 @@
 import type {
   CommitImportDto,
   ConflictAction,
+  ExpectedDecision,
   ImportPreviewRowDto,
 } from '#/api'
 
@@ -13,9 +14,18 @@ export interface PreviewChoices {
   conflicts: Record<number, ConflictAction | undefined>
   /** Category picked in place of the proposed one. */
   categories: Record<number, string | undefined>
+  /**
+   * What becomes of an expected charge the file does not have (#661), by
+   * its transaction id; kept (and flagged for review) without a choice.
+   */
+  expected?: Record<string, ExpectedDecision | undefined>
 }
 
-export const EMPTY_CHOICES: PreviewChoices = { conflicts: {}, categories: {} }
+export const EMPTY_CHOICES: PreviewChoices = {
+  conflicts: {},
+  categories: {},
+  expected: {},
+}
 
 export function conflictAction(
   row: ImportPreviewRowDto,
@@ -61,7 +71,15 @@ export function buildCommitPayload(
     if (!willImport(row, choices)) return []
     return [{ rowIndex: row.index, categoryId }]
   })
-  return { conflictResolutions, categoryOverrides }
+  const expectedDecisions = Object.entries(choices.expected ?? {}).flatMap(
+    ([transactionId, action]) =>
+      action && action !== 'keep' ? [{ transactionId, action }] : [],
+  )
+  return {
+    conflictResolutions,
+    categoryOverrides,
+    ...(expectedDecisions.length > 0 && { expectedDecisions }),
+  }
 }
 
 /** Imported rows that will land in the review queue (no rule, no pick). */

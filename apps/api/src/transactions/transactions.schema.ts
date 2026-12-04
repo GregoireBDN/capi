@@ -98,6 +98,19 @@ export const transactionsTable = pgTable(
       { onDelete: 'set null' },
     ),
     /**
+     * Expected charge (#661, « Prévu »): a manual expense Capi created on
+     * the charge day of a confirmed subscription, standing for its
+     * occurrence of `expectedOn` until the statement brings the bank row
+     * (`imports/reconcile/`, matched by the item's merchant key). Both or
+     * neither, manual rows only, one row per occurrence; the item deleted,
+     * the row stays as an ordinary manual one (a trigger clears the date).
+     */
+    expectedRecurringItemId: uuid('expected_recurring_item_id').references(
+      () => recurringItemsTable.id,
+      { onDelete: 'set null' },
+    ),
+    expectedOn: date('expected_on', { mode: 'string' }),
+    /**
      * Contact who paid this expense for the owner (#359, « Quelqu’un a payé pour moi »):
      * a manual expense holding his part, without an account, with the
      * `i_owe` receivable of that part.
@@ -194,6 +207,20 @@ export const transactionsTable = pgTable(
       sql`${t.absorbedManual} is null or not ${t.manual}`,
     ),
     index().on(t.paidByContactId),
+    // One expected charge per occurrence of a subscription (#661).
+    unique('transactions_expected_occurrence_unique').on(
+      t.userId,
+      t.expectedRecurringItemId,
+      t.expectedOn,
+    ),
+    check(
+      'transactions_expected_link_complete',
+      sql`(${t.expectedRecurringItemId} is null) = (${t.expectedOn} is null)`,
+    ),
+    check(
+      'transactions_expected_only_manual',
+      sql`${t.expectedRecurringItemId} is null or ${t.manual}`,
+    ),
     // An account, or else a contact who paid it (« Quelqu’un a payé pour moi »).
     check(
       'transactions_account_or_paid_by',
@@ -215,6 +242,15 @@ export interface AbsorbedManual {
   rawLabel: string
   /** Its own note; the bank row's note may be the label instead. */
   note: string | null
+  /**
+   * An expected charge (#661): its subscription and occurrence, and its
+   * amount when the bank's differed. Absent on other manual rows.
+   */
+  expected?: {
+    recurringItemId: string
+    on: string
+    amountCents: number
+  }
 }
 
 /**

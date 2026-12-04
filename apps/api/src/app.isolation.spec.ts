@@ -305,6 +305,16 @@ describe.skipIf(!process.env.DATABASE_URL).each([
         )),
       ])
 
+      // B's request to link a contact (#561), to someone who is not A: a
+      // shared table, so read by its members' ids.
+      const linksB = [
+        ...(await tx.execute<Record<string, unknown>>(
+          sql`select * from contact_links where from_user_id = ${userB}`,
+        )),
+      ]
+      idsB.set('contact_links', linksB)
+      for (const row of linksB) secretsB.add(row.id as string)
+
       const lineB = firstOf('position_lines')
       if (lineB) {
         const [security] = await tx.execute<{ isin: string }>(
@@ -467,6 +477,7 @@ describe.skipIf(!process.env.DATABASE_URL).each([
         importId: 'imports',
         ruleId: 'categorization_rules',
         profileId: 'import_profiles',
+        linkId: 'contact_links',
       }
       const key = table[name]
       if (!key) return undefined
@@ -830,6 +841,11 @@ async function seedMissingRows(tx: Tx, userId: string) {
     .from(schema.contactsTable)
     .where(sql`${schema.contactsTable.userId} = ${userId}`)
     .limit(1)
+  // A request to link that contact to someone else's email (#561).
+  await tx.insert(schema.contactLinksTable).values({
+    fromContactId: contact.id,
+    toEmail: `friend-of-${userId}@capi.test`,
+  })
   // The offset's repayments are checked at commit, which never comes.
   await tx.insert(schema.receivableOffsetsTable).values({
     contactId: contact.id,

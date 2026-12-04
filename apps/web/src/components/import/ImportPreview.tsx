@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, Card, CardContent, FieldError } from '@capi/ui'
 import { useState } from 'react'
+import { ExpectedChargesPanel } from './ExpectedChargesPanel'
 import { toast } from 'sonner'
 import {
   importProfilesControllerInspect,
@@ -206,6 +207,16 @@ export function ImportPreview({
         <>
           <ContinuityPanel report={detail.preview.continuity} />
           <IgnoredColumnsPanel columns={detail.preview.ignoredColumns} />
+          <ExpectedChargesPanel
+            preview={detail.preview}
+            decisions={choices.expected ?? {}}
+            onDecide={(transactionId, action) =>
+              setChoices((prev) => ({
+                ...prev,
+                expected: { ...prev.expected, [transactionId]: action },
+              }))
+            }
+          />
           <ManualExpensesPanel preview={detail.preview} />
           <PreviewRows
             detail={detail}

@@ -442,6 +442,27 @@
       "when": 1795936222485,
       "tag": "0062_invitations",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1796374505340,
+      "tag": "0063_expected_charges",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1796377157862,
+      "tag": "0064_sign_up_stays_closed",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1796379836945,
+      "tag": "0065_linked_contacts",
+      "breakpoints": true
     }
   ]
 }

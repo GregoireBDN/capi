@@ -125,6 +125,7 @@ export function RecurringEditor({
   const [name, setName] = useState('')
   const [categoryId, setCategoryId] = useState('')
   const [isFixedCost, setIsFixedCost] = useState(false)
+  const [createsExpected, setCreatesExpected] = useState(true)
   const [cadence, setCadence] = useState<RecurringCadence>('monthly')
   const [notes, setNotes] = useState('')
   const [termMonths, setTermMonths] = useState<number | null>(null)
@@ -135,6 +136,7 @@ export function RecurringEditor({
     setName(item.name)
     setCategoryId(item.categoryId ?? '')
     setIsFixedCost(item.isFixedCost)
+    setCreatesExpected(item.createsExpected)
     setCadence(item.cadence)
     setNotes(item.notes ?? '')
     setTermMonths(item.termMonths)
@@ -182,6 +184,7 @@ export function RecurringEditor({
       name: name.trim(),
       categoryId: categoryId || null,
       isFixedCost,
+      ...(createsExpected !== item!.createsExpected && { createsExpected }),
       // A prepaid item renews by its term: its cadence is left alone.
       ...(termMonths === null && { cadence }),
       ...(termMonths !== item!.termMonths && { termMonths }),
@@ -418,6 +421,28 @@ export function RecurringEditor({
                     </div>
                   </div>
                 )}
+                {item.direction === 'debit' &&
+                  termMonths === null &&
+                  (cadence === 'monthly' || cadence === 'weekly') && (
+                    <div className="flex items-start gap-3">
+                      <Switch
+                        id={`${id}-expected`}
+                        checked={createsExpected}
+                        onCheckedChange={setCreatesExpected}
+                      />
+                      <div className="space-y-0.5">
+                        <Label
+                          htmlFor={`${id}-expected`}
+                          className="font-normal"
+                        >
+                          Créer l’opération à l’avance
+                        </Label>
+                        <p className="text-muted-foreground text-xs">
+                          Le jour du prélèvement, remplacée au relevé.
+                        </p>
+                      </div>
+                    </div>
+                  )}
                 {item.status === 'confirmed' && item.direction === 'debit' && (
                   <RecurringShareSection key={item.id} item={item} />
                 )}

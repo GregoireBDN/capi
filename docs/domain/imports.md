@@ -2,6 +2,31 @@
 
 Feature details moved out of [`CLAUDE.md`](../../CLAUDE.md) (#422). The domain rules, workflow conventions and architecture there apply here too.
 
+## In short
+
+Moved word for word from `CLAUDE.md` by #692, which keeps each rule in a line or two and links here.
+
+### CIC CSV import format
+
+The first supported bank is CIC. Its CSV export:
+
+- uses `;` as separator;
+- is encoded in **Windows-1252** (decode explicitly, do not assume UTF-8);
+- uses a comma as decimal separator;
+- uses `dd/mm/yyyy` dates;
+- has the columns `Date` / `Date de valeur` / `Débit` / `Crédit` / `Libellé` / `Solde`, where `Solde` is the running balance after the row.
+
+The running balance is used to **check continuity** (previous balance + amount = new balance, within a file and across imports) and to rank probable duplicates between sources; it is not part of the dedupe hash.
+
+### Imports
+
+- Imports are **idempotent**: re-importing a file, or a file whose period overlaps a previous import, must not create duplicates.
+- Legitimate identical transactions on the same day (same date, amount and label, e.g. two identical card payments) must be **kept**. The dedupe hash includes an occurrence index among identical (date, amount, normalized label) rows in file order, so they stay distinct and a re-imported file still matches. Rows from different sources (e.g. the spreadsheet history vs a CSV export) are compared by a fuzzy probable-duplicate check and shown as conflicts in the preview, never dropped automatically. See `apps/api/src/imports/dedupe/dedupe.ts`.
+- Every import goes through a **preview** (new / duplicate / conflicting rows, continuity check) before it is committed. Nothing is written until the user confirms.
+- **Formats** (#431, [ADR 0007](../adr/0007-import-profiles.md)): a bank file is read by a saved **import profile** (`import_profiles`: column mapping, date layout, decimal mark, encoding, separator, recognised from the exact header), the CIC parser, or the app's **standard CSV format** (`date;amount;label;balance`, documented in [`docs/domain/import-formats.md`](import-formats.md), with an investment-movements variant for #432), in that order; anything else is `400 Unrecognised CSV format`, mapped once on the Relevés page, or converted to the standard format by Claude through the MCP. Unknown columns (`ignoredColumns`) and invalid or unrecognised lines (`issues`) are listed in the preview, never imported silently; every reader yields the same `ParsedRow`, so dedupe and continuity are unchanged.
+
+Details (undoing an import, reconciliation with manual transactions, the one-shot spreadsheet history import): [`docs/domain/imports.md`](imports.md); formats and profiles: [`docs/domain/import-formats.md`](import-formats.md).
+
 ## Formats
 
 A bank file is read by a saved import profile, the CIC export's parser or the app's standard format, recognised from its header; an unknown file is mapped once on the Relevés page and saved as a profile (#431, [ADR 0007](../adr/0007-import-profiles.md)). The formats, the profiles and their rules: [`import-formats.md`](import-formats.md).
@@ -31,6 +56,7 @@ Nothing is written before « Valider l’import »: a pending import changes not
 ## Reconciliation with manual transactions
 
 - **Reconciliation** (`apps/api/src/imports/reconcile/`): a `new` import row with the same account and amount, booked at most 5 days from a manual transaction, replaces it on commit (one to one, closest first), keeping its category, kind, note (or typed label), one-off flag and split; the preview shows the match. The row keeps what it does not take over in `transactions.absorbed_manual` (the entry's own day, typed label and note, #371), so undoing the import puts the entry back as a manual transaction **on its own day**, with the row's current category, kind, flags, link, split and amount (the corrected day when the row's date was corrected; the note made from the label goes back to being the label), and re-importing the file reconciles it again. Unmatched manual transactions of the file's period (up to 5 days before its end) stay and are flagged for review. The commit re-matches against the manual transactions as they are then.
+- **Expected charges** (#661, [recurring](recurring.md)): matched first, by their subscription's merchant key (the row's `normalizeLabel` key), same sign, at most 5 days from `expected_on`, whatever the amount (closest day, then the same amount, one to one), then the ordinary matching runs on what is left. The bank row absorbs it like a manual one (category, note, flags; a split only at the same amount); `absorbed_manual.expected` keeps the item, the occurrence and the expected amount, so undoing the import puts the charge back, linked and at its own amount. The preview's `manualMatch.expected` names the subscription: Relevés' « Prélèvements prévus » (`ExpectedChargesPanel`) lists the charges replaced, a new price with both amounts (« 13,49 € », « 10,99 € » struck through), the subscription taking it at its next detection run. A charge whose day and window the file covers with no row (`missingExpected`, never in `unmatchedManual`) is a card « pas prélevé le … : résilié ? » with « Résilier » (`ended_on` = the occurrence's day, unless an earlier end stands, and the charge deleted), « Plus tard » (kept, flagged for review: the default, also for the MCP) and « Supprimer »; nothing changes before « Valider l’import » (`CommitImportDto.expectedDecisions`).
 
 ## Spreadsheet history import (one-shot)
 

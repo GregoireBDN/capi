@@ -24,6 +24,15 @@ export interface ManualExpenseSummary {
   amountCents: number
   rawLabel: string
   categoryId: string | null
+  /**
+   * An expected charge (#661): its subscription and occurrence. Its amount
+   * is the expected one; the row's is the bank's. Absent before #661.
+   */
+  expected?: {
+    recurringItemId: string
+    name: string
+    on: string
+  } | null
 }
 
 export interface PreviewRow {
@@ -83,6 +92,11 @@ export interface ImportPreviewData {
    * commit (see `unmatchedInPeriod`).
    */
   unmatchedManual?: ManualExpenseSummary[]
+  /**
+   * Expected charges (#661) of the period no row replaces: the preview asks
+   * whether the subscription was cancelled (`expectedDecisions` on commit).
+   */
+  missingExpected?: ManualExpenseSummary[]
 }
 
 export const PREVIEW_VERSION = 1

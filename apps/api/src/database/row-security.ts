@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
 import type { DatabaseTransaction } from './database.service'
+import { SHARED_TABLES } from './schema/shared-tables'
 
 type Executor = Pick<DatabaseTransaction, 'execute'>
 
@@ -49,5 +50,22 @@ export async function rowSecurityProblems(db: Executor): Promise<string[]> {
       )
     order by c.relname`)
   for (const table of tables) problems.push(`${table.name}: ${table.problem}`)
+  // Shared tables (#561): their members' policy instead of an owner's.
+  const shared = await db.execute<{ name: string; locked: boolean }>(sql`
+    select c.relname as name,
+      c.relrowsecurity and c.relforcerowsecurity and exists (
+        select 1 from pg_policy p
+        where p.polrelid = c.oid and p.polname = c.relname || '_members'
+      ) as locked
+    from pg_class c
+    join pg_namespace n on n.oid = c.relnamespace and n.nspname = 'public'
+    where c.relkind = 'r' and c.relname in (${sql.join(
+      SHARED_TABLES.map((table) => sql`${table}`),
+      sql`, `,
+    )})`)
+  for (const table of SHARED_TABLES) {
+    if (!shared.some((row) => row.name === table && row.locked))
+      problems.push(`${table}: shared table without its members policy`)
+  }
   return problems
 }

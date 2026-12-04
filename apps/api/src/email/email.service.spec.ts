@@ -66,7 +66,7 @@ describe('EmailService', () => {
     const mail = sent()
     expect(mail.to).toBe(TO)
     expect(mail.html).toContain(`cid:${LOGO_CID}`)
-    expect(mail.text).toContain('choisir un nouveau mot de passe')
+    expect(mail.text).toContain('Choisissez-en un nouveau')
     expect(mail.text).toContain(LINK)
     expect(mail.text).not.toContain('<')
     expect(mail.attachments).toEqual([

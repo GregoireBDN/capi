@@ -8,6 +8,13 @@ import {
   contactsControllerList,
   contactsControllerRemove,
   contactsControllerUpdate,
+  linkedControllerAccept,
+  linkedControllerAgree,
+  linkedControllerAsk,
+  linkedControllerDecline,
+  linkedControllerDispute,
+  linkedControllerSetTitle,
+  linkedControllerUnlink,
   owedControllerSummary,
   owedLinksControllerClearRecurringShare,
   owedLinksControllerReplaceShares,
@@ -188,6 +195,57 @@ export const clearRecurringShare = (id: string) =>
     }),
   )
 
+// --- A contact linked to a Capi user (#561) --------------------------------
+
+/** Asks the Capi user with `email` to link this contact. */
+export const askLink = (contactId: string, email: string) =>
+  unwrap(
+    linkedControllerAsk({
+      path: { id: contactId },
+      body: { email },
+      throwOnError: false,
+    }),
+  )
+/** Cancels a request, or unlinks, by the owner's own contact. */
+export const unlinkContact = (contactId: string) =>
+  unwrap(
+    linkedControllerUnlink({ path: { id: contactId }, throwOnError: false }),
+  )
+/** Accepts a request, naming an existing contact or a new one. */
+export const acceptLink = (
+  linkId: string,
+  contact: { contactId: string } | { contactName: string },
+) =>
+  unwrap(
+    linkedControllerAccept({
+      body: { linkId, ...contact },
+      throwOnError: false,
+    }),
+  )
+export const declineLink = (linkId: string) =>
+  unwrap(linkedControllerDecline({ body: { linkId }, throwOnError: false }))
+/** « D’accord » on what the other noted. */
+export const agreeClaim = (id: string) =>
+  unwrap(linkedControllerAgree({ path: { id }, throwOnError: false }))
+/** « Contester », with a word for the other. */
+export const disputeClaim = (id: string, note: string) =>
+  unwrap(
+    linkedControllerDispute({
+      path: { id },
+      body: { note },
+      throwOnError: false,
+    }),
+  )
+/** The title the other reads for one of the owner's shares. */
+export const setSharedTitle = (id: string, title: string) =>
+  unwrap(
+    linkedControllerSetTitle({
+      path: { id },
+      body: { title },
+      throwOnError: false,
+    }),
+  )
+
 /**
  * Everything money owed touches: the lists, the transactions (their owner's
  * part and flags), the statistics that read it and the forecast.
@@ -243,6 +301,27 @@ export function owedErrorMessage(error: unknown): string {
   if (message.includes('Nothing to offset')) return 'Rien à compenser.'
   if (message.includes('same amount on each side')) {
     return 'Une compensation règle le même montant de chaque côté.'
+  }
+  if (message.includes('noted by a linked person cannot be removed')) {
+    return 'C’est l’autre personne qui l’a notée : contestez-la plutôt.'
+  }
+  if (message.includes('Only the person a shared claim is owed to')) {
+    return 'C’est à l’autre personne de l’abandonner.'
+  }
+  if (message.includes('comes from the other person')) {
+    return 'Ce remboursement vient de l’autre personne : elle seule peut le délier.'
+  }
+  if (message.includes('already linked')) {
+    return 'Ce contact est déjà relié.'
+  }
+  if (message.includes('archived contact cannot be linked')) {
+    return 'Un contact archivé ne peut pas être relié.'
+  }
+  if (message.includes('linked to someone else')) {
+    return 'C’est votre propre adresse.'
+  }
+  if (message.includes('Link request not found')) {
+    return 'Cette demande n’existe plus.'
   }
   if (message.includes('Already let go')) return 'Déjà abandonné.'
   if (message.includes('Already repaid')) return 'Déjà remboursé.'

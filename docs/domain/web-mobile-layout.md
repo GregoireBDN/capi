@@ -2,6 +2,8 @@
 
 Part of [web conventions](web-conventions.md), split by #627. The domain rules, workflow conventions and architecture of [`CLAUDE.md`](../../CLAUDE.md) apply here too.
 
+The design system in short (tokens generated from `globals.css`, the look, the Do's and Don'ts) is [`DESIGN.md`](../../DESIGN.md) (#693); this file keeps the details and the owner's choices.
+
 ## Mobile layout conventions
 
 Moved word for word from `CLAUDE.md` by #626, which keeps a one-line summary of each and links here.

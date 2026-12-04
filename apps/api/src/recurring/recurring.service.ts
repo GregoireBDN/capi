@@ -34,7 +34,9 @@ import type { RecurringStatus } from '#/database/schema/domain-enums'
 import { normalizeLabel } from '#/imports/normalize/label'
 import { applyRecurringShares } from '#/owed/recurring-shares'
 import { recurringShareOf } from '#/owed/shares'
-import { daysBetween, todayInParis } from './dates'
+import { manualDedupeHash } from '#/transactions/manual-transactions.service'
+import { daysBetween, maxDate, todayInParis } from './dates'
+import { dueExpectedCharges } from './expected-charges'
 import {
   accountHorizons,
   CADENCE_SPECS,
@@ -128,6 +130,12 @@ const transactionColumns = {
   kind: transactionsTable.kind,
   categoryId: transactionsTable.categoryId,
   isOneOff: transactionsTable.isOneOff,
+  // An expected charge (#661) is an occurrence of its subscription's series.
+  expectedMerchantKey: sql<
+    string | null
+  >`(select r.merchant_key from recurring_items r where r.id = ${transactionsTable.expectedRecurringItemId})`.as(
+    'expected_merchant_key',
+  ),
 }
 
 /** A payment linked to a prepaid item (#314). */
@@ -283,6 +291,9 @@ export class RecurringService {
         }
         await this.attachRenewals(tx, item)
       }
+      // A detection run may move a series on: its charges due are created
+      // (#661), before the shares so they get theirs.
+      await this.createExpectedCharges(today, tx)
       // Charges of items shared with a contact get their share (#359).
       await applyRecurringShares(tx)
       const [{ count }] = await tx
@@ -298,6 +309,108 @@ export class RecurringService {
         suggestedCount: count,
       }
     })
+  }
+
+  /**
+   * Creates the expected charges due as of `today` (#661): for each
+   * confirmed monthly or weekly debit with « Créer l'opération à l'avance »,
+   * each occurrence due (`dueExpectedCharges`) becomes a manual expense on
+   * its day, on its account, at its latest amount, named and filed like it,
+   * linked to it (`expected_recurring_item_id`, `expected_on`). The item
+   * remembers the latest occurrence dealt with (`expected_through`), so a
+   * charge deleted by hand never comes back; the unique occurrence key
+   * makes concurrent runs harmless. Returns how many were created.
+   */
+  async createExpectedCharges(
+    today: string = todayInParis(),
+    executor?: Executor,
+  ): Promise<number> {
+    const run = async (tx: Executor) => {
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtext('recurring_expected_charges'))`,
+      )
+      const stored = await tx
+        .select({
+          id: recurringItemsTable.id,
+          expectedThrough: recurringItemsTable.expectedThrough,
+          createsExpected: recurringItemsTable.createsExpected,
+          archived: isNotNull(accountsTable.archivedAt),
+        })
+        .from(recurringItemsTable)
+        .innerJoin(
+          accountsTable,
+          eq(accountsTable.id, recurringItemsTable.accountId),
+        )
+        .where(
+          and(
+            eq(recurringItemsTable.status, 'confirmed'),
+            eq(recurringItemsTable.direction, 'debit'),
+            eq(recurringItemsTable.createsExpected, true),
+            isNull(recurringItemsTable.termMonths),
+          ),
+        )
+      const open = stored.filter((row) => !row.archived)
+      if (open.length === 0) return 0
+      const byId = new Map(open.map((row) => [row.id, row]))
+      const items = await this.items(
+        inArray(
+          recurringItemsTable.id,
+          open.map((row) => row.id),
+        ),
+        tx,
+        today,
+      )
+      let created = 0
+      for (const item of items) {
+        const row = byId.get(item.id)!
+        const due = dueExpectedCharges(
+          {
+            ...item,
+            createsExpected: row.createsExpected,
+            expectedThrough: row.expectedThrough,
+          },
+          today,
+        )
+        if (due.length === 0) continue
+        const inserted = await tx
+          .insert(transactionsTable)
+          .values(
+            due.map((on) => ({
+              accountId: item.accountId,
+              bookingDate: on,
+              amountCents: -item.latestAmountCents,
+              rawLabel: item.name,
+              merchant: item.name,
+              kind: 'expense' as const,
+              categoryId: item.categoryId,
+              needsReview: item.categoryId === null,
+              manual: true,
+              dedupeHash: manualDedupeHash(),
+              expectedRecurringItemId: item.id,
+              expectedOn: on,
+            })),
+          )
+          .onConflictDoNothing()
+          .returning({ id: transactionsTable.id })
+        created += inserted.length
+        await tx
+          .update(recurringItemsTable)
+          .set({
+            expectedThrough: due.reduce(
+              (latest, on) => maxDate(latest, on),
+              row.expectedThrough ?? due[0],
+            ),
+          })
+          .where(eq(recurringItemsTable.id, item.id))
+      }
+      if (created > 0) {
+        this.logger.log(`Expected charges: ${created} created`)
+      }
+      return created
+    }
+    return executor
+      ? run(executor)
+      : this.db.transaction((tx) => run(tx))
   }
 
   /**
@@ -447,6 +560,9 @@ export class RecurringService {
         dto.cadence === item.cadence ? null : dto.cadence
     }
     if (dto.notes !== undefined) changes.notes = dto.notes
+    if (dto.createsExpected !== undefined) {
+      changes.createsExpected = dto.createsExpected
+    }
     if (dto.endedOn !== undefined) changes.endedOn = dto.endedOn
     if (dto.termMonths !== undefined && !leavesConfirmed) {
       changes.termMonths = dto.termMonths
@@ -484,6 +600,13 @@ export class RecurringService {
       }
       if (dto.termMonths != null) {
         await this.attachRenewals(tx, { ...item, termMonths: dto.termMonths })
+      }
+      // Switched on, or newly confirmed: its charge due is created (#661).
+      if (
+        changes.createsExpected === true ||
+        (changes.status === 'confirmed' && item.status !== 'confirmed')
+      ) {
+        await this.createExpectedCharges(today, tx)
       }
       if (prepaidByCadence) {
         await this.prepaidFromCadence(
@@ -682,6 +805,8 @@ export class RecurringService {
       for (const item of confirmed) {
         await this.prepaidFromCadence(tx, item, today)
       }
+      // A charge due today of a newly confirmed item (#661).
+      if (confirmed.length > 0) await this.createExpectedCharges(today, tx)
       return { confirmedCount: confirmed.length }
     })
   }
@@ -1108,6 +1233,7 @@ export class RecurringService {
       ended: endedOn !== null && endedOn <= today,
       chargedAfterEnd:
         endedOn === null ? null : chargedAfterEnd(endedOn, stats, lastSeenDate),
+      createsExpected: item.createsExpected,
       termMonths: null,
       renewalDate: null,
       renewalReminder: false,
@@ -1191,6 +1317,7 @@ export class RecurringService {
         endedOn === null
           ? null
           : chargedAfterEnd(endedOn, { occurrences: payments }, lastSeenDate),
+      createsExpected: item.createsExpected,
       termMonths,
       renewalDate: renewalOn,
       renewalReminder:

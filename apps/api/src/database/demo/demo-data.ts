@@ -1,7 +1,7 @@
 import { setOwner } from '#/database/owner-scope'
 import { createHash } from 'node:crypto'
 import * as bcrypt from 'bcryptjs'
-import { and, asc, eq, inArray, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNull, lt, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { BCRYPT_SALT_ROUNDS } from '#/auth/auth.constants'
 import { categorize } from '#/categories/rules/categorize'
@@ -60,6 +60,8 @@ import {
   daysInMonth,
   todayInParis,
 } from '#/recurring/dates'
+import { LinkedService } from '#/owed/linked/linked.service'
+import { sharedClaimsTable } from '#/owed/linked/linked.schema'
 import { OwedService } from '#/owed/owed.service'
 import { RecurringService } from '#/recurring/recurring.service'
 import { AccountsService } from '#/accounts/accounts.service'
@@ -2164,4 +2166,92 @@ export async function seedDemoInvitation(
       .digest('hex'),
     expiresAt: new Date(Date.now() + DEMO_INVITATION_DAYS * 86_400_000),
   })
+}
+
+/**
+ * Links the two demo users (#561): the owner's « Alex » is the friend's
+ * account. Two dinners shared with Alex after linking reach the friend's
+ * « Je dois »: the older one agreed, the latest still « Nouveau ».
+ */
+export async function seedDemoLink(
+  db: DemoDb,
+  ownerId: string,
+  friendId: string,
+): Promise<void> {
+  const database = { db } as never
+  const linked = new LinkedService(database)
+  const owed = (): OwedService =>
+    new OwedService(
+      database,
+      new TransactionsService(database),
+      new RecurringService(database),
+      linked,
+    )
+
+  await setOwner(db, ownerId)
+  const [alex] = await db
+    .select({ id: contactsTable.id })
+    .from(contactsTable)
+    .where(eq(contactsTable.name, 'Alex'))
+  if (!alex) return
+  await linked.ask(alex.id, { email: DEMO_FRIEND.email })
+
+  await setOwner(db, friendId)
+  const [request] = await linked.incoming()
+  if (!request) return
+  await linked.accept({ linkId: request.id, contactName: DEMO_NAME })
+
+  await setOwner(db, ownerId)
+  const [restaurants] = await db
+    .select({ id: categoriesTable.id })
+    .from(categoriesTable)
+    .where(eq(categoriesTable.slug, 'restaurants_cafes'))
+  const dinners = restaurants
+    ? await db
+        .select({
+          id: transactionsTable.id,
+          amountCents: transactionsTable.amountCents,
+        })
+        .from(transactionsTable)
+        .where(
+          and(
+            eq(transactionsTable.categoryId, restaurants.id),
+            lt(transactionsTable.amountCents, -1_000),
+            isNull(transactionsTable.paidByContactId),
+          ),
+        )
+        .orderBy(desc(transactionsTable.bookingDate))
+        .limit(2)
+    : []
+  for (const dinner of dinners) {
+    await owed().createShares({
+      transactionId: dinner.id,
+      shares: [
+        {
+          contactId: alex.id,
+          amountCents: Math.floor(-dinner.amountCents / 2),
+        },
+      ],
+    })
+  }
+
+  // A title of the owner's own on the latest (« Ce que Alex lit »).
+  const [latest] = await db
+    .select({ fromReceivableId: sharedClaimsTable.fromReceivableId })
+    .from(sharedClaimsTable)
+    .orderBy(desc(sharedClaimsTable.bookedOn))
+    .limit(1)
+  if (latest?.fromReceivableId) {
+    await linked.setTitle(latest.fromReceivableId, 'Dîner du vendredi')
+  }
+
+  await setOwner(db, friendId)
+  await owed().summary()
+  const [older] = await db
+    .select({ toReceivableId: sharedClaimsTable.toReceivableId })
+    .from(sharedClaimsTable)
+    .orderBy(asc(sharedClaimsTable.bookedOn))
+    .limit(1)
+  if (older?.toReceivableId) await linked.agree(older.toReceivableId)
+  await setOwner(db, ownerId)
 }

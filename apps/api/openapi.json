@@ -1374,7 +1374,7 @@
         ]
       },
       "delete": {
-        "description": "Needs a fresh session: a password or passkey sign-in within the last 5 minutes.",
+        "description": "Deletes the account and every row it owns, in one transaction (#547). Needs a fresh session: a password or passkey sign-in within the last 5 minutes. Sign-up does not reopen, even when it was the last account.",
         "operationId": "ProfileController_remove",
         "parameters": [],
         "responses": {
@@ -1386,6 +1386,9 @@
           },
           "403": {
             "description": "Recent authentication required, or called with an access token."
+          },
+          "409": {
+            "description": "The last admin cannot delete their account while other users exist."
           }
         },
         "security": [
@@ -6061,6 +6064,333 @@
           }
         ],
         "summary": "Stop sharing a recurring item",
+        "tags": [
+          "Owed"
+        ]
+      }
+    },
+    "/api/contacts/{id}/link": {
+      "post": {
+        "description": "Asks the Capi user with this email to link (#561). The same answer whether such a user exists or not: the request waits for them. Nothing is shared before they accept. Session only.",
+        "operationId": "LinkedController_ask",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskLinkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactLinkInfoDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An archived contact, or the owner’s own email."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown contact."
+          },
+          "409": {
+            "description": "The contact is already linked."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Link a contact to a Capi user",
+        "tags": [
+          "Owed"
+        ]
+      },
+      "delete": {
+        "description": "Cancels a request, or unlinks, from either side (#561). What was shared goes; each side keeps its own history. Session only.",
+        "operationId": "LinkedController_unlink",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown contact, or not linked."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Unlink a contact",
+        "tags": [
+          "Owed"
+        ]
+      }
+    },
+    "/api/contact-links/accept": {
+      "post": {
+        "description": "Names the owner’s own contact for the one who asked: an existing one or a new one by name (#561). Session only.",
+        "operationId": "LinkedController_accept",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptLinkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "No contact, or an unknown one."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown request."
+          },
+          "409": {
+            "description": "The contact is already linked, or the two already are."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Accept a request to link",
+        "tags": [
+          "Owed"
+        ]
+      }
+    },
+    "/api/contact-links/decline": {
+      "post": {
+        "description": "The request is deleted (#561). Session only.",
+        "operationId": "LinkedController_decline",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeclineLinkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown request."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Decline a request to link",
+        "tags": [
+          "Owed"
+        ]
+      }
+    },
+    "/api/receivables/{id}/agree": {
+      "post": {
+        "description": "« D’accord » (#561). Session only.",
+        "operationId": "LinkedController_agree",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceivableDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown item, or not noted for you."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Agree with what a linked person noted",
+        "tags": [
+          "Owed"
+        ]
+      }
+    },
+    "/api/receivables/{id}/dispute": {
+      "post": {
+        "description": "« Contester », with a word for them (#561). It still counts until they change or remove it. Session only.",
+        "operationId": "LinkedController_dispute",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisputeClaimDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceivableDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown item, or not noted for you."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Dispute what a linked person noted",
+        "tags": [
+          "Owed"
+        ]
+      }
+    },
+    "/api/receivables/{id}/shared-title": {
+      "put": {
+        "description": "What the other reads for this share, instead of the expense’s category (#561); never the bank label. Session only.",
+        "operationId": "LinkedController_setTitle",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SharedTitleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReceivableDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown item, or not shared."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Title a linked person reads",
         "tags": [
           "Owed"
         ]
@@ -13768,6 +14098,29 @@
           "rawLabel"
         ]
       },
+      "ExpectedChargeLinkDto": {
+        "type": "object",
+        "properties": {
+          "recurringItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The subscription’s name."
+          },
+          "on": {
+            "type": "string",
+            "format": "date",
+            "description": "The occurrence’s day."
+          }
+        },
+        "required": [
+          "recurringItemId",
+          "name",
+          "on"
+        ]
+      },
       "ManualExpenseMatchDto": {
         "type": "object",
         "properties": {
@@ -13790,6 +14143,16 @@
             "type": "string",
             "format": "uuid",
             "nullable": true
+          },
+          "expected": {
+            "nullable": true,
+            "description": "An expected charge (#661): its subscription and occurrence. `amountCents` is the expected amount; a matched row carries the bank’s.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ExpectedChargeLinkDto"
+              }
+            ]
           }
         },
         "required": [
@@ -13797,7 +14160,8 @@
           "bookingDate",
           "amountCents",
           "rawLabel",
-          "categoryId"
+          "categoryId",
+          "expected"
         ]
       },
       "ImportPreviewRowDto": {
@@ -13954,6 +14318,13 @@
             "items": {
               "$ref": "#/components/schemas/ManualExpenseMatchDto"
             }
+          },
+          "missingExpected": {
+            "description": "Expected charges (#661) whose day and window the file covers without their bank row: « résilié ? » (`expectedDecisions` on commit; kept and flagged for review by default).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ManualExpenseMatchDto"
+            }
           }
         },
         "required": [
@@ -13962,7 +14333,8 @@
           "issues",
           "ignoredColumns",
           "rows",
-          "unmatchedManual"
+          "unmatchedManual",
+          "missingExpected"
         ]
       },
       "ImportUndoImpactDto": {
@@ -14143,6 +14515,37 @@
           "categoryId"
         ]
       },
+      "ExpectedDecision": {
+        "type": "string",
+        "enum": [
+          "end",
+          "keep",
+          "delete"
+        ],
+        "description": "`end` cancels the subscription from the occurrence’s day and deletes the charge, `keep` keeps it (flagged for review), `delete` deletes it."
+      },
+      "ExpectedDecisionDto": {
+        "type": "object",
+        "properties": {
+          "transactionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A missing expected charge of the preview (`missingExpected`)."
+          },
+          "action": {
+            "description": "`end` cancels the subscription from the occurrence’s day and deletes the charge, `keep` keeps it (flagged for review), `delete` deletes it.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ExpectedDecision"
+              }
+            ]
+          }
+        },
+        "required": [
+          "transactionId",
+          "action"
+        ]
+      },
       "CommitImportDto": {
         "type": "object",
         "properties": {
@@ -14158,6 +14561,13 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CategoryOverrideDto"
+            }
+          },
+          "expectedDecisions": {
+            "description": "Decision for the missing expected charges (#661). Without one, a charge is kept and flagged for review.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExpectedDecisionDto"
             }
           }
         }
@@ -15040,6 +15450,10 @@
             "nullable": true,
             "description": "Latest occurrence booked on or after `endedOn` (a cancellation that did not go through); null otherwise."
           },
+          "createsExpected": {
+            "type": "boolean",
+            "description": "« Créer l'opération à l'avance » (#661): the owner's switch, on by default. Charges are created only for a confirmed monthly or weekly debit that is not prepaid (`createsExpectedCharges`)."
+          },
           "termMonths": {
             "type": "integer",
             "minimum": 2,
@@ -15119,6 +15533,7 @@
           "endedOn",
           "ended",
           "chargedAfterEnd",
+          "createsExpected",
           "termMonths",
           "renewalDate",
           "share",
@@ -15374,6 +15789,10 @@
           "keepRenewal": {
             "type": "boolean",
             "description": "« Garder » (true): the owner keeps the coming renewal of a prepaid item, whose reminder then goes away; false shows it again."
+          },
+          "createsExpected": {
+            "type": "boolean",
+            "description": "« Créer l'opération à l'avance » (#661): Capi creates each charge of a confirmed monthly or weekly debit as a manual expense on its day."
           }
         }
       },
@@ -15725,6 +16144,18 @@
             "type": "boolean",
             "description": "Entered by hand (no import), replaced by its bank row on import."
           },
+          "expectedRecurringItemId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "An expected charge (« Prévu », #661): the subscription whose charge Capi created on its day, until the statement brings its bank row."
+          },
+          "expectedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "The occurrence an expected charge stands for (#661)."
+          },
           "prepaidItemId": {
             "type": "string",
             "format": "uuid",
@@ -15820,6 +16251,8 @@
           "isOneOff",
           "note",
           "manual",
+          "expectedRecurringItemId",
+          "expectedOn",
           "prepaidItemId",
           "prepaidTermMonths",
           "envelopeId",
@@ -16395,6 +16828,42 @@
           }
         }
       },
+      "ContactLinkState": {
+        "type": "string",
+        "enum": [
+          "asked",
+          "linked"
+        ],
+        "description": "`asked`: waiting for the other to accept; `linked`: both accepted."
+      },
+      "ContactLinkInfoDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "description": "`asked`: waiting for the other to accept; `linked`: both accepted.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ContactLinkState"
+              }
+            ]
+          },
+          "email": {
+            "type": "string",
+            "nullable": true,
+            "description": "The email asked, for the one who asked."
+          },
+          "userName": {
+            "type": "string",
+            "nullable": true,
+            "description": "The other user’s name, once linked."
+          }
+        },
+        "required": [
+          "state",
+          "email",
+          "userName"
+        ]
+      },
       "ContactDto": {
         "type": "object",
         "properties": {
@@ -16431,6 +16900,16 @@
           "alwaysOffset": {
             "type": "boolean",
             "description": "« Toujours compenser » (#484)."
+          },
+          "link": {
+            "nullable": true,
+            "description": "Their link to a Capi user (#561), null when none.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ContactLinkInfoDto"
+              }
+            ]
           }
         },
         "required": [
@@ -16441,7 +16920,8 @@
           "archivedAt",
           "owedToMeCents",
           "iOweCents",
-          "alwaysOffset"
+          "alwaysOffset",
+          "link"
         ]
       },
       "CreateContactDto": {
@@ -16576,6 +17056,10 @@
             "format": "uuid",
             "nullable": true,
             "description": "The offset (« Compensé ») this repayment is one side of (#484): no transfer then, undone with the offset only."
+          },
+          "mirrored": {
+            "type": "boolean",
+            "description": "Settled by the linked person on their side (#561), mirrored here."
           }
         },
         "required": [
@@ -16586,7 +17070,62 @@
           "paidOn",
           "note",
           "label",
-          "offsetId"
+          "offsetId",
+          "mirrored"
+        ]
+      },
+      "SharedClaimState": {
+        "type": "string",
+        "enum": [
+          "new",
+          "accepted",
+          "disputed"
+        ],
+        "description": "`new` (« Nouveau » / « envoyé »), `accepted` (« vu »), `disputed` (« contesté »)."
+      },
+      "SharedClaimInfoDto": {
+        "type": "object",
+        "properties": {
+          "notedBy": {
+            "type": "string",
+            "enum": [
+              "me",
+              "them"
+            ],
+            "description": "`me`: the user noted it, the other owes it; `them`: the other noted it."
+          },
+          "otherName": {
+            "type": "string",
+            "description": "The other user’s name."
+          },
+          "title": {
+            "type": "string",
+            "description": "The title the one who owes reads."
+          },
+          "state": {
+            "description": "`new` (« Nouveau » / « envoyé »), `accepted` (« vu »), `disputed` (« contesté »).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SharedClaimState"
+              }
+            ]
+          },
+          "disputeNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "removed": {
+            "type": "boolean",
+            "description": "The one who noted it removed it."
+          }
+        },
+        "required": [
+          "notedBy",
+          "otherName",
+          "title",
+          "state",
+          "disputeNote",
+          "removed"
         ]
       },
       "ReceivableDto": {
@@ -16704,6 +17243,16 @@
             "items": {
               "$ref": "#/components/schemas/ReceivablePaymentDto"
             }
+          },
+          "shared": {
+            "nullable": true,
+            "description": "Shared with a linked Capi user (#561), null when not.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SharedClaimInfoDto"
+              }
+            ]
           }
         },
         "required": [
@@ -16728,7 +17277,8 @@
           "note",
           "origin",
           "recurringItemId",
-          "payments"
+          "payments",
+          "shared"
         ]
       },
       "ContactDirectionDto": {
@@ -17061,6 +17611,14 @@
           "netCents": {
             "type": "integer",
             "description": "Net position with this person, both directions (#484): what they owe the owner minus what he owes them, signed cents."
+          },
+          "linked": {
+            "type": "boolean",
+            "description": "Linked to a Capi user (#561)."
+          },
+          "newCount": {
+            "type": "integer",
+            "description": "Items they noted that the owner has not answered yet (« Nouveau », #561)."
           }
         },
         "required": [
@@ -17070,7 +17628,9 @@
           "openCount",
           "oldestOpenDate",
           "oldestOpenDays",
-          "netCents"
+          "netCents",
+          "linked",
+          "newCount"
         ]
       },
       "OwedListDto": {
@@ -17099,6 +17659,28 @@
           "totalCents",
           "contacts",
           "settled"
+        ]
+      },
+      "IncomingLinkDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fromName": {
+            "type": "string",
+            "description": "Name of the one who asks."
+          },
+          "askedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "fromName",
+          "askedAt"
         ]
       },
       "OwedSummaryDto": {
@@ -17142,6 +17724,13 @@
             "items": {
               "$ref": "#/components/schemas/OffsetProposalDto"
             }
+          },
+          "linkRequests": {
+            "description": "Requests to link, addressed to the owner (#561).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IncomingLinkDto"
+            }
           }
         },
         "required": [
@@ -17150,7 +17739,8 @@
           "owedToMe",
           "iOwe",
           "expected",
-          "offers"
+          "offers",
+          "linkRequests"
         ]
       },
       "CreateSharesDto": {
@@ -17516,6 +18106,77 @@
             "description": "Charges booked from this day on get their share; the first day of the current month (Europe/Paris) by default."
           }
         }
+      },
+      "AskLinkDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "AcceptLinkDto": {
+        "type": "object",
+        "properties": {
+          "linkId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "contactId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The user’s own contact for the one who asked."
+          },
+          "contactName": {
+            "type": "string",
+            "maxLength": 60,
+            "description": "Or a new contact, by name."
+          }
+        },
+        "required": [
+          "linkId"
+        ]
+      },
+      "DeclineLinkDto": {
+        "type": "object",
+        "properties": {
+          "linkId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "linkId"
+        ]
+      },
+      "DisputeClaimDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "note"
+        ]
+      },
+      "SharedTitleDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "title"
+        ]
       },
       "BudgetPrepaidDto": {
         "type": "object",

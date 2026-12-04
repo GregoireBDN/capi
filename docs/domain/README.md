@@ -22,6 +22,7 @@ Each feature's details, moved out of [`CLAUDE.md`](../../CLAUDE.md) by #422 so t
 | [`imports.md`](imports.md)                           | Undoing an import, reconciliation, the spreadsheet history import                                         |
 | [`import-formats.md`](import-formats.md)             | The standard CSV formats (cash, investments), import profiles per source, unknown files                   |
 | [`categorization.md`](categorization.md)             | Rule order, the review queue, categories and seed data                                                    |
+| [`privacy.md`](privacy.md)                           | No real data, what is never logged, no analytics, CSV exports                                             |
 | [`auth-and-sessions.md`](auth-and-sessions.md)       | Sessions and cookies, passkeys, personal access tokens, remote MCP OAuth, SSR session renewal             |
 | [`emails.md`](emails.md)                             | Sending emails: one path, plain text, inline logo, retries, health, the test email, privacy               |
 | [`invitations.md`](invitations.md)                   | Invitations from the admin, the `/inscription` sign-up page, the first-run screen                         |

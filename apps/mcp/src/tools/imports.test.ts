@@ -110,6 +110,7 @@ function pendingDetail(
       ignoredColumns: [],
       rows,
       unmatchedManual: [],
+      missingExpected: [],
     },
     ...overrides,
   }

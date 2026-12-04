@@ -10,6 +10,7 @@ import { normalizeLabel } from '#/imports/normalize/label'
 import type { ParsedRow } from '#/imports/parsers/parsed-row'
 import {
   matchManualExpenses,
+  missingExpected,
   unmatchedInPeriod,
 } from '#/imports/reconcile/manual-match'
 import type { StoredManualExpense } from '#/imports/reconcile/manual-match.repository'
@@ -71,7 +72,11 @@ export function buildPreview(input: BuildPreviewInput): {
   const manual = input.manual ?? []
   const manualById = new Map(manual.map((m) => [m.id, m]))
   const matches = matchManualExpenses(
-    rows.map((row, i) => (statuses[i].status === 'new' ? row : null)),
+    rows.map((row, i) =>
+      statuses[i].status === 'new'
+        ? { ...row, merchantKey: normalized[i].merchantKey }
+        : null,
+    ),
     manual,
   )
 
@@ -137,6 +142,12 @@ export function buildPreview(input: BuildPreviewInput): {
               summarizeManual,
             )
           : [],
+      missingExpected:
+        periodStart && periodEnd
+          ? missingExpected(manual, matchedIds, periodStart, periodEnd).map(
+              summarizeManual,
+            )
+          : [],
     },
     counts: countRows(previewRows, input.issues.length),
   }
@@ -181,6 +192,13 @@ function summarizeManual(m: StoredManualExpense): ManualExpenseSummary {
     amountCents: m.amountCents,
     rawLabel: m.rawLabel,
     categoryId: m.categoryId,
+    expected: m.expected
+      ? {
+          recurringItemId: m.expected.recurringItemId,
+          name: m.expected.name,
+          on: m.expected.on,
+        }
+      : null,
   }
 }
 

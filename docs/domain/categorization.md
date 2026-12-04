@@ -2,6 +2,15 @@
 
 Feature details moved out of [`CLAUDE.md`](../../CLAUDE.md) (#422). The domain rules, workflow conventions and architecture there apply here too.
 
+## In short
+
+Moved word for word from `CLAUDE.md` by #692, which keeps each rule in a line or two and links here.
+
+- Categories are assigned by **ordered rules** first (first matching rule wins).
+- Correcting a category can create a new rule, so similar transactions are categorized automatically next time.
+
+Details (computed rule order, the review queue, categories and seed data): [`docs/domain/categorization.md`](categorization.md).
+
 ## Rules and the review queue
 
 - **The order is computed** (#299, `compareRules` in `categories/rules/categorize.ts`): higher `categorization_rules.priority` first (0 by default), then the most specific rule (a regex, then the longer folded pattern, then more account / amount conditions), then the oldest (`position` is the creation order only); the list carries each rule's `rank`. Overlaps are shown, not ordered by hand: `GET /api/categorization-rules/insights` gives each rule's matches over 12 months and the conflicts (two enabled rules matching the same transactions, not filed by hand, with another category or kind), `POST /:id/prefer` (session only) makes a rule win by raising its priority above the other's, and the preview lists the previewed rule's conflicts (MCP `create_rule` and `update_rule` show them; `list_rules`, #531, reads the rules with their matches and conflicts). The web (`components/rules/`) reads rules as sentences grouped by category, edits them in three steps (« Quelles opérations ? » with the live matches of `POST /matches`, « Classer dans » with the category picker, « Vérifier » with the preview; « Avancé » holds regex, account, amount, active and priority; no kind: a rule gives its category's, #368) and applies the rules after every save, with « Annuler ».

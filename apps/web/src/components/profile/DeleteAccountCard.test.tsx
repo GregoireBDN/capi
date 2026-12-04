@@ -142,4 +142,37 @@ describe('DeleteAccountCard', () => {
       screen.queryByRole('dialog', { name: 'Confirmez votre identité' }),
     ).toBeNull()
   })
+
+  it('says what is deleted and how long backups keep a copy', () => {
+    renderCard()
+    expect(
+      screen.getByText('Toutes vos données, tout de suite'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Copie dans les sauvegardes 12 mois au plus'),
+    ).toBeInTheDocument()
+  })
+
+  it('explains the refusal to the last admin while others have an account', async () => {
+    api.profileControllerRemove.mockImplementation(() =>
+      Promise.resolve({
+        error: {
+          message:
+            'The last admin cannot delete their account while other users exist',
+        },
+        response: new Response(null, { status: 409 }),
+      }),
+    )
+    const user = userEvent.setup()
+    const onDeleted = renderCard()
+
+    await confirmDeletion(user)
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        expect.stringContaining('Administrateur'),
+      ),
+    )
+    expect(onDeleted).not.toHaveBeenCalled()
+  })
 })
