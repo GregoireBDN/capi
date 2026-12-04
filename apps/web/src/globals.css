@@ -34,14 +34,17 @@
  * under it, #386). */
 [data-app-shell] {
   --app-header: 3rem;
-  /* What the page's area keeps clear at its end: the home indicator, which
-   * the phone's tab bar already clears below `md` (#709). Sticky bottom bars
-   * and the page's end padding read it. */
+  /* What the page's area keeps clear at its end: the home indicator, and
+   * below `md` the tab bar's capsule floating over it (#709: 82.5px high,
+   * 0.75rem above the bottom or the home indicator). Sticky bottom bars and
+   * the page's end padding read it. */
   --page-safe-bottom: env(safe-area-inset-bottom);
 }
 @media (width < 48rem) {
   [data-app-shell] {
-    --page-safe-bottom: 0px;
+    --page-safe-bottom: calc(
+      82.5px + max(0.75rem, env(safe-area-inset-bottom))
+    );
   }
 }
 /* The signed-in shell is exactly as tall as the window and the document

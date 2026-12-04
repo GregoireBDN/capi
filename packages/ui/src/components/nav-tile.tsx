@@ -93,7 +93,10 @@ function NavTile({
         {icon}
       </span>
       <span className="flex min-w-0 flex-col items-center gap-1">
-        <span className="text-foreground text-[15px] leading-tight font-medium text-balance [overflow-wrap:normal]">
+        <span
+          data-slot="nav-tile-label"
+          className="text-foreground text-[15px] leading-tight font-medium text-balance [overflow-wrap:normal]"
+        >
           {label}
         </span>
         {detail !== undefined && detail !== null && (

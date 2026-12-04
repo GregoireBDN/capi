@@ -108,15 +108,6 @@
   box-shadow: var(--glass-shadow-chrome);
 }
 
-/* The chrome at the bottom of a phone: the tab bar (#709). The same glass,
-   its shadow above, on the page's side. */
-@utility glass-chrome-bottom {
-  background-color: var(--glass-chrome);
-  -webkit-backdrop-filter: blur(var(--glass-blur));
-  backdrop-filter: blur(var(--glass-blur));
-  box-shadow: var(--glass-shadow-chrome-bottom);
-}
-
 /* A floating panel: sheet, dialog, popover, menu, toast. Nothing inside it
    blurs again. */
 @utility glass-panel {
@@ -454,7 +445,6 @@
   --glass-solid-edge: inset 0 1px 0 rgb(255 255 255 / 25%);
   --glass-shadow: rgb(15 23 42 / 35%);
   --glass-shadow-chrome: 0 10px 24px -14px var(--glass-shadow);
-  --glass-shadow-chrome-bottom: 0 -10px 24px -14px var(--glass-shadow);
   --glass-shadow-sm:
     0 0 0 1px rgb(15 23 42 / 6%), 0 4px 12px -8px rgb(15 23 42 / 25%);
   --glass-shadow-md:
@@ -774,6 +764,20 @@
 /* Opened by a swipe: it is already there, nothing to play. */
 [data-gesture-opened][data-state='open'] {
   animation: none !important;
+}
+
+/* The phone's tab bar (#709): the icon of the place just chosen lifts with
+   a little bounce (`TabBarLink`). */
+@keyframes tab-bar-rise {
+  0% {
+    transform: translateY(0);
+  }
+  45% {
+    transform: translateY(-5px);
+  }
+  100% {
+    transform: translateY(-2px);
+  }
 }
 
 @keyframes sidebar-sheet-in {

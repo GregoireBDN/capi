@@ -240,6 +240,12 @@ interface ManualTransactionSheetProps {
    * transaction without one.
    */
   startOnCategory?: boolean
+  /**
+   * Adding an expense paid for someone (the « + » sheet's « J’ai payé pour
+   * quelqu’un », #710): once its options are reached, « J’ai payé pour
+   * quelqu’un » opens by itself.
+   */
+  startSharing?: boolean
 }
 
 /**
@@ -277,6 +283,7 @@ export function ManualTransactionSheet({
   item,
   actions,
   startOnCategory = false,
+  startSharing = false,
 }: ManualTransactionSheetProps) {
   const isMobile = useIsMobile()
   const queryClient = useQueryClient()
@@ -328,6 +335,8 @@ export function ManualTransactionSheet({
   const transferSides = useRef<string[]>([])
   /** Adding a transfer (#398): the account it goes to (« Vers »). */
   const [toAccountId, setToAccountId] = useState('')
+  /** « J’ai payé pour quelqu’un » still to open on reaching the options. */
+  const shareOnOptions = useRef(false)
   /** Opened by « Classer » and still on its categories: a tap saves. */
   const [quickFile, setQuickFile] = useState(false)
   /** The fields as the edit opened: what ✓ compares with. */
@@ -444,11 +453,20 @@ export function ManualTransactionSheet({
     setPartPeople(2)
     setPartTyped('')
     setToAccountId('')
+    shareOnOptions.current = !item && startSharing
     setPickingDay(false)
     setQuickFile(Boolean(item) && startOnCategory)
     setSubmitted(false)
     // Only on opening: an edit applied by a detour must not reset the form.
   }, [open])
+
+  // Paid for someone (#710): its options open on who shares it, once.
+  useEffect(() => {
+    if (step !== 'options' || !shareOnOptions.current) return
+    shareOnOptions.current = false
+    if (kind === 'expense' && payer === null) setDetour('share')
+    // Only when the step changes: a later return to the options stays there.
+  }, [step])
 
   // A new expense needs a category: the most used one by default.
   // Other kinds may stay without one (the review queue). Functional updates:

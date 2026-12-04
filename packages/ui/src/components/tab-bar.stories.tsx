@@ -19,7 +19,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'The phone’s navigation at the bottom of the screen (#709, the owner’s « B · Le + au centre »): chrome glass like the header with its shadow above, five equal places, the current one in the light blue of `--month-band` with a primary icon, a count astride the icon’s pill, and the « + » as a round solid key in the middle. It clears the home indicator (`env(safe-area-inset-bottom)`) and sits in the layout’s flow, under the page’s scrolling area. Pass router `Link`s with `asChild`.',
+          'The phone’s navigation (#709, the owner’s « B · Le + au centre » in the look « C · Capsule flottante », the + « C1 · Dans la capsule »): a frosted capsule floating over the bottom of the page, five equal places, the current one’s icon in primary lifted with a little bounce and a dot sliding under it on a spring, a count astride an icon, and the « + » a round solid key inside the capsule that turns into ✕ while its sheet is open. It clears the home indicator (`env(safe-area-inset-bottom)`); place it in a positioned box over the scrolling area. Pass router `Link`s with `asChild`.',
       },
     },
   },
@@ -30,7 +30,7 @@ type Story = StoryObj<typeof meta>
 
 function Bar({ count = 3 }: { count?: number }) {
   return (
-    <div className="bg-background flex h-[420px] flex-col">
+    <div className="bg-background relative flex h-[420px] flex-col">
       <div className="flex-1 space-y-3 p-4">
         <div className="glass-card rounded-card h-24" />
         <div className="glass-card rounded-card h-24" />
@@ -63,6 +63,13 @@ export const Default: Story = {
     await expect(
       within(nav).getByRole('button', { name: 'Ajouter' }),
     ).toBeVisible()
+    // The dot sits under the current place.
+    const dot = canvasElement.querySelector('[data-slot=tab-bar-dot]')
+    const first = (links[0] as HTMLElement).getBoundingClientRect()
+    const dotBox = (dot as HTMLElement).getBoundingClientRect()
+    await expect(
+      Math.abs(dotBox.left + dotBox.width / 2 - (first.left + first.width / 2)),
+    ).toBeLessThan(2)
     // Every place at least 44px to the touch, the same width.
     for (const link of links) {
       const box = link.getBoundingClientRect()

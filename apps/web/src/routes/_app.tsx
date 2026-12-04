@@ -65,7 +65,8 @@ function AppLayout() {
         <AppHeader user={currentUser} />
         <div className="flex min-h-0 min-w-0 flex-1">
           <AppSidebar />
-          <SidebarInset className="min-h-0 min-w-0">
+          {/* Positioned: the phone's tab bar floats at its bottom (#709). */}
+          <SidebarInset className="relative min-h-0 min-w-0">
             {/* The one area that scrolls (#418): sticky elements inside it
                 stick to its top (`top-0`), sticky bottom bars to the
                 window's bottom. `relative`: what a page positions absolutely
@@ -83,7 +84,7 @@ function AppLayout() {
               {/* The skip link's target (`AppHeader`): focused, the keys
                   scroll this area. The same space above the page's title on
                   every page and width (#418); the end clears the home
-                  indicator (the tab bar does on phones, #709), the body no
+                  indicator, and on phones the tab bar (#709), the body no
                   longer padding it. */}
               <div
                 id="main-content"
@@ -93,10 +94,11 @@ function AppLayout() {
                 <Outlet />
               </div>
             </div>
+            {/* The phone's navigation, a capsule floating over the end of
+                the page, which scrolls under it (#709). */}
+            <AppTabBar />
           </SidebarInset>
         </div>
-        {/* The phone's navigation, under the page's area (#709). */}
-        <AppTabBar />
       </PageActionsSlotProvider>
       {/* Install Capi, or open it in the installed app (#539). */}
       <InstallPrompt />

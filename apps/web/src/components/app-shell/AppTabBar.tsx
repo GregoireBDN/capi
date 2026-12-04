@@ -2,21 +2,21 @@ import { Link, useRouterState } from '@tanstack/react-router'
 import { useState } from 'react'
 import { LayoutGridIcon, PlusIcon } from 'lucide-react'
 import { TabBar, TabBarAction, TabBarLink } from '@capi/ui'
-import { ManualTransactionSheet } from '#/components/expenses/ManualTransactionSheet'
 import { useReviewCount } from '#/lib/review-count'
 import { ROUTES } from '#/lib/routes'
+import { AddSheet } from './AddSheet'
 import { PHONE_TABS, carriedMonth, currentPhoneTab } from './nav-items'
 import type { NavItem } from './nav-items'
 
 /**
- * The phone's navigation (#709, the owner's « B · Le + au centre »), below
- * `md` only, under the page's scrolling area: Accueil, Mouvements (with the
+ * The phone's navigation (#709, the owner's « B · Le + au centre » in the
+ * look « C · Capsule flottante »), below `md` only, floating over the end
+ * of the page's scrolling area: Accueil, Mouvements (with the
  * « À revoir » count), the « + », Budget and Menu, whose screen holds every
  * other page as a tile (`MenuPage`). From `md` up the sidebar is the
  * navigation (`AppSidebar`).
  *
- * The « + » adds an expense for now (`ManualTransactionSheet`); its own
- * « Ajouter » sheet comes with #710.
+ * The « + » opens « Ajouter » (`AddSheet`, #710): what to add, as tiles.
  */
 export function AppTabBar() {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
@@ -53,6 +53,7 @@ export function AppTabBar() {
         <TabBarAction
           icon={<PlusIcon aria-hidden />}
           label="Ajouter"
+          aria-expanded={adding}
           onClick={() => setAdding(true)}
         />
         {after.map(tab)}
@@ -65,7 +66,7 @@ export function AppTabBar() {
           <Link to={ROUTES.menu} />
         </TabBarLink>
       </TabBar>
-      <ManualTransactionSheet open={adding} onOpenChange={setAdding} />
+      <AddSheet open={adding} onOpenChange={setAdding} />
     </>
   )
 }

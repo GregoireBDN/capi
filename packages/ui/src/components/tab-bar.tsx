@@ -37,13 +37,8 @@ type TabBarActionProps = Omit<React.ComponentProps<'button'>, 'children'> & {
  * STYLE
  * ========================================================================= */
 
-/**
- * The icon's pill: 32px high, as wide as a thumb. The current tab fills it
- * with `--month-band`, the light blue of the month's tab and of the
- * sidebar's current page (#505); its icon turns primary.
- */
-const PILL =
-  'relative flex h-[32px] w-[56px] items-center justify-center rounded-full transition-colors [&_svg]:size-[22px] [&_svg]:shrink-0'
+/** An iOS-like spring: a short overshoot, then rest (#709). */
+const SPRING = 'cubic-bezier(0.34,1.4,0.64,1)'
 
 /* ============================================================================
  * COMPONENTS
@@ -51,30 +46,51 @@ const PILL =
 
 /**
  * Tab Bar
- * The phone's navigation at the bottom of the screen (#709, the owner's
- * « B · Le + au centre »): chrome glass like the header, its shadow above,
- * five equal places, the home indicator kept clear
- * (`env(safe-area-inset-bottom)`). Give the `nav` an `aria-label`. It sits
- * in the layout's flow, under the page's scrolling area, never over it.
+ * The phone's navigation (#709, the owner's « C · Capsule flottante »): a
+ * frosted capsule floating above the bottom of the page, which scrolls under
+ * it; five equal places, a dot under the current one that slides there on
+ * a spring, the home indicator kept clear (`env(safe-area-inset-bottom)`).
+ * Place it at the bottom of a positioned box over the page's scrolling
+ * area; the page keeps its end clear of it. Give the `nav` an `aria-label`.
  * Marked as a bottom bar: toasts rise above it (`toast-clearance`).
  */
 function TabBar({ className, children, ...props }: TabBarProps) {
+  const items = React.Children.toArray(children).filter(React.isValidElement)
+  const current = items.findIndex(
+    (item) => (item.props as { active?: boolean }).active === true,
+  )
   return (
     <nav
       data-slot="tab-bar"
-      data-sticky-bottom-bar
       className={cn(
-        'glass-chrome-bottom @container/tab-bar relative z-20 shrink-0 px-0.5 pt-1.5 pb-[max(0.25rem,env(safe-area-inset-bottom))]',
+        '@container/tab-bar pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] @max-[22rem]/tab-bar:px-2',
         className,
       )}
       {...props}
     >
-      <ul className="mx-auto grid max-w-md grid-cols-5 items-start">
-        {React.Children.map(children, (child) =>
-          child ? (
-            <li className="flex min-w-0 justify-center">{child}</li>
-          ) : null,
+      <ul
+        data-sticky-bottom-bar
+        className="glass-panel pointer-events-auto relative mx-auto grid max-w-md grid-cols-5 items-center rounded-[1.6rem] px-1 pt-1.5 pb-2.5 @max-[22rem]/tab-bar:px-0"
+      >
+        {current >= 0 && (
+          // The dot under the current place, one fifth wide, moved by its slot.
+          <span
+            aria-hidden
+            data-slot="tab-bar-dot"
+            className="pointer-events-none absolute bottom-[5px] left-1 flex w-[calc((100%-0.5rem)/5)] justify-center transition-transform duration-[420ms] motion-reduce:transition-none"
+            style={{
+              transform: `translateX(${current * 100}%)`,
+              transitionTimingFunction: SPRING.replaceAll(',', ', '),
+            }}
+          >
+            <span className="bg-primary size-[5px] rounded-full" />
+          </span>
         )}
+        {items.map((child, index) => (
+          <li key={index} className="flex min-w-0 justify-center">
+            {child}
+          </li>
+        ))}
       </ul>
     </nav>
   )
@@ -82,10 +98,12 @@ function TabBar({ className, children, ...props }: TabBarProps) {
 
 /**
  * Tab Bar Link
- * One place: its icon in a pill, its name under it (11px, 10.5px and tighter
- * where the bar is narrower than 352px, so a fifth of 320px holds
- * « Mouvements » whole), at least 44px to the touch. A count
- * sits astride the pill's top-right corner (`NotificationCount`).
+ * One place: its icon, its name under it (11px; 10.5px and tighter where
+ * the bar is narrower than 352px, so a fifth of the capsule at 320px holds
+ * « Mouvements » whole), at least 44px to the touch. The current one is in
+ * the text colour, semi-bold, its icon in primary, lifted with a little
+ * bounce. A count sits astride the icon's top-right corner
+ * (`NotificationCount`).
  */
 function TabBarLink({
   icon,
@@ -102,24 +120,30 @@ function TabBarLink({
   const content = (
     <>
       <span
-        data-slot="tab-bar-pill"
-        className={cn(
-          PILL,
-          'group-hover/tab:bg-glass-fill',
-          'group-data-active/tab:bg-month-band group-data-active/tab:[&_svg]:text-primary',
-        )}
+        data-slot="tab-bar-icon"
+        className="relative flex h-[28px] w-[44px] items-center justify-center [&_svg]:size-[22px] [&_svg]:shrink-0"
       >
-        {icon}
+        {/* Keyed on the state, so the lift replays on every arrival. */}
+        <span
+          key={String(active)}
+          className={cn(
+            'flex',
+            active &&
+              '-translate-y-[2px] animate-[tab-bar-rise_420ms_cubic-bezier(0.34,1.4,0.64,1)] motion-reduce:animate-none [&_svg]:text-primary [&_svg]:[stroke-width:2.4]',
+          )}
+        >
+          {icon}
+        </span>
         {count !== undefined && count > 0 && (
           <NotificationCount
             value={count}
             label={countLabel ?? ''}
-            radius="16px"
-            className="ring-glass-chrome"
+            radius="14px"
+            className="ring-glass-panel"
           />
         )}
       </span>
-      <span className="text-[11px] leading-none font-medium tracking-[-0.01em] whitespace-nowrap @max-[22rem]/tab-bar:text-[10.5px] @max-[22rem]/tab-bar:tracking-[-0.025em] group-data-active/tab:font-semibold">
+      <span className="text-[11px] leading-none font-medium tracking-[-0.01em] whitespace-nowrap @max-[22rem]/tab-bar:text-[10px] @max-[22rem]/tab-bar:tracking-[-0.045em] group-data-active/tab:font-semibold">
         {label}
       </span>
     </>
@@ -130,7 +154,7 @@ function TabBarLink({
       data-active={active || undefined}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'group/tab text-glass-muted-foreground relative flex min-h-11 w-full min-w-0 flex-col items-center gap-1 rounded-control pb-1 no-underline select-none',
+        'group/tab text-glass-muted-foreground relative flex min-h-11 w-full min-w-0 flex-col items-center gap-1 rounded-control no-underline select-none',
         'data-active:text-foreground',
         'focus-visible:ring-ring/50 outline-none focus-visible:ring-3',
         className,
@@ -147,8 +171,10 @@ function TabBarLink({
 /**
  * Tab Bar Action
  * The place in the middle that acts instead of navigating (the « + »,
- * #709): a round solid key in the primary colour, 48px, its shadow of its
- * own colour (`glass-solid`), named for screen readers only.
+ * #709): a round solid key in the primary colour inside the capsule, 46px,
+ * its shadow of its own colour (`glass-solid`), named for screen readers
+ * only. Its icon turns a quarter on a spring into a ✕ while what it opens
+ * is open (`aria-expanded`).
  */
 function TabBarAction({
   icon,
@@ -164,8 +190,9 @@ function TabBarAction({
       aria-label={label}
       title={label}
       className={cn(
-        'bg-primary text-primary-foreground glass-solid flex size-[48px] shrink-0 items-center justify-center rounded-full select-none [&_svg]:size-[26px]',
-        'hover:bg-primary/90 active:translate-y-px active:shadow-none',
+        'bg-primary text-primary-foreground glass-solid flex size-[46px] shrink-0 items-center justify-center rounded-full select-none [&_svg]:size-[26px]',
+        '[&_svg]:transition-transform [&_svg]:duration-[320ms] [&_svg]:ease-[cubic-bezier(0.34,1.4,0.64,1)] aria-expanded:[&_svg]:rotate-45 motion-reduce:[&_svg]:transition-none',
+        'hover:bg-primary/90 transition-transform active:scale-95',
         'focus-visible:ring-ring/50 outline-none focus-visible:ring-3',
         className,
       )}

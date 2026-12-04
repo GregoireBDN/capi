@@ -366,9 +366,32 @@ describe('App shell sidebar (< md)', () => {
     // Accueil is current on the dashboard.
     expect(links[0]).toHaveAttribute('aria-current', 'page')
     // The « À revoir » count sits on Mouvements.
+    expect(await within(links[1]).findByText('12')).toBeInTheDocument()
+  })
+
+  it('opens « Ajouter » from the + with what can be added (#710)', async () => {
+    const ue = userEvent.setup()
+    await renderShell(false)
+    const bar = screen.getByRole('navigation', { name: 'Navigation' })
+    const plus = within(bar).getByRole('button', { name: 'Ajouter' })
+    expect(plus).toHaveAttribute('aria-expanded', 'false')
+    await ue.click(plus)
+    const sheet = await screen.findByRole('dialog', { name: 'Ajouter' })
     expect(
-      await within(links[1]).findByText('12'),
-    ).toBeInTheDocument()
+      within(sheet)
+        .getAllByRole('button')
+        .map((button) => button.textContent)
+        .filter((text) => text !== ''),
+    ).toEqual(
+      expect.arrayContaining([
+        'Dépense',
+        'Revenu',
+        'Virement',
+        'Payé pour quelqu’un',
+        'Importer un relevé',
+      ]),
+    )
+    expect(plus).toHaveAttribute('aria-expanded', 'true')
   })
 
   it('keeps « Mouvements » current on Opérations, its sub-page', async () => {
