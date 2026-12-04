@@ -186,6 +186,22 @@ export const owedToMeTool = defineTool({
           : []),
         '',
         ...section(`Il vous doit`, detail.owedToMe),
+        // Noted by the linked person, not linked to an expense yet (#705).
+        ...(detail.pendingClaims.length > 0
+          ? [
+              'Noté par l’autre, à relier à une de vos dépenses (dans l’app) :',
+              ...detail.pendingClaims.map(
+                (claim) =>
+                  `- ${frenchDate(claim.bookedOn)} · ${claim.title} · ${euros(claim.amountCents)} · ${
+                    claim.state === 'accepted'
+                      ? 'd’accord'
+                      : claim.state === 'disputed'
+                        ? `contesté « ${claim.disputeNote ?? ''} »`
+                        : 'nouveau'
+                  }${claim.guess ? ` · sans doute ${claim.guess.label} du ${frenchDate(claim.guess.bookingDate)}` : ''}`,
+              ),
+            ]
+          : []),
         '',
         ...section(`Vous lui devez`, detail.iOwe),
         ...(detail.offsets.length > 0
