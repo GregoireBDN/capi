@@ -135,7 +135,9 @@ describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
       )
       insert into dashboard_widget_categories (user_id, widget_id, category_id, position)
       select ${friend}, widget.id, categories.id, 0
-        from widget, categories where categories.user_id = ${friend} limit 1
+        from widget, categories
+       where categories.user_id = ${friend} and categories.kind = 'expense'
+       limit 1
     `)
     await tx.execute(sql`
       with widget as (
