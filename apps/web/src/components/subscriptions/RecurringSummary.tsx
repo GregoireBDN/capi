@@ -73,10 +73,12 @@ export function RecurringSummary({
       value={formatCents(monthlyCents)}
     >
       {upcoming.length > 0 && (
-        // Scrolls inside the card, never the page (320px).
+        // Scrolls inside the card, never the page (320px). `relative` keeps
+        // each item's `sr-only` text inside the scroller: positioned against
+        // the card, it widened the page (586px at 320px, #684).
         <ol
           aria-label="Prochains prélèvements"
-          className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1"
+          className="relative -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1"
         >
           {upcoming.map(({ key, date, item, last }) => (
             <li

@@ -60,7 +60,7 @@ function listLines(list: OwedListDto): string[] {
   if (list.contacts.length === 0) return ['- personne']
   const lines = list.contacts.map(
     (row) =>
-      `- ${row.name} : ${euros(row.owedCents)} (${row.openCount} dépense${row.openCount > 1 ? 's' : ''}${age(row)})${net(row)}`,
+      `- ${row.name}${row.linked ? ' (relié à son compte Capi)' : ''} : ${euros(row.owedCents)} (${row.openCount} dépense${row.openCount > 1 ? 's' : ''}${age(row)})${net(row)}${row.newCount > 0 ? ` · ${row.newCount} nouvelle${row.newCount > 1 ? 's' : ''} à confirmer` : ''}`,
   )
   if (list.settled.length > 0) {
     lines.push(`Tout réglé : ${list.settled.map((r) => r.name).join(', ')}`)
@@ -84,9 +84,13 @@ export function itemLine(item: ReceivableDto): string {
   const offsetCents = item.payments
     .filter((p) => p.offsetId !== null)
     .reduce((total, p) => total + p.amountCents, 0)
+  // What the linked person settled on their side (#561).
+  const mirroredCents = item.payments
+    .filter((p) => p.mirrored)
+    .reduce((total, p) => total + p.amountCents, 0)
   const settled = [
     item.repaidCents > 0
-      ? `reçu ${euros(item.repaidCents)}${offsetCents > 0 ? ` dont ${euros(offsetCents)} compensés` : ''}`
+      ? `reçu ${euros(item.repaidCents)}${offsetCents > 0 ? ` dont ${euros(offsetCents)} compensés` : ''}${mirroredCents > 0 ? ` dont ${euros(mirroredCents)} réglés de son côté` : ''}`
       : null,
     item.forgivenCents > 0 ? `abandonné ${euros(item.forgivenCents)}` : null,
   ].filter(Boolean)
@@ -101,14 +105,32 @@ export function itemLine(item: ReceivableDto): string {
         : `reste ${euros(item.leftCents)}${detail}`
   const bill =
     item.billCents !== null ? ` · addition ${euros(item.billCents)}` : ''
-  return `- ${frenchDate(item.bookingDate)} · ${item.label} · ${item.category?.name ?? 'sans catégorie'} · ${euros(item.amountCents)}${bill} · ${state} · id ${item.id}`
+  return `- ${frenchDate(item.bookingDate)} · ${item.label} · ${item.category?.name ?? 'sans catégorie'} · ${euros(item.amountCents)}${bill} · ${state}${sharedText(item)} · id ${item.id}`
+}
+
+/** What a linked person said about an item (#561), else nothing. */
+function sharedText(item: ReceivableDto): string {
+  const shared = item.shared
+  if (!shared) return ''
+  if (shared.removed) return ` · retiré par ${shared.otherName}`
+  const answer =
+    shared.state === 'accepted'
+      ? 'd’accord'
+      : shared.state === 'disputed'
+        ? `contesté « ${shared.disputeNote ?? ''} »`
+        : shared.notedBy === 'me'
+          ? 'pas encore vu'
+          : 'nouveau, à confirmer'
+  return shared.notedBy === 'me'
+    ? ` · partagé avec ${shared.otherName} (« ${shared.title} ») : ${answer}`
+    : ` · noté par ${shared.otherName} : ${answer}`
 }
 
 export const owedToMeTool = defineTool({
   name: 'owed_to_me',
   title: 'Ce qu’on me doit et ce que je dois',
   description:
-    'Money owed between the owner and others: « Ce qu’on me doit » and « ce que je dois » per person (age of the oldest open item, net position when owed both ways), offsets to propose (« Compenser », done in the app) and this month’s expected repayments from shared recurring items. With `contact`: that person’s open items with their ids (for link_repayment) and offsets. Outside the net worth; statistics already count only the owner’s part, and a linked repayment or offset is neither income nor spending.',
+    'Money owed between the owner and others: « Ce qu’on me doit » and « ce que je dois » per person (oldest open item’s age, net position both ways, links), offsets to propose (« Compenser », done in the app) and this month’s expected repayments from shared recurring items. With `contact`: that person’s open items with their ids (for link_repayment) and offsets. Outside the net worth; statistics already count only the owner’s part, and a linked repayment or offset is neither income nor spending.',
   inputSchema: {
     contact: z
       .string()
@@ -141,8 +163,15 @@ export const owedToMeTool = defineTool({
           : []),
       ]
       const balance = detail.contact.owedToMeCents - detail.contact.iOweCents
+      const link = detail.contact.link
       return [
-        `${detail.contact.name}`,
+        `${detail.contact.name}${
+          link === null
+            ? ''
+            : link.state === 'linked'
+              ? ` (relié au compte Capi de ${link.userName ?? '?'} : ce que l’un note, l’autre le voit)`
+              : ' (demande de liaison envoyée, en attente)'
+        }`,
         `Net : ${
           balance === 0
             ? 'quittes'
@@ -157,6 +186,22 @@ export const owedToMeTool = defineTool({
           : []),
         '',
         ...section(`Il vous doit`, detail.owedToMe),
+        // Noted by the linked person, not linked to an expense yet (#705).
+        ...(detail.pendingClaims.length > 0
+          ? [
+              'Noté par l’autre, à relier à une de vos dépenses (dans l’app) :',
+              ...detail.pendingClaims.map(
+                (claim) =>
+                  `- ${frenchDate(claim.bookedOn)} · ${claim.title} · ${euros(claim.amountCents)} · ${
+                    claim.state === 'accepted'
+                      ? 'd’accord'
+                      : claim.state === 'disputed'
+                        ? `contesté « ${claim.disputeNote ?? ''} »`
+                        : 'nouveau'
+                  }${claim.guess ? ` · sans doute ${claim.guess.label} du ${frenchDate(claim.guess.bookingDate)}` : ''}`,
+              ),
+            ]
+          : []),
         '',
         ...section(`Vous lui devez`, detail.iOwe),
         ...(detail.offsets.length > 0
@@ -201,6 +246,13 @@ export const owedToMeTool = defineTool({
       ...listLines(summary.iOwe),
       ...(summary.offers.length > 0
         ? ['', 'À compenser :', ...summary.offers.map(offerLine)]
+        : []),
+      ...(summary.linkRequests.length > 0
+        ? [
+            '',
+            'Demandes de liaison (à accepter dans l’app) :',
+            ...summary.linkRequests.map((r) => `- ${r.fromName}`),
+          ]
         : []),
       ...(expected.length > 0
         ? [

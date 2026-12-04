@@ -23,6 +23,8 @@ export type PrivacyFact = {
   title: string
   /** The whole answer, a sentence or two. */
   detail: string
+  /** A few words, for the sheet before a first import (#670). */
+  brief: string
 }
 
 /**
@@ -36,6 +38,7 @@ export const PRIVACY_FACTS: PrivacyFact[] = [
     icon: DatabaseIcon,
     tone: 'primary',
     title: 'Vos relevés',
+    brief: 'Opérations, soldes, budgets, placements.',
     detail:
       'Les relevés que vous importez, vos opérations, soldes, budgets, enveloppes, placements et contacts, et la clé publique de vos portefeuilles crypto.',
   },
@@ -44,6 +47,7 @@ export const PRIVACY_FACTS: PrivacyFact[] = [
     icon: MapPinIcon,
     tone: 'info',
     title: 'En Europe',
+    brief: 'Serveur et copies chiffrées dans l’UE.',
     detail:
       'Sur un serveur loué dans l’Union européenne. Chaque nuit, une copie chiffrée part chez un second hébergeur, lui aussi dans l’Union européenne.',
   },
@@ -51,15 +55,17 @@ export const PRIVACY_FACTS: PrivacyFact[] = [
     key: 'who',
     icon: EyeIcon,
     tone: 'warning',
-    title: 'L’admin',
+    title: 'Personne d’autre',
+    brief: 'Ni l’admin ni les autres ne les consultent.',
     detail:
-      'La personne qui gère le serveur, celle qui vous a invité, peut techniquement tout lire. Les autres utilisateurs ne voient jamais vos données, seulement ce que vous partagez avec eux.',
+      'La personne qui gère le serveur ne consulte pas vos données, sauf si vous lui demandez de l’aide. Comme tout hébergeur, elle en a techniquement les moyens. Les autres utilisateurs ne voient jamais vos données, seulement ce que vous partagez avec eux.',
   },
   {
     key: 'tracking',
     icon: ShieldCheckIcon,
     tone: 'success',
     title: 'Aucun traceur',
+    brief: 'Ni statistiques, ni publicité.',
     detail:
       'Aucune statistique d’usage, aucune publicité. Les cours des cryptos sont demandés sans vos quantités ni vos montants.',
   },
@@ -68,6 +74,7 @@ export const PRIVACY_FACTS: PrivacyFact[] = [
     icon: BotIcon,
     tone: 'muted',
     title: 'Claude, au choix',
+    brief: 'Seulement si vous le branchez.',
     detail:
       'Si vous branchez Claude (Réglages › Claude et accès), ce qu’il lit de vos comptes passe par Anthropic. Sans ce branchement, rien ne sort du serveur.',
   },
@@ -76,6 +83,7 @@ export const PRIVACY_FACTS: PrivacyFact[] = [
     icon: ClockIcon,
     tone: 'danger',
     title: `${BACKUP_RETENTION_MONTHS} mois de copies`,
+    brief: `Gardées ${BACKUP_RETENTION_MONTHS} mois après suppression du compte.`,
     detail: `Vos données restent tant que votre compte existe. Une fois le compte supprimé, les copies de sauvegarde en gardent une trace jusqu’à ${BACKUP_RETENTION_MONTHS} mois.`,
   },
 ]

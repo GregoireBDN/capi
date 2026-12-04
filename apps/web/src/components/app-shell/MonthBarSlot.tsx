@@ -1,6 +1,7 @@
 import { cn } from '@capi/ui'
 import { useMatches } from '@tanstack/react-router'
 import { useSetPageMonthSlot } from './page-actions'
+import { BudgetTabs } from '#/components/budget/BudgetTabs'
 import { MovementsTabs } from '#/components/spending/MovementsTabs'
 
 /**
@@ -10,24 +11,26 @@ import { MovementsTabs } from '#/components/spending/MovementsTabs'
  * #505). `MonthNavigator` renders into it through a portal. A month
  * page's route declares `staticData.monthBar`, so the bar's room is kept
  * from the first render until its month is in (`data-month-placeholder`,
- * hidden by `globals.css` then): nothing moves on load. On Mouvements
- * and Opérations, the two tabs « Résumé · Opérations » come first
- * (#498, `staticData.movementsTab`): before the month in the same bar
- * on a computer, a bar of their own above it on a phone (#505).
+ * hidden by `globals.css` then): nothing moves on load. A page with two
+ * tabs (`staticData.pageTabs`: Mouvements « Résumé · Opérations », #498;
+ * Budget « Budget · Abonnements », #711) has them first: before the month
+ * in the same bar on a computer, a bar of their own above it on a phone
+ * (#505); alone on a tab without a month (Abonnements).
  */
 export function MonthBarSlot() {
   const setMonthSlot = useSetPageMonthSlot()
   const monthPage = useMatches({
     select: (matches) => matches.some((match) => match.staticData.monthBar),
   })
-  // Mouvements' two tabs above its month (#498), with the month in the URL.
+  // The page's two tabs above its month (#498, #711), with the month in
+  // the URL.
   const tabs = useMatches({
     select: (matches) => {
-      const match = matches.find((m) => m.staticData.movementsTab)
-      if (!match?.staticData.movementsTab) return null
+      const match = matches.find((m) => m.staticData.pageTabs)
+      if (!match?.staticData.pageTabs) return null
       const search = match.search as { month?: unknown }
       return {
-        current: match.staticData.movementsTab,
+        ...match.staticData.pageTabs,
         month: typeof search.month === 'string' ? search.month : undefined,
       }
     },
@@ -36,10 +39,10 @@ export function MonthBarSlot() {
     <div
       data-month-bar={monthPage || undefined}
       // Shown on a month page only: once its month is in, or keeping its
-      // room until then. Not part of the header (the owner, #505): the
+      // room until then; and on a page with tabs (#711). Not part of the header (the owner, #505): the
       // toolbar's bars are the top of the page, above its title, and
       // scroll with it.
-      className="relative z-10 hidden shrink-0 has-[[data-month-placeholder]]:block has-[[data-page-month]:not(:empty)]:block"
+      className="relative z-10 hidden shrink-0 has-[[data-month-placeholder]]:block has-[[data-page-month]:not(:empty)]:block has-[[data-slot=page-tabs]]:block"
     >
       {/* The month's toolbar (#505, the owner's « barre d'outils + état »),
           as wide as the page's content: two white bars, the page's tabs then
@@ -50,14 +53,28 @@ export function MonthBarSlot() {
       <div className="mx-auto w-full max-w-5xl px-4 pt-4 sm:px-6">
         <div
           data-slot="month-toolbar-bar"
-          className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3"
+          // Side by side as long as the month keeps room for ‹ · month · ›
+          // (12rem); under the tabs otherwise, as on a phone held sideways
+          // beside the sidebar (844px, #684).
+          className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center md:gap-3"
         >
           {tabs && (
             <div className={cn(BAR, 'md:w-[15rem] md:shrink-0')}>
-              <MovementsTabs current={tabs.current} month={tabs.month} />
+              {tabs.page === 'movements' ? (
+                <MovementsTabs current={tabs.tab} month={tabs.month} />
+              ) : (
+                <BudgetTabs current={tabs.tab} month={tabs.month} />
+              )}
             </div>
           )}
-          <div className={cn(BAR, 'md:min-w-0 md:flex-1')}>
+          <div
+            className={cn(
+              BAR,
+              'md:min-w-[12rem] md:flex-1',
+              // No empty bar beside a tab without a month (Abonnements, #711).
+              'has-[[data-page-month]:empty]:not-has-[[data-month-placeholder]]:hidden',
+            )}
+          >
             <div
               ref={setMonthSlot}
               data-page-month

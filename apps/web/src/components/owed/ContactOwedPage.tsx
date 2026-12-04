@@ -1,4 +1,5 @@
 import {
+  Badge,
   Button,
   Card,
   CardContent,
@@ -15,6 +16,7 @@ import { Link } from '@tanstack/react-router'
 import {
   ArrowLeftRightIcon,
   CheckIcon,
+  Link2Icon,
   ReceiptTextIcon,
   RepeatIcon,
   RotateCcwIcon,
@@ -47,6 +49,9 @@ import {
   undoOffset,
   updateContact,
 } from './queries'
+import { isNewForMe, SharedState } from './LinkedClaim'
+import { AskLinkSheet, LinkStatus } from './LinkSheets'
+import { PendingClaimRow, PendingClaimSheet } from './PendingClaim'
 import { ReceivableSheet } from './ReceivableSheet'
 
 /**
@@ -66,7 +71,9 @@ export function ContactOwedPage({
 }) {
   const detail = useQuery(contactOwedQuery(contactId))
   const [open, setOpen] = useState<ReceivableDto | null>(null)
+  const [pendingOpen, setPendingOpen] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
+  const [linking, setLinking] = useState(false)
   const back = {
     label: 'Dépenses partagées',
     to: ROUTES.owed,
@@ -102,16 +109,21 @@ export function ContactOwedPage({
       ...data.iOwe.open,
       ...data.iOwe.history,
     ].find((item) => item.id === open.id)
+  const pendingClaim =
+    data.pendingClaims.find((claim) => claim.claimId === pendingOpen) ?? null
   const sections = [
     {
       key: 'owed' as const,
       title: 'Il vous doit',
       data: data.owedToMe,
+      // Noted by the linked person, not linked to an expense yet (#705).
+      pending: data.pendingClaims,
     },
     {
       key: 'owe' as const,
       title: 'Vous lui devez',
       data: data.iOwe,
+      pending: [],
     },
   ]
   if (side === 'owe') sections.reverse()
@@ -127,8 +139,18 @@ export function ContactOwedPage({
             icon: <ReceiptTextIcon />,
             onSelect: () => setAdding(true),
           },
+          ...(contact.link === null && contact.archivedAt === null
+            ? [
+                {
+                  label: 'Relier à son compte Capi',
+                  icon: <Link2Icon />,
+                  onSelect: () => setLinking(true),
+                },
+              ]
+            : []),
         ]}
       />
+      <LinkStatus contact={contact} />
       <Card size="sm">
         <CardContent className="@container grid grid-cols-1 gap-2 @lg:grid-cols-2">
           <FigureTile
@@ -162,16 +184,26 @@ export function ContactOwedPage({
       )}
 
       {sections.map((section) =>
-        section.data.open.length + section.data.history.length === 0 ? null : (
+        section.data.open.length +
+          section.data.history.length +
+          section.pending.length ===
+        0 ? null : (
           <Card key={section.key} size="sm">
             <DashboardCardHeader title={section.title} />
             <CardContent>
               <ItemList>
-                {section.data.open.length > 0 && (
+                {section.data.open.length + section.pending.length > 0 && (
                   <ItemListGroup
                     title="À rembourser"
                     total={formatCents(section.data.totals.openCents)}
                   >
+                    {section.pending.map((claim) => (
+                      <PendingClaimRow
+                        key={claim.claimId}
+                        claim={claim}
+                        onOpen={(c) => setPendingOpen(c.claimId)}
+                      />
+                    ))}
                     {section.data.open.map((item) => (
                       <ItemRow key={item.id} item={item} onOpen={setOpen} />
                     ))}
@@ -209,6 +241,13 @@ export function ContactOwedPage({
         </p>
       )}
 
+      <PendingClaimSheet
+        claim={pendingClaim}
+        contactName={contact.name}
+        onOpenChange={(next) => {
+          if (!next) setPendingOpen(null)
+        }}
+      />
       <ReceivableSheet
         item={current ?? null}
         onOpenChange={(next) => {
@@ -219,6 +258,11 @@ export function ContactOwedPage({
         open={adding}
         onOpenChange={setAdding}
         initial={{ person: { contactId: contact.id, name: contact.name } }}
+      />
+      <AskLinkSheet
+        contact={contact}
+        open={linking}
+        onOpenChange={setLinking}
       />
     </div>
   )
@@ -355,8 +399,26 @@ function ItemRow({
         ) : undefined
       }
       iconClassName="bg-transparent"
-      title={item.label}
-      subtitle={`${formatCalendarDate(item.bookingDate)}${open ? '' : ` · ${stateText(item)}`}`}
+      title={
+        isNewForMe(item) ? (
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="min-w-0 truncate">{item.label}</span>
+            <Badge className="shrink-0">Nouveau</Badge>
+          </span>
+        ) : (
+          item.label
+        )
+      }
+      subtitle={
+        <>
+          {formatCalendarDate(item.bookingDate)}
+          {item.shared?.notedBy === 'them' ? ` · ${item.shared.otherName}` : ''}
+          {open ? '' : ` · ${stateText(item)}`}
+          {item.shared && (
+            <SharedState shared={item.shared} className="ml-2 align-middle" />
+          )}
+        </>
+      }
       value={
         <span
           className={cn(item.state === 'forgiven' && 'text-muted-foreground')}

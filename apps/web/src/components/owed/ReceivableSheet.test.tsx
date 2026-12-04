@@ -9,6 +9,8 @@ const api = vi.hoisted(() => ({
   receivablesControllerForgive: vi.fn(),
   receivablesControllerUnforgive: vi.fn(),
   transactionsControllerList: vi.fn(),
+  linkedControllerAgree: vi.fn(),
+  linkedControllerDispute: vi.fn(),
 }))
 vi.mock('#/api', () => api)
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
@@ -36,6 +38,7 @@ const item: ReceivableDto = {
   note: null,
   origin: 'manual',
   recurringItemId: null,
+  shared: null,
   payments: [
     {
       id: 'a0000000-0000-4000-8000-000000000030',
@@ -46,6 +49,7 @@ const item: ReceivableDto = {
       note: null,
       label: 'VIR SAM FICTIF',
       offsetId: null,
+      mirrored: false,
     },
   ],
 }
@@ -125,5 +129,94 @@ describe('ReceivableSheet, letting part go (#437)', () => {
     expect(
       screen.getByRole('button', { name: 'Lier un remboursement' }),
     ).toBeInTheDocument()
+  })
+})
+
+describe('ReceivableSheet, an item a linked person noted (#561)', () => {
+  const noted: ReceivableDto = {
+    ...item,
+    direction: 'i_owe',
+    contactName: 'Alex',
+    repaidCents: 0,
+    leftCents: 6000,
+    payments: [],
+    shared: {
+      notedBy: 'them',
+      otherName: 'Alex Fictif',
+      title: 'Pizzas',
+      state: 'new',
+      disputeNote: null,
+      removed: false,
+    },
+  }
+  beforeEach(() => {
+    api.linkedControllerAgree.mockReset()
+    api.linkedControllerAgree.mockResolvedValue(ok(noted))
+    api.linkedControllerDispute.mockReset()
+    api.linkedControllerDispute.mockResolvedValue(ok(noted))
+  })
+
+  it('answers « D’accord » in one tap, and never offers to let it go', async () => {
+    const user = userEvent.setup()
+    renderWithClient(<ReceivableSheet item={noted} onOpenChange={vi.fn()} />)
+    expect(screen.getByText('Noté par Alex Fictif')).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /ne veut pas être remboursé/ }),
+    ).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'D’accord' }))
+    expect(api.linkedControllerAgree).toHaveBeenCalledWith(
+      expect.objectContaining({ path: { id: noted.id } }),
+    )
+  })
+
+  it('disputes with a word for the other', async () => {
+    const user = userEvent.setup()
+    renderWithClient(<ReceivableSheet item={noted} onOpenChange={vi.fn()} />)
+    await user.click(screen.getByRole('button', { name: 'Contester' }))
+    await user.type(
+      screen.getByLabelText('Un mot pour Alex Fictif'),
+      'Déjà payé',
+    )
+    await user.click(
+      screen.getByRole('button', { name: 'Envoyer à Alex Fictif' }),
+    )
+    expect(api.linkedControllerDispute).toHaveBeenCalledWith(
+      expect.objectContaining({
+        path: { id: noted.id },
+        body: { note: 'Déjà payé' },
+      }),
+    )
+  })
+
+  it('shows the other’s answer on what the owner noted, and a repayment they made without « Délier »', () => {
+    renderWithClient(
+      <ReceivableSheet
+        item={{
+          ...item,
+          payments: [
+            { ...item.payments[0], mirrored: true, transactionId: null },
+          ],
+          shared: {
+            notedBy: 'me',
+            otherName: 'Sam Fictif',
+            title: 'Restaurants',
+            state: 'disputed',
+            disputeNote: 'Déjà payé',
+            removed: false,
+          },
+        }}
+        onOpenChange={vi.fn()}
+      />,
+    )
+    expect(text(document.body)).toContain('Partagé avec Sam Fictif')
+    expect(text(document.body)).toContain('contesté')
+    expect(text(document.body)).toContain('« Déjà payé »')
+    expect(screen.getByLabelText('Ce que Sam Fictif lit')).toHaveValue(
+      'Restaurants',
+    )
+    expect(text(screen.getByRole('list'))).toContain('Réglé chez Sam Fictif')
+    expect(
+      screen.queryByRole('button', { name: 'Délier' }),
+    ).not.toBeInTheDocument()
   })
 })

@@ -31,6 +31,15 @@ export const usersTable = pgTable('users', {
   emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
   role: userRoleEnum('role').notNull().default('user'),
   status: userStatusEnum('status').notNull().default('active'),
+  /**
+   * When the user said « J'ai compris » to the testers' notice shown before
+   * their first import (#670). Kept on the server so it is read once on every
+   * device; set once, never cleared or moved (trigger). The admin never sees
+   * the notice, so theirs stays null.
+   */
+  privacyNoticeSeenAt: timestamp('privacy_notice_seen_at', {
+    withTimezone: true,
+  }),
 })
 
 export const insertUserSchema = createInsertSchema(usersTable).omit({
@@ -58,6 +67,7 @@ export const publicUserColumns = {
   theme: usersTable.theme,
   emailVerifiedAt: usersTable.emailVerifiedAt,
   role: usersTable.role,
+  privacyNoticeSeenAt: usersTable.privacyNoticeSeenAt,
   createdAt: usersTable.createdAt,
   updatedAt: usersTable.updatedAt,
 }

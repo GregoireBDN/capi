@@ -497,11 +497,25 @@ function auditPage(min: { target: number; font: number; width: number }) {
     // The trend's value above a month's bar floats over the next months on
     // purpose: at 320px a column is narrower than « 1 k € » (#290, #410).
     if (el.closest('[data-slot=trend-value]')) continue
+    // A count astride the label's corner (« Opérations 9 », #505) sticks
+    // out on purpose: the label is measured without it.
+    const badges = [
+      ...el.querySelectorAll<HTMLElement>(
+        '[data-slot=count-pill],[data-slot=notification-count],[data-slot=notification-dot]',
+      ),
+    ].filter((badge) => getComputedStyle(badge).position === 'absolute')
+    const displays = badges.map((badge) => badge.style.display)
+    for (const badge of badges) badge.style.display = 'none'
     // Wider than itself, or sticking out of its parent's content box.
     let out = style.display !== 'inline' && el.scrollWidth > el.clientWidth + 1
-    // Nearest box that lays it out (skip inline / inline-flex wrappers).
+    badges.forEach((badge, i) => (badge.style.display = displays[i] ?? ''))
+    // Nearest box that lays it out (skip inline / inline-flex wrappers, and
+    // `display: contents` ones, which have no box: a grid's row, #684).
     let parent = el.parentElement
-    while (parent && getComputedStyle(parent).display.startsWith('inline'))
+    while (
+      parent &&
+      /^(inline|contents)/.test(getComputedStyle(parent).display)
+    )
       parent = parent.parentElement
     if (!out && parent) {
       const ps = getComputedStyle(parent)

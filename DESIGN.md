@@ -287,7 +287,7 @@ Motion is short and physical, like iOS. The `Sidebar`'s sheet, where it is used,
 - **Language:** French, for one owner. The interface says « vous ».
 - **Few words.** A row carries its name, an amount, maybe a bar and one short line; secondary facts become small icons and the words go in the detail sheet. Text-heavy cards are rejected.
 - **Capitalisation:** sentence case everywhere (« Nouvelle opération », « Bilan du mois »).
-- **Names that stay:** Comptes, Opérations, Mouvements (Résumé · Opérations), Budget, Abonnements, Épargne, Enveloppes, Dépenses partagées, Relevés, Bilan du mois, Réglages. One word per concept.
+- **Names that stay:** Comptes, Opérations, Mouvements (Résumé · Opérations), Budget (Budget · Abonnements), Épargne, Enveloppes, Dépenses partagées, Relevés, Bilan du mois, Réglages. One word per concept.
 - **Actions** are verbs naming the result (« Enregistrer », « Importer », « Compenser », « Résilier »), never « OK ».
 - **Empty states:** an icon, one short line, why, and the action that fixes it (`EmptyState`).
 - **Numbers and dates:** `1 234,56 €`, « 16 nov. », « Nov. 2026 » on a phone; amounts in cents until displayed; dates are calendar days, never shifted by a time zone.
@@ -367,6 +367,7 @@ components:
 - Do use the **glass utilities** (`glass-card`, `glass-panel`, `glass-chrome`, `glass-field`, `glass-solid`…). Don't hand-roll a background, a shadow or `bg-popover`.
 - Do blur **one layer** at a time (chrome or panel). Don't blur a card, a field, a button, or anything inside a panel.
 - Do make every target **44×44px** and fit **320px** without sideways scroll. Don't let an amount break across lines.
+- Do fix a squeezed row by **taking things out** (shorter state, the note in the sheet, a 36px key with a 44px touch area, the amount under the title). Don't trade an overflow for clutter: a title cut to two letters, keys bigger than the row, or one fact split over two lines is not a fix (#684).
 - Do centre labels on their **capitals** (`cap-trim`) and icons on their ink, to half a pixel. Don't dim an icon in a button: it takes the label's colour.
 - Do pair a status colour with an **icon or a word**. Don't rely on colour alone (green owed to me, orange I owe, red over budget all carry an icon).
 - Do take colours from the **tokens**. Don't add a hex value in a component; change `globals.css`, then regenerate this file.

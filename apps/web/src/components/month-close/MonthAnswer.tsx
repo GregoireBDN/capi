@@ -145,10 +145,12 @@ export function MonthAnswer({
         >
           <PiggyBankIcon aria-hidden className="size-[1rem]" />
         </span>
-        <div className="min-w-0 flex-1">
+        {/* The figure is sized on its column (`cqi`) under `text-3xl`: at
+            320px « −1 318 € » was wider than it (#684). */}
+        <div className="@container min-w-0 flex-1">
           <p
             className={cn(
-              'text-3xl leading-none font-bold whitespace-nowrap tabular-nums',
+              'text-[min(var(--text-3xl),18cqi)] leading-none font-bold whitespace-nowrap tabular-nums',
               saved >= 0 ? 'text-chart-delta-good' : 'text-chart-delta-bad',
             )}
           >
@@ -278,28 +280,32 @@ function CategoryRow({ category }: { category: ReportCategoryDto }) {
   const over =
     category.targetCents !== null && category.amountCents > category.targetCents
   return (
-    <li className="flex min-h-12 items-center gap-3 px-2 py-1">
+    <li className="flex min-h-12 items-center gap-2 px-1 py-1">
       <CategoryIcon
         icon={category.icon}
         color={category.color}
         fallback={category.categoryId === null ? CircleHelpIcon : undefined}
       />
-      <span className="min-w-0 flex-1 text-sm break-normal">
-        {categoryName(category)}
-      </span>
-      <span className="flex shrink-0 flex-col items-end gap-0.5">
-        <span
-          className={cn(
-            'text-sm font-semibold whitespace-nowrap tabular-nums',
-            over && 'text-chart-delta-bad',
-          )}
-        >
-          {formatWholeEuros(category.amountCents)}
+      {/* The amounts go under the name when both don't fit (320px, #684):
+          the name keeps its words. */}
+      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
+        <span className="flex-1 basis-0 text-sm break-normal">
+          {categoryName(category)}
         </span>
-        <Delta
-          cents={category.amountCents - category.previousAmountCents}
-          good={category.amountCents <= category.previousAmountCents}
-        />
+        <span className="ml-auto flex shrink-0 flex-col items-end gap-0.5">
+          <span
+            className={cn(
+              'text-sm font-semibold whitespace-nowrap tabular-nums',
+              over && 'text-chart-delta-bad',
+            )}
+          >
+            {formatWholeEuros(category.amountCents)}
+          </span>
+          <Delta
+            cents={category.amountCents - category.previousAmountCents}
+            good={category.amountCents <= category.previousAmountCents}
+          />
+        </span>
       </span>
     </li>
   )

@@ -8,7 +8,6 @@ import {
   LayoutDashboardIcon,
   NotebookPenIcon,
   PiggyBankIcon,
-  RepeatIcon,
   TargetIcon,
   UsersRoundIcon,
 } from 'lucide-react'
@@ -25,7 +24,6 @@ export interface NavItem {
     | 'budget'
     | 'monthReview'
     | 'yearReview'
-    | 'subscriptions'
     | 'savings'
     | 'owed'
     | 'crypto'
@@ -40,7 +38,8 @@ export interface NavItem {
   badge?: 'reviewCount' | 'owedTotal'
   /**
    * Sub-pages out of the sidebar whose current entry is this one (#393:
-   * Opérations, Mouvements' second tab since #498, highlights « Mouvements »).
+   * Opérations, Mouvements' second tab since #498, highlights « Mouvements »;
+   * Abonnements, Budget's second tab, highlights « Budget », #711).
    */
   alsoActiveOn?: readonly string[]
   /**
@@ -97,7 +96,7 @@ export function carriedMonth(
 /**
  * Main navigation of the authenticated app, in groups (#386, the owner's
  * direction « A »; #409): what the owner follows day to day (« Au quotidien »,
- * Abonnements included), what he holds, then the tools. Navigation only: Réglages (and Catégories, Règles, Claude et
+ * Abonnements inside Budget since #711), what he holds, then the tools. Navigation only: Réglages (and Catégories, Règles, Claude et
  * accès inside it) is reached from the account menu, the header's avatar.
  */
 export const NAV_GROUPS: readonly NavGroup[] = [
@@ -125,10 +124,12 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         alsoActiveOn: [ROUTES.transactions],
         tab: { label: 'Mouvements' },
       },
+      // Abonnements is its second tab (#711): it keeps « Budget » current.
       {
         label: 'Budget',
         to: ROUTES.budget,
         icon: TargetIcon,
+        alsoActiveOn: [ROUTES.subscriptions],
         tab: { label: 'Budget' },
       },
       {
@@ -143,12 +144,6 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         to: ROUTES.yearReview,
         icon: CalendarRangeIcon,
         tone: 'violet',
-      },
-      {
-        label: 'Abonnements',
-        to: ROUTES.subscriptions,
-        icon: RepeatIcon,
-        tone: 'orange',
       },
     ],
   },

@@ -4,11 +4,13 @@ import {
   Delete,
   HttpCode,
   Patch,
+  Post,
   UseGuards,
 } from '@nestjs/common'
 import {
   ApiBadRequestResponse,
   ApiBody,
+  ApiConflictResponse,
   ApiCookieAuth,
   ApiForbiddenResponse,
   ApiNoContentResponse,
@@ -48,15 +50,33 @@ export class ProfileController {
     return this.userService.update(sub, dto)
   }
 
+  @Post('privacy-notice')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: "Record that the testers' notice was read (#670)",
+    description:
+      'Shown once before a first import; read on every device after this. Idempotent: the first date stays.',
+  })
+  @ApiOkResponse({ type: UserDto })
+  markPrivacyNoticeSeen(
+    @CurrentUser() { sub }: { sub: string },
+  ): Promise<PublicUser> {
+    return this.userService.markPrivacyNoticeSeen(sub)
+  }
+
   @Delete()
   @HttpCode(204)
   @UseGuards(FreshAuthGuard)
   @ApiOperation({
     summary: 'Delete the signed-in user account',
     description:
-      'Needs a fresh session: a password or passkey sign-in within the last 5 minutes.',
+      'Deletes the account and every row it owns, in one transaction (#547). Needs a fresh session: a password or passkey sign-in within the last 5 minutes. Sign-up does not reopen, even when it was the last account.',
   })
   @ApiNoContentResponse()
+  @ApiConflictResponse({
+    description:
+      'The last admin cannot delete their account while other users exist.',
+  })
   @ApiForbiddenResponse({
     description:
       'Recent authentication required, or called with an access token.',

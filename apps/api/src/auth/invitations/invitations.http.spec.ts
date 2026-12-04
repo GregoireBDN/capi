@@ -18,6 +18,7 @@ import { EmailService } from '#/email/email.service'
 import * as schema from '#/database/schema'
 import { THROTTLE_LIMITS } from '#/throttle.config'
 import { usersTable } from '#/user/user.schema'
+import { instanceClaimTable } from '#/auth/auth.schema'
 import { invitationsTable } from './invitations.schema'
 
 /**
@@ -502,8 +503,10 @@ describe.skipIf(!process.env.DATABASE_URL)('Invitations (HTTP)', () => {
       await db
         .transaction(async (tx) => {
           currentTx = tx
-          // An empty instance, as on first boot (rolled back below).
+          // An empty instance, as on first boot (rolled back below): no
+          // user, and none ever (#547).
           await tx.delete(usersTable)
+          await tx.delete(instanceClaimTable)
           const res = await call('POST', '/api/auth/register', {
             payload: {
               email: 'first@example.test',

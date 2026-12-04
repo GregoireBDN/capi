@@ -65,6 +65,11 @@ import {
   type UpdateContactDto,
   type UpdateReceivableDto,
 } from './dto/owed.dto'
+import type {
+  ContactLinkInfoDto,
+  LinkPendingDto,
+  PendingClaimDto,
+} from './linked/linked.dto'
 import {
   type ChargeReceivable,
   expectedRepayments,
@@ -72,6 +77,13 @@ import {
 } from './expected'
 import { planOffset } from './offset'
 import { applyRecurringShares } from './recurring-shares'
+import {
+  giveWayToRepayment,
+  LinkedService,
+  MIRRORED_PAYMENT_MESSAGE,
+  SHARED_FORGIVE_MESSAGE,
+  SHARED_SHARE_MESSAGE,
+} from './linked/linked.service'
 import { SETTLED_SHARE_MESSAGE } from './settled'
 import { leftCents, receivableState } from './state'
 import { labelMatches, suggestRepayment } from './suggest'
@@ -128,7 +140,13 @@ export class OwedService {
     private readonly database: DatabaseService,
     private readonly transactions: TransactionsService,
     private readonly recurring: RecurringService,
-  ) {}
+    linked?: LinkedService,
+  ) {
+    this.linked = linked ?? new LinkedService(database)
+  }
+
+  /** Contacts linked to Capi users and what is shared with them (#561). */
+  private readonly linked: LinkedService
 
   private get db(): Db {
     return this.database.db
@@ -143,7 +161,8 @@ export class OwedService {
       .where(includeArchived ? undefined : isNull(contactsTable.archivedAt))
       .orderBy(asc(sql`lower(${contactsTable.name})`))
     const balances = await this.balances(this.db)
-    return rows.map((row) => this.toContact(row, balances))
+    const links = await this.linked.linksOf(this.db)
+    return rows.map((row) => this.toContact(row, balances, links))
   }
 
   async createContact(dto: CreateContactDto): Promise<ContactDto> {
@@ -162,7 +181,7 @@ export class OwedService {
   }
 
   async updateContact(id: string, dto: UpdateContactDto): Promise<ContactDto> {
-    return this.db.transaction(async (tx) => {
+    return this.write(async (tx) => {
       const current = await this.requireContact(tx, id)
       const set: Partial<typeof contactsTable.$inferInsert> = {}
       if (dto.name !== undefined && dto.name !== current.name) {
@@ -191,7 +210,11 @@ export class OwedService {
       if (dto.alwaysOffset && !current.alwaysOffset) {
         await this.autoOffset(tx, [id])
       }
-      return this.toContact(row, await this.balances(tx))
+      return this.toContact(
+        row,
+        await this.balances(tx),
+        await this.linked.linksOf(tx),
+      )
     })
   }
 
@@ -226,7 +249,7 @@ export class OwedService {
    * would exceed the expense.
    */
   async createShares(dto: CreateSharesDto): Promise<TransactionDto> {
-    await this.db.transaction(async (tx) => {
+    await this.write(async (tx) => {
       const line = await this.expenseLine(tx, dto.transactionId, dto.splitId)
       const contacts = await this.resolveShareContacts(tx, dto.shares)
       const existing = await this.sharesOn(tx, line.transactionId)
@@ -261,6 +284,44 @@ export class OwedService {
   }
 
   /**
+   * Links what a linked person noted as owed to the owner (« X a payé pour
+   * moi », #705) to one of his expenses: a share of that expense for his
+   * contact for them, of the claim's amount, and « D’accord » unless
+   * `agree` is false. 409 when that person already has a share of it; 400
+   * when it no longer fits.
+   */
+  async linkPending(dto: LinkPendingDto): Promise<ReceivableDto> {
+    const id = await this.write(async (tx) => {
+      const claim = await this.linked.pendingClaim(tx, dto.claimId, true)
+      const line = await this.expenseLine(tx, dto.transactionId, undefined)
+      const existing = await this.sharesOn(tx, line.transactionId)
+      if (existing.some((share) => share.contactId === claim.contactId)) {
+        throw new ConflictException(
+          'This person already has a share of this expense',
+        )
+      }
+      const used = await this.usedOnLine(tx, line)
+      if (used + claim.amountCents > Math.abs(line.amountCents)) {
+        throw new BadRequestException('The shares exceed the expense')
+      }
+      const [share] = await tx
+        .insert(receivablesTable)
+        .values({
+          direction: 'owed_to_me',
+          transactionId: line.transactionId,
+          splitId: line.splitId,
+          contactId: claim.contactId,
+          amountCents: claim.amountCents,
+        })
+        .returning({ id: receivablesTable.id })
+      await this.linked.linkShare(tx, claim.id, share.id, dto.agree ?? true)
+      await this.autoOffset(tx, [claim.contactId])
+      return share.id
+    })
+    return this.findReceivable(id)
+  }
+
+  /**
    * Sets everyone an expense is shared with (« J’ai payé pour quelqu’un »): listed people
    * get or keep a share of that amount, the others lose theirs. A share
    * cannot go below what was repaid on it, and one partly repaid or let go
@@ -270,7 +331,7 @@ export class OwedService {
     transactionId: string,
     dto: ReplaceSharesDto,
   ): Promise<TransactionDto> {
-    await this.db.transaction(async (tx) => {
+    await this.write(async (tx) => {
       const line = await this.expenseLine(tx, transactionId, dto.splitId)
       const contacts = await this.resolveShareContacts(tx, dto.shares)
       const existing = await this.receivableRows(
@@ -352,7 +413,7 @@ export class OwedService {
     if (dto.partCents > dto.billCents) {
       throw new BadRequestException('partCents cannot exceed billCents')
     }
-    const id = await this.db.transaction(async (tx) => {
+    const id = await this.write(async (tx) => {
       const contactId = await this.resolveContact(tx, dto)
       const [category] = await tx
         .select({
@@ -408,7 +469,7 @@ export class OwedService {
     id: string,
     dto: UpdateReceivableDto,
   ): Promise<ReceivableDto> {
-    await this.db.transaction(async (tx) => {
+    await this.write(async (tx) => {
       const [row] = await this.receivableRows(tx, eq(receivablesTable.id, id), {
         lock: true,
       })
@@ -466,13 +527,16 @@ export class OwedService {
    * repayments would silently count as income (or spending).
    */
   async deleteReceivable(id: string): Promise<void> {
-    await this.db.transaction(async (tx) => {
+    await this.write(async (tx) => {
       const [row] = await this.receivableRows(tx, eq(receivablesTable.id, id), {
         lock: true,
       })
       if (!row) throw new NotFoundException('Receivable not found')
       if (row.repaidCents > 0 || row.forgivenCents > 0) {
         throw new ConflictException(SETTLED_SHARE_MESSAGE)
+      }
+      if (await this.linked.owesNotedClaimOn(tx, [id])) {
+        throw new ConflictException(SHARED_SHARE_MESSAGE)
       }
       if (row.direction === 'i_owe') {
         await tx
@@ -496,11 +560,12 @@ export class OwedService {
     dto: ForgiveReceivableDto,
     now: Date = new Date(),
   ): Promise<ReceivableDto> {
-    await this.db.transaction(async (tx) => {
+    await this.write(async (tx) => {
       const [row] = await this.receivableRows(tx, eq(receivablesTable.id, id), {
         lock: true,
       })
       if (!row) throw new NotFoundException('Receivable not found')
+      await this.assertNotOwedClaim(tx, id, SHARED_FORGIVE_MESSAGE)
       const left = leftCents(row)
       if (left === 0) {
         throw new BadRequestException('Nothing left to let go')
@@ -524,12 +589,14 @@ export class OwedService {
 
   /** « Réclamer à nouveau »: what was let go is owed again. */
   async unforgive(id: string): Promise<ReceivableDto> {
+    await this.assertNotOwedClaim(this.db, id, SHARED_FORGIVE_MESSAGE)
     const [row] = await this.db
       .update(receivablesTable)
       .set({ forgivenCents: 0, forgivenAt: null, forgivenNote: null })
       .where(eq(receivablesTable.id, id))
       .returning({ id: receivablesTable.id })
     if (!row) throw new NotFoundException('Receivable not found')
+    await this.syncLinked(new Date())
     return this.findReceivable(id)
   }
 
@@ -552,7 +619,7 @@ export class OwedService {
       throw new BadRequestException('An item is listed twice')
     }
     const today = todayInParis(now)
-    const result = await this.db.transaction(async (tx) => {
+    const result = await this.write(async (tx) => {
       const rows = await this.receivableRows(
         tx,
         inArray(receivablesTable.id, ids),
@@ -570,6 +637,16 @@ export class OwedService {
       const byId = new Map(rows.map((row) => [row.id, row]))
       for (const item of dto.items) {
         const row = byId.get(item.receivableId)!
+        // What the linked person settled on their side gives way to a
+        // repayment of the owner's own (#561).
+        const short = item.amountCents - leftCents(row)
+        if (short > 0) {
+          row.repaidCents -= await giveWayToRepayment(
+            tx,
+            item.receivableId,
+            short,
+          )
+        }
         if (item.amountCents > leftCents(row)) {
           throw new BadRequestException(
             'The repayment exceeds what is left on an item',
@@ -639,6 +716,7 @@ export class OwedService {
           note: p.note,
           label: line?.label ?? null,
           offsetId: null,
+          mirrored: false,
         })),
         linkedCents: linked,
         restCents,
@@ -653,16 +731,23 @@ export class OwedService {
    */
   async deletePayment(id: string): Promise<void> {
     const [payment] = await this.db
-      .select({ offsetId: receivablePaymentsTable.offsetId })
+      .select({
+        offsetId: receivablePaymentsTable.offsetId,
+        mirrored: receivablePaymentsTable.mirrored,
+      })
       .from(receivablePaymentsTable)
       .where(eq(receivablePaymentsTable.id, id))
     if (!payment) throw new NotFoundException('Payment not found')
+    if (payment.mirrored) {
+      throw new ConflictException(MIRRORED_PAYMENT_MESSAGE)
+    }
     if (payment.offsetId !== null) {
       throw new ConflictException(OFFSET_PAYMENT_MESSAGE)
     }
     await this.db
       .delete(receivablePaymentsTable)
       .where(eq(receivablePaymentsTable.id, id))
+    await this.syncLinked(new Date())
   }
 
   // --- Offsets (« Compenser », #484) ----------------------------------------
@@ -692,7 +777,7 @@ export class OwedService {
     dto: CreateOffsetDto,
     now: Date = new Date(),
   ): Promise<OffsetDto> {
-    return this.db.transaction(async (tx) => {
+    return this.write(async (tx) => {
       await this.requireContact(tx, contactId)
       const made = await this.offset(tx, contactId, dto.items, now, false)
       if (!made) throw new BadRequestException('Nothing to offset')
@@ -710,6 +795,7 @@ export class OwedService {
       .where(eq(receivableOffsetsTable.id, id))
       .returning({ id: receivableOffsetsTable.id })
     if (deleted.length === 0) throw new NotFoundException('Offset not found')
+    await this.syncLinked(new Date())
   }
 
   /**
@@ -1099,11 +1185,18 @@ export class OwedService {
   async summary(now: Date = new Date()): Promise<OwedSummaryDto> {
     const today = todayInParis(now)
     const month = today.slice(0, 7)
-    const [rows, contacts, expected] = await Promise.all([
-      this.receivableRows(this.db),
-      this.db.select().from(contactsTable),
-      this.expected(month, today),
-    ])
+    await this.syncLinked(now)
+    const [rows, contacts, expected, links, linkRequests, fresh, pending] =
+      await Promise.all([
+        this.receivableRows(this.db),
+        this.db.select().from(contactsTable),
+        this.expected(month, today),
+        this.linked.linksOf(this.db),
+        this.linked.incoming(this.db),
+        this.linked.newByContact(this.db),
+        this.linked.pending(this.db),
+      ])
+    const linked = { links, fresh, pending }
     const names = new Map(contacts.map((c) => [c.id, c.name]))
     const net = new Map<string, number>()
     for (const row of rows) {
@@ -1129,10 +1222,11 @@ export class OwedService {
     return {
       today,
       month,
-      owedToMe: this.list(rows, 'owed_to_me', names, today, net),
-      iOwe: this.list(rows, 'i_owe', names, today, net),
+      owedToMe: this.list(rows, 'owed_to_me', names, today, net, linked),
+      iOwe: this.list(rows, 'i_owe', names, today, net, linked),
       expected,
       offers,
+      linkRequests,
     }
   }
 
@@ -1142,19 +1236,23 @@ export class OwedService {
   ): Promise<ContactOwedDto> {
     const today = todayInParis(now)
     const contact = await this.requireContact(this.db, id)
+    await this.syncLinked(now)
     const rows = await this.receivableRows(
       this.db,
       eq(receivablesTable.contactId, id),
     )
     const items = await this.toReceivables(this.db, rows)
+    const pending = await this.linked.pending(this.db, id)
+    const pendingCents = sum(pending.map((claim) => claim.amountCents))
     const direction = (d: ReceivableDirection): ContactDirectionDto => {
       const mine = items.filter((item) => item.direction === d)
+      const waiting = d === 'owed_to_me' ? pendingCents : 0
       return {
         totals: {
-          totalCents: sum(mine.map((item) => item.amountCents)),
+          totalCents: sum(mine.map((item) => item.amountCents)) + waiting,
           repaidCents: sum(mine.map((item) => item.repaidCents)),
           forgivenCents: sum(mine.map((item) => item.forgivenCents)),
-          openCents: sum(mine.map((item) => item.leftCents)),
+          openCents: sum(mine.map((item) => item.leftCents)) + waiting,
         },
         open: mine
           .filter((item) => item.state === 'open')
@@ -1187,11 +1285,12 @@ export class OwedService {
       [
         id,
         {
-          owedToMe: sum(
-            items
-              .filter((item) => item.direction === 'owed_to_me')
-              .map((item) => item.leftCents),
-          ),
+          owedToMe:
+            sum(
+              items
+                .filter((item) => item.direction === 'owed_to_me')
+                .map((item) => item.leftCents),
+            ) + pendingCents,
           iOwe: sum(
             items
               .filter((item) => item.direction === 'i_owe')
@@ -1211,10 +1310,15 @@ export class OwedService {
       )
     const offer = this.toProposal(contact, rows)
     return {
-      contact: this.toContact(contact, balances),
+      contact: this.toContact(
+        contact,
+        balances,
+        await this.linked.linksOf(this.db),
+      ),
       offsets: offsets.map(toOffset),
       offer: offer.amountCents > 0 ? offer : null,
       owedToMe: direction('owed_to_me'),
+      pendingClaims: pending,
       iOwe: direction('i_owe'),
       expected: (await this.expected(today.slice(0, 7), today)).filter(
         (item) => item.contactId === id,
@@ -1341,7 +1445,7 @@ export class OwedService {
     dto: SetRecurringShareDto,
     now: Date = new Date(),
   ): Promise<RecurringShareInfoDto> {
-    return this.db.transaction(async (tx) => {
+    return this.write(async (tx) => {
       const [item] = await tx
         .select()
         .from(recurringItemsTable)
@@ -1406,12 +1510,46 @@ export class OwedService {
 
   // --- Helpers --------------------------------------------------------------
 
+  /**
+   * A write to money owed, in one database transaction that ends by
+   * bringing the owner's side of every linked contact up to date (#561), so
+   * what he notes reaches the other side as soon as it is saved.
+   */
+  private write<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
+    return this.db.transaction(async (tx) => {
+      const result = await fn(tx)
+      await this.linked.sync(tx)
+      return result
+    })
+  }
+
+  /** Brings the owner's side of every linked contact up to date (#561). */
+  private async syncLinked(now: Date): Promise<void> {
+    await this.db.transaction((tx) => this.linked.sync(tx, now))
+  }
+
+  /** Refuses (409) to remove or let go the side of a claim the owner owes. */
+  private async assertNotOwedClaim(
+    executor: Executor,
+    receivableId: string,
+    message: string,
+  ): Promise<void> {
+    if (await this.linked.owesClaimOn(executor, [receivableId])) {
+      throw new ConflictException(message)
+    }
+  }
+
   private list(
     rows: ReceivableRow[],
     direction: ReceivableDirection,
     names: Map<string, string>,
     today: string,
     net: Map<string, number>,
+    linked: {
+      links: Map<string, ContactLinkInfoDto>
+      fresh: Map<string, number>
+      pending: PendingClaimDto[]
+    },
   ): OwedListDto {
     const byContact = new Map<string, ReceivableRow[]>()
     for (const row of rows) {
@@ -1420,19 +1558,40 @@ export class OwedService {
       list.push(row)
       byContact.set(row.contactId, list)
     }
+    // Noted for the owner by a linked person, not linked to an expense of
+    // his yet (#705): owed to him all the same.
+    const pending = new Map<string, PendingClaimDto[]>()
+    if (direction === 'owed_to_me') {
+      for (const claim of linked.pending) {
+        pending.set(claim.contactId, [
+          ...(pending.get(claim.contactId) ?? []),
+          claim,
+        ])
+        if (!byContact.has(claim.contactId)) byContact.set(claim.contactId, [])
+      }
+    }
     const contacts: OwedContactRowDto[] = []
     const settled: OwedContactRowDto[] = []
     for (const [contactId, items] of byContact) {
       const open = items.filter((row) => leftCents(row) > 0)
-      const oldest = open.map((row) => row.bookingDate).sort()[0] ?? null
+      const waiting = pending.get(contactId) ?? []
+      const oldest =
+        [
+          ...open.map((row) => row.bookingDate),
+          ...waiting.map((claim) => claim.bookedOn),
+        ].sort()[0] ?? null
       const entry = {
         contactId,
         name: names.get(contactId) ?? '',
-        owedCents: sum(open.map(leftCents)),
-        openCount: open.length,
+        owedCents:
+          sum(open.map(leftCents)) +
+          sum(waiting.map((claim) => claim.amountCents)),
+        openCount: open.length + waiting.length,
         oldestOpenDate: oldest,
         oldestOpenDays: oldest === null ? null : daysBetween(oldest, today),
         netCents: net.get(contactId) ?? 0,
+        linked: linked.links.get(contactId)?.state === 'linked',
+        newCount: linked.fresh.get(contactId) ?? 0,
       }
       ;(entry.owedCents > 0 ? contacts : settled).push(entry)
     }
@@ -1465,6 +1624,7 @@ export class OwedService {
   private toContact(
     row: typeof contactsTable.$inferSelect,
     balances: Map<string, { owedToMe: number; iOwe: number }>,
+    links: Map<string, ContactLinkInfoDto> = new Map(),
   ): ContactDto {
     const balance = balances.get(row.id)
     return {
@@ -1476,6 +1636,7 @@ export class OwedService {
       owedToMeCents: balance?.owedToMe ?? 0,
       iOweCents: balance?.iOwe ?? 0,
       alwaysOffset: row.alwaysOffset,
+      link: links.get(row.id) ?? null,
     }
   }
 
@@ -1571,6 +1732,7 @@ export class OwedService {
         note: p.note,
         label: sql<string | null>`coalesce(${t.merchant}, ${t.rawLabel})`,
         offsetId: p.offsetId,
+        mirrored: p.mirrored,
       })
       .from(p)
       .leftJoin(t, eq(t.id, p.transactionId))
@@ -1587,6 +1749,10 @@ export class OwedService {
       list.push(payment)
       paymentsBy.set(payment.receivableId, list)
     }
+    const claims = await this.linked.claimsOf(
+      executor,
+      rows.map((row) => row.id),
+    )
     return rows.map((row) => {
       const detail = detailById.get(row.id)!
       return {
@@ -1620,6 +1786,7 @@ export class OwedService {
         origin: row.origin,
         recurringItemId: row.recurringItemId,
         payments: paymentsBy.get(row.id) ?? [],
+        shared: claims.get(row.id) ?? null,
       }
     })
   }

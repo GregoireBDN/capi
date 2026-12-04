@@ -13,6 +13,7 @@ import {
   generateDemoData,
   hasExistingData,
   seedDemoInvitation,
+  seedDemoLink,
   wipeAllData,
 } from './demo/demo-data'
 import * as schema from './schema'
@@ -92,6 +93,12 @@ async function main() {
         .from(schema.usersTable)
         .where(eq(schema.usersTable.email, DEMO_EMAIL))
       await seedDemoInvitation(tx, admin.id)
+      // The owner's « Alex » linked to the friend's account (#561).
+      const [friend] = await tx
+        .select({ id: schema.usersTable.id })
+        .from(schema.usersTable)
+        .where(eq(schema.usersTable.email, DEMO_FRIEND.email))
+      await seedDemoLink(tx, admin.id, friend.id)
       return main
     })
     if (!result && ifEmpty) {

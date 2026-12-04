@@ -132,7 +132,10 @@ export function SubscriptionsPage() {
   return (
     <div className="@container mx-auto max-w-2xl space-y-6">
       <PageHeader
-        title="Abonnements"
+        // Budget's second tab (#711): the page's title is Budget's, the
+        // tabs above it say which one is shown, as on Mouvements.
+        title="Budget"
+        description="Ce qui revient."
         actions={[
           ...(empty ? [] : [relaunch]),
           {

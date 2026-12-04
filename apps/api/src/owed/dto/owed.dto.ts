@@ -29,6 +29,12 @@ import {
   type ReceivableOrigin,
 } from '#/database/schema/domain-enums'
 import { CONTACT_NAME_MAX } from '../contacts.schema'
+import {
+  ContactLinkInfoDto,
+  IncomingLinkDto,
+  PendingClaimDto,
+  SharedClaimInfoDto,
+} from '../linked/linked.dto'
 
 /** Highest amount owed on one item: 1 000 000 €. */
 export const OWED_AMOUNT_MAX_CENTS = 100_000_000
@@ -488,6 +494,13 @@ export class ContactDto {
     description: '« Toujours compenser » (#484).',
   })
   alwaysOffset!: boolean
+
+  @ApiProperty({
+    type: ContactLinkInfoDto,
+    nullable: true,
+    description: 'Their link to a Capi user (#561), null when none.',
+  })
+  link!: ContactLinkInfoDto | null
 }
 
 export class OwedCategoryDto {
@@ -543,6 +556,13 @@ export class ReceivablePaymentDto {
       'The offset (« Compensé ») this repayment is one side of (#484): no transfer then, undone with the offset only.',
   })
   offsetId!: string | null
+
+  @ApiProperty({
+    type: Boolean,
+    description:
+      'Settled by the linked person on their side (#561), mirrored here.',
+  })
+  mirrored!: boolean
 }
 
 export class ReceivableDto {
@@ -628,6 +648,13 @@ export class ReceivableDto {
 
   @ApiProperty({ type: [ReceivablePaymentDto] })
   payments!: ReceivablePaymentDto[]
+
+  @ApiProperty({
+    type: SharedClaimInfoDto,
+    nullable: true,
+    description: 'Shared with a linked Capi user (#561), null when not.',
+  })
+  shared!: SharedClaimInfoDto | null
 }
 
 export class OwedContactRowDto {
@@ -659,6 +686,19 @@ export class OwedContactRowDto {
       'Net position with this person, both directions (#484): what they owe the owner minus what he owes them, signed cents.',
   })
   netCents!: number
+
+  @ApiProperty({
+    type: Boolean,
+    description: 'Linked to a Capi user (#561).',
+  })
+  linked!: boolean
+
+  @ApiProperty({
+    type: 'integer',
+    description:
+      'Items they noted that the owner has not answered yet (« Nouveau », #561).',
+  })
+  newCount!: number
 }
 
 export class OwedListDto {
@@ -822,6 +862,12 @@ export class OwedSummaryDto {
       'People who owe the owner and whom he owes too: the offset to propose (« Compenser »), most settled first (#484).',
   })
   offers!: OffsetProposalDto[]
+
+  @ApiProperty({
+    type: [IncomingLinkDto],
+    description: 'Requests to link, addressed to the owner (#561).',
+  })
+  linkRequests!: IncomingLinkDto[]
 }
 
 export class OwedTotalsDto {
@@ -889,6 +935,13 @@ export class ContactOwedDto {
     description: '« Il vous doit ».',
   })
   owedToMe!: ContactDirectionDto
+
+  @ApiProperty({
+    type: [PendingClaimDto],
+    description:
+      'What they noted as owed to the user, not linked to an expense of theirs yet (#705), oldest first; counted in `owedToMe` totals.',
+  })
+  pendingClaims!: PendingClaimDto[]
 
   @ApiProperty({
     type: ContactDirectionDto,

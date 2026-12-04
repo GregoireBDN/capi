@@ -449,6 +449,34 @@
       "when": 1796374505340,
       "tag": "0063_expected_charges",
       "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1796377157862,
+      "tag": "0064_sign_up_stays_closed",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1796379836945,
+      "tag": "0065_linked_contacts",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1796380820503,
+      "tag": "0066_testers_notice_seen",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1796381846783,
+      "tag": "0067_shared_claims_either_side",
+      "breakpoints": true
     }
   ]
 }
