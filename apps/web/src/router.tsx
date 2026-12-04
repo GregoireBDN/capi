@@ -54,12 +54,14 @@ declare module '@tanstack/react-router' {
     /**
      * One of a page's two tabs, on the month's toolbar: Mouvements'
      * « Résumé · Opérations » (#498), Budget's « Budget · Abonnements »
-     * (#711), Bilans' « Mois · Année » (#712).
+     * (#711), Bilans' « Mois · Année » (#712), Patrimoine's « Comptes ·
+     * Épargne » (#713).
      */
     pageTabs?:
       | { page: 'movements'; tab: 'summary' | 'operations' }
       | { page: 'budget'; tab: 'budget' | 'subscriptions' }
       | { page: 'reviews'; tab: 'month' | 'year' }
+      | { page: 'patrimoine'; tab: 'accounts' | 'savings' }
   }
   interface Register {
     router: ReturnType<typeof getRouter>

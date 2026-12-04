@@ -29,7 +29,7 @@ Part of [crypto](crypto.md), split by #627. The domain rules, workflow conventio
 
 ## The Crypto page
 
-- The **Crypto** page (#295, `/crypto`, `components/crypto/CryptoPage.tsx`, direction « A.
+- The **Crypto** page (#295, `/crypto`, `components/crypto/CryptoPage.tsx`; opened from its one row on Comptes since #713, `accounts/crypto-row.ts`, back link « ‹ Comptes », direction « A.
   Actifs puis comptes », chosen in #295) is the portfolio, from `GET /api/crypto/portfolio` (`crypto/portfolio.ts` `aggregatePortfolio`: every open crypto account valued like `summary`, its lines summed per price id with exact quantities (`sumDecimals`), the value the sum of the lines' values so it equals the accounts' total, the change over 24 hours (`changeOverDay`), each account's cost of the asset from the replay (#373: `investedCents` the coins of known cost, `unknownQuantity` the others, the gain on the known ones), fiat lines (`FIAT_TICKERS`) left out, contract-only tokens `priceable: false`;
   the totals' value adds the euros waiting on exchanges (`fiatCents`), their invested amount is the cost of every priced coin of known cost plus those euros, `withoutInvestedCount` / `withoutInvestedSymbols` / `unknown` the coins of unknown cost, `realised` the sales' gains;
   then the accounts with `updatedAt`: an exchange's last committed export, a wallet's last sync, a manual account's last edited line).
