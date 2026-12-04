@@ -53,6 +53,8 @@ const WITHOUT_OWNER = new Set([
   'oauth_tokens',
   'oauth_audit',
   'invitations',
+  // Whether the instance ever had an account (#547), kept when none is left.
+  'instance_claim',
 ])
 
 describe.skipIf(!process.env.DATABASE_URL)('row owners (ADR 0009)', () => {
