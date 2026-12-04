@@ -6,6 +6,7 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  IsUUID,
   Max,
   Min,
   Matches,
@@ -256,4 +257,35 @@ export class UpdateNotificationKindDto {
   @IsOptional()
   @IsBoolean()
   onlyIfNothingNoted?: boolean
+}
+
+/** « Ne plus recevoir » from an email (#580): the link's three parts. */
+export class UnsubscribeDto {
+  @ApiProperty({ type: String, format: 'uuid' })
+  @IsUUID()
+  user!: string
+
+  @ApiProperty({ type: String })
+  @IsString()
+  @Matches(/^[a-z][a-z0-9_]{0,39}$/)
+  kind!: string
+
+  @ApiProperty({ type: String, description: 'The link’s signature.' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(100)
+  token!: string
+}
+
+/** What « Ne plus recevoir » did. */
+export class UnsubscribeResultDto {
+  @ApiProperty({ type: String })
+  kind!: string
+
+  @ApiProperty({
+    type: Boolean,
+    description:
+      'Whether the notification still reaches the phone (it was set to both).',
+  })
+  stillOnPhone!: boolean
 }

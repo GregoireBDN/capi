@@ -53,6 +53,7 @@ import { isNewForMe, SharedState } from './LinkedClaim'
 import { AskLinkSheet, LinkStatus } from './LinkSheets'
 import { PendingClaimRow, PendingClaimSheet } from './PendingClaim'
 import { ReceivableSheet } from './ReceivableSheet'
+import { RepaymentRequest } from './RepaymentRequest'
 
 /**
  * A person's page (#359, owner's « A. Une feuille par dépense »): what they
@@ -166,6 +167,7 @@ export function ContactOwedPage({
             notes={[totalsNote(data.iOwe, 'payés pour vous')]}
             notesOnPhone
           />
+          <RepaymentRequest contact={contact} className="@lg:col-span-2" />
         </CardContent>
       </Card>
 

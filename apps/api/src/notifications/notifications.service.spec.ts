@@ -15,7 +15,8 @@ import {
   webPushKeysTable,
 } from '#/database/schema'
 import { asSpecOwner } from '#/database/testing/spec-owner'
-import type { EmailService } from '#/email/email.service'
+import type { ReactElement } from 'react'
+import { type EmailService, renderEmail } from '#/email/email.service'
 import {
   EVERY_DAY,
   type NotificationKindDefinition,
@@ -48,6 +49,12 @@ const KINDS: Record<string, NotificationKindDefinition> = {
     urgent: true,
     defaultEnabled: true,
     defaultChannel: 'both',
+  },
+  security_new_sign_in: {
+    ...BASE,
+    urgent: true,
+    defaultEnabled: true,
+    defaultChannel: 'email',
   },
   off_by_default: {
     ...BASE,
@@ -82,6 +89,8 @@ interface Context {
   service: NotificationsService
   pushes: { endpoint: string; payload: Record<string, unknown> }[]
   mails: { kind: string; subject: string }[]
+  /** Each email's « Ne plus recevoir » link (#580), or null. */
+  unsubscribes: (string | null)[]
   /** The status the fake push service answers, by endpoint. */
   status: Map<string, number>
 }
@@ -108,6 +117,7 @@ describe.skipIf(!process.env.DATABASE_URL)('NotificationsService', () => {
           tx,
           pushes: [],
           mails: [],
+          unsubscribes: [],
           status: new Map(),
         } as unknown as Context
         const sender: PushSender = async (subscription, payload) => {
@@ -122,8 +132,17 @@ describe.skipIf(!process.env.DATABASE_URL)('NotificationsService', () => {
         }
         const email = {
           sendMail: vi.fn(
-            async (kind: string, _to: string, t: { subject: string }) => {
+            async (
+              kind: string,
+              _to: string,
+              t: { subject: string; element: ReactElement },
+            ) => {
               context.mails.push({ kind, subject: t.subject })
+              const { html } = await renderEmail(t.element)
+              const link = /href="([^"]*\/ne-plus-recevoir[^"]*)"/.exec(html)
+              context.unsubscribes.push(
+                link ? link[1].replaceAll('&amp;', '&') : null,
+              )
               return 'sent'
             },
           ),
@@ -354,6 +373,29 @@ describe.skipIf(!process.env.DATABASE_URL)('NotificationsService', () => {
       )
       expect(pushes).toHaveLength(1)
       expect(mails).toHaveLength(2)
+    })
+  })
+
+  it('gives each email its « Ne plus recevoir » link, never security’s', async () => {
+    await inRollback(async ({ tx, service, unsubscribes }) => {
+      await tx
+        .insert(notificationSettingsTable)
+        .values({ kind: 'budget_over', enabled: true, channel: 'email' })
+      await service.notify(
+        'budget_over',
+        { title: 'Budget Courses dépassé', url: '/budget' },
+        at('10:00'),
+      )
+      expect(unsubscribes).toHaveLength(1)
+      const link = new URL(unsubscribes[0]!)
+      expect(link.pathname).toBe('/ne-plus-recevoir')
+      expect(link.searchParams.get('k')).toBe('budget_over')
+      await service.notify(
+        'security_new_sign_in',
+        { title: 'Nouvelle connexion', url: '/settings' },
+        at('10:00'),
+      )
+      expect(unsubscribes).toEqual([unsubscribes[0], null])
     })
   })
 

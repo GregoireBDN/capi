@@ -14,8 +14,8 @@ const BOOT_DELAY_MS = 20_000
 
 /**
  * The notifications' clock (#721): every minute, for each user in a
- * transaction of their own (`asOwner`), the reminders whose time has come
- * are queued and what is due is sent. Started by `main.ts` only: specs and
+ * transaction of their own (`asOwner`), what others asked of them (#580) and
+ * the reminders whose time has come are queued and what is due is sent. Started by `main.ts` only: specs and
  * scripts never run it. Logs carry counts only.
  */
 @Injectable()
@@ -53,6 +53,7 @@ export class NotificationsJob implements OnModuleDestroy {
       for (const { id } of owners) {
         try {
           sent += await this.database.asOwner(id, async () => {
+            await this.notifications.runInboxes(now)
             await this.notifications.runReminders(now)
             return this.notifications.dispatchDue(now)
           })

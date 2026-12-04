@@ -519,6 +519,13 @@
       "when": 1796396430683,
       "tag": "0073_repayment_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1796398184065,
+      "tag": "0074_note_my_day_reminder",
+      "breakpoints": true
     }
   ]
 }
