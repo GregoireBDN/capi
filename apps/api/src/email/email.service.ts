@@ -27,6 +27,7 @@ export type EmailKind =
   | 'invitation'
   | 'welcome'
   | 'test'
+  | 'notification'
 
 /** One email: its subject and its React Email template. */
 export interface EmailTemplate {

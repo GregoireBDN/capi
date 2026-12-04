@@ -143,6 +143,33 @@ const envSchema = z.object({
     z.string().min(1).optional(),
   ),
 
+  // Web Push (#721): the server's VAPID key pair (base64url, as
+  // `npx web-push generate-vapid-keys` prints them). Both or neither: without
+  // them, the API makes a pair once and keeps it in the database
+  // (`web_push_keys`). VAPID_SUBJECT: who the push services may contact,
+  // `mailto:` or `https:` (default: APP_URL when https, else EMAIL_FROM).
+  VAPID_PUBLIC_KEY: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{80,100}$/, 'base64url P-256 public key')
+      .optional(),
+  ),
+  VAPID_PRIVATE_KEY: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{40,50}$/, 'base64url P-256 private key')
+      .optional(),
+  ),
+  VAPID_SUBJECT: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z
+      .string()
+      .regex(/^(mailto:|https:\/\/)/, 'mailto: or https:// URL')
+      .optional(),
+  ),
+
   // Crypto prices (CoinGecko public API, key-less). Only asset ids are sent.
   // Anything but the literal "false" keeps it enabled.
   PRICE_API_ENABLED: z
@@ -260,6 +287,14 @@ function loadEnv() {
     throw new Error(`Invalid environment configuration:\n${issues}`)
   }
 
+  if (
+    Boolean(parsed.data.VAPID_PUBLIC_KEY) !==
+    Boolean(parsed.data.VAPID_PRIVATE_KEY)
+  ) {
+    throw new Error(
+      'Invalid environment configuration:\n  - VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY: set both or neither',
+    )
+  }
   const webauthn = resolveWebauthn(parsed.data)
   let remoteMcp: ReturnType<typeof resolveRemoteMcp>
   try {

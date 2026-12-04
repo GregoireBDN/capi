@@ -344,3 +344,10 @@ export type SharedClaimState = (typeof SHARED_CLAIM_STATES)[number]
  */
 export const SHARED_CLAIM_NOTERS = ['creditor', 'debtor'] as const
 export type SharedClaimNoter = (typeof SHARED_CLAIM_NOTERS)[number]
+
+/**
+ * Where a notification goes (#721): the user's devices (Web Push), their
+ * email, or both. A native app's channel may join later.
+ */
+export const NOTIFICATION_CHANNELS = ['push', 'email', 'both'] as const
+export type NotificationChannel = (typeof NOTIFICATION_CHANNELS)[number]

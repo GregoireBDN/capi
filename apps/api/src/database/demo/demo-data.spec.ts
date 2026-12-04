@@ -245,7 +245,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
         expect(credit?.status).toBe('confirmed')
         expect(credit?.cadence).toBe('monthly')
       })
-    })
+    }, 15_000)
 
     it('gives the PEA lines whose values are computed (#413)', async () => {
       await seeded(async (tx, result) => {

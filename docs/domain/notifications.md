@@ -1,0 +1,33 @@
+# Notifications
+
+Capi tells the user things on the phone (Web Push) and by email (#721, epic #727). The catalogue of 29 notifications, the settings and the defaults were chosen by the owner on 2026-12-04 (page « Notifications de Capi »). This file is the foundation; each notification's ticket (#723–#726) adds its kind, and Réglages › Notifications (#722) its screen.
+
+## In short
+
+- **Never an amount on a locked screen**: a notification's text never carries an amount, a balance, a bank label or an account number; only a short title, maybe one line, and the page to open. `notification-text.ts` checks it before queueing (a programming error throws) and the database checks it again on `notification_queue` (no `€`, no figure with cents, no run of five digits). The detail opens in Capi, after sign-in.
+- **One way out**: every notification goes through `NotificationsService.notify(kind, message)`, as the current owner. It reads the user's choice for the kind (on or off, channel `push`, `email` or `both`; no row = the kind's defaults in `notification-kinds.ts`), their quiet hours and their daily digest, queues it in `notification_queue` and sends what is due.
+- **Quiet hours** (default 22 h–8 h, Europe/Paris, on): what falls inside waits for the end. **Daily digest** (default off, 19 h): what is not `urgent` waits for the digest's time and goes as one notification per channel, « Résumé du jour » with the titles, when several are due. A queued row is deleted before it is sent: nothing goes twice, a failed send is not retried.
+- **Reminders** (time and days, Europe/Paris): `NotificationsJob` runs every minute for each user in a transaction of their own (`asOwner`): it queues the reminders whose time has come today (once a day: `last_reminded_on`) and sends what is due. A reminder kind registers its message with `registerReminder(kind, fn)`; `fn` may answer null (nothing today). Started by `main.ts` only, never by specs or scripts.
+- **Channels**: `webpush` (`WebPushService`, the `web-push` library, payload encrypted by it, TTL one day) and `email` (`EmailService.sendMail('notification', …)`, template `email/templates/notification.tsx`). A native app's channel (Capacitor, with the stores, #554) would be a third beside them.
+
+## Devices
+
+- `push_subscriptions`: one row per device and user, `(user_id, endpoint)` unique, a name from the user agent (« iPhone », « Android », « Mac »…), `last_used_at` on each accepted push. **Only a 404 or 410 from the push service deletes it** (the device unsubscribed); signing out never does. Turning the switch off unsubscribes in the browser only: the next push gets 410 and the row goes.
+- The same browser signed in as two users is two rows, one per user: each user's pushes go to it.
+- Routes (session only, `@TokenAccess('none')`): `GET /api/notifications/push-key` (the VAPID public key), `GET /api/notifications/devices`, `POST /api/notifications/devices` (subscribe, or renew the keys and name), `POST /api/notifications/test` (« Essai » to the calling device, by its endpoint, right away whatever the quiet hours; throttled).
+- **VAPID keys**: `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` (both or neither) when set; otherwise the API makes a pair once and keeps it in `web_push_keys` (global, one row), so previews, staging and production push with no setup. Changing the pair makes every device subscribe again (the web app does it when the switch is turned on). `VAPID_SUBJECT` defaults to `APP_URL` when it is https.
+
+## The phone
+
+- The service worker (`apps/web/src/sw/worker/service-worker.ts`, logic in `sw/push.ts`): `push` **always** calls `showNotification` (iOS revokes the subscription of a site that pushes silently), with a fallback title « Capi » for an empty or broken push; it sets the app badge (`setAppBadge`) to the count the server sent, the operations in « À revoir », and clears it on 0. `notificationclick` opens the page named in the payload (a path of the app only, else the dashboard), in the open app when there is one.
+- iPhone and iPad: Web Push exists only in the installed app (iOS 16.4+, Capi on the home screen). In Safari, Réglages shows « Ajoutez Capi à l’écran d’accueil ». Android Chrome and computers: in the tab too.
+- Réglages › « Notifications sur cet appareil » (switch) and « Envoyer un essai » (`components/settings/PushSettings.tsx`, `lib/pwa/push.ts`): the permission is asked from that tap, as iOS requires. Hidden where Web Push does not exist (`pnpm dev`: the service worker is registered in production builds only).
+- Security headers: nothing to add. The browser talks to the push service itself; `connect-src` and `worker-src` stay `'self'`.
+
+## Logs
+
+The kind and the HTTP status only (`push budget_over: 201`, `push test: 410, device removed`), never the text, the endpoint or the user. Emails log like every email (`emails.md`).
+
+## Tests
+
+`apps/api/src/notifications/notifications.service.spec.ts` (fake push service and mailer, synthetic data): a user never pushes to another's devices, 404 / 410 delete the device, quiet hours delay, the digest groups, a kind turned off sends nothing, email and both, reminders once a day on their days, the payload snapshot without an amount, and a spec per database rule. Web: `sw/push.test.ts`, `lib/pwa/push.test.ts`, `components/settings/PushSettings.test.tsx`. The real thing: the owner's iPhone (installed app) and Android Chrome from the PR preview.
