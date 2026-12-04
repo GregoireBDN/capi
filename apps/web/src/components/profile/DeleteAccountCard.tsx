@@ -2,7 +2,6 @@ import {
   Button,
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
   ConfirmDialog,
@@ -17,12 +16,10 @@ import { needsReauth } from '#/lib/reauth'
 import { BACKUP_RETENTION_MONTHS } from '#/components/privacy/privacy-facts'
 
 /** What goes with the account (#547): every row the user owns. */
-const DELETED =
-  'Comptes, opérations, budgets, enveloppes, placements, dépenses partagées, passkeys et jetons d’accès.'
-const BACKUPS = `Les sauvegardes du serveur en gardent une copie jusqu’à ${BACKUP_RETENTION_MONTHS} mois, puis elle disparaît.`
+const DELETED = 'Toutes vos données, tout de suite'
+const BACKUPS = `Copie dans les sauvegardes ${BACKUP_RETENTION_MONTHS} mois au plus`
 /** 409: the last admin stays while other users have an account. */
-const LAST_ADMIN =
-  'Vous êtes l’administrateur : d’autres personnes ont un compte ici, vous ne pouvez pas partir avant elles.'
+const LAST_ADMIN = 'Administrateur : d’autres comptes existent encore'
 
 /**
  * Profile danger zone: deletes the account and all its data. The API wants a
@@ -68,9 +65,6 @@ export function DeleteAccountCard({
           <TriangleAlertIcon className="size-4" />
           Supprimer le compte
         </CardTitle>
-        <CardDescription>
-          Définitif : tout ce que vous avez saisi ou importé est effacé.
-        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <ul className="space-y-2 text-sm text-muted-foreground">
@@ -88,7 +82,7 @@ export function DeleteAccountCard({
           onOpenChange={setConfirmOpen}
           onConfirm={deleteAccount}
           title="Supprimer votre compte ?"
-          description={`Tout est effacé, sans retour possible. ${BACKUPS}`}
+          description="Sans retour possible."
           confirmLabel="Supprimer définitivement"
           variant="danger"
           loading={deleting}

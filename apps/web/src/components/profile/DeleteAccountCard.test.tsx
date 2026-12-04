@@ -146,12 +146,10 @@ describe('DeleteAccountCard', () => {
   it('says what is deleted and how long backups keep a copy', () => {
     renderCard()
     expect(
-      screen.getByText(/Comptes, opérations, budgets, enveloppes, placements/),
+      screen.getByText('Toutes vos données, tout de suite'),
     ).toBeInTheDocument()
     expect(
-      screen.getByText(
-        /Les sauvegardes du serveur en gardent une copie jusqu’à 12 mois/,
-      ),
+      screen.getByText('Copie dans les sauvegardes 12 mois au plus'),
     ).toBeInTheDocument()
   })
 
@@ -172,7 +170,7 @@ describe('DeleteAccountCard', () => {
 
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
-        expect.stringContaining('Vous êtes l’administrateur'),
+        expect.stringContaining('Administrateur'),
       ),
     )
     expect(onDeleted).not.toHaveBeenCalled()
