@@ -532,6 +532,30 @@ describe('API route audit', () => {
       })
     })
 
+    it("dates the testers' notice once, on the session only (#670)", async () => {
+      await asOwner(async ({ id, cookie }) => {
+        const me = await send('GET', '/api/auth/me', cookie)
+        expect(me.json()).toMatchObject({ id, privacyNoticeSeenAt: null })
+        const read = () =>
+          app.inject({
+            method: 'POST',
+            url: '/api/profile/privacy-notice',
+            remoteAddress: nextIp(),
+            headers: { cookie },
+          })
+        const first = await read()
+        expect(first.statusCode).toBe(200)
+        const seenAt = (first.json() as { privacyNoticeSeenAt: string })
+          .privacyNoticeSeenAt
+        expect(seenAt).toEqual(expect.any(String))
+        const again = await read()
+        expect(again.statusCode).toBe(200)
+        expect(again.json()).toMatchObject({ privacyNoticeSeenAt: seenAt })
+        const after = await send('GET', '/api/auth/me', cookie)
+        expect(after.json()).toMatchObject({ privacyNoticeSeenAt: seenAt })
+      })
+    })
+
     it.each([
       { email: 'attacker@example.test' },
       { passwordHash: 'attacker-hash' },
@@ -561,6 +585,7 @@ describe('API route audit', () => {
           ['GET', '/api/auth/me', 200],
           ['PATCH', '/api/profile', 403],
           ['DELETE', '/api/profile', 403],
+          ['POST', '/api/profile/privacy-notice', 403],
           ['GET', '/api/access-tokens', 403],
           ['POST', '/api/access-tokens', 403],
           ['DELETE', `/api/access-tokens/${SOME_UUID}`, 403],

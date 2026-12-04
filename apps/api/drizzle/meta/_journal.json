@@ -442,6 +442,13 @@
       "when": 1795936222485,
       "tag": "0062_invitations",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1796376450287,
+      "tag": "0063_testers_notice_seen",
+      "breakpoints": true
     }
   ]
 }

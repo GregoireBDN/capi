@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common'
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { DatabaseService } from '#/database/database.service'
 import {
   type PublicUser,
@@ -36,6 +36,23 @@ export class UserService {
     const [user] = await this.db.db
       .update(usersTable)
       .set({ name, theme })
+      .where(eq(usersTable.id, id))
+      .returning(publicUserColumns)
+
+    if (!user) throw new NotFoundException('User not found')
+    return user
+  }
+
+  /**
+   * « J'ai compris » under the testers' notice (#670): dated once; saying it
+   * again keeps the first date (the database refuses moving it).
+   */
+  async markPrivacyNoticeSeen(id: string): Promise<PublicUser> {
+    const [user] = await this.db.db
+      .update(usersTable)
+      .set({
+        privacyNoticeSeenAt: sql`coalesce(${usersTable.privacyNoticeSeenAt}, now())`,
+      })
       .where(eq(usersTable.id, id))
       .returning(publicUserColumns)
 

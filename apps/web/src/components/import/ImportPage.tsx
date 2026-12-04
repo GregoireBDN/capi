@@ -13,7 +13,10 @@ import { useState } from 'react'
 import type { ImportDetailDto } from '#/api'
 import { PageHeader } from '#/components/app-shell/PageHeader'
 import { AccountSetupForm } from './AccountSetupForm'
-import { accountsQuery, isBankAccount } from './api'
+import { FirstImportNotice } from '#/components/privacy/FirstImportNotice'
+import { offersFirstImportNotice } from '#/components/privacy/first-import-notice'
+import { useAuth } from '#/lib/auth-context'
+import { accountsQuery, importsQuery, isBankAccount } from './api'
 import { genericErrorMessage } from './errors'
 import { ImportHistory } from './ImportHistory'
 import { ImportPreview } from './ImportPreview'
@@ -34,6 +37,14 @@ type Step =
 export function ImportPage({ accountId }: { accountId?: string } = {}) {
   const accounts = useQuery(accountsQuery)
   const [step, setStep] = useState<Step>({ name: 'upload' })
+  const { user } = useAuth()
+  const history = useQuery(importsQuery)
+  /** Closed for this visit (« J'ai compris » also dates it on the server). */
+  const [noticeClosed, setNoticeClosed] = useState(false)
+  const showNotice =
+    !noticeClosed &&
+    offersFirstImportNotice(user, history.data?.length) &&
+    step.name === 'upload'
   const transactional = (accounts.data ?? []).filter(
     (a) => isBankAccount(a) && !a.archivedAt,
   )
@@ -104,6 +115,9 @@ export function ImportPage({ accountId }: { accountId?: string } = {}) {
     <div className="space-y-6">
       <PageHeader title="Relevés" titleAddon={<HowItWorks />} />
       {main}
+      {showNotice && (
+        <FirstImportNotice onClose={() => setNoticeClosed(true)} />
+      )}
       <ImportHistory
         accounts={transactional}
         onResume={(detail) => openPreview(detail)}
