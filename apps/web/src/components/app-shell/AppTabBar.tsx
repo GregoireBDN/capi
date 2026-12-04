@@ -1,7 +1,14 @@
 import { Link, useRouterState } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
-import { LayoutGridIcon, PlusIcon } from 'lucide-react'
+import {
+  LayoutGridIcon,
+  PlusIcon,
+  SettingsIcon,
+  UsersRoundIcon,
+} from 'lucide-react'
 import { TabBar, TabBarAction, TabBarLink } from '@capi/ui'
+import { isAdminAccount } from '#/lib/admin-account'
+import { useAuth } from '#/lib/auth-context'
 import { useReviewCount } from '#/lib/review-count'
 import { ROUTES } from '#/lib/routes'
 import { AddSheet } from './AddSheet'
@@ -35,6 +42,33 @@ export function AppTabBar() {
     return () => clearTimeout(timer)
   }, [touched])
   const current = touched ?? currentPhoneTab(pathname)
+  const { user } = useAuth()
+
+  // The admin account holds no money (#704): Utilisateurs and Réglages,
+  // nothing to add.
+  if (user && isAdminAccount(user)) {
+    const onUsers = pathname.startsWith(ROUTES.settingsUsers)
+    return (
+      <TabBar aria-label="Navigation" className="md:hidden">
+        <TabBarLink
+          asChild
+          icon={<UsersRoundIcon aria-hidden />}
+          label="Utilisateurs"
+          active={onUsers}
+        >
+          <Link to={ROUTES.settingsUsers} />
+        </TabBarLink>
+        <TabBarLink
+          asChild
+          icon={<SettingsIcon aria-hidden />}
+          label="Réglages"
+          active={!onUsers && pathname.startsWith(ROUTES.settings)}
+        >
+          <Link to={ROUTES.settings} activeOptions={{ exact: true }} />
+        </TabBarLink>
+      </TabBar>
+    )
+  }
 
   function tab(item: NavItem) {
     const Icon = item.tab?.icon ?? item.icon

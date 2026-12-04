@@ -194,6 +194,8 @@ export class CryptoDailyCloseService implements OnModuleDestroy {
     const owners = await this.db
       .select({ id: usersTable.id })
       .from(usersTable)
+      // The admin account holds no data (#704).
+      .where(eq(usersTable.role, 'user'))
       .orderBy(asc(usersTable.createdAt), asc(usersTable.id))
     const planned: { owner: string; plans: Plan[]; rebuilt: Set<string> }[] = []
     for (const { id: owner } of owners) {

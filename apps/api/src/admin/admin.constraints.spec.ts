@@ -1,12 +1,15 @@
 import '#/load-env'
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { refreshTokensTable } from '#/auth/auth.schema'
 import { personalAccessTokensTable } from '#/auth/access-tokens/access-tokens.schema'
 import { oauthClientsTable, oauthGrantsTable } from '#/auth/oauth/oauth.schema'
+import { APP_ROLE } from '#/database/app-role'
+import { setOwner } from '#/database/owner-scope'
 import * as schema from '#/database/schema'
+import { accountsTable, categoriesTable } from '#/database/schema'
 import { usersTable } from '#/user/user.schema'
 import { adminAuditTable } from './admin-audit.schema'
 
@@ -96,6 +99,53 @@ describe.skipIf(!process.env.DATABASE_URL)('admin page (database)', () => {
           .set({ role: 'user' })
           .where(eq(usersTable.id, adminId)),
       )
+    })
+  })
+
+  it('gives an admin account no private row (#704)', async () => {
+    await inRollback(async (tx) => {
+      const { adminId } = await users(tx)
+      await setOwner(tx, adminId)
+      await tx.execute(sql.raw(`set local role ${APP_ROLE}`))
+      await refused(tx, (n) =>
+        n
+          .insert(accountsTable)
+          .values({ name: 'Compte fictif', type: 'checking' }),
+      )
+      await refused(tx, (n) =>
+        n.insert(categoriesTable).values({
+          name: 'Catégorie fictive',
+          slug: 'fictive',
+          kind: 'expense',
+        }),
+      )
+    })
+  })
+
+  it('never makes an account that holds data an admin (#704)', async () => {
+    await inRollback(async (tx) => {
+      const { userId } = await users(tx)
+      await setOwner(tx, userId)
+      await tx.execute(sql.raw(`set local role ${APP_ROLE}`))
+      await tx
+        .insert(accountsTable)
+        .values({ name: 'Compte fictif', type: 'checking' })
+      await refused(tx, (n) =>
+        n
+          .update(usersTable)
+          .set({ role: 'admin' })
+          .where(eq(usersTable.id, userId)),
+      )
+    })
+  })
+
+  it('makes an account without data an admin', async () => {
+    await inRollback(async (tx) => {
+      const { userId } = await users(tx)
+      await tx
+        .update(usersTable)
+        .set({ role: 'admin' })
+        .where(eq(usersTable.id, userId))
     })
   })
 

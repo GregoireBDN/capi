@@ -44,8 +44,12 @@ vi.mock('#/api', () => ({
     }),
   ),
 }))
+const auth = vi.hoisted(() => ({ user: null as { role: string } | null }))
+beforeEach(() => {
+  auth.user = null
+})
 vi.mock('#/lib/auth-context', () => ({
-  useAuth: () => ({ user: null, refresh: vi.fn(), logout: vi.fn() }),
+  useAuth: () => ({ user: auth.user, refresh: vi.fn(), logout: vi.fn() }),
 }))
 
 const user = {
@@ -369,6 +373,24 @@ describe('App shell sidebar (< md)', () => {
     expect(links[0]).toHaveAttribute('aria-current', 'page')
     // The « À revoir » count sits on Mouvements.
     expect(await within(links[1]).findByText('12')).toBeInTheDocument()
+  })
+
+  it('gives the admin account Utilisateurs and Réglages, nothing to add (#704)', async () => {
+    auth.user = { role: 'admin' }
+    await renderShell(false)
+
+    const bar = screen.getByRole('navigation', { name: 'Navigation' })
+    expect(
+      within(bar)
+        .getAllByRole('link')
+        .map((link) => [link.textContent, link.getAttribute('href')]),
+    ).toEqual([
+      ['Utilisateurs', '/settings/users'],
+      ['Réglages', '/settings'],
+    ])
+    expect(
+      within(bar).queryByRole('button', { name: 'Ajouter' }),
+    ).not.toBeInTheDocument()
   })
 
   it('opens « Ajouter » from the + with what can be added (#710)', async () => {

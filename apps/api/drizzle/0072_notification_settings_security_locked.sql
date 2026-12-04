@@ -1,0 +1,1 @@
+ALTER TABLE "notification_settings" ADD CONSTRAINT "notification_settings_security_locked" CHECK ("notification_settings"."kind" !~ '^security_' or ("notification_settings"."enabled" and "notification_settings"."channel" <> 'push'));

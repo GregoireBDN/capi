@@ -10,6 +10,7 @@ Moved word for word from `CLAUDE.md` by #692, which keeps each rule in a line or
 - **Request scope** (#557): every `JwtGuard` request runs in one transaction as its user (`OwnerScopeInterceptor`), so a caught query failure aborts the request: run a query that may fail in its own `db.transaction(...)`. Identity routes opt out (`@WithoutOwnerScope()`), global writes (prices) run in `outsideOwnerScope`, work that outlives the request in `DatabaseService.outsideRequest`, jobs in `asOwner`.
 - **Two locks** (#558): every row id in a path is checked against the user before the handler (404; a new route's id goes in `database/request-scope/owned-params.ts`), and row-level security keeps every query to the user's rows (the API connects as `capi_app`); services need no `user_id` filter. Database specs use `asSpecOwner(tx)` (`asTableOwner` to break a rule on purpose); `app.isolation.spec.ts` covers every route.
 - **Private rows are never read by another user**: what users share lives in shared tables, written by each member from their own data.
+- **The admin account holds no data** (#704): [admin account](#admin-account-704).
 
 Details: [`docs/domain/several-users.md`](several-users.md).
 
@@ -53,6 +54,16 @@ Réglages › **Vos données ici** (`/settings/privacy`, `components/privacy/`):
 - The contact is « the person who invited you », never an address written in the repository.
 - **Once before a first import** (#670): on Relevés, a user who is not the admin, has no import and has not read it yet gets the same six rows, a few words each (`brief` in `privacy-facts.ts`, « Tout lire » opens the full notice), in a sheet « Avant d’importer » (bottom on a phone, centred on a computer) with one button « J'ai compris », which dates `users.privacy_notice_seen_at` (`POST /api/profile/privacy-notice`, session only, idempotent) and continues to the import. Closing it any other way hides it for this visit only. Kept on the server, so read once on every device; the database refuses a date on an invited user and never clears or moves one once set (`users_privacy_notice_stays_seen`). The admin never sees it.
 - **A friend's setup guide**: [`docs/guides/guide-ami.md`](../guides/guide-ami.md), in French, sent with the invitation: Tailscale and the share, the invitation link and the passkey, installing the PWA, a first import, Claude (optional), leaving.
+
+## Admin account (#704)
+
+The admin manages the users and never holds money: the owner has two accounts, the owner's choice « A · Deux adresses, une boîte » (2026-12-04): his own (a regular `user`, like a friend's) and the admin account at the plus address `…+admin@…` (`adminAddress`, `user/user.schema.ts`), delivered to the same mailbox.
+
+- **Database rule** (migration `0071_admin_holds_no_data`): every private table (each one with a `<table>_owner` policy) has the statement trigger `<table>_not_for_admins`, which refuses a row whose owner is an admin (`check_violation`); `users_admin_holds_no_data` refuses to make an account that holds a private row an admin (`user_holds_private_rows(uid)`, which reads every private table as that user). A new private table writes its trigger in its migration; `owner.spec.ts` fails otherwise.
+- **Existing owner**: the migration splits an admin that holds data in two: that account keeps everything and becomes `user` (its testers' notice marked read), and a new admin account takes `…+admin@…` with the same password hash, nothing else (no passkey: it adds its own). Sessions, passkeys, tokens and OAuth grants stay with the personal account.
+- **Sign-up** (first account of an instance): creates both, the owner's account (signed in, default categories) and the admin account (same password, no data).
+- **Web** (`lib/admin-account.ts`): the admin account's pages are Utilisateurs, Réglages, Compte and Sécurité; any other page sends it to Utilisateurs (`_app.tsx`), the sidebar shows « Administration › Utilisateurs » and Réglages, the phone's tab bar Utilisateurs and Réglages (no « + »), and Réglages hides what reads data (Classement, Accès, Notifications, Mes données, Zone dangereuse; « Apparence » and « Se déconnecter » stay on the phone). The personal account has no admin screen; every admin route answers it 404 (`AdminGuard`, as if it didn't exist).
+- **Jobs and seeds** (`seed.ts`, the daily close, expected charges) run for regular users only. Demo: `usertest+admin@finances.test` / `usertest`, the invitation sent from it.
 
 ## Admin page (#560)
 

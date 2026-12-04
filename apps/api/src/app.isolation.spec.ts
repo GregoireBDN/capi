@@ -761,11 +761,8 @@ describe.skipIf(!process.env.DATABASE_URL).each([
  * OAuth grant, an import profile, a wallet's key and token, an offset, a push device.
  */
 async function seedMissingRows(tx: Tx, userId: string) {
-  // An invitation B sent (#546), B made admin for it.
-  await tx
-    .update(usersTable)
-    .set({ role: 'admin' })
-    .where(sql`${usersTable.id} = ${userId}`)
+  // An invitation B sent (#546). B stays a regular user: an admin account
+  // holds no data (#704), and the database keeps no rule on the inviter.
   const [invited] = await tx
     .insert(usersTable)
     .values({

@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { Outlet, createFileRoute } from '@tanstack/react-router'
+import { Outlet, createFileRoute, redirect } from '@tanstack/react-router'
 import { SidebarInset, SidebarProvider } from '@capi/ui'
 import { AppSidebar } from '#/components/app-shell/AppSidebar'
 import { AppHeader } from '#/components/app-shell/AppHeader'
@@ -8,7 +8,9 @@ import { MonthBarSlot } from '#/components/app-shell/MonthBarSlot'
 import { APP_SCROLL_ID } from '#/components/app-shell/app-scroll'
 import { PageActionsSlotProvider } from '#/components/app-shell/page-actions'
 import { useAuth } from '#/lib/auth-context'
+import { isAdminAccount, isAdminPage } from '#/lib/admin-account'
 import { requireUser } from '#/lib/auth-guard'
+import { ROUTES } from '#/lib/routes'
 import { readSidebarOpen } from '#/lib/sidebar-state'
 import { InstallPrompt } from '#/components/pwa/InstallPrompt'
 
@@ -19,12 +21,19 @@ import { InstallPrompt } from '#/components/pwa/InstallPrompt'
  * before any protected markup is produced.
  */
 export const Route = createFileRoute('/_app')({
-  beforeLoad: async () => ({
-    user: await requireUser(),
-    // Shown or hidden fixed sidebar (≥ md), remembered in a cookie and read
-    // during SSR so the first render is already right.
-    sidebarOpen: readSidebarOpen(),
-  }),
+  beforeLoad: async ({ location }) => {
+    const user = await requireUser()
+    // The admin account holds no money (#704): its pages only.
+    if (isAdminAccount(user) && !isAdminPage(location.pathname)) {
+      throw redirect({ to: ROUTES.settingsUsers })
+    }
+    return {
+      user,
+      // Shown or hidden fixed sidebar (≥ md), remembered in a cookie and
+      // read during SSR so the first render is already right.
+      sidebarOpen: readSidebarOpen(),
+    }
+  },
   component: AppLayout,
 })
 
