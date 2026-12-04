@@ -1,5 +1,7 @@
 # Recurring items (Abonnements)
 
+Abonnements is Budget's second tab (« Budget · Abonnements », #711, the same tabs as Mouvements'); its URL stays `/subscriptions`, so links and bookmarks still open it.
+
 Feature details moved out of [`CLAUDE.md`](../../CLAUDE.md) (#422). The domain rules, workflow conventions and architecture there apply here too.
 
 ## In short

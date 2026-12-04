@@ -104,7 +104,6 @@ describe('AppSidebar', () => {
       ['Budget', '/budget'],
       ['Bilan du mois', '/month-review'],
       ['Bilan de l’année', '/year-review'],
-      ['Abonnements', '/subscriptions'],
     ])
     expect(group('Patrimoine')).toEqual([
       ['Comptes', '/accounts'],
@@ -118,6 +117,8 @@ describe('AppSidebar', () => {
     )
     // Opérations is a sub-page of Mouvements, out of the sidebar (#393).
     expect(nav.queryByRole('link', { name: 'Opérations' })).toBeNull()
+    // Abonnements is a tab of Budget, out of the sidebar (#711).
+    expect(nav.queryByRole('link', { name: 'Abonnements' })).toBeNull()
     // A rule between groups, shown while folded in place of their titles.
     expect(nav.getAllByTestId('nav-group-divider')).toHaveLength(
       NAV_GROUPS.length - 1,
@@ -195,6 +196,14 @@ describe('AppSidebar', () => {
       expect(current).toEqual([nav.getByRole('link', { name: 'Mouvements' })])
     },
   )
+
+  it('highlights "Budget" alone on Abonnements, its second tab (#711)', async () => {
+    const nav = await renderAt('/subscriptions')
+    const current = nav
+      .getAllByRole('link')
+      .filter((link) => link.getAttribute('aria-current') === 'page')
+    expect(current).toEqual([nav.getByRole('link', { name: 'Budget' })])
+  })
 
   it('carries the month from Opérations back to Mouvements (#393)', async () => {
     const nav = await renderAt('/transactions?month=2026-09')
