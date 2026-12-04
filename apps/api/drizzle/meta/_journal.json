@@ -435,6 +435,13 @@
       "when": 1795854754016,
       "tag": "0061_app_user_id_without_fallback",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1795936222485,
+      "tag": "0062_invitations",
+      "breakpoints": true
     }
   ]
 }

@@ -24,10 +24,11 @@ export function VerifyEmail({ verifyUrl }: VerifyEmailProps) {
   return (
     <Html lang="fr">
       <Head />
-      <Preview>Vérifiez votre adresse email pour activer votre compte {APP_NAME}</Preview>
+      <Preview>
+        Vérifiez votre adresse email pour activer votre compte {APP_NAME}
+      </Preview>
       <Body style={body}>
         <Container style={container}>
-
           {/* Header */}
           <Section style={header}>
             <Img
@@ -42,8 +43,9 @@ export function VerifyEmail({ verifyUrl }: VerifyEmailProps) {
           <Section style={content}>
             <Heading style={h1}>Vérifiez votre adresse email</Heading>
             <Text style={paragraph}>
-              Bienvenue sur <strong>{APP_NAME}</strong> ! Pour activer votre compte et commencer à l&apos;utiliser,
-              confirmez votre adresse email en cliquant sur le bouton ci-dessous.
+              Bienvenue sur <strong>{APP_NAME}</strong> ! Pour activer votre
+              compte et commencer à l&apos;utiliser, confirmez votre adresse
+              email en cliquant sur le bouton ci-dessous.
             </Text>
             <Text style={paragraph}>
               Ce lien est valable <strong>24 heures</strong>.
@@ -58,21 +60,27 @@ export function VerifyEmail({ verifyUrl }: VerifyEmailProps) {
             <Hr style={divider} />
 
             <Text style={small}>
-              Si vous n&apos;avez pas créé de compte sur {APP_NAME}, ignorez cet email.
+              Si vous n&apos;avez pas créé de compte sur {APP_NAME}, ignorez cet
+              email.
             </Text>
             <Text style={small}>
-              Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :{' '}
-              <a href={verifyUrl} style={link}>{verifyUrl}</a>
+              Si le bouton ne fonctionne pas, copiez ce lien dans votre
+              navigateur :{' '}
+              <a href={verifyUrl} style={link}>
+                {verifyUrl}
+              </a>
             </Text>
           </Section>
 
           {/* Footer */}
           <Section style={footer}>
             <Text style={footerText}>
-              © {new Date().getFullYear()} {APP_NAME} · <a href={APP_URL} style={link}>{APP_URL}</a>
+              © {new Date().getFullYear()} {APP_NAME} ·{' '}
+              <a href={APP_URL} style={link}>
+                {APP_URL}
+              </a>
             </Text>
           </Section>
-
         </Container>
       </Body>
     </Html>

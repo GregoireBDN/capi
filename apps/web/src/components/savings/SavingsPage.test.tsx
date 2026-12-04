@@ -2,7 +2,15 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from 'vitest'
 import type {
   AccountDto,
   EnvelopeSummaryDto,
@@ -211,7 +219,11 @@ function envelope(
     paidCents: 0,
     putAsideCents: 250_000,
     accounts: [
-      { accountId: LIVRET_ID, accountName: 'Livret test', amountCents: 250_000 },
+      {
+        accountId: LIVRET_ID,
+        accountName: 'Livret test',
+        amountCents: 250_000,
+      },
     ],
     plan: {
       remainingCents: 150_000,
@@ -400,6 +412,13 @@ describe('SavingsPage', () => {
   })
 
   it('compares the month in progress with the same days of the previous one', async () => {
+    // November is the month in progress in these fixtures: pin today to it,
+    // only the date, so the test passes whatever month it runs in.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-11-03T10:00:00Z'))
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
     renderPage()
 
     const shown = await card('Épargné à ce jour')
@@ -635,9 +654,7 @@ describe('SavingsPage', () => {
         expenses: [],
       }),
     )
-    api.envelopesControllerApplySplit.mockImplementation(() =>
-      ok(envelope()),
-    )
+    api.envelopesControllerApplySplit.mockImplementation(() => ok(envelope()))
     renderPage()
     const offers = await card('À ranger')
     expect(offers).toHaveTextContent(text('Épargne sur Livret test'))

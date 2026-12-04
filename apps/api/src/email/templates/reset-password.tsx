@@ -28,7 +28,6 @@ export function ResetPasswordEmail({ resetUrl }: ResetPasswordEmailProps) {
       <Preview>Réinitialisez votre mot de passe {APP_NAME}</Preview>
       <Body style={body}>
         <Container style={container}>
-
           {/* Header */}
           <Section style={header}>
             <Img
@@ -43,11 +42,13 @@ export function ResetPasswordEmail({ resetUrl }: ResetPasswordEmailProps) {
           <Section style={content}>
             <Heading style={h1}>Réinitialisation de mot de passe</Heading>
             <Text style={paragraph}>
-              Vous avez demandé à réinitialiser le mot de passe de votre compte <strong>{APP_NAME}</strong>.
-              Cliquez sur le bouton ci-dessous pour choisir un nouveau mot de passe.
+              Vous avez demandé à réinitialiser le mot de passe de votre compte{' '}
+              <strong>{APP_NAME}</strong>. Cliquez sur le bouton ci-dessous pour
+              choisir un nouveau mot de passe.
             </Text>
             <Text style={paragraph}>
-              Ce lien est valable <strong>1 heure</strong>. Passé ce délai, vous devrez faire une nouvelle demande.
+              Ce lien est valable <strong>1 heure</strong>. Passé ce délai, vous
+              devrez faire une nouvelle demande.
             </Text>
 
             <Section style={buttonSection}>
@@ -59,21 +60,27 @@ export function ResetPasswordEmail({ resetUrl }: ResetPasswordEmailProps) {
             <Hr style={divider} />
 
             <Text style={small}>
-              Si vous n&apos;avez pas fait cette demande, ignorez cet email — votre mot de passe ne sera pas modifié.
+              Si vous n&apos;avez pas fait cette demande, ignorez cet email —
+              votre mot de passe ne sera pas modifié.
             </Text>
             <Text style={small}>
-              Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :{' '}
-              <a href={resetUrl} style={link}>{resetUrl}</a>
+              Si le bouton ne fonctionne pas, copiez ce lien dans votre
+              navigateur :{' '}
+              <a href={resetUrl} style={link}>
+                {resetUrl}
+              </a>
             </Text>
           </Section>
 
           {/* Footer */}
           <Section style={footer}>
             <Text style={footerText}>
-              © {new Date().getFullYear()} {APP_NAME} · <a href={APP_URL} style={link}>{APP_URL}</a>
+              © {new Date().getFullYear()} {APP_NAME} ·{' '}
+              <a href={APP_URL} style={link}>
+                {APP_URL}
+              </a>
             </Text>
           </Section>
-
         </Container>
       </Body>
     </Html>

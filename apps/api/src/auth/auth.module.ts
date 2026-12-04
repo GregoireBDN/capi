@@ -5,7 +5,13 @@ import { AccessTokensController } from '#/auth/access-tokens/access-tokens.contr
 import { AccessTokensService } from '#/auth/access-tokens/access-tokens.service'
 import { AuthController } from '#/auth/auth.controller'
 import { AuthService } from '#/auth/auth.service'
+import { AdminGuard } from '#/auth/guards/admin.guard'
 import { JwtGuard } from '#/auth/guards/jwt.guard'
+import {
+  InvitationSignUpController,
+  InvitationsController,
+} from '#/auth/invitations/invitations.controller'
+import { InvitationsService } from '#/auth/invitations/invitations.service'
 import { OAuthService } from '#/auth/oauth/oauth.service'
 import { REMOTE_MCP_CONFIG } from '#/auth/oauth/remote-mcp.config'
 import { PasskeysController } from '#/auth/passkeys/passkeys.controller'
@@ -25,6 +31,8 @@ import { env } from '#/config/env'
     AccessTokensController,
     PasskeysController,
     SessionsController,
+    InvitationsController,
+    InvitationSignUpController,
   ],
   providers: [
     AuthService,
@@ -33,6 +41,8 @@ import { env } from '#/config/env'
     AccessTokenAuditHook,
     PasskeysService,
     SessionsService,
+    InvitationsService,
+    AdminGuard,
     // Remote MCP (#78): always provided so JwtGuard can refuse OAuth tokens
     // while it is off; its routes live in RemoteMcpModule.
     { provide: REMOTE_MCP_CONFIG, useValue: env.remoteMcp },

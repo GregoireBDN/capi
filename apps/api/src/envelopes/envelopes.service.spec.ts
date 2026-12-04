@@ -293,12 +293,15 @@ describe.skipIf(!process.env.DATABASE_URL)(
         expect(after.freeCents).toBe(450_000)
         expect(await netWorth(accounts)).toBe(before)
 
-        await envelopes.move({
-          accountId: livret,
-          fromEnvelopeId: b.id,
-          toEnvelopeId: null,
-          amountCents: 5_000,
-        })
+        await envelopes.move(
+          {
+            accountId: livret,
+            fromEnvelopeId: b.id,
+            toEnvelopeId: null,
+            amountCents: 5_000,
+          },
+          { now: NOW },
+        )
         await expect(
           envelopes.move({
             accountId: livret,

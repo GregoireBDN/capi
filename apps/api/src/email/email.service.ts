@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common'
 import * as nodemailer from 'nodemailer'
 import { render } from '@react-email/render'
 import { env } from '#/config/env'
+import { InvitationEmail } from './templates/invitation'
 import { ResetPasswordEmail } from './templates/reset-password'
 import { VerifyEmail } from './templates/verify-email'
 
@@ -57,6 +58,24 @@ export class EmailService {
       from: env.EMAIL_FROM,
       to,
       subject: 'Réinitialisation de votre mot de passe',
+      html,
+    })
+  }
+
+  /** The invitation link (#546): no tracking pixel, no redirect, the link as is. */
+  async sendInvitation(
+    to: string,
+    signUpUrl: string,
+    { invitedBy, name }: { invitedBy: string | null; name: string },
+  ): Promise<void> {
+    if (!this.transporter) return this.skip('invitation')
+    const html = await render(InvitationEmail({ signUpUrl, invitedBy, name }))
+    await this.transporter.sendMail({
+      from: env.EMAIL_FROM,
+      to,
+      subject: invitedBy
+        ? `${invitedBy} vous invite sur Capi`
+        : 'Votre invitation sur Capi',
       html,
     })
   }

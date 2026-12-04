@@ -11,6 +11,8 @@ import type {
   PublicKeyCredentialRequestOptionsJSON,
 } from '@simplewebauthn/browser'
 import {
+  invitationSignUpControllerAccept,
+  invitationSignUpControllerPasskeyOptions,
   passkeysControllerAuthenticate,
   passkeysControllerAuthenticationOptions,
   passkeysControllerList,
@@ -217,6 +219,57 @@ export async function addPasskey(
   }
   return { status: 'ok', data: saved.data }
 }
+
+/**
+ * Finishes an invited account with a passkey only (#546): creates it on this
+ * device for the invited user, then the API checks it, spends the code and
+ * signs in (session cookies set) in one go.
+ */
+export async function acceptInvitationWithPasskey(
+  code: string,
+  name: string,
+): Promise<PasskeyResult> {
+  const options = await settled(
+    invitationSignUpControllerPasskeyOptions({
+      body: { code },
+      throwOnError: false,
+    }),
+  )
+  if (!options.response?.ok || !options.data) {
+    return failure(options, INVITATION_MESSAGE)
+  }
+
+  let response: Awaited<ReturnType<typeof startRegistration>>
+  try {
+    response = await startRegistration({
+      optionsJSON:
+        options.data as unknown as PublicKeyCredentialCreationOptionsJSON,
+    })
+  } catch (error) {
+    if (isCancellation(error)) return { status: 'cancelled' }
+    return {
+      status: 'error',
+      message: 'La passkey n’a pas pu être créée. Réessayez.',
+    }
+  }
+
+  const accepted = await settled(
+    invitationSignUpControllerAccept({
+      body: {
+        code,
+        name,
+        passkey: response as unknown as Record<string, unknown>,
+        passkeyName: defaultPasskeyName(),
+      },
+      throwOnError: false,
+    }),
+  )
+  if (!accepted.response?.ok) return failure(accepted, INVITATION_MESSAGE)
+  return { status: 'ok', data: undefined }
+}
+
+const INVITATION_MESSAGE =
+  'Le compte n’a pas pu être créé. Le lien a peut-être expiré : demandez-en un nouveau.'
 
 /** The owner's passkeys, or null when they could not be loaded. */
 export async function listPasskeys(): Promise<PasskeyDto[] | null> {
