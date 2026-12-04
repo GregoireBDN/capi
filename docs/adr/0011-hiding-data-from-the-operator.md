@@ -1,6 +1,6 @@
 # ADR 0011 — Hiding users' data from the server's operator
 
-- **Status**: Proposed
+- **Status**: Accepted (2026-12-04)
 - **Date**: 2026-12-04
 - **Issue**: #596 (milestone M17 Passage en public, under #554), to be decided before go-live #579. ADR 0010 stays reserved for #564 (Capi on the public internet).
 
@@ -70,10 +70,10 @@ The phone and the browser hold the data and the key; the server stores and syncs
 
 ## Decision
 
-**To be taken by the owner.** The recommendation is **A now and B before go-live**:
+**A now, B before go-live** (chosen by the owner on 2026-12-04, after checking that Claude keeps every use case on every device: B4):
 
-1. **A** is cheap and useful whatever comes next: do it with #569, before the first strangers.
-2. **B** is the one level that matches what the owner asked (labels, notes and names unreadable by the operator) without rewriting the computations. Build it before #579, in follow-up issues: key ceremony and recovery key; encrypted columns and re-encryption at sign-in; search out of SQL; tokens and shared objects; wallet sync choice; privacy notice.
+1. **A** is cheap and useful whatever comes next: do it with #569, before the first friends (#743).
+2. **B** is the one level that matches what the owner asked (labels, notes and names unreadable by the operator) without rewriting the computations. Build it before #579, in epic #744: #745 key ceremony and recovery key; #746 encrypted columns and re-encryption at sign-in; #747 search, rules and dedupe; #748 tokens and remote MCP grants; #749 jobs and the wallet sync choice; #750 shared objects. The privacy notice (#552) follows.
 3. **C and D are rejected**: the cost of moving every computation to the client or the API is out of proportion with what they add over B, and both still trust the served code.
 
 If the owner chooses A alone, the privacy notice says plainly that the operator can read every user's data, and that every access is logged.
