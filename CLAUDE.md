@@ -96,6 +96,7 @@ Ordered rules first (first matching rule wins); correcting a category can create
 
 - **No real financial data** in the repo, tests, fixtures, issues, PRs or logs: anonymized or synthetic only. Real exports live in the git-ignored `data/` folder; never commit it or paste its contents.
 - **Never log** transaction labels, amounts, balances, quantities or values. The request log keeps the path only, never the query string (#181), and failed database queries are logged without their bound values (`common/logging/safe-error.ts`, `config/logger.ts`): keep both when changing the logger.
+- **Encrypted columns** (#569): wallet keys, contact label words, notes and the VAPID private key are encrypted by the API (`encryptedText()`, `DATA_ENCRYPTION_KEYS`); read them through Drizzle only, never compare them in SQL ([details](docs/domain/privacy.md)).
 - **No third-party analytics or tracking.** The price API receives only asset ids and the asset search text.
 - **CSV exports** go through `apps/web/src/lib/csv.ts` (or its API copy `common/csv.ts`), which escapes formula cells (#175).
 

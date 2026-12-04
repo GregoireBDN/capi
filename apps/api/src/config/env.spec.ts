@@ -38,7 +38,17 @@ describe('env', () => {
     NODE_ENV: 'production',
     JWT_SECRET: 'a-real-production-secret-of-40-chars-xyz',
     DATABASE_URL: 'postgres://user:password@db:5432/finances',
+    DATA_ENCRYPTION_KEYS: `p1:${Buffer.alloc(32, 7).toString('base64')}`,
   }
+
+  it('throws when DATA_ENCRYPTION_KEYS is missing in production (#569)', async () => {
+    await expect(
+      importEnv({ ...PROD_BASE, DATA_ENCRYPTION_KEYS: undefined }),
+    ).rejects.toThrow(/DATA_ENCRYPTION_KEYS is required/)
+    await expect(
+      importEnv({ ...PROD_BASE, DATA_ENCRYPTION_KEYS: 'p1:court' }),
+    ).rejects.toThrow(/must be 32 bytes/)
+  })
 
   it('throws when JWT_SECRET is missing in production', async () => {
     await expect(

@@ -53,7 +53,14 @@ export class WalletKeysService {
       .select()
       .from(k)
       .where(eq(k.accountId, accountId))
-      .orderBy(asc(k.createdAt), asc(k.family), asc(k.publicKey))
+      .orderBy(asc(k.createdAt), asc(k.family))
+    // The key is encrypted at rest (#569): sorted here, once read.
+    rows.sort(
+      (a, b) =>
+        a.createdAt.getTime() - b.createdAt.getTime() ||
+        a.family.localeCompare(b.family) ||
+        (a.publicKey < b.publicKey ? -1 : a.publicKey > b.publicKey ? 1 : 0),
+    )
     const scans = await this.walletSync.scanSummaries(rows.map((row) => row.id))
     return rows.map((row) => toWalletKeyDto(row, scans.get(row.id)))
   }

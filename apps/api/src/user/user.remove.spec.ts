@@ -107,7 +107,7 @@ describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
     expect(offsets).toBeGreaterThan(0)
     await tx.execute(sql`reset role`)
     await tx.execute(sql`
-      insert into month_closes (user_id, month, notes) values (${friend}, '2026-10', 'Note fictive');
+      insert into month_closes (user_id, month, notes) values (${friend}, '2026-10', 'enc:v1:dev:note-fictive');
     `)
     await tx.execute(sql`
       insert into refresh_tokens (user_id, family_id, token_hash, expires_at)
@@ -213,8 +213,8 @@ describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
         insert into crypto_wallet_tokens (user_id, account_id, asset_id, symbol, name)
         select ${friend}, wallet.id, 'jeton-fictif', 'FIC', 'Jeton fictif' from wallet
       ), wallet_key as (
-        insert into crypto_wallet_keys (user_id, account_id, family, public_key, chains)
-        select ${friend}, wallet.id, 'bitcoin', 'cle-publique-fictive', array['bitcoin']::crypto_chain[]
+        insert into crypto_wallet_keys (user_id, account_id, family, public_key, public_key_hash, chains)
+        select ${friend}, wallet.id, 'bitcoin', 'enc:v1:dev:cle-publique-fictive', repeat('a', 64), array['bitcoin']::crypto_chain[]
           from wallet
         returning id
       ), scan as (

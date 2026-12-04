@@ -47,7 +47,8 @@ describe.skipIf(!process.env.DATABASE_URL)(
             ALTER TABLE ${SCHEMA}.crypto_wallet_keys
               DROP COLUMN user_id,
               DROP COLUMN address_types,
-              DROP COLUMN detect_address_types;
+              DROP COLUMN detect_address_types,
+              DROP COLUMN public_key_hash;
           `)
           const account = '00000000-0000-4000-8000-000000000001'
           for (const [family, key, chain] of [

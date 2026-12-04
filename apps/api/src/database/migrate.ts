@@ -5,6 +5,7 @@ import { migrate } from 'drizzle-orm/postgres-js/migrator'
 import postgres from 'postgres'
 import { env } from '#/config/env'
 import { ensureAppRole } from './app-role'
+import { encryptionSweep } from './encryption-sweep'
 
 /**
  * Applies the pending Drizzle migrations (`apps/api/drizzle/`) with Drizzle's
@@ -16,9 +17,10 @@ import { ensureAppRole } from './app-role'
  *   `drizzle/` folder next to `dist/`);
  * - from a checkout: `pnpm --filter @capi/api exec tsx src/database/migrate.ts`.
  *
- * Then creates or updates the API's role `capi_app` and its grants
- * (`app-role.ts`), as the owner role (`MIGRATION_DATABASE_URL`, else
- * `DATABASE_URL`).
+ * Then encrypts what is still in clear or under an old key in the encrypted
+ * columns (#569, `encryption-sweep.ts`), and creates or updates the API's
+ * role `capi_app` and its grants (`app-role.ts`), as the owner role
+ * (`MIGRATION_DATABASE_URL`, else `DATABASE_URL`).
  *
  * Idempotent: already applied migrations are skipped. Prints no data, only
  * the counts a migration reports.
@@ -44,6 +46,9 @@ async function main() {
   })
   try {
     await migrate(drizzle(client), { migrationsFolder: MIGRATIONS_FOLDER })
+    // Columns encrypted at rest (#569): clear or old-key values re-encrypted.
+    const encrypted = await encryptionSweep(client)
+    if (encrypted > 0) console.log(`${encrypted} value(s) encrypted (#569).`)
     // The API's role, granted on what the migrations created (#557).
     await ensureAppRole(client, env.APP_DB_PASSWORD)
     console.log('Migrations applied.')

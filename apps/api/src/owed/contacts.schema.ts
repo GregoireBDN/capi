@@ -5,11 +5,11 @@ import {
   check,
   pgTable,
   smallint,
-  text,
   timestamp,
   uniqueIndex,
   varchar,
 } from 'drizzle-orm/pg-core'
+import { encryptedStringList } from '#/database/schema/encrypted'
 import { coreColumns } from '#/database/schema/core.schema'
 
 /** Longest contact name. */
@@ -32,10 +32,9 @@ export const contactsTable = pgTable(
      * MARTIN »), matched case- and accent-insensitively to suggest that an
      * incoming transfer repays them, or that an outgoing one repays them.
      */
-    matchLabels: text('match_labels')
-      .array()
+    matchLabels: encryptedStringList('contacts', 'match_labels')
       .notNull()
-      .default(sql`'{}'::text[]`),
+      .$defaultFn(() => []),
     /** Usual day of the month their repayments arrive (forecast). */
     repaymentDay: smallint('repayment_day'),
     /**
