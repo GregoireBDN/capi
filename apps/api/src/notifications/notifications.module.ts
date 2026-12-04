@@ -4,6 +4,7 @@ import { NotificationSettingsService } from './notification-settings.service'
 import { NotificationsController } from './notifications.controller'
 import { NotificationsJob } from './notifications.job'
 import { NotificationsService } from './notifications.service'
+import { NoteMyDayReminder } from './reminders/note-my-day.reminder'
 import { WebPushService } from './web-push.service'
 
 /** Notifications on the phone and by email (#721, epic #727). */
@@ -15,6 +16,7 @@ import { WebPushService } from './web-push.service'
     NotificationsService,
     NotificationSettingsService,
     NotificationsJob,
+    NoteMyDayReminder,
   ],
   exports: [NotificationsService, NotificationsJob],
 })

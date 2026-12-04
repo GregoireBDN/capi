@@ -71,6 +71,10 @@ export class NotificationSettingsService {
     ) {
       throw new BadRequestException('Not a reminder')
     }
+    const offersOption = definition.onlyIfNothingNoted !== undefined
+    if (!offersOption && body.onlyIfNothingNoted !== undefined) {
+      throw new BadRequestException('No such option for this notification')
+    }
     const remindAtMinute = reminder
       ? (body.remindAtMinute ??
         sql`coalesce(${notificationSettingsTable.remindAtMinute}, ${reminder.defaultAtMinute})`)
@@ -89,6 +93,7 @@ export class NotificationSettingsService {
           ? (body.remindAtMinute ?? reminder.defaultAtMinute)
           : null,
         remindDays: reminder ? (body.remindDays ?? reminder.defaultDays) : null,
+        onlyIfNothingNoted: body.onlyIfNothingNoted ?? null,
       })
       .onConflictDoUpdate({
         target: [
@@ -100,6 +105,9 @@ export class NotificationSettingsService {
           channel: body.channel,
           remindAtMinute,
           remindDays,
+          ...(body.onlyIfNothingNoted === undefined
+            ? {}
+            : { onlyIfNothingNoted: body.onlyIfNothingNoted }),
         },
       })
       .returning()
@@ -159,6 +167,7 @@ function toDto(
     channel: NotificationKindSettingDto['channel']
     remindAtMinute: number | null
     remindDays: number | null
+    onlyIfNothingNoted: boolean | null
   },
 ): NotificationKindSettingDto {
   const reminder = definition.reminder
@@ -174,5 +183,9 @@ function toDto(
       ? (row?.remindAtMinute ?? reminder.defaultAtMinute)
       : null,
     remindDays: reminder ? (row?.remindDays ?? reminder.defaultDays) : null,
+    onlyIfNothingNoted:
+      definition.onlyIfNothingNoted === undefined
+        ? null
+        : (row?.onlyIfNothingNoted ?? definition.onlyIfNothingNoted),
   }
 }

@@ -28,11 +28,24 @@ import {
 } from './notifications.schema'
 import { type PushPayload, WebPushService } from './web-push.service'
 
-/** What `notify` did. */
-export type NotifyResult = 'off' | 'queued' | 'sent'
+/**
+ * What `notify` did; `late`: a reminder the quiet hours would have pushed
+ * to another day, dropped.
+ */
+export type NotifyResult = 'off' | 'queued' | 'sent' | 'late'
+
+/** What a reminder's message is written from. */
+export interface ReminderContext {
+  /** Today, Europe/Paris, `YYYY-MM-DD`. */
+  today: string
+  /** « Seulement si je n'ai rien noté » (#723), null if the kind has none. */
+  onlyIfNothingNoted: boolean | null
+}
 
 /** Writes a reminder's message when its time comes; null = nothing today. */
-export type ReminderMessage = () => Promise<NotificationMessage | null>
+export type ReminderMessage = (
+  context: ReminderContext,
+) => Promise<NotificationMessage | null>
 
 /** The digest's notification when it groups several. */
 export const DIGEST_TITLE = 'Résumé du jour'
@@ -74,12 +87,15 @@ export class NotificationsService {
   /**
    * Sends `message` as a notification of `kind` to the current owner, when
    * their settings allow: now, or queued until the quiet hours end or the
-   * digest's time.
+   * digest's time. A reminder of `reminderOn` (its day, Paris) went at the
+   * time the user chose: it never waits for the digest, and is dropped when
+   * the quiet hours would push it to another day (#723).
    */
   async notify(
     kind: string,
     message: NotificationMessage,
     now: Date = new Date(),
+    { reminderOn }: { reminderOn?: string } = {},
   ): Promise<NotifyResult> {
     const definition = this.kinds[kind]
     if (!definition) throw new Error(`Unknown notification kind: ${kind}`)
@@ -89,8 +105,11 @@ export class NotificationsService {
     const { at, digest } = deliveryTime(
       now,
       await this.preferences(),
-      !definition.urgent,
+      !definition.urgent && reminderOn === undefined,
     )
+    if (reminderOn !== undefined && parisClock(at).date !== reminderOn) {
+      return 'late'
+    }
     await this.database.db.insert(notificationQueueTable).values({
       kind,
       title: message.title,
@@ -177,10 +196,15 @@ export class NotificationsService {
           ],
           set: { lastRemindedOn: clock.date },
         })
-      const message = await write()
-      if (message && (await this.notify(kind, message, now)) !== 'off') {
-        queued++
-      }
+      const message = await write({
+        today: clock.date,
+        onlyIfNothingNoted: setting.onlyIfNothingNoted,
+      })
+      if (!message) continue
+      const result = await this.notify(kind, message, now, {
+        reminderOn: clock.date,
+      })
+      if (result === 'queued' || result === 'sent') queued++
     }
     return queued
   }
@@ -247,6 +271,20 @@ export class NotificationsService {
   }
 
   private async setting(kind: string, definition: NotificationKindDefinition) {
+    const saved = await this.savedSetting(kind, definition)
+    return {
+      ...saved,
+      onlyIfNothingNoted:
+        definition.onlyIfNothingNoted === undefined
+          ? null
+          : (saved.onlyIfNothingNoted ?? definition.onlyIfNothingNoted),
+    }
+  }
+
+  private async savedSetting(
+    kind: string,
+    definition: NotificationKindDefinition,
+  ) {
     const [row] = await this.database.db
       .select()
       .from(notificationSettingsTable)
@@ -259,6 +297,7 @@ export class NotificationsService {
         remindAtMinute: definition.reminder?.defaultAtMinute ?? null,
         remindDays: definition.reminder?.defaultDays ?? null,
         lastRemindedOn: null,
+        onlyIfNothingNoted: null,
       }
     )
   }

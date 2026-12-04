@@ -13150,6 +13150,11 @@
             "type": "number",
             "nullable": true,
             "description": "A reminder’s days, bits (1 = Monday … 64 = Sunday)."
+          },
+          "onlyIfNothingNoted": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "« Seulement si je n’ai rien noté aujourd’hui » (#723); null = the kind has no such option."
           }
         },
         "required": [
@@ -13161,7 +13166,8 @@
           "channel",
           "reminder",
           "remindAtMinute",
-          "remindDays"
+          "remindDays",
+          "onlyIfNothingNoted"
         ]
       },
       "NotificationSettingsDto": {
@@ -13225,6 +13231,10 @@
           "remindDays": {
             "type": "number",
             "description": "Reminders only: days as bits (1 = Monday … 64 = Sunday)."
+          },
+          "onlyIfNothingNoted": {
+            "type": "boolean",
+            "description": "« Noter ma journée » only: skipped on a day something was noted by hand."
           }
         },
         "required": [

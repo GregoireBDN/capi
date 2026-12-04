@@ -105,6 +105,11 @@ export const notificationSettingsTable = pgTable(
     remindAtMinute: smallint('remind_at_minute'),
     remindDays: smallint('remind_days'),
     lastRemindedOn: date('last_reminded_on', { mode: 'string' }),
+    /**
+     * « Noter ma journée » (#723): skipped on a day something was noted by
+     * hand; null = the kind's default. Only the kinds that offer it.
+     */
+    onlyIfNothingNoted: boolean('only_if_nothing_noted'),
   },
   (t) => [
     unique('notification_settings_kind_unique').on(t.userId, t.kind),
@@ -124,6 +129,11 @@ export const notificationSettingsTable = pgTable(
     check(
       'notification_settings_reminder_values',
       sql`(${t.remindAtMinute} is null or ${t.remindAtMinute} between 0 and 1439) and (${t.remindDays} is null or ${t.remindDays} between 1 and 127)`,
+    ),
+    // « Seulement si je n'ai rien noté » belongs to « Noter ma journée » (#723).
+    check(
+      'notification_settings_only_if_nothing_noted_kind',
+      sql`${t.onlyIfNothingNoted} is null or ${t.kind} = 'note_my_day'`,
     ),
   ],
 )

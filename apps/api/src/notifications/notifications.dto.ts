@@ -165,6 +165,14 @@ export class NotificationKindSettingDto {
     description: 'A reminder’s days, bits (1 = Monday … 64 = Sunday).',
   })
   remindDays!: number | null
+
+  @ApiProperty({
+    type: Boolean,
+    nullable: true,
+    description:
+      '« Seulement si je n’ai rien noté aujourd’hui » (#723); null = the kind has no such option.',
+  })
+  onlyIfNothingNoted!: boolean | null
 }
 
 /** Quiet hours and the daily digest (#721, #722). */
@@ -238,4 +246,14 @@ export class UpdateNotificationKindDto {
   @Min(1)
   @Max(127)
   remindDays?: number
+
+  @ApiProperty({
+    type: Boolean,
+    required: false,
+    description:
+      '« Noter ma journée » only: skipped on a day something was noted by hand.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  onlyIfNothingNoted?: boolean
 }

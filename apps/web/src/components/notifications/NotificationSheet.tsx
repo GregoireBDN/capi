@@ -29,7 +29,8 @@ type Channel = NotificationKindSettingDto['channel']
 
 /**
  * One notification's sheet (#722): on or off, where it goes (Téléphone,
- * Email, Les deux), a reminder's time and days, and what it looks like on
+ * Email, Les deux), a reminder's time and days (« Noter ma journée »: only
+ * if nothing was noted today, #723), and what it looks like on
  * the locked screen. Security: on, never on the phone alone. From the bottom
  * on a phone; every change is saved at once.
  */
@@ -171,6 +172,19 @@ function Detail({
               )
             })}
           </div>
+          {setting.onlyIfNothingNoted !== null && (
+            <label className="glass-card rounded-card mt-3 flex min-h-11 items-center gap-3 py-2 pr-3 pl-4">
+              <span className="min-w-0 flex-1 text-sm text-pretty">
+                Seulement si je n’ai rien noté aujourd’hui
+              </span>
+              <Switch
+                checked={setting.onlyIfNothingNoted}
+                onCheckedChange={(onlyIfNothingNoted) =>
+                  onChange({ onlyIfNothingNoted })
+                }
+              />
+            </label>
+          )}
         </div>
       )}
 

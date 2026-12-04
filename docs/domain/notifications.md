@@ -10,6 +10,12 @@ Capi tells the user things on the phone (Web Push) and by email (#721, epic #727
 - **Reminders** (time and days, Europe/Paris): `NotificationsJob` runs every minute for each user in a transaction of their own (`asOwner`): it queues the reminders whose time has come today (once a day: `last_reminded_on`) and sends what is due. A reminder kind registers its message with `registerReminder(kind, fn)`; `fn` may answer null (nothing today). Started by `main.ts` only, never by specs or scripts.
 - **Channels**: `webpush` (`WebPushService`, the `web-push` library, payload encrypted by it, TTL one day) and `email` (`EmailService.sendMail('notification', …)`, template `email/templates/notification.tsx`). A native app's channel (Capacitor, with the stores, #554) would be a third beside them.
 
+## Noter ma journée (#723)
+
+- The first live reminder (`reminders/note-my-day.reminder.ts`): on by default, 21 h, every day; time and days in Réglages › Notifications. Text « Une dépense aujourd’hui ? » / « Note-la en 10 s »; the tap opens `/dashboard?add=expense`, where the shell's `AddFromLink` opens « Ajouter une dépense » (the manual transaction sheet) and takes the parameter out of the address.
+- « Seulement si je n’ai rien noté aujourd’hui » (on by default, `notification_settings.only_if_nothing_noted`, null = the default, the database refuses it on another kind): skipped on a day a transaction was added by hand (`manual`, `created_at` that day in Europe/Paris), a « Prévu » Capi made (#661) not counting.
+- **A reminder goes at the time the user chose** (every reminder kind): it never waits for the daily digest, and when the quiet hours would push it to another day it is dropped, never sent the next morning (`notify(…, { reminderOn })` answers `late`).
+
 ## Réglages › Notifications (#722)
 
 - The screen (`/settings/notifications`, `components/notifications/`), the owner's « A · Liste + feuille » (2026-12-04): this device and « Envoyer un essai », the devices with « Retirer », « Ne pas déranger » and « Résumé du jour » (a switch each, a tap on the name opens its times), then the notifications by family, a switch each; a tap on the name opens its sheet: Téléphone / Email / Les deux, a reminder's time and days, a preview of the text. Every change is saved at once.
@@ -38,4 +44,4 @@ The kind and the HTTP status only (`push budget_over: 201`, `push test: 410, dev
 
 ## Tests
 
-`apps/api/src/notifications/notifications.service.spec.ts` (fake push service and mailer, synthetic data): a user never pushes to another's devices, 404 / 410 delete the device, quiet hours delay, the digest groups, a kind turned off sends nothing, email and both, reminders once a day on their days, the payload snapshot without an amount, and a spec per database rule. Web: `sw/push.test.ts`, `lib/pwa/push.test.ts`, `components/settings/PushSettings.test.tsx`. The real thing: the owner's iPhone (installed app) and Android Chrome from the PR preview.
+`apps/api/src/notifications/notifications.service.spec.ts` (fake push service and mailer, synthetic data): a user never pushes to another's devices, 404 / 410 delete the device, quiet hours delay, the digest groups, a kind turned off sends nothing, email and both, reminders once a day on their days, the payload snapshot without an amount, and a spec per database rule. « Noter ma journée »: `reminders/note-my-day.reminder.spec.ts` (time and days, skipped when something was noted, not for a « Prévu », the digest and quiet hours, never another user). Web: `sw/push.test.ts`, `lib/pwa/push.test.ts`, `components/settings/PushSettings.test.tsx`. The real thing: the owner's iPhone (installed app) and Android Chrome from the PR preview.

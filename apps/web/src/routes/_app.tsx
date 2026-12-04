@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import { Outlet, createFileRoute, redirect } from '@tanstack/react-router'
 import { SidebarInset, SidebarProvider } from '@capi/ui'
+import { AddFromLink } from '#/components/app-shell/AddFromLink'
 import { AppSidebar } from '#/components/app-shell/AppSidebar'
 import { AppHeader } from '#/components/app-shell/AppHeader'
 import { AppTabBar } from '#/components/app-shell/AppTabBar'
@@ -109,6 +110,9 @@ function AppLayout() {
           </SidebarInset>
         </div>
       </PageActionsSlotProvider>
+      {/* « Ajouter une dépense » from a link, e.g. the evening reminder
+          (#723); the admin account holds no money (#704). */}
+      {!isAdminAccount(currentUser) && <AddFromLink />}
       {/* Install Capi, or open it in the installed app (#539). */}
       <InstallPrompt />
     </SidebarProvider>

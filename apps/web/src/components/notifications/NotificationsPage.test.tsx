@@ -41,6 +41,7 @@ const kind = (
   reminder: false,
   remindAtMinute: null,
   remindDays: null,
+  onlyIfNothingNoted: null,
   ...over,
 })
 
@@ -57,6 +58,7 @@ const SETTINGS: NotificationSettingsDto = {
       reminder: true,
       remindAtMinute: 21 * 60,
       remindDays: 127,
+      onlyIfNothingNoted: true,
     }),
     kind({ kind: 'budget_over', family: 'budget', live: true }),
     kind({
@@ -143,6 +145,28 @@ describe('Réglages › Notifications (#722)', () => {
         body: expect.objectContaining({ remindDays: 127 ^ (1 << 5) }),
       }),
     )
+    // « Seulement si je n’ai rien noté aujourd’hui » (#723).
+    const onlyIf = within(sheet).getByRole('switch', {
+      name: 'Seulement si je n’ai rien noté aujourd’hui',
+    })
+    expect(onlyIf).toBeChecked()
+    await userEvent.click(onlyIf)
+    expect(api.notificationsControllerUpdateKind).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        body: expect.objectContaining({ onlyIfNothingNoted: false }),
+      }),
+    )
+  })
+
+  it('offers the option only where it exists', async () => {
+    renderPage()
+    await userEvent.click(
+      await screen.findByRole('button', { name: /Budget dépassé/ }),
+    )
+    const sheet = await screen.findByRole('dialog')
+    expect(
+      within(sheet).queryByRole('switch', { name: /rien noté/ }),
+    ).toBeNull()
   })
 })
 

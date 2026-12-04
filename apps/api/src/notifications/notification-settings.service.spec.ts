@@ -97,18 +97,20 @@ describe.skipIf(!process.env.DATABASE_URL)(
         expect(byKind.get('note_my_day')).toEqual({
           kind: 'note_my_day',
           family: 'reminders',
-          live: false,
+          live: true,
           locked: false,
           enabled: true,
           channel: 'push',
           reminder: true,
           remindAtMinute: 21 * 60,
           remindDays: EVERY_DAY,
+          onlyIfNothingNoted: true,
         })
         expect(byKind.get('budget_almost_reached')).toMatchObject({
           enabled: false,
           reminder: false,
           remindAtMinute: null,
+          onlyIfNothingNoted: null,
         })
         expect(byKind.get('security_new_sign_in')).toMatchObject({
           locked: true,
@@ -142,6 +144,43 @@ describe.skipIf(!process.env.DATABASE_URL)(
           remindAtMinute: 20 * 60 + 30,
           remindDays: 0b0011111,
         })
+      })
+    })
+
+    it('keeps « seulement si je n’ai rien noté », for « Noter ma journée » only (#723)', async () => {
+      await inRollback(async (tx, service) => {
+        await service.updateKind({
+          kind: 'note_my_day',
+          enabled: true,
+          channel: 'push',
+          onlyIfNothingNoted: false,
+        })
+        // A later change without the option keeps it.
+        await service.updateKind({
+          kind: 'note_my_day',
+          enabled: true,
+          channel: 'both',
+        })
+        expect(
+          (await service.read()).kinds.find((k) => k.kind === 'note_my_day'),
+        ).toMatchObject({ channel: 'both', onlyIfNothingNoted: false })
+        await expect(
+          service.updateKind({
+            kind: 'statement_to_import',
+            enabled: true,
+            channel: 'push',
+            onlyIfNothingNoted: true,
+          }),
+        ).rejects.toThrow(BadRequestException)
+        // The database refuses it on another kind.
+        await refused(tx, (sp) =>
+          sp.insert(notificationSettingsTable).values({
+            kind: 'statement_to_import',
+            enabled: true,
+            channel: 'push',
+            onlyIfNothingNoted: true,
+          }),
+        )
       })
     })
 
