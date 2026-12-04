@@ -2,6 +2,8 @@
 
 Part of [web conventions](web-conventions.md), split by #627. The domain rules, workflow conventions and architecture of [`CLAUDE.md`](../../CLAUDE.md) apply here too.
 
+The design system in short (tokens generated from `globals.css`, the look, the Do's and Don'ts) is [`DESIGN.md`](../../DESIGN.md) (#693); this file keeps the details and the owner's choices.
+
 ## Authenticated layout and app shell
 
 **Authenticated layout**: every signed-in page lives under the pathless layout route `routes/_app.tsx` (files in `routes/_app/`).

@@ -4,7 +4,7 @@
   "scripts": {
     "dev": "turbo dev",
     "build": "turbo build",
-    "lint": "node scripts/check-claude-md.mjs && turbo lint",
+    "lint": "node scripts/check-claude-md.mjs && node scripts/design-md.mjs --check && turbo lint",
     "format": "turbo format",
     "test": "turbo test",
     "check-types": "turbo check-types",
