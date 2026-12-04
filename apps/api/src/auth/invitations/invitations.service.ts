@@ -252,7 +252,7 @@ export class InvitationsService {
       ? await bcrypt.hash(dto.password, BCRYPT_SALT_ROUNDS)
       : null
 
-    const userId = await this.db.db.transaction(async (tx) => {
+    const activated = await this.db.db.transaction(async (tx) => {
       const [spent] = await tx
         .update(invitationsTable)
         .set({ usedAt: now })
@@ -280,7 +280,11 @@ export class InvitationsService {
             eq(usersTable.status, 'invited'),
           ),
         )
-        .returning({ id: usersTable.id })
+        .returning({
+          id: usersTable.id,
+          email: usersTable.email,
+          name: usersTable.name,
+        })
       if (!user) throw this.refused('active')
       if (passkey) {
         await this.passkeys.storeCredential(
@@ -294,10 +298,14 @@ export class InvitationsService {
       // categories, written as them (ADR 0009).
       await setOwner(tx, user.id)
       await seedDefaultCategories(tx, user.id)
-      return user.id
+      return user
     })
     this.logger.log('Invitation accepted')
-    return this.auth.createSession(userId, { method: 'sign_up', userAgent })
+    this.welcome(activated.email, activated.name)
+    return this.auth.createSession(activated.id, {
+      method: 'sign_up',
+      userAgent,
+    })
   }
 
   /**
@@ -343,6 +351,18 @@ export class InvitationsService {
   private refused(reason: string): BadRequestException {
     this.logger.warn(`Invitation refused: ${reason}`)
     return new BadRequestException(AUTH_ERRORS.INVALID_INVITATION)
+  }
+
+  /**
+   * The welcome email (#678), sent in the background: the sign-in never
+   * waits for SMTP's retries, and a failure only logs one line.
+   */
+  private welcome(email: string, name: string): void {
+    if (!this.email.enabled) return
+    this.email.sendWelcome(email, name).catch(() => {
+      // The error may quote the address.
+      this.logger.warn('Welcome email not sent')
+    })
   }
 
   private async deliver(

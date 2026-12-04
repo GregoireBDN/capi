@@ -22,6 +22,7 @@
     "db:seed": "tsx src/database/seed.ts",
     "db:demo": "tsx src/database/seed-demo.ts",
     "import:history": "tsx src/database/import-history.ts",
+    "email:preview": "tsx src/email/preview.tsx",
     "generate": "tsx src/generate-spec.ts"
   },
   "dependencies": {

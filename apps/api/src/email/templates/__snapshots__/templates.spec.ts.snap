@@ -1,0 +1,89 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`invitation > renders as before 1`] = `
+"Proprio vous invite
+
+Capi : vos comptes et votre budget, simplement.
+
+Bonjour Ami,
+
+1
+
+Installez Tailscale sur le téléphone
+
+2
+
+Acceptez le partage de Proprio
+
+3
+
+Créez votre compte avec Face ID
+
+Créer mon compte https://capi.exemple.test/chemin?code=abc
+
+Valable 7 jours, une seule fois.
+
+Le bouton ne marche pas ? Copiez ce lien : https://capi.exemple.test/chemin?code=abc
+
+Pas pour vous ? Ignorez ce message, le lien expirera seul."
+`;
+
+exports[`reset-password > renders as before 1`] = `
+"Nouveau mot de passe
+
+Choisissez-en un nouveau pour votre compte Capi.
+
+Choisir un mot de passe https://capi.exemple.test/chemin?code=abc
+
+Valable 1 heure.
+
+Le bouton ne marche pas ? Copiez ce lien : https://capi.exemple.test/chemin?code=abc
+
+Pas demandé ? Ignorez ce message, votre mot de passe ne change pas."
+`;
+
+exports[`test-email > renders as before 1`] = `
+"Les emails arrivent bien
+
+Envoyé depuis Capi le 30 novembre 2026 à 19:00.
+
+Si tu le lis, les invitations et les liens de mot de passe arriveront aussi.
+
+Pense à regarder s’il est arrivé dans les indésirables."
+`;
+
+exports[`verify-email > renders as before 1`] = `
+"Confirmez votre adresse
+
+Un clic, et votre compte Capi est activé.
+
+Confirmer mon adresse https://capi.exemple.test/chemin?code=abc
+
+Valable 24 heures.
+
+Le bouton ne marche pas ? Copiez ce lien : https://capi.exemple.test/chemin?code=abc
+
+Pas vous ? Ignorez ce message."
+`;
+
+exports[`welcome > renders as before 1`] = `
+"Bienvenue, Ami
+
+Votre compte Capi est prêt.
+
+Trois choses pour bien démarrer :
+
+1
+
+Ajoutez Capi à l’écran d’accueil
+
+2
+
+Créez vos comptes
+
+3
+
+Importez un relevé de votre banque
+
+Ouvrir Capi https://capi.exemple.test"
+`;
