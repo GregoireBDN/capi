@@ -1,13 +1,11 @@
 import {
   ActivityIcon,
-  BitcoinIcon,
   CalendarRangeIcon,
   FileUpIcon,
   HouseIcon,
   LandmarkIcon,
   LayoutDashboardIcon,
   NotebookPenIcon,
-  PiggyBankIcon,
   TargetIcon,
   UsersRoundIcon,
 } from 'lucide-react'
@@ -24,9 +22,7 @@ export interface NavItem {
     | 'budget'
     | 'monthReview'
     | 'yearReview'
-    | 'savings'
     | 'owed'
-    | 'crypto'
     | 'accounts'
     | 'import']
   icon: LucideIcon
@@ -39,7 +35,8 @@ export interface NavItem {
   /**
    * Sub-pages out of the sidebar whose current entry is this one (#393:
    * Opérations, Mouvements' second tab since #498, highlights « Mouvements »;
-   * Abonnements, Budget's second tab, highlights « Budget », #711).
+   * Abonnements, Budget's second tab, highlights « Budget », #711; Épargne
+   * and Crypto highlight « Patrimoine », #713).
    */
   alsoActiveOn?: readonly string[]
   /**
@@ -96,7 +93,8 @@ export function carriedMonth(
 /**
  * Main navigation of the authenticated app, in groups (#386, the owner's
  * direction « A »; #409): what the owner follows day to day (« Au quotidien »,
- * Abonnements inside Budget since #711), what he holds, then the tools. Navigation only: Réglages (and Catégories, Règles, Claude et
+ * Abonnements inside Budget since #711), what he holds and is owed
+ * (« Avoirs », one « Patrimoine » entry since #713), then the tools. Navigation only: Réglages (and Catégories, Règles, Claude et
  * accès inside it) is reached from the account menu, the header's avatar.
  */
 export const NAV_GROUPS: readonly NavGroup[] = [
@@ -148,21 +146,17 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     ],
   },
   {
-    label: 'Patrimoine',
+    label: 'Avoirs',
     items: [
+      // What the owner holds, « Comptes · Épargne » (#713): Épargne, its
+      // second tab, and Crypto, a row of the Comptes list, keep it current.
       {
-        label: 'Comptes',
+        label: 'Patrimoine',
         to: ROUTES.accounts,
         icon: LandmarkIcon,
+        alsoActiveOn: [ROUTES.savings, ROUTES.crypto],
         tone: 'blue',
       },
-      {
-        label: 'Épargne',
-        to: ROUTES.savings,
-        icon: PiggyBankIcon,
-        tone: 'green',
-      },
-      { label: 'Crypto', to: ROUTES.crypto, icon: BitcoinIcon, tone: 'amber' },
       // What people owe the owner, both ways on its page (#359).
       {
         label: 'Dépenses partagées',

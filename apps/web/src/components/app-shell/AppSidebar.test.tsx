@@ -105,10 +105,9 @@ describe('AppSidebar', () => {
       ['Bilan du mois', '/month-review'],
       ['Bilan de l’année', '/year-review'],
     ])
-    expect(group('Patrimoine')).toEqual([
-      ['Comptes', '/accounts'],
-      ['Épargne', '/savings'],
-      ['Crypto', '/crypto'],
+    // Comptes, Épargne and Crypto are one « Patrimoine » entry (#713).
+    expect(group('Avoirs')).toEqual([
+      ['Patrimoine', '/accounts'],
       ['Dépenses partagées', '/owed'],
     ])
     expect(group('Outils')).toEqual([['Relevés', '/import']])
@@ -178,12 +177,17 @@ describe('AppSidebar', () => {
     ).not.toHaveAttribute('aria-current')
   })
 
-  it('highlights "Comptes" on an account page', async () => {
-    const nav = await renderAt('/accounts/00000000-0000-0000-0000-000000000002')
-    expect(nav.getByRole('link', { name: 'Comptes' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    )
+  it.each([
+    '/accounts',
+    '/accounts/00000000-0000-0000-0000-000000000002',
+    '/savings',
+    '/crypto',
+  ])('highlights "Patrimoine" alone on %s (#713)', async (path) => {
+    const nav = await renderAt(path)
+    const current = nav
+      .getAllByRole('link')
+      .filter((link) => link.getAttribute('aria-current') === 'page')
+    expect(current).toEqual([nav.getByRole('link', { name: 'Patrimoine' })])
   })
 
   it.each(['/transactions', '/transactions/42'])(

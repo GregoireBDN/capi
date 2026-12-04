@@ -30,6 +30,7 @@ import { AccountEditor } from './AccountEditor'
 import { AddInvestmentSheet } from './AddInvestmentSheet'
 import { AccountList, AccountListTotal } from './AccountList'
 import type { AccountListItem } from './AccountList'
+import { cryptoRow } from './crypto-row'
 import { isInvestmentType } from './labels'
 import { archivedAccountsQuery, investmentsSummaryQuery } from './queries'
 
@@ -87,13 +88,25 @@ export function AccountsPage() {
   const cash = list.filter((account) => !isInvestmentType(account.type))
   const investments = list.filter((account) => isInvestmentType(account.type))
   const byId = new Map(summary.data?.accounts.map((row) => [row.id, row]))
+  const investmentRows = investments.map((account) =>
+    listItem(account, byId.get(account.id)),
+  )
+  // Crypto is one row of the list, opening its page (#713).
+  const crypto = cryptoRow(
+    investmentRows.filter((row) => row.type === 'crypto'),
+  )
+  const investmentList = [
+    ...investmentRows.filter((row) => row.type !== 'crypto'),
+    ...(crypto ? [crypto] : []),
+  ]
   const sum = (items: AccountDto[]) =>
     items.reduce((total, account) => total + (account.balanceCents ?? 0), 0)
 
   return (
     <div className="@container space-y-6">
       <PageHeader
-        title="Comptes"
+        // Patrimoine's first tab (#713): the tabs above it say which one.
+        title="Patrimoine"
         description="Vos comptes, leur valeur et la date de leur dernier relevé."
         actions={[
           {
@@ -152,7 +165,8 @@ export function AccountsPage() {
         />
       )}
 
-      <div className="grid gap-4 @3xl:grid-cols-2 @3xl:items-start">
+      {/* One column on every width (the owner, #540): accounts line by line. */}
+      <div className="grid gap-4">
         {cash.length > 0 && (
           <Card className="min-w-0">
             <CardHeader className="gap-1">
@@ -187,9 +201,7 @@ export function AccountsPage() {
                 groups={[
                   {
                     id: 'investments',
-                    accounts: investments.map((account) =>
-                      listItem(account, byId.get(account.id)),
-                    ),
+                    accounts: investmentList,
                   },
                 ]}
               />
