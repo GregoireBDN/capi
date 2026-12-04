@@ -21,7 +21,7 @@ Details: [`docs/domain/several-users.md`](several-users.md).
 
 ## Shared tables (#561)
 
-The first tables two users both read: `contact_links` and `shared_claims` (`owed/linked/linked.schema.ts`, migration `0064_linked_contacts`). They have no `user_id`, so they are listed in `SHARED_TABLES` (`database/schema/shared-tables.ts`): `owner.spec.ts` and `row-security.ts` check they are `ENABLE` + `FORCE ROW LEVEL SECURITY` with one `<table>_members` policy only (a row is seen by its two people, and a pending link also by whoever signed in with its email, `app_user_email()`). Triggers keep each side to its own columns (`contact_links_sides`, `shared_claims_sides`); each side writes them from its own session, never the other's private rows. They are not in « Mes données » (no `user_id`); a deleted account cascades its links and claims. Details: [money owed › Linked contacts](money-owed.md#linked-contacts-561).
+The first tables two users both read: `contact_links` and `shared_claims` (`owed/linked/linked.schema.ts`, migration `0065_linked_contacts`). They have no `user_id`, so they are listed in `SHARED_TABLES` (`database/schema/shared-tables.ts`): `owner.spec.ts` and `row-security.ts` check they are `ENABLE` + `FORCE ROW LEVEL SECURITY` with one `<table>_members` policy only (a row is seen by its two people, and a pending link also by whoever signed in with its email, `app_user_email()`). Triggers keep each side to its own columns (`contact_links_sides`, `shared_claims_sides`); each side writes them from its own session, never the other's private rows. They are not in « Mes données » (no `user_id`); a deleted account cascades its links and claims. Details: [money owed › Linked contacts](money-owed.md#linked-contacts-561).
 
 ## Download my data (#548)
 
