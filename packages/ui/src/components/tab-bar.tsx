@@ -37,8 +37,10 @@ type TabBarActionProps = Omit<React.ComponentProps<'button'>, 'children'> & {
  * STYLE
  * ========================================================================= */
 
-/** An iOS-like spring: a short overshoot, then rest (#709). */
-const SPRING = 'cubic-bezier(0.34,1.4,0.64,1)'
+/** An iOS-like spring: a slight overshoot (about 3%), then rest (#709). */
+const SPRING = 'cubic-bezier(0.3,1.22,0.5,1)'
+/** The same, spaced as CSS expects it in an inline style. */
+const SPRING_EASE = SPRING.replaceAll(',', ', ')
 
 /* ============================================================================
  * COMPONENTS
@@ -80,7 +82,8 @@ function TabBar({ className, children, ...props }: TabBarProps) {
             className="pointer-events-none absolute bottom-[3px] left-[4px] flex w-[calc((100%-8px)/5)] justify-center @max-[22rem]/tab-bar:left-0 @max-[22rem]/tab-bar:w-1/5 transition-transform duration-[420ms] motion-reduce:transition-none"
             style={{
               transform: `translateX(${current * 100}%)`,
-              transitionTimingFunction: SPRING.replaceAll(',', ', '),
+              transitionTimingFunction: SPRING_EASE,
+              willChange: 'transform',
             }}
           >
             <span className="bg-primary size-[4px] rounded-full" />
@@ -101,8 +104,8 @@ function TabBar({ className, children, ...props }: TabBarProps) {
  * One place: its icon, its name under it (11px; 10.5px and tighter where
  * the bar is narrower than 352px, so a fifth of the capsule at 320px holds
  * « Mouvements » whole), at least 44px to the touch. The current one is in
- * the text colour, semi-bold, its icon in primary, lifted with a little
- * bounce. A count sits astride the icon's top-right corner
+ * the text colour, semi-bold, its icon in primary, lifted 3px on the
+ * spring. A count sits astride the icon's top-right corner
  * (`NotificationCount`).
  */
 function TabBarLink({
@@ -123,14 +126,18 @@ function TabBarLink({
         data-slot="tab-bar-icon"
         className="relative flex h-[24px] w-[44px] items-center justify-center [&_svg]:size-[21px] [&_svg]:shrink-0"
       >
-        {/* Keyed on the state, so the lift replays on every arrival. */}
+        {/* One transition, both ways, on the compositor (`transform`,
+         * `will-change`): the lift eases in and out on the spring and keeps
+         * running while the next page renders, with no keyframe to snap
+         * back from (#709). */}
         <span
-          key={String(active)}
           className={cn(
-            'flex',
+            'flex transition-[transform] duration-[420ms] will-change-transform motion-reduce:transition-none',
+            '[&_svg]:transition-[color,stroke-width] [&_svg]:duration-200 motion-reduce:[&_svg]:transition-none',
             active &&
-              '-translate-y-[2px] animate-[tab-bar-rise_420ms_cubic-bezier(0.34,1.4,0.64,1)] motion-reduce:animate-none [&_svg]:text-primary [&_svg]:[stroke-width:2.4]',
+              '[transform:translateY(-3px)] [&_svg]:text-primary [&_svg]:[stroke-width:2.4]',
           )}
+          style={{ transitionTimingFunction: SPRING_EASE }}
         >
           {icon}
         </span>
@@ -143,7 +150,7 @@ function TabBarLink({
           />
         )}
       </span>
-      <span className="text-[11px] leading-none font-medium tracking-[-0.01em] whitespace-nowrap @max-[22rem]/tab-bar:text-[10px] @max-[22rem]/tab-bar:tracking-[-0.045em] group-data-active/tab:font-semibold">
+      <span className="text-[11px] leading-none font-medium tracking-[-0.01em] whitespace-nowrap @max-[22rem]/tab-bar:text-[10px] @max-[22rem]/tab-bar:tracking-[-0.045em] transition-[font-weight] duration-200 group-data-active/tab:font-semibold motion-reduce:transition-none">
         {label}
       </span>
     </>

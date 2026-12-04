@@ -766,20 +766,6 @@
   animation: none !important;
 }
 
-/* The phone's tab bar (#709): the icon of the place just chosen lifts with
-   a little bounce (`TabBarLink`). */
-@keyframes tab-bar-rise {
-  0% {
-    transform: translateY(0);
-  }
-  45% {
-    transform: translateY(-5px);
-  }
-  100% {
-    transform: translateY(-2px);
-  }
-}
-
 @keyframes sidebar-sheet-in {
   from {
     transform: translateX(-100%);

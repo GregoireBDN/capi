@@ -394,6 +394,28 @@ describe('App shell sidebar (< md)', () => {
     expect(plus).toHaveAttribute('aria-expanded', 'true')
   })
 
+  it('moves to the place touched at once, back if nothing follows (#709)', async () => {
+    await renderShell(false)
+    const bar = screen.getByRole('navigation', { name: 'Navigation' })
+    const budget = within(bar).getByRole('link', { name: 'Budget' })
+    vi.useFakeTimers()
+    try {
+      // The look moves at once; the page (`aria-current`) when it is there.
+      fireEvent.pointerDown(budget)
+      expect(budget).toHaveAttribute('data-active')
+      expect(
+        within(bar).getByRole('link', { name: 'Accueil' }),
+      ).not.toHaveAttribute('data-active')
+      // A touch that led nowhere (dragged away): back to the page's place.
+      act(() => {
+        vi.advanceTimersByTime(1500)
+      })
+      expect(budget).not.toHaveAttribute('data-active')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('keeps « Mouvements » current on Opérations, its sub-page', async () => {
     const router = await renderShell(false)
     await act(() => router.navigate({ to: '/transactions' }))

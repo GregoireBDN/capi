@@ -1,5 +1,5 @@
 import { Link, useRouterState } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { LayoutGridIcon, PlusIcon } from 'lucide-react'
 import { TabBar, TabBarAction, TabBarLink } from '@capi/ui'
 import { useReviewCount } from '#/lib/review-count'
@@ -23,7 +23,18 @@ export function AppTabBar() {
   const search = useRouterState({ select: (s) => s.location.search })
   const reviewCount = useReviewCount()
   const [adding, setAdding] = useState(false)
-  const current = currentPhoneTab(pathname)
+  // The place just touched moves at once, on the finger's touch, not when
+  // the next page has rendered: the dot and the lift run before the page's
+  // work, never under it. Back to the address once it changes (or after a
+  // touch that led nowhere).
+  const [touched, setTouched] = useState<string | null>(null)
+  useEffect(() => setTouched(null), [pathname])
+  useEffect(() => {
+    if (touched === null) return
+    const timer = setTimeout(() => setTouched(null), 1500)
+    return () => clearTimeout(timer)
+  }, [touched])
+  const current = touched ?? currentPhoneTab(pathname)
 
   function tab(item: NavItem) {
     const Icon = item.tab?.icon ?? item.icon
@@ -37,6 +48,7 @@ export function AppTabBar() {
         active={current === item.to}
         count={item.badge === 'reviewCount' ? (reviewCount ?? 0) : undefined}
         countLabel="à revoir"
+        onPointerDown={() => setTouched(item.to)}
       >
         <Link to={item.to} search={month === undefined ? {} : { month }} />
       </TabBarLink>
@@ -62,6 +74,7 @@ export function AppTabBar() {
           icon={<LayoutGridIcon aria-hidden />}
           label="Menu"
           active={current === ROUTES.menu}
+          onPointerDown={() => setTouched(ROUTES.menu)}
         >
           <Link to={ROUTES.menu} />
         </TabBarLink>
