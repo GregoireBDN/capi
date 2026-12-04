@@ -10,6 +10,7 @@ import {
 import {
   ApiBadRequestResponse,
   ApiBody,
+  ApiConflictResponse,
   ApiCookieAuth,
   ApiForbiddenResponse,
   ApiNoContentResponse,
@@ -69,9 +70,13 @@ export class ProfileController {
   @ApiOperation({
     summary: 'Delete the signed-in user account',
     description:
-      'Needs a fresh session: a password or passkey sign-in within the last 5 minutes.',
+      'Deletes the account and every row it owns, in one transaction (#547). Needs a fresh session: a password or passkey sign-in within the last 5 minutes. Sign-up does not reopen, even when it was the last account.',
   })
   @ApiNoContentResponse()
+  @ApiConflictResponse({
+    description:
+      'The last admin cannot delete their account while other users exist.',
+  })
   @ApiForbiddenResponse({
     description:
       'Recent authentication required, or called with an access token.',

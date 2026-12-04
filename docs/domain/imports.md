@@ -2,6 +2,31 @@
 
 Feature details moved out of [`CLAUDE.md`](../../CLAUDE.md) (#422). The domain rules, workflow conventions and architecture there apply here too.
 
+## In short
+
+Moved word for word from `CLAUDE.md` by #692, which keeps each rule in a line or two and links here.
+
+### CIC CSV import format
+
+The first supported bank is CIC. Its CSV export:
+
+- uses `;` as separator;
+- is encoded in **Windows-1252** (decode explicitly, do not assume UTF-8);
+- uses a comma as decimal separator;
+- uses `dd/mm/yyyy` dates;
+- has the columns `Date` / `Date de valeur` / `Débit` / `Crédit` / `Libellé` / `Solde`, where `Solde` is the running balance after the row.
+
+The running balance is used to **check continuity** (previous balance + amount = new balance, within a file and across imports) and to rank probable duplicates between sources; it is not part of the dedupe hash.
+
+### Imports
+
+- Imports are **idempotent**: re-importing a file, or a file whose period overlaps a previous import, must not create duplicates.
+- Legitimate identical transactions on the same day (same date, amount and label, e.g. two identical card payments) must be **kept**. The dedupe hash includes an occurrence index among identical (date, amount, normalized label) rows in file order, so they stay distinct and a re-imported file still matches. Rows from different sources (e.g. the spreadsheet history vs a CSV export) are compared by a fuzzy probable-duplicate check and shown as conflicts in the preview, never dropped automatically. See `apps/api/src/imports/dedupe/dedupe.ts`.
+- Every import goes through a **preview** (new / duplicate / conflicting rows, continuity check) before it is committed. Nothing is written until the user confirms.
+- **Formats** (#431, [ADR 0007](../adr/0007-import-profiles.md)): a bank file is read by a saved **import profile** (`import_profiles`: column mapping, date layout, decimal mark, encoding, separator, recognised from the exact header), the CIC parser, or the app's **standard CSV format** (`date;amount;label;balance`, documented in [`docs/domain/import-formats.md`](import-formats.md), with an investment-movements variant for #432), in that order; anything else is `400 Unrecognised CSV format`, mapped once on the Relevés page, or converted to the standard format by Claude through the MCP. Unknown columns (`ignoredColumns`) and invalid or unrecognised lines (`issues`) are listed in the preview, never imported silently; every reader yields the same `ParsedRow`, so dedupe and continuity are unchanged.
+
+Details (undoing an import, reconciliation with manual transactions, the one-shot spreadsheet history import): [`docs/domain/imports.md`](imports.md); formats and profiles: [`docs/domain/import-formats.md`](import-formats.md).
+
 ## Formats
 
 A bank file is read by a saved import profile, the CIC export's parser or the app's standard format, recognised from its header; an unknown file is mapped once on the Relevés page and saved as a profile (#431, [ADR 0007](../adr/0007-import-profiles.md)). The formats, the profiles and their rules: [`import-formats.md`](import-formats.md).

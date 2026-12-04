@@ -1,1 +1,0 @@
-bash -x "$here/preview.sh" sync 2>&1 | grep -n 'builds\

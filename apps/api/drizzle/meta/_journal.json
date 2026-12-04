@@ -451,9 +451,16 @@
       "breakpoints": true
     },
     {
+      "idx": 64,
+      "version": "7",
+      "when": 1796377157862,
+      "tag": "0064_sign_up_stays_closed",
+      "breakpoints": true
+    },
+    {
       "idx": 66,
       "version": "7",
-      "when": 1796377404539,
+      "when": 1796379856918,
       "tag": "0066_testers_notice_seen",
       "breakpoints": true
     }

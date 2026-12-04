@@ -1,0 +1,37 @@
+---
+name: capi-design
+description: How to design and build a Capi screen or component the owner will like, from mockups to the merged pull request. Use before any new page, redesign, component in @capi/ui, or visual change to apps/web, even a small one.
+---
+
+# Designing for Capi
+
+The owner judges every screen on his phone, at a glance. He chooses the direction; Claude proposes and builds. The look is fixed: don't invent a new one.
+
+## Read first
+
+1. `DESIGN.md` at the repository root when it exists (tokens and do's and don'ts, #693).
+2. [`docs/domain/web-conventions.md`](../../../docs/domain/web-conventions.md) and the file it points to for the part you touch: [`web-glass.md`](../../../docs/domain/web-glass.md) (the « verre » look and its utilities), [`web-shell.md`](../../../docs/domain/web-shell.md) (shell, page header, actions, settings), [`web-mobile-layout.md`](../../../docs/domain/web-mobile-layout.md) (amounts, dates, pickers, sheets, empty states, phone rules).
+3. The existing component in `packages/ui/src/components/` or `apps/web/src/components/` before writing a new one.
+
+## The owner's taste, in short
+
+- Few words. Icons, colours and one figure say it; a sentence goes in the detail sheet a tap away. Text-heavy cards are rejected.
+- No dividers or border lines: space, sheen and soft shadows (`glass-*` utilities).
+- One column on every screen, never two columns of cards or accounts on a computer.
+- A phone row: name, amount, a bar, at most one short line. No « N mois manquants » sentences, no ⋯ menus: show the state graphically, the action inline.
+- Production shows only « Capi »: no environment marker there.
+- Charts only when they read in one second.
+
+## Method
+
+1. **Propose before building.** For a new screen or a visible change, make 2 or 3 distinct directions with the real components and demo data, screenshot each on a phone (390px) and a computer (1280px), save them under `/mnt/project-files/issue-<n>/propositions/`, and ask with one decision card (labels « A · Nom court », one line each, your pick recommended). Keep building the recommended one while he decides. A pure bug fix or a change inside a chosen direction needs no card.
+2. **Build in the library.** A primitive or variant goes in `packages/ui` with its story in `apps/ui-docs`; an app-specific composite in `apps/web/src/components/`. Reuse the glass utilities and tokens of `packages/ui/src/globals.css`; never a hand-set colour, border or ad hoc shadow.
+3. **Phone rules** (the 22px root: `rem` ≈ 1.4× the usual, breakpoints in 16px units): touch targets ≥ 44px (`touch-hitbox`), no horizontal scroll at 320px, amounts never break, form fonts ≥ 16px, cards in a row keep their own height.
+4. **Centre to the pixel** (#563): a label in a control uses `cap-trim`, a count or an icon is centred on its ink, a count disc uses `useWholePixel`. He sees 0.5px; check Storybook « Foundations / Alignement ».
+5. **Light and dark**, both checked.
+6. **Check it** with the `capi-verif` skill (screenshots at 320, 390 and 1280, the phone audit), then open the PR with the `capi-pr` skill: it is labelled `visuel` and waits for his test on the preview.
+7. **Prototypes** written only to choose (#351) live in `apps/ui-docs/src/prototypes/` until he chooses; the PR that builds the choice deletes them and keeps the screenshots in the PR.
+
+## After his choice
+
+Record a lasting choice where the next thread will find it: the rule in the `docs/domain/web-*.md` file (and `DESIGN.md` once it exists), not in a code comment.

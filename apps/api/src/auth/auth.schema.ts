@@ -100,3 +100,18 @@ export type PasswordResetToken = typeof passwordResetTokensTable.$inferSelect
 export type EmailVerificationToken =
   typeof emailVerificationTokensTable.$inferSelect
 export type RefreshToken = typeof refreshTokensTable.$inferSelect
+
+/**
+ * Whether this instance ever had an account (#547): written by the database
+ * when the first user is inserted (`users_claim_instance`), kept when every
+ * user is deleted. Open sign-up needs it empty, so deleting the last account
+ * never reopens sign-up to whoever comes next (the database refuses a first
+ * user again: `users_sign_up_stays_closed`). Identity table (ADR 0009): no
+ * owner, outside row-level security. No unique key on purpose: two first
+ * inserts racing may both write a row, which says the same thing, and none
+ * waits on the other. Only the server's operator reopens sign-up, by
+ * emptying it (docs/domain/several-users.md).
+ */
+export const instanceClaimTable = pgTable('instance_claim', {
+  ...coreColumns,
+})

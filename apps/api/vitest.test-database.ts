@@ -100,6 +100,9 @@ export default async function setup(): Promise<void> {
     })
     // The API's role, for the specs that read as it (#557).
     await ensureAppRole(client)
+    // Specs start from an instance that never had an account (#547), even
+    // after a spec that committed a user and deleted it again.
+    await client`delete from instance_claim where not exists (select 1 from users)`
   } finally {
     await client.end()
   }

@@ -18,6 +18,7 @@ import { oauthGrantsTable } from '#/auth/oauth/oauth.schema'
 import { DatabaseService } from '#/database/database.service'
 import {
   emailVerificationTokensTable,
+  instanceClaimTable,
   passwordResetTokensTable,
   refreshTokensTable,
 } from '#/auth/auth.schema'
@@ -101,12 +102,20 @@ export class AuthService {
   ) {}
 
   /**
-   * Open sign-up only creates the first account (the admin), until it exists.
-   * Afterwards `register` is rejected with 403: everyone else comes in by an
-   * invitation (#546, `InvitationsService`).
+   * Open sign-up only creates the first account (the admin), on an instance
+   * that never had one. Afterwards `register` is rejected with 403: everyone
+   * else comes in by an invitation (#546, `InvitationsService`), and deleting
+   * every account doesn't reopen it (#547, `instance_claim`).
    */
-  async isRegistrationOpen(): Promise<boolean> {
-    const [existing] = await this.db.db
+  async isRegistrationOpen(
+    executor: Pick<DatabaseService['db'], 'select'> = this.db.db,
+  ): Promise<boolean> {
+    const [claimed] = await executor
+      .select({ id: instanceClaimTable.id })
+      .from(instanceClaimTable)
+      .limit(1)
+    if (claimed) return false
+    const [existing] = await executor
       .select({ id: usersTable.id })
       .from(usersTable)
       .limit(1)
@@ -125,11 +134,7 @@ export class AuthService {
       await tx.execute(
         sql`select pg_advisory_xact_lock(${REGISTRATION_LOCK_KEY})`,
       )
-      const [existing] = await tx
-        .select({ id: usersTable.id })
-        .from(usersTable)
-        .limit(1)
-      if (existing)
+      if (!(await this.isRegistrationOpen(tx)))
         throw new ForbiddenException(AUTH_ERRORS.REGISTRATION_CLOSED)
 
       const [created] = await tx

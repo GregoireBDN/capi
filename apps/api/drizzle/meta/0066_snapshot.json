@@ -1,6 +1,6 @@
 {
-  "id": "9a412eaa-3dc2-4bc2-82fd-72e6e414e4bc",
-  "prevId": "b9517869-36f4-41cc-803f-56685f9fd43d",
+  "id": "cdca33ad-effe-4334-a4e5-c29ec016a62c",
+  "prevId": "ffb5580b-6862-452d-99be-170a7523f31c",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -176,6 +176,40 @@
           ]
         }
       },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.instance_claim": {
+      "name": "instance_claim",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false

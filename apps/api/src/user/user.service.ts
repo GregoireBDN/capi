@@ -1,5 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common'
-import { eq, sql } from 'drizzle-orm'
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common'
+import { and, eq, ne, sql } from 'drizzle-orm'
 import { DatabaseService } from '#/database/database.service'
 import {
   type PublicUser,
@@ -7,12 +11,16 @@ import {
   usersTable,
 } from '#/user/user.schema'
 
+/** Refused deletion: the admin must stay while others use the instance. */
+export const LAST_ADMIN_ERROR =
+  'The last admin cannot delete their account while other users exist'
+
 /** Profile fields the signed-in owner may change on their own account. */
 export type ProfileChanges = Partial<Pick<PublicUser, 'name' | 'theme'>>
 
 /**
- * The owner's own account. Accounts are created only through
- * `POST /api/auth/register` (single-owner lock), and the email and password
+ * The signed-in user's own account. Accounts are created only through
+ * `POST /api/auth/register` (the first one) or an invitation, and the email and password
  * only change through the auth flows, so this service never touches them.
  */
 @Injectable()
@@ -60,12 +68,52 @@ export class UserService {
     return user
   }
 
+  /**
+   * Deletes the account and every row it owns (#547): each private table and
+   * each identity table points at `users` with `ON DELETE CASCADE` (checked
+   * by `owner.spec.ts`), repayments and offsets included, in one statement
+   * of the request's transaction. Nothing of the user lives outside the
+   * database. Refused (409) to the last admin while other users exist, also
+   * by the database (`users_keep_an_admin`). Sign-up doesn't reopen even
+   * when this was the last account (`instance_claim`).
+   */
   async remove(id: string): Promise<void> {
     const [user] = await this.db.db
-      .delete(usersTable)
+      .select({ role: usersTable.role })
+      .from(usersTable)
       .where(eq(usersTable.id, id))
-      .returning({ id: usersTable.id })
-
     if (!user) throw new NotFoundException('User not found')
+
+    if (user.role === 'admin') {
+      const [otherAdmin] = await this.db.db
+        .select({ id: usersTable.id })
+        .from(usersTable)
+        .where(and(ne(usersTable.id, id), eq(usersTable.role, 'admin')))
+        .limit(1)
+      const [otherUser] = await this.db.db
+        .select({ id: usersTable.id })
+        .from(usersTable)
+        .where(ne(usersTable.id, id))
+        .limit(1)
+      if (otherUser && !otherAdmin)
+        throw new ConflictException(LAST_ADMIN_ERROR)
+    }
+
+    try {
+      // Its own savepoint: a refusal must not abort the request's
+      // transaction (#557).
+      await this.db.db.transaction((tx) =>
+        tx.delete(usersTable).where(eq(usersTable.id, id)),
+      )
+    } catch (error) {
+      // Someone was invited between the check and the delete.
+      if (isCheckViolation(error)) throw new ConflictException(LAST_ADMIN_ERROR)
+      throw error
+    }
   }
+}
+
+function isCheckViolation(error: unknown): boolean {
+  const e = error as { code?: string; cause?: { code?: string } } | undefined
+  return e?.code === '23514' || e?.cause?.code === '23514'
 }
