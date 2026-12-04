@@ -1,0 +1,139 @@
+# The codebase in detail
+
+The monorepo, commands, API and web architecture, MCP server, component library and containers, as `CLAUDE.md` stated them before #692 (it now keeps a line or two each and links here). The « Authenticated layout », « Styling » and « Mobile » paragraphs stay in `CLAUDE.md`.
+
+## In short
+
+Moved word for word from `CLAUDE.md` by #692, which keeps each rule in a line or two and links here.
+
+### Monorepo structure
+
+pnpm + Turborepo monorepo with four apps and three shared packages:
+
+- `apps/api` — NestJS backend (Fastify adapter), port 4000, all routes prefixed with `/api`
+- `apps/web` — React 19 + TanStack Start (SSR), port 3000
+- `apps/ui-docs` — Storybook v9 for the `@capi/ui` component library, port 6006
+- `apps/mcp` — `@capi/mcp`, local MCP server (stdio) for Claude Desktop / Claude Code, see MCP server below
+- `packages/shared` — `@capi/shared`, shared Zod schemas used by both apps
+- `packages/ui` — `@capi/ui`, the Radix + Tailwind component library consumed by `apps/web` and documented by `apps/ui-docs`
+- `packages/config-typescript` — shared TypeScript configs (`base.json`, `nestjs.json`, `react.json`)
+
+### Commands
+
+```bash
+# From repo root — runs all apps via Turborepo
+pnpm dev
+pnpm build
+pnpm test
+pnpm lint
+pnpm check-types
+pnpm generate        # regenerate OpenAPI spec + typed web client (see "Typed API client")
+
+# Scoped to a single app
+pnpm --filter @capi/api dev
+pnpm --filter @capi/web dev
+pnpm --filter @capi/ui-docs dev   # Storybook
+
+# Database (root shortcuts for the @capi/api scripts)
+pnpm db:generate   # generate Drizzle migrations
+pnpm db:migrate    # apply migrations
+pnpm db:seed       # seed reference data (default categories); idempotent, safe to re-run
+pnpm db:demo       # demo account + synthetic data, throwaway databases only (see Demo data)
+pnpm db:studio     # Drizzle Studio
+
+# Run a single web test
+cd apps/web && pnpm vitest run src/path/to/test.ts
+
+# Run a single API test
+cd apps/api && pnpm vitest run src/auth/auth.service.spec.ts
+```
+
+Pre-commit hook runs `lint-staged`: ESLint + Prettier on `.ts`/`.tsx`, Prettier on JSON/MD/YAML.
+
+**Demo data** (#219, [`docs/runbooks/local-setup.md`](../runbooks/local-setup.md#demo-data)): `pnpm db:demo [--reset | --if-empty]` seeds a verified owner `usertest@finances.test` / `usertest`, a second user `amitest@finances.test` (same password) and ~14 months of synthetic data, on throwaway databases only (it refuses `finances` and production). Use it for manual and UX checks; keep it in step with the schema when a migration adds data the pages rely on.
+
+**Testing note**: both apps use **Vitest**. The API's `vitest.config.ts` runs in a Node environment and picks up `src/**/*.spec.ts`; use `pnpm --filter @capi/api test` (or the single-file form above). The web app uses Vitest + Testing Library (`jsdom`), plus Playwright for E2E (`pnpm --filter @capi/web test:e2e`).
+
+**Test database**: API specs never touch the app database. `apps/api/vitest.config.ts` gives the workers `DATABASE_URL` = `TEST_DATABASE_URL`, or the app database name + `_test` (`finances` → `finances_test`), and refuses to run if both point at the same database. Its global setup (`apps/api/vitest.test-database.ts`) creates that database if missing and applies the migrations, so Postgres must be running (`docker compose up -d`). Database specs run inside transactions that are rolled back; never connect them to another URL. When running servers by hand for manual checks, use a throwaway database too (e.g. `createdb finances_scratch`), never `finances`.
+
+### Typed API client (codegen pipeline)
+
+The web app talks to the API through a **generated, type-safe client** — do not hand-write fetch calls or edit the generated output. `pnpm generate` writes `apps/api/openapi.json` from the Nest app, then the client in `apps/web/src/api/` (`@hey-api/openapi-ts`); `build` and `check-types` depend on it. Regenerate after changing API DTOs/controllers and annotate endpoints with `@nestjs/swagger` decorators. Swagger UI and the document are served **outside production only** (#180). Details: [`docs/architecture/typed-api-client.md`](typed-api-client.md).
+
+### API architecture (NestJS)
+
+Standard NestJS module structure: each domain has a `*.module.ts`, `*.controller.ts`, `*.service.ts` and `*.schema.ts` (Drizzle tables). Base modules: `Auth`, `User`, `Email`, `Database`, `Health`. Finance domains (accounts, imports, transactions, categories, budgets, snapshots, ...) follow the same layout, one module per domain.
+
+**Database**: `DatabaseService` exposes `db` (a Drizzle `PostgresJsDatabase`). All tables extend `coreColumns` (`database/schema/core.schema.ts`: `id` UUID, `createdAt`, `updatedAt`). **Instants are `timestamptz`**, never `timestamp` without time zone; a migration creating a table adds its `<table>_set_updated_at` trigger. **The database enforces what the services guarantee** (#367, ADR 0005 R3), one spec per constraint in `constraints.spec.ts`. Export every schema from `database/schema/index.ts` and import from there. Details (the triggers, every check constraint, `bankRows`), ER diagrams and invariants: [`docs/architecture/data-model.md`](data-model.md#database-conventions); the consolidation of #362 is [ADR 0005](../adr/0005-data-model-consolidation.md).
+
+**Seed data**: `pnpm db:seed` runs `apps/api/src/database/seed.ts` (each user's default categories, idempotent; sign-up seeds the new user's, ADR 0009); categories are referenced by `slug`, never by display name. Details: [`docs/domain/categorization.md`](../domain/categorization.md#categories-and-seed-data).
+
+**Auth (single user)**: password auth plus passkeys, no OAuth sign-in, no public sign-up once the owner exists. Use `@UseGuards(JwtGuard)` on every non-public route and read the user with `@CurrentUser()`. Read and set the session cookies only through the helpers of `auth/session-cookies.ts`. Routes that hand over or destroy the account need a fresh session (`FreshAuthGuard`). Personal access tokens and remote MCP OAuth tokens are read-only and deny-by-default for writes: a non-GET route is refused to tokens unless it declares `@TokenAccess('write')` (or `'read'` for a POST that saves nothing); `@TokenAccess('none')` locks a route to the session; never put `@TokenAccess('write')` on deletes, account or auth changes, or imports other than the bank CSV preview and commit; the routes open to tokens are the `TOKEN_MUTATING_ROUTES` allow-list of `app.routes.spec.ts`. Details (sessions, cookies, refresh rotation, passkeys, access tokens, remote MCP OAuth, SSR session renewal): [`docs/domain/auth-and-sessions.md`](../domain/auth-and-sessions.md).
+
+**Email**: `EmailModule` renders React Email templates (`apps/api/src/email/templates/*.tsx`) with `@react-email/render` (not the `react-email` CLI) and sends them with `nodemailer` over SMTP, always through `EmailService.sendMail` (#677: HTML + plain text, logo attached inline never loaded from a URL, retries, logs with the kind and error class only; SMTP down never fails `/api/health`). In dev, SMTP points at **Mailpit** (`localhost:1025`, web UI at `localhost:8025`) started by `docker compose`. Details: [`docs/domain/emails.md`](../domain/emails.md).
+
+**Request bodies**: the global `ValidationPipe` (`whitelist`, `forbidNonWhitelisted`, `transform`) validates every DTO; JSON bodies nested deeper than 32 levels are refused with 400 before it runs (`common/http/json-depth.ts`, a Fastify `preValidation` hook, #182), since the pipe walks bodies recursively.
+
+**Health**: `HealthModule` exposes `GET /api/health` (Terminus), checking the database and, when SMTP is configured, SMTP. The production healthchecks and the deploy script rely on it.
+
+**Path alias**: `#/*` resolves to `./src/*` in both the API and web apps.
+
+### Web architecture (TanStack Start)
+
+File-based routing via TanStack Router — routes live in `apps/web/src/routes/`. `routeTree.gen.ts` is auto-generated; never edit it manually. The root layout is `routes/__root.tsx`.
+
+**UI components**: live in the shared `@capi/ui` package (`packages/ui/src/components/`), Radix UI primitives styled with Tailwind CSS v4. Import them from `@capi/ui`. Use the `cn()` helper (`@capi/ui/lib/utils`, clsx + tailwind-merge) for class merging. App-specific composite components stay under `apps/web/src/components/`.
+
+**Auth state**: client auth context in `apps/web/src/lib/auth-context.tsx`; theme via `apps/web/src/lib/use-theme.ts`.
+
+**API access (same-origin proxy)**: `routes/api/$.ts` (`lib/api-proxy.ts`) forwards every `/api/*` request to `API_URL`; the browser client uses relative `/api/...` URLs, server-side code calls `API_URL` (`lib/server-api.ts`). Never point the browser at the API origin: the session cookies must stay on the web origin. Body limits, headers: [`docs/domain/containerisation.md`](../domain/containerisation.md#same-origin-api-proxy).
+
+**Client IP**: per-IP rate limits use the real client IP, believed from `X-Forwarded-For` only from `TRUSTED_PROXIES`; never publish the API port. Details: [`docs/domain/containerisation.md`](../domain/containerisation.md#client-ip-trusted-proxies).
+
+**Mobile layout conventions** (the 22px root: `rem` is ~1.4× the usual, breakpoints stay in 16px units; details in [`docs/domain/web-mobile-layout.md`](../domain/web-mobile-layout.md#mobile-layout-conventions); checked on every web or UI pull request by `mobile-layout.yml`, #668, only new failures fail):
+
+- **Touch targets ≥ 44×44 px** (`touch-hitbox`), adjacent hit areas never overlapping.
+- **No horizontal page scroll down to 320px**: amounts never break inside, labels beside a value keep their words, tabular data scrolls inside its card.
+- **Cards in a row keep their own height** (`items-start`); only KPI tiles share a row height.
+- **Centred to the pixel** (#563): a label in a control is centred on its capitals (`cap-trim`), a count or icon on its ink, within 0.5px, checked by Storybook's « Foundations / Alignement » ([rule](../domain/web-conventions.md#centring-to-the-pixel)).
+
+#### PWA
+
+Installable PWA with a small hand-written service worker that caches only the static app shell: **never** `/api/*`, pages or anything private (do not add runtime caching of pages or API responses). Pages and the API answer `no-store`; every page carries a strict CSP (never `'unsafe-inline'` or `'unsafe-eval'` in `script-src`; a new inline script goes in `lib/inline-scripts.ts`). Local, staging and production are told apart at runtime only (#454, #581), by the web service's `APP_ENVIRONMENT` (`local`, `staging`, `production`; unset: `local` outside a production build, else production): staging has a yellow header (`env-banner`) with « Staging », its own manifest, yellow icons and `theme-color`; a local server a hatched violet one (`env-banner-local`) with a laptop; production needs no variable and shows only the name. Details: [`docs/domain/pwa.md`](../domain/pwa.md).
+
+### MCP server (`apps/mcp`)
+
+Local MCP server for Claude Desktop / Claude Code (official TypeScript SDK, stdio transport, setup in [`apps/mcp/README.md`](../../apps/mcp/README.md)). Configured with `CAPI_API_URL` and `CAPI_API_TOKEN` (a personal access token: `read` for the read tools, `write` for the write tools); the names before #464, `FINANCES_API_URL` / `FINANCES_API_TOKEN`, are still read when the new ones are unset. Rules:
+
+- **API only**: tools call `/api/*` with `Authorization: Bearer`, never the database or `apps/web` code. Read tools (`GET`, plus the read-only `POST /budgets/suggest`) keep working with a `read` token; write tools get a clear "lecture seule" error with one.
+- **Write tools** never change anything without `confirm: true` (a preview first) and there are no delete tools.
+- **Privacy**: stdout is the MCP channel (ESLint forbids `console.log`); stderr gets only a tool name and an HTTP status, never arguments, outputs, amounts, labels or the token.
+- **Skill** `skills/capi/` (#497): the methods (bilan du mois, statement import, investments…) live there, not in tool descriptions; `src/skill.test.ts` checks the tools it names and keeps the definitions under a size budget.
+
+Details (every tool, imports, month close, money owed, investments, output format, remote transport, tests): [`docs/domain/mcp.md`](../domain/mcp.md).
+
+### Component library (`@capi/ui` + `apps/ui-docs`)
+
+`packages/ui` is the single source of truth for primitives. It exports components individually (`@capi/ui/components/*`), the barrel (`@capi/ui`), `./globals.css` and `./lib/utils`. `apps/ui-docs` is a Storybook v9 (react-vite) instance documenting these components, with `@storybook/addon-vitest` for component tests (`pnpm --filter @capi/ui-docs test-storybook`, part of `pnpm test` and CI since #651: locally run `pnpm --filter @capi/ui-docs exec playwright install chromium` once). When adding or changing a primitive, update it in `packages/ui` (not `apps/web`) and add or adjust its story in `apps/ui-docs`.
+
+**Prototypes** (#351): stories written to let the owner choose a direction live in `apps/ui-docs/src/prototypes/` only until the owner chooses. The PR that builds the chosen direction deletes them (and anything used only by them) and puts its screenshots in the PR or the issue instead; code comments and this file name the issue that holds the decision, never a prototype file.
+
+### Containerisation
+
+```bash
+# Dev — starts PostgreSQL + Mailpit (apps run on the host)
+docker compose up -d
+
+# Production images built from this checkout, stack run locally under a throwaway
+# project name (the dev stack is also called `capi`; never omit -p locally) and a DB_VOLUME of its own
+CAPI_VERSION=local docker compose -p capi-local --env-file <env> \
+  -f docker-compose.prod.yml -f docker-compose.build.yml up --build -d
+```
+
+`docker-compose.yml` exposes PostgreSQL on `localhost:5432` and Mailpit (SMTP `localhost:1025`, UI `localhost:8025`) with credentials matching the defaults in `apps/api/.env.example`.
+
+Production stack (`docker-compose.prod.yml`, project `capi` in `/srv/capi`, the database volume named by `DB_VOLUME`, `finances_db_data` since #464 kept the data): no `ports:` on any service, hardened containers that never write outside `/tmp`, migrations and seed on every deploy. Details: [`docs/domain/containerisation.md`](../domain/containerisation.md). Staging (#421) is the same file plus the override `docker-compose.staging.yml` (project `capi-staging`, database `finances_staging`, web's `proxy` alias replaced): [`docs/domain/containerisation.md`](../domain/containerisation.md#staging-stack).
+
+### Environment setup (API)
+
+Copy `apps/api/.env.example` to `apps/api/.env` (`DATABASE_URL`, `JWT_SECRET`, `APP_URL`, `TRUSTED_PROXIES`, passkeys, remote MCP, SMTP, crypto prices); the web app reads `API_URL` and `TRUSTED_PROXIES` (`apps/web/.env.example`), never exposed to the browser. `JWT_SECRET` is required in production and at least 32 characters, or the API refuses to boot (#182). Every variable: [`docs/runbooks/local-setup.md`](../runbooks/local-setup.md#environment). Never put real credentials or real financial data in `.env.example`.

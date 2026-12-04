@@ -64,7 +64,7 @@ What a development thread decides alone, and what goes to the owner. When in dou
 - Following `CLAUDE.md` and `docs/domain/` (they win over the issue's wording when they conflict on a domain rule; the thread says so).
 - Fixing its own failing checks, review comments from bots, rebases on `main`.
 - Splitting off follow-up work as a **new issue** (ready like any other; a « blocked by » link if it waits for another one).
-- A non-visual PR (no `visuel` / `à-valider` label): enables auto-merge (squash) as soon as the labels workflow has run (`CLAUDE.md` › Auto-merge, #600). The four required checks gate it.
+- A non-visual PR (no `visuel` / `à-valider` label): enables auto-merge (squash) as soon as the labels workflow has run ([Auto-merge](#auto-merge), #600). The four required checks gate it.
 
 **Asks the owner, with a decision card (2–4 options, one recommended)**
 

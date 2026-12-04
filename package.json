@@ -13,7 +13,8 @@
     "db:migrate": "pnpm --filter @capi/api db:migrate",
     "db:studio": "pnpm --filter @capi/api db:studio",
     "db:seed": "pnpm --filter @capi/api db:seed",
-    "db:demo": "pnpm --filter @capi/api db:demo"
+    "db:demo": "pnpm --filter @capi/api db:demo",
+    "skill:zip": "node scripts/skill-zip.mjs"
   },
   "devDependencies": {
     "lint-staged": "^16.0.0",
