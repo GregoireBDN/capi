@@ -13,8 +13,11 @@ import {
 } from '@capi/ui'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  CheckIcon,
   CopyIcon,
   KeyRoundIcon,
+  MinusIcon,
+  PlusIcon,
   MailIcon,
   ShieldCheckIcon,
   SmartphoneIcon,
@@ -88,7 +91,7 @@ export function SecondStepCard({ email }: { email: string }) {
       if (action === 'add-app') setSetup(await setupTotp())
       else if (action === 'remove-app') {
         await removeTotp()
-        toast.success('App d’authentification retirée')
+        toast.success('Authentificateur retiré')
         await refresh()
       } else {
         setCodes((await regenerateRecoveryCodes()).recoveryCodes)
@@ -119,15 +122,17 @@ export function SecondStepCard({ email }: { email: string }) {
             icon={<MailIcon className="size-5" />}
             colour="var(--chart-1)"
             label="Email"
-            value="Toujours"
-            on
+            state={{ kind: 'on', label: 'Toujours actif' }}
           />
           <Way
             icon={<SmartphoneIcon className="size-5" />}
             colour="var(--chart-7)"
-            label="App d’authentification"
-            value={data?.totp ? 'Active' : 'Ajouter'}
-            on={!!data?.totp}
+            label="Authentificateur"
+            state={
+              data?.totp
+                ? { kind: 'on', label: 'Actif, retirer' }
+                : { kind: 'add', label: 'Ajouter' }
+            }
             loading={pending === 'add-app' || pending === 'remove-app'}
             onClick={() =>
               data?.totp ? setConfirmRemove(true) : void run('add-app')
@@ -137,27 +142,25 @@ export function SecondStepCard({ email }: { email: string }) {
             icon={<FaceIdIcon className="size-5" />}
             colour="var(--primary)"
             label="Face ID"
-            value={
-              data
-                ? data.passkeys > 0
-                  ? `${data.passkeys} ${data.passkeys > 1 ? 'clés' : 'clé'}`
-                  : 'Aucune'
-                : ''
+            state={
+              (data?.passkeys ?? 0) > 0
+                ? { kind: 'on', label: 'Actif' }
+                : { kind: 'none', label: 'Aucune clé' }
             }
-            on={(data?.passkeys ?? 0) > 0}
           />
           <Way
             icon={<KeyRoundIcon className="size-5" />}
             colour="var(--chart-4)"
-            label="Codes de récupération"
-            value={
-              data
-                ? data.recoveryCodesLeft > 0
-                  ? `${data.recoveryCodesLeft} restants`
-                  : 'Créer'
-                : ''
+            label="Récupération"
+            state={
+              data && data.recoveryCodesLeft > 0
+                ? {
+                    kind: 'count',
+                    count: data.recoveryCodesLeft,
+                    label: `${data.recoveryCodesLeft} codes restants, en refaire`,
+                  }
+                : { kind: 'add', label: 'Créer les codes' }
             }
-            on={(data?.recoveryCodesLeft ?? 0) > 0}
             loading={pending === 'new-codes'}
             onClick={() => void run('new-codes')}
           />
@@ -169,7 +172,7 @@ export function SecondStepCard({ email }: { email: string }) {
         onClose={() => setSetup(null)}
         onConfirmed={async (recoveryCodes) => {
           setSetup(null)
-          toast.success('App d’authentification ajoutée')
+          toast.success('Authentificateur ajouté')
           if (recoveryCodes) setCodes(recoveryCodes)
           await refresh()
         }}
@@ -178,7 +181,7 @@ export function SecondStepCard({ email }: { email: string }) {
       <ConfirmDialog
         open={confirmRemove}
         onOpenChange={setConfirmRemove}
-        title="Retirer l’app d’authentification ?"
+        title="Retirer l’authentificateur ?"
         description="Les codes viendront par email."
         confirmLabel="Retirer"
         variant="danger"
@@ -204,21 +207,27 @@ export function SecondStepCard({ email }: { email: string }) {
   )
 }
 
-/** One way through: its disc, its name, its state; a tap when it acts. */
+type WayState =
+  | { kind: 'on' | 'add' | 'none'; label: string }
+  | { kind: 'count'; count: number; label: string }
+
+/**
+ * One way through: its disc, its name, its state as a small disc (a tick,
+ * a « + » to add, a count, a dash); a tap when it acts. No words on the
+ * right, so every name stays on one line on the phone.
+ */
 function Way({
   icon,
   colour,
   label,
-  value,
-  on,
+  state,
   loading,
   onClick,
 }: {
   icon: ReactNode
   colour: string
   label: string
-  value: string
-  on: boolean
+  state: WayState
   loading?: boolean
   onClick?: () => void
 }) {
@@ -231,20 +240,10 @@ function Way({
       >
         {icon}
       </span>
-      <span className="min-w-0 flex-1 text-sm leading-tight font-medium break-normal">
+      <span className="min-w-0 flex-1 truncate text-sm font-medium">
         {label}
       </span>
-      <span
-        className={
-          on
-            ? 'text-sm whitespace-nowrap text-emerald-600 dark:text-emerald-400'
-            : onClick
-              ? 'text-primary text-sm font-medium whitespace-nowrap'
-              : 'text-muted-foreground text-sm whitespace-nowrap'
-        }
-      >
-        {loading ? '…' : value}
-      </span>
+      <StateDisc state={state} loading={loading} />
     </>
   )
   return (
@@ -308,7 +307,7 @@ function TotpSheet({
       onOpenChange={(open) => {
         if (!open) onClose()
       }}
-      title="App d’authentification"
+      title="Authentificateur"
       description="Ajoutez Capi à l’app, puis tapez son code."
     >
       {setup && (
@@ -428,4 +427,57 @@ function errorMessage(error: unknown): string {
   if (error.status === 401) return 'Votre session a expiré. Reconnectez-vous.'
   if (error.status === 429) return 'Trop d’essais. Réessayez dans un instant.'
   return 'Une erreur est survenue. Réessayez.'
+}
+
+function StateDisc({ state, loading }: { state: WayState; loading?: boolean }) {
+  const base =
+    'grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold tabular-nums [&_svg]:size-4'
+  if (loading)
+    return (
+      <span className={`${base} text-muted-foreground`} aria-label="…">
+        …
+      </span>
+    )
+  switch (state.kind) {
+    case 'on':
+      return (
+        <span
+          role="img"
+          aria-label={state.label}
+          className={`${base} bg-emerald-500/15 text-emerald-600 dark:text-emerald-400`}
+        >
+          <CheckIcon aria-hidden />
+        </span>
+      )
+    case 'add':
+      return (
+        <span
+          role="img"
+          aria-label={state.label}
+          className={`${base} bg-primary text-primary-foreground`}
+        >
+          <PlusIcon aria-hidden />
+        </span>
+      )
+    case 'count':
+      return (
+        <span
+          role="img"
+          aria-label={state.label}
+          className={`${base} bg-emerald-500/15 text-emerald-700 dark:text-emerald-300`}
+        >
+          {state.count}
+        </span>
+      )
+    case 'none':
+      return (
+        <span
+          role="img"
+          aria-label={state.label}
+          className={`${base} bg-muted text-muted-foreground`}
+        >
+          <MinusIcon aria-hidden />
+        </span>
+      )
+  }
 }

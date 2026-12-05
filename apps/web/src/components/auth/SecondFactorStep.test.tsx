@@ -58,7 +58,7 @@ describe('SecondFactorStep (#566)', () => {
     setup()
     for (const name of [
       'Face ID',
-      'App d’authentification',
+      'Authentificateur',
       'Code par email',
       'Code de récupération',
     ])
@@ -72,7 +72,7 @@ describe('SecondFactorStep (#566)', () => {
     setup({ token: 't', passkey: false, totp: false })
     await screen.findByRole('button', { name: /Code par email/ })
     expect(screen.queryByRole('button', { name: /Face ID/ })).toBeNull()
-    expect(screen.queryByRole('button', { name: /App d’authentification/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Authentificateur/ })).toBeNull()
   })
 
   it('sends the email once chosen, signs in with six digits, and « Autre méthode » goes back', async () => {
@@ -96,7 +96,7 @@ describe('SecondFactorStep (#566)', () => {
       screen.getByRole('list', { name: 'Méthodes' }),
     ).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: /App d’authentification/ }))
+    await user.click(screen.getByRole('button', { name: /Authentificateur/ }))
     await user.type(screen.getByLabelText('Code de l’app'), '042917')
     await waitFor(() => expect(onSignedIn).toHaveBeenCalled())
     expect(api.secondFactorControllerVerify).toHaveBeenCalledWith({
@@ -119,7 +119,7 @@ describe('SecondFactorStep (#566)', () => {
       })
     const { user, onRestart } = setup()
     await user.click(
-      await screen.findByRole('button', { name: /App d’authentification/ }),
+      await screen.findByRole('button', { name: /Authentificateur/ }),
     )
     await user.type(screen.getByLabelText('Code de l’app'), '111111')
     expect(await screen.findByText('Code incorrect')).toBeInTheDocument()

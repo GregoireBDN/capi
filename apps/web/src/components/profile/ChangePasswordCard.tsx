@@ -189,8 +189,7 @@ export function ChangePasswordCard({ email }: { email: string }) {
               }
             />
             <Label htmlFor={`${id}-tokens`} className="font-normal">
-              Révoquer aussi les jetons d’accès et les applications connectées
-              (Claude, scripts)
+              Déconnecter aussi Claude
             </Label>
           </div>
           {error && (

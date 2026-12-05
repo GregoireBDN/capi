@@ -32,7 +32,7 @@ const METHODS: Record<
     icon: <FaceIdIcon className="size-6" />,
   },
   app: {
-    label: 'App d’authentification',
+    label: 'Authentificateur',
     colour: 'var(--chart-7)',
     icon: <SmartphoneIcon className="size-5" />,
   },

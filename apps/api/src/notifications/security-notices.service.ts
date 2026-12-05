@@ -55,13 +55,13 @@ export function securityMessage(event: SecurityEvent): NotificationMessage {
       }
     case 'totp_added':
       return {
-        title: 'Une app d’authentification a été ajoutée',
+        title: 'Un authentificateur a été ajouté',
         body: NOT_YOU,
         url: SECURITY_URL,
       }
     case 'totp_removed':
       return {
-        title: 'L’app d’authentification a été retirée',
+        title: 'L’authentificateur a été retiré',
         body: NOT_YOU,
         url: SECURITY_URL,
       }
