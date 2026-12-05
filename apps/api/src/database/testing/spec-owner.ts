@@ -2,7 +2,7 @@ import { type SQL, sql } from 'drizzle-orm'
 import type { DatabaseTransaction } from '#/database/database.service'
 import { APP_ROLE } from '#/database/app-role'
 import { setOwner } from '#/database/owner-scope'
-import { usersTable } from '#/user/user.schema'
+import { acceptedTerms, usersTable } from '#/user/user.schema'
 
 type Tx = Pick<DatabaseTransaction, 'execute' | 'insert'>
 
@@ -20,7 +20,11 @@ export async function asSpecOwner(tx: Tx): Promise<string> {
   if (existing) return existing
   const [owner] = await tx
     .insert(usersTable)
-    .values({ email: 'spec-owner@capi.test', name: 'Spec owner' })
+    .values({
+      email: 'spec-owner@capi.test',
+      name: 'Spec owner',
+      ...acceptedTerms(),
+    })
     .returning({ id: usersTable.id })
   await setOwner(tx, owner.id)
   // Read and write as the API does: row-level security applies (#557).

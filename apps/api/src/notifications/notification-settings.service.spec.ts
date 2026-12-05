@@ -18,6 +18,7 @@ import {
   NOTIFICATION_KINDS,
 } from './notification-kinds'
 import { NotificationSettingsService } from './notification-settings.service'
+import { acceptedTerms } from '#/user/user.schema'
 
 /**
  * Réglages › Notifications (#722) against the test database, each test in
@@ -331,7 +332,11 @@ describe.skipIf(!process.env.DATABASE_URL)(
         const owner = await asSpecOwner(tx)
         const [friend] = await tx
           .insert(usersTable)
-          .values({ email: 'ami@capi.test', name: 'Ami fictif' })
+          .values({
+            ...acceptedTerms(),
+            email: 'ami@capi.test',
+            name: 'Ami fictif',
+          })
           .returning({ id: usersTable.id })
         await setOwner(tx, friend.id)
         await service.updateKind({

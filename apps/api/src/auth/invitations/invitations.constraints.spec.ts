@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { personalAccessTokensTable } from '#/auth/access-tokens/access-tokens.schema'
 import { webauthnCredentialsTable } from '#/auth/passkeys/passkeys.schema'
 import * as schema from '#/database/schema'
-import { usersTable } from '#/user/user.schema'
+import { acceptedTerms, usersTable } from '#/user/user.schema'
 import { invitationsTable } from './invitations.schema'
 
 /**
@@ -109,7 +109,7 @@ describe.skipIf(!process.env.DATABASE_URL)('invitations (database)', () => {
     await inRollback(async (tx) => {
       const [user] = await tx
         .insert(usersTable)
-        .values({ email: 'c@example.test', name: 'Actif' })
+        .values({ ...acceptedTerms(), email: 'c@example.test', name: 'Actif' })
         .returning({ id: usersTable.id })
       await refused(tx, (n) =>
         n

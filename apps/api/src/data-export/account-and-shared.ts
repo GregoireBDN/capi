@@ -36,6 +36,7 @@ export function extraFiles(now: Date): ExtraFile[] {
         select name, email, created_at::text as signed_up_at,
                email_verified_at::text, role::text, status::text, theme::text,
                last_sign_in_at::text, privacy_notice_seen_at::text,
+               terms_accepted_at::text, terms_version::text,
                disabled_at::text
           from users where id = ${ME}`,
     },

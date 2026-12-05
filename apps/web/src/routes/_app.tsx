@@ -14,6 +14,7 @@ import { requireUser } from '#/lib/auth-guard'
 import { ROUTES } from '#/lib/routes'
 import { readSidebarOpen } from '#/lib/sidebar-state'
 import { InstallPrompt } from '#/components/pwa/InstallPrompt'
+import { TermsUpdateNotice } from '#/components/legal/TermsUpdateNotice'
 
 /**
  * Authenticated layout (pathless): every route under `routes/_app/` requires a
@@ -118,6 +119,8 @@ function AppLayout() {
       {!isAdminAccount(currentUser) && <AddFromLink />}
       {/* Install Capi, or open it in the installed app (#539). */}
       <InstallPrompt />
+      {/* Once, when the terms changed since they were accepted (#761). */}
+      {currentUser.termsToAccept && <TermsUpdateNotice />}
     </SidebarProvider>
   )
 }

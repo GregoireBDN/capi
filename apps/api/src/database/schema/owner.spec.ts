@@ -17,6 +17,7 @@ import {
   transactionsTable,
   usersTable,
 } from './index'
+import { acceptedTerms } from '#/user/user.schema'
 
 /**
  * Every private row names its owner (ADR 0009, #555). Synthetic rows only;
@@ -93,7 +94,7 @@ describe.skipIf(!process.env.DATABASE_URL)('row owners (ADR 0009)', () => {
   async function user(tx: Tx, email: string) {
     const [created] = await tx
       .insert(usersTable)
-      .values({ email, name: 'Utilisateur fictif' })
+      .values({ ...acceptedTerms(), email, name: 'Utilisateur fictif' })
       .returning({ id: usersTable.id })
     return created.id
   }
