@@ -6,7 +6,7 @@ import type { AccountDetail } from './AccountDetails'
 import { SnapshotRows } from './SnapshotList'
 
 /** What the values of an account are, which changes their words. */
-export type ValueHistoryKind = 'values' | 'statements'
+export type ValueHistoryKind = 'values' | 'statements' | 'balances'
 
 const WORDS: Record<
   ValueHistoryKind,
@@ -28,6 +28,15 @@ const WORDS: Record<
     about: 'La valeur du compte à chaque relevé ou mise à jour.',
     add: 'Ajouter une valeur',
     editLabel: 'Modifier la valeur du',
+  },
+  balances: {
+    label: 'Historique des soldes',
+    one: 'solde',
+    many: 'soldes',
+    none: 'aucun',
+    about: 'Le solde du compte à chaque mise à jour.',
+    add: 'Ajouter un solde',
+    editLabel: 'Modifier le solde du',
   },
   statements: {
     label: 'Soldes de relevés',

@@ -132,11 +132,14 @@ function EnvelopeList({
       <EmptyState
         variant="inline"
         icon={<WalletCardsIcon />}
+        tone="var(--chart-4)"
         title="Aucun budget suivi"
-        description="Sur la page Budget, activez « Suivre pendant le mois » pour les catégories à surveiller, comme les sorties."
         actions={
-          <Button asChild size="sm" outline variant="secondary">
-            <Link to={ROUTES.budget}>Choisir les budgets suivis</Link>
+          <Button asChild>
+            <Link to={ROUTES.budget}>
+              <PlusIcon aria-hidden />
+              Choisir
+            </Link>
           </Button>
         }
       />

@@ -59,4 +59,10 @@ export const AUTH_ERRORS = {
   INVITATION_NOT_FOUND: 'Invitation not found',
   /** Suspended by the admin (#560): told only after the right password. */
   ACCOUNT_SUSPENDED: 'Account suspended',
+  /** Missing, wrong, expired or spent proof of work (#567). */
+  PROOF_OF_WORK_REQUIRED: 'Proof of work required',
+  /** Every data route waits for the address to be verified (#567). */
+  EMAIL_NOT_VERIFIED: 'Email not verified',
+  /** Too many password attempts for this address (#565). */
+  TOO_MANY_ATTEMPTS: 'Too many attempts',
 } as const

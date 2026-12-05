@@ -1,3 +1,7 @@
+import {
+  BREACHED_PASSWORD_LABEL,
+  isBreachedPassword,
+} from '#/lib/proof-of-work'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { KeyRoundIcon, LockIcon, MailIcon, X } from 'lucide-react'
@@ -197,6 +201,10 @@ function SignUpCard({
       body: { code, name: values.name, password: values.password },
       throwOnError: false,
     }).catch(() => null)
+    if (res && isBreachedPassword(res.error)) {
+      form.setError('password', { message: BREACHED_PASSWORD_LABEL })
+      return
+    }
     if (!res?.response?.ok) {
       setError(
         res && isRateLimited(res.response)

@@ -10,6 +10,7 @@ import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import {
   AccountsService,
   type AccountWithBalance,
+  isTransactionalAccount,
 } from '#/accounts/accounts.service'
 import {
   CryptoCostBasisService,
@@ -144,7 +145,11 @@ export class InvestmentsService {
     dto: UpsertSnapshotDto,
     now: Date = new Date(),
   ): Promise<SnapshotDto> {
-    await this.typedAccount(accountId)
+    const account = await this.typedAccount(accountId)
+    // Only a cash balance goes below zero (an overdraft, #775).
+    if (dto.valueCents < 0 && !isTransactionalAccount(account)) {
+      throw new BadRequestException('A value is never below zero')
+    }
     assertNotFuture([date], now)
     const values = {
       valueCents: dto.valueCents,

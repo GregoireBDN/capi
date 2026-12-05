@@ -16,7 +16,7 @@ import {
   sql,
 } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
-import { AccountsService, isBankAccount } from '#/accounts/accounts.service'
+import { AccountsService, isImportedAccount } from '#/accounts/accounts.service'
 import { BudgetsService } from '#/budgets/budgets.service'
 import type { BudgetMonthDto } from '#/budgets/dto/budget.dto'
 import { dataUntilByAccount } from '#/coverage/coverage'
@@ -178,7 +178,7 @@ export class MonthCloseService {
     ])
 
     // Imported accounts only: a meal-voucher card is entered by hand (#298).
-    const cash = accounts.filter(isBankAccount)
+    const cash = accounts.filter(isImportedAccount)
     const missingIds = new Set(review.missing.map((account) => account.id))
     const daysInMonth = Number(end.slice(8))
     const importAccounts: CloseImportAccountDto[] = cash.map((account) => {
@@ -260,8 +260,9 @@ export class MonthCloseService {
       row?.acknowledged.includes(step),
     )
     const ack = new Set<string>(acknowledged)
+    // Values typed by hand: investments and « Solde seul » balances (#775).
     const investments = review.missing.filter(
-      (account) => account.group === 'investments',
+      (account) => account.group === 'investments' || account.balanceOnly,
     )
     const closed = row?.closedAt != null && row.report !== null
     const done: Record<MonthCloseStepDto['key'], boolean> = {

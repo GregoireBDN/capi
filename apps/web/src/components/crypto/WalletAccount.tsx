@@ -553,15 +553,13 @@ function WalletHoldings({
           <EmptyState
             variant="inline"
             icon={<CoinsIcon />}
+            tone="var(--chart-4)"
             title={
-              data.sync?.syncedAt ? 'Aucun solde trouvé' : 'Aucun avoir lu'
-            }
-            description={
               !data.sync?.enabled
-                ? 'La synchronisation est désactivée sur ce serveur : les soldes de ce wallet ne peuvent pas être lus.'
+                ? 'Lecture désactivée'
                 : data.sync.syncedAt
-                  ? 'Les clés de ce wallet n’ont rien sur la blockchain : vérifiez le type d’adresses de chaque clé.'
-                  : 'Actualisez pour lire les soldes de vos clés publiques sur la blockchain.'
+                  ? 'Aucun solde trouvé'
+                  : 'Pas encore lu'
             }
           />
         ) : (
@@ -676,8 +674,7 @@ export function CryptoHistory({
           <EmptyState
             variant="inline"
             icon={<LineChartIcon />}
-            title="Une seule valeur pour l’instant"
-            description="Une valeur est enregistrée chaque nuit : la courbe apparaîtra dès demain."
+            title="Courbe dès demain"
           />
         ) : (
           <>
@@ -1169,12 +1166,10 @@ export function WalletAccount({
     return (
       <EmptyState
         icon={<TriangleAlertIcon />}
-        title="Impossible de charger les avoirs."
-        description="Le serveur n’a pas répondu."
+        tone="var(--destructive)"
+        title="Avoirs indisponibles"
         actions={
-          <Button outline onClick={() => void holdings.refetch()}>
-            Réessayer
-          </Button>
+          <Button onClick={() => void holdings.refetch()}>Réessayer</Button>
         }
       />
     )

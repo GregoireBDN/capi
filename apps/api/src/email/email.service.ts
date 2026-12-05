@@ -13,6 +13,7 @@ import {
 } from './smtp-errors'
 import { InvitationEmail } from './templates/invitation'
 import { ResetPasswordEmail } from './templates/reset-password'
+import { SignInLockedEmail } from './templates/sign-in-locked'
 import { TestEmail } from './templates/test-email'
 import { VerifyEmail } from './templates/verify-email'
 import { WelcomeEmail } from './templates/welcome'
@@ -24,6 +25,7 @@ import { WelcomeEmail } from './templates/welcome'
 export type EmailKind =
   | 'verification'
   | 'password-reset'
+  | 'sign-in-locked'
   | 'invitation'
   | 'welcome'
   | 'test'
@@ -186,6 +188,14 @@ export class EmailService {
     await this.sendMail('password-reset', to, {
       subject: 'Réinitialisation de votre mot de passe',
       element: ResetPasswordEmail({ resetUrl }),
+    })
+  }
+
+  /** Password sign-in locked after too many attempts (#565). */
+  async sendSignInLocked(to: string, resetUrl: string): Promise<void> {
+    await this.sendMail('sign-in-locked', to, {
+      subject: 'Compte Capi bloqué 15 min',
+      element: SignInLockedEmail({ resetUrl }),
     })
   }
 

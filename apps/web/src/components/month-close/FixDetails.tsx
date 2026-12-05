@@ -264,11 +264,13 @@ export function InvestmentsStep({ review }: { review: MonthCloseDto }) {
             </Link>
             <span className="text-muted-foreground block text-xs">
               {account.lastDate === null
-                ? 'Aucune valeur'
-                : `Valeur au ${formatShortDay(account.lastDate)}`}
+                ? account.balanceOnly
+                  ? 'Aucun solde'
+                  : 'Aucune valeur'
+                : `${account.balanceOnly ? 'Solde' : 'Valeur'} au ${formatShortDay(account.lastDate)}`}
             </span>
           </span>
-          {isValuedByHand(account.type) && (
+          {(isValuedByHand(account.type) || account.balanceOnly) && (
             <span className="ml-auto">
               <UpdateValueButton account={account} display="label" />
             </span>

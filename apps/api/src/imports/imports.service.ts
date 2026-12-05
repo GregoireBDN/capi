@@ -21,7 +21,7 @@ import {
 } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { createHash } from 'node:crypto'
-import { isBankAccount } from '#/accounts/accounts.service'
+import { isImportedAccount } from '#/accounts/accounts.service'
 import { CategorizationRulesService } from '#/categories/categorization-rules.service'
 import { defaultKind } from '#/categories/rules/categorize'
 import { DatabaseService } from '#/database/database.service'
@@ -667,9 +667,9 @@ export class ImportsService {
     if (!account) {
       throw new BadRequestException('accountId does not match any account')
     }
-    if (!isBankAccount(account)) {
+    if (!isImportedAccount(account)) {
       throw new BadRequestException(
-        'Bank exports can only be imported into a checking or savings account',
+        'Bank exports can only be imported into a checking or savings account fed by imports (not « Solde seul »)',
       )
     }
     if (account.archivedAt) {

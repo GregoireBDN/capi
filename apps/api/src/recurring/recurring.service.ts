@@ -35,7 +35,7 @@ import { normalizeLabel } from '#/imports/normalize/label'
 import { applyRecurringShares } from '#/owed/recurring-shares'
 import { recurringShareOf } from '#/owed/shares'
 import { manualDedupeHash } from '#/transactions/manual-transactions.service'
-import { daysBetween, maxDate, todayInParis } from './dates'
+import { addDays, daysBetween, maxDate, todayInParis } from './dates'
 import { dueExpectedCharges } from './expected-charges'
 import {
   accountHorizons,
@@ -43,7 +43,9 @@ import {
   describeSeries,
   detectRecurring,
   groupTransactions,
+  intermediaryName,
   monthlyEquivalentCents,
+  nextExpectedDate,
   type RecurringTransaction,
   type SeriesStats,
   seriesKey,
@@ -62,6 +64,9 @@ import {
   type RecurringSummaryDto,
   type RecurringTotalDto,
   type DeclarePrepaidDto,
+  type FollowTransactionDto,
+  type FollowTransactionResultDto,
+  type UnfollowedExpenseDto,
   type PrepaidDeclarationDto,
   type UpdateRecurringItemDto,
 } from './dto/recurring.dto'
@@ -89,6 +94,12 @@ export const FIXED_COST_CATEGORY_SLUGS: ReadonlySet<string> = new Set([
   'subscriptions',
 ])
 export const SUBSCRIPTIONS_SLUG = 'subscriptions'
+/**
+ * How recent the latest charge of an « Abonnements » expense not followed
+ * must be to be offered (#784): a monthly series still running, not one
+ * stopped (1.5 months, `STALE_PERIODS`).
+ */
+export const UNFOLLOWED_WINDOW_DAYS = 45
 
 const itemColumns = {
   item: recurringItemsTable,
@@ -268,6 +279,30 @@ export class RecurringService {
           .onConflictDoNothing()
           .returning({ id: recurringItemsTable.id })
         createdCount += inserted.length
+      }
+
+      // A series followed by hand (#784) that the detector cannot see yet
+      // (fewer charges than it needs) moves on with its latest charge.
+      const detectedKeys = new Set(detected.map((series) => series.key))
+      const groups = groupTransactions(transactions)
+      for (const item of existing) {
+        if (item.status !== 'confirmed' || item.termMonths !== null) continue
+        const key = seriesKey(item.accountId, item.merchantKey, item.direction)
+        if (detectedKeys.has(key)) continue
+        const last = groups.get(key)?.occurrences.at(-1)
+        if (!last || last.date <= item.lastSeenDate) continue
+        await tx
+          .update(recurringItemsTable)
+          .set({
+            lastSeenDate: last.date,
+            nextExpectedDate: nextExpectedDate(
+              last.date,
+              item.cadenceOverride ?? item.cadence,
+            ),
+            typicalAmountCents: last.amountCents,
+          })
+          .where(eq(recurringItemsTable.id, item.id))
+        updatedCount++
       }
 
       const stale = existing.filter(
@@ -798,6 +833,232 @@ export class RecurringService {
       today,
     )
     return { item, previousStatus }
+  }
+
+  /**
+   * Follows an expense's series by hand (#784, « Revient › Chaque mois »):
+   * the item of its account + merchant key becomes, or is created as, a
+   * confirmed item of `cadence`, even from one charge (the detector needs
+   * three); `null` dismisses it (« Non »). A prepaid item is changed through
+   * its term, never here (409).
+   */
+  async followTransaction(
+    dto: FollowTransactionDto,
+    today: string = todayInParis(),
+  ): Promise<FollowTransactionResultDto> {
+    const { itemId, previousStatus } = await this.db.transaction(async (tx) => {
+      const [transaction] = await tx
+        .select({
+          accountId: transactionsTable.accountId,
+          bookingDate: transactionsTable.bookingDate,
+          amountCents: transactionsTable.amountCents,
+          rawLabel: transactionsTable.rawLabel,
+          merchant: transactionsTable.merchant,
+          kind: transactionsTable.kind,
+          categoryId: transactionsTable.categoryId,
+          prepaidItemId: transactionsTable.prepaidItemId,
+          expectedRecurringItemId: transactionsTable.expectedRecurringItemId,
+        })
+        .from(transactionsTable)
+        .where(eq(transactionsTable.id, dto.transactionId))
+        .for('update')
+      if (!transaction) throw new NotFoundException('Transaction not found')
+      if (transaction.accountId === null) {
+        throw new BadRequestException(
+          'An expense paid by a contact is not a subscription',
+        )
+      }
+      if (transaction.kind !== 'expense' || transaction.amountCents >= 0) {
+        throw new BadRequestException('Only an expense can be followed')
+      }
+      if (transaction.prepaidItemId !== null) {
+        throw new ConflictException(
+          'This transaction pays a prepaid subscription',
+        )
+      }
+      const accountId = transaction.accountId
+      const [expected] = transaction.expectedRecurringItemId
+        ? await tx
+            .select({ merchantKey: recurringItemsTable.merchantKey })
+            .from(recurringItemsTable)
+            .where(
+              eq(recurringItemsTable.id, transaction.expectedRecurringItemId),
+            )
+        : []
+      const merchantKey = (
+        expected?.merchantKey ??
+        seriesMerchantKey(transaction.rawLabel, transaction.amountCents) ??
+        ''
+      ).slice(0, 255)
+      if (!merchantKey) {
+        throw new BadRequestException('No merchant found in this label')
+      }
+      const [existing] = await tx
+        .select()
+        .from(recurringItemsTable)
+        .where(
+          and(
+            eq(recurringItemsTable.accountId, accountId),
+            eq(recurringItemsTable.merchantKey, merchantKey),
+            eq(recurringItemsTable.direction, 'debit'),
+          ),
+        )
+        .for('update')
+      if (existing && existing.termMonths !== null) {
+        throw new ConflictException(
+          'This series is a prepaid subscription: change its term instead',
+        )
+      }
+      const cadence = dto.cadence ?? 'monthly'
+      const amountCents = -transaction.amountCents
+      // From this charge when it is the latest one known.
+      const seen =
+        !existing || existing.lastSeenDate <= transaction.bookingDate
+          ? {
+              lastSeenDate: transaction.bookingDate,
+              nextExpectedDate: nextExpectedDate(
+                transaction.bookingDate,
+                cadence,
+              ),
+            }
+          : {}
+      let id: string
+      if (existing) {
+        const [updated] = await tx
+          .update(recurringItemsTable)
+          .set(
+            dto.cadence === null
+              ? { status: 'dismissed', endedOn: null }
+              : {
+                  status: 'confirmed',
+                  cadenceOverride:
+                    existing.cadence === cadence ? null : cadence,
+                  ...seen,
+                },
+          )
+          .where(eq(recurringItemsTable.id, existing.id))
+          .returning({ id: recurringItemsTable.id })
+        id = updated.id
+      } else {
+        const normalized = normalizeLabel(
+          transaction.rawLabel,
+          transaction.amountCents,
+        )
+        const subscription =
+          (await this.categorySlug(tx, transaction.categoryId)) ===
+          SUBSCRIPTIONS_SLUG
+        const [inserted] = await tx
+          .insert(recurringItemsTable)
+          .values({
+            accountId,
+            merchantKey,
+            direction: 'debit',
+            name: intermediaryName(
+              transaction.merchant ?? normalized.merchant ?? merchantKey,
+              merchantKey,
+              amountCents,
+            ).slice(0, 255),
+            categoryId: transaction.categoryId,
+            status: dto.cadence === null ? 'dismissed' : 'confirmed',
+            isFixedCost: true,
+            isSubscription: subscription,
+            cadence,
+            amountType: 'fixed',
+            typicalAmountCents: amountCents,
+            confidence: 1,
+            lastSeenDate: transaction.bookingDate,
+            nextExpectedDate: nextExpectedDate(
+              transaction.bookingDate,
+              cadence,
+            ),
+          })
+          .returning({ id: recurringItemsTable.id })
+        id = inserted.id
+      }
+      if (dto.cadence !== null) {
+        await this.createExpectedCharges(today, tx)
+        await applyRecurringShares(tx)
+      }
+      return { itemId: id, previousStatus: existing ? existing.status : null }
+    })
+    const [item] = await this.items(
+      eq(recurringItemsTable.id, itemId),
+      this.db,
+      today,
+    )
+    return { item, previousStatus }
+  }
+
+  /**
+   * Expenses filed under « Abonnements » in the last
+   * `UNFOLLOWED_WINDOW_DAYS` whose series has no item at all (#784): the
+   * latest charge of each, newest first. A suggested item is already in
+   * « nouveaux », a dismissed one was refused.
+   */
+  async unfollowed(
+    today: string = todayInParis(),
+  ): Promise<UnfollowedExpenseDto[]> {
+    const t = transactionsTable
+    const [rows, items] = await Promise.all([
+      this.db
+        .select({
+          id: t.id,
+          accountId: sql<string>`${t.accountId}`,
+          bookingDate: t.bookingDate,
+          amountCents: t.amountCents,
+          rawLabel: t.rawLabel,
+          merchant: t.merchant,
+          expectedRecurringItemId: t.expectedRecurringItemId,
+        })
+        .from(t)
+        .innerJoin(categoriesTable, eq(categoriesTable.id, t.categoryId))
+        .where(
+          and(
+            eq(categoriesTable.slug, SUBSCRIPTIONS_SLUG),
+            eq(t.kind, 'expense'),
+            lt(t.amountCents, 0),
+            isNotNull(t.accountId),
+            isNull(t.prepaidItemId),
+            eq(t.isOneOff, false),
+            gt(t.bookingDate, addDays(today, -UNFOLLOWED_WINDOW_DAYS)),
+          ),
+        )
+        .orderBy(sql`${t.bookingDate} desc`, sql`${t.id} desc`),
+      this.db
+        .select({
+          accountId: recurringItemsTable.accountId,
+          merchantKey: recurringItemsTable.merchantKey,
+        })
+        .from(recurringItemsTable)
+        .where(eq(recurringItemsTable.direction, 'debit')),
+    ])
+    const known = new Set(
+      items.map((i) => seriesKey(i.accountId, i.merchantKey, 'debit')),
+    )
+    const found = new Map<string, UnfollowedExpenseDto>()
+    for (const row of rows) {
+      // An expected charge belongs to its item already.
+      if (row.expectedRecurringItemId !== null) continue
+      const merchantKey = seriesMerchantKey(row.rawLabel, row.amountCents)
+      if (!merchantKey) continue
+      const key = seriesKey(row.accountId, merchantKey, 'debit')
+      if (known.has(key)) continue
+      if (found.has(key)) continue
+      const amountCents = -row.amountCents
+      found.set(key, {
+        transactionId: row.id,
+        name: intermediaryName(
+          row.merchant ??
+            normalizeLabel(row.rawLabel, row.amountCents).merchant ??
+            merchantKey,
+          merchantKey,
+          amountCents,
+        ),
+        amountCents,
+        bookingDate: row.bookingDate,
+      })
+    }
+    return [...found.values()]
   }
 
   /**

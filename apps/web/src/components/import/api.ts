@@ -6,7 +6,7 @@ export {
   accountsQuery,
   ApiRequestError,
   categoriesQuery,
-  isBankAccount,
+  isImportedAccount,
   unwrap,
 } from '#/lib/queries'
 

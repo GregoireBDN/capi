@@ -247,7 +247,7 @@ describe('CryptoPage', () => {
     )
     const user = userEvent.setup()
     renderPage()
-    expect(await screen.findByText('Aucune crypto suivie')).toBeInTheDocument()
+    expect(await screen.findByText('Pas encore de crypto')).toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: 'Actualiser' }),
     ).not.toBeInTheDocument()

@@ -3,13 +3,8 @@ import {
   AlertDescription,
   AlertTitle,
   Button,
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
   Skeleton,
+  EmptyState,
 } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
@@ -150,32 +145,26 @@ export function DashboardPage({ banner }: { banner?: ReactNode }) {
       )}
 
       {isEmpty && (
-        <Empty className="glass-card">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <LayoutDashboardIcon />
-            </EmptyMedia>
-            <EmptyTitle>Aucun compte pour l’instant</EmptyTitle>
-            <EmptyDescription>
-              Importez un relevé bancaire ou ajoutez vos comptes et placements :
-              ce qu’il vous reste à dépenser et la fin du mois s’afficheront
-              ici.
-            </EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent className="flex-row flex-wrap justify-center">
-            <Button asChild>
-              <Link to={ROUTES.import}>
-                <FileUpIcon aria-hidden />
-                Importer un relevé
-              </Link>
-            </Button>
-            <NewAccountButton
-              label="Ajouter un compte"
-              outline
-              from="dashboard"
-            />
-          </EmptyContent>
-        </Empty>
+        <EmptyState
+          icon={<LayoutDashboardIcon />}
+          title="Pas encore de compte"
+          actions={
+            <>
+              <Button asChild size="lg">
+                <Link to={ROUTES.import}>
+                  <FileUpIcon aria-hidden />
+                  Importer un relevé
+                </Link>
+              </Button>
+              <NewAccountButton
+                ghost
+                size="sm"
+                label="Ajouter un compte"
+                from="dashboard"
+              />
+            </>
+          }
+        />
       )}
 
       {data && !isEmpty && !layout.isPending && (

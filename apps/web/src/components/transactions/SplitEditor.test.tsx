@@ -70,6 +70,7 @@ const payback: TransactionDto = {
   expectedOn: null,
   prepaidItemId: null,
   prepaidTermMonths: null,
+  recurringItem: null,
   envelopeId: null,
   envelopeAmountCents: null,
   originalAmountCents: null,

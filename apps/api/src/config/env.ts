@@ -119,14 +119,20 @@ const envSchema = z.object({
     : z.string().min(1).optional(),
 
   // SMTP — dev defaults target the Mailpit container. In production SMTP is
-  // optional: without SMTP_HOST (unset or empty) no email is sent (verification
-  // and password-reset emails are skipped) and `/api/health` leaves SMTP out.
+  // required (#567: no account is usable before its email is verified), unless
+  // SMTP_OPTIONAL=true says this server sends none on purpose: staging and the
+  // previews, whose demo accounts are verified already. Then no email is sent
+  // and `/api/health` leaves SMTP out.
   SMTP_HOST: isProduction
     ? z.preprocess(
         (value) => (value === '' ? undefined : value),
         z.string().min(1).optional(),
       )
     : z.string().min(1).default('localhost'),
+  SMTP_OPTIONAL: z
+    .string()
+    .optional()
+    .transform((value) => value === 'true'),
   SMTP_PORT: z.coerce.number().int().positive().default(1025),
   // Env values are strings; only the literal "true" enables TLS.
   SMTP_SECURE: z
@@ -288,6 +294,12 @@ function loadEnv() {
     throw new Error(`Invalid environment configuration:\n${issues}`)
   }
 
+  if (isProduction && !parsed.data.SMTP_HOST && !parsed.data.SMTP_OPTIONAL) {
+    throw new Error(
+      'Invalid environment configuration:\n  - SMTP_HOST: required when NODE_ENV=production (emails verify accounts, #567); set SMTP_OPTIONAL=true on a server that sends none on purpose (staging, previews)',
+    )
+  }
+
   if (
     Boolean(parsed.data.VAPID_PUBLIC_KEY) !==
     Boolean(parsed.data.VAPID_PRIVATE_KEY)
@@ -332,7 +344,7 @@ function loadEnv() {
     evmRpcUrls: rpcUrls,
     JWT_SECRET: parsed.data.JWT_SECRET ?? randomBytes(32).toString('hex'),
     isProduction,
-    /** Whether emails can be sent (SMTP_HOST set; always true outside production). */
+    /** Whether emails can be sent (SMTP_HOST set; always true outside production, and in production unless SMTP_OPTIONAL). */
     smtpEnabled: Boolean(parsed.data.SMTP_HOST),
   }
 }
