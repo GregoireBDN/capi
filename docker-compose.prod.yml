@@ -58,6 +58,12 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
     volumes:
       - db_data:/var/lib/postgresql/data
+    # Every sign-in to the database is logged (#743, ADR 0011 option A): role,
+    # database and application name, never a statement or a value. The infra
+    # repo ships these lines off the server; the login event trigger (migration
+    # `database_access_log`) also shows the operator's sign-ins in Réglages.
+    command:
+      ['postgres', '-c', 'log_connections=on', '-c', 'log_disconnections=on']
     # The entrypoint starts as root to fix the data directory's ownership,
     # then drops to `postgres` (su-exec): only the capabilities it needs.
     cap_drop:

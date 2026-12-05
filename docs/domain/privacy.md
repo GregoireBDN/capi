@@ -18,3 +18,13 @@ Moved word for word from `CLAUDE.md` by #692, which keeps each rule in a line or
 ## GDPR (#571)
 
 The register, processors, impact assessment, breach procedure and users' rights are in [`docs/gdpr/`](../gdpr/README.md). The users read the public pages `/confidentialite` (privacy policy) and `/conditions` (terms and legal notice), linked from sign-in, sign-up and Réglages › Vos données ici; their text is in `apps/web/src/components/legal/` and changes in the same PR as the behaviour it describes (bump `LEGAL_UPDATED_ON`).
+
+## The operator's database accesses (#743)
+
+[ADR 0011](../adr/0011-hiding-data-from-the-operator.md), option A: whoever runs the server can read the database (level 1, #569), so every direct access is **visible**.
+
+- **Postgres logs every sign-in** (`log_connections`, `log_disconnections` on the `db` service of `docker-compose.prod.yml`): role, database, application name, never a statement or a value. The infra repo ships these lines off the server, where root on the VPS cannot rewrite them silently: that copy is the reference.
+- **The login event trigger** `database_access_on_login` (Postgres 17, migration `database_access_log`) writes one row in `database_accesses` per sign-in that is not the API's (`capi_app`): when, which role, and a kind from the application name: `deploy` (`capi-migrate`, set by `migrate.ts`, `seed.ts`, `seed-demo.ts`), `backup` (`capi-backup`, the infra backup job), `dump` (`pg_dump`, `pg_dumpall`), else `direct`. Never the client address, a statement or a value; 13 months kept. It records only where `capi_app` can sign in (production, staging, previews), never in dev or the specs. It never refuses a sign-in: an error only skips the row.
+- **Users see it** in Réglages › Vos données ici › « Transparence »: the `direct` and `dump` rows of the last 12 months, date and kind only (`GET /api/transparency/database-accesses`). Deploys and the nightly backup are not shown. The notice's « Personne d'autre » line says the operator can read the data and that every access is shown there.
+- **Limits, said plainly**: root can switch the trigger off (`event_triggers = off`, `ALTER EVENT TRIGGER`), delete rows or set a misleading application name. The in-app list is a promise and a deterrent; the shipped log shows such a sign-in anyway. pgaudit (which tables were read) needs a Postgres image of our own: follow-up issue.
+- `capi_app` may read `database_accesses` and never write it (`ensureAppRole` revokes the writes on every deploy); a row is never changed (trigger).

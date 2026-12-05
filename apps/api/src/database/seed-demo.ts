@@ -3,7 +3,7 @@ import { eq, sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
 import { env } from '#/config/env'
-import { APP_ROLE, ensureAppRole } from './app-role'
+import { APP_ROLE, DEPLOY_APPLICATION_NAME, ensureAppRole } from './app-role'
 import { assertDemoTarget, DemoTargetError } from './demo/guard'
 import {
   DEMO_ADMIN_EMAIL,
@@ -71,7 +71,11 @@ async function main() {
     process.env.DEMO_STAGING_DATABASE || undefined,
   )
 
-  const client = postgres(url, { max: 1, onnotice: () => {} })
+  const client = postgres(url, {
+    max: 1,
+    onnotice: () => {},
+    connection: { application_name: DEPLOY_APPLICATION_NAME },
+  })
   try {
     // The role the demo writes as below (a database migrated by
     // `drizzle-kit` alone has no grants yet); idempotent.

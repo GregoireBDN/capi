@@ -1499,6 +1499,37 @@
         ]
       }
     },
+    "/api/transparency/database-accesses": {
+      "get": {
+        "description": "Every sign-in to the database that is not the app's, the deploys' or the nightly backup's, over the last 12 months: when and what kind, nothing else. The same for every user.",
+        "operationId": "TransparencyController_databaseAccesses",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatabaseAccessesDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Direct accesses to the database by the operator",
+        "tags": [
+          "Transparency"
+        ]
+      }
+    },
     "/api/notifications/settings": {
       "get": {
         "operationId": "NotificationsController_readSettings",
@@ -13229,6 +13260,60 @@
           "createdAt",
           "invitationId",
           "invitationExpiresAt"
+        ]
+      },
+      "DatabaseAccessKind": {
+        "type": "string",
+        "enum": [
+          "direct",
+          "dump"
+        ],
+        "description": "`direct`: someone signed in to the database by hand; `dump`: a copy of the database outside the nightly backup."
+      },
+      "DatabaseAccessDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kind": {
+            "description": "`direct`: someone signed in to the database by hand; `dump`: a copy of the database outside the nightly backup.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DatabaseAccessKind"
+              }
+            ]
+          }
+        },
+        "required": [
+          "at",
+          "kind"
+        ]
+      },
+      "DatabaseAccessesDto": {
+        "type": "object",
+        "properties": {
+          "recorded": {
+            "type": "boolean",
+            "description": "Whether this server records the accesses (Postgres 17 and the API signing in as `capi_app`). When false, the list is empty and means nothing."
+          },
+          "months": {
+            "type": "number",
+            "description": "How far back the list goes, in months."
+          },
+          "accesses": {
+            "description": "Newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DatabaseAccessDto"
+            }
+          }
+        },
+        "required": [
+          "recorded",
+          "months",
+          "accesses"
         ]
       },
       "NotificationKindSettingDto": {
