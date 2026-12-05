@@ -65,11 +65,7 @@ export function ContactsSettings() {
   return (
     <div className="space-y-4">
       {list.length === 0 ? (
-        <EmptyState
-          icon={<UsersIcon />}
-          title="Aucun contact"
-          description="Ils s’ajoutent d’eux-mêmes quand vous partagez une dépense ou notez « Quelqu’un a payé pour moi »."
-        />
+        <EmptyState icon={<UsersIcon />} title="Pas encore de contact" />
       ) : (
         <Card size="sm">
           <CardContent>

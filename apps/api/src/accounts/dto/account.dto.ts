@@ -33,6 +33,8 @@ const INSTITUTION_MAX = 100
 const WALLET_KEYS_MAX = 20
 /** `accounts.position` is a Postgres `integer`. */
 const POSITION_MAX = 2_147_483_647
+/** A typed balance: within ±10 billion euros, like a typed value. */
+const BALANCE_MAX = 1_000_000_000_000
 
 const trim = () =>
   Transform(({ value }: { value: unknown }) =>
@@ -158,6 +160,13 @@ export class AccountDto {
   })
   openedOn!: string | null
 
+  @ApiProperty({
+    type: Boolean,
+    description:
+      '« Solde seul » (#775): a checking or savings account followed by the balances typed by hand (`PUT /accounts/:id/snapshots/:date`) instead of imports. It takes no import and is not projected by the forecast.',
+  })
+  balanceOnly!: boolean
+
   @ApiProperty({ type: String, format: 'date-time' })
   createdAt!: Date
 
@@ -235,6 +244,27 @@ export class CreateAccountDto {
   @ValidateNested({ each: true })
   @Type(() => WalletKeyInputDto)
   walletKeys?: WalletKeyInputDto[]
+
+  @ApiPropertyOptional({
+    type: Boolean,
+    default: false,
+    description:
+      'Checking and savings accounts only: followed by its balance alone (« Solde seul », #775), without imports.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  balanceOnly?: boolean
+
+  @ApiPropertyOptional({
+    type: 'integer',
+    description:
+      'With `balanceOnly`: the balance today, in cents, recorded as the first typed balance.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(-BALANCE_MAX)
+  @Max(BALANCE_MAX)
+  balanceCents?: number
 }
 
 /** Sources a `manual` crypto account can be turned into. */
@@ -326,6 +356,15 @@ export class UpdateAccountDto {
   @IsOptional()
   @CalendarDate()
   openedOn?: string | null
+
+  @ApiPropertyOptional({
+    type: Boolean,
+    description:
+      'Checking and savings accounts only: true follows it by its balance alone (« Solde seul », #775), refused (409) once it holds an import; false brings it back to imports.',
+  })
+  @NotNullIfPresent()
+  @IsBoolean()
+  balanceOnly?: boolean
 }
 
 const count = (description: string) =>

@@ -168,9 +168,16 @@ export class ReviewMissingAccountDto {
     format: 'date',
     nullable: true,
     description:
-      'Date the account’s data goes up to (cash: latest transaction or statement end; investments: latest value), null when it has none.',
+      'Date the account’s data goes up to (cash: latest transaction or statement end; investments and « Solde seul » accounts: latest value), null when it has none.',
   })
   lastDate!: string | null
+
+  @ApiProperty({
+    type: Boolean,
+    description:
+      '« Solde seul » (#775): its balance is typed, not imported.',
+  })
+  balanceOnly!: boolean
 }
 
 export class MonthReviewDto {

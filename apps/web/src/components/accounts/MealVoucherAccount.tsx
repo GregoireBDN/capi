@@ -149,8 +149,7 @@ export function MealVoucherAccount({
             <EmptyState
               variant="inline"
               icon={<ReceiptIcon />}
-              title="Aucune opération"
-              description="Ajoutez le crédit du mois, puis vos paiements avec la carte."
+              title="Pas encore d’opération"
             />
           ) : (
             <ul className="space-y-1">

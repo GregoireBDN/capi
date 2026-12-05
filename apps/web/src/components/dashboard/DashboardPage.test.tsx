@@ -87,6 +87,7 @@ const checking: DashboardAccountDto = {
   balanceDate: '2026-11-19',
   dataUntil: '2026-11-19',
   stale: false,
+  balanceOnly: false,
 }
 const pea: DashboardAccountDto = {
   id: '10000000-0000-4000-8000-000000000003',
@@ -98,6 +99,7 @@ const pea: DashboardAccountDto = {
   balanceDate: '2026-10-31',
   dataUntil: '2026-10-31',
   stale: false,
+  balanceOnly: false,
 }
 
 const period = {
@@ -631,9 +633,7 @@ describe('DashboardPage', () => {
     )
     renderPage()
 
-    expect(
-      await screen.findByText('Aucun compte pour l’instant'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('Pas encore de compte')).toBeInTheDocument()
     expect(
       screen.getByRole('link', { name: /Importer un relevé/ }),
     ).toHaveAttribute('href', '/import')

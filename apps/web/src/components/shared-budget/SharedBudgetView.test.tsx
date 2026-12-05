@@ -115,7 +115,7 @@ describe('SharedBudgetView (#562)', () => {
         onAddLine={onAddLine}
       />,
     )
-    expect(screen.getByText('Aucune ligne')).toBeInTheDocument()
+    expect(screen.getByText('Pas encore de ligne')).toBeInTheDocument()
     await userEvent.click(
       screen.getByRole('button', { name: /Ajouter une ligne/ }),
     )

@@ -35,12 +35,15 @@ import { JwtGuard } from '#/auth/guards/jwt.guard'
 import {
   ConfirmRecurringItemsDto,
   DeclarePrepaidDto,
+  FollowTransactionDto,
+  FollowTransactionResultDto,
   PrepaidDeclarationDto,
   RecurringConfirmResultDto,
   RecurringDetectResultDto,
   RecurringItemDto,
   RecurringListQueryDto,
   RecurringSummaryDto,
+  UnfollowedExpenseDto,
   UpdateRecurringItemDto,
 } from './dto/recurring.dto'
 import { RecurringService } from './recurring.service'
@@ -92,6 +95,17 @@ export class RecurringController {
     return this.recurringService.summary()
   }
 
+  @Get('unfollowed')
+  @ApiOperation({
+    summary: 'Subscription expenses Capi does not follow',
+    description:
+      'Expenses of the « Abonnements » category whose series has no recurring item and was charged in the last 45 days (#784): the latest charge of each, newest first, offered on the page with ✓ (`POST /recurring/follow`) and ✕ (`cadence: null`).',
+  })
+  @ApiOkResponse({ type: [UnfollowedExpenseDto] })
+  unfollowed(): Promise<UnfollowedExpenseDto[]> {
+    return this.recurringService.unfollowed()
+  }
+
   @Post('confirm')
   @TokenAccess('write')
   @HttpCode(200)
@@ -129,6 +143,29 @@ export class RecurringController {
     @Body() dto: DeclarePrepaidDto,
   ): Promise<PrepaidDeclarationDto> {
     return this.recurringService.declarePrepaid(dto)
+  }
+
+  @Post('follow')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Follow an expense as a recurring charge',
+    description:
+      'The series of an expense (its account and merchant) becomes, or is created as, a confirmed item of `cadence` (#784), even from a single charge; its next charges are expected and created ahead like any confirmed item. `cadence: null` dismisses the series. Session only.',
+  })
+  @ApiBody({ type: FollowTransactionDto })
+  @ApiOkResponse({ type: FollowTransactionResultDto })
+  @ApiBadRequestResponse({
+    description:
+      'Invalid body, a transaction that is not an expense of an account, or a label without a merchant.',
+  })
+  @ApiNotFoundResponse({ description: 'Unknown transaction.' })
+  @ApiConflictResponse({
+    description: 'The transaction or its series is a prepaid subscription.',
+  })
+  follow(
+    @Body() dto: FollowTransactionDto,
+  ): Promise<FollowTransactionResultDto> {
+    return this.recurringService.followTransaction(dto)
   }
 
   @Delete(':id')

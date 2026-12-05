@@ -5,12 +5,15 @@ import {
   recurringControllerConfirm,
   recurringControllerDeclarePrepaid,
   recurringControllerDetect,
+  recurringControllerFollow,
   recurringControllerList,
   recurringControllerRemove,
+  recurringControllerUnfollowed,
   recurringControllerUpdate,
 } from '#/api'
 import type {
   DeclarePrepaidDto,
+  FollowTransactionDto,
   PrepaidDeclarationDto,
   UpdateRecurringItemDto,
 } from '#/api/types.gen'
@@ -29,6 +32,18 @@ export const recurringListQuery = queryOptions({
   // Transactions change elsewhere (imports, review): refetch on mount.
   staleTime: 0,
 })
+
+/** « Abonnements » expenses whose series is not followed (#784). */
+export const unfollowedQuery = queryOptions({
+  queryKey: [...recurringKeys.all, 'unfollowed'] as const,
+  queryFn: () => unwrap(recurringControllerUnfollowed({ throwOnError: false })),
+  staleTime: 0,
+})
+
+/** Follows an expense's series (a cadence) or dismisses it (null). */
+export function followTransaction(body: FollowTransactionDto) {
+  return unwrap(recurringControllerFollow({ body, throwOnError: false }))
+}
 
 /** Runs the detection over every transaction. */
 export function detectRecurring() {

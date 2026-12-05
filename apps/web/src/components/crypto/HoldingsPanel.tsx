@@ -11,12 +11,8 @@ import {
   CardTitle,
   cn,
   ConfirmDialog,
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
   formatWholeEuros,
+  EmptyState,
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -517,40 +513,32 @@ export function HoldingsPanel({
         </CardHeader>
         <CardContent>
           {data.holdings.length === 0 && wallet ? (
-            <Empty>
-              <EmptyHeader>
-                <EmptyTitle>
-                  {data.sync?.syncedAt
+            <EmptyState
+              variant="inline"
+              icon={<CoinsIcon />}
+              tone="var(--chart-4)"
+              title={
+                !data.sync?.enabled
+                  ? 'Lecture désactivée'
+                  : data.sync.syncedAt
                     ? 'Aucun solde trouvé'
-                    : 'Aucun avoir lu'}
-                </EmptyTitle>
-                <EmptyDescription>
-                  {!data.sync?.enabled
-                    ? 'La synchronisation est désactivée sur ce serveur : les soldes de ce wallet ne peuvent pas être lus.'
-                    : data.sync.syncedAt
-                      ? 'Les clés de ce wallet n’ont rien sur la blockchain : vérifiez le type d’adresses de chaque clé.'
-                      : 'Actualisez pour lire les soldes de vos clés publiques sur la blockchain.'}
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
+                    : 'Pas encore lu'
+              }
+            />
           ) : data.holdings.length === 0 ? (
-            <Empty>
-              <EmptyHeader>
-                <EmptyTitle>Aucun avoir</EmptyTitle>
-                <EmptyDescription>
-                  {source === 'manual'
-                    ? 'Ajoutez les quantités détenues sur ce compte : leur valeur est calculée avec le cours du jour.'
-                    : `Les avoirs ${source === 'exchange' ? 'importés' : 'synchronisés'} apparaîtront ici. En attendant, ajoutez les quantités détenues à la main : leur valeur est calculée avec le cours du jour.`}
-                </EmptyDescription>
-              </EmptyHeader>
-              {writable && (
-                <EmptyContent>
+            <EmptyState
+              variant="inline"
+              icon={<CoinsIcon />}
+              tone="var(--chart-4)"
+              title="Pas encore d’avoir"
+              actions={
+                writable && (
                   <Button iconStart={<PlusIcon />} onClick={openAdd}>
                     Ajouter un avoir
                   </Button>
-                </EmptyContent>
-              )}
-            </Empty>
+                )
+              }
+            />
           ) : (
             <HoldingList
               holdings={data.holdings}
