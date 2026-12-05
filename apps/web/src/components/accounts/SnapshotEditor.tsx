@@ -50,6 +50,11 @@ interface SnapshotEditorProps {
   defaultContributionsCents?: number | null
   /** Shown in the title when the sheet is opened away from the account page. */
   accountName?: string
+  /**
+   * A « Solde seul » account's balance (#775): « Solde » in its words, below
+   * zero allowed (an overdraft).
+   */
+  balance?: boolean
 }
 
 interface FormErrors {
@@ -61,20 +66,26 @@ interface FormErrors {
 const DESCRIPTION =
   'Valeur du compte en fin de journée, d’après un relevé ou votre espace client.'
 
+const BALANCE_DESCRIPTION =
+  'Le solde du compte, tel que votre banque l’affiche.'
+
 function validate(
   date: string,
   value: string,
   contributions: string,
   today: string,
+  balance = false,
 ): FormErrors {
   const errors: FormErrors = {}
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) errors.date = 'Indiquez une date'
   else if (date > today) errors.date = 'La date ne peut pas être dans le futur'
   const valueCents = parseAmountToCents(value)
-  if (value.trim() === '') errors.value = 'Indiquez la valeur'
+  if (value.trim() === '')
+    errors.value = balance ? 'Indiquez le solde' : 'Indiquez la valeur'
   else if (valueCents === null)
     errors.value = 'Montant invalide (ex. 12 345,67)'
-  else if (valueCents < 0) errors.value = 'La valeur ne peut pas être négative'
+  else if (valueCents < 0 && !balance)
+    errors.value = 'La valeur ne peut pas être négative'
   if (contributions.trim() !== '' && parseAmountToCents(contributions) === null)
     errors.contributions = 'Montant invalide (ex. 10 000)'
   return errors
@@ -93,12 +104,14 @@ export function SnapshotEditor({
   snapshot,
   defaultContributionsCents,
   accountName,
+  balance = false,
 }: SnapshotEditorProps) {
   const isMobile = useIsMobile()
   const queryClient = useQueryClient()
   const id = useId()
   const [date, setDate] = useState('')
   const [value, setValue] = useState('')
+  const valueField = useSignedText(value, setValue)
   const [contributions, setContributions] = useState('')
   const contributionsField = useSignedText(contributions, setContributions)
   const [note, setNote] = useState('')
@@ -131,6 +144,7 @@ export function SnapshotEditor({
     value,
     withContributions ? contributions : '',
     today,
+    balance,
   )
   const valid = Object.keys(errors).length === 0
 
@@ -148,7 +162,7 @@ export function SnapshotEditor({
       }),
     onSuccess: async (saved) => {
       toast.success(
-        `Valeur du ${formatCalendarDate(saved.date)} : ${formatCents(saved.valueCents)}`,
+        `${balance ? 'Solde' : 'Valeur'} du ${formatCalendarDate(saved.date)} : ${formatCents(saved.valueCents)}`,
       )
       onOpenChange(false)
       await afterSnapshotsChanged(queryClient)
@@ -159,7 +173,9 @@ export function SnapshotEditor({
   const remove = useMutation({
     mutationFn: () => removeSnapshot(accountId, snapshot!.date),
     onSuccess: async () => {
-      toast.success(`Valeur du ${formatCalendarDate(snapshot!.date)} supprimée`)
+      toast.success(
+        `${balance ? 'Solde' : 'Valeur'} du ${formatCalendarDate(snapshot!.date)} supprimé${balance ? '' : 'e'}`,
+      )
       setConfirmOpen(false)
       onOpenChange(false)
       await afterSnapshotsChanged(queryClient)
@@ -177,11 +193,14 @@ export function SnapshotEditor({
   // A PEA's value from its lines (#413): typing one replaces it for the day,
   // it is never deleted.
   const computed = snapshot?.source === 'computed'
+  const word = balance ? 'Solde' : 'Valeur'
   const title = snapshot
-    ? `Valeur du ${formatCalendarDate(snapshot.date)}`
+    ? `${word} du ${formatCalendarDate(snapshot.date)}`
     : accountName
       ? `Mettre à jour « ${accountName} »`
-      : 'Ajouter une valeur'
+      : balance
+        ? 'Mettre à jour le solde'
+        : 'Ajouter une valeur'
 
   return (
     <>
@@ -203,7 +222,9 @@ export function SnapshotEditor({
             description={
               computed
                 ? 'Calculée d’après vos lignes : en saisir une autre la remplace pour ce jour.'
-                : DESCRIPTION
+                : balance
+                  ? BALANCE_DESCRIPTION
+                  : DESCRIPTION
             }
             action={
               <SheetBarAction
@@ -237,16 +258,28 @@ export function SnapshotEditor({
                 </Field>
               )}
               <Field data-invalid={shown.value !== undefined}>
-                <FieldLabel htmlFor={`${id}-value`}>Valeur</FieldLabel>
-                <AmountField
-                  maxCents={LARGE_AMOUNT_CENTS}
-                  ref={valueRef}
-                  id={`${id}-value`}
-                  placeholder="12 345,67"
-                  value={value}
-                  aria-invalid={shown.value !== undefined}
-                  onValueChange={(typed) => setValue(typed)}
-                />
+                <FieldLabel htmlFor={`${id}-value`}>{word}</FieldLabel>
+                {balance ? (
+                  // An overdraft is a balance too (#775): ± in the field.
+                  <AmountField
+                    maxCents={LARGE_AMOUNT_CENTS}
+                    ref={valueRef}
+                    id={`${id}-value`}
+                    placeholder="12 345,67"
+                    aria-invalid={shown.value !== undefined}
+                    {...valueField}
+                  />
+                ) : (
+                  <AmountField
+                    maxCents={LARGE_AMOUNT_CENTS}
+                    ref={valueRef}
+                    id={`${id}-value`}
+                    placeholder="12 345,67"
+                    value={value}
+                    aria-invalid={shown.value !== undefined}
+                    onValueChange={(typed) => setValue(typed)}
+                  />
+                )}
                 {shown.value && <FieldError>{shown.value}</FieldError>}
               </Field>
               {withContributions && !more && (
@@ -284,7 +317,7 @@ export function SnapshotEditor({
                 </Field>
               )}
               {/* Opened away from the account page: the value, quickly. */}
-              {(snapshot || !accountName) && (
+              {(snapshot || (!accountName && !balance)) && (
                 <Field>
                   <FieldLabel htmlFor={`${id}-note`}>Note</FieldLabel>
                   <Textarea
@@ -307,7 +340,7 @@ export function SnapshotEditor({
                     outline
                     onClick={() => setConfirmOpen(true)}
                   >
-                    Supprimer cette valeur
+                    {balance ? 'Supprimer ce solde' : 'Supprimer cette valeur'}
                   </Button>
                 </FormSheetMoreActions>
               )}
@@ -319,7 +352,7 @@ export function SnapshotEditor({
         <ConfirmDialog
           open={confirmOpen}
           onOpenChange={setConfirmOpen}
-          title={`Supprimer la valeur du ${formatCalendarDate(snapshot.date)} ?`}
+          title={`Supprimer ${balance ? 'le solde' : 'la valeur'} du ${formatCalendarDate(snapshot.date)} ?`}
           description="Le solde et l’historique du compte seront recalculés sans elle."
           confirmLabel="Supprimer"
           variant="danger"

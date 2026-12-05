@@ -25,6 +25,7 @@ export const checking: AccountDto = {
   investedBaseCents: null,
   investedBaseOn: null,
   openedOn: null,
+  balanceOnly: false,
   createdAt: stamp,
   updatedAt: stamp,
 }

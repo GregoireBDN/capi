@@ -142,7 +142,6 @@ describe('Snapshots and investments controllers (HTTP)', () => {
 
     it.each([
       [{}],
-      [{ valueCents: -1 }],
       [{ valueCents: 1.5 }],
       [{ valueCents: '100' }],
       [{ valueCents: 1, contributionsCents: 0.5 }],

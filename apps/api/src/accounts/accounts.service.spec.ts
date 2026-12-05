@@ -341,6 +341,76 @@ describe.skipIf(!process.env.DATABASE_URL)('AccountsService (database)', () => {
     })
   })
 
+  describe('« Solde seul » (#775)', () => {
+    const NOW = new Date('2026-12-05T10:00:00Z')
+
+    it('creates it with its first typed balance as of today', async () => {
+      await inRollback(async ({ tx, service }) => {
+        const account = await service.create(
+          {
+            name: 'Livret test',
+            type: 'savings',
+            balanceOnly: true,
+            balanceCents: 4_250_00,
+          },
+          NOW,
+        )
+        expect(account).toMatchObject({
+          balanceOnly: true,
+          balanceCents: 4_250_00,
+          balanceDate: '2026-12-05',
+        })
+        expect(await service.findOne(account.id)).toMatchObject({
+          balanceCents: 4_250_00,
+          balanceDate: '2026-12-05',
+        })
+        // A hand-entered row after the typed balance moves it.
+        await tx.insert(transactionsTable).values(
+          transaction(account.id, {
+            bookingDate: '2026-12-06',
+            amountCents: -50_00,
+            manual: true,
+            dedupeHash: 'manual:00000000-0000-4000-8000-000000000775',
+          }),
+        )
+        expect(await service.findOne(account.id)).toMatchObject({
+          balanceCents: 4_200_00,
+        })
+      })
+    })
+
+    it('refuses it on another type, and a balance without it', async () => {
+      await inRollback(async ({ service }) => {
+        await expect(
+          service.create({ name: 'PEA', type: 'brokerage', balanceOnly: true }),
+        ).rejects.toThrow(/checking or savings/)
+        await expect(
+          service.create({ name: 'C', type: 'checking', balanceCents: 1 }),
+        ).rejects.toThrow(/balanceOnly/)
+      })
+    })
+
+    it('switches an account without imports, never one fed by them', async () => {
+      await inRollback(async ({ tx, service }) => {
+        const fresh = await service.create({ name: 'A', type: 'checking' })
+        expect(
+          await service.update(fresh.id, { balanceOnly: true }),
+        ).toMatchObject({ balanceOnly: true })
+        expect(
+          await service.update(fresh.id, { balanceOnly: false }),
+        ).toMatchObject({ balanceOnly: false })
+
+        const imported = await service.create({ name: 'B', type: 'checking' })
+        await tx
+          .insert(transactionsTable)
+          .values(await bankRows(tx, [transaction(imported.id)]))
+        await expect(
+          service.update(imported.id, { balanceOnly: true }),
+        ).rejects.toThrow(/fed by imports/)
+      })
+    })
+  })
+
   it('uses the latest snapshot of an investment account', async () => {
     await inRollback(async ({ tx, service }) => {
       const pea = await service.create({ name: 'Test PEA', type: 'brokerage' })
@@ -403,6 +473,8 @@ describe('account DTO validation', () => {
     [{ name: '', type: 'checking' }],
     [{ name: 'Test', type: 'credit_card' }],
     [{ name: 'Test', type: 'checking', balance: 1 }],
+    [{ name: 'Test', type: 'checking', balanceOnly: 'yes' }],
+    [{ name: 'Test', type: 'checking', balanceCents: 1.5 }],
   ])('rejects an invalid create body %j', async (body) => {
     await expect(validate(CreateAccountDto, body)).rejects.toThrow()
   })
@@ -412,6 +484,7 @@ describe('account DTO validation', () => {
     [{ position: -1 }],
     [{ archived: null }],
     [{ type: 'savings' }],
+    [{ balanceOnly: null }],
   ])('rejects an invalid update body %j', async (body) => {
     await expect(validate(UpdateAccountDto, body)).rejects.toThrow()
   })

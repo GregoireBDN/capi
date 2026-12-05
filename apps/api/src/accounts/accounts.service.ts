@@ -95,9 +95,20 @@ export function isTransactionalAccount(account: Pick<SelectAccount, 'type'>) {
   )
 }
 
-/** Checking and savings: fed by statement imports (not a meal-voucher card). */
+/** Checking and savings (not a meal-voucher card). */
 export function isBankAccount(account: Pick<SelectAccount, 'type'>) {
   return (BANK_ACCOUNT_TYPES as readonly string[]).includes(account.type)
+}
+
+/**
+ * A bank account fed by statement imports: not one followed by its balance
+ * alone (« Solde seul », #775). Only these take an import, are checked for
+ * imports up to date and are projected by the forecast.
+ */
+export function isImportedAccount(
+  account: Pick<SelectAccount, 'type' | 'balanceOnly'>,
+) {
+  return isBankAccount(account) && !account.balanceOnly
 }
 
 /**
@@ -216,8 +227,20 @@ export class AccountsService {
    * gets its source (`manual` by default), an exchange its provider and a
    * wallet its public keys, all validated before anything is written.
    */
-  async create(dto: CreateAccountDto): Promise<AccountWithBalance> {
+  async create(
+    dto: CreateAccountDto,
+    now: Date = new Date(),
+  ): Promise<AccountWithBalance> {
     const crypto = cryptoSetup(dto)
+    const balanceOnly = dto.balanceOnly ?? false
+    if (balanceOnly && !isBankAccount(dto)) {
+      throw new BadRequestException(
+        'Only a checking or savings account is followed by its balance alone',
+      )
+    }
+    if (dto.balanceCents !== undefined && !balanceOnly) {
+      throw new BadRequestException('A balance is given with balanceOnly only')
+    }
     return this.db.transaction(async (tx) => {
       const [{ last }] = await tx
         .select({ last: max(accountsTable.position) })
@@ -231,9 +254,20 @@ export class AccountsService {
           position: (last ?? -1) + 1,
           cryptoSource: crypto?.source ?? null,
           cryptoProvider: crypto?.provider ?? null,
+          balanceOnly,
         })
         .returning()
       if (crypto) await insertWalletKeys(tx, account.id, crypto.keys)
+      if (dto.balanceCents !== undefined) {
+        // The first typed balance, at the end of today (#775).
+        const date = parisToday(now)
+        await tx.insert(balanceSnapshotsTable).values({
+          accountId: account.id,
+          date,
+          valueCents: dto.balanceCents,
+        })
+        return { ...account, balanceCents: dto.balanceCents, balanceDate: date }
+      }
       return { ...account, ...NO_BALANCE }
     })
   }
@@ -324,6 +358,37 @@ export class AccountsService {
           throw new BadRequestException('The opening date is in the future')
         }
         changes.openedOn = dto.openedOn
+      }
+      if (dto.balanceOnly !== undefined) {
+        if (dto.balanceOnly && !isBankAccount(existing)) {
+          throw new BadRequestException(
+            'Only a checking or savings account is followed by its balance alone',
+          )
+        }
+        if (dto.balanceOnly && !existing.balanceOnly) {
+          // The database refuses it too (#775): its balance is the bank's.
+          const [imported] = await tx
+            .select({ id: importsTable.id })
+            .from(importsTable)
+            .where(eq(importsTable.accountId, id))
+            .limit(1)
+          const [bankRow] = await tx
+            .select({ id: transactionsTable.id })
+            .from(transactionsTable)
+            .where(
+              and(
+                eq(transactionsTable.accountId, id),
+                eq(transactionsTable.manual, false),
+              ),
+            )
+            .limit(1)
+          if (imported || bankRow) {
+            throw new ConflictException(
+              'An account fed by imports can’t be followed by its balance alone',
+            )
+          }
+        }
+        changes.balanceOnly = dto.balanceOnly
       }
       if (dto.archived !== undefined) {
         // Keep the original archive date when archiving twice.

@@ -15,7 +15,7 @@ export function isValuedByHand(type: AccountType): boolean {
 }
 
 interface UpdateValueButtonProps {
-  account: { id: string; name: string }
+  account: { id: string; name: string; balanceOnly?: boolean }
   /** `icon`: a compact button for list rows; `label`: "Mettre à jour". */
   display?: 'icon' | 'label'
 }
@@ -60,7 +60,9 @@ export function UpdateValueButton({
         accountId={account.id}
         accountName={account.name}
         today={todayInParis()}
-        withContributions
+        // A « Solde seul » account's balance (#775): no invested amount.
+        withContributions={!account.balanceOnly}
+        balance={account.balanceOnly}
       />
     </>
   )
