@@ -141,6 +141,7 @@ export function SettingsLinkRow({
   tone = 'muted',
   title,
   state,
+  className,
 }: {
   to: LinkProps['to']
   icon: LucideIcon
@@ -148,9 +149,10 @@ export function SettingsLinkRow({
   title: string
   /** Current state under the name; `null` while it loads. */
   state?: ReactNode
+  className?: string
 }) {
   return (
-    <li>
+    <li className={className}>
       <Link
         to={to}
         className={cn(

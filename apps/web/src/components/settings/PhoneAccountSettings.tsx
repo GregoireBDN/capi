@@ -1,31 +1,8 @@
 import { ConfirmDialog, cn } from '@capi/ui'
-import { LoaderCircleIcon, LogOutIcon, SunMoonIcon } from 'lucide-react'
-import { useId, useState } from 'react'
+import { LoaderCircleIcon, LogOutIcon } from 'lucide-react'
+import { useState } from 'react'
 import { useSignOut } from '#/lib/use-sign-out'
 import { SettingsIcon } from './SettingsList'
-import { ThemeChoice } from './ThemeChoice'
-
-/**
- * « Apparence » on the phone's Réglages (#714): the theme the computer
- * finds in the header's account menu (`AccountMenu`), which phones no
- * longer show. The three segments under their name, applied at once.
- */
-export function PhoneThemeSettings() {
-  const labelId = useId()
-  return (
-    <li className="md:hidden">
-      <section aria-labelledby={labelId} className="space-y-3 p-3">
-        <div className="flex items-center gap-3 text-sm">
-          <SettingsIcon icon={SunMoonIcon} tone="info" />
-          <h2 id={labelId} className="font-medium">
-            Apparence
-          </h2>
-        </div>
-        <ThemeChoice labelledBy={labelId} />
-      </section>
-    </li>
-  )
-}
 
 function SpinnerIcon() {
   return <LoaderCircleIcon className="animate-spin" />

@@ -286,6 +286,7 @@ const SCENARIOS: Array<Scenario> = [
   { name: 'settings', path: '/settings' },
   { name: 'settings-sign-out', path: '/settings', step: openSignOut },
   { name: 'settings-account', path: '/settings/account' },
+  { name: 'settings-appearance', path: '/settings/appearance' },
   { name: 'settings-security', path: '/settings/security' },
   { name: 'settings-access', path: '/settings/access' },
   { name: 'settings-danger', path: '/settings/danger' },

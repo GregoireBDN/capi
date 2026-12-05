@@ -25,11 +25,7 @@ const api = vi.hoisted(() => ({
 vi.mock('#/api', () => api)
 
 const auth = vi.hoisted(() => ({ logout: vi.fn() }))
-const theme = vi.hoisted(() => ({ mode: 'auto', setPreference: vi.fn() }))
 vi.mock('#/lib/auth-context', () => ({ useAuth: () => auth }))
-vi.mock('#/lib/use-theme-preference', () => ({
-  useThemePreference: () => theme,
-}))
 
 /** Synthetic owner and lists only. */
 const USER = {
@@ -72,6 +68,7 @@ async function renderPage(user: UserDto = USER) {
     ...SECTIONS.map(([, path]) => path),
     '/auth',
     '/settings/users',
+    '/settings/appearance',
   ].map((path) =>
     createRoute({
       getParentRoute: () => rootRoute,
@@ -156,18 +153,20 @@ describe('SettingsPage', () => {
     expect(router.state.location.pathname).toBe('/settings/security')
   })
 
-  it('has the theme on a phone, applied at once (#714)', async () => {
-    const ue = userEvent.setup()
+  it('opens Apparence from a phone row, one colour per section', async () => {
     await renderPage()
 
-    const section = screen.getByRole('region', { name: 'Apparence' })
+    const row = screen.getByRole('link', { name: 'Apparence' })
+    expect(row).toHaveAttribute('href', '/settings/appearance')
     // Phones only: the computer has the header's account menu.
-    expect(section.closest('li')).toHaveClass('md:hidden')
-    const choice = within(section).getByRole('radiogroup', {
-      name: 'Apparence',
-    })
-    await ue.click(within(choice).getByRole('radio', { name: 'Sombre' }))
-    expect(theme.setPreference).toHaveBeenCalledWith('dark')
+    expect(row.closest('li')).toHaveClass('md:hidden')
+    // Every icon of « Moi » takes the same tint.
+    const moi = screen.getByRole('region', { name: 'Moi' })
+    const tints = [...moi.querySelectorAll('a > span[aria-hidden]')].map(
+      (icon) => icon.className,
+    )
+    expect(tints).toHaveLength(3)
+    expect(new Set(tints).size).toBe(1)
   })
 
   it('signs out on a phone after « Se déconnecter ? » (#714)', async () => {

@@ -5,6 +5,7 @@ import {
   EyeIcon,
   ListFilterIcon,
   ShieldCheckIcon,
+  SunMoonIcon,
   TagsIcon,
   UserIcon,
   UsersIcon,
@@ -15,12 +16,12 @@ import { PageHeader } from '#/components/app-shell/PageHeader'
 import { isAdminAccount } from '#/lib/admin-account'
 import { ROUTES } from '#/lib/routes'
 import { InstallSettings } from './InstallSettings'
-import { PhoneSignOut, PhoneThemeSettings } from './PhoneAccountSettings'
+import { PhoneSignOut } from './PhoneAccountSettings'
 import { SettingsLinkRow, SettingsSection } from './SettingsList'
 
 /**
- * Réglages (#300, then « B · Icône seule »): titled sections, each setting
- * in its own card with its icon and its name only; what it holds is on the
+ * Réglages (#300, then « B · Icône seule »): titled sections, one colour
+ * per section, each setting in its own card with its icon and its name only; what it holds is on the
  * screen it opens. On a computer the theme and « Se déconnecter » are in
  * the account menu (`AccountMenu`, the header's avatar, #386); a phone has
  * no avatar since #714 and finds them here (both `md:hidden`).
@@ -45,7 +46,7 @@ export function SettingsPage({ user }: { user: UserDto }) {
           <SettingsLinkRow
             to={ROUTES.settingsSecurity}
             icon={ShieldCheckIcon}
-            tone="success"
+            tone="primary"
             title="Sécurité"
           />
           {/* Every notification, this device, quiet hours (#721, #722);
@@ -95,7 +96,14 @@ export function SettingsPage({ user }: { user: UserDto }) {
         )}
 
         <SettingsSection title="Application">
-          <PhoneThemeSettings />
+          {/* A computer has it in the header's account menu. */}
+          <SettingsLinkRow
+            to={ROUTES.settingsAppearance}
+            icon={SunMoonIcon}
+            tone="info"
+            title="Apparence"
+            className="md:hidden"
+          />
           {/* Saved in this browser (#539). */}
           <InstallSettings />
         </SettingsSection>
@@ -105,7 +113,7 @@ export function SettingsPage({ user }: { user: UserDto }) {
             <SettingsLinkRow
               to={ROUTES.settingsAccess}
               icon={BotIcon}
-              tone="primary"
+              tone="success"
               title="Claude et accès"
             />
           </SettingsSection>
