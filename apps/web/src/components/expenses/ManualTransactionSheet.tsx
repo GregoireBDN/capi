@@ -160,9 +160,11 @@ function defaultDirection(kind: TransactionKind): MoneyDirection {
 
 /**
  * The steps (#398, the owner's direction): the same four whether adding or
- * editing, one decision per screen.
+ * editing, one decision per screen. The amount comes first, then its
+ * category (the owner's request, 2026-12-05): the sum is what one has in
+ * mind when paying.
  */
-const STEPS = ['category', 'amount', 'details', 'options'] as const
+const STEPS = ['amount', 'category', 'details', 'options'] as const
 type Step = (typeof STEPS)[number]
 const STEP_NAMES: Record<Step, string> = {
   category: 'Catégorie',
@@ -316,7 +318,9 @@ export function ManualTransactionSheet({
   const [note, setNote] = useState('')
   const [submitted, setSubmitted] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
-  const [step, setStep] = useState<Step>('category')
+  const [step, setStep] = useState<Step>('amount')
+  /** Adding: the category step was passed (its choice can be recapped). */
+  const [categoryPicked, setCategoryPicked] = useState(false)
   /** The day strip's month is open: the details hide their recap. */
   const [pickingDay, setPickingDay] = useState(false)
   // The strip closes its month when the step changes.
@@ -435,18 +439,17 @@ export function ManualTransactionSheet({
     setIsOneOff(start.isOneOff)
     setNeedsReview(start.needsReview)
     setNote(start.note)
-    // An envelope already says the category; an edit opens on its options,
-    // or on its categories when it has none yet (the owner's request).
+    // Adding opens on the amount; an edit on its options, or on its
+    // categories when it has none yet (the owner's request).
     setStep(
       item
         ? startOnCategory ||
           (item.categoryId === null && item.splits.length === 0)
           ? 'category'
           : 'options'
-        : initialCategoryId
-          ? 'amount'
-          : 'category',
+        : 'amount',
     )
+    setCategoryPicked(false)
     setDetour(null)
     setPayer(null)
     setShare(EMPTY_SHARE)
@@ -516,7 +519,7 @@ export function ManualTransactionSheet({
     }
   }
 
-  // A usual label fills its category too, and moves on to the amount when
+  // A usual label fills its category too, and moves on to the details when
   // that leaves a category (or the kind may go without one).
   function pickSuggestion(habit: CategoryHabit) {
     setLabel(habit.label)
@@ -529,8 +532,18 @@ export function ManualTransactionSheet({
       setCategoryId(usual)
       chooseAccountFor(usual)
     }
-    if (usual || categoryId || allowNoCategory) setStep('amount')
+    if (usual || categoryId || allowNoCategory) {
+      setCategoryPicked(true)
+      setStep('details')
+    }
   }
+
+  /**
+   * After the amount: its category, unless an envelope already said it
+   * (the envelope's category is the point of adding from it).
+   */
+  const afterAmount: Step =
+    initialCategoryId && !editing ? 'details' : 'category'
 
   const chosenAccount = cashAccounts.find((option) => option.id === accountId)
   const chosenSlug = categoryOf(categoryId)?.slug
@@ -860,13 +873,16 @@ export function ManualTransactionSheet({
   function submit(event: React.FormEvent) {
     event.preventDefault()
     if (detour) return
-    if (!editing && step === 'category') {
-      if (categoryId || allowNoCategory) setStep('amount')
-      return
-    }
     if (!editing && step === 'amount') {
       if (amountError) setSubmitted(true)
-      else setStep('details')
+      else setStep(afterAmount)
+      return
+    }
+    if (!editing && step === 'category') {
+      if (categoryId || allowNoCategory) {
+        setCategoryPicked(true)
+        setStep('details')
+      }
       return
     }
     // « Suivant » from the details to the options (the owner's request):
@@ -877,9 +893,9 @@ export function ManualTransactionSheet({
       return
     }
     setSubmitted(true)
+    if (amountError) return setStep('amount')
     if (kind === 'expense' && !categoryId && !editing)
       return setStep('category')
-    if (amountError) return setStep('amount')
     if (dateError) return setStep('details')
     if (labelError) return setStep('options')
     if (shareError || editShareError) {
@@ -905,6 +921,11 @@ export function ManualTransactionSheet({
 
   const sign = direction === 'in' ? '+' : '−'
   const chosenCategory = categoryOf(categoryId)
+  /**
+   * The category is the user's (or the envelope's): adding, the default
+   * one is never said before its step (the amount comes first).
+   */
+  const categoryKnown = editing || Boolean(initialCategoryId) || categoryPicked
   /** What the sign means, when it is not the kind's own (or a transfer). */
   const signHint = transferAdd
     ? fromAccount && toAccount
@@ -916,8 +937,8 @@ export function ManualTransactionSheet({
         : 'Sort du compte'
       : direction !== defaultDirection(kind)
         ? kind === 'expense'
-          ? `Un remboursement : déduit de ${chosenCategory?.name ?? 'ses dépenses'}`
-          : `Un revenu rendu : déduit de ${chosenCategory?.name ?? 'ses revenus'}`
+          ? `Un remboursement : déduit de ${(categoryKnown && chosenCategory?.name) || 'ses dépenses'}`
+          : `Un revenu rendu : déduit de ${(categoryKnown && chosenCategory?.name) || 'ses revenus'}`
         : null
   const categoryText = split
     ? [
@@ -979,8 +1000,9 @@ export function ManualTransactionSheet({
     }
     setCategoryId(next)
     chooseAccountFor(next)
+    setCategoryPicked(true)
     // Adding moves on; an edit goes back to its options.
-    setStep(editing ? 'options' : 'amount')
+    setStep(editing ? 'options' : 'details')
   }
 
   // On the amount step, digits typed anywhere go to the amount; Enter moves
@@ -1072,30 +1094,29 @@ export function ManualTransactionSheet({
         setStep(key as Step)
       }}
       steps={[
-        // Once chosen, the category's own icon in its colour.
-        split
-          ? {
-              key: 'category',
-              label: 'Répartie',
-              icon: <SplitIcon aria-hidden />,
-            }
-          : chosenCategory
-            ? {
-                key: 'category',
-                label: chosenCategory.name,
-                icon: <CategoryGlyph aria-hidden />,
-                color: chosenCategory.color,
-              }
-            : {
-                key: 'category',
-                label: STEP_NAMES.category,
-                icon: <TagIcon aria-hidden />,
-              },
+        // Once typed, the amount itself (as the category says its name).
         {
           key: 'amount',
-          label: STEP_NAMES.amount,
+          label: amountError === null && !bank ? amountText : STEP_NAMES.amount,
           icon: <EuroIcon aria-hidden />,
-          disabled: !categoryChosen,
+        },
+        // Once chosen, the category's own icon in its colour; after the
+        // amount, so open once it is valid.
+        {
+          ...(split
+            ? { label: 'Répartie', icon: <SplitIcon aria-hidden /> }
+            : chosenCategory
+              ? {
+                  label: chosenCategory.name,
+                  icon: <CategoryGlyph aria-hidden />,
+                  color: chosenCategory.color,
+                }
+              : {
+                  label: STEP_NAMES.category,
+                  icon: <TagIcon aria-hidden />,
+                }),
+          key: 'category',
+          disabled: amountError !== null,
         },
         {
           key: 'details',
@@ -1392,7 +1413,9 @@ export function ManualTransactionSheet({
         // The one focal point: the amount; at the top on a phone, above
         // the keyboard.
         <div className="@container flex flex-1 flex-col justify-center px-4 pt-2 pb-5 text-center group-data-[side=screen]/sheet:justify-start group-data-[side=screen]/sheet:pt-8">
-          {recap(false)}
+          {/* Adding, the category comes after: said once it is chosen
+              (or an envelope's), never the default one. */}
+          {categoryKnown && recap(false)}
           <label htmlFor={`${id}-amount`} className="sr-only">
             Montant
           </label>
@@ -1469,8 +1492,8 @@ export function ManualTransactionSheet({
                     tap.target.closest(
                       'button, a, input, textarea, select, [role="button"]',
                     ) !== null
-                  if (tappedControl || amountError || !categoryChosen) return
-                  setStep('details')
+                  if (tappedControl || amountError) return
+                  setStep(afterAmount)
                 }}
               />
             </span>
