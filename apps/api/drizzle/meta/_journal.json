@@ -540,6 +540,13 @@
       "when": 1796452642462,
       "tag": "0076_encrypt_sensitive_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1796453725517,
+      "tag": "0077_recurring_owner_section_and_amount",
+      "breakpoints": true
     }
   ]
 }
