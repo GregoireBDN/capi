@@ -289,7 +289,7 @@ function DateField({
           onOpenAutoFocus={focusDay}
           // As tall as its content up to the screen, then it scrolls: never
           // cut off at the bottom.
-          className="max-h-[calc(100svh-env(safe-area-inset-top)-0.5rem)] gap-0 overflow-y-auto rounded-t-2xl data-[side=bottom]:px-[max(1.25rem,env(safe-area-inset-left))] pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+          className="max-h-[calc(100svh-env(safe-area-inset-top)-0.5rem)] gap-0 overflow-y-auto rounded-t-2xl data-[side=bottom]:px-[max(1.25rem,env(safe-area-inset-left))] pt-3 data-[side=bottom]:pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
         >
           <SheetHeader className="min-h-11 justify-center px-0 py-0 pr-12">
             <SheetTitle className="text-base">{title}</SheetTitle>
