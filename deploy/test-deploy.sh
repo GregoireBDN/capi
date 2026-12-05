@@ -93,8 +93,8 @@ case "${args[*]}" in
       grep -vx -- "$project" "$FAKE_STATE/db" >"$FAKE_STATE/db.tmp" || true
       mv "$FAKE_STATE/db.tmp" "$FAKE_STATE/db"
     fi ;;
-  "pull api web") step=pull; listed FAKE_PULL_FAIL ;;
-  "pull api web capi-mcp" | "pull api web finances-mcp") step=pull+mcp; listed FAKE_PULL_FAIL ;;
+  "pull db api web") step=pull; listed FAKE_PULL_FAIL ;;
+  "pull db api web capi-mcp" | "pull db api web finances-mcp") step=pull+mcp; listed FAKE_PULL_FAIL ;;
   "run --rm -T "@(api|migrate)" node dist/database/migrate.js") start_db; step=migrate; listed FAKE_MIGRATE_FAIL ;;
   "run --rm -T "@(api|migrate)" node dist/database/seed.js") start_db; step=seed ;;
   "run --rm -T "@(api|migrate)" node dist/database/seed-demo.js --if-empty") start_db; step=demo; listed FAKE_DEMO_FAIL ;;

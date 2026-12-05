@@ -5,6 +5,7 @@ import { migrate } from 'drizzle-orm/postgres-js/migrator'
 import postgres from 'postgres'
 import { env } from '#/config/env'
 import { DEPLOY_APPLICATION_NAME, ensureAppRole } from './app-role'
+import { ensureAudit } from './audit'
 import { encryptionSweep } from './encryption-sweep'
 
 /**
@@ -19,7 +20,8 @@ import { encryptionSweep } from './encryption-sweep'
  *
  * Then encrypts what is still in clear or under an old key in the encrypted
  * columns (#569, `encryption-sweep.ts`), and creates or updates the API's
- * role `capi_app` and its grants (`app-role.ts`), as the owner role
+ * role `capi_app` and its grants (`app-role.ts`), and turns pgaudit on for
+ * direct sessions where the server loads it (`audit.ts`, #754), as the owner role
  * (`MIGRATION_DATABASE_URL`, else `DATABASE_URL`).
  *
  * Idempotent: already applied migrations are skipped. Prints no data, only
@@ -53,6 +55,8 @@ async function main() {
     if (encrypted > 0) console.log(`${encrypted} value(s) encrypted (#569).`)
     // The API's role, granted on what the migrations created (#557).
     await ensureAppRole(client, env.APP_DB_PASSWORD)
+    // pgaudit on direct sessions, off for the API, where the image has it (#754).
+    if (await ensureAudit(client)) console.log('Audit log on (#754).')
     console.log('Migrations applied.')
   } finally {
     await client.end()
