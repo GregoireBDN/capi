@@ -41,13 +41,7 @@ export const SingleDate: Story = {
 }
 
 export const WithDropdownNav: Story = {
-  parameters: {
-    docs: {
-      description: {
-        story: 'Use `captionLayout="dropdown"` for quick year/month jumps.',
-      },
-    },
-  },
+  parameters: { docs: { description: { story: 'Use `captionLayout="dropdown"` for quick year/month jumps.' } } },
   render: () => {
     const [date, setDate] = React.useState<Date | undefined>(new Date())
     return (

@@ -39,21 +39,16 @@ export const Right: Story = {
   render: () => (
     <Sheet>
       <SheetTrigger asChild>
-        <Button variant="secondary" outline>
-          Right Sheet
-        </Button>
+        <Button variant="secondary" outline>Right Sheet</Button>
       </SheetTrigger>
       <SheetContent side="right">
         <SheetHeader>
           <SheetTitle>Sheet Title</SheetTitle>
-          <SheetDescription>
-            This is a sheet sliding from the right.
-          </SheetDescription>
+          <SheetDescription>This is a sheet sliding from the right.</SheetDescription>
         </SheetHeader>
         <div className="p-4">
           <p className="text-sm text-muted-foreground">
-            Sheet content goes here. You can put forms, navigation, or any
-            content.
+            Sheet content goes here. You can put forms, navigation, or any content.
           </p>
         </div>
         <SheetFooter>
@@ -68,9 +63,7 @@ export const Left: Story = {
   render: () => (
     <Sheet>
       <SheetTrigger asChild>
-        <Button variant="secondary" outline>
-          Left Sheet
-        </Button>
+        <Button variant="secondary" outline>Left Sheet</Button>
       </SheetTrigger>
       <SheetContent side="left">
         <SheetHeader>
@@ -78,15 +71,9 @@ export const Left: Story = {
           <SheetDescription>Browse sections.</SheetDescription>
         </SheetHeader>
         <div className="space-y-2 p-4">
-          <Button ghost fullWidth className="justify-start">
-            Home
-          </Button>
-          <Button ghost fullWidth className="justify-start">
-            Settings
-          </Button>
-          <Button ghost fullWidth className="justify-start">
-            Profile
-          </Button>
+          <Button ghost fullWidth className="justify-start">Home</Button>
+          <Button ghost fullWidth className="justify-start">Settings</Button>
+          <Button ghost fullWidth className="justify-start">Profile</Button>
         </div>
       </SheetContent>
     </Sheet>
@@ -97,16 +84,12 @@ export const Bottom: Story = {
   render: () => (
     <Sheet>
       <SheetTrigger asChild>
-        <Button variant="secondary" outline>
-          Bottom Sheet
-        </Button>
+        <Button variant="secondary" outline>Bottom Sheet</Button>
       </SheetTrigger>
       <SheetContent side="bottom">
         <SheetHeader>
           <SheetTitle>Bottom Sheet</SheetTitle>
-          <SheetDescription>
-            Content slides up from the bottom.
-          </SheetDescription>
+          <SheetDescription>Content slides up from the bottom.</SheetDescription>
         </SheetHeader>
       </SheetContent>
     </Sheet>
@@ -139,9 +122,7 @@ export const BottomWithWideContent: Story = {
   play: async ({ canvasElement, userEvent, step }) => {
     const canvas = within(canvasElement)
     await step('Open the sheet', async () => {
-      await userEvent.click(
-        canvas.getByRole('button', { name: /open wide sheet/i }),
-      )
+      await userEvent.click(canvas.getByRole('button', { name: /open wide sheet/i }))
       await expect(await screen.findByText(/wide content/i)).toBeVisible()
     })
     await step('Horizontal overflow is clipped', async () => {
@@ -226,9 +207,7 @@ export const Screen: Story = {
   play: async ({ canvasElement, userEvent, step }) => {
     const canvas = within(canvasElement)
     await step('Opens without focusing its field', async () => {
-      await userEvent.click(
-        canvas.getByRole('button', { name: /open editor/i }),
-      )
+      await userEvent.click(canvas.getByRole('button', { name: /open editor/i }))
       const field = await screen.findByRole('textbox')
       await expect(field).not.toHaveFocus()
       await expect(

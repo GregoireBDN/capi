@@ -41,9 +41,7 @@ type Story = StoryObj<typeof meta>
 export const Playground: Story = {}
 
 export const Levels: Story = {
-  parameters: {
-    docs: { description: { story: 'A few representative progress levels.' } },
-  },
+  parameters: { docs: { description: { story: 'A few representative progress levels.' } } },
   render: () => (
     <div className="w-80 space-y-4">
       <div className="space-y-1">

@@ -38,8 +38,7 @@ export const NoResults: Story = {
         </EmptyMedia>
         <EmptyTitle>No results found</EmptyTitle>
         <EmptyDescription>
-          Try adjusting your search or filter to find what you&apos;re looking
-          for.
+          Try adjusting your search or filter to find what you&apos;re looking for.
         </EmptyDescription>
       </EmptyHeader>
       <EmptyContent>

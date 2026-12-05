@@ -18,8 +18,7 @@ const meta = {
   argTypes: {
     className: {
       control: 'text',
-      description:
-        'Tailwind utilities for sizing (`size-6`), color (`text-primary`), etc.',
+      description: 'Tailwind utilities for sizing (`size-6`), color (`text-primary`), etc.',
       table: { category: 'Appearance' },
     },
   },
@@ -32,11 +31,7 @@ type Story = StoryObj<typeof meta>
 export const Playground: Story = {}
 
 export const Sizes: Story = {
-  parameters: {
-    docs: {
-      description: { story: 'Same component, different size utilities.' },
-    },
-  },
+  parameters: { docs: { description: { story: 'Same component, different size utilities.' } } },
   render: () => (
     <div className="flex items-center gap-4">
       <Spinner />

@@ -19,10 +19,7 @@ const meta = {
   argTypes: {
     placeholder: { control: 'text', table: { category: 'Content' } },
     disabled: { control: 'boolean', table: { category: 'State' } },
-    rows: {
-      control: { type: 'number', min: 1, max: 20 },
-      table: { category: 'Layout' },
-    },
+    rows: { control: { type: 'number', min: 1, max: 20 }, table: { category: 'Layout' } },
     onChange: { table: { category: 'Events' } },
   },
   args: { placeholder: 'Write your message here…', onChange: fn() },

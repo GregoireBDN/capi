@@ -2,12 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, screen, within } from 'storybook/test'
 
 import { Button } from './button'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from './tooltip'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './tooltip'
 
 const meta = {
   title: 'Overlays/Tooltip',
@@ -22,26 +17,14 @@ const meta = {
       },
     },
   },
-  decorators: [
-    (Story) => (
-      <TooltipProvider>
-        <Story />
-      </TooltipProvider>
-    ),
-  ],
+  decorators: [(Story) => <TooltipProvider><Story /></TooltipProvider>],
 } satisfies Meta<typeof Tooltip>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
 export const Sides: Story = {
-  parameters: {
-    docs: {
-      description: {
-        story: 'Place the tooltip on `top`, `bottom`, `left`, or `right`.',
-      },
-    },
-  },
+  parameters: { docs: { description: { story: 'Place the tooltip on `top`, `bottom`, `left`, or `right`.' } } },
   render: () => (
     <div className="flex flex-wrap gap-3">
       <Tooltip>

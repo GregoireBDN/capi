@@ -67,16 +67,13 @@ export const DangerConfirmation: Story = {
   render: () => (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="danger" outline>
-          Delete account
-        </Button>
+        <Button variant="danger" outline>Delete account</Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Are you sure?</DialogTitle>
           <DialogDescription>
-            This action cannot be undone. This will permanently delete your
-            account.
+            This action cannot be undone. This will permanently delete your account.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter showCloseButton>
@@ -105,9 +102,7 @@ export const OpenCloseInteraction: Story = {
     const canvas = within(canvasElement)
     const body = within(document.body)
     await step('Click trigger', async () => {
-      await userEvent.click(
-        canvas.getByRole('button', { name: /show dialog/i }),
-      )
+      await userEvent.click(canvas.getByRole('button', { name: /show dialog/i }))
     })
     await step('Dialog appears', async () => {
       const dialog = await screen.findByRole('dialog')

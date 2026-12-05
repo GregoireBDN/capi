@@ -40,9 +40,7 @@ export const Dimensions: Story = {
       <PopoverContent>
         <PopoverHeader>
           <PopoverTitle>Dimensions</PopoverTitle>
-          <PopoverDescription>
-            Set the dimensions for the layer.
-          </PopoverDescription>
+          <PopoverDescription>Set the dimensions for the layer.</PopoverDescription>
         </PopoverHeader>
         <div className="grid gap-2">
           <div className="grid grid-cols-3 items-center gap-2">
@@ -68,9 +66,7 @@ export const OpenCloseInteraction: Story = {
       <PopoverContent>
         <PopoverHeader>
           <PopoverTitle>Hello there</PopoverTitle>
-          <PopoverDescription>
-            I open on click and close on Escape.
-          </PopoverDescription>
+          <PopoverDescription>I open on click and close on Escape.</PopoverDescription>
         </PopoverHeader>
       </PopoverContent>
     </Popover>
@@ -78,9 +74,7 @@ export const OpenCloseInteraction: Story = {
   play: async ({ canvasElement, userEvent, step }) => {
     const canvas = within(canvasElement)
     await step('Click opens the popover', async () => {
-      await userEvent.click(
-        canvas.getByRole('button', { name: /toggle popover/i }),
-      )
+      await userEvent.click(canvas.getByRole('button', { name: /toggle popover/i }))
       await expect(await screen.findByText(/hello there/i)).toBeVisible()
     })
     await step('Escape closes it', async () => {

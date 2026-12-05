@@ -51,15 +51,11 @@ export const ToggleVisibility: Story = {
       await expect(input.type).toBe('password')
     })
     await step('Click eye → switches to text', async () => {
-      await userEvent.click(
-        canvas.getByRole('button', { name: /afficher le mot de passe/i }),
-      )
+      await userEvent.click(canvas.getByRole('button', { name: /afficher le mot de passe/i }))
       await expect(input.type).toBe('text')
     })
     await step('Click again → back to password', async () => {
-      await userEvent.click(
-        canvas.getByRole('button', { name: /masquer le mot de passe/i }),
-      )
+      await userEvent.click(canvas.getByRole('button', { name: /masquer le mot de passe/i }))
       await expect(input.type).toBe('password')
     })
   },

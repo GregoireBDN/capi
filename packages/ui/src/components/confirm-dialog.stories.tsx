@@ -51,11 +51,7 @@ export const DangerDelete: Story = {
         open={open}
         onOpenChange={setOpen}
         onConfirm={() => setOpen(false)}
-        trigger={
-          <Button variant="danger" outline>
-            Supprimer
-          </Button>
-        }
+        trigger={<Button variant="danger" outline>Supprimer</Button>}
       />
     )
   },
@@ -76,11 +72,7 @@ export const Warning: Story = {
         open={open}
         onOpenChange={setOpen}
         onConfirm={() => setOpen(false)}
-        trigger={
-          <Button variant="warning" outline>
-            Quitter
-          </Button>
-        }
+        trigger={<Button variant="warning" outline>Quitter</Button>}
       />
     )
   },
@@ -109,9 +101,7 @@ export const ConfirmFiresCallback: Story = {
   play: async ({ args, canvasElement, userEvent, step }) => {
     const canvas = within(canvasElement)
     await step('Open the confirm dialog', async () => {
-      await userEvent.click(
-        canvas.getByRole('button', { name: /open confirm/i }),
-      )
+      await userEvent.click(canvas.getByRole('button', { name: /open confirm/i }))
       await expect(await screen.findByRole('dialog')).toBeVisible()
     })
     await step('Click confirm fires onConfirm', async () => {

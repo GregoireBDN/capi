@@ -38,13 +38,7 @@ export const Playground: Story = {
 }
 
 export const WithLabel: Story = {
-  parameters: {
-    docs: {
-      description: {
-        story: 'Different combinations of checked / unchecked / disabled.',
-      },
-    },
-  },
+  parameters: { docs: { description: { story: 'Different combinations of checked / unchecked / disabled.' } } },
   render: () => (
     <div className="space-y-3">
       <div className="flex items-center gap-2">

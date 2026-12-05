@@ -19,18 +19,9 @@ const meta = {
     },
   },
   argTypes: {
-    min: {
-      control: { type: 'number' },
-      table: { category: 'Range', defaultValue: { summary: '0' } },
-    },
-    max: {
-      control: { type: 'number' },
-      table: { category: 'Range', defaultValue: { summary: '100' } },
-    },
-    step: {
-      control: { type: 'number', min: 0.1 },
-      table: { category: 'Range', defaultValue: { summary: '1' } },
-    },
+    min: { control: { type: 'number' }, table: { category: 'Range', defaultValue: { summary: '0' } } },
+    max: { control: { type: 'number' }, table: { category: 'Range', defaultValue: { summary: '100' } } },
+    step: { control: { type: 'number', min: 0.1 }, table: { category: 'Range', defaultValue: { summary: '1' } } },
     orientation: {
       control: 'inline-radio',
       options: ['horizontal', 'vertical'],
@@ -72,13 +63,7 @@ export const SingleValue: Story = {
 }
 
 export const RangeValue: Story = {
-  parameters: {
-    docs: {
-      description: {
-        story: 'Pass an array with two values for a two-thumb range slider.',
-      },
-    },
-  },
+  parameters: { docs: { description: { story: 'Pass an array with two values for a two-thumb range slider.' } } },
   render: () => {
     const [range, setRange] = React.useState([20, 80])
     return (
