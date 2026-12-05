@@ -14976,6 +14976,10 @@
             "nullable": true,
             "description": "The day the account was opened (ADR 0006): a PEA counts its 5 years from it. PEA, compte-titres, life insurance and employee savings only."
           },
+          "balanceOnly": {
+            "type": "boolean",
+            "description": "« Solde seul » (#775): a checking or savings account followed by the balances typed by hand (`PUT /accounts/:id/snapshots/:date`) instead of imports. It takes no import and is not projected by the forecast."
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -15000,6 +15004,7 @@
           "investedBaseCents",
           "investedBaseOn",
           "openedOn",
+          "balanceOnly",
           "createdAt",
           "updatedAt"
         ]
@@ -15337,6 +15342,15 @@
             "items": {
               "$ref": "#/components/schemas/WalletKeyInputDto"
             }
+          },
+          "balanceOnly": {
+            "type": "boolean",
+            "default": false,
+            "description": "Checking and savings accounts only: followed by its balance alone (« Solde seul », #775), without imports."
+          },
+          "balanceCents": {
+            "type": "integer",
+            "description": "With `balanceOnly`: the balance today, in cents, recorded as the first typed balance."
           }
         },
         "required": [
@@ -15370,6 +15384,10 @@
             "format": "date",
             "nullable": true,
             "description": "The day the account was opened, not in the future; null clears it. PEA, compte-titres, life insurance and employee savings only."
+          },
+          "balanceOnly": {
+            "type": "boolean",
+            "description": "Checking and savings accounts only: true follows it by its balance alone (« Solde seul », #775), refused (409) once it holds an import; false brings it back to imports."
           }
         }
       },
@@ -21989,11 +22007,15 @@
             "type": "string",
             "format": "date",
             "nullable": true,
-            "description": "Date the account’s data goes up to: latest booked transaction or end of the latest committed import (never after today) for cash accounts, latest value snapshot for investments; null when there is none."
+            "description": "Date the account’s data goes up to: latest booked transaction or end of the latest committed import (never after today) for cash accounts, latest value snapshot for investments and « Solde seul » accounts; null when there is none."
           },
           "stale": {
             "type": "boolean",
-            "description": "Investment account whose latest value is older than its update rhythm (a month for a PEA, a compte-titres, a life insurance or employee savings, see `STALE_AFTER_DAYS`); always false for cash accounts and accounts without a value."
+            "description": "Investment account whose latest value is older than its update rhythm (a month for a PEA, a compte-titres, a life insurance or employee savings, see `STALE_AFTER_DAYS`), or « Solde seul » account whose typed balance is older than `BALANCE_ONLY_STALE_AFTER_DAYS` or missing (#775); always false for other cash accounts and investments without a value."
+          },
+          "balanceOnly": {
+            "type": "boolean",
+            "description": "« Solde seul » (#775): a checking or savings account followed by its typed balances, without imports."
           }
         },
         "required": [
@@ -22005,7 +22027,8 @@
           "balanceCents",
           "balanceDate",
           "dataUntil",
-          "stale"
+          "stale",
+          "balanceOnly"
         ]
       },
       "MonthFlowDto": {
@@ -22367,7 +22390,11 @@
             "type": "string",
             "format": "date",
             "nullable": true,
-            "description": "Date the account’s data goes up to (cash: latest transaction or statement end; investments: latest value), null when it has none."
+            "description": "Date the account’s data goes up to (cash: latest transaction or statement end; investments and « Solde seul » accounts: latest value), null when it has none."
+          },
+          "balanceOnly": {
+            "type": "boolean",
+            "description": "« Solde seul » (#775): its balance is typed, not imported."
           }
         },
         "required": [
@@ -22375,7 +22402,8 @@
           "name",
           "type",
           "group",
-          "lastDate"
+          "lastDate",
+          "balanceOnly"
         ]
       },
       "MonthReviewDto": {
@@ -22469,15 +22497,16 @@
           "repayment",
           "renewal",
           "subscriptions",
-          "values"
+          "values",
+          "balances"
         ],
-        "description": "`import` (bank data stale or none yet), `close` (last month to close), `budget` (the current month has no budget), `review` (transactions to review), `repayment` (transfers that look like a repayment), `renewal` (a prepaid plan renewing soon), `subscriptions` (detected recurring items to confirm), `values` (investment values to update)."
+        "description": "`import` (bank data stale or none yet), `close` (last month to close), `budget` (the current month has no budget), `review` (transactions to review), `repayment` (transfers that look like a repayment), `renewal` (a prepaid plan renewing soon), `subscriptions` (detected recurring items to confirm), `values` (investment values to update), `balances` (« Solde seul » balances to type, #775)."
       },
       "TodoDto": {
         "type": "object",
         "properties": {
           "kind": {
-            "description": "`import` (bank data stale or none yet), `close` (last month to close), `budget` (the current month has no budget), `review` (transactions to review), `repayment` (transfers that look like a repayment), `renewal` (a prepaid plan renewing soon), `subscriptions` (detected recurring items to confirm), `values` (investment values to update).",
+            "description": "`import` (bank data stale or none yet), `close` (last month to close), `budget` (the current month has no budget), `review` (transactions to review), `repayment` (transfers that look like a repayment), `renewal` (a prepaid plan renewing soon), `subscriptions` (detected recurring items to confirm), `values` (investment values to update), `balances` (« Solde seul » balances to type, #775).",
             "allOf": [
               {
                 "$ref": "#/components/schemas/TodoKind"
@@ -22506,7 +22535,7 @@
           },
           "count": {
             "type": "integer",
-            "description": "`review`, `repayment`, `subscriptions`, `values`: how many items."
+            "description": "`review`, `repayment`, `subscriptions`, `values`, `balances`: how many items."
           },
           "contactName": {
             "type": "string",
@@ -24297,8 +24326,7 @@
         "properties": {
           "valueCents": {
             "type": "integer",
-            "minimum": 0,
-            "description": "Value of the account at the end of the day, in cents."
+            "description": "Value of the account at the end of the day, in cents. Below 0 only on a checking, savings or meal-voucher account (an overdrawn balance, #775): 400 elsewhere."
           },
           "contributionsCents": {
             "type": "integer",

@@ -1237,6 +1237,32 @@ export async function generateDemoData(
     await db.insert(balanceSnapshotsTable).values(snapshots)
     snapshotCount += snapshots.length
   }
+
+  // A « Solde seul » savings account (#775): no import, a balance typed at
+  // each month end but the last, so « À faire » asks for « Mes soldes ».
+  const [typedSavings] = await db
+    .insert(accountsTable)
+    .values({
+      name: 'LDDS',
+      type: 'savings',
+      institution: 'Banque Démo',
+      position: 9,
+      balanceOnly: true,
+    })
+    .returning()
+  const typedDays = monthList
+    .map(lastDayOf)
+    .filter((day) => day <= dataUntil)
+    .slice(-7, -1)
+  let typedBalance = 2_400_00
+  const typedSnapshots = typedDays.map((date) => {
+    typedBalance += 30_00 + Math.round(random.next() * 40_00)
+    return { accountId: typedSavings.id, date, valueCents: typedBalance }
+  })
+  if (typedSnapshots.length > 0) {
+    await db.insert(balanceSnapshotsTable).values(typedSnapshots)
+    snapshotCount += typedSnapshots.length
+  }
   const peaLines = await seedPositions(db, {
     accountId: pea.id,
     securities: DEMO_SECURITIES,
@@ -1799,7 +1825,7 @@ export async function generateDemoData(
   return {
     dataUntil,
     counts: {
-      accounts: accountRows.length,
+      accounts: accountRows.length + 1,
       transactions: transactionCount + 1 + voucherRows.length,
       manualTransactions: 1 + voucherRows.length,
       reviewQueue: reviewCount,

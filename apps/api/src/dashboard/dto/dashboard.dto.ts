@@ -145,16 +145,23 @@ export class DashboardAccountDto {
     format: 'date',
     nullable: true,
     description:
-      'Date the account’s data goes up to: latest booked transaction or end of the latest committed import (never after today) for cash accounts, latest value snapshot for investments; null when there is none.',
+      'Date the account’s data goes up to: latest booked transaction or end of the latest committed import (never after today) for cash accounts, latest value snapshot for investments and « Solde seul » accounts; null when there is none.',
   })
   dataUntil!: string | null
 
   @ApiProperty({
     type: Boolean,
     description:
-      'Investment account whose latest value is older than its update rhythm (a month for a PEA, a compte-titres, a life insurance or employee savings, see `STALE_AFTER_DAYS`); always false for cash accounts and accounts without a value.',
+      'Investment account whose latest value is older than its update rhythm (a month for a PEA, a compte-titres, a life insurance or employee savings, see `STALE_AFTER_DAYS`), or « Solde seul » account whose typed balance is older than `BALANCE_ONLY_STALE_AFTER_DAYS` or missing (#775); always false for other cash accounts and investments without a value.',
   })
   stale!: boolean
+
+  @ApiProperty({
+    type: Boolean,
+    description:
+      '« Solde seul » (#775): a checking or savings account followed by its typed balances, without imports.',
+  })
+  balanceOnly!: boolean
 }
 
 export class NetWorthDto {

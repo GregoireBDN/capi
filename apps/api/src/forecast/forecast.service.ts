@@ -12,7 +12,7 @@ import {
   sql,
 } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
-import { AccountsService, isBankAccount } from '#/accounts/accounts.service'
+import { AccountsService, isImportedAccount } from '#/accounts/accounts.service'
 import { dataUntilByAccount } from '#/coverage/coverage'
 import { monthEnd, shiftMonth } from '#/dashboard/calendar'
 import { DatabaseService } from '#/database/database.service'
@@ -265,17 +265,20 @@ export class ForecastService {
     const accounts = await this.accountsService.list({ includeArchived: true })
     if (accountIds === undefined || accountIds.length === 0) {
       return accounts.filter(
-        (account) => account.type === 'checking' && account.archivedAt === null,
+        (account) =>
+          account.type === 'checking' &&
+          !account.balanceOnly &&
+          account.archivedAt === null,
       )
     }
     const wanted = new Set(accountIds)
     const found = accounts.filter((account) => wanted.has(account.id))
     if (
       found.length !== wanted.size ||
-      found.some((account) => !isBankAccount(account))
+      found.some((account) => !isImportedAccount(account))
     ) {
       throw new BadRequestException(
-        'accountIds must be checking or savings accounts',
+        'accountIds must be checking or savings accounts fed by imports',
       )
     }
     return found

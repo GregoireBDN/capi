@@ -167,6 +167,7 @@ function review(overrides: Partial<MonthCloseDto> = {}): MonthCloseDto {
           type: 'brokerage',
           group: 'investments',
           lastDate: '2026-09-30',
+          balanceOnly: false,
         },
       ],
     },

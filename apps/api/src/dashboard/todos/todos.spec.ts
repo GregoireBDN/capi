@@ -22,6 +22,7 @@ const quiet: TodoInput = {
   renewals: [],
   suggestedSubscriptions: 0,
   staleValues: 0,
+  staleBalances: 0,
 }
 
 describe('isBankDataStale', () => {
@@ -84,6 +85,24 @@ describe('buildTodos', () => {
     })
     // The nearest renewal first.
     expect(todos[4]).toMatchObject({ kind: 'renewal', id: 'a' })
+  })
+
+  it('asks for the « Solde seul » balances first, even without an import (#775)', () => {
+    expect(
+      buildTodos({
+        ...quiet,
+        dataUntil: '2026-11-01',
+        staleBalances: 2,
+      }).map((todo) => todo.kind),
+    ).toEqual(['balances', 'import'])
+    expect(
+      buildTodos({
+        ...quiet,
+        dataUntil: null,
+        hasBankAccount: false,
+        staleBalances: 3,
+      }),
+    ).toEqual([{ kind: 'balances', count: 3 }])
   })
 
   it('asks for the budget only once last month is closed', () => {

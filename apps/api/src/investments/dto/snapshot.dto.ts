@@ -92,8 +92,12 @@ export class LiveValueDto {
 
 /** Full replacement of the snapshot of a day: omitted fields become null. */
 export class UpsertSnapshotDto {
-  @ApiProperty(VALUE_DOC)
-  @Cents(0)
+  @ApiProperty({
+    type: 'integer',
+    description:
+      'Value of the account at the end of the day, in cents. Below 0 only on a checking, savings or meal-voucher account (an overdrawn balance, #775): 400 elsewhere.',
+  })
+  @Cents()
   valueCents!: number
 
   @ApiPropertyOptional(CONTRIBUTIONS_DOC)

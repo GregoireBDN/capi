@@ -57,6 +57,7 @@ function account(overrides: Partial<AccountDto> = {}): AccountDto {
     investedBaseCents: null,
     investedBaseOn: null,
     openedOn: null,
+    balanceOnly: false,
     createdAt: '2026-11-06T10:00:00.000Z',
     updatedAt: '2026-11-06T10:00:00.000Z',
     ...overrides,
@@ -216,6 +217,32 @@ describe('AccountEditor', () => {
         body: { valueCents: 4_560, contributionsCents: null, note: null },
       }),
     )
+  })
+
+  it('creates a « Solde seul » savings account with today’s balance (#775)', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    renderWithClient(<NewAccountButton />)
+
+    await user.click(screen.getByRole('button', { name: 'Nouveau compte' }))
+    await user.selectOptions(await screen.findByLabelText('Type'), 'savings')
+    expect(screen.queryByLabelText('Solde aujourd’hui')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: 'Solde seul' }))
+    await user.type(screen.getByLabelText('Solde aujourd’hui'), '4250')
+    await user.click(screen.getByRole('button', { name: 'Créer le compte' }))
+
+    await waitFor(() => expect(navigate).toHaveBeenCalled())
+    expect(api.accountsControllerCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        body: {
+          name: 'Livret A',
+          type: 'savings',
+          institution: null,
+          balanceOnly: true,
+          balanceCents: 425_000,
+        },
+      }),
+    )
+    expect(api.accountSnapshotsControllerUpsert).not.toHaveBeenCalled()
   })
 
   it('creates a wallet crypto account from its public key', async () => {

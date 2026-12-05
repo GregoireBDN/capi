@@ -9,6 +9,7 @@ import {
   InboxIcon,
   LineChartIcon,
   NotebookPenIcon,
+  PencilLineIcon,
   RefreshCwIcon,
   RepeatIcon,
   TargetIcon,
@@ -129,6 +130,16 @@ function view(todo: Todo, today: string): TodoView {
             : 'Un abonnement détecté',
         subtitle: 'À confirmer ou écarter',
         link: <Link to={ROUTES.subscriptions} />,
+      }
+    case 'balances':
+      // « Solde seul » accounts (#775): « Mes soldes », all at once.
+      return {
+        key: 'balances',
+        icon: <PencilLineIcon />,
+        tone: 'warning',
+        title: 'Mes soldes',
+        subtitle: `${plural(todo.count, 'solde')} à mettre à jour`,
+        link: <Link to={ROUTES.accounts} search={{ soldes: true }} />,
       }
     case 'values':
       return {

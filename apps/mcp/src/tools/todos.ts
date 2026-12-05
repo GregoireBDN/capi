@@ -35,6 +35,8 @@ export function todoLine(todo: TodoDto): string {
       return `${count} abonnement${s(count)} détecté${s(count)} à confirmer ou écarter. Outil : review_subscriptions · app : Abonnements.`
     case 'values':
       return `${count} placement${s(count)} à mettre à jour (valeur ancienne). Outils : list_investment_accounts puis add_investment_snapshots · app : Comptes.`
+    case 'balances':
+      return `${count} solde${s(count)} à mettre à jour (comptes « Solde seul », sans import). App : Patrimoine, « Mes soldes ».`
   }
 }
 
@@ -42,7 +44,7 @@ export const todoListTool = defineTool({
   name: 'todo_list',
   title: 'À faire',
   description:
-    'The dashboard’s « À faire », most pressing first (import, month close or budget, review, repayments, renewals, subscriptions, investment values), each with its tool.',
+    'The dashboard’s « À faire », most pressing first (import, month close or budget, review, repayments, renewals, subscriptions, investments, balances), each with its tool.',
   inputSchema: {},
   async run({ api }) {
     const data = await api.get<TodosDto>('/api/dashboard/todos')
