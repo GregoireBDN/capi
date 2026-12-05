@@ -29,7 +29,7 @@ A free, invitation-only web app run by a private person. Users import their own 
 ## Measures
 
 - **Isolation between users**: row-level security forced on every private table, a request scope per user, path ids checked before the handler (ADR 0009, `app.isolation.spec.ts`); multi-user audit #553 without high findings.
-- **Account security**: passkeys, long passwords checked against a breached list (#567), per-account lockout (#565), second factor for the admin (#566), sessions revocable from Réglages, short access tokens.
+- **Account security**: passkeys, long passwords checked against a breached list (#567), per-account lockout (#565), a second step after the password for every account (#566: a code by email, an authenticator app or Face ID), sessions revocable from Réglages, short access tokens.
 - **Transport and edge**: TLS only, HSTS, strict CSP, no CDN or proxy reading the data (ADR 0010), the admin off the public internet.
 - **At rest**: server-side encryption of the most sensitive columns (#569), encrypted backups at another EU provider; operator access logged and shown to users (ADR 0011 A, #743); free text encrypted with each user's key before go-live (ADR 0011 B, #744).
 - **Logs**: never a label, an amount or a query string (#181), failed queries without their values.
@@ -40,6 +40,6 @@ A free, invitation-only web app run by a private person. Users import their own 
 
 - The operator can still read amounts and dates, and could change the code to capture the next sign-in (said plainly in ADR 0011 and in the policy).
 - No protection against a large DDoS (ADR 0010): low availability need, acceptable.
-- A takeover of the user's own email box allows a password reset; passkeys and the second factor limit it.
+- A takeover of the user's own email box allows a password reset; passkeys and the authenticator app limit it (the emailed code does not: it goes to the same box).
 
 With the measures above, the residual likelihood of illegitimate access is judged **limited**, severity **significant**: acceptable for a free service among invited friends. No prior consultation of the CNIL is needed (Art. 36 applies only to a high residual risk).

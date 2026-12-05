@@ -185,18 +185,16 @@ export function ChangePasswordCard({ email }: { email: string }) {
               <FieldError>{errors.confirm.message}</FieldError>
             )}
           </Field>
-          <div className="flex min-h-11 items-start gap-2 py-1">
+          <div className="flex min-h-11 items-center gap-2 py-1">
             <Checkbox
               id={`${id}-tokens`}
-              className="mt-0.5"
               checked={form.watch('revokeAccessTokens')}
               onCheckedChange={(value) =>
                 form.setValue('revokeAccessTokens', value === true)
               }
             />
-            <Label htmlFor={`${id}-tokens`} className="font-normal">
-              Révoquer aussi les jetons d’accès et les applications connectées
-              (Claude, scripts)
+            <Label htmlFor={`${id}-tokens`} className="cap-trim font-normal">
+              Couper aussi Claude
             </Label>
           </div>
           {error && (

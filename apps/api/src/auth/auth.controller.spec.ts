@@ -45,6 +45,7 @@ describe('AuthController registration lock', () => {
       authService as unknown as AuthService,
       proofOfWork,
       new SignInFailures(),
+      {} as never,
     )
   })
 
@@ -131,6 +132,7 @@ describe('AuthController session cookies', () => {
       authService as unknown as AuthService,
       new ProofOfWorkService(),
       new SignInFailures(),
+      {} as never,
     )
   })
 
@@ -211,6 +213,7 @@ describe('AuthController me', () => {
       authService as unknown as AuthService,
       new ProofOfWorkService(),
       new SignInFailures(),
+      {} as never,
     )
     const req = { user: { sub: 'gone' } } as unknown as FastifyRequest
     await expect(controller.me(req)).rejects.toBeInstanceOf(

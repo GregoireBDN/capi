@@ -235,4 +235,24 @@ describe('LoginForm', () => {
       expect(navigate).not.toHaveBeenCalled()
     })
   })
+
+  it('asks for the second step after a right password, before entering the app (#566)', async () => {
+    authControllerLogin.mockResolvedValue({
+      data: { secondFactor: { token: 't', passkey: false, totp: false } },
+      error: null,
+    })
+    const { user } = setup()
+    await openPasswordForm(user)
+
+    await user.type(screen.getByLabelText('Email'), 'user@test.com')
+    await user.type(screen.getByLabelText('Mot de passe'), 'password123')
+    await user.click(screen.getByRole('button', { name: 'Se connecter' }))
+
+    expect(await screen.findByText('Deuxième étape')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /Code par email/ }),
+    ).toBeInTheDocument()
+    expect(refresh).not.toHaveBeenCalled()
+    expect(navigate).not.toHaveBeenCalled()
+  })
 })

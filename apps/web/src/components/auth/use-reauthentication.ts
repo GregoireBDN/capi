@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
+import type { SecondFactorChallengeDto } from '#/api/types.gen'
 import { signInWithProof } from '#/lib/proof-of-work'
 import { passkeysQuery } from '#/components/passkeys/queries'
 import { isRateLimited, rateLimitMessage } from '#/lib/api-errors'
@@ -24,6 +25,10 @@ export function useReauthentication({
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState<'password' | 'passkey' | null>(null)
   const [confirmed, setConfirmed] = useState(false)
+  /** The second step after the password (#566), shown by the caller. */
+  const [challenge, setChallenge] = useState<SecondFactorChallengeDto | null>(
+    null,
+  )
   const [supported, setSupported] = useState(false)
   // The passkey choice only when the account has one this browser can use.
   const passkeys = useQuery({ ...passkeysQuery, enabled: enabled && supported })
@@ -37,6 +42,7 @@ export function useReauthentication({
     setError(null)
     setPending(null)
     setConfirmed(false)
+    setChallenge(null)
   }
 
   async function confirmWithPassword(event?: React.FormEvent) {
@@ -56,6 +62,8 @@ export function useReauthentication({
       setError(rateLimitMessage(res.response))
     } else if (res.error) {
       setError('Mot de passe incorrect.')
+    } else if (res.data?.secondFactor) {
+      setChallenge(res.data.secondFactor)
     } else {
       setConfirmed(true)
     }
@@ -77,6 +85,14 @@ export function useReauthentication({
     pending,
     confirmed,
     canUsePasskey,
+    challenge,
+    /** The second step succeeded: the session is new. */
+    secondStepDone: () => setConfirmed(true),
+    /** The second step expired: back to the password. */
+    secondStepExpired: () => {
+      setChallenge(null)
+      setError('Reconnectez-vous : l’étape a expiré.')
+    },
     /** Whether the passkeys are still being listed (Face ID not known yet). */
     checkingPasskeys: supported && passkeys.isPending && enabled,
     reset,

@@ -9,6 +9,7 @@ import {
 import { InvitationEmail } from './invitation'
 import { NotificationEmail } from './notification'
 import { ResetPasswordEmail } from './reset-password'
+import { SignInCodeEmail } from './sign-in-code'
 import { SignInLockedEmail } from './sign-in-locked'
 import { TestEmail } from './test-email'
 import { VerifyEmail } from './verify-email'
@@ -26,6 +27,7 @@ const LINK = `${APP_URL}/chemin?code=abc`
 const TEMPLATES = {
   'verify-email': VerifyEmail({ verifyUrl: LINK }),
   'reset-password': ResetPasswordEmail({ resetUrl: LINK }),
+  'sign-in-code': SignInCodeEmail({ code: '042917' }),
   'sign-in-locked': SignInLockedEmail({ resetUrl: LINK }),
   invitation: InvitationEmail({
     signUpUrl: LINK,

@@ -8,6 +8,7 @@ import {
 } from '@capi/ui'
 import { KeyRoundIcon } from 'lucide-react'
 import { useEffect, useId } from 'react'
+import { SecondFactorStep } from '#/components/auth/SecondFactorStep'
 import { PasskeySheet } from '#/components/passkeys/PasskeySheet'
 import { useReauthentication } from './use-reauthentication'
 
@@ -51,6 +52,9 @@ export function ReauthSheet({
     pending,
     confirmed,
     canUsePasskey,
+    challenge,
+    secondStepDone,
+    secondStepExpired,
     reset,
     confirmWithPassword,
     confirmWithPasskey,
@@ -59,6 +63,23 @@ export function ReauthSheet({
   useEffect(() => {
     if (open) reset()
   }, [open])
+
+  if (challenge && !confirmed) {
+    return (
+      <PasskeySheet
+        open={open}
+        onOpenChange={onOpenChange}
+        title="Confirmez votre identité"
+        description="Le code, puis l’action."
+      >
+        <SecondFactorStep
+          challenge={challenge}
+          onSignedIn={secondStepDone}
+          onRestart={secondStepExpired}
+        />
+      </PasskeySheet>
+    )
+  }
 
   if (confirmed) {
     return (
