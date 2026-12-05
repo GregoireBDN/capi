@@ -351,3 +351,20 @@ export type SharedClaimNoter = (typeof SHARED_CLAIM_NOTERS)[number]
  */
 export const NOTIFICATION_CHANNELS = ['push', 'email', 'both'] as const
 export type NotificationChannel = (typeof NOTIFICATION_CHANNELS)[number]
+
+/**
+ * What one user did that the other is told of (#580, `friend_notices`).
+ * Each maps to a notification kind (`friend-notices.service.ts`).
+ */
+export const FRIEND_NOTICE_KINDS = [
+  'link_requested',
+  'link_accepted',
+  'invitation_accepted',
+  'shared_expense_added',
+  'shared_expense_disputed',
+  'friend_repaid',
+  'shared_budget_invited',
+  'shared_budget_joined',
+  'shared_budget_left',
+] as const
+export type FriendNoticeKind = (typeof FRIEND_NOTICE_KINDS)[number]

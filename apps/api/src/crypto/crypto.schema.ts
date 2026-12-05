@@ -2,6 +2,7 @@ import { ownerColumn } from '#/database/schema/owner'
 import { sql } from 'drizzle-orm'
 import {
   bigint,
+  char,
   boolean,
   check,
   date,
@@ -11,7 +12,6 @@ import {
   pgEnum,
   pgTable,
   smallint,
-  text,
   timestamp,
   unique,
   uuid,
@@ -26,6 +26,7 @@ import {
   CRYPTO_KEY_FAMILIES,
   CRYPTO_PRICE_SOURCES,
 } from '#/database/schema/domain-enums'
+import { encryptedText } from '#/database/schema/encrypted'
 
 export const cryptoPriceSourceEnum = pgEnum(
   'crypto_price_source',
@@ -69,7 +70,7 @@ export const cryptoHoldingsTable = pgTable(
     location: varchar('location', { length: 100 }).notNull().default(''),
     /** Total EUR invested in this holding, when known. */
     investedCents: bigint('invested_cents', { mode: 'number' }),
-    note: text('note'),
+    note: encryptedText('crypto_holdings', 'note'),
     origin: cryptoHoldingOriginEnum('origin').notNull().default('manual'),
   },
   (t) => [
@@ -103,8 +104,18 @@ export const cryptoWalletKeysTable = pgTable(
       .notNull()
       .references(() => accountsTable.id, { onDelete: 'cascade' }),
     family: cryptoKeyFamilyEnum('family').notNull(),
-    /** Validated key; EVM addresses in their EIP-55 checksummed form. */
-    publicKey: varchar('public_key', { length: 150 }).notNull(),
+    /**
+     * Validated key; EVM addresses in their EIP-55 checksummed form.
+     * Encrypted at rest (#569): never compared or sorted in SQL.
+     */
+    publicKey: encryptedText('crypto_wallet_keys', 'public_key', {
+      blindIndex: 'public_key_hash',
+    }).notNull(),
+    /**
+     * Keyed hash of the key (`blindIndex`, #569), so that a key stays unique
+     * per user while encrypted. Set by `insertWalletKeys`.
+     */
+    publicKeyHash: char('public_key_hash', { length: 64 }).notNull(),
     chains: cryptoChainEnum('chains').array().notNull(),
     label: varchar('label', { length: 100 }),
     /**
@@ -125,7 +136,10 @@ export const cryptoWalletKeysTable = pgTable(
   },
   (t) => [
     index().on(t.accountId),
-    unique('crypto_wallet_keys_public_key_unique').on(t.userId, t.publicKey),
+    unique('crypto_wallet_keys_public_key_unique').on(
+      t.userId,
+      t.publicKeyHash,
+    ),
     check(
       'crypto_wallet_keys_chains_not_empty',
       sql`cardinality(${t.chains}) > 0`,

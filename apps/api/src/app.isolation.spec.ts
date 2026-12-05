@@ -18,6 +18,7 @@ import * as schema from './database/schema'
 import { APP_ROLE } from './database/app-role'
 import { registerMultipart } from './imports/upload/multipart'
 import { usersTable } from './user/user.schema'
+import { walletKeyHash } from '#/crypto/wallet-keys/wallet-keys.repository'
 
 /**
  * Isolation between two users (#558, ADR 0009): user B gets the demo's whole
@@ -836,6 +837,7 @@ async function seedMissingRows(tx: Tx, userId: string) {
     accountId: wallet.id,
     family: 'evm',
     publicKey: '0x000000000000000000000000000000000000dEaD',
+    publicKeyHash: walletKeyHash('0x000000000000000000000000000000000000dEaD'),
     chains: ['ethereum'],
   })
   await tx.insert(schema.cryptoWalletTokensTable).values({

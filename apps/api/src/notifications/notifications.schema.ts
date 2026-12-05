@@ -14,6 +14,7 @@ import {
 import { coreColumns } from '#/database/schema/core.schema'
 import { NOTIFICATION_CHANNELS } from '#/database/schema/domain-enums'
 import { ownerColumn } from '#/database/schema/owner'
+import { encryptedText } from '#/database/schema/encrypted'
 import { NOTIFICATION_TEXT_UNSAFE } from './notification-text'
 
 export const notificationChannelEnum = pgEnum(
@@ -190,14 +191,15 @@ export const webPushKeysTable = pgTable(
     ...coreColumns,
     singleton: boolean('singleton').notNull().default(true),
     publicKey: text('public_key').notNull(),
-    privateKey: text('private_key').notNull(),
+    /** Encrypted at rest (#569). */
+    privateKey: encryptedText('web_push_keys', 'private_key').notNull(),
   },
   (t) => [
     unique('web_push_keys_singleton_unique').on(t.singleton),
     check('web_push_keys_singleton', sql`${t.singleton}`),
     check(
       'web_push_keys_base64url',
-      sql`${t.publicKey} ~ '^[A-Za-z0-9_-]{80,100}$' and ${t.privateKey} ~ '^[A-Za-z0-9_-]{40,50}$'`,
+      sql`${t.publicKey} ~ '^[A-Za-z0-9_-]{80,100}$'`,
     ),
   ],
 )
