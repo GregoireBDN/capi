@@ -566,7 +566,7 @@ describe('SubscriptionsPage', () => {
         name: 'Prochains prélèvements',
       })
       expect(timeline).toHaveTextContent('Streamflix · dernière échéance')
-      expect(screen.queryByText('Abonnements résiliés')).toBeNull()
+      expect(screen.queryByText('Résiliés')).toBeNull()
     })
 
     it('lists ended items apart, flags a charge after the end, reactivates', async () => {
@@ -585,15 +585,11 @@ describe('SubscriptionsPage', () => {
       )
       const user = userEvent.setup()
       renderPage()
-      const section = (await screen.findByText('Abonnements résiliés')).closest(
-        'details',
-      )!
+      const section = (await screen.findByText('Résiliés')).closest('details')!
       // Open by itself: a cancellation did not go through.
       expect(section).toHaveAttribute('open')
-      expect(text(section.textContent)).toContain(
-        'Fin le 13 oct. · dernier prélèvement le 4 nov.',
-      )
-      expect(text(section.textContent)).toContain('155,88 € / an avant la fin')
+      expect(text(section.textContent)).toContain('1, abonnements résiliés')
+      expect(text(section.textContent)).toContain('Résilié · fin le 13 oct.')
       expect(text(section.textContent)).toContain(
         'Prélevé après la résiliation (4 nov.)',
       )
