@@ -160,9 +160,9 @@ function EnvelopeList({
 
 /**
  * One tracked budget as a card of its own, one a row (owner, 2026-12-05,
- * « C · Remplie »): the card itself fills from the left with a tint of its
- * category's colour as far as what's left (amber from 80 % spent, red and
- * full once over), on the muted track; on it the category icon, the name on
+ * « C · Remplie », in glass « C · Pilule »): a hollow card (`glass-bar`)
+ * holding a domed glass pill (`glass-pill`) of its category's colour as long
+ * as what's left (amber from 80 % spent, red and full once over); on it the category icon, the name on
  * one line, what's left (« −12 € » once over, in the warning tone when ahead
  * of the pace) and a filled « + » on the right. The whole row is the button that notes an expense in it
  * (owner's « Appuyer = ajouter », #495).
@@ -195,7 +195,7 @@ function EnvelopeRow({
         type="button"
         aria-label={`Ajouter une dépense ${item.name}`}
         onClick={onAdd}
-        className="bg-muted focus-visible:ring-ring/50 relative isolate flex min-h-11 w-full min-w-0 items-center gap-2 rounded-2xl py-3 pr-2 pl-2 text-left outline-none focus-visible:ring-[3px]"
+        className="glass-bar focus-visible:ring-ring/50 relative isolate flex min-h-11 w-full min-w-0 items-center gap-2 rounded-2xl py-3 pr-2 pl-2 text-left outline-none focus-visible:ring-[3px]"
       >
         <span
           role="meter"
@@ -207,10 +207,12 @@ function EnvelopeRow({
           className="absolute inset-0 overflow-hidden rounded-2xl"
         >
           <span
-            className="block h-full transition-[width]"
+            className="glass-pill absolute inset-1 block rounded-[calc(var(--radius-2xl)-4px)] transition-[width]"
             style={{
-              width: `${(over ? 1 : left) * 100}%`,
-              background: `color-mix(in oklab, ${barColor} 24%, var(--card))`,
+              // At least the icon's width, so a nearly spent budget still
+              // shows a round end.
+              width: `max(calc(${(over ? 1 : left) * 100}% - 8px), 2.2rem)`,
+              ['--fill' as string]: barColor,
             }}
           />
         </span>
