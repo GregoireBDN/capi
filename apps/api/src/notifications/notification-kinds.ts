@@ -154,17 +154,37 @@ export const NOTIFICATION_KINDS: Readonly<
   subscription_detected: later('subscriptions', false),
   prepaid_renewal: later('subscriptions', true),
   // Entre amis
-  friend_repaid: later('friends', true, { urgent: true }),
-  // #580: by email too, as a friend may not have Capi on their phone.
+  // #580: the friends' kinds go by email too, as a friend may not have
+  // Capi on their phone.
+  friend_repaid: later('friends', true, {
+    live: true,
+    urgent: true,
+    defaultChannel: 'both',
+  }),
   repayment_requested: later('friends', true, {
     live: true,
     urgent: true,
     defaultChannel: 'both',
   }),
-  shared_expense_added: later('friends', true, { urgent: true }),
-  link_requested: later('friends', true, { urgent: true }),
-  shared_budget_changed: later('friends', false),
-  invitation_accepted: later('friends', true, { urgent: true }),
+  shared_expense_added: later('friends', true, {
+    live: true,
+    urgent: true,
+    defaultChannel: 'both',
+  }),
+  link_requested: later('friends', true, {
+    live: true,
+    urgent: true,
+    defaultChannel: 'both',
+  }),
+  shared_budget_changed: later('friends', false, {
+    live: true,
+    defaultChannel: 'both',
+  }),
+  invitation_accepted: later('friends', true, {
+    live: true,
+    urgent: true,
+    defaultChannel: 'both',
+  }),
   // Placements et crypto
   crypto_prices_stale: later('investments', false),
   wallet_sync_failed: later('investments', false),

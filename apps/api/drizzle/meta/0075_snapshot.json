@@ -1,5 +1,5 @@
 {
-  "id": "dd22b996-2e91-4ed5-acf8-b137064da8ec",
+  "id": "7442450e-c1c1-40e6-8af1-e60ffde50395",
   "prevId": "2e328a90-aade-4d1c-a640-46f3e0005ecd",
   "version": "7",
   "dialect": "postgresql",
@@ -9459,30 +9459,6 @@
           "type": "boolean",
           "primaryKey": false,
           "notNull": false
-        },
-        "remind_day_of_month": {
-          "name": "remind_day_of_month",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "stale_after_days": {
-          "name": "stale_after_days",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "min_count": {
-          "name": "min_count",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "last_occurrence": {
-          "name": "last_occurrence",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {},
@@ -9533,22 +9509,6 @@
         "notification_settings_only_if_nothing_noted_kind": {
           "name": "notification_settings_only_if_nothing_noted_kind",
           "value": "\"notification_settings\".\"only_if_nothing_noted\" is null or \"notification_settings\".\"kind\" = 'note_my_day'"
-        },
-        "notification_settings_day_of_month": {
-          "name": "notification_settings_day_of_month",
-          "value": "\"notification_settings\".\"remind_day_of_month\" is null or (\"notification_settings\".\"kind\" in ('close_month', 'investment_values') and \"notification_settings\".\"remind_day_of_month\" between 1 and 28)"
-        },
-        "notification_settings_stale_after_days": {
-          "name": "notification_settings_stale_after_days",
-          "value": "\"notification_settings\".\"stale_after_days\" is null or (\"notification_settings\".\"kind\" = 'statement_to_import' and \"notification_settings\".\"stale_after_days\" between 7 and 60)"
-        },
-        "notification_settings_min_count": {
-          "name": "notification_settings_min_count",
-          "value": "\"notification_settings\".\"min_count\" is null or (\"notification_settings\".\"kind\" = 'to_review' and \"notification_settings\".\"min_count\" between 1 and 99)"
-        },
-        "notification_settings_last_occurrence": {
-          "name": "notification_settings_last_occurrence",
-          "value": "\"notification_settings\".\"last_occurrence\" is null or length(\"notification_settings\".\"last_occurrence\") between 1 and 40"
         }
       },
       "isRLSEnabled": false
@@ -9726,6 +9686,226 @@
         "web_push_keys_base64url": {
           "name": "web_push_keys_base64url",
           "value": "\"web_push_keys\".\"public_key\" ~ '^[A-Za-z0-9_-]{80,100}$' and \"web_push_keys\".\"private_key\" ~ '^[A-Za-z0-9_-]{40,50}$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.friend_notices": {
+      "name": "friend_notices",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "kind": {
+          "name": "kind",
+          "type": "friend_notice_kind",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "from_user_id": {
+          "name": "from_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "app_user_id()"
+        },
+        "to_user_id": {
+          "name": "to_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "link_id": {
+          "name": "link_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "claim_id": {
+          "name": "claim_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "budget_id": {
+          "name": "budget_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "notified_at": {
+          "name": "notified_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "friend_notices_to_user_id_notified_at_index": {
+          "name": "friend_notices_to_user_id_notified_at_index",
+          "columns": [
+            {
+              "expression": "to_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "notified_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "friend_notices_link_id_index": {
+          "name": "friend_notices_link_id_index",
+          "columns": [
+            {
+              "expression": "link_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "friend_notices_claim_id_index": {
+          "name": "friend_notices_claim_id_index",
+          "columns": [
+            {
+              "expression": "claim_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "friend_notices_budget_id_index": {
+          "name": "friend_notices_budget_id_index",
+          "columns": [
+            {
+              "expression": "budget_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "friend_notices_from_user_id_users_id_fk": {
+          "name": "friend_notices_from_user_id_users_id_fk",
+          "tableFrom": "friend_notices",
+          "tableTo": "users",
+          "columnsFrom": [
+            "from_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "friend_notices_to_user_id_users_id_fk": {
+          "name": "friend_notices_to_user_id_users_id_fk",
+          "tableFrom": "friend_notices",
+          "tableTo": "users",
+          "columnsFrom": [
+            "to_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "friend_notices_link_id_contact_links_id_fk": {
+          "name": "friend_notices_link_id_contact_links_id_fk",
+          "tableFrom": "friend_notices",
+          "tableTo": "contact_links",
+          "columnsFrom": [
+            "link_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "friend_notices_claim_id_shared_claims_id_fk": {
+          "name": "friend_notices_claim_id_shared_claims_id_fk",
+          "tableFrom": "friend_notices",
+          "tableTo": "shared_claims",
+          "columnsFrom": [
+            "claim_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "friend_notices_budget_id_shared_budgets_id_fk": {
+          "name": "friend_notices_budget_id_shared_budgets_id_fk",
+          "tableFrom": "friend_notices",
+          "tableTo": "shared_budgets",
+          "columnsFrom": [
+            "budget_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "friend_notices_two_people": {
+          "name": "friend_notices_two_people",
+          "value": "\"friend_notices\".\"to_user_id\" <> \"friend_notices\".\"from_user_id\""
+        },
+        "friend_notices_subject": {
+          "name": "friend_notices_subject",
+          "value": "case\n        when \"friend_notices\".\"kind\" in ('link_requested', 'link_accepted', 'invitation_accepted')\n          then \"friend_notices\".\"link_id\" is not null and \"friend_notices\".\"claim_id\" is null and \"friend_notices\".\"budget_id\" is null\n        when \"friend_notices\".\"kind\" in ('shared_expense_added', 'shared_expense_disputed', 'friend_repaid')\n          then \"friend_notices\".\"link_id\" is not null and \"friend_notices\".\"claim_id\" is not null and \"friend_notices\".\"budget_id\" is null\n        else \"friend_notices\".\"link_id\" is null and \"friend_notices\".\"claim_id\" is null and \"friend_notices\".\"budget_id\" is not null\n      end"
         }
       },
       "isRLSEnabled": false
@@ -10080,6 +10260,21 @@
         "push",
         "email",
         "both"
+      ]
+    },
+    "public.friend_notice_kind": {
+      "name": "friend_notice_kind",
+      "schema": "public",
+      "values": [
+        "link_requested",
+        "link_accepted",
+        "invitation_accepted",
+        "shared_expense_added",
+        "shared_expense_disputed",
+        "friend_repaid",
+        "shared_budget_invited",
+        "shared_budget_joined",
+        "shared_budget_left"
       ]
     }
   },

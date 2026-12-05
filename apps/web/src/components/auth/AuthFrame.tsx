@@ -13,15 +13,25 @@ import { useAppEnvironment } from '#/lib/app-environment'
 export function AuthFrame({
   children,
   brand = true,
+  wide = false,
 }: {
   children: ReactNode
   /** False for a step of its own (the passkey offer): no name above. */
   brand?: boolean
+  /** A page to read (the legal pages, #571): wider, from the top. */
+  wide?: boolean
 }) {
   return (
     <div className="relative isolate flex flex-1 flex-col">
       <AuthBackdrop />
-      <main className="mx-auto flex w-full max-w-sm flex-1 flex-col items-center justify-center gap-5 px-4 py-6 [@media(max-height:700px)]:gap-2.5 [@media(max-height:700px)]:py-2">
+      <main
+        className={cn(
+          'mx-auto flex w-full flex-1 flex-col items-center gap-5 px-4 py-6',
+          wide
+            ? 'max-w-xl justify-start'
+            : 'max-w-sm justify-center [@media(max-height:700px)]:gap-2.5 [@media(max-height:700px)]:py-2',
+        )}
+      >
         {brand && <AuthBrand />}
         {children}
       </main>
