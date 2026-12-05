@@ -23,7 +23,7 @@ test('register, verify email, then log in', async ({ page, request }) => {
 
   const unique = `e2e${Date.now()}`
   const email = `${unique}@finances.test`
-  const password = 'password123'
+  const password = 'synthetic-e2e-password'
   const firstName = unique // user.name is `${firstName} Tester`, shown in the sidebar
 
   // 1. Register the owner account.

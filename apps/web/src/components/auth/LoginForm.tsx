@@ -1,3 +1,4 @@
+import { signInWithProof, useProofOfWork } from '#/lib/proof-of-work'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -6,7 +7,6 @@ import { KeyRoundIcon, X } from 'lucide-react'
 import { FaceIdIcon } from './FaceIdIcon'
 import { SecondFactorStep } from './SecondFactorStep'
 import type { SecondFactorChallengeDto } from '#/api/types.gen'
-import { authControllerLogin } from '#/api'
 import {
   isRateLimited,
   rateLimitMessage,
@@ -67,6 +67,8 @@ export function LoginForm({
   /** False once unmounted: late ceremony results are then ignored. */
   const mounted = useRef(true)
 
+  // The anti-bot check (#567), solved while the form is filled.
+  const proof = useProofOfWork()
   const hydrated = useHydrated()
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
@@ -133,7 +135,7 @@ export function LoginForm({
 
   async function onSubmit(values: LoginValues) {
     setError(null)
-    const res = await authControllerLogin({ body: values, throwOnError: false })
+    const res = await signInWithProof(values, proof.ready())
     if (res.error) {
       if (isRateLimited(res.response)) {
         setError(rateLimitMessage(res.response))

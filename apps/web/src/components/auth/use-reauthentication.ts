@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { authControllerLogin } from '#/api'
 import type { SecondFactorChallengeDto } from '#/api/types.gen'
+import { signInWithProof } from '#/lib/proof-of-work'
 import { passkeysQuery } from '#/components/passkeys/queries'
 import { isRateLimited, rateLimitMessage } from '#/lib/api-errors'
 import { passkeysSupported, signInWithPasskey } from '#/lib/passkeys'
@@ -53,10 +53,8 @@ export function useReauthentication({
     }
     setError(null)
     setPending('password')
-    const res = await authControllerLogin({
-      body: { email, password },
-      throwOnError: false,
-    }).catch(() => null)
+    // A proof of work only if the API asks, after a failure (#567).
+    const res = await signInWithProof({ email, password }).catch(() => null)
     setPending(null)
     if (!res?.response) {
       setError('Connexion impossible. Vérifiez votre réseau et réessayez.')

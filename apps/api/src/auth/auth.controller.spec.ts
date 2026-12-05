@@ -1,3 +1,8 @@
+import {
+  ProofOfWorkService,
+  solveProofOfWork,
+} from '#/auth/proof-of-work/proof-of-work.service'
+import { SignInFailures } from '#/auth/proof-of-work/sign-in-failures'
 import { ForbiddenException, UnauthorizedException } from '@nestjs/common'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -32,11 +37,14 @@ function createReply() {
 
 describe('AuthController registration lock', () => {
   let controller: AuthController
+  const proofOfWork = new ProofOfWorkService()
 
   beforeEach(() => {
     vi.clearAllMocks()
     controller = new AuthController(
       authService as unknown as AuthService,
+      proofOfWork,
+      new SignInFailures(),
       {} as never,
     )
   })
@@ -80,15 +88,32 @@ describe('AuthController registration lock', () => {
     expect(reply.send).not.toHaveBeenCalled()
   })
 
+  it('refuses a sign-up without a solved proof of work (#567)', async () => {
+    const reply = createReply()
+    await expect(
+      controller.register(
+        { email: 'owner@test.com', name: 'Owner', password: 'password123' },
+        reply as unknown as FastifyReply,
+      ),
+    ).rejects.toThrow(AUTH_ERRORS.PROOF_OF_WORK_REQUIRED)
+    expect(authService.register).not.toHaveBeenCalled()
+  })
+
   it('sets the session cookies and replies 201 when registration succeeds', async () => {
     authService.register.mockResolvedValue({
       accessToken: 'a',
       refreshToken: 'r',
     })
     const reply = createReply()
+    const proof = solveProofOfWork(proofOfWork.issue())
 
     await controller.register(
-      { email: 'owner@test.com', name: 'Owner', password: 'password123' },
+      {
+        email: 'owner@test.com',
+        name: 'Owner',
+        password: 'password123',
+        proof,
+      },
       reply as unknown as FastifyReply,
     )
 
@@ -105,6 +130,8 @@ describe('AuthController session cookies', () => {
     vi.clearAllMocks()
     controller = new AuthController(
       authService as unknown as AuthService,
+      new ProofOfWorkService(),
+      new SignInFailures(),
       {} as never,
     )
   })
@@ -184,6 +211,8 @@ describe('AuthController me', () => {
     authService.getUser.mockResolvedValue(undefined)
     const controller = new AuthController(
       authService as unknown as AuthService,
+      new ProofOfWorkService(),
+      new SignInFailures(),
       {} as never,
     )
     const req = { user: { sub: 'gone' } } as unknown as FastifyRequest

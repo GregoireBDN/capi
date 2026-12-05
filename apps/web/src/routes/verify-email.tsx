@@ -4,9 +4,12 @@ import {
 } from '#/api'
 import { isRateLimited, rateLimitMessage } from '#/lib/api-errors'
 import { useAuth } from '#/lib/auth-context'
+import { forgetCurrentUser } from '#/lib/current-user'
+import { newProof } from '#/lib/proof-of-work'
+import { useSignOut } from '#/lib/use-sign-out'
 import { ROUTES } from '#/lib/routes'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { AuthFrame, AuthPanel } from '#/components/auth/AuthFrame'
+import { AuthFooter, AuthFrame, AuthPanel } from '#/components/auth/AuthFrame'
 import { Button, Spinner, cn } from '@capi/ui'
 import {
   CheckCircle2Icon,
@@ -15,7 +18,7 @@ import {
   TriangleAlertIcon,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
@@ -29,8 +32,31 @@ type Status = 'idle' | 'loading' | 'success' | 'error'
 function VerifyEmailPage() {
   const { token } = Route.useSearch()
   const navigate = useNavigate()
-  const { user } = useAuth()
+  const { user, refresh } = useAuth()
+  const signOut = useSignOut()
   const [status, setStatus] = useState<Status>(token ? 'loading' : 'idle')
+  const waiting = !token && !!user && !user.emailVerifiedAt
+
+  // The link is often opened elsewhere (Mail opens Safari, not the installed
+  // app): this page asks again every few seconds and when it comes back to
+  // the screen, and goes on by itself once the address is verified (#567).
+  const check = useCallback(async () => {
+    if (document.visibilityState === 'visible') await refresh()
+  }, [refresh])
+  useEffect(() => {
+    if (!waiting) return
+    const timer = window.setInterval(() => void check(), 4000)
+    document.addEventListener('visibilitychange', check)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', check)
+    }
+  }, [waiting, check])
+  useEffect(() => {
+    if (token || !user?.emailVerifiedAt) return
+    forgetCurrentUser()
+    void navigate({ to: ROUTES.home })
+  }, [token, user?.emailVerifiedAt, navigate])
   const [resending, setResending] = useState(false)
   const [resendSent, setResendSent] = useState(false)
 
@@ -46,7 +72,11 @@ function VerifyEmailPage() {
 
   async function onResend() {
     setResending(true)
-    const res = await authControllerResendVerification({ throwOnError: false })
+    // The anti-bot check (#567): solved now, this page sends it rarely.
+    const res = await authControllerResendVerification({
+      body: { proof: await newProof() },
+      throwOnError: false,
+    })
     setResending(false)
     if (res.error) {
       toast.error(
@@ -93,7 +123,7 @@ function VerifyEmailPage() {
         loading={resending}
       >
         <RefreshCwIcon />
-        Renvoyer l&apos;email
+        Renvoyer
       </Button>
     ))
 
@@ -110,7 +140,11 @@ function VerifyEmailPage() {
           <Button
             size="lg"
             fullWidth
-            onClick={() => navigate({ to: ROUTES.home })}
+            onClick={() => {
+              // The guard's cached answer still says « not verified ».
+              forgetCurrentUser()
+              void navigate({ to: ROUTES.home })
+            }}
           >
             Continuer
           </Button>
@@ -139,6 +173,39 @@ function VerifyEmailPage() {
     )
   }
 
+  if (waiting) {
+    // The owner's « A · Enveloppe » (#567): the address, a quiet wait, one
+    // way to send the link again, and a way out for a mistyped address.
+    return (
+      <AuthFrame>
+        <AuthPanel>
+          <StatusIcon tone="primary" size="lg">
+            <MailIcon />
+          </StatusIcon>
+          <h1 className="font-heading text-center text-lg font-semibold">
+            Vérifiez votre email
+          </h1>
+          <p className="bg-muted/60 mx-auto w-fit max-w-full truncate rounded-full px-3 py-1 text-sm font-medium">
+            {user.email}
+          </p>
+          <Waiting />
+          {resend}
+        </AuthPanel>
+        <AuthFooter>
+          <Button
+            type="button"
+            variant="secondary"
+            link
+            size="xs"
+            onClick={() => void signOut()}
+          >
+            Se déconnecter
+          </Button>
+        </AuthFooter>
+      </AuthFrame>
+    )
+  }
+
   return (
     <AuthFrame>
       <AuthPanel>
@@ -161,16 +228,19 @@ function VerifyEmailPage() {
 /** The page's state at a glance: a round icon above the title. */
 function StatusIcon({
   tone,
+  size = 'md',
   children,
 }: {
   tone: 'primary' | 'success' | 'danger'
+  size?: 'md' | 'lg'
   children: ReactNode
 }) {
   return (
     <span
       aria-hidden
       className={cn(
-        'mx-auto grid size-12 place-items-center rounded-full [&_svg]:size-6',
+        'mx-auto grid place-items-center rounded-full',
+        size === 'md' ? 'size-12 [&_svg]:size-6' : 'size-14 [&_svg]:size-7',
         tone === 'primary' && 'bg-primary/10 text-primary',
         tone === 'success' && 'bg-success/20 text-success-foreground',
         tone === 'danger' && 'bg-destructive/10 text-destructive',
@@ -178,5 +248,22 @@ function StatusIcon({
     >
       {children}
     </span>
+  )
+}
+
+/** Three soft dots: the page is waiting for the link, nothing to do here. */
+function Waiting() {
+  return (
+    <p
+      role="status"
+      className="text-muted-foreground flex items-center justify-center gap-1.5 text-sm"
+    >
+      <span aria-hidden className="flex gap-1.5">
+        <span className="bg-primary size-1.5 animate-pulse rounded-full motion-reduce:animate-none" />
+        <span className="bg-primary size-1.5 animate-pulse rounded-full [animation-delay:200ms] motion-reduce:animate-none" />
+        <span className="bg-primary size-1.5 animate-pulse rounded-full [animation-delay:400ms] motion-reduce:animate-none" />
+      </span>
+      <span className="ml-1">En attente</span>
+    </p>
   )
 }

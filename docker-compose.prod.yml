@@ -118,8 +118,9 @@ services:
       # Peers allowed to set the client IP (X-Forwarded-For): `web`, on this
       # project's network, which only `web` and `db` join (#49).
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-loopback,uniquelocal}
-      # SMTP is optional: without SMTP_HOST no email is sent and /api/health
-      # does not check it; when set, SMTP down is reported, never fatal (#677).
+      # SMTP is required (#567: accounts are verified by email); the API
+      # refuses to start without SMTP_HOST unless SMTP_OPTIONAL=true (staging,
+      # previews). SMTP down is reported by /api/health, never fatal (#677).
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_SECURE: ${SMTP_SECURE:-false}

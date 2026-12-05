@@ -1,3 +1,4 @@
+import { proofOfWork } from '#/auth/proof-of-work/proof-of-work.testing'
 import fastifyCookie from '@fastify/cookie'
 import { ValidationPipe } from '@nestjs/common'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
@@ -154,12 +155,14 @@ describe.skipIf(!process.env.DATABASE_URL)('Password lockout (HTTP)', () => {
     return `198.18.${Math.floor(ipCounter / 250)}.${(ipCounter % 250) + 1}`
   }
 
-  const login = (email: string, password: string) =>
+  // After a failure the API asks a proof of work (#567): sent each time,
+  // as the browser does, so only the lockout is under test here.
+  const login = async (email: string, password: string) =>
     app.inject({
       method: 'POST',
       url: '/api/auth/login',
       remoteAddress: nextIp(),
-      payload: { email, password },
+      payload: { email, password, proof: await proofOfWork(app) },
     })
 
   let now = START.getTime()

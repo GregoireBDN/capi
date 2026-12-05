@@ -1,4 +1,8 @@
 import {
+  BREACHED_PASSWORD_LABEL,
+  isBreachedPassword,
+} from '#/lib/proof-of-work'
+import {
   Alert,
   AlertDescription,
   Button,
@@ -82,6 +86,8 @@ export function ChangePasswordCard({ email }: { email: string }) {
         form.setError('currentPassword', {
           message: 'Mot de passe actuel incorrect.',
         })
+      } else if (isBreachedPassword(apiMessage)) {
+        form.setError('newPassword', { message: BREACHED_PASSWORD_LABEL })
       } else if (apiMessage?.includes(SAME_PASSWORD)) {
         form.setError('newPassword', {
           message: 'Choisissez un mot de passe différent de l’actuel',

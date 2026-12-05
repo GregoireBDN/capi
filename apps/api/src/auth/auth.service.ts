@@ -176,9 +176,9 @@ export class AuthService {
       if (!(await this.isRegistrationOpen(tx)))
         throw new ForbiddenException(AUTH_ERRORS.REGISTRATION_CLOSED)
 
-      // Without SMTP the address can never be verified by email: the
-      // single owner is trusted from the start (see verifiedWithoutSmtp).
-      const emailVerifiedAt = env.smtpEnabled ? null : new Date()
+      // Verified by the emailed link only (#567): no data before that, and
+      // no shortcut when the server sends no email.
+      const emailVerifiedAt = null
       const [created] = await tx
         .insert(usersTable)
         .values({
@@ -212,7 +212,11 @@ export class AuthService {
       return created
     })
 
-    if (env.smtpEnabled) await this.sendVerificationEmail(user.id, user.email)
+    // The account exists: a mailer down must not lose the session. The
+    // waiting page sends the link again (« Renvoyer »).
+    await this.sendVerificationEmail(user.id, user.email).catch(() =>
+      this.logger.warn('Verification email not sent at sign-up'),
+    )
     return this.createSession(user.id, { method: 'sign_up', userAgent })
   }
 
@@ -251,10 +255,29 @@ export class AuthService {
     }
 
     const now = new Date()
-    await this.db.db
+    const [user] = await this.db.db
       .update(usersTable)
       .set({ emailVerifiedAt: now })
       .where(eq(usersTable.id, record.userId))
+      .returning({ email: usersTable.email, role: usersTable.role })
+    // The owner's admin account (#704) is the plus address of the same
+    // mailbox: one link proves both.
+    if (user) {
+      const sibling =
+        user.role === 'admin'
+          ? user.email.replace(/\+admin@(?=[^@]*$)/, '@')
+          : adminAddress(user.email)
+      await this.db.db
+        .update(usersTable)
+        .set({ emailVerifiedAt: now })
+        .where(
+          and(
+            eq(usersTable.email, sibling),
+            eq(usersTable.role, user.role === 'admin' ? 'user' : 'admin'),
+            isNull(usersTable.emailVerifiedAt),
+          ),
+        )
+    }
     await this.db.db
       .update(emailVerificationTokensTable)
       .set({ usedAt: now })
@@ -684,27 +707,7 @@ export class AuthService {
       .select(publicUserColumns)
       .from(usersTable)
       .where(eq(usersTable.id, userId))
-    return user ? this.verifiedWithoutSmtp(user) : user
-  }
-
-  /**
-   * Single-user instance without SMTP (production without `SMTP_HOST`): no
-   * verification email can ever arrive, so an owner created before SMTP was
-   * turned off, or before this rule existed, is marked verified the next time
-   * the session loads. Idempotent: only rows still unverified are updated.
-   */
-  private async verifiedWithoutSmtp<
-    T extends { id: string; emailVerifiedAt: Date | null },
-  >(user: T): Promise<T> {
-    if (env.smtpEnabled || user.emailVerifiedAt) return user
-    const emailVerifiedAt = new Date()
-    await this.db.db
-      .update(usersTable)
-      .set({ emailVerifiedAt })
-      .where(
-        and(eq(usersTable.id, user.id), isNull(usersTable.emailVerifiedAt)),
-      )
-    return { ...user, emailVerifiedAt }
+    return user
   }
 
   /**

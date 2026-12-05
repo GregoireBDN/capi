@@ -113,11 +113,14 @@ describe('AuthService email verification tokens', () => {
       expiresAt: new Date(Date.now() + 60_000),
     }
     mockDb.select.mockReturnValue(buildChain([record]))
-    mockDb.update.mockReturnValue(buildChain([{}]))
+    mockDb.update.mockReturnValue(
+      buildChain([{ email: 'owner@example.test', role: 'user' }]),
+    )
 
     await expect(service.verifyEmail('raw-token')).resolves.toBeUndefined()
-    // One update for the user (emailVerifiedAt), one to mark the token used.
-    expect(mockDb.update).toHaveBeenCalledTimes(2)
+    // The user (emailVerifiedAt), its admin account on the same mailbox
+    // (#704, #567), then the token marked used.
+    expect(mockDb.update).toHaveBeenCalledTimes(3)
   })
 
   it('rejects an unknown token', async () => {

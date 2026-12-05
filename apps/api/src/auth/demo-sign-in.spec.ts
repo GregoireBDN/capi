@@ -1,3 +1,5 @@
+import { ProofOfWorkService } from '#/auth/proof-of-work/proof-of-work.service'
+import { SignInFailures } from '#/auth/proof-of-work/sign-in-failures'
 import { NotFoundException } from '@nestjs/common'
 import type { FastifyReply } from 'fastify'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -92,7 +94,12 @@ describe('AuthController demo sign-in', () => {
     header: vi.fn(() => reply),
     send: vi.fn(() => Promise.resolve(reply)),
   }
-  const controller = new AuthController(authService as never, {} as never)
+  const controller = new AuthController(
+    authService as never,
+    new ProofOfWorkService(),
+    new SignInFailures(),
+    {} as never,
+  )
 
   beforeEach(() => {
     vi.clearAllMocks()
