@@ -1,5 +1,4 @@
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -354,9 +353,12 @@ function PersonRow({
             <span className="flex min-w-0 flex-1 items-center gap-2">
               <span className="truncate font-medium">{row.name}</span>
               {row.newCount > 0 && (
-                <Badge>
-                  {row.newCount > 1 ? `${row.newCount} nouveaux` : 'Nouveau'}
-                </Badge>
+                // A dot, not a word: the amount keeps its room at 320px.
+                <span className="bg-primary size-2 shrink-0 rounded-full">
+                  <span className="sr-only">
+                    {row.newCount > 1 ? `${row.newCount} nouveaux` : 'Nouveau'}
+                  </span>
+                </span>
               )}
             </span>
             <span
