@@ -30,6 +30,8 @@ import { env } from '#/config/env'
 import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
 import { EmailService } from '#/email/email.service'
+import { SecurityAlertsJob } from '#/monitoring/security-alerts.job'
+import { securitySignals } from '#/monitoring/security-signals'
 import { acceptedTerms, usersTable } from '#/user/user.schema'
 
 /**
@@ -231,6 +233,39 @@ describe.skipIf(!process.env.DATABASE_URL)('Password lockout (HTTP)', () => {
       await vi.waitFor(() => expect(lockEmails).toHaveLength(1))
       expect(lockEmails[0].to).toBe(EMAIL)
       expect(lockEmails[0].url).toContain('/reset-password?token=')
+    })
+  })
+
+  it('alerts the owner on a password spray, with counts only (#570)', async () => {
+    await withOwner(async () => {
+      securitySignals.reset()
+      for (let i = 0; i < 25; i++) {
+        const res = await login(`spray-${i}@example.test`, WRONG)
+        expect(res.statusCode).toBe(401)
+      }
+      expect(securitySignals.window().sign_in_failed).toBe(25)
+
+      const posts: { url: string; body: string }[] = []
+      const job = new SecurityAlertsJob(
+        securitySignals,
+        { url: 'https://ntfy.example.test/capi-secret-topic' },
+        'capi-staging.example.test',
+        (async (url: string, init: RequestInit) => {
+          posts.push({ url, body: String(init.body) })
+          return new Response('{}', { status: 200 })
+        }) as unknown as typeof fetch,
+      )
+      expect(await job.run()).toBe(true)
+      // Once an hour per kind: the next minute stays quiet.
+      expect(await job.run(Date.now() + 60_000)).toBe(false)
+
+      expect(posts).toHaveLength(1)
+      expect(posts[0].url).toBe('https://ntfy.example.test/')
+      const sent = JSON.parse(posts[0].body) as Record<string, unknown>
+      expect(sent.topic).toBe('capi-secret-topic')
+      expect(sent.message).toContain('25 échecs de connexion')
+      expect(posts[0].body).not.toMatch(/@|spray|198\.18/)
+      securitySignals.reset()
     })
   })
 

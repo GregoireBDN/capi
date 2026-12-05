@@ -16,6 +16,7 @@ Copy `apps/api/.env.example` to `apps/api/.env` and fill in:
 The web app reads two runtime variables (see `apps/web/.env.example`), never exposed to the browser: `API_URL`, the API origin as reached from the web server (default `http://localhost:4000`), and `TRUSTED_PROXIES` (see Client IP).
 
 - SMTP config (`SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`, `EMAIL_REPLY_TO`) — defaults target the dev Mailpit container; in production `SMTP_HOST` is required unless `SMTP_OPTIONAL=true` (#567); see [`docs/domain/emails.md`](../domain/emails.md)
+- `SECURITY_ALERT_URL`, `SECURITY_ALERT_TOKEN` (optional, #570): the ntfy topic that receives the owner's security alerts; unset in dev, alerts are log lines only ([incident runbook](incident.md))
 - Crypto prices (`PRICE_API_ENABLED`, `PRICE_API_URL`, `PRICE_CACHE_TTL_SECONDS`) — default to the CoinGecko public API with a 10-minute cache (see [Crypto prices](../domain/crypto.md#holdings-and-prices))
 
 Never put real credentials or real financial data in `.env.example`.

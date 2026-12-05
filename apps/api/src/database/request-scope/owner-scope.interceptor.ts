@@ -12,6 +12,7 @@ import type { FastifyRequest } from 'fastify'
 import { from, lastValueFrom, type Observable } from 'rxjs'
 import { DatabaseService } from '#/database/database.service'
 import { ownedTableOf } from './owned-params'
+import { recordSecuritySignal } from '#/monitoring/security-signals'
 import '#/auth/request-user'
 
 export const WITHOUT_OWNER_SCOPE = 'withoutOwnerScope'
@@ -77,7 +78,11 @@ export class OwnerScopeInterceptor implements NestInterceptor {
         .from(table)
         .where(and(eq(table.id, value), eq(table.userId, owner)))
         .limit(1)
-      if (!row) throw new NotFoundException()
+      if (!row) {
+        // Counted for the security alerts (#570): probing for others' ids.
+        recordSecuritySignal('foreign_id')
+        throw new NotFoundException()
+      }
     }
   }
 }

@@ -128,6 +128,10 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       EMAIL_FROM: ${EMAIL_FROM:-noreply@capi.app}
       EMAIL_REPLY_TO: ${EMAIL_REPLY_TO:-}
+      # Security alerts to the owner's phone (#570): an ntfy topic URL and
+      # its optional token; empty = log lines only (docs/runbooks/incident.md).
+      SECURITY_ALERT_URL: ${SECURITY_ALERT_URL:-}
+      SECURITY_ALERT_TOKEN: ${SECURITY_ALERT_TOKEN:-}
       PRICE_API_ENABLED: ${PRICE_API_ENABLED:-true}
       PRICE_API_URL: ${PRICE_API_URL:-https://api.coingecko.com/api/v3}
       PRICE_CACHE_TTL_SECONDS: ${PRICE_CACHE_TTL_SECONDS:-600}

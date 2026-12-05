@@ -9,6 +9,10 @@ import {
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { PinoLogger } from 'nestjs-pino'
 import { pathWithoutQuery } from '../logging/safe-url'
+import {
+  isRowSecurityRefusal,
+  recordSecuritySignal,
+} from '#/monitoring/security-signals'
 
 /**
  * Uniform error envelope returned for every unhandled exception. A single shape
@@ -71,6 +75,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
     // that hold no bound value (`common/logging/safe-error.ts`). 4xx are
     // expected client errors: log a terse line at warn for traceability.
     if (status >= HttpStatus.INTERNAL_SERVER_ERROR) {
+      // A row-level security refusal is never normal (#570).
+      if (isRowSecurityRefusal(exception)) recordSecuritySignal('rls_refused')
       this.logger.error(
         { err: exception, requestId, path },
         'Unhandled exception',
