@@ -270,6 +270,8 @@ export const NOT_EXPORTED: Record<string, string> = {
   email_sign_in_codes: 'one-time code hashes, valid ten minutes (#566)',
   oauth_authorization_codes: 'one-time code hashes, valid minutes',
   oauth_tokens: 'token hashes; the grant is in compte/claude.csv',
+  password_sign_in_attempts:
+    'per address typed, a keyed hash and a count, gone within 24 hours (#565)',
   invitations:
     'the code hash of the invitation; its use is the sign-up date in compte/profil.csv',
   // The instance's, the same for every user.

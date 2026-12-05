@@ -13,7 +13,12 @@ import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { AppModule } from '#/app.module'
 import { AccessTokensService } from '#/auth/access-tokens/access-tokens.service'
-import { refreshTokensTable } from '#/auth/auth.schema'
+import {
+  passwordSignInAttemptsTable,
+  refreshTokensTable,
+} from '#/auth/auth.schema'
+import { emailKey } from '#/auth/sign-in-lockout'
+import { env } from '#/config/env'
 import { createFastifyAdapter } from '#/config/fastify-adapter'
 import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
@@ -523,6 +528,31 @@ describe.skipIf(!process.env.DATABASE_URL)('Passkeys (HTTP)', () => {
           cookie: owner.fresh,
         })
         expect(again.statusCode).toBe(404)
+      })
+    })
+
+    it('signs in while password sign-in is locked (#565)', async () => {
+      await asOwner(async (owner) => {
+        const { authenticator } = await registerPasskey(owner)
+        const now = new Date()
+        await owner.tx.insert(passwordSignInAttemptsTable).values({
+          emailKey: emailKey('owner@example.test', env.JWT_SECRET),
+          attempts: 10,
+          lastAttemptAt: now,
+          blockedUntil: new Date(now.getTime() + 15 * 60_000),
+        })
+        const locked = await call('POST', '/api/auth/login', {
+          payload: { email: 'owner@example.test', password: 'whatever-pw' },
+        })
+        expect(locked.statusCode).toBe(429)
+
+        const res = await signIn(
+          authenticator.authenticate(await signInOptions()),
+        )
+        expect(res.statusCode, res.body).toBe(200)
+        // Nor does it unlock the password: a passkey proves nothing about it.
+        const [row] = await owner.tx.select().from(passwordSignInAttemptsTable)
+        expect(row.attempts).toBe(10)
       })
     })
 

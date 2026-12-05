@@ -108,6 +108,20 @@ exports[`sign-in-code > renders as before 1`] = `
 Pas vous ? Quelqu’un connaît votre mot de passe : changez-le dans Réglages › Sécurité."
 `;
 
+exports[`sign-in-locked > renders as before 1`] = `
+"Compte bloqué 15 min
+
+Trop de mauvais mots de passe. Ce lien le débloque.
+
+Changer le mot de passe https://capi.exemple.test/chemin?code=abc
+
+Valable 1 heure.
+
+Le bouton ne marche pas ? Copiez ce lien : https://capi.exemple.test/chemin?code=abc
+
+Pas vous ? Changez-le quand même."
+`;
+
 exports[`test-email > renders as before 1`] = `
 "Les emails arrivent bien
 
