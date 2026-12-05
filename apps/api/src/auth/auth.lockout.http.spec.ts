@@ -1,0 +1,364 @@
+import fastifyCookie from '@fastify/cookie'
+import { ValidationPipe } from '@nestjs/common'
+import type { NestFastifyApplication } from '@nestjs/platform-fastify'
+import { Test } from '@nestjs/testing'
+import * as bcrypt from 'bcryptjs'
+import { eq } from 'drizzle-orm'
+import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js'
+import postgres from 'postgres'
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
+import { AppModule } from '#/app.module'
+import { passwordSignInAttemptsTable } from '#/auth/auth.schema'
+import {
+  emailKey,
+  INSTANCE_FAILURES_ALERT_PER_MINUTE,
+  InstanceFailureCounter,
+  LOCK_AT_ATTEMPT,
+  waitAfterAttempt,
+} from '#/auth/sign-in-lockout'
+import { createFastifyAdapter } from '#/config/fastify-adapter'
+import { env } from '#/config/env'
+import { DatabaseService } from '#/database/database.service'
+import * as schema from '#/database/schema'
+import { EmailService } from '#/email/email.service'
+import { usersTable } from '#/user/user.schema'
+
+/**
+ * Per-address password lockout (#565) through the real Nest + Fastify stack
+ * on the test database. Every attempt comes from a new IP, so the per-IP
+ * throttle never answers: what refuses is the per-address counter. Time is
+ * moved by faking `Date` only. Emails are captured, never sent; each test
+ * runs in a rolled-back transaction.
+ */
+
+vi.mock('#/config/logger', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('#/config/logger')>()
+  return { ...actual, loggerParams: { pinoHttp: { level: 'silent' } } }
+})
+
+type Db = PostgresJsDatabase<typeof schema>
+
+const ROLLBACK = Symbol('rollback')
+const EMAIL = 'owner@example.test'
+const UNKNOWN = 'nobody@example.test'
+const PASSWORD = 'synthetic-password-1'
+const WRONG = 'wrong-synthetic-pw'
+const NEW_PASSWORD = 'another-synthetic-pw'
+const START = new Date('2026-12-05T09:00:00Z')
+
+describe('lockout policy', () => {
+  it('waits longer each time, then locks 15 minutes per attempt', () => {
+    const waits = Array.from({ length: 12 }, (_, i) => waitAfterAttempt(i + 1))
+    expect(waits).toEqual([
+      0, 0, 0, 0, 15_000, 30_000, 60_000, 120_000, 240_000, 900_000, 900_000,
+      900_000,
+    ])
+  })
+
+  it('keeps no address: a keyed hash, the same whatever the case', () => {
+    const key = emailKey(' Owner@Example.test ', 'secret')
+    expect(key).toMatch(/^[0-9a-f]{64}$/)
+    expect(key).toBe(emailKey('owner@example.test', 'secret'))
+    expect(key).not.toBe(emailKey('owner@example.test', 'another secret'))
+  })
+
+  it('warns once a minute past the instance-wide threshold, with a count only', () => {
+    const warn = vi.fn()
+    const counter = new InstanceFailureCounter(warn)
+    const t = START.getTime()
+    for (let i = 0; i < INSTANCE_FAILURES_ALERT_PER_MINUTE; i++)
+      counter.record(t)
+    expect(warn).not.toHaveBeenCalled()
+    counter.record(t)
+    counter.record(t + 1_000)
+    expect(warn).toHaveBeenCalledOnce()
+    expect(warn.mock.calls[0][0]).not.toMatch(/@/)
+    for (let i = 0; i <= INSTANCE_FAILURES_ALERT_PER_MINUTE; i++)
+      counter.record(t + 60_000)
+    expect(warn).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe.skipIf(!process.env.DATABASE_URL)('Password lockout (HTTP)', () => {
+  let app: NestFastifyApplication
+  let client: postgres.Sql
+  let db: Db
+  let currentTx: Db | undefined
+  let passwordHash: string
+  const lockEmails: { to: string; url: string }[] = []
+  const resetUrls: string[] = []
+
+  beforeAll(async () => {
+    passwordHash = await bcrypt.hash(PASSWORD, 4)
+    client = postgres(process.env.DATABASE_URL!, { max: 1 })
+    db = drizzle(client, { schema })
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(DatabaseService)
+      .useValue({
+        get db() {
+          if (!currentTx) throw new Error('No test transaction is open')
+          return currentTx
+        },
+        ping: () => Promise.resolve(),
+      })
+      .overrideProvider(EmailService)
+      .useValue({
+        sendEmailVerification: () => Promise.resolve(),
+        sendPasswordReset: (_to: string, url: string) => {
+          resetUrls.push(url)
+          return Promise.resolve()
+        },
+        sendSignInLocked: (to: string, url: string) => {
+          lockEmails.push({ to, url })
+          return Promise.resolve()
+        },
+      })
+      .compile()
+    app = moduleRef.createNestApplication<NestFastifyApplication>(
+      createFastifyAdapter(),
+      { logger: false },
+    )
+    await app.register(fastifyCookie)
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
+    )
+    app.setGlobalPrefix('api')
+    await app.init()
+    await app.getHttpAdapter().getInstance().ready()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  afterAll(async () => {
+    await app?.close()
+    await client?.end()
+  })
+
+  let ipCounter = 0
+  const nextIp = () => {
+    ipCounter += 1
+    return `198.18.${Math.floor(ipCounter / 250)}.${(ipCounter % 250) + 1}`
+  }
+
+  const login = (email: string, password: string) =>
+    app.inject({
+      method: 'POST',
+      url: '/api/auth/login',
+      remoteAddress: nextIp(),
+      payload: { email, password },
+    })
+
+  let now = START.getTime()
+  const at = (ms: number) => {
+    now = ms
+    vi.setSystemTime(new Date(ms))
+  }
+  const later = (ms: number) => at(now + ms)
+
+  /** `n` wrong passwords, each once the previous wait is over; their codes. */
+  async function fail(email: string, n: number): Promise<number[]> {
+    const codes: number[] = []
+    for (let i = 0; i < n; i++) {
+      const res = await login(email, WRONG)
+      codes.push(res.statusCode)
+      later(LOCK_WAIT_PADDING + waitAfterAttempt(currentAttempt(codes)))
+    }
+    return codes
+  }
+  /** Attempts are numbered from 1; every one sent here is counted. */
+  const currentAttempt = (codes: number[]) => codes.length
+  const LOCK_WAIT_PADDING = 1_000
+
+  async function withOwner(fn: (ctx: { id: string; tx: Db }) => Promise<void>) {
+    lockEmails.length = 0
+    resetUrls.length = 0
+    vi.useFakeTimers({ toFake: ['Date'] })
+    at(START.getTime())
+    await db
+      .transaction(async (tx) => {
+        currentTx = tx
+        const [user] = await tx
+          .insert(usersTable)
+          .values({
+            email: EMAIL,
+            name: 'Owner Test',
+            passwordHash,
+            emailVerifiedAt: new Date(),
+          })
+          .returning({ id: usersTable.id })
+        await fn({ id: user.id, tx })
+        throw ROLLBACK
+      })
+      .catch((error: unknown) => {
+        if (error !== ROLLBACK) throw error
+      })
+      .finally(() => {
+        currentTx = undefined
+      })
+  }
+
+  it('locks after 10 failures from 10 different IPs, then the right password waits too', async () => {
+    await withOwner(async () => {
+      expect(await fail(EMAIL, LOCK_AT_ATTEMPT)).toEqual(
+        Array(LOCK_AT_ATTEMPT).fill(401),
+      )
+      // `fail` waited out the last lock: lock again with one more.
+      expect((await login(EMAIL, WRONG)).statusCode).toBe(401)
+
+      const locked = await login(EMAIL, PASSWORD)
+      expect(locked.statusCode).toBe(429)
+      expect(Number(locked.headers['retry-after'])).toBe(900)
+
+      // The owner is told once, at the 10th, with a working reset link.
+      await vi.waitFor(() => expect(lockEmails).toHaveLength(1))
+      expect(lockEmails[0].to).toBe(EMAIL)
+      expect(lockEmails[0].url).toContain('/reset-password?token=')
+    })
+  })
+
+  it('makes the next attempt wait from the 5th failure, whatever the IP', async () => {
+    await withOwner(async () => {
+      for (let i = 0; i < 4; i++) {
+        expect((await login(EMAIL, WRONG)).statusCode).toBe(401)
+      }
+      expect((await login(EMAIL, WRONG)).statusCode).toBe(401)
+      const waiting = await login(EMAIL, PASSWORD)
+      expect(waiting.statusCode).toBe(429)
+      expect(waiting.headers['retry-after']).toBe('15')
+      later(15_000)
+      expect((await login(EMAIL, PASSWORD)).statusCode).toBe(200)
+    })
+  })
+
+  it('unlocks by time, and a success starts the count again', async () => {
+    await withOwner(async ({ tx }) => {
+      await fail(EMAIL, LOCK_AT_ATTEMPT)
+      // `fail` already waited out the lock.
+      expect((await login(EMAIL, PASSWORD)).statusCode).toBe(200)
+      expect(await tx.select().from(passwordSignInAttemptsTable)).toEqual([])
+      expect(await fail(EMAIL, 4)).toEqual([401, 401, 401, 401])
+      expect((await login(EMAIL, PASSWORD)).statusCode).toBe(200)
+    })
+  })
+
+  it('starts again after 24 hours without an attempt', async () => {
+    await withOwner(async ({ tx }) => {
+      await fail(EMAIL, 4)
+      later(24 * 60 * 60_000 + 1)
+      await fail(EMAIL, 1)
+      const [row] = await tx.select().from(passwordSignInAttemptsTable)
+      expect(row.attempts).toBe(1)
+    })
+  })
+
+  it('unlocks with a new password from a reset link', async () => {
+    await withOwner(async () => {
+      for (let i = 0; i < LOCK_AT_ATTEMPT; i++) {
+        later(waitAfterAttempt(i) + LOCK_WAIT_PADDING)
+        await login(EMAIL, WRONG)
+      }
+      expect((await login(EMAIL, PASSWORD)).statusCode).toBe(429)
+      await vi.waitFor(() => expect(lockEmails).toHaveLength(1))
+
+      const token = new URL(lockEmails[0].url).searchParams.get('token')!
+      const reset = await app.inject({
+        method: 'POST',
+        url: '/api/auth/reset-password',
+        remoteAddress: nextIp(),
+        payload: { token, password: NEW_PASSWORD },
+      })
+      expect(reset.statusCode, reset.body).toBe(200)
+      expect((await login(EMAIL, NEW_PASSWORD)).statusCode).toBe(200)
+    })
+  })
+
+  it('answers an unknown address exactly like a known one (no enumeration)', async () => {
+    await withOwner(async () => {
+      const known: { status: number; body: string; retry?: string }[] = []
+      const unknown: typeof known = []
+      for (let i = 0; i < 6; i++) {
+        for (const [email, list] of [
+          [EMAIL, known],
+          [UNKNOWN, unknown],
+        ] as const) {
+          const res = await login(email, WRONG)
+          list.push({
+            status: res.statusCode,
+            body: res.json<{ message: unknown }>().message as string,
+            retry: res.headers['retry-after'] as string | undefined,
+          })
+        }
+      }
+      expect(unknown).toEqual(known)
+      expect(known.map((r) => r.status)).toEqual([401, 401, 401, 401, 401, 429])
+      // Only the account's owner is told, and only at the lock.
+      expect(lockEmails).toEqual([])
+    })
+  })
+
+  it('never stores the address', async () => {
+    await withOwner(async ({ tx }) => {
+      await login(EMAIL, WRONG)
+      await login(UNKNOWN, WRONG)
+      const rows = await tx.select().from(passwordSignInAttemptsTable)
+      expect(rows.map((r) => r.emailKey).sort()).toEqual(
+        [
+          emailKey(EMAIL, env.JWT_SECRET),
+          emailKey(UNKNOWN, env.JWT_SECRET),
+        ].sort(),
+      )
+      expect(JSON.stringify(rows)).not.toContain('example.test')
+    })
+  })
+
+  describe('database rules', () => {
+    const KEY = 'a'.repeat(64)
+    const refuses = async (tx: Db, values: object) => {
+      await expect(
+        tx.transaction((sp) =>
+          sp.insert(passwordSignInAttemptsTable).values({
+            emailKey: KEY,
+            attempts: 1,
+            lastAttemptAt: START,
+            ...values,
+          }),
+        ),
+      ).rejects.toThrow()
+    }
+
+    it('refuses an address in clear, no attempt, and a wait before its attempt', async () => {
+      await withOwner(async ({ tx }) => {
+        await refuses(tx, { emailKey: 'owner@example.test' })
+        await refuses(tx, { emailKey: 'A'.repeat(64) })
+        await refuses(tx, { attempts: 0 })
+        await refuses(tx, { blockedUntil: START })
+        await tx.insert(passwordSignInAttemptsTable).values({
+          emailKey: KEY,
+          attempts: 1,
+          lastAttemptAt: START,
+          blockedUntil: new Date(START.getTime() + 1),
+        })
+        await refuses(tx, {})
+        const rows = await tx
+          .select()
+          .from(passwordSignInAttemptsTable)
+          .where(eq(passwordSignInAttemptsTable.emailKey, KEY))
+        expect(rows).toHaveLength(1)
+      })
+    })
+  })
+})

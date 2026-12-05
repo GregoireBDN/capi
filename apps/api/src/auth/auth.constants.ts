@@ -54,4 +54,6 @@ export const AUTH_ERRORS = {
   INVITATION_NOT_FOUND: 'Invitation not found',
   /** Suspended by the admin (#560): told only after the right password. */
   ACCOUNT_SUSPENDED: 'Account suspended',
+  /** Too many password attempts for this address (#565). */
+  TOO_MANY_ATTEMPTS: 'Too many attempts',
 } as const

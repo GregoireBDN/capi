@@ -17,6 +17,7 @@ import {
 import { InvitationEmail } from './templates/invitation'
 import { NotificationEmail } from './templates/notification'
 import { ResetPasswordEmail } from './templates/reset-password'
+import { SignInLockedEmail } from './templates/sign-in-locked'
 import { TestEmail } from './templates/test-email'
 import { VerifyEmail } from './templates/verify-email'
 import { WelcomeEmail } from './templates/welcome'
@@ -32,6 +33,9 @@ export const EMAIL_PREVIEWS = {
   bienvenue: WelcomeEmail({ name: 'Camille', appUrl: APP }),
   verification: VerifyEmail({ verifyUrl: `${APP}/verify-email?token=exemple` }),
   'mot-de-passe': ResetPasswordEmail({
+    resetUrl: `${APP}/reset-password?token=exemple`,
+  }),
+  'compte-bloque': SignInLockedEmail({
     resetUrl: `${APP}/reset-password?token=exemple`,
   }),
   test: TestEmail({ sentAt: new Date('2026-12-04T09:00:00Z') }),

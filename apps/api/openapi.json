@@ -177,6 +177,9 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many attempts from this IP, or for this address whoever sends them (#565): try again after `Retry-After` seconds. The same for an address with or without an account."
           }
         },
         "tags": [
