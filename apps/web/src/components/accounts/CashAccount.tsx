@@ -178,8 +178,7 @@ function BalanceCard({
           <EmptyState
             variant="inline"
             icon={<ArrowLeftRightIcon />}
-            title="Aucune opération pour ce compte"
-            description="Importez le relevé CSV de votre banque, ou ajoutez une opération à la main : le solde et son évolution s’afficheront ici."
+            title="Pas encore d’opération"
             actions={
               writable && (
                 <>
@@ -187,8 +186,8 @@ function BalanceCard({
                     Importer un relevé
                   </Button>
                   <Button
-                    outline
-                    variant="secondary"
+                    ghost
+                    size="sm"
                     iconStart={<PlusIcon />}
                     onClick={onAddTransaction}
                   >
@@ -491,16 +490,10 @@ function LatestTransactions({
           <EmptyState
             variant="inline"
             icon={<ArrowLeftRightIcon />}
-            title="Aucune opération"
-            description="Les opérations importées ou ajoutées à la main sur ce compte apparaîtront ici."
+            title="Pas encore d’opération"
             actions={
               writable && (
-                <Button
-                  outline
-                  variant="secondary"
-                  iconStart={<FileUpIcon />}
-                  onClick={onImport}
-                >
+                <Button iconStart={<FileUpIcon />} onClick={onImport}>
                   Importer un relevé
                 </Button>
               )
@@ -616,16 +609,10 @@ function useImportsDetail({
           <EmptyState
             variant="inline"
             icon={<FileUpIcon />}
-            title="Aucun relevé importé"
-            description="Importez l’export CSV de votre banque : les doublons sont détectés et le solde vérifié ligne à ligne."
+            title="Pas encore de relevé"
             actions={
               writable && (
-                <Button
-                  outline
-                  variant="secondary"
-                  iconStart={<FileUpIcon />}
-                  onClick={onImport}
-                >
+                <Button iconStart={<FileUpIcon />} onClick={onImport}>
                   Importer un relevé
                 </Button>
               )

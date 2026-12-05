@@ -1,3 +1,4 @@
+import { AllowUnverifiedEmail } from '#/auth/decorators/allow-unverified-email.decorator'
 import {
   Body,
   Controller,
@@ -79,6 +80,8 @@ export class ProfileController {
   @Delete()
   @HttpCode(204)
   @UseGuards(FreshAuthGuard)
+  // Leaving is allowed before the email is verified (#567).
+  @AllowUnverifiedEmail()
   @ApiOperation({
     summary: 'Delete the signed-in user account',
     description:

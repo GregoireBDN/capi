@@ -619,7 +619,7 @@ export function detectGroup(
  * A series through a payment intermediary (#773) is named with its price
  * (« PayPal 14,99 € »), so two of them read apart until the owner renames it.
  */
-function intermediaryName(
+export function intermediaryName(
   name: string,
   merchantKey: string,
   amountCents: number,

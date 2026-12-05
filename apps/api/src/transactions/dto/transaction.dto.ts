@@ -209,6 +209,21 @@ export class TransactionPrepaidSuggestionDto {
   earlierOn!: string | null
 }
 
+/** The confirmed recurring item that follows this expense's series (#784). */
+export class TransactionRecurringItemDto {
+  @ApiProperty({ type: String, format: 'uuid' })
+  id!: string
+
+  @ApiProperty({ type: String })
+  name!: string
+
+  @ApiProperty({
+    enum: ['monthly', 'weekly', 'quarterly', 'yearly'],
+    description: 'Its cadence: the owner’s, else the detected one.',
+  })
+  cadence!: 'monthly' | 'weekly' | 'quarterly' | 'yearly'
+}
+
 export class TransactionDto {
   @ApiProperty({ type: String, format: 'uuid' })
   id!: string
@@ -360,6 +375,14 @@ export class TransactionDto {
       'What that envelope paid of the expense, or carried with the transfer (positive).',
   })
   envelopeAmountCents!: number | null
+
+  @ApiProperty({
+    type: TransactionRecurringItemDto,
+    nullable: true,
+    description:
+      'The confirmed recurring item (not prepaid) whose series this expense belongs to (#784): its account and merchant, or the item it was expected for.',
+  })
+  recurringItem!: TransactionRecurringItemDto | null
 
   @ApiPropertyOptional({
     type: TransactionPrepaidSuggestionDto,

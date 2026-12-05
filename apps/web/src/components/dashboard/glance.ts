@@ -46,6 +46,7 @@ export type Todo =
   | { kind: 'renewal'; id: string; name: string; renewalDate: string }
   | { kind: 'subscriptions'; count: number }
   | { kind: 'values'; count: number }
+  | { kind: 'balances'; count: number }
 
 export interface PaceInput {
   targetCents: number

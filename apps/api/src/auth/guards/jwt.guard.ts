@@ -11,6 +11,7 @@ import { JwtService } from '@nestjs/jwt'
 import { eq } from 'drizzle-orm'
 import type { FastifyRequest } from 'fastify'
 import { AUTH_ERRORS } from '#/auth/auth.constants'
+import { ALLOW_UNVERIFIED_EMAIL_KEY } from '#/auth/decorators/allow-unverified-email.decorator'
 import { ACCESS_TOKEN_ERRORS } from '#/auth/access-tokens/access-tokens.constants'
 import {
   type AuthenticatedAccessToken,
@@ -68,7 +69,7 @@ export class JwtGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<FastifyRequest>()
     await this.authenticate(context, request)
-    await this.refuseGoneOrSuspended(request.user?.sub)
+    await this.refuseUnusableAccount(context, request.user?.sub)
     return true
   }
 
@@ -76,19 +77,33 @@ export class JwtGuard implements CanActivate {
    * A deleted (#734) or suspended (#560) account is refused at once, not when
    * its access JWT expires: its tokens are gone or revoked by the database,
    * and this one lookup by primary key covers the JWT still in the browser.
+   * An account whose email is not verified yet reaches only the routes marked
+   * `@AllowUnverifiedEmail()` (#567): no data before the address is proved.
    */
-  private async refuseGoneOrSuspended(
+  private async refuseUnusableAccount(
+    context: ExecutionContext,
     userId: string | undefined,
   ): Promise<void> {
     if (!userId || !this.database) return
     const [user] = await this.database.db
-      .select({ disabledAt: usersTable.disabledAt })
+      .select({
+        disabledAt: usersTable.disabledAt,
+        emailVerifiedAt: usersTable.emailVerifiedAt,
+      })
       .from(usersTable)
       .where(eq(usersTable.id, userId))
       .limit(1)
     if (!user) throw new UnauthorizedException()
     if (user.disabledAt)
       throw new UnauthorizedException(AUTH_ERRORS.ACCOUNT_SUSPENDED)
+    if (
+      !user.emailVerifiedAt &&
+      !this.reflector.getAllAndOverride<boolean | undefined>(
+        ALLOW_UNVERIFIED_EMAIL_KEY,
+        [context.getHandler(), context.getClass()],
+      )
+    )
+      throw new ForbiddenException(AUTH_ERRORS.EMAIL_NOT_VERIFIED)
   }
 
   private async authenticate(

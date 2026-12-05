@@ -881,6 +881,98 @@ describe.skipIf(!process.env.DATABASE_URL)(
       })
     })
 
+    describe('following an expense by hand (#784)', () => {
+      const PAYPAL = 'PRLV SEPA PAYPAL EUROPE'
+
+      async function idOn(f: Fixture, date: string): Promise<string> {
+        const [row] = await f.tx
+          .select({ id: transactionsTable.id })
+          .from(transactionsTable)
+          .where(eq(transactionsTable.bookingDate, date))
+        return row.id
+      }
+
+      it('follows a single charge as a monthly subscription, then moves on with the next', async () => {
+        await withFixture(async (f) => {
+          await f.insert([
+            {
+              rawLabel: PAYPAL,
+              bookingDate: '2026-10-14',
+              amountCents: -1_499,
+              categoryId: f.subscriptions,
+            },
+          ])
+          expect(await f.service.unfollowed(TODAY)).toMatchObject([
+            { name: 'PayPal 14,99 €', amountCents: 1_499 },
+          ])
+          const { item, previousStatus } = await f.service.followTransaction(
+            { transactionId: await idOn(f, '2026-10-14'), cadence: 'monthly' },
+            TODAY,
+          )
+          expect(previousStatus).toBeNull()
+          expect(item).toMatchObject({
+            name: 'PayPal 14,99 €',
+            status: 'confirmed',
+            cadence: 'monthly',
+            isFixedCost: true,
+            isSubscription: true,
+            typicalAmountCents: 1_499,
+          })
+          expect(await f.service.unfollowed(TODAY)).toEqual([])
+          // The detector needs three charges: a run keeps it and moves on.
+          await f.insert([
+            {
+              rawLabel: PAYPAL,
+              bookingDate: '2026-11-14',
+              amountCents: -1_499,
+            },
+          ])
+          await f.service.detect('2026-11-20')
+          const [after] = await f.service.list(undefined, '2026-11-20')
+          expect(after).toMatchObject({
+            id: item.id,
+            status: 'confirmed',
+            nextExpectedDate: '2026-12-14',
+          })
+        })
+      })
+
+      it('dismisses the series with « Non » and refuses a prepaid one', async () => {
+        await withFixture(async (f) => {
+          await f.insert([
+            {
+              rawLabel: PAYPAL,
+              bookingDate: '2026-10-14',
+              amountCents: -1_499,
+              categoryId: f.subscriptions,
+            },
+            {
+              rawLabel: 'PRLV SEPA HEBERGEUR VPS EXEMPLE',
+              bookingDate: '2026-01-08',
+              amountCents: -9_000,
+            },
+          ])
+          const { item } = await f.service.followTransaction(
+            { transactionId: await idOn(f, '2026-10-14'), cadence: null },
+            TODAY,
+          )
+          expect(item.status).toBe('dismissed')
+          expect(await f.service.unfollowed(TODAY)).toEqual([])
+          const vps = await idOn(f, '2026-01-08')
+          await f.service.declarePrepaid(
+            { transactionId: vps, termMonths: 12 },
+            TODAY,
+          )
+          await expect(
+            f.service.followTransaction(
+              { transactionId: vps, cadence: 'monthly' },
+              TODAY,
+            ),
+          ).rejects.toBeInstanceOf(ConflictException)
+        })
+      })
+    })
+
     describe('quarterly and yearly charges as prepaid ones (#439)', () => {
       const INSURANCE = 'PRLV SEPA ASSURANCE HABITATION EXEMPLE'
       const WATER = 'PRLV SEPA EAU EXEMPLE'

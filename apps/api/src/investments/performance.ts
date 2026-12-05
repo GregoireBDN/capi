@@ -26,6 +26,12 @@ export const STALE_AFTER_DAYS: Record<AccountType, number> = {
 }
 
 /**
+ * Days after which a « Solde seul » account's typed balance is due again
+ * (#775): once a month, like an investment's value.
+ */
+export const BALANCE_ONLY_STALE_AFTER_DAYS = 31
+
+/**
  * Money paid into an investment account (positive) or taken out of it
  * (negative) by a bank transfer linked to it (#296), on its booking day.
  */

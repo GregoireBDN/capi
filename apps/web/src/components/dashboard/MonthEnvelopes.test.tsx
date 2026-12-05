@@ -30,7 +30,7 @@ const api = vi.hoisted(() => ({
   owedControllerSummary: vi.fn(),
 }))
 
-// Each test walks a whole entry sheet (category, amount, details, options)
+// Each test walks a whole entry sheet (amount, category, details, options)
 // with userEvent: ~0.7 s here, 1.6–3.7 s on CI runners, and past the 5 s
 // default on a busy one (#464's CI). The waits inside keep their own short
 // timeouts; only the whole journey gets more room.
@@ -316,19 +316,36 @@ describe('MonthEnvelopes', () => {
       }),
     )
     const dialog = await screen.findByRole('dialog')
-    // The envelope chose the category: straight to the amount, focused
-    // (desktop: a field, no keypad).
-    expect(currentStep(dialog)).toMatch(/^2\./)
+    // The amount first, focused (desktop: a field, no keypad); the
+    // envelope's category said above it.
+    expect(currentStep(dialog)).toMatch(/^1\. Montant/)
     await waitFor(() =>
       expect(within(dialog).getByLabelText('Montant')).toHaveFocus(),
     )
     expect(
       within(dialog).queryByRole('group', { name: 'Pavé numérique' }),
     ).not.toBeInTheDocument()
+    expect(
+      within(dialog).getByText('Sorties', { selector: 'p > span' }),
+    ).toBeVisible()
 
-    // Back to the category: the envelopes first, then every expense
+    // The amount is required before moving on.
+    await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
+    expect(within(dialog).getByText('Indiquez un montant')).toBeInTheDocument()
+    // Only an amount the API takes: a third decimal is refused.
+    await user.type(within(dialog).getByLabelText('Montant'), '12,505')
+    expect(within(dialog).getByLabelText('Montant')).toHaveValue('12,50')
+    // Once typed, the step says the amount.
+    expect(currentStep(dialog)).toBe('1. − 12,50 €')
+    await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
+    // The envelope chose the category: straight past it to the details.
+    expect(currentStep(dialog)).toMatch(/^3\./)
+
+    // Its category a tap away: the envelopes first, then every expense
     // category A–Z; never income.
-    await user.click(within(dialog).getByRole('button', { name: 'Retour' }))
+    await user.click(
+      within(dialog).getByRole('button', { name: /^2\. Sorties/ }),
+    )
     await waitFor(() => expect(chosenCategory(dialog)).toBe('Sorties'))
     expect(groupNames(dialog, 'Les plus utilisées')).toEqual([
       'Shopping',
@@ -341,18 +358,12 @@ describe('MonthEnvelopes', () => {
     ])
     await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
 
-    // The amount is required before moving on.
-    await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
-    expect(within(dialog).getByText('Indiquez un montant')).toBeInTheDocument()
-    // Only an amount the API takes: a third decimal is refused.
-    await user.type(within(dialog).getByLabelText('Montant'), '12,505')
-    expect(within(dialog).getByLabelText('Montant')).toHaveValue('12,50')
-    await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
-
     // Details (#398): the day on its strip, today by default; the account
     // as rows, the checking one by default.
     expect(currentStep(dialog)).toMatch(/^3\./)
-    expect(within(dialog).getByText('− 12,50 €')).toBeInTheDocument()
+    expect(
+      within(dialog).getByText('− 12,50 €', { selector: 'p' }),
+    ).toBeInTheDocument()
     expect(
       within(dialog).getByRole('radio', { name: 'Aujourd’hui' }),
     ).toHaveAttribute('aria-checked', 'true')
@@ -416,15 +427,17 @@ describe('MonthEnvelopes', () => {
       await screen.findByRole('button', { name: 'Ajouter une dépense' }),
     )
     const dialog = await screen.findByRole('dialog')
+    // The amount first, focused.
     expect(currentStep(dialog)).toMatch(/^1\./)
-    await waitFor(() => expect(chosenCategory(dialog)).toBe('Shopping'))
-    // A tap on a category moves on to the amount, focused.
-    await user.click(within(dialog).getByRole('radio', { name: 'Courses' }))
     const amount = within(dialog).getByLabelText('Montant')
     await waitFor(() => expect(amount).toHaveFocus())
     await user.keyboard('42.5{Backspace}9')
     expect(amount).toHaveValue('42,9')
     await user.keyboard('{Enter}')
+    // Then the category: a tap moves on to the details.
+    expect(currentStep(dialog)).toMatch(/^2\./)
+    await waitFor(() => expect(chosenCategory(dialog)).toBe('Shopping'))
+    await user.click(within(dialog).getByRole('radio', { name: 'Courses' }))
     expect(currentStep(dialog)).toMatch(/^3\./)
     await waitFor(() =>
       expect(within(dialog).getByRole('heading', { level: 2 })).toHaveFocus(),
@@ -469,36 +482,44 @@ describe('MonthEnvelopes', () => {
         await screen.findByRole('button', { name: 'Ajouter une dépense' }),
       )
       const dialog = await screen.findByRole('dialog')
+      const amount = within(dialog).getByLabelText('Montant')
+      // A plain field on the phone's decimal keyboard (#385): no keypad.
+      await waitFor(() => expect(amount).toHaveFocus())
+      expect(amount).not.toHaveAttribute('readonly')
+      expect(amount).toHaveAttribute('inputmode', 'decimal')
+      expect(
+        within(dialog).queryByRole('group', { name: 'Pavé numérique' }),
+      ).not.toBeInTheDocument()
+      // The default category is not said before its step.
+      expect(
+        within(dialog).queryByText(/Shopping/, { selector: 'p > span' }),
+      ).not.toBeInTheDocument()
+      await user.type(amount, '12,50')
+      expect(amount).toHaveValue('12,50')
+      await user.type(amount, '{Backspace}')
+      expect(amount).toHaveValue('12,5')
+      // The bar's round button moves on to the category.
+      await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
       // A usual merchant: one tap for the label and its category.
       await user.click(
         within(
           await within(dialog).findByRole('group', { name: 'Habituels' }),
         ).getByRole('radio', { name: /Boulangerie test/ }),
       )
-      const amount = within(dialog).getByLabelText('Montant')
-      // A plain field on the phone's decimal keyboard (#385): no keypad.
-      expect(amount).toHaveFocus()
-      expect(amount).not.toHaveAttribute('readonly')
-      expect(amount).toHaveAttribute('inputmode', 'decimal')
       expect(
-        within(dialog).queryByRole('group', { name: 'Pavé numérique' }),
-      ).not.toBeInTheDocument()
-      expect(
-        within(dialog).getByText('Courses · Boulangerie test'),
+        await within(dialog).findByRole('radiogroup', { name: 'Jour' }),
       ).toBeVisible()
-      await user.type(amount, '12,50')
-      expect(amount).toHaveValue('12,50')
-      await user.type(amount, '{Backspace}')
-      expect(amount).toHaveValue('12,5')
-      // The bar's round button moves on, then adds.
-      await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
-      // Its ‹ goes back a step, the amount kept, and never submits.
-      await user.click(within(dialog).getByRole('button', { name: 'Retour' }))
-      expect(within(dialog).getByLabelText('Montant')).toHaveValue('12,5')
-      expect(api.transactionsControllerCreateManual).not.toHaveBeenCalled()
+      // Its ‹ goes back a step, and never submits.
       await user.click(within(dialog).getByRole('button', { name: 'Retour' }))
       expect(
         within(dialog).getByRole('group', { name: 'Habituels' }),
+      ).toBeVisible()
+      expect(api.transactionsControllerCreateManual).not.toHaveBeenCalled()
+      await user.click(within(dialog).getByRole('button', { name: 'Retour' }))
+      // The amount kept, its category and label now said above it.
+      expect(within(dialog).getByLabelText('Montant')).toHaveValue('12,5')
+      expect(
+        within(dialog).getByText('Courses · Boulangerie test'),
       ).toBeVisible()
       await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
       await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
@@ -520,7 +541,7 @@ describe('MonthEnvelopes', () => {
     }
   })
 
-  it('moves on to the details when the phone keyboard closes on a valid amount', async () => {
+  it('moves on to the category when the phone keyboard closes on a valid amount', async () => {
     const matchMedia = vi.spyOn(window, 'matchMedia').mockImplementation(
       (query: string) =>
         ({
@@ -543,17 +564,18 @@ describe('MonthEnvelopes', () => {
         await screen.findByRole('button', { name: 'Ajouter une dépense' }),
       )
       const dialog = await screen.findByRole('dialog')
-      await user.click(
-        within(
-          await within(dialog).findByRole('group', { name: 'Habituels' }),
-        ).getByRole('radio', { name: /Boulangerie test/ }),
-      )
       const amount = within(dialog).getByLabelText('Montant')
       // Its ✓ only closes the keyboard: without an amount, nothing moves.
       act(() => amount.blur())
       expect(within(dialog).getByLabelText('Montant')).toBeVisible()
       await user.type(within(dialog).getByLabelText('Montant'), '9,9')
       act(() => within(dialog).getByLabelText('Montant').blur())
+      // The category, its usual merchants first; one tap, the details.
+      await user.click(
+        within(
+          await within(dialog).findByRole('group', { name: 'Habituels' }),
+        ).getByRole('radio', { name: /Boulangerie test/ }),
+      )
       expect(
         await within(dialog).findByRole('radiogroup', { name: 'Jour' }),
       ).toBeVisible()
@@ -585,6 +607,9 @@ describe('MonthEnvelopes', () => {
       query: { kind: 'expense' },
       throwOnError: false,
     })
+    // The amount first, then the category.
+    await user.type(within(dialog).getByLabelText('Montant'), '4,20')
+    await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
     // The most used category by default, listed after the envelopes.
     await waitFor(() => expect(chosenCategory(dialog)).toBe('Courses'))
     expect(groupNames(dialog, 'Les plus utilisées')).toEqual([
@@ -601,10 +626,11 @@ describe('MonthEnvelopes', () => {
 
     // A tap fills the label and its usual category, and moves on.
     await user.click(within(habits).getByRole('radio', { name: /Cinéma/ }))
-    expect(within(dialog).getByText('Sorties · Cinéma test')).toBeVisible()
+    expect(currentStep(dialog)).toMatch(/^3\./)
+    expect(within(dialog).getByText(/^Sorties · Cinéma test/)).toBeVisible()
     await user.click(within(dialog).getByRole('button', { name: 'Retour' }))
     // The habit shows chosen, its category in the steps.
-    expect(currentStep(dialog)).toBe('1. Sorties')
+    expect(currentStep(dialog)).toBe('2. Sorties')
     expect(
       within(dialog).getByRole('radio', { name: /^Cinéma test/ }),
     ).toHaveAttribute('aria-checked', 'true')
@@ -612,10 +638,8 @@ describe('MonthEnvelopes', () => {
     await user.click(
       within(dialog).getByRole('radio', { name: /^Marché test/ }),
     )
-    expect(within(dialog).getByText('Sorties · Marché test')).toBeVisible()
+    expect(within(dialog).getByText(/^Sorties · Marché test/)).toBeVisible()
 
-    await user.type(within(dialog).getByLabelText('Montant'), '4,20')
-    await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
     await user.click(
       within(dialog).getByRole('button', { name: /^4\. Options/ }),
     )
@@ -646,8 +670,6 @@ describe('MonthEnvelopes', () => {
     expect(
       within(dialog).queryByRole('radio', { name: 'Virement' }),
     ).not.toBeInTheDocument()
-    await waitFor(() => expect(chosenCategory(dialog)).toBe('Shopping'))
-    await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
     await user.type(within(dialog).getByLabelText('Montant'), '20')
     // The sign is the kind's own; one tap makes it a refund.
     await user.click(
@@ -660,7 +682,12 @@ describe('MonthEnvelopes', () => {
         name: 'Entrée d’argent, changer de signe',
       }),
     ).toHaveTextContent('+')
-    expect(dialog).toHaveTextContent('Un remboursement : déduit de Shopping')
+    // Its category is not chosen yet: said in general.
+    expect(dialog).toHaveTextContent(
+      'Un remboursement : déduit de ses dépenses',
+    )
+    await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
+    await waitFor(() => expect(chosenCategory(dialog)).toBe('Shopping'))
     await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
     await user.click(
       within(dialog).getByRole('button', { name: /^4\. Options/ }),
@@ -690,9 +717,9 @@ describe('MonthEnvelopes', () => {
       await screen.findByRole('button', { name: 'Ajouter une dépense' }),
     )
     const dialog = await screen.findByRole('dialog')
-    await waitFor(() => expect(chosenCategory(dialog)).toBe('Shopping'))
-    await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
     await user.type(within(dialog).getByLabelText('Montant'), '5')
+    await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
+    await waitFor(() => expect(chosenCategory(dialog)).toBe('Shopping'))
     await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
     expect(
       within(dialog).getByRole('button', { name: 'Jours suivants' }),
@@ -722,9 +749,9 @@ describe('MonthEnvelopes', () => {
       await screen.findByRole('button', { name: 'Ajouter une dépense' }),
     )
     const dialog = await screen.findByRole('dialog')
-    await waitFor(() => expect(chosenCategory(dialog)).toBe('Shopping'))
-    await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
     await user.type(within(dialog).getByLabelText('Montant'), '60')
+    await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
+    await waitFor(() => expect(chosenCategory(dialog)).toBe('Shopping'))
     await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
     await user.click(
       within(dialog).getByRole('button', { name: /^4\. Options/ }),
@@ -771,9 +798,9 @@ describe('MonthEnvelopes', () => {
       await screen.findByRole('button', { name: 'Ajouter une dépense' }),
     )
     const dialog = await screen.findByRole('dialog')
-    await waitFor(() => expect(chosenCategory(dialog)).toBe('Shopping'))
-    await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
     await user.type(within(dialog).getByLabelText('Montant'), '60')
+    await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
+    await waitFor(() => expect(chosenCategory(dialog)).toBe('Shopping'))
     await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
     // « Payé par » ends with « Quelqu’un d’autre »: who, in the same frame.
     await user.click(
@@ -853,7 +880,7 @@ describe('MonthEnvelopes', () => {
     renderCard()
 
     expect(
-      await screen.findByRole('link', { name: 'Choisir les budgets suivis' }),
+      await screen.findByRole('link', { name: 'Choisir' }),
     ).toHaveAttribute('href', '/budget')
     expect(screen.queryByText(/Jour 13/)).not.toBeInTheDocument()
   })
@@ -884,6 +911,7 @@ describe('ManualTransactionSheet (editing)', () => {
     expectedOn: null,
     prepaidItemId: null,
     prepaidTermMonths: null,
+    recurringItem: null,
     envelopeId: null,
     envelopeAmountCents: null,
     originalAmountCents: null,
@@ -930,7 +958,10 @@ describe('ManualTransactionSheet (editing)', () => {
     const dialog = await screen.findByRole('dialog')
     // An edit opens on « Options » (#398), with the expense's own values.
     expect(currentStep(dialog)).toMatch(/^4\./)
-    expect(within(dialog).getByText('− 25 €')).toBeInTheDocument()
+    // The amount said on its step, as the category says its name.
+    expect(
+      within(dialog).getByRole('button', { name: /^1\. − 25 €/ }),
+    ).toBeInTheDocument()
     expect(within(dialog).getByLabelText('Libellé')).toHaveValue('Ciné')
     // Nothing changed yet: ✓ is greyed out.
     expect(
@@ -943,16 +974,14 @@ describe('ManualTransactionSheet (editing)', () => {
     expect(
       within(dialog).getByRole('radio', { name: 'dim. 8 nov.' }),
     ).toHaveAttribute('aria-checked', 'true')
-    await user.click(
-      within(dialog).getByRole('button', { name: /^2\. Montant/ }),
-    )
+    await user.click(within(dialog).getByRole('button', { name: /^1\. − 25/ }))
     const amount = within(dialog).getByLabelText('Montant')
     expect(amount).toHaveValue('25')
     await user.clear(amount)
     await user.type(amount, '27')
     // Once the lists are loaded, the expense's own category is kept.
     await user.click(
-      within(dialog).getByRole('button', { name: /^1\. Sorties/ }),
+      within(dialog).getByRole('button', { name: /^2\. Sorties/ }),
     )
     await waitFor(() =>
       expect(groupNames(dialog, 'Toutes les catégories')).toContain('Sorties'),
@@ -984,9 +1013,7 @@ describe('ManualTransactionSheet (editing)', () => {
     const { actions } = renderSheet(vi.fn(), refund)
 
     const dialog = await screen.findByRole('dialog')
-    await user.click(
-      within(dialog).getByRole('button', { name: /^2\. Montant/ }),
-    )
+    await user.click(within(dialog).getByRole('button', { name: /^1\. \+ 15/ }))
     expect(
       within(dialog).getByRole('button', {
         name: 'Entrée d’argent, changer de signe',
@@ -1016,12 +1043,12 @@ describe('ManualTransactionSheet (editing)', () => {
     const { onOpenChange, actions } = renderSheet()
     const dialog = await screen.findByRole('dialog')
 
-    // Prépayé (#314): a tap chooses a term, back to the options, unsaved.
-    await user.click(within(dialog).getByRole('button', { name: /^Prépayé/ }))
+    // Abonnement › Payé d’avance (#314, #784): a tap chooses a term, back to the options, unsaved.
+    await user.click(within(dialog).getByRole('button', { name: /^Abonnement/ }))
     await user.click(within(dialog).getByRole('radio', { name: /^12 mois/ }))
     expect(currentStep(dialog)).toMatch(/^4\./)
     expect(
-      within(dialog).getByRole('button', { name: /^Prépayé/ }),
+      within(dialog).getByRole('button', { name: /^Abonnement/ }),
     ).toHaveTextContent('12 mois')
     await user.type(within(dialog).getByLabelText('Note'), 'Abonnement')
     expect(
@@ -1112,7 +1139,7 @@ describe('ManualTransactionSheet (editing)', () => {
     )
     expect(currentStep(dialog)).toMatch(/^4\./)
     expect(
-      within(dialog).getByRole('button', { name: /^Prépayé/ }),
+      within(dialog).getByRole('button', { name: /^Abonnement/ }),
     ).toBeInTheDocument()
   })
 
@@ -1229,7 +1256,7 @@ describe('ManualTransactionSheet with a meal-voucher card (#298)', () => {
       }),
     )
     // Over what is left: the most it can pay, « Suivant » greyed out.
-    await user.click(within(dialog).getByRole('button', { name: 'Retour' }))
+    await user.click(within(dialog).getByRole('button', { name: /^1\. / }))
     await user.clear(within(dialog).getByLabelText('Montant'))
     await user.type(within(dialog).getByLabelText('Montant'), '10,01')
     expect(within(dialog).getByText(/10 € max/)).toBeInTheDocument()
@@ -1238,7 +1265,7 @@ describe('ManualTransactionSheet with a meal-voucher card (#298)', () => {
     expect(
       within(dialog).getByRole('button', { name: 'Suivant' }),
     ).toBeDisabled()
-    await user.click(within(dialog).getByRole('button', { name: 'Retour' }))
+    await user.click(within(dialog).getByRole('button', { name: /^1\. / }))
     await user.clear(within(dialog).getByLabelText('Montant'))
     await user.type(within(dialog).getByLabelText('Montant'), '9,80')
     await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
@@ -1262,11 +1289,11 @@ describe('ManualTransactionSheet with a meal-voucher card (#298)', () => {
     const user = userEvent.setup()
     renderSheet({ initialKind: 'income' })
     const dialog = await screen.findByRole('dialog')
+    await user.type(within(dialog).getByLabelText('Montant'), '189')
+    await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
     await user.click(
       await within(dialog).findByRole('radio', { name: 'Titres-restaurant' }),
     )
-    await user.type(within(dialog).getByLabelText('Montant'), '189')
-    await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
     const creditedTo = await within(dialog).findByRole('radiogroup', {
       name: 'Crédité sur',
     })
@@ -1323,15 +1350,15 @@ describe('ManualTransactionSheet adding a transfer (#398)', () => {
     const dialog = await screen.findByRole('dialog', {
       name: 'Ajouter un virement',
     })
-    await user.click(
-      await within(dialog).findByRole('radio', { name: 'Épargne' }),
-    )
     await user.type(within(dialog).getByLabelText('Montant'), '100')
     // No sign to choose: the accounts say which way it goes.
     expect(
       within(dialog).queryByRole('button', { name: /changer de signe/ }),
     ).not.toBeInTheDocument()
     await user.click(within(dialog).getByRole('button', { name: 'Suivant' }))
+    await user.click(
+      await within(dialog).findByRole('radio', { name: 'Épargne' }),
+    )
     const from = within(dialog).getByRole('radiogroup', { name: 'Depuis' })
     await waitFor(() =>
       expect(

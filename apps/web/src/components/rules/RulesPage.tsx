@@ -162,8 +162,7 @@ export function RulesPage() {
         <EmptyState
           variant="page"
           icon={<WandSparklesIcon />}
-          title="Aucune règle pour l’instant"
-          description="Une règle classe toute seule les opérations dont le libellé contient un texte. Créez-en une ici, ou depuis une opération dont vous corrigez la catégorie."
+          title="Pas encore de règle"
           actions={
             <Button iconStart={<PlusIcon />} onClick={newRule}>
               Nouvelle règle

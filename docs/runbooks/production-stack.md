@@ -152,10 +152,9 @@ dc exec db psql -U "$(grep ^POSTGRES_USER= .env | cut -d= -f2)" finances   # SQL
 
 ## Email (SMTP)
 
-SMTP is optional in production:
+SMTP is **required** in production (#567): an account reaches no data until its email is verified by an emailed link, so the API refuses to start without `SMTP_HOST`. Only a server that sends no email on purpose (staging, previews, the pentest stack, a local run of the production images) sets `SMTP_OPTIONAL=true`; there nothing is sent and `/api/health` leaves SMTP out.
 
-- **Not configured** (`SMTP_HOST` empty): no email is sent. Sign-up skips the verification email, and "forgot password" sends nothing, so the password can't be reset by email. `/api/health` doesn't check SMTP, so an absent mail server never marks the stack unhealthy or rolls a deploy back.
-- **Configured**: `/api/health` checks the SMTP connection. While the SMTP server is unreachable, the API is reported unhealthy, and a deploy during that time is rolled back by `deploy.sh`. Use a reliable provider, or leave SMTP off.
+- **Configured**: `/api/health` checks the SMTP connection and reports an outage as degraded, never as unhealthy (#677): a mail outage never rolls a deploy back.
 
 `EMAIL_FROM` must be an address the SMTP provider accepts. Links in emails use `APP_URL`.
 

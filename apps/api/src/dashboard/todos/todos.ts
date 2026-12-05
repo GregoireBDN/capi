@@ -36,6 +36,7 @@ export type Todo =
   | { kind: 'renewal'; id: string; name: string; renewalDate: string }
   | { kind: 'subscriptions'; count: number }
   | { kind: 'values'; count: number }
+  | { kind: 'balances'; count: number }
 
 export type TodoKind = Todo['kind']
 
@@ -48,6 +49,7 @@ export const TODO_KINDS: readonly TodoKind[] = [
   'renewal',
   'subscriptions',
   'values',
+  'balances',
 ]
 
 export interface TodoInput {
@@ -77,10 +79,16 @@ export interface TodoInput {
   suggestedSubscriptions: number
   /** Investment accounts whose value is older than their update rhythm. */
   staleValues: number
+  /**
+   * « Solde seul » accounts (#775) whose typed balance is older than a month
+   * or missing: « Mes soldes » asks for them all at once.
+   */
+  staleBalances: number
 }
 
 /**
- * The things to do, most pressing first: a stale import (every figure
+ * The things to do, most pressing first: typed balances due (« Mes
+ * soldes », #775) and a stale import (every figure
  * below depends on it), last month to close, then the current month's
  * budget once it is, the review queue, repayments to link, prepaid renewals,
  * detected subscriptions to check and investment values to update. Empty
@@ -88,6 +96,10 @@ export interface TodoInput {
  */
 export function buildTodos(input: TodoInput): Todo[] {
   const todos: Todo[] = []
+  // Typed balances first, like an import: the totals depend on them.
+  if (input.staleBalances > 0) {
+    todos.push({ kind: 'balances', count: input.staleBalances })
+  }
   if (input.hasBankAccount) {
     if (input.dataUntil === null) {
       todos.push({ kind: 'import', dataUntil: null, ageDays: null })

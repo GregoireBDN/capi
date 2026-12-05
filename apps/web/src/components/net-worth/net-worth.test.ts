@@ -43,6 +43,7 @@ const account = (
   balanceDate: null,
   dataUntil: null,
   stale: false,
+  balanceOnly: false,
 })
 
 describe('netWorthSeries', () => {

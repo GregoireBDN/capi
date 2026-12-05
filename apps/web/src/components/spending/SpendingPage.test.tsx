@@ -1160,11 +1160,7 @@ describe('SpendingPage', () => {
     )
     renderPage({ month: '2026-11' })
 
-    expect(
-      await screen.findByText(
-        'Vos données s’arrêtent au 28 oct. : importez un relevé plus récent ou changez de mois.',
-      ),
-    ).toBeInTheDocument()
+    expect(await screen.findByText(/en novembre 2026$/)).toBeInTheDocument()
     expect(screen.queryByText(/vs octobre/)).not.toBeInTheDocument()
   })
 

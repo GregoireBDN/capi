@@ -626,6 +626,62 @@ describe.skipIf(!process.env.DATABASE_URL)('database rules (#367)', () => {
     })
   })
 
+  describe('accounts « Solde seul » (#775)', () => {
+    it('refuses « Solde seul » on an account that is not checking or savings', async () => {
+      await inRollback(async (tx) => {
+        await refused(tx, 'accounts_balance_only_bank', (nested) =>
+          account(nested, { type: 'brokerage', balanceOnly: true }),
+        )
+        await refused(tx, 'accounts_balance_only_bank', (nested) =>
+          account(nested, { type: 'meal_voucher', balanceOnly: true }),
+        )
+        await account(tx, { type: 'savings', balanceOnly: true })
+      })
+    })
+
+    it('refuses an import on a « Solde seul » account', async () => {
+      await inRollback(async (tx) => {
+        const typed = await account(tx, { balanceOnly: true })
+        await refused(tx, 'imports_not_balance_only', (nested) =>
+          bankImport(nested, typed.id),
+        )
+        const other = await account(tx)
+        const file = await bankImport(tx, other.id)
+        await refused(tx, 'imports_not_balance_only', (nested) =>
+          nested
+            .update(importsTable)
+            .set({ accountId: typed.id })
+            .where(eq(importsTable.id, file.id)),
+        )
+      })
+    })
+
+    it('refuses « Solde seul » on an account fed by imports, not the way back', async () => {
+      await inRollback(async (tx) => {
+        const imported = await account(tx)
+        await bankImport(tx, imported.id)
+        await refused(tx, 'accounts_balance_only_without_imports', (nested) =>
+          nested
+            .update(accountsTable)
+            .set({ balanceOnly: true })
+            .where(eq(accountsTable.id, imported.id)),
+        )
+        const typed = await account(tx, { balanceOnly: true })
+        await tx
+          .update(accountsTable)
+          .set({ balanceOnly: false })
+          .where(eq(accountsTable.id, typed.id))
+        // A hand-entered row doesn't stop it.
+        const fresh = await account(tx)
+        await tx.insert(transactionsTable).values(manualRow(fresh.id))
+        await tx
+          .update(accountsTable)
+          .set({ balanceOnly: true })
+          .where(eq(accountsTable.id, fresh.id))
+      })
+    })
+  })
+
   describe('crypto movements and transfers (#373)', () => {
     const DAY = new Date('2026-10-31T09:00:00Z')
 
