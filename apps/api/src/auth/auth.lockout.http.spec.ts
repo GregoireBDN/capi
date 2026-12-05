@@ -267,7 +267,8 @@ describe.skipIf(!process.env.DATABASE_URL)('Password lockout (HTTP)', () => {
       expect(posts[0].body).not.toMatch(/@|spray|198\.18/)
       securitySignals.reset()
     })
-  })
+    // 25 sign-ins, each with its proof of work and a bcrypt check.
+  }, 60_000)
 
   it('makes the next attempt wait from the 5th failure, whatever the IP', async () => {
     await withOwner(async () => {
