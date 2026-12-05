@@ -64,12 +64,6 @@ export function SettingsPage({ user }: { user: UserDto }) {
               title="Notifications"
             />
           )}
-          <SettingsLinkRow
-            to={ROUTES.settingsAppearance}
-            icon={SunMoonIcon}
-            tone="primary"
-            title="Apparence"
-          />
         </SettingsSection>
 
         {!admin && (
@@ -106,18 +100,24 @@ export function SettingsPage({ user }: { user: UserDto }) {
           </SettingsSection>
         )}
 
-        {/* In a browser tab only: from the installed app it means
-            nothing (#539). */}
-        {!standalone && (
-          <SettingsSection title="Application">
+        <SettingsSection title="Application">
+          <SettingsLinkRow
+            to={ROUTES.settingsAppearance}
+            icon={SunMoonIcon}
+            tone="info"
+            title="Apparence"
+          />
+          {/* In a browser tab only: from the installed app it means
+              nothing (#539). */}
+          {!standalone && (
             <SettingsLinkRow
               to={ROUTES.settingsInstall}
               icon={DownloadIcon}
               tone="info"
               title="Installer l’app"
             />
-          </SettingsSection>
-        )}
+          )}
+        </SettingsSection>
 
         {!admin && (
           <SettingsSection title="Accès">

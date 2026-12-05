@@ -136,7 +136,6 @@ describe('SettingsPage', () => {
       'Compte',
       'Sécurité',
       'Notifications',
-      'Apparence',
     ])
     for (const row of rows)
       expect(row.parentElement?.className).toContain('[&>li]:glass-card')
@@ -171,7 +170,7 @@ describe('SettingsPage', () => {
     const tints = [...moi.querySelectorAll('a > span[aria-hidden]')].map(
       (icon) => icon.className,
     )
-    expect(tints).toHaveLength(4)
+    expect(tints).toHaveLength(3)
     expect(new Set(tints).size).toBe(1)
   })
 
