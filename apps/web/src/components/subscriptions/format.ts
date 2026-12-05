@@ -231,6 +231,14 @@ export function formatPriceChange(
  * "12,99 € / mois", "~ 84,00 € / mois" for a variable amount; a prepaid
  * subscription (#314) by its monthly equivalent, "7,50 € / mois".
  */
+/** Charges a year per cadence, as the API counts them (`CADENCE_SPECS`). */
+export const CADENCE_PER_YEAR: Record<RecurringCadence, number> = {
+  weekly: 52,
+  monthly: 12,
+  quarterly: 4,
+  yearly: 1,
+}
+
 export function formatAmountPerPeriod(
   item: Pick<
     RecurringItemDto,

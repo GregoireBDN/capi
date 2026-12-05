@@ -37,6 +37,7 @@ import { EndRecurringSheet } from './EndRecurringSheet'
 import { RecurringEditor } from './RecurringEditor'
 import { monthlyShare, RecurringList } from './RecurringList'
 import { RenewalReminders } from './RenewalReminders'
+import { SECTION_COLORS } from './SectionTiles'
 import { countedItems, RecurringSummary } from './RecurringSummary'
 import { SuggestionsSection } from './SuggestionsSection'
 
@@ -220,6 +221,7 @@ export function SubscriptionsPage() {
             <section aria-label="Opérations récurrentes" className="space-y-5">
               <RecurringList
                 title="Abonnements"
+                color={SECTION_COLORS.subscription}
                 items={groups.subscriptions}
                 today={today}
                 onEdit={setEditing}
@@ -227,6 +229,7 @@ export function SubscriptionsPage() {
               />
               <RecurringList
                 title="Autres charges fixes"
+                color={SECTION_COLORS.fixed}
                 items={groups.fixed}
                 today={today}
                 onEdit={setEditing}
@@ -234,6 +237,7 @@ export function SubscriptionsPage() {
               />
               <RecurringList
                 title="Charges variables"
+                color={SECTION_COLORS.variable}
                 items={groups.variable}
                 today={today}
                 onEdit={setEditing}

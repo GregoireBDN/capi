@@ -373,6 +373,85 @@ describe.skipIf(!process.env.DATABASE_URL)(
       })
     })
 
+    it('moves a fixed cost into the subscriptions, category untouched (#767)', async () => {
+      await withFixture(async (f) => {
+        await f.insert(
+          monthly('2026-10-03', 4, {
+            rawLabel: 'PRLV SEPA ASSUREUR EXEMPLE',
+            amountCents: -6_000,
+          }),
+        )
+        await f.service.detect(TODAY)
+        const [item] = await f.service.list()
+        await f.service.confirm([item.id])
+        const moved = await f.service.update(item.id, {
+          categoryId: f.rent,
+          isSubscription: true,
+        })
+        expect(moved).toMatchObject({
+          categoryId: f.rent,
+          isSubscription: true,
+          isFixedCost: true,
+        })
+        expect(
+          (await f.service.summary(TODAY)).debits.subscriptions.count,
+        ).toBe(1)
+        // A detection run keeps the owner's choice.
+        await f.service.detect(TODAY)
+        expect((await f.service.list())[0].isSubscription).toBe(true)
+        // Not a fixed cost any more: not a subscription either.
+        const variable = await f.service.update(item.id, { isFixedCost: false })
+        expect(variable).toMatchObject({
+          isSubscription: false,
+          isFixedCost: false,
+        })
+        await expect(
+          f.service.update(item.id, {
+            isSubscription: true,
+            isFixedCost: false,
+          }),
+        ).rejects.toBeInstanceOf(BadRequestException)
+      })
+    })
+
+    it('uses the owner amount instead of the detected one (#767)', async () => {
+      await withFixture(async (f) => {
+        await f.insert(
+          monthly('2026-10-03', 4, {
+            rawLabel: 'PRLV SEPA OPERATEUR EXEMPLE',
+            amountCents: -3_261,
+          }),
+        )
+        await f.service.detect(TODAY)
+        const [item] = await f.service.list()
+        await f.service.confirm([item.id])
+        const set = await f.service.update(item.id, { amountCents: 2_999 })
+        expect(set).toMatchObject({
+          amountOverrideCents: 2_999,
+          detectedAmountCents: 3_261,
+          typicalAmountCents: 2_999,
+          amountType: 'fixed',
+          monthlyEquivalentCents: 2_999,
+          yearlyCostCents: 2_999 * 12,
+        })
+        // A detection run keeps it.
+        await f.service.detect(TODAY)
+        expect((await f.service.list())[0].typicalAmountCents).toBe(2_999)
+        // Prepaid: priced by its payment, the owner amount goes.
+        await expect(
+          f.service.update(item.id, { termMonths: 12, amountCents: 2_999 }),
+        ).rejects.toBeInstanceOf(BadRequestException)
+        const cleared = await f.service.update(item.id, { amountCents: null })
+        expect(cleared).toMatchObject({
+          amountOverrideCents: null,
+          typicalAmountCents: 3_261,
+        })
+        await f.service.update(item.id, { amountCents: 2_999 })
+        const prepaid = await f.service.update(item.id, { termMonths: 12 })
+        expect(prepaid.amountOverrideCents).toBeNull()
+      })
+    })
+
     it('validates updates', async () => {
       await withFixture(async (f) => {
         await expect(

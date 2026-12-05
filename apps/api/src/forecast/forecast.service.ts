@@ -18,9 +18,8 @@ import { monthEnd, shiftMonth } from '#/dashboard/calendar'
 import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
 import { transactionLinesView, transactionsTable } from '#/database/schema'
-import { normalizeLabel } from '#/imports/normalize/label'
 import { daysBetween, maxDate, todayInParis } from '#/recurring/dates'
-import { seriesKey } from '#/recurring/detect'
+import { seriesKey, seriesMerchantKey } from '#/recurring/detect'
 import { OwedService } from '#/owed/owed.service'
 import { RecurringService } from '#/recurring/recurring.service'
 import {
@@ -332,7 +331,7 @@ export class ForecastService {
       )
     let spentCents = 0
     for (const row of rows) {
-      const { merchantKey } = normalizeLabel(row.rawLabel, row.amountCents)
+      const merchantKey = seriesMerchantKey(row.rawLabel, row.amountCents)
       const direction = row.amountCents < 0 ? 'debit' : 'credit'
       if (
         merchantKey &&
@@ -385,7 +384,7 @@ export class ForecastService {
       )
     let spentCents = 0
     for (const row of rows) {
-      const { merchantKey } = normalizeLabel(row.rawLabel, row.amountCents)
+      const merchantKey = seriesMerchantKey(row.rawLabel, row.amountCents)
       const direction = row.amountCents < 0 ? 'debit' : 'credit'
       if (
         merchantKey &&

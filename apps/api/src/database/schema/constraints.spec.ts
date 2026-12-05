@@ -498,6 +498,46 @@ describe.skipIf(!process.env.DATABASE_URL)('database rules (#367)', () => {
   })
 
   describe('recurring items', () => {
+    it('refuses a subscription that is not a fixed cost (#767)', async () => {
+      await inRollback(async (tx) => {
+        const checking = await account(tx)
+        await refused(
+          tx,
+          'recurring_items_subscription_is_fixed_cost',
+          (nested) =>
+            nested.insert(recurringItemsTable).values(
+              recurringItem(checking.id, {
+                isSubscription: true,
+                isFixedCost: false,
+              }),
+            ),
+        )
+      })
+    })
+
+    it('refuses an owner amount of zero, or on a prepaid item (#767)', async () => {
+      await inRollback(async (tx) => {
+        const checking = await account(tx)
+        await refused(tx, 'recurring_items_amount_positive', (nested) =>
+          nested
+            .insert(recurringItemsTable)
+            .values(recurringItem(checking.id, { amountCents: 0 })),
+        )
+        await refused(tx, 'recurring_items_amount_not_prepaid', (nested) =>
+          nested.insert(recurringItemsTable).values(
+            recurringItem(checking.id, {
+              amountCents: 2_999,
+              termMonths: 12,
+            }),
+          ),
+        )
+        // An owner amount on an item charged every period is kept.
+        await tx
+          .insert(recurringItemsTable)
+          .values(recurringItem(checking.id, { amountCents: 2_999 }))
+      })
+    })
+
     it('refuses an end date on an item that is not confirmed', async () => {
       await inRollback(async (tx) => {
         const checking = await account(tx)

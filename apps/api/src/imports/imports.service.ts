@@ -67,7 +67,7 @@ import {
   missingExpected,
   unmatchedInPeriod,
 } from '#/imports/reconcile/manual-match'
-import { normalizeLabel } from '#/imports/normalize/label'
+import { seriesMerchantKey } from '#/recurring/detect'
 import {
   loadManualExpenses,
   noteFromManual,
@@ -286,8 +286,8 @@ export class ImportsService {
           row.status === 'new'
             ? {
                 ...row,
-                merchantKey: normalizeLabel(row.rawLabel, row.amountCents)
-                  .merchantKey,
+                // The key of its recurring series (#773).
+                merchantKey: seriesMerchantKey(row.rawLabel, row.amountCents),
               }
             : null,
         ),
@@ -370,10 +370,9 @@ export class ImportsService {
       await this.flagYearlyFees(tx, insertedIds)
       // The user's months in a shared budget (#562): the other sees them
       // without waiting for the user's next visit.
-      await this.sharedBudgets?.syncAll(
-        tx,
-        [...new Set(toInsert.map((row) => row.bookingDate.slice(0, 7)))],
-      )
+      await this.sharedBudgets?.syncAll(tx, [
+        ...new Set(toInsert.map((row) => row.bookingDate.slice(0, 7))),
+      ])
 
       const previewDuplicates = rows.filter(
         (row) => row.status === 'duplicate',
@@ -1081,7 +1080,10 @@ export class ImportsService {
             rows: preview.rows.map(({ dedupeHash: _hash, ...row }) => ({
               ...row,
               manualMatch: row.manualMatch
-                ? { ...row.manualMatch, expected: row.manualMatch.expected ?? null }
+                ? {
+                    ...row.manualMatch,
+                    expected: row.manualMatch.expected ?? null,
+                  }
                 : null,
               fixedFrom: row.fixedFrom ? issueDto(row.fixedFrom) : null,
             })),

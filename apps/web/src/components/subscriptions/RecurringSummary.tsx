@@ -5,6 +5,7 @@ import { formatCents } from '#/lib/money'
 import type { RecurringGroups } from './format'
 import { formatDayMonth, upcomingDebits } from './format'
 import { Monogram } from './RecurringAvatar'
+import { SECTION_COLORS } from './SectionTiles'
 
 export interface RecurringPart {
   key: 'subscriptions' | 'fixed' | 'variable'
@@ -13,6 +14,13 @@ export interface RecurringPart {
   /** Yearly / 12, rounded: what the section header shows. */
   monthlyCents: number
 }
+
+/** The section of each part of the total (#767). */
+const PART_SECTIONS = {
+  subscriptions: 'subscription',
+  fixed: 'fixed',
+  variable: 'variable',
+} as const
 
 /** Items still counted: active and not cancelled as of today. */
 export function countedItems(items: readonly RecurringItemDto[]) {
@@ -72,6 +80,24 @@ export function RecurringSummary({
       label="Chaque mois"
       value={formatCents(monthlyCents)}
     >
+      {parts.length > 1 && (
+        // The three parts in their colours (#767), like the sections below.
+        <div
+          aria-hidden="true"
+          className="flex h-2 gap-0.5 overflow-hidden rounded-full"
+        >
+          {parts.map((part) => (
+            <span
+              key={part.key}
+              className="h-full"
+              style={{
+                width: `${(part.monthlyCents / Math.max(monthlyCents, 1)) * 100}%`,
+                backgroundColor: SECTION_COLORS[PART_SECTIONS[part.key]],
+              }}
+            />
+          ))}
+        </div>
+      )}
       {upcoming.length > 0 && (
         // Scrolls inside the card, never the page (320px). `relative` keeps
         // each item's `sr-only` text inside the scroller: positioned against

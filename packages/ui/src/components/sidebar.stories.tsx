@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import {
+  ChartPieIcon,
   ArrowRightLeftIcon,
   FileUpIcon,
   HomeIcon,
@@ -11,7 +12,6 @@ import {
   RepeatIcon,
   SearchIcon,
   SettingsIcon,
-  TargetIcon,
 } from 'lucide-react'
 import type * as React from 'react'
 import { expect, userEvent, waitFor } from 'storybook/test'
@@ -119,7 +119,7 @@ const appItems = [
   { title: 'Mouvements', icon: ArrowRightLeftIcon },
   { title: 'Opérations', icon: ListIcon },
   { title: 'À revoir', icon: InboxIcon },
-  { title: 'Budget', icon: TargetIcon },
+  { title: 'Budget', icon: ChartPieIcon },
   { title: 'Abonnements', icon: RepeatIcon },
   { title: 'Épargne', icon: PiggyBankIcon },
   { title: 'Comptes', icon: LandmarkIcon },

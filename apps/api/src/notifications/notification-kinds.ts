@@ -44,8 +44,25 @@ export interface NotificationKindDefinition {
   urgent: boolean
   defaultEnabled: boolean
   defaultChannel: NotificationChannel
-  /** A reminder: its default time (minutes after midnight) and days. */
-  reminder?: { defaultAtMinute: number; defaultDays: number }
+  /**
+   * A reminder: its default time (minutes after midnight) and days; with
+   * `defaultDayOfMonth`, monthly instead (#724): from that day of the month
+   * on, at its time, until it went once.
+   */
+  reminder?: {
+    defaultAtMinute: number
+    defaultDays: number
+    defaultDayOfMonth?: number
+  }
+  /**
+   * Checked once a day at the digest's time and sent with it when the
+   * digest is on (#724); no time of its own.
+   */
+  atDigest?: boolean
+  /** « Relevé à importer » (#724): after how many days, this default. */
+  staleAfterDays?: number
+  /** « Opérations à revoir » (#724): from how many, this default. */
+  minCount?: number
   /**
    * Offers « Seulement si je n'ai rien noté aujourd'hui » (#723), with this
    * default; absent = no such option.
@@ -86,14 +103,41 @@ export const NOTIFICATION_KINDS: Readonly<
     reminder: { defaultAtMinute: 21 * 60, defaultDays: EVERY_DAY },
     onlyIfNothingNoted: true,
   }),
+  // #724: from the dashboard's « À faire », each once per occurrence.
   statement_to_import: later('reminders', true, {
+    live: true,
     reminder: { defaultAtMinute: 10 * 60, defaultDays: SATURDAY },
+    staleAfterDays: 7,
   }),
-  close_month: later('reminders', true),
-  prepare_budget: later('reminders', false),
-  to_review: later('reminders', false),
-  investment_values: later('reminders', false),
-  repayments_to_link: later('reminders', false),
+  close_month: later('reminders', true, {
+    live: true,
+    reminder: {
+      defaultAtMinute: 10 * 60,
+      defaultDays: EVERY_DAY,
+      defaultDayOfMonth: 3,
+    },
+  }),
+  prepare_budget: later('reminders', false, {
+    live: true,
+    reminder: { defaultAtMinute: 10 * 60, defaultDays: EVERY_DAY },
+  }),
+  to_review: later('reminders', false, {
+    live: true,
+    atDigest: true,
+    minCount: 1,
+  }),
+  investment_values: later('reminders', false, {
+    live: true,
+    reminder: {
+      defaultAtMinute: 10 * 60,
+      defaultDays: EVERY_DAY,
+      defaultDayOfMonth: 1,
+    },
+  }),
+  repayments_to_link: later('reminders', false, {
+    live: true,
+    atDigest: true,
+  }),
   // Budget et soldes
   budget_almost_reached: later('budget', false),
   budget_over: later('budget', true),
@@ -161,3 +205,10 @@ export const NOTIFICATION_KINDS: Readonly<
 
 /** Nest token of the catalogue, replaced by the specs. */
 export const NOTIFICATION_CATALOGUE = Symbol('NOTIFICATION_CATALOGUE')
+
+/** « Relevé à importer » (#724): the delays offered, in days. */
+export const STALE_AFTER_DAYS_CHOICES = [7, 14, 30] as const
+/** « Opérations à revoir » (#724): the thresholds offered. */
+export const MIN_COUNT_CHOICES = [1, 10] as const
+/** A monthly reminder's day: 1 to 28, so that every month has it. */
+export const LAST_DAY_OF_MONTH = 28

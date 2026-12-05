@@ -8,17 +8,10 @@ import {
   ENCRYPTED_COLUMNS,
   encryptedColumnName,
 } from '#/database/schema/encrypted'
+import { extraFiles, NOT_EXPORTED } from './account-and-shared'
 import { zip, type ZipEntry } from './zip'
 
-/**
- * Private tables left out of the archive, with why: state of the wallet
- * sync that the app rebuilds by itself, nothing the user typed or imported.
- */
-export const LEFT_OUT_TABLES: Record<string, string> = {
-  crypto_bitcoin_scans: 'progress of the wallet sync, rebuilt by the next one',
-  crypto_bitcoin_scan_addresses:
-    'balances read address by address by the wallet sync, rebuilt by it',
-}
+export { NOT_EXPORTED }
 
 /**
  * Columns left out: `user_id` (the same on every row) and a wallet's public
@@ -122,6 +115,13 @@ export class DataExportService {
     }
     const securities = await this.securitiesCsv()
     entries.push({ path: 'tables/securities.csv', content: securities })
+    for (const file of extraFiles(now)) {
+      const data = await this.db.execute<Record<string, string | null>>(
+        file.query,
+      )
+      rows += data.length
+      entries.push({ path: file.path, content: rowsCsv(file.tables[0], data) })
+    }
 
     const statements = await this.bankStatements()
     entries.push(...statements)
@@ -142,7 +142,7 @@ export class DataExportService {
 
   /**
    * Tables holding the user's rows: row-level security forced and a
-   * `user_id` (ADR 0009), less `LEFT_OUT_TABLES`. Read from the catalog, so
+   * `user_id` (ADR 0009), less those `NOT_EXPORTED`. Read from the catalog, so
    * a new private table is exported without anyone thinking of it.
    */
   async privateTables(): Promise<string[]> {
@@ -158,7 +158,7 @@ export class DataExportService {
                         and not a.attisdropped)
        order by c.relname
     `)
-    return tables.map((t) => t.name).filter((t) => !(t in LEFT_OUT_TABLES))
+    return tables.map((t) => t.name).filter((t) => !(t in NOT_EXPORTED))
   }
 
   private async columns(table: string): Promise<Column[]> {
@@ -313,6 +313,30 @@ export class DataExportService {
   }
 }
 
+/**
+ * Rows read as text into a CSV, in the order of their columns: a name
+ * ending in `_cents` is written in euros (`_eur`), an encrypted column of
+ * `table` in clear.
+ */
+function rowsCsv(
+  table: string,
+  rows: Record<string, string | null>[] & { columns?: { name: string }[] },
+) {
+  // The driver names the columns even when no row came back.
+  const names = rows.columns?.map((c) => c.name) ?? Object.keys(rows[0] ?? {})
+  const columns: Column[] = names.map((name) => ({
+    name,
+    type: name.endsWith('_cents') ? 'bigint' : 'text',
+  }))
+  if (columns.length === 0) return ''
+  return toCsv([
+    columns.map((c) => text(headerName(c))),
+    ...rows.map((row) =>
+      columns.map((c) => cell(c, readable(table, c.name, row[c.name]))),
+    ),
+  ])
+}
+
 const isInteger = (type: string) =>
   type === 'bigint' || type === 'integer' || type === 'smallint'
 
@@ -362,7 +386,11 @@ function readme(today: string): string {
     'releves/         les lignes bancaires de chaque compte courant ou livret, au',
     '                 format standard de Capi (date;amount;label;balance) :',
     '                 Relevés > importer le fichier dans le même compte.',
-    'tables/          chaque table, telle que Capi la garde (une ligne par ligne).',
+    'tables/          chaque table, telle que Capi la garde (une ligne par ligne) ;',
+    '                 pour les tables partagées avec un proche (liens, dépenses,',
+    '                 budgets partagés), votre côté seulement.',
+    'compte/          votre profil, vos clés d’accès, sessions ouvertes, jetons',
+    '                 d’accès et accès de Claude, et ce qu’ils ont appelé.',
     '',
     'Fichiers CSV séparés par « ; », encodés en UTF-8. Les montants sont en euros,',
     'virgule décimale (colonnes *_eur). Un texte qui commencerait par = + - ou @',
