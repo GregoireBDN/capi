@@ -2,7 +2,7 @@ import { Slot } from 'radix-ui'
 import * as React from 'react'
 
 import { cn } from '../lib/utils'
-import { NotificationCount } from './notification-badge'
+import { NotificationDot } from './notification-badge'
 
 /* ============================================================================
  * TYPES
@@ -17,7 +17,7 @@ type TabBarLinkProps = Omit<React.ComponentProps<'a'>, 'children'> & {
   label: string
   /** The page shown, or one reached from this tab: light blue, `aria-current`. */
   active?: boolean
-  /** Something waiting behind the tab (« À revoir »): a count on the icon, hidden at 0. */
+  /** Something waiting behind the tab (« À revoir »): a dot on the icon, the count said to screen readers, hidden at 0. */
   count?: number
   /** What the count counts, for screen readers (« opérations à revoir »). */
   countLabel?: string
@@ -166,8 +166,8 @@ function TabBarEdge() {
  * One place: its icon alone (26px; the owner's ask, 2026-12-05), its name
  * for screen readers only, the whole height of the capsule to the touch.
  * The current one, on the pill, has its icon in primary; the others are in
- * the text colour. A count sits astride the
- * icon's top-right corner (`NotificationCount`).
+ * the text colour. Something waiting shows as a dot astride the icon's
+ * top-right corner (`NotificationDot`), its count said to screen readers.
  */
 function TabBarLink({
   icon,
@@ -189,11 +189,12 @@ function TabBarLink({
       >
         {icon}
         {count !== undefined && count > 0 && (
-          <NotificationCount
-            value={count}
-            label={countLabel ?? ''}
-            radius="13px"
-            className="ring-glass-panel"
+          // A dot, no number (the owner's ask, 2026-12-05): the count
+          // is for screen readers.
+          <NotificationDot
+            label={`${count} ${countLabel ?? ''}`.trim()}
+            box="26px"
+            className="[&>span:first-child]:ring-glass-panel"
           />
         )}
       </span>

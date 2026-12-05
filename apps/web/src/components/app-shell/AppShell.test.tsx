@@ -357,7 +357,7 @@ describe('App shell sidebar (< md)', () => {
     // Icons alone, each named for screen readers (2026-12-05).
     expect(links.map((link) => link.textContent)).toEqual([
       'Accueil',
-      'Mouvements',
+      expect.stringMatching(/Mouvements$/),
       'Budget',
       'Menu',
     ])
@@ -373,8 +373,14 @@ describe('App shell sidebar (< md)', () => {
     ).toBeInTheDocument()
     // Accueil is current on the dashboard.
     expect(links[0]).toHaveAttribute('aria-current', 'page')
-    // No « À revoir » count in the bar (the owner's ask, 2026-12-05).
-    expect(within(links[1]).queryByText('12')).not.toBeInTheDocument()
+    // « À revoir »: a dot on Mouvements, its count for screen readers only
+    // (the owner's ask, 2026-12-05).
+    expect(
+      await within(links[1]).findByText('12 opérations à revoir'),
+    ).toHaveClass('sr-only')
+    expect(
+      links[1].querySelector('[data-slot=notification-dot]'),
+    ).toBeInTheDocument()
   })
 
   it('gives the admin account Utilisateurs and Réglages, nothing to add (#704)', async () => {
