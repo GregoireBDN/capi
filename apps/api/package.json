@@ -53,6 +53,7 @@
     "drizzle-zod": "^0.8.3",
     "nestjs-pino": "^4.6.1",
     "nodemailer": "10.1.4",
+    "pdfjs-dist": "6.5.438",
     "pino-http": "^11.0.0",
     "postgres": "^3.4.9",
     "react": "^19.2.0",
