@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common'
 import { AuthModule } from '#/auth/auth.module'
+import { FriendNoticesService } from './friend-notices.service'
 import { NotificationSettingsService } from './notification-settings.service'
 import { NotificationsController } from './notifications.controller'
 import { NotificationsJob } from './notifications.job'
@@ -18,6 +19,7 @@ import { WebPushService } from './web-push.service'
     NotificationSettingsService,
     NotificationsJob,
     NoteMyDayReminder,
+    FriendNoticesService,
   ],
   exports: [NotificationsService, NotificationsJob],
 })
