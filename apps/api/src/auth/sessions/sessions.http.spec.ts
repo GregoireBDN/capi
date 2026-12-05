@@ -15,7 +15,7 @@ import { SESSION_MAX_LIFETIME_MS } from '#/auth/auth.constants'
 import { createFastifyAdapter } from '#/config/fastify-adapter'
 import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
-import { usersTable } from '#/user/user.schema'
+import { acceptedTerms, usersTable } from '#/user/user.schema'
 import { REUSE_LISTED_FOR_MS } from './sessions.service'
 
 /**
@@ -170,6 +170,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Sessions list (HTTP)', () => {
         const [owner] = await tx
           .insert(usersTable)
           .values({
+            ...acceptedTerms(),
             email: EMAIL,
             name: 'Owner Test',
             passwordHash,

@@ -572,8 +572,15 @@
     {
       "idx": 81,
       "version": "7",
-      "when": 1796456680303,
-      "tag": "0081_password_sign_in_attempts",
+      "when": 1796457140214,
+      "tag": "0081_terms_acceptance",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1796458704126,
+      "tag": "0082_password_sign_in_attempts",
       "breakpoints": true
     }
   ]

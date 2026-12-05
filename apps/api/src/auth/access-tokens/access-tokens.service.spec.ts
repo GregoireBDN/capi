@@ -12,6 +12,7 @@ import {
 } from '#/database/schema'
 import { MAX_ACTIVE_ACCESS_TOKENS } from './access-tokens.constants'
 import { AccessTokensService, hashAccessToken } from './access-tokens.service'
+import { acceptedTerms } from '#/user/user.schema'
 
 /**
  * Integration checks against the dedicated test database (see
@@ -52,7 +53,11 @@ describe.skipIf(!process.env.DATABASE_URL)(
         .transaction(async (tx) => {
           const [user] = await tx
             .insert(usersTable)
-            .values({ email: 'owner@example.test', name: 'Owner' })
+            .values({
+              ...acceptedTerms(),
+              email: 'owner@example.test',
+              name: 'Owner',
+            })
             .returning()
           await fn({
             tx,
@@ -175,7 +180,11 @@ describe.skipIf(!process.env.DATABASE_URL)(
       await inRollback(async ({ tx, tokens, userId }) => {
         const [other] = await tx
           .insert(usersTable)
-          .values({ email: 'other@example.test', name: 'Other' })
+          .values({
+            ...acceptedTerms(),
+            email: 'other@example.test',
+            name: 'Other',
+          })
           .returning()
         const { id, token } = await tokens.create(
           userId,
@@ -209,7 +218,11 @@ describe.skipIf(!process.env.DATABASE_URL)(
       await inRollback(async ({ tx, tokens, userId }) => {
         const [other] = await tx
           .insert(usersTable)
-          .values({ email: 'other@example.test', name: 'Other' })
+          .values({
+            ...acceptedTerms(),
+            email: 'other@example.test',
+            name: 'Other',
+          })
           .returning()
         const { id } = await tokens.create(
           userId,

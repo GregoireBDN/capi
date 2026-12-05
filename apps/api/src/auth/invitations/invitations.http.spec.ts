@@ -17,7 +17,8 @@ import { DatabaseService } from '#/database/database.service'
 import { EmailService } from '#/email/email.service'
 import * as schema from '#/database/schema'
 import { THROTTLE_LIMITS } from '#/throttle.config'
-import { usersTable } from '#/user/user.schema'
+import { TERMS_VERSION } from '#/legal/terms-version'
+import { acceptedTerms, usersTable } from '#/user/user.schema'
 import { instanceClaimTable } from '#/auth/auth.schema'
 import { invitationsTable } from './invitations.schema'
 
@@ -151,12 +152,14 @@ describe.skipIf(!process.env.DATABASE_URL)('Invitations (HTTP)', () => {
           .insert(usersTable)
           .values([
             {
+              ...acceptedTerms(),
               email: 'admin@example.test',
               name: 'Admin Test',
               passwordHash: 'synthetic-password-hash',
               role: 'admin',
             },
             {
+              ...acceptedTerms(),
               email: 'user@example.test',
               name: 'User Test',
               passwordHash: 'synthetic-password-hash',
@@ -342,6 +345,9 @@ describe.skipIf(!process.env.DATABASE_URL)('Invitations (HTTP)', () => {
           .where(eq(usersTable.email, 'friend@example.test'))
         expect(friend).toMatchObject({ status: 'active', name: 'Ami' })
         expect(friend.emailVerifiedAt).not.toBeNull()
+        // Accepting the invitation accepts the current terms (#761).
+        expect(friend.termsVersion).toBe(TERMS_VERSION)
+        expect(friend.termsAcceptedAt).not.toBeNull()
         // #678: the welcome email, once, to the new account.
         expect(welcomed).toEqual([{ to: 'friend@example.test', name: 'Ami' }])
 
@@ -521,16 +527,29 @@ describe.skipIf(!process.env.DATABASE_URL)('Invitations (HTTP)', () => {
               role: usersTable.role,
               status: usersTable.status,
               passwordHash: usersTable.passwordHash,
+              termsVersion: usersTable.termsVersion,
+              termsAcceptedAt: usersTable.termsAcceptedAt,
             })
             .from(usersTable)
             .orderBy(usersTable.role)
+          // Signing up accepts the current terms (#761), on both accounts.
+          const terms = {
+            termsVersion: TERMS_VERSION,
+            termsAcceptedAt: expect.any(Date),
+          }
           expect(created).toMatchObject([
             {
               email: 'first+admin@example.test',
               role: 'admin',
               status: 'active',
+              ...terms,
             },
-            { email: 'first@example.test', role: 'user', status: 'active' },
+            {
+              email: 'first@example.test',
+              role: 'user',
+              status: 'active',
+              ...terms,
+            },
           ])
           // The same password signs in to both.
           expect(created[0].passwordHash).toBe(created[1].passwordHash)

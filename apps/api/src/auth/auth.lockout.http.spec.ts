@@ -29,7 +29,7 @@ import { env } from '#/config/env'
 import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
 import { EmailService } from '#/email/email.service'
-import { usersTable } from '#/user/user.schema'
+import { acceptedTerms, usersTable } from '#/user/user.schema'
 
 /**
  * Per-address password lockout (#565) through the real Nest + Fastify stack
@@ -194,6 +194,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Password lockout (HTTP)', () => {
         const [user] = await tx
           .insert(usersTable)
           .values({
+            ...acceptedTerms(),
             email: EMAIL,
             name: 'Owner Test',
             passwordHash,

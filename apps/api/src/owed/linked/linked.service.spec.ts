@@ -23,6 +23,7 @@ import { RecurringService } from '#/recurring/recurring.service'
 import { TransactionsService } from '#/transactions/transactions.service'
 import { OwedService } from '../owed.service'
 import { LinkedService } from './linked.service'
+import { acceptedTerms } from '#/user/user.schema'
 
 /**
  * A contact linked to a Capi user (#561), two users in one rolled-back
@@ -82,7 +83,7 @@ describe.skipIf(!process.env.DATABASE_URL)('LinkedService (database)', () => {
         const alexId = await asSpecOwner(tx)
         const [samUser] = await tx
           .insert(usersTable)
-          .values({ email: SAM_EMAIL, name: 'Sam Fictif' })
+          .values({ ...acceptedTerms(), email: SAM_EMAIL, name: 'Sam Fictif' })
           .returning({ id: usersTable.id })
         const side = (id: string): Side => {
           const database = { db: tx } as never
@@ -518,7 +519,11 @@ describe.skipIf(!process.env.DATABASE_URL)('LinkedService (database)', () => {
         // A third user reads neither.
         const [third] = await tx
           .insert(usersTable)
-          .values({ email: 'tiers@capi.test', name: 'Tiers' })
+          .values({
+            ...acceptedTerms(),
+            email: 'tiers@capi.test',
+            name: 'Tiers',
+          })
           .returning({ id: usersTable.id })
         await setOwner(tx, third.id)
         expect(await tx.select().from(sharedClaimsTable)).toEqual([])
@@ -587,7 +592,11 @@ describe.skipIf(!process.env.DATABASE_URL)('LinkedService (database)', () => {
           // A claim joins the two members of an accepted link only.
           const [third] = await tx
             .insert(usersTable)
-            .values({ email: 'tiers@capi.test', name: 'Tiers' })
+            .values({
+              ...acceptedTerms(),
+              email: 'tiers@capi.test',
+              name: 'Tiers',
+            })
             .returning({ id: usersTable.id })
           await refused(tx, '23514', (t) =>
             t.insert(sharedClaimsTable).values({

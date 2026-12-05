@@ -26,6 +26,7 @@ import {
   NOTE_MY_DAY_URL,
   NoteMyDayReminder,
 } from './note-my-day.reminder'
+import { acceptedTerms } from '#/user/user.schema'
 
 /**
  * « Noter ma journée » (#723) against the test database, with the real
@@ -273,7 +274,11 @@ describe.skipIf(!process.env.DATABASE_URL)('NoteMyDayReminder', () => {
       const owner = await asSpecOwner(tx)
       const [friend] = await tx
         .insert(usersTable)
-        .values({ email: 'ami@capi.test', name: 'Ami fictif' })
+        .values({
+          ...acceptedTerms(),
+          email: 'ami@capi.test',
+          name: 'Ami fictif',
+        })
         .returning({ id: usersTable.id })
       await setOwner(tx, friend.id)
       await tx.insert(pushSubscriptionsTable).values(device('ami'))

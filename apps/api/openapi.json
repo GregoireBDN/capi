@@ -1993,6 +1993,37 @@
         ]
       }
     },
+    "/api/profile/terms": {
+      "post": {
+        "description": "Shown once when the terms changed since the user accepted them (`termsToAccept`). Idempotent: the first date of a version stays.",
+        "operationId": "ProfileController_acceptTerms",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Accept the current terms of use (#761)",
+        "tags": [
+          "Profile"
+        ]
+      }
+    },
     "/api/data-export/summary": {
       "get": {
         "operationId": "DataExportController_summary",
@@ -12564,6 +12595,9 @@
             "format": "date-time",
             "nullable": true
           },
+          "termsToAccept": {
+            "type": "boolean"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -12579,6 +12613,7 @@
           "name",
           "theme",
           "role",
+          "termsToAccept",
           "createdAt",
           "updatedAt"
         ]

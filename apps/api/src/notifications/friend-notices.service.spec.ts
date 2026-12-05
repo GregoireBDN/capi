@@ -24,6 +24,7 @@ import type { NotificationMessage } from './notification-kinds'
 import { NOTIFICATION_KINDS } from './notification-kinds'
 import { isSafeNotificationText } from './notification-text'
 import type { NotificationsService } from './notifications.service'
+import { acceptedTerms } from '#/user/user.schema'
 
 /**
  * What a linked friend did reaches the other in their own session (#580):
@@ -77,7 +78,11 @@ describe.skipIf(!process.env.DATABASE_URL)(
           const alexId = await asSpecOwner(tx)
           const [sam] = await tx
             .insert(usersTable)
-            .values({ email: 'sam@capi.test', name: 'Sam Fictif' })
+            .values({
+              ...acceptedTerms(),
+              email: 'sam@capi.test',
+              name: 'Sam Fictif',
+            })
             .returning({ id: usersTable.id })
           const asAlex = () => setOwner(tx, alexId)
           const asSam = () => setOwner(tx, sam.id)
@@ -392,7 +397,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
           )
           const [stranger] = await tx
             .insert(usersTable)
-            .values({ email: 'zoe@capi.test', name: 'Zoé' })
+            .values({ ...acceptedTerms(), email: 'zoe@capi.test', name: 'Zoé' })
             .returning()
           await refused(tx, (t) =>
             t.insert(friendNoticesTable).values({
