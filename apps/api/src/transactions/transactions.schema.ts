@@ -26,6 +26,7 @@ import { coreColumns } from '#/database/schema/core.schema'
 import { importsTable } from '#/imports/imports.schema'
 import { recurringItemsTable } from '#/recurring/recurring.schema'
 import { contactsTable } from '#/owed/contacts.schema'
+import { encryptedText } from '#/database/schema/encrypted'
 
 export const transactionsTable = pgTable(
   'transactions',
@@ -68,7 +69,7 @@ export const transactionsTable = pgTable(
     needsReview: boolean('needs_review').notNull().default(false),
     /** Exceptional expense or income, excluded from monthly averages. */
     isOneOff: boolean('is_one_off').notNull().default(false),
-    note: text('note'),
+    note: encryptedText('transactions', 'note'),
     /**
      * The owner's other account a `transfer` goes to (money out) or comes
      * from (money in) (#296): set by hand, by a rule's destination account or

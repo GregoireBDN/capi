@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto'
+import { keyringFromEnv } from '#/common/encryption/field-encryption'
 import { z } from 'zod'
 import { evmRpcUrls } from '#/crypto/wallet-sync/chains'
 import { resolveRemoteMcp } from '#/auth/oauth/remote-mcp.config'
@@ -293,6 +294,15 @@ function loadEnv() {
   ) {
     throw new Error(
       'Invalid environment configuration:\n  - VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY: set both or neither',
+    )
+  }
+  // Encryption at rest (#569): the keyring is read again on first use;
+  // checked here so that a missing or malformed key stops the boot.
+  try {
+    keyringFromEnv(process.env)
+  } catch (error) {
+    throw new Error(
+      `Invalid environment configuration:\n  - ${(error as Error).message}`,
     )
   }
   const webauthn = resolveWebauthn(parsed.data)

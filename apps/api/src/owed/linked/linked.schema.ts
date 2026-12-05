@@ -6,7 +6,6 @@ import {
   index,
   pgEnum,
   pgTable,
-  text,
   timestamp,
   uniqueIndex,
   uuid,
@@ -18,6 +17,7 @@ import {
   SHARED_CLAIM_STATES,
 } from '#/database/schema/domain-enums'
 import { usersTable } from '#/user/user.schema'
+import { encryptedText } from '#/database/schema/encrypted'
 
 /** Longest title of a shared claim, what the other person reads. */
 export const SHARED_TITLE_MAX = 80
@@ -124,7 +124,7 @@ export const sharedClaimsTable = pgTable(
     amountCents: bigint('amount_cents', { mode: 'number' }).notNull(),
     state: sharedClaimStateEnum('state').notNull().default('new'),
     /** « Contester »: the word for the other, set iff disputed. */
-    disputeNote: text('dispute_note'),
+    disputeNote: encryptedText('shared_claims', 'dispute_note'),
     /** Repaid on `from`'s side by their own repayments (not mirrored). */
     fromRepaidCents: bigint('from_repaid_cents', { mode: 'number' })
       .notNull()

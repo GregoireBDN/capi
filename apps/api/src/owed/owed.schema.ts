@@ -8,7 +8,6 @@ import {
   index,
   pgEnum,
   pgTable,
-  text,
   timestamp,
   unique,
   uuid,
@@ -24,6 +23,7 @@ import {
   transactionsTable,
 } from '#/transactions/transactions.schema'
 import { contactsTable } from './contacts.schema'
+import { encryptedText } from '#/database/schema/encrypted'
 
 export const receivableDirectionEnum = pgEnum(
   'receivable_direction',
@@ -76,7 +76,7 @@ export const receivablesTable = pgTable(
       () => recurringItemsTable.id,
       { onDelete: 'set null' },
     ),
-    note: text('note'),
+    note: encryptedText('receivables', 'note'),
     /**
      * `i_owe` only: the whole bill the contact paid (« addition 90 € »),
      * of which `amountCents` is the owner's part. Shown, never counted.
@@ -93,7 +93,7 @@ export const receivablesTable = pgTable(
       .default(0),
     /** When some was last let go: set iff `forgivenCents > 0`. */
     forgivenAt: timestamp('forgiven_at', { withTimezone: true }),
-    forgivenNote: text('forgiven_note'),
+    forgivenNote: encryptedText('receivables', 'forgiven_note'),
   },
   (t) => [
     unique('receivables_transaction_contact_unique').on(
@@ -181,7 +181,7 @@ export const receivablePaymentsTable = pgTable(
     /** Positive integer cents. */
     amountCents: bigint('amount_cents', { mode: 'number' }).notNull(),
     paidOn: date('paid_on', { mode: 'string' }).notNull(),
-    note: text('note'),
+    note: encryptedText('receivable_payments', 'note'),
     /**
      * The offset this repayment is one side of (#484): no transaction then,
      * deleted with it.

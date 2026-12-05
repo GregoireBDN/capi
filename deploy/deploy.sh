@@ -196,6 +196,22 @@ ensure_app_db_password() {
   log "generated APP_DB_PASSWORD in $ENV_FILE"
 }
 
+# The key that encrypts the most sensitive columns (#569): written into .env
+# once when the compose file asks for it, never replaced (a rotation adds a
+# new key in front by hand: docs/runbooks/secrets-rotation.md). Losing it
+# loses those columns: copy it off the server, never next to the backups.
+ensure_data_encryption_keys() {
+  local tmp
+  grep -q 'DATA_ENCRYPTION_KEYS' "${COMPOSE_FILES[0]}" || return 0
+  [[ -z $(read_env DATA_ENCRYPTION_KEYS) ]] || return 0
+  tmp=$(umask 077 && mktemp "$ENV_FILE.XXXXXX")
+  grep -v '^DATA_ENCRYPTION_KEYS=' "$ENV_FILE" >"$tmp" || true
+  printf 'DATA_ENCRYPTION_KEYS=k%s:%s\n' "$(date -u +%Y%m%d)" \
+    "$(head -c 32 /dev/urandom | base64 | tr -d '\n')" >>"$tmp"
+  mv -f "$tmp" "$ENV_FILE"
+  log "generated DATA_ENCRYPTION_KEYS in $ENV_FILE: copy it off the server (docs/runbooks/secrets-rotation.md)"
+}
+
 healthy() {
   timeout 15 docker compose "${compose_args[@]}" exec -T web node -e \
     "fetch('$HEALTH_URL').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" \
@@ -287,6 +303,7 @@ for i in "${!sources[@]}"; do
 done
 set_version "$version"
 ensure_app_db_password
+ensure_data_encryption_keys
 
 docker compose "${file_args[@]}" config --quiet || rollback "invalid compose configuration"
 # Migrations and seeds run as the database owner in the `migrate` service

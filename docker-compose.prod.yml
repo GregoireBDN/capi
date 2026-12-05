@@ -89,6 +89,11 @@ services:
       # with this password (deploy.sh generates it once into .env).
       DATABASE_URL: postgres://capi_app:${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env (deploy.sh writes one)}@db:5432/${POSTGRES_DB:-finances}
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      # Encryption at rest of the most sensitive columns (#569): `<id>:<base64
+      # of 32 bytes>`, comma-separated, the first one current. deploy.sh writes
+      # one once; required by the API in production, except on a demo-only
+      # database (DEMO_STAGING_DATABASE). docs/runbooks/secrets-rotation.md.
+      DATA_ENCRYPTION_KEYS: ${DATA_ENCRYPTION_KEYS:-}
       APP_URL: ${APP_URL:?set APP_URL in .env}
       # Passkeys (WebAuthn): empty = APP_URL's host name and origin.
       WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-}

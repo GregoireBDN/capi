@@ -29,6 +29,7 @@ import {
 } from '#/database/schema'
 import { AccountsService } from './accounts.service'
 import { bankRows } from '#/transactions/testing/bank-rows'
+import { walletKeyHash } from '#/crypto/wallet-keys/wallet-keys.repository'
 
 /**
  * Deleting an account (#297) against the migrated test database. Every test
@@ -326,6 +327,9 @@ describe.skipIf(!process.env.DATABASE_URL)('AccountsService.remove', () => {
         accountId: wallet.id,
         family: 'evm',
         publicKey: '0x000000000000000000000000000000000000dEaD',
+        publicKeyHash: walletKeyHash(
+          '0x000000000000000000000000000000000000dEaD',
+        ),
         chains: ['ethereum'],
       })
       const [imported] = await tx
