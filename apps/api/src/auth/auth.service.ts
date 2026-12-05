@@ -36,6 +36,7 @@ import {
   SignInLockout,
 } from '#/auth/sign-in-lockout'
 import { env } from '#/config/env'
+import { recordSecuritySignal } from '#/monitoring/security-signals'
 import {
   acceptedTerms,
   adminAddress,
@@ -362,13 +363,20 @@ export class AuthService {
       // Same bcrypt cost as a wrong password: no hint the address is unknown.
       await bcrypt.compare(dto.password, await dummyHash())
       this.instanceFailures.record()
+      recordSecuritySignal('sign_in_failed')
+      if (verdict.attempt === LOCK_AT_ATTEMPT)
+        recordSecuritySignal('sign_in_locked')
       throw new UnauthorizedException(AUTH_ERRORS.INVALID_CREDENTIALS)
     }
 
     const valid = await bcrypt.compare(dto.password, user.passwordHash)
     if (!valid) {
       this.instanceFailures.record()
-      if (verdict.attempt === LOCK_AT_ATTEMPT) this.tellOwnerLocked(user)
+      recordSecuritySignal('sign_in_failed')
+      if (verdict.attempt === LOCK_AT_ATTEMPT) {
+        recordSecuritySignal('sign_in_locked')
+        this.tellOwnerLocked(user)
+      }
       throw new UnauthorizedException(AUTH_ERRORS.INVALID_CREDENTIALS)
     }
 

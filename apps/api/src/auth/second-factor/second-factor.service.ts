@@ -34,6 +34,7 @@ import {
   totpFactorsTable,
 } from './second-factor.schema'
 import { matchTotp, newTotpSecret, otpauthUri } from './totp'
+import { recordSecuritySignal } from '#/monitoring/security-signals'
 
 type Db = DatabaseService['db']
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -288,6 +289,7 @@ export class SecondFactorService {
       : await this.acceptRecoveryCode(userId, code, now)
     if (!accepted) {
       await this.recordFailure(userId, now)
+      recordSecuritySignal('second_step_failed')
       throw new UnauthorizedException(SECOND_FACTOR_ERRORS.INVALID_CODE)
     }
     await this.db.db

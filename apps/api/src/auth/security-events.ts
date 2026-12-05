@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common'
+import { recordSecuritySignal } from '#/monitoring/security-signals'
 
 /**
  * What changed about how someone gets into their account (#726): a sign-in
@@ -42,6 +43,8 @@ export class SecurityEvents {
   }
 
   emit(userId: string, event: SecurityEvent): void {
+    // Counted for the owner's security alerts (#570), the kind only.
+    if (event.kind !== 'new_sign_in') recordSecuritySignal('access_changed')
     for (const listener of this.listeners) {
       const told: Promise<void> = Promise.resolve()
         .then(() => listener(userId, event))

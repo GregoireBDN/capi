@@ -16,6 +16,8 @@ import { CryptoDailyCloseService } from './crypto/daily-close/crypto-daily-close
 import { ExpiredInvitationsJob } from './admin/expired-invitations.job'
 import { ExpectedChargesJob } from './recurring/expected-charges.job'
 import { NotificationsJob } from './notifications/notifications.job'
+import { SecurityAlertsJob } from './monitoring/security-alerts.job'
+import { registerSecuritySignals } from './monitoring/security-signals'
 import { env } from './config/env'
 import { createFastifyAdapter } from './config/fastify-adapter'
 import { REQUEST_ID_HEADER } from './config/logger'
@@ -45,6 +47,9 @@ async function bootstrap() {
       reply.header(REQUEST_ID_HEADER, request.id)
       done()
     })
+
+  // Every 401, 403, 429 and 5xx counted for the security alerts (#570).
+  registerSecuritySignals(app.getHttpAdapter().getInstance())
 
   // `Cache-Control: no-store` on every response (see `common/http/no-store.ts`).
   // Helmet sets no caching headers, so nothing conflicts with it.
@@ -159,6 +164,8 @@ async function bootstrap() {
   app.get(NotificationsJob).start()
   // Invitations never accepted, removed 30 days after they expired (#759).
   app.get(ExpiredInvitationsJob).start()
+  // Security counts checked every minute, alerts to the owner's phone (#570).
+  app.get(SecurityAlertsJob).start()
 }
 
 bootstrap()

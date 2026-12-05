@@ -160,6 +160,20 @@ const envSchema = z.object({
     .transform((value) => value === 'true'),
   SMTP_USER: z.string().optional(),
   SMTP_PASSWORD: z.string().optional(),
+  /**
+   * Security alerts to the owner's phone (#570): an ntfy topic URL
+   * (`https://ntfy.sh/<secret topic>` or a self-hosted server) and its
+   * optional access token. Unset, alerts are log lines only
+   * (docs/runbooks/incident.md).
+   */
+  SECURITY_ALERT_URL: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.url({ protocol: /^https?$/ }).optional(),
+  ),
+  SECURITY_ALERT_TOKEN: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.string().min(1).optional(),
+  ),
   // The sender's address: emails go out as `Capi <EMAIL_FROM>` (#677), with
   // their Message-ID on its domain. A value with its own name (`Name <a@b>`)
   // is kept as is. EMAIL_REPLY_TO (optional) receives the answers.
