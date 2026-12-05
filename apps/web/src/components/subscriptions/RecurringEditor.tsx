@@ -3,7 +3,6 @@ import {
   AlertDescription,
   AlertTitle,
   Button,
-  ChoiceTiles,
   cn,
   Field,
   FieldDescription,
@@ -21,15 +20,11 @@ import {
   ToggleGroupItem,
   useIsMobile,
 } from '@capi/ui'
-import type { ChoiceTileOption } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
-  ActivityIcon,
   BanIcon,
   CalendarIcon,
   CheckIcon,
-  LockIcon,
-  RepeatIcon,
   RotateCcwIcon,
   TrendingDownIcon,
   TrendingUpIcon,
@@ -71,31 +66,13 @@ import {
   updateRecurringItem,
 } from './queries'
 import { RecurringHistory } from './RecurringHistory'
+import {  SectionTiles, sectionOf } from './SectionTiles'
+import type {RecurringSection} from './SectionTiles';
 import {
   editorSide,
   FORM_SHEET_SCREEN,
   SheetScroll,
 } from '#/components/sheets/form-sheet'
-
-/** Where a debit is shown on Abonnements (#767): one choice. */
-export type RecurringSection = 'subscription' | 'fixed' | 'variable'
-
-const SECTION_TILES: readonly ChoiceTileOption<RecurringSection>[] = [
-  {
-    value: 'subscription',
-    label: 'Abonnement',
-    icon: <RepeatIcon />,
-  },
-  { value: 'fixed', label: 'Charge fixe', icon: <LockIcon /> },
-  { value: 'variable', label: 'Variable', icon: <ActivityIcon /> },
-]
-
-export function sectionOf(
-  item: Pick<RecurringItemDto, 'isSubscription' | 'isFixedCost'>,
-): RecurringSection {
-  if (item.isSubscription) return 'subscription'
-  return item.isFixedCost ? 'fixed' : 'variable'
-}
 
 const NAME_MAX = 255
 const NOTES_MAX = 1000
@@ -381,14 +358,7 @@ export function RecurringEditor({
                   </Alert>
                 )}
                 {item.direction === 'debit' && (
-                  <ChoiceTiles
-                    aria-label="Rangé dans"
-                    // Whole labels down to a 320px phone.
-                    className="[&_[data-slot=choice-tile]]:px-0 [&_[data-slot=choice-tile]]:text-[clamp(13px,calc(4.3vw_-_1.8px),15px)]"
-                    options={SECTION_TILES}
-                    value={section}
-                    onValueChange={setSection}
-                  />
+                  <SectionTiles value={section} onValueChange={setSection} />
                 )}
                 <Field data-invalid={nameError !== null}>
                   <FieldLabel htmlFor={`${id}-name`}>Nom</FieldLabel>
