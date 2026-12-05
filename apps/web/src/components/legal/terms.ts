@@ -23,7 +23,7 @@ export const TERMS: readonly LegalSection[] = [
         list: [
           'Un compte par personne, pour vous-même, à partir de 18 ans.',
           'Gardez votre mot de passe pour vous et activez Face ID si vous pouvez. Prévenez-nous si vous pensez que quelqu’un d’autre y a accès.',
-          'Vous pouvez supprimer votre compte à tout moment, dans Réglages › Zone dangereuse.',
+          'Vous pouvez supprimer votre compte à tout moment, dans Réglages › Supprimer le compte.',
         ],
       },
     ],

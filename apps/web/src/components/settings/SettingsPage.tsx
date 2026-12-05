@@ -7,7 +7,7 @@ import {
   ListFilterIcon,
   ShieldCheckIcon,
   TagsIcon,
-  TriangleAlertIcon,
+  Trash2Icon,
   UserIcon,
   UsersRoundIcon,
   UsersIcon,
@@ -225,13 +225,12 @@ export function SettingsPage({ user }: { user: UserDto }) {
         {/* The account deletion stays last, alone. The admin account has
             none: it goes only once nobody else is left (#547). */}
         {!admin && (
-          <SettingsGroup label="Zone dangereuse">
+          <SettingsGroup label="Supprimer le compte">
             <SettingsLinkRow
               to={ROUTES.settingsDanger}
-              icon={TriangleAlertIcon}
+              icon={Trash2Icon}
               tone="danger"
-              title="Zone dangereuse"
-              state="Supprimer le compte"
+              title="Supprimer le compte"
             />
           </SettingsGroup>
         )}

@@ -1,15 +1,15 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { PageHeader } from '#/components/app-shell/PageHeader'
-import { DeleteAccountCard } from '#/components/profile/DeleteAccountCard'
+import { DeleteAccountSteps } from '#/components/profile/DeleteAccountSteps'
 import { useAuth } from '#/lib/auth-context'
 import { ROUTES } from '#/lib/routes'
 
 export const Route = createFileRoute('/_app/_settings/settings/danger')({
-  head: () => ({ meta: [{ title: 'Zone dangereuse · Capi' }] }),
+  head: () => ({ meta: [{ title: 'Supprimer le compte · Capi' }] }),
   component: DangerRoute,
 })
 
-/** Zone dangereuse (#300): deleting the account, alone on its screen. */
+/** Supprimer le compte (#300): the deletion steps, alone on their screen. */
 function DangerRoute() {
   const { user: guardUser } = Route.useRouteContext()
   const { user, logout } = useAuth()
@@ -17,8 +17,8 @@ function DangerRoute() {
 
   return (
     <div className="@container space-y-6">
-      <PageHeader title="Zone dangereuse" />
-      <DeleteAccountCard
+      <PageHeader title="Supprimer le compte" />
+      <DeleteAccountSteps
         email={(user ?? guardUser).email}
         onDeleted={async () => {
           await logout()

@@ -35,5 +35,5 @@ Dans **Réglages › Claude et accès** : le serveur MCP local ou le connecteur,
 ## Partir
 
 - **Réglages › Mes données** : téléchargez tout dans un zip.
-- **Réglages › Zone dangereuse** : supprimez votre compte. Les sauvegardes en gardent une copie jusqu'à la fin de leur durée de conservation (indiquée dans « Vos données ici »).
+- **Réglages › Supprimer le compte** : trois étapes (ce qui sera effacé, Face ID ou mot de passe, taper SUPPRIMER). Les sauvegardes en gardent une copie jusqu'à la fin de leur durée de conservation (indiquée dans « Vos données ici »).
 - Une question : écrivez à la personne qui vous a invité.
