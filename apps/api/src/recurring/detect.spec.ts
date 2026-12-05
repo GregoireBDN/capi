@@ -6,6 +6,7 @@ import {
   monthlyEquivalentCents,
   nextExpectedDate,
   type RecurringTransaction,
+  seriesMerchantKey,
   yearlyCostCents,
 } from './detect'
 
@@ -349,6 +350,29 @@ describe('detectRecurring', () => {
       { kind: 'transfer' },
     )
     expect(detectRecurring(rows, TODAY)).toEqual([])
+  })
+
+  it('splits a payment intermediary by amount: a monthly price stands out (#773)', () => {
+    const label = 'PRLV SEPA PAYPAL EUROPE S.A.R.L. ET CIE REF FICTIVE'
+    const series = detectRecurring(
+      [
+        ...monthly('2026-10-16', 5, -1_499, label),
+        // Irregular purchases through the same intermediary.
+        tx('2026-07-03', -4_250, label),
+        tx('2026-08-21', -1_830, label),
+        tx('2026-09-02', -7_900, label),
+        tx('2026-10-28', -2_615, label),
+      ],
+      TODAY,
+    )
+    expect(series.map((s) => s.merchantKey)).toEqual(['PAYPAL 14,99'])
+    expect(only(series, 'PAYPAL 14,99')).toMatchObject({
+      cadence: 'monthly',
+      typicalAmountCents: 1_499,
+      displayName: 'PayPal 14,99 €',
+    })
+    expect(seriesMerchantKey(label, -1_499)).toBe('PAYPAL 14,99')
+    expect(seriesMerchantKey('PRLV SEPA STREAMFLIX', -1_299)).toBe('STREAMFLIX')
   })
 
   it('keeps accounts apart', () => {

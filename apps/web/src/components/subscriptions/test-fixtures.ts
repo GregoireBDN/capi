@@ -26,6 +26,8 @@ export function recurringItem(
     cadenceOverridden: false,
     amountType: 'fixed',
     typicalAmountCents: 1_000,
+    amountOverrideCents: null,
+    detectedAmountCents: 1_000,
     latestAmountCents: 1_000,
     minAmountCents: 1_000,
     maxAmountCents: 1_000,
@@ -66,6 +68,9 @@ export function recurringItem(
     ownMonthlyEquivalentCents:
       overrides.ownMonthlyEquivalentCents ?? item.monthlyEquivalentCents,
     ownYearlyCostCents: overrides.ownYearlyCostCents ?? item.yearlyCostCents,
+    // Detected as typed unless the owner set an amount (#767).
+    detectedAmountCents:
+      overrides.detectedAmountCents ?? item.typicalAmountCents,
   }
 }
 

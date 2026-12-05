@@ -8,8 +8,8 @@ import {
   FieldDescription,
   FieldError,
   FieldLabel,
-  Input,
   Label,
+  Input,
   Sheet,
   SheetBar,
   SheetBarAction,
@@ -39,11 +39,14 @@ import type {
   RecurringItemDto,
   UpdateRecurringItemDto,
 } from '#/api/types.gen'
+import { AmountField } from '#/components/amount/AmountField'
+import { centsToInput, parseEurosToCents } from '#/components/budget/amount'
 import { CategoryField } from '#/components/categories/CategoryPicker'
 import { CHIP_CLASS, CHIP_ON } from '#/components/expenses/manual-fields'
 import { formatCents } from '#/lib/money'
 import {
   CADENCE_LABELS,
+  CADENCE_PER_YEAR,
   CADENCE_SHORT_LABELS,
   CADENCES,
   formatAmountPerPeriod,
@@ -63,6 +66,8 @@ import {
   updateRecurringItem,
 } from './queries'
 import { RecurringHistory } from './RecurringHistory'
+import { SectionTiles, sectionOf } from './SectionTiles'
+import type { RecurringSection } from './SectionTiles'
 import {
   editorSide,
   FORM_SHEET_SCREEN,
@@ -107,7 +112,9 @@ interface RecurringEditorProps {
 }
 
 /**
- * Edits a recurring item: name, category, fixed-cost flag, cadence, notes;
+ * Edits a recurring item: its section (Abonnement · Charge fixe · Variable,
+ * #767), name, amount (the owner's, else the detected one), category,
+ * cadence, notes;
  * confirms, dismisses or restores it; cancels (« Résilier ») or reactivates
  * a confirmed debit; links to its transactions. A bottom sheet on phones, a
  * side sheet otherwise.
@@ -124,7 +131,9 @@ export function RecurringEditor({
   const id = useId()
   const [name, setName] = useState('')
   const [categoryId, setCategoryId] = useState('')
-  const [isFixedCost, setIsFixedCost] = useState(false)
+  const [section, setSection] = useState<RecurringSection>('fixed')
+  /** The owner's amount as typed; empty follows the detection (#767). */
+  const [amount, setAmount] = useState('')
   const [createsExpected, setCreatesExpected] = useState(true)
   const [cadence, setCadence] = useState<RecurringCadence>('monthly')
   const [notes, setNotes] = useState('')
@@ -135,7 +144,12 @@ export function RecurringEditor({
     if (!item) return
     setName(item.name)
     setCategoryId(item.categoryId ?? '')
-    setIsFixedCost(item.isFixedCost)
+    setSection(sectionOf(item))
+    setAmount(
+      item.amountOverrideCents === null
+        ? ''
+        : centsToInput(item.amountOverrideCents),
+    )
     setCreatesExpected(item.createsExpected)
     setCadence(item.cadence)
     setNotes(item.notes ?? '')
@@ -178,12 +192,23 @@ export function RecurringEditor({
   const pending = save.isPending || reactivate.isPending
 
   const nameError = name.trim() === '' ? 'Indiquez un nom.' : null
+  const amountCents = amount.trim() === '' ? null : parseEurosToCents(amount)
+  const amountError =
+    amount.trim() !== '' && (amountCents === null || amountCents <= 0)
+      ? 'Indiquez un montant.'
+      : null
 
   function fields(): UpdateRecurringItemDto {
     return {
       name: name.trim(),
       categoryId: categoryId || null,
-      isFixedCost,
+      ...(item!.direction === 'debit' && {
+        isFixedCost: section !== 'variable',
+        isSubscription: section === 'subscription',
+      }),
+      // A prepaid item is priced by its payment (#767).
+      ...(termMonths === null &&
+        amountCents !== item!.amountOverrideCents && { amountCents }),
       ...(createsExpected !== item!.createsExpected && { createsExpected }),
       // A prepaid item renews by its term: its cadence is left alone.
       ...(termMonths === null && { cadence }),
@@ -194,10 +219,20 @@ export function RecurringEditor({
 
   function submit(event: React.FormEvent) {
     event.preventDefault()
-    if (nameError) return
+    if (nameError || amountError) return
     save.mutate(fields())
   }
 
+  // The summary follows the amount being typed, before it is saved (#767).
+  const shown =
+    item && item.termMonths === null && amountCents !== null && !amountError
+      ? {
+          ...item,
+          typicalAmountCents: amountCents,
+          amountType: 'fixed' as const,
+          yearlyCostCents: amountCents * CADENCE_PER_YEAR[item.cadence],
+        }
+      : item
   const end = item ? formatEnd(item, today) : null
   const chargedAfterEnd = item ? formatChargedAfterEnd(item, today) : null
   // « Résilier » is for debits; credits would « Arrêter » (later).
@@ -238,7 +273,7 @@ export function RecurringEditor({
                 {/* The summary first (#279): how much, when next, per year. */}
                 <p className="text-2xl font-semibold tabular-nums">
                   {item.direction === 'credit' ? '+' : ''}
-                  {formatAmountPerPeriod(item)}
+                  {formatAmountPerPeriod(shown ?? item)}
                 </p>
                 <p className="text-muted-foreground text-[15px] leading-snug">
                   {item.termMonths
@@ -254,7 +289,7 @@ export function RecurringEditor({
                           item.nextExpectedDate < item.endedOn)
                       ? `Prochain le ${formatDayMonth(item.nextExpectedDate, today)} · `
                       : `Dernier le ${formatDayMonth(item.lastSeenDate, today)} · `}
-                  {formatCents(item.yearlyCostCents)} par an ·{' '}
+                  {formatCents((shown ?? item).yearlyCostCents)} par an ·{' '}
                   {item.accountName}
                 </p>
                 {/* What the row shows only as an arrow (#545). */}
@@ -322,6 +357,9 @@ export function RecurringEditor({
                     </AlertDescription>
                   </Alert>
                 )}
+                {item.direction === 'debit' && (
+                  <SectionTiles value={section} onValueChange={setSection} />
+                )}
                 <Field data-invalid={nameError !== null}>
                   <FieldLabel htmlFor={`${id}-name`}>Nom</FieldLabel>
                   <Input
@@ -334,6 +372,45 @@ export function RecurringEditor({
                   />
                   {nameError && <FieldError>{nameError}</FieldError>}
                 </Field>
+                {termMonths === null && (
+                  <Field data-invalid={amountError !== null}>
+                    <FieldLabel htmlFor={`${id}-amount`}>Montant</FieldLabel>
+                    <AmountField
+                      id={`${id}-amount`}
+                      // Empty: the detected amount, shown as the hint.
+                      placeholder={centsToInput(item.detectedAmountCents)}
+                      aria-invalid={amountError !== null}
+                      value={amount}
+                      onValueChange={(text) => setAmount(text)}
+                    />
+                    {amountError ? (
+                      <FieldError>{amountError}</FieldError>
+                    ) : (
+                      // Empty, the field shows the detected amount itself.
+                      amount !== '' && (
+                        <FieldDescription className="flex items-center gap-2">
+                          <span>
+                            Détecté :{' '}
+                            {item.minAmountCents !== item.maxAmountCents
+                              ? '~ '
+                              : ''}
+                            {formatCents(item.detectedAmountCents)}
+                          </span>
+                          <Button
+                            type="button"
+                            size="sm"
+                            ghost
+                            variant="secondary"
+                            iconStart={<RotateCcwIcon />}
+                            onClick={() => setAmount('')}
+                          >
+                            Revenir
+                          </Button>
+                        </FieldDescription>
+                      )
+                    )}
+                  </Field>
+                )}
                 {item.direction === 'debit' && (
                   <PrepaidTermControl
                     value={termMonths}
@@ -396,7 +473,17 @@ export function RecurringEditor({
                     kinds={[item.direction === 'debit' ? 'expense' : 'income']}
                     preferred={usualCategoryIds(categories, item.direction)}
                     value={categoryId || null}
-                    onPick={setCategoryId}
+                    onPick={(picked) => {
+                      setCategoryId(picked)
+                      // Filed under Abonnements: shown there too (#767).
+                      const slug = categories.find((c) => c.id === picked)?.slug
+                      if (
+                        item.direction === 'debit' &&
+                        slug === 'subscriptions'
+                      ) {
+                        setSection('subscription')
+                      }
+                    }}
                     none={{
                       label: 'Sans catégorie',
                       selected: categoryId === '',
@@ -404,23 +491,6 @@ export function RecurringEditor({
                     }}
                   />
                 </div>
-                {item.direction === 'debit' && (
-                  <div className="flex items-start gap-3">
-                    <Switch
-                      id={`${id}-fixed`}
-                      checked={isFixedCost}
-                      onCheckedChange={setIsFixedCost}
-                    />
-                    <div className="space-y-0.5">
-                      <Label htmlFor={`${id}-fixed`} className="font-normal">
-                        Charge fixe
-                      </Label>
-                      <p className="text-muted-foreground text-xs">
-                        Loyer, assurances, énergie, télécom, abonnements…
-                      </p>
-                    </div>
-                  </div>
-                )}
                 {item.direction === 'debit' &&
                   termMonths === null &&
                   (cadence === 'monthly' || cadence === 'weekly') && (
@@ -465,7 +535,11 @@ export function RecurringEditor({
                       type="button"
                       variant="success"
                       iconStart={<CheckIcon />}
-                      disabled={save.isPending || nameError !== null}
+                      disabled={
+                        save.isPending ||
+                        nameError !== null ||
+                        amountError !== null
+                      }
                       onClick={() =>
                         save.mutate({ ...fields(), status: 'confirmed' })
                       }
