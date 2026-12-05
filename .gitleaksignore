@@ -1,2 +1,4 @@
 # False positive (#677): a fake reset link in a spec fixture, no real token.
 63a51596a23dcd0bb85ae1bdfab7f51420332a62:apps/api/src/email/email.service.spec.ts:generic-api-key:29
+# False positive (#745): a synthetic recovery key in a web spec, since built from its groups.
+ed1ff0b6b2461e18d5610a6a392f947110c8e493:apps/web/src/components/data-key/queries.test.ts:generic-api-key:5

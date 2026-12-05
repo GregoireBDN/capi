@@ -16,11 +16,14 @@ import {
   Button,
   Checkbox,
   Field,
+  FieldDescription,
   FieldError,
   FieldLabel,
+  Input,
   Label,
   PasswordInput,
 } from '@capi/ui'
+import { KeyRoundIcon, TriangleAlertIcon } from 'lucide-react'
 import { useHydrated } from '#/lib/use-hydrated'
 
 export const Route = createFileRoute('/reset-password')({
@@ -45,6 +48,11 @@ function ResetPasswordPage() {
   const { token } = Route.useSearch()
   const navigate = useNavigate()
   const [done, setDone] = useState(false)
+  // #745: the account has a data key; without the recovery key its
+  // encrypted text is lost, said before anything happens.
+  const [recovery, setRecovery] = useState<'ask' | 'without' | null>(null)
+  const [recoveryKey, setRecoveryKey] = useState('')
+  const [recoveryError, setRecoveryError] = useState<string | null>(null)
 
   const hydrated = useHydrated()
   const form = useForm<ResetValues>({
@@ -63,6 +71,10 @@ function ResetPasswordPage() {
         token,
         password: values.password,
         revokeAccessTokens: values.revokeAccessTokens,
+        ...(recovery === 'ask' && recoveryKey.trim()
+          ? { recoveryKey: recoveryKey.trim() }
+          : {}),
+        ...(recovery === 'without' ? { loseEncryptedText: true } : {}),
       },
       throwOnError: false,
     })
@@ -72,8 +84,16 @@ function ResetPasswordPage() {
       return
     }
     if (res.error) {
-      const message = getErrorMessage(res.error)
-      toast.error(message)
+      const messages = apiMessages(res.error)
+      if (messages.includes(RECOVERY_KEY_NEEDED)) {
+        setRecovery('ask')
+        return
+      }
+      if (messages.includes(WRONG_RECOVERY_KEY)) {
+        setRecoveryError('Ce n’est pas la bonne clé.')
+        return
+      }
+      toast.error(getErrorMessage(res.error))
       return
     }
 
@@ -156,15 +176,77 @@ function ResetPasswordPage() {
               </div>
             </Field>
 
+            {recovery === 'ask' && (
+              <Field data-invalid={!!recoveryError}>
+                <FieldLabel
+                  htmlFor="recovery-key"
+                  className="flex items-center gap-2"
+                >
+                  <KeyRoundIcon className="text-muted-foreground size-4" />
+                  Clé de secours
+                </FieldLabel>
+                <Input
+                  id="recovery-key"
+                  value={recoveryKey}
+                  onChange={(event) => {
+                    setRecoveryKey(event.target.value)
+                    setRecoveryError(null)
+                  }}
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  placeholder="XXXX-XXXX-…"
+                  className="font-mono"
+                  aria-invalid={!!recoveryError}
+                />
+                {recoveryError ? (
+                  <FieldError>{recoveryError}</FieldError>
+                ) : (
+                  <FieldDescription>
+                    Elle garde vos libellés et vos notes lisibles.
+                  </FieldDescription>
+                )}
+              </Field>
+            )}
+
+            {recovery === 'without' && (
+              <p
+                role="alert"
+                className="text-destructive flex items-start gap-2 text-sm"
+              >
+                <TriangleAlertIcon className="mt-0.5 size-4 shrink-0" />
+                Sans elle, vos libellés et vos notes deviennent illisibles. Vos
+                montants restent.
+              </p>
+            )}
+
             <Button
               type="submit"
               size="lg"
               fullWidth
+              variant={recovery === 'without' ? 'danger' : undefined}
               loading={form.formState.isSubmitting}
-              disabled={!hydrated}
+              disabled={
+                !hydrated || (recovery === 'ask' && !recoveryKey.trim())
+              }
             >
-              Enregistrer
+              {recovery === 'without' ? 'Continuer sans la clé' : 'Enregistrer'}
             </Button>
+
+            {recovery !== null && (
+              <Button
+                type="button"
+                variant="secondary"
+                link
+                size="sm"
+                className="touch-hitbox w-full"
+                onClick={() =>
+                  setRecovery(recovery === 'ask' ? 'without' : 'ask')
+                }
+              >
+                {recovery === 'ask' ? 'Je ne l’ai pas' : 'J’ai ma clé'}
+              </Button>
+            )}
           </form>
         )}
       </AuthPanel>
@@ -177,13 +259,20 @@ function ResetPasswordPage() {
   )
 }
 
-/** French message for a refused reset (API messages stay untranslated). */
-function getErrorMessage(error: unknown): string {
+const RECOVERY_KEY_NEEDED = 'Recovery key needed'
+const WRONG_RECOVERY_KEY = 'Wrong recovery key'
+
+function apiMessages(error: unknown): unknown[] {
   const message =
     error && typeof error === 'object' && 'message' in error
       ? error.message
       : undefined
-  const messages = Array.isArray(message) ? message : [message]
+  return Array.isArray(message) ? message : [message]
+}
+
+/** French message for a refused reset (API messages stay untranslated). */
+function getErrorMessage(error: unknown): string {
+  const messages = apiMessages(error)
   if (messages.includes('Invalid or expired token')) {
     return 'Lien invalide, expiré ou déjà utilisé. Demandez-en un nouveau.'
   }

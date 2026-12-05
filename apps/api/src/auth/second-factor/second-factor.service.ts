@@ -107,12 +107,21 @@ export class SecondFactorService {
   /**
    * After the right password: the token of the second step, and the
    * account's ways through it. The user picks one; the email code goes
-   * only once they pick the email (`resendEmailCode`).
+   * only once they pick the email (`resendEmailCode`). `dataKey` is the
+   * data key opened by the password (#745), wrapped by a secret the
+   * caller puts in the `data_key` cookie: the token never opens it alone.
    */
-  async challenge(userId: string): Promise<SecondFactorChallenge> {
+  async challenge(
+    userId: string,
+    dataKey?: string,
+  ): Promise<SecondFactorChallenge> {
     const { passkeys, totp } = await secondFactorsOf(this.db.db, userId)
     const token = this.jwt.sign(
-      { sub: userId, purpose: CHALLENGE_PURPOSE },
+      {
+        sub: userId,
+        purpose: CHALLENGE_PURPOSE,
+        ...(dataKey ? { dk: dataKey } : {}),
+      },
       {
         secret: this.challengeSecret(),
         expiresIn: SECOND_FACTOR_CHALLENGE_TTL_SECONDS,
@@ -225,8 +234,24 @@ export class SecondFactorService {
   }
 
   private readChallenge(token: string): string {
+    return this.readChallengePayload(token).userId
+  }
+
+  /** The wrapped data key a valid challenge carries (#745), if any. */
+  challengeDataKey(token: string): string | undefined {
+    return this.readChallengePayload(token).dataKey
+  }
+
+  private readChallengePayload(token: string): {
+    userId: string
+    dataKey?: string
+  } {
     try {
-      const payload = this.jwt.verify<{ sub?: unknown; purpose?: unknown }>(
+      const payload = this.jwt.verify<{
+        sub?: unknown
+        purpose?: unknown
+        dk?: unknown
+      }>(
         token,
         { secret: this.challengeSecret() },
       )
@@ -235,7 +260,10 @@ export class SecondFactorService {
         typeof payload.sub !== 'string'
       )
         throw new Error('purpose')
-      return payload.sub
+      return {
+        userId: payload.sub,
+        dataKey: typeof payload.dk === 'string' ? payload.dk : undefined,
+      }
     } catch {
       throw new UnauthorizedException(SECOND_FACTOR_ERRORS.INVALID_CHALLENGE)
     }
