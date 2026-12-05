@@ -6,6 +6,7 @@ import {
   ArrayUnique,
   Equals,
   IsArray,
+  IsIn,
   IsInt,
   IsOptional,
   IsUUID,
@@ -19,6 +20,10 @@ import {
   PREPAID_TERM_MAX_MONTHS,
   PREPAID_TERM_MIN_MONTHS,
 } from '#/recurring/prepaid'
+import {
+  FOLLOW_CADENCES,
+  type FollowCadence,
+} from '#/recurring/dto/recurring.dto'
 import { UpdateManualTransactionDto } from '../dto/manual-transaction.dto'
 import {
   SplitTransactionDto,
@@ -160,6 +165,18 @@ export class SaveTransactionEditDto {
   @Min(PREPAID_TERM_MIN_MONTHS)
   @Max(PREPAID_TERM_MAX_MONTHS)
   prepaidTermMonths?: number | null
+
+  @ApiPropertyOptional({
+    enum: FOLLOW_CADENCES,
+    enumName: 'FollowCadence',
+    nullable: true,
+    description:
+      'How often this expense comes back (#784, « Revient »): its series becomes a confirmed item of that cadence; `null` stops following it (the series is dismissed). Applied after the fields; ignored when a prepaid term is set.',
+  })
+  @IsOptional()
+  @ValidateIf((_o: object, value: unknown) => value !== null)
+  @IsIn(FOLLOW_CADENCES)
+  recurringCadence?: FollowCadence | null
 
   @ApiPropertyOptional({
     type: EditEnvelopeDto,

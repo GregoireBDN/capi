@@ -31,7 +31,7 @@ import { Throttle } from '@nestjs/throttler'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { THROTTLE_LIMITS, THROTTLE_TTL } from '#/throttle.config'
 import { TokenAccess } from '#/auth/access-tokens/token-access.decorator'
-import { AuthService } from '#/auth/auth.service'
+import { AuthService, SignInWaitException } from '#/auth/auth.service'
 import { demoSignInAllowed } from '#/auth/demo-sign-in'
 import {
   ChangePasswordDto,
@@ -120,12 +120,24 @@ export class AuthController {
   @HttpCode(200)
   @ApiBody({ type: LoginDto })
   @ApiOkResponse({ schema: { example: { success: true } } })
+  @ApiTooManyRequestsResponse({
+    description:
+      'Too many attempts from this IP, or for this address whoever sends them (#565): try again after `Retry-After` seconds. The same for an address with or without an account.',
+  })
   async login(
     @Body() dto: LoginDto,
     @Res() reply: FastifyReply,
     @Headers('user-agent') userAgent?: string,
   ) {
-    const tokens = await this.authService.login(dto, userAgent)
+    let tokens
+    try {
+      tokens = await this.authService.login(dto, userAgent)
+    } catch (error) {
+      if (error instanceof SignInWaitException) {
+        void reply.header('Retry-After', String(error.retryAfterSeconds))
+      }
+      throw error
+    }
     setSessionCookies(reply, tokens)
     await reply.send({ success: true })
   }

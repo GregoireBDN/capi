@@ -291,7 +291,7 @@ Motion is short and physical, like iOS. The `Sidebar`'s sheet, where it is used,
 - **Capitalisation:** sentence case everywhere (« Nouvelle opération », « Bilan du mois »).
 - **Names that stay:** Comptes, Opérations, Mouvements (Résumé · Opérations), Budget (Budget · Abonnements), Bilans (Mois · Année), Patrimoine (Comptes · Épargne), Enveloppes, Dépenses partagées, Relevés, Réglages. One word per concept.
 - **Actions** are verbs naming the result (« Enregistrer », « Importer », « Compenser », « Résilier »), never « OK ».
-- **Empty states:** an icon, one short line, why, and the action that fixes it (`EmptyState`).
+- **Empty states:** « Grande pastille »: a big tinted disc with the icon, a few words, one primary action, at most one small ghost second way; never a sentence (`EmptyState`).
 - **Numbers and dates:** `1 234,56 €`, « 16 nov. », « Nov. 2026 » on a phone; amounts in cents until displayed; dates are calendar days, never shifted by a time zone.
 
 ## Components

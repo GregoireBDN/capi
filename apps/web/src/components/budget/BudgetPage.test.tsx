@@ -552,9 +552,9 @@ describe('BudgetPage', () => {
     renderPage()
 
     const card = await screen.findByRole('region', { name: 'Revenus prévus' })
-    expect(within(card).getByText('Aucun revenu prévu')).toBeInTheDocument()
+    expect(within(card).getByText('Pas encore de revenu')).toBeInTheDocument()
     await user.click(
-      within(card).getByRole('button', { name: 'Préparer les revenus' }),
+      within(card).getByRole('button', { name: 'Préparer mes revenus' }),
     )
     const dialog = await screen.findByRole('dialog')
     expect(await within(dialog).findByText('D’après Acme')).toBeInTheDocument()
@@ -741,11 +741,9 @@ describe('BudgetPage', () => {
     const user = userEvent.setup()
     renderPage()
 
-    expect(
-      await screen.findByText('Aucun budget en octobre 2026'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('Pas encore de budget')).toBeInTheDocument()
     await user.click(
-      screen.getByRole('button', { name: 'Proposer des budgets' }),
+      screen.getByRole('button', { name: 'Proposer mes budgets' }),
     )
 
     const sheet = await screen.findByRole('dialog', {

@@ -465,7 +465,6 @@ export function LinesCard({
                 ? 'Ce que contient votre compte-titres'
                 : 'Ce que contient votre PEA'
             }
-            description="Ajoutez vos lignes pour voir chaque ETF, son prix de revient et son résultat. Claude peut aussi les lire sur votre relevé."
             actions={
               writable && (
                 <Button iconStart={<ListPlusIcon />} onClick={onAddLine}>

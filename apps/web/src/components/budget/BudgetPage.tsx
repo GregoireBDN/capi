@@ -4,13 +4,8 @@ import {
   AlertDescription,
   AlertTitle,
   Button,
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
   Skeleton,
+  EmptyState,
 } from '@capi/ui'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import {
@@ -22,7 +17,7 @@ import {
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { PageHeader } from '#/components/app-shell/PageHeader'
-import { currentMonth, formatMonth } from '#/lib/calendar'
+import { currentMonth } from '#/lib/calendar'
 import { categoriesQuery } from '#/lib/queries'
 import { BudgetEditor } from './BudgetEditor'
 import type { EditedBudget } from './BudgetEditor'
@@ -235,37 +230,30 @@ export function BudgetPage({
       )}
 
       {empty && (
-        <Empty className="glass-card">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <TargetIcon />
-            </EmptyMedia>
-            <EmptyTitle>
-              Aucun budget en {formatMonth(month).toLowerCase()}
-            </EmptyTitle>
-            <EmptyDescription>
-              Fixez un objectif mensuel par catégorie de dépenses. Partez de vos
-              dépenses des derniers mois pour aller plus vite.
-            </EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent className="flex flex-col gap-2 sm:flex-row sm:justify-center">
-            <Button
-              iconStart={<SparklesIcon />}
-              onClick={() => setSuggestOpen(true)}
-            >
-              Proposer des budgets
-            </Button>
-            <Button
-              outline
-              variant="secondary"
-              iconStart={<PlusIcon />}
-              disabled={available.expense.length === 0}
-              onClick={() => setEditor({ open: true, kind: 'expense' })}
-            >
-              Ajouter un budget
-            </Button>
-          </EmptyContent>
-        </Empty>
+        <EmptyState
+          icon={<TargetIcon />}
+          title="Pas encore de budget"
+          actions={
+            <>
+              <Button
+                size="lg"
+                iconStart={<SparklesIcon />}
+                onClick={() => setSuggestOpen(true)}
+              >
+                Proposer mes budgets
+              </Button>
+              <Button
+                ghost
+                size="sm"
+                iconStart={<PlusIcon />}
+                disabled={available.expense.length === 0}
+                onClick={() => setEditor({ open: true, kind: 'expense' })}
+              >
+                À la main
+              </Button>
+            </>
+          }
+        />
       )}
 
       {/* The page's answer first (#434), its lines under it. */}

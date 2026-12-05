@@ -58,6 +58,8 @@ const WITHOUT_OWNER = new Set([
   // Each user's wrapped keys (#745), read at sign-in before a user is known.
   'user_keys',
   'user_key_wrappers',
+  // Per address, known or not, before anyone signs in (#565): no owner.
+  'password_sign_in_attempts',
   // The admin's journal (#560): ids only, the instance's, not a user's data.
   'admin_audit',
   // The database access log (#743): the instance's, the same for every user.

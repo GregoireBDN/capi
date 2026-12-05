@@ -90,7 +90,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
         )
 
         const counts = result.counts
-        expect(counts.accounts).toBe(9)
+        expect(counts.accounts).toBe(10)
         expect(counts.transactions).toBeGreaterThan(400)
         expect(counts.reviewQueue).toBeGreaterThan(0)
         expect(counts.splits).toBe(1)

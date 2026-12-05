@@ -73,7 +73,7 @@ Budgets: one effective-dated `budgets` table for expense targets and planned inc
 
 ### Accounts and investments
 
-Types: `checking`, `savings`, `meal_voucher`, `brokerage` (PEA), `securities` (compte-titres), `life_insurance`, `employee_savings`, `crypto`. Only **bank accounts** (`BANK_ACCOUNT_TYPES`: checking, savings) take a bank import and are projected by the forecast. A compte-titres' dividends are information only, never in a value or a statistic. Details: [`docs/domain/accounts.md`](docs/domain/accounts.md), [`docs/domain/investments.md`](docs/domain/investments.md).
+Types: `checking`, `savings`, `meal_voucher`, `brokerage` (PEA), `securities` (compte-titres), `life_insurance`, `employee_savings`, `crypto`. Only **bank accounts** (`BANK_ACCOUNT_TYPES`: checking, savings) take a bank import and are projected by the forecast, except one followed by its **balance alone** (« Solde seul », `balance_only`, #775: typed balances, no import, `isImportedAccount`). A compte-titres' dividends are information only, never in a value or a statistic. Details: [`docs/domain/accounts.md`](docs/domain/accounts.md), [`docs/domain/investments.md`](docs/domain/investments.md).
 
 ### Crypto
 

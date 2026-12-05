@@ -1,12 +1,14 @@
 import { useRegisterPageAction } from '#/components/app-shell/page-actions'
 import {
   Button,
+  ChoiceTiles,
   ConfirmDialog,
   DateField,
   Field,
   FieldDescription,
   FieldError,
   FieldLabel,
+  FieldTitle,
   Input,
   NativeSelect,
   NativeSelectOption,
@@ -18,7 +20,7 @@ import {
 } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { PlusIcon } from 'lucide-react'
+import { FileTextIcon, PencilLineIcon, PlusIcon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import { toast } from 'sonner'
@@ -79,13 +81,13 @@ export const ACCOUNT_TYPE_OPTIONS: readonly {
     type: 'checking',
     label: ACCOUNT_TYPE_LABELS.checking,
     defaultName: 'Compte courant',
-    hint: 'Alimenté par l’import de vos relevés.',
+    hint: 'Le compte de tous les jours.',
   },
   {
     type: 'savings',
     label: ACCOUNT_TYPE_LABELS.savings,
     defaultName: 'Livret A',
-    hint: 'Livret A, LDDS, livret jeune… alimenté par l’import de vos relevés.',
+    hint: 'Livret A, LDDS, livret jeune…',
   },
   {
     type: 'meal_voucher',
@@ -125,6 +127,19 @@ export const ACCOUNT_TYPE_OPTIONS: readonly {
   },
 ]
 
+/** How a checking or savings account is followed (#775). */
+type Follow = 'imports' | 'balance'
+
+const FOLLOW_OPTIONS = [
+  { value: 'imports', label: 'Relevés', icon: <FileTextIcon /> },
+  { value: 'balance', label: 'Solde seul', icon: <PencilLineIcon /> },
+] as const
+
+/** Checking and savings: by imports, or by their balance alone (#775). */
+function takesFollow(type: AccountType): boolean {
+  return type === 'checking' || type === 'savings'
+}
+
 function optionOf(type: AccountType) {
   return ACCOUNT_TYPE_OPTIONS.find((option) => option.type === type)!
 }
@@ -157,6 +172,8 @@ interface FormErrors {
 
 interface FormValues extends CryptoSourceValues {
   type: AccountType
+  /** Checking and savings: imports, or « Solde seul » (#775). */
+  follow: Follow
   name: string
   institution: string
   value: string
@@ -185,6 +202,11 @@ function validate(values: FormValues, today: string, creating: boolean) {
     errors.institution = '100 caractères maximum'
   if (picksCryptoProvider(values, creating))
     Object.assign(errors, validateCryptoSource(values, { withSource: true }))
+  if (creating && takesFollow(values.type) && values.follow === 'balance') {
+    if (values.value.trim() !== '' && parseAmountToCents(values.value) === null)
+      errors.value = 'Montant invalide (ex. 1 234,56)'
+    return errors
+  }
   if (creating && startsWithBalance(values.type)) {
     const cents =
       values.value.trim() === '' ? 0 : parseAmountToCents(values.value)
@@ -246,6 +268,7 @@ export function AccountEditor({
 
   const [values, setValues] = useState<FormValues>({
     type: defaultType,
+    follow: 'imports',
     name: '',
     institution: '',
     ...EMPTY_CRYPTO_SOURCE,
@@ -265,6 +288,7 @@ export function AccountEditor({
     if (!open) return
     setValues({
       type: account?.type ?? defaultType,
+      follow: account?.balanceOnly ? 'balance' : 'imports',
       name: account?.name ?? optionOf(defaultType).defaultName,
       institution: account?.institution ?? '',
       ...EMPTY_CRYPTO_SOURCE,
@@ -283,6 +307,10 @@ export function AccountEditor({
   const contributionsField = useSignedText(values.contributions, (text) =>
     set({ contributions: text }),
   )
+  const balanceField = useSignedText(values.value, (text) =>
+    set({ value: text }),
+  )
+  const followsBalance = takesFollow(values.type) && values.follow === 'balance'
 
   /** Changes what the name is proposed from, and the name if not typed. */
   const choose = (patch: Partial<FormValues>) => {
@@ -313,6 +341,13 @@ export function AccountEditor({
               name: values.name.trim(),
               type: values.type,
               institution: values.institution.trim() || null,
+              // « Solde seul » (#775): its first balance as of today.
+              ...(followsBalance && {
+                balanceOnly: true,
+                ...(values.value.trim() !== '' && {
+                  balanceCents: parseAmountToCents(values.value)!,
+                }),
+              }),
             },
       )
       let valueSaved = true
@@ -379,6 +414,10 @@ export function AccountEditor({
           : {
               name: values.name.trim(),
               institution: values.institution.trim() || null,
+              ...(takesFollow(account!.type) &&
+                followsBalance !== account!.balanceOnly && {
+                  balanceOnly: followsBalance,
+                }),
             },
       ),
     onSuccess: async (saved) => {
@@ -569,6 +608,32 @@ export function AccountEditor({
                     )}
                   </Field>
                 )}
+                {takesFollow(values.type) && (
+                  <Field>
+                    <FieldTitle id={`${id}-follow`}>Suivi</FieldTitle>
+                    <ChoiceTiles
+                      aria-labelledby={`${id}-follow`}
+                      options={FOLLOW_OPTIONS}
+                      value={values.follow}
+                      onValueChange={(follow) => set({ follow })}
+                    />
+                  </Field>
+                )}
+                {creating && followsBalance && (
+                  <Field data-invalid={shown.value !== undefined}>
+                    <FieldLabel htmlFor={`${id}-balance-today`}>
+                      Solde aujourd’hui
+                    </FieldLabel>
+                    <AmountField
+                      maxCents={LARGE_AMOUNT_CENTS}
+                      id={`${id}-balance-today`}
+                      placeholder="0,00"
+                      aria-invalid={shown.value !== undefined}
+                      {...balanceField}
+                    />
+                    {shown.value && <FieldError>{shown.value}</FieldError>}
+                  </Field>
+                )}
                 {creating && startsWithBalance(values.type) && (
                   <Field data-invalid={shown.value !== undefined}>
                     <FieldLabel htmlFor={`${id}-balance`}>
@@ -723,6 +788,7 @@ export function NewAccountButton({
   defaultType,
   size,
   outline,
+  ghost = false,
   icon = <PlusIcon />,
   className,
   from,
@@ -732,6 +798,8 @@ export function NewAccountButton({
   defaultType?: AccountType
   size?: 'sm'
   outline?: boolean
+  /** The small ghost button of an empty state's second way. */
+  ghost?: boolean
   /** Defaults to « + ». */
   icon?: ReactNode
   className?: string
@@ -756,6 +824,7 @@ export function NewAccountButton({
           className={className}
           size={size}
           outline={outline}
+          ghost={ghost}
           variant={outline ? 'secondary' : undefined}
           onClick={() => setOpen(true)}
         >

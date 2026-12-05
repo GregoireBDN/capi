@@ -579,8 +579,22 @@
     {
       "idx": 82,
       "version": "7",
-      "when": 1796460073762,
-      "tag": "0082_user_keys",
+      "when": 1796458735697,
+      "tag": "0082_balance_only_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1796460261614,
+      "tag": "0083_password_sign_in_attempts",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1796466160990,
+      "tag": "0084_user_keys",
       "breakpoints": true
     }
   ]

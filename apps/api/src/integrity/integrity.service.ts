@@ -16,7 +16,7 @@ import { alias } from 'drizzle-orm/pg-core'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import {
   AccountsService,
-  isBankAccount,
+  isImportedAccount,
   isTransactionalAccount,
 } from '#/accounts/accounts.service'
 import { dataUntilByAccount } from '#/coverage/coverage'
@@ -180,7 +180,7 @@ export class IntegrityService {
     now: Date,
     executor: Executor,
   ): Promise<Finding[]> {
-    const banks = (await this.accounts.list({}, executor)).filter(isBankAccount)
+    const banks = (await this.accounts.list({}, executor)).filter(isImportedAccount)
     if (banks.length === 0) return []
     const ids = banks.map((account) => account.id)
     const names = new Map(banks.map((account) => [account.id, account.name]))

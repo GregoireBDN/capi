@@ -1,13 +1,14 @@
-import { sql } from 'drizzle-orm'
 import {
   check,
   index,
+  integer,
   pgTable,
   text,
   timestamp,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core'
+import { sql } from 'drizzle-orm'
 import { coreColumns } from '#/database/schema/core.schema'
 import { usersTable } from '#/user/user.schema'
 
@@ -141,3 +142,47 @@ export type RefreshToken = typeof refreshTokensTable.$inferSelect
 export const instanceClaimTable = pgTable('instance_claim', {
   ...coreColumns,
 })
+
+/**
+ * Password sign-in attempts per email address (#565), the known and the
+ * unknown alike so the counter says nothing about which addresses have an
+ * account. Only a keyed SHA-256 of the address is kept (`email_key`, an HMAC
+ * with the server's secret), never the address. `attempts` counts the
+ * password attempts since the last success (a success deletes the row);
+ * from the 5th one the next attempt waits until `blocked_until`, longer each
+ * time, then 15 minutes per attempt from the 10th (`sign-in-lockout.ts`).
+ * A row untouched for 24 hours starts again from 1. Passkeys never read it.
+ * Identity table (ADR 0009): no owner, outside row-level security.
+ */
+export const passwordSignInAttemptsTable = pgTable(
+  'password_sign_in_attempts',
+  {
+    ...coreColumns,
+    emailKey: varchar('email_key', { length: 64 }).notNull().unique(),
+    attempts: integer('attempts').notNull(),
+    lastAttemptAt: timestamp('last_attempt_at', {
+      withTimezone: true,
+    }).notNull(),
+    blockedUntil: timestamp('blocked_until', { withTimezone: true }),
+  },
+  (table) => [
+    index('password_sign_in_attempts_last_attempt_at_idx').on(
+      table.lastAttemptAt,
+    ),
+    // A row exists only for an attempt.
+    check('password_sign_in_attempts_counted', sql`${table.attempts} > 0`),
+    // Never the address itself: a lowercase hex SHA-256 only.
+    check(
+      'password_sign_in_attempts_email_key_hashed',
+      sql`${table.emailKey} ~ '^[0-9a-f]{64}$'`,
+    ),
+    // A wait starts at an attempt and runs forward from it.
+    check(
+      'password_sign_in_attempts_block_after_attempt',
+      sql`${table.blockedUntil} IS NULL OR ${table.blockedUntil} > ${table.lastAttemptAt}`,
+    ),
+  ],
+)
+
+export type PasswordSignInAttempts =
+  typeof passwordSignInAttemptsTable.$inferSelect

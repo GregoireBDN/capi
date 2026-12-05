@@ -3,15 +3,10 @@ import {
   AlertDescription,
   AlertTitle,
   Button,
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
   formatWholeEuros,
   Skeleton,
   StatCard,
+  EmptyState,
 } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
@@ -29,7 +24,7 @@ import { PageHeader } from '#/components/app-shell/PageHeader'
 import { ManualTransactionSheet } from '#/components/expenses/ManualTransactionSheet'
 import { formatShortDay } from '#/components/subscriptions/format'
 import { formatCents } from '#/lib/money'
-import { accountsQuery, isBankAccount } from '#/lib/queries'
+import { accountsQuery, isImportedAccount } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
 import { ForecastChart } from './ForecastChart'
 import { ForecastItems } from './ForecastItems'
@@ -156,45 +151,30 @@ function ForecastTiles({ forecast }: { forecast: ForecastDto }) {
 
 function NoRecurringItems() {
   return (
-    <Empty className="glass-card">
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <RepeatIcon />
-        </EmptyMedia>
-        <EmptyTitle>Aucun abonnement confirmé</EmptyTitle>
-        <EmptyDescription>
-          La prévision s’appuie sur vos opérations récurrentes confirmées
-          (loyer, salaire, abonnements…).
-        </EmptyDescription>
-      </EmptyHeader>
-      <EmptyContent>
-        <Button asChild>
+    <EmptyState
+      icon={<RepeatIcon />}
+      tone="var(--chart-7)"
+      title="Aucun abonnement confirmé"
+      actions={
+        <Button asChild size="lg">
           <Link to={ROUTES.subscriptions}>Confirmer mes abonnements</Link>
         </Button>
-      </EmptyContent>
-    </Empty>
+      }
+    />
   )
 }
 
 function NoAccount() {
   return (
-    <Empty className="glass-card">
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <FileUpIcon />
-        </EmptyMedia>
-        <EmptyTitle>Aucun compte courant</EmptyTitle>
-        <EmptyDescription>
-          Importez un relevé de votre compte courant pour prévoir votre solde de
-          fin de mois.
-        </EmptyDescription>
-      </EmptyHeader>
-      <EmptyContent>
-        <Button asChild>
+    <EmptyState
+      icon={<FileUpIcon />}
+      title="Aucun compte courant"
+      actions={
+        <Button asChild size="lg">
           <Link to={ROUTES.import}>Importer un relevé</Link>
         </Button>
-      </EmptyContent>
-    </Empty>
+      }
+    />
   )
 }
 
@@ -227,7 +207,7 @@ export function ForecastPage() {
   )
   const data = forecast.data
   const choices = (accounts.data ?? []).filter(
-    (account) => isBankAccount(account) && account.archivedAt === null,
+    (account) => isImportedAccount(account) && account.archivedAt === null,
   )
 
   return (
