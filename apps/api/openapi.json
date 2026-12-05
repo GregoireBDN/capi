@@ -12925,6 +12925,56 @@
         ]
       }
     },
+    "/api/payslips/read": {
+      "post": {
+        "description": "Reads the PDF on the server (nothing leaves it, nothing is written) with the reader of its layout (#792), and previews the fields read. Session only. A layout no reader knows is a 400 `Unrecognised payslip format`: Claude fills that payslip in.",
+        "operationId": "PayslipsController_read",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadPayslipPdfBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayslipPdfReadingDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No file, not a PDF, a PDF that cannot be read (scan, password), an unknown layout, or a field missing from it."
+          },
+          "401": {
+            "description": ""
+          },
+          "413": {
+            "description": "The file exceeds 5 MB."
+          },
+          "415": {
+            "description": "Not a multipart body."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Read a payslip PDF",
+        "tags": [
+          "Payslips"
+        ]
+      }
+    },
     "/api/payslips/{id}": {
       "get": {
         "operationId": "PayslipsController_get",
@@ -30187,6 +30237,46 @@
           "existingId",
           "warnings",
           "proposedTransaction"
+        ]
+      },
+      "ReadPayslipPdfBodyDto": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "description": "The payslip PDF, at most 5 MB."
+          }
+        },
+        "required": [
+          "file"
+        ]
+      },
+      "PayslipPdfReadingDto": {
+        "type": "object",
+        "properties": {
+          "payslip": {
+            "description": "The fields as printed; the owner checks them before adding.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PayslipInputDto"
+              }
+            ]
+          },
+          "preview": {
+            "nullable": true,
+            "description": "The preview of these fields; null when they break a payslip rule (net paid above the gross…), to be corrected by hand.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PayslipPreviewDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "payslip",
+          "preview"
         ]
       },
       "CreatePayslipDto": {

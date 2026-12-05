@@ -367,3 +367,30 @@ export class PayslipPreviewDto {
   @ApiProperty({ type: PayslipBankRowDto, nullable: true })
   proposedTransaction!: PayslipBankRowDto | null
 }
+
+/** A payslip PDF read on the server (#792), to check and add. */
+export class PayslipPdfReadingDto {
+  @ApiProperty({
+    type: PayslipInputDto,
+    description: 'The fields as printed; the owner checks them before adding.',
+  })
+  payslip!: PayslipInputDto
+
+  @ApiProperty({
+    type: PayslipPreviewDto,
+    nullable: true,
+    description:
+      'The preview of these fields; null when they break a payslip rule (net paid above the gross…), to be corrected by hand.',
+  })
+  preview!: PayslipPreviewDto | null
+}
+
+/** Multipart body of `POST /payslips/read` (documentation only). */
+export class ReadPayslipPdfBodyDto {
+  @ApiProperty({
+    type: 'string',
+    format: 'binary',
+    description: 'The payslip PDF, at most 5 MB.',
+  })
+  file!: unknown
+}

@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -9,12 +10,14 @@ import {
   Patch,
   Post,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common'
 import {
   ApiBadRequestResponse,
   ApiBody,
   ApiConflictResponse,
+  ApiConsumes,
   ApiCookieAuth,
   ApiCreatedResponse,
   ApiNoContentResponse,
@@ -22,19 +25,28 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiParam,
+  ApiPayloadTooLargeResponse,
   ApiQuery,
   ApiTags,
   ApiUnauthorizedResponse,
+  ApiUnsupportedMediaTypeResponse,
 } from '@nestjs/swagger'
+import type { FastifyRequest } from 'fastify'
 import { TokenAccess } from '#/auth/access-tokens/token-access.decorator'
 import { JwtGuard } from '#/auth/guards/jwt.guard'
+import {
+  IMPORT_FILE_FIELD,
+  readMultipartUpload,
+} from '#/imports/upload/multipart'
 import {
   CreatePayslipDto,
   ListPayslipsQueryDto,
   PayslipDto,
   PayslipInputDto,
+  PayslipPdfReadingDto,
   PayslipPreviewDto,
   PayslipYearDto,
+  ReadPayslipPdfBodyDto,
   UpdatePayslipDto,
 } from './dto/payslip.dto'
 import { PayslipsService } from './payslips.service'
@@ -79,6 +91,33 @@ export class PayslipsController {
   @ApiBadRequestResponse()
   preview(@Body() dto: PayslipInputDto): Promise<PayslipPreviewDto> {
     return this.payslips.preview(dto)
+  }
+
+  @Post('read')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Read a payslip PDF',
+    description:
+      'Reads the PDF on the server (nothing leaves it, nothing is written) with the reader of its layout (#792), and previews the fields read. Session only. A layout no reader knows is a 400 `Unrecognised payslip format`: Claude fills that payslip in.',
+  })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({ type: ReadPayslipPdfBodyDto })
+  @ApiOkResponse({ type: PayslipPdfReadingDto })
+  @ApiBadRequestResponse({
+    description:
+      'No file, not a PDF, a PDF that cannot be read (scan, password), an unknown layout, or a field missing from it.',
+  })
+  @ApiPayloadTooLargeResponse({ description: 'The file exceeds 5 MB.' })
+  @ApiUnsupportedMediaTypeResponse({ description: 'Not a multipart body.' })
+  async read(@Req() request: FastifyRequest): Promise<PayslipPdfReadingDto> {
+    const upload = await readMultipartUpload(request)
+    if (Object.keys(upload.fields).length > 0) {
+      throw new BadRequestException('Only the file is expected')
+    }
+    if (!upload.file) {
+      throw new BadRequestException(`${IMPORT_FILE_FIELD} is required`)
+    }
+    return this.payslips.readPdf(upload.file.buffer)
   }
 
   @Get(':id')
