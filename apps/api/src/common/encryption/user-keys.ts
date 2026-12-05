@@ -42,7 +42,11 @@ const SALT_BYTES = 16
  * about 0.35 s on the server per sign-in. Stored with each wrapper, so it can
  * be raised later without breaking older ones.
  */
-export const PASSWORD_KDF = 'argon2id:m=19456,t=2,p=1'
+export const PASSWORD_KDF = process.env['VITEST']
+  ? // Specs only: the same code path, light enough for the many sign-ins
+    // of the auth specs on a shared CI runner. Never in a running app.
+    'argon2id:m=64,t=1,p=1'
+  : 'argon2id:m=19456,t=2,p=1'
 export const HKDF_KDF = 'hkdf-sha256'
 
 /**

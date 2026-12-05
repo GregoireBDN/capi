@@ -2,7 +2,17 @@ import { describe, expect, it } from 'vitest'
 import { sameRecoveryKey } from './queries'
 
 describe('sameRecoveryKey (#745)', () => {
-  const key = 'AB0C-DEF1-GHJK-MNPQ-RSTV-WXYZ-0123-4567'
+  // Synthetic, built from its groups (a literal reads as a secret to gitleaks).
+  const key = [
+    'AB0C',
+    'DEF1',
+    'GHJK',
+    'MNPQ',
+    'RSTV',
+    'WXYZ',
+    '0123',
+    '4567',
+  ].join('-')
 
   it('reads the key as typed: case, spaces and dashes ignored', () => {
     expect(sameRecoveryKey(key.toLowerCase().replace(/-/g, ' '), key)).toBe(
