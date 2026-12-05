@@ -1,5 +1,37 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`friend-expenses > renders as before 1`] = `
+"Alex a ajouté 2 dépenses à partager
+
+Restaurant · 19 nov.
+
+Courses · 21 nov.
+
+Ouvrir Capi https://capi.exemple.test/owed/00000000-0000-4000-8000-000000000001
+
+Tes notifications se règlent dans Capi, Réglages. Ne plus recevoir ces emails https://capi.exemple.test/ne-plus-recevoir?u=x&k=shared_expense_added&t=y"
+`;
+
+exports[`friend-link > renders as before 1`] = `
+"Alex veut te relier dans Capi
+
+À accepter dans Dépenses partagées
+
+Ouvrir Capi https://capi.exemple.test/owed
+
+Tes notifications se règlent dans Capi, Réglages. Ne plus recevoir ces emails https://capi.exemple.test/ne-plus-recevoir?u=x&k=link_requested&t=y"
+`;
+
+exports[`friend-repaid > renders as before 1`] = `
+"Alex t’a remboursé
+
+Cinéma · 2 nov.
+
+Ouvrir Capi https://capi.exemple.test/owed/00000000-0000-4000-8000-000000000001
+
+Tes notifications se règlent dans Capi, Réglages. Ne plus recevoir ces emails https://capi.exemple.test/ne-plus-recevoir?u=x&k=friend_repaid&t=y"
+`;
+
 exports[`invitation > renders as before 1`] = `
 "Proprio vous invite
 

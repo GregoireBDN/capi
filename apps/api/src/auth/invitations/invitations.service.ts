@@ -25,6 +25,7 @@ import { env } from '#/config/env'
 import { DatabaseService } from '#/database/database.service'
 import { setOwner } from '#/database/owner-scope'
 import { EmailService } from '#/email/email.service'
+import { noticeInvitationAccepted } from '#/notifications/friend-notices'
 import { usersTable } from '#/user/user.schema'
 import { recordAdminAction } from '#/admin/admin-audit'
 import { invitationsTable } from './invitations.schema'
@@ -317,6 +318,8 @@ export class InvitationsService {
       // categories, written as them (ADR 0009).
       await setOwner(tx, user.id)
       await seedDefaultCategories(tx, user.id)
+      // Who asked to link with this address learns they joined (#580).
+      await noticeInvitationAccepted(tx)
       return user
     })
     this.logger.log('Invitation accepted')

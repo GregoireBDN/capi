@@ -6,6 +6,7 @@
  */
 export const SHARED_TABLES = [
   'contact_links',
+  'friend_notices',
   'repayment_requests',
   'shared_budget_lines',
   'shared_budget_months',
