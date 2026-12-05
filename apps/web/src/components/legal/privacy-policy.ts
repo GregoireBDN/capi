@@ -101,7 +101,7 @@ export const PRIVACY_POLICY: readonly LegalSection[] = [
         list: [
           'obtenir une copie de vos données et les emporter : Réglages › Mes données › Télécharger mes données ;',
           'les corriger : directement dans l’application (votre adresse e-mail, sur demande) ;',
-          'les effacer : Réglages › Zone dangereuse › Supprimer mon compte ;',
+          'les effacer : Réglages › Compte › Supprimer le compte ;',
           'limiter leur utilisation ou vous y opposer, retirer votre accord aux notifications.',
         ],
       },

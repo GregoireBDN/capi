@@ -1,4 +1,3 @@
-import { signInWithProof } from '#/lib/proof-of-work'
 import {
   Alert,
   AlertDescription,
@@ -7,13 +6,10 @@ import {
   FieldLabel,
   PasswordInput,
 } from '@capi/ui'
-import { useQuery } from '@tanstack/react-query'
 import { KeyRoundIcon } from 'lucide-react'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId } from 'react'
 import { PasskeySheet } from '#/components/passkeys/PasskeySheet'
-import { passkeysQuery } from '#/components/passkeys/queries'
-import { isRateLimited, rateLimitMessage } from '#/lib/api-errors'
-import { passkeysSupported, signInWithPasskey } from '#/lib/passkeys'
+import { useReauthentication } from './use-reauthentication'
 
 /**
  * Asks the owner to prove who they are again (password, or one of their
@@ -48,55 +44,21 @@ export function ReauthSheet({
   onContinue: () => void
 }) {
   const id = useId()
-  const [password, setPassword] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [pending, setPending] = useState<'password' | 'passkey' | null>(null)
-  const [confirmed, setConfirmed] = useState(false)
-  const [supported, setSupported] = useState(false)
-  // The passkey choice only when the account has one this browser can use.
-  const passkeys = useQuery({ ...passkeysQuery, enabled: open && supported })
-  const canUsePasskey = supported && (passkeys.data?.length ?? 0) > 0
-
-  // WebAuthn is only known in the browser (not during SSR).
-  useEffect(() => setSupported(passkeysSupported()), [])
+  const {
+    password,
+    setPassword,
+    error,
+    pending,
+    confirmed,
+    canUsePasskey,
+    reset,
+    confirmWithPassword,
+    confirmWithPasskey,
+  } = useReauthentication({ email, enabled: open })
 
   useEffect(() => {
-    if (!open) return
-    setPassword('')
-    setError(null)
-    setPending(null)
-    setConfirmed(false)
+    if (open) reset()
   }, [open])
-
-  async function confirmWithPassword(event: React.FormEvent) {
-    event.preventDefault()
-    if (!password) {
-      setError('Saisissez votre mot de passe.')
-      return
-    }
-    setError(null)
-    setPending('password')
-    const res = await signInWithProof({ email, password }).catch(() => null)
-    setPending(null)
-    if (!res?.response) {
-      setError('Connexion impossible. Vérifiez votre réseau et réessayez.')
-    } else if (isRateLimited(res.response)) {
-      setError(rateLimitMessage(res.response))
-    } else if (res.error) {
-      setError('Mot de passe incorrect.')
-    } else {
-      setConfirmed(true)
-    }
-  }
-
-  async function confirmWithPasskey() {
-    setError(null)
-    setPending('passkey')
-    const result = await signInWithPasskey()
-    setPending(null)
-    if (result.status === 'ok') setConfirmed(true)
-    else if (result.status === 'error') setError(result.message)
-  }
 
   if (confirmed) {
     return (
