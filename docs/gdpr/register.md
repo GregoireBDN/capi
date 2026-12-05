@@ -44,7 +44,7 @@ People concerned in every entry: **users** (invited adults with an account). Ent
 - **Legal basis**: legitimate interest of the admin and the invitee (an invitation the invitee is expecting).
 - **Data**: invitee's email and the name the admin typed; a hash of the invitation code.
 - **Recipients**: email processor.
-- **Retention**: the code is valid 7 days; the invited (not yet signed up) user row stays until the admin cancels it. Gap: an invitation never accepted should be removed by itself (#759).
+- **Retention**: the code is valid 7 days; an invited user who never signs up is deleted with their invitations 30 days after the last code expired (`ExpiredInvitationsJob`, daily, #759), or earlier when the admin cancels it.
 
 ## 6. Backups
 

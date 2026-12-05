@@ -13246,6 +13246,12 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "invitationRemovedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When an invitation never accepted goes by itself: 30 days after it expired (#759)."
           }
         },
         "required": [
@@ -13259,7 +13265,8 @@
           "accounts",
           "createdAt",
           "invitationId",
-          "invitationExpiresAt"
+          "invitationExpiresAt",
+          "invitationRemovedAt"
         ]
       },
       "DatabaseAccessKind": {

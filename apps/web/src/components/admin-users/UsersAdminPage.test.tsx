@@ -31,6 +31,7 @@ const base = {
   createdAt: '2026-11-01T10:00:00.000Z',
   invitationId: null,
   invitationExpiresAt: null,
+  invitationRemovedAt: null,
 } as const
 
 /** Synthetic users only. */
@@ -65,6 +66,7 @@ const USERS: AdminUserDto[] = [
     lastSignInAt: null,
     invitationId: '00000000-0000-4000-8000-000000000009',
     invitationExpiresAt: '2099-01-01T00:00:00.000Z',
+    invitationRemovedAt: '2099-01-31T00:00:00.000Z',
   },
 ]
 
@@ -134,6 +136,33 @@ describe('UsersAdminPage', () => {
     expect(
       screen.queryByRole('button', { name: 'Supprimer' }),
     ).not.toBeInTheDocument()
+  })
+
+  it('says when an expired invitation goes by itself (#759)', async () => {
+    api.adminUsersControllerList.mockImplementation(() =>
+      ok([
+        {
+          ...USERS[2],
+          invitationExpiresAt: '2026-01-01T09:00:00.000Z',
+          invitationRemovedAt: '2026-01-31T09:00:00.000Z',
+        },
+      ]),
+    )
+    renderPage()
+    await userEvent.click(
+      await screen.findByRole('button', { name: /Invitée Fictive/ }),
+    )
+    expect(await screen.findByText('Lien expiré')).toBeInTheDocument()
+    expect(screen.getByText('Retirée le 31 janv.')).toBeInTheDocument()
+  })
+
+  it('does not say it while the link still works', async () => {
+    renderPage()
+    await userEvent.click(
+      await screen.findByRole('button', { name: /Invitée Fictive/ }),
+    )
+    await screen.findByRole('button', { name: 'Renvoyer' })
+    expect(screen.queryByText(/^Retirée le/)).not.toBeInTheDocument()
   })
 
   it('names an SMTP failure in French, with its class', async () => {
