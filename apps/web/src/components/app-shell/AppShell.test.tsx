@@ -373,14 +373,8 @@ describe('App shell sidebar (< md)', () => {
     ).toBeInTheDocument()
     // Accueil is current on the dashboard.
     expect(links[0]).toHaveAttribute('aria-current', 'page')
-    // « À revoir »: a dot on Mouvements, its count for screen readers only
-    // (the owner's ask, 2026-12-05).
-    expect(
-      await within(links[1]).findByText('12 opérations à revoir'),
-    ).toHaveClass('sr-only')
-    expect(
-      links[1].querySelector('[data-slot=notification-dot]'),
-    ).toBeInTheDocument()
+    // The « À revoir » count sits beside Mouvements' icon, off its arrows.
+    expect(await within(links[1]).findByText('12')).toBeInTheDocument()
   })
 
   it('gives the admin account Utilisateurs and Réglages, nothing to add (#704)', async () => {

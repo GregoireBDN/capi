@@ -2,7 +2,7 @@ import { Slot } from 'radix-ui'
 import * as React from 'react'
 
 import { cn } from '../lib/utils'
-import { NotificationDot } from './notification-badge'
+import { NotificationCount } from './notification-badge'
 
 /* ============================================================================
  * TYPES
@@ -17,7 +17,7 @@ type TabBarLinkProps = Omit<React.ComponentProps<'a'>, 'children'> & {
   label: string
   /** The page shown, or one reached from this tab: light blue, `aria-current`. */
   active?: boolean
-  /** Something waiting behind the tab (« À revoir »): a dot on the icon, the count said to screen readers, hidden at 0. */
+  /** Something waiting behind the tab (« À revoir »): a count beside the icon's corner, hidden at 0. */
   count?: number
   /** What the count counts, for screen readers (« opérations à revoir »). */
   countLabel?: string
@@ -166,8 +166,8 @@ function TabBarEdge() {
  * One place: its icon alone (26px; the owner's ask, 2026-12-05), its name
  * for screen readers only, the whole height of the capsule to the touch.
  * The current one, on the pill, has its icon in primary; the others are in
- * the text colour. Something waiting shows as a dot just off the icon's
- * top-right corner, clear of its strokes (`NotificationDot`), its count said to screen readers.
+ * the text colour. Something waiting shows as a count just off the icon's
+ * top-right corner, clear of its strokes (`NotificationCount`).
  */
 function TabBarLink({
   icon,
@@ -189,14 +189,14 @@ function TabBarLink({
       >
         {icon}
         {count !== undefined && count > 0 && (
-          // A dot, no number (the owner's ask, 2026-12-05): the count
-          // is for screen readers.
-          <NotificationDot
-            label={`${count} ${countLabel ?? ''}`.trim()}
-            className="[&>span:first-child]:ring-glass-panel"
-            // Just off the icon's top-right corner, never over its strokes
-            // (the owner saw the arrows hidden, 2026-12-05).
-            style={{ left: 'calc(50% + 13px)', top: 'calc(50% - 17px)' }}
+          // Just off the icon's top-right corner, never over its strokes
+          // (the owner saw the arrows hidden, 2026-12-05): its left edge
+          // 11px right of the icon's centre, its middle on the icon's top.
+          <NotificationCount
+            value={count}
+            label={countLabel ?? ''}
+            className="ring-glass-panel w-max translate-x-0 whitespace-nowrap"
+            style={{ top: '0px', right: 'auto', left: 'calc(50% + 11px)' }}
           />
         )}
       </span>
