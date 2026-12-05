@@ -16,7 +16,7 @@ import {
 
 /**
  * Brings every encrypted column (#569) under the current key: values still in
- * clear (rows written before migration 0077) are encrypted, values under an
+ * clear (rows written before migration 0076) are encrypted, values under an
  * older key are decrypted and encrypted again (a rotation,
  * docs/runbooks/secrets-rotation.md), and blind indexes are recomputed. Then
  * validates each column's `<table>_<column>_encrypted` check, so Postgres
@@ -61,7 +61,7 @@ export async function sweepIn(
         clear = decryptField(aad, row.value, ring)
       } else {
         clear = row.value
-        if (entry.json) JSON.parse(clear) // written by migration 0077
+        if (entry.json) JSON.parse(clear) // written by migration 0076
       }
       const set: Record<string, string> = {
         [entry.column]: encryptField(aad, clear, ring),
