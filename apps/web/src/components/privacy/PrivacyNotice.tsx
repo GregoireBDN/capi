@@ -66,7 +66,13 @@ function Leave() {
         </Button>
       </div>
       <p className="text-muted-foreground text-center text-xs text-pretty">
-        Une question ? Écrivez à la personne qui vous a invité.
+        Tout le détail :{' '}
+        <Link
+          to={ROUTES.privacyPolicy}
+          className="text-foreground touch-hitbox relative font-medium"
+        >
+          politique de confidentialité
+        </Link>
       </p>
     </div>
   )

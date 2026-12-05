@@ -10,20 +10,21 @@ The look the owner chose for the whole app (#503, recipe « A · Givré », the 
 Tokens and utilities in `packages/ui/src/globals.css` (#504), shown over a busy page in Storybook « Foundations / Verre ».
 The redesign (#505–#509) moved every family onto them and #510 swept what was left: no old token, no divider, no hand-set `bg-popover` or ad hoc shadow remains in `apps/web`.
 
-| Utility                       | Where                                         | What                                                                                                                  |
-| ----------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `glass-chrome`                | header, month bar, sidebar                    | `--glass-chrome` (90 %), blur `--glass-blur`, shadow below, no sheen, no line                                         |
-| `glass-panel`                 | sheets, dialogs, popovers, menus, toasts      | `--glass-panel` (`--popover` at 94 %), blur, sheen, `shadow-glass-lg`                                                 |
-| `glass-card`                  | cards on the page                             | opaque `--card`, sheen, `--glass-shadow-md`, no ring, rows separated by space                                         |
-| `glass-well`                  | a segmented control's thumb                   | opaque `--card`, sheen, `--glass-shadow-sm`                                                                           |
-| `glass-bar`                   | the month toolbar's bars (#505)               | opaque `--card`, slightly hollow (inner shadow), no border                                                            |
-| `glass-key`                   | the month toolbar's keys (#505)               | `--primary` with white text, sheen on top, a shadow of its colour; flat when disabled                                 |
-| `glass-field`                 | fields, search bars, pickers (#507)           | a faint hollow, no border; `-filled` raised once filled, `-focus` primary edge and glow, `-invalid` red tint and edge |
-| `glass-overlay`               | behind a sheet or a dialog                    | light veil, 2px blur                                                                                                  |
-| `bg-glass-fill`               | secondary and icon buttons, a segmented track | `--foreground` at 6 %, no border                                                                                      |
-| `shadow-glass-primary`        | the solid primary button                      | a soft shadow in the primary colour                                                                                   |
-| `glass-solid`                 | every solid button (#506)                     | sheen on top + a soft shadow in its own colour (`--glass-tint`), composes with focus rings                            |
-| `text-glass-muted-foreground` | muted text on the chrome and on panels        | `--foreground` at 75 % (`muted-foreground` drops to 3.7:1 when black content is under the chrome)                     |
+| Utility                       | Where                                         | What                                                                                                                                            |
+| ----------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `glass-chrome`                | header, month bar, sidebar                    | `--glass-chrome` (90 %), blur `--glass-blur`, shadow below, no sheen, no line                                                                   |
+| `glass-panel`                 | sheets, dialogs, popovers, menus, toasts      | `--glass-panel` (`--popover` at 94 %), blur, sheen, `shadow-glass-lg`                                                                           |
+| `glass-lens`                  | the phone's tab bar (#709)                    | `--glass-lens` (`--popover` at 60 %), 6px blur + 180 % saturation so the page shows through, white rim (`--glass-lens-edge`), `shadow-glass-lg` |
+| `glass-card`                  | cards on the page                             | opaque `--card`, sheen, `--glass-shadow-md`, no ring, rows separated by space                                                                   |
+| `glass-well`                  | a segmented control's thumb                   | opaque `--card`, sheen, `--glass-shadow-sm`                                                                                                     |
+| `glass-bar`                   | the month toolbar's bars (#505)               | opaque `--card`, slightly hollow (inner shadow), no border                                                                                      |
+| `glass-key`                   | the month toolbar's keys (#505)               | `--primary` with white text, sheen on top, a shadow of its colour; flat when disabled                                                           |
+| `glass-field`                 | fields, search bars, pickers (#507)           | a faint hollow, no border; `-filled` raised once filled, `-focus` primary edge and glow, `-invalid` red tint and edge                           |
+| `glass-overlay`               | behind a sheet or a dialog                    | light veil, 2px blur                                                                                                                            |
+| `bg-glass-fill`               | secondary and icon buttons, a segmented track | `--foreground` at 6 %, no border                                                                                                                |
+| `shadow-glass-primary`        | the solid primary button                      | a soft shadow in the primary colour                                                                                                             |
+| `glass-solid`                 | every solid button (#506)                     | sheen on top + a soft shadow in its own colour (`--glass-tint`), composes with focus rings                                                      |
+| `text-glass-muted-foreground` | muted text on the chrome and on panels        | `--foreground` at 75 % (`muted-foreground` drops to 3.7:1 when black content is under the chrome)                                               |
 
 **Fields** (#507, the owner's « B · Creusé »): every field of `@capi/ui` (`Input`, `SearchField`, `InputGroup`, `Textarea`, `PasswordInput`, `InputOTP`, `DateField`, `NativeSelect`, `FilterControl` / `FilterToggle`) is a `glass-field` hollow while empty and rises once filled (`glass-field-filled`;
 `:placeholder-shown`, so a field without placeholder gets « »); a field-like button hand-rolled in `apps/web` (e.g. `CategoryPicker`'s trigger) takes the same classes from `fieldSurface` (or `fieldGroupSurface` for a box around its control, `@capi/ui`) and `glass-field-focus` while its list is open.
@@ -56,7 +57,7 @@ Labels ≥ 4.5:1 and the focus ring (`ring/85`) ≥ 3:1 on the page and on a car
   A chosen tile shows `ring-2 ring-primary` and a light primary tint.
   A floating bar on the page (bulk actions, the month close's bar, the rule offer) is a `glass-panel`.
   Dashed borders stay only where they mean « drop a file » or « add ».
-- **Fallbacks**: without `backdrop-filter`, or with `prefers-reduced-transparency: reduce`, `--glass-chrome-alpha` and `--glass-panel-alpha` turn 100 % and the blurs 0 (same colours, opaque).
+- **Fallbacks**: without `backdrop-filter`, or with `prefers-reduced-transparency: reduce`, `--glass-chrome-alpha`, `--glass-panel-alpha` and `--glass-lens-alpha` turn 100 % and the blurs 0 (same colours, opaque).
   Staging's `env-banner` (on the header and the sidebar's top; the month toolbar stays white) makes `--glass-chrome` the opaque yellow and `--month-band` (the folder tab and the month's band, the app's light blue elsewhere) a pale yellow (#504, the owner's « A · jaune clair ») and maps `--glass-muted-foreground` and `--glass-fill` onto its dark text; the shadow stays.
   The PWA `theme-color` is unchanged.
 - **Contrast** (worst case, measured over black, white, mid-grey and colours under the surface): on the chrome, `foreground` 12.9:1 and `glass-muted-foreground` 6.5:1 light / 7.9:1 dark; `muted-foreground` (3.7:1) and `destructive` (4.1:1) are not used on the chrome in light.

@@ -164,7 +164,7 @@ describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
     // #721: a device, the quiet hours, a kind's choice, a waiting notification.
     await tx.execute(sql`
       insert into push_subscriptions (user_id, endpoint, p256dh, auth, device_name)
-      values (${friend}, 'https://push.exemple.test/547', repeat('B', 87), repeat('a', 22), 'iPhone')
+      values (${friend}, 'https://fcm.googleapis.com/fcm/send/547', repeat('B', 87), repeat('a', 22), 'iPhone')
     `)
     await tx.execute(sql`
       insert into notification_preferences (user_id) values (${friend})

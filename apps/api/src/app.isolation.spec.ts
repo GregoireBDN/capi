@@ -788,7 +788,7 @@ async function seedMissingRows(tx: Tx, userId: string) {
   // A device that receives B's notifications (#721, « Retirer »: #722).
   await tx.insert(schema.pushSubscriptionsTable).values({
     userId,
-    endpoint: `https://push.exemple.test/${userId}`,
+    endpoint: `https://fcm.googleapis.com/fcm/send/${userId}`,
     p256dh: 'B'.repeat(87),
     auth: 'b'.repeat(22),
     deviceName: 'iPhone',

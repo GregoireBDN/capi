@@ -15,6 +15,7 @@ import {
   cancelPasskeyCeremony,
   passkeysSupported,
 } from '#/lib/passkeys'
+import { LegalLinks } from '#/components/legal/LegalLinks'
 import { ROUTES } from '#/lib/routes'
 import { useHydrated } from '#/lib/use-hydrated'
 import {
@@ -358,6 +359,7 @@ function SignUpCard({
           )}
         </form>
       </AuthPanel>
+      <LegalLinks consent />
       {view === 'passkey' && (
         <AuthFooter>
           Déjà un compte ?{' '}

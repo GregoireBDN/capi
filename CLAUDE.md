@@ -61,7 +61,7 @@ Money set aside for a goal ([ADR 0008](docs/adr/0008-envelopes.md)), **never a t
 
 ### Notifications (#721)
 
-Every notification goes through `NotificationsService.notify` (the user's choice, quiet hours, digest), and **its text never carries an amount, a balance, a bank label or an account number** (checked in code and by the database). A device is deleted only on a 404 / 410 from the push service. Details: [`docs/domain/notifications.md`](docs/domain/notifications.md).
+Every notification goes through `NotificationsService.notify` (the user's choice, quiet hours, digest), and **its text never carries an amount, a balance, a bank label or an account number** (checked in code and by the database). A push goes only to a known push service (`notifications/push-services.ts`, #764); a device is deleted only on a 404 / 410 from the push service or an endpoint outside that list. Details: [`docs/domain/notifications.md`](docs/domain/notifications.md).
 
 ### Month comparisons
 
@@ -98,6 +98,7 @@ Ordered rules first (first matching rule wins); correcting a category can create
 - **Never log** transaction labels, amounts, balances, quantities or values. The request log keeps the path only, never the query string (#181), and failed database queries are logged without their bound values (`common/logging/safe-error.ts`, `config/logger.ts`): keep both when changing the logger.
 - **Encrypted columns** (#569): wallet keys, contact label words, notes and the VAPID private key are encrypted by the API (`encryptedText()`, `DATA_ENCRYPTION_KEYS`); read them through Drizzle only, never compare them in SQL ([details](docs/domain/privacy.md)).
 - **No third-party analytics or tracking.** The price API receives only asset ids and the asset search text.
+- **GDPR** (#571): register, processors, DPIA, breach procedure and rights in [`docs/gdpr/`](docs/gdpr/README.md); a change to what is stored, kept or sent out updates them and the public `/confidentialite` page in the same PR.
 - **CSV exports** go through `apps/web/src/lib/csv.ts` (or its API copy `common/csv.ts`), which escapes formula cells (#175).
 
 Details: [`docs/domain/privacy.md`](docs/domain/privacy.md), [`SECURITY.md`](SECURITY.md#in-short).
