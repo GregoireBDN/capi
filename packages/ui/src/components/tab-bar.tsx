@@ -191,11 +191,13 @@ function TabBarLink({
         {count !== undefined && count > 0 && (
           // Just off the icon's top-right corner, never over its strokes
           // (the owner saw the arrows hidden, 2026-12-05): its left edge
-          // 11px right of the icon's centre, its middle on the icon's top.
+          // 11px right of the icon's centre, its middle on the icon's top; a 1px
+          // ring, not 2px, and 3px sides, so the pill doesn't look swollen
+          // (owner, 2026-12-05).
           <NotificationCount
             value={count}
             label={countLabel ?? ''}
-            className="ring-glass-panel w-max translate-x-0 whitespace-nowrap"
+            className="ring-glass-panel w-max translate-x-0 whitespace-nowrap px-[3px] ring-1"
             style={{ top: '0px', right: 'auto', left: 'calc(50% + 11px)' }}
           />
         )}
