@@ -128,6 +128,7 @@ const SOURCE_LABEL: Record<string, string> = {
   spreadsheet: 'Historique (tableur)',
   standard_csv: 'Format standard',
   csv_profile: 'Format enregistré',
+  cic_pdf: 'PDF CIC',
 }
 
 /** « CSV CIC », « Format standard », or the saved format's name (#431). */

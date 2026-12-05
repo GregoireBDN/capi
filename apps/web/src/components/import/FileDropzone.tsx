@@ -13,7 +13,12 @@ interface FileDropzoneProps {
   hint?: string
   /** Under the label: the account the file goes to (#540). */
   children?: ReactNode
+  /** Also take a PDF (a bank statement, #790). */
+  acceptPdf?: boolean
 }
+
+const CSV_TYPES =
+  '.csv,text/csv,text/comma-separated-values,application/vnd.ms-excel'
 
 /**
  * CSV picker: a tap opens the native file picker (phones), a drop anywhere
@@ -27,6 +32,7 @@ export function FileDropzone({
   title = 'Choisir un fichier CSV',
   hint,
   children,
+  acceptPdf = false,
 }: FileDropzoneProps) {
   const inputId = useId()
   const [dragging, setDragging] = useState(false)
@@ -96,9 +102,9 @@ export function FileDropzone({
       <input
         id={inputId}
         type="file"
-        accept=".csv,text/csv,text/comma-separated-values,application/vnd.ms-excel"
+        accept={acceptPdf ? `${CSV_TYPES},.pdf,application/pdf` : CSV_TYPES}
         className="sr-only"
-        aria-label="Fichier CSV"
+        aria-label={acceptPdf ? 'Fichier CSV ou PDF' : 'Fichier CSV'}
         disabled={inactive}
         onChange={(event) => {
           pick(event.target.files)

@@ -29,7 +29,7 @@ Details (undoing an import, reconciliation with manual transactions, the one-sho
 
 ## Formats
 
-A bank file is read by a saved import profile, the CIC export's parser or the app's standard format, recognised from its header; an unknown file is mapped once on the Relevés page and saved as a profile (#431, [ADR 0007](../adr/0007-import-profiles.md)). The formats, the profiles and their rules: [`import-formats.md`](import-formats.md).
+A bank file is read by a saved import profile, the CIC export's parser or the app's standard format, recognised from its header; an unknown file is mapped once on the Relevés page and saved as a profile (#431, [ADR 0007](../adr/0007-import-profiles.md)). A CIC statement PDF is read on the server (#790, [details](import-formats.md#cic-statement-pdf-790)). The formats, the profiles and their rules: [`import-formats.md`](import-formats.md).
 
 ## The Relevés page (#540)
 
