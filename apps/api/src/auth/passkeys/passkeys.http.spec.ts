@@ -361,7 +361,14 @@ describe.skipIf(!process.env.DATABASE_URL)('Passkeys (HTTP)', () => {
         expect(res.statusCode, res.body).toBe(200)
         expect(res.json()).toEqual({ success: true })
         const cookies = cookiesOf(res)
-        expect(Object.keys(cookies).sort()).toEqual(['refresh_token', 'token'])
+        // No PRF output from this authenticator: the data key cookie is
+        // cleared (#745).
+        expect(Object.keys(cookies).sort()).toEqual([
+          'data_key',
+          'refresh_token',
+          'token',
+        ])
+        expect(cookies['data_key']).toBe('')
         const access = res.cookies.find((c) => c.name === 'token')!
         expect(access).toMatchObject({
           httpOnly: true,

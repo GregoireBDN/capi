@@ -15,6 +15,8 @@ import { InvitationsService } from '#/auth/invitations/invitations.service'
 import { OAuthService } from '#/auth/oauth/oauth.service'
 import { REMOTE_MCP_CONFIG } from '#/auth/oauth/remote-mcp.config'
 import { SecurityEvents } from '#/auth/security-events'
+import { UserKeysController } from '#/auth/keys/user-keys.controller'
+import { UserKeysService } from '#/auth/keys/user-keys.service'
 import { PasskeysController } from '#/auth/passkeys/passkeys.controller'
 import { PasskeysService } from '#/auth/passkeys/passkeys.service'
 import { SessionsController } from '#/auth/sessions/sessions.controller'
@@ -34,6 +36,7 @@ import { env } from '#/config/env'
     SessionsController,
     InvitationsController,
     InvitationSignUpController,
+    UserKeysController,
   ],
   providers: [
     AuthService,
@@ -41,6 +44,7 @@ import { env } from '#/config/env'
     AccessTokensService,
     AccessTokenAuditHook,
     PasskeysService,
+    UserKeysService,
     SessionsService,
     InvitationsService,
     AdminGuard,
@@ -58,6 +62,7 @@ import { env } from '#/config/env'
     AccessTokensService,
     OAuthService,
     SecurityEvents,
+    UserKeysService,
   ],
 })
 export class AuthModule {}

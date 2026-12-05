@@ -12,6 +12,7 @@ import {
 } from 'class-validator'
 import { PASSWORD_MAX_BYTES, PASSWORD_MIN_LENGTH } from '#/auth/auth.constants'
 import { PASSKEY_NAME_MAX_LENGTH } from '#/auth/passkeys/passkeys.constants'
+import { PrfField } from '#/auth/passkeys/dto/passkey.dto'
 
 /** An invitation code: 43 URL-safe characters; bounded before any hashing. */
 const CodeField = () =>
@@ -119,4 +120,7 @@ export class AcceptInvitationDto {
   @MaxLength(PASSKEY_NAME_MAX_LENGTH)
   @ApiPropertyOptional({ type: String, maxLength: PASSKEY_NAME_MAX_LENGTH })
   passkeyName?: string
+
+  @PrfField()
+  prf?: string
 }

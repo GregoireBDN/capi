@@ -363,7 +363,14 @@ describe.skipIf(!process.env.DATABASE_URL)(
       }
       const reset = (token: string, body: object = {}) =>
         call('POST', '/api/auth/reset-password', {
-          payload: { token, password: NEW_PASSWORD, ...body },
+          // The user signed in, so has a data key (#745): without the
+          // recovery key, the reset says it was told the text is lost.
+          payload: {
+            token,
+            password: NEW_PASSWORD,
+            loseEncryptedText: true,
+            ...body,
+          },
         })
 
       it('answers at once, without waiting for the mailer (#733)', async () => {

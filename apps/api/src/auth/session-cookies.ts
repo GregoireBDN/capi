@@ -2,6 +2,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify'
 import {
   ACCESS_TOKEN_TTL_SECONDS,
   REFRESH_TOKEN_TTL_SECONDS,
+  SESSION_MAX_LIFETIME_MS,
 } from '#/auth/auth.constants'
 import type { SessionTokens } from '#/auth/auth.service'
 import { env } from '#/config/env'
@@ -9,6 +10,8 @@ import { env } from '#/config/env'
 /** Unprefixed names: every cookie before #217, and the names outside production. */
 export const UNPREFIXED_ACCESS_COOKIE = 'token'
 export const UNPREFIXED_REFRESH_COOKIE = 'refresh_token'
+/** The secret that opens the session's copy of the data key (#745). */
+export const UNPREFIXED_KEY_COOKIE = 'data_key'
 /**
  * `__Host-` (ASVS 3.4.4, #217): the browser only accepts such a cookie with
  * `Secure`, `Path=/` and no `Domain`, so a sibling subdomain can't set one for
@@ -39,6 +42,12 @@ export interface SessionCookieConfig {
    * redirect to the login page.
    */
   refresh: string
+  /**
+   * Data key cookie (ADR 0011 B1, #745): the secret that opens the copy of
+   * the user's data key kept on the session's refresh token row. Only the
+   * browser holds it; it lives as long as the session can.
+   */
+  key: string
 }
 
 /**
@@ -52,12 +61,14 @@ export function sessionCookieConfig(secure: boolean): SessionCookieConfig {
       secure,
       access: UNPREFIXED_ACCESS_COOKIE,
       refresh: UNPREFIXED_REFRESH_COOKIE,
+      key: UNPREFIXED_KEY_COOKIE,
     }
   }
   return {
     secure,
     access: `${HOST_COOKIE_PREFIX}${UNPREFIXED_ACCESS_COOKIE}`,
     refresh: `${HOST_COOKIE_PREFIX}${UNPREFIXED_REFRESH_COOKIE}`,
+    key: `${HOST_COOKIE_PREFIX}${UNPREFIXED_KEY_COOKIE}`,
   }
 }
 
@@ -91,6 +102,29 @@ export function readRefreshCookie(
   return req.cookies?.[config.refresh] || undefined
 }
 
+/** The data key cookie's secret (#745), if the browser holds one. */
+export function readKeyCookie(
+  req: FastifyRequest,
+  config: SessionCookieConfig = SESSION_COOKIES,
+): string | undefined {
+  return req.cookies?.[config.key] || undefined
+}
+
+/** Sets (a string) or clears (null) the data key cookie (#745). */
+export function setKeyCookie(
+  reply: FastifyReply,
+  secret: string | null,
+  config: SessionCookieConfig = SESSION_COOKIES,
+): FastifyReply {
+  const options = cookieOptions(config)
+  return secret === null
+    ? reply.clearCookie(config.key, options)
+    : reply.cookie(config.key, secret, {
+        ...options,
+        maxAge: SESSION_MAX_LIFETIME_MS / 1000,
+      })
+}
+
 /**
  * Clears the cookies of older releases: the refresh cookie at its old path
  * and, in production, the plain pair from before `__Host-` (never read any
@@ -120,10 +154,12 @@ function clearLegacyCookies(
  */
 export function setSessionCookies(
   reply: FastifyReply,
-  { accessToken, refreshToken }: SessionTokens,
+  { accessToken, refreshToken, keySecret }: SessionTokens,
   config: SessionCookieConfig = SESSION_COOKIES,
 ): void {
   const options = cookieOptions(config)
+  // A sign-in sets or clears the data key cookie; a refresh leaves it.
+  if (keySecret !== undefined) setKeyCookie(reply, keySecret, config)
   clearLegacyCookies(reply, config)
     .cookie(config.access, accessToken, {
       ...options,
@@ -144,7 +180,8 @@ export function clearSessionCookies(
   return clearLegacyCookies(
     reply
       .clearCookie(config.access, options)
-      .clearCookie(config.refresh, options),
+      .clearCookie(config.refresh, options)
+      .clearCookie(config.key, options),
     config,
   )
 }

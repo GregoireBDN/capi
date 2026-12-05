@@ -55,6 +55,9 @@ const WITHOUT_OWNER = new Set([
   'oauth_tokens',
   'oauth_audit',
   'invitations',
+  // Each user's wrapped keys (#745), read at sign-in before a user is known.
+  'user_keys',
+  'user_key_wrappers',
   // The admin's journal (#560): ids only, the instance's, not a user's data.
   'admin_audit',
   // The database access log (#743): the instance's, the same for every user.

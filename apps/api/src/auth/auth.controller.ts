@@ -6,6 +6,7 @@ import {
   Headers,
   HttpCode,
   NotFoundException,
+  Optional,
   Post,
   Req,
   Res,
@@ -43,8 +44,10 @@ import {
 } from '#/auth/dto/auth.dto'
 import { FreshAuthGuard } from '#/auth/guards/fresh-auth.guard'
 import { JwtGuard } from '#/auth/guards/jwt.guard'
+import { UserKeysService } from '#/auth/keys/user-keys.service'
 import {
   clearSessionCookies,
+  readKeyCookie,
   readRefreshCookie,
   setSessionCookies,
 } from '#/auth/session-cookies'
@@ -64,7 +67,10 @@ const demoSignInConfig = () => ({
 export class AuthController {
   private readonly logger = new Logger(AuthController.name)
 
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    @Optional() private readonly keys?: UserKeysService,
+  ) {}
 
   @Get('me')
   @UseGuards(JwtGuard)
@@ -205,11 +211,14 @@ export class AuthController {
   @ApiBody({ type: ResetPasswordDto })
   @ApiOkResponse({ schema: { example: { success: true } } })
   @ApiBadRequestResponse({
-    description: 'Invalid, expired or used link; invalid new password.',
+    description:
+      'Invalid, expired or used link; invalid new password; wrong recovery key, or none without `loseEncryptedText` (#745).',
   })
   async resetPassword(@Body() dto: ResetPasswordDto) {
     await this.authService.resetPassword(dto.token, dto.password, {
       revokeAccessTokens: dto.revokeAccessTokens,
+      recoveryKey: dto.recoveryKey,
+      loseEncryptedText: dto.loseEncryptedText,
     })
     return { success: true }
   }
@@ -242,7 +251,17 @@ export class AuthController {
     @Body() dto: ChangePasswordDto,
   ) {
     const { sub } = (req as FastifyRequest & { user: { sub: string } }).user
-    await this.authService.changePassword(sub, dto, readRefreshCookie(req))
+    const refreshToken = readRefreshCookie(req)
+    await this.authService.changePassword(
+      sub,
+      dto,
+      refreshToken,
+      (await this.keys?.sessionDataKey(
+        sub,
+        refreshToken,
+        readKeyCookie(req),
+      )) ?? null,
+    )
     return { success: true }
   }
 

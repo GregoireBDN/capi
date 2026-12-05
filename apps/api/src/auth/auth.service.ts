@@ -16,6 +16,7 @@ import * as crypto from 'node:crypto'
 import { and, eq, isNotNull, isNull, ne, sql } from 'drizzle-orm'
 import { personalAccessTokensTable } from '#/auth/access-tokens/access-tokens.schema'
 import { SecurityEvents } from '#/auth/security-events'
+import { UserKeysService } from '#/auth/keys/user-keys.service'
 import { describeDevice } from '#/auth/sessions/device'
 import { oauthGrantsTable } from '#/auth/oauth/oauth.schema'
 import { DatabaseService, outsideOwnerScope } from '#/database/database.service'
@@ -60,6 +61,12 @@ export interface SessionSignIn {
   method: SessionSignInMethod
   /** The request's `User-Agent`; only `describeDevice(...)` of it is kept. */
   userAgent?: string
+  /**
+   * The user's data key opened by this sign-in (ADR 0011 B1, #745): the
+   * session keeps it wrapped by a secret of its cookie. None: a locked
+   * session.
+   */
+  dataKey?: Buffer | null
 }
 
 /**
@@ -79,6 +86,12 @@ type SessionRefreshRefusal =
 export interface SessionTokens {
   accessToken: string
   refreshToken: string
+  /**
+   * The secret of the data key cookie (#745): a string for a sign-in that
+   * opened the key, null for one that did not (the cookie is cleared),
+   * absent for a refresh (the cookie stays).
+   */
+  keySecret?: string | null
 }
 
 /**
@@ -112,6 +125,9 @@ export class AuthService {
     @Optional()
     @Inject(SecurityEvents)
     private readonly security?: SecurityEvents,
+    @Optional()
+    @Inject(UserKeysService)
+    private readonly keys?: UserKeysService,
   ) {}
 
   /**
@@ -188,7 +204,12 @@ export class AuthService {
     })
 
     if (env.smtpEnabled) await this.sendVerificationEmail(user.id, user.email)
-    return this.createSession(user.id, { method: 'sign_up', userAgent })
+    const dataKey = await this.keys?.openWithPassword(user, dto.password)
+    return this.createSession(user.id, {
+      method: 'sign_up',
+      userAgent,
+      dataKey,
+    })
   }
 
   private async sendVerificationEmail(
@@ -264,7 +285,15 @@ export class AuthService {
     const valid = await bcrypt.compare(dto.password, user.passwordHash)
     if (!valid) throw new UnauthorizedException(AUTH_ERRORS.INVALID_CREDENTIALS)
 
-    return this.createSession(user.id, { method: 'password', userAgent })
+    // A suspended account opens nothing: createSession refuses it first.
+    const dataKey = user.disabledAt
+      ? null
+      : await this.keys?.openWithPassword(user, dto.password)
+    return this.createSession(user.id, {
+      method: 'password',
+      userAgent,
+      dataKey,
+    })
   }
 
   /**
@@ -317,6 +346,8 @@ export class AuthService {
       device: string | null
       /** The token this one renews; none for a sign-in. */
       parentId?: string | null
+      /** The wrapped data key of the session (#745), copied on rotation. */
+      sessionKey?: string | null
     },
     sessionEndsAt: Date | null = null,
   ): Promise<SessionTokens> {
@@ -334,6 +365,7 @@ export class AuthService {
       signInMethod,
       device,
       parentId: family.parentId ?? null,
+      sessionKey: family.sessionKey ?? null,
     })
     return {
       accessToken: this.signAccessToken(userId, authenticatedAt),
@@ -348,7 +380,7 @@ export class AuthService {
    */
   async createSession(
     userId: string,
-    { method, userAgent }: SessionSignIn,
+    { method, userAgent, dataKey }: SessionSignIn,
   ): Promise<SessionTokens> {
     // A suspended account (#560) gets no session, whichever way it signed in
     // (the database refuses the token too). Otherwise the sign-in is dated
@@ -365,14 +397,17 @@ export class AuthService {
       this.security !== undefined &&
       (method === 'password' || method === 'passkey') &&
       (await this.isNewDevice(userId, device))
+    const grant =
+      dataKey && this.keys ? this.keys.sessionGrant(userId, dataKey) : null
     const tokens = await this.issueRefreshToken(userId, {
       familyId: crypto.randomUUID(),
       authenticatedAt: new Date(),
       signInMethod: method,
       device,
+      sessionKey: grant?.stored ?? null,
     })
     if (newDevice) this.security?.emit(userId, { kind: 'new_sign_in', device })
-    return tokens
+    return { ...tokens, keySecret: grant?.secret ?? null }
   }
 
   /**
@@ -501,9 +536,25 @@ export class AuthService {
         await this.revokeFamily(record.familyId, 'lifetime')
         throw this.refused('lifetime')
       }
+      // The revoked token lost its wrapped data key (#745): its unused
+      // successor still holds it.
+      const [successor] = await this.db.db
+        .select({ sessionKey: refreshTokensTable.sessionKey })
+        .from(refreshTokensTable)
+        .where(
+          and(
+            eq(refreshTokensTable.parentId, record.id),
+            isNull(refreshTokensTable.revokedAt),
+          ),
+        )
+        .limit(1)
       const tokens = await this.issueRefreshToken(
         record.userId,
-        { ...record, parentId: record.id },
+        {
+          ...record,
+          parentId: record.id,
+          sessionKey: successor?.sessionKey ?? null,
+        },
         sessionEndsAt,
       )
       // A successor renewed while this one was issued would make it a
@@ -681,7 +732,17 @@ export class AuthService {
   async resetPassword(
     token: string,
     password: string,
-    { revokeAccessTokens = false }: { revokeAccessTokens?: boolean } = {},
+    {
+      revokeAccessTokens = false,
+      recoveryKey,
+      loseEncryptedText,
+    }: {
+      revokeAccessTokens?: boolean
+      /** Gives the data key back (#745); else it is made anew. */
+      recoveryKey?: string
+      /** The user was told the encrypted text is lost without it. */
+      loseEncryptedText?: boolean
+    } = {},
   ): Promise<void> {
     const tokenHash = crypto.createHash('sha256').update(token).digest('hex')
     const [record] = await this.db.db
@@ -698,6 +759,14 @@ export class AuthService {
       throw new BadRequestException(AUTH_ERRORS.INVALID_RESET_TOKEN)
     }
 
+    // Before anything happens (#745): a wrong recovery key, or none without
+    // the user's consent to lose the encrypted text, leaves the link usable.
+    const dataKey =
+      (await this.keys?.beforeReset(record.userId, {
+        recoveryKey,
+        loseEncryptedText,
+      })) ?? null
+
     const passwordHash = await bcrypt.hash(password, BCRYPT_SALT_ROUNDS)
     const now = new Date()
     // Spend the link first: a concurrent use of the same link loses.
@@ -713,14 +782,16 @@ export class AuthService {
       .returning({ id: passwordResetTokensTable.id })
     if (!spent) throw new BadRequestException(AUTH_ERRORS.INVALID_RESET_TOKEN)
 
-    await this.db.db
+    const [user] = await this.db.db
       .update(usersTable)
       .set({ passwordHash })
       .where(eq(usersTable.id, record.userId))
+      .returning({ id: usersTable.id, role: usersTable.role })
     await this.endSessionsAfterPasswordChange(record.userId, now, {
       keepFamilyId: null,
       revokeAccessTokens,
     })
+    if (user) await this.keys?.afterReset(user, password, dataKey)
     this.security?.emit(record.userId, { kind: 'password_changed' })
   }
 
@@ -733,6 +804,8 @@ export class AuthService {
     userId: string,
     dto: ChangePasswordDto,
     currentRefreshToken: string | undefined,
+    /** This session's data key (#745), when the current password has no wrapper. */
+    sessionDataKey: Buffer | null = null,
   ): Promise<void> {
     const [user] = await this.db.db
       .select({ passwordHash: usersTable.passwordHash })
@@ -756,6 +829,12 @@ export class AuthService {
       .update(usersTable)
       .set({ passwordHash })
       .where(eq(usersTable.id, userId))
+    await this.keys?.changePassword(
+      userId,
+      dto.currentPassword,
+      dto.newPassword,
+      sessionDataKey,
+    )
     await this.endSessionsAfterPasswordChange(userId, now, {
       keepFamilyId: await this.liveFamilyOf(userId, currentRefreshToken),
       revokeAccessTokens: dto.revokeAccessTokens ?? false,

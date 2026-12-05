@@ -1,4 +1,13 @@
-import { index, pgTable, timestamp, uuid, varchar } from 'drizzle-orm/pg-core'
+import { sql } from 'drizzle-orm'
+import {
+  check,
+  index,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+  varchar,
+} from 'drizzle-orm/pg-core'
 import { coreColumns } from '#/database/schema/core.schema'
 import { usersTable } from '#/user/user.schema'
 
@@ -94,8 +103,23 @@ export const refreshTokensTable = pgTable(
     revokedReason: varchar('revoked_reason', {
       length: 16,
     }).$type<RefreshTokenRevokeReason>(),
+    /**
+     * The user's data key for this session (ADR 0011 B1, #745), wrapped by a
+     * secret only the session's cookie holds, with its salt
+     * (`<salt>.uk:v1:…`). Copied on every rotation; the database drops it
+     * when the token is revoked (`refresh_tokens_drop_session_key`). Null
+     * when the session could not open the key.
+     */
+    sessionKey: text('session_key'),
   },
-  (table) => [index('refresh_tokens_parent_id_idx').on(table.parentId)],
+  (table) => [
+    index('refresh_tokens_parent_id_idx').on(table.parentId),
+    // Never a key in clear, and none left on a revoked token.
+    check(
+      'refresh_tokens_session_key_wrapped',
+      sql`${table.sessionKey} is null or (${table.revokedAt} is null and ${table.sessionKey} like '%.uk:v1:%')`,
+    ),
+  ],
 )
 
 export type PasswordResetToken = typeof passwordResetTokensTable.$inferSelect
