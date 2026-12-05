@@ -5,7 +5,6 @@ import {
   generateKeyPairSync,
   hkdfSync,
   randomBytes,
-  timingSafeEqual,
 } from 'node:crypto'
 
 /**
@@ -246,9 +245,4 @@ export function newKeyPair(): { publicKey: string; privateKey: Buffer } {
     publicKey: spki.subarray(spki.length - 32).toString('base64url'),
     privateKey: privateKey.export({ format: 'der', type: 'pkcs8' }),
   }
-}
-
-/** Constant-time comparison of two secrets of any length. */
-export function sameSecret(a: Buffer, b: Buffer): boolean {
-  return a.length === b.length && timingSafeEqual(a, b)
 }
