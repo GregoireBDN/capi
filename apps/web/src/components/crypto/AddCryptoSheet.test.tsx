@@ -83,6 +83,7 @@ function accountDto(body: Partial<AccountDto>): AccountDto {
     investedBaseCents: null,
     investedBaseOn: null,
     openedOn: null,
+    balanceOnly: false,
     createdAt: '2026-11-19T10:00:00Z',
     updatedAt: '2026-11-19T10:00:00Z',
     ...body,

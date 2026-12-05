@@ -66,6 +66,11 @@ describe('AuthService', () => {
       mockJwt as unknown as JwtService,
       mockEmail as never,
     )
+    // The per-address counter (#565) has its own spec: it lets all through.
+    service.lockout = {
+      attempt: () => Promise.resolve({ allowed: true, attempt: 1 }),
+      clear: () => Promise.resolve(),
+    } as never
   })
 
   describe('isRegistrationOpen', () => {

@@ -1325,6 +1325,7 @@ describe('month_review', () => {
           name: pea.name,
           type: 'brokerage',
           group: 'investments',
+          balanceOnly: false,
           lastDate: '2026-09-30',
         },
       ],

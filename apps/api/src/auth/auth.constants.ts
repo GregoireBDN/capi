@@ -63,4 +63,6 @@ export const AUTH_ERRORS = {
   PROOF_OF_WORK_REQUIRED: 'Proof of work required',
   /** Every data route waits for the address to be verified (#567). */
   EMAIL_NOT_VERIFIED: 'Email not verified',
+  /** Too many password attempts for this address (#565). */
+  TOO_MANY_ATTEMPTS: 'Too many attempts',
 } as const

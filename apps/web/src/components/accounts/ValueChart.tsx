@@ -66,21 +66,10 @@ export function ValueChart({
           <EmptyState
             variant="inline"
             icon={<LineChartIcon />}
-            title="Une seule valeur pour l’instant"
-            description={
-              withContributions
-                ? 'La courbe apparaîtra dès la deuxième valeur : ajoutez celle d’un autre relevé.'
-                : 'La courbe apparaîtra dès le deuxième solde relevé, au prochain import.'
-            }
+            title="Une seule valeur"
             actions={
               onAdd && (
-                <Button
-                  size="sm"
-                  outline
-                  variant="secondary"
-                  iconStart={<PlusIcon />}
-                  onClick={onAdd}
-                >
+                <Button iconStart={<PlusIcon />} onClick={onAdd}>
                   Ajouter une valeur
                 </Button>
               )

@@ -15,7 +15,10 @@ import {
 } from '#/coverage/coverage'
 import { DatabaseService } from '#/database/database.service'
 import { daysBetween, parisToday } from '#/investments/days'
-import { STALE_AFTER_DAYS } from '#/investments/performance'
+import {
+  BALANCE_ONLY_STALE_AFTER_DAYS,
+  STALE_AFTER_DAYS,
+} from '#/investments/performance'
 import * as schema from '#/database/schema'
 import { transactionLinesView } from '#/database/schema'
 import {
@@ -136,14 +139,18 @@ export class DashboardService {
         balanceCents: account.balanceCents,
         balanceDate: account.balanceDate,
         dataUntil:
-          group === 'cash'
+          group === 'cash' && !account.balanceOnly
             ? (coverage.get(account.id) ?? null)
             : account.balanceDate,
-        stale:
-          group === 'investments' &&
-          account.balanceDate !== null &&
-          daysBetween(account.balanceDate, today) >
-            STALE_AFTER_DAYS[account.type],
+        stale: account.balanceOnly
+          ? account.balanceDate === null ||
+            daysBetween(account.balanceDate, today) >
+              BALANCE_ONLY_STALE_AFTER_DAYS
+          : group === 'investments' &&
+            account.balanceDate !== null &&
+            daysBetween(account.balanceDate, today) >
+              STALE_AFTER_DAYS[account.type],
+        balanceOnly: account.balanceOnly,
       }
     })
 
@@ -295,7 +302,8 @@ export class DashboardService {
     const missing: ReviewMissingAccountDto[] = latest.flatMap((account) => {
       if (isTransactionalAccount(account) && !isBankAccount(account)) return []
       if (account.type === 'crypto') return []
-      const cash = isTransactionalAccount(account)
+      // A « Solde seul » account is up to date by its typed balance (#775).
+      const cash = isTransactionalAccount(account) && !account.balanceOnly
       const lastDate = cash
         ? (coverage.get(account.id) ?? null)
         : account.balanceDate
@@ -309,8 +317,9 @@ export class DashboardService {
               id: account.id,
               name: account.name,
               type: account.type,
-              group: cash ? 'cash' : 'investments',
+              group: isTransactionalAccount(account) ? 'cash' : 'investments',
               lastDate,
+              balanceOnly: account.balanceOnly,
             },
           ]
     })

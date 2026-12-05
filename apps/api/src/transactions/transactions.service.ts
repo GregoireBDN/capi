@@ -25,7 +25,11 @@ import { alias } from 'drizzle-orm/pg-core'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import type { CategoryIcon } from '#/categories/category-icons'
 import { receivableState } from '#/owed/state'
-import type { TransactionKind } from '#/database/schema/domain-enums'
+import type {
+  RecurringCadence,
+  TransactionKind,
+} from '#/database/schema/domain-enums'
+import { seriesMerchantKey } from '#/recurring/detect'
 import { prepaidSuggestions } from '#/recurring/prepaid-suggestions'
 import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
@@ -56,6 +60,7 @@ import {
   type TransactionSplitDto,
   type TransactionSummaryDto,
   type UpdateTransactionDto,
+  type TransactionRecurringItemDto,
 } from './dto/transaction.dto'
 import { assertKindOfCategory, KIND_OF_CATEGORY_MESSAGE } from './category-kind'
 
@@ -136,7 +141,7 @@ const transactionColumns = {
 
 type TransactionRow = Omit<
   TransactionDto,
-  'category' | 'splits' | 'shares' | 'repayments'
+  'category' | 'splits' | 'shares' | 'repayments' | 'recurringItem'
 > & {
   categoryKey: string | null
   categorySlug: string | null
@@ -151,6 +156,7 @@ function toDto(
   splits: TransactionSplitDto[] = [],
   shares: TransactionShareDto[] = [],
   repayments: TransactionRepaymentDto[] = [],
+  recurringItem: TransactionRecurringItemDto | null = null,
 ): TransactionDto {
   const {
     categoryKey,
@@ -177,7 +183,65 @@ function toDto(
     splits,
     shares,
     repayments,
+    recurringItem,
   }
+}
+
+/**
+ * The confirmed item (not prepaid) following each expense's series (#784),
+ * by transaction id: its account + `seriesMerchantKey`, or the item an
+ * expected charge stands for.
+ */
+async function followedItems(
+  executor: Executor,
+  rows: TransactionRow[],
+): Promise<Map<string, TransactionRecurringItemDto>> {
+  const debits = rows.filter(
+    (row) =>
+      row.kind === 'expense' &&
+      row.amountCents < 0 &&
+      row.accountId !== null &&
+      row.prepaidItemId === null,
+  )
+  const result = new Map<string, TransactionRecurringItemDto>()
+  if (debits.length === 0) return result
+  const r = recurringItemsTable
+  const items = await executor
+    .select({
+      id: r.id,
+      accountId: r.accountId,
+      merchantKey: r.merchantKey,
+      name: r.name,
+      cadence: sql<RecurringCadence>`coalesce(${r.cadenceOverride}, ${r.cadence})`,
+    })
+    .from(r)
+    .where(
+      and(
+        eq(r.status, 'confirmed'),
+        eq(r.direction, 'debit'),
+        isNull(r.termMonths),
+        inArray(r.accountId, [...new Set(debits.map((d) => d.accountId!))]),
+      ),
+    )
+  const byId = new Map(items.map((item) => [item.id, item]))
+  const byKey = new Map(
+    items.map((item) => [`${item.accountId}|${item.merchantKey}`, item]),
+  )
+  for (const row of debits) {
+    const key = seriesMerchantKey(row.rawLabel, row.amountCents)
+    const item =
+      (row.expectedRecurringItemId !== null
+        ? byId.get(row.expectedRecurringItemId)
+        : undefined) ?? (key ? byKey.get(`${row.accountId}|${key}`) : undefined)
+    if (item) {
+      result.set(row.id, {
+        id: item.id,
+        name: item.name,
+        cadence: item.cadence,
+      })
+    }
+  }
+  return result
 }
 
 /**
@@ -524,12 +588,14 @@ export class TransactionsService {
       executor,
       rows.map((row) => row.id),
     )
+    const followed = await followedItems(executor, rows)
     return rows.map((row) =>
       toDto(
         row,
         byTransaction.get(row.id),
         owed.shares.get(row.id),
         owed.repayments.get(row.id),
+        followed.get(row.id) ?? null,
       ),
     )
   }

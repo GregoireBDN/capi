@@ -56,7 +56,6 @@ import type {
   TransactionSort,
 } from '#/api/types.gen'
 import { plural } from '#/lib/plural'
-import { formatShortDay } from '#/lib/period'
 import type { TransactionsSearch } from './search'
 import { TransactionFilters } from './TransactionFilters'
 import type { SearchChangeOptions } from './TransactionFilters'
@@ -95,11 +94,6 @@ function ListSkeleton() {
 /** An empty state inside the list's card: the card is its frame. */
 const IN_CARD = 'border-0'
 
-/** "3 nov." stays as is, "3 nov. 2025" gets its full stop. */
-function sentenceEnd(text: string): string {
-  return text.endsWith('.') ? text : `${text}.`
-}
-
 interface EmptyListProps {
   /** Filters besides the month are set. */
   filtered: boolean
@@ -129,13 +123,8 @@ function EmptyList({
       <EmptyState
         className={IN_CARD}
         icon={<SearchXIcon />}
-        title="Aucune opération ne correspond à ces filtres"
-        description="Modifiez ou réinitialisez les filtres pour élargir la recherche."
-        actions={
-          <Button outline variant="secondary" onClick={onReset}>
-            Réinitialiser les filtres
-          </Button>
-        }
+        title="Aucun résultat"
+        actions={<Button onClick={onReset}>Réinitialiser les filtres</Button>}
       />
     )
   }
@@ -143,12 +132,11 @@ function EmptyList({
     allMonths || coverage === undefined
       ? null
       : nearestMonthWithData(coverage.months, month)
-  const until = coverage?.dataUntil ?? null
   const importLink = (
     <Button
       asChild
-      outline={nearest !== null}
-      variant={nearest === null ? undefined : 'secondary'}
+      ghost={nearest !== null}
+      size={nearest === null ? undefined : 'sm'}
     >
       <Link to={ROUTES.import}>
         <FileUpIcon aria-hidden />
@@ -162,13 +150,8 @@ function EmptyList({
       icon={<ArrowLeftRightIcon />}
       title={
         allMonths
-          ? 'Aucune opération pour l’instant'
-          : `Aucune opération en ${formatMonth(month).toLowerCase()}`
-      }
-      description={
-        until === null
-          ? 'Importez un relevé de compte ou ajoutez une opération : elles s’afficheront ici.'
-          : `Vos relevés importés s’arrêtent au ${sentenceEnd(formatShortDay(until, month.slice(0, 4)))}`
+          ? 'Pas encore d’opération'
+          : `Rien en ${formatMonth(month).toLowerCase()}`
       }
       actions={
         <>
@@ -208,13 +191,12 @@ function ReviewDone({
           ? 'Tout est à jour'
           : `Rien à revoir en ${formatMonth(month).toLowerCase()}`
       }
-      description="Les opérations que les règles ne reconnaissent pas lors des prochains imports apparaîtront ici."
       actions={
         <>
           {!allMonths && (
             <Button onClick={onAllDates}>Voir toutes les dates</Button>
           )}
-          <Button outline variant="secondary" onClick={onLeave}>
+          <Button ghost size="sm" onClick={onLeave}>
             Voir les opérations
           </Button>
         </>

@@ -29,7 +29,7 @@ import { Throttle } from '@nestjs/throttler'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { THROTTLE_LIMITS, THROTTLE_TTL } from '#/throttle.config'
 import { TokenAccess } from '#/auth/access-tokens/token-access.decorator'
-import { AuthService } from '#/auth/auth.service'
+import { AuthService, SignInWaitException } from '#/auth/auth.service'
 import { demoSignInAllowed } from '#/auth/demo-sign-in'
 import {
   ChangePasswordDto,
@@ -140,6 +140,10 @@ export class AuthController {
     description:
       'After a failed attempt from this address or for this email (15 minutes), the proof of work is missing or invalid.',
   })
+  @ApiTooManyRequestsResponse({
+    description:
+      'Too many attempts from this IP, or for this address whoever sends them (#565): try again after `Retry-After` seconds. The same for an address with or without an account.',
+  })
   async login(
     @Body() dto: LoginDto,
     @Req() req: FastifyRequest,
@@ -147,13 +151,16 @@ export class AuthController {
     @Headers('user-agent') userAgent?: string,
   ) {
     // A proof sent anyway (the web always sends one) is spent only when
-    // asked for: a valid one stays usable for its next form.
+    // asked for: a valid one stays usable for its next form (#567).
     if (this.signInFailures.proofRequired(req.ip, dto.email))
       this.proofOfWork.require(dto.proof)
-    let tokens: Awaited<ReturnType<AuthService['login']>>
+    let tokens
     try {
       tokens = await this.authService.login(dto, userAgent)
     } catch (error) {
+      if (error instanceof SignInWaitException) {
+        void reply.header('Retry-After', String(error.retryAfterSeconds))
+      }
       if (error instanceof UnauthorizedException)
         this.signInFailures.record(req.ip, dto.email)
       throw error

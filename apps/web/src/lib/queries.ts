@@ -76,7 +76,15 @@ export function isTransactional(account: AccountDto): boolean {
   return isBankAccount(account) || account.type === 'meal_voucher'
 }
 
-/** Only checking and savings accounts are fed by bank exports. */
+/** Checking and savings accounts. */
 export function isBankAccount(account: AccountDto): boolean {
   return account.type === 'checking' || account.type === 'savings'
+}
+
+/**
+ * A bank account fed by bank exports: not one followed by its balance alone
+ * (« Solde seul », #775). Only these take an import and a forecast.
+ */
+export function isImportedAccount(account: AccountDto): boolean {
+  return isBankAccount(account) && !account.balanceOnly
 }

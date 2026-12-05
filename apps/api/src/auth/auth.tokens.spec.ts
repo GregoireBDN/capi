@@ -54,11 +54,17 @@ const mockEmail = { sendEmailVerification: vi.fn(), sendPasswordReset: vi.fn() }
 const mockJwt = { sign: vi.fn(() => 'mock-token') }
 
 function createService() {
-  return new AuthService(
+  const service = new AuthService(
     { db: mockDb } as never,
     mockJwt as unknown as JwtService,
     mockEmail as never,
   )
+  // The per-address counter (#565) has its own spec: it lets all through.
+  service.lockout = {
+    attempt: () => Promise.resolve({ allowed: true, attempt: 1 }),
+    clear: () => Promise.resolve(),
+  } as never
+  return service
 }
 
 describe('AuthService email verification tokens', () => {
