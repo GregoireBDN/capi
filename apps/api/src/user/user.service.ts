@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common'
 import { and, eq, isNull, lt, ne, or, sql } from 'drizzle-orm'
 import { DatabaseService } from '#/database/database.service'
+import { DocumentStorage } from '#/documents/document-storage'
 import {
   acceptedTerms,
   type PublicUser,
@@ -26,7 +27,10 @@ export type ProfileChanges = Partial<Pick<PublicUser, 'name' | 'theme'>>
  */
 @Injectable()
 export class UserService {
-  constructor(private readonly db: DatabaseService) {}
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly documents: DocumentStorage,
+  ) {}
 
   async findOne(id: string): Promise<PublicUser> {
     const [user] = await this.db.db
@@ -96,8 +100,8 @@ export class UserService {
    * Deletes the account and every row it owns (#547): each private table and
    * each identity table points at `users` with `ON DELETE CASCADE` (checked
    * by `owner.spec.ts`), repayments and offsets included, in one statement
-   * of the request's transaction. Nothing of the user lives outside the
-   * database. Refused (409) to the last admin while other users exist, also
+   * of the request's transaction. Their vault's files (#789), the only
+   * thing of theirs outside the database, are removed right after. Refused (409) to the last admin while other users exist, also
    * by the database (`users_keep_an_admin`). Sign-up doesn't reopen even
    * when this was the last account (`instance_claim`).
    */
@@ -134,6 +138,7 @@ export class UserService {
       if (isCheckViolation(error)) throw new ConflictException(LAST_ADMIN_ERROR)
       throw error
     }
+    await this.documents.removeUser(id)
   }
 }
 

@@ -112,6 +112,12 @@ export const refreshTokensTable = pgTable(
      * when the session could not open the key.
      */
     sessionKey: text('session_key'),
+    /**
+     * Until when this session's document vault is open (#789): set by an
+     * unlock after a fresh authentication, pushed back by each use, copied
+     * on rotation; the database clears it when the token is revoked.
+     */
+    vaultOpenUntil: timestamp('vault_open_until', { withTimezone: true }),
   },
   (table) => [
     index('refresh_tokens_parent_id_idx').on(table.parentId),
@@ -119,6 +125,11 @@ export const refreshTokensTable = pgTable(
     check(
       'refresh_tokens_session_key_wrapped',
       sql`${table.sessionKey} is null or (${table.revokedAt} is null and ${table.sessionKey} like '%.uk:v1:%')`,
+    ),
+    // #789: a vault is open on a live session only.
+    check(
+      'refresh_tokens_vault_open_live',
+      sql`${table.vaultOpenUntil} is null or ${table.revokedAt} is null`,
     ),
   ],
 )

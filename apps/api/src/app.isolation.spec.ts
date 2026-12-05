@@ -393,6 +393,7 @@ describe.skipIf(!process.env.DATABASE_URL).each([
             'crypto-imports': 'crypto_imports',
             envelopes: 'envelopes',
             payslips: 'payslips',
+            documents: 'documents',
             oauth: 'oauth_grants',
             notifications: 'push_subscriptions',
             invitations: 'invitations',
@@ -627,8 +628,15 @@ describe.skipIf(!process.env.DATABASE_URL).each([
       }
       if (lock === 'policies')
         expect(Object.keys(statuses).length).toBeGreaterThan(15)
+      // A vault document is read only once the vault is open (#789): 423
+      // says the row is B's and only the lock stands.
       expect(statuses).toEqual(
-        Object.fromEntries(Object.keys(statuses).map((key) => [key, 200])),
+        Object.fromEntries(
+          Object.keys(statuses).map((key) => [
+            key,
+            key.includes('/api/documents/') ? 423 : 200,
+          ]),
+        ),
       )
     })
 
@@ -841,6 +849,13 @@ async function seedMissingRows(tx: Tx, userId: string) {
     publicKey: '0x000000000000000000000000000000000000dEaD',
     publicKeyHash: walletKeyHash('0x000000000000000000000000000000000000dEaD'),
     chains: ['ethereum'],
+  })
+  // A vault document (#789): its file is not on disk, its key sealed.
+  await tx.insert(schema.documentsTable).values({
+    kind: 'other',
+    title: 'dt:v1:AAAA:AAAA',
+    sizeBytes: 1,
+    fileKey: 'pk:v1:AAAA:AAAA:AAAA',
   })
   await tx.insert(schema.cryptoWalletTokensTable).values({
     accountId: wallet.id,

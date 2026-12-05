@@ -1,3 +1,4 @@
+import { DocumentStorage } from '#/documents/document-storage'
 import '#/load-env'
 import { eq, sql } from 'drizzle-orm'
 import { drizzle, PostgresJsDatabase } from 'drizzle-orm/postgres-js'
@@ -31,6 +32,9 @@ const ROLLBACK = Symbol('rollback')
 
 /** Per-user tables this spec has no row in yet. */
 const STILL_EMPTY: string[] = [
+  // A document's row needs its file on disk (#789); the files themselves are
+  // removed by `DocumentStorage.removeUser` (documents.http.spec.ts).
+  'documents',
   // A saved format's mapping is checked by the database against its headers;
   // its only link to the user is the cascading `user_id` that owner.spec checks.
   'import_profiles',
@@ -291,7 +295,10 @@ describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
       // As the API runs the request: the friend's scope, as capi_app.
       await setOwner(tx, friend.id)
       await tx.execute(sql.raw(`set local role ${APP_ROLE}`))
-      const service = new UserService({ db: tx } as unknown as DatabaseService)
+      const service = new UserService(
+        { db: tx } as unknown as DatabaseService,
+        new DocumentStorage(),
+      )
       await service.remove(friend.id)
 
       const friendAfter = await rowsPerTable(tx, friend.id)
@@ -337,7 +344,10 @@ describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
       await emptyInstance(tx)
       const admin = await newUser(tx, 'admin@capi.test', 'admin')
       const friend = await newUser(tx, 'ami@capi.test', 'user')
-      const service = new UserService({ db: tx } as unknown as DatabaseService)
+      const service = new UserService(
+        { db: tx } as unknown as DatabaseService,
+        new DocumentStorage(),
+      )
 
       await expect(service.remove(admin)).rejects.toThrow(ConflictException)
       // Whatever the write path: the database refuses it too.
@@ -364,7 +374,10 @@ describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
       const first = await newUser(tx, 'admin@capi.test', 'admin')
       await newUser(tx, 'admin2@capi.test', 'admin')
       await newUser(tx, 'ami@capi.test', 'user')
-      const service = new UserService({ db: tx } as unknown as DatabaseService)
+      const service = new UserService(
+        { db: tx } as unknown as DatabaseService,
+        new DocumentStorage(),
+      )
       await service.remove(first)
       expect(await tx.select().from(usersTable)).toHaveLength(2)
     })
@@ -377,9 +390,10 @@ describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
       const first = await newUser(tx, 'premier@capi.test', 'admin')
       expect(await tx.select().from(instanceClaimTable)).toHaveLength(1)
 
-      await new UserService({ db: tx } as unknown as DatabaseService).remove(
-        first,
-      )
+      await new UserService(
+        { db: tx } as unknown as DatabaseService,
+        new DocumentStorage(),
+      ).remove(first)
       expect(await tx.select().from(usersTable)).toEqual([])
       expect(await tx.select().from(instanceClaimTable)).toHaveLength(1)
       // Whoever comes next is refused by the database itself.

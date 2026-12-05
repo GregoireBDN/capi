@@ -20,6 +20,33 @@ export { NOT_EXPORTED }
  */
 const LEFT_OUT_COLUMNS: Record<string, readonly string[]> = {
   crypto_wallet_keys: ['public_key', 'public_key_hash'],
+  // The vault's titles and keys are encrypted (#789): the PDFs themselves
+  // come in `documents/`, named by their title, when the vault is open.
+  documents: ['title', 'file_key', 'content_hash'],
+}
+
+/** A vault document in clear, for the archive (#789). */
+export interface ExportedDocument {
+  title: string
+  /** `YYYY-MM-DD`: the end of its period, or the day it was filed. */
+  day: string
+  content: Buffer
+}
+
+/** `documents/2026-11-30 Relevé novembre.pdf`, unique within the archive. */
+function documentPaths(documents: ExportedDocument[]): ZipEntry[] {
+  const used = new Set<string>()
+  return documents.map((document) => {
+    const base = `${document.day} ${document.title}`
+      .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ')
+      .trim()
+      .slice(0, 100)
+    let path = `documents/${base}.pdf`
+    for (let n = 2; used.has(path); n += 1)
+      path = `documents/${base} (${n}).pdf`
+    used.add(path)
+    return { path, content: document.content }
+  })
 }
 
 /** Clear text of an encrypted column's value (#569), else the value. */
@@ -103,8 +130,14 @@ export class DataExportService {
     }
   }
 
-  /** The archive and its file name (`capi-<today>.zip`). */
-  async archive(now = new Date()): Promise<{ fileName: string; zip: Buffer }> {
+  /**
+   * The archive and its file name (`capi-<today>.zip`). `documents`: the
+   * vault's PDFs in clear when the session opened it, null when closed.
+   */
+  async archive(
+    now = new Date(),
+    documents: ExportedDocument[] | null = null,
+  ): Promise<{ fileName: string; zip: Buffer }> {
     const entries: ZipEntry[] = []
     let rows = 0
 
@@ -126,11 +159,20 @@ export class DataExportService {
     const statements = await this.bankStatements()
     entries.push(...statements)
     entries.push({ path: 'operations.csv', content: await this.operations() })
+    if (documents) entries.push(...documentPaths(documents))
 
     const today = parisToday(now)
-    entries.unshift({ path: 'LISEZMOI.txt', content: readme(today) })
+    entries.unshift({
+      path: 'LISEZMOI.txt',
+      content: readme(today, documents !== null),
+    })
     this.logger.log(
-      { files: entries.length, rows, statements: statements.length },
+      {
+        files: entries.length,
+        rows,
+        statements: statements.length,
+        documents: documents?.length ?? null,
+      },
       'Data export built',
     )
     // A byte order mark, so that Excel reads the CSV files as UTF-8.
@@ -378,7 +420,7 @@ function fileSlug(name: string, used: Set<string>): string {
   return slug
 }
 
-function readme(today: string): string {
+function readme(today: string, withDocuments: boolean): string {
   return [
     `Capi · mes données au ${today}`,
     '',
@@ -391,6 +433,9 @@ function readme(today: string): string {
     '                 budgets partagés), votre côté seulement.',
     'compte/          votre profil, vos clés d’accès, sessions ouvertes, jetons',
     '                 d’accès et accès de Claude, et ce qu’ils ont appelé.',
+    withDocuments
+      ? 'documents/       les PDF de votre coffre, en clair : rangez-les en lieu sûr.'
+      : 'documents/       absent : ouvrez le coffre (Documents) puis téléchargez à nouveau.',
     '',
     'Fichiers CSV séparés par « ; », encodés en UTF-8. Les montants sont en euros,',
     'virgule décimale (colonnes *_eur). Un texte qui commencerait par = + - ou @',

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common'
 import { AuthModule } from '#/auth/auth.module'
+import { DocumentsModule } from '#/documents/documents.module'
 import { AdminUsersController } from './admin-users.controller'
 import { AdminUsersService } from './admin-users.service'
 import { ExpiredInvitationsJob } from './expired-invitations.job'
@@ -9,7 +10,7 @@ import { ExpiredInvitationsJob } from './expired-invitations.job'
  * accepted go by themselves (#759).
  */
 @Module({
-  imports: [AuthModule],
+  imports: [AuthModule, DocumentsModule],
   controllers: [AdminUsersController],
   providers: [AdminUsersService, ExpiredInvitationsJob],
   exports: [ExpiredInvitationsJob],

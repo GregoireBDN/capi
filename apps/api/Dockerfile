@@ -30,6 +30,10 @@ ENV NODE_ENV=production
 ENV HOST=0.0.0.0
 COPY --from=builder /prod/api .
 EXPOSE 4000
+# The document vault (#789): encrypted files only, on the `documents` volume
+# of the compose file; a new volume takes this directory's owner.
+RUN mkdir -p /data/documents && chown node:node /data/documents
+ENV DOCUMENTS_DIR=/data/documents
 # Unprivileged user of the base image; the app files stay owned by root (read-only for it).
 USER node
 # Probe the real Terminus health endpoint (checks the DB, and SMTP when it is

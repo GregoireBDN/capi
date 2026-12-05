@@ -10,6 +10,7 @@ import {
   cryptoWalletKeysTable,
   cryptoWalletTokensTable,
   dividendsTable,
+  documentsTable,
   envelopesTable,
   importProfilesTable,
   importsTable,
@@ -67,6 +68,7 @@ const ID_BY_ROUTE: [RegExp, OwnedTable][] = [
   [/^\/api\/crypto-imports\//, cryptoImportsTable],
   [/^\/api\/envelopes\//, envelopesTable],
   [/^\/api\/payslips\//, payslipsTable],
+  [/^\/api\/documents\//, documentsTable],
   [/^\/api\/notifications\/devices\//, pushSubscriptionsTable],
 ]
 

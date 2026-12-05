@@ -2033,6 +2033,319 @@
         ]
       }
     },
+    "/api/vault": {
+      "get": {
+        "operationId": "DocumentsController_getVault",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VaultStatusDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Whether the vault is open, and how full it is",
+        "tags": [
+          "Documents"
+        ]
+      }
+    },
+    "/api/vault/unlock": {
+      "post": {
+        "description": "Needs a fresh session (a passkey, or a password with its second step, within the last 5 minutes) that holds the data key. The vault stays open 5 minutes after its last use, for this session only, and closes at sign-out. Documents filed while it was closed are settled here.",
+        "operationId": "DocumentsController_unlock",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VaultStatusDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Recent authentication required."
+          },
+          "423": {
+            "description": "`Vault locked`: unlock the vault first. `Data key locked`: this session does not hold the data key. `No data key`: none made yet."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Open the vault for this session",
+        "tags": [
+          "Documents"
+        ]
+      }
+    },
+    "/api/vault/lock": {
+      "post": {
+        "operationId": "DocumentsController_lock",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VaultStatusDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Close the vault now",
+        "tags": [
+          "Documents"
+        ]
+      }
+    },
+    "/api/documents": {
+      "get": {
+        "operationId": "DocumentsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DocumentDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "423": {
+            "description": "`Vault locked`: unlock the vault first. `Data key locked`: this session does not hold the data key. `No data key`: none made yet."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "The documents of the vault, newest first",
+        "tags": [
+          "Documents"
+        ]
+      },
+      "post": {
+        "description": "Encrypted at once by its own key, wrapped by the data key (or sealed to the public key when this session does not hold it). The same PDF already kept answers its document with `duplicate: true`. The vault need not be open.",
+        "operationId": "DocumentsController_file",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/FileDocumentBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiledDocumentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a PDF, or invalid fields."
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "413": {
+            "description": "Over 10 MB, or the vault is full (1 GB)."
+          },
+          "423": {
+            "description": "`Vault locked`: unlock the vault first. `Data key locked`: this session does not hold the data key. `No data key`: none made yet."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "File a PDF in the vault",
+        "tags": [
+          "Documents"
+        ]
+      }
+    },
+    "/api/documents/{id}/file": {
+      "get": {
+        "description": "Never cached (`no-store`), never logged.",
+        "operationId": "DocumentsController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": ""
+          },
+          "423": {
+            "description": "`Vault locked`: unlock the vault first. `Data key locked`: this session does not hold the data key. `No data key`: none made yet."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "The PDF in clear",
+        "tags": [
+          "Documents"
+        ]
+      }
+    },
+    "/api/documents/{id}": {
+      "patch": {
+        "operationId": "DocumentsController_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDocumentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": ""
+          },
+          "423": {
+            "description": "`Vault locked`: unlock the vault first. `Data key locked`: this session does not hold the data key. `No data key`: none made yet."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Rename, move or re-date a document",
+        "tags": [
+          "Documents"
+        ]
+      },
+      "delete": {
+        "operationId": "DocumentsController_remove",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": ""
+          },
+          "423": {
+            "description": "`Vault locked`: unlock the vault first. `Data key locked`: this session does not hold the data key. `No data key`: none made yet."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Delete a document and its file",
+        "tags": [
+          "Documents"
+        ]
+      }
+    },
     "/api/transparency/database-accesses": {
       "get": {
         "description": "Every sign-in to the database that is not the app's, the deploys' or the nightly backup's, over the last 12 months: when and what kind, nothing else. The same for every user.",
@@ -2590,7 +2903,7 @@
     },
     "/api/data-export": {
       "get": {
-        "description": "One CSV per table, the bank rows of each bank account in the standard import format and a readable list of operations. Needs a fresh session: a password or passkey sign-in within the last 5 minutes.",
+        "description": "One CSV per table, the bank rows of each bank account in the standard import format, a readable list of operations, and the vault's PDFs when this session opened it (#789). Needs a fresh session: a password or passkey sign-in within the last 5 minutes.",
         "operationId": "DataExportController_download",
         "parameters": [],
         "responses": {
@@ -14487,6 +14800,198 @@
           "invitationExpiresAt",
           "invitationRemovedAt"
         ]
+      },
+      "VaultStatusDto": {
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "boolean",
+            "description": "The vault is open for this session."
+          },
+          "openUntil": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When it closes unless used again (5 minutes after its last use)."
+          },
+          "keyUnlocked": {
+            "type": "boolean",
+            "description": "This session holds the data key; without it the vault cannot be opened (unlock the key first)."
+          },
+          "count": {
+            "type": "number"
+          },
+          "usedBytes": {
+            "type": "number"
+          },
+          "quotaBytes": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "open",
+          "openUntil",
+          "keyUnlocked",
+          "count",
+          "usedBytes",
+          "quotaBytes"
+        ]
+      },
+      "DocumentKind": {
+        "type": "string",
+        "enum": [
+          "bank_statement",
+          "payslip",
+          "other"
+        ]
+      },
+      "DocumentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DocumentKind"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "description": "Empty when the document could not be decrypted."
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "importId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "sizeBytes": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "accountId",
+          "importId",
+          "periodStart",
+          "periodEnd",
+          "sizeBytes",
+          "createdAt"
+        ]
+      },
+      "FileDocumentBodyDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DocumentKind"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "importId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date"
+          },
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "description": "The PDF, 10 MB at most."
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "file"
+        ]
+      },
+      "FiledDocumentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "duplicate": {
+            "type": "boolean",
+            "description": "The same PDF was already in the vault: nothing new kept."
+          }
+        },
+        "required": [
+          "id",
+          "duplicate"
+        ]
+      },
+      "UpdateDocumentDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DocumentKind"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          }
+        }
       },
       "DatabaseAccessKind": {
         "type": "string",

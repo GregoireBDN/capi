@@ -449,6 +449,8 @@ export class AuthService {
       parentId?: string | null
       /** The wrapped data key of the session (#745), copied on rotation. */
       sessionKey?: string | null
+      /** Until when the session's vault is open (#789), copied on rotation. */
+      vaultOpenUntil?: Date | null
     },
     sessionEndsAt: Date | null = null,
   ): Promise<SessionTokens> {
@@ -467,6 +469,7 @@ export class AuthService {
       device,
       parentId: family.parentId ?? null,
       sessionKey: family.sessionKey ?? null,
+      vaultOpenUntil: family.vaultOpenUntil ?? null,
     })
     return {
       accessToken: this.signAccessToken(userId, authenticatedAt),
@@ -640,7 +643,10 @@ export class AuthService {
       // The revoked token lost its wrapped data key (#745): its unused
       // successor still holds it.
       const [successor] = await this.db.db
-        .select({ sessionKey: refreshTokensTable.sessionKey })
+        .select({
+          sessionKey: refreshTokensTable.sessionKey,
+          vaultOpenUntil: refreshTokensTable.vaultOpenUntil,
+        })
         .from(refreshTokensTable)
         .where(
           and(
@@ -655,6 +661,7 @@ export class AuthService {
           ...record,
           parentId: record.id,
           sessionKey: successor?.sessionKey ?? null,
+          vaultOpenUntil: successor?.vaultOpenUntil ?? null,
         },
         sessionEndsAt,
       )

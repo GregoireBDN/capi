@@ -56,6 +56,8 @@ export interface MultipartUpload {
  */
 export async function readMultipartUpload(
   request: FastifyRequest,
+  /** A larger limit than a bank export's (the document vault, #789). */
+  maxBytes: number = IMPORT_FILE_MAX_BYTES,
 ): Promise<MultipartUpload> {
   if (!request.isMultipart()) {
     throw new UnsupportedMediaTypeException(
@@ -65,7 +67,11 @@ export async function readMultipartUpload(
   const fields = new Map<string, string>()
   let file: UploadedFile | null = null
   try {
-    for await (const part of request.parts()) {
+    for await (const part of request.parts(
+      maxBytes === IMPORT_FILE_MAX_BYTES
+        ? undefined
+        : { limits: { ...MULTIPART_OPTIONS.limits, fileSize: maxBytes } },
+    )) {
       if (part.type === 'file') {
         // Drain the stream first: an unread file part stalls the request.
         const buffer = await part.toBuffer()
@@ -83,18 +89,18 @@ export async function readMultipartUpload(
       }
     }
   } catch (error) {
-    throw toHttpException(error)
+    throw toHttpException(error, maxBytes)
   }
   return { file, fields: Object.fromEntries(fields) }
 }
 
-function toHttpException(error: unknown): HttpException {
+function toHttpException(error: unknown, maxBytes: number): HttpException {
   if (error instanceof HttpException) return error
   const code = (error as { code?: unknown } | null)?.code
   switch (code) {
     case 'FST_REQ_FILE_TOO_LARGE':
       return new PayloadTooLargeException(
-        `The file exceeds the ${IMPORT_FILE_MAX_BYTES / 1024 / 1024} MB limit`,
+        `The file exceeds the ${maxBytes / 1024 / 1024} MB limit`,
       )
     case 'FST_FILES_LIMIT':
       return new BadRequestException('Send a single file')

@@ -144,6 +144,11 @@ services:
       REMOTE_MCP_ENABLED: ${REMOTE_MCP_ENABLED:-false}
       REMOTE_MCP_PUBLIC_URL: ${REMOTE_MCP_PUBLIC_URL:-}
       REMOTE_MCP_REDIRECT_URIS: ${REMOTE_MCP_REDIRECT_URIS:-}
+    # The document vault (#789): each file encrypted by its own key, itself
+    # wrapped by its user's data key, so the volume holds nothing readable.
+    # Backed up with the database (the Serveur project).
+    volumes:
+      - documents:/data/documents
     depends_on:
       db:
         condition: service_healthy
@@ -278,6 +283,8 @@ networks:
     external: true
 
 volumes:
+  # capi_documents in production, capi-pr-<n>_documents on a preview.
+  documents:
   db_data:
     # finances_db_data in production: created by the `finances` project
     # before #464's step B, kept so that no data is copied.

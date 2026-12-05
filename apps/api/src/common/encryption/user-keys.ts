@@ -74,6 +74,7 @@ export type WrapPurpose =
   | 'session'
   | 'challenge'
   | 'private-key'
+  | 'document'
 
 function aad(userId: string, purpose: WrapPurpose): Buffer {
   return Buffer.from(`capi user key\u0000${userId}\u0000${purpose}`, 'utf8')
