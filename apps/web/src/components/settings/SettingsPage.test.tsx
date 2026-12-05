@@ -58,7 +58,6 @@ const SECTIONS = [
   ['Catégories', '/categories'],
   ['Règles', '/rules'],
   ['Claude et accès', '/settings/access'],
-  ['Supprimer le compte', '/settings/danger'],
 ] as const
 
 async function renderPage(user: UserDto = USER) {
@@ -142,7 +141,6 @@ describe('SettingsPage', () => {
     expect(
       within(link('Claude et accès')).getByText('1 accès actif'),
     ).toBeInTheDocument()
-    expect(link('Supprimer le compte')).toBeInTheDocument()
   })
 
   it('counts the tokens alone while remote access is off', async () => {
@@ -219,7 +217,6 @@ describe('SettingsPage', () => {
       'Contacts',
       'Claude et accès',
       'Mes données',
-      'Supprimer le compte',
     ]) {
       expect(
         screen.queryByRole('link', { name: startsWith(name) }),

@@ -7,7 +7,6 @@ import {
   ListFilterIcon,
   ShieldCheckIcon,
   TagsIcon,
-  Trash2Icon,
   UserIcon,
   UsersRoundIcon,
   UsersIcon,
@@ -42,7 +41,7 @@ import {
  * déconnecter » are in the account menu (`AccountMenu`, the header's
  * avatar, #386); a phone has no avatar since #714 and finds them here,
  * « Moi » on top of its Menu: « Apparence » under the account, « Se
- * déconnecter » above the danger zone (both `md:hidden`).
+ * déconnecter » last (both `md:hidden`).
  */
 export function SettingsPage({ user }: { user: UserDto }) {
   // The admin account holds no money (#704): its account, its security and
@@ -221,19 +220,6 @@ export function SettingsPage({ user }: { user: UserDto }) {
         <InstallSettings />
 
         <PhoneSignOut />
-
-        {/* The account deletion stays last, alone. The admin account has
-            none: it goes only once nobody else is left (#547). */}
-        {!admin && (
-          <SettingsGroup label="Supprimer le compte">
-            <SettingsLinkRow
-              to={ROUTES.settingsDanger}
-              icon={Trash2Icon}
-              tone="danger"
-              title="Supprimer le compte"
-            />
-          </SettingsGroup>
-        )}
       </div>
     </div>
   )

@@ -9,7 +9,7 @@ export const Route = createFileRoute('/_app/_settings/settings/danger')({
   component: DangerRoute,
 })
 
-/** Supprimer le compte (#300): the deletion steps, alone on their screen. */
+/** Supprimer le compte (#786): the deletion steps, under Réglages › Compte. */
 function DangerRoute() {
   const { user: guardUser } = Route.useRouteContext()
   const { user, logout } = useAuth()
@@ -17,7 +17,10 @@ function DangerRoute() {
 
   return (
     <div className="@container space-y-6">
-      <PageHeader title="Supprimer le compte" />
+      <PageHeader
+        title="Supprimer le compte"
+        back={{ label: 'Compte', to: ROUTES.settingsAccount }}
+      />
       <DeleteAccountSteps
         email={(user ?? guardUser).email}
         onDeleted={async () => {

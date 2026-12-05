@@ -92,15 +92,11 @@ describe('DeleteAccountSteps', () => {
   it('says what is deleted and how long backups keep a copy', () => {
     renderSteps()
     expect(screen.getByText('Tout sera effacé')).toBeInTheDocument()
-    expect(
-      screen.getByText('Toutes vos données, tout de suite'),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText('Sauvegardes : 12 mois au plus'),
-    ).toBeInTheDocument()
+    for (const text of ['Aujourd’hui', 'Dans Capi', '12 mois', 'Sauvegardes'])
+      expect(screen.getByText(text)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Annuler' })).toHaveAttribute(
       'href',
-      '/settings',
+      '/settings/account',
     )
   })
 

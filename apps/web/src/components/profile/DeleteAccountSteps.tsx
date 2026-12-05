@@ -25,9 +25,25 @@ import { ROUTES } from '#/lib/routes'
 /** The word typed at the last step, whatever the case. */
 export const DELETE_WORD = 'SUPPRIMER'
 
-/** What goes with the account (#547): every row the user owns. */
-const DELETED = 'Toutes vos données, tout de suite'
-const BACKUPS = `Sauvegardes : ${BACKUP_RETENTION_MONTHS} mois au plus`
+/**
+ * When the data goes (#547): every row the user owns at once, the backups'
+ * copy once they expire. Two tiles, a figure and two words each (#786: the
+ * owner found two sentences inconsistent and wrapped).
+ */
+const WHEN = [
+  {
+    icon: Trash2Icon,
+    figure: 'Aujourd’hui',
+    caption: 'Dans Capi',
+    tone: 'text-destructive',
+  },
+  {
+    icon: ArchiveIcon,
+    figure: `${BACKUP_RETENTION_MONTHS} mois`,
+    caption: 'Sauvegardes',
+    tone: 'text-muted-foreground',
+  },
+] as const
 /** 409: the last admin stays while other users have an account. */
 const LAST_ADMIN = 'Administrateur : d’autres comptes existent encore'
 
@@ -116,15 +132,22 @@ export function DeleteAccountSteps({
           <div className="space-y-6 text-center">
             <StepIcon icon={Trash2Icon} tone="danger" />
             <h2 className="text-xl font-semibold">Tout sera effacé</h2>
-            <ul className="mx-auto max-w-xs space-y-3 text-left text-sm text-muted-foreground">
-              <li className="flex gap-3">
-                <Trash2Icon className="mt-0.5 size-4 shrink-0 text-destructive" />
-                {DELETED}
-              </li>
-              <li className="flex gap-3">
-                <ArchiveIcon className="mt-0.5 size-4 shrink-0" />
-                {BACKUPS}
-              </li>
+            <ul className="grid grid-cols-2 items-start gap-3">
+              {WHEN.map(({ icon: Icon, figure, caption, tone }) => (
+                <li
+                  key={caption}
+                  className="glass-well rounded-control @container flex flex-col items-center gap-1 px-1 py-3"
+                >
+                  <Icon aria-hidden className={cn('size-5', tone)} />
+                  {/* Shrinks on a 320px phone rather than wrap or overflow. */}
+                  <span className="text-[min(1rem,17cqi)] font-semibold whitespace-nowrap">
+                    {figure}
+                  </span>
+                  <span className="text-muted-foreground text-xs whitespace-nowrap">
+                    {caption}
+                  </span>
+                </li>
+              ))}
             </ul>
             <div className="space-y-2 pt-2">
               <Button
@@ -140,7 +163,7 @@ export function DeleteAccountSteps({
                 Continuer
               </Button>
               <Button variant="secondary" ghost className="w-full" asChild>
-                <Link to={ROUTES.settings}>Annuler</Link>
+                <Link to={ROUTES.settingsAccount}>Annuler</Link>
               </Button>
             </div>
           </div>
