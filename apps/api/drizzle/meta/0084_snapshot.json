@@ -1,5 +1,5 @@
 {
-  "id": "d495a88f-1871-4fc3-932a-a1dfed8b7872",
+  "id": "0e3ed7bb-5f27-41e6-a04a-aeb2e42fb1a3",
   "prevId": "a5543363-b1f0-4391-b26e-54b4d4938198",
   "version": "7",
   "dialect": "postgresql",
@@ -106,6 +106,19 @@
           "type": "date",
           "primaryKey": false,
           "notNull": false
+        },
+        "second_factor_failures": {
+          "name": "second_factor_failures",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "second_factor_blocked_until": {
+          "name": "second_factor_blocked_until",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
@@ -121,7 +134,12 @@
         }
       },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "users_second_factor_failures_positive": {
+          "name": "users_second_factor_failures_positive",
+          "value": "\"users\".\"second_factor_failures\" >= 0"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.email_verification_tokens": {
@@ -497,12 +515,6 @@
           "type": "varchar(16)",
           "primaryKey": false,
           "notNull": false
-        },
-        "session_key": {
-          "name": "session_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -548,12 +560,7 @@
         }
       },
       "policies": {},
-      "checkConstraints": {
-        "refresh_tokens_session_key_wrapped": {
-          "name": "refresh_tokens_session_key_wrapped",
-          "value": "\"refresh_tokens\".\"session_key\" is null or (\"refresh_tokens\".\"revoked_at\" is null and \"refresh_tokens\".\"session_key\" like '%.uk:v1:%')"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.access_token_audit": {
@@ -953,22 +960,14 @@
           "columns": [
             "credential_id"
           ]
-        },
-        "webauthn_credentials_id_user_unique": {
-          "name": "webauthn_credentials_id_user_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "user_id"
-          ]
         }
       },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.user_key_wrappers": {
-      "name": "user_key_wrappers",
+    "public.email_sign_in_codes": {
+      "name": "email_sign_in_codes",
       "schema": "",
       "columns": {
         "id": {
@@ -998,41 +997,28 @@
           "primaryKey": false,
           "notNull": true
         },
-        "kind": {
-          "name": "kind",
-          "type": "user_key_wrapper_kind",
-          "typeSchema": "public",
+        "code_hash": {
+          "name": "code_hash",
+          "type": "varchar(64)",
           "primaryKey": false,
           "notNull": true
         },
-        "passkey_id": {
-          "name": "passkey_id",
-          "type": "uuid",
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "used_at": {
+          "name": "used_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
-        },
-        "salt": {
-          "name": "salt",
-          "type": "varchar(64)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kdf": {
-          "name": "kdf",
-          "type": "varchar(64)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "wrapped_key": {
-          "name": "wrapped_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
         }
       },
       "indexes": {
-        "user_key_wrappers_one_per_kind": {
-          "name": "user_key_wrappers_one_per_kind",
+        "email_sign_in_codes_user_idx": {
+          "name": "email_sign_in_codes_user_idx",
           "columns": [
             {
               "expression": "user_id",
@@ -1041,134 +1027,22 @@
               "nulls": "last"
             },
             {
-              "expression": "kind",
+              "expression": "created_at",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             }
           ],
-          "isUnique": true,
-          "where": "\"user_key_wrappers\".\"kind\" <> 'passkey'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "user_key_wrappers_one_per_passkey": {
-          "name": "user_key_wrappers_one_per_passkey",
-          "columns": [
-            {
-              "expression": "passkey_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
         }
       },
       "foreignKeys": {
-        "user_key_wrappers_user_keys_fk": {
-          "name": "user_key_wrappers_user_keys_fk",
-          "tableFrom": "user_key_wrappers",
-          "tableTo": "user_keys",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "user_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "user_key_wrappers_passkey_fk": {
-          "name": "user_key_wrappers_passkey_fk",
-          "tableFrom": "user_key_wrappers",
-          "tableTo": "webauthn_credentials",
-          "columnsFrom": [
-            "passkey_id",
-            "user_id"
-          ],
-          "columnsTo": [
-            "id",
-            "user_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "user_key_wrappers_passkey_named": {
-          "name": "user_key_wrappers_passkey_named",
-          "value": "(\"user_key_wrappers\".\"kind\" = 'passkey') = (\"user_key_wrappers\".\"passkey_id\" is not null)"
-        },
-        "user_key_wrappers_wrapped": {
-          "name": "user_key_wrappers_wrapped",
-          "value": "\"user_key_wrappers\".\"wrapped_key\" like 'uk:v1:%'"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.user_keys": {
-      "name": "user_keys",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "public_key": {
-          "name": "public_key",
-          "type": "varchar(64)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "wrapped_private_key": {
-          "name": "wrapped_private_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "recovery_confirmed_at": {
-          "name": "recovery_confirmed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "user_keys_user_id_users_id_fk": {
-          "name": "user_keys_user_id_users_id_fk",
-          "tableFrom": "user_keys",
+        "email_sign_in_codes_user_id_users_id_fk": {
+          "name": "email_sign_in_codes_user_id_users_id_fk",
+          "tableFrom": "email_sign_in_codes",
           "tableTo": "users",
           "columnsFrom": [
             "user_id"
@@ -1181,20 +1055,219 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "user_keys_user_id_unique": {
-          "name": "user_keys_user_id_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "user_id"
-          ]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "user_keys_private_key_wrapped": {
-          "name": "user_keys_private_key_wrapped",
-          "value": "\"user_keys\".\"wrapped_private_key\" like 'uk:v1:%'"
+        "email_sign_in_codes_code_hash_hex": {
+          "name": "email_sign_in_codes_code_hash_hex",
+          "value": "\"email_sign_in_codes\".\"code_hash\" ~ '^[0-9a-f]{64}$'"
+        },
+        "email_sign_in_codes_expiry": {
+          "name": "email_sign_in_codes_expiry",
+          "value": "\"email_sign_in_codes\".\"expires_at\" > \"email_sign_in_codes\".\"created_at\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.recovery_codes": {
+      "name": "recovery_codes",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "code_hash": {
+          "name": "code_hash",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "used_at": {
+          "name": "used_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "recovery_codes_user_code_unique": {
+          "name": "recovery_codes_user_code_unique",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "code_hash",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "recovery_codes_user_id_users_id_fk": {
+          "name": "recovery_codes_user_id_users_id_fk",
+          "tableFrom": "recovery_codes",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "recovery_codes_code_hash_hex": {
+          "name": "recovery_codes_code_hash_hex",
+          "value": "\"recovery_codes\".\"code_hash\" ~ '^[0-9a-f]{64}$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.totp_factors": {
+      "name": "totp_factors",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "secret": {
+          "name": "secret",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "confirmed_at": {
+          "name": "confirmed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_used_step": {
+          "name": "last_used_step",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "totp_factors_one_confirmed": {
+          "name": "totp_factors_one_confirmed",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"totp_factors\".\"confirmed_at\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "totp_factors_one_pending": {
+          "name": "totp_factors_one_pending",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"totp_factors\".\"confirmed_at\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "totp_factors_user_id_users_id_fk": {
+          "name": "totp_factors_user_id_users_id_fk",
+          "tableFrom": "totp_factors",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "totp_factors_used_once_confirmed": {
+          "name": "totp_factors_used_once_confirmed",
+          "value": "\"totp_factors\".\"last_used_step\" is null or (\"totp_factors\".\"confirmed_at\" is not null and \"totp_factors\".\"last_used_step\" >= 0)"
         }
       },
       "isRLSEnabled": false
@@ -10453,15 +10526,6 @@
       "values": [
         "registration",
         "authentication"
-      ]
-    },
-    "public.user_key_wrapper_kind": {
-      "name": "user_key_wrapper_kind",
-      "schema": "public",
-      "values": [
-        "password",
-        "passkey",
-        "recovery"
       ]
     },
     "public.oauth_token_kind": {

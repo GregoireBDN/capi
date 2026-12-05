@@ -21,6 +21,8 @@ import { UserKeysController } from '#/auth/keys/user-keys.controller'
 import { UserKeysService } from '#/auth/keys/user-keys.service'
 import { PasskeysController } from '#/auth/passkeys/passkeys.controller'
 import { PasskeysService } from '#/auth/passkeys/passkeys.service'
+import { SecondFactorController } from '#/auth/second-factor/second-factor.controller'
+import { SecondFactorService } from '#/auth/second-factor/second-factor.service'
 import { SessionsController } from '#/auth/sessions/sessions.controller'
 import { SessionsService } from '#/auth/sessions/sessions.service'
 import { env } from '#/config/env'
@@ -36,6 +38,7 @@ import { env } from '#/config/env'
     AccessTokensController,
     PasskeysController,
     SessionsController,
+    SecondFactorController,
     InvitationsController,
     InvitationSignUpController,
     UserKeysController,
@@ -48,6 +51,7 @@ import { env } from '#/config/env'
     PasskeysService,
     UserKeysService,
     SessionsService,
+    SecondFactorService,
     InvitationsService,
     AdminGuard,
     SecurityEvents,

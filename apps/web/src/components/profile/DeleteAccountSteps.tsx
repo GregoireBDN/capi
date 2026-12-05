@@ -16,6 +16,7 @@ import { useId, useState } from 'react'
 import { toast } from 'sonner'
 import { profileControllerRemove } from '#/api'
 import { FaceIdIcon } from '#/components/auth/FaceIdIcon'
+import { SecondFactorStep } from '#/components/auth/SecondFactorStep'
 import { useReauthentication } from '#/components/auth/use-reauthentication'
 import { BACKUP_RETENTION_MONTHS } from '#/components/privacy/privacy-facts'
 import { ApiRequestError, unwrap } from '#/lib/queries'
@@ -187,74 +188,82 @@ export function DeleteAccountSteps({
           <div className="space-y-6 text-center">
             <StepIcon icon={FaceIdIcon} tone="primary" />
             <h2 className="text-xl font-semibold">C’est bien vous ?</h2>
-            <div className="space-y-2 pt-2">
-              {reauth.canUsePasskey && (
-                <Button
-                  className="w-full"
-                  loading={reauth.pending === 'passkey'}
-                  disabled={reauth.pending === 'password'}
-                  onClick={() => void reauth.confirmWithPasskey()}
-                >
-                  <FaceIdIcon />
-                  Face ID
-                </Button>
-              )}
-              {reauth.canUsePasskey && !showPassword ? (
-                <Button
-                  variant="secondary"
-                  ghost
-                  className="w-full"
-                  onClick={() => setShowPassword(true)}
-                >
-                  Mot de passe
-                </Button>
-              ) : (
-                <form
-                  method="post"
-                  noValidate
-                  onSubmit={(event) => void reauth.confirmWithPassword(event)}
-                  className="space-y-4 text-left"
-                >
-                  {/* Lets the password manager match the account. */}
-                  <input
-                    type="email"
-                    name="username"
-                    autoComplete="username"
-                    value={email}
-                    readOnly
-                    hidden
-                  />
-                  <Field>
-                    <FieldLabel htmlFor={`${id}-password`}>
-                      Mot de passe
-                    </FieldLabel>
-                    <PasswordInput
-                      id={`${id}-password`}
-                      autoComplete="current-password"
-                      value={reauth.password}
-                      onChange={(event) =>
-                        reauth.setPassword(event.target.value)
-                      }
-                    />
-                  </Field>
+            {reauth.challenge ? (
+              <SecondFactorStep
+                challenge={reauth.challenge}
+                onSignedIn={reauth.secondStepDone}
+                onRestart={reauth.secondStepExpired}
+              />
+            ) : (
+              <div className="space-y-2 pt-2">
+                {reauth.canUsePasskey && (
                   <Button
-                    type="submit"
-                    variant={reauth.canUsePasskey ? 'secondary' : 'primary'}
-                    outline={reauth.canUsePasskey}
                     className="w-full"
-                    loading={reauth.pending === 'password'}
-                    disabled={reauth.pending === 'passkey'}
+                    loading={reauth.pending === 'passkey'}
+                    disabled={reauth.pending === 'password'}
+                    onClick={() => void reauth.confirmWithPasskey()}
                   >
-                    Confirmer
+                    <FaceIdIcon />
+                    Face ID
                   </Button>
-                </form>
-              )}
-              {reauth.error && (
-                <Alert variant="destructive" className="text-left">
-                  <AlertDescription>{reauth.error}</AlertDescription>
-                </Alert>
-              )}
-            </div>
+                )}
+                {reauth.canUsePasskey && !showPassword ? (
+                  <Button
+                    variant="secondary"
+                    ghost
+                    className="w-full"
+                    onClick={() => setShowPassword(true)}
+                  >
+                    Mot de passe
+                  </Button>
+                ) : (
+                  <form
+                    method="post"
+                    noValidate
+                    onSubmit={(event) => void reauth.confirmWithPassword(event)}
+                    className="space-y-4 text-left"
+                  >
+                    {/* Lets the password manager match the account. */}
+                    <input
+                      type="email"
+                      name="username"
+                      autoComplete="username"
+                      value={email}
+                      readOnly
+                      hidden
+                    />
+                    <Field>
+                      <FieldLabel htmlFor={`${id}-password`}>
+                        Mot de passe
+                      </FieldLabel>
+                      <PasswordInput
+                        id={`${id}-password`}
+                        autoComplete="current-password"
+                        value={reauth.password}
+                        onChange={(event) =>
+                          reauth.setPassword(event.target.value)
+                        }
+                      />
+                    </Field>
+                    <Button
+                      type="submit"
+                      variant={reauth.canUsePasskey ? 'secondary' : 'primary'}
+                      outline={reauth.canUsePasskey}
+                      className="w-full"
+                      loading={reauth.pending === 'password'}
+                      disabled={reauth.pending === 'passkey'}
+                    >
+                      Confirmer
+                    </Button>
+                  </form>
+                )}
+                {reauth.error && (
+                  <Alert variant="destructive" className="text-left">
+                    <AlertDescription>{reauth.error}</AlertDescription>
+                  </Alert>
+                )}
+              </div>
+            )}
           </div>
         )}
 

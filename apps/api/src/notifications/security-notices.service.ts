@@ -19,6 +19,10 @@ export const SECURITY_NOTIFICATION_KIND: Record<SecurityEvent['kind'], string> =
     passkey_added: 'security_sign_in_changed',
     passkey_removed: 'security_sign_in_changed',
     password_changed: 'security_sign_in_changed',
+    totp_added: 'security_sign_in_changed',
+    totp_removed: 'security_sign_in_changed',
+    recovery_codes_renewed: 'security_sign_in_changed',
+    recovery_code_used: 'security_sign_in_changed',
     access_token_created: 'security_token_created',
     connection_approved: 'security_token_created',
   }
@@ -46,6 +50,30 @@ export function securityMessage(event: SecurityEvent): NotificationMessage {
     case 'passkey_removed':
       return {
         title: 'Une clé Face ID a été retirée',
+        body: NOT_YOU,
+        url: SECURITY_URL,
+      }
+    case 'totp_added':
+      return {
+        title: 'Un authentificateur a été ajouté',
+        body: NOT_YOU,
+        url: SECURITY_URL,
+      }
+    case 'totp_removed':
+      return {
+        title: 'L’authentificateur a été retiré',
+        body: NOT_YOU,
+        url: SECURITY_URL,
+      }
+    case 'recovery_codes_renewed':
+      return {
+        title: 'Nouveaux codes de récupération',
+        body: NOT_YOU,
+        url: SECURITY_URL,
+      }
+    case 'recovery_code_used':
+      return {
+        title: 'Un code de récupération a servi',
         body: NOT_YOU,
         url: SECURITY_URL,
       }

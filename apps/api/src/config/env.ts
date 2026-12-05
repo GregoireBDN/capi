@@ -214,6 +214,14 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform((value) => value === 'true'),
+  /**
+   * A second factor is required on every account (#566). Only the literal
+   * "false" turns it off, and only outside production (local runs, specs).
+   */
+  SECOND_FACTOR_REQUIRED: z
+    .string()
+    .optional()
+    .transform((value) => value !== 'false'),
   /** The staging or preview database the demo seed may write (#421). */
   DEMO_STAGING_DATABASE: z.preprocess(
     (value) => (value === '' ? undefined : value),
@@ -344,6 +352,8 @@ function loadEnv() {
     evmRpcUrls: rpcUrls,
     JWT_SECRET: parsed.data.JWT_SECRET ?? randomBytes(32).toString('hex'),
     isProduction,
+    /** #566: never off in production, whatever the variable says. */
+    secondFactorRequired: isProduction || parsed.data.SECOND_FACTOR_REQUIRED,
     /** Whether emails can be sent (SMTP_HOST set; always true outside production, and in production unless SMTP_OPTIONAL). */
     smtpEnabled: Boolean(parsed.data.SMTP_HOST),
   }

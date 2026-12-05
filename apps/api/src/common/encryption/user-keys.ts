@@ -72,6 +72,7 @@ export type WrapPurpose =
   | 'passkey'
   | 'recovery'
   | 'session'
+  | 'challenge'
   | 'private-key'
 
 function aad(userId: string, purpose: WrapPurpose): Buffer {

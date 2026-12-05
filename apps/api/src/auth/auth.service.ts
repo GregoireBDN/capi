@@ -327,6 +327,22 @@ export class AuthService {
    * the same 401.
    */
   async login(dto: LoginDto, userAgent?: string): Promise<SessionTokens> {
+    const user = await this.checkPassword(dto)
+    return this.createSession(user.id, {
+      method: 'password',
+      userAgent,
+      dataKey: user.dataKey,
+    })
+  }
+
+  /**
+   * The password step alone (#566): the user when the password is right and
+   * the account not suspended. The caller then asks the second step or
+   * opens the session.
+   */
+  async checkPassword(
+    dto: LoginDto,
+  ): Promise<{ id: string; email: string; dataKey: Buffer | null }> {
     const verdict = await this.lockout.attempt(dto.email)
     if (!verdict.allowed) {
       throw new SignInWaitException(verdict.retryAfterSeconds)
@@ -351,15 +367,14 @@ export class AuthService {
     }
 
     await this.lockout.clear(dto.email)
-    // A suspended account opens nothing: createSession refuses it first.
-    const dataKey = user.disabledAt
-      ? null
-      : await this.keys?.openWithPassword(user, dto.password)
-    return this.createSession(user.id, {
-      method: 'password',
-      userAgent,
-      dataKey,
-    })
+    // Told only after the right password, as `createSession` does.
+    if (user.disabledAt)
+      throw new UnauthorizedException(AUTH_ERRORS.ACCOUNT_SUSPENDED)
+    // Opened (or made, on a first password sign-in) while the password is
+    // here (#745): the second step, if any, carries it wrapped.
+    const dataKey =
+      (await this.keys?.openWithPassword(user, dto.password)) ?? null
+    return { id: user.id, email: user.email, dataKey }
   }
 
   /**

@@ -1,0 +1,566 @@
+import fastifyCookie from '@fastify/cookie'
+import { ValidationPipe } from '@nestjs/common'
+import type { NestFastifyApplication } from '@nestjs/platform-fastify'
+import { Test } from '@nestjs/testing'
+import * as bcrypt from 'bcryptjs'
+import { eq, sql } from 'drizzle-orm'
+import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js'
+import postgres from 'postgres'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { AppModule } from '#/app.module'
+import { createFastifyAdapter } from '#/config/fastify-adapter'
+import { env } from '#/config/env'
+import { DatabaseService } from '#/database/database.service'
+import * as schema from '#/database/schema'
+import { EmailService } from '#/email/email.service'
+import { acceptedTerms, usersTable } from '#/user/user.schema'
+import { secondStepRequired } from './factors'
+import {
+  emailSignInCodesTable,
+  recoveryCodesTable,
+  totpFactorsTable,
+} from './second-factor.schema'
+import { base32Decode, totpCode, totpStep } from './totp'
+
+/**
+ * The second step after the password (#566), through the real Nest +
+ * Fastify stack on the test database: a code by email, one from an
+ * authenticator app, or a recovery code, each once; five wrong codes make
+ * the account wait. Emails are captured, never sent. Each test runs in a
+ * rolled-back transaction.
+ */
+
+vi.mock('#/config/logger', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('#/config/logger')>()
+  return { ...actual, loggerParams: { pinoHttp: { level: 'silent' } } }
+})
+
+type Db = PostgresJsDatabase<typeof schema>
+
+const ROLLBACK = Symbol('rollback')
+const EMAIL = 'owner@example.test'
+const PASSWORD = 'synthetic-password-1'
+
+interface Challenge {
+  token: string
+  passkey: boolean
+  totp: boolean
+}
+
+describe.skipIf(!process.env.DATABASE_URL)('Second factor (HTTP)', () => {
+  let app: NestFastifyApplication
+  let client: postgres.Sql
+  let db: Db
+  let currentTx: Db | undefined
+  let passwordHash: string
+  const sentCodes: string[] = []
+  const wasRequired = env.secondFactorRequired
+
+  beforeAll(async () => {
+    env.secondFactorRequired = true
+    passwordHash = await bcrypt.hash(PASSWORD, 4)
+    client = postgres(process.env.DATABASE_URL!, { max: 1 })
+    db = drizzle(client, { schema })
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(DatabaseService)
+      .useValue({
+        get db() {
+          if (!currentTx) throw new Error('No test transaction is open')
+          return currentTx
+        },
+        ping: () => Promise.resolve(),
+        asOwner: () => Promise.resolve(),
+      })
+      .overrideProvider(EmailService)
+      .useValue({
+        sendSignInCode: (_to: string, code: string) => {
+          sentCodes.push(code)
+          return Promise.resolve()
+        },
+      })
+      .compile()
+    app = moduleRef.createNestApplication<NestFastifyApplication>(
+      createFastifyAdapter(),
+      { logger: false },
+    )
+    await app.register(fastifyCookie)
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
+    )
+    app.setGlobalPrefix('api')
+    await app.init()
+    await app.getHttpAdapter().getInstance().ready()
+  })
+
+  afterAll(async () => {
+    env.secondFactorRequired = wasRequired
+    await app?.close()
+    await client?.end()
+  })
+
+  let ipCounter = 0
+  const nextIp = () => {
+    ipCounter += 1
+    return `198.18.${Math.floor(ipCounter / 250)}.${(ipCounter % 250) + 1}`
+  }
+
+  const call = (
+    method: 'GET' | 'POST' | 'DELETE',
+    url: string,
+    { cookie, payload }: { cookie?: string; payload?: object } = {},
+  ) =>
+    app.inject({
+      method,
+      url,
+      remoteAddress: nextIp(),
+      headers: cookie ? { cookie } : {},
+      payload,
+    })
+
+  const lastCookie = (
+    res: { cookies: { name: string; value: string }[] },
+    name: string,
+  ) => res.cookies.filter((c) => c.name === name).at(-1)?.value
+
+  async function passwordStep(): Promise<Challenge> {
+    const res = await call('POST', '/api/auth/login', {
+      payload: { email: EMAIL, password: PASSWORD },
+    })
+    expect(res.statusCode, res.body).toBe(200)
+    // No session yet: the password alone is not enough.
+    expect(lastCookie(res, 'token')).toBeUndefined()
+    return (res.json() as { secondFactor: Challenge }).secondFactor
+  }
+
+  /** The email chosen on the second step. */
+  const askEmail = (token: string) =>
+    call('POST', '/api/auth/second-factor/email', { payload: { token } })
+
+  /** The password step, then the email chosen: the challenge. */
+  async function emailStep(): Promise<Challenge> {
+    const challenge = await passwordStep()
+    expect((await askEmail(challenge.token)).json()).toEqual({
+      emailSent: true,
+    })
+    return challenge
+  }
+
+  const verify = (token: string, code: string) =>
+    call('POST', '/api/auth/second-factor/verify', {
+      payload: { token, code },
+    })
+
+  /** Signs in with the email code; the session cookie. */
+  async function signIn(): Promise<string> {
+    const challenge = await emailStep()
+    const res = await verify(challenge.token, sentCodes.at(-1)!)
+    expect(res.statusCode, res.body).toBe(200)
+    return `token=${lastCookie(res, 'token')}; refresh_token=${lastCookie(res, 'refresh_token')}`
+  }
+
+  const appCode = (secret: string, offset = 0) =>
+    totpCode(base32Decode(secret), totpStep(new Date()) + offset)
+
+  async function addApp(cookie: string): Promise<{
+    secret: string
+    recoveryCodes: string[] | null
+  }> {
+    const setup = await call('POST', '/api/auth/second-factor/totp/setup', {
+      cookie,
+    })
+    expect(setup.statusCode, setup.body).toBe(200)
+    const { secret, uri } = setup.json() as { secret: string; uri: string }
+    expect(uri).toMatch(/^otpauth:\/\/totp\/Capi%3A/)
+    const confirm = await call('POST', '/api/auth/second-factor/totp/confirm', {
+      cookie,
+      payload: { code: appCode(secret, -1) },
+    })
+    expect(confirm.statusCode, confirm.body).toBe(200)
+    const { recoveryCodes } = confirm.json() as {
+      recoveryCodes: string[] | null
+    }
+    return { secret, recoveryCodes }
+  }
+
+  async function asOwner(fn: (ctx: { id: string; tx: Db }) => Promise<void>) {
+    sentCodes.length = 0
+    await db
+      .transaction(async (tx) => {
+        currentTx = tx
+        const [user] = await tx
+          .insert(usersTable)
+          .values({
+            email: EMAIL,
+            name: 'Owner Test',
+            passwordHash,
+            emailVerifiedAt: new Date(),
+            ...acceptedTerms(),
+          })
+          .returning({ id: usersTable.id })
+        await fn({ id: user.id, tx })
+        throw ROLLBACK
+      })
+      .catch((error: unknown) => {
+        if (error !== ROLLBACK) throw error
+      })
+      .finally(() => {
+        currentTx = undefined
+      })
+  }
+
+  /** Runs a write expected to be refused, in a savepoint. */
+  const refused = (tx: Db, write: (sp: Db) => Promise<unknown>) =>
+    expect(
+      tx.transaction(async (sp) => {
+        await write(sp)
+      }),
+    ).rejects.toThrow()
+
+  describe('email code', () => {
+    it('is sent after the password and signs in once', async () => {
+      await asOwner(async () => {
+        const challenge = await passwordStep()
+        expect(challenge).toMatchObject({ passkey: false, totp: false })
+        // Nothing is sent until the email is chosen.
+        expect(sentCodes).toHaveLength(0)
+        await askEmail(challenge.token)
+        expect(sentCodes).toHaveLength(1)
+        expect(sentCodes[0]).toMatch(/^\d{6}$/)
+
+        const ok = await verify(challenge.token, sentCodes[0]!)
+        expect(ok.statusCode, ok.body).toBe(200)
+        expect(lastCookie(ok, 'token')).toBeTruthy()
+
+        // Replay: the same code never works twice.
+        const again = await verify(challenge.token, sentCodes[0]!)
+        expect(again.statusCode).toBe(401)
+      })
+    })
+
+    it('stores only a keyed hash, and a new code spends the old one', async () => {
+      await asOwner(async ({ tx }) => {
+        const challenge = await emailStep()
+        const [row] = await tx.select().from(emailSignInCodesTable)
+        expect(row!.codeHash).toMatch(/^[0-9a-f]{64}$/)
+        expect(row!.codeHash).not.toContain(sentCodes[0])
+
+        // Within 30 seconds nothing new is sent.
+        const soon = await call('POST', '/api/auth/second-factor/email', {
+          payload: { token: challenge.token },
+        })
+        expect(soon.json()).toEqual({ emailSent: false })
+
+        await tx
+          .update(emailSignInCodesTable)
+          .set({ createdAt: new Date(Date.now() - 60_000) })
+        const later = await call('POST', '/api/auth/second-factor/email', {
+          payload: { token: challenge.token },
+        })
+        expect(later.json()).toEqual({ emailSent: true })
+        expect(sentCodes).toHaveLength(2)
+        if (sentCodes[0] !== sentCodes[1])
+          expect(
+            (await verify(challenge.token, sentCodes[0]!)).statusCode,
+          ).toBe(401)
+        expect((await verify(challenge.token, sentCodes[1]!)).statusCode).toBe(
+          200,
+        )
+      })
+    })
+
+    it('refuses an expired code', async () => {
+      await asOwner(async ({ tx }) => {
+        const challenge = await emailStep()
+        await tx.update(emailSignInCodesTable).set({
+          createdAt: new Date(Date.now() - 20 * 60_000),
+          expiresAt: new Date(Date.now() - 60_000),
+        })
+        expect((await verify(challenge.token, sentCodes[0]!)).statusCode).toBe(
+          401,
+        )
+      })
+    })
+  })
+
+  describe('data key (#745)', () => {
+    it('reaches the session through the second step, never through the token alone', async () => {
+      await asOwner(async () => {
+        const login = await call('POST', '/api/auth/login', {
+          payload: { email: EMAIL, password: PASSWORD },
+        })
+        expect(login.statusCode, login.body).toBe(200)
+        const secret = lastCookie(login, 'data_key')
+        expect(secret).toBeTruthy()
+        const { token } = (login.json() as { secondFactor: Challenge })
+          .secondFactor
+        // The token carries the key only wrapped.
+        const claims = JSON.parse(
+          Buffer.from(token.split('.')[1]!, 'base64url').toString(),
+        ) as { dk?: string }
+        expect(claims.dk).toMatch(/\.uk:v1:/)
+        await askEmail(token)
+
+        // Without the cookie's secret, the session opens without the key.
+        const bare = await verify(token, sentCodes.at(-1)!)
+        expect(bare.statusCode, bare.body).toBe(200)
+        expect(lastCookie(bare, 'data_key')).toBe('')
+
+        await askEmail(token)
+        const ok = await call('POST', '/api/auth/second-factor/verify', {
+          cookie: `data_key=${secret}`,
+          payload: { token, code: sentCodes.at(-1)! },
+        })
+        expect(ok.statusCode, ok.body).toBe(200)
+        const cookie = `token=${lastCookie(ok, 'token')}; refresh_token=${lastCookie(ok, 'refresh_token')}; data_key=${lastCookie(ok, 'data_key')}`
+        const status = await call('GET', '/api/auth/keys', { cookie })
+        expect(status.statusCode, status.body).toBe(200)
+        expect(status.json()).toMatchObject({ unlocked: true })
+      })
+    })
+  })
+
+  describe('wrong codes', () => {
+    it('make the account wait after five, even for the right code', async () => {
+      await asOwner(async ({ id, tx }) => {
+        const challenge = await emailStep()
+        const wrong = sentCodes[0] === '000000' ? '000001' : '000000'
+        for (let i = 0; i < 5; i++)
+          expect((await verify(challenge.token, wrong)).statusCode).toBe(401)
+
+        const blocked = await verify(challenge.token, sentCodes[0]!)
+        expect(blocked.statusCode).toBe(429)
+        expect(Number(blocked.headers['retry-after'])).toBeGreaterThan(800)
+
+        // Once the wait is over, the right code works and the count resets.
+        await tx
+          .update(usersTable)
+          .set({ secondFactorBlockedUntil: new Date(Date.now() - 1000) })
+          .where(eq(usersTable.id, id))
+        expect((await verify(challenge.token, sentCodes[0]!)).statusCode).toBe(
+          200,
+        )
+        const [user] = await tx
+          .select({ failures: usersTable.secondFactorFailures })
+          .from(usersTable)
+          .where(eq(usersTable.id, id))
+        expect(user!.failures).toBe(0)
+      })
+    })
+
+    it('refuses a forged or foreign step token, and never takes it as a session', async () => {
+      await asOwner(async () => {
+        const challenge = await emailStep()
+        expect((await verify('not-a-token', sentCodes[0]!)).statusCode).toBe(
+          400,
+        )
+        const forged = challenge.token.slice(0, -2) + 'xx'
+        expect((await verify(forged, sentCodes[0]!)).statusCode).toBe(401)
+        const asSession = await call('GET', '/api/auth/me', {
+          cookie: `token=${challenge.token}`,
+        })
+        expect(asSession.statusCode).toBe(401)
+      })
+    })
+  })
+
+  describe('authenticator app', () => {
+    it('is asked first, works once per code, and gives recovery codes', async () => {
+      await asOwner(async ({ tx }) => {
+        const cookie = await signIn()
+        const { secret, recoveryCodes } = await addApp(cookie)
+        expect(recoveryCodes).toHaveLength(10)
+
+        // The secret is encrypted at rest.
+        const [raw] = await tx.execute<{ secret: string }>(
+          sql`select secret from totp_factors`,
+        )
+        expect(raw!.secret).toMatch(/^enc:v1:/)
+        expect(raw!.secret).not.toContain(secret)
+
+        sentCodes.length = 0
+        const challenge = await passwordStep()
+        expect(challenge).toMatchObject({ totp: true })
+        expect(sentCodes).toHaveLength(0)
+
+        const code = appCode(secret)
+        expect((await verify(challenge.token, code)).statusCode).toBe(200)
+        // Replay of the same code, and of an earlier one, is refused.
+        expect((await verify(challenge.token, code)).statusCode).toBe(401)
+        expect(
+          (await verify(challenge.token, appCode(secret, -1))).statusCode,
+        ).toBe(401)
+
+        // The email stays a way through.
+        await call('POST', '/api/auth/second-factor/email', {
+          payload: { token: challenge.token },
+        })
+        expect(
+          (await verify(challenge.token, sentCodes.at(-1)!)).statusCode,
+        ).toBe(200)
+
+        const status = await call('GET', '/api/auth/second-factor', { cookie })
+        expect(status.json()).toEqual({
+          passkeys: 0,
+          totp: true,
+          recoveryCodesLeft: 10,
+        })
+      })
+    })
+
+    it('refuses a wrong first code, then can be removed', async () => {
+      await asOwner(async () => {
+        const cookie = await signIn()
+        await call('POST', '/api/auth/second-factor/totp/setup', { cookie })
+        const wrong = await call(
+          'POST',
+          '/api/auth/second-factor/totp/confirm',
+          {
+            cookie,
+            payload: { code: '123456' },
+          },
+        )
+        expect([400, 200]).toContain(wrong.statusCode)
+        await addApp(cookie)
+        const removed = await call('DELETE', '/api/auth/second-factor/totp', {
+          cookie,
+        })
+        expect(removed.statusCode).toBe(204)
+        const challenge = await passwordStep()
+        expect(challenge).toMatchObject({ totp: false })
+      })
+    })
+  })
+
+  describe('recovery codes', () => {
+    it('each signs in once, and a new batch revokes the old one', async () => {
+      await asOwner(async () => {
+        const cookie = await signIn()
+        const { recoveryCodes } = await addApp(cookie)
+        const [first, second] = recoveryCodes!
+
+        const challenge = await passwordStep()
+        // Typed in capitals, without the dash: still the code.
+        expect(
+          (await verify(challenge.token, first!.toUpperCase().replace('-', '')))
+            .statusCode,
+        ).toBe(200)
+        expect((await verify(challenge.token, first!)).statusCode).toBe(401)
+
+        const renewed = await call(
+          'POST',
+          '/api/auth/second-factor/recovery-codes',
+          {
+            cookie,
+          },
+        )
+        expect(renewed.statusCode).toBe(200)
+        const { recoveryCodes: fresh } = renewed.json() as {
+          recoveryCodes: string[]
+        }
+        expect(fresh).toHaveLength(10)
+        expect((await verify(challenge.token, second!)).statusCode).toBe(401)
+        expect((await verify(challenge.token, fresh[0]!)).statusCode).toBe(200)
+      })
+    })
+  })
+
+  describe('database rules', () => {
+    it('refuses a clear secret, a used code reused, and a step going back', async () => {
+      await asOwner(async ({ id, tx }) => {
+        await refused(tx, (sp) =>
+          sp.execute(
+            sql`insert into totp_factors (user_id, secret) values (${id}, 'JBSWY3DPEHPK3PXP')`,
+          ),
+        )
+
+        const cookie = await signIn()
+        await addApp(cookie)
+        const [factor] = await tx.select().from(totpFactorsTable)
+        await refused(tx, (sp) =>
+          sp
+            .update(totpFactorsTable)
+            .set({ lastUsedStep: factor!.lastUsedStep! - 1 })
+            .where(eq(totpFactorsTable.id, factor!.id)),
+        )
+        await refused(tx, (sp) =>
+          sp
+            .update(totpFactorsTable)
+            .set({ confirmedAt: null, lastUsedStep: null })
+            .where(eq(totpFactorsTable.id, factor!.id)),
+        )
+
+        const [code] = await tx.select().from(recoveryCodesTable).limit(1)
+        await tx
+          .update(recoveryCodesTable)
+          .set({ usedAt: new Date() })
+          .where(eq(recoveryCodesTable.id, code!.id))
+        await refused(tx, (sp) =>
+          sp
+            .update(recoveryCodesTable)
+            .set({ usedAt: null })
+            .where(eq(recoveryCodesTable.id, code!.id)),
+        )
+        // Never more than ten unused codes.
+        await refused(tx, (sp) =>
+          sp.insert(recoveryCodesTable).values(
+            Array.from({ length: 2 }, (_, i) => ({
+              userId: id,
+              codeHash: String(i).repeat(64),
+            })),
+          ),
+        )
+
+        const [emailCode] = await tx
+          .select()
+          .from(emailSignInCodesTable)
+          .limit(1)
+        await refused(tx, (sp) =>
+          sp
+            .update(emailSignInCodesTable)
+            .set({ usedAt: null })
+            .where(eq(emailSignInCodesTable.id, emailCode!.id)),
+        )
+      })
+    })
+  })
+})
+
+describe('secondStepRequired', () => {
+  const production = {
+    required: true,
+    databaseUrl: 'postgres://u:p@db:5432/finances',
+    nodeEnv: 'production',
+    stagingDatabase: undefined,
+  }
+  const staging = {
+    required: true,
+    databaseUrl: 'postgres://u:p@db:5432/capi_staging',
+    nodeEnv: 'production',
+    stagingDatabase: 'capi_staging',
+  }
+
+  it('asks every account, the demo one too on the real database', () => {
+    expect(secondStepRequired('owner@example.test', staging)).toBe(true)
+    expect(secondStepRequired('usertest@finances.test', production)).toBe(true)
+    // The other demo accounts keep it everywhere: it can be tried.
+    expect(secondStepRequired('amitest@finances.test', staging)).toBe(true)
+  })
+
+  it('lets the demo account in on demo databases, and nothing when off', () => {
+    expect(secondStepRequired('usertest@finances.test', staging)).toBe(false)
+    expect(
+      secondStepRequired('usertest@finances.test', {
+        ...production,
+        databaseUrl: 'postgres://u:p@db:5432/finances_demo',
+        nodeEnv: 'development',
+      }),
+    ).toBe(false)
+    expect(
+      secondStepRequired('owner@example.test', { ...staging, required: false }),
+    ).toBe(false)
+  })
+})

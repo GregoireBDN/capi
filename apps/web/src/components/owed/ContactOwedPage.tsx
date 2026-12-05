@@ -157,13 +157,14 @@ export function ContactOwedPage({
           <FigureTile
             label={`${contact.name} vous doit`}
             value={formatCents(contact.owedToMeCents)}
-            tone={contact.owedToMeCents > 0 ? 'warning' : undefined}
+            tone={contact.owedToMeCents > 0 ? 'good' : undefined}
             notes={[totalsNote(data.owedToMe, 'avancés')]}
             notesOnPhone
           />
           <FigureTile
             label={`Vous devez à ${contact.name}`}
             value={formatCents(contact.iOweCents)}
+            tone={contact.iOweCents > 0 ? 'warning' : undefined}
             notes={[totalsNote(data.iOwe, 'payés pour vous')]}
             notesOnPhone
           />

@@ -194,12 +194,16 @@ export class UserKeysService {
    * A new session secret for the data key: the secret goes in the session's
    * cookie only, the wrapped copy on its refresh token row.
    */
-  sessionGrant(userId: string, dataKey: Buffer): SessionKeyGrant {
+  sessionGrant(
+    userId: string,
+    dataKey: Buffer,
+    purpose: 'session' | 'challenge' = 'session',
+  ): SessionKeyGrant {
     const secret = randomBytes(32)
     const salt = newSalt()
     return {
       secret: secret.toString('base64url'),
-      stored: `${salt}.${wrap(sessionKey(secret, salt), dataKey, userId, 'session')}`,
+      stored: `${salt}.${wrap(sessionKey(secret, salt), dataKey, userId, purpose)}`,
     }
   }
 
@@ -224,15 +228,29 @@ export class UserKeysService {
           isNull(refreshTokensTable.revokedAt),
         ),
       )
-    const stored = row?.sessionKey
-    if (!stored) return null
+    return this.openGrant(userId, row?.sessionKey, secret, 'session')
+  }
+
+  /**
+   * A grant made by `sessionGrant`, opened by its secret: null when either
+   * is missing or they do not match. The second step of a sign-in (#566)
+   * carries its `challenge` grant in its token, the secret in the cookie.
+   */
+  openGrant(
+    userId: string,
+    stored: string | null | undefined,
+    secret: string | undefined,
+    purpose: 'session' | 'challenge',
+  ): Buffer | null {
+    if (!stored || !secret) return null
     const dot = stored.indexOf('.')
+    if (dot < 0) return null
     try {
       return unwrap(
         sessionKey(Buffer.from(secret, 'base64url'), stored.slice(0, dot)),
         stored.slice(dot + 1),
         userId,
-        'session',
+        purpose,
       )
     } catch (error) {
       if (!(error instanceof UnwrapError)) throw error
