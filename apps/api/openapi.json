@@ -4538,6 +4538,40 @@
         ]
       }
     },
+    "/api/recurring/unfollowed": {
+      "get": {
+        "description": "Expenses of the « Abonnements » category whose series has no recurring item and was charged in the last 45 days (#784): the latest charge of each, newest first, offered on the page with ✓ (`POST /recurring/follow`) and ✕ (`cadence: null`).",
+        "operationId": "RecurringController_unfollowed",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UnfollowedExpenseDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Subscription expenses Capi does not follow",
+        "tags": [
+          "Recurring"
+        ]
+      }
+    },
     "/api/recurring/confirm": {
       "post": {
         "description": "Unknown ids and already confirmed items are ignored.",
@@ -4627,6 +4661,56 @@
           }
         ],
         "summary": "Declare a prepaid subscription",
+        "tags": [
+          "Recurring"
+        ]
+      }
+    },
+    "/api/recurring/follow": {
+      "post": {
+        "description": "The series of an expense (its account and merchant) becomes, or is created as, a confirmed item of `cadence` (#784), even from a single charge; its next charges are expected and created ahead like any confirmed item. `cadence: null` dismisses the series. Session only.",
+        "operationId": "RecurringController_follow",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FollowTransactionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowTransactionResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, a transaction that is not an expense of an account, or a label without a merchant."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown transaction."
+          },
+          "409": {
+            "description": "The transaction or its series is a prepaid subscription."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Follow an expense as a recurring charge",
         "tags": [
           "Recurring"
         ]
@@ -17426,6 +17510,34 @@
           "endedCount"
         ]
       },
+      "UnfollowedExpenseDto": {
+        "type": "object",
+        "properties": {
+          "transactionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Its latest charge."
+          },
+          "name": {
+            "type": "string",
+            "description": "Merchant, or the label."
+          },
+          "amountCents": {
+            "type": "integer",
+            "description": "Amount of the latest charge, positive cents."
+          },
+          "bookingDate": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "transactionId",
+          "name",
+          "amountCents",
+          "bookingDate"
+        ]
+      },
       "ConfirmRecurringItemsDto": {
         "type": "object",
         "properties": {
@@ -17494,6 +17606,58 @@
           "previousStatus": {
             "nullable": true,
             "description": "Status of the item before the declaration; null when it was created (undo: `DELETE /recurring/:id`).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RecurringStatus"
+              }
+            ]
+          }
+        },
+        "required": [
+          "item",
+          "previousStatus"
+        ]
+      },
+      "FollowCadence": {
+        "type": "string",
+        "enum": [
+          "monthly",
+          "weekly"
+        ],
+        "description": "How often it comes back: its series becomes, or is created as, a confirmed item of that cadence. `null`: not a recurring charge, its series is dismissed (never suggested again)."
+      },
+      "FollowTransactionDto": {
+        "type": "object",
+        "properties": {
+          "transactionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "An expense (money out) of one of the owner’s accounts."
+          },
+          "cadence": {
+            "nullable": true,
+            "description": "How often it comes back: its series becomes, or is created as, a confirmed item of that cadence. `null`: not a recurring charge, its series is dismissed (never suggested again).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FollowCadence"
+              }
+            ]
+          }
+        },
+        "required": [
+          "transactionId",
+          "cadence"
+        ]
+      },
+      "FollowTransactionResultDto": {
+        "type": "object",
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/RecurringItemDto"
+          },
+          "previousStatus": {
+            "nullable": true,
+            "description": "Status of the item before; null when it was created.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/RecurringStatus"
@@ -18139,6 +18303,33 @@
           "kind"
         ]
       },
+      "TransactionRecurringItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "cadence": {
+            "type": "string",
+            "enum": [
+              "monthly",
+              "weekly",
+              "quarterly",
+              "yearly"
+            ],
+            "description": "Its cadence: the owner’s, else the detected one."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "cadence"
+        ]
+      },
       "TransactionPrepaidSuggestionDto": {
         "type": "object",
         "properties": {
@@ -18466,6 +18657,16 @@
             "nullable": true,
             "description": "What that envelope paid of the expense, or carried with the transfer (positive)."
           },
+          "recurringItem": {
+            "nullable": true,
+            "description": "The confirmed recurring item (not prepaid) whose series this expense belongs to (#784): its account and merchant, or the item it was expected for.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransactionRecurringItemDto"
+              }
+            ]
+          },
           "prepaidSuggestion": {
             "nullable": true,
             "description": "Rows of the review queue only (#439): a large debit that may be a fee paid for a year, offered as « Prépayé 12 mois ? ».",
@@ -18545,6 +18746,7 @@
           "prepaidTermMonths",
           "envelopeId",
           "envelopeAmountCents",
+          "recurringItem",
           "originalAmountCents",
           "originalBookingDate",
           "splits",
@@ -19100,6 +19302,15 @@
             "minimum": 2,
             "maximum": 60,
             "description": "Prepaid term in months (#314): declares this expense as an upfront payment, or changes the term of the item it pays; `null` makes that item an ordinary one again."
+          },
+          "recurringCadence": {
+            "nullable": true,
+            "description": "How often this expense comes back (#784, « Revient »): its series becomes a confirmed item of that cadence; `null` stops following it (the series is dismissed). Applied after the fields; ignored when a prepaid term is set.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FollowCadence"
+              }
+            ]
           },
           "envelope": {
             "nullable": true,

@@ -40,6 +40,7 @@ import { monthlyShare, RecurringList } from './RecurringList'
 import { RenewalReminders } from './RenewalReminders'
 import { SECTION_COLORS } from './SectionTiles'
 import { countedItems, RecurringSummary } from './RecurringSummary'
+import { UnfollowedSection } from './UnfollowedSection'
 import { SuggestionsSection } from './SuggestionsSection'
 
 function PageSkeleton() {
@@ -217,6 +218,8 @@ export function SubscriptionsPage() {
               onEdit={setEditing}
             />
           )}
+
+          <UnfollowedSection today={today} />
 
           {confirmedCount > 0 && (
             <section aria-label="Opérations récurrentes" className="space-y-5">

@@ -364,6 +364,7 @@ const RULES: readonly RuleSpec[] = [
   { pattern: 'NETFLIX', slug: 'subscriptions' },
   { pattern: 'SPOTIFY', slug: 'subscriptions' },
   { pattern: 'VIDEOPASS', slug: 'subscriptions' },
+  { pattern: 'STREAMIO', slug: 'subscriptions', merchant: 'Streamio' },
   { pattern: 'NUAGEHOST', slug: 'subscriptions', merchant: 'NuageHost VPS' },
   { pattern: 'SECURIX', slug: 'subscriptions', merchant: 'Securix Antivirus' },
   { pattern: 'BASIC FIT', slug: 'leisure' },
@@ -542,6 +543,15 @@ function checkingMonth(
     amountCents: -1_199,
     rawLabel: `PAIEMENT CB ${ddmm(spotifyDate)} SPOTIFY ${CARD}`,
   })
+  // Started last month (#784): too few charges for the detector, filed
+  // under Abonnements, so offered in « Catégorie Abonnements, pas suivis ».
+  if (fromEnd <= 1) {
+    rows.push({
+      bookingDate: dayIn(month, 4),
+      amountCents: -899,
+      rawLabel: 'PRLV SEPA STREAMIO EUROPE DEMO',
+    })
+  }
   // Paid through PayPal (#773): a monthly 9,99 € plan and, some months, a
   // purchase of another amount through the same intermediary.
   rows.push({

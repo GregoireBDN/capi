@@ -158,6 +158,7 @@ function transaction(
     expectedOn: null,
     prepaidItemId: null,
     prepaidTermMonths: null,
+    recurringItem: null,
     envelopeId: null,
     envelopeAmountCents: null,
     originalAmountCents: null,
@@ -1843,6 +1844,45 @@ describe('TransactionsPage', () => {
             changes: { categoryId: null, kind: 'expense', needsReview: true },
             split: null,
           },
+          throwOnError: false,
+        }),
+      )
+    })
+
+    it('follows an expense every month from « Abonnement » (#784)', async () => {
+      const { user } = setup()
+      await waitForRows()
+      api.transactionEditControllerSave.mockImplementation(() =>
+        ok({
+          ...shopRow,
+          recurringItem: { id: 'ri1', name: 'Fakemart', cadence: 'monthly' },
+        }),
+      )
+      await user.click(
+        screen.getByRole('button', { name: 'Modifier Fakemart' }),
+      )
+      const editor = await screen.findByRole('dialog')
+      await user.click(
+        within(editor).getByRole('button', { name: /^\d\. Options/ }),
+      )
+      const row = within(editor).getByRole('button', { name: /^Abonnement/ })
+      expect(row).toHaveTextContent('Non')
+      await user.click(row)
+      await user.click(
+        within(editor).getByRole('radio', { name: /Chaque mois/ }),
+      )
+      await waitFor(() =>
+        expect(
+          within(editor).getByRole('button', { name: /^Abonnement/ }),
+        ).toHaveTextContent('Chaque mois'),
+      )
+      await user.click(
+        within(editor).getByRole('button', { name: 'Enregistrer' }),
+      )
+      await waitFor(() =>
+        expect(api.transactionEditControllerSave).toHaveBeenCalledWith({
+          path: { id: shopRow.id },
+          body: { recurringCadence: 'monthly' },
           throwOnError: false,
         }),
       )

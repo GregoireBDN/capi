@@ -16,6 +16,8 @@ const api = vi.hoisted(() => ({
   recurringControllerDetect: vi.fn(),
   recurringControllerUpdate: vi.fn(),
   recurringControllerConfirm: vi.fn(),
+  recurringControllerUnfollowed: vi.fn(),
+  recurringControllerFollow: vi.fn(),
 }))
 const toast = vi.hoisted(() =>
   Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
@@ -190,6 +192,7 @@ describe('SubscriptionsPage', () => {
     api.recurringControllerConfirm.mockImplementation(() =>
       ok({ confirmedCount: 1 }),
     )
+    api.recurringControllerUnfollowed.mockImplementation(() => ok([]))
   })
 
   afterEach(() => {
@@ -372,6 +375,52 @@ describe('SubscriptionsPage', () => {
         expect.objectContaining({
           path: { id: 's2' },
           body: { status: 'dismissed' },
+        }),
+      ),
+    )
+  })
+
+  it('follows an « Abonnements » expense not followed yet, or drops it (#784)', async () => {
+    api.recurringControllerUnfollowed.mockImplementation(() =>
+      ok([
+        {
+          transactionId: 't1',
+          name: 'PayPal 14,99 €',
+          amountCents: 1_499,
+          bookingDate: '2026-10-17',
+        },
+      ]),
+    )
+    api.recurringControllerFollow.mockImplementation(() =>
+      ok({ item: items[0], previousStatus: null }),
+    )
+    const user = userEvent.setup()
+    renderPage()
+    const card = (
+      await screen.findByText('Catégorie Abonnements, pas suivis')
+    ).closest('section')!
+    expect(text(card.textContent)).toContain('14,99 € · 17 oct.')
+    await user.click(
+      within(card).getByRole('button', {
+        name: 'Suivre PayPal 14,99 € chaque mois',
+      }),
+    )
+    await waitFor(() =>
+      expect(api.recurringControllerFollow).toHaveBeenCalledWith(
+        expect.objectContaining({
+          body: { transactionId: 't1', cadence: 'monthly' },
+        }),
+      ),
+    )
+    await user.click(
+      within(card).getByRole('button', {
+        name: 'Ne plus proposer PayPal 14,99 €',
+      }),
+    )
+    await waitFor(() =>
+      expect(api.recurringControllerFollow).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          body: { transactionId: 't1', cadence: null },
         }),
       ),
     )
