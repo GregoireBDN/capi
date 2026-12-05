@@ -1,3 +1,4 @@
+import { withProofOfWork } from '#/auth/proof-of-work/proof-of-work.testing'
 import fastifyCookie from '@fastify/cookie'
 import { ValidationPipe } from '@nestjs/common'
 import { JwtService } from '@nestjs/jwt'
@@ -128,13 +129,16 @@ describe.skipIf(!process.env.DATABASE_URL)('Invitations (HTTP)', () => {
       ip,
     }: { cookie?: string; payload?: object; ip?: string } = {},
   ) {
-    return app.inject({
-      method,
-      url,
-      remoteAddress: ip ?? nextIp(),
-      headers: cookie ? { cookie } : {},
-      payload,
-    })
+    const remoteAddress = ip ?? nextIp()
+    return withProofOfWork(app, url, payload).then((body) =>
+      app.inject({
+        method,
+        url,
+        remoteAddress,
+        headers: cookie ? { cookie } : {},
+        payload: body,
+      }),
+    )
   }
 
   const session = (sub: string) =>
@@ -155,11 +159,13 @@ describe.skipIf(!process.env.DATABASE_URL)('Invitations (HTTP)', () => {
               name: 'Admin Test',
               passwordHash: 'synthetic-password-hash',
               role: 'admin',
+              emailVerifiedAt: new Date(),
             },
             {
               email: 'user@example.test',
               name: 'User Test',
               passwordHash: 'synthetic-password-hash',
+              emailVerifiedAt: new Date(),
             },
           ])
           .returning({ id: usersTable.id })

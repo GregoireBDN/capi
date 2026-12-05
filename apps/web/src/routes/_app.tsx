@@ -24,6 +24,9 @@ import { InstallPrompt } from '#/components/pwa/InstallPrompt'
 export const Route = createFileRoute('/_app')({
   beforeLoad: async ({ location }) => {
     const user = await requireUser()
+    // No data before the address is verified (#567): the API refuses it
+    // anyway; the page waits for the emailed link.
+    if (!user.emailVerifiedAt) throw redirect({ to: ROUTES.verifyEmail })
     // The admin account holds no money (#704): its pages only.
     if (isAdminAccount(user) && !isAdminPage(location.pathname)) {
       throw redirect({ to: ROUTES.settingsUsers })

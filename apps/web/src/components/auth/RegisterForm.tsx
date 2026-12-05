@@ -1,3 +1,10 @@
+import {
+  BREACHED_PASSWORD_LABEL,
+  PROOF_FAILED_MESSAGE,
+  isBreachedPassword,
+  isProofOfWorkRequired,
+  useProofOfWork,
+} from '#/lib/proof-of-work'
 import { authControllerRegister } from '#/api'
 import { isRateLimited, rateLimitMessage } from '#/lib/api-errors'
 import { useAuth } from '#/lib/auth-context'
@@ -26,6 +33,8 @@ export function RegisterForm() {
   const navigate = useNavigate()
   const { refresh } = useAuth()
 
+  // The anti-bot check (#567), solved while the form is filled.
+  const proof = useProofOfWork()
   const hydrated = useHydrated()
   const form = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
@@ -38,16 +47,23 @@ export function RegisterForm() {
         email: values.email,
         name: values.name,
         password: values.password,
+        proof: await proof.take(),
       },
       throwOnError: false,
     })
+    if (isBreachedPassword(res.error)) {
+      form.setError('password', { message: BREACHED_PASSWORD_LABEL })
+      return
+    }
     if (res.error) {
       toast.error(
         isRateLimited(res.response)
           ? rateLimitMessage(res.response)
-          : res.response?.status === 403
-            ? REGISTRATION_CLOSED_MESSAGE
-            : getErrorMessage(res.error),
+          : isProofOfWorkRequired(res.error)
+            ? PROOF_FAILED_MESSAGE
+            : res.response?.status === 403
+              ? REGISTRATION_CLOSED_MESSAGE
+              : getErrorMessage(res.error),
       )
       return
     }

@@ -34,7 +34,7 @@ People concerned in every entry: **users** (invited adults with an account). Ent
 
 - **Purpose**: keep accounts and data safe, detect attacks, investigate incidents.
 - **Legal basis**: legitimate interest (Art. 6(1)(f): protecting users' financial data), and the security obligation of Art. 32.
-- **Data**: request logs (client IP, method, path without query, status, time; never a label, an amount or a query string, #181), rate-limit counters (in memory), token and connector audit (`access_token_audit`, `oauth_audit`: method, route pattern, status), admin journal (`admin_audit`: ids and action only), database access log (`database_accesses`, #743: when, role, kind).
+- **Data**: request logs (client IP, method, path without query, status, time; never a label, an amount or a query string, #181), rate-limit counters (in memory), the anti-bot proof of work (#567: spent challenges, and a keyed hash of the email and the IP for 15 minutes after a failed sign-in, in memory only, nothing sent to a third party), token and connector audit (`access_token_audit`, `oauth_audit`: method, route pattern, status), admin journal (`admin_audit`: ids and action only), database access log (`database_accesses`, #743: when, role, kind).
 - **Recipients**: none.
 - **Retention**: container logs (request logs, database connections) 90 days at most, cut by journald on the host whatever the releases (#760; Caddy's access logs follow the same limit, infra repo); token audits 90 days; database access log 12 months; admin journal: ids only, kept for the life of the service (pseudonymous; a deleted user's id points to nothing). Logs are never in backups.
 

@@ -1,3 +1,4 @@
+import { signInWithProof } from '#/lib/proof-of-work'
 import {
   Alert,
   AlertDescription,
@@ -9,7 +10,6 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import { KeyRoundIcon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
-import { authControllerLogin } from '#/api'
 import { PasskeySheet } from '#/components/passkeys/PasskeySheet'
 import { passkeysQuery } from '#/components/passkeys/queries'
 import { isRateLimited, rateLimitMessage } from '#/lib/api-errors'
@@ -76,10 +76,7 @@ export function ReauthSheet({
     }
     setError(null)
     setPending('password')
-    const res = await authControllerLogin({
-      body: { email, password },
-      throwOnError: false,
-    }).catch(() => null)
+    const res = await signInWithProof({ email, password }).catch(() => null)
     setPending(null)
     if (!res?.response) {
       setError('Connexion impossible. Vérifiez votre réseau et réessayez.')

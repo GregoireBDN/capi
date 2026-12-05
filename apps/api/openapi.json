@@ -115,6 +115,27 @@
         ]
       }
     },
+    "/api/auth/proof-of-work": {
+      "get": {
+        "operationId": "AuthController_proofOfWorkChallenge",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProofOfWorkChallengeDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/api/auth/register": {
       "post": {
         "operationId": "AuthController_register",
@@ -143,7 +164,7 @@
             }
           },
           "403": {
-            "description": "Registration is closed: an account already exists."
+            "description": "Registration is closed (an account already exists), or the proof of work is missing or invalid."
           }
         },
         "tags": [
@@ -177,6 +198,9 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "After a failed attempt from this address or for this email (15 minutes), the proof of work is missing or invalid."
           }
         },
         "tags": [
@@ -301,6 +325,9 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The proof of work is missing or invalid."
           }
         },
         "tags": [
@@ -435,6 +462,16 @@
       "post": {
         "operationId": "AuthController_resendVerification",
         "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResendVerificationDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -447,6 +484,9 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The proof of work is missing or invalid."
           }
         },
         "security": [
@@ -12592,6 +12632,39 @@
           "open"
         ]
       },
+      "ProofOfWorkChallengeDto": {
+        "type": "object",
+        "properties": {
+          "algorithm": {
+            "type": "string",
+            "enum": [
+              "SHA-256"
+            ]
+          },
+          "challenge": {
+            "type": "string",
+            "description": "SHA-256 (hex) of `salt` followed by the secret number."
+          },
+          "maxnumber": {
+            "type": "number",
+            "description": "The number is at most this."
+          },
+          "salt": {
+            "type": "string",
+            "description": "Ends with `?expires=<unix>`."
+          },
+          "signature": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "algorithm",
+          "challenge",
+          "maxnumber",
+          "salt",
+          "signature"
+        ]
+      },
       "RegisterDto": {
         "type": "object",
         "properties": {
@@ -12604,7 +12677,11 @@
           "password": {
             "type": "string",
             "minLength": 12,
-            "description": "At least 12 characters, at most 72 bytes in UTF-8."
+            "description": "At least 12 characters, at most 72 bytes in UTF-8, not in the breached-password list."
+          },
+          "proof": {
+            "type": "string",
+            "description": "Solved proof of work (base64 JSON) of a challenge from `GET /api/auth/proof-of-work`. Required on sign-up, forgotten password and resend verification, and on sign-in after a failure."
           }
         },
         "required": [
@@ -12621,6 +12698,10 @@
           },
           "password": {
             "type": "string"
+          },
+          "proof": {
+            "type": "string",
+            "description": "Solved proof of work (base64 JSON) of a challenge from `GET /api/auth/proof-of-work`. Required on sign-up, forgotten password and resend verification, and on sign-in after a failure."
           }
         },
         "required": [
@@ -12645,6 +12726,10 @@
         "properties": {
           "email": {
             "type": "string"
+          },
+          "proof": {
+            "type": "string",
+            "description": "Solved proof of work (base64 JSON) of a challenge from `GET /api/auth/proof-of-work`. Required on sign-up, forgotten password and resend verification, and on sign-in after a failure."
           }
         },
         "required": [
@@ -12660,7 +12745,7 @@
           "password": {
             "type": "string",
             "minLength": 12,
-            "description": "At least 12 characters, at most 72 bytes in UTF-8."
+            "description": "At least 12 characters, at most 72 bytes in UTF-8, not in the breached-password list."
           },
           "revokeAccessTokens": {
             "type": "boolean",
@@ -12682,7 +12767,7 @@
           "newPassword": {
             "type": "string",
             "minLength": 12,
-            "description": "At least 12 characters, at most 72 bytes in UTF-8."
+            "description": "At least 12 characters, at most 72 bytes in UTF-8, not in the breached-password list."
           },
           "revokeAccessTokens": {
             "type": "boolean",
@@ -12705,6 +12790,15 @@
         "required": [
           "token"
         ]
+      },
+      "ResendVerificationDto": {
+        "type": "object",
+        "properties": {
+          "proof": {
+            "type": "string",
+            "description": "Solved proof of work (base64 JSON) of a challenge from `GET /api/auth/proof-of-work`. Required on sign-up, forgotten password and resend verification, and on sign-in after a failure."
+          }
+        }
       },
       "AccessTokenScope": {
         "type": "string",

@@ -1,3 +1,4 @@
+import { withProofOfWork } from '#/auth/proof-of-work/proof-of-work.testing'
 import fastifyCookie from '@fastify/cookie'
 import { ValidationPipe } from '@nestjs/common'
 import { JwtService } from '@nestjs/jwt'
@@ -130,13 +131,10 @@ describe.skipIf(!process.env.DATABASE_URL)(
       const headers: Record<string, string> = {}
       if (cookie) headers['cookie'] = cookie
       if (bearer) headers['authorization'] = `Bearer ${bearer}`
-      return app.inject({
-        method,
-        url,
-        remoteAddress: ip ?? nextIp(),
-        headers,
-        payload,
-      })
+      const remoteAddress = ip ?? nextIp()
+      return withProofOfWork(app, url, payload).then((body) =>
+        app.inject({ method, url, remoteAddress, headers, payload: body }),
+      )
     }
 
     const lastCookie = (
