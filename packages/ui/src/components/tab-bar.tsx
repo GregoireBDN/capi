@@ -76,7 +76,7 @@ function TabBar({ className, children, ...props }: TabBarProps) {
       <TabBarEdge />
       <ul
         data-sticky-bottom-bar
-        className="glass-lens pointer-events-auto relative mx-auto grid h-[62px] w-[calc(100%-2.75rem)] max-w-[360px] grid-cols-5 items-center rounded-full px-[4px] @max-[22rem]/tab-bar:w-[calc(100%-1rem)] @max-[22rem]/tab-bar:px-[3px]"
+        className="glass-lens pointer-events-auto relative mx-auto grid h-[56px] w-[calc(100%-2.75rem)] max-w-[360px] grid-cols-5 items-center rounded-full px-[4px] @max-[22rem]/tab-bar:w-[calc(100%-1rem)] @max-[22rem]/tab-bar:px-[3px]"
       >
         {current >= 0 && (
           // The pill behind the current place, one fifth wide, moved by its slot.
@@ -163,11 +163,10 @@ function TabBarEdge() {
 
 /**
  * Tab Bar Link
- * One place: its icon (26px), its name under it (11px semi-bold; 10px medium and
- * tighter where the bar is narrower than 352px, so a fifth of the capsule
- * at 320px holds « Mouvements » whole), the whole height of the capsule to
- * the touch. The current one, on the pill, has its icon and name in
- * primary; the others are in the text colour. A count sits astride the
+ * One place: its icon alone (26px; the owner's ask, 2026-12-05), its name
+ * for screen readers only, the whole height of the capsule to the touch.
+ * The current one, on the pill, has its icon in primary; the others are in
+ * the text colour. A count sits astride the
  * icon's top-right corner (`NotificationCount`).
  */
 function TabBarLink({
@@ -198,9 +197,9 @@ function TabBarLink({
           />
         )}
       </span>
-      <span className="text-[11px] leading-none font-semibold tracking-[-0.01em] whitespace-nowrap @max-[22rem]/tab-bar:text-[10px] @max-[22rem]/tab-bar:font-medium @max-[22rem]/tab-bar:tracking-[-0.045em]">
-        {label}
-      </span>
+      {/* Icons alone (the owner's ask, 2026-12-05): the name is for screen
+       * readers and the link's accessible name. */}
+      <span className="sr-only">{label}</span>
     </>
   )
   return (
@@ -209,7 +208,7 @@ function TabBarLink({
       data-active={active || undefined}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'group/tab text-foreground relative flex h-full min-h-[44px] w-full min-w-0 flex-col items-center justify-center gap-[4px] rounded-full no-underline select-none',
+        'group/tab text-foreground relative flex h-full min-h-[44px] w-full min-w-0 flex-col items-center justify-center rounded-full no-underline select-none',
         'data-active:text-primary transition-colors duration-200 motion-reduce:transition-none',
         'focus-visible:ring-ring/50 outline-none focus-visible:ring-3',
         className,
