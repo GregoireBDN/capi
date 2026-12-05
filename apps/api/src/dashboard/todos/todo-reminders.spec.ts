@@ -269,7 +269,7 @@ describe.skipIf(!process.env.DATABASE_URL)('TodoReminders', () => {
         } as unknown as TodosService
         new TodoReminders(todos, service).onModuleInit()
         await tx.insert(pushSubscriptionsTable).values({
-          endpoint: 'https://push.exemple.test/iphone',
+          endpoint: 'https://fcm.googleapis.com/fcm/send/iphone',
           p256dh: 'B'.repeat(87),
           auth: 'a'.repeat(22),
           deviceName: 'iphone',
