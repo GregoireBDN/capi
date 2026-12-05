@@ -7,6 +7,7 @@ import {
   ListFilterIcon,
   ShieldCheckIcon,
   TagsIcon,
+  TriangleAlertIcon,
   UserIcon,
   UsersRoundIcon,
   UsersIcon,
@@ -41,7 +42,7 @@ import {
  * déconnecter » are in the account menu (`AccountMenu`, the header's
  * avatar, #386); a phone has no avatar since #714 and finds them here,
  * « Moi » on top of its Menu: « Apparence » under the account, « Se
- * déconnecter » last (both `md:hidden`).
+ * déconnecter » above the danger zone (both `md:hidden`).
  */
 export function SettingsPage({ user }: { user: UserDto }) {
   // The admin account holds no money (#704): its account, its security and
@@ -220,6 +221,20 @@ export function SettingsPage({ user }: { user: UserDto }) {
         <InstallSettings />
 
         <PhoneSignOut />
+
+        {/* The account deletion stays last, alone. The admin account has
+            none: it goes only once nobody else is left (#547). */}
+        {!admin && (
+          <SettingsGroup label="Zone dangereuse">
+            <SettingsLinkRow
+              to={ROUTES.settingsDanger}
+              icon={TriangleAlertIcon}
+              tone="danger"
+              title="Zone dangereuse"
+              state="Supprimer le compte"
+            />
+          </SettingsGroup>
+        )}
       </div>
     </div>
   )
