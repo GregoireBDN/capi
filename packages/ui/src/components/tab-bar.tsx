@@ -166,8 +166,8 @@ function TabBarEdge() {
  * One place: its icon alone (26px; the owner's ask, 2026-12-05), its name
  * for screen readers only, the whole height of the capsule to the touch.
  * The current one, on the pill, has its icon in primary; the others are in
- * the text colour. Something waiting shows as a dot astride the icon's
- * top-right corner (`NotificationDot`), its count said to screen readers.
+ * the text colour. Something waiting shows as a dot just off the icon's
+ * top-right corner, clear of its strokes (`NotificationDot`), its count said to screen readers.
  */
 function TabBarLink({
   icon,
@@ -193,8 +193,10 @@ function TabBarLink({
           // is for screen readers.
           <NotificationDot
             label={`${count} ${countLabel ?? ''}`.trim()}
-            box="26px"
             className="[&>span:first-child]:ring-glass-panel"
+            // Just off the icon's top-right corner, never over its strokes
+            // (the owner saw the arrows hidden, 2026-12-05).
+            style={{ left: 'calc(50% + 13px)', top: 'calc(50% - 17px)' }}
           />
         )}
       </span>
