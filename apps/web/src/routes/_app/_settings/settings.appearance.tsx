@@ -1,10 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useEffect, useId, useState } from 'react'
+import { useId } from 'react'
 import { PageHeader } from '#/components/app-shell/PageHeader'
-import { InstallSettings } from '#/components/settings/InstallSettings'
-import { SettingsSection } from '#/components/settings/SettingsList'
 import { ThemeTiles } from '#/components/settings/ThemeTiles'
-import { isStandalone } from '#/lib/pwa/browser'
 
 export const Route = createFileRoute('/_app/_settings/settings/appearance')({
   head: () => ({ meta: [{ title: 'Apparence · Capi' }] }),
@@ -12,15 +9,11 @@ export const Route = createFileRoute('/_app/_settings/settings/appearance')({
 })
 
 /**
- * Réglages › Apparence: the theme, three pictures to tap (a computer also
- * has it in the header's account menu, `AccountMenu`), then the install
- * prompt's two choices, in a browser only.
+ * Réglages › Apparence: the theme, three pictures to tap. A computer also
+ * has it in the header's account menu (`AccountMenu`).
  */
 function AppearanceRoute() {
   const titleId = useId()
-  // Read after hydration: the server cannot tell.
-  const [standalone, setStandalone] = useState(true)
-  useEffect(() => setStandalone(isStandalone()), [])
   return (
     <div className="@container space-y-6">
       <PageHeader title="Apparence" />
@@ -33,13 +26,6 @@ function AppearanceRoute() {
         </h2>
         <ThemeTiles labelledBy={titleId} />
       </section>
-      {/* Saved in this browser (#539); pointless once opened from the
-          installed app, so left out there. */}
-      {!standalone && (
-        <SettingsSection title="Installer l’app">
-          <InstallSettings />
-        </SettingsSection>
-      )}
     </div>
   )
 }

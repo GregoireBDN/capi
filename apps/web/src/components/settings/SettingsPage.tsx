@@ -2,6 +2,7 @@ import {
   BellIcon,
   BotIcon,
   DatabaseIcon,
+  DownloadIcon,
   EyeIcon,
   ListFilterIcon,
   ShieldCheckIcon,
@@ -11,9 +12,11 @@ import {
   UsersIcon,
   UsersRoundIcon,
 } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import type { UserDto } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell/PageHeader'
 import { isAdminAccount } from '#/lib/admin-account'
+import { isStandalone } from '#/lib/pwa/browser'
 import { ROUTES } from '#/lib/routes'
 import { PhoneSignOut } from './PhoneAccountSettings'
 import { SettingsLinkRow, SettingsSection } from './SettingsList'
@@ -29,6 +32,9 @@ export function SettingsPage({ user }: { user: UserDto }) {
   // The admin account holds no money (#704): its account, its security and
   // the users, nothing that reads data.
   const admin = isAdminAccount(user)
+  // Read after hydration: the server cannot tell.
+  const [standalone, setStandalone] = useState(true)
+  useEffect(() => setStandalone(isStandalone()), [])
 
   return (
     <div className="@container space-y-6">
@@ -95,14 +101,22 @@ export function SettingsPage({ user }: { user: UserDto }) {
         )}
 
         <SettingsSection title="Application">
-          {/* The theme and the install choices (#539, saved in this
-              browser) on one screen. */}
           <SettingsLinkRow
             to={ROUTES.settingsAppearance}
             icon={SunMoonIcon}
             tone="info"
             title="Apparence"
           />
+          {/* In a browser tab only: from the installed app it means
+              nothing (#539). */}
+          {!standalone && (
+            <SettingsLinkRow
+              to={ROUTES.settingsInstall}
+              icon={DownloadIcon}
+              tone="info"
+              title="Installer l’app"
+            />
+          )}
         </SettingsSection>
 
         {!admin && (

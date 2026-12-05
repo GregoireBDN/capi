@@ -53,6 +53,7 @@ import { Route as AppSettingsSettingsAppearanceRouteImport } from './routes/_app
 import { Route as AppSettingsSettingsContactsRouteImport } from './routes/_app/_settings/settings.contacts'
 import { Route as AppSettingsSettingsDangerRouteImport } from './routes/_app/_settings/settings.danger'
 import { Route as AppSettingsSettingsDataRouteImport } from './routes/_app/_settings/settings.data'
+import { Route as AppSettingsSettingsInstallRouteImport } from './routes/_app/_settings/settings.install'
 import { Route as AppSettingsSettingsNotificationsRouteImport } from './routes/_app/_settings/settings.notifications'
 import { Route as AppSettingsSettingsPrivacyRouteImport } from './routes/_app/_settings/settings.privacy'
 import { Route as AppSettingsSettingsSecurityRouteImport } from './routes/_app/_settings/settings.security'
@@ -282,6 +283,12 @@ const AppSettingsSettingsDataRoute = AppSettingsSettingsDataRouteImport.update({
   path: '/settings/data',
   getParentRoute: () => AppSettingsRoute,
 } as any)
+const AppSettingsSettingsInstallRoute =
+  AppSettingsSettingsInstallRouteImport.update({
+    id: '/settings/install',
+    path: '/settings/install',
+    getParentRoute: () => AppSettingsRoute,
+  } as any)
 const AppSettingsSettingsNotificationsRoute =
   AppSettingsSettingsNotificationsRouteImport.update({
     id: '/settings/notifications',
@@ -349,6 +356,7 @@ export interface FileRoutesByFullPath {
   '/settings/contacts': typeof AppSettingsSettingsContactsRoute
   '/settings/danger': typeof AppSettingsSettingsDangerRoute
   '/settings/data': typeof AppSettingsSettingsDataRoute
+  '/settings/install': typeof AppSettingsSettingsInstallRoute
   '/settings/notifications': typeof AppSettingsSettingsNotificationsRoute
   '/settings/privacy': typeof AppSettingsSettingsPrivacyRoute
   '/settings/security': typeof AppSettingsSettingsSecurityRoute
@@ -397,6 +405,7 @@ export interface FileRoutesByTo {
   '/settings/contacts': typeof AppSettingsSettingsContactsRoute
   '/settings/danger': typeof AppSettingsSettingsDangerRoute
   '/settings/data': typeof AppSettingsSettingsDataRoute
+  '/settings/install': typeof AppSettingsSettingsInstallRoute
   '/settings/notifications': typeof AppSettingsSettingsNotificationsRoute
   '/settings/privacy': typeof AppSettingsSettingsPrivacyRoute
   '/settings/security': typeof AppSettingsSettingsSecurityRoute
@@ -448,6 +457,7 @@ export interface FileRoutesById {
   '/_app/_settings/settings/contacts': typeof AppSettingsSettingsContactsRoute
   '/_app/_settings/settings/danger': typeof AppSettingsSettingsDangerRoute
   '/_app/_settings/settings/data': typeof AppSettingsSettingsDataRoute
+  '/_app/_settings/settings/install': typeof AppSettingsSettingsInstallRoute
   '/_app/_settings/settings/notifications': typeof AppSettingsSettingsNotificationsRoute
   '/_app/_settings/settings/privacy': typeof AppSettingsSettingsPrivacyRoute
   '/_app/_settings/settings/security': typeof AppSettingsSettingsSecurityRoute
@@ -498,6 +508,7 @@ export interface FileRouteTypes {
     | '/settings/contacts'
     | '/settings/danger'
     | '/settings/data'
+    | '/settings/install'
     | '/settings/notifications'
     | '/settings/privacy'
     | '/settings/security'
@@ -546,6 +557,7 @@ export interface FileRouteTypes {
     | '/settings/contacts'
     | '/settings/danger'
     | '/settings/data'
+    | '/settings/install'
     | '/settings/notifications'
     | '/settings/privacy'
     | '/settings/security'
@@ -596,6 +608,7 @@ export interface FileRouteTypes {
     | '/_app/_settings/settings/contacts'
     | '/_app/_settings/settings/danger'
     | '/_app/_settings/settings/data'
+    | '/_app/_settings/settings/install'
     | '/_app/_settings/settings/notifications'
     | '/_app/_settings/settings/privacy'
     | '/_app/_settings/settings/security'
@@ -929,6 +942,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsSettingsDataRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/_settings/settings/install': {
+      id: '/_app/_settings/settings/install'
+      path: '/settings/install'
+      fullPath: '/settings/install'
+      preLoaderRoute: typeof AppSettingsSettingsInstallRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
     '/_app/_settings/settings/notifications': {
       id: '/_app/_settings/settings/notifications'
       path: '/settings/notifications'
@@ -970,6 +990,7 @@ interface AppSettingsRouteChildren {
   AppSettingsSettingsContactsRoute: typeof AppSettingsSettingsContactsRoute
   AppSettingsSettingsDangerRoute: typeof AppSettingsSettingsDangerRoute
   AppSettingsSettingsDataRoute: typeof AppSettingsSettingsDataRoute
+  AppSettingsSettingsInstallRoute: typeof AppSettingsSettingsInstallRoute
   AppSettingsSettingsNotificationsRoute: typeof AppSettingsSettingsNotificationsRoute
   AppSettingsSettingsPrivacyRoute: typeof AppSettingsSettingsPrivacyRoute
   AppSettingsSettingsSecurityRoute: typeof AppSettingsSettingsSecurityRoute
@@ -987,6 +1008,7 @@ const AppSettingsRouteChildren: AppSettingsRouteChildren = {
   AppSettingsSettingsContactsRoute: AppSettingsSettingsContactsRoute,
   AppSettingsSettingsDangerRoute: AppSettingsSettingsDangerRoute,
   AppSettingsSettingsDataRoute: AppSettingsSettingsDataRoute,
+  AppSettingsSettingsInstallRoute: AppSettingsSettingsInstallRoute,
   AppSettingsSettingsNotificationsRoute: AppSettingsSettingsNotificationsRoute,
   AppSettingsSettingsPrivacyRoute: AppSettingsSettingsPrivacyRoute,
   AppSettingsSettingsSecurityRoute: AppSettingsSettingsSecurityRoute,

@@ -69,6 +69,7 @@ async function renderPage(user: UserDto = USER) {
     '/auth',
     '/settings/users',
     '/settings/appearance',
+    '/settings/install',
   ].map((path) =>
     createRoute({
       getParentRoute: () => rootRoute,
@@ -158,8 +159,12 @@ describe('SettingsPage', () => {
 
     const row = screen.getByRole('link', { name: 'Apparence' })
     expect(row).toHaveAttribute('href', '/settings/appearance')
-    // The install switches live on that screen, not in the list.
+    // The install switches have their own screen, not in the list nor in
+    // Apparence; its row shows in a browser tab.
     expect(screen.queryByRole('switch')).not.toBeInTheDocument()
+    expect(
+      await screen.findByRole('link', { name: 'Installer l’app' }),
+    ).toHaveAttribute('href', '/settings/install')
     // Every icon of « Moi » takes the same tint.
     const moi = screen.getByRole('region', { name: 'Moi' })
     const tints = [...moi.querySelectorAll('a > span[aria-hidden]')].map(
