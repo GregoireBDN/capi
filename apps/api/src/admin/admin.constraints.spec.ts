@@ -10,7 +10,7 @@ import { APP_ROLE } from '#/database/app-role'
 import { setOwner } from '#/database/owner-scope'
 import * as schema from '#/database/schema'
 import { accountsTable, categoriesTable } from '#/database/schema'
-import { usersTable } from '#/user/user.schema'
+import { acceptedTerms, usersTable } from '#/user/user.schema'
 import { adminAuditTable } from './admin-audit.schema'
 
 /**
@@ -60,8 +60,13 @@ describe.skipIf(!process.env.DATABASE_URL)('admin page (database)', () => {
     const [admin, user] = await tx
       .insert(usersTable)
       .values([
-        { email: 'admin@example.test', name: 'Admin fictif', role: 'admin' },
-        { email: 'user@example.test', name: 'Ami fictif' },
+        {
+          ...acceptedTerms(),
+          email: 'admin@example.test',
+          name: 'Admin fictif',
+          role: 'admin',
+        },
+        { ...acceptedTerms(), email: 'user@example.test', name: 'Ami fictif' },
       ])
       .returning({ id: usersTable.id })
     return { adminId: admin.id, userId: user.id }

@@ -24,6 +24,7 @@ import {
 import { asSpecOwner } from '#/database/testing/spec-owner'
 import { LinkedService } from '#/owed/linked/linked.service'
 import { SharedBudgetsService } from './shared-budgets.service'
+import { acceptedTerms } from '#/user/user.schema'
 
 /**
  * A budget shared by two linked users (#562), in one rolled-back
@@ -89,7 +90,11 @@ describe.skipIf(!process.env.DATABASE_URL)(
           const alexId = await asSpecOwner(tx)
           const [samUser] = await tx
             .insert(usersTable)
-            .values({ email: SAM_EMAIL, name: 'Sam Fictif' })
+            .values({
+              ...acceptedTerms(),
+              email: SAM_EMAIL,
+              name: 'Sam Fictif',
+            })
             .returning({ id: usersTable.id })
           const side = (id: string): Side => {
             const database = { db: tx } as never
@@ -431,7 +436,11 @@ describe.skipIf(!process.env.DATABASE_URL)(
         // A third user sees nothing of it.
         const [lea] = await f.tx
           .insert(usersTable)
-          .values({ email: 'lea-budget@capi.test', name: 'Léa Fictive' })
+          .values({
+            ...acceptedTerms(),
+            email: 'lea-budget@capi.test',
+            name: 'Léa Fictive',
+          })
           .returning({ id: usersTable.id })
         await setOwner(f.tx, lea.id)
         const outsider = new SharedBudgetsService({ db: f.tx } as never)
@@ -472,7 +481,11 @@ describe.skipIf(!process.env.DATABASE_URL)(
         // Only linked people share a budget.
         const [lea] = await f.tx
           .insert(usersTable)
-          .values({ email: 'lea2-budget@capi.test', name: 'Léa Fictive' })
+          .values({
+            ...acceptedTerms(),
+            email: 'lea2-budget@capi.test',
+            name: 'Léa Fictive',
+          })
           .returning({ id: usersTable.id })
         await refused(f.tx, '23514', (t) =>
           t.insert(sharedBudgetsTable).values({ secondUserId: lea.id }),
