@@ -15,6 +15,7 @@ import { ROUTES } from '#/lib/routes'
 import { readSidebarOpen } from '#/lib/sidebar-state'
 import { InstallPrompt } from '#/components/pwa/InstallPrompt'
 import { TermsUpdateNotice } from '#/components/legal/TermsUpdateNotice'
+import { RecoveryKeyPrompt } from '#/components/data-key/RecoveryKeyPrompt'
 
 /**
  * Authenticated layout (pathless): every route under `routes/_app/` requires a
@@ -118,6 +119,11 @@ function AppLayout() {
       <InstallPrompt />
       {/* Once, when the terms changed since they were accepted (#761). */}
       {currentUser.termsToAccept && <TermsUpdateNotice />}
+      {/* The recovery key of the data key, until it is kept (#745); not
+          over the terms, and never for the admin account (no data). */}
+      {!currentUser.termsToAccept && !isAdminAccount(currentUser) && (
+        <RecoveryKeyPrompt email={currentUser.email} />
+      )}
     </SidebarProvider>
   )
 }

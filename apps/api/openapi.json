@@ -337,7 +337,7 @@
             }
           },
           "400": {
-            "description": "Invalid, expired or used link; invalid new password."
+            "description": "Invalid, expired or used link; invalid new password; wrong recovery key, or none without `loseEncryptedText` (#745)."
           }
         },
         "summary": "Set a new password from an emailed link",
@@ -1326,6 +1326,239 @@
           }
         },
         "summary": "Finish an invited account and sign in",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/keys": {
+      "get": {
+        "operationId": "UserKeysController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserKeyStatusDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Whether the user has a data key and this session holds it",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/keys/unlock": {
+      "post": {
+        "description": "With the password (which also makes the key on a first use) or the recovery key, after a sign-in that could not open it (a passkey without PRF).",
+        "operationId": "UserKeysController_unlock",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnlockUserKeyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserKeyStatusDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Wrong password or recovery key, or neither given."
+          },
+          "429": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Open the data key for this session",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/keys/recovery-key": {
+      "post": {
+        "description": "The previous one stops working. Needs a fresh session that holds the data key; the user then types it back (`recovery-key/confirm`).",
+        "operationId": "UserKeysController_createRecoveryKey",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryKeyDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Recent authentication required, or the session does not hold the data key."
+          },
+          "429": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Make a new recovery key, shown once",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/keys/recovery-key/confirm": {
+      "post": {
+        "operationId": "UserKeysController_confirmRecoveryKey",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecoveryKeyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserKeyStatusDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Wrong recovery key."
+          },
+          "429": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Type the recovery key back: it is kept",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/keys/passkey/options": {
+      "post": {
+        "description": "A passkey check of the user’s own passkeys that do not open it yet, asking for their PRF output.",
+        "operationId": "UserKeysController_passkeyOptions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "WebAuthn options for `startRegistration()` / `startAuthentication()`."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Every passkey already opens it."
+          },
+          "403": {
+            "description": "The session does not hold the data key."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Start letting a passkey open the data key",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/keys/passkey": {
+      "post": {
+        "operationId": "UserKeysController_protectWithPasskey",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProtectWithPasskeyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserKeyStatusDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No PRF output: this browser or passkey cannot do it."
+          },
+          "401": {
+            "description": "The passkey check failed."
+          },
+          "403": {
+            "description": "The session does not hold the data key."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Let a passkey open the data key, from its PRF output",
         "tags": [
           "Auth"
         ]
@@ -12701,6 +12934,15 @@
             "type": "boolean",
             "default": false,
             "description": "Also revoke every personal access token and connected application (remote MCP). Other sessions are always ended."
+          },
+          "recoveryKey": {
+            "type": "string",
+            "description": "The recovery key: the encrypted text stays readable. Without it, a user who has a data key must send `loseEncryptedText` (else 400 `Recovery key needed`)."
+          },
+          "loseEncryptedText": {
+            "type": "boolean",
+            "default": false,
+            "description": "The user was told that without the recovery key the encrypted text can no longer be read (amounts are kept)."
           }
         },
         "required": [
@@ -12948,6 +13190,10 @@
             "type": "object",
             "additionalProperties": true,
             "description": "Result of `startAuthentication()` (AuthenticationResponseJSON)."
+          },
+          "prf": {
+            "type": "string",
+            "description": "WebAuthn PRF output (base64url), when the browser gave one (#745)."
           }
         },
         "required": [
@@ -12999,6 +13245,10 @@
             "type": "object",
             "additionalProperties": true,
             "description": "Result of `startRegistration()` (RegistrationResponseJSON)."
+          },
+          "prf": {
+            "type": "string",
+            "description": "WebAuthn PRF output (base64url), when the browser gave one (#745)."
           },
           "name": {
             "type": "string",
@@ -13218,11 +13468,92 @@
           "passkeyName": {
             "type": "string",
             "maxLength": 100
+          },
+          "prf": {
+            "type": "string",
+            "description": "WebAuthn PRF output (base64url), when the browser gave one (#745)."
           }
         },
         "required": [
           "code",
           "name"
+        ]
+      },
+      "UserKeyStatusDto": {
+        "type": "object",
+        "properties": {
+          "hasKey": {
+            "type": "boolean",
+            "description": "The user has a data key (made at their first password or passkey-with-PRF sign-in)."
+          },
+          "unlocked": {
+            "type": "boolean",
+            "description": "This session holds the data key."
+          },
+          "recoveryKey": {
+            "type": "string",
+            "enum": [
+              "none",
+              "unconfirmed",
+              "confirmed"
+            ],
+            "description": "`unconfirmed`: shown once but not typed back yet; the app keeps asking."
+          },
+          "passkeysProtected": {
+            "type": "number",
+            "description": "Passkeys whose PRF output opens the data key."
+          },
+          "passkeysTotal": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "hasKey",
+          "unlocked",
+          "recoveryKey",
+          "passkeysProtected",
+          "passkeysTotal"
+        ]
+      },
+      "UnlockUserKeyDto": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string"
+          },
+          "recoveryKey": {
+            "type": "string"
+          }
+        }
+      },
+      "RecoveryKeyDto": {
+        "type": "object",
+        "properties": {
+          "recoveryKey": {
+            "type": "string",
+            "description": "32 characters in groups of 4 (Crockford base32); case, spaces and dashes ignored.",
+            "example": "ABCD-EFGH-JKMN-PQRS-TVWX-YZ01-2345-6789"
+          }
+        },
+        "required": [
+          "recoveryKey"
+        ]
+      },
+      "ProtectWithPasskeyDto": {
+        "type": "object",
+        "properties": {
+          "response": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Result of `startAuthentication()` (AuthenticationResponseJSON)."
+          },
+          "prf": {
+            "type": "string",
+            "description": "WebAuthn PRF output (base64url), when the browser gave one (#745)."
+          }
+        },
+        "required": [
+          "response"
         ]
       },
       "AdminUserDto": {

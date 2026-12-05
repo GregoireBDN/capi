@@ -94,10 +94,12 @@ export class InvitationsService {
   private readonly logger = new Logger(InvitationsService.name)
 
   constructor(
-    private readonly db: DatabaseService,
-    private readonly auth: AuthService,
-    private readonly passkeys: PasskeysService,
-    private readonly email: EmailService,
+    // Explicit tokens: esbuild-based runners (tsx, used by the spec
+    // generator) drop the reflected types once a parameter is decorated.
+    @Inject(DatabaseService) private readonly db: DatabaseService,
+    @Inject(AuthService) private readonly auth: AuthService,
+    @Inject(PasskeysService) private readonly passkeys: PasskeysService,
+    @Inject(EmailService) private readonly email: EmailService,
     @Optional()
     @Inject(UserKeysService)
     private readonly keys?: UserKeysService,

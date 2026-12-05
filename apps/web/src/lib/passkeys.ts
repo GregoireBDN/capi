@@ -1,4 +1,6 @@
 import {
+  base64URLStringToBuffer,
+  bufferToBase64URLString,
   browserSupportsWebAuthn,
   browserSupportsWebAuthnAutofill,
   platformAuthenticatorIsAvailable,
@@ -18,6 +20,8 @@ import {
   passkeysControllerList,
   passkeysControllerRegister,
   passkeysControllerRegistrationOptions,
+  userKeysControllerPasskeyOptions,
+  userKeysControllerProtectWithPasskey,
 } from '#/api'
 import type { PasskeyDto } from '#/api/types.gen'
 import { rateLimitMessage } from '#/lib/api-errors'
@@ -75,6 +79,51 @@ export function defaultPasskeyName(
   if (/Windows/.test(userAgent)) return 'Windows'
   if (/Linux/.test(userAgent)) return 'Linux'
   return 'Passkey'
+}
+
+/**
+ * The API asks every passkey ceremony for a WebAuthn PRF output (#745): the
+ * output opens the user's data key on the server. Its input comes as
+ * base64url and the browser wants bytes.
+ */
+function withPrfInput<T extends object>(options: T): T {
+  const extensions = (options as { extensions?: Record<string, unknown> })
+    .extensions
+  const prf = extensions?.prf as { eval?: { first?: unknown } } | undefined
+  const first = prf?.eval?.first
+  if (typeof first !== 'string') return options
+  return {
+    ...options,
+    extensions: {
+      ...extensions,
+      prf: { eval: { first: new Uint8Array(base64URLStringToBuffer(first)) } },
+    },
+  }
+}
+
+/**
+ * The PRF output the browser gave, as base64url, taken out of the response:
+ * JSON would drop its bytes anyway. Undefined where the browser or the
+ * passkey does not support PRF (the data key then stays locked).
+ */
+function takePrfOutput(response: {
+  clientExtensionResults?: unknown
+}): string | undefined {
+  const results = response.clientExtensionResults as
+    | { prf?: { results?: { first?: unknown } } }
+    | undefined
+  const first = results?.prf?.results?.first
+  if (results?.prf) delete results.prf
+  if (first instanceof ArrayBuffer) return bufferToBase64URLString(first)
+  if (ArrayBuffer.isView(first)) {
+    return bufferToBase64URLString(
+      first.buffer.slice(
+        first.byteOffset,
+        first.byteOffset + first.byteLength,
+      ) as ArrayBuffer,
+    )
+  }
+  return undefined
 }
 
 /** A dismissed passkey sheet or an aborted ceremony is not an error. */
@@ -148,8 +197,9 @@ export async function signInWithPasskey({
   let response: Awaited<ReturnType<typeof startAuthentication>>
   try {
     response = await startAuthentication({
-      optionsJSON:
+      optionsJSON: withPrfInput(
         options.data as unknown as PublicKeyCredentialRequestOptionsJSON,
+      ),
       useBrowserAutofill: autofill,
     })
   } catch (error) {
@@ -163,7 +213,10 @@ export async function signInWithPasskey({
 
   const verified = await settled(
     passkeysControllerAuthenticate({
-      body: { response: response as unknown as Record<string, unknown> },
+      body: {
+        prf: takePrfOutput(response),
+        response: response as unknown as Record<string, unknown>,
+      },
       throwOnError: false,
     }),
   )
@@ -190,8 +243,9 @@ export async function addPasskey(
   let response: Awaited<ReturnType<typeof startRegistration>>
   try {
     response = await startRegistration({
-      optionsJSON:
+      optionsJSON: withPrfInput(
         options.data as unknown as PublicKeyCredentialCreationOptionsJSON,
+      ),
     })
   } catch (error) {
     if (isCancellation(error)) return { status: 'cancelled' }
@@ -208,6 +262,7 @@ export async function addPasskey(
   const saved = await settled(
     passkeysControllerRegister({
       body: {
+        prf: takePrfOutput(response),
         response: response as unknown as Record<string, unknown>,
         name,
       },
@@ -242,8 +297,9 @@ export async function acceptInvitationWithPasskey(
   let response: Awaited<ReturnType<typeof startRegistration>>
   try {
     response = await startRegistration({
-      optionsJSON:
+      optionsJSON: withPrfInput(
         options.data as unknown as PublicKeyCredentialCreationOptionsJSON,
+      ),
     })
   } catch (error) {
     if (isCancellation(error)) return { status: 'cancelled' }
@@ -258,6 +314,7 @@ export async function acceptInvitationWithPasskey(
       body: {
         code,
         name,
+        prf: takePrfOutput(response),
         passkey: response as unknown as Record<string, unknown>,
         passkeyName: defaultPasskeyName(),
       },
@@ -265,6 +322,44 @@ export async function acceptInvitationWithPasskey(
     }),
   )
   if (!accepted.response?.ok) return failure(accepted, INVITATION_MESSAGE)
+  return { status: 'ok', data: undefined }
+}
+
+/**
+ * Lets this device's passkey open the data key (#745): one Face ID check of
+ * the user's passkeys that do not open it yet, asking for their PRF output.
+ * `unsupported` when the browser or the passkey gives none.
+ */
+export async function protectDataWithPasskey(): Promise<
+  PasskeyResult | { status: 'unsupported' }
+> {
+  const options = await settled(
+    userKeysControllerPasskeyOptions({ throwOnError: false }),
+  )
+  if (!options.response?.ok || !options.data) {
+    return failure(options, ERROR_MESSAGE)
+  }
+  let response: Awaited<ReturnType<typeof startAuthentication>>
+  try {
+    response = await startAuthentication({
+      optionsJSON: withPrfInput(
+        options.data as unknown as PublicKeyCredentialRequestOptionsJSON,
+      ),
+    })
+  } catch (error) {
+    return isCancellation(error)
+      ? { status: 'cancelled' }
+      : { status: 'error', message: ERROR_MESSAGE }
+  }
+  const prf = takePrfOutput(response)
+  if (!prf) return { status: 'unsupported' }
+  const saved = await settled(
+    userKeysControllerProtectWithPasskey({
+      body: { prf, response: response as unknown as Record<string, unknown> },
+      throwOnError: false,
+    }),
+  )
+  if (!saved.response?.ok) return failure(saved, ERROR_MESSAGE)
   return { status: 'ok', data: undefined }
 }
 

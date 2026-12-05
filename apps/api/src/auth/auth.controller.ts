@@ -5,6 +5,7 @@ import {
   Get,
   Headers,
   HttpCode,
+  Inject,
   NotFoundException,
   Optional,
   Post,
@@ -68,8 +69,10 @@ export class AuthController {
   private readonly logger = new Logger(AuthController.name)
 
   constructor(
-    private readonly authService: AuthService,
-    @Optional() private readonly keys?: UserKeysService,
+    @Inject(AuthService) private readonly authService: AuthService,
+    @Optional()
+    @Inject(UserKeysService)
+    private readonly keys?: UserKeysService,
   ) {}
 
   @Get('me')

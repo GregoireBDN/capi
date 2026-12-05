@@ -21,6 +21,10 @@ const browser = vi.hoisted(() => ({
   startAuthentication: vi.fn(),
   startRegistration: vi.fn(),
   WebAuthnAbortService: { cancelCeremony: vi.fn() },
+  base64URLStringToBuffer: (value: string) =>
+    Uint8Array.from(Buffer.from(value, 'base64url')).buffer,
+  bufferToBase64URLString: (value: ArrayBuffer) =>
+    Buffer.from(value).toString('base64url'),
 }))
 
 vi.mock('#/api', () => api)
@@ -95,6 +99,34 @@ describe('signInWithPasskey', () => {
     })
     expect(api.passkeysControllerAuthenticate).toHaveBeenCalledWith({
       body: { response: ASSERTION },
+      throwOnError: false,
+    })
+  })
+
+  it('asks for the PRF output and sends it apart (#745)', async () => {
+    api.passkeysControllerAuthenticationOptions.mockImplementation(() =>
+      reply({
+        ...REQUEST_OPTIONS,
+        extensions: { prf: { eval: { first: 'AQID' } } },
+      }),
+    )
+    const output = Uint8Array.from({ length: 32 }, (_, i) => i).buffer
+    browser.startAuthentication.mockResolvedValue({
+      ...ASSERTION,
+      clientExtensionResults: { prf: { results: { first: output } } },
+    })
+    api.passkeysControllerAuthenticate.mockImplementation(() =>
+      reply({ success: true }),
+    )
+
+    await signInWithPasskey()
+    const { optionsJSON } = browser.startAuthentication.mock.calls[0][0]
+    expect(Array.from(optionsJSON.extensions.prf.eval.first)).toEqual([1, 2, 3])
+    expect(api.passkeysControllerAuthenticate).toHaveBeenCalledWith({
+      body: {
+        prf: Buffer.from(output).toString('base64url'),
+        response: { ...ASSERTION, clientExtensionResults: {} },
+      },
       throwOnError: false,
     })
   })
