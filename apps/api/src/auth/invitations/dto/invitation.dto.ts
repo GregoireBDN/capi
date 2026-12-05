@@ -10,6 +10,7 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator'
+import { NotBreached } from '#/auth/breached-passwords/breached-passwords'
 import { PASSWORD_MAX_BYTES, PASSWORD_MIN_LENGTH } from '#/auth/auth.constants'
 import { PASSKEY_NAME_MAX_LENGTH } from '#/auth/passkeys/passkeys.constants'
 import { PrfField } from '#/auth/passkeys/dto/passkey.dto'
@@ -103,6 +104,7 @@ export class AcceptInvitationDto {
   @IsByteLength(0, PASSWORD_MAX_BYTES, {
     message: `password must be at most ${PASSWORD_MAX_BYTES} bytes`,
   })
+  @NotBreached()
   @ApiPropertyOptional({ type: String, minLength: PASSWORD_MIN_LENGTH })
   password?: string
 

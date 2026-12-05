@@ -11,7 +11,7 @@ How Capi sends email (#677): the verification link at sign-up, the password rese
 - **Retries**: 3 tries, 1 s then 4 s apart, on transient failures only (no connection, timeout, an SMTP 4xx answer). An authentication failure or a refused address (5xx) fails at once. After the last try the caller gets an `EmailSendError` naming the kind and the error class.
 - **Timeouts**: 10 s to connect and greet, 20 s of silence on the socket (nodemailer's default is two minutes).
 - **Health never blocked by SMTP**: `/api/health` checks SMTP only when it is configured, within 5 s, and reports a failure as `smtp: { status: 'up', state: 'degraded', error: '<class>' }` with an overall `ok`. `/health` gates container health and deploy rollbacks: a mail outage never rolls back a deploy.
-- **Not configured**: without `SMTP_HOST` (allowed in production only) nothing is sent, `sendMail` answers `skipped` and logs one line with the kind.
+- **Not configured**: without `SMTP_HOST` nothing is sent, `sendMail` answers `skipped` and logs one line with the kind. In production that needs `SMTP_OPTIONAL=true` (#567: staging, previews); otherwise the API refuses to start, since accounts are verified by email.
 
 ## Look (#678)
 
@@ -38,7 +38,8 @@ The API lets the admin check that emails leave: `GET /api/email/status` (`{ admi
 
 | Variable                     | Default                                       | Meaning                                                                   |
 | ---------------------------- | --------------------------------------------- | ------------------------------------------------------------------------- |
-| `SMTP_HOST`                  | `localhost` (dev), unset allowed in prod      | The SMTP server; empty = no email                                         |
+| `SMTP_HOST`                  | `localhost` (dev), required in prod           | The SMTP server; empty = no email (prod: only with `SMTP_OPTIONAL`)       |
+| `SMTP_OPTIONAL`              | `false`                                       | `true`: production may start without SMTP (staging, previews, #567)       |
 | `SMTP_PORT`                  | `1025` (dev Mailpit), `587` in the prod stack |                                                                           |
 | `SMTP_SECURE`                | `false`                                       | `true` for implicit TLS (port 465); 587 uses STARTTLS                     |
 | `SMTP_USER`, `SMTP_PASSWORD` | unset                                         | Credentials, never in the repo                                            |
@@ -48,5 +49,5 @@ The API lets the admin check that emails leave: `GET /api/email/status` (`{ admi
 ## Where emails land
 
 - **Dev**: `docker compose up -d` starts Mailpit (SMTP `localhost:1025`, inbox at `http://localhost:8025`): every email lands there, whatever the address.
-- **Staging and previews**: no email today (`SMTP_HOST: ''` in their compose overrides). #679 sends them to a shared test inbox (infra #30, Mailpit on the tailnet, accepts any address and never relays), so fake users can be tested from the phone.
+- **Staging and previews**: no email today (`SMTP_HOST: ''` and `SMTP_OPTIONAL: 'true'` in their compose overrides). #679 sends them to a shared test inbox (infra #30, Mailpit on the tailnet, accepts any address and never relays), so fake users can be tested from the phone.
 - **Production**: Resend over SMTP since 2026-12-04 (infra #31), sender `Capi <capi@gbodin.cloud>`; the credentials live in `/srv/capi/.env` only.

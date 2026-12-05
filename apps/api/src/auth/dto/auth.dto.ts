@@ -6,6 +6,7 @@ import {
   NameField,
   NewPasswordField,
   PasswordField,
+  ProofField,
   TokenField,
 } from './fields'
 
@@ -31,6 +32,9 @@ export class RegisterDto {
 
   @NewPasswordField()
   password!: string
+
+  @ProofField()
+  proof?: string
 }
 
 export class LoginDto {
@@ -39,11 +43,43 @@ export class LoginDto {
 
   @PasswordField()
   password!: string
+
+  @ProofField()
+  proof?: string
 }
 
 export class ForgotPasswordDto {
   @EmailField()
   email!: string
+
+  @ProofField()
+  proof?: string
+}
+
+export class ResendVerificationDto {
+  @ProofField()
+  proof?: string
+}
+
+/** A challenge to solve before a public auth form is sent (#567). */
+export class ProofOfWorkChallengeDto {
+  @ApiProperty({ type: String, enum: ['SHA-256'] })
+  algorithm!: 'SHA-256'
+
+  @ApiProperty({
+    type: String,
+    description: 'SHA-256 (hex) of `salt` followed by the secret number.',
+  })
+  challenge!: string
+
+  @ApiProperty({ type: Number, description: 'The number is at most this.' })
+  maxnumber!: number
+
+  @ApiProperty({ type: String, description: 'Ends with `?expires=<unix>`.' })
+  salt!: string
+
+  @ApiProperty({ type: String })
+  signature!: string
 }
 
 export class VerifyEmailDto {

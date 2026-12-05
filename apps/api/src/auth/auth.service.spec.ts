@@ -149,7 +149,7 @@ describe('AuthService', () => {
       expect(mockEmail.sendEmailVerification).toHaveBeenCalledOnce()
     })
 
-    it('creates the owner already verified and sends no email when SMTP is off', async () => {
+    it('creates the owner unverified, even when SMTP is off (#567)', async () => {
       env.smtpEnabled = false
       mockDb.select.mockReturnValue(buildChain([]))
       const userChain = buildChain([{ id: 'new-id', email: 'new@test.com' }])
@@ -158,9 +158,9 @@ describe('AuthService', () => {
       await service.register(dto)
 
       expect(userChain.values).toHaveBeenCalledWith(
-        expect.objectContaining({ emailVerifiedAt: expect.any(Date) }),
+        expect.objectContaining({ emailVerifiedAt: null }),
       )
-      expect(mockEmail.sendEmailVerification).not.toHaveBeenCalled()
+      expect(mockEmail.sendEmailVerification).toHaveBeenCalled()
     })
   })
 
@@ -178,18 +178,12 @@ describe('AuthService', () => {
       expect(mockDb.update).not.toHaveBeenCalled()
     })
 
-    it('marks an unverified owner verified when SMTP is off', async () => {
+    it('never marks an unverified owner verified by itself, SMTP off or not (#567)', async () => {
       env.smtpEnabled = false
       mockDb.select.mockReturnValue(buildChain([unverified]))
-      const updateChain = buildChain([])
-      mockDb.update.mockReturnValue(updateChain)
 
-      const user = await service.getUser('owner-id')
-
-      expect(user?.emailVerifiedAt).toBeInstanceOf(Date)
-      expect(updateChain.set).toHaveBeenCalledWith({
-        emailVerifiedAt: expect.any(Date),
-      })
+      await expect(service.getUser('owner-id')).resolves.toEqual(unverified)
+      expect(mockDb.update).not.toHaveBeenCalled()
     })
 
     it('does not write for an already verified owner', async () => {

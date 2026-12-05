@@ -1,3 +1,5 @@
+import { ProofOfWorkService } from '#/auth/proof-of-work/proof-of-work.service'
+import { SignInFailures } from '#/auth/proof-of-work/sign-in-failures'
 import { Module } from '@nestjs/common'
 import { JwtModule } from '@nestjs/jwt'
 import { AccessTokenAuditHook } from '#/auth/access-tokens/access-token-audit.hook'
@@ -49,6 +51,8 @@ import { env } from '#/config/env'
     InvitationsService,
     AdminGuard,
     SecurityEvents,
+    ProofOfWorkService,
+    SignInFailures,
     // Remote MCP (#78): always provided so JwtGuard can refuse OAuth tokens
     // while it is off; its routes live in RemoteMcpModule.
     { provide: REMOTE_MCP_CONFIG, useValue: env.remoteMcp },
