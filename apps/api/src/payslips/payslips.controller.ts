@@ -1,0 +1,137 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common'
+import {
+  ApiBadRequestResponse,
+  ApiBody,
+  ApiConflictResponse,
+  ApiCookieAuth,
+  ApiCreatedResponse,
+  ApiNoContentResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiParam,
+  ApiQuery,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger'
+import { TokenAccess } from '#/auth/access-tokens/token-access.decorator'
+import { JwtGuard } from '#/auth/guards/jwt.guard'
+import {
+  CreatePayslipDto,
+  ListPayslipsQueryDto,
+  PayslipDto,
+  PayslipInputDto,
+  PayslipPreviewDto,
+  PayslipYearDto,
+  UpdatePayslipDto,
+} from './dto/payslip.dto'
+import { PayslipsService } from './payslips.service'
+
+const ID_PARAM = { name: 'id', type: String, format: 'uuid' } as const
+
+/**
+ * Payslips (#791, epic #788). Tokens read them and may preview and create
+ * one (the MCP, #794); changing, linking afterwards and deleting stay
+ * session only.
+ */
+@ApiTags('Payslips')
+@ApiCookieAuth('token')
+@ApiUnauthorizedResponse()
+@UseGuards(JwtGuard)
+@Controller('payslips')
+export class PayslipsController {
+  constructor(private readonly payslips: PayslipsService) {}
+
+  @Get()
+  @ApiOperation({
+    summary: 'A year’s payslips and totals',
+    description:
+      'Information only, never income: the salary counts through its bank row. Each unlinked payslip comes with the bank row of its net paid within 5 days, proposed.',
+  })
+  @ApiQuery({ type: ListPayslipsQueryDto })
+  @ApiOkResponse({ type: PayslipYearDto })
+  list(@Query() query: ListPayslipsQueryDto): Promise<PayslipYearDto> {
+    return this.payslips.year(query.year)
+  }
+
+  @Post('preview')
+  @HttpCode(200)
+  @TokenAccess('read')
+  @ApiOperation({
+    summary: 'Check a payslip before adding it',
+    description:
+      'Writes nothing: says whether this employer’s payslip for the month exists, what does not add up, and the bank row it would be linked to.',
+  })
+  @ApiBody({ type: PayslipInputDto })
+  @ApiOkResponse({ type: PayslipPreviewDto })
+  @ApiBadRequestResponse()
+  preview(@Body() dto: PayslipInputDto): Promise<PayslipPreviewDto> {
+    return this.payslips.preview(dto)
+  }
+
+  @Get(':id')
+  @ApiOperation({ summary: 'A payslip' })
+  @ApiParam(ID_PARAM)
+  @ApiOkResponse({ type: PayslipDto })
+  @ApiNotFoundResponse()
+  get(@Param('id', ParseUUIDPipe) id: string): Promise<PayslipDto> {
+    return this.payslips.get(id)
+  }
+
+  @Post()
+  @TokenAccess('write')
+  @ApiOperation({
+    summary: 'Add a payslip',
+    description:
+      'After its preview. `transactionId` links the salary bank row the preview proposed.',
+  })
+  @ApiBody({ type: CreatePayslipDto })
+  @ApiCreatedResponse({ type: PayslipDto })
+  @ApiBadRequestResponse()
+  @ApiNotFoundResponse({ description: 'The transaction to link is unknown.' })
+  @ApiConflictResponse({ description: 'This employer’s month already has one.' })
+  create(@Body() dto: CreatePayslipDto): Promise<PayslipDto> {
+    return this.payslips.create(dto)
+  }
+
+  @Patch(':id')
+  @ApiOperation({
+    summary: 'Change a payslip, link or unlink its bank row',
+    description:
+      'A new net paid that no longer matches the linked row unlinks it.',
+  })
+  @ApiParam(ID_PARAM)
+  @ApiBody({ type: UpdatePayslipDto })
+  @ApiOkResponse({ type: PayslipDto })
+  @ApiBadRequestResponse()
+  @ApiNotFoundResponse()
+  @ApiConflictResponse({ description: 'This employer’s month already has one.' })
+  update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdatePayslipDto,
+  ): Promise<PayslipDto> {
+    return this.payslips.update(id, dto)
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Delete a payslip' })
+  @ApiParam(ID_PARAM)
+  @ApiNoContentResponse()
+  @ApiNotFoundResponse()
+  async remove(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
+    await this.payslips.remove(id)
+  }
+}

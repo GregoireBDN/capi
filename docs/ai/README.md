@@ -10,9 +10,9 @@ What a session working on the repository loads (CLAUDE.md) or reads when the tas
 
 | File                                  | Size     | Budget                                        | Role                                                                                      |
 | ------------------------------------- | -------- | --------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| [`CLAUDE.md`](../../CLAUDE.md)        | 20.8 KB  | 25.0 KB (83 %, `scripts/check-claude-md.mjs`) | Product, domain rules, workflow, commands, architecture in short; loaded by every session |
-| [`DESIGN.md`](../../DESIGN.md)        | 18.9 KB  | none                                          | Design tokens and do's and don'ts (#693), read before any screen                          |
-| [`docs/domain/`](../domain/README.md) | 351.9 KB | none                                          | 31 files, one per domain, read only for the feature being changed                         |
+| [`CLAUDE.md`](../../CLAUDE.md)        | 21.8 KB  | 25.0 KB (87 %, `scripts/check-claude-md.mjs`) | Product, domain rules, workflow, commands, architecture in short; loaded by every session |
+| [`DESIGN.md`](../../DESIGN.md)        | 19.8 KB  | none                                          | Design tokens and do's and don'ts (#693), read before any screen                          |
+| [`docs/domain/`](../domain/README.md) | 392.8 KB | none                                          | 32 files, one per domain, read only for the feature being changed                         |
 
 ## Claude Code skills (repository)
 
@@ -21,19 +21,19 @@ In `.claude/skills/`, loaded by Claude Code sessions on this repository when the
 | Skill                                                            | Size   | When it is used                                                                                                                                                                                                                                                                                                |
 | ---------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [`capi-design`](../../.claude/skills/capi-design/SKILL.md)       | 3.5 KB | How to design and build a Capi screen or component the owner will like, from mockups to the merged pull request. Use before any new page, redesign, component in @capi/ui, or visual change to apps/web, even a small one.                                                                                     |
-| [`capi-migration`](../../.claude/skills/capi-migration/SKILL.md) | 3.7 KB | How to change Capi's database schema safely, from the Drizzle schema to the constraint specs. Use whenever a change adds or alters a table, a column, an enum, a constraint, a trigger or a row-level security policy in apps/api.                                                                             |
+| [`capi-migration`](../../.claude/skills/capi-migration/SKILL.md) | 3.8 KB | How to change Capi's database schema safely, from the Drizzle schema to the constraint specs. Use whenever a change adds or alters a table, a column, an enum, a constraint, a trigger or a row-level security policy in apps/api.                                                                             |
 | [`capi-pr`](../../.claude/skills/capi-pr/SKILL.md)               | 3.7 KB | Branches, commits and pull requests on Capi, from the first commit to the merge. Use when committing, opening or updating a pull request, writing its « Aperçu » and « À tester » sections, or deciding whether it auto-merges or waits for the owner.                                                         |
 | [`capi-verif`](../../.claude/skills/capi-verif/SKILL.md)         | 3.2 KB | How to check a Capi change really works before calling it done, on a throwaway database with demo data, with phone and desktop screenshots and the owner's test steps. Use before saying a change is ready, before opening a pull request that changes the app, or when asked to run, screenshot or test Capi. |
 
 ## « Capi » Skill (claude.ai, Claude Desktop, MCP)
 
-[`skills/capi/`](../../skills/capi/SKILL.md): 41.6 KB in all (SKILL.md 10.1 KB), the methods for Capi's MCP tools. Served by the MCP server (`apps/mcp/src/skill.ts`) and zipped for the account with `pnpm skill:zip` (re-upload it on claude.ai after every change: the account keeps the version it was given).
+[`skills/capi/`](../../skills/capi/SKILL.md): 41.9 KB in all (SKILL.md 10.2 KB), the methods for Capi's MCP tools. Served by the MCP server (`apps/mcp/src/skill.ts`) and zipped for the account with `pnpm skill:zip` (re-upload it on claude.ai after every change: the account keeps the version it was given).
 
 > Methods for the MCP tools of Capi, the owner's personal finance app (accounts, transactions, budget, month-end review, bank statement import, investments, crypto, shared expenses, a finance review and project budgets). Read it as soon as a request touches their money and the Capi tools (accounts_overview, search_transactions, month_close_status…) are available, whatever the language, e.g. « fais le bilan du mois », « importe ce relevé », « combien j'ai dépensé en restaurants », « où en est mon budget », « mets à jour mon PEA », « fais un point sur mes finances », « budgétise mon voyage ».
 
 | Reference                                                                        | Size   | Method                                              |
 | -------------------------------------------------------------------------------- | ------ | --------------------------------------------------- |
-| [`references/bilan-du-mois.md`](../../skills/capi/references/bilan-du-mois.md)   | 4.5 KB | Month-end review (« Bilan du mois »)                |
+| [`references/bilan-du-mois.md`](../../skills/capi/references/bilan-du-mois.md)   | 4.6 KB | Month-end review (« Bilan du mois »)                |
 | [`references/crypto.md`](../../skills/capi/references/crypto.md)                 | 3.1 KB | Bringing in all the crypto (exchanges and a Ledger) |
 | [`references/export-banque.md`](../../skills/capi/references/export-banque.md)   | 2.0 KB | Getting a statement out of a bank                   |
 | [`references/import-releve.md`](../../skills/capi/references/import-releve.md)   | 4.1 KB | Importing a bank statement                          |

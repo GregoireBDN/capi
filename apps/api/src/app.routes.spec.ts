@@ -145,6 +145,10 @@ const TOKEN_MUTATING_ROUTES: Record<string, TokenAccessLevel> = {
   'POST /api/envelopes': 'write',
   'POST /api/envelopes/:id/top-up': 'write',
   'POST /api/envelopes/:id/transactions': 'write',
+  // #791 (MCP #794): preview then add a payslip; changing, linking
+  // afterwards and deleting stay session-only.
+  'POST /api/payslips': 'write',
+  'POST /api/payslips/preview': 'read',
   // MCP bank import tools (#103): the preview → commit flow, nothing else.
   'POST /api/imports/:id/commit': 'write',
   'POST /api/imports/preview': 'write',

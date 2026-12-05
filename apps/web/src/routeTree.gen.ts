@@ -31,6 +31,7 @@ import { Route as AppMenuRouteImport } from './routes/_app/menu'
 import { Route as AppMonthReviewRouteImport } from './routes/_app/month-review'
 import { Route as AppNetWorthRouteImport } from './routes/_app/net-worth'
 import { Route as AppReviewRouteImport } from './routes/_app/review'
+import { Route as AppSalaryRouteImport } from './routes/_app/salary'
 import { Route as AppSavingsRouteImport } from './routes/_app/savings'
 import { Route as AppSpendingRouteImport } from './routes/_app/spending'
 import { Route as AppSubscriptionsRouteImport } from './routes/_app/subscriptions'
@@ -163,6 +164,11 @@ const AppNetWorthRoute = AppNetWorthRouteImport.update({
 const AppReviewRoute = AppReviewRouteImport.update({
   id: '/review',
   path: '/review',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSalaryRoute = AppSalaryRouteImport.update({
+  id: '/salary',
+  path: '/salary',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSavingsRoute = AppSavingsRouteImport.update({
@@ -321,6 +327,7 @@ export interface FileRoutesByFullPath {
   '/month-review': typeof AppMonthReviewRoute
   '/net-worth': typeof AppNetWorthRoute
   '/review': typeof AppReviewRoute
+  '/salary': typeof AppSalaryRoute
   '/savings': typeof AppSavingsRoute
   '/spending': typeof AppSpendingRoute
   '/subscriptions': typeof AppSubscriptionsRoute
@@ -368,6 +375,7 @@ export interface FileRoutesByTo {
   '/month-review': typeof AppMonthReviewRoute
   '/net-worth': typeof AppNetWorthRoute
   '/review': typeof AppReviewRoute
+  '/salary': typeof AppSalaryRoute
   '/savings': typeof AppSavingsRoute
   '/spending': typeof AppSpendingRoute
   '/subscriptions': typeof AppSubscriptionsRoute
@@ -418,6 +426,7 @@ export interface FileRoutesById {
   '/_app/month-review': typeof AppMonthReviewRoute
   '/_app/net-worth': typeof AppNetWorthRoute
   '/_app/review': typeof AppReviewRoute
+  '/_app/salary': typeof AppSalaryRoute
   '/_app/savings': typeof AppSavingsRoute
   '/_app/spending': typeof AppSpendingRoute
   '/_app/subscriptions': typeof AppSubscriptionsRoute
@@ -467,6 +476,7 @@ export interface FileRouteTypes {
     | '/month-review'
     | '/net-worth'
     | '/review'
+    | '/salary'
     | '/savings'
     | '/spending'
     | '/subscriptions'
@@ -514,6 +524,7 @@ export interface FileRouteTypes {
     | '/month-review'
     | '/net-worth'
     | '/review'
+    | '/salary'
     | '/savings'
     | '/spending'
     | '/subscriptions'
@@ -563,6 +574,7 @@ export interface FileRouteTypes {
     | '/_app/month-review'
     | '/_app/net-worth'
     | '/_app/review'
+    | '/_app/salary'
     | '/_app/savings'
     | '/_app/spending'
     | '/_app/subscriptions'
@@ -760,6 +772,13 @@ declare module '@tanstack/react-router' {
       path: '/review'
       fullPath: '/review'
       preLoaderRoute: typeof AppReviewRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/salary': {
+      id: '/_app/salary'
+      path: '/salary'
+      fullPath: '/salary'
+      preLoaderRoute: typeof AppSalaryRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/savings': {
@@ -988,6 +1007,7 @@ interface AppRouteChildren {
   AppMonthReviewRoute: typeof AppMonthReviewRoute
   AppNetWorthRoute: typeof AppNetWorthRoute
   AppReviewRoute: typeof AppReviewRoute
+  AppSalaryRoute: typeof AppSalaryRoute
   AppSavingsRoute: typeof AppSavingsRoute
   AppSpendingRoute: typeof AppSpendingRoute
   AppSubscriptionsRoute: typeof AppSubscriptionsRoute
@@ -1012,6 +1032,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppMonthReviewRoute: AppMonthReviewRoute,
   AppNetWorthRoute: AppNetWorthRoute,
   AppReviewRoute: AppReviewRoute,
+  AppSalaryRoute: AppSalaryRoute,
   AppSavingsRoute: AppSavingsRoute,
   AppSpendingRoute: AppSpendingRoute,
   AppSubscriptionsRoute: AppSubscriptionsRoute,
