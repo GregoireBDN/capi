@@ -6,6 +6,7 @@ import {
   pgEnum,
   pgTable,
   text,
+  unique,
   timestamp,
   uuid,
   varchar,
@@ -19,23 +20,30 @@ import { usersTable } from '#/user/user.schema'
  * and verify the credential and are never logged or sent back to the browser
  * (the list shows the row id, name and dates only).
  */
-export const webauthnCredentialsTable = pgTable('webauthn_credentials', {
-  ...coreColumns,
-  userId: uuid('user_id')
-    .notNull()
-    .references(() => usersTable.id, { onDelete: 'cascade' }),
-  credentialId: varchar('credential_id', { length: 1024 }).notNull().unique(),
-  publicKey: text('public_key').notNull(),
-  /** Signature counter (uint32); synced passkeys always report 0. */
-  counter: bigint('counter', { mode: 'number' }).notNull().default(0),
-  transports: jsonb('transports').$type<string[]>().notNull().default([]),
-  /** `singleDevice` or `multiDevice` (synced, e.g. iCloud Keychain). */
-  deviceType: varchar('device_type', { length: 32 }).notNull(),
-  backedUp: boolean('backed_up').notNull().default(false),
-  /** Shown in the profile, editable. */
-  name: varchar('name', { length: 100 }).notNull(),
-  lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
-})
+export const webauthnCredentialsTable = pgTable(
+  'webauthn_credentials',
+  {
+    ...coreColumns,
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => usersTable.id, { onDelete: 'cascade' }),
+    credentialId: varchar('credential_id', { length: 1024 }).notNull().unique(),
+    publicKey: text('public_key').notNull(),
+    /** Signature counter (uint32); synced passkeys always report 0. */
+    counter: bigint('counter', { mode: 'number' }).notNull().default(0),
+    transports: jsonb('transports').$type<string[]>().notNull().default([]),
+    /** `singleDevice` or `multiDevice` (synced, e.g. iCloud Keychain). */
+    deviceType: varchar('device_type', { length: 32 }).notNull(),
+    backedUp: boolean('backed_up').notNull().default(false),
+    /** Shown in the profile, editable. */
+    name: varchar('name', { length: 100 }).notNull(),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+  },
+  // Target of the composite key of its data key wrapper (#745).
+  (table) => [
+    unique('webauthn_credentials_id_user_unique').on(table.id, table.userId),
+  ],
+)
 
 export const WEBAUTHN_CHALLENGE_PURPOSES = [
   'registration',

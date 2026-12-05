@@ -9,6 +9,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Req,
   Res,
   UseGuards,
 } from '@nestjs/common'
@@ -31,14 +32,19 @@ import type {
   PublicKeyCredentialCreationOptionsJSON,
   PublicKeyCredentialRequestOptionsJSON,
 } from '@simplewebauthn/server'
-import type { FastifyReply } from 'fastify'
+import type { FastifyReply, FastifyRequest } from 'fastify'
+import { UserKeysService } from '#/auth/keys/user-keys.service'
 import { TokenAccess } from '#/auth/access-tokens/token-access.decorator'
 import { AuthService } from '#/auth/auth.service'
 import { CurrentUser } from '#/auth/decorators/current-user.decorator'
 import { FreshAuthGuard } from '#/auth/guards/fresh-auth.guard'
 import { JwtGuard } from '#/auth/guards/jwt.guard'
 import type { RequestUser } from '#/auth/request-user'
-import { setSessionCookies } from '#/auth/session-cookies'
+import {
+  readKeyCookie,
+  readRefreshCookie,
+  setSessionCookies,
+} from '#/auth/session-cookies'
 import { THROTTLE_LIMITS, THROTTLE_TTL } from '#/throttle.config'
 import {
   AuthenticatePasskeyDto,
@@ -70,6 +76,7 @@ export class PasskeysController {
   constructor(
     private readonly passkeys: PasskeysService,
     private readonly auth: AuthService,
+    private readonly keys: UserKeysService,
   ) {}
 
   @Post('authentication/options')
@@ -103,10 +110,26 @@ export class PasskeysController {
     @Res() reply: FastifyReply,
     @Headers('user-agent') userAgent?: string,
   ): Promise<void> {
-    const userId = await this.passkeys.authenticate(body.response)
+    const { userId, passkeyId } = await this.passkeys.authenticateCredential(
+      body.response,
+    )
+    // The PRF output, when the browser gave one, opens the data key (#745).
+    const role = await this.keys.role(userId)
+    const dataKey =
+      role === null
+        ? null
+        : await this.keys.openWithPasskey(
+            { id: userId, role },
+            passkeyId,
+            body.prf ? Buffer.from(body.prf, 'base64url') : undefined,
+          )
     setSessionCookies(
       reply,
-      await this.auth.createSession(userId, { method: 'passkey', userAgent }),
+      await this.auth.createSession(userId, {
+        method: 'passkey',
+        userAgent,
+        dataKey,
+      }),
     )
     await reply.send({ success: true })
   }
@@ -163,11 +186,30 @@ export class PasskeysController {
       'Recent authentication required, or called with an access token.',
   })
   @ApiTooManyRequestsResponse()
-  register(
+  async register(
     @CurrentUser() user: RequestUser,
     @Body() body: RegisterPasskeyDto,
+    @Req() req: FastifyRequest,
   ): Promise<PasskeyDto> {
-    return this.passkeys.register(user, body.response, body.name)
+    const passkey = await this.passkeys.register(user, body.response, body.name)
+    // Its PRF output, when the browser gave one at creation, lets the new
+    // passkey open the data key this session holds (#745).
+    if (body.prf) {
+      const dataKey = await this.keys.sessionDataKey(
+        user.sub,
+        readRefreshCookie(req),
+        readKeyCookie(req),
+      )
+      if (dataKey) {
+        await this.keys.protectWithPasskey(
+          user.sub,
+          dataKey,
+          passkey.id,
+          Buffer.from(body.prf, 'base64url'),
+        )
+      }
+    }
+    return passkey
   }
 
   @Patch(':id')
