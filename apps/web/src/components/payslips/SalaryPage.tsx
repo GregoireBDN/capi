@@ -1,7 +1,6 @@
 import {
   Alert,
   AlertTitle,
-  AnswerFigure,
   Button,
   cn,
   SegmentedControl,
@@ -10,7 +9,6 @@ import {
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  BanknoteIcon,
   CheckIcon,
   Link2Icon,
   MinusIcon,
@@ -135,6 +133,7 @@ export function SalaryPage({
               ))}
             </SegmentedControl>
           )}
+          <YearTotals data={data} />
           <Months
             data={data}
             onOpen={(month, payslip) =>
@@ -173,41 +172,69 @@ function SalaryFigure({
   data: PayslipYearDto
   onEdit: () => void
 }) {
-  const { salary, totals, payslips } = data
-  return (
-    <AnswerFigure
-      data-slot="salary"
-      icon={<BanknoteIcon />}
-      tone={salary.currentCents > 0 ? 'good' : 'neutral'}
-      label={
-        salary.since ? `Mon salaire depuis ${since(salary.since)}` : 'Mon salaire'
-      }
-      value={formatCents(salary.currentCents)}
+  const { salary } = data
+  const amount = formatWholeEuros(salary.currentCents)
+  const sinceText = salary.since ? `depuis ${since(salary.since)}` : 'à définir'
+  const edit = salary.categoryId ? (
+    <Button
+      iconOnly
+      variant="secondary"
+      outline
+      className="touch-hitbox size-11 shrink-0 rounded-full"
+      aria-label="Modifier mon salaire"
+      onClick={onEdit}
     >
-      <div className="flex flex-wrap items-center gap-2">
-        {payslips.length > 0 && (
-          <>
-            <Chip>
-              Net imposable {data.year} {formatWholeEuros(totals.netTaxableCents)}
-            </Chip>
-            <Chip>Brut {formatWholeEuros(totals.grossCents)}</Chip>
-          </>
+      <PencilIcon />
+    </Button>
+  ) : null
+  return (
+    <section className="bg-chart-income/12 rounded-card relative space-y-1 p-5 text-center">
+      <div className="absolute top-3 right-3">{edit}</div>
+      <p className="text-muted-foreground px-8 text-sm whitespace-nowrap">
+        Mon salaire
+      </p>
+      <p
+        className={cn(
+          'text-4xl font-semibold whitespace-nowrap tabular-nums',
+          salary.currentCents > 0
+            ? 'text-chart-delta-good'
+            : 'text-muted-foreground',
         )}
-        {salary.categoryId && (
-          <Button size="sm" variant="secondary" outline onClick={onEdit}>
-            <PencilIcon /> Modifier
-          </Button>
-        )}
-      </div>
-    </AnswerFigure>
+      >
+        {amount}
+      </p>
+      <p className="text-muted-foreground text-sm">
+        par mois · <span className="whitespace-nowrap">{sinceText}</span>
+      </p>
+    </section>
   )
 }
 
-function Chip({ children }: { children: React.ReactNode }) {
+/** The year's gross and net taxable, label above value. */
+function YearTotals({ data }: { data: PayslipYearDto }) {
+  if (data.payslips.length === 0) return null
   return (
-    <span className="bg-primary/10 text-primary inline-flex rounded-full px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap tabular-nums">
-      {children}
-    </span>
+    <div className="grid grid-cols-2 items-start gap-2.5">
+      <Figure
+        label={`Brut ${data.year}`}
+        value={formatWholeEuros(data.totals.grossCents)}
+      />
+      <Figure
+        label="Net imposable"
+        value={formatWholeEuros(data.totals.netTaxableCents)}
+      />
+    </div>
+  )
+}
+
+function Figure({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="glass-card rounded-card min-w-0 p-3">
+      <p className="text-muted-foreground cap-trim-truncate text-xs">{label}</p>
+      <p className="text-lg font-semibold whitespace-nowrap tabular-nums">
+        {value}
+      </p>
+    </div>
   )
 }
 
@@ -237,9 +264,7 @@ function Months({
           <MonthRow
             key={month.month}
             month={month}
-            payslip={
-              month.payslipId ? byId.get(month.payslipId) : undefined
-            }
+            payslip={month.payslipId ? byId.get(month.payslipId) : undefined}
             max={max}
             onOpen={() =>
               onOpen(
@@ -302,11 +327,14 @@ function MonthRow({
   onUseAmount: (cents: number, month: string) => void
 }) {
   const status = STATUS[month.status]
-  const shown = payslip?.netPaidCents ?? (month.receivedCents || month.salaryCents)
-  const gapFromPayslip =
-    payslip && payslip.netPaidCents !== month.salaryCents
+  const shown =
+    payslip?.netPaidCents ?? (month.receivedCents || month.salaryCents)
+  const gapFromPayslip = payslip && payslip.netPaidCents !== month.salaryCents
   return (
-    <li className="glass-card rounded-card space-y-2 p-3" data-status={month.status}>
+    <li
+      className="glass-card rounded-card space-y-2 p-3"
+      data-status={month.status}
+    >
       <div className="flex items-center gap-3">
         <button
           type="button"
