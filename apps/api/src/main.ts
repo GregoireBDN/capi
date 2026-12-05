@@ -12,6 +12,7 @@ import { registerNoStoreHeaders } from './common/http/no-store'
 import { registerPermissionsPolicy } from './common/http/permissions-policy'
 import { registerSameOriginCheck } from './common/http/same-origin'
 import { CryptoDailyCloseService } from './crypto/daily-close/crypto-daily-close.service'
+import { ExpiredInvitationsJob } from './admin/expired-invitations.job'
 import { ExpectedChargesJob } from './recurring/expected-charges.job'
 import { NotificationsJob } from './notifications/notifications.job'
 import { env } from './config/env'
@@ -148,6 +149,8 @@ async function bootstrap() {
   app.get(ExpectedChargesJob).start()
   // Reminders and waiting notifications, every minute (#721).
   app.get(NotificationsJob).start()
+  // Invitations never accepted, removed 30 days after they expired (#759).
+  app.get(ExpiredInvitationsJob).start()
 }
 
 bootstrap()

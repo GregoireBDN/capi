@@ -19,4 +19,4 @@ export const HOST = {
  * Date of the last change to the policy or the terms, in words. Bump it in
  * the PR that changes either text (`docs/gdpr/README.md`).
  */
-export const LEGAL_UPDATED_ON = '4 décembre 2026'
+export const LEGAL_UPDATED_ON = '5 décembre 2026'

@@ -204,6 +204,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Admin users (HTTP)', () => {
           'id',
           'invitationExpiresAt',
           'invitationId',
+          'invitationRemovedAt',
           'lastSignInAt',
           'name',
           'role',

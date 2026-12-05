@@ -29,6 +29,11 @@ export const PASSWORD_RESET_TTL_MS = 60 * 60 * 1000
 /** An invitation link works for 7 days (#546); resending makes a new one. */
 export const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000
 /**
+ * An invitation never accepted goes by itself this many days after its code
+ * expired (#759): the invited user, and the invitation with it.
+ */
+export const INVITATION_REMOVED_AFTER_DAYS = 30
+/**
  * A session counts as fresh for this long after a password or passkey sign-in
  * (`auth_time` claim). Adding or revoking a passkey, creating an access token
  * and deleting the account need a fresh session (`FreshAuthGuard`).

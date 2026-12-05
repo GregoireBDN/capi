@@ -20,6 +20,5 @@ A backup restored after a user deleted their account would bring the account bac
 
 Found while checking, each with its issue (filed with this PR):
 
-1. **Invitations never accepted stay.** An invited user row keeps the invitee's name and email until the admin cancels it. It should go by itself 30 days after the code expired. #759
-2. **Container logs have no time limit.** They are dropped at each release and rotated by size, so a quiet period could keep IPs for months. A time limit (e.g. 3 months, Docker `local` driver or a nightly cut) makes the register's promise exact. #760
-3. **Acceptance of the terms is not recorded.** Signing up says « en créant votre compte, vous acceptez… », with links; a `terms_accepted_at` + version on `users` would prove it (needs a migration, out of #571). #761
+1. **Container logs have no time limit.** They are dropped at each release and rotated by size, so a quiet period could keep IPs for months. A time limit (e.g. 3 months, Docker `local` driver or a nightly cut) makes the register's promise exact. #760
+2. **Acceptance of the terms is not recorded.** Signing up says « en créant votre compte, vous acceptez… », with links; a `terms_accepted_at` + version on `users` would prove it (needs a migration, out of #571). #761
