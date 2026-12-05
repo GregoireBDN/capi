@@ -153,13 +153,13 @@ describe('SettingsPage', () => {
     expect(router.state.location.pathname).toBe('/settings/security')
   })
 
-  it('opens Apparence from a phone row, one colour per section', async () => {
+  it('opens Apparence from its row, one colour per section', async () => {
     await renderPage()
 
     const row = screen.getByRole('link', { name: 'Apparence' })
     expect(row).toHaveAttribute('href', '/settings/appearance')
-    // Phones only: the computer has the header's account menu.
-    expect(row.closest('li')).toHaveClass('md:hidden')
+    // The install switches live on that screen, not in the list.
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument()
     // Every icon of « Moi » takes the same tint.
     const moi = screen.getByRole('region', { name: 'Moi' })
     const tints = [...moi.querySelectorAll('a > span[aria-hidden]')].map(

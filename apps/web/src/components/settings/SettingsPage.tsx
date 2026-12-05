@@ -15,7 +15,6 @@ import type { UserDto } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell/PageHeader'
 import { isAdminAccount } from '#/lib/admin-account'
 import { ROUTES } from '#/lib/routes'
-import { InstallSettings } from './InstallSettings'
 import { PhoneSignOut } from './PhoneAccountSettings'
 import { SettingsLinkRow, SettingsSection } from './SettingsList'
 
@@ -96,16 +95,14 @@ export function SettingsPage({ user }: { user: UserDto }) {
         )}
 
         <SettingsSection title="Application">
-          {/* A computer has it in the header's account menu. */}
+          {/* The theme and the install choices (#539, saved in this
+              browser) on one screen. */}
           <SettingsLinkRow
             to={ROUTES.settingsAppearance}
             icon={SunMoonIcon}
             tone="info"
             title="Apparence"
-            className="md:hidden"
           />
-          {/* Saved in this browser (#539). */}
-          <InstallSettings />
         </SettingsSection>
 
         {!admin && (
