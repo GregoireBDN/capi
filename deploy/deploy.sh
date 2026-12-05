@@ -356,7 +356,10 @@ if [[ $mode == staging ]]; then
   fi
 fi
 
-images=(api web)
+# The database too (#754): its image (capi-db, pgaudit) has a tag of its own
+# that moves with the base image's fixes; a new one recreates `db` when the
+# migrations start it.
+images=(db api web)
 if mcp_enabled; then
   # The adapter refuses to start with the switch off: say so now rather than
   # after a restart loop and a failed health check.
