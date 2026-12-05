@@ -572,8 +572,8 @@
     {
       "idx": 81,
       "version": "7",
-      "when": 1796456686363,
-      "tag": "0081_balance_only_accounts",
+      "when": 1796457140214,
+      "tag": "0081_terms_acceptance",
       "breakpoints": true
     }
   ]
