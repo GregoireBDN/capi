@@ -1038,6 +1038,8 @@ describe('subscriptions', () => {
     cadenceOverridden: false,
     amountType: 'fixed',
     typicalAmountCents: 1399,
+    amountOverrideCents: null,
+    detectedAmountCents: 1399,
     latestAmountCents: 1399,
     minAmountCents: 1199,
     maxAmountCents: 1399,

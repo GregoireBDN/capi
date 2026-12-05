@@ -19,6 +19,10 @@ function itemKind(item: RecurringItemDto): string {
     item.isSubscription ? 'abonnement' : null,
     item.isFixedCost ? 'charge fixe' : null,
     item.amountType === 'variable' ? 'montant variable' : null,
+    // #767: the owner's amount, the detected one beside it.
+    item.amountOverrideCents !== null
+      ? `montant fixé à la main (détecté : ${euros(item.detectedAmountCents)})`
+      : null,
     // #661: its charge is created ahead, on its day (« Prévu »).
     item.createsExpected &&
     item.status === 'confirmed' &&

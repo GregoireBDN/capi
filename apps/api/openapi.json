@@ -17082,7 +17082,7 @@
           },
           "isSubscription": {
             "type": "boolean",
-            "description": "Filed under the `subscriptions` category."
+            "description": "Shown in « Abonnements » (#767): set from the `subscriptions` category when created, then the owner's."
           },
           "cadence": {
             "description": "Cadence in use: the override, else the detected one.",
@@ -17113,7 +17113,16 @@
           },
           "typicalAmountCents": {
             "type": "integer",
-            "description": "Positive cents: current price (fixed) or median of the recent amounts (variable)."
+            "description": "Positive cents: the owner's amount (#767), else the current price (fixed) or median of the recent amounts (variable)."
+          },
+          "amountOverrideCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The owner's amount per charge (#767), which `typicalAmountCents` then is; null when it follows the detection."
+          },
+          "detectedAmountCents": {
+            "type": "integer",
+            "description": "Detected amount per charge (the latest payment for a prepaid item), shown beside the owner's."
           },
           "latestAmountCents": {
             "type": "integer",
@@ -17277,6 +17286,8 @@
           "cadenceOverridden",
           "amountType",
           "typicalAmountCents",
+          "amountOverrideCents",
+          "detectedAmountCents",
           "latestAmountCents",
           "minAmountCents",
           "maxAmountCents",
@@ -17519,6 +17530,15 @@
           },
           "isFixedCost": {
             "type": "boolean"
+          },
+          "isSubscription": {
+            "type": "boolean",
+            "description": "Shown in « Abonnements » (#767). True also makes it a fixed cost; `isFixedCost: false` clears it."
+          },
+          "amountCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The owner's amount per charge in positive cents (#767), used instead of the detected one; null follows the detection. 400 on a prepaid item."
           },
           "cadence": {
             "nullable": true,

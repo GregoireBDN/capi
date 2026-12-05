@@ -542,6 +542,20 @@ function checkingMonth(
     amountCents: -1_199,
     rawLabel: `PAIEMENT CB ${ddmm(spotifyDate)} SPOTIFY ${CARD}`,
   })
+  // Paid through PayPal (#773): a monthly 9,99 € plan and, some months, a
+  // purchase of another amount through the same intermediary.
+  rows.push({
+    bookingDate: dayIn(month, 17),
+    amountCents: -999,
+    rawLabel: 'PRLV SEPA PAYPAL EUROPE S.A.R.L. ET CIE DEMO',
+  })
+  if (fromEnd % 3 === 1) {
+    rows.push({
+      bookingDate: dayIn(month, 22),
+      amountCents: -(2_350 + fromEnd * 410),
+      rawLabel: 'PRLV SEPA PAYPAL EUROPE S.A.R.L. ET CIE DEMO',
+    })
+  }
   // Cancelled (« Résilier ») after last month's charge: none this month.
   if (fromEnd >= 1) {
     const videoDate = dayIn(month, 13)

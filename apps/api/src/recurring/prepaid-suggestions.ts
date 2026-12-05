@@ -3,8 +3,7 @@ import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import type * as schema from '#/database/schema'
 import { recurringItemsTable, transactionsTable } from '#/database/schema'
 import type { TransactionKind } from '#/database/schema/domain-enums'
-import { normalizeLabel } from '#/imports/normalize/label'
-import { seriesKey } from './detect'
+import { seriesKey, seriesMerchantKey } from './detect'
 import {
   PREPAID_SUGGESTED_TERM,
   PREPAID_SUGGESTION_MIN_CENTS,
@@ -59,10 +58,7 @@ export async function prepaidSuggestions(
       ...row,
       accountId: row.accountId!,
       merchantKey:
-        normalizeLabel(row.rawLabel, row.amountCents).merchantKey?.slice(
-          0,
-          255,
-        ) ?? null,
+        seriesMerchantKey(row.rawLabel, row.amountCents)?.slice(0, 255) ?? null,
     }))
     .filter((row) => row.merchantKey)
   if (candidates.length === 0) return suggestions
@@ -108,10 +104,10 @@ export async function prepaidSuggestions(
   )
   const datesByKey = new Map<string, string[]>()
   for (const row of earlier) {
-    const merchantKey = normalizeLabel(
-      row.rawLabel,
-      row.amountCents,
-    ).merchantKey?.slice(0, 255)
+    const merchantKey = seriesMerchantKey(row.rawLabel, row.amountCents)?.slice(
+      0,
+      255,
+    )
     if (!merchantKey || row.accountId === null) continue
     const key = seriesKey(row.accountId, merchantKey, 'debit')
     const dates = datesByKey.get(key) ?? []
