@@ -1,9 +1,11 @@
 import {
   BadRequestException,
   ConflictException,
+  Inject,
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common'
 import type { RegistrationResponseJSON } from '@simplewebauthn/server'
 import * as bcrypt from 'bcryptjs'
@@ -16,6 +18,7 @@ import {
   INVITATION_TTL_MS,
 } from '#/auth/auth.constants'
 import { AuthService, type SessionTokens } from '#/auth/auth.service'
+import { UserKeysService } from '#/auth/keys/user-keys.service'
 import {
   PasskeysService,
   type VerifiedPasskey,
@@ -64,6 +67,8 @@ export interface AcceptInvitation {
   password?: string
   passkey?: RegistrationResponseJSON
   passkeyName?: string
+  /** The new passkey's PRF output (base64url), when the browser gave one (#745). */
+  prf?: string
 }
 
 const hashCode = (code: string) =>
@@ -89,10 +94,15 @@ export class InvitationsService {
   private readonly logger = new Logger(InvitationsService.name)
 
   constructor(
-    private readonly db: DatabaseService,
-    private readonly auth: AuthService,
-    private readonly passkeys: PasskeysService,
-    private readonly email: EmailService,
+    // Explicit tokens: esbuild-based runners (tsx, used by the spec
+    // generator) drop the reflected types once a parameter is decorated.
+    @Inject(DatabaseService) private readonly db: DatabaseService,
+    @Inject(AuthService) private readonly auth: AuthService,
+    @Inject(PasskeysService) private readonly passkeys: PasskeysService,
+    @Inject(EmailService) private readonly email: EmailService,
+    @Optional()
+    @Inject(UserKeysService)
+    private readonly keys?: UserKeysService,
   ) {}
 
   /** The invitations not used yet, oldest first. */
@@ -308,13 +318,14 @@ export class InvitationsService {
           name: usersTable.name,
         })
       if (!user) throw this.refused('active')
+      let passkeyId: string | null = null
       if (passkey) {
-        await this.passkeys.storeCredential(
+        ;({ id: passkeyId } = await this.passkeys.storeCredential(
           tx,
           user.id,
           passkey,
           dto.passkeyName,
-        )
+        ))
       }
       // Like the first sign-up: the new user starts with the default
       // categories, written as them (ADR 0009).
@@ -322,13 +333,26 @@ export class InvitationsService {
       await seedDefaultCategories(tx, user.id)
       // Who asked to link with this address learns they joined (#580).
       await noticeInvitationAccepted(tx)
-      return user
+      return { ...user, passkeyId }
     })
     this.logger.log('Invitation accepted')
     this.welcome(activated.email, activated.name)
+    // The new user's data key (#745), from the password, else from the
+    // passkey's PRF output; without either, made at a later sign-in.
+    const member = { id: activated.id, role: 'user' }
+    const dataKey = dto.password
+      ? await this.keys?.openWithPassword(member, dto.password)
+      : activated.passkeyId
+        ? await this.keys?.openWithPasskey(
+            member,
+            activated.passkeyId,
+            dto.prf ? Buffer.from(dto.prf, 'base64url') : undefined,
+          )
+        : null
     return this.auth.createSession(activated.id, {
       method: 'sign_up',
       userAgent,
+      dataKey,
     })
   }
 

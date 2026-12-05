@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { PageHeader } from '#/components/app-shell/PageHeader'
+import { DataKeyCard } from '#/components/data-key/DataKeyCard'
 import { PasskeysCard } from '#/components/passkeys/PasskeysCard'
 import { ChangePasswordCard } from '#/components/profile/ChangePasswordCard'
 import { SecondStepCard } from '#/components/second-factor/SecondStepCard'
@@ -29,6 +30,7 @@ function SecurityRoute() {
       <ChangePasswordCard email={email} />
       <SecondStepCard email={email} />
       <PasskeysCard email={email} />
+      <DataKeyCard email={email} />
       <SessionsCard email={email} />
     </div>
   )

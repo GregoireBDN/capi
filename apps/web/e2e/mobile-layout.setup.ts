@@ -20,6 +20,16 @@ export default async function globalSetup(config: FullConfig) {
   const api = await request.newContext({ baseURL })
   const login = await api.post('/api/auth/login', { data: { email, password } })
   if (!login.ok()) throw new Error(`Login failed: ${login.status()}`)
+  // The password sign-in made the user's data key (#745): keep its
+  // recovery key, as a user would, so the « Clé de secours » sheet does not
+  // cover the pages under audit.
+  const made = await api.post('/api/auth/keys/recovery-key')
+  if (made.ok()) {
+    const { recoveryKey } = (await made.json()) as { recoveryKey: string }
+    await api.post('/api/auth/keys/recovery-key/confirm', {
+      data: { recoveryKey },
+    })
+  }
   const accounts = (await (await api.get('/api/accounts')).json()) as Array<{
     id: string
     type: string

@@ -270,6 +270,9 @@ export const NOT_EXPORTED: Record<string, string> = {
   email_sign_in_codes: 'one-time code hashes, valid ten minutes (#566)',
   oauth_authorization_codes: 'one-time code hashes, valid minutes',
   oauth_tokens: 'token hashes; the grant is in compte/claude.csv',
+  user_keys: 'the data key pair, only wrapped: unreadable outside Capi (#745)',
+  user_key_wrappers:
+    'the data key wrapped by the password, passkeys and recovery key (#745)',
   password_sign_in_attempts:
     'per address typed, a keyed hash and a count, gone within 24 hours (#565)',
   invitations:
