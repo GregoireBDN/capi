@@ -132,6 +132,7 @@ export class AuthController {
       secondStepRequired(user.email, {
         required: env.secondFactorRequired,
         databaseUrl: env.DATABASE_URL,
+        nodeEnv: process.env['NODE_ENV'],
         stagingDatabase: env.DEMO_STAGING_DATABASE,
       })
     ) {

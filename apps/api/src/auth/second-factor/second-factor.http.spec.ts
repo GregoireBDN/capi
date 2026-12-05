@@ -45,7 +45,6 @@ interface Challenge {
   token: string
   passkey: boolean
   totp: boolean
-  emailSent: boolean
 }
 
 describe.skipIf(!process.env.DATABASE_URL)('Second factor (HTTP)', () => {
@@ -137,6 +136,19 @@ describe.skipIf(!process.env.DATABASE_URL)('Second factor (HTTP)', () => {
     return (res.json() as { secondFactor: Challenge }).secondFactor
   }
 
+  /** The email chosen on the second step. */
+  const askEmail = (token: string) =>
+    call('POST', '/api/auth/second-factor/email', { payload: { token } })
+
+  /** The password step, then the email chosen: the challenge. */
+  async function emailStep(): Promise<Challenge> {
+    const challenge = await passwordStep()
+    expect((await askEmail(challenge.token)).json()).toEqual({
+      emailSent: true,
+    })
+    return challenge
+  }
+
   const verify = (token: string, code: string) =>
     call('POST', '/api/auth/second-factor/verify', {
       payload: { token, code },
@@ -144,7 +156,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Second factor (HTTP)', () => {
 
   /** Signs in with the email code; the session cookie. */
   async function signIn(): Promise<string> {
-    const challenge = await passwordStep()
+    const challenge = await emailStep()
     const res = await verify(challenge.token, sentCodes.at(-1)!)
     expect(res.statusCode, res.body).toBe(200)
     return `token=${lastCookie(res, 'token')}; refresh_token=${lastCookie(res, 'refresh_token')}`
@@ -211,11 +223,10 @@ describe.skipIf(!process.env.DATABASE_URL)('Second factor (HTTP)', () => {
     it('is sent after the password and signs in once', async () => {
       await asOwner(async () => {
         const challenge = await passwordStep()
-        expect(challenge).toMatchObject({
-          passkey: false,
-          totp: false,
-          emailSent: true,
-        })
+        expect(challenge).toMatchObject({ passkey: false, totp: false })
+        // Nothing is sent until the email is chosen.
+        expect(sentCodes).toHaveLength(0)
+        await askEmail(challenge.token)
         expect(sentCodes).toHaveLength(1)
         expect(sentCodes[0]).toMatch(/^\d{6}$/)
 
@@ -231,7 +242,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Second factor (HTTP)', () => {
 
     it('stores only a keyed hash, and a new code spends the old one', async () => {
       await asOwner(async ({ tx }) => {
-        const challenge = await passwordStep()
+        const challenge = await emailStep()
         const [row] = await tx.select().from(emailSignInCodesTable)
         expect(row!.codeHash).toMatch(/^[0-9a-f]{64}$/)
         expect(row!.codeHash).not.toContain(sentCodes[0])
@@ -262,7 +273,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Second factor (HTTP)', () => {
 
     it('refuses an expired code', async () => {
       await asOwner(async ({ tx }) => {
-        const challenge = await passwordStep()
+        const challenge = await emailStep()
         await tx.update(emailSignInCodesTable).set({
           createdAt: new Date(Date.now() - 20 * 60_000),
           expiresAt: new Date(Date.now() - 60_000),
@@ -277,7 +288,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Second factor (HTTP)', () => {
   describe('wrong codes', () => {
     it('make the account wait after five, even for the right code', async () => {
       await asOwner(async ({ id, tx }) => {
-        const challenge = await passwordStep()
+        const challenge = await emailStep()
         const wrong = sentCodes[0] === '000000' ? '000001' : '000000'
         for (let i = 0; i < 5; i++)
           expect((await verify(challenge.token, wrong)).statusCode).toBe(401)
@@ -304,8 +315,10 @@ describe.skipIf(!process.env.DATABASE_URL)('Second factor (HTTP)', () => {
 
     it('refuses a forged or foreign step token, and never takes it as a session', async () => {
       await asOwner(async () => {
-        const challenge = await passwordStep()
-        expect((await verify('not-a-token', sentCodes[0]!)).statusCode).toBe(400)
+        const challenge = await emailStep()
+        expect((await verify('not-a-token', sentCodes[0]!)).statusCode).toBe(
+          400,
+        )
         const forged = challenge.token.slice(0, -2) + 'xx'
         expect((await verify(forged, sentCodes[0]!)).statusCode).toBe(401)
         const asSession = await call('GET', '/api/auth/me', {
@@ -332,7 +345,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Second factor (HTTP)', () => {
 
         sentCodes.length = 0
         const challenge = await passwordStep()
-        expect(challenge).toMatchObject({ totp: true, emailSent: false })
+        expect(challenge).toMatchObject({ totp: true })
         expect(sentCodes).toHaveLength(0)
 
         const code = appCode(secret)
@@ -379,7 +392,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Second factor (HTTP)', () => {
         })
         expect(removed.statusCode).toBe(204)
         const challenge = await passwordStep()
-        expect(challenge).toMatchObject({ totp: false, emailSent: true })
+        expect(challenge).toMatchObject({ totp: false })
       })
     })
   })
@@ -479,25 +492,35 @@ describe.skipIf(!process.env.DATABASE_URL)('Second factor (HTTP)', () => {
 })
 
 describe('secondStepRequired', () => {
+  const production = {
+    required: true,
+    databaseUrl: 'postgres://u:p@db:5432/finances',
+    nodeEnv: 'production',
+    stagingDatabase: undefined,
+  }
   const staging = {
     required: true,
     databaseUrl: 'postgres://u:p@db:5432/capi_staging',
+    nodeEnv: 'production',
     stagingDatabase: 'capi_staging',
   }
 
-  it('asks every account, the demo accounts too outside a demo database', () => {
+  it('asks every account, the demo one too on the real database', () => {
     expect(secondStepRequired('owner@example.test', staging)).toBe(true)
-    expect(
-      secondStepRequired('usertest@finances.test', {
-        ...staging,
-        databaseUrl: 'postgres://u:p@db:5432/finances',
-        stagingDatabase: undefined,
-      }),
-    ).toBe(true)
+    expect(secondStepRequired('usertest@finances.test', production)).toBe(true)
+    // The other demo accounts keep it everywhere: it can be tried.
+    expect(secondStepRequired('amitest@finances.test', staging)).toBe(true)
   })
 
-  it('lets the demo accounts in on staging and previews, and nothing when off', () => {
+  it('lets the demo account in on demo databases, and nothing when off', () => {
     expect(secondStepRequired('usertest@finances.test', staging)).toBe(false)
+    expect(
+      secondStepRequired('usertest@finances.test', {
+        ...production,
+        databaseUrl: 'postgres://u:p@db:5432/finances_demo',
+        nodeEnv: 'development',
+      }),
+    ).toBe(false)
     expect(
       secondStepRequired('owner@example.test', { ...staging, required: false }),
     ).toBe(false)

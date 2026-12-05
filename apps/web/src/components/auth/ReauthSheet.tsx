@@ -10,6 +10,8 @@ import { useQuery } from '@tanstack/react-query'
 import { KeyRoundIcon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { authControllerLogin } from '#/api'
+import type { SecondFactorChallengeDto } from '#/api/types.gen'
+import { SecondFactorStep } from '#/components/auth/SecondFactorStep'
 import { PasskeySheet } from '#/components/passkeys/PasskeySheet'
 import { passkeysQuery } from '#/components/passkeys/queries'
 import { isRateLimited, rateLimitMessage } from '#/lib/api-errors'
@@ -52,6 +54,10 @@ export function ReauthSheet({
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState<'password' | 'passkey' | null>(null)
   const [confirmed, setConfirmed] = useState(false)
+  /** The second step after the password (#566). */
+  const [challenge, setChallenge] = useState<SecondFactorChallengeDto | null>(
+    null,
+  )
   const [supported, setSupported] = useState(false)
   // The passkey choice only when the account has one this browser can use.
   const passkeys = useQuery({ ...passkeysQuery, enabled: open && supported })
@@ -66,6 +72,7 @@ export function ReauthSheet({
     setError(null)
     setPending(null)
     setConfirmed(false)
+    setChallenge(null)
   }, [open])
 
   async function confirmWithPassword(event: React.FormEvent) {
@@ -87,6 +94,8 @@ export function ReauthSheet({
       setError(rateLimitMessage(res.response))
     } else if (res.error) {
       setError('Mot de passe incorrect.')
+    } else if (res.data?.secondFactor) {
+      setChallenge(res.data.secondFactor)
     } else {
       setConfirmed(true)
     }
@@ -117,6 +126,26 @@ export function ReauthSheet({
         >
           {continueLabel}
         </Button>
+      </PasskeySheet>
+    )
+  }
+
+  if (challenge) {
+    return (
+      <PasskeySheet
+        open={open}
+        onOpenChange={onOpenChange}
+        title="Confirmez votre identité"
+        description="Le code, puis l’action."
+      >
+        <SecondFactorStep
+          challenge={challenge}
+          onSignedIn={() => setConfirmed(true)}
+          onRestart={() => {
+            setChallenge(null)
+            setError('Reconnectez-vous : l’étape a expiré.')
+          }}
+        />
       </PasskeySheet>
     )
   }

@@ -106,7 +106,8 @@ export class SecondFactorController {
     default: { ttl: THROTTLE_TTL, limit: THROTTLE_LIMITS.secondFactorEmail },
   })
   @ApiOperation({
-    summary: 'Send the second step’s code by email',
+    summary:
+      'Send the second step’s code by email (the email chosen, or « Renvoyer »)',
     description:
       'The earlier code stops working. At most one every 30 seconds: a quicker ask sends nothing.',
   })

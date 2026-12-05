@@ -16,7 +16,7 @@ import { env } from '#/config/env'
 import { DatabaseService } from '#/database/database.service'
 import { EmailService } from '#/email/email.service'
 import { usersTable } from '#/user/user.schema'
-import { secondFactorsOf } from './factors'
+import { DEMO_DOMAIN, onDemoDatabase, secondFactorsOf } from './factors'
 import {
   RECOVERY_CODE_ALPHABET,
   RECOVERY_CODE_COUNT,
@@ -44,10 +44,8 @@ export interface SecondFactorChallenge {
   token: string
   /** A passkey would do instead (Face ID). */
   passkey: boolean
-  /** The account has an authenticator app: its code is asked first. */
+  /** The account has an authenticator app. */
   totp: boolean
-  /** A code was just sent by email (always, unless the account has an app). */
-  emailSent: boolean
 }
 
 export interface SecondFactorStatus {
@@ -108,7 +106,8 @@ export class SecondFactorService {
 
   /**
    * After the right password: the token of the second step, and the
-   * account's ways through it. Without an app, the email code goes at once.
+   * account's ways through it. The user picks one; the email code goes
+   * only once they pick the email (`resendEmailCode`).
    */
   async challenge(userId: string): Promise<SecondFactorChallenge> {
     const { passkeys, totp } = await secondFactorsOf(this.db.db, userId)
@@ -119,14 +118,16 @@ export class SecondFactorService {
         expiresIn: SECOND_FACTOR_CHALLENGE_TTL_SECONDS,
       },
     )
-    const emailSent = totp ? false : await this.sendEmailCode(userId)
-    return { token, passkey: passkeys > 0, totp, emailSent }
+    return { token, passkey: passkeys > 0, totp }
   }
 
-  /** « Recevoir un code par email » on the second step. */
-  async resendEmailCode(token: string): Promise<{ emailSent: boolean }> {
+  /** The email chosen on the second step, or « Renvoyer ». */
+  async resendEmailCode(
+    token: string,
+  ): Promise<{ emailSent: boolean; demoCode?: string }> {
     const userId = this.readChallenge(token)
-    return { emailSent: await this.sendEmailCode(userId) }
+    const sent = await this.sendEmailCode(userId)
+    return sent ? { emailSent: true, ...sent } : { emailSent: false }
   }
 
   /**
@@ -137,7 +138,7 @@ export class SecondFactorService {
   private async sendEmailCode(
     userId: string,
     now = new Date(),
-  ): Promise<boolean> {
+  ): Promise<false | { demoCode?: string }> {
     const [user] = await this.db.db
       .select({ email: usersTable.email })
       .from(usersTable)
@@ -180,7 +181,19 @@ export class SecondFactorService {
       })
     })
     await this.email.sendSignInCode(user.email, code)
-    return true
+    // A demo account on a demo database without SMTP (the previews): its
+    // password is public, so is its code; shown so the step can be tried.
+    if (
+      !env.smtpEnabled &&
+      user.email.toLowerCase().endsWith(DEMO_DOMAIN) &&
+      onDemoDatabase({
+        databaseUrl: env.DATABASE_URL,
+        nodeEnv: process.env['NODE_ENV'],
+        stagingDatabase: env.DEMO_STAGING_DATABASE,
+      })
+    )
+      return { demoCode: code }
+    return {}
   }
 
   /** HMAC keyed by the server: six digits can't be found back from a copy. */
