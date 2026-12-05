@@ -16,7 +16,7 @@ import { createFastifyAdapter } from '#/config/fastify-adapter'
 import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
 import { EmailService } from '#/email/email.service'
-import { adminAddress, usersTable } from '#/user/user.schema'
+import { acceptedTerms, adminAddress, usersTable } from '#/user/user.schema'
 
 /**
  * Bots and email verification (#567, ADR 0010) through the real Nest +
@@ -149,6 +149,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
       const [user] = await tx
         .insert(usersTable)
         .values({
+          ...acceptedTerms(),
           email: EMAIL,
           name: 'Owner Test',
           passwordHash,
