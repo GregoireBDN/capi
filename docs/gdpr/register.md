@@ -8,7 +8,7 @@ People concerned in every entry: **users** (invited adults with an account). Ent
 
 - **Purpose**: create and secure the user's account, sign in, keep sessions, recover access.
 - **Legal basis**: contract (Art. 6(1)(b), the terms of use).
-- **Data**: display name, email, password hash (bcrypt), passkeys (public key, device name), sessions (refresh token hash, device label, last use), email verification and password reset codes (hashes), personal access tokens and Claude connector grants (hashes, scope, last use).
+- **Data**: display name, email, which version of the terms they accepted and when (#761), password hash (bcrypt), passkeys (public key, device name), sessions (refresh token hash, device label, last use), email verification and password reset codes (hashes), personal access tokens and Claude connector grants (hashes, scope, last use).
 - **Recipients**: none; emails go through the email processor ([`processors.md`](processors.md)).
 - **Retention**: while the account exists; sessions 30 days without use; email codes 24 h, reset codes 1 h. Deleted with the account (cascade, #547), then present in backups up to `BACKUP_RETENTION_MONTHS` (12).
 

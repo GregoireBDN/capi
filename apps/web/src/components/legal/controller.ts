@@ -17,6 +17,8 @@ export const HOST = {
 
 /**
  * Date of the last change to the policy or the terms, in words. Bump it in
- * the PR that changes either text (`docs/gdpr/README.md`).
+ * the PR that changes either text (`docs/gdpr/README.md`); a change to the
+ * terms also bumps `TERMS_VERSION` in `apps/api/src/legal/terms-version.ts`,
+ * which shows them once to everyone at their next visit (#761).
  */
 export const LEGAL_UPDATED_ON = '5 décembre 2026'

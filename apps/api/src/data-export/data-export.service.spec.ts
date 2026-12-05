@@ -30,6 +30,7 @@ import { eq } from 'drizzle-orm'
 import { extraFiles, NOT_EXPORTED } from './account-and-shared'
 import { DataExportService } from './data-export.service'
 import { unzip } from './zip'
+import { acceptedTerms } from '#/user/user.schema'
 
 /**
  * « Télécharger mes données » (#548) against the migrated test database:
@@ -76,7 +77,11 @@ describe.skipIf(!process.env.DATABASE_URL)('Data export (database)', () => {
     // Another user's account, written as them, then back to the owner.
     const [other] = await tx
       .insert(usersTable)
-      .values({ email: 'autre@capi.test', name: 'Autre fictif' })
+      .values({
+        ...acceptedTerms(),
+        email: 'autre@capi.test',
+        name: 'Autre fictif',
+      })
       .returning({ id: usersTable.id })
     await setOwner(tx, other.id)
     await tx
@@ -308,7 +313,11 @@ describe.skipIf(!process.env.DATABASE_URL)('Data export (database)', () => {
       // A link with Sam, a claim Sam contests, a shared budget.
       const [sam] = await tx
         .insert(usersTable)
-        .values({ email: 'sam@capi.test', name: 'Sam Fictif' })
+        .values({
+          ...acceptedTerms(),
+          email: 'sam@capi.test',
+          name: 'Sam Fictif',
+        })
         .returning({ id: usersTable.id })
       const [samContact] = await tx
         .insert(contactsTable)

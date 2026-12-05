@@ -20,7 +20,7 @@ import { SoftAuthenticator } from '#/auth/passkeys/testing/soft-authenticator'
 import { createFastifyAdapter } from '#/config/fastify-adapter'
 import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
-import { usersTable } from '#/user/user.schema'
+import { acceptedTerms, usersTable } from '#/user/user.schema'
 
 /**
  * Routes that hand over or destroy the account need a recent sign-in (#176):
@@ -174,6 +174,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Fresh session (HTTP)', () => {
         const [user] = await tx
           .insert(usersTable)
           .values({
+            ...acceptedTerms(),
             email: EMAIL,
             name: 'Owner Test',
             passwordHash,

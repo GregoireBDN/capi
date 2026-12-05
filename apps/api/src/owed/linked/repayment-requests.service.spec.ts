@@ -22,6 +22,7 @@ import {
   RepaymentRequestsService,
   TOO_SOON_MESSAGE,
 } from './repayment-requests.service'
+import { acceptedTerms } from '#/user/user.schema'
 
 /**
  * « Demander » (#580): Alex asks Sam to repay; Sam is told in his own
@@ -77,7 +78,11 @@ describe.skipIf(!process.env.DATABASE_URL)(
           const alexId = await asSpecOwner(tx)
           const [sam] = await tx
             .insert(usersTable)
-            .values({ email: 'sam@capi.test', name: 'Sam Fictif' })
+            .values({
+              ...acceptedTerms(),
+              email: 'sam@capi.test',
+              name: 'Sam Fictif',
+            })
             .returning({ id: usersTable.id })
           const asAlex = () => setOwner(tx, alexId)
           const asSam = () => setOwner(tx, sam.id)
@@ -328,7 +333,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
           await asAlex()
           const [lou] = await tx
             .insert(usersTable)
-            .values({ email: 'lou@capi.test', name: 'Lou' })
+            .values({ ...acceptedTerms(), email: 'lou@capi.test', name: 'Lou' })
             .returning({ id: usersTable.id })
           await setOwner(tx, lou.id)
           const seen = await tx.execute(
