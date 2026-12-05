@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { clearMailbox, waitForEmailLink } from './mailpit'
+import { clearMailbox, waitForEmailLink, waitForSignInCode } from './mailpit'
 
 /**
  * Happy-path auth journey against the real stack:
@@ -23,7 +23,7 @@ test('register, verify email, then log in', async ({ page, request }) => {
 
   const unique = `e2e${Date.now()}`
   const email = `${unique}@finances.test`
-  const password = 'password123'
+  const password = 'synthetic-e2e-password'
   const firstName = unique // user.name is `${firstName} Tester`, shown in the sidebar
 
   // 1. Register the owner account.
@@ -56,6 +56,11 @@ test('register, verify email, then log in', async ({ page, request }) => {
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Mot de passe').fill(password)
   await page.getByRole('button', { name: 'Se connecter' }).click()
+
+  // The second step (#566): choose the email, type the six digits it brings.
+  await page.getByRole('button', { name: 'Code par email' }).click()
+  const code = await waitForSignInCode(request, email)
+  await page.getByLabel('Code reçu par email').fill(code)
 
   // Login lands on the dashboard; the sidebar shows who is signed in.
   await expect(page).toHaveURL('/dashboard')

@@ -64,6 +64,7 @@ const AUTH_GUARDS: Type<CanActivate>[] = [JwtGuard]
 const PUBLIC_ROUTES = [
   'GET /api/health',
   'GET /api/auth/registration-status',
+  'GET /api/auth/proof-of-work',
   // The previews' demo sign-in (#608): 404 outside a preview that asked for it.
   'GET /api/auth/demo-sign-in',
   'POST /api/auth/demo-sign-in',
@@ -83,6 +84,9 @@ const PUBLIC_ROUTES = [
   // Passkey sign-in (#100): it is how a session starts.
   'POST /api/auth/passkeys/authentication/options',
   'POST /api/auth/passkeys/authentication/verify',
+  // The second step after the password (#566): its token in the body.
+  'POST /api/auth/second-factor/verify',
+  'POST /api/auth/second-factor/email',
 ].sort()
 
 /**

@@ -47,6 +47,10 @@ const WITHOUT_OWNER = new Set([
   'email_verification_tokens',
   'webauthn_credentials',
   'webauthn_challenges',
+  // The second step after the password (#566).
+  'totp_factors',
+  'recovery_codes',
+  'email_sign_in_codes',
   'personal_access_tokens',
   'access_token_audit',
   'oauth_clients',

@@ -23,7 +23,7 @@ export const PRIVACY_POLICY: readonly LegalSection[] = [
     blocks: [
       {
         list: [
-          'Votre compte : nom, adresse e-mail, mot de passe (jamais en clair), clés Face ID ou d’empreinte (la partie publique seulement), appareils connectés.',
+          'Votre compte : nom, adresse e-mail, mot de passe (jamais en clair), clés Face ID ou d’empreinte (la partie publique seulement), la clé de votre app d’authentification (chiffrée) et vos codes de récupération (jamais en clair), appareils connectés.',
           'Vos finances : relevés importés, opérations, soldes, catégories, budgets, enveloppes, salaire et fiches de paie (montants, employeur chiffré), placements, cryptos (clé publique de portefeuille), contacts et sommes dues, bilans et notes.',
           'Pour la sécurité : adresse IP et page demandée dans les journaux du serveur, jamais un montant ni un libellé ; le nombre de mauvais mots de passe par adresse e-mail, 24 heures au plus.',
         ],
@@ -87,7 +87,7 @@ export const PRIVACY_POLICY: readonly LegalSection[] = [
           `Les copies de sauvegarde : jusqu’à ${BACKUP_RETENTION_MONTHS} mois après la suppression de votre compte, puis plus rien.`,
           'Les journaux du serveur : 90 jours au plus, puis effacés.',
           'Les e-mails chez Resend : 30 jours.',
-          'Une session reste ouverte 30 jours sans utilisation. Un lien de vérification vaut 24 heures, un lien de mot de passe oublié 1 heure, une invitation 7 jours. Une invitation jamais acceptée est effacée, avec le nom et l’adresse de la personne invitée, 30 jours après son expiration.',
+          'Une session reste ouverte 30 jours sans utilisation. Un lien de vérification vaut 24 heures, un lien de mot de passe oublié 1 heure, un code de connexion envoyé par e-mail 10 minutes, une invitation 7 jours. Une invitation jamais acceptée est effacée, avec le nom et l’adresse de la personne invitée, 30 jours après son expiration.',
         ],
       },
     ],
@@ -101,7 +101,7 @@ export const PRIVACY_POLICY: readonly LegalSection[] = [
         list: [
           'obtenir une copie de vos données et les emporter : Réglages › Mes données › Télécharger mes données ;',
           'les corriger : directement dans l’application (votre adresse e-mail, sur demande) ;',
-          'les effacer : Réglages › Zone dangereuse › Supprimer mon compte ;',
+          'les effacer : Réglages › Compte › Supprimer le compte ;',
           'limiter leur utilisation ou vous y opposer, retirer votre accord aux notifications.',
         ],
       },

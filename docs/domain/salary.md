@@ -1,6 +1,6 @@
 # Salary and payslips (#791)
 
-Epic #788 (PDF import). Code: `apps/api/src/payslips/`, migration `0084_payslips`, page `/salary` (`apps/web/src/components/payslips/`).
+Epic #788 (PDF import). Code: `apps/api/src/payslips/`, migration `0085_payslips`, page `/salary` (`apps/web/src/components/payslips/`).
 
 ## In short
 

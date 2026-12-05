@@ -115,6 +115,27 @@
         ]
       }
     },
+    "/api/auth/proof-of-work": {
+      "get": {
+        "operationId": "AuthController_proofOfWorkChallenge",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProofOfWorkChallengeDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/api/auth/register": {
       "post": {
         "operationId": "AuthController_register",
@@ -143,7 +164,7 @@
             }
           },
           "403": {
-            "description": "Registration is closed: an account already exists."
+            "description": "Registration is closed (an account already exists), or the proof of work is missing or invalid."
           }
         },
         "tags": [
@@ -153,6 +174,7 @@
     },
     "/api/auth/login": {
       "post": {
+        "description": "With the right password, either the session cookies (`success`), or the second step (#566): `secondFactor` holds its token and how to pass it (`POST /auth/second-factor/verify` with a code sent by email or from the app; a passkey sign-in also does).",
         "operationId": "AuthController_login",
         "parameters": [],
         "requestBody": {
@@ -171,17 +193,19 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "example": {
-                    "success": true
-                  }
+                  "$ref": "#/components/schemas/LoginResultDto"
                 }
               }
             }
+          },
+          "403": {
+            "description": "After a failed attempt from this address or for this email (15 minutes), the proof of work is missing or invalid."
           },
           "429": {
             "description": "Too many attempts from this IP, or for this address whoever sends them (#565): try again after `Retry-After` seconds. The same for an address with or without an account."
           }
         },
+        "summary": "Sign in with the password",
         "tags": [
           "Auth"
         ]
@@ -304,6 +328,9 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The proof of work is missing or invalid."
           }
         },
         "tags": [
@@ -438,6 +465,16 @@
       "post": {
         "operationId": "AuthController_resendVerification",
         "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResendVerificationDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -450,6 +487,9 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The proof of work is missing or invalid."
           }
         },
         "security": [
@@ -1053,6 +1093,264 @@
         "summary": "End a session",
         "tags": [
           "Auth"
+        ]
+      }
+    },
+    "/api/auth/second-factor/verify": {
+      "post": {
+        "description": "A code sent by email, one from the authenticator app, or a recovery code. Each works once. Five wrong codes in a row make the account wait 15 minutes (429 with `Retry-After`). Sets the same session cookies as a passkey sign-in.",
+        "operationId": "SecondFactorController_verify",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifySecondFactorDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Wrong, used or expired code; expired step (sign in again)."
+          },
+          "429": {
+            "description": ""
+          }
+        },
+        "summary": "Finish a password sign-in with a code",
+        "tags": [
+          "Second factor"
+        ]
+      }
+    },
+    "/api/auth/second-factor/email": {
+      "post": {
+        "description": "The earlier code stops working. At most one every 30 seconds: a quicker ask sends nothing.",
+        "operationId": "SecondFactorController_sendEmail",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SecondFactorTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailCodeSentDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Expired step: sign in again."
+          },
+          "429": {
+            "description": ""
+          }
+        },
+        "summary": "Send the second step’s code by email (the email chosen, or « Renvoyer »)",
+        "tags": [
+          "Second factor"
+        ]
+      }
+    },
+    "/api/auth/second-factor": {
+      "get": {
+        "operationId": "SecondFactorController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecondFactorStatusDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "The signed-in user’s second factors",
+        "tags": [
+          "Second factor"
+        ]
+      }
+    },
+    "/api/auth/second-factor/totp/setup": {
+      "post": {
+        "description": "A new secret, working once its first code is confirmed; the current app keeps working until then. Needs a fresh session: a password or passkey sign-in within the last 5 minutes.",
+        "operationId": "SecondFactorController_setupTotp",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TotpSetupDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Recent authentication required, or called with an access token."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Start adding an authenticator app",
+        "tags": [
+          "Second factor"
+        ]
+      }
+    },
+    "/api/auth/second-factor/totp/confirm": {
+      "post": {
+        "description": "It replaces the previous app. Answers the first recovery codes when the account has none left (shown once). Needs a fresh session: a password or passkey sign-in within the last 5 minutes.",
+        "operationId": "SecondFactorController_confirmTotp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TotpCodeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No app being set up, or a wrong code."
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Recent authentication required, or called with an access token."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Confirm the new authenticator app with its first code",
+        "tags": [
+          "Second factor"
+        ]
+      }
+    },
+    "/api/auth/second-factor/totp": {
+      "delete": {
+        "description": "Codes then come by email. Needs a fresh session: a password or passkey sign-in within the last 5 minutes.",
+        "operationId": "SecondFactorController_removeTotp",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Recent authentication required, or called with an access token."
+          },
+          "404": {
+            "description": "No app."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Remove the authenticator app",
+        "tags": [
+          "Second factor"
+        ]
+      }
+    },
+    "/api/auth/second-factor/recovery-codes": {
+      "post": {
+        "description": "Shown once; the previous ones stop working. Needs a fresh session: a password or passkey sign-in within the last 5 minutes.",
+        "operationId": "SecondFactorController_regenerateRecoveryCodes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodesDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Recent authentication required, or called with an access token."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Make ten new recovery codes",
+        "tags": [
+          "Second factor"
         ]
       }
     },
@@ -12983,6 +13281,39 @@
           "open"
         ]
       },
+      "ProofOfWorkChallengeDto": {
+        "type": "object",
+        "properties": {
+          "algorithm": {
+            "type": "string",
+            "enum": [
+              "SHA-256"
+            ]
+          },
+          "challenge": {
+            "type": "string",
+            "description": "SHA-256 (hex) of `salt` followed by the secret number."
+          },
+          "maxnumber": {
+            "type": "number",
+            "description": "The number is at most this."
+          },
+          "salt": {
+            "type": "string",
+            "description": "Ends with `?expires=<unix>`."
+          },
+          "signature": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "algorithm",
+          "challenge",
+          "maxnumber",
+          "salt",
+          "signature"
+        ]
+      },
       "RegisterDto": {
         "type": "object",
         "properties": {
@@ -12995,7 +13326,11 @@
           "password": {
             "type": "string",
             "minLength": 12,
-            "description": "At least 12 characters, at most 72 bytes in UTF-8."
+            "description": "At least 12 characters, at most 72 bytes in UTF-8, not in the breached-password list."
+          },
+          "proof": {
+            "type": "string",
+            "description": "Solved proof of work (base64 JSON) of a challenge from `GET /api/auth/proof-of-work`. Required on sign-up, forgotten password and resend verification, and on sign-in after a failure."
           }
         },
         "required": [
@@ -13012,12 +13347,50 @@
           },
           "password": {
             "type": "string"
+          },
+          "proof": {
+            "type": "string",
+            "description": "Solved proof of work (base64 JSON) of a challenge from `GET /api/auth/proof-of-work`. Required on sign-up, forgotten password and resend verification, and on sign-in after a failure."
           }
         },
         "required": [
           "email",
           "password"
         ]
+      },
+      "SecondFactorChallengeDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Short-lived (5 minutes): give it back with the code."
+          },
+          "passkey": {
+            "type": "boolean",
+            "description": "The account has a passkey: Face ID signs in instead."
+          },
+          "totp": {
+            "type": "boolean",
+            "description": "The account has an authenticator app."
+          }
+        },
+        "required": [
+          "token",
+          "passkey",
+          "totp"
+        ]
+      },
+      "LoginResultDto": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "secondFactor": {
+            "$ref": "#/components/schemas/SecondFactorChallengeDto"
+          }
+        }
       },
       "DemoSignInStatusDto": {
         "type": "object",
@@ -13036,6 +13409,10 @@
         "properties": {
           "email": {
             "type": "string"
+          },
+          "proof": {
+            "type": "string",
+            "description": "Solved proof of work (base64 JSON) of a challenge from `GET /api/auth/proof-of-work`. Required on sign-up, forgotten password and resend verification, and on sign-in after a failure."
           }
         },
         "required": [
@@ -13051,7 +13428,7 @@
           "password": {
             "type": "string",
             "minLength": 12,
-            "description": "At least 12 characters, at most 72 bytes in UTF-8."
+            "description": "At least 12 characters, at most 72 bytes in UTF-8, not in the breached-password list."
           },
           "revokeAccessTokens": {
             "type": "boolean",
@@ -13073,7 +13450,7 @@
           "newPassword": {
             "type": "string",
             "minLength": 12,
-            "description": "At least 12 characters, at most 72 bytes in UTF-8."
+            "description": "At least 12 characters, at most 72 bytes in UTF-8, not in the breached-password list."
           },
           "revokeAccessTokens": {
             "type": "boolean",
@@ -13096,6 +13473,15 @@
         "required": [
           "token"
         ]
+      },
+      "ResendVerificationDto": {
+        "type": "object",
+        "properties": {
+          "proof": {
+            "type": "string",
+            "description": "Solved proof of work (base64 JSON) of a challenge from `GET /api/auth/proof-of-work`. Required on sign-up, forgotten password and resend verification, and on sign-in after a failure."
+          }
+        }
       },
       "AccessTokenScope": {
         "type": "string",
@@ -13446,6 +13832,117 @@
           "expiresAt",
           "current",
           "reuseDetectedAt"
+        ]
+      },
+      "VerifySecondFactorDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "The token answered by `POST /auth/login`."
+          },
+          "code": {
+            "type": "string",
+            "description": "Six digits (sent by email or shown by the authenticator app), or a recovery code (`xxxxx-xxxxx`).",
+            "example": "042917"
+          }
+        },
+        "required": [
+          "token",
+          "code"
+        ]
+      },
+      "SecondFactorTokenDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "The token answered by `POST /auth/login`."
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "EmailCodeSentDto": {
+        "type": "object",
+        "properties": {
+          "emailSent": {
+            "type": "boolean",
+            "description": "False when one was sent less than 30 seconds ago: that one still works."
+          },
+          "demoCode": {
+            "type": "string",
+            "description": "Demo accounts on a demo database without SMTP only (the previews): the code itself."
+          }
+        },
+        "required": [
+          "emailSent"
+        ]
+      },
+      "SecondFactorStatusDto": {
+        "type": "object",
+        "properties": {
+          "passkeys": {
+            "type": "number"
+          },
+          "totp": {
+            "type": "boolean",
+            "description": "An authenticator app is set up."
+          },
+          "recoveryCodesLeft": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "passkeys",
+          "totp",
+          "recoveryCodesLeft"
+        ]
+      },
+      "TotpSetupDto": {
+        "type": "object",
+        "properties": {
+          "secret": {
+            "type": "string",
+            "description": "Base32, for typing into the app by hand."
+          },
+          "uri": {
+            "type": "string",
+            "description": "The `otpauth://` link (QR code or tap)."
+          }
+        },
+        "required": [
+          "secret",
+          "uri"
+        ]
+      },
+      "TotpCodeDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "042917"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "RecoveryCodesDto": {
+        "type": "object",
+        "properties": {
+          "recoveryCodes": {
+            "nullable": true,
+            "description": "Shown once.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "recoveryCodes"
         ]
       },
       "InvitationDto": {

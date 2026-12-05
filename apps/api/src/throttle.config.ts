@@ -20,12 +20,21 @@ export const THROTTLE_LIMITS = {
   unsubscribe: 10,
   resendVerification: 3,
   /**
+   * Proof-of-work challenges (#567): one per form shown, and a new one after
+   * each send; free to give, the work is on the asking side.
+   */
+  proofOfWork: 30,
+  /**
    * Passkeys: a sign-in or registration verification counts like a login
    * attempt; options are asked on every visit of the sign-in page (conditional
    * UI) and again on a button press, hence a little more room.
    */
   passkeyOptions: 10,
   passkeyVerify: 5,
+  /** The second step after the password (#566): a code, like a login. */
+  secondFactorVerify: 5,
+  /** « Recevoir un code par email » (#566). */
+  secondFactorEmail: 3,
   /** Token renewal — generous enough for legitimate access-token expiry. */
   refresh: 30,
   /**

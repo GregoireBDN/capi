@@ -1,4 +1,8 @@
 import {
+  BREACHED_PASSWORD_LABEL,
+  isBreachedPassword,
+} from '#/lib/proof-of-work'
+import {
   Alert,
   AlertDescription,
   Button,
@@ -82,6 +86,8 @@ export function ChangePasswordCard({ email }: { email: string }) {
         form.setError('currentPassword', {
           message: 'Mot de passe actuel incorrect.',
         })
+      } else if (isBreachedPassword(apiMessage)) {
+        form.setError('newPassword', { message: BREACHED_PASSWORD_LABEL })
       } else if (apiMessage?.includes(SAME_PASSWORD)) {
         form.setError('newPassword', {
           message: 'Choisissez un mot de passe différent de l’actuel',
@@ -179,18 +185,16 @@ export function ChangePasswordCard({ email }: { email: string }) {
               <FieldError>{errors.confirm.message}</FieldError>
             )}
           </Field>
-          <div className="flex min-h-11 items-start gap-2 py-1">
+          <div className="flex min-h-11 items-center gap-2 py-1">
             <Checkbox
               id={`${id}-tokens`}
-              className="mt-0.5"
               checked={form.watch('revokeAccessTokens')}
               onCheckedChange={(value) =>
                 form.setValue('revokeAccessTokens', value === true)
               }
             />
-            <Label htmlFor={`${id}-tokens`} className="font-normal">
-              Révoquer aussi les jetons d’accès et les applications connectées
-              (Claude, scripts)
+            <Label htmlFor={`${id}-tokens`} className="cap-trim font-normal">
+              Couper aussi Claude
             </Label>
           </div>
           {error && (

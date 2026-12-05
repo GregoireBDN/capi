@@ -35,7 +35,7 @@ What the override fixes, whatever `.env` says:
 | ------------------------------------------ | ------------------------------------------------------------------------ | ------------------------------------------------------------------- |
 | Database                                   | `finances_staging`, volume `finances-staging_db_data` (`DB_VOLUME`)      | own data; the only name the demo seed may wipe in production images |
 | `web` on `proxy`                           | aliases `capi-staging-web` and `finances-staging-web` only (`!override`) | Caddy's staging upstream, never production's                        |
-| `SMTP_HOST`                                | empty                                                                    | no email                                                            |
+| `SMTP_HOST`, `SMTP_OPTIONAL`               | empty, `true`                                                            | no email (the demo accounts are verified already, #567)             |
 | `REMOTE_MCP_ENABLED`                       | `false`                                                                  | no OAuth routes, no connector                                       |
 | `PRICE_API_ENABLED`, `WALLET_SYNC_ENABLED` | `false`                                                                  | the demo's seeded prices; no outbound call                          |
 | `APP_ENVIRONMENT` (`web`)                  | `staging`                                                                | yellow header, icons and manifest (#454), see below                 |

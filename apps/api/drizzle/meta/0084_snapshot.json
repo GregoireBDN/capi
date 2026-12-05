@@ -1,5 +1,5 @@
 {
-  "id": "6cfa6c80-e826-455a-b017-40fe4a0433aa",
+  "id": "0e3ed7bb-5f27-41e6-a04a-aeb2e42fb1a3",
   "prevId": "a5543363-b1f0-4391-b26e-54b4d4938198",
   "version": "7",
   "dialect": "postgresql",
@@ -106,6 +106,19 @@
           "type": "date",
           "primaryKey": false,
           "notNull": false
+        },
+        "second_factor_failures": {
+          "name": "second_factor_failures",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "second_factor_blocked_until": {
+          "name": "second_factor_blocked_until",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
@@ -121,7 +134,12 @@
         }
       },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "users_second_factor_failures_positive": {
+          "name": "users_second_factor_failures_positive",
+          "value": "\"users\".\"second_factor_failures\" >= 0"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.email_verification_tokens": {
@@ -946,6 +964,312 @@
       },
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.email_sign_in_codes": {
+      "name": "email_sign_in_codes",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "code_hash": {
+          "name": "code_hash",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "used_at": {
+          "name": "used_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "email_sign_in_codes_user_idx": {
+          "name": "email_sign_in_codes_user_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "email_sign_in_codes_user_id_users_id_fk": {
+          "name": "email_sign_in_codes_user_id_users_id_fk",
+          "tableFrom": "email_sign_in_codes",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "email_sign_in_codes_code_hash_hex": {
+          "name": "email_sign_in_codes_code_hash_hex",
+          "value": "\"email_sign_in_codes\".\"code_hash\" ~ '^[0-9a-f]{64}$'"
+        },
+        "email_sign_in_codes_expiry": {
+          "name": "email_sign_in_codes_expiry",
+          "value": "\"email_sign_in_codes\".\"expires_at\" > \"email_sign_in_codes\".\"created_at\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.recovery_codes": {
+      "name": "recovery_codes",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "code_hash": {
+          "name": "code_hash",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "used_at": {
+          "name": "used_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "recovery_codes_user_code_unique": {
+          "name": "recovery_codes_user_code_unique",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "code_hash",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "recovery_codes_user_id_users_id_fk": {
+          "name": "recovery_codes_user_id_users_id_fk",
+          "tableFrom": "recovery_codes",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "recovery_codes_code_hash_hex": {
+          "name": "recovery_codes_code_hash_hex",
+          "value": "\"recovery_codes\".\"code_hash\" ~ '^[0-9a-f]{64}$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.totp_factors": {
+      "name": "totp_factors",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "secret": {
+          "name": "secret",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "confirmed_at": {
+          "name": "confirmed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_used_step": {
+          "name": "last_used_step",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "totp_factors_one_confirmed": {
+          "name": "totp_factors_one_confirmed",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"totp_factors\".\"confirmed_at\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "totp_factors_one_pending": {
+          "name": "totp_factors_one_pending",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"totp_factors\".\"confirmed_at\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "totp_factors_user_id_users_id_fk": {
+          "name": "totp_factors_user_id_users_id_fk",
+          "tableFrom": "totp_factors",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "totp_factors_used_once_confirmed": {
+          "name": "totp_factors_used_once_confirmed",
+          "value": "\"totp_factors\".\"last_used_step\" is null or (\"totp_factors\".\"confirmed_at\" is not null and \"totp_factors\".\"last_used_step\" >= 0)"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.oauth_audit": {
@@ -10157,200 +10481,6 @@
         "friend_notices_subject": {
           "name": "friend_notices_subject",
           "value": "case\n        when \"friend_notices\".\"kind\" in ('link_requested', 'link_accepted', 'invitation_accepted')\n          then \"friend_notices\".\"link_id\" is not null and \"friend_notices\".\"claim_id\" is null and \"friend_notices\".\"budget_id\" is null\n        when \"friend_notices\".\"kind\" in ('shared_expense_added', 'shared_expense_disputed', 'friend_repaid')\n          then \"friend_notices\".\"link_id\" is not null and \"friend_notices\".\"claim_id\" is not null and \"friend_notices\".\"budget_id\" is null\n        else \"friend_notices\".\"link_id\" is null and \"friend_notices\".\"claim_id\" is null and \"friend_notices\".\"budget_id\" is not null\n      end"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.payslips": {
-      "name": "payslips",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "app_user_id()"
-        },
-        "pay_month": {
-          "name": "pay_month",
-          "type": "varchar(7)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "employer": {
-          "name": "employer",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "employer_hash": {
-          "name": "employer_hash",
-          "type": "char(64)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "gross_cents": {
-          "name": "gross_cents",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "net_before_tax_cents": {
-          "name": "net_before_tax_cents",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "income_tax_cents": {
-          "name": "income_tax_cents",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "net_paid_cents": {
-          "name": "net_paid_cents",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "net_taxable_cents": {
-          "name": "net_taxable_cents",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "paid_on": {
-          "name": "paid_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "transaction_id": {
-          "name": "transaction_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "payslips_transaction_unique": {
-          "name": "payslips_transaction_unique",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "transaction_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"payslips\".\"transaction_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "payslips_user_id_users_id_fk": {
-          "name": "payslips_user_id_users_id_fk",
-          "tableFrom": "payslips",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "payslips_transaction_id_transactions_id_fk": {
-          "name": "payslips_transaction_id_transactions_id_fk",
-          "tableFrom": "payslips",
-          "tableTo": "transactions",
-          "columnsFrom": [
-            "transaction_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "payslips_id_owner_unique": {
-          "name": "payslips_id_owner_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "user_id"
-          ]
-        },
-        "payslips_employer_month_unique": {
-          "name": "payslips_employer_month_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "user_id",
-            "employer_hash",
-            "pay_month"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "payslips_pay_month_format": {
-          "name": "payslips_pay_month_format",
-          "value": "\"payslips\".\"pay_month\" ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'"
-        },
-        "payslips_gross_positive": {
-          "name": "payslips_gross_positive",
-          "value": "\"payslips\".\"gross_cents\" > 0"
-        },
-        "payslips_amounts_not_negative": {
-          "name": "payslips_amounts_not_negative",
-          "value": "\"payslips\".\"net_before_tax_cents\" >= 0 and \"payslips\".\"income_tax_cents\" >= 0 and \"payslips\".\"net_paid_cents\" >= 0 and \"payslips\".\"net_taxable_cents\" >= 0"
-        },
-        "payslips_net_within_gross": {
-          "name": "payslips_net_within_gross",
-          "value": "\"payslips\".\"net_paid_cents\" <= \"payslips\".\"gross_cents\" and \"payslips\".\"net_before_tax_cents\" <= \"payslips\".\"gross_cents\""
-        },
-        "payslips_tax_within_net": {
-          "name": "payslips_tax_within_net",
-          "value": "\"payslips\".\"income_tax_cents\" <= \"payslips\".\"net_before_tax_cents\""
-        },
-        "payslips_paid_near_month": {
-          "name": "payslips_paid_near_month",
-          "value": "case when \"payslips\".\"pay_month\" ~ '^[0-9]{4}-(0[1-9]|1[0-2])$' then \"payslips\".\"paid_on\" >= make_date(left(\"payslips\".\"pay_month\", 4)::int, right(\"payslips\".\"pay_month\", 2)::int, 1) - 31 and \"payslips\".\"paid_on\" < make_date(left(\"payslips\".\"pay_month\", 4)::int, right(\"payslips\".\"pay_month\", 2)::int, 1) + interval '3 months' end"
         }
       },
       "isRLSEnabled": false

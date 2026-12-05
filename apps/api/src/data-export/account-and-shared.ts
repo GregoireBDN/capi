@@ -50,6 +50,20 @@ export function extraFiles(now: Date): ExtraFile[] {
          order by created_at`,
     },
     {
+      // The second step after the password (#566): which ways, never a
+      // secret or a code.
+      path: 'compte/deuxieme-etape.csv',
+      tables: ['totp_factors', 'recovery_codes'],
+      query: sql`
+        select 'app' as kind, created_at::text, confirmed_at::text as since,
+               null::text as used_at
+          from totp_factors where user_id = ${ME}
+        union all
+        select 'recovery_code', created_at::text, null, used_at::text
+          from recovery_codes where user_id = ${ME}
+         order by 2`,
+    },
+    {
       // Sessions still open, one per refresh-token family (#217).
       path: 'compte/sessions.csv',
       tables: ['refresh_tokens'],
@@ -253,6 +267,7 @@ export const NOT_EXPORTED: Record<string, string> = {
   password_reset_tokens: 'one-time code hashes, valid one hour',
   email_verification_tokens: 'one-time code hashes',
   webauthn_challenges: 'one-time passkey challenges, valid minutes',
+  email_sign_in_codes: 'one-time code hashes, valid ten minutes (#566)',
   oauth_authorization_codes: 'one-time code hashes, valid minutes',
   oauth_tokens: 'token hashes; the grant is in compte/claude.csv',
   password_sign_in_attempts:

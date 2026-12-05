@@ -1,10 +1,12 @@
+import { signInWithProof, useProofOfWork } from '#/lib/proof-of-work'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { KeyRoundIcon, X } from 'lucide-react'
 import { FaceIdIcon } from './FaceIdIcon'
-import { authControllerLogin } from '#/api'
+import { SecondFactorStep } from './SecondFactorStep'
+import type { SecondFactorChallengeDto } from '#/api/types.gen'
 import {
   isRateLimited,
   rateLimitMessage,
@@ -56,11 +58,17 @@ export function LoginForm({
   const [view, setView] = useState<'passkey' | 'password'>('passkey')
   const [passkeyAvailable, setPasskeyAvailable] = useState(false)
   const [passkeyPending, setPasskeyPending] = useState(false)
+  /** The second step after the right password (#566). */
+  const [challenge, setChallenge] = useState<SecondFactorChallengeDto | null>(
+    null,
+  )
   const navigate = useNavigate()
   const { refresh } = useAuth()
   /** False once unmounted: late ceremony results are then ignored. */
   const mounted = useRef(true)
 
+  // The anti-bot check (#567), solved while the form is filled.
+  const proof = useProofOfWork()
   const hydrated = useHydrated()
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
@@ -127,7 +135,7 @@ export function LoginForm({
 
   async function onSubmit(values: LoginValues) {
     setError(null)
-    const res = await authControllerLogin({ body: values, throwOnError: false })
+    const res = await signInWithProof(values, proof.ready())
     if (res.error) {
       if (isRateLimited(res.response)) {
         setError(rateLimitMessage(res.response))
@@ -147,6 +155,15 @@ export function LoginForm({
       return
     }
     cancelPasskeyCeremony()
+    if (res.data?.secondFactor) {
+      setChallenge(res.data.secondFactor)
+      return
+    }
+    await afterPassword()
+  }
+
+  /** Signed in with the password (and its second step, #566). */
+  async function afterPassword() {
     if (onPasskeyOffer && (await shouldOfferPasskey())) {
       await refresh()
       onPasskeyOffer()
@@ -163,6 +180,20 @@ export function LoginForm({
       </AlertAction>
     </Alert>
   )
+
+  if (challenge) {
+    return (
+      <SecondFactorStep
+        challenge={challenge}
+        onSignedIn={afterPassword}
+        onRestart={() => {
+          setChallenge(null)
+          setView('password')
+          setError('Reconnectez-vous : l’étape a expiré.')
+        }}
+      />
+    )
+  }
 
   return (
     <div className="space-y-3">

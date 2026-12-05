@@ -2019,12 +2019,7 @@ describe('TransactionsPage', () => {
       const sheet = await screen.findByRole('dialog', {
         name: 'Ajouter un revenu',
       })
-      // Category, amount, then the details.
-      await user.click(
-        within(
-          within(sheet).getByRole('radiogroup', { name: 'Catégorie' }),
-        ).getByRole('radio', { name: salary.name }),
-      )
+      // Amount, category, then the details.
       await user.type(within(sheet).getByLabelText('Montant'), '300')
       // The kind sets the sign, shown on the amount.
       expect(
@@ -2033,6 +2028,11 @@ describe('TransactionsPage', () => {
         }),
       ).toHaveTextContent('+')
       await user.click(within(sheet).getByRole('button', { name: 'Suivant' }))
+      await user.click(
+        within(
+          within(sheet).getByRole('radiogroup', { name: 'Catégorie' }),
+        ).getByRole('radio', { name: salary.name }),
+      )
       // The label and the rest in « Options » (#398).
       await user.click(
         within(sheet).getByRole('button', { name: /^\d\. Options/ }),

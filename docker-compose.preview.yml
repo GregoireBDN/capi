@@ -30,6 +30,7 @@ services:
       # Set from the settings panel (preview.sh), `true` or `false`.
       DEMO_AUTO_SIGN_IN: ${PREVIEW_AUTO_SIGN_IN:-true}
       SMTP_HOST: ''
+      SMTP_OPTIONAL: 'true'
       REMOTE_MCP_ENABLED: 'false'
       PRICE_API_ENABLED: 'false'
       WALLET_SYNC_ENABLED: 'false'
@@ -40,6 +41,7 @@ services:
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/finances_preview_staging
       DEMO_STAGING_DATABASE: finances_preview_staging
       SMTP_HOST: ''
+      SMTP_OPTIONAL: 'true'
       REMOTE_MCP_ENABLED: 'false'
       PRICE_API_ENABLED: 'false'
       WALLET_SYNC_ENABLED: 'false'

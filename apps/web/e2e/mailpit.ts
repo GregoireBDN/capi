@@ -10,6 +10,7 @@ interface MailpitAddress {
 
 interface MailpitMessage {
   To: MailpitAddress[]
+  Subject: string
   Content: { Body: string }
 }
 
@@ -58,6 +59,32 @@ export async function waitForEmailLink(
   throw new Error(
     `No email to ${recipient} containing a "${path}" link arrived in time`,
   )
+}
+
+/**
+ * Polls Mailpit until a sign-in code (#566) reaches `recipient`; the
+ * subject starts with the six digits.
+ */
+export async function waitForSignInCode(
+  request: APIRequestContext,
+  recipient: string,
+): Promise<string> {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const res = await request.get(`${MAILPIT_URL}/api/v1/messages`)
+    if (res.ok()) {
+      const payload = (await res.json()) as
+        | MailpitMessage[]
+        | { messages: MailpitMessage[] }
+      const messages = Array.isArray(payload) ? payload : payload.messages
+      for (const message of messages) {
+        if (!addressOf(message).includes(recipient)) continue
+        const code = /^(\d{6}) /.exec(message.Subject)
+        if (code?.[1]) return code[1]
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500))
+  }
+  throw new Error(`No sign-in code reached ${recipient} in time`)
 }
 
 /** Removes all stored messages so a test starts from a clean inbox. */

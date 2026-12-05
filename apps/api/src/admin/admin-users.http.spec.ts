@@ -1,3 +1,4 @@
+import { withProofOfWork } from '#/auth/proof-of-work/proof-of-work.testing'
 import fastifyCookie from '@fastify/cookie'
 import { ValidationPipe } from '@nestjs/common'
 import { JwtService } from '@nestjs/jwt'
@@ -110,16 +111,19 @@ describe.skipIf(!process.env.DATABASE_URL)('Admin users (HTTP)', () => {
     }: { cookie?: string; bearer?: string; payload?: object } = {},
   ) {
     ipCounter += 1
-    return app.inject({
-      method,
-      url,
-      remoteAddress: `198.51.100.${(ipCounter % 250) + 1}`,
-      headers: {
-        ...(cookie ? { cookie } : {}),
-        ...(bearer ? { authorization: `Bearer ${bearer}` } : {}),
-      },
-      payload,
-    })
+    const remoteAddress = `198.51.100.${(ipCounter % 250) + 1}`
+    return withProofOfWork(app, url, payload).then((body) =>
+      app.inject({
+        method,
+        url,
+        remoteAddress,
+        headers: {
+          ...(cookie ? { cookie } : {}),
+          ...(bearer ? { authorization: `Bearer ${bearer}` } : {}),
+        },
+        payload: body,
+      }),
+    )
   }
 
   /** A session cookie; `fresh: false` signed in an hour ago. */
@@ -142,12 +146,14 @@ describe.skipIf(!process.env.DATABASE_URL)('Admin users (HTTP)', () => {
               name: 'Admin Test',
               passwordHash,
               role: 'admin',
+              emailVerifiedAt: new Date(),
             },
             {
               ...acceptedTerms(),
               email: 'user@example.test',
               name: 'User Test',
               passwordHash,
+              emailVerifiedAt: new Date(),
             },
           ])
           .returning({ id: usersTable.id })

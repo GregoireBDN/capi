@@ -11,6 +11,11 @@ export type SecurityEvent =
   | { kind: 'new_sign_in'; device: string | null }
   | { kind: 'passkey_added' }
   | { kind: 'passkey_removed' }
+  // #566: the authenticator app and the recovery codes.
+  | { kind: 'totp_added' }
+  | { kind: 'totp_removed' }
+  | { kind: 'recovery_codes_renewed' }
+  | { kind: 'recovery_code_used' }
   | { kind: 'password_changed' }
   | { kind: 'access_token_created' }
   | { kind: 'connection_approved' }
