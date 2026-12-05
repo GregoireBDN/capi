@@ -44,6 +44,7 @@ const base: TransactionDto = {
   expectedOn: null,
   prepaidItemId: null,
   prepaidTermMonths: null,
+  recurringItem: null,
   envelopeId: null,
   envelopeAmountCents: null,
   originalAmountCents: null,
@@ -163,6 +164,9 @@ describe('editBody (#435)', () => {
     expect(bodyOf(split, {}, { splits: [] })).toEqual({ split: null })
     expect(bodyOf(base, {}, { prepaidTermMonths: 12 })).toEqual({
       prepaidTermMonths: 12,
+    })
+    expect(bodyOf(base, {}, { recurringCadence: 'monthly' })).toEqual({
+      recurringCadence: 'monthly',
     })
     expect(bodyOf(base, {}, { restoreBank: true })).toEqual({
       restoreBankValues: true,
@@ -306,6 +310,15 @@ describe('undoBody (#435)', () => {
   it('cannot undo the bank values put back or a prepaid item declared', () => {
     expect(undoBody(base, { restoreBankValues: true }, base)).toBeNull()
     expect(undoBody(base, { prepaidTermMonths: 12 }, base)).toBeNull()
+    // Following a series has no undo; stopping does (#784).
+    expect(undoBody(base, { recurringCadence: 'monthly' }, base)).toBeNull()
+    const followed: TransactionDto = {
+      ...base,
+      recurringItem: { id: 'ri1', name: 'PayPal', cadence: 'monthly' },
+    }
+    expect(undoBody(followed, { recurringCadence: null }, base)).toEqual({
+      recurringCadence: 'monthly',
+    })
     const prepaid = { ...base, prepaidItemId: 'x', prepaidTermMonths: 12 }
     expect(undoBody(prepaid, { prepaidTermMonths: 24 }, prepaid)).toEqual({
       prepaidTermMonths: 12,

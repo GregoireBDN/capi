@@ -1,19 +1,23 @@
-import { Card, CardContent, cn } from '@capi/ui'
-import { ChevronDownIcon, ChevronRightIcon } from 'lucide-react'
+import { cn, CountPill } from '@capi/ui'
+import {
+  BanIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  TriangleAlertIcon,
+} from 'lucide-react'
 import type { RecurringItemDto } from '#/api/types.gen'
-import { RecurringAvatar } from './RecurringAvatar'
-import { formatCents } from '#/lib/money'
-import { plural } from '#/lib/plural'
 import { ROW_BUTTON, ROW_LIST } from '#/lib/row-list'
-import { formatDayMonth } from './format'
-import { ChargedAfterEndBadge } from './RecurringList'
+import { formatChargedAfterEnd, formatDayMonth, formatEnd } from './format'
+import { RecurringAvatar } from './RecurringAvatar'
+import { RowAmount } from './RecurringList'
 
 /**
- * « Abonnements résiliés » (#270): confirmed items cancelled as of today,
- * out of the totals and the forecast. Collapsed by default, open when one
- * was charged after its end date; hidden when there are none. Each row
- * shows the end date, the last charge and the yearly cost before the end,
- * and opens the editor (« Réactiver »).
+ * « Résiliés » (#270, made calmer by #784): confirmed items cancelled as of
+ * today, out of the totals and the forecast. Collapsed by default, open
+ * when one was charged after its end date; hidden when there are none. Each
+ * row keeps to one line under its name (#545): the amount struck through,
+ * ⊘ and the end date, a warning icon when it was charged after its end; the
+ * words are in the editor (« Réactiver »).
  */
 export function EndedSection({
   items,
@@ -27,65 +31,93 @@ export function EndedSection({
   if (items.length === 0) return null
   const charged = items.some((item) => item.chargedAfterEnd !== null)
   return (
-    <Card size="sm" className="min-w-0">
-      <details className="group space-y-3" open={charged}>
-        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
-          <ChevronRightIcon
-            aria-hidden="true"
-            className="text-muted-foreground size-4 shrink-0 group-open:hidden"
-          />
-          <ChevronDownIcon
-            aria-hidden="true"
-            className="text-muted-foreground hidden size-4 shrink-0 group-open:block"
-          />
-          <h3 className="min-w-0 flex-1 font-semibold">Abonnements résiliés</h3>
-          <span className="text-muted-foreground shrink-0 text-sm">
-            {plural(items.length, 'élément')}
-          </span>
-        </summary>
-        <CardContent>
-          <ul className={ROW_LIST}>
-            {items.map((item) => (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  onClick={() => onEdit(item)}
-                  aria-label={`Modifier ${item.name}`}
-                  className={cn(
-                    ROW_BUTTON,
-                    'flex min-w-0 items-center gap-3 p-3',
-                  )}
-                >
+    <CollapsedSection
+      title="Résiliés"
+      count={items.length}
+      countLabel="abonnements résiliés"
+      open={charged}
+    >
+      <ul className={ROW_LIST}>
+        {items.map((item) => {
+          const warning = formatChargedAfterEnd(item, today)
+          return (
+            <li key={item.id}>
+              <button
+                type="button"
+                onClick={() => onEdit(item)}
+                aria-label={`Modifier ${item.name}`}
+                className={cn(
+                  ROW_BUTTON,
+                  'flex min-w-0 items-center gap-3 px-3 py-2',
+                )}
+              >
+                <span className="opacity-60 grayscale">
                   <RecurringAvatar item={item} today={today} />
-                  <span className="min-w-0 flex-1 space-y-0.5">
-                    <span className="flex flex-wrap items-baseline justify-between gap-x-2">
-                      <span className="min-w-[7rem] flex-1 font-medium break-words">
-                        {item.name}
-                      </span>
-                      <span className="text-muted-foreground ml-auto text-sm whitespace-nowrap tabular-nums">
-                        {formatCents(item.yearlyCostCents)} / an avant la fin
-                      </span>
+                </span>
+                <span className="min-w-0 flex-1 space-y-0.5">
+                  <span className="flex items-baseline gap-x-2">
+                    <span className="min-w-0 flex-1 truncate font-medium">
+                      {item.name}
                     </span>
-                    <span className="text-muted-foreground block text-xs">
-                      Fin le {formatDayMonth(item.endedOn!, today)} · dernier
-                      prélèvement le {formatDayMonth(item.lastSeenDate, today)}
+                    <s className="text-muted-foreground shrink-0 text-right font-semibold whitespace-nowrap tabular-nums">
+                      <RowAmount item={item} credit={false} />
+                    </s>
+                  </span>
+                  <span className="text-muted-foreground flex items-center gap-1.5 text-xs [&_svg]:size-3.5">
+                    <BanIcon aria-hidden="true" className="shrink-0" />
+                    <span className="sr-only">{formatEnd(item, today)}</span>
+                    <span aria-hidden="true" className="min-w-0 truncate">
+                      {formatDayMonth(item.endedOn!, today)}
                     </span>
-                    {item.chargedAfterEnd && (
-                      <span className="flex flex-wrap gap-1.5 pt-1">
-                        <ChargedAfterEndBadge item={item} today={today} />
+                    {warning && (
+                      <span className="text-warning-foreground dark:text-warning ml-auto flex shrink-0 items-center">
+                        <TriangleAlertIcon aria-hidden="true" />
+                        <span className="sr-only">{warning}</span>
                       </span>
                     )}
                   </span>
-                  <ChevronRightIcon
-                    aria-hidden="true"
-                    className="text-muted-foreground mt-1 size-4 shrink-0"
-                  />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </CardContent>
-      </details>
-    </Card>
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </CollapsedSection>
+  )
+}
+
+/**
+ * A section folded under its heading line: chevron, title and count (#784). Shared by
+ * « Résiliés » and « Ignorés ».
+ */
+export function CollapsedSection({
+  title,
+  count,
+  countLabel,
+  open = false,
+  children,
+}: {
+  title: string
+  count: number
+  countLabel: string
+  open?: boolean
+  children: React.ReactNode
+}) {
+  return (
+    <details className="group min-w-0 space-y-2" open={open}>
+      <summary className="-mx-1 flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-1 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
+        <ChevronRightIcon
+          aria-hidden="true"
+          className="text-muted-foreground size-4 shrink-0 group-open:hidden"
+        />
+        <ChevronDownIcon
+          aria-hidden="true"
+          className="text-muted-foreground hidden size-4 shrink-0 group-open:block"
+        />
+        <h3 className="min-w-0 flex-1 truncate font-semibold">{title}</h3>
+        <CountPill value={count} label={countLabel} />
+      </summary>
+      {children}
+    </details>
   )
 }

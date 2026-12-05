@@ -207,6 +207,25 @@ describe.skipIf(!process.env.DATABASE_URL)(
       })
     })
 
+    it('follows an expense as a monthly charge, then stops following it (#784)', async () => {
+      await withFixture(async ({ edits, bankRow }) => {
+        const id = await bankRow(-1_499, 'PRLV SEPA PAYPAL EUROPE', 'expense')
+
+        const followed = await edits.save(
+          id,
+          { recurringCadence: 'monthly' },
+          NOW,
+        )
+        expect(followed.recurringItem).toMatchObject({
+          name: 'PayPal 14,99 €',
+          cadence: 'monthly',
+        })
+
+        const stopped = await edits.save(id, { recurringCadence: null }, NOW)
+        expect(stopped.recurringItem).toBeNull()
+      })
+    })
+
     it('leaves everything unchanged when a later change is refused', async () => {
       await withFixture(async ({ tx, edits, expense, outings, snapshot }) => {
         const id = await expense(6_000)

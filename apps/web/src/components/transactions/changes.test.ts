@@ -41,6 +41,7 @@ function tx(overrides: Partial<TransactionDto> = {}): TransactionDto {
     expectedOn: null,
     prepaidItemId: null,
     prepaidTermMonths: null,
+    recurringItem: null,
     envelopeId: null,
     envelopeAmountCents: null,
     originalAmountCents: null,

@@ -32,13 +32,15 @@ import {
   recurringListQuery,
 } from './queries'
 import { AddPrepaidSheet } from './AddPrepaidSheet'
-import { EndedSection } from './EndedSection'
+import { CollapsedSection, EndedSection } from './EndedSection'
+import { RecurringAvatar } from './RecurringAvatar'
 import { EndRecurringSheet } from './EndRecurringSheet'
 import { RecurringEditor } from './RecurringEditor'
 import { monthlyShare, RecurringList } from './RecurringList'
 import { RenewalReminders } from './RenewalReminders'
 import { SECTION_COLORS } from './SectionTiles'
 import { countedItems, RecurringSummary } from './RecurringSummary'
+import { UnfollowedSection } from './UnfollowedSection'
 import { SuggestionsSection } from './SuggestionsSection'
 
 function PageSkeleton() {
@@ -217,6 +219,8 @@ export function SubscriptionsPage() {
             />
           )}
 
+          <UnfollowedSection today={today} />
+
           {confirmedCount > 0 && (
             <section aria-label="Opérations récurrentes" className="space-y-5">
               <RecurringList
@@ -259,28 +263,34 @@ export function SubscriptionsPage() {
           />
 
           {groups.dismissed.length > 0 && (
-            <details className="group">
-              <summary className="text-muted-foreground cursor-pointer text-sm">
-                {plural(
-                  groups.dismissed.length,
-                  'élément ignoré',
-                  'éléments ignorés',
-                )}
-              </summary>
-              <ul className={cn('mt-2', ROW_LIST)}>
+            <CollapsedSection
+              title="Ignorés"
+              count={groups.dismissed.length}
+              countLabel="éléments ignorés"
+            >
+              <ul className={ROW_LIST}>
                 {groups.dismissed.map((item) => (
                   <li key={item.id}>
                     <button
                       type="button"
-                      className={cn(ROW_BUTTON, 'truncate p-3 text-sm')}
+                      aria-label={`Modifier ${item.name}`}
+                      className={cn(
+                        ROW_BUTTON,
+                        'flex min-w-0 items-center gap-3 px-3 py-2',
+                      )}
                       onClick={() => setEditing(item)}
                     >
-                      {item.name}
+                      <span className="opacity-60 grayscale">
+                        <RecurringAvatar item={item} today={today} />
+                      </span>
+                      <span className="text-muted-foreground min-w-0 flex-1 truncate">
+                        {item.name}
+                      </span>
                     </button>
                   </li>
                 ))}
               </ul>
-            </details>
+            </CollapsedSection>
           )}
         </>
       )}
