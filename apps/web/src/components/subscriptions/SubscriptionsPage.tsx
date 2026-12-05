@@ -165,28 +165,20 @@ export function SubscriptionsPage() {
       {empty && (
         <EmptyState
           icon={searching ? <Spinner /> : <RepeatIcon />}
-          title={
-            searching
-              ? 'Recherche des opérations récurrentes…'
-              : 'Aucune opération récurrente trouvée'
-          }
-          description={
-            searching
-              ? undefined
-              : 'Il faut quelques mois d’opérations pour repérer loyer, abonnements ou salaire. L’analyse se relance à chaque import.'
-          }
+          tone="var(--chart-7)"
+          title={searching ? 'Recherche en cours…' : 'Pas encore d’abonnement'}
           actions={
             searching ? undefined : (
               <>
-                <Button asChild>
+                <Button asChild size="lg">
                   <Link to={ROUTES.import}>
                     <FileUpIcon aria-hidden />
                     Importer un relevé
                   </Link>
                 </Button>
                 <Button
-                  outline
-                  variant="secondary"
+                  ghost
+                  size="sm"
                   iconStart={<ScanSearchIcon />}
                   onClick={() => detect.mutate({ automatic: false })}
                 >

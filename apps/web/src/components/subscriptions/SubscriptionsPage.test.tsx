@@ -751,7 +751,7 @@ describe('SubscriptionsPage', () => {
     renderPage()
 
     expect(
-      await screen.findByText('Aucune opération récurrente trouvée'),
+      await screen.findByText('Pas encore d’abonnement'),
     ).toBeInTheDocument()
     // Once, and quietly.
     expect(api.recurringControllerDetect).toHaveBeenCalledTimes(1)
