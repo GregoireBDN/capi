@@ -15,6 +15,7 @@ import {
 } from '#/database/schema'
 import { bankRows } from '#/transactions/testing/bank-rows'
 import type { CreatePayslipDto } from './dto/payslip.dto'
+import { makePayslipPdf } from './testing/payslip-pdf-fixture'
 import { payslipEmployerHash, PayslipsService } from './payslips.service'
 
 /**
@@ -354,6 +355,65 @@ describe.skipIf(!process.env.DATABASE_URL)('payslips (#791)', () => {
         await service.create({ ...NOVEMBER, transactionId: pay })
         await service.create({ ...NOVEMBER, employer: 'Autre Employeur' })
         expect(await income()).toBe(before)
+      })
+    })
+  })
+  describe('reading a payslip PDF (#792)', () => {
+    it('reads the fields, previews them and writes nothing', async () => {
+      await inRollback(async ({ tx, service, bank }) => {
+        const pay = await bank(238_571, '2026-03-31')
+        const result = await service.readPdf(makePayslipPdf())
+        expect(result.payslip).toEqual({
+          payMonth: '2026-03',
+          employer: 'ACME CONSEIL',
+          grossCents: 321_045,
+          netBeforeTaxCents: 249_812,
+          incomeTaxCents: 11_241,
+          netPaidCents: 238_571,
+          netTaxableCents: 260_133,
+          paidOn: '2026-03-31',
+        })
+        expect(result.preview).toMatchObject({
+          existingId: null,
+          warnings: [],
+          proposedTransaction: { id: pay },
+        })
+        expect(await tx.select().from(payslipsTable)).toEqual([])
+      })
+    })
+
+    it('flags a payslip whose sums do not add up', async () => {
+      await inRollback(async ({ service }) => {
+        const result = await service.readPdf(
+          makePayslipPdf({ netPaid: '2 300.00' }),
+        )
+        expect(result.preview?.warnings).toContain('net_does_not_add_up')
+      })
+    })
+
+    it('returns fields that break a payslip rule without a preview', async () => {
+      await inRollback(async ({ service }) => {
+        const result = await service.readPdf(
+          makePayslipPdf({ netPaid: '9 999.99' }),
+        )
+        expect(result.payslip.netPaidCents).toBe(999_999)
+        expect(result.preview).toBeNull()
+      })
+    })
+
+    it('refuses an unknown layout with the hint to go through Claude', async () => {
+      await inRollback(async ({ service }) => {
+        await expect(
+          service.readPdf(makePayslipPdf({ without: 'index' })),
+        ).rejects.toThrow(/Unrecognised payslip format.*Claude/)
+      })
+    })
+
+    it('refuses a file that is not a PDF', async () => {
+      await inRollback(async ({ service }) => {
+        await expect(
+          service.readPdf(Buffer.from('Date;Libellé\n')),
+        ).rejects.toThrow('Not a PDF')
       })
     })
   })

@@ -4,6 +4,7 @@ import {
   payslipsControllerCreate,
   payslipsControllerList,
   payslipsControllerPreview,
+  payslipsControllerRead,
   payslipsControllerRemove,
   payslipsControllerUpdate,
 } from '#/api'
@@ -41,6 +42,25 @@ export function payslipsQuery(year?: number) {
 
 export function previewPayslip(body: PayslipInputDto) {
   return unwrap(payslipsControllerPreview({ body, throwOnError: false }))
+}
+
+/** Reads a payslip PDF on the server (#792): its fields and their preview. */
+export function readPayslipPdf(file: File) {
+  return unwrap(payslipsControllerRead({ body: { file }, throwOnError: false }))
+}
+
+/** A French message for a payslip PDF that could not be read. */
+export function payslipPdfErrorMessage(error: unknown): string {
+  if (error instanceof ApiRequestError && error.status === 400) {
+    if (error.apiMessage?.startsWith('Unrecognised payslip format')) {
+      return 'Fiche pas encore reconnue : donnez-la à Claude.'
+    }
+    return 'PDF illisible.'
+  }
+  if (error instanceof ApiRequestError && error.status === 413) {
+    return 'PDF trop lourd (5 Mo au plus).'
+  }
+  return 'Impossible de lire le PDF.'
 }
 
 export function createPayslip(body: CreatePayslipDto) {

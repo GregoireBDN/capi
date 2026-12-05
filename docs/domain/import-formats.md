@@ -23,6 +23,8 @@ The CIC « Relevé et informations bancaires » PDF, read **on the server**: not
 - **Source** `cic_pdf` (migration `0084`). The PDF's labels are shorter than the CSV's (no reference at the end), so the same operations imported from the CSV and the PDF are **probable duplicates** (« À confirmer », same day, amount and balance), never exact ones; re-importing the same PDF finds every row already imported.
 - Specs on synthetic PDFs only (`imports/testing/cic-pdf-fixture.ts`, `make-pdf.ts`); never a real statement in the repo.
 
+A **payslip** PDF is not a bank import: it goes through « Salaire › Lire le PDF » (`POST /api/payslips/read`, #792), on the same text reader ([salary.md](salary.md#reading-the-payslip-pdf-792)).
+
 ## Standard cash format
 
 For checking and savings accounts: what Claude writes, and what the owner can write by hand.
