@@ -92,7 +92,7 @@ describe('AuthController demo sign-in', () => {
     header: vi.fn(() => reply),
     send: vi.fn(() => Promise.resolve(reply)),
   }
-  const controller = new AuthController(authService as never)
+  const controller = new AuthController(authService as never, {} as never)
 
   beforeEach(() => {
     vi.clearAllMocks()

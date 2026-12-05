@@ -35,7 +35,7 @@ describe('AuthController registration lock', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
-    controller = new AuthController(authService as unknown as AuthService)
+    controller = new AuthController(authService as unknown as AuthService, {} as never)
   })
 
   it('reports registration as open while no account exists', async () => {
@@ -100,7 +100,7 @@ describe('AuthController session cookies', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
-    controller = new AuthController(authService as unknown as AuthService)
+    controller = new AuthController(authService as unknown as AuthService, {} as never)
   })
 
   it('rotates the refresh cookie at path / (visible to the web SSR guard) and clears the legacy /api/auth one', async () => {
@@ -176,7 +176,7 @@ describe('AuthController session cookies', () => {
 describe('AuthController me', () => {
   it('answers 401 when the token outlives its user', async () => {
     authService.getUser.mockResolvedValue(undefined)
-    const controller = new AuthController(authService as unknown as AuthService)
+    const controller = new AuthController(authService as unknown as AuthService, {} as never)
     const req = { user: { sub: 'gone' } } as unknown as FastifyRequest
     await expect(controller.me(req)).rejects.toBeInstanceOf(
       UnauthorizedException,

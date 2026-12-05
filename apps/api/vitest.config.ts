@@ -15,7 +15,8 @@ const ALONE = ['src/app.isolation.spec.ts']
 const shared = {
   globals: true,
   environment: 'node',
-  env: { DATABASE_URL: testDatabaseUrl },
+  // Specs sign in users without a second factor; the #566 specs turn it on.
+  env: { DATABASE_URL: testDatabaseUrl, SECOND_FACTOR_REQUIRED: 'false' },
 } as const
 
 export default defineConfig({

@@ -12,6 +12,7 @@ import {
   withTimeout,
 } from './smtp-errors'
 import { InvitationEmail } from './templates/invitation'
+import { SignInCodeEmail } from './templates/sign-in-code'
 import { ResetPasswordEmail } from './templates/reset-password'
 import { TestEmail } from './templates/test-email'
 import { VerifyEmail } from './templates/verify-email'
@@ -28,6 +29,7 @@ export type EmailKind =
   | 'welcome'
   | 'test'
   | 'notification'
+  | 'sign-in-code'
 
 /** One email: its subject and its React Email template. */
 export interface EmailTemplate {
@@ -208,6 +210,14 @@ export class EmailService {
         ? `${invitedBy} vous invite sur Capi`
         : 'Votre invitation sur Capi',
       element: InvitationEmail({ signUpUrl, invitedBy, name }),
+    })
+  }
+
+  /** The second step of a password sign-in (#566). */
+  async sendSignInCode(to: string, code: string): Promise<void> {
+    await this.sendMail('sign-in-code', to, {
+      subject: `${code} est votre code Capi`,
+      element: SignInCodeEmail({ code }),
     })
   }
 

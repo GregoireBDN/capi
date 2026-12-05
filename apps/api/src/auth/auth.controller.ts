@@ -48,6 +48,9 @@ import {
   readRefreshCookie,
   setSessionCookies,
 } from '#/auth/session-cookies'
+import { secondStepRequired } from '#/auth/second-factor/factors'
+import { LoginResultDto } from '#/auth/second-factor/second-factor.dto'
+import { SecondFactorService } from '#/auth/second-factor/second-factor.service'
 import { UserDto } from '#/user/user.dto'
 import { env } from '#/config/env'
 import { WithoutOwnerScope } from '#/database/request-scope/owner-scope.interceptor'
@@ -64,7 +67,10 @@ const demoSignInConfig = () => ({
 export class AuthController {
   private readonly logger = new Logger(AuthController.name)
 
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly secondFactor: SecondFactorService,
+  ) {}
 
   @Get('me')
   @UseGuards(JwtGuard)
@@ -109,15 +115,38 @@ export class AuthController {
   @Post('login')
   @Throttle({ default: { ttl: THROTTLE_TTL, limit: THROTTLE_LIMITS.login } })
   @HttpCode(200)
+  @ApiOperation({
+    summary: 'Sign in with the password',
+    description:
+      'With the right password, either the session cookies (`success`), or the second step (#566): `secondFactor` holds its token and how to pass it (`POST /auth/second-factor/verify` with a code sent by email or from the app; a passkey sign-in also does).',
+  })
   @ApiBody({ type: LoginDto })
-  @ApiOkResponse({ schema: { example: { success: true } } })
+  @ApiOkResponse({ type: LoginResultDto })
   async login(
     @Body() dto: LoginDto,
     @Res() reply: FastifyReply,
     @Headers('user-agent') userAgent?: string,
   ) {
-    const tokens = await this.authService.login(dto, userAgent)
-    setSessionCookies(reply, tokens)
+    const user = await this.authService.checkPassword(dto)
+    if (
+      secondStepRequired(user.email, {
+        required: env.secondFactorRequired,
+        databaseUrl: env.DATABASE_URL,
+        stagingDatabase: env.DEMO_STAGING_DATABASE,
+      })
+    ) {
+      await reply.send({
+        secondFactor: await this.secondFactor.challenge(user.id),
+      })
+      return
+    }
+    setSessionCookies(
+      reply,
+      await this.authService.createSession(user.id, {
+        method: 'password',
+        userAgent,
+      }),
+    )
     await reply.send({ success: true })
   }
 

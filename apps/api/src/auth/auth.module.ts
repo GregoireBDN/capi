@@ -17,6 +17,8 @@ import { REMOTE_MCP_CONFIG } from '#/auth/oauth/remote-mcp.config'
 import { SecurityEvents } from '#/auth/security-events'
 import { PasskeysController } from '#/auth/passkeys/passkeys.controller'
 import { PasskeysService } from '#/auth/passkeys/passkeys.service'
+import { SecondFactorController } from '#/auth/second-factor/second-factor.controller'
+import { SecondFactorService } from '#/auth/second-factor/second-factor.service'
 import { SessionsController } from '#/auth/sessions/sessions.controller'
 import { SessionsService } from '#/auth/sessions/sessions.service'
 import { env } from '#/config/env'
@@ -32,6 +34,7 @@ import { env } from '#/config/env'
     AccessTokensController,
     PasskeysController,
     SessionsController,
+    SecondFactorController,
     InvitationsController,
     InvitationSignUpController,
   ],
@@ -42,6 +45,7 @@ import { env } from '#/config/env'
     AccessTokenAuditHook,
     PasskeysService,
     SessionsService,
+    SecondFactorService,
     InvitationsService,
     AdminGuard,
     SecurityEvents,

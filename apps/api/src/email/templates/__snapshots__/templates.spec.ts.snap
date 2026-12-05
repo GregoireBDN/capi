@@ -98,6 +98,16 @@ Le bouton ne marche pas ? Copiez ce lien : https://capi.exemple.test/chemin?code
 Pas demandé ? Ignorez ce message, votre mot de passe ne change pas."
 `;
 
+exports[`sign-in-code > renders as before 1`] = `
+"Votre code de connexion
+
+À taper dans Capi, valable 10 minutes.
+
+042917
+
+Pas vous ? Quelqu’un connaît votre mot de passe : changez-le dans Réglages › Sécurité."
+`;
+
 exports[`test-email > renders as before 1`] = `
 "Les emails arrivent bien
 

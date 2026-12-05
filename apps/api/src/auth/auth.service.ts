@@ -242,6 +242,16 @@ export class AuthService {
   }
 
   async login(dto: LoginDto, userAgent?: string): Promise<SessionTokens> {
+    const user = await this.checkPassword(dto)
+    return this.createSession(user.id, { method: 'password', userAgent })
+  }
+
+  /**
+   * The password step alone (#566): the user when the password is right and
+   * the account not suspended. The caller then asks the second step or
+   * opens the session.
+   */
+  async checkPassword(dto: LoginDto): Promise<{ id: string; email: string }> {
     const [user] = await this.db.db
       .select()
       .from(usersTable)
@@ -254,8 +264,10 @@ export class AuthService {
 
     const valid = await bcrypt.compare(dto.password, user.passwordHash)
     if (!valid) throw new UnauthorizedException(AUTH_ERRORS.INVALID_CREDENTIALS)
-
-    return this.createSession(user.id, { method: 'password', userAgent })
+    // Told only after the right password, as `createSession` does.
+    if (user.disabledAt)
+      throw new UnauthorizedException(AUTH_ERRORS.ACCOUNT_SUSPENDED)
+    return { id: user.id, email: user.email }
   }
 
   /**

@@ -1,4 +1,12 @@
-import { pgEnum, pgTable, timestamp, varchar } from 'drizzle-orm/pg-core'
+import { sql } from 'drizzle-orm'
+import {
+  check,
+  integer,
+  pgEnum,
+  pgTable,
+  timestamp,
+  varchar,
+} from 'drizzle-orm/pg-core'
 import { createInsertSchema, createSelectSchema } from 'drizzle-zod'
 import { coreColumns } from '#/database/schema/core.schema'
 
@@ -32,33 +40,53 @@ export const USER_STATUSES = ['invited', 'active'] as const
 export type UserStatus = (typeof USER_STATUSES)[number]
 export const userStatusEnum = pgEnum('user_status', USER_STATUSES)
 
-export const usersTable = pgTable('users', {
-  ...coreColumns,
-  email: varchar('email', { length: 255 }).notNull().unique(),
-  name: varchar('name', { length: 255 }).notNull(),
-  passwordHash: varchar('password_hash', { length: 255 }),
-  theme: themeEnum('theme').notNull().default('auto'),
-  emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
-  role: userRoleEnum('role').notNull().default('user'),
-  status: userStatusEnum('status').notNull().default('active'),
-  /**
-   * When the user said « J'ai compris » to the testers' notice shown before
-   * their first import (#670). Kept on the server so it is read once on every
-   * device; set once, never cleared or moved (trigger). The admin never sees
-   * the notice, so theirs stays null.
-   */
-  privacyNoticeSeenAt: timestamp('privacy_notice_seen_at', {
-    withTimezone: true,
-  }),
-  /**
-   * Suspended by the admin (#560): set, the user can't sign in or use a
-   * session, a token or an OAuth grant (all revoked by the database when it
-   * is set). Only an active user that isn't an admin can be suspended.
-   */
-  disabledAt: timestamp('disabled_at', { withTimezone: true }),
-  /** The last sign-in (password, passkey, sign-up), shown to the admin. */
-  lastSignInAt: timestamp('last_sign_in_at', { withTimezone: true }),
-})
+export const usersTable = pgTable(
+  'users',
+  {
+    ...coreColumns,
+    email: varchar('email', { length: 255 }).notNull().unique(),
+    name: varchar('name', { length: 255 }).notNull(),
+    passwordHash: varchar('password_hash', { length: 255 }),
+    theme: themeEnum('theme').notNull().default('auto'),
+    emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
+    role: userRoleEnum('role').notNull().default('user'),
+    status: userStatusEnum('status').notNull().default('active'),
+    /**
+     * When the user said « J'ai compris » to the testers' notice shown before
+     * their first import (#670). Kept on the server so it is read once on every
+     * device; set once, never cleared or moved (trigger). The admin never sees
+     * the notice, so theirs stays null.
+     */
+    privacyNoticeSeenAt: timestamp('privacy_notice_seen_at', {
+      withTimezone: true,
+    }),
+    /**
+     * Suspended by the admin (#560): set, the user can't sign in or use a
+     * session, a token or an OAuth grant (all revoked by the database when it
+     * is set). Only an active user that isn't an admin can be suspended.
+     */
+    disabledAt: timestamp('disabled_at', { withTimezone: true }),
+    /** The last sign-in (password, passkey, sign-up), shown to the admin. */
+    lastSignInAt: timestamp('last_sign_in_at', { withTimezone: true }),
+    /**
+     * Wrong second-factor codes in a row (#566), TOTP and recovery codes
+     * together; back to 0 on a right one. From the fifth, the next tries wait
+     * until `second_factor_blocked_until`.
+     */
+    secondFactorFailures: integer('second_factor_failures')
+      .notNull()
+      .default(0),
+    secondFactorBlockedUntil: timestamp('second_factor_blocked_until', {
+      withTimezone: true,
+    }),
+  },
+  (t) => [
+    check(
+      'users_second_factor_failures_positive',
+      sql`${t.secondFactorFailures} >= 0`,
+    ),
+  ],
+)
 
 export const insertUserSchema = createInsertSchema(usersTable).omit({
   id: true,
@@ -69,6 +97,8 @@ export const insertUserSchema = createInsertSchema(usersTable).omit({
 
 export const selectUserSchema = createSelectSchema(usersTable).omit({
   passwordHash: true,
+  secondFactorFailures: true,
+  secondFactorBlockedUntil: true,
 })
 
 export type InsertUser = typeof usersTable.$inferInsert
@@ -92,5 +122,10 @@ export const publicUserColumns = {
 
 export type PublicUser = Omit<
   SelectUser,
-  'passwordHash' | 'status' | 'disabledAt' | 'lastSignInAt'
+  | 'passwordHash'
+  | 'status'
+  | 'disabledAt'
+  | 'lastSignInAt'
+  | 'secondFactorFailures'
+  | 'secondFactorBlockedUntil'
 >
