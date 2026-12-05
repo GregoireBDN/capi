@@ -35,14 +35,16 @@
 [data-app-shell] {
   --app-header: 3rem;
   /* What the page's area keeps clear at its end: the home indicator, and
-   * below `md` the tab bar's capsule floating over it (#709: 56px high,
-   * 0.75rem above the bottom or the home indicator). Sticky bottom bars and
+   * below `md` the tab bar's capsule floating over it (#709: 62px high,
+   * 0.75rem above the bottom, or over the home indicator's lower 12px). Sticky bottom bars and
    * the page's end padding read it. */
   --page-safe-bottom: env(safe-area-inset-bottom);
 }
 @media (width < 48rem) {
   [data-app-shell] {
-    --page-safe-bottom: calc(56px + max(0.75rem, env(safe-area-inset-bottom)));
+    --page-safe-bottom: calc(
+      62px + max(0.75rem, calc(env(safe-area-inset-bottom) - 12px))
+    );
   }
   /* A selection mode's bar (`data-replaces-tab-bar`, the bulk actions) takes
    * the tab bar's place, as on iOS: the capsule slides down out of sight
