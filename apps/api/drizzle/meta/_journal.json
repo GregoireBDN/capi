@@ -547,6 +547,13 @@
       "when": 1796453479314,
       "tag": "0077_database_access_log",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1796453943382,
+      "tag": "0078_recurring_owner_section_and_amount",
+      "breakpoints": true
     }
   ]
 }
