@@ -5,7 +5,9 @@ import {
   Get,
   Headers,
   HttpCode,
+  Inject,
   NotFoundException,
+  Optional,
   Post,
   Req,
   Res,
@@ -48,9 +50,12 @@ import { ProofOfWorkService } from '#/auth/proof-of-work/proof-of-work.service'
 import { SignInFailures } from '#/auth/proof-of-work/sign-in-failures'
 import { FreshAuthGuard } from '#/auth/guards/fresh-auth.guard'
 import { JwtGuard } from '#/auth/guards/jwt.guard'
+import { UserKeysService } from '#/auth/keys/user-keys.service'
 import {
   clearSessionCookies,
+  readKeyCookie,
   readRefreshCookie,
+  setKeyCookie,
   setSessionCookies,
 } from '#/auth/session-cookies'
 import { secondStepRequired } from '#/auth/second-factor/factors'
@@ -74,10 +79,15 @@ export class AuthController {
   private readonly logger = new Logger(AuthController.name)
 
   constructor(
-    private readonly authService: AuthService,
+    @Inject(AuthService) private readonly authService: AuthService,
+    @Inject(ProofOfWorkService)
     private readonly proofOfWork: ProofOfWorkService,
-    private readonly signInFailures: SignInFailures,
+    @Inject(SignInFailures) private readonly signInFailures: SignInFailures,
+    @Inject(SecondFactorService)
     private readonly secondFactor: SecondFactorService,
+    @Optional()
+    @Inject(UserKeysService)
+    private readonly keys?: UserKeysService,
   ) {}
 
   @Get('me')
@@ -187,8 +197,18 @@ export class AuthController {
         stagingDatabase: env.DEMO_STAGING_DATABASE,
       })
     ) {
+      // The data key waits for the second step wrapped in the challenge,
+      // its secret in the key cookie: neither opens it alone (#745).
+      const grant =
+        user.dataKey && this.keys
+          ? this.keys.sessionGrant(user.id, user.dataKey, 'challenge')
+          : null
+      if (grant) setKeyCookie(reply, grant.secret)
       await reply.send({
-        secondFactor: await this.secondFactor.challenge(user.id),
+        secondFactor: await this.secondFactor.challenge(
+          user.id,
+          grant?.stored,
+        ),
       })
       return
     }
@@ -198,6 +218,7 @@ export class AuthController {
         method: 'password',
         userAgent,
         edge,
+        dataKey: user.dataKey,
       }),
     )
     await reply.send({ success: true })
@@ -297,11 +318,14 @@ export class AuthController {
   @ApiBody({ type: ResetPasswordDto })
   @ApiOkResponse({ schema: { example: { success: true } } })
   @ApiBadRequestResponse({
-    description: 'Invalid, expired or used link; invalid new password.',
+    description:
+      'Invalid, expired or used link; invalid new password; wrong recovery key, or none without `loseEncryptedText` (#745).',
   })
   async resetPassword(@Body() dto: ResetPasswordDto) {
     await this.authService.resetPassword(dto.token, dto.password, {
       revokeAccessTokens: dto.revokeAccessTokens,
+      recoveryKey: dto.recoveryKey,
+      loseEncryptedText: dto.loseEncryptedText,
     })
     return { success: true }
   }
@@ -334,7 +358,17 @@ export class AuthController {
     @Body() dto: ChangePasswordDto,
   ) {
     const { sub } = (req as FastifyRequest & { user: { sub: string } }).user
-    await this.authService.changePassword(sub, dto, readRefreshCookie(req))
+    const refreshToken = readRefreshCookie(req)
+    await this.authService.changePassword(
+      sub,
+      dto,
+      refreshToken,
+      (await this.keys?.sessionDataKey(
+        sub,
+        refreshToken,
+        readKeyCookie(req),
+      )) ?? null,
+    )
     return { success: true }
   }
 

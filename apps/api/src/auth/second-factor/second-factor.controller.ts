@@ -7,7 +7,10 @@ import {
   HttpCode,
   HttpException,
   HttpStatus,
+  Inject,
+  Optional,
   Post,
+  Req,
   Res,
   UseGuards,
 } from '@nestjs/common'
@@ -25,14 +28,15 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
 import { Throttle } from '@nestjs/throttler'
-import type { FastifyReply } from 'fastify'
+import type { FastifyReply, FastifyRequest } from 'fastify'
 import { TokenAccess } from '#/auth/access-tokens/token-access.decorator'
 import { AuthService } from '#/auth/auth.service'
 import { CurrentUser } from '#/auth/decorators/current-user.decorator'
 import { FreshAuthGuard } from '#/auth/guards/fresh-auth.guard'
 import { JwtGuard } from '#/auth/guards/jwt.guard'
 import type { RequestUser } from '#/auth/request-user'
-import { setSessionCookies } from '#/auth/session-cookies'
+import { UserKeysService } from '#/auth/keys/user-keys.service'
+import { readKeyCookie, setSessionCookies } from '#/auth/session-cookies'
 import { WithoutOwnerScope } from '#/database/request-scope/owner-scope.interceptor'
 import { THROTTLE_LIMITS, THROTTLE_TTL } from '#/throttle.config'
 import {
@@ -63,8 +67,12 @@ const FRESH =
 @Controller('auth/second-factor')
 export class SecondFactorController {
   constructor(
+    @Inject(SecondFactorService)
     private readonly secondFactor: SecondFactorService,
-    private readonly auth: AuthService,
+    @Inject(AuthService) private readonly auth: AuthService,
+    @Optional()
+    @Inject(UserKeysService)
+    private readonly keys?: UserKeysService,
   ) {}
 
   @Post('verify')
@@ -85,6 +93,7 @@ export class SecondFactorController {
   @ApiTooManyRequestsResponse()
   async verify(
     @Body() body: VerifySecondFactorDto,
+    @Req() req: FastifyRequest,
     @Res() reply: FastifyReply,
     @RequestEdge() edge: Edge,
     @Headers('user-agent') userAgent?: string,
@@ -96,12 +105,22 @@ export class SecondFactorController {
       withRetryAfter(reply, error)
       throw error
     }
+    // The data key the password opened (#745): the challenge's wrapped
+    // copy, opened by the key cookie's secret set at the password step.
+    const dataKey =
+      this.keys?.openGrant(
+        userId,
+        this.secondFactor.challengeDataKey(body.token),
+        readKeyCookie(req),
+        'challenge',
+      ) ?? null
     setSessionCookies(
       reply,
       await this.auth.createSession(userId, {
         method: 'password',
         userAgent,
         edge,
+        dataKey,
       }),
     )
     await reply.send({ success: true })

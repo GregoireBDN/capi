@@ -1,6 +1,6 @@
 import { applyDecorators } from '@nestjs/common'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { IsBoolean, IsOptional } from 'class-validator'
+import { IsBoolean, IsOptional, IsString, MaxLength } from 'class-validator'
 import {
   EmailField,
   NameField,
@@ -96,6 +96,27 @@ export class ResetPasswordDto {
 
   @RevokeAccessTokensField()
   revokeAccessTokens?: boolean
+
+  /** Gives the data key back (ADR 0011 B1, #745). */
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  @ApiPropertyOptional({
+    type: String,
+    description:
+      'The recovery key: the encrypted text stays readable. Without it, a user who has a data key must send `loseEncryptedText` (else 400 `Recovery key needed`).',
+  })
+  recoveryKey?: string
+
+  @IsOptional()
+  @IsBoolean()
+  @ApiPropertyOptional({
+    type: Boolean,
+    default: false,
+    description:
+      'The user was told that without the recovery key the encrypted text can no longer be read (amounts are kept).',
+  })
+  loseEncryptedText?: boolean
 }
 
 export class ChangePasswordDto {

@@ -23,6 +23,7 @@ import type { RequestUser } from '#/auth/request-user'
 import { env } from '#/config/env'
 import { SecurityEvents } from '#/auth/security-events'
 import { DatabaseService } from '#/database/database.service'
+import { PRF_INPUT } from '#/common/encryption/user-keys'
 import { usersTable } from '#/user/user.schema'
 import {
   DEFAULT_PASSKEY_NAME,
@@ -231,6 +232,8 @@ export class PasskeysService {
         residentKey: 'required',
         userVerification: 'required',
       },
+      // A PRF output, where the browser gives one, opens the data key (#745).
+      extensions: { prf: { eval: { first: PRF_INPUT } } } as never,
     })
     await this.storeChallenge('registration', options.challenge, userId, now)
     return options
@@ -326,16 +329,29 @@ export class PasskeysService {
     return toView(row)
   }
 
-  /** Public: options for a discoverable-credential sign-in (no email needed). */
+  /**
+   * Public: options for a discoverable-credential sign-in (no email needed).
+   * With `forUser`, a check of the signed-in user's own passkeys (`allow`,
+   * credential ids), its challenge stored for them (#745: letting a passkey
+   * open the data key). Both ask for the PRF output.
+   */
   async authenticationOptions(
     now = new Date(),
+    forUser?: { userId: string; allow: string[] },
   ): Promise<PublicKeyCredentialRequestOptionsJSON> {
     const options = await generateAuthenticationOptions({
       rpID: this.relyingParty().rpId,
       userVerification: 'required',
       timeout: WEBAUTHN_CEREMONY_TIMEOUT_MS,
+      allowCredentials: forUser?.allow.map((id) => ({ id })),
+      extensions: { prf: { eval: { first: PRF_INPUT } } } as never,
     })
-    await this.storeChallenge('authentication', options.challenge, null, now)
+    await this.storeChallenge(
+      'authentication',
+      options.challenge,
+      forUser?.userId ?? null,
+      now,
+    )
     return options
   }
 
@@ -347,10 +363,23 @@ export class PasskeysService {
     response: AuthenticationResponseJSON,
     now = new Date(),
   ): Promise<string> {
+    return (await this.authenticateCredential(response, now)).userId
+  }
+
+  /**
+   * `authenticate`, also naming the passkey (row id) that answered. With
+   * `forUser`, the challenge must be one issued to that user and the
+   * passkey theirs.
+   */
+  async authenticateCredential(
+    response: AuthenticationResponseJSON,
+    now = new Date(),
+    forUser: string | null = null,
+  ): Promise<{ userId: string; passkeyId: string }> {
     const expectedChallenge = await this.consumeChallenge(
       response,
       'authentication',
-      null,
+      forUser,
       now,
     )
     const fail = () =>
@@ -362,7 +391,7 @@ export class PasskeysService {
       .select()
       .from(webauthnCredentialsTable)
       .where(eq(webauthnCredentialsTable.credentialId, response.id))
-    if (!stored) throw fail()
+    if (!stored || (forUser && stored.userId !== forUser)) throw fail()
     const userHandle = response.response?.userHandle
     if (
       userHandle &&
@@ -401,7 +430,7 @@ export class PasskeysService {
         lastUsedAt: now,
       })
       .where(eq(webauthnCredentialsTable.id, stored.id))
-    return stored.userId
+    return { userId: stored.userId, passkeyId: stored.id }
   }
 
   async list(userId: string): Promise<PasskeyView[]> {

@@ -3,10 +3,12 @@ import type {
   AuthenticationResponseJSON,
   RegistrationResponseJSON,
 } from '@simplewebauthn/server'
+import { applyDecorators } from '@nestjs/common'
 import {
   IsObject,
   IsOptional,
   IsString,
+  Matches,
   MaxLength,
   MinLength,
 } from 'class-validator'
@@ -21,6 +23,23 @@ const WEBAUTHN_JSON = {
   type: 'object',
   additionalProperties: true,
 } as const
+
+/**
+ * The passkey's WebAuthn PRF output (`clientExtensionResults.prf.results.first`,
+ * base64url), when the browser gave one: it opens the user's data key (ADR
+ * 0011 B1, #745). Sent apart because the browser's JSON drops binary values.
+ */
+export const PrfField = () =>
+  applyDecorators(
+    IsOptional(),
+    IsString(),
+    Matches(/^[A-Za-z0-9_-]{43,88}$/),
+    ApiPropertyOptional({
+      type: String,
+      description:
+        'WebAuthn PRF output (base64url), when the browser gave one (#745).',
+    }),
+  )
 
 export class PasskeyDto {
   @ApiProperty({ type: String, format: 'uuid' })
@@ -54,6 +73,9 @@ export class RegisterPasskeyDto {
   })
   response!: RegistrationResponseJSON
 
+  @PrfField()
+  prf?: string
+
   @IsOptional()
   @IsString()
   @MaxLength(PASSKEY_NAME_MAX_LENGTH)
@@ -73,6 +95,9 @@ export class AuthenticatePasskeyDto {
       'Result of `startAuthentication()` (AuthenticationResponseJSON).',
   })
   response!: AuthenticationResponseJSON
+
+  @PrfField()
+  prf?: string
 }
 
 export class RenamePasskeyDto {

@@ -419,7 +419,7 @@ describe('API route audit', () => {
       expect(scoped.length).toBeGreaterThan(open.length)
     })
 
-    it.each(['/api/access-tokens', '/api/auth/sessions'])(
+    it.each(['/api/access-tokens', '/api/auth/sessions', '/api/auth/keys'])(
       'never reach %s, even with GET',
       (prefix) => {
         const management = routes.filter((route) =>

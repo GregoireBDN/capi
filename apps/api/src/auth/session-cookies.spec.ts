@@ -87,13 +87,14 @@ describe('session cookies in production', () => {
     expect(cleared[2]).toMatch(/Path=\/(;|$)/)
   })
 
-  it('clears both pairs on logout', async () => {
+  it('clears both pairs and the data key cookie on logout', async () => {
     const app = await server(production)
     const res = await app.inject({ method: 'POST', url: '/clear' })
 
     const names = setCookies(res.headers).map((c) => c.split('=')[0])
     expect(names.sort()).toEqual(
       [
+        '__Host-data_key',
         '__Host-refresh_token',
         '__Host-token',
         'refresh_token',

@@ -286,6 +286,43 @@ describe.skipIf(!process.env.DATABASE_URL)('Second factor (HTTP)', () => {
     })
   })
 
+  describe('data key (#745)', () => {
+    it('reaches the session through the second step, never through the token alone', async () => {
+      await asOwner(async () => {
+        const login = await call('POST', '/api/auth/login', {
+          payload: { email: EMAIL, password: PASSWORD },
+        })
+        expect(login.statusCode, login.body).toBe(200)
+        const secret = lastCookie(login, 'data_key')
+        expect(secret).toBeTruthy()
+        const { token } = (login.json() as { secondFactor: Challenge })
+          .secondFactor
+        // The token carries the key only wrapped.
+        const claims = JSON.parse(
+          Buffer.from(token.split('.')[1]!, 'base64url').toString(),
+        ) as { dk?: string }
+        expect(claims.dk).toMatch(/\.uk:v1:/)
+        await askEmail(token)
+
+        // Without the cookie's secret, the session opens without the key.
+        const bare = await verify(token, sentCodes.at(-1)!)
+        expect(bare.statusCode, bare.body).toBe(200)
+        expect(lastCookie(bare, 'data_key')).toBe('')
+
+        await askEmail(token)
+        const ok = await call('POST', '/api/auth/second-factor/verify', {
+          cookie: `data_key=${secret}`,
+          payload: { token, code: sentCodes.at(-1)! },
+        })
+        expect(ok.statusCode, ok.body).toBe(200)
+        const cookie = `token=${lastCookie(ok, 'token')}; refresh_token=${lastCookie(ok, 'refresh_token')}; data_key=${lastCookie(ok, 'data_key')}`
+        const status = await call('GET', '/api/auth/keys', { cookie })
+        expect(status.statusCode, status.body).toBe(200)
+        expect(status.json()).toMatchObject({ unlocked: true })
+      })
+    })
+  })
+
   describe('wrong codes', () => {
     it('make the account wait after five, even for the right code', async () => {
       await asOwner(async ({ id, tx }) => {
