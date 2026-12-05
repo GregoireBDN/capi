@@ -28,6 +28,27 @@ export function uploadErrorMessage(error: unknown): string {
       if (message.startsWith(UNRECOGNISED)) {
         return 'Ce fichier n’est dans aucun format connu.'
       }
+      if (message.startsWith('Unrecognised PDF format')) {
+        return 'Capi ne lit que les relevés PDF du CIC. Pour un autre document, passez par Claude.'
+      }
+      if (message.includes('holds no text')) {
+        return 'Ce PDF ne contient pas de texte (document scanné ?) : passez par Claude.'
+      }
+      if (message.includes('password')) {
+        return 'Ce PDF est protégé par un mot de passe.'
+      }
+      if (message.includes('does not add up')) {
+        return 'Ce relevé n’a pas pu être lu sans erreur : rien n’a été importé. Utilisez l’export CSV.'
+      }
+      if (message.includes('no statement for this kind')) {
+        return 'Ce relevé ne contient aucun compte de ce type : vérifiez le compte choisi.'
+      }
+      if (message.includes('several statements')) {
+        return 'Ce relevé contient plusieurs comptes de ce type : utilisez l’export CSV.'
+      }
+      if (message.includes('The PDF')) {
+        return 'Ce PDF n’a pas pu être lu.'
+      }
       if (message.includes('investment movements')) {
         return 'Ce fichier contient des mouvements de placement : il ne s’importe pas sur un compte bancaire.'
       }

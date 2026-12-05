@@ -34,6 +34,11 @@ import {
 } from './imports.service'
 import { ImportProfilesService } from '#/imports/profiles/import-profiles.service'
 import { bankRows } from '#/transactions/testing/bank-rows'
+import {
+  cicStatementPdf,
+  type FixtureAccount,
+} from '#/imports/testing/cic-pdf-fixture'
+import { makePdf } from '#/imports/testing/make-pdf'
 
 /**
  * Integration checks of the import pipeline against the migrated database
@@ -1227,6 +1232,77 @@ describe.skipIf(!process.env.DATABASE_URL)('ImportsService (database)', () => {
         await expect(
           profiles.create({ ...base, name: 'Encore' }),
         ).rejects.toBeInstanceOf(ConflictException)
+      })
+    })
+  })
+  describe('CIC statement PDF (#790)', () => {
+    // Synthetic statement: a current account and a livret.
+    const current: FixtureAccount = {
+      title: 'C/C ZZ COMPTE TEST',
+      openingCents: 10000,
+      openingDate: '30/09/2026',
+      closingDate: '31/10/2026',
+      rows: [
+        {
+          date: '01/10/2026',
+          label: ['PAIEMENT CB FAUXMARCHE', 'ZZ CARTE 0000'],
+          cents: -2350,
+        },
+        { date: '02/10/2026', label: ['VIR SALAIRE ZZ'], cents: 150000 },
+      ],
+    }
+    const livret: FixtureAccount = {
+      title: 'LIVRET A',
+      openingCents: 0,
+      openingDate: '30/09/2026',
+      closingDate: '31/10/2026',
+      rows: [{ date: '03/10/2026', label: ['VIR DE M ZZ'], cents: 5000 }],
+    }
+    const pdf = cicStatementPdf([current, livret])
+
+    it("previews the account's statement, then a re-import adds nothing", async () => {
+      await withFixture(
+        async ({ tx, service, preview, accountId, groceries }) => {
+          const detail = await preview(pdf)
+          expect(detail.source).toBe('cic_pdf')
+          expect(
+            detail.preview!.rows.map((row) => [row.status, row.amountCents]),
+          ).toEqual([
+            ['new', -2350],
+            ['new', 150000],
+          ])
+          expect(detail.preview!.rows[0].categoryId).toBe(groceries)
+          expect(detail.preview!.rows[1].balanceAfterCents).toBe(157650)
+          await service.commit(detail.id, {})
+          expect(await storedTransactions(tx, accountId)).toHaveLength(2)
+
+          expect(statuses(await preview(pdf))).toEqual([
+            'duplicate',
+            'duplicate',
+          ])
+        },
+      )
+    })
+
+    it('takes the livret for a savings account', async () => {
+      await withFixture(async ({ tx, preview }) => {
+        const [savings] = await tx
+          .insert(accountsTable)
+          .values({ name: 'Test livret', type: 'savings' })
+          .returning()
+        const detail = await preview(pdf, savings.id)
+        expect(detail.preview!.rows.map((row) => row.amountCents)).toEqual([
+          5000,
+        ])
+      })
+    })
+
+    it('refuses another PDF and a scan, naming no content', async () => {
+      await withFixture(async ({ preview }) => {
+        await expect(
+          preview(makePdf([[{ x: 50, y: 50, text: 'Bulletin de paie ZZ' }]])),
+        ).rejects.toThrow(/^Unrecognised PDF format/)
+        await expect(preview(makePdf([[]]))).rejects.toThrow(/holds no text/)
       })
     })
   })

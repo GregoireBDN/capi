@@ -147,7 +147,10 @@ function HowItWorks() {
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-72 space-y-2 text-sm">
-        <p>L’export CSV de la banque, ou le format standard. 5 Mo maximum.</p>
+        <p>
+          L’export CSV de la banque, le format standard, ou le relevé PDF du
+          CIC, lu sur le serveur. 5 Mo maximum.
+        </p>
         <p>
           Rien n’est enregistré avant « Valider » ; les doublons sont écartés.
         </p>

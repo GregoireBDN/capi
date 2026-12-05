@@ -32,3 +32,7 @@ trustPolicyExclude:
   - 'chokidar@4.0.3'
   # Same (Nov 2024 release); pulled in by @types/node 22.
   - 'undici-types@6.21.0'
+ignoredOptionalDependencies:
+  # pdfjs-dist's canvas binding renders pages; Capi only reads PDF text (#790),
+  # so no native binary is installed.
+  - '@napi-rs/canvas'

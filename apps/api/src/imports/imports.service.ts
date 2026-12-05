@@ -30,6 +30,7 @@ import { prepaidSuggestions } from '#/recurring/prepaid-suggestions'
 import * as schema from '#/database/schema'
 import {
   accountsTable,
+  type AccountType,
   categoriesTable,
   importProfilesTable,
   categorizationRulesTable,
@@ -56,6 +57,17 @@ import type {
   ParseResult,
   ParsedRow,
 } from '#/imports/parsers/parsed-row'
+import {
+  CicPdfFormatError,
+  isCicPdfStatement,
+  parseCicPdf,
+} from '#/imports/parsers/cic-pdf.parser'
+import {
+  isPdf,
+  PdfReadError,
+  readPdfText,
+  type PdfPage,
+} from '#/imports/pdf/pdf-text'
 import { detectFormat } from '#/imports/profiles/detect-format'
 import { ImportProfilesService } from '#/imports/profiles/import-profiles.service'
 import { parseCashCsv } from '#/imports/profiles/parse-with-profile'
@@ -120,9 +132,13 @@ export interface PreviewImportInput {
 /** Start of the 400 message for a file no reader recognises. */
 export const UNRECOGNISED_FORMAT_MESSAGE = 'Unrecognised CSV format'
 
+/** Start of the 400 message for a PDF no reader recognises (#790). */
+export const UNRECOGNISED_PDF_MESSAGE = 'Unrecognised PDF format'
+
 /** The reader a file goes through. */
 type Reader =
   | { source: 'cic_csv' }
+  | { source: 'cic_pdf'; pages: PdfPage[] }
   | { source: 'standard_csv'; profile: CsvProfile }
   | {
       source: 'csv_profile'
@@ -166,7 +182,7 @@ export class ImportsService {
     const source = reader.source
     const profileId = reader.source === 'csv_profile' ? reader.profile.id : null
 
-    const parsed = this.parse(reader, input.buffer)
+    const parsed = this.parse(reader, input.buffer, account.type)
     const fileHash = createHash('sha256').update(input.buffer).digest('hex')
     const { periodStart, periodEnd } = periodOf(parsed.rows)
 
@@ -684,6 +700,14 @@ export class ImportsService {
    * CIC export, then the standard format).
    */
   private async readerFor(input: PreviewImportInput): Promise<Reader> {
+    if (
+      input.source === 'cic_pdf' ||
+      (input.source === undefined &&
+        input.profileId === undefined &&
+        isPdf(input.buffer))
+    ) {
+      return this.pdfReader(input.buffer)
+    }
     if (input.profileId !== undefined) {
       if (input.source !== undefined && input.source !== 'csv_profile') {
         throw new BadRequestException(
@@ -724,6 +748,30 @@ export class ImportsService {
     }
   }
 
+  /**
+   * A PDF's text, read on the server (nothing leaves it), and the CIC
+   * statement reader when the layout is CIC's; any other PDF is a 400 that
+   * points to the Claude route (#790).
+   */
+  private async pdfReader(buffer: Buffer): Promise<Reader> {
+    let pages: PdfPage[]
+    try {
+      pages = await readPdfText(buffer)
+    } catch (error) {
+      // The messages name the reason only, never the file's text.
+      if (error instanceof PdfReadError) {
+        throw new BadRequestException(error.message)
+      }
+      throw error
+    }
+    if (!isCicPdfStatement(pages)) {
+      throw new BadRequestException(
+        `${UNRECOGNISED_PDF_MESSAGE}: only CIC statements are read; convert other documents to the standard format with Claude`,
+      )
+    }
+    return { source: 'cic_pdf', pages }
+  }
+
   private standardProfile(buffer: Buffer): CsvProfile | null {
     try {
       const table = readCsvTable(buffer, { encoding: null, delimiter: null })
@@ -737,9 +785,19 @@ export class ImportsService {
   }
 
   /** Parses with the reader; format errors become 400s naming columns only. */
-  private parse(reader: Reader, buffer: Buffer): ParseResult {
+  private parse(
+    reader: Reader,
+    buffer: Buffer,
+    accountType: AccountType,
+  ): ParseResult {
     try {
       if (reader.source === 'cic_csv') return parseCicCsv(buffer)
+      if (reader.source === 'cic_pdf') {
+        return parseCicPdf(
+          reader.pages,
+          accountType === 'savings' ? 'savings' : 'checking',
+        )
+      }
       if (reader.profile.target !== 'cash') {
         throw new BadRequestException(
           'This file holds investment movements: it cannot be imported into a bank account',
@@ -750,6 +808,7 @@ export class ImportsService {
       // The messages name columns only, never file contents.
       if (
         error instanceof CicCsvFormatError ||
+        error instanceof CicPdfFormatError ||
         error instanceof CsvFormatError
       ) {
         throw new BadRequestException(error.message)
