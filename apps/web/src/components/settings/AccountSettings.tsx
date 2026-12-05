@@ -8,7 +8,11 @@ import { Trash2Icon } from 'lucide-react'
 import { isAdminAccount } from '#/lib/admin-account'
 import { useAuth } from '#/lib/auth-context'
 import { ROUTES } from '#/lib/routes'
-import { SettingsGroup, SettingsLinkRow } from './SettingsList'
+import {
+  SettingsFieldRow,
+  SettingsGroup,
+  SettingsLinkRow,
+} from './SettingsList'
 
 const MAX_NAME_LENGTH = 255
 
@@ -24,7 +28,8 @@ const memberSinceFormat = new Intl.DateTimeFormat('fr-FR', {
  * (or on Enter), with a toast offering « Annuler »; the email as text (it
  * cannot be changed); the sign-up date as one line; then « Supprimer le
  * compte », last and alone, where the owner looks for it (#786). The admin
- * account has none: it goes only once nobody else is left (#547).
+ * account has none: it goes only once nobody else is left (#547). On the
+ * phone each label sits above its value, so the email keeps one line.
  */
 export function AccountSettings({ user }: { user: UserDto }) {
   const { refresh } = useAuth()
@@ -77,10 +82,7 @@ export function AccountSettings({ user }: { user: UserDto }) {
 
       <div className="space-y-2">
         <SettingsGroup>
-          <li className="flex min-h-14 items-center gap-3 px-3 py-1.5 text-sm">
-            <label htmlFor={nameId} className="w-16 shrink-0 font-medium">
-              Nom
-            </label>
+          <SettingsFieldRow label="Nom" htmlFor={nameId}>
             <Input
               id={nameId}
               type="text"
@@ -105,13 +107,12 @@ export function AccountSettings({ user }: { user: UserDto }) {
                   setError(null)
                 }
               }}
-              className="min-w-0 flex-1"
+              className="min-h-[44px] min-w-0 @md:flex-1"
             />
-          </li>
-          <li className="flex min-h-14 items-center gap-3 px-3 py-2 text-sm">
-            <span className="w-16 shrink-0 font-medium">Email</span>
+          </SettingsFieldRow>
+          <SettingsFieldRow label="Email">
             <EmailText email={user.email} />
-          </li>
+          </SettingsFieldRow>
         </SettingsGroup>
         {error && (
           <p
@@ -149,7 +150,7 @@ function EmailText({ email }: { email: string }) {
   const at = email.lastIndexOf('@')
   const parts = at > 0 ? [email.slice(0, at + 1), email.slice(at + 1)] : [email]
   return (
-    <span className="text-muted-foreground min-w-0 flex-1">
+    <span className="text-muted-foreground min-w-0 @md:flex-1">
       {parts.map((part, index) => (
         <Fragment key={index}>
           {index > 0 && <wbr />}

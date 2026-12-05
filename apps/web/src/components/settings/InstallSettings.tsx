@@ -5,7 +5,7 @@ import {
   setAlwaysOpen,
   setNeverAsk,
 } from '#/lib/pwa/install-choices'
-import { SettingsGroup, SettingsSwitchRow } from './SettingsList'
+import { SettingsSwitchRow } from './SettingsList'
 
 /**
  * The install prompt's two lasting choices (#539), undone here: saved in this
@@ -22,7 +22,7 @@ export function InstallSettings() {
   useEffect(() => setChoices(readInstallChoices()), [])
 
   return (
-    <SettingsGroup label="Application">
+    <>
       <SettingsSwitchRow
         icon={DownloadIcon}
         tone="info"
@@ -43,6 +43,6 @@ export function InstallSettings() {
           setChoices(readInstallChoices())
         }}
       />
-    </SettingsGroup>
+    </>
   )
 }
