@@ -551,8 +551,22 @@
     {
       "idx": 78,
       "version": "7",
-      "when": 1796454688209,
-      "tag": "0078_balance_only_accounts",
+      "when": 1796453903247,
+      "tag": "0078_todo_reminders",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1796455193871,
+      "tag": "0079_recurring_owner_section_and_amount",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1796456130573,
+      "tag": "0080_database_access_skips_healthcheck",
       "breakpoints": true
     }
   ]
