@@ -537,8 +537,8 @@
     {
       "idx": 76,
       "version": "7",
-      "when": 1796452602652,
-      "tag": "0076_database_access_log",
+      "when": 1796452642462,
+      "tag": "0076_encrypt_sensitive_columns",
       "breakpoints": true
     }
   ]
