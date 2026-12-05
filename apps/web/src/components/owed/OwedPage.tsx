@@ -1,11 +1,8 @@
 import {
-  Badge,
+  Button,
   Card,
   CardContent,
   EmptyState,
-  ItemList,
-  ItemListGroup,
-  ItemListRow,
   SegmentedControl,
   SegmentedControlItem,
   Skeleton,
@@ -13,7 +10,14 @@ import {
 } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ReceiptTextIcon, UsersRoundIcon } from 'lucide-react'
+import {
+  ArrowLeftRightIcon,
+  CalendarClockIcon,
+  CheckIcon,
+  HandCoinsIcon,
+  HourglassIcon,
+  ReceiptTextIcon,
+} from 'lucide-react'
 import { useState } from 'react'
 import type {
   ExpectedRepaymentDto,
@@ -23,13 +27,12 @@ import type {
 } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell/PageHeader'
 import { DashboardCardHeader } from '#/components/dashboard/DashboardCardHeader'
-import { FigureTile } from '#/components/dashboard/FigureTile'
 import { formatMonth } from '#/lib/calendar'
 import { formatCents } from '#/lib/money'
-import { plural } from '#/lib/plural'
 import { ROUTES } from '#/lib/routes'
+import { ROW_BUTTON, ROW_LIST } from '#/lib/row-list'
 import { ContactAvatar } from './ContactAvatar'
-import { ageText, OLD_AFTER_DAYS } from './format'
+import { netText, OLD_AFTER_DAYS } from './format'
 import type { OwedSide } from './format'
 import { LinkRequestCard } from './LinkSheets'
 import { OffsetOfferCard } from './OffsetOffer'
@@ -38,12 +41,12 @@ import { owedErrorMessage, owedSummaryQuery } from './queries'
 
 /**
  * « Dépenses partagées » (#359): what people owe the owner and what he owes
- * them, two lists (owner's « B. Deux listes »), each per person (« A. Par
- * personne »: owed now, the oldest open item's age in the warning colour
- * after 30 days, the net position when owed both ways, #484), the people
- * all settled below, then this month's repayments expected from shared
- * recurring items. Above them, « Compenser avec Camille ? » for each
- * person owed both ways (#484). Outside the net worth.
+ * them, two lists (owner's « B. Deux listes »). Each list (the owner's
+ * « A · Une ligne par personne », 2026-12-05): one total, green for what is
+ * owed to him and orange for what he owes, then one row per person with
+ * this month's shared charges still to come merged into it, the people all
+ * settled below. Above them, « Compenser avec Camille ? » for each person
+ * owed both ways (#484). Outside the net worth.
  */
 export function OwedPage({
   side,
@@ -108,71 +111,14 @@ export function OwedPage({
         <p className="text-destructive text-sm">
           {owedErrorMessage(summary.error)}
         </p>
-      ) : list && list.contacts.length + list.settled.length > 0 ? (
-        <Card size="sm">
-          <CardContent className="@container space-y-3">
-            <FigureTile
-              label={side === 'owed' ? 'On me doit' : 'Je dois'}
-              value={formatCents(list.totalCents)}
-              tone={
-                side === 'owed' && list.totalCents > 0 ? 'warning' : undefined
-              }
-              notes={[
-                `${plural(list.contacts.length, 'personne')} · hors patrimoine`,
-              ]}
-              notesOnPhone
-            />
-            <ItemList>
-              {list.contacts.length > 0 && (
-                <ItemListGroup title="Par personne">
-                  {list.contacts.map((row) => (
-                    <PersonRow key={row.contactId} row={row} side={side} />
-                  ))}
-                </ItemListGroup>
-              )}
-              {list.settled.length > 0 && (
-                <ItemListGroup title="Tout réglé">
-                  {list.settled.map((row) => (
-                    <PersonRow key={row.contactId} row={row} side={side} />
-                  ))}
-                </ItemListGroup>
-              )}
-            </ItemList>
-          </CardContent>
-        </Card>
-      ) : (
-        <EmptyState
-          icon={<UsersRoundIcon />}
-          title={
-            side === 'owed'
-              ? 'Personne ne vous doit rien'
-              : 'Vous ne devez rien à personne'
-          }
-          description={
-            side === 'owed'
-              ? 'Ouvrez une dépense avancée pour quelqu’un (restaurant, loyer…) et touchez « J’ai payé pour quelqu’un ».'
-              : 'Quand quelqu’un paie pour vous, notez votre part avec « Quelqu’un a payé pour moi ».'
-          }
-          actions={
-            side === 'owe' ? (
-              <button
-                type="button"
-                className="text-primary min-h-11 text-sm font-medium"
-                onClick={() => setAdding(true)}
-              >
-                Quelqu’un a payé pour moi
-              </button>
-            ) : undefined
-          }
+      ) : list ? (
+        <SideList
+          side={side}
+          list={list}
+          expected={side === 'owed' ? summary.data.expected : []}
+          onAdd={() => setAdding(true)}
         />
-      )}
-
-      {side === 'owed' && summary.data && summary.data.expected.length > 0 && (
-        <ExpectedCard
-          month={summary.data.month}
-          expected={summary.data.expected}
-        />
-      )}
+      ) : null}
 
       <PaidForMeSheet open={adding} onOpenChange={setAdding} />
     </div>
@@ -184,74 +130,327 @@ function offerKey(offer: OffsetProposalDto): string {
   return `${offer.contactId}:${offer.owedToMeCents}:${offer.iOweCents}`
 }
 
-/** « net : vous doit 15 € » when the person is owed both ways (#484). */
-function netNote(row: OwedContactRowDto): string | null {
-  if (Math.abs(row.netCents) === row.owedCents) return null
-  if (row.netCents === 0) return 'net : quittes'
-  return row.netCents > 0
-    ? `net : vous doit ${formatCents(row.netCents)}`
-    : `net : vous lui devez ${formatCents(-row.netCents)}`
+/**
+ * One person of a side (#359, the owner's « A · Une ligne par personne »,
+ * 2026-12-05): what they owe now, plus what is still to come this month
+ * from the recurring items shared with them and not booked yet (a booked
+ * charge is already a receivable, so in `owedCents`).
+ */
+interface PersonLine {
+  row: OwedContactRowDto
+  /** Shared charges of the month not booked yet. */
+  toComeCents: number
+  /** The day the next of them is expected. */
+  toComeDate: string | null
 }
 
-function PersonRow({ row, side }: { row: OwedContactRowDto; side: OwedSide }) {
-  const old = (row.oldestOpenDays ?? 0) > OLD_AFTER_DAYS
-  const age = ageText(row.oldestOpenDays)
-  const settled = row.owedCents === 0
-  const net = settled ? null : netNote(row)
+function personLines(
+  list: OwedListDto,
+  expected: ExpectedRepaymentDto[],
+): { open: PersonLine[]; settled: PersonLine[] } {
+  const toCome = new Map<
+    string,
+    { cents: number; date: string; name: string }
+  >()
+  for (const item of expected) {
+    if (item.receivableId !== null) continue
+    const cents = Math.max(0, item.expectedCents - item.receivedCents)
+    if (cents === 0) continue
+    const seen = toCome.get(item.contactId)
+    toCome.set(item.contactId, {
+      cents: (seen?.cents ?? 0) + cents,
+      date: seen && seen.date < item.date ? seen.date : item.date,
+      name: item.contactName,
+    })
+  }
+  const line = (row: OwedContactRowDto): PersonLine => {
+    const extra = toCome.get(row.contactId)
+    toCome.delete(row.contactId)
+    return {
+      row,
+      toComeCents: extra?.cents ?? 0,
+      toComeDate: extra?.date ?? null,
+    }
+  }
+  const open = list.contacts.map(line)
+  const settled: PersonLine[] = []
+  for (const row of list.settled) {
+    const person = line(row)
+    ;(person.toComeCents > 0 ? open : settled).push(person)
+  }
+  // Someone with only charges to come, in neither list yet.
+  for (const [contactId, extra] of toCome) {
+    open.push({
+      row: {
+        contactId,
+        name: extra.name,
+        owedCents: 0,
+        openCount: 0,
+        oldestOpenDate: null,
+        oldestOpenDays: null,
+        netCents: 0,
+        linked: false,
+        newCount: 0,
+      },
+      toComeCents: extra.cents,
+      toComeDate: extra.date,
+    })
+  }
+  open.sort(
+    (a, b) =>
+      b.row.owedCents + b.toComeCents - (a.row.owedCents + a.toComeCents),
+  )
+  return { open, settled }
+}
+
+/** Green what is owed to me, orange what I owe (the owner's rule). */
+const TONE = {
+  owed: { text: 'text-chart-income', bar: 'bg-chart-income' },
+  owe: { text: 'text-chart-expense', bar: 'bg-chart-expense' },
+} as const
+
+function SideList({
+  side,
+  list,
+  expected,
+  onAdd,
+}: {
+  side: OwedSide
+  list: OwedListDto
+  expected: ExpectedRepaymentDto[]
+  onAdd: () => void
+}) {
+  const { open, settled } = personLines(list, expected)
+  if (open.length + settled.length === 0) {
+    return (
+      <EmptyState
+        icon={<CheckIcon />}
+        title={
+          side === 'owed'
+            ? 'Personne ne vous doit rien'
+            : 'Vous ne devez rien à personne'
+        }
+        actions={
+          side === 'owe' ? (
+            <Button iconStart={<ReceiptTextIcon />} onClick={onAdd}>
+              Quelqu’un a payé pour moi
+            </Button>
+          ) : undefined
+        }
+      />
+    )
+  }
+  const total = open.reduce(
+    (sum, person) => sum + person.row.owedCents + person.toComeCents,
+    0,
+  )
+  const max = Math.max(
+    1,
+    ...open.map((person) => person.row.owedCents + person.toComeCents),
+  )
+  const tone = TONE[side]
   return (
-    <ItemListRow
-      asChild
-      compactWhenNarrow
-      icon={<ContactAvatar name={row.name} linked={row.linked} />}
-      iconClassName="bg-transparent"
-      title={
-        row.newCount > 0 ? (
-          <span className="flex items-center gap-2">
-            {row.name}
-            <Badge>
-              {row.newCount > 1 ? `${row.newCount} nouveaux` : 'Nouveau'}
-            </Badge>
+    <>
+      <div className="glass-card rounded-card flex items-center gap-3 p-4">
+        <span
+          aria-hidden="true"
+          className={cn(
+            // Left out below 340px: the total keeps the room.
+            'hidden size-11 shrink-0 items-center justify-center rounded-full @[340px]:flex [&_svg]:size-6',
+            tone.text,
+            side === 'owed' ? 'bg-chart-income/15' : 'bg-chart-expense/15',
+          )}
+        >
+          <HandCoinsIcon />
+        </span>
+        <span className="min-w-0">
+          <span className="text-muted-foreground block text-sm">
+            {side === 'owed' ? 'On me doit' : 'Je dois'}
           </span>
-        ) : (
-          row.name
-        )
-      }
-      subtitle={
-        settled
-          ? 'Tout réglé'
-          : `${plural(row.openCount, 'dépense')}${age ? ` · ${age}` : ''}${net ? ` · ${net}` : ''}`
-      }
-      value={
-        settled ? (
-          <span className="text-muted-foreground">{formatCents(0)}</span>
-        ) : (
-          formatCents(row.owedCents)
-        )
-      }
-      compactDetail={
-        age && (
           <span
             className={cn(
-              old
-                ? 'text-warning-foreground dark:text-warning'
-                : 'text-muted-foreground',
+              'block text-2xl font-semibold whitespace-nowrap tabular-nums @[340px]:text-3xl',
+              total > 0 && tone.text,
             )}
           >
-            {age}
+            {formatCents(total)}
           </span>
-        )
-      }
-    >
+        </span>
+      </div>
+      {open.length > 0 && (
+        <ul className={ROW_LIST} aria-label="Par personne">
+          {open.map((person) => (
+            <PersonRow
+              key={person.row.contactId}
+              person={person}
+              side={side}
+              max={max}
+            />
+          ))}
+        </ul>
+      )}
+      {settled.length > 0 && (
+        <ul className={ROW_LIST} aria-label="Tout réglé">
+          {settled.map((person) => (
+            <PersonRow
+              key={person.row.contactId}
+              person={person}
+              side={side}
+              max={max}
+            />
+          ))}
+        </ul>
+      )}
+    </>
+  )
+}
+
+/** « 31 déc. » */
+function shortDay(date: string): string {
+  const [year, month, day] = date.split('-').map(Number)
+  return new Intl.DateTimeFormat('fr-FR', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(year, month - 1, day)))
+}
+
+/**
+ * A person's row (#545 rule): avatar, name, amount, a bar (owed now
+ * solid, still to come this month pale), and one short line of icons:
+ * open items, the oldest one's age (bold past 30 days), when the shared
+ * charges are expected, owed both ways. The words are on their page.
+ */
+function PersonRow({
+  person,
+  side,
+  max,
+}: {
+  person: PersonLine
+  side: OwedSide
+  max: number
+}) {
+  const { row, toComeCents, toComeDate } = person
+  const tone = TONE[side]
+  const amount = row.owedCents + toComeCents
+  const settled = amount === 0
+  const old = (row.oldestOpenDays ?? 0) > OLD_AFTER_DAYS
+  const both = !settled && Math.abs(row.netCents) !== row.owedCents
+  return (
+    <li>
       <Link
         to={ROUTES.owedContact}
         params={{ contactId: row.contactId }}
         search={side === 'owe' ? { side } : {}}
-      />
-    </ItemListRow>
+        data-settled={settled}
+        className={cn(
+          ROW_BUTTON,
+          'flex min-w-0 items-center gap-3 px-3 py-2 data-[settled=true]:opacity-60',
+        )}
+      >
+        <ContactAvatar name={row.name} linked={row.linked} />
+        <span className="min-w-0 flex-1 space-y-1">
+          <span className="flex items-baseline gap-x-2">
+            <span className="flex min-w-0 flex-1 items-center gap-2">
+              <span className="truncate font-medium">{row.name}</span>
+              {row.newCount > 0 && (
+                // A dot, not a word: the amount keeps its room at 320px.
+                <span className="bg-primary size-2 shrink-0 rounded-full">
+                  <span className="sr-only">
+                    {row.newCount > 1 ? `${row.newCount} nouveaux` : 'Nouveau'}
+                  </span>
+                </span>
+              )}
+            </span>
+            <span
+              className={cn(
+                'shrink-0 font-semibold whitespace-nowrap tabular-nums',
+                settled ? 'text-muted-foreground' : tone.text,
+              )}
+            >
+              {formatCents(amount)}
+            </span>
+          </span>
+          {!settled && (
+            <span
+              aria-hidden="true"
+              className="bg-muted flex h-1.5 overflow-hidden rounded-full"
+            >
+              <span
+                className={cn('block h-full min-w-1.5 rounded-full', tone.bar)}
+                style={{ width: `${(row.owedCents / max) * 100}%` }}
+                hidden={row.owedCents === 0}
+              />
+              <span
+                className={cn(
+                  'block h-full rounded-full',
+                  side === 'owed'
+                    ? 'bg-chart-income/35'
+                    : 'bg-chart-expense/35',
+                )}
+                style={{ width: `${(toComeCents / max) * 100}%` }}
+                hidden={toComeCents === 0}
+              />
+            </span>
+          )}
+          <span className="text-muted-foreground flex items-center gap-2 text-xs [&_svg]:size-3.5 [&_svg]:shrink-0">
+            {settled ? (
+              <span className="flex items-center gap-1">
+                <CheckIcon aria-hidden="true" />
+                Tout réglé
+              </span>
+            ) : (
+              <>
+                {row.openCount > 0 && (
+                  <span className="flex items-center gap-1">
+                    <ReceiptTextIcon aria-hidden="true" />
+                    <span className="sr-only">Dépenses ouvertes : </span>
+                    {row.openCount}
+                  </span>
+                )}
+                {row.oldestOpenDays !== null && row.openCount > 0 && (
+                  <span
+                    className={cn(
+                      'flex items-center gap-1',
+                      old && 'text-foreground font-medium',
+                    )}
+                  >
+                    <HourglassIcon aria-hidden="true" />
+                    <span className="sr-only">depuis </span>
+                    {row.oldestOpenDays} j
+                  </span>
+                )}
+                {toComeDate && (
+                  <span className="flex items-center gap-1">
+                    <CalendarClockIcon aria-hidden="true" />
+                    <span className="sr-only">
+                      {`${formatCents(toComeCents)} prévus le `}
+                    </span>
+                    {shortDay(toComeDate)}
+                  </span>
+                )}
+                {both && (
+                  <span className="flex items-center">
+                    <ArrowLeftRightIcon aria-hidden="true" />
+                    <span className="sr-only">
+                      {`net : ${netText(row.name, row.netCents)}`}
+                    </span>
+                  </span>
+                )}
+              </>
+            )}
+          </span>
+        </span>
+      </Link>
+    </li>
   )
 }
 
-/** This month's repayments expected from shared recurring items. */
+/**
+ * This month's repayments expected from shared recurring items, on a
+ * person's page: one row per charge (name, amount, a bar of what came
+ * back, its day), no sentence (owner, 2026-12-05).
+ */
 export function ExpectedCard({
   month,
   expected,
@@ -259,55 +458,56 @@ export function ExpectedCard({
   month: string
   expected: ExpectedRepaymentDto[]
 }) {
-  const total = expected.reduce((sum, item) => sum + item.expectedCents, 0)
-  const received = expected.reduce((sum, item) => sum + item.receivedCents, 0)
-  const byContact = new Map<string, ExpectedRepaymentDto[]>()
-  for (const item of expected) {
-    byContact.set(item.contactName, [
-      ...(byContact.get(item.contactName) ?? []),
-      item,
-    ])
-  }
   return (
     <Card size="sm">
       <DashboardCardHeader
-        title={`Attendu en ${formatMonth(month).split(' ')[0].toLowerCase()}`}
-        status="Des dépenses partagées chaque mois"
+        title={`Prévu en ${formatMonth(month).split(' ')[0].toLowerCase()}`}
       />
-      <CardContent className="space-y-3">
-        {[...byContact].map(([name, items]) => (
-          <div key={name} className="flex items-center gap-3 text-sm">
-            <ContactAvatar name={name} size="sm" />
-            <span className="min-w-0 flex-1 break-normal">
-              {name} :{' '}
-              {items
-                .map(
-                  (item) => `${item.name} ${formatCents(item.expectedCents)}`,
-                )
-                .join(', ')}
-            </span>
-            <span className="font-medium whitespace-nowrap tabular-nums">
-              {formatCents(items.reduce((s, i) => s + i.expectedCents, 0))}
-            </span>
-          </div>
-        ))}
-        <div className="space-y-1">
-          <div
-            className="bg-muted h-2 overflow-hidden rounded-full"
-            role="img"
-            aria-label={`${formatCents(received)} reçus sur ${formatCents(total)}`}
-          >
-            <div
-              className="bg-chart-delta-good h-full rounded-full"
-              style={{
-                width: `${total > 0 ? Math.min(100, (received / total) * 100) : 0}%`,
-              }}
-            />
-          </div>
-          <p className="text-muted-foreground text-xs tabular-nums">
-            {formatCents(received)} reçus sur {formatCents(total)} attendus
-          </p>
-        </div>
+      <CardContent>
+        <ul className="space-y-3">
+          {expected.map((item) => {
+            const done = item.receivedCents >= item.expectedCents
+            return (
+              <li
+                key={`${item.recurringItemId}:${item.receivableId ?? ''}`}
+                className="space-y-1"
+              >
+                <span className="flex items-baseline gap-2">
+                  <span className="min-w-0 flex-1 truncate font-medium">
+                    {item.name}
+                  </span>
+                  <span className="text-chart-income shrink-0 font-semibold whitespace-nowrap tabular-nums">
+                    {formatCents(item.expectedCents)}
+                  </span>
+                </span>
+                <span
+                  className="bg-chart-income/25 block h-1.5 overflow-hidden rounded-full"
+                  role="img"
+                  aria-label={`${formatCents(item.receivedCents)} reçus sur ${formatCents(item.expectedCents)}`}
+                >
+                  <span
+                    className="bg-chart-income block h-full rounded-full"
+                    style={{
+                      width: `${item.expectedCents > 0 ? Math.min(100, (item.receivedCents / item.expectedCents) * 100) : 0}%`,
+                    }}
+                  />
+                </span>
+                <span className="text-muted-foreground flex items-center gap-1 text-xs [&_svg]:size-3.5">
+                  {done ? (
+                    <>
+                      <CheckIcon aria-hidden="true" /> Reçu
+                    </>
+                  ) : (
+                    <>
+                      <CalendarClockIcon aria-hidden="true" />
+                      {shortDay(item.date)}
+                    </>
+                  )}
+                </span>
+              </li>
+            )
+          })}
+        </ul>
       </CardContent>
     </Card>
   )
