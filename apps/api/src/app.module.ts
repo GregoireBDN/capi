@@ -37,6 +37,7 @@ import { SavingsModule } from '#/savings/savings.module'
 import { EnvelopesModule } from '#/envelopes/envelopes.module'
 import { SpendingModule } from '#/spending/spending.module'
 import { TransactionsModule } from '#/transactions/transactions.module'
+import { TransparencyModule } from '#/transparency/transparency.module'
 import { TransactionEditModule } from '#/transactions/edit/transaction-edit.module'
 import { UserModule } from '#/user/user.module'
 import { DataExportModule } from '#/data-export/data-export.module'
@@ -59,6 +60,7 @@ import { YearReviewModule } from '#/year-review/year-review.module'
     EmailModule,
     EmailAdminModule,
     AdminModule,
+    TransparencyModule,
     NotificationsModule,
     UserModule,
     DataExportModule,
