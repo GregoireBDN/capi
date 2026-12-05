@@ -99,9 +99,11 @@ export class AuthService {
   private readonly logger = new Logger(AuthService.name)
 
   constructor(
-    private readonly db: DatabaseService,
-    private readonly jwt: JwtService,
-    private readonly email: EmailService,
+    // Explicit tokens: esbuild-based runners (tsx, used by the spec
+    // generator) drop the reflected type next to a decorated parameter.
+    @Inject(DatabaseService) private readonly db: DatabaseService,
+    @Inject(JwtService) private readonly jwt: JwtService,
+    @Inject(EmailService) private readonly email: EmailService,
     @Optional()
     @Inject(SecurityEvents)
     private readonly security?: SecurityEvents,
