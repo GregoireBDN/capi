@@ -392,6 +392,7 @@ describe.skipIf(!process.env.DATABASE_URL).each([
             'crypto-movements': 'crypto_movements',
             'crypto-imports': 'crypto_imports',
             envelopes: 'envelopes',
+            payslips: 'payslips',
             oauth: 'oauth_grants',
             notifications: 'push_subscriptions',
             invitations: 'invitations',

@@ -1,0 +1,435 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common'
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  isNotNull,
+  like,
+  ne,
+  notInArray,
+  sql,
+} from 'drizzle-orm'
+import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
+import { blindIndex } from '#/common/encryption/field-encryption'
+import { DatabaseService } from '#/database/database.service'
+import * as schema from '#/database/schema'
+import {
+  budgetsTable,
+  categoriesTable,
+  payslipsTable,
+  transactionLinesView,
+  transactionsTable,
+  type SelectPayslip,
+} from '#/database/schema'
+import { encryptedColumnName } from '#/database/schema/encrypted'
+import { currentParisMonth } from '#/budgets/months'
+import {
+  type CreatePayslipDto,
+  type PayslipBankRowDto,
+  type PayslipDto,
+  type PayslipInputDto,
+  PAYSLIP_LINK_DAYS,
+  type PayslipPreviewDto,
+  type PayslipWarning,
+  type PayslipYearDto,
+  type SalaryDto,
+  type SalaryMonthDto,
+  type UpdatePayslipDto,
+} from './dto/payslip.dto'
+
+type Db = PostgresJsDatabase<typeof schema>
+type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
+type Executor = Db | Tx
+
+const p = payslipsTable
+const t = transactionsTable
+
+/** Blind index of an employer (#569): unique per month while encrypted. */
+export function payslipEmployerHash(employer: string): string {
+  return blindIndex(encryptedColumnName('payslips', 'employer'), employer)
+}
+
+const bankRow = {
+  id: t.id,
+  bookingDate: t.bookingDate,
+  amountCents: t.amountCents,
+  label: sql<string>`coalesce(${t.merchant}, ${t.rawLabel})`,
+  accountId: t.accountId,
+}
+
+/**
+ * Payslips (#791): a month's pay as written on the paper. Information only,
+ * never income: the salary counts through its bank row, and nothing here
+ * changes a balance, a statistic, a budget or the forecast. A bank row of
+ * the net paid is proposed, never linked without the owner.
+ */
+@Injectable()
+export class PayslipsService {
+  constructor(private readonly database: DatabaseService) {}
+
+  private get db(): Db {
+    return this.database.db
+  }
+
+  async year(year?: number): Promise<PayslipYearDto> {
+    const years = (
+      await this.db
+        .selectDistinct({ year: sql<string>`left(${p.payMonth}, 4)` })
+        .from(p)
+        .orderBy(desc(sql`left(${p.payMonth}, 4)`))
+    ).map((row) => Number(row.year))
+    const shown = year ?? years[0] ?? Number(currentParisMonth().slice(0, 4))
+    const rows =
+      shown === null
+        ? []
+        : await this.db
+            .select()
+            .from(p)
+            .where(like(p.payMonth, `${shown}-%`))
+            .orderBy(desc(p.payMonth), asc(p.paidOn))
+    const payslips = await Promise.all(rows.map((row) => this.toDto(row)))
+    const totals = { grossCents: 0, netTaxableCents: 0, netPaidCents: 0, incomeTaxCents: 0 }
+    for (const row of rows) {
+      totals.grossCents += row.grossCents
+      totals.netTaxableCents += row.netTaxableCents
+      totals.netPaidCents += row.netPaidCents
+      totals.incomeTaxCents += row.incomeTaxCents
+    }
+    const salary = await this.salary(shown)
+    return {
+      year: shown,
+      years,
+      totals,
+      payslips,
+      salary: salary.current,
+      months: salary.months(payslips),
+    }
+  }
+
+  /**
+   * « Mon salaire »: the planned income of the `salary` category (budgets,
+   * effective-dated), and each month of `year` up to the current one with
+   * what reached the bank under that category.
+   */
+  private async salary(year: number | null) {
+    const today = currentParisMonth()
+    const [category] = await this.db
+      .select({ id: categoriesTable.id })
+      .from(categoriesTable)
+      .where(eq(categoriesTable.slug, 'salary'))
+    const plans = category
+      ? await this.db
+          .select({
+            from: budgetsTable.effectiveFrom,
+            cents: budgetsTable.monthlyTargetCents,
+          })
+          .from(budgetsTable)
+          .where(eq(budgetsTable.categoryId, category.id))
+          .orderBy(asc(budgetsTable.effectiveFrom))
+      : []
+    const planFor = (month: string) => {
+      let found: { from: string; cents: number | null } | null = null
+      for (const plan of plans) {
+        if (plan.from.slice(0, 7) <= month) found = plan
+      }
+      return found
+    }
+    const now = planFor(today)
+    const current: SalaryDto = {
+      categoryId: category?.id ?? null,
+      currentCents: now?.cents ?? 0,
+      since: now?.cents ? now.from.slice(0, 7) : null,
+    }
+    const shownYear = year ?? Number(today.slice(0, 4))
+    const lastMonth =
+      String(shownYear) === today.slice(0, 4)
+        ? Number(today.slice(5, 7))
+        : String(shownYear) < today.slice(0, 4)
+          ? 12
+          : 0
+    const received = new Map<string, number>()
+    if (category && lastMonth > 0) {
+      const l = transactionLinesView
+      const rows = await this.db
+        .select({
+          month: sql<string>`to_char(${l.bookingDate}, 'YYYY-MM')`,
+          cents: sql<string>`sum(${l.amountCents})`,
+        })
+        .from(l)
+        .where(
+          and(
+            eq(l.categoryId, category.id),
+            eq(l.kind, 'income'),
+            like(sql`${l.bookingDate}::text`, `${shownYear}-%`),
+          ),
+        )
+        .groupBy(sql`to_char(${l.bookingDate}, 'YYYY-MM')`)
+      for (const row of rows) received.set(row.month, Number(row.cents))
+    }
+    const months = (payslips: PayslipDto[]): SalaryMonthDto[] => {
+      const list: SalaryMonthDto[] = []
+      for (let m = lastMonth; m >= 1; m -= 1) {
+        const month = `${shownYear}-${String(m).padStart(2, '0')}`
+        const salaryCents = planFor(month)?.cents ?? 0
+        const receivedCents = received.get(month) ?? 0
+        const slips = payslips.filter((slip) => slip.payMonth === month)
+        const paid = slips.reduce((sum, slip) => sum + slip.netPaidCents, 0)
+        const known = [
+          ...(slips.length > 0 ? [paid] : []),
+          ...(receivedCents !== 0 ? [receivedCents] : []),
+        ]
+        list.push({
+          month,
+          salaryCents,
+          receivedCents,
+          payslipId: slips[0]?.id ?? null,
+          status:
+            known.length === 0
+              ? 'none'
+              : known.every((cents) => cents === salaryCents)
+                ? 'match'
+                : 'gap',
+        })
+      }
+      return list
+    }
+    return { current, months }
+  }
+
+  async get(id: string): Promise<PayslipDto> {
+    return this.toDto(await this.find(id))
+  }
+
+  /** What creating would do; writes nothing. */
+  async preview(input: PayslipInputDto): Promise<PayslipPreviewDto> {
+    this.checkAmounts(input)
+    const existing = await this.sameEmployerMonth(input.employer, input.payMonth)
+    const warnings: PayslipWarning[] = []
+    if (input.netBeforeTaxCents - input.incomeTaxCents !== input.netPaidCents) {
+      warnings.push('net_does_not_add_up')
+    }
+    const [other] = await this.db
+      .select({ id: p.id })
+      .from(p)
+      .where(
+        and(
+          eq(p.payMonth, input.payMonth),
+          ne(p.employerHash, payslipEmployerHash(input.employer)),
+        ),
+      )
+      .limit(1)
+    if (other) warnings.push('same_month')
+    return {
+      existingId: existing?.id ?? null,
+      warnings,
+      proposedTransaction: await this.proposal(input.netPaidCents, input.paidOn),
+    }
+  }
+
+  async create(dto: CreatePayslipDto): Promise<PayslipDto> {
+    this.checkAmounts(dto)
+    if (await this.sameEmployerMonth(dto.employer, dto.payMonth)) {
+      throw new ConflictException('A payslip of this employer and month exists')
+    }
+    if (dto.transactionId) {
+      await this.checkLink(dto.transactionId, dto.netPaidCents)
+    }
+    const [created] = await this.db
+      .insert(p)
+      .values({
+        payMonth: dto.payMonth,
+        employer: dto.employer,
+        employerHash: payslipEmployerHash(dto.employer),
+        grossCents: dto.grossCents,
+        netBeforeTaxCents: dto.netBeforeTaxCents,
+        incomeTaxCents: dto.incomeTaxCents,
+        netPaidCents: dto.netPaidCents,
+        netTaxableCents: dto.netTaxableCents,
+        paidOn: dto.paidOn,
+        transactionId: dto.transactionId ?? null,
+      })
+      .returning()
+    return this.toDto(created)
+  }
+
+  async update(id: string, dto: UpdatePayslipDto): Promise<PayslipDto> {
+    const current = await this.find(id)
+    const next = {
+      payMonth: dto.payMonth ?? current.payMonth,
+      employer: dto.employer ?? current.employer,
+      grossCents: dto.grossCents ?? current.grossCents,
+      netBeforeTaxCents: dto.netBeforeTaxCents ?? current.netBeforeTaxCents,
+      incomeTaxCents: dto.incomeTaxCents ?? current.incomeTaxCents,
+      netPaidCents: dto.netPaidCents ?? current.netPaidCents,
+      netTaxableCents: dto.netTaxableCents ?? current.netTaxableCents,
+      paidOn: dto.paidOn ?? current.paidOn,
+    }
+    this.checkAmounts(next)
+    const same = await this.sameEmployerMonth(next.employer, next.payMonth)
+    if (same && same.id !== id) {
+      throw new ConflictException('A payslip of this employer and month exists')
+    }
+    let transactionId =
+      dto.transactionId === undefined ? current.transactionId : dto.transactionId
+    if (dto.transactionId) {
+      await this.checkLink(dto.transactionId, next.netPaidCents)
+    } else if (
+      dto.transactionId === undefined &&
+      next.netPaidCents !== current.netPaidCents
+    ) {
+      // A new net paid no longer matches the linked row: unlinked with it.
+      transactionId = null
+    }
+    const [updated] = await this.db
+      .update(p)
+      .set({
+        ...next,
+        employerHash: payslipEmployerHash(next.employer),
+        transactionId,
+      })
+      .where(eq(p.id, id))
+      .returning()
+    return this.toDto(updated)
+  }
+
+  async remove(id: string): Promise<void> {
+    const deleted = await this.db
+      .delete(p)
+      .where(eq(p.id, id))
+      .returning({ id: p.id })
+    if (deleted.length === 0) throw new NotFoundException()
+  }
+
+  /* ------------------------------------------------------------------------ */
+
+  private async find(id: string): Promise<SelectPayslip> {
+    const [row] = await this.db.select().from(p).where(eq(p.id, id))
+    if (!row) throw new NotFoundException()
+    return row
+  }
+
+  private async sameEmployerMonth(employer: string, payMonth: string) {
+    const [row] = await this.db
+      .select({ id: p.id })
+      .from(p)
+      .where(
+        and(
+          eq(p.employerHash, payslipEmployerHash(employer)),
+          eq(p.payMonth, payMonth),
+        ),
+      )
+    return row
+  }
+
+  /** The database rules, said first as a 400 with the field. */
+  private checkAmounts(input: {
+    grossCents: number
+    netBeforeTaxCents: number
+    incomeTaxCents: number
+    netPaidCents: number
+    payMonth: string
+    paidOn: string
+  }) {
+    if (input.netPaidCents > input.grossCents) {
+      throw new BadRequestException('netPaidCents cannot exceed grossCents')
+    }
+    if (input.netBeforeTaxCents > input.grossCents) {
+      throw new BadRequestException('netBeforeTaxCents cannot exceed grossCents')
+    }
+    if (input.incomeTaxCents > input.netBeforeTaxCents) {
+      throw new BadRequestException(
+        'incomeTaxCents cannot exceed netBeforeTaxCents',
+      )
+    }
+    const [year, month] = input.payMonth.split('-').map(Number)
+    const start = Date.UTC(year, month - 1, 1)
+    const paid = Date.parse(`${input.paidOn}T00:00:00Z`)
+    const earliest = start - 31 * 86_400_000
+    const latest = Date.UTC(year, month + 2, 1)
+    if (paid < earliest || paid >= latest) {
+      throw new BadRequestException('paidOn must be near the pay month')
+    }
+  }
+
+  private async checkLink(transactionId: string, netPaidCents: number) {
+    const [row] = await this.db
+      .select({ amountCents: t.amountCents })
+      .from(t)
+      .where(eq(t.id, transactionId))
+    if (!row) throw new NotFoundException('Transaction not found')
+    if (row.amountCents <= 0 || row.amountCents !== netPaidCents) {
+      throw new BadRequestException(
+        'The linked transaction must be money in of exactly the net paid',
+      )
+    }
+  }
+
+  /**
+   * The bank row of the net paid within {@link PAYSLIP_LINK_DAYS} days of
+   * `paidOn` not linked to another payslip, the nearest day first.
+   */
+  private async proposal(
+    netPaidCents: number,
+    paidOn: string,
+    exceptPayslipId?: string,
+    executor: Executor = this.db,
+  ): Promise<PayslipBankRowDto | null> {
+    if (netPaidCents <= 0) return null
+    const taken = executor
+      .select({ id: p.transactionId })
+      .from(p)
+      .where(
+        and(
+          isNotNull(p.transactionId),
+          exceptPayslipId ? ne(p.id, exceptPayslipId) : undefined,
+        ),
+      )
+    const [row] = await executor
+      .select(bankRow)
+      .from(t)
+      .where(
+        and(
+          eq(t.amountCents, netPaidCents),
+          gt(t.amountCents, 0),
+          sql`${t.bookingDate} between ${paidOn}::date - ${PAYSLIP_LINK_DAYS}::int and ${paidOn}::date + ${PAYSLIP_LINK_DAYS}::int`,
+          notInArray(t.id, taken),
+        ),
+      )
+      .orderBy(sql`abs(${t.bookingDate} - ${paidOn}::date)`, asc(t.bookingDate))
+      .limit(1)
+    return row ?? null
+  }
+
+  private async toDto(row: SelectPayslip): Promise<PayslipDto> {
+    let transaction: PayslipBankRowDto | null = null
+    if (row.transactionId) {
+      const [linked] = await this.db
+        .select(bankRow)
+        .from(t)
+        .where(eq(t.id, row.transactionId))
+      transaction = linked ?? null
+    }
+    return {
+      id: row.id,
+      payMonth: row.payMonth,
+      employer: row.employer,
+      grossCents: row.grossCents,
+      netBeforeTaxCents: row.netBeforeTaxCents,
+      incomeTaxCents: row.incomeTaxCents,
+      netPaidCents: row.netPaidCents,
+      netTaxableCents: row.netTaxableCents,
+      paidOn: row.paidOn,
+      transaction,
+      proposedTransaction: transaction
+        ? null
+        : await this.proposal(row.netPaidCents, row.paidOn, row.id),
+    }
+  }
+}

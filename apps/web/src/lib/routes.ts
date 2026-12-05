@@ -12,6 +12,7 @@ export const ROUTES = {
   forecast: '/forecast',
   savings: '/savings',
   envelope: '/envelopes/$envelopeId',
+  salary: '/salary',
   owed: '/owed',
   owedContact: '/owed/$contactId',
   crypto: '/crypto',

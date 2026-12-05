@@ -35,6 +35,7 @@ import { PositionsModule } from '#/positions/positions.module'
 import { RecurringModule } from '#/recurring/recurring.module'
 import { SavingsModule } from '#/savings/savings.module'
 import { EnvelopesModule } from '#/envelopes/envelopes.module'
+import { PayslipsModule } from '#/payslips/payslips.module'
 import { SpendingModule } from '#/spending/spending.module'
 import { TransactionsModule } from '#/transactions/transactions.module'
 import { TransparencyModule } from '#/transparency/transparency.module'
@@ -88,6 +89,7 @@ import { YearReviewModule } from '#/year-review/year-review.module'
     ForecastModule,
     SavingsModule,
     EnvelopesModule,
+    PayslipsModule,
     MonthCloseModule,
     IntegrityModule,
     CoverageModule,

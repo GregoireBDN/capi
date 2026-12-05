@@ -72,6 +72,7 @@ import {
 import { RecurringService } from '#/recurring/recurring.service'
 import { AccountsService } from '#/accounts/accounts.service'
 import { EnvelopesService } from '#/envelopes/envelopes.service'
+import { PayslipsService } from '#/payslips/payslips.service'
 import { TransactionsService } from '#/transactions/transactions.service'
 import { MEAL_VOUCHER_DAILY_CAP_CENTS } from '#/transactions/manual-transactions.service'
 import { MONTHLY_TARGET_KEY } from '#/savings/savings.service'
@@ -1781,6 +1782,32 @@ export async function generateDemoData(
     sql`update ${transactionsTable} set created_at = clock_timestamp() where id = (select id from ${transactionsTable} where account_id = ${livret.id} and amount_cents > 0 and kind in ('income', 'transfer') order by booking_date desc limit 1)`,
   )
   const envelopeCount = 3
+
+  // Payslips (#791): one per salary, linked to it, except the latest one,
+  // whose bank row is proposed (« Relier »). Information only.
+  const payslips = new PayslipsService({ db } as never)
+  const salaries = await db
+    .select({ id: transactionsTable.id, bookingDate: transactionsTable.bookingDate })
+    .from(transactionsTable)
+    .where(sql`${transactionsTable.rawLabel} = 'VIR SEPA SALAIRE ACME'`)
+    .orderBy(transactionsTable.bookingDate)
+  // Three months back, a payslip that does not match the salary set
+  // (« écart », orange): overtime paid on the payslip, not yet at the bank.
+  for (const [index, salary] of salaries.entries()) {
+    const fromEnd = salaries.length - 1 - index
+    const gap = fromEnd === 3 ? 13_500 : 0
+    await payslips.create({
+      payMonth: salary.bookingDate.slice(0, 7),
+      employer: 'Acme',
+      grossCents: 390_000 + gap,
+      netBeforeTaxCents: 317_000 + gap,
+      incomeTaxCents: 18_500,
+      netPaidCents: 298_500 + gap,
+      netTaxableCents: 331_200 + gap,
+      paidOn: salary.bookingDate,
+      transactionId: fromEnd === 0 || gap ? null : salary.id,
+    })
+  }
 
   // Recurring items, as the app detects them; the usual ones confirmed.
   await new RecurringService({ db } as never).detect(today)
