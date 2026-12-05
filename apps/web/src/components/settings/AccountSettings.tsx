@@ -98,7 +98,7 @@ export function AccountSettings({ user }: { user: UserDto }) {
                   setError(null)
                 }
               }}
-              className="min-w-0 flex-1"
+              className="min-h-[44px] min-w-0 @md:flex-1"
             />
           </SettingsFieldRow>
           <SettingsFieldRow label="Email">
@@ -130,7 +130,7 @@ function EmailText({ email }: { email: string }) {
   const at = email.lastIndexOf('@')
   const parts = at > 0 ? [email.slice(0, at + 1), email.slice(at + 1)] : [email]
   return (
-    <span className="text-muted-foreground min-w-0 flex-1">
+    <span className="text-muted-foreground min-w-0 @md:flex-1">
       {parts.map((part, index) => (
         <Fragment key={index}>
           {index > 0 && <wbr />}
