@@ -17,7 +17,7 @@ import { refreshTokensTable } from '#/auth/auth.schema'
 import { createFastifyAdapter } from '#/config/fastify-adapter'
 import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
-import { usersTable } from '#/user/user.schema'
+import { acceptedTerms, usersTable } from '#/user/user.schema'
 import { THROTTLE_LIMITS } from '#/throttle.config'
 import {
   webauthnChallengesTable,
@@ -132,6 +132,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Passkeys (HTTP)', () => {
         const [owner] = await tx
           .insert(usersTable)
           .values({
+            ...acceptedTerms(),
             email: 'owner@example.test',
             name: 'Owner Test',
             passwordHash: 'synthetic-password-hash',
