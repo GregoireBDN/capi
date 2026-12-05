@@ -18,13 +18,28 @@ mkdir -p "$work/bin"
 # $FAKE_STATE/fail, and `config` prints the preview override with
 # ${PREVIEW_NUMBER} replaced from .env (enough for the alias checks); the
 # MCP adapter is a service only with COMPOSE_PROFILES=remote-mcp, like the
-# real profile.
+# real profile. The host's images are the `repository:tag` lines of
+# $FAKE_STATE/local: `compose pull` adds the preview's, `image ls REPO`
+# lists those of REPO, `image rm` removes one (refused when it is listed in
+# $FAKE_STATE/in-use, like an image a container uses) and is recorded in
+# $FAKE_STATE/image-calls.
 cat >"$work/bin/docker" <<'SHIM'
 #!/usr/bin/env bash
 set -euo pipefail
 if [[ $1 == manifest ]]; then
   grep -qx -- "${3##*:}" "$FAKE_STATE/images" 2>/dev/null
   exit
+fi
+if [[ $1 == image && $2 == ls ]]; then
+  grep -- "^${*: -1}:" "$FAKE_STATE/local" 2>/dev/null || true
+  exit 0
+fi
+if [[ $1 == image && $2 == rm ]]; then
+  echo "rm $3" >>"$FAKE_STATE/image-calls"
+  if grep -qx -- "$3" "$FAKE_STATE/in-use" 2>/dev/null; then exit 1; fi
+  grep -vx -- "$3" "$FAKE_STATE/local" >"$FAKE_STATE/local.tmp" || true
+  mv -f "$FAKE_STATE/local.tmp" "$FAKE_STATE/local"
+  exit 0
 fi
 if [[ $1 == volume && $2 == ls ]]; then
   cat "$FAKE_STATE/volumes" 2>/dev/null || true
@@ -69,6 +84,9 @@ if [[ $cmd == down || $cmd == pull ]]; then
   cp "$PREVIEWS_DIR/public/index.json" "$FAKE_STATE/index-at-$cmd.json" 2>/dev/null || true
 fi
 [[ $cmd == run ]] && cmd="run ${args[*]: -1}"
+if [[ $cmd == pull ]]; then
+  printf 'ghcr.io/gregoirebdn/capi-%s:%s\n' api "$version" web "$version" >>"$FAKE_STATE/local"
+fi
 echo "$project $cmd" >>"$FAKE_STATE/calls"
 if grep -qx -- "$project $cmd" "$FAKE_STATE/fail" 2>/dev/null; then exit 1; fi
 SHIM
@@ -473,6 +491,44 @@ runs
 run sync
 check "while removing, 81 was removing" '[[ $(python3 -I -c "import json; print({p[\"number\"]: p[\"state\"] for p in json.load(open(\"$state/index-at-down.json\"))[\"previews\"]}.get(81))") == removing ]]'
 check "then gone; a finished build without images is not listed" '[[ $(index "[p[\"number\"] for p in d[\"previews\"]]") == "[]" ]]'
+
+echo "# images no preview runs are removed from the host (infra #34)"
+reset
+pulls 90:5 91:5
+image 90
+image 91
+run sync
+local_images() { sort "$state/local" 2>/dev/null | tr '\n' ' '; }
+check "the running previews' images are kept" '[[ "$(local_images)" == "ghcr.io/gregoirebdn/capi-api:pr-90-aaaaaaa ghcr.io/gregoirebdn/capi-api:pr-91-aaaaaaa ghcr.io/gregoirebdn/capi-web:pr-90-aaaaaaa ghcr.io/gregoirebdn/capi-web:pr-91-aaaaaaa " ]]'
+# Left from before: a closed pull request's, staging's, production's, another
+# repository's and one a container still uses.
+cat >>"$state/local" <<'EOF2'
+ghcr.io/gregoirebdn/capi-api:pr-7-1234567
+ghcr.io/gregoirebdn/capi-web:pr-7-1234567
+ghcr.io/gregoirebdn/capi-api:sha-1234567
+ghcr.io/gregoirebdn/capi-web:v0.3.1
+ghcr.io/gregoirebdn/other-app:pr-7-1234567
+ghcr.io/gregoirebdn/capi-api:pr-8-7654321
+EOF2
+echo ghcr.io/gregoirebdn/capi-api:pr-8-7654321 >"$state/in-use"
+pulls 90:1::b 91:5
+image 90 b
+run sync
+check "an older commit's, a closed pull request's images go" '! grep -Eq "pr-90-aaaaaaa|pr-7-" <(grep capi- "$state/local")'
+check "the new commit's and the other preview's stay" '[[ $(grep -Ec "capi-(api|web):pr-(90-bbbbbbb|91-aaaaaaa)$" "$state/local") == 4 ]]'
+check "staging, production and another repository untouched" 'grep -qx ghcr.io/gregoirebdn/capi-api:sha-1234567 "$state/local" && grep -qx ghcr.io/gregoirebdn/capi-web:v0.3.1 "$state/local" && grep -qx ghcr.io/gregoirebdn/other-app:pr-7-1234567 "$state/local"'
+check "never asked to remove them" '! grep -Eq "sha-|v0\.3\.1|other-app" "$state/image-calls"'
+check "one still in use is kept and said" 'grep -qx ghcr.io/gregoirebdn/capi-api:pr-8-7654321 "$state/local" && grep -q "could not remove 1 preview image" "$work/out"'
+pulls 91:5
+run sync
+check "a closed preview's images go with it" '! grep -q "pr-90-" "$state/local" && [[ ! -e $srv/pr-90 ]]'
+check "the log counts them, never more" 'grep -q "removed 2 preview image(s)" "$work/out"'
+: >"$state/image-calls"
+run sync
+check "nothing left to remove: only the image in use is tried" '[[ "$(cat "$state/image-calls")" == "rm ghcr.io/gregoirebdn/capi-api:pr-8-7654321" ]]'
+mkdir -p "$srv/pr-91"
+run remove 91
+check "remove N takes its images too" '! grep -q "pr-91-" "$state/local"'
 
 echo "# the GitHub API failing changes nothing"
 reset

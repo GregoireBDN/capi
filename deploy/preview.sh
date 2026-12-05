@@ -26,7 +26,9 @@
 # its running preview, or gets none. Closed, merged, stale or extra previews
 # are removed with their volume, and so is a volume left without its
 # preview's directory. A failed deploy stops that preview (its data
-# is kept) and the next run tries again.
+# is kept) and the next run tries again. Every run then removes the
+# preview images (pr-* tags of IMAGES) that no preview runs any more: a
+# removed preview's, an older commit's, a failed deploy's (infra #34).
 #
 # Settings (#608): the panel (deploy/preview-panel, capi-previews.gbodin.cloud)
 # has no Docker access. It writes what the owner asks, one JSON file per pull
@@ -86,6 +88,8 @@ set -euo pipefail
 PREVIEWS_DIR=${PREVIEWS_DIR:-/srv/capi-previews}
 REPO=${PREVIEW_REPO:-GregoireBDN/capi}
 REGISTRY=${PREVIEW_REGISTRY:-ghcr.io/gregoirebdn}
+# The images of a preview, under $REGISTRY, tagged pr-<n>-<short commit>.
+IMAGES=${PREVIEW_IMAGES:-capi-api capi-web}
 DOMAIN=${PREVIEW_DOMAIN:-gbodin.cloud}
 MAX_PREVIEWS=${MAX_PREVIEWS:-3}
 MAX_AGE_DAYS=${MAX_AGE_DAYS:-7}
@@ -279,10 +283,46 @@ for visual, updated, number, sha in sorted(rows, reverse=True):
 }
 
 image_exists() {
-  local app
-  for app in api web; do
-    docker manifest inspect "$REGISTRY/capi-$app:$1" >/dev/null 2>&1 || return 1
+  local image
+  for image in $IMAGES; do
+    docker manifest inspect "$REGISTRY/$image:$1" >/dev/null 2>&1 || return 1
   done
+}
+
+# prune_images — removes this host's preview images that no preview runs
+# (infra #33, #34): those of a removed preview, of a commit replaced by a
+# newer one, of a failed deploy. Only `pr-<n>-<commit>` tags of $IMAGES are
+# looked at, so staging (`sha-…`) and production (`v…`) images never are; an
+# image a container still uses is refused by docker and kept. Never fails:
+# what is left is tried again on the next run.
+prune_images() {
+  local dir n version keep=' ' image refs ref removed=0 kept=0
+  for dir in "$PREVIEWS_DIR"/pr-*; do
+    [[ -d $dir ]] || continue
+    n=${dir##*/pr-}
+    valid_number "$n" || continue
+    version=$(running_version "$n")
+    [[ -z $version ]] || keep+="$version "
+  done
+  for image in $IMAGES; do
+    if ! refs=$(docker image ls --format '{{.Repository}}:{{.Tag}}' "$REGISTRY/$image" 2>/dev/null); then
+      log "could not list the $image images"
+      continue
+    fi
+    while read -r ref; do
+      [[ $ref == "$REGISTRY/$image:"* ]] || continue
+      version=${ref##*:}
+      [[ $version =~ ^pr-[1-9][0-9]{0,5}-[0-9a-f]{7,40}$ && $keep != *" $version "* ]] || continue
+      if docker image rm "$ref" >/dev/null 2>&1; then
+        removed=$((removed + 1))
+      else
+        kept=$((kept + 1))
+      fi
+    done <<<"$refs"
+  done
+  ((removed == 0)) || log "removed $removed preview image(s)"
+  ((kept == 0)) || log "could not remove $kept preview image(s); next run tries again"
+  return 0
 }
 
 # The image tag a preview runs, empty when there is none.
@@ -1029,6 +1069,8 @@ sync() {
   done
   # The index apply writes says this sync is over (#663): the timer starts
   # the next one SYNC_EVERY seconds after this run ends.
+  # Then the images no preview runs any more: every push brought two (#34).
+  prune_images
   CHECKED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
   apply || failed=1
   panel || failed=1
@@ -1042,6 +1084,6 @@ flock -n 9 || { log "another run is in progress"; exit 0; }
 case ${1:-} in
   sync) sync ;;
   apply) apply ;;
-  remove) [[ $# -eq 2 ]] || usage; remove "$2" && write_index ;;
+  remove) [[ $# -eq 2 ]] || usage; remove "$2" && prune_images && write_index ;;
   *) usage ;;
 esac
