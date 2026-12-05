@@ -143,9 +143,9 @@ function EnvelopeList({
     )
   }
   return (
-    // One row per budget (owner's « A · Lignes », 2026-12-05): three tiles
-    // a row hyphenated long names over three lines on a phone.
-    <ul className="space-y-1 px-2 pt-1" aria-label="Budgets suivis du mois">
+    // One card a row per budget (owner, 2026-12-05): three tiles a row
+    // hyphenated long names over three lines on a phone.
+    <ul className="space-y-2 px-1 pt-1" aria-label="Budgets suivis du mois">
       {data.items.map((item) => (
         <EnvelopeRow
           key={item.categoryId}
@@ -159,10 +159,10 @@ function EnvelopeList({
 }
 
 /**
- * One tracked budget as a row, like the shared budgets' rows under it: its
- * category icon with a filled « + », its name, what's left (« −12 € » once
- * over, in the warning tone when ahead of the pace) and a bar of what's left
- * (red once over). The whole row is the button that notes an expense in it
+ * One tracked budget as a card of its own, one a row (owner, 2026-12-05):
+ * its category icon, its name (one line) with what's left on the right (« −12 € » once
+ * over, in the warning tone when ahead of the pace), a bar of what's left
+ * under them (red once over), and a filled « + » on the right. The whole row is the button that notes an expense in it
  * (owner's « Appuyer = ajouter », #495).
  */
 function EnvelopeRow({
@@ -193,18 +193,13 @@ function EnvelopeRow({
         type="button"
         aria-label={`Ajouter une dépense ${item.name}`}
         onClick={onAdd}
-        className="hover:bg-muted/50 focus-visible:ring-ring/50 flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-xl p-2 text-left outline-none focus-visible:ring-[3px]"
+        className="bg-muted/50 hover:bg-muted focus-visible:ring-ring/50 flex min-h-11 w-full min-w-0 items-center gap-2 rounded-2xl py-2.5 pr-2 pl-2 text-left outline-none focus-visible:ring-[3px]"
       >
-        <span aria-hidden className="relative shrink-0">
-          <CategoryIcon
-            icon={item.icon}
-            color={item.color}
-            className="size-[36px] rounded-full [&_svg]:size-[18px]"
-          />
-          <span className="bg-primary text-primary-foreground ring-card absolute -right-1.5 -bottom-1.5 grid size-[18px] place-items-center rounded-full ring-2">
-            <PlusIcon className="size-[10px]" strokeWidth={3.5} />
-          </span>
-        </span>
+        <CategoryIcon
+          icon={item.icon}
+          color={item.color}
+          className="size-[32px] shrink-0 rounded-full [&_svg]:size-[16px]"
+        />
         <span className="block min-w-0 flex-1 space-y-1.5">
           <span className="flex w-full items-baseline gap-2 text-sm">
             <span className="min-w-0 flex-1 truncate">{item.name}</span>
@@ -227,7 +222,7 @@ function EnvelopeRow({
             aria-valuemax={item.targetCents}
             aria-valuenow={item.spentCents}
             aria-valuetext={`${formatBudgetAmount(item.spentCents)} sur ${formatBudgetAmount(item.targetCents)}, ${over ? `dépassé de ${formatBudgetAmount(-item.remainingCents)}` : `reste ${formatBudgetAmount(item.remainingCents)}`}${live ? `, rythme du mois : ${formatBudgetAmount(item.paceCents)}` : ''}${ahead ? ', en avance sur le rythme' : ''}`}
-            className="bg-muted block h-1.5 overflow-hidden rounded-full"
+            className="bg-foreground/10 block h-1.5 overflow-hidden rounded-full"
           >
             <span
               className="block h-full rounded-full"
@@ -237,6 +232,12 @@ function EnvelopeRow({
               }}
             />
           </span>
+        </span>
+        <span
+          aria-hidden
+          className="bg-primary text-primary-foreground ml-0.5 grid size-[22px] shrink-0 place-items-center rounded-full shadow-sm"
+        >
+          <PlusIcon className="size-[13px]" strokeWidth={3} />
         </span>
       </button>
     </li>
