@@ -31,7 +31,11 @@ type Story = StoryObj<typeof meta>
 export const Playground: Story = {}
 
 export const Combos: Story = {
-  parameters: { docs: { description: { story: 'Use `KbdGroup` to compose multi-key shortcuts.' } } },
+  parameters: {
+    docs: {
+      description: { story: 'Use `KbdGroup` to compose multi-key shortcuts.' },
+    },
+  },
   render: () => (
     <div className="flex flex-wrap items-center gap-3">
       <Kbd>K</Kbd>

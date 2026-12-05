@@ -58,7 +58,9 @@ type Story = StoryObj<typeof meta>
 export const Playground: Story = {}
 
 export const Types: Story = {
-  parameters: { docs: { description: { story: 'Native types — text, email, password.' } } },
+  parameters: {
+    docs: { description: { story: 'Native types — text, email, password.' } },
+  },
   render: () => (
     <div className="w-72 space-y-3">
       <Input placeholder="Default input" />
@@ -96,7 +98,13 @@ export const DateAndTime: Story = {
 }
 
 export const States: Story = {
-  parameters: { docs: { description: { story: 'Disabled and invalid (`aria-invalid`) visual states.' } } },
+  parameters: {
+    docs: {
+      description: {
+        story: 'Disabled and invalid (`aria-invalid`) visual states.',
+      },
+    },
+  },
   render: () => (
     <div className="w-72 space-y-3">
       <Input placeholder="Disabled input" disabled />

@@ -22,7 +22,10 @@ const meta: Meta<typeof InputOTP> = {
     },
   },
   argTypes: {
-    maxLength: { control: { type: 'number', min: 1, max: 10 }, table: { category: 'Behaviour' } },
+    maxLength: {
+      control: { type: 'number', min: 1, max: 10 },
+      table: { category: 'Behaviour' },
+    },
     onChange: { table: { category: 'Events' } },
   },
   args: { maxLength: 6, onChange: fn() },
@@ -51,7 +54,11 @@ export const Playground: Story = {
 
 export const TypingFiresOnChange: Story = {
   render: (args) => (
-    <InputOTP maxLength={args.maxLength ?? 6} onChange={args.onChange} aria-label="otp">
+    <InputOTP
+      maxLength={args.maxLength ?? 6}
+      onChange={args.onChange}
+      aria-label="otp"
+    >
       <InputOTPGroup>
         <InputOTPSlot index={0} />
         <InputOTPSlot index={1} />

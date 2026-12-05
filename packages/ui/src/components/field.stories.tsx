@@ -52,7 +52,13 @@ export const Playground: Story = {
 }
 
 export const FormLayout: Story = {
-  parameters: { docs: { description: { story: 'Full form pattern with legend, description, and an error.' } } },
+  parameters: {
+    docs: {
+      description: {
+        story: 'Full form pattern with legend, description, and an error.',
+      },
+    },
+  },
   render: () => (
     <FieldSet className="w-96">
       <FieldLegend>Account Information</FieldLegend>
@@ -63,7 +69,9 @@ export const FormLayout: Story = {
         </Field>
         <Field>
           <FieldLabel htmlFor="femail">Email</FieldLabel>
-          <FieldDescription>We&apos;ll never share your email.</FieldDescription>
+          <FieldDescription>
+            We&apos;ll never share your email.
+          </FieldDescription>
           <Input id="femail" type="email" placeholder="john@example.com" />
         </Field>
         <Field>
@@ -77,12 +85,20 @@ export const FormLayout: Story = {
 }
 
 export const Horizontal: Story = {
-  parameters: { docs: { description: { story: 'Horizontal layout — checkbox / switch alongside the label.' } } },
+  parameters: {
+    docs: {
+      description: {
+        story: 'Horizontal layout — checkbox / switch alongside the label.',
+      },
+    },
+  },
   render: () => (
     <FieldGroup className="w-96">
       <Field orientation="horizontal">
         <Checkbox id="hcheck" />
-        <FieldLabel htmlFor="hcheck">I agree to the terms of service</FieldLabel>
+        <FieldLabel htmlFor="hcheck">
+          I agree to the terms of service
+        </FieldLabel>
       </Field>
       <Field orientation="horizontal">
         <Switch id="hswitch" />
@@ -93,7 +109,13 @@ export const Horizontal: Story = {
 }
 
 export const ErrorRendersMessage: Story = {
-  parameters: { docs: { description: { story: 'FieldError displays the first message of the `errors` array.' } } },
+  parameters: {
+    docs: {
+      description: {
+        story: 'FieldError displays the first message of the `errors` array.',
+      },
+    },
+  },
   render: () => (
     <Field className="w-72">
       <FieldLabel htmlFor="err">Username</FieldLabel>

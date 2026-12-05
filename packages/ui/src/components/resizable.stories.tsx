@@ -1,7 +1,11 @@
 import * as React from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from './resizable'
+import {
+  ResizableHandle,
+  ResizablePanel,
+  ResizablePanelGroup,
+} from './resizable'
 
 const meta: Meta<typeof ResizablePanelGroup> = {
   title: 'Layout/Resizable',
@@ -22,7 +26,9 @@ export default meta
 type Story = StoryObj<typeof ResizablePanelGroup>
 
 const Group = ResizablePanelGroup as unknown as React.FC<
-  React.ComponentProps<typeof ResizablePanelGroup> & { direction: 'horizontal' | 'vertical' }
+  React.ComponentProps<typeof ResizablePanelGroup> & {
+    direction: 'horizontal' | 'vertical'
+  }
 >
 
 export const Horizontal: Story = {

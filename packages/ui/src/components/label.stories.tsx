@@ -37,7 +37,13 @@ type Story = StoryObj<typeof meta>
 export const Playground: Story = {}
 
 export const PairedWithInput: Story = {
-  parameters: { docs: { description: { story: 'Clicking the label focuses the input thanks to `htmlFor`.' } } },
+  parameters: {
+    docs: {
+      description: {
+        story: 'Clicking the label focuses the input thanks to `htmlFor`.',
+      },
+    },
+  },
   render: () => (
     <div className="w-72 space-y-2">
       <Label htmlFor="email">Email</Label>

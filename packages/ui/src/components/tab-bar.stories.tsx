@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import {
+  ChartPieIcon,
   ArrowRightLeftIcon,
   HouseIcon,
   LayoutGridIcon,
   PlusIcon,
-  TargetIcon,
 } from 'lucide-react'
 import { expect, within } from 'storybook/test'
 
@@ -50,7 +50,7 @@ function Bar({ count = 3 }: { count?: number }) {
           countLabel="opérations à revoir"
         />
         <TabBarAction icon={<PlusIcon />} label="Ajouter" />
-        <TabBarLink href="#" icon={<TargetIcon />} label="Budget" />
+        <TabBarLink href="#" icon={<ChartPieIcon />} label="Budget" />
         <TabBarLink href="#" icon={<LayoutGridIcon />} label="Menu" />
       </TabBar>
     </div>

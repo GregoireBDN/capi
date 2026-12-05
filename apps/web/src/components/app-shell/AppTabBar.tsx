@@ -9,7 +9,6 @@ import {
 import { TabBar, TabBarAction, TabBarLink } from '@capi/ui'
 import { isAdminAccount } from '#/lib/admin-account'
 import { useAuth } from '#/lib/auth-context'
-import { useReviewCount } from '#/lib/review-count'
 import { ROUTES } from '#/lib/routes'
 import { AddSheet } from './AddSheet'
 import { PHONE_TABS, carriedMonth, currentPhoneTab } from './nav-items'
@@ -18,8 +17,8 @@ import type { NavItem } from './nav-items'
 /**
  * The phone's navigation (#709, the owner's « B · Le + au centre » in the
  * look « C · Capsule flottante »), below `md` only, floating over the end
- * of the page's scrolling area: Accueil, Mouvements (with the
- * « À revoir » count), the « + », Budget and Menu, whose screen holds every
+ * of the page's scrolling area: Accueil, Mouvements (no count: icons
+ * alone, the owner's ask 2026-12-05), the « + », Budget and Menu, whose screen holds every
  * other page as a tile (`MenuPage`). From `md` up the sidebar is the
  * navigation (`AppSidebar`).
  *
@@ -28,7 +27,6 @@ import type { NavItem } from './nav-items'
 export function AppTabBar() {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const search = useRouterState({ select: (s) => s.location.search })
-  const reviewCount = useReviewCount()
   const [adding, setAdding] = useState(false)
   // The place just touched moves at once, on the finger's touch, not when
   // the next page has rendered: the dot and the lift run before the page's
@@ -80,8 +78,6 @@ export function AppTabBar() {
         icon={<Icon aria-hidden />}
         label={item.tab?.label ?? item.label}
         active={current === item.to}
-        count={item.badge === 'reviewCount' ? (reviewCount ?? 0) : undefined}
-        countLabel="à revoir"
         onPointerDown={() => setTouched(item.to)}
       >
         <Link to={item.to} search={month === undefined ? {} : { month }} />
