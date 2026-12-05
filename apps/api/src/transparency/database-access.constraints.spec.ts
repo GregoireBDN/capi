@@ -99,6 +99,14 @@ describe.skipIf(!process.env.DATABASE_URL)('database access log', () => {
     })
   })
 
+  it('never records the database healthcheck (pg_isready every 5 s)', async () => {
+    await inRollback(async (tx) => {
+      await appRoleSignsIn(tx)
+      await recordAs(tx, 'capi-healthcheck')
+      expect(await lines(tx)).toEqual([])
+    })
+  })
+
   it('never records the API itself', async () => {
     await inRollback(async (tx) => {
       await appRoleSignsIn(tx)

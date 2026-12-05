@@ -565,8 +565,15 @@
     {
       "idx": 80,
       "version": "7",
-      "when": 1796456161840,
-      "tag": "0080_password_sign_in_attempts",
+      "when": 1796456130573,
+      "tag": "0080_database_access_skips_healthcheck",
+      "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1796456680303,
+      "tag": "0081_password_sign_in_attempts",
       "breakpoints": true
     }
   ]

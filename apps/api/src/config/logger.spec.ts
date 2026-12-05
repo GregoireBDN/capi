@@ -93,7 +93,8 @@ describe('API request log', () => {
     const entries = requestLines()
     expect(entries).toHaveLength(1)
     const raw = JSON.stringify(entries)
-    for (const value of [SEARCH, ACCOUNT, '4242', 'q=', '?']) {
+    // `minAmount`, not its value: a log line's timestamp can contain 4242.
+    for (const value of [SEARCH, ACCOUNT, 'minAmount', 'q=', '?']) {
       expect(raw).not.toContain(value)
     }
     expect(entries[0]).toMatchObject({
