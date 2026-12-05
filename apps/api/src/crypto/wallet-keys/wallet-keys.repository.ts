@@ -22,6 +22,8 @@ import type {
   WalletKeyFormat,
   WalletKeyInputDto,
 } from './wallet-keys.dto'
+import { blindIndex } from '#/common/encryption/field-encryption'
+import { encryptedColumnName } from '#/database/schema/encrypted'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -62,6 +64,17 @@ export function extendedKeyAddressTypes(
     addressTypes: [choice ?? DEFAULT_XPUB_ADDRESS_TYPE],
     detectAddressTypes: false,
   }
+}
+
+/**
+ * Blind index of a validated key (#569): keeps a key unique per user while
+ * the column itself is encrypted.
+ */
+export function walletKeyHash(publicKey: string): string {
+  return blindIndex(
+    encryptedColumnName('crypto_wallet_keys', 'public_key'),
+    publicKey,
+  )
 }
 
 export const DUPLICATE_KEY_MESSAGE =
@@ -193,7 +206,13 @@ export async function insertWalletKeys(
   try {
     return await executor
       .insert(cryptoWalletKeysTable)
-      .values(keys.map((key) => ({ accountId, ...key })))
+      .values(
+        keys.map((key) => ({
+          accountId,
+          ...key,
+          publicKeyHash: walletKeyHash(key.publicKey),
+        })),
+      )
       .returning()
   } catch (error) {
     // The Postgres error detail holds the key: never rethrow it.

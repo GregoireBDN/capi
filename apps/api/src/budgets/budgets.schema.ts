@@ -7,12 +7,12 @@ import {
   index,
   integer,
   pgTable,
-  text,
   unique,
   uuid,
 } from 'drizzle-orm/pg-core'
 import { categoriesTable } from '#/categories/categories.schema'
 import { coreColumns } from '#/database/schema/core.schema'
+import { encryptedText } from '#/database/schema/encrypted'
 
 /**
  * Monthly targets per category, effective-dated: the target of a month is the
@@ -40,7 +40,7 @@ export const budgetsTable = pgTable(
     effectiveFrom: date('effective_from', { mode: 'string' }).notNull(),
     /** Positive integer cents per month; null = no budget from this month on. */
     monthlyTargetCents: integer('monthly_target_cents'),
-    note: text('note'),
+    note: encryptedText('budgets', 'note'),
     /**
      * Envelope: followed during the month on the dashboard (« Budget »),
      * with expenses noted by hand (#137). Carried over like the note.

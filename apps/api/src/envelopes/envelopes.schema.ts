@@ -8,7 +8,6 @@ import {
   integer,
   pgEnum,
   pgTable,
-  text,
   timestamp,
   unique,
   uniqueIndex,
@@ -20,6 +19,7 @@ import { categoriesTable } from '#/categories/categories.schema'
 import { coreColumns } from '#/database/schema/core.schema'
 import { ENVELOPE_MOVEMENT_REASONS } from '#/database/schema/domain-enums'
 import { transactionsTable } from '#/transactions/transactions.schema'
+import { encryptedText } from '#/database/schema/encrypted'
 
 export const envelopeMovementReasonEnum = pgEnum(
   'envelope_movement_reason',
@@ -103,7 +103,7 @@ export const envelopeMovementsTable = pgTable(
       () => transactionsTable.id,
       { onDelete: 'cascade' },
     ),
-    note: text('note'),
+    note: encryptedText('envelope_movements', 'note'),
   },
   (t) => [
     index().on(t.envelopeId, t.accountId),

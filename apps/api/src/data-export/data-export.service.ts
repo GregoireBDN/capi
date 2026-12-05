@@ -3,6 +3,11 @@ import { amount, text, toCsv, type CsvCell } from '#/common/csv'
 import { sql } from 'drizzle-orm'
 import { DatabaseService } from '#/database/database.service'
 import { parisToday } from '#/investments/days'
+import { decryptField } from '#/common/encryption/field-encryption'
+import {
+  ENCRYPTED_COLUMNS,
+  encryptedColumnName,
+} from '#/database/schema/encrypted'
 import { zip, type ZipEntry } from './zip'
 
 /**
@@ -21,7 +26,17 @@ export const LEFT_OUT_TABLES: Record<string, string> = {
  * folder or a backup; the owner keeps it in their wallet app.
  */
 const LEFT_OUT_COLUMNS: Record<string, readonly string[]> = {
-  crypto_wallet_keys: ['public_key'],
+  crypto_wallet_keys: ['public_key', 'public_key_hash'],
+}
+
+/** Clear text of an encrypted column's value (#569), else the value. */
+function readable(table: string, column: string, value: string | null) {
+  const encrypted = ENCRYPTED_COLUMNS.some(
+    (c) => c.table === table && c.column === column,
+  )
+  return encrypted && value !== null
+    ? decryptField(encryptedColumnName(table, column), value)
+    : value
 }
 
 /**
@@ -178,7 +193,9 @@ export class DataExportService {
       sql`select ${select} from ${sql.identifier(table)} where ${MINE} ${order}`,
     )
     const header = columns.map((c) => text(headerName(c)))
-    const lines = data.map((row) => columns.map((c) => cell(c, row[c.name])))
+    const lines = data.map((row) =>
+      columns.map((c) => cell(c, readable(table, c.name, row[c.name]))),
+    )
     return { csv: toCsv([header, ...lines]), rows: data.length }
   }
 
@@ -290,7 +307,7 @@ export class DataExportService {
         text(r.kind),
         text(r.category ?? ''),
         text(r.split ? 'oui' : 'non'),
-        text(r.note ?? ''),
+        text(readable('transactions', 'note', r.note) ?? ''),
       ]),
     ])
   }
