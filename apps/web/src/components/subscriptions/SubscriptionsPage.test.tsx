@@ -433,7 +433,11 @@ describe('SubscriptionsPage', () => {
       within(dialog).getByText('Détectée : mensuel (vous l’avez changée)'),
     ).toBeInTheDocument()
     expect(categoryField('Catégorie', dialog)).toHaveTextContent('Abonnements')
-    await user.click(within(dialog).getByRole('switch'))
+    // Its section as tiles, its amount by hand (#767).
+    await user.click(within(dialog).getByRole('radio', { name: 'Variable' }))
+    const amount = within(dialog).getByLabelText('Montant')
+    expect(amount).toHaveAttribute('placeholder', '12,99')
+    await user.type(amount, '9,99')
     await user.type(within(dialog).getByLabelText('Notes'), 'Partagé')
     await user.click(
       within(dialog).getByRole('button', { name: 'Enregistrer' }),
@@ -446,6 +450,8 @@ describe('SubscriptionsPage', () => {
             name: 'Streamflix Premium',
             categoryId: subscriptions.id,
             isFixedCost: false,
+            isSubscription: false,
+            amountCents: 999,
             cadence: 'yearly',
             notes: 'Partagé',
           },

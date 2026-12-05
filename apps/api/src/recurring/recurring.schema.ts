@@ -51,7 +51,7 @@ export const recurringStatusEnum = pgEnum(
  * The detection columns (`cadence`, amounts, dates, `confidence`) are a
  * snapshot refreshed by every detection run; the list endpoint recomputes
  * them from the transactions. The user's columns (`name`, `categoryId`,
- * `isFixedCost`, `cadenceOverride`, `notes`, `status`, `endedOn`, `termMonths`,
+ * `isFixedCost`, `isSubscription`, `amountCents`, `cadenceOverride`, `notes`, `status`, `endedOn`, `termMonths`,
  * `renewalKeptOn`) are never overwritten by a detection run. `dismissed`
  * items are never suggested again.
  *
@@ -79,6 +79,12 @@ export const recurringItemsTable = pgTable(
     status: recurringStatusEnum('status').notNull().default('suggested'),
     /** Counted as a fixed cost (rent, insurance, telecom, energy, subscriptions by default). */
     isFixedCost: boolean('is_fixed_cost').notNull(),
+    /**
+     * Shown in « Abonnements » (#767): set from the category (`subscriptions`)
+     * when the item is created, then the owner's. A subscription is a fixed
+     * cost.
+     */
+    isSubscription: boolean('is_subscription').notNull().default(false),
     /** Detected cadence. */
     cadence: recurringCadenceEnum('cadence').notNull(),
     /** The user's cadence, used instead of the detected one when set. */
@@ -90,6 +96,12 @@ export const recurringItemsTable = pgTable(
     }).notNull(),
     /** Detection confidence in [0, 1]. */
     confidence: real('confidence').notNull(),
+    /**
+     * The owner's amount per charge (#767), positive integer cents, used
+     * instead of the detected one; null follows the detection. Never on a
+     * prepaid item, whose price is its payment.
+     */
+    amountCents: bigint('amount_cents', { mode: 'number' }),
     lastSeenDate: date('last_seen_date', { mode: 'string' }).notNull(),
     nextExpectedDate: date('next_expected_date', { mode: 'string' }),
     notes: text('notes'),
@@ -169,6 +181,21 @@ export const recurringItemsTable = pgTable(
     check(
       'recurring_items_term_months_range',
       sql`${t.termMonths} is null or (${t.termMonths} >= 2 and ${t.termMonths} <= 60)`,
+    ),
+    // A subscription is a fixed cost (#767).
+    check(
+      'recurring_items_subscription_is_fixed_cost',
+      sql`not ${t.isSubscription} or ${t.isFixedCost}`,
+    ),
+    // The owner's amount is a positive price per charge (#767).
+    check(
+      'recurring_items_amount_positive',
+      sql`${t.amountCents} is null or ${t.amountCents} > 0`,
+    ),
+    // A prepaid item's price is its payment: no amount of the owner's (#767).
+    check(
+      'recurring_items_amount_not_prepaid',
+      sql`${t.amountCents} is null or ${t.termMonths} is null`,
     ),
     check(
       'recurring_items_share_complete',

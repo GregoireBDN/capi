@@ -261,6 +261,8 @@ export class RecurringService {
               series.direction === 'debit' &&
               !!slug &&
               FIXED_COST_CATEGORY_SLUGS.has(slug),
+            isSubscription:
+              series.direction === 'debit' && slug === SUBSCRIPTIONS_SLUG,
           })
           .onConflictDoNothing()
           .returning({ id: recurringItemsTable.id })
@@ -378,7 +380,8 @@ export class RecurringService {
             due.map((on) => ({
               accountId: item.accountId,
               bookingDate: on,
-              amountCents: -item.latestAmountCents,
+              // The owner's amount when set (#767), else the latest charge.
+              amountCents: -(item.amountOverrideCents ?? item.latestAmountCents),
               rawLabel: item.name,
               merchant: item.name,
               kind: 'expense' as const,
@@ -554,6 +557,17 @@ export class RecurringService {
     if (dto.name !== undefined) changes.name = dto.name
     if (dto.categoryId !== undefined) changes.categoryId = dto.categoryId
     if (dto.isFixedCost !== undefined) changes.isFixedCost = dto.isFixedCost
+    // A subscription is a fixed cost (#767): one choice in the editor,
+    // « Abonnement · Charge fixe · Variable ».
+    if (dto.isSubscription !== undefined) {
+      if (dto.isSubscription && dto.isFixedCost === false) {
+        throw new BadRequestException('A subscription is a fixed cost')
+      }
+      changes.isSubscription = dto.isSubscription
+      if (dto.isSubscription) changes.isFixedCost = true
+    } else if (dto.isFixedCost === false) {
+      changes.isSubscription = false
+    }
     if (dto.cadence !== undefined) {
       // Choosing the detected cadence clears the override.
       changes.cadenceOverride =
@@ -568,6 +582,19 @@ export class RecurringService {
       changes.termMonths = dto.termMonths
       if (dto.termMonths !== item.termMonths) changes.renewalKeptOn = null
     }
+    // The owner's amount (#767), never on a prepaid item: its price is its
+    // payment. Becoming prepaid clears it.
+    const prepaid =
+      changes.termMonths !== undefined ? changes.termMonths : item.termMonths
+    if (dto.amountCents !== undefined) {
+      if (dto.amountCents !== null && prepaid !== null) {
+        throw new BadRequestException(
+          'A prepaid item is priced by its payment',
+        )
+      }
+      changes.amountCents = dto.amountCents
+    }
+    if (prepaid !== null) changes.amountCents = null
     const cadence = dto.cadence ?? item.cadenceOverride ?? item.cadence
     // A debit series charged every quarter or year becomes prepaid once
     // confirmed (#439), unless the owner says otherwise in the same request.
@@ -710,7 +737,10 @@ export class RecurringService {
             ...(dto.name !== undefined && { name: dto.name }),
             ...(dto.isFixedCost !== undefined && {
               isFixedCost: dto.isFixedCost,
+              ...(!dto.isFixedCost && { isSubscription: false }),
             }),
+            // A prepaid item's price is its payment (#767).
+            amountCents: null,
           })
           .where(eq(recurringItemsTable.id, existing.id))
           .returning()
@@ -731,6 +761,10 @@ export class RecurringService {
             categoryId: transaction.categoryId,
             status: 'confirmed',
             isFixedCost: dto.isFixedCost ?? true,
+            isSubscription:
+              (dto.isFixedCost ?? true) &&
+              (await this.categorySlug(tx, transaction.categoryId)) ===
+                SUBSCRIPTIONS_SLUG,
             // Detection columns: the term is what counts for a prepaid item.
             cadence: 'yearly',
             amountType: 'fixed',
@@ -830,10 +864,24 @@ export class RecurringService {
     if (termMonths === null) return
     await executor
       .update(recurringItemsTable)
-      .set({ termMonths, renewalKeptOn: null })
+      // A prepaid item's price is its payment (#767).
+      .set({ termMonths, renewalKeptOn: null, amountCents: null })
       .where(eq(recurringItemsTable.id, item.id))
     await this.linkSeries(executor, item, today)
     await this.attachRenewals(executor, { ...item, termMonths })
+  }
+
+  /** The slug of a category, null without one. */
+  private async categorySlug(
+    executor: Executor,
+    categoryId: string | null,
+  ): Promise<string | null> {
+    if (categoryId === null) return null
+    const [category] = await executor
+      .select({ slug: categoriesTable.slug })
+      .from(categoriesTable)
+      .where(eq(categoriesTable.id, categoryId))
+    return category?.slug ?? null
   }
 
   /** Whether a prepaid item has a payment linked. */
@@ -1171,8 +1219,10 @@ export class RecurringService {
     const stats: SeriesStats | null = group?.occurrences.length
       ? describeSeries(group.occurrences, cadence, asOf)
       : null
-    const typicalAmountCents =
+    const detectedAmountCents =
       stats?.typicalAmountCents ?? item.typicalAmountCents
+    // The owner's amount, when set, stands for the detected one (#767).
+    const typicalAmountCents = item.amountCents ?? detectedAmountCents
     const lastSeenDate = stats?.lastDate ?? item.lastSeenDate
     const yearly = yearlyCostCents(typicalAmountCents, cadence)
     const { endedOn } = item
@@ -1193,12 +1243,17 @@ export class RecurringService {
       categoryColor: row.categoryColor,
       categoryIcon: row.categoryIcon,
       isFixedCost: item.isFixedCost,
-      isSubscription: row.categorySlug === SUBSCRIPTIONS_SLUG,
+      isSubscription: item.isSubscription,
       cadence,
       detectedCadence: item.cadence,
       cadenceOverridden: item.cadenceOverride !== null,
-      amountType: stats?.amountType ?? item.amountType,
+      amountType:
+        item.amountCents !== null
+          ? 'fixed'
+          : (stats?.amountType ?? item.amountType),
       typicalAmountCents,
+      amountOverrideCents: item.amountCents,
+      detectedAmountCents,
       latestAmountCents: stats?.latestAmountCents ?? typicalAmountCents,
       minAmountCents: stats?.minAmountCents ?? typicalAmountCents,
       maxAmountCents: stats?.maxAmountCents ?? typicalAmountCents,
@@ -1280,12 +1335,14 @@ export class RecurringService {
       categoryColor: row.categoryColor,
       categoryIcon: row.categoryIcon,
       isFixedCost: item.isFixedCost,
-      isSubscription: row.categorySlug === SUBSCRIPTIONS_SLUG,
+      isSubscription: item.isSubscription,
       cadence: item.cadenceOverride ?? item.cadence,
       detectedCadence: item.cadence,
       cadenceOverridden: item.cadenceOverride !== null,
       amountType: 'fixed',
       typicalAmountCents: amountCents,
+      amountOverrideCents: null,
+      detectedAmountCents: amountCents,
       latestAmountCents: amountCents,
       minAmountCents: amounts.length ? Math.min(...amounts) : amountCents,
       maxAmountCents: amounts.length ? Math.max(...amounts) : amountCents,
