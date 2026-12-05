@@ -147,21 +147,21 @@ export function IncomePlanCard({
           <EmptyState
             variant="inline"
             icon={<HandCoinsIcon />}
-            title="Aucun revenu prévu"
-            description="Prévoyez votre salaire, vos aides et les autres rentrées du mois pour savoir ce que le budget laisse à épargner."
+            tone="var(--chart-6)"
+            title="Pas encore de revenu"
             actions={
               <>
                 <Button iconStart={<SparklesIcon />} onClick={onPrepare}>
-                  Préparer les revenus
+                  Préparer mes revenus
                 </Button>
                 {onAdd && (
                   <Button
-                    outline
-                    variant="secondary"
+                    ghost
+                    size="sm"
                     iconStart={<PlusIcon />}
                     onClick={onAdd}
                   >
-                    Ajouter un revenu
+                    À la main
                   </Button>
                 )}
               </>

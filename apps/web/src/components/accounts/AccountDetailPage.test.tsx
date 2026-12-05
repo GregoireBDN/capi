@@ -1262,7 +1262,7 @@ describe('AccountDetailPage', () => {
       renderPage()
 
       expect(
-        await screen.findByText('Aucune opération pour ce compte'),
+        await screen.findByText('Pas encore d’opération'),
       ).toBeInTheDocument()
       // Its imports say « aucun », its screen how to start; no debits row.
       await waitFor(async () =>
@@ -1277,7 +1277,7 @@ describe('AccountDetailPage', () => {
       ).toBeNull()
       const imports = await openDetail('Imports')
       expect(
-        within(imports).getByText('Aucun relevé importé'),
+        within(imports).getByText('Pas encore de relevé'),
       ).toBeInTheDocument()
       expect(screen.queryByText('Évolution du solde')).toBeNull()
     })
@@ -2426,7 +2426,7 @@ describe('AccountDetailPage', () => {
     )
     renderPage()
 
-    expect(await screen.findByText('Aucun avoir')).toBeInTheDocument()
+    expect(await screen.findByText('Pas encore d’avoir')).toBeInTheDocument()
     expect(
       screen.getByRole('region', { name: 'Avoirs crypto' }),
     ).toBeInTheDocument()

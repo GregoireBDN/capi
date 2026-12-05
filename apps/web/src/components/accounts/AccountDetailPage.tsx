@@ -4,12 +4,8 @@ import {
   AlertTitle,
   Badge,
   Button,
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
   Skeleton,
+  EmptyState,
 } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
@@ -26,6 +22,8 @@ import {
   ReceiptIcon,
   RefreshCwIcon,
   ArrowDownUpIcon,
+  LineChartIcon,
+  SearchXIcon,
 } from 'lucide-react'
 import { useState } from 'react'
 import type {
@@ -226,14 +224,7 @@ export function AccountDetailPage({
           current={notFound ? 'Compte introuvable' : 'Compte'}
         />
         {notFound ? (
-          <Empty className="glass-card">
-            <EmptyHeader>
-              <EmptyTitle>Compte introuvable</EmptyTitle>
-              <EmptyDescription>
-                Ce compte n’existe pas ou plus.
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+          <EmptyState icon={<SearchXIcon />} title="Compte introuvable" />
         ) : (
           <Alert variant="destructive">
             <AlertTitle>Impossible de charger le compte.</AlertTitle>
@@ -528,22 +519,17 @@ export function AccountDetailPage({
       ) : investment ? (
         data.valueCents === null &&
         !crypto && (
-          <Empty className="glass-card">
-            <EmptyHeader>
-              <EmptyTitle>Aucune valeur pour ce compte</EmptyTitle>
-              <EmptyDescription>
-                Saisissez la valeur indiquée sur un relevé, ou collez
-                l’historique de vos relevés.
-              </EmptyDescription>
-            </EmptyHeader>
-            {writable && (
-              <EmptyContent>
-                <Button iconStart={<PlusIcon />} onClick={openAdd}>
+          <EmptyState
+            icon={<LineChartIcon />}
+            title="Pas encore de valeur"
+            actions={
+              writable && (
+                <Button size="lg" iconStart={<PlusIcon />} onClick={openAdd}>
                   Ajouter une valeur
                 </Button>
-              </EmptyContent>
-            )}
-          </Empty>
+              )
+            }
+          />
         )
       ) : balanceOnly ? (
         <BalanceOnlyAccount

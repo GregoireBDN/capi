@@ -1323,12 +1323,7 @@ describe('TransactionsPage', () => {
     )
     const { user, onChange } = setup()
 
-    expect(
-      await screen.findByText('Aucune opération en novembre 2026'),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText('Vos relevés importés s’arrêtent au 3 nov.'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('Rien en novembre 2026')).toBeInTheDocument()
     expect(
       document.querySelector('[data-slot="filter-sum"]'),
     ).not.toBeInTheDocument()
@@ -1352,11 +1347,7 @@ describe('TransactionsPage', () => {
     api.transactionsControllerList.mockReturnValue(listOf([]))
     setup()
 
-    expect(
-      await screen.findByText(
-        'Importez un relevé de compte ou ajoutez une opération : elles s’afficheront ici.',
-      ),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('Rien en novembre 2026')).toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: /^Voir / }),
     ).not.toBeInTheDocument()
@@ -1369,7 +1360,7 @@ describe('TransactionsPage', () => {
     api.transactionsControllerList.mockReturnValue(listOf([]))
     const { user, onChange } = setup({ month: '2026-09', q: 'nothing' })
 
-    await screen.findByText('Aucune opération ne correspond à ces filtres')
+    await screen.findByText('Aucun résultat')
     await user.click(
       screen.getByRole('button', { name: 'Réinitialiser les filtres' }),
     )

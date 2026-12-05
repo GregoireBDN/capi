@@ -633,9 +633,7 @@ describe('DashboardPage', () => {
     )
     renderPage()
 
-    expect(
-      await screen.findByText('Aucun compte pour l’instant'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('Pas encore de compte')).toBeInTheDocument()
     expect(
       screen.getByRole('link', { name: /Importer un relevé/ }),
     ).toHaveAttribute('href', '/import')
