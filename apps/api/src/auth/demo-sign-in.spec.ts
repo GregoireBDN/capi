@@ -98,6 +98,7 @@ describe('AuthController demo sign-in', () => {
     authService as never,
     new ProofOfWorkService(),
     new SignInFailures(),
+    {} as never,
   )
 
   beforeEach(() => {

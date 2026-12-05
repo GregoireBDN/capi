@@ -53,6 +53,9 @@ import {
   readRefreshCookie,
   setSessionCookies,
 } from '#/auth/session-cookies'
+import { secondStepRequired } from '#/auth/second-factor/factors'
+import { LoginResultDto } from '#/auth/second-factor/second-factor.dto'
+import { SecondFactorService } from '#/auth/second-factor/second-factor.service'
 import { UserDto } from '#/user/user.dto'
 import { env } from '#/config/env'
 import { WithoutOwnerScope } from '#/database/request-scope/owner-scope.interceptor'
@@ -73,6 +76,7 @@ export class AuthController {
     private readonly authService: AuthService,
     private readonly proofOfWork: ProofOfWorkService,
     private readonly signInFailures: SignInFailures,
+    private readonly secondFactor: SecondFactorService,
   ) {}
 
   @Get('me')
@@ -134,8 +138,13 @@ export class AuthController {
   @Post('login')
   @Throttle({ default: { ttl: THROTTLE_TTL, limit: THROTTLE_LIMITS.login } })
   @HttpCode(200)
+  @ApiOperation({
+    summary: 'Sign in with the password',
+    description:
+      'With the right password, either the session cookies (`success`), or the second step (#566): `secondFactor` holds its token and how to pass it (`POST /auth/second-factor/verify` with a code sent by email or from the app; a passkey sign-in also does).',
+  })
   @ApiBody({ type: LoginDto })
-  @ApiOkResponse({ schema: { example: { success: true } } })
+  @ApiOkResponse({ type: LoginResultDto })
   @ApiForbiddenResponse({
     description:
       'After a failed attempt from this address or for this email (15 minutes), the proof of work is missing or invalid.',
@@ -154,9 +163,9 @@ export class AuthController {
     // asked for: a valid one stays usable for its next form (#567).
     if (this.signInFailures.proofRequired(req.ip, dto.email))
       this.proofOfWork.require(dto.proof)
-    let tokens
+    let user
     try {
-      tokens = await this.authService.login(dto, userAgent)
+      user = await this.authService.checkPassword(dto)
     } catch (error) {
       if (error instanceof SignInWaitException) {
         void reply.header('Retry-After', String(error.retryAfterSeconds))
@@ -165,7 +174,26 @@ export class AuthController {
         this.signInFailures.record(req.ip, dto.email)
       throw error
     }
-    setSessionCookies(reply, tokens)
+    if (
+      secondStepRequired(user.email, {
+        required: env.secondFactorRequired,
+        databaseUrl: env.DATABASE_URL,
+        nodeEnv: process.env['NODE_ENV'],
+        stagingDatabase: env.DEMO_STAGING_DATABASE,
+      })
+    ) {
+      await reply.send({
+        secondFactor: await this.secondFactor.challenge(user.id),
+      })
+      return
+    }
+    setSessionCookies(
+      reply,
+      await this.authService.createSession(user.id, {
+        method: 'password',
+        userAgent,
+      }),
+    )
     await reply.send({ success: true })
   }
 

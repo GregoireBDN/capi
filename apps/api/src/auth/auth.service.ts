@@ -306,6 +306,16 @@ export class AuthService {
    * the same 401.
    */
   async login(dto: LoginDto, userAgent?: string): Promise<SessionTokens> {
+    const user = await this.checkPassword(dto)
+    return this.createSession(user.id, { method: 'password', userAgent })
+  }
+
+  /**
+   * The password step alone (#566): the user when the password is right and
+   * the account not suspended. The caller then asks the second step or
+   * opens the session.
+   */
+  async checkPassword(dto: LoginDto): Promise<{ id: string; email: string }> {
     const verdict = await this.lockout.attempt(dto.email)
     if (!verdict.allowed) {
       throw new SignInWaitException(verdict.retryAfterSeconds)
@@ -330,7 +340,10 @@ export class AuthService {
     }
 
     await this.lockout.clear(dto.email)
-    return this.createSession(user.id, { method: 'password', userAgent })
+    // Told only after the right password, as `createSession` does.
+    if (user.disabledAt)
+      throw new UnauthorizedException(AUTH_ERRORS.ACCOUNT_SUSPENDED)
+    return { id: user.id, email: user.email }
   }
 
   /**

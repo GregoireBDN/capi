@@ -122,6 +122,19 @@ describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
       insert into webauthn_credentials (user_id, credential_id, public_key, device_type, name)
       values (${friend}, 'credential-fictif-547', 'cle-fictive', 'singleDevice', 'Clé fictive')
     `)
+    // #566: an authenticator app, a recovery code, an email code.
+    await tx.execute(sql`
+      insert into totp_factors (user_id, secret, confirmed_at)
+      values (${friend}, 'enc:v1:dev:secret-fictif', now())
+    `)
+    await tx.execute(sql`
+      insert into recovery_codes (user_id, code_hash)
+      values (${friend}, repeat('c', 64))
+    `)
+    await tx.execute(sql`
+      insert into email_sign_in_codes (user_id, code_hash, expires_at)
+      values (${friend}, repeat('d', 64), now() + interval '10 minutes')
+    `)
     await tx.execute(sql`
       insert into invitations (user_id, invited_by, code_hash, expires_at, used_at)
       values (${friend}, ${admin}, repeat('b', 64), now() + interval '1 day', now())

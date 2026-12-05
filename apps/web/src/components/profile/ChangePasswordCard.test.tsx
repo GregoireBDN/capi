@@ -131,7 +131,7 @@ describe('ChangePasswordCard', () => {
     renderCard()
 
     await fill(user)
-    await user.click(screen.getByLabelText(/Révoquer aussi les jetons/))
+    await user.click(screen.getByLabelText(/Couper aussi Claude/))
     await submit(user)
 
     await waitFor(() =>
