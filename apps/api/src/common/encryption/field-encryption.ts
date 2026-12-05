@@ -149,7 +149,9 @@ export function encryptField(
 ): string {
   const { id, key } = ring.current
   const iv = randomBytes(IV_BYTES)
-  const cipher = createCipheriv('aes-256-gcm', key, iv)
+  const cipher = createCipheriv('aes-256-gcm', key, iv, {
+    authTagLength: TAG_BYTES,
+  })
   cipher.setAAD(Buffer.from(column, 'utf8'))
   const body = Buffer.concat([
     cipher.update(plaintext, 'utf8'),
@@ -183,7 +185,9 @@ export function decryptField(
     throw new Error(`${column}: the stored value is damaged`)
   }
   try {
-    const decipher = createDecipheriv('aes-256-gcm', entry.key, iv)
+    const decipher = createDecipheriv('aes-256-gcm', entry.key, iv, {
+      authTagLength: TAG_BYTES,
+    })
     decipher.setAAD(Buffer.from(column, 'utf8'))
     decipher.setAuthTag(body.subarray(body.length - TAG_BYTES))
     return Buffer.concat([
