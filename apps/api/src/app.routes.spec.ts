@@ -33,6 +33,7 @@ import { ownedTableOf } from './database/request-scope/owned-params'
 import { WITHOUT_OWNER_SCOPE } from './database/request-scope/owner-scope.interceptor'
 import { registerMultipart } from './imports/upload/multipart'
 import * as schema from './database/schema'
+import { TERMS_VERSION } from './legal/terms-version'
 import { usersTable } from './user/user.schema'
 
 /**
@@ -477,6 +478,7 @@ describe('API route audit', () => {
     /** Runs `fn` with a synthetic owner inside a transaction that is rolled back. */
     async function asOwner(
       fn: (owner: { id: string; cookie: string; tx: Db }) => Promise<void>,
+      termsVersion: string = TERMS_VERSION,
     ) {
       await db
         .transaction(async (tx) => {
@@ -484,6 +486,8 @@ describe('API route audit', () => {
           const [owner] = await tx
             .insert(usersTable)
             .values({
+              termsAcceptedAt: new Date('2026-12-01'),
+              termsVersion,
               email: 'owner@example.test',
               name: 'Owner Test',
               passwordHash: 'synthetic-password-hash',
@@ -561,6 +565,45 @@ describe('API route audit', () => {
       })
     })
 
+    it('shows changed terms once, until they are accepted (#761)', async () => {
+      await asOwner(async ({ cookie }) => {
+        const me = await send('GET', '/api/auth/me', cookie)
+        expect(me.json()).toMatchObject({ termsToAccept: true })
+        expect(me.json()).not.toHaveProperty('termsVersion')
+        const accept = () =>
+          app.inject({
+            method: 'POST',
+            url: '/api/profile/terms',
+            remoteAddress: nextIp(),
+            headers: { cookie },
+          })
+        const first = await accept()
+        expect(first.statusCode).toBe(200)
+        expect(first.json()).toMatchObject({ termsToAccept: false })
+        const [{ acceptedAt }] = await currentTx!
+          .select({ acceptedAt: usersTable.termsAcceptedAt })
+          .from(usersTable)
+          .where(eq(usersTable.email, 'owner@example.test'))
+        // Again: nothing moves (the database refuses a new date).
+        expect((await accept()).statusCode).toBe(200)
+        const [after] = await currentTx!
+          .select({
+            acceptedAt: usersTable.termsAcceptedAt,
+            version: usersTable.termsVersion,
+          })
+          .from(usersTable)
+          .where(eq(usersTable.email, 'owner@example.test'))
+        expect(after).toEqual({ acceptedAt, version: TERMS_VERSION })
+      }, '2026-12-04')
+    })
+
+    it('does not ask for terms already accepted (#761)', async () => {
+      await asOwner(async ({ cookie }) => {
+        const me = await send('GET', '/api/auth/me', cookie)
+        expect(me.json()).toMatchObject({ termsToAccept: false })
+      })
+    })
+
     it.each([
       { email: 'attacker@example.test' },
       { passwordHash: 'attacker-hash' },
@@ -591,6 +634,7 @@ describe('API route audit', () => {
           ['PATCH', '/api/profile', 403],
           ['DELETE', '/api/profile', 403],
           ['POST', '/api/profile/privacy-notice', 403],
+          ['POST', '/api/profile/terms', 403],
           ['GET', '/api/access-tokens', 403],
           ['POST', '/api/access-tokens', 403],
           ['DELETE', `/api/access-tokens/${SOME_UUID}`, 403],

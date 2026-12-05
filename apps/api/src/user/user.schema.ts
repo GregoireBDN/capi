@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm'
 import {
   check,
+  date,
   integer,
   pgEnum,
   pgTable,
@@ -9,6 +10,7 @@ import {
 } from 'drizzle-orm/pg-core'
 import { createInsertSchema, createSelectSchema } from 'drizzle-zod'
 import { coreColumns } from '#/database/schema/core.schema'
+import { TERMS_VERSION } from '#/legal/terms-version'
 
 export const themeEnum = pgEnum('theme', ['light', 'dark', 'auto'])
 
@@ -69,6 +71,14 @@ export const usersTable = pgTable(
     /** The last sign-in (password, passkey, sign-up), shown to the admin. */
     lastSignInAt: timestamp('last_sign_in_at', { withTimezone: true }),
     /**
+     * When and which version of the terms (#761, `TERMS_VERSION`) the user
+     * accepted: at sign-up (first user and invitation), then again when the
+     * terms change. Set on every active user, never on an invited one, and
+     * never moved back (database rules, migration 0081).
+     */
+    termsAcceptedAt: timestamp('terms_accepted_at', { withTimezone: true }),
+    termsVersion: date('terms_version', { mode: 'string' }),
+    /**
      * Wrong second-factor codes in a row (#566), TOTP and recovery codes
      * together; back to 0 on a right one. From the fifth, the next tries wait
      * until `second_factor_blocked_until`.
@@ -116,6 +126,11 @@ export const publicUserColumns = {
   emailVerifiedAt: usersTable.emailVerifiedAt,
   role: usersTable.role,
   privacyNoticeSeenAt: usersTable.privacyNoticeSeenAt,
+  /** The terms changed since this user accepted them (#761). */
+  termsToAccept:
+    sql<boolean>`coalesce(${usersTable.termsVersion} < ${TERMS_VERSION}::date, false)`.as(
+      'terms_to_accept',
+    ),
   createdAt: usersTable.createdAt,
   updatedAt: usersTable.updatedAt,
 }
@@ -128,4 +143,11 @@ export type PublicUser = Omit<
   | 'lastSignInAt'
   | 'secondFactorFailures'
   | 'secondFactorBlockedUntil'
->
+  | 'termsAcceptedAt'
+  | 'termsVersion'
+> & { termsToAccept: boolean }
+
+/** What an account records when it accepts the current terms (#761). */
+export function acceptedTerms(now: Date = new Date()) {
+  return { termsAcceptedAt: now, termsVersion: TERMS_VERSION } as const
+}

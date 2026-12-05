@@ -3,9 +3,10 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common'
-import { and, eq, ne, sql } from 'drizzle-orm'
+import { and, eq, isNull, lt, ne, or, sql } from 'drizzle-orm'
 import { DatabaseService } from '#/database/database.service'
 import {
+  acceptedTerms,
   type PublicUser,
   publicUserColumns,
   usersTable,
@@ -66,6 +67,29 @@ export class UserService {
 
     if (!user) throw new NotFoundException('User not found')
     return user
+  }
+
+  /**
+   * « J'accepte » under the changed terms (#761): records the current
+   * version with today's date. Idempotent: an account already on it keeps
+   * its first date (the database refuses moving it).
+   */
+  async acceptTerms(id: string): Promise<PublicUser> {
+    const terms = acceptedTerms()
+    await this.db.db
+      .update(usersTable)
+      .set(terms)
+      .where(
+        and(
+          eq(usersTable.id, id),
+          eq(usersTable.status, 'active'),
+          or(
+            isNull(usersTable.termsVersion),
+            lt(usersTable.termsVersion, terms.termsVersion),
+          ),
+        ),
+      )
+    return this.findOne(id)
   }
 
   /**

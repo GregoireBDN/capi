@@ -55,7 +55,8 @@ describe.skipIf(!process.env.DATABASE_URL)(
           // ALTER TABLEs: a spec running alongside writes the same owner,
           // then accounts, so taking the table locks first would deadlock.
           const [owner] = await sql`
-            INSERT INTO users (email, name) VALUES ('spec-owner@capi.test', 'Spec owner')
+            INSERT INTO users (email, name, terms_accepted_at, terms_version)
+            VALUES ('spec-owner@capi.test', 'Spec owner', now(), current_date)
             RETURNING id
           `
           await sql.unsafe(`

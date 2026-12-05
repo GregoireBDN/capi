@@ -8,6 +8,7 @@ import { usersTable } from '#/database/schema'
 import { EmailAdminService } from './email-admin.service'
 import type { EmailService } from './email.service'
 import { EmailSendError } from './smtp-errors'
+import { acceptedTerms } from '#/user/user.schema'
 
 /**
  * The admin's test email (#677, its screen in the admin page #560) against the test database: only an admin
@@ -44,6 +45,7 @@ describe.skipIf(!process.env.DATABASE_URL)('EmailAdminService', () => {
         const [owner] = await tx
           .insert(usersTable)
           .values({
+            ...acceptedTerms(),
             email: 'proprio@exemple.test',
             name: 'Proprio',
             role: 'admin',
@@ -52,6 +54,7 @@ describe.skipIf(!process.env.DATABASE_URL)('EmailAdminService', () => {
         const [friend] = await tx
           .insert(usersTable)
           .values({
+            ...acceptedTerms(),
             email: 'ami@exemple.test',
             name: 'Ami',
             role: 'user',

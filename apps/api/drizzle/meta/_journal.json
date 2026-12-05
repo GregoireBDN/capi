@@ -572,8 +572,15 @@
     {
       "idx": 81,
       "version": "7",
-      "when": 1796457745722,
-      "tag": "0081_second_factor",
+      "when": 1796457140214,
+      "tag": "0081_terms_acceptance",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1796458924504,
+      "tag": "0082_second_factor",
       "breakpoints": true
     }
   ]

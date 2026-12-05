@@ -28,7 +28,12 @@ import {
 import type { RefreshToken, RefreshTokenRevokeReason } from '#/auth/auth.schema'
 import { EmailService } from '#/email/email.service'
 import { env } from '#/config/env'
-import { adminAddress, publicUserColumns, usersTable } from '#/user/user.schema'
+import {
+  acceptedTerms,
+  adminAddress,
+  publicUserColumns,
+  usersTable,
+} from '#/user/user.schema'
 import {
   ACCESS_TOKEN_TTL_SECONDS,
   AUTH_ERRORS,
@@ -159,6 +164,9 @@ export class AuthService {
           // friend's (#704).
           role: 'user',
           emailVerifiedAt,
+          // The sign-up page says that creating the account accepts the
+          // terms (#571); recorded with their version (#761).
+          ...acceptedTerms(),
         })
         .returning()
       // The admin of the instance is a second account, holding no data
@@ -170,6 +178,7 @@ export class AuthService {
         passwordHash,
         role: 'admin',
         emailVerifiedAt,
+        ...acceptedTerms(),
       })
       // The new owner starts with the default categories (ADR 0009: they
       // are per user, so the deploy seed has none to give before sign-up).

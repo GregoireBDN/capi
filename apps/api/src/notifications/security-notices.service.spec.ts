@@ -27,6 +27,7 @@ import {
   securityMessage,
 } from './security-notices.service'
 import { type PushSender, WebPushService } from './web-push.service'
+import { acceptedTerms } from '#/user/user.schema'
 
 /**
  * « Sécurité » notifications (#726) against the test database: what the
@@ -208,7 +209,11 @@ describe.skipIf(!process.env.DATABASE_URL)('SecurityNotices', () => {
     await inRollback(async ({ tx, owner, events, pushes, mails }) => {
       const [friend] = await tx
         .insert(usersTable)
-        .values({ email: 'ami@capi.test', name: 'Ami fictif' })
+        .values({
+          ...acceptedTerms(),
+          email: 'ami@capi.test',
+          name: 'Ami fictif',
+        })
         .returning({ id: usersTable.id })
       await setOwner(tx, friend.id)
       await tx.insert(pushSubscriptionsTable).values(device('friend-phone'))
@@ -254,7 +259,12 @@ describe.skipIf(!process.env.DATABASE_URL)('SecurityNotices', () => {
       const [admin] = await asTableOwner(tx, () =>
         tx
           .insert(usersTable)
-          .values({ email: 'admin@capi.test', name: 'Admin', role: 'admin' })
+          .values({
+            ...acceptedTerms(),
+            email: 'admin@capi.test',
+            name: 'Admin',
+            role: 'admin',
+          })
           .returning({ id: usersTable.id }),
       )
       await expect(

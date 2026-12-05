@@ -8,7 +8,7 @@ People concerned in every entry: **users** (invited adults with an account). Ent
 
 - **Purpose**: create and secure the user's account, sign in, keep sessions, recover access.
 - **Legal basis**: contract (Art. 6(1)(b), the terms of use).
-- **Data**: display name, email, password hash (bcrypt), passkeys (public key, device name), sessions (refresh token hash, device label, last use), email verification and password reset codes (hashes), personal access tokens and Claude connector grants (hashes, scope, last use).
+- **Data**: display name, email, which version of the terms they accepted and when (#761), password hash (bcrypt), passkeys (public key, device name), sessions (refresh token hash, device label, last use), email verification and password reset codes (hashes), personal access tokens and Claude connector grants (hashes, scope, last use).
 - **Recipients**: none; emails go through the email processor ([`processors.md`](processors.md)).
 - **Retention**: while the account exists; sessions 30 days without use; email codes 24 h, reset codes 1 h. Deleted with the account (cascade, #547), then present in backups up to `BACKUP_RETENTION_MONTHS` (12).
 
@@ -36,7 +36,7 @@ People concerned in every entry: **users** (invited adults with an account). Ent
 - **Legal basis**: legitimate interest (Art. 6(1)(f): protecting users' financial data), and the security obligation of Art. 32.
 - **Data**: request logs (client IP, method, path without query, status, time; never a label, an amount or a query string, #181), rate-limit counters (in memory), token and connector audit (`access_token_audit`, `oauth_audit`: method, route pattern, status), admin journal (`admin_audit`: ids and action only), database access log (`database_accesses`, #743: when, role, kind).
 - **Recipients**: none.
-- **Retention**: container logs are dropped at every release (new containers) and rotated at 5 × 10 MB per service, so in practice a few weeks (a time limit: #760); token audits 90 days; database access log 12 months; admin journal: ids only, kept for the life of the service (pseudonymous; a deleted user's id points to nothing). Logs are never in backups.
+- **Retention**: container logs (request logs, database connections) 90 days at most, cut by journald on the host whatever the releases (#760; Caddy's access logs follow the same limit, infra repo); token audits 90 days; database access log 12 months; admin journal: ids only, kept for the life of the service (pseudonymous; a deleted user's id points to nothing). Logs are never in backups.
 
 ## 5. Invitations
 
