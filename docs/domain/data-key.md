@@ -1,6 +1,6 @@
 # Per-user data key (ADR 0011 B1, #745)
 
-Each user gets a **data key** that the server never stores in clear: the first step of [ADR 0011](../adr/0011-hiding-data-from-the-operator.md) option B. B1 makes and keeps the key; nothing is encrypted with it yet (B2, #746, encrypts labels, notes and names).
+Each user gets a **data key** that the server never stores in clear: the first step of [ADR 0011](../adr/0011-hiding-data-from-the-operator.md) option B. B1 makes and keeps the key; the document vault (#789, [documents](documents.md)) is the first to use it, and B2 (#746) encrypts labels, notes and names.
 
 ## In short
 

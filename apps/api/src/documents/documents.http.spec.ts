@@ -476,14 +476,12 @@ describe.skipIf(!process.env.DATABASE_URL)('Document vault (HTTP)', () => {
         'documents_period',
       )
       // 1 GB per user: 102 documents of 10 MB fit, the next does not.
-      await tx
-        .insert(documentsTable)
-        .values(
-          Array.from({ length: 102 }, () => ({
-            ...row,
-            sizeBytes: 10 * 1024 * 1024,
-          })),
-        )
+      await tx.insert(documentsTable).values(
+        Array.from({ length: 102 }, () => ({
+          ...row,
+          sizeBytes: 10 * 1024 * 1024,
+        })),
+      )
       await refused({ sizeBytes: 10 * 1024 * 1024 }, 'documents_quota')
       await tx.insert(documentsTable).values({ ...row, sizeBytes: 1 })
 

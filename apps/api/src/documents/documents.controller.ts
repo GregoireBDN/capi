@@ -26,6 +26,7 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiParam,
   ApiPayloadTooLargeResponse,
   ApiProduces,
   ApiResponse,
@@ -55,6 +56,8 @@ import {
 import { DOCUMENT_MAX_BYTES } from './documents.schema'
 import { type DocumentView, DocumentsService } from './documents.service'
 import { VaultService } from './vault.service'
+
+const ID_PARAM = { name: 'id', type: String, format: 'uuid' } as const
 
 const LOCKED_RESPONSE = {
   status: 423,
@@ -202,6 +205,7 @@ export class DocumentsController {
   }
 
   @Get('documents/:id/file')
+  @ApiParam(ID_PARAM)
   @ApiOperation({
     summary: 'The PDF in clear',
     description: 'Never cached (`no-store`), never logged.',
@@ -235,6 +239,7 @@ export class DocumentsController {
   }
 
   @Patch('documents/:id')
+  @ApiParam(ID_PARAM)
   @ApiOperation({ summary: 'Rename, move or re-date a document' })
   @ApiBody({ type: UpdateDocumentDto })
   @ApiOkResponse({ type: DocumentDto })
@@ -251,6 +256,7 @@ export class DocumentsController {
   }
 
   @Delete('documents/:id')
+  @ApiParam(ID_PARAM)
   @HttpCode(204)
   @ApiOperation({ summary: 'Delete a document and its file' })
   @ApiNoContentResponse()

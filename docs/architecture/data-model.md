@@ -286,6 +286,7 @@ erDiagram
   users ||--o{ email_sign_in_codes : "cascade (#566)"
   users ||--o| user_keys : "cascade"
   user_keys ||--o{ user_key_wrappers : "cascade"
+  users ||--o{ documents : "cascade"
   webauthn_credentials ||--o| user_key_wrappers : "cascade"
   users |o--o{ webauthn_challenges : "cascade"
   users ||--o{ personal_access_tokens : "cascade"
@@ -352,6 +353,10 @@ These 13 tables are covered by [`docs/domain/auth-and-sessions.md`](../domain/au
 
 - **`push_subscriptions`**, **`notification_preferences`**, **`notification_settings`**, **`notification_queue`** (#721, [notifications](../domain/notifications.md)) — private: a device's Web Push subscription (https endpoint, base64url keys, name 1–60, unique `(user_id, endpoint)`; deleted only on a 404 / 410 from the push service), quiet hours and daily digest (minutes 0–1439, start ≠ end, one row per user), a kind's choice (on / off, channel, reminder time and days both or neither, days 1–127, kind `^[a-z][a-z0-9_]*$`, `only_if_nothing_noted` on `note_my_day` only, #723; `remind_day_of_month` 1–28 on `close_month` / `investment_values`, `stale_after_days` 7–60 on `statement_to_import`, `min_count` 1–99 on `to_review`, `last_occurrence` 1–40 characters, #724), the notifications waiting to go (title 1–80, body ≤ 160, **no `€`, no figure with cents, no run of five digits**, url a path of the app; DB checks).
 - **`web_push_keys`** (#721) — global, one row at most (`singleton`): the server's VAPID key pair when the environment gives none.
+
+### Documents
+
+- **`documents`** (#789, [vault](../domain/documents.md)) — private: a PDF kept in the vault, its file on disk encrypted by its own key; that key wrapped by the user's data key or sealed to their public key, the title encrypted, kind / account / import / period / size in clear; 10 MB each, 1 GB per user, the same PDF once (keyed hash). `refresh_tokens.vault_open_until` says until when a session's vault is open.
 
 ### Access
 

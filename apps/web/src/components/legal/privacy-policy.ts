@@ -25,10 +25,11 @@ export const PRIVACY_POLICY: readonly LegalSection[] = [
         list: [
           'Votre compte : nom, adresse e-mail, mot de passe (jamais en clair), clés Face ID ou d’empreinte (la partie publique seulement), la clé de votre app d’authentification (chiffrée) et vos codes de récupération (jamais en clair), appareils connectés.',
           'Vos finances : relevés importés, opérations, soldes, catégories, budgets, enveloppes, salaire et fiches de paie (montants, employeur chiffré), placements, cryptos (clé publique de portefeuille), contacts et sommes dues, bilans et notes.',
+          'Vos documents, si vous en rangez dans le coffre (relevés PDF, fiches de paie) : chiffrés avec votre propre clé, que le serveur n’a pas. Personne d’autre que vous ne peut les lire, ni l’hébergeur ni l’administrateur.',
           'Pour la sécurité : adresse IP et page demandée dans les journaux du serveur, jamais un montant ni un libellé ; le nombre de mauvais mots de passe par adresse e-mail, 24 heures au plus.',
         ],
       },
-      'Capi ne demande ni RIB, ni identifiants bancaires, ni pièce d’identité, ni numéro de téléphone. Le fichier importé n’est pas gardé, seulement les lignes que vous validez.',
+      'Capi ne demande ni RIB, ni identifiants bancaires, ni pièce d’identité, ni numéro de téléphone. Le fichier importé n’est pas gardé, seulement les lignes que vous validez, sauf si vous le rangez dans le coffre.',
       'Un libellé bancaire peut en dire beaucoup (une pharmacie, un don, une cotisation). Capi ne les analyse pas et ne s’en sert que pour vous les montrer. Vous pouvez les modifier.',
       'Les contacts que vous ajoutez sont des personnes : n’enregistrez que le nom qui vous suffit.',
     ],

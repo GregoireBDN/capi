@@ -153,6 +153,12 @@ export class DocumentsService {
       if (constraint === 'documents_period') {
         throw new BadRequestException('Invalid period')
       }
+      if (constraint === 'documents_account_id_owner_fk') {
+        throw new BadRequestException('Unknown account')
+      }
+      if (constraint === 'documents_import_id_owner_fk') {
+        throw new BadRequestException('Unknown import')
+      }
       throw error
     }
     this.logger.log({ sealed: !keys.dataKey }, 'Document filed')
