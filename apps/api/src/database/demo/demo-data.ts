@@ -44,7 +44,7 @@ import {
   usersTable,
 } from '#/database/schema'
 import type { TransactionKind } from '#/database/schema/domain-enums'
-import { adminAddress } from '#/user/user.schema'
+import { acceptedTerms, adminAddress } from '#/user/user.schema'
 import {
   CryptoCostBasisService,
   cryptoInvestedOn,
@@ -117,6 +117,11 @@ export const DEMO_FRIEND = {
   name: 'Ami démo',
   seed: 0x5eed_2027,
 } as const
+/**
+ * The demo friend accepted older terms (#761), so a preview shows the
+ * « Conditions mises à jour » sheet once when signing in as them.
+ */
+export const DEMO_FRIEND_TERMS_VERSION = '2026-12-04'
 
 /**
  * A pending invitation from the demo owner (#546), so a preview can try the
@@ -894,6 +899,12 @@ export async function generateDemoData(
       name: options.user?.name ?? DEMO_NAME,
       passwordHash,
       emailVerifiedAt: new Date(),
+      ...(options.user
+        ? {
+            termsAcceptedAt: new Date(),
+            termsVersion: DEMO_FRIEND_TERMS_VERSION,
+          }
+        : acceptedTerms()),
     })
     .returning({ id: usersTable.id })
   if (!options.user) {
@@ -904,6 +915,7 @@ export async function generateDemoData(
       passwordHash,
       emailVerifiedAt: new Date(),
       role: 'admin',
+      ...acceptedTerms(),
     })
   }
   // Every row below is the demo owner's (ADR 0009).

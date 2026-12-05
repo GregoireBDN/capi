@@ -22,7 +22,7 @@ import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
 import { EmailService } from '#/email/email.service'
 import { THROTTLE_LIMITS } from '#/throttle.config'
-import { usersTable } from '#/user/user.schema'
+import { acceptedTerms, usersTable } from '#/user/user.schema'
 
 /**
  * Password change and reset (#177) through the real Nest + Fastify stack on
@@ -181,6 +181,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
           const [user] = await tx
             .insert(usersTable)
             .values({
+              ...acceptedTerms(),
               email: EMAIL,
               name: 'Owner Test',
               passwordHash,

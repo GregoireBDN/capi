@@ -47,7 +47,8 @@ describe.skipIf(!process.env.DATABASE_URL)('encrypted columns (#569)', () => {
           { schema },
         )
         const [user] = await tx<{ id: string }[]>`
-          insert into users (email, name) values ('chiffre@capi.test', 'Spec')
+          insert into users (email, name, terms_accepted_at, terms_version)
+          values ('chiffre@capi.test', 'Spec', now(), current_date)
           returning id`
         await tx`select set_config('app.user_id', ${user.id}, true)`
         await fn(tx, db)

@@ -16,7 +16,7 @@ import {
 import { createFastifyAdapter } from '#/config/fastify-adapter'
 import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
-import { usersTable } from '#/user/user.schema'
+import { acceptedTerms, usersTable } from '#/user/user.schema'
 
 /**
  * Session lifetime and refresh rotation (#178) through the real Nest +
@@ -111,6 +111,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Session lifetime (HTTP)', () => {
       .transaction(async (tx) => {
         currentTx = tx
         await tx.insert(usersTable).values({
+          ...acceptedTerms(),
           email: EMAIL,
           name: 'Owner Test',
           passwordHash,

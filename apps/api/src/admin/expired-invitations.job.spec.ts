@@ -7,7 +7,7 @@ import { invitationsTable } from '#/auth/invitations/invitations.schema'
 import { APP_ROLE } from '#/database/app-role'
 import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
-import { usersTable } from '#/user/user.schema'
+import { acceptedTerms, usersTable } from '#/user/user.schema'
 import { adminAuditTable } from './admin-audit.schema'
 import {
   ExpiredInvitationsJob,
@@ -65,6 +65,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
       const [row] = await tx
         .insert(usersTable)
         .values({
+          ...(status === 'active' ? acceptedTerms() : {}),
           email: `invite-${n}@example.test`,
           name: 'Invité fictif',
           status,
