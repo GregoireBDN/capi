@@ -24,6 +24,7 @@
 
 ## Around it
 
+- **« Garder le PDF »** (import done screen): a PDF statement just imported goes to the vault as `bank_statement`, on its account, period and import, titled after its file; the vault need not be open (the key is sealed until the next unlock).
 - **Account deletion** removes the user's folder (`DocumentStorage.removeUser`, from `UserService.remove` and the admin's delete).
 - **« Télécharger mes données »** adds `documents/<day> <title>.pdf` when the session's vault is open; otherwise `LISEZMOI.txt` says to open it first. `tables/documents.csv` leaves out the title, the file key and the hash.
 - **Backups**: the volume goes with the database's backup (Serveur project); its files are useless without each user's key.
@@ -31,4 +32,4 @@
 
 ## Screen
 
-`/documents` (« Outils › Documents »), direction « B · Année par compte » pending the owner's choice: closed, a lock and « Ouvrir » (`ReauthSheet` when the sign-in is too old); open, a countdown (tap to close) and « Ajouter », then one card per account and one for the payslips with the year's twelve months as discs, the others as a list, and the space used. A disc or a row opens the document's sheet: « Ouvrir le PDF », name, type, account, month, « Supprimer ».
+`/documents` (« Outils › Documents »), direction « B · Année par compte », chosen by the owner (2026-12-05): closed, a lock and « Ouvrir » (`ReauthSheet` when the sign-in is too old); open, a countdown (tap to close) and « Ajouter », then one card per account and one for the payslips with the year's twelve months as discs, the others as a list, and the space used. A disc or a row opens the document's sheet: « Ouvrir le PDF », name, type, account, month, « Supprimer ».
