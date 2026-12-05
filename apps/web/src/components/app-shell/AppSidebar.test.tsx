@@ -129,6 +129,7 @@ describe('AppSidebar', () => {
     // Comptes, Épargne and Crypto are one « Patrimoine » entry (#713).
     expect(group('Avoirs')).toEqual([
       ['Patrimoine', '/accounts'],
+      ['Salaire', '/salary'],
       ['Dépenses partagées', '/owed'],
     ])
     expect(group('Outils')).toEqual([['Relevés', '/import']])

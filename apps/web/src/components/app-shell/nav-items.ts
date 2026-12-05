@@ -1,5 +1,6 @@
 import {
   ArrowRightLeftIcon,
+  BanknoteIcon,
   ChartPieIcon,
   FileUpIcon,
   HouseIcon,
@@ -21,6 +22,7 @@ export interface NavItem {
     | 'budget'
     | 'monthReview'
     | 'owed'
+    | 'salary'
     | 'accounts'
     | 'import'
     | 'settingsUsers']
@@ -152,6 +154,13 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: LandmarkIcon,
         alsoActiveOn: [ROUTES.savings, ROUTES.crypto],
         tone: 'blue',
+      },
+      // The salary set by hand, its payslips and the bank row (#791).
+      {
+        label: 'Salaire',
+        to: ROUTES.salary,
+        icon: BanknoteIcon,
+        tone: 'green',
       },
       // What people owe the owner, both ways on its page (#359).
       {

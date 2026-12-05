@@ -13,6 +13,7 @@ import {
   envelopesTable,
   importProfilesTable,
   importsTable,
+  payslipsTable,
   pushSubscriptionsTable,
   receivableOffsetsTable,
   receivablePaymentsTable,
@@ -65,6 +66,7 @@ const ID_BY_ROUTE: [RegExp, OwnedTable][] = [
   [/^\/api\/crypto-movements\//, cryptoMovementsTable],
   [/^\/api\/crypto-imports\//, cryptoImportsTable],
   [/^\/api\/envelopes\//, envelopesTable],
+  [/^\/api\/payslips\//, payslipsTable],
   [/^\/api\/notifications\/devices\//, pushSubscriptionsTable],
 ]
 

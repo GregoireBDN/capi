@@ -24,7 +24,7 @@ export const PRIVACY_POLICY: readonly LegalSection[] = [
       {
         list: [
           'Votre compte : nom, adresse e-mail, mot de passe (jamais en clair), clés Face ID ou d’empreinte (la partie publique seulement), la clé de votre app d’authentification (chiffrée) et vos codes de récupération (jamais en clair), appareils connectés.',
-          'Vos finances : relevés importés, opérations, soldes, catégories, budgets, enveloppes, placements, cryptos (clé publique de portefeuille), contacts et sommes dues, bilans et notes.',
+          'Vos finances : relevés importés, opérations, soldes, catégories, budgets, enveloppes, salaire et fiches de paie (montants, employeur chiffré), placements, cryptos (clé publique de portefeuille), contacts et sommes dues, bilans et notes.',
           'Pour la sécurité : adresse IP et page demandée dans les journaux du serveur, jamais un montant ni un libellé ; le nombre de mauvais mots de passe par adresse e-mail, 24 heures au plus.',
         ],
       },

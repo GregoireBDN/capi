@@ -1,5 +1,5 @@
 {
-  "id": "09a2dc4b-34c4-403d-a24e-50355e2e7622",
+  "id": "a558bb2e-d24c-4126-b435-9818e8fcf57d",
   "prevId": "1cbb694d-d4c9-4af6-9259-0af69ddfbee5",
   "version": "7",
   "dialect": "postgresql",
@@ -10735,6 +10735,200 @@
         }
       },
       "isRLSEnabled": false
+    },
+    "public.payslips": {
+      "name": "payslips",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "app_user_id()"
+        },
+        "pay_month": {
+          "name": "pay_month",
+          "type": "varchar(7)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "employer": {
+          "name": "employer",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "employer_hash": {
+          "name": "employer_hash",
+          "type": "char(64)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "gross_cents": {
+          "name": "gross_cents",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "net_before_tax_cents": {
+          "name": "net_before_tax_cents",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "income_tax_cents": {
+          "name": "income_tax_cents",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "net_paid_cents": {
+          "name": "net_paid_cents",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "net_taxable_cents": {
+          "name": "net_taxable_cents",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "paid_on": {
+          "name": "paid_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "transaction_id": {
+          "name": "transaction_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "payslips_transaction_unique": {
+          "name": "payslips_transaction_unique",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "transaction_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"payslips\".\"transaction_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "payslips_user_id_users_id_fk": {
+          "name": "payslips_user_id_users_id_fk",
+          "tableFrom": "payslips",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "payslips_transaction_id_transactions_id_fk": {
+          "name": "payslips_transaction_id_transactions_id_fk",
+          "tableFrom": "payslips",
+          "tableTo": "transactions",
+          "columnsFrom": [
+            "transaction_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "payslips_id_owner_unique": {
+          "name": "payslips_id_owner_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "user_id"
+          ]
+        },
+        "payslips_employer_month_unique": {
+          "name": "payslips_employer_month_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "user_id",
+            "employer_hash",
+            "pay_month"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "payslips_pay_month_format": {
+          "name": "payslips_pay_month_format",
+          "value": "\"payslips\".\"pay_month\" ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'"
+        },
+        "payslips_gross_positive": {
+          "name": "payslips_gross_positive",
+          "value": "\"payslips\".\"gross_cents\" > 0"
+        },
+        "payslips_amounts_not_negative": {
+          "name": "payslips_amounts_not_negative",
+          "value": "\"payslips\".\"net_before_tax_cents\" >= 0 and \"payslips\".\"income_tax_cents\" >= 0 and \"payslips\".\"net_paid_cents\" >= 0 and \"payslips\".\"net_taxable_cents\" >= 0"
+        },
+        "payslips_net_within_gross": {
+          "name": "payslips_net_within_gross",
+          "value": "\"payslips\".\"net_paid_cents\" <= \"payslips\".\"gross_cents\" and \"payslips\".\"net_before_tax_cents\" <= \"payslips\".\"gross_cents\""
+        },
+        "payslips_tax_within_net": {
+          "name": "payslips_tax_within_net",
+          "value": "\"payslips\".\"income_tax_cents\" <= \"payslips\".\"net_before_tax_cents\""
+        },
+        "payslips_paid_near_month": {
+          "name": "payslips_paid_near_month",
+          "value": "case when \"payslips\".\"pay_month\" ~ '^[0-9]{4}-(0[1-9]|1[0-2])$' then \"payslips\".\"paid_on\" >= make_date(left(\"payslips\".\"pay_month\", 4)::int, right(\"payslips\".\"pay_month\", 2)::int, 1) - 31 and \"payslips\".\"paid_on\" < make_date(left(\"payslips\".\"pay_month\", 4)::int, right(\"payslips\".\"pay_month\", 2)::int, 1) + interval '3 months' end"
+        }
+      },
+      "isRLSEnabled": false
     }
   },
   "enums": {
@@ -10868,8 +11062,7 @@
         "cic_csv",
         "spreadsheet",
         "standard_csv",
-        "csv_profile",
-        "cic_pdf"
+        "csv_profile"
       ]
     },
     "public.recurring_amount_type": {
