@@ -10,7 +10,8 @@ import { AppModule } from './app.module'
 import { registerJsonDepthLimit } from './common/http/json-depth'
 import { registerNoStoreHeaders } from './common/http/no-store'
 import { registerPermissionsPolicy } from './common/http/permissions-policy'
-import { registerSameOriginCheck } from './common/http/same-origin'
+import { registerPublicEdgeFilter } from './common/http/edge'
+import { appOrigins, registerSameOriginCheck } from './common/http/same-origin'
 import { CryptoDailyCloseService } from './crypto/daily-close/crypto-daily-close.service'
 import { ExpiredInvitationsJob } from './admin/expired-invitations.job'
 import { ExpectedChargesJob } from './recurring/expected-charges.job'
@@ -53,6 +54,13 @@ async function bootstrap() {
   // post with the owner's cookies) get 403 before anything else runs (#179).
   registerSameOriginCheck(app.getHttpAdapter().getInstance())
 
+  // The admin API is not served on the public edge (ADR 0010, #568): 404
+  // there, as if it did not exist (`common/http/edge.ts`).
+  registerPublicEdgeFilter(
+    app.getHttpAdapter().getInstance(),
+    env.EDGE_HEADER_REQUIRED,
+  )
+
   // Deeply nested JSON bodies get a 400 before validation (#182).
   registerJsonDepthLimit(app.getHttpAdapter().getInstance())
 
@@ -93,7 +101,7 @@ async function bootstrap() {
   // browser calls are same-origin; CORS only matters for direct calls from the
   // web origin (e.g. a dev setup without the proxy) and stays limited to it.
   app.enableCors({
-    origin: env.APP_URL,
+    origin: [...appOrigins()],
     credentials: true,
     methods: ['GET', 'HEAD', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
     // Expose rate-limit headers so the web client can warn the user before

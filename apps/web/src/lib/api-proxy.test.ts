@@ -544,3 +544,39 @@ describe('proxyToApi request body cap (#173)', () => {
     )
   })
 })
+
+describe('proxyToApi edge header (X-Capi-Edge, #568)', () => {
+  beforeEach(() => {
+    forgetRefreshes()
+  })
+
+  it('passes the edge Caddy named on to the API', async () => {
+    const api = upstream(() => Response.json({}))
+    await proxyToApi(
+      new Request('http://web.test/api/auth/me', {
+        headers: { 'x-capi-edge': 'public' },
+      }),
+      { apiUrl: API_URL, fetch: api.fetch },
+      '172.20.0.2',
+    )
+    expect(new Headers(api.calls[0].init.headers).get('x-capi-edge')).toBe(
+      'public',
+    )
+  })
+
+  it('passes it on with a session refresh too', async () => {
+    const api = upstream(() => rotatedResponse())
+    await proxyToApi(
+      new Request('http://web.test/api/auth/refresh', {
+        method: 'POST',
+        headers: { cookie: 'refresh_token=refresh-0', 'x-capi-edge': 'public' },
+      }),
+      { apiUrl: API_URL, fetch: api.fetch },
+      '172.20.0.2',
+    )
+    expect(api.calls[0].url).toBe(`${API_URL}/api/auth/refresh`)
+    expect(new Headers(api.calls[0].init.headers).get('x-capi-edge')).toBe(
+      'public',
+    )
+  })
+})

@@ -24,6 +24,7 @@ import {
 import { OAUTH_ACCESS_TOKEN_PREFIX } from '#/auth/oauth/oauth.constants'
 import { OAuthService } from '#/auth/oauth/oauth.service'
 import { readAccessCookie } from '#/auth/session-cookies'
+import { requestEdge } from '#/common/http/request-edge.decorator'
 import { DatabaseService } from '#/database/database.service'
 import { usersTable } from '#/user/user.schema'
 import type { RequestAccessToken } from '#/auth/request-user'
@@ -69,7 +70,7 @@ export class JwtGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<FastifyRequest>()
     await this.authenticate(context, request)
-    await this.refuseUnusableAccount(context, request.user?.sub)
+    await this.refuseUnusableAccount(context, request, request.user?.sub)
     return true
   }
 
@@ -79,9 +80,12 @@ export class JwtGuard implements CanActivate {
    * and this one lookup by primary key covers the JWT still in the browser.
    * An account whose email is not verified yet reaches only the routes marked
    * `@AllowUnverifiedEmail()` (#567): no data before the address is proved.
+   * The admin account is served on the tailnet only (ADR 0010, #568): its
+   * session or token is refused through the public edge (`X-Capi-Edge`).
    */
   private async refuseUnusableAccount(
     context: ExecutionContext,
+    request: FastifyRequest,
     userId: string | undefined,
   ): Promise<void> {
     if (!userId || !this.database) return
@@ -89,6 +93,7 @@ export class JwtGuard implements CanActivate {
       .select({
         disabledAt: usersTable.disabledAt,
         emailVerifiedAt: usersTable.emailVerifiedAt,
+        role: usersTable.role,
       })
       .from(usersTable)
       .where(eq(usersTable.id, userId))
@@ -96,6 +101,8 @@ export class JwtGuard implements CanActivate {
     if (!user) throw new UnauthorizedException()
     if (user.disabledAt)
       throw new UnauthorizedException(AUTH_ERRORS.ACCOUNT_SUSPENDED)
+    if (user.role === 'admin' && requestEdge(request) === 'public')
+      throw new UnauthorizedException(AUTH_ERRORS.ADMIN_TAILNET_ONLY)
     if (
       !user.emailVerifiedAt &&
       !this.reflector.getAllAndOverride<boolean | undefined>(

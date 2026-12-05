@@ -98,6 +98,9 @@ export class ApiClient {
       Accept: 'application/json',
     }
     if (this.forwardedFor) headers['X-Forwarded-For'] = this.forwardedFor
+    // The remote adapter is reached from the internet only (ADR 0003): the
+    // API serves it as the public edge, never to the admin (#568).
+    if (this.mode === 'http') headers['X-Capi-Edge'] = 'public'
     const multipart = body instanceof FormData
     // fetch sets the multipart Content-Type with its boundary.
     if (body !== undefined && !multipart)

@@ -64,6 +64,7 @@ import { SecondFactorService } from '#/auth/second-factor/second-factor.service'
 import { UserDto } from '#/user/user.dto'
 import { env } from '#/config/env'
 import { WithoutOwnerScope } from '#/database/request-scope/owner-scope.interceptor'
+import { requestEdge } from '#/common/http/request-edge.decorator'
 
 const demoSignInConfig = () => ({
   enabled: env.DEMO_AUTO_SIGN_IN,
@@ -169,6 +170,7 @@ export class AuthController {
     @Res() reply: FastifyReply,
     @Headers('user-agent') userAgent?: string,
   ) {
+    const edge = requestEdge(req)
     // A proof sent anyway (the web always sends one) is spent only when
     // asked for: a valid one stays usable for its next form (#567).
     if (this.signInFailures.proofRequired(req.ip, dto.email))
@@ -184,6 +186,9 @@ export class AuthController {
         this.signInFailures.record(req.ip, dto.email)
       throw error
     }
+    // Before the second step: no code is sent to an admin on the public
+    // edge (#568), its session would be refused anyway.
+    await this.authService.refuseAdminOnPublicEdge(user.id, edge)
     if (
       secondStepRequired(user.email, {
         required: env.secondFactorRequired,
@@ -200,10 +205,7 @@ export class AuthController {
           : null
       if (grant) setKeyCookie(reply, grant.secret)
       await reply.send({
-        secondFactor: await this.secondFactor.challenge(
-          user.id,
-          grant?.stored,
-        ),
+        secondFactor: await this.secondFactor.challenge(user.id, grant?.stored),
       })
       return
     }
@@ -212,6 +214,7 @@ export class AuthController {
       await this.authService.createSession(user.id, {
         method: 'password',
         userAgent,
+        edge,
         dataKey: user.dataKey,
       }),
     )
@@ -230,7 +233,11 @@ export class AuthController {
       this.logger.warn('Session refresh refused: no cookie')
       throw new UnauthorizedException()
     }
-    const tokens = await this.authService.rotateRefreshToken(token)
+    const tokens = await this.authService.rotateRefreshToken(
+      token,
+      new Date(),
+      requestEdge(req),
+    )
     setSessionCookies(reply, tokens)
     await reply.send({ success: true })
   }

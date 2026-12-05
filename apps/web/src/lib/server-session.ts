@@ -72,17 +72,37 @@ export interface ApiTarget {
    * refresh as the web server's one address (#668).
    */
   clientIp?: string
+  /**
+   * The edge the browser came through, as Caddy named it (`X-Capi-Edge`,
+   * #568): passed on so the API refuses the admin on the public edge.
+   */
+  edge?: string
   /** Injectable for tests; defaults to the global `fetch`. */
   fetch?: typeof fetch
   /** Injectable for tests; defaults to a timer. */
   sleep?: (ms: number) => Promise<void>
 }
 
-/** The `X-Forwarded-For` header naming the browser, when known. */
-export function forwardedFor(target: Pick<ApiTarget, 'clientIp'>): {
+/**
+ * The header Caddy sets on every request it forwards, overwriting the
+ * client's: `public` or `tailnet` (ADR 0010, #568). The `/api` proxy passes
+ * it on as is; SSR calls send it on too, so the API refuses the admin
+ * account on the public edge whichever way the call reaches it.
+ */
+export const EDGE_HEADER = 'x-capi-edge'
+
+/**
+ * The `X-Forwarded-For` header naming the browser and the `X-Capi-Edge`
+ * header naming its edge (#568), when known.
+ */
+export function forwardedFor(target: Pick<ApiTarget, 'clientIp' | 'edge'>): {
   'x-forwarded-for'?: string
+  'x-capi-edge'?: string
 } {
-  return target.clientIp ? { 'x-forwarded-for': target.clientIp } : {}
+  return {
+    ...(target.clientIp ? { 'x-forwarded-for': target.clientIp } : {}),
+    ...(target.edge ? { [EDGE_HEADER]: target.edge } : {}),
+  }
 }
 
 /** Result of a `POST /api/auth/refresh`, replayable to several callers. */

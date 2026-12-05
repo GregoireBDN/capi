@@ -146,6 +146,11 @@ export function LoginForm({
         setError('Compte suspendu')
         return
       }
+      if (JSON.stringify(res.error).includes('signs in on the tailnet only')) {
+        // The admin account works on its tailnet host only (#568).
+        setError('Compte admin : connexion depuis son adresse privée')
+        return
+      }
       const warning = rateLimitWarning(res.response)
       setError(
         warning
