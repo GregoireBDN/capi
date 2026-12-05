@@ -13,7 +13,6 @@ import {
 } from '@capi/ui'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  ChevronRightIcon,
   CopyIcon,
   KeyRoundIcon,
   MailIcon,
@@ -232,22 +231,20 @@ function Way({
       >
         {icon}
       </span>
-      <span className="min-w-0 flex-1 font-medium break-normal">{label}</span>
+      <span className="min-w-0 flex-1 text-sm font-medium break-normal">
+        {label}
+      </span>
       <span
         className={
           on
             ? 'text-sm whitespace-nowrap text-emerald-600 dark:text-emerald-400'
-            : 'text-primary text-sm font-medium whitespace-nowrap'
+            : onClick
+              ? 'text-primary text-sm font-medium whitespace-nowrap'
+              : 'text-muted-foreground text-sm whitespace-nowrap'
         }
       >
         {loading ? '…' : value}
       </span>
-      {onClick && (
-        <ChevronRightIcon
-          aria-hidden
-          className="text-muted-foreground size-4 shrink-0"
-        />
-      )}
     </>
   )
   return (
@@ -257,12 +254,12 @@ function Way({
           type="button"
           disabled={loading}
           onClick={onClick}
-          className="hover:bg-muted focus-visible:ring-ring/50 rounded-control flex min-h-12 w-full items-center gap-3 px-2 text-left outline-none focus-visible:ring-[3px]"
+          className="hover:bg-muted focus-visible:ring-ring/50 rounded-control flex min-h-12 w-full items-center gap-2.5 px-1 text-left outline-none focus-visible:ring-[3px]"
         >
           {body}
         </button>
       ) : (
-        <div className="flex min-h-12 items-center gap-3 px-2">{body}</div>
+        <div className="flex min-h-12 items-center gap-2.5 px-1">{body}</div>
       )}
     </li>
   )

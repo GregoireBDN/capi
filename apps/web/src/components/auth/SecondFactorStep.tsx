@@ -165,7 +165,7 @@ export function SecondFactorStep({
                 className="bg-muted/60 hover:bg-muted focus-visible:ring-ring/50 rounded-control flex min-h-14 w-full items-center gap-3 px-3 text-left outline-none focus-visible:ring-[3px] disabled:opacity-60"
               >
                 <Disc method={each} />
-                <span className="flex-1 font-medium">
+                <span className="flex-1 text-sm font-medium">
                   {METHODS[each].label}
                 </span>
                 {pending === each ? (

@@ -23,7 +23,7 @@ export const PRIVACY_POLICY: readonly LegalSection[] = [
     blocks: [
       {
         list: [
-          'Votre compte : nom, adresse e-mail, mot de passe (jamais en clair), clés Face ID ou d’empreinte (la partie publique seulement), appareils connectés.',
+          'Votre compte : nom, adresse e-mail, mot de passe (jamais en clair), clés Face ID ou d’empreinte (la partie publique seulement), la clé de votre app de codes (chiffrée) et vos codes de secours (jamais en clair), appareils connectés.',
           'Vos finances : relevés importés, opérations, soldes, catégories, budgets, enveloppes, placements, cryptos (clé publique de portefeuille), contacts et sommes dues, bilans et notes.',
           'Pour la sécurité : adresse IP et page demandée dans les journaux du serveur, jamais un montant ni un libellé.',
         ],
@@ -87,7 +87,7 @@ export const PRIVACY_POLICY: readonly LegalSection[] = [
           `Les copies de sauvegarde : jusqu’à ${BACKUP_RETENTION_MONTHS} mois après la suppression de votre compte, puis plus rien.`,
           'Les journaux du serveur : 90 jours au plus, puis effacés.',
           'Les e-mails chez Resend : 30 jours.',
-          'Une session reste ouverte 30 jours sans utilisation. Un lien de vérification vaut 24 heures, un lien de mot de passe oublié 1 heure, une invitation 7 jours. Une invitation jamais acceptée est effacée, avec le nom et l’adresse de la personne invitée, 30 jours après son expiration.',
+          'Une session reste ouverte 30 jours sans utilisation. Un lien de vérification vaut 24 heures, un lien de mot de passe oublié 1 heure, un code de connexion envoyé par e-mail 10 minutes, une invitation 7 jours. Une invitation jamais acceptée est effacée, avec le nom et l’adresse de la personne invitée, 30 jours après son expiration.',
         ],
       },
     ],
