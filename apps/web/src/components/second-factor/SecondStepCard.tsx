@@ -44,17 +44,17 @@ const REAUTH: Record<
   { purpose: string; continueLabel: string; continueDescription: string }
 > = {
   'add-app': {
-    purpose: 'ajouter une app de codes',
+    purpose: 'ajouter une app d’authentification',
     continueLabel: 'Ajouter l’app',
     continueDescription: 'Vous pouvez maintenant ajouter l’app.',
   },
   'remove-app': {
-    purpose: 'retirer l’app de codes',
+    purpose: 'retirer l’app d’authentification',
     continueLabel: 'Retirer l’app',
     continueDescription: 'Les codes viendront ensuite par email.',
   },
   'new-codes': {
-    purpose: 'faire de nouveaux codes de secours',
+    purpose: 'faire de nouveaux codes de récupération',
     continueLabel: 'Nouveaux codes',
     continueDescription: 'Les anciens cesseront de marcher.',
   },
@@ -88,7 +88,7 @@ export function SecondStepCard({ email }: { email: string }) {
       if (action === 'add-app') setSetup(await setupTotp())
       else if (action === 'remove-app') {
         await removeTotp()
-        toast.success('App de codes retirée')
+        toast.success('App d’authentification retirée')
         await refresh()
       } else {
         setCodes((await regenerateRecoveryCodes()).recoveryCodes)
@@ -125,7 +125,7 @@ export function SecondStepCard({ email }: { email: string }) {
           <Way
             icon={<SmartphoneIcon className="size-5" />}
             colour="var(--chart-7)"
-            label="App de codes"
+            label="App d’authentification"
             value={data?.totp ? 'Active' : 'Ajouter'}
             on={!!data?.totp}
             loading={pending === 'add-app' || pending === 'remove-app'}
@@ -149,7 +149,7 @@ export function SecondStepCard({ email }: { email: string }) {
           <Way
             icon={<KeyRoundIcon className="size-5" />}
             colour="var(--chart-4)"
-            label="Codes de secours"
+            label="Codes de récupération"
             value={
               data
                 ? data.recoveryCodesLeft > 0
@@ -169,7 +169,7 @@ export function SecondStepCard({ email }: { email: string }) {
         onClose={() => setSetup(null)}
         onConfirmed={async (recoveryCodes) => {
           setSetup(null)
-          toast.success('App de codes ajoutée')
+          toast.success('App d’authentification ajoutée')
           if (recoveryCodes) setCodes(recoveryCodes)
           await refresh()
         }}
@@ -178,7 +178,7 @@ export function SecondStepCard({ email }: { email: string }) {
       <ConfirmDialog
         open={confirmRemove}
         onOpenChange={setConfirmRemove}
-        title="Retirer l’app de codes ?"
+        title="Retirer l’app d’authentification ?"
         description="Les codes viendront par email."
         confirmLabel="Retirer"
         variant="danger"
@@ -231,7 +231,7 @@ function Way({
       >
         {icon}
       </span>
-      <span className="min-w-0 flex-1 text-sm font-medium break-normal">
+      <span className="min-w-0 flex-1 text-sm leading-tight font-medium break-normal">
         {label}
       </span>
       <span
@@ -266,7 +266,7 @@ function Way({
 }
 
 /**
- * Adding the app: on the phone « Ouvrir l’app de codes » (the `otpauth://`
+ * Adding the app: on the phone « Ouvrir l’app d’authentification » (the `otpauth://`
  * link: the iPhone's Passwords app, Google Authenticator…), on a computer
  * the key to type in, then the app's first code.
  */
@@ -308,7 +308,7 @@ function TotpSheet({
       onOpenChange={(open) => {
         if (!open) onClose()
       }}
-      title="App de codes"
+      title="App d’authentification"
       description="Ajoutez Capi à l’app, puis tapez son code."
     >
       {setup && (
@@ -316,7 +316,7 @@ function TotpSheet({
           <Button asChild size="lg" fullWidth>
             <a href={setup.uri}>
               <SmartphoneIcon />
-              Ouvrir l’app de codes
+              Ouvrir l’app d’authentification
             </a>
           </Button>
           <div className="space-y-1 text-center">
@@ -378,13 +378,13 @@ function RecoveryCodesSheet({
       onOpenChange={(open) => {
         if (!open) onClose()
       }}
-      title="Codes de secours"
+      title="Codes de récupération"
       description="Chacun sert une fois. Ils ne seront plus affichés."
     >
       {codes && (
         <>
           <ol
-            aria-label="Codes de secours"
+            aria-label="Codes de récupération"
             className="bg-muted/60 rounded-control grid grid-cols-2 gap-x-4 gap-y-2 p-4 font-mono text-base tabular-nums"
           >
             {codes.map((code) => (

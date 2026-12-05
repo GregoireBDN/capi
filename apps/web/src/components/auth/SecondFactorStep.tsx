@@ -7,12 +7,7 @@ import {
   InputOTPGroup,
   InputOTPSlot,
 } from '@capi/ui'
-import {
-  ChevronRightIcon,
-  KeyRoundIcon,
-  MailIcon,
-  SmartphoneIcon,
-} from 'lucide-react'
+import { KeyRoundIcon, MailIcon, SmartphoneIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import {
@@ -37,7 +32,7 @@ const METHODS: Record<
     icon: <FaceIdIcon className="size-6" />,
   },
   app: {
-    label: 'App de codes',
+    label: 'App d’authentification',
     colour: 'var(--chart-7)',
     icon: <SmartphoneIcon className="size-5" />,
   },
@@ -47,7 +42,7 @@ const METHODS: Record<
     icon: <MailIcon className="size-5" />,
   },
   recovery: {
-    label: 'Code de secours',
+    label: 'Code de récupération',
     colour: 'var(--chart-4)',
     icon: <KeyRoundIcon className="size-5" />,
   },
@@ -162,19 +157,14 @@ export function SecondFactorStep({
                 type="button"
                 disabled={pending !== null}
                 onClick={() => void choose(each)}
-                className="bg-muted/60 hover:bg-muted focus-visible:ring-ring/50 rounded-control flex min-h-14 w-full items-center gap-3 px-3 text-left outline-none focus-visible:ring-[3px] disabled:opacity-60"
+                className="bg-muted/60 hover:bg-muted focus-visible:ring-ring/50 rounded-control flex min-h-14 w-full items-center gap-2.5 px-2.5 text-left outline-none focus-visible:ring-[3px] disabled:opacity-60"
               >
                 <Disc method={each} />
-                <span className="flex-1 text-sm font-medium">
+                <span className="flex-1 text-sm leading-tight font-medium">
                   {METHODS[each].label}
                 </span>
-                {pending === each ? (
+                {pending === each && (
                   <span className="text-muted-foreground text-sm">…</span>
-                ) : (
-                  <ChevronRightIcon
-                    aria-hidden
-                    className="text-muted-foreground size-4"
-                  />
                 )}
               </button>
             </li>
@@ -305,7 +295,7 @@ function RecoveryCodeForm({
       }}
     >
       <Input
-        aria-label="Code de secours"
+        aria-label="Code de récupération"
         placeholder="xxxxx-xxxxx"
         autoComplete="off"
         autoCapitalize="none"

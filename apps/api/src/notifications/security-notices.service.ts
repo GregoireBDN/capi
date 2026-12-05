@@ -55,25 +55,25 @@ export function securityMessage(event: SecurityEvent): NotificationMessage {
       }
     case 'totp_added':
       return {
-        title: 'Une app de codes a été ajoutée',
+        title: 'Une app d’authentification a été ajoutée',
         body: NOT_YOU,
         url: SECURITY_URL,
       }
     case 'totp_removed':
       return {
-        title: 'L’app de codes a été retirée',
+        title: 'L’app d’authentification a été retirée',
         body: NOT_YOU,
         url: SECURITY_URL,
       }
     case 'recovery_codes_renewed':
       return {
-        title: 'Nouveaux codes de secours',
+        title: 'Nouveaux codes de récupération',
         body: NOT_YOU,
         url: SECURITY_URL,
       }
     case 'recovery_code_used':
       return {
-        title: 'Un code de secours a servi',
+        title: 'Un code de récupération a servi',
         body: NOT_YOU,
         url: SECURITY_URL,
       }
