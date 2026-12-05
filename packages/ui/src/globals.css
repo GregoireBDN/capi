@@ -171,6 +171,33 @@
   }
 }
 
+/* A glass pill filled with a colour (the dashboard's tracked budgets, the
+   owner's « C · Pilule »): a domed pale tint of `--fill` (set inline), a
+   sheen on its top edge and a soft shadow of its colour; it sits in a
+   `glass-bar` hollow. */
+@utility glass-pill {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--fill) 22%, white),
+    color-mix(in oklab, var(--fill) 40%, var(--card))
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 85%),
+    inset 0 0 0 1px rgb(255 255 255 / 35%),
+    0 2px 8px -2px color-mix(in oklab, var(--fill) 55%, transparent);
+  @variant dark {
+    background: linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--fill) 45%, var(--card)),
+      color-mix(in oklab, var(--fill) 25%, var(--card))
+    );
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 20%),
+      inset 0 0 0 1px rgb(255 255 255 / 8%),
+      0 2px 8px -2px color-mix(in oklab, var(--fill) 45%, transparent);
+  }
+}
+
 /* A field (#507, the owner's « B · Creusé »): a faint hollow, no border. On
    focus it turns the card's colour with a 1.5px primary edge (≥ 3:1) and a
    soft glow; invalid, a red tint, a 2px destructive edge and glow (beside an
