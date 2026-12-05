@@ -205,10 +205,7 @@ export class AuthController {
           : null
       if (grant) setKeyCookie(reply, grant.secret)
       await reply.send({
-        secondFactor: await this.secondFactor.challenge(
-          user.id,
-          grant?.stored,
-        ),
+        secondFactor: await this.secondFactor.challenge(user.id, grant?.stored),
       })
       return
     }
