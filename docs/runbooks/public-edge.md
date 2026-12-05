@@ -1,0 +1,44 @@
+# Public edge (#568, ADR 0010)
+
+## In short
+
+- One public site, `capi.<domain>`, on its **own Caddy listener** (public IPv4, port 443), so no tailnet site block answers from the internet whatever the `Host` header. The remote MCP host keeps its listener (8443, Anthropic's range). Everything else (staging, previews and their panel, the portal, other apps, `admin.capi.<domain>`, SSH) stays on the tailnet.
+- Caddy sets `X-Capi-Edge: public` on the public site and `X-Capi-Edge: tailnet` on every tailnet site, **overwriting** the client's; the API refuses the admin on `public` ([edges](../domain/auth-and-sessions.md#public-and-tailnet-edges-568)). Caddy also answers 404 on `/settings/users*` and `/api/admin*` on the public site: two locks.
+- The admin signs in at `admin.capi.<domain>` (tailnet, owner's devices only): `ADMIN_APP_URL` in the production `.env`. Once every site sets the header, `EDGE_HEADER_REQUIRED=true`.
+- Edge limits, TLS and logs below. The Caddyfile, the firewall and DNS live in the infra repo; this page says what Capi needs from them.
+
+## What Capi needs from Caddy
+
+| Setting     | Value                                                                                                                          | Why                                                                                               |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| Listener    | public site bound to the public IPv4 only, port 443; no IPv6 until the outside scan covers it; port 80 closed                  | ADR 0010 §1                                                                                       |
+| Edge header | `header_up X-Capi-Edge public` (public site, MCP host), `header_up X-Capi-Edge tailnet` (every tailnet site that reaches Capi) | the API's admin lock; `header_up` replaces the client's value                                     |
+| Admin paths | public site: `/settings/users`, `/settings/users/*`, `/api/admin`, `/api/admin/*` → 404                                        | the edge lock                                                                                     |
+| Client IP   | the TCP peer: no `trusted_proxies` on the public listener (no CDN in front)                                                    | the web's `TRUSTED_PROXIES` (`caddy`) and the API's stay as they are: Caddy is still the only hop |
+| Rate limit  | per IP: about 300 requests / min on the site, 20 / min on `/api/auth/*` (`caddy-ratelimit`), 429 with `Retry-After`            | T32; the API's own per-IP and per-address limits stay behind it                                   |
+| Body size   | `request_body max_size 6MB`                                                                                                    | the largest body is an import file (5 MB, `PROXY_BODY_MAX_BYTES`)                                 |
+| Timeouts    | `read_header 10s`, `read_body 30s`, `write 60s`, `idle 2m`, `max_header_size 16KB`                                             | slow clients                                                                                      |
+| Protocols   | `h1 h2` (no HTTP/3, so UDP 443 stays closed)                                                                                   | fewer open surfaces                                                                               |
+| TLS         | Caddy's defaults (TLS 1.2+, modern ciphers, OCSP stapling); issuer **Let's Encrypt only**                                      | the `CAA` record below; Caddy's default ZeroSSL fallback would be refused                         |
+| HSTS        | `max-age=31536000; includeSubDomains`, **no preload**                                                                          | ADR 0010 §5                                                                                       |
+| Logs        | no query string, no `Cookie`, `Authorization` or `Referer`; 90 days at most (#760)                                             | privacy rules                                                                                     |
+
+DNS: `CAA 0 issue "letsencrypt.org"` and `CAA 0 issuewild "letsencrypt.org"` on the domain. The DNS switch itself is #579.
+
+## Acceptance (from a machine outside the tailnet)
+
+```bash
+IP=<public IPv4>
+nmap -Pn -p- "$IP"                       # 443 open; 8443 filtered (Anthropic only); nothing else
+nmap -Pn -6 -p- "<public IPv6>"          # nothing open
+curl -sS --resolve capi.<domain>:443:$IP https://capi.<domain>/api/health            # 200
+curl -sS -o /dev/null -w '%{http_code}\n' --resolve capi.<domain>:443:$IP \
+  -H 'X-Capi-Edge: tailnet' https://capi.<domain>/api/admin/users                   # 404
+curl -sS -o /dev/null -w '%{http_code}\n' --resolve capi.<domain>:443:$IP \
+  https://capi.<domain>/settings/users                                              # 404
+for h in capi-staging capi-previews admin.capi <portal>; do                         # each refused (TLS alert or no answer)
+  curl -sS -m 5 --resolve $h.<domain>:443:$IP https://$h.<domain>/ ; done
+testssl.sh --ip "$IP" https://capi.<domain>                                          # grade A or better
+```
+
+And the admin: a password or passkey sign-in at `https://capi.<domain>` answers « Compte admin : connexion depuis son adresse privée »; at `https://admin.capi.<domain>` from the owner's devices it works.

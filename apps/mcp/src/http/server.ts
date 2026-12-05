@@ -183,6 +183,8 @@ export function createHttpHandler(options: HttpServerOptions) {
     const headers: Record<string, string> = {
       Accept: 'application/json',
       'X-Forwarded-For': ip,
+      // Reached from the internet only: the public edge (#568).
+      'X-Capi-Edge': 'public',
     }
     if (init.body !== undefined) headers['Content-Type'] = 'application/json'
     if (init.bearer) headers['Authorization'] = `Bearer ${init.bearer}`

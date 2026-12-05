@@ -1,4 +1,5 @@
 import {
+  EDGE_HEADER,
   REFRESH_COOKIES,
   REFRESH_PATH,
   findCookie,
@@ -227,7 +228,11 @@ export async function proxyToApi(
   )
 
   if (request.method === 'POST' && url.pathname === REFRESH_PATH) {
-    const response = await proxyRefresh(request, { ...target, clientIp })
+    const response = await proxyRefresh(request, {
+      ...target,
+      clientIp,
+      edge: request.headers.get(EDGE_HEADER) ?? undefined,
+    })
     if (response) return response
   }
   if (url.pathname === LOGOUT_PATH) forgetRefreshes()

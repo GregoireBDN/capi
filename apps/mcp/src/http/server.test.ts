@@ -181,6 +181,8 @@ describe('remote MCP adapter', () => {
       `Bearer ${OAUTH_TOKEN}`,
     )
     expect(categories.headers.get('x-forwarded-for')).toBe('127.0.0.1')
+    // The API serves the remote adapter as the public edge (#568).
+    expect(categories.headers.get('x-capi-edge')).toBe('public')
     // The token is checked once, then cached for a short while.
     expect(
       api.calls.filter((c) => c.url.pathname === '/api/oauth/token-info'),
@@ -286,6 +288,7 @@ describe('remote MCP adapter', () => {
       expect(call!.url.pathname).toBe('/api/oauth/token')
       expect(call!.headers.get('content-type')).toBe('application/json')
       expect(call!.headers.get('x-forwarded-for')).toBe('127.0.0.1')
+      expect(call!.headers.get('x-capi-edge')).toBe('public')
       expect(call!.body).toEqual({
         grant_type: 'authorization_code',
         code: 'fin_oac_x',
