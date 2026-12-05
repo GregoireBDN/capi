@@ -4,6 +4,7 @@ import { drizzle } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
 import { seedDefaultCategories } from '#/categories/seed-default-categories'
 import { env } from '#/config/env'
+import { DEPLOY_APPLICATION_NAME } from '#/database/app-role'
 import { setOwner } from '#/database/owner-scope'
 import { usersTable } from '#/user/user.schema'
 import * as schema from './schema'
@@ -15,6 +16,8 @@ import * as schema from './schema'
 async function seed() {
   const client = postgres(env.MIGRATION_DATABASE_URL ?? env.DATABASE_URL, {
     max: 1,
+    // Filed as `deploy` in the database access log (#743).
+    connection: { application_name: DEPLOY_APPLICATION_NAME },
   })
   try {
     const db = drizzle(client, { schema })

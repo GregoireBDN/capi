@@ -8,9 +8,23 @@ import type postgres from 'postgres'
 export const APP_ROLE = 'capi_app'
 
 /**
+ * The application name of the deploy's connections (migrations and seeds):
+ * the database access log (#743) files them as `deploy`, not as someone
+ * signing in by hand.
+ */
+export const DEPLOY_APPLICATION_NAME = 'capi-migrate'
+
+/**
+ * Tables the API reads and never writes: the database access log (#743),
+ * written by the login event trigger only.
+ */
+const READ_ONLY_TABLES = ['database_accesses']
+
+/**
  * Creates `capi_app` when missing and grants it what the API needs on every
  * table, sequence and function of `public` (rows only: no `TRUNCATE`, no
- * DDL), now and for what later migrations create. With `password`, the role
+ * DDL; the read-only tables below lose their writes again), now and for
+ * what later migrations create. With `password`, the role
  * may sign in with it; without, it exists without a password (dev, specs:
  * reached through `SET ROLE`). Idempotent: `migrate.ts` runs it on every
  * deploy. Run as the owner role.
@@ -42,5 +56,14 @@ export async function ensureAppRole(
     `ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO ${APP_ROLE}`,
   ]) {
     await sql.unsafe(statement)
+  }
+  for (const table of READ_ONLY_TABLES) {
+    await sql.unsafe(`
+      DO $$ BEGIN
+        IF to_regclass('public.${table}') IS NOT NULL THEN
+          REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.${table} FROM ${APP_ROLE};
+        END IF;
+      END $$
+    `)
   }
 }

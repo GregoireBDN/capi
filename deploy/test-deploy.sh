@@ -630,6 +630,18 @@ check "exit 0" eq "$rc" 0
 check "in the api service" eq "$(run_services)" api
 check "no password" eq "$(grep -c '^APP_DB_PASSWORD=' "$srv/.env")" 0
 
+test_case "makes the encryption key once and keeps it (#569)"
+setup v1.0.0
+printf '  # DATA_ENCRYPTION_KEYS\n' >>"$work/new-compose.yml"
+deploy v1.1.0 "$work/new-compose.yml"
+check "exit 0" eq "$rc" 0
+keys=$(sed -n 's/^DATA_ENCRYPTION_KEYS=//p' "$srv/.env")
+check "key written as <id>:<base64 of 32 bytes>" eq "$(grep -cE '^k[0-9]{8}:[A-Za-z0-9+/]{43}=$' <<<"$keys")" 1
+check ".env stays private" eq "$(stat -c %a "$srv/.env")" 600
+check "key never logged" eq "$(grep -cF -- "${keys#*:}" "$work/out" || true)" 0
+deploy v1.2.0 "$work/new-compose.yml"
+check "key kept" eq "$(sed -n 's/^DATA_ENCRYPTION_KEYS=//p' "$srv/.env")" "$keys"
+
 if ((failures > 0)); then
   echo "$failures check(s) failed"
   exit 1
