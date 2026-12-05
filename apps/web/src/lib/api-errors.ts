@@ -61,6 +61,11 @@ export function rateLimitWarning(response?: Response): string | null {
 export function rateLimitMessage(response?: Response): string {
   const retryAfter = Number(response?.headers.get('retry-after'))
   if (Number.isFinite(retryAfter) && retryAfter > 0) {
+    // The sign-in lock (#565) waits up to 15 minutes: said in minutes.
+    if (retryAfter >= 60) {
+      const minutes = Math.ceil(retryAfter / 60)
+      return `Trop de tentatives. Réessayez dans ${minutes} ${minutes > 1 ? 'minutes' : 'minute'}.`
+    }
     const unit = retryAfter > 1 ? 'secondes' : 'seconde'
     return `Trop de tentatives. Réessayez dans ${retryAfter} ${unit}.`
   }

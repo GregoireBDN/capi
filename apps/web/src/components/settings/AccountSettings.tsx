@@ -4,8 +4,15 @@ import { toast } from 'sonner'
 import { profileControllerUpdate } from '#/api'
 import type { UserDto } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell/PageHeader'
+import { Trash2Icon } from 'lucide-react'
+import { isAdminAccount } from '#/lib/admin-account'
 import { useAuth } from '#/lib/auth-context'
-import { SettingsFieldRow, SettingsGroup } from './SettingsList'
+import { ROUTES } from '#/lib/routes'
+import {
+  SettingsFieldRow,
+  SettingsGroup,
+  SettingsLinkRow,
+} from './SettingsList'
 
 const MAX_NAME_LENGTH = 255
 
@@ -19,8 +26,10 @@ const memberSinceFormat = new Intl.DateTimeFormat('fr-FR', {
 /**
  * Compte (#300): the name edited in place and saved when the field is left
  * (or on Enter), with a toast offering « Annuler »; the email as text (it
- * cannot be changed); the sign-up date as one line. On the phone each label
- * sits above its value, so the email keeps one line.
+ * cannot be changed); the sign-up date as one line; then « Supprimer le
+ * compte », last and alone, where the owner looks for it (#786). The admin
+ * account has none: it goes only once nobody else is left (#547). On the
+ * phone each label sits above its value, so the email keeps one line.
  */
 export function AccountSettings({ user }: { user: UserDto }) {
   const { refresh } = useAuth()
@@ -118,6 +127,17 @@ export function AccountSettings({ user }: { user: UserDto }) {
           Membre depuis le {memberSinceFormat.format(new Date(user.createdAt))}.
         </p>
       </div>
+
+      {!isAdminAccount(user) && (
+        <SettingsGroup label="Supprimer le compte">
+          <SettingsLinkRow
+            to={ROUTES.settingsDanger}
+            icon={Trash2Icon}
+            tone="danger"
+            title="Supprimer le compte"
+          />
+        </SettingsGroup>
+      )}
     </div>
   )
 }

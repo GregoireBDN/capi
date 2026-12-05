@@ -177,6 +177,9 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Too many attempts from this IP, or for this address whoever sends them (#565): try again after `Retry-After` seconds. The same for an address with or without an account."
           }
         },
         "tags": [
@@ -1985,6 +1988,37 @@
           }
         ],
         "summary": "Record that the testers' notice was read (#670)",
+        "tags": [
+          "Profile"
+        ]
+      }
+    },
+    "/api/profile/terms": {
+      "post": {
+        "description": "Shown once when the terms changed since the user accepted them (`termsToAccept`). Idempotent: the first date of a version stays.",
+        "operationId": "ProfileController_acceptTerms",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Accept the current terms of use (#761)",
         "tags": [
           "Profile"
         ]
@@ -4538,6 +4572,40 @@
         ]
       }
     },
+    "/api/recurring/unfollowed": {
+      "get": {
+        "description": "Expenses of the « Abonnements » category whose series has no recurring item and was charged in the last 45 days (#784): the latest charge of each, newest first, offered on the page with ✓ (`POST /recurring/follow`) and ✕ (`cadence: null`).",
+        "operationId": "RecurringController_unfollowed",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UnfollowedExpenseDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Subscription expenses Capi does not follow",
+        "tags": [
+          "Recurring"
+        ]
+      }
+    },
     "/api/recurring/confirm": {
       "post": {
         "description": "Unknown ids and already confirmed items are ignored.",
@@ -4627,6 +4695,56 @@
           }
         ],
         "summary": "Declare a prepaid subscription",
+        "tags": [
+          "Recurring"
+        ]
+      }
+    },
+    "/api/recurring/follow": {
+      "post": {
+        "description": "The series of an expense (its account and merchant) becomes, or is created as, a confirmed item of `cadence` (#784), even from a single charge; its next charges are expected and created ahead like any confirmed item. `cadence: null` dismisses the series. Session only.",
+        "operationId": "RecurringController_follow",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FollowTransactionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowTransactionResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, a transaction that is not an expense of an account, or a label without a merchant."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown transaction."
+          },
+          "409": {
+            "description": "The transaction or its series is a prepaid subscription."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Follow an expense as a recurring charge",
         "tags": [
           "Recurring"
         ]
@@ -12561,6 +12679,9 @@
             "format": "date-time",
             "nullable": true
           },
+          "termsToAccept": {
+            "type": "boolean"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -12576,6 +12697,7 @@
           "name",
           "theme",
           "role",
+          "termsToAccept",
           "createdAt",
           "updatedAt"
         ]
@@ -15022,6 +15144,10 @@
             "nullable": true,
             "description": "The day the account was opened (ADR 0006): a PEA counts its 5 years from it. PEA, compte-titres, life insurance and employee savings only."
           },
+          "balanceOnly": {
+            "type": "boolean",
+            "description": "« Solde seul » (#775): a checking or savings account followed by the balances typed by hand (`PUT /accounts/:id/snapshots/:date`) instead of imports. It takes no import and is not projected by the forecast."
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -15046,6 +15172,7 @@
           "investedBaseCents",
           "investedBaseOn",
           "openedOn",
+          "balanceOnly",
           "createdAt",
           "updatedAt"
         ]
@@ -15383,6 +15510,15 @@
             "items": {
               "$ref": "#/components/schemas/WalletKeyInputDto"
             }
+          },
+          "balanceOnly": {
+            "type": "boolean",
+            "default": false,
+            "description": "Checking and savings accounts only: followed by its balance alone (« Solde seul », #775), without imports."
+          },
+          "balanceCents": {
+            "type": "integer",
+            "description": "With `balanceOnly`: the balance today, in cents, recorded as the first typed balance."
           }
         },
         "required": [
@@ -15416,6 +15552,10 @@
             "format": "date",
             "nullable": true,
             "description": "The day the account was opened, not in the future; null clears it. PEA, compte-titres, life insurance and employee savings only."
+          },
+          "balanceOnly": {
+            "type": "boolean",
+            "description": "Checking and savings accounts only: true follows it by its balance alone (« Solde seul », #775), refused (409) once it holds an import; false brings it back to imports."
           }
         }
       },
@@ -17426,6 +17566,34 @@
           "endedCount"
         ]
       },
+      "UnfollowedExpenseDto": {
+        "type": "object",
+        "properties": {
+          "transactionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Its latest charge."
+          },
+          "name": {
+            "type": "string",
+            "description": "Merchant, or the label."
+          },
+          "amountCents": {
+            "type": "integer",
+            "description": "Amount of the latest charge, positive cents."
+          },
+          "bookingDate": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "transactionId",
+          "name",
+          "amountCents",
+          "bookingDate"
+        ]
+      },
       "ConfirmRecurringItemsDto": {
         "type": "object",
         "properties": {
@@ -17494,6 +17662,58 @@
           "previousStatus": {
             "nullable": true,
             "description": "Status of the item before the declaration; null when it was created (undo: `DELETE /recurring/:id`).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RecurringStatus"
+              }
+            ]
+          }
+        },
+        "required": [
+          "item",
+          "previousStatus"
+        ]
+      },
+      "FollowCadence": {
+        "type": "string",
+        "enum": [
+          "monthly",
+          "weekly"
+        ],
+        "description": "How often it comes back: its series becomes, or is created as, a confirmed item of that cadence. `null`: not a recurring charge, its series is dismissed (never suggested again)."
+      },
+      "FollowTransactionDto": {
+        "type": "object",
+        "properties": {
+          "transactionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "An expense (money out) of one of the owner’s accounts."
+          },
+          "cadence": {
+            "nullable": true,
+            "description": "How often it comes back: its series becomes, or is created as, a confirmed item of that cadence. `null`: not a recurring charge, its series is dismissed (never suggested again).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FollowCadence"
+              }
+            ]
+          }
+        },
+        "required": [
+          "transactionId",
+          "cadence"
+        ]
+      },
+      "FollowTransactionResultDto": {
+        "type": "object",
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/RecurringItemDto"
+          },
+          "previousStatus": {
+            "nullable": true,
+            "description": "Status of the item before; null when it was created.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/RecurringStatus"
@@ -18139,6 +18359,33 @@
           "kind"
         ]
       },
+      "TransactionRecurringItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "cadence": {
+            "type": "string",
+            "enum": [
+              "monthly",
+              "weekly",
+              "quarterly",
+              "yearly"
+            ],
+            "description": "Its cadence: the owner’s, else the detected one."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "cadence"
+        ]
+      },
       "TransactionPrepaidSuggestionDto": {
         "type": "object",
         "properties": {
@@ -18466,6 +18713,16 @@
             "nullable": true,
             "description": "What that envelope paid of the expense, or carried with the transfer (positive)."
           },
+          "recurringItem": {
+            "nullable": true,
+            "description": "The confirmed recurring item (not prepaid) whose series this expense belongs to (#784): its account and merchant, or the item it was expected for.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransactionRecurringItemDto"
+              }
+            ]
+          },
           "prepaidSuggestion": {
             "nullable": true,
             "description": "Rows of the review queue only (#439): a large debit that may be a fee paid for a year, offered as « Prépayé 12 mois ? ».",
@@ -18545,6 +18802,7 @@
           "prepaidTermMonths",
           "envelopeId",
           "envelopeAmountCents",
+          "recurringItem",
           "originalAmountCents",
           "originalBookingDate",
           "splits",
@@ -19100,6 +19358,15 @@
             "minimum": 2,
             "maximum": 60,
             "description": "Prepaid term in months (#314): declares this expense as an upfront payment, or changes the term of the item it pays; `null` makes that item an ordinary one again."
+          },
+          "recurringCadence": {
+            "nullable": true,
+            "description": "How often this expense comes back (#784, « Revient »): its series becomes a confirmed item of that cadence; `null` stops following it (the series is dismissed). Applied after the fields; ignored when a prepaid term is set.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FollowCadence"
+              }
+            ]
           },
           "envelope": {
             "nullable": true,
@@ -22055,11 +22322,15 @@
             "type": "string",
             "format": "date",
             "nullable": true,
-            "description": "Date the account’s data goes up to: latest booked transaction or end of the latest committed import (never after today) for cash accounts, latest value snapshot for investments; null when there is none."
+            "description": "Date the account’s data goes up to: latest booked transaction or end of the latest committed import (never after today) for cash accounts, latest value snapshot for investments and « Solde seul » accounts; null when there is none."
           },
           "stale": {
             "type": "boolean",
-            "description": "Investment account whose latest value is older than its update rhythm (a month for a PEA, a compte-titres, a life insurance or employee savings, see `STALE_AFTER_DAYS`); always false for cash accounts and accounts without a value."
+            "description": "Investment account whose latest value is older than its update rhythm (a month for a PEA, a compte-titres, a life insurance or employee savings, see `STALE_AFTER_DAYS`), or « Solde seul » account whose typed balance is older than `BALANCE_ONLY_STALE_AFTER_DAYS` or missing (#775); always false for other cash accounts and investments without a value."
+          },
+          "balanceOnly": {
+            "type": "boolean",
+            "description": "« Solde seul » (#775): a checking or savings account followed by its typed balances, without imports."
           }
         },
         "required": [
@@ -22071,7 +22342,8 @@
           "balanceCents",
           "balanceDate",
           "dataUntil",
-          "stale"
+          "stale",
+          "balanceOnly"
         ]
       },
       "MonthFlowDto": {
@@ -22433,7 +22705,11 @@
             "type": "string",
             "format": "date",
             "nullable": true,
-            "description": "Date the account’s data goes up to (cash: latest transaction or statement end; investments: latest value), null when it has none."
+            "description": "Date the account’s data goes up to (cash: latest transaction or statement end; investments and « Solde seul » accounts: latest value), null when it has none."
+          },
+          "balanceOnly": {
+            "type": "boolean",
+            "description": "« Solde seul » (#775): its balance is typed, not imported."
           }
         },
         "required": [
@@ -22441,7 +22717,8 @@
           "name",
           "type",
           "group",
-          "lastDate"
+          "lastDate",
+          "balanceOnly"
         ]
       },
       "MonthReviewDto": {
@@ -22535,15 +22812,16 @@
           "repayment",
           "renewal",
           "subscriptions",
-          "values"
+          "values",
+          "balances"
         ],
-        "description": "`import` (bank data stale or none yet), `close` (last month to close), `budget` (the current month has no budget), `review` (transactions to review), `repayment` (transfers that look like a repayment), `renewal` (a prepaid plan renewing soon), `subscriptions` (detected recurring items to confirm), `values` (investment values to update)."
+        "description": "`import` (bank data stale or none yet), `close` (last month to close), `budget` (the current month has no budget), `review` (transactions to review), `repayment` (transfers that look like a repayment), `renewal` (a prepaid plan renewing soon), `subscriptions` (detected recurring items to confirm), `values` (investment values to update), `balances` (« Solde seul » balances to type, #775)."
       },
       "TodoDto": {
         "type": "object",
         "properties": {
           "kind": {
-            "description": "`import` (bank data stale or none yet), `close` (last month to close), `budget` (the current month has no budget), `review` (transactions to review), `repayment` (transfers that look like a repayment), `renewal` (a prepaid plan renewing soon), `subscriptions` (detected recurring items to confirm), `values` (investment values to update).",
+            "description": "`import` (bank data stale or none yet), `close` (last month to close), `budget` (the current month has no budget), `review` (transactions to review), `repayment` (transfers that look like a repayment), `renewal` (a prepaid plan renewing soon), `subscriptions` (detected recurring items to confirm), `values` (investment values to update), `balances` (« Solde seul » balances to type, #775).",
             "allOf": [
               {
                 "$ref": "#/components/schemas/TodoKind"
@@ -22572,7 +22850,7 @@
           },
           "count": {
             "type": "integer",
-            "description": "`review`, `repayment`, `subscriptions`, `values`: how many items."
+            "description": "`review`, `repayment`, `subscriptions`, `values`, `balances`: how many items."
           },
           "contactName": {
             "type": "string",
@@ -24363,8 +24641,7 @@
         "properties": {
           "valueCents": {
             "type": "integer",
-            "minimum": 0,
-            "description": "Value of the account at the end of the day, in cents."
+            "description": "Value of the account at the end of the day, in cents. Below 0 only on a checking, savings or meal-voucher account (an overdrawn balance, #775): 400 elsewhere."
           },
           "contributionsCents": {
             "type": "integer",

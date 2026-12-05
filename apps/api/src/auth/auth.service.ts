@@ -4,6 +4,8 @@ import { setOwner } from '#/database/owner-scope'
 import {
   BadRequestException,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   Inject,
   Injectable,
   Logger,
@@ -27,8 +29,18 @@ import {
 } from '#/auth/auth.schema'
 import type { RefreshToken, RefreshTokenRevokeReason } from '#/auth/auth.schema'
 import { EmailService } from '#/email/email.service'
+import {
+  InstanceFailureCounter,
+  LOCK_AT_ATTEMPT,
+  SignInLockout,
+} from '#/auth/sign-in-lockout'
 import { env } from '#/config/env'
-import { adminAddress, publicUserColumns, usersTable } from '#/user/user.schema'
+import {
+  acceptedTerms,
+  adminAddress,
+  publicUserColumns,
+  usersTable,
+} from '#/user/user.schema'
 import {
   ACCESS_TOKEN_TTL_SECONDS,
   AUTH_ERRORS,
@@ -94,9 +106,25 @@ const dummyHash = () =>
     BCRYPT_SALT_ROUNDS,
   ))
 
+/**
+ * A password sign-in refused before any check (#565): the address waits after
+ * too many attempts. 429 with `Retry-After` (set by the controller), the same
+ * for a known and an unknown address.
+ */
+export class SignInWaitException extends HttpException {
+  constructor(readonly retryAfterSeconds: number) {
+    super(AUTH_ERRORS.TOO_MANY_ATTEMPTS, HttpStatus.TOO_MANY_REQUESTS)
+  }
+}
+
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name)
+  /** Per-address attempts (#565, `sign-in-lockout.ts`). */
+  lockout: SignInLockout
+  private readonly instanceFailures = new InstanceFailureCounter((message) =>
+    this.logger.warn(message),
+  )
 
   constructor(
     // Explicit tokens: esbuild-based runners (tsx, used by the spec
@@ -107,7 +135,9 @@ export class AuthService {
     @Optional()
     @Inject(SecurityEvents)
     private readonly security?: SecurityEvents,
-  ) {}
+  ) {
+    this.lockout = new SignInLockout(db, () => env.JWT_SECRET)
+  }
 
   /**
    * Open sign-up only creates the first account (the owner's, with the
@@ -159,6 +189,9 @@ export class AuthService {
           // friend's (#704).
           role: 'user',
           emailVerifiedAt,
+          // The sign-up page says that creating the account accepts the
+          // terms (#571); recorded with their version (#761).
+          ...acceptedTerms(),
         })
         .returning()
       // The admin of the instance is a second account, holding no data
@@ -170,6 +203,7 @@ export class AuthService {
         passwordHash,
         role: 'admin',
         emailVerifiedAt,
+        ...acceptedTerms(),
       })
       // The new owner starts with the default categories (ADR 0009: they
       // are per user, so the deploy seed has none to give before sign-up).
@@ -241,7 +275,19 @@ export class AuthService {
     await this.sendVerificationEmail(user.id, user.email)
   }
 
+  /**
+   * Password sign-in. Each attempt is counted per address before anything
+   * else (#565): past the free attempts the address waits, then is locked,
+   * and the refusal (429) reads the same whether or not it has an account.
+   * Otherwise a wrong password and an unknown address take as long and get
+   * the same 401.
+   */
   async login(dto: LoginDto, userAgent?: string): Promise<SessionTokens> {
+    const verdict = await this.lockout.attempt(dto.email)
+    if (!verdict.allowed) {
+      throw new SignInWaitException(verdict.retryAfterSeconds)
+    }
+
     const [user] = await this.db.db
       .select()
       .from(usersTable)
@@ -249,13 +295,39 @@ export class AuthService {
     if (!user?.passwordHash) {
       // Same bcrypt cost as a wrong password: no hint the address is unknown.
       await bcrypt.compare(dto.password, await dummyHash())
+      this.instanceFailures.record()
       throw new UnauthorizedException(AUTH_ERRORS.INVALID_CREDENTIALS)
     }
 
     const valid = await bcrypt.compare(dto.password, user.passwordHash)
-    if (!valid) throw new UnauthorizedException(AUTH_ERRORS.INVALID_CREDENTIALS)
+    if (!valid) {
+      this.instanceFailures.record()
+      if (verdict.attempt === LOCK_AT_ATTEMPT) this.tellOwnerLocked(user)
+      throw new UnauthorizedException(AUTH_ERRORS.INVALID_CREDENTIALS)
+    }
 
+    await this.lockout.clear(dto.email)
     return this.createSession(user.id, { method: 'password', userAgent })
+  }
+
+  /**
+   * The account's owner learns it was locked (#565), once per lock run, with
+   * a reset link that unlocks it. Never awaited by the request: the answer
+   * and its timing stay those of any wrong password. A failure logs one
+   * line, without the address or the link.
+   */
+  private tellOwnerLocked(user: {
+    id: string
+    email: string
+    status: string
+  }): void {
+    if (user.status === 'invited') return
+    outsideOwnerScope(async () => {
+      const resetUrl = await this.newResetLink(user.id)
+      await this.email.sendSignInLocked(user.email, resetUrl)
+    }).catch(() => {
+      this.logger.warn('Sign-in lock email not sent')
+    })
   }
 
   /**
@@ -647,21 +719,26 @@ export class AuthService {
     // Face ID) may set its first password this way.
     if (!user || user.status === 'invited') return
 
+    const resetUrl = await this.newResetLink(user.id)
+    await this.email.sendPasswordReset(user.email, resetUrl)
+  }
+
+  /** A new reset link for `userId`; only the latest one works. */
+  private async newResetLink(userId: string): Promise<string> {
     // Only the latest link works: earlier unused ones are spent.
-    await this.spendResetTokens(user.id, new Date())
+    await this.spendResetTokens(userId, new Date())
 
     const token = crypto.randomBytes(32).toString('hex')
     const tokenHash = crypto.createHash('sha256').update(token).digest('hex')
     const expiresAt = new Date(Date.now() + PASSWORD_RESET_TTL_MS)
 
     await this.db.db.insert(passwordResetTokensTable).values({
-      userId: user.id,
+      userId,
       tokenHash,
       expiresAt,
     })
 
-    const resetUrl = `${env.APP_URL}/reset-password?token=${token}`
-    await this.email.sendPasswordReset(user.email, resetUrl)
+    return `${env.APP_URL}/reset-password?token=${token}`
   }
 
   /**
@@ -704,10 +781,13 @@ export class AuthService {
       .returning({ id: passwordResetTokensTable.id })
     if (!spent) throw new BadRequestException(AUTH_ERRORS.INVALID_RESET_TOKEN)
 
-    await this.db.db
+    const [changed] = await this.db.db
       .update(usersTable)
       .set({ passwordHash })
       .where(eq(usersTable.id, record.userId))
+      .returning({ email: usersTable.email })
+    // A new password from a link unlocks password sign-in (#565).
+    if (changed) await this.lockout.clear(changed.email)
     await this.endSessionsAfterPasswordChange(record.userId, now, {
       keepFamilyId: null,
       revokeAccessTokens,

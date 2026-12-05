@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ReactNode } from 'react'
 import type { UserDto } from '#/api/types.gen'
 import { AccountSettings } from './AccountSettings'
 
@@ -13,6 +14,13 @@ const toast = vi.hoisted(() =>
 vi.mock('#/api', () => api)
 vi.mock('#/lib/auth-context', () => ({ useAuth: () => auth }))
 vi.mock('sonner', () => ({ toast }))
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ to, children, ...props }: { to: string; children: ReactNode }) => (
+    <a href={to} {...props}>
+      {children}
+    </a>
+  ),
+}))
 
 /** Synthetic owner only. */
 const USER = {
@@ -33,8 +41,8 @@ beforeEach(() => {
   api.profileControllerUpdate.mockImplementation(ok)
 })
 
-function renderAccount() {
-  render(<AccountSettings user={USER} />)
+function renderAccount(user: UserDto = USER) {
+  render(<AccountSettings user={user} />)
   return screen.getByRole('textbox', { name: 'Nom' })
 }
 
@@ -161,5 +169,19 @@ describe('AccountSettings', () => {
       ),
     )
     expect(name).toHaveValue('Owner Test')
+  })
+
+  it('ends with « Supprimer le compte », to the deletion steps (#786)', () => {
+    renderAccount()
+    expect(
+      screen.getByRole('link', { name: /Supprimer le compte/ }),
+    ).toHaveAttribute('href', '/settings/danger')
+  })
+
+  it('offers no deletion to the admin account', () => {
+    renderAccount({ ...USER, role: 'admin' })
+    expect(
+      screen.queryByRole('link', { name: /Supprimer le compte/ }),
+    ).toBeNull()
   })
 })

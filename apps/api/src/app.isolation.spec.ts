@@ -17,7 +17,7 @@ import { setOwner } from './database/owner-scope'
 import * as schema from './database/schema'
 import { APP_ROLE } from './database/app-role'
 import { registerMultipart } from './imports/upload/multipart'
-import { usersTable } from './user/user.schema'
+import { acceptedTerms, usersTable } from './user/user.schema'
 import { walletKeyHash } from '#/crypto/wallet-keys/wallet-keys.repository'
 
 /**
@@ -267,6 +267,7 @@ describe.skipIf(!process.env.DATABASE_URL).each([
       const [a] = await tx
         .insert(usersTable)
         .values({
+          ...acceptedTerms(),
           email: 'user-a@capi.test',
           name: 'User A',
           emailVerifiedAt: new Date(),

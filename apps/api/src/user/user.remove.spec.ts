@@ -22,6 +22,7 @@ import {
 } from '#/database/schema'
 import { OwedService } from '#/owed/owed.service'
 import { UserService } from './user.service'
+import { acceptedTerms } from '#/user/user.schema'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -285,7 +286,7 @@ describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
   async function newUser(tx: Tx, email: string, role: 'admin' | 'user') {
     const [created] = await tx
       .insert(usersTable)
-      .values({ email, name: 'Utilisateur fictif', role })
+      .values({ ...acceptedTerms(), email, name: 'Utilisateur fictif', role })
       .returning({ id: usersTable.id })
     return created.id
   }

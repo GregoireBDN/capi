@@ -31,7 +31,28 @@ describe('AuthService.login timing', () => {
     {} as never,
   )
 
+  // The per-address counter (#565) lets every attempt here through.
+  const lockout = {
+    attempt: vi.fn(() => Promise.resolve({ allowed: true, attempt: 1 })),
+    clear: vi.fn(() => Promise.resolve()),
+  }
+  service.lockout = lockout as never
+
   beforeEach(() => vi.clearAllMocks())
+
+  it('counts the attempt before any lookup, and refuses a waiting address without bcrypt', async () => {
+    lockout.attempt.mockResolvedValueOnce({
+      allowed: false,
+      retryAfterSeconds: 15,
+    } as never)
+
+    await expect(
+      service.login({ email: 'owner@example.test', password: 'pw-pw-pw-pw' }),
+    ).rejects.toMatchObject({ status: 429, retryAfterSeconds: 15 })
+
+    expect(db.select).not.toHaveBeenCalled()
+    expect(bcrypt.compare).not.toHaveBeenCalled()
+  })
 
   it('runs bcrypt for an unknown email too, then refuses it like a wrong password', async () => {
     db.select.mockReturnValue(selectReturning([]))
@@ -58,5 +79,8 @@ describe('AuthService.login timing', () => {
 
     expect(bcrypt.compare).toHaveBeenCalledTimes(1)
     expect(bcrypt.compare).toHaveBeenCalledWith('wrong-pw', '$2a$10$stored')
+    // Counted like an unknown address: one attempt, never cleared.
+    expect(lockout.attempt).toHaveBeenCalledOnce()
+    expect(lockout.clear).not.toHaveBeenCalled()
   })
 })

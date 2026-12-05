@@ -17,6 +17,7 @@ import {
   transactionsTable,
   usersTable,
 } from './index'
+import { acceptedTerms } from '#/user/user.schema'
 
 /**
  * Every private row names its owner (ADR 0009, #555). Synthetic rows only;
@@ -54,6 +55,8 @@ const WITHOUT_OWNER = new Set([
   'oauth_tokens',
   'oauth_audit',
   'invitations',
+  // Per address, known or not, before anyone signs in (#565): no owner.
+  'password_sign_in_attempts',
   // The admin's journal (#560): ids only, the instance's, not a user's data.
   'admin_audit',
   // The database access log (#743): the instance's, the same for every user.
@@ -93,7 +96,7 @@ describe.skipIf(!process.env.DATABASE_URL)('row owners (ADR 0009)', () => {
   async function user(tx: Tx, email: string) {
     const [created] = await tx
       .insert(usersTable)
-      .values({ email, name: 'Utilisateur fictif' })
+      .values({ ...acceptedTerms(), email, name: 'Utilisateur fictif' })
       .returning({ id: usersTable.id })
     return created.id
   }

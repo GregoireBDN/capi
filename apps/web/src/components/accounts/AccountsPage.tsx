@@ -14,7 +14,12 @@ import {
 } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { FileUpIcon, LandmarkIcon, TrendingUpIcon } from 'lucide-react'
+import {
+  FileUpIcon,
+  LandmarkIcon,
+  PencilLineIcon,
+  TrendingUpIcon,
+} from 'lucide-react'
 import { useState } from 'react'
 import type {
   AccountDto,
@@ -28,6 +33,9 @@ import { accountsQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
 import { AccountEditor } from './AccountEditor'
 import { AddInvestmentSheet } from './AddInvestmentSheet'
+import { BALANCE_ONLY_STALE_AFTER_DAYS } from './BalanceOnlyAccount'
+import { BalancesSheet, balanceOnlyAccounts } from './BalancesSheet'
+import { daysBetween, todayInParis } from './dates'
 import { AccountList, AccountListTotal } from './AccountList'
 import type { AccountListItem } from './AccountList'
 import { cryptoRow } from './crypto-row'
@@ -48,8 +56,17 @@ function listItem(
     valueDate: summary ? summary.valueDate : account.balanceDate,
     gainCents: summary?.gainCents ?? null,
     returnRate: summary?.returnRate ?? null,
-    stale: summary?.stale ?? false,
+    stale: summary?.stale ?? (account.balanceOnly && balanceDue(account)),
   }
+}
+
+/** A « Solde seul » balance a month old or missing (#775). */
+function balanceDue(account: AccountDto): boolean {
+  return (
+    account.balanceDate === null ||
+    daysBetween(account.balanceDate, todayInParis()) >
+      BALANCE_ONLY_STALE_AFTER_DAYS
+  )
 }
 
 /** What was paid in, and the accounts the gain leaves out. */
@@ -78,7 +95,14 @@ function InvestmentTotals({ totals }: { totals: InvestmentsTotalsDto }) {
  * Every open account, cash apart from investments, with its value and how
  * recent it is; each opens its detail page.
  */
-export function AccountsPage() {
+export function AccountsPage({
+  balancesOpen = false,
+  onBalancesOpenChange,
+}: {
+  /** « Mes soldes » (#775), opened by `?soldes=1`. */
+  balancesOpen?: boolean
+  onBalancesOpenChange?: (open: boolean) => void
+} = {}) {
   const accounts = useQuery(accountsQuery)
   const summary = useQuery(investmentsSummaryQuery)
   const archived = useQuery(archivedAccountsQuery)
@@ -99,6 +123,7 @@ export function AccountsPage() {
     ...investmentRows.filter((row) => row.type !== 'crypto'),
     ...(crypto ? [crypto] : []),
   ]
+  const typedBalances = balanceOnlyAccounts(list)
   const sum = (items: AccountDto[]) =>
     items.reduce((total, account) => total + (account.balanceCents ?? 0), 0)
 
@@ -120,8 +145,25 @@ export function AccountsPage() {
             icon: <TrendingUpIcon />,
             onSelect: () => setAdding('investment'),
           },
+          // « Solde seul » accounts' balances at once (#775).
+          ...(typedBalances.length > 0 && onBalancesOpenChange
+            ? [
+                {
+                  label: 'Mes soldes',
+                  icon: <PencilLineIcon />,
+                  onSelect: () => onBalancesOpenChange(true),
+                },
+              ]
+            : []),
         ]}
       />
+      {onBalancesOpenChange && (
+        <BalancesSheet
+          open={balancesOpen && typedBalances.length > 0}
+          onOpenChange={onBalancesOpenChange}
+          accounts={typedBalances}
+        />
+      )}
       <AddInvestmentSheet
         open={adding === 'investment'}
         onOpenChange={(open) => setAdding(open ? 'investment' : null)}
@@ -152,8 +194,7 @@ export function AccountsPage() {
       {accounts.isSuccess && list.length === 0 && (
         <EmptyState
           icon={<LandmarkIcon />}
-          title="Aucun compte pour l’instant"
-          description="Ajoutez votre compte courant, vos livrets, vos placements (PEA, assurance vie…) ou vos cryptos, ou importez un relevé : son compte est créé au passage."
+          title="Pas encore de compte"
           actions={
             <Button asChild>
               <Link to={ROUTES.import}>

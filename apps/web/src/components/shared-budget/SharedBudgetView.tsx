@@ -1,14 +1,4 @@
-import {
-  AnswerFigure,
-  Button,
-  CategoryIcon,
-  cn,
-  Empty,
-  EmptyContent,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from '@capi/ui'
+import { AnswerFigure, Button, CategoryIcon, cn, EmptyState } from '@capi/ui'
 import { Clock3Icon, HourglassIcon, PlusIcon, UsersIcon } from 'lucide-react'
 import type {
   SharedBudgetMonthDto,
@@ -133,19 +123,15 @@ export function SharedBudgetView({
   const partner = data.members.find((m) => m.member === 'partner')!
   if (data.lines.length === 0) {
     return (
-      <Empty className="glass-card">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <UsersIcon />
-          </EmptyMedia>
-          <EmptyTitle>Aucune ligne</EmptyTitle>
-        </EmptyHeader>
-        <EmptyContent>
-          <Button iconStart={<PlusIcon />} onClick={onAddLine}>
+      <EmptyState
+        icon={<UsersIcon />}
+        title="Pas encore de ligne"
+        actions={
+          <Button size="lg" iconStart={<PlusIcon />} onClick={onAddLine}>
             Ajouter une ligne
           </Button>
-        </EmptyContent>
-      </Empty>
+        }
+      />
     )
   }
   return (

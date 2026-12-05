@@ -568,6 +568,27 @@
       "when": 1796456130573,
       "tag": "0080_database_access_skips_healthcheck",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1796457140214,
+      "tag": "0081_terms_acceptance",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1796458735697,
+      "tag": "0082_balance_only_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1796460261614,
+      "tag": "0083_password_sign_in_attempts",
+      "breakpoints": true
     }
   ]
 }

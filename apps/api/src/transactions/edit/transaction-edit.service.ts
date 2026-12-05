@@ -53,7 +53,10 @@ export class TransactionEditService {
         recurring,
         manual: new ManualTransactionsService(database, transactions),
         owed: new OwedService(database, transactions, recurring),
-        envelopes: new EnvelopesService(database, new AccountsService(database)),
+        envelopes: new EnvelopesService(
+          database,
+          new AccountsService(database),
+        ),
       }
       const applied = await this.apply(scoped, id, dto, now)
       if (!applied) throw new BadRequestException('Nothing to update')
@@ -151,6 +154,18 @@ export class TransactionEditService {
         )
         applied = true
       }
+    }
+    // Followed as a recurring charge (#784), once its category is set; a
+    // prepaid term wins.
+    const cadence = dto.recurringCadence
+    if (
+      cadence !== undefined &&
+      (term === undefined || term === null) &&
+      cadence !== (current.recurringItem?.cadence ?? null) &&
+      (cadence !== null || current.recurringItem !== null)
+    ) {
+      await recurring.followTransaction({ transactionId: id, cadence }, today)
+      applied = true
     }
     if (shares && !this.sameShares(current, shares, lowered ?? null)) {
       await owed.replaceShares(id, shares)

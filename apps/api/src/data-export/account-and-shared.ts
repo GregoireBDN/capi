@@ -36,6 +36,7 @@ export function extraFiles(now: Date): ExtraFile[] {
         select name, email, created_at::text as signed_up_at,
                email_verified_at::text, role::text, status::text, theme::text,
                last_sign_in_at::text, privacy_notice_seen_at::text,
+               terms_accepted_at::text, terms_version::text,
                disabled_at::text
           from users where id = ${ME}`,
     },
@@ -254,6 +255,8 @@ export const NOT_EXPORTED: Record<string, string> = {
   webauthn_challenges: 'one-time passkey challenges, valid minutes',
   oauth_authorization_codes: 'one-time code hashes, valid minutes',
   oauth_tokens: 'token hashes; the grant is in compte/claude.csv',
+  password_sign_in_attempts:
+    'per address typed, a keyed hash and a count, gone within 24 hours (#565)',
   invitations:
     'the code hash of the invitation; its use is the sign-up date in compte/profil.csv',
   // The instance's, the same for every user.

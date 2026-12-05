@@ -25,6 +25,7 @@ export const checking: AccountDto = {
   investedBaseCents: null,
   investedBaseOn: null,
   openedOn: null,
+  balanceOnly: false,
   createdAt: stamp,
   updatedAt: stamp,
 }
@@ -112,6 +113,7 @@ export const transaction: TransactionDto = {
   expectedOn: null,
   prepaidItemId: null,
   prepaidTermMonths: null,
+  recurringItem: null,
   envelopeId: null,
   envelopeAmountCents: null,
   originalAmountCents: null,

@@ -16,7 +16,7 @@ import { AccountSetupForm } from './AccountSetupForm'
 import { FirstImportNotice } from '#/components/privacy/FirstImportNotice'
 import { offersFirstImportNotice } from '#/components/privacy/first-import-notice'
 import { useAuth } from '#/lib/auth-context'
-import { accountsQuery, importsQuery, isBankAccount } from './api'
+import { accountsQuery, importsQuery, isImportedAccount } from './api'
 import { genericErrorMessage } from './errors'
 import { ImportHistory } from './ImportHistory'
 import { ImportPreview } from './ImportPreview'
@@ -46,7 +46,7 @@ export function ImportPage({ accountId }: { accountId?: string } = {}) {
     offersFirstImportNotice(user, history.data?.length) &&
     step.name === 'upload'
   const transactional = (accounts.data ?? []).filter(
-    (a) => isBankAccount(a) && !a.archivedAt,
+    (a) => isImportedAccount(a) && !a.archivedAt,
   )
 
   /** `file`: the file just dropped, kept to change its format (#433). */

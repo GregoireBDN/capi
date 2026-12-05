@@ -47,6 +47,13 @@ export class UserDto {
   })
   privacyNoticeSeenAt!: string | null
 
+  /**
+   * The terms of use changed since this user accepted them (#761): the app
+   * shows them once, until `POST /api/profile/terms`.
+   */
+  @ApiProperty({ type: Boolean })
+  termsToAccept!: boolean
+
   @ApiProperty({ type: String, format: 'date-time' })
   createdAt!: string
 

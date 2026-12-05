@@ -18,7 +18,7 @@ import { DatabaseService } from '#/database/database.service'
 import { setOwner } from '#/database/owner-scope'
 import * as schema from '#/database/schema'
 import { EmailService } from '#/email/email.service'
-import { usersTable } from '#/user/user.schema'
+import { acceptedTerms, usersTable } from '#/user/user.schema'
 import { adminAuditTable } from './admin-audit.schema'
 
 /**
@@ -137,12 +137,18 @@ describe.skipIf(!process.env.DATABASE_URL)('Admin users (HTTP)', () => {
           .insert(usersTable)
           .values([
             {
+              ...acceptedTerms(),
               email: 'admin@example.test',
               name: 'Admin Test',
               passwordHash,
               role: 'admin',
             },
-            { email: 'user@example.test', name: 'User Test', passwordHash },
+            {
+              ...acceptedTerms(),
+              email: 'user@example.test',
+              name: 'User Test',
+              passwordHash,
+            },
           ])
           .returning({ id: usersTable.id })
         // Two accounts for the user, written as them; the admin holds none

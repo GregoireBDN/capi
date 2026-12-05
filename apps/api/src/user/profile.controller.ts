@@ -64,6 +64,18 @@ export class ProfileController {
     return this.userService.markPrivacyNoticeSeen(sub)
   }
 
+  @Post('terms')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Accept the current terms of use (#761)',
+    description:
+      'Shown once when the terms changed since the user accepted them (`termsToAccept`). Idempotent: the first date of a version stays.',
+  })
+  @ApiOkResponse({ type: UserDto })
+  acceptTerms(@CurrentUser() { sub }: { sub: string }): Promise<PublicUser> {
+    return this.userService.acceptTerms(sub)
+  }
+
   @Delete()
   @HttpCode(204)
   @UseGuards(FreshAuthGuard)

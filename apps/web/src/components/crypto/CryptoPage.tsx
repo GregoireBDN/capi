@@ -834,8 +834,8 @@ export function CryptoPage() {
         <EmptyState
           variant="page"
           icon={<CoinsIcon />}
-          title="Aucune crypto suivie"
-          description="Ajoutez une plateforme, un wallet ou ce que vous détenez : sa valeur entre dans votre patrimoine."
+          tone="var(--chart-4)"
+          title="Pas encore de crypto"
           actions={
             <Button iconStart={<PlusIcon />} onClick={() => setAdding(true)}>
               Ajouter des cryptos
@@ -866,8 +866,8 @@ export function CryptoPage() {
                 <EmptyState
                   variant="inline"
                   icon={<CoinsIcon />}
-                  title="Aucun avoir pour l’instant"
-                  description="Importez l’export de la plateforme, actualisez le wallet ou saisissez ce que vous détenez, depuis la page du compte."
+                  tone="var(--chart-4)"
+                  title="Pas encore d’avoir"
                 />
               </CardContent>
             </Card>

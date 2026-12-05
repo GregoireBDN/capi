@@ -124,13 +124,22 @@ const SCENARIOS: Array<Scenario> = [
   },
   {
     // The steps of the expense sheet (#245, a full page since #385): the
-    // amount typed in its field...
+    // amount first, typed in its field...
     name: 'dashboard-expense-amount',
     path: '/dashboard',
     step: async (page) => {
       await openExpenseSheet(page)
-      await page.getByRole('button', { name: 'Suivant' }).click()
       await page.keyboard.type('12,5')
+    },
+  },
+  {
+    // ...then its category, the usual merchants first...
+    name: 'dashboard-expense-category',
+    path: '/dashboard',
+    step: async (page) => {
+      await openExpenseSheet(page)
+      await page.keyboard.type('12,5')
+      await page.getByRole('button', { name: 'Suivant' }).click()
     },
   },
   {
@@ -139,8 +148,8 @@ const SCENARIOS: Array<Scenario> = [
     path: '/dashboard',
     step: async (page) => {
       await openExpenseSheet(page)
-      await page.getByRole('button', { name: 'Suivant' }).click()
       await page.keyboard.type('12,5')
+      await page.getByRole('button', { name: 'Suivant' }).click()
       await page.getByRole('button', { name: 'Suivant' }).click()
     },
   },
@@ -150,8 +159,8 @@ const SCENARIOS: Array<Scenario> = [
     path: '/dashboard',
     step: async (page) => {
       await openExpenseSheet(page)
-      await page.getByRole('button', { name: 'Suivant' }).click()
       await page.keyboard.type('12,5')
+      await page.getByRole('button', { name: 'Suivant' }).click()
       await page.getByRole('button', { name: 'Suivant' }).click()
       await page.getByRole('button', { name: /^4\. Options/ }).click()
     },

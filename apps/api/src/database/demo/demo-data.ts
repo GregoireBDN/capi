@@ -44,7 +44,7 @@ import {
   usersTable,
 } from '#/database/schema'
 import type { TransactionKind } from '#/database/schema/domain-enums'
-import { adminAddress } from '#/user/user.schema'
+import { acceptedTerms, adminAddress } from '#/user/user.schema'
 import {
   CryptoCostBasisService,
   cryptoInvestedOn,
@@ -117,6 +117,11 @@ export const DEMO_FRIEND = {
   name: 'Ami démo',
   seed: 0x5eed_2027,
 } as const
+/**
+ * The demo friend accepted older terms (#761), so a preview shows the
+ * « Conditions mises à jour » sheet once when signing in as them.
+ */
+export const DEMO_FRIEND_TERMS_VERSION = '2026-12-04'
 
 /**
  * A pending invitation from the demo owner (#546), so a preview can try the
@@ -364,6 +369,7 @@ const RULES: readonly RuleSpec[] = [
   { pattern: 'NETFLIX', slug: 'subscriptions' },
   { pattern: 'SPOTIFY', slug: 'subscriptions' },
   { pattern: 'VIDEOPASS', slug: 'subscriptions' },
+  { pattern: 'STREAMIO', slug: 'subscriptions', merchant: 'Streamio' },
   { pattern: 'NUAGEHOST', slug: 'subscriptions', merchant: 'NuageHost VPS' },
   { pattern: 'SECURIX', slug: 'subscriptions', merchant: 'Securix Antivirus' },
   { pattern: 'BASIC FIT', slug: 'leisure' },
@@ -542,6 +548,15 @@ function checkingMonth(
     amountCents: -1_199,
     rawLabel: `PAIEMENT CB ${ddmm(spotifyDate)} SPOTIFY ${CARD}`,
   })
+  // Started last month (#784): too few charges for the detector, filed
+  // under Abonnements, so offered in « Catégorie Abonnements, pas suivis ».
+  if (fromEnd <= 1) {
+    rows.push({
+      bookingDate: dayIn(month, 4),
+      amountCents: -899,
+      rawLabel: 'PRLV SEPA STREAMIO EUROPE DEMO',
+    })
+  }
   // Paid through PayPal (#773): a monthly 9,99 € plan and, some months, a
   // purchase of another amount through the same intermediary.
   rows.push({
@@ -884,6 +899,12 @@ export async function generateDemoData(
       name: options.user?.name ?? DEMO_NAME,
       passwordHash,
       emailVerifiedAt: new Date(),
+      ...(options.user
+        ? {
+            termsAcceptedAt: new Date(),
+            termsVersion: DEMO_FRIEND_TERMS_VERSION,
+          }
+        : acceptedTerms()),
     })
     .returning({ id: usersTable.id })
   if (!options.user) {
@@ -894,6 +915,7 @@ export async function generateDemoData(
       passwordHash,
       emailVerifiedAt: new Date(),
       role: 'admin',
+      ...acceptedTerms(),
     })
   }
   // Every row below is the demo owner's (ADR 0009).
@@ -1250,6 +1272,32 @@ export async function generateDemoData(
     }
     await db.insert(balanceSnapshotsTable).values(snapshots)
     snapshotCount += snapshots.length
+  }
+
+  // A « Solde seul » savings account (#775): no import, a balance typed at
+  // each month end but the last, so « À faire » asks for « Mes soldes ».
+  const [typedSavings] = await db
+    .insert(accountsTable)
+    .values({
+      name: 'LDDS',
+      type: 'savings',
+      institution: 'Banque Démo',
+      position: 9,
+      balanceOnly: true,
+    })
+    .returning()
+  const typedDays = monthList
+    .map(lastDayOf)
+    .filter((day) => day <= dataUntil)
+    .slice(-7, -1)
+  let typedBalance = 2_400_00
+  const typedSnapshots = typedDays.map((date) => {
+    typedBalance += 30_00 + Math.round(random.next() * 40_00)
+    return { accountId: typedSavings.id, date, valueCents: typedBalance }
+  })
+  if (typedSnapshots.length > 0) {
+    await db.insert(balanceSnapshotsTable).values(typedSnapshots)
+    snapshotCount += typedSnapshots.length
   }
   const peaLines = await seedPositions(db, {
     accountId: pea.id,
@@ -1813,7 +1861,7 @@ export async function generateDemoData(
   return {
     dataUntil,
     counts: {
-      accounts: accountRows.length,
+      accounts: accountRows.length + 1,
       transactions: transactionCount + 1 + voucherRows.length,
       manualTransactions: 1 + voucherRows.length,
       reviewQueue: reviewCount,

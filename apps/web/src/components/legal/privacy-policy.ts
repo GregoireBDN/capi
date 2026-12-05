@@ -25,7 +25,7 @@ export const PRIVACY_POLICY: readonly LegalSection[] = [
         list: [
           'Votre compte : nom, adresse e-mail, mot de passe (jamais en clair), clés Face ID ou d’empreinte (la partie publique seulement), appareils connectés.',
           'Vos finances : relevés importés, opérations, soldes, catégories, budgets, enveloppes, placements, cryptos (clé publique de portefeuille), contacts et sommes dues, bilans et notes.',
-          'Pour la sécurité : adresse IP et page demandée dans les journaux du serveur, jamais un montant ni un libellé.',
+          'Pour la sécurité : adresse IP et page demandée dans les journaux du serveur, jamais un montant ni un libellé ; le nombre de mauvais mots de passe par adresse e-mail, 24 heures au plus.',
         ],
       },
       'Capi ne demande ni RIB, ni identifiants bancaires, ni pièce d’identité, ni numéro de téléphone. Le fichier importé n’est pas gardé, seulement les lignes que vous validez.',
@@ -101,7 +101,7 @@ export const PRIVACY_POLICY: readonly LegalSection[] = [
         list: [
           'obtenir une copie de vos données et les emporter : Réglages › Mes données › Télécharger mes données ;',
           'les corriger : directement dans l’application (votre adresse e-mail, sur demande) ;',
-          'les effacer : Réglages › Zone dangereuse › Supprimer mon compte ;',
+          'les effacer : Réglages › Compte › Supprimer le compte ;',
           'limiter leur utilisation ou vous y opposer, retirer votre accord aux notifications.',
         ],
       },

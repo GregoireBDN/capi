@@ -116,13 +116,10 @@ export function MonthCard({
             variant="inline"
             icon={<CalendarXIcon />}
             title={`Rien en ${monthName(period.month).toLowerCase()}`}
-            description="Aucune opération ce mois-là."
             actions={
               <NearestMonthButton
                 month={period.month}
                 onMonthChange={onMonthChange}
-                outline
-                variant="secondary"
               />
             }
           />
