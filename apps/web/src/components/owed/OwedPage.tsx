@@ -255,7 +255,8 @@ function SideList({
         <span
           aria-hidden="true"
           className={cn(
-            'flex size-11 shrink-0 items-center justify-center rounded-full [&_svg]:size-6',
+            // Left out below 340px: the total keeps the room.
+            'hidden size-11 shrink-0 items-center justify-center rounded-full @[340px]:flex [&_svg]:size-6',
             tone.text,
             side === 'owed' ? 'bg-chart-income/15' : 'bg-chart-expense/15',
           )}
@@ -268,7 +269,7 @@ function SideList({
           </span>
           <span
             className={cn(
-              'block text-3xl font-semibold whitespace-nowrap tabular-nums',
+              'block text-2xl font-semibold whitespace-nowrap tabular-nums @[340px]:text-3xl',
               total > 0 && tone.text,
             )}
           >
