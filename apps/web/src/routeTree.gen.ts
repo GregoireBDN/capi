@@ -12,6 +12,8 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as ConditionsRouteImport } from './routes/conditions'
+import { Route as ConfidentialiteRouteImport } from './routes/confidentialite'
 import { Route as InscriptionRouteImport } from './routes/inscription'
 import { Route as InstallerRouteImport } from './routes/installer'
 import { Route as NePlusRecevoirRouteImport } from './routes/ne-plus-recevoir'
@@ -67,6 +69,16 @@ const AppRoute = AppRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConditionsRoute = ConditionsRouteImport.update({
+  id: '/conditions',
+  path: '/conditions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConfidentialiteRoute = ConfidentialiteRouteImport.update({
+  id: '/confidentialite',
+  path: '/confidentialite',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InscriptionRoute = InscriptionRouteImport.update({
@@ -291,6 +303,8 @@ const AppSettingsSettingsUsersRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/conditions': typeof ConditionsRoute
+  '/confidentialite': typeof ConfidentialiteRoute
   '/inscription': typeof InscriptionRoute
   '/installer': typeof InstallerRoute
   '/ne-plus-recevoir': typeof NePlusRecevoirRoute
@@ -336,6 +350,8 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/conditions': typeof ConditionsRoute
+  '/confidentialite': typeof ConfidentialiteRoute
   '/inscription': typeof InscriptionRoute
   '/installer': typeof InstallerRoute
   '/ne-plus-recevoir': typeof NePlusRecevoirRoute
@@ -383,6 +399,8 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
   '/auth': typeof AuthRoute
+  '/conditions': typeof ConditionsRoute
+  '/confidentialite': typeof ConfidentialiteRoute
   '/inscription': typeof InscriptionRoute
   '/installer': typeof InstallerRoute
   '/ne-plus-recevoir': typeof NePlusRecevoirRoute
@@ -431,6 +449,8 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/conditions'
+    | '/confidentialite'
     | '/inscription'
     | '/installer'
     | '/ne-plus-recevoir'
@@ -476,6 +496,8 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/conditions'
+    | '/confidentialite'
     | '/inscription'
     | '/installer'
     | '/ne-plus-recevoir'
@@ -522,6 +544,8 @@ export interface FileRouteTypes {
     | '/'
     | '/_app'
     | '/auth'
+    | '/conditions'
+    | '/confidentialite'
     | '/inscription'
     | '/installer'
     | '/ne-plus-recevoir'
@@ -570,6 +594,8 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
   AuthRoute: typeof AuthRoute
+  ConditionsRoute: typeof ConditionsRoute
+  ConfidentialiteRoute: typeof ConfidentialiteRoute
   InscriptionRoute: typeof InscriptionRoute
   InstallerRoute: typeof InstallerRoute
   NePlusRecevoirRoute: typeof NePlusRecevoirRoute
@@ -601,6 +627,20 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/conditions': {
+      id: '/conditions'
+      path: '/conditions'
+      fullPath: '/conditions'
+      preLoaderRoute: typeof ConditionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/confidentialite': {
+      id: '/confidentialite'
+      path: '/confidentialite'
+      fullPath: '/confidentialite'
+      preLoaderRoute: typeof ConfidentialiteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/inscription': {
@@ -990,6 +1030,8 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
   AuthRoute: AuthRoute,
+  ConditionsRoute: ConditionsRoute,
+  ConfidentialiteRoute: ConfidentialiteRoute,
   InscriptionRoute: InscriptionRoute,
   InstallerRoute: InstallerRoute,
   NePlusRecevoirRoute: NePlusRecevoirRoute,

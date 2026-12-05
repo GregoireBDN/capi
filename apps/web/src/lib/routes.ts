@@ -33,6 +33,8 @@ export const ROUTES = {
   rules: '/rules',
   verifyEmail: '/verify-email',
   signUp: '/inscription',
+  privacyPolicy: '/confidentialite',
+  terms: '/conditions',
   welcome: '/bienvenue',
   oauthAuthorize: '/oauth/authorize',
 } as const
