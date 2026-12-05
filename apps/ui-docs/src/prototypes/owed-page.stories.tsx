@@ -223,7 +223,12 @@ function List({ children }: { children: React.ReactNode }) {
 
 function Sides({ value = 'owed' }: { value?: string }) {
   return (
-    <SegmentedControl fullWidth aria-label="Sens" value={value}>
+    <SegmentedControl
+      fullWidth
+      aria-label="Sens"
+      value={value}
+      onValueChange={() => {}}
+    >
       <SegmentedControlItem value="owed">On me doit</SegmentedControlItem>
       <SegmentedControlItem value="owe">Je dois</SegmentedControlItem>
     </SegmentedControl>

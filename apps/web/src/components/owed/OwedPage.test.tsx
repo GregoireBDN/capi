@@ -94,7 +94,7 @@ describe('OwedPage (#359, « B. Deux listes »)', () => {
     const row = await screen.findByRole('link', { name: /Sam/ })
     expect(text(row)).toContain('75,00 €')
     // Owed both ways: the net beside the figure (#484).
-    expect(text(row)).toContain('net : vous doit 45,00 €')
+    expect(text(row)).toContain('net : Sam vous doit 45,00 €')
     // An item older than 30 days.
     expect(text(row)).toContain('depuis 46 j')
 
@@ -103,6 +103,66 @@ describe('OwedPage (#359, « B. Deux listes »)', () => {
     expect(text(await screen.findByRole('link', { name: /Sam/ }))).toContain(
       '30,00 €',
     )
+  })
+
+  it('merges this month’s shared charges not booked yet into the person’s row (« A · Une ligne par personne »)', async () => {
+    const CAMILLE = 'a0000000-0000-4000-8000-000000000003'
+    api.owedControllerSummary.mockResolvedValue(
+      ok({
+        ...summary,
+        expected: [
+          {
+            recurringItemId: 'a0000000-0000-4000-8000-000000000010',
+            name: 'Loyer',
+            contactId: CAMILLE,
+            contactName: 'Camille',
+            accountId: 'a0000000-0000-4000-8000-000000000020',
+            expectedCents: 45000,
+            receivedCents: 0,
+            date: '2026-11-30',
+            status: 'expected',
+            receivableId: null,
+          },
+          {
+            // Booked: already in Sam's 75 €, never counted twice.
+            recurringItemId: 'a0000000-0000-4000-8000-000000000011',
+            name: 'Fibre',
+            contactId: SAM,
+            contactName: 'Sam',
+            accountId: 'a0000000-0000-4000-8000-000000000020',
+            expectedCents: 1500,
+            receivedCents: 0,
+            date: '2026-11-30',
+            status: 'expected',
+            receivableId: 'a0000000-0000-4000-8000-000000000030',
+          },
+        ],
+      } satisfies OwedSummaryDto),
+    )
+    renderWithClient(<OwedPage side="owed" onSideChange={vi.fn()} />)
+    const camille = await screen.findByRole('link', { name: /Camille/ })
+    expect(text(camille)).toContain('450,00 €')
+    expect(text(camille)).toContain('prévus le 30 nov.')
+    expect(text(screen.getByRole('link', { name: /Sam/ }))).toContain('75,00 €')
+    // The total: 75 € owed now + 450 € to come.
+    expect(screen.getByText('525,00 €')).toBeInTheDocument()
+    expect(
+      screen.queryByText('Personne ne vous doit rien'),
+    ).not.toBeInTheDocument()
+  })
+
+  it('says it in one line when nobody owes anything', async () => {
+    api.owedControllerSummary.mockResolvedValue(
+      ok({
+        ...summary,
+        owedToMe: { totalCents: 0, contacts: [], settled: [] },
+        offers: [],
+      } satisfies OwedSummaryDto),
+    )
+    renderWithClient(<OwedPage side="owed" onSideChange={vi.fn()} />)
+    expect(
+      await screen.findByText('Personne ne vous doit rien'),
+    ).toBeInTheDocument()
   })
 
   it('proposes the offset: « Compenser » settles it, « Ignorer » leaves it (#484)', async () => {
