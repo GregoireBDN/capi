@@ -146,7 +146,7 @@ dc up -d                       # recreate what changed in .env / the compose fil
 dc exec db psql -U "$(grep ^POSTGRES_USER= .env | cut -d= -f2)" finances   # SQL shell
 ```
 
-- Logs are rotated by Docker (`json-file`, 5 × 10 MB per container).
+- Logs go to the host's journald (#760), tagged with the container name (`journalctl CONTAINER_TAG=capi-api-1 --since=-1h`), and are kept **90 days at most**: journald's `MaxRetentionSec=90d` with `MaxFileSec=1day`, a host setting of the `infra` repo, cuts them without a release. `deploy.sh` warns when the host sets no time limit.
 - The API logs no transaction labels, amounts or balances. It does log client IPs (the device's Tailscale address as seen by Caddy, #49, #251) and request paths. Still, never paste logs anywhere public.
 - `.env` changes take effect on `dc up -d` (the containers are recreated). A `restart` alone keeps the old environment.
 

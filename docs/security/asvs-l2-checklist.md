@@ -153,7 +153,7 @@ N/A: 6.1.x data classification encryption at rest (Owner: disk / backup encrypti
 | 7.4.2 | Exception handling throughout            | Pass    | Global filter; JSON bodies nested deeper than 32 levels get 400 before validation `apps/api/src/common/http/json-depth.ts` (fixed by #182, was F10)                                                                                                                                                                                                                                                                                                                                                                          |
 | 7.4.3 | Last-resort handler                      | Pass    | `@Catch()` filter, `APP_FILTER`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
-N/A: 7.3.3 / 7.3.4 (log integrity and time sync: Owner, Docker json-file on the VPS).
+N/A: 7.3.3 / 7.3.4 (log integrity and time sync: Owner, container logs in the host's journald, #760).
 
 ## V8 Data protection
 
