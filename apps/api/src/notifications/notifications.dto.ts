@@ -18,6 +18,7 @@ import {
   NOTIFICATION_CHANNELS,
   type NotificationChannel,
 } from '#/database/schema/domain-enums'
+import { IsPushServiceEndpoint } from './push-services'
 import {
   NOTIFICATION_FAMILIES,
   type NotificationFamily,
@@ -58,8 +59,8 @@ export class SubscribePushDto {
     description: "The push service's URL for this device.",
   })
   @IsString()
-  @Matches(/^https:\/\//)
   @MaxLength(2048)
+  @IsPushServiceEndpoint()
   endpoint!: string
 
   @ApiProperty({ type: () => PushSubscriptionKeysDto })
@@ -105,8 +106,8 @@ export class TestPushDto {
     description: "The calling device's push service URL.",
   })
   @IsString()
-  @Matches(/^https:\/\//)
   @MaxLength(2048)
+  @IsPushServiceEndpoint()
   endpoint!: string
 }
 

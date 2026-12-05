@@ -19,7 +19,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'The phone’s navigation (#709, the owner’s « B · Le + au centre » in the look « C · Capsule flottante », the + « C1 · Dans la capsule »): a frosted capsule floating over the bottom of the page, five equal places, the current one’s icon in primary lifted with a little bounce and a dot sliding under it on a spring, a count astride an icon, and the « + » a round solid key inside the capsule that turns into ✕ while its sheet is open. It clears the home indicator (`env(safe-area-inset-bottom)`); place it in a positioned box over the scrolling area. Pass router `Link`s with `asChild`.',
+          'The phone’s navigation (#709, the owner’s « B · Le + au centre » in the look « C · Capsule flottante », the + « C1 · Dans la capsule »): refined after the App Store of iOS 26: a clear glass capsule (`glass-lens`) floating over the bottom of the page, which shows through it blurred, five equal places with 26px icons, the current one in primary on a soft pill sliding there on a spring, a count astride an icon, and the « + » a round solid key inside the capsule that turns into ✕ while its sheet is open. It clears the home indicator (`env(safe-area-inset-bottom)`); place it in a positioned box over the scrolling area. Pass router `Link`s with `asChild`.',
       },
     },
   },
@@ -34,6 +34,11 @@ function Bar({ count = 3 }: { count?: number }) {
       <div className="flex-1 space-y-3 p-4">
         <div className="glass-card rounded-card h-24" />
         <div className="glass-card rounded-card h-24" />
+        {/* Something to show through the glass, blurred. */}
+        <div className="glass-card rounded-card flex h-24 items-end justify-between p-4 text-xl font-semibold">
+          <span>Ledger</span>
+          <span>4 576 €</span>
+        </div>
       </div>
       <TabBar aria-label="Navigation">
         <TabBarLink href="#" icon={<HouseIcon />} label="Accueil" active />
@@ -63,12 +68,14 @@ export const Default: Story = {
     await expect(
       within(nav).getByRole('button', { name: 'Ajouter' }),
     ).toBeVisible()
-    // The dot sits under the current place.
-    const dot = canvasElement.querySelector('[data-slot=tab-bar-dot]')
+    // The pill sits behind the current place.
+    const pill = canvasElement.querySelector('[data-slot=tab-bar-pill]')
     const first = (links[0] as HTMLElement).getBoundingClientRect()
-    const dotBox = (dot as HTMLElement).getBoundingClientRect()
+    const pillBox = (pill as HTMLElement).getBoundingClientRect()
     await expect(
-      Math.abs(dotBox.left + dotBox.width / 2 - (first.left + first.width / 2)),
+      Math.abs(
+        pillBox.left + pillBox.width / 2 - (first.left + first.width / 2),
+      ),
     ).toBeLessThan(2)
     // Every place at least 44px to the touch, the same width.
     for (const link of links) {

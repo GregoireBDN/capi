@@ -14,6 +14,10 @@ Moved word for word from `CLAUDE.md` by #692, which keeps each rule in a line or
 - **Privacy**: the price API only receives asset ids (and the asset search text), never quantities or values. Never log quantities, prices × quantities or values.
 - **CSV exports** (the month report, « Mes données » #548 through its identical API copy `common/csv.ts`, any future one) are written with `apps/web/src/lib/csv.ts`: `text()` cells starting with `=`, `+`, `-`, `@`, a tab or a carriage return are prefixed with `'` and quoted (CSV / formula injection, #175), `amount()` cells are integer cents written with a decimal comma and keep their minus sign.
 
+## GDPR (#571)
+
+The register, processors, impact assessment, breach procedure and users' rights are in [`docs/gdpr/`](../gdpr/README.md). The users read the public pages `/confidentialite` (privacy policy) and `/conditions` (terms and legal notice), linked from sign-in, sign-up and Réglages › Vos données ici; their text is in `apps/web/src/components/legal/` and changes in the same PR as the behaviour it describes (bump `LEGAL_UPDATED_ON`).
+
 ## The operator's database accesses (#743)
 
 [ADR 0011](../adr/0011-hiding-data-from-the-operator.md), option A: whoever runs the server can read the database (level 1, #569), so every direct access is **visible**.

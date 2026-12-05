@@ -117,6 +117,16 @@
   box-shadow: var(--glass-edge), var(--glass-shadow-lg);
 }
 
+/* The phone's tab bar (#709, refined after the App Store of iOS 26): a
+   clearer glass than a panel, so what scrolls under it shows through,
+   blurred and brightened; a white rim instead of the sheen alone. */
+@utility glass-lens {
+  background-color: var(--glass-lens);
+  -webkit-backdrop-filter: blur(var(--glass-lens-blur)) saturate(180%);
+  backdrop-filter: blur(var(--glass-lens-blur)) saturate(180%);
+  box-shadow: var(--glass-lens-edge), var(--glass-shadow-lg);
+}
+
 /* A card on the page: opaque, sheen and shadow, no blur, no ring. */
 @utility glass-card {
   background-color: var(--card);
@@ -441,6 +451,11 @@
   --glass-blur: 16px;
   --glass-chrome: oklch(0.975 0.007 260 / var(--glass-chrome-alpha));
   --glass-panel: oklch(from var(--popover) l c h / var(--glass-panel-alpha));
+  --glass-lens-alpha: 60%;
+  --glass-lens-blur: 6px;
+  --glass-lens: oklch(from var(--popover) l c h / var(--glass-lens-alpha));
+  --glass-lens-edge:
+    inset 0 1px 0 rgb(255 255 255 / 90%), inset 0 0 0 1px rgb(255 255 255 / 50%);
   --glass-edge: inset 0 1px 0 rgb(255 255 255 / 70%);
   --glass-solid-edge: inset 0 1px 0 rgb(255 255 255 / 25%);
   --glass-shadow: rgb(15 23 42 / 35%);
@@ -576,6 +591,8 @@
 
   --glass-chrome: oklch(0.16 0.03 272 / var(--glass-chrome-alpha));
   --glass-edge: inset 0 1px 0 rgb(255 255 255 / 6%);
+  --glass-lens-edge:
+    inset 0 1px 0 rgb(255 255 255 / 12%), inset 0 0 0 1px rgb(255 255 255 / 7%);
   --glass-solid-edge: inset 0 1px 0 rgb(255 255 255 / 20%);
   --glass-shadow: rgb(0 0 0 / 60%);
   --glass-shadow-sm: 0 0 0 1px rgb(255 255 255 / 7%);
@@ -675,6 +692,9 @@
 
     --glass-chrome: oklch(0.16 0.03 272 / var(--glass-chrome-alpha));
     --glass-edge: inset 0 1px 0 rgb(255 255 255 / 6%);
+    --glass-lens-edge:
+      inset 0 1px 0 rgb(255 255 255 / 12%),
+      inset 0 0 0 1px rgb(255 255 255 / 7%);
     --glass-solid-edge: inset 0 1px 0 rgb(255 255 255 / 20%);
     --glass-shadow: rgb(0 0 0 / 60%);
     --glass-shadow-sm: 0 0 0 1px rgb(255 255 255 / 7%);
@@ -707,7 +727,9 @@
   :root {
     --glass-chrome-alpha: 100%;
     --glass-panel-alpha: 100%;
+    --glass-lens-alpha: 100%;
     --glass-blur: 0px;
+    --glass-lens-blur: 0px;
     --glass-overlay-blur: 0px;
   }
 }
@@ -715,7 +737,9 @@
   :root {
     --glass-chrome-alpha: 100%;
     --glass-panel-alpha: 100%;
+    --glass-lens-alpha: 100%;
     --glass-blur: 0px;
+    --glass-lens-blur: 0px;
     --glass-overlay-blur: 0px;
   }
 }

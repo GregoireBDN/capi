@@ -44,7 +44,7 @@ const at = (paris: string, day = '2026-12-04') =>
 
 function device(name: string) {
   return {
-    endpoint: `https://push.exemple.test/${name}`,
+    endpoint: `https://fcm.googleapis.com/fcm/send/${name}`,
     p256dh: 'B'.repeat(87),
     auth: 'a'.repeat(22),
     deviceName: name,
@@ -289,7 +289,7 @@ describe.skipIf(!process.env.DATABASE_URL)('NoteMyDayReminder', () => {
 
       expect(await service.runReminders(at('21:00'))).toBe(1)
       expect(pushes.map((push) => push.endpoint)).toEqual([
-        'https://push.exemple.test/iphone',
+        'https://fcm.googleapis.com/fcm/send/iphone',
       ])
 
       // The friend's own run: noted today, so nothing.
