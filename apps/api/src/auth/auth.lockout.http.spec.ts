@@ -232,7 +232,8 @@ describe.skipIf(!process.env.DATABASE_URL)('Password lockout (HTTP)', () => {
       expect(lockEmails[0].to).toBe(EMAIL)
       expect(lockEmails[0].url).toContain('/reset-password?token=')
     })
-  })
+    // 12 sign-ins through HTTP: ~1 s alone, past 5 s under the full suite's load.
+  }, 20_000)
 
   it('makes the next attempt wait from the 5th failure, whatever the IP', async () => {
     await withOwner(async () => {
