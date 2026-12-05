@@ -24,7 +24,7 @@ People concerned in every entry: **users** (invited adults with an account). Ent
 
 ## 3. Service emails and notifications
 
-- **Purpose**: invitations, welcome, address verification, password reset, reminders the user switched on (#721–#724).
+- **Purpose**: invitations, welcome, address verification, password reset, account locked after too many wrong passwords (#565), reminders the user switched on (#721–#724).
 - **Legal basis**: contract for service emails; **consent** for push notifications (the browser's permission plus the user's switch in Réglages › Notifications), withdrawn at any time there or in the browser.
 - **Data**: email address, display name; push subscription endpoint and keys per device; notification preferences, quiet hours, queued notifications (title and page only, never an amount or a label, checked by the database).
 - **Recipients**: email processor; the device's push service (Apple, Google, Mozilla), which receives an encrypted payload it cannot read.
@@ -34,9 +34,9 @@ People concerned in every entry: **users** (invited adults with an account). Ent
 
 - **Purpose**: keep accounts and data safe, detect attacks, investigate incidents.
 - **Legal basis**: legitimate interest (Art. 6(1)(f): protecting users' financial data), and the security obligation of Art. 32.
-- **Data**: request logs (client IP, method, path without query, status, time; never a label, an amount or a query string, #181), rate-limit counters (in memory), token and connector audit (`access_token_audit`, `oauth_audit`: method, route pattern, status), admin journal (`admin_audit`: ids and action only), database access log (`database_accesses`, #743: when, role, kind).
+- **Data**: request logs (client IP, method, path without query, status, time; never a label, an amount or a query string, #181), rate-limit counters (in memory), password sign-in attempts per address (`password_sign_in_attempts`, #565: a keyed hash of the address typed, a count and two times; never the address, the IP or the password), token and connector audit (`access_token_audit`, `oauth_audit`: method, route pattern, status), admin journal (`admin_audit`: ids and action only), database access log (`database_accesses`, #743: when, role, kind).
 - **Recipients**: none.
-- **Retention**: container logs (request logs, database connections) 90 days at most, cut by journald on the host whatever the releases (#760; Caddy's access logs follow the same limit, infra repo); token audits 90 days; database access log 12 months; admin journal: ids only, kept for the life of the service (pseudonymous; a deleted user's id points to nothing). Logs are never in backups.
+- **Retention**: sign-in attempts until the next success or a new password, at most 24 h after the last attempt; container logs (request logs, database connections) 90 days at most, cut by journald on the host whatever the releases (#760; Caddy's access logs follow the same limit, infra repo); token audits 90 days; database access log 12 months; admin journal: ids only, kept for the life of the service (pseudonymous; a deleted user's id points to nothing). Logs are never in backups.
 
 ## 5. Invitations
 
