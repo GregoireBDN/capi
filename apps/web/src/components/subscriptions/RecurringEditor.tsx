@@ -66,8 +66,8 @@ import {
   updateRecurringItem,
 } from './queries'
 import { RecurringHistory } from './RecurringHistory'
-import {  SectionTiles, sectionOf } from './SectionTiles'
-import type {RecurringSection} from './SectionTiles';
+import { SectionTiles, sectionOf } from './SectionTiles'
+import type { RecurringSection } from './SectionTiles'
 import {
   editorSide,
   FORM_SHEET_SCREEN,
