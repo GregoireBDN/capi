@@ -82,6 +82,9 @@ const PUBLIC_ROUTES = [
   // Passkey sign-in (#100): it is how a session starts.
   'POST /api/auth/passkeys/authentication/options',
   'POST /api/auth/passkeys/authentication/verify',
+  // The second step after the password (#566): its token in the body.
+  'POST /api/auth/second-factor/verify',
+  'POST /api/auth/second-factor/email',
 ].sort()
 
 /**
