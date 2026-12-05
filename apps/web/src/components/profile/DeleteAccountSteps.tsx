@@ -27,21 +27,22 @@ export const DELETE_WORD = 'SUPPRIMER'
 
 /**
  * When the data goes (#547): every row the user owns at once, the backups'
- * copy once they expire. Two tiles, a figure and two words each (#786: the
- * owner found two sentences inconsistent and wrapped).
+ * copy once they expire. A small vertical timeline, a date and two words
+ * each (#786: the owner found two sentences inconsistent and wrapped, then
+ * side-by-side tiles cramped; « B · Frise »).
  */
 const WHEN = [
   {
     icon: Trash2Icon,
     figure: 'Aujourd’hui',
     caption: 'Dans Capi',
-    tone: 'text-destructive',
+    now: true,
   },
   {
     icon: ArchiveIcon,
     figure: `${BACKUP_RETENTION_MONTHS} mois`,
     caption: 'Sauvegardes',
-    tone: 'text-muted-foreground',
+    now: false,
   },
 ] as const
 /** 409: the last admin stays while other users have an account. */
@@ -132,23 +133,36 @@ export function DeleteAccountSteps({
           <div className="space-y-6 text-center">
             <StepIcon icon={Trash2Icon} tone="danger" />
             <h2 className="text-xl font-semibold">Tout sera effacé</h2>
-            <ul className="grid grid-cols-2 items-start gap-3">
-              {WHEN.map(({ icon: Icon, figure, caption, tone }) => (
-                <li
-                  key={caption}
-                  className="glass-well rounded-control @container flex flex-col items-center gap-1 px-1 py-3"
-                >
-                  <Icon aria-hidden className={cn('size-5', tone)} />
-                  {/* Shrinks on a 320px phone rather than wrap or overflow. */}
-                  <span className="text-[min(1rem,17cqi)] font-semibold whitespace-nowrap">
-                    {figure}
+            <ol className="relative mx-auto w-fit space-y-5 text-left">
+              {/* The line from today to the backups' end. */}
+              <span
+                aria-hidden
+                className="bg-border absolute top-4 bottom-4 left-4 w-0.5 -translate-x-1/2"
+              />
+              {WHEN.map(({ icon: Icon, figure, caption, now }) => (
+                <li key={caption} className="relative flex items-center gap-3">
+                  <span
+                    aria-hidden
+                    className={cn(
+                      'relative flex size-8 shrink-0 items-center justify-center rounded-full',
+                      now
+                        ? 'bg-destructive text-white'
+                        : 'bg-muted text-muted-foreground',
+                    )}
+                  >
+                    <Icon className="size-4" />
                   </span>
-                  <span className="text-muted-foreground text-xs whitespace-nowrap">
-                    {caption}
+                  <span className="whitespace-nowrap">
+                    <span className="block text-base font-semibold">
+                      {figure}
+                    </span>
+                    <span className="text-muted-foreground block text-sm">
+                      {caption}
+                    </span>
                   </span>
                 </li>
               ))}
-            </ul>
+            </ol>
             <div className="space-y-2 pt-2">
               <Button
                 variant="danger"
