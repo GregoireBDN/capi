@@ -105,6 +105,25 @@ describe.skipIf(!process.env.DATABASE_URL)(
           remindAtMinute: 21 * 60,
           remindDays: EVERY_DAY,
           onlyIfNothingNoted: true,
+          remindDayOfMonth: null,
+          staleAfterDays: null,
+          minCount: null,
+        })
+        // #724: each « À faire » reminder's own option.
+        expect(byKind.get('close_month')).toMatchObject({
+          enabled: true,
+          remindAtMinute: 10 * 60,
+          remindDayOfMonth: 3,
+        })
+        expect(byKind.get('statement_to_import')).toMatchObject({
+          enabled: true,
+          staleAfterDays: 7,
+          remindDayOfMonth: null,
+        })
+        expect(byKind.get('to_review')).toMatchObject({
+          enabled: false,
+          reminder: false,
+          minCount: 1,
         })
         expect(byKind.get('budget_almost_reached')).toMatchObject({
           enabled: false,

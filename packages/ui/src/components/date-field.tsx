@@ -124,14 +124,14 @@ function DateFieldPanel({
         }}
         className={cn(
           'w-full bg-transparent p-0',
-          // Days of 44px at least on phones (touch targets), 40px with a
-          // mouse; the whole cell is the target.
-          large ? '[--cell-size:46px]' : '[--cell-size:40px]',
+          // Round days of 40px on phones in cells of 44px at least (touch
+          // targets), 36px with a mouse; the whole cell is the target.
+          large ? '[--cell-size:40px]' : '[--cell-size:36px]',
         )}
         classNames={{
           root: 'rdp-root w-full',
           // Weeks start on Monday (fr), the days share the width.
-          month: 'rdp-month flex w-full flex-col gap-3',
+          month: 'rdp-month flex w-full flex-col gap-1',
           month_caption:
             'rdp-month_caption flex h-(--cell-size) w-full items-center justify-center px-(--cell-size)',
           dropdowns:
@@ -287,15 +287,17 @@ function DateField({
         <SheetContent
           side="bottom"
           onOpenAutoFocus={focusDay}
-          className="gap-2 rounded-t-2xl px-[max(0.5rem,env(safe-area-inset-left))] pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+          // As tall as its content up to the screen, then it scrolls: never
+          // cut off at the bottom.
+          className="max-h-[calc(100svh-env(safe-area-inset-top)-0.5rem)] gap-0 overflow-y-auto rounded-t-2xl data-[side=bottom]:px-[max(1.25rem,env(safe-area-inset-left))] pt-3 data-[side=bottom]:pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
         >
-          <SheetHeader className="min-h-11 justify-center px-2 py-0 pr-12">
+          <SheetHeader className="min-h-11 justify-center px-0 py-0 pr-12">
             <SheetTitle className="text-base">{title}</SheetTitle>
             <SheetDescription className="sr-only">
               Choisissez un jour dans le calendrier.
             </SheetDescription>
           </SheetHeader>
-          <div className="mx-auto w-full max-w-[420px]">{panel}</div>
+          <div className="mx-auto w-full max-w-[340px]">{panel}</div>
         </SheetContent>
       </Sheet>
     )

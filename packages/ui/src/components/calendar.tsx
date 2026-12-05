@@ -193,13 +193,22 @@ function Calendar({
             : 'flex items-center gap-1 rounded-(--cell-radius) text-sm [&>svg]:size-3.5 [&>svg]:text-muted-foreground',
           defaultClassNames.caption_label,
         ),
+        // The grid laid out as flex rows, never as a table, each week as
+        // tall as its days: iOS Safari sized a table's rows without the
+        // round days' height, so the calendar overflowed what followed it
+        // (« Aujourd’hui » over the days) and its sheet was cut off.
+        month_grid: cn('flex w-full flex-col', defaultClassNames.month_grid),
+        weeks: cn('flex flex-col', defaultClassNames.weeks),
         table: 'w-full border-collapse',
         weekdays: cn('flex', defaultClassNames.weekdays),
         weekday: cn(
           'flex-1 rounded-(--cell-radius) text-[0.8rem] font-normal text-muted-foreground select-none',
           defaultClassNames.weekday,
         ),
-        week: cn('mt-1 flex w-full', defaultClassNames.week),
+        week: cn(
+          'mt-1 flex min-h-[calc(var(--cell-size)+4px)] w-full',
+          defaultClassNames.week,
+        ),
         week_number_header: cn(
           'w-(--cell-size) select-none',
           defaultClassNames.week_number_header,

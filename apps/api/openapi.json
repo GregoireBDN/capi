@@ -13371,6 +13371,21 @@
             "type": "boolean",
             "nullable": true,
             "description": "« Seulement si je n’ai rien noté aujourd’hui » (#723); null = the kind has no such option."
+          },
+          "remindDayOfMonth": {
+            "type": "number",
+            "nullable": true,
+            "description": "A monthly reminder’s day, 1–28 (#724); null = not a monthly one."
+          },
+          "staleAfterDays": {
+            "type": "number",
+            "nullable": true,
+            "description": "« Relevé à importer » (#724): after how many days (7, 14, 30); null = no such option."
+          },
+          "minCount": {
+            "type": "number",
+            "nullable": true,
+            "description": "« Opérations à revoir » (#724): from how many (1, 10); null = no such option."
           }
         },
         "required": [
@@ -13383,7 +13398,10 @@
           "reminder",
           "remindAtMinute",
           "remindDays",
-          "onlyIfNothingNoted"
+          "onlyIfNothingNoted",
+          "remindDayOfMonth",
+          "staleAfterDays",
+          "minCount"
         ]
       },
       "NotificationSettingsDto": {
@@ -13451,6 +13469,27 @@
           "onlyIfNothingNoted": {
             "type": "boolean",
             "description": "« Noter ma journée » only: skipped on a day something was noted by hand."
+          },
+          "remindDayOfMonth": {
+            "type": "number",
+            "description": "Monthly reminders only (#724): the day of the month, 1–28."
+          },
+          "staleAfterDays": {
+            "type": "number",
+            "enum": [
+              7,
+              14,
+              30
+            ],
+            "description": "« Relevé à importer » only (#724): after how many days."
+          },
+          "minCount": {
+            "type": "number",
+            "enum": [
+              1,
+              10
+            ],
+            "description": "« Opérations à revoir » only (#724): from how many."
           }
         },
         "required": [

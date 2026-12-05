@@ -97,9 +97,26 @@ export class NotificationSettingsService {
     ) {
       throw new BadRequestException('Not a reminder')
     }
-    const offersOption = definition.onlyIfNothingNoted !== undefined
-    if (!offersOption && body.onlyIfNothingNoted !== undefined) {
+    const unoffered =
+      (definition.onlyIfNothingNoted === undefined &&
+        body.onlyIfNothingNoted !== undefined) ||
+      (!reminder?.defaultDayOfMonth && body.remindDayOfMonth !== undefined) ||
+      (!definition.staleAfterDays && body.staleAfterDays !== undefined) ||
+      (!definition.minCount && body.minCount !== undefined)
+    if (unoffered) {
       throw new BadRequestException('No such option for this notification')
+    }
+    const options = {
+      ...(body.onlyIfNothingNoted === undefined
+        ? {}
+        : { onlyIfNothingNoted: body.onlyIfNothingNoted }),
+      ...(body.remindDayOfMonth === undefined
+        ? {}
+        : { remindDayOfMonth: body.remindDayOfMonth }),
+      ...(body.staleAfterDays === undefined
+        ? {}
+        : { staleAfterDays: body.staleAfterDays }),
+      ...(body.minCount === undefined ? {} : { minCount: body.minCount }),
     }
     const remindAtMinute = reminder
       ? (body.remindAtMinute ??
@@ -119,7 +136,7 @@ export class NotificationSettingsService {
           ? (body.remindAtMinute ?? reminder.defaultAtMinute)
           : null,
         remindDays: reminder ? (body.remindDays ?? reminder.defaultDays) : null,
-        onlyIfNothingNoted: body.onlyIfNothingNoted ?? null,
+        ...options,
       })
       .onConflictDoUpdate({
         target: [
@@ -131,9 +148,7 @@ export class NotificationSettingsService {
           channel: body.channel,
           remindAtMinute,
           remindDays,
-          ...(body.onlyIfNothingNoted === undefined
-            ? {}
-            : { onlyIfNothingNoted: body.onlyIfNothingNoted }),
+          ...options,
         },
       })
       .returning()
@@ -194,6 +209,9 @@ function toDto(
     remindAtMinute: number | null
     remindDays: number | null
     onlyIfNothingNoted: boolean | null
+    remindDayOfMonth: number | null
+    staleAfterDays: number | null
+    minCount: number | null
   },
 ): NotificationKindSettingDto {
   const reminder = definition.reminder
@@ -213,5 +231,14 @@ function toDto(
       definition.onlyIfNothingNoted === undefined
         ? null
         : (row?.onlyIfNothingNoted ?? definition.onlyIfNothingNoted),
+    remindDayOfMonth: reminder?.defaultDayOfMonth
+      ? (row?.remindDayOfMonth ?? reminder.defaultDayOfMonth)
+      : null,
+    staleAfterDays: definition.staleAfterDays
+      ? (row?.staleAfterDays ?? definition.staleAfterDays)
+      : null,
+    minCount: definition.minCount
+      ? (row?.minCount ?? definition.minCount)
+      : null,
   }
 }
