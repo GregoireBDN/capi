@@ -1,3 +1,7 @@
+import {
+  BREACHED_PASSWORD_LABEL,
+  isBreachedPassword,
+} from '#/lib/proof-of-work'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
@@ -63,6 +67,10 @@ function ResetPasswordPage() {
       throwOnError: false,
     })
 
+    if (isBreachedPassword(res.error)) {
+      form.setError('password', { message: BREACHED_PASSWORD_LABEL })
+      return
+    }
     if (res.error) {
       const message = getErrorMessage(res.error)
       toast.error(message)

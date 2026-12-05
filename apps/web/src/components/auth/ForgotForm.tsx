@@ -1,3 +1,8 @@
+import {
+  PROOF_FAILED_MESSAGE,
+  isProofOfWorkRequired,
+  useProofOfWork,
+} from '#/lib/proof-of-work'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { MailCheckIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -13,6 +18,8 @@ import { useHydrated } from '#/lib/use-hydrated'
 export function ForgotForm() {
   const [sent, setSent] = useState(false)
 
+  // The anti-bot check (#567), solved while the form is filled.
+  const proof = useProofOfWork()
   const hydrated = useHydrated()
   const form = useForm<ForgotValues>({
     resolver: zodResolver(forgotSchema),
@@ -21,11 +28,15 @@ export function ForgotForm() {
 
   async function onSubmit(values: ForgotValues) {
     const res = await authControllerForgotPassword({
-      body: values,
+      body: { ...values, proof: await proof.take() },
       throwOnError: false,
     })
     if (isRateLimited(res.response)) {
       toast.error(rateLimitMessage(res.response))
+      return
+    }
+    if (isProofOfWorkRequired(res.error)) {
+      toast.error(PROOF_FAILED_MESSAGE)
       return
     }
     setSent(true)

@@ -39,6 +39,7 @@ describe('env', () => {
     JWT_SECRET: 'a-real-production-secret-of-40-chars-xyz',
     DATABASE_URL: 'postgres://user:password@db:5432/finances',
     DATA_ENCRYPTION_KEYS: `p1:${Buffer.alloc(32, 7).toString('base64')}`,
+    SMTP_HOST: 'smtp.example.test',
   }
 
   it('throws when DATA_ENCRYPTION_KEYS is missing in production (#569)', async () => {
@@ -155,18 +156,27 @@ describe('env', () => {
     ).rejects.toThrow(/TRUSTED_PROXIES/)
   })
 
-  it('makes SMTP optional in production (unset or empty SMTP_HOST)', async () => {
+  it('requires SMTP in production (#567: emails verify accounts)', async () => {
     for (const SMTP_HOST of [undefined, '']) {
-      const { env } = await importEnv({ ...PROD_BASE, SMTP_HOST })
+      await expect(importEnv({ ...PROD_BASE, SMTP_HOST })).rejects.toThrow(
+        /SMTP_HOST: required when NODE_ENV=production/,
+      )
+    }
+    const { env } = await importEnv(PROD_BASE)
+    expect(env.SMTP_HOST).toBe('smtp.example.test')
+    expect(env.smtpEnabled).toBe(true)
+  })
+
+  it('allows no SMTP in production with SMTP_OPTIONAL=true (staging, previews)', async () => {
+    for (const SMTP_HOST of [undefined, '']) {
+      const { env } = await importEnv({
+        ...PROD_BASE,
+        SMTP_HOST,
+        SMTP_OPTIONAL: 'true',
+      })
       expect(env.SMTP_HOST).toBeUndefined()
       expect(env.smtpEnabled).toBe(false)
     }
-    const { env } = await importEnv({
-      ...PROD_BASE,
-      SMTP_HOST: 'smtp.example.test',
-    })
-    expect(env.SMTP_HOST).toBe('smtp.example.test')
-    expect(env.smtpEnabled).toBe(true)
   })
 
   it('keeps SMTP on the local Mailpit outside production', async () => {

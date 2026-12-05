@@ -37,10 +37,15 @@ import {
   ForgotPasswordDto,
   LoginDto,
   RegisterDto,
+  ProofOfWorkChallengeDto,
   RegistrationStatusDto,
+  ResendVerificationDto,
   ResetPasswordDto,
   VerifyEmailDto,
 } from '#/auth/dto/auth.dto'
+import { AllowUnverifiedEmail } from '#/auth/decorators/allow-unverified-email.decorator'
+import { ProofOfWorkService } from '#/auth/proof-of-work/proof-of-work.service'
+import { SignInFailures } from '#/auth/proof-of-work/sign-in-failures'
 import { FreshAuthGuard } from '#/auth/guards/fresh-auth.guard'
 import { JwtGuard } from '#/auth/guards/jwt.guard'
 import {
@@ -64,10 +69,15 @@ const demoSignInConfig = () => ({
 export class AuthController {
   private readonly logger = new Logger(AuthController.name)
 
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly proofOfWork: ProofOfWorkService,
+    private readonly signInFailures: SignInFailures,
+  ) {}
 
   @Get('me')
   @UseGuards(JwtGuard)
+  @AllowUnverifiedEmail()
   @ApiCookieAuth('token')
   @ApiOkResponse({ type: UserDto })
   async me(@Req() req: FastifyRequest) {
@@ -89,18 +99,33 @@ export class AuthController {
     return { open: await this.authService.isRegistrationOpen() }
   }
 
+  /**
+   * A challenge for the proof of work of the public auth forms (#567): the
+   * browser solves it while the form is filled and sends it with the form.
+   */
+  @Get('proof-of-work')
+  @Throttle({
+    default: { ttl: THROTTLE_TTL, limit: THROTTLE_LIMITS.proofOfWork },
+  })
+  @ApiOkResponse({ type: ProofOfWorkChallengeDto })
+  proofOfWorkChallenge(): ProofOfWorkChallengeDto {
+    return this.proofOfWork.issue()
+  }
+
   @Post('register')
   @Throttle({ default: { ttl: THROTTLE_TTL, limit: THROTTLE_LIMITS.register } })
   @ApiBody({ type: RegisterDto })
   @ApiCreatedResponse({ schema: { example: { success: true } } })
   @ApiForbiddenResponse({
-    description: 'Registration is closed: an account already exists.',
+    description:
+      'Registration is closed (an account already exists), or the proof of work is missing or invalid.',
   })
   async register(
     @Body() dto: RegisterDto,
     @Res() reply: FastifyReply,
     @Headers('user-agent') userAgent?: string,
   ) {
+    this.proofOfWork.require(dto.proof)
     const tokens = await this.authService.register(dto, userAgent)
     setSessionCookies(reply, tokens)
     await reply.status(201).send({ success: true })
@@ -111,15 +136,24 @@ export class AuthController {
   @HttpCode(200)
   @ApiBody({ type: LoginDto })
   @ApiOkResponse({ schema: { example: { success: true } } })
+  @ApiForbiddenResponse({
+    description:
+      'After a failed attempt from this address or for this email (15 minutes), the proof of work is missing or invalid.',
+  })
   @ApiTooManyRequestsResponse({
     description:
       'Too many attempts from this IP, or for this address whoever sends them (#565): try again after `Retry-After` seconds. The same for an address with or without an account.',
   })
   async login(
     @Body() dto: LoginDto,
+    @Req() req: FastifyRequest,
     @Res() reply: FastifyReply,
     @Headers('user-agent') userAgent?: string,
   ) {
+    // A proof sent anyway (the web always sends one) is spent only when
+    // asked for: a valid one stays usable for its next form (#567).
+    if (this.signInFailures.proofRequired(req.ip, dto.email))
+      this.proofOfWork.require(dto.proof)
     let tokens
     try {
       tokens = await this.authService.login(dto, userAgent)
@@ -127,6 +161,8 @@ export class AuthController {
       if (error instanceof SignInWaitException) {
         void reply.header('Retry-After', String(error.retryAfterSeconds))
       }
+      if (error instanceof UnauthorizedException)
+        this.signInFailures.record(req.ip, dto.email)
       throw error
     }
     setSessionCookies(reply, tokens)
@@ -201,7 +237,13 @@ export class AuthController {
   @HttpCode(200)
   @ApiBody({ type: ForgotPasswordDto })
   @ApiOkResponse({ schema: { example: { success: true } } })
+  @ApiForbiddenResponse({
+    description: 'The proof of work is missing or invalid.',
+  })
   forgotPassword(@Body() dto: ForgotPasswordDto) {
+    // Checked before anything reads the address: the same answer for a
+    // known and an unknown one (#733).
+    this.proofOfWork.require(dto.proof)
     // Answers before any lookup or email: same answer, same time (#733).
     this.authService.requestPasswordReset(dto)
     return { success: true }
@@ -273,9 +315,18 @@ export class AuthController {
   })
   @HttpCode(200)
   @UseGuards(JwtGuard)
+  @AllowUnverifiedEmail()
   @ApiCookieAuth('token')
+  @ApiBody({ type: ResendVerificationDto, required: false })
   @ApiOkResponse({ schema: { example: { success: true } } })
-  async resendVerification(@Req() req: FastifyRequest) {
+  @ApiForbiddenResponse({
+    description: 'The proof of work is missing or invalid.',
+  })
+  async resendVerification(
+    @Req() req: FastifyRequest,
+    @Body() dto: ResendVerificationDto = {},
+  ) {
+    this.proofOfWork.require(dto?.proof)
     const { sub } = (req as FastifyRequest & { user: { sub: string } }).user
     await this.authService.resendVerification(sub)
     return { success: true }
