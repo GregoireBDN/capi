@@ -13,7 +13,7 @@ import { env } from '#/config/env'
 import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
 import { EmailService } from '#/email/email.service'
-import { usersTable } from '#/user/user.schema'
+import { acceptedTerms, usersTable } from '#/user/user.schema'
 import { secondStepRequired } from './factors'
 import {
   emailSignInCodesTable,
@@ -198,6 +198,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Second factor (HTTP)', () => {
             name: 'Owner Test',
             passwordHash,
             emailVerifiedAt: new Date(),
+            ...acceptedTerms(),
           })
           .returning({ id: usersTable.id })
         await fn({ id: user.id, tx })
