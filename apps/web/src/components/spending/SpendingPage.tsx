@@ -9,7 +9,6 @@ import {
   CardTitle,
   cn,
   EmptyState,
-  formatEuros,
   formatWholeEuros,
   SegmentedControl,
   SegmentedControlItem,
@@ -32,7 +31,6 @@ import { useMemo, useState } from 'react'
 import { ManualTransactionSheet } from '#/components/expenses/ManualTransactionSheet'
 import { PageHeader } from '#/components/app-shell/PageHeader'
 import { currentMonth, formatMonth } from '#/lib/calendar'
-import { formatShortDay } from '#/lib/period'
 import { accountsQuery, isTransactional } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
 import { CategoryRanking } from './CategoryRanking'
@@ -351,22 +349,9 @@ export function SpendingPage({ search, onSearchChange }: SpendingPageProps) {
           <EmptyState
             icon={<ChartPieIcon />}
             title={`${NOTHING[kind]} en ${formatMonth(month).toLowerCase()}`}
-            description={
-              data.oneOffCents > 0 && !includeOneOffs
-                ? `Seules des opérations exceptionnelles (${formatEuros(data.oneOffCents)}) ont eu lieu ce mois-ci.`
-                : stopsBefore
-                  ? `Vos données s’arrêtent au ${formatShortDay(stopsBefore, today.slice(0, 4))} : importez un relevé plus récent ou changez de mois.`
-                  : kind === 'savings'
-                    ? 'Aucun virement vers vos livrets et placements ce mois-ci.'
-                    : 'Importez un relevé de compte ou changez de mois.'
-            }
             actions={
               data.oneOffCents > 0 && !includeOneOffs ? (
-                <Button
-                  outline
-                  variant="secondary"
-                  onClick={() => set({ oneOffs: true })}
-                >
+                <Button onClick={() => set({ oneOffs: true })}>
                   {kind === 'income'
                     ? 'Inclure les revenus exceptionnels'
                     : 'Inclure les dépenses exceptionnelles'}
@@ -384,7 +369,7 @@ export function SpendingPage({ search, onSearchChange }: SpendingPageProps) {
                       })
                     }
                   />
-                  <Button asChild outline variant="secondary">
+                  <Button ghost size="sm" asChild>
                     <Link to={ROUTES.import}>
                       <FileUpIcon aria-hidden />
                       Importer un relevé

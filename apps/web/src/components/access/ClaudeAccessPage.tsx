@@ -119,8 +119,8 @@ export function ClaudeAccessPage({ email }: { email: string }) {
           <EmptyState
             variant="inline"
             icon={<ShieldCheckIcon />}
+            tone="var(--chart-3)"
             title="Aucun accès"
-            description="Seul vous lisez vos finances. Connectez Claude pour lui poser vos questions."
           />
         ) : (
           <ul

@@ -853,7 +853,7 @@ describe('MonthEnvelopes', () => {
     renderCard()
 
     expect(
-      await screen.findByRole('link', { name: 'Choisir les budgets suivis' }),
+      await screen.findByRole('link', { name: 'Choisir' }),
     ).toHaveAttribute('href', '/budget')
     expect(screen.queryByText(/Jour 13/)).not.toBeInTheDocument()
   })

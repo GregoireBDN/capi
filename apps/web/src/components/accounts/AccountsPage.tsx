@@ -152,8 +152,7 @@ export function AccountsPage() {
       {accounts.isSuccess && list.length === 0 && (
         <EmptyState
           icon={<LandmarkIcon />}
-          title="Aucun compte pour l’instant"
-          description="Ajoutez votre compte courant, vos livrets, vos placements (PEA, assurance vie…) ou vos cryptos, ou importez un relevé : son compte est créé au passage."
+          title="Pas encore de compte"
           actions={
             <Button asChild>
               <Link to={ROUTES.import}>

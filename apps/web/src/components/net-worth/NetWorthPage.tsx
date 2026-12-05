@@ -422,10 +422,9 @@ function HistoryCard({
           <EmptyState
             variant="inline"
             icon={<LineChartIcon />}
-            title="Un seul mois connu pour l’instant"
-            description="La courbe apparaîtra avec un deuxième mois : importez un autre relevé ou mettez à jour la valeur de vos placements."
+            title="Un seul mois connu"
             actions={
-              <Button asChild size="sm" outline variant="secondary">
+              <Button asChild>
                 <Link to={ROUTES.import}>Importer un relevé</Link>
               </Button>
             }

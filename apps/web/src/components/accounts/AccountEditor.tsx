@@ -723,6 +723,7 @@ export function NewAccountButton({
   defaultType,
   size,
   outline,
+  ghost = false,
   icon = <PlusIcon />,
   className,
   from,
@@ -732,6 +733,8 @@ export function NewAccountButton({
   defaultType?: AccountType
   size?: 'sm'
   outline?: boolean
+  /** The small ghost button of an empty state's second way. */
+  ghost?: boolean
   /** Defaults to « + ». */
   icon?: ReactNode
   className?: string
@@ -756,6 +759,7 @@ export function NewAccountButton({
           className={className}
           size={size}
           outline={outline}
+          ghost={ghost}
           variant={outline ? 'secondary' : undefined}
           onClick={() => setOpen(true)}
         >
