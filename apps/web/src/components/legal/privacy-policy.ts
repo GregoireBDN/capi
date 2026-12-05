@@ -85,9 +85,9 @@ export const PRIVACY_POLICY: readonly LegalSection[] = [
         list: [
           'Vos données : tant que votre compte existe.',
           `Les copies de sauvegarde : jusqu’à ${BACKUP_RETENTION_MONTHS} mois après la suppression de votre compte, puis plus rien.`,
-          'Les journaux du serveur : effacés à chaque mise à jour de Capi, en pratique quelques semaines.',
+          'Les journaux du serveur : 90 jours au plus, puis effacés.',
           'Les e-mails chez Resend : 30 jours.',
-          'Une session reste ouverte 30 jours sans utilisation. Un lien de vérification vaut 24 heures, un lien de mot de passe oublié 1 heure, une invitation 7 jours.',
+          'Une session reste ouverte 30 jours sans utilisation. Un lien de vérification vaut 24 heures, un lien de mot de passe oublié 1 heure, une invitation 7 jours. Une invitation jamais acceptée est effacée, avec le nom et l’adresse de la personne invitée, 30 jours après son expiration.',
         ],
       },
     ],

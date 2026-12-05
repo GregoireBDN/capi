@@ -4,6 +4,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common'
 import {
   and,
@@ -22,6 +23,7 @@ import * as crypto from 'node:crypto'
 import { z } from 'zod'
 import type { AccessTokenScope } from '#/auth/access-tokens/access-tokens.schema'
 import { hashAccessToken } from '#/auth/access-tokens/access-tokens.service'
+import { SecurityEvents } from '#/auth/security-events'
 import { DatabaseService } from '#/database/database.service'
 import type {
   AuthorizationDetailsDto,
@@ -181,6 +183,9 @@ export class OAuthService {
   constructor(
     @Inject(DatabaseService) private readonly database: DatabaseService,
     @Inject(REMOTE_MCP_CONFIG) private readonly config: RemoteMcpConfig,
+    @Optional()
+    @Inject(SecurityEvents)
+    private readonly security?: SecurityEvents,
   ) {}
 
   private get db() {
@@ -423,6 +428,7 @@ export class OAuthService {
       expiresAt: new Date(now.getTime() + OAUTH_CODE_TTL_MS),
       createdAt: now,
     })
+    this.security?.emit(userId, { kind: 'connection_approved' })
     return {
       redirectTo: this.redirect(request.redirectUri, {
         code,

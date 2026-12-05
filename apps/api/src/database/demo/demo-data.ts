@@ -1,5 +1,5 @@
 import { setOwner } from '#/database/owner-scope'
-import { createHash } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import * as bcrypt from 'bcryptjs'
 import { and, asc, desc, eq, inArray, isNull, lt, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
@@ -44,7 +44,7 @@ import {
   usersTable,
 } from '#/database/schema'
 import type { TransactionKind } from '#/database/schema/domain-enums'
-import { adminAddress } from '#/user/user.schema'
+import { acceptedTerms, adminAddress } from '#/user/user.schema'
 import {
   CryptoCostBasisService,
   cryptoInvestedOn,
@@ -117,6 +117,11 @@ export const DEMO_FRIEND = {
   name: 'Ami démo',
   seed: 0x5eed_2027,
 } as const
+/**
+ * The demo friend accepted older terms (#761), so a preview shows the
+ * « Conditions mises à jour » sheet once when signing in as them.
+ */
+export const DEMO_FRIEND_TERMS_VERSION = '2026-12-04'
 
 /**
  * A pending invitation from the demo owner (#546), so a preview can try the
@@ -884,6 +889,12 @@ export async function generateDemoData(
       name: options.user?.name ?? DEMO_NAME,
       passwordHash,
       emailVerifiedAt: new Date(),
+      ...(options.user
+        ? {
+            termsAcceptedAt: new Date(),
+            termsVersion: DEMO_FRIEND_TERMS_VERSION,
+          }
+        : acceptedTerms()),
     })
     .returning({ id: usersTable.id })
   if (!options.user) {
@@ -894,6 +905,7 @@ export async function generateDemoData(
       passwordHash,
       emailVerifiedAt: new Date(),
       role: 'admin',
+      ...acceptedTerms(),
     })
   }
   // Every row below is the demo owner's (ADR 0009).
@@ -2205,7 +2217,10 @@ async function seedPositions(
   return { statements: options.days.length, values }
 }
 
-/** Adds `DEMO_INVITATION`, sent by `adminId` (see there). */
+/**
+ * Adds `DEMO_INVITATION`, sent by `adminId` (see there), and an expired
+ * invitation never accepted (#759).
+ */
 export async function seedDemoInvitation(
   db: DemoDb,
   adminId: string,
@@ -2225,6 +2240,22 @@ export async function seedDemoInvitation(
       .update(DEMO_INVITATION.code, 'utf8')
       .digest('hex'),
     expiresAt: new Date(Date.now() + DEMO_INVITATION_DAYS * 86_400_000),
+  })
+  // A second one, expired 5 days ago and never accepted, so a preview shows
+  // when it goes by itself (#759: 25 days from now). No usable code.
+  const [expired] = await db
+    .insert(usersTable)
+    .values({
+      email: 'expiretest@finances.test',
+      name: 'Invité expiré',
+      status: 'invited',
+    })
+    .returning({ id: usersTable.id })
+  await db.insert(invitationsTable).values({
+    userId: expired.id,
+    invitedBy: adminId,
+    codeHash: createHash('sha256').update(randomBytes(32)).digest('hex'),
+    expiresAt: new Date(Date.now() - 5 * 86_400_000),
   })
 }
 

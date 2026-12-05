@@ -23,6 +23,7 @@ import {
 } from './notification-kinds'
 import { DIGEST_TITLE, NotificationsService } from './notifications.service'
 import { type PushSender, WebPushService } from './web-push.service'
+import { acceptedTerms } from '#/user/user.schema'
 
 /**
  * The notifications' foundation (#721) against the test database: every
@@ -201,7 +202,11 @@ describe.skipIf(!process.env.DATABASE_URL)('NotificationsService', () => {
       const owner = await asSpecOwner(tx)
       const [friend] = await tx
         .insert(usersTable)
-        .values({ email: 'ami@capi.test', name: 'Ami fictif' })
+        .values({
+          ...acceptedTerms(),
+          email: 'ami@capi.test',
+          name: 'Ami fictif',
+        })
         .returning({ id: usersTable.id })
       await setOwner(tx, friend.id)
       await tx.insert(pushSubscriptionsTable).values(device('friend-phone'))
@@ -491,12 +496,10 @@ describe.skipIf(!process.env.DATABASE_URL)('NotificationsService', () => {
     it('refuses a subscription that is not https, or with bad keys or name', async () => {
       await inRollback(async ({ tx }) => {
         await refused(tx, (sp) =>
-          sp
-            .insert(pushSubscriptionsTable)
-            .values({
-              ...device('a'),
-              endpoint: 'http://fcm.googleapis.com/fcm/send/a',
-            }),
+          sp.insert(pushSubscriptionsTable).values({
+            ...device('a'),
+            endpoint: 'http://fcm.googleapis.com/fcm/send/a',
+          }),
         )
         await refused(tx, (sp) =>
           sp

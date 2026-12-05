@@ -1,9 +1,11 @@
 import { Module } from '@nestjs/common'
 import { AccountsModule } from '#/accounts/accounts.module'
 import { AuthModule } from '#/auth/auth.module'
+import { NotificationsModule } from '#/notifications/notifications.module'
 import { env } from '#/config/env'
 import { CoinGeckoPriceProvider } from './coingecko.provider'
 import { CryptoPricesService } from './crypto-prices.service'
+import { CryptoReminders } from './crypto-reminders'
 import {
   AccountHoldingsController,
   CryptoController,
@@ -29,7 +31,7 @@ import { WalletTokensService } from './wallet-sync/wallet-tokens.service'
 
 @Module({
   // AuthModule provides JwtGuard and the JwtService it depends on.
-  imports: [AuthModule, AccountsModule],
+  imports: [AuthModule, AccountsModule, NotificationsModule],
   controllers: [
     AccountHoldingsController,
     CryptoController,
@@ -83,6 +85,7 @@ import { WalletTokensService } from './wallet-sync/wallet-tokens.service'
     WalletKeysService,
     WalletSyncService,
     WalletTokensService,
+    CryptoReminders,
   ],
   exports: [
     CryptoService,

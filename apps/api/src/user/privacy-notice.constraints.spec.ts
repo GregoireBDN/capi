@@ -4,7 +4,7 @@ import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import * as schema from '#/database/schema'
-import { usersTable } from '#/user/user.schema'
+import { acceptedTerms, usersTable } from '#/user/user.schema'
 
 /**
  * The database rules of the testers' notice read before a first import
@@ -52,7 +52,12 @@ describe.skipIf(!process.env.DATABASE_URL)('privacy notice (database)', () => {
   async function user(tx: Tx, email: string, seen: Date | null = null) {
     const [row] = await tx
       .insert(usersTable)
-      .values({ email, name: 'Testeur fictif', privacyNoticeSeenAt: seen })
+      .values({
+        ...acceptedTerms(),
+        email,
+        name: 'Testeur fictif',
+        privacyNoticeSeenAt: seen,
+      })
       .returning({ id: usersTable.id })
     return row.id
   }

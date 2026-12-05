@@ -26,7 +26,7 @@ import { DatabaseService } from '#/database/database.service'
 import { setOwner } from '#/database/owner-scope'
 import { EmailService } from '#/email/email.service'
 import { noticeInvitationAccepted } from '#/notifications/friend-notices'
-import { usersTable } from '#/user/user.schema'
+import { acceptedTerms, usersTable } from '#/user/user.schema'
 import { recordAdminAction } from '#/admin/admin-audit'
 import { invitationsTable } from './invitations.schema'
 
@@ -293,6 +293,8 @@ export class InvitationsService {
           status: 'active',
           // The code arrived at this address: it is verified.
           emailVerifiedAt: now,
+          // Accepting the invitation accepts the terms (#571, #761).
+          ...acceptedTerms(now),
         })
         .where(
           and(
