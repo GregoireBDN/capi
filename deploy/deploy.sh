@@ -212,6 +212,18 @@ ensure_data_encryption_keys() {
   log "generated DATA_ENCRYPTION_KEYS in $ENV_FILE: copy it off the server (docs/runbooks/secrets-rotation.md)"
 }
 
+# Container logs go to journald (#760), which the infra repo limits to 90 days
+# for the whole host. Warn when the host sets no time limit: the logs, with
+# client IPs, would stay until journald runs out of room.
+check_log_retention() {
+  grep -q 'driver: journald' "${COMPOSE_FILES[0]}" || return 0
+  command -v systemd-analyze >/dev/null 2>&1 || return 0
+  if ! systemd-analyze cat-config systemd/journald.conf 2>/dev/null |
+    grep -Eq '^MaxRetentionSec=[1-9]'; then
+    log "warning: journald sets no MaxRetentionSec, container logs have no time limit (#760, infra repo)"
+  fi
+}
+
 healthy() {
   timeout 15 docker compose "${compose_args[@]}" exec -T web node -e \
     "fetch('$HEALTH_URL').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" \
@@ -304,6 +316,7 @@ done
 set_version "$version"
 ensure_app_db_password
 ensure_data_encryption_keys
+check_log_retention
 
 docker compose "${file_args[@]}" config --quiet || rollback "invalid compose configuration"
 # Migrations and seeds run as the database owner in the `migrate` service

@@ -36,7 +36,7 @@ People concerned in every entry: **users** (invited adults with an account). Ent
 - **Legal basis**: legitimate interest (Art. 6(1)(f): protecting users' financial data), and the security obligation of Art. 32.
 - **Data**: request logs (client IP, method, path without query, status, time; never a label, an amount or a query string, #181), rate-limit counters (in memory), token and connector audit (`access_token_audit`, `oauth_audit`: method, route pattern, status), admin journal (`admin_audit`: ids and action only), database access log (`database_accesses`, #743: when, role, kind).
 - **Recipients**: none.
-- **Retention**: container logs are dropped at every release (new containers) and rotated at 5 × 10 MB per service, so in practice a few weeks (a time limit: #760); token audits 90 days; database access log 12 months; admin journal: ids only, kept for the life of the service (pseudonymous; a deleted user's id points to nothing). Logs are never in backups.
+- **Retention**: container logs (request logs, database connections) 90 days at most, cut by journald on the host whatever the releases (#760; Caddy's access logs follow the same limit, infra repo); token audits 90 days; database access log 12 months; admin journal: ids only, kept for the life of the service (pseudonymous; a deleted user's id points to nothing). Logs are never in backups.
 
 ## 5. Invitations
 

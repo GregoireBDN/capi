@@ -23,11 +23,15 @@
 # (docker-compose.yml) is also named `capi`.
 name: capi
 
+# Logs go to the host's journald (#760): they hold client IPs, and journald
+# cuts them by age (90 days, `MaxRetentionSec`, set by the infra repo for the
+# whole host), which Docker's json-file driver cannot (size only, dropped at
+# every release). `docker compose logs` reads them as before; the tag is the
+# container name (journalctl CONTAINER_TAG=capi-api-1).
 x-logging: &logging
-  driver: json-file
+  driver: journald
   options:
-    max-size: 10m
-    max-file: '5'
+    tag: '{{.Name}}'
 
 # Container hardening for `api`, `web` and `capi-mcp` (#183): they run as the image's
 # unprivileged `node` user on a read-only root filesystem (only a small /tmp
