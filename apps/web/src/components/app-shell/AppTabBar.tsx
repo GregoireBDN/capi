@@ -18,8 +18,8 @@ import type { NavItem } from './nav-items'
 /**
  * The phone's navigation (#709, the owner's « B · Le + au centre » in the
  * look « C · Capsule flottante »), below `md` only, floating over the end
- * of the page's scrolling area: Accueil, Mouvements (with the
- * « À revoir » count), the « + », Budget and Menu, whose screen holds every
+ * of the page's scrolling area: Accueil, Mouvements (a dot, no
+ * number, when some are « À revoir », the owner's ask 2026-12-05), the « + », Budget and Menu, whose screen holds every
  * other page as a tile (`MenuPage`). From `md` up the sidebar is the
  * navigation (`AppSidebar`).
  *
@@ -81,7 +81,7 @@ export function AppTabBar() {
         label={item.tab?.label ?? item.label}
         active={current === item.to}
         count={item.badge === 'reviewCount' ? (reviewCount ?? 0) : undefined}
-        countLabel="à revoir"
+        countLabel="opérations à revoir"
         onPointerDown={() => setTouched(item.to)}
       >
         <Link to={item.to} search={month === undefined ? {} : { month }} />
