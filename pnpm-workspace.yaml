@@ -22,9 +22,10 @@ minimumReleaseAge: 10080
 trustPolicy: no-downgrade
 blockExoticSubdeps: true
 minimumReleaseAgeExclude:
-  # Fixes two Windows-only advisories that fail the required audit; published
-  # 2026-11-28. Remove after 2026-12-05 (#686).
-  - 'cross-spawn@7.1.0'
+  # Fixes the Windows-only advisories that fail the required audit
+  # (GHSA-w3gc-668g-rf8f needs 7.1.1); published 2026-11-28 23:09 UTC.
+  # Remove after 2026-12-06 (#686).
+  - 'cross-spawn@7.1.1'
 trustPolicyExclude:
   # Long-standing releases (Dec 2024) published without provenance after
   # earlier 4.0.x ones had it; pulled in by @nestjs/cli.
