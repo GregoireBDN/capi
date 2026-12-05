@@ -131,7 +131,7 @@ function DateFieldPanel({
         classNames={{
           root: 'rdp-root w-full',
           // Weeks start on Monday (fr), the days share the width.
-          month: 'rdp-month flex w-full flex-col gap-3',
+          month: 'rdp-month flex w-full flex-col gap-1',
           month_caption:
             'rdp-month_caption flex h-(--cell-size) w-full items-center justify-center px-(--cell-size)',
           dropdowns:
@@ -287,7 +287,9 @@ function DateField({
         <SheetContent
           side="bottom"
           onOpenAutoFocus={focusDay}
-          className="gap-2 rounded-t-2xl px-[max(0.5rem,env(safe-area-inset-left))] pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+          // As tall as its content up to the screen, then it scrolls: never
+          // cut off at the bottom.
+          className="max-h-[calc(100svh-env(safe-area-inset-top)-0.5rem)] gap-0 overflow-y-auto rounded-t-2xl px-[max(0.5rem,env(safe-area-inset-left))] pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         >
           <SheetHeader className="min-h-11 justify-center px-2 py-0 pr-12">
             <SheetTitle className="text-base">{title}</SheetTitle>
