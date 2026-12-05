@@ -38,6 +38,7 @@ export const UPLOAD_SOURCES = [
   'cic_csv',
   'standard_csv',
   'csv_profile',
+  'cic_pdf',
 ] as const satisfies readonly ImportSource[]
 export type UploadSource = (typeof UPLOAD_SOURCES)[number]
 
@@ -84,7 +85,7 @@ export class PreviewImportBodyDto {
     enum: UPLOAD_SOURCES,
     enumName: 'ImportUploadSource',
     description:
-      'Omitted: recognised from the header (a saved profile, the CIC export, the standard format); 400 `Unrecognised CSV format` otherwise.',
+      'Omitted: a PDF is read as a CIC statement (400 `Unrecognised PDF format` otherwise); a CSV is recognised from the header (a saved profile, the CIC export, the standard format; 400 `Unrecognised CSV format` otherwise).',
   })
   source?: UploadSource
 

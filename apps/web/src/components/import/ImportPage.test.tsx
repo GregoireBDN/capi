@@ -85,7 +85,7 @@ function setup() {
 
 async function uploadPreview(user: ReturnType<typeof userEvent.setup>) {
   api.importsControllerPreview.mockResolvedValue(ok(pendingDetail))
-  await user.upload(await screen.findByLabelText('Fichier CSV'), csv())
+  await user.upload(await screen.findByLabelText('Fichier CSV ou PDF'), csv())
   return screen.findByRole('region', { name: 'Opérations du fichier' })
 }
 
@@ -122,7 +122,9 @@ describe('ImportPage — first account', () => {
         throwOnError: false,
       }),
     )
-    expect(await screen.findByLabelText('Fichier CSV')).toBeInTheDocument()
+    expect(
+      await screen.findByLabelText('Fichier CSV ou PDF'),
+    ).toBeInTheDocument()
     expect(screen.getByLabelText('Compte')).toHaveValue(account.id)
   })
 
@@ -164,7 +166,7 @@ describe("ImportPage — testers' notice before a first import (#670)", () => {
     )
     expect(api.profileControllerMarkPrivacyNoticeSeen).toHaveBeenCalledOnce()
     expect(auth.refresh).toHaveBeenCalledOnce()
-    expect(screen.getByLabelText('Fichier CSV')).toBeInTheDocument()
+    expect(screen.getByLabelText('Fichier CSV ou PDF')).toBeInTheDocument()
   })
 
   it('hides it for this visit only when closed without « J’ai compris »', async () => {
@@ -194,7 +196,9 @@ describe("ImportPage — testers' notice before a first import (#670)", () => {
     auth.user = { ...who }
     api.importsControllerList.mockResolvedValue(ok([...imports]))
     setup()
-    expect(await screen.findByLabelText('Fichier CSV')).toBeInTheDocument()
+    expect(
+      await screen.findByLabelText('Fichier CSV ou PDF'),
+    ).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })
@@ -213,12 +217,23 @@ describe('ImportPage — upload errors', () => {
       /compte courant ou un livret/,
     ],
     [fail(413, 'The file exceeds the 5 MB limit'), /taille maximale de 5 Mo/],
+    [
+      fail(400, 'Unrecognised PDF format: only CIC statements are read'),
+      /relevés PDF du CIC.*Claude/,
+    ],
+    [
+      fail(
+        400,
+        'The statement does not add up to its closing balance: a line was misread',
+      ),
+      /rien n’a été importé/,
+    ],
     [networkFailure(), /Impossible de joindre le serveur/],
   ])('shows a clear message (%#)', async (result, message) => {
     api.importsControllerPreview.mockResolvedValue(result)
     const { user } = setup()
 
-    await user.upload(await screen.findByLabelText('Fichier CSV'), csv())
+    await user.upload(await screen.findByLabelText('Fichier CSV ou PDF'), csv())
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent(message)
@@ -228,13 +243,30 @@ describe('ImportPage — upload errors', () => {
     })
   })
 
-  it('rejects a non-CSV file without calling the API', async () => {
+  it('sends a statement PDF to the API (#790)', async () => {
+    api.importsControllerPreview.mockResolvedValue(ok(pendingDetail))
     const { user } = setup()
     await user.upload(
-      await screen.findByLabelText('Fichier CSV'),
+      await screen.findByLabelText('Fichier CSV ou PDF'),
       csv('releve.pdf', 'application/pdf'),
     )
-    expect(await screen.findByRole('alert')).toHaveTextContent(/fichier \.csv/)
+    await waitFor(() =>
+      expect(api.importsControllerPreview).toHaveBeenCalledWith({
+        body: { file: expect.any(File), accountId: account.id },
+        throwOnError: false,
+      }),
+    )
+  })
+
+  it('rejects a file that is neither a CSV nor a PDF without calling the API', async () => {
+    const { user } = setup()
+    await user.upload(
+      await screen.findByLabelText('Fichier CSV ou PDF'),
+      csv('releve.xlsx', 'application/vnd.ms-excel.sheet'),
+    )
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /\.csv ou un relevé \.pdf/,
+    )
     expect(api.importsControllerPreview).not.toHaveBeenCalled()
   })
 })
@@ -285,7 +317,7 @@ describe('ImportPage — a file in no known format (#431)', () => {
     api.importProfilesControllerCreate.mockResolvedValue(ok(profile))
     const { user } = setup()
 
-    await user.upload(await screen.findByLabelText('Fichier CSV'), csv())
+    await user.upload(await screen.findByLabelText('Fichier CSV ou PDF'), csv())
     expect(
       await screen.findByText('Nouveau format de relevé'),
     ).toBeInTheDocument()
@@ -378,7 +410,7 @@ describe('ImportPage — a file in no known format (#431)', () => {
       }),
     )
     const { user } = setup()
-    await user.upload(await screen.findByLabelText('Fichier CSV'), csv())
+    await user.upload(await screen.findByLabelText('Fichier CSV ou PDF'), csv())
 
     await user.click(
       await screen.findByRole('button', { name: 'Changer le format' }),
@@ -671,7 +703,7 @@ describe('ImportPage — preview', () => {
         },
       }),
     )
-    await user.upload(await screen.findByLabelText('Fichier CSV'), csv())
+    await user.upload(await screen.findByLabelText('Fichier CSV ou PDF'), csv())
     expect(
       await screen.findByText(/^Déjà importé le 01\/03\/2026/),
     ).toBeInTheDocument()
@@ -765,7 +797,9 @@ describe('ImportPage — preview', () => {
         throwOnError: false,
       }),
     )
-    expect(await screen.findByLabelText('Fichier CSV')).toBeInTheDocument()
+    expect(
+      await screen.findByLabelText('Fichier CSV ou PDF'),
+    ).toBeInTheDocument()
     expect(api.importsControllerCommit).not.toHaveBeenCalled()
   })
 })

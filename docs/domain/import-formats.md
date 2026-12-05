@@ -10,6 +10,19 @@ Every bank file reaches the same pipeline (`apps/api/src/imports/`): a **reader*
 
 A file none of them reads is refused with `400 Unrecognised CSV format`; on the Relevés page the owner then maps its columns and the mapping is saved as a profile. Through the MCP, Claude converts the statement (another bank's export, a PDF, a pasted table) into the standard format instead.
 
+A **PDF** (recognised by its first bytes, `%PDF-`) goes to the CIC statement reader instead (#790, below); any other PDF is `400 Unrecognised PDF format`.
+
+## CIC statement PDF (#790)
+
+The CIC « Relevé et informations bancaires » PDF, read **on the server**: nothing is sent anywhere (option A of the PDF study, epic #788).
+
+- **Text**: `imports/pdf/pdf-text.ts` reads each page's text pieces with their position (pdf.js, `pdfjs-dist` pinned, without its native canvas binding: `ignoredOptionalDependencies` in `pnpm-workspace.yaml`). At most 60 pages and 60 000 pieces; a PDF with a password, without text (a scan) or broken is a 400 naming the reason only, never the file's text.
+- **Layout** (`imports/parsers/cic-pdf.parser.ts`): one table per account the statement holds (« C/C … », « LIVRET … », each « N° … en euros »), its header « Date / Date valeur / Opération / Débit EUROS / Crédit EUROS » giving the columns on each page (pages are not aligned alike), an opening and a closing « SOLDE CREDITEUR|DEBITEUR AU dd/mm/yyyy ». A row starts with two dates; a line without dates just below it carries on its label. Amounts are `1.234,56` (dot for thousands), signed by their column, read into cents without a float. Footers, margin marks and the other blocks (other accounts' balances, overdraft, fees) are never rows.
+- **Trust**: the running balance of each row is computed from the opening balance, and the rows must add up to the closing one, or the PDF is refused (`does not add up`): a misread statement is never imported. An unreadable row is listed in the preview like a CSV line (then the sum is not checked).
+- **Which account**: the account chosen for the import; a PDF of several accounts gives the statement of its kind (a livret for a savings account, the current account otherwise), and refuses when it holds two of that kind (until #793 matches accounts).
+- **Source** `cic_pdf` (migration `0084`). The PDF's labels are shorter than the CSV's (no reference at the end), so the same operations imported from the CSV and the PDF are **probable duplicates** (« À confirmer », same day, amount and balance), never exact ones; re-importing the same PDF finds every row already imported.
+- Specs on synthetic PDFs only (`imports/testing/cic-pdf-fixture.ts`, `make-pdf.ts`); never a real statement in the repo.
+
 ## Standard cash format
 
 For checking and savings accounts: what Claude writes, and what the owner can write by hand.

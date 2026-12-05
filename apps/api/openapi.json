@@ -3921,7 +3921,7 @@
     },
     "/api/imports/preview": {
       "post": {
-        "description": "Reads the file with its format (the CIC export, the standard cash format, or a saved import profile, recognised from the header unless `source` / `profileId` say it), parses it, classifies every row (new / duplicate / conflict) against the account, proposes categories and checks the running balance. Stores a pending import; no transaction is written until `POST /imports/{id}/commit`. Pending previews older than 24 h are discarded when a new one is made.",
+        "description": "Reads the file with its format (the CIC export, the standard cash format, a saved import profile, recognised from the header unless `source` / `profileId` say it, or a CIC statement PDF, read on the server, the statement of the account's kind when it holds several), parses it, classifies every row (new / duplicate / conflict) against the account, proposes categories and checks the running balance. Stores a pending import; no transaction is written until `POST /imports/{id}/commit`. Pending previews older than 24 h are discarded when a new one is made.",
         "operationId": "ImportsController_preview",
         "parameters": [],
         "requestBody": {
@@ -3946,7 +3946,7 @@
             }
           },
           "400": {
-            "description": "Missing file or fields, unrecognised format (`Unrecognised CSV format`), a mapped column missing, unknown profile, unknown, archived or non-transactional account."
+            "description": "Missing file or fields, unrecognised format (`Unrecognised CSV format`, `Unrecognised PDF format`), a PDF that cannot be read (scan, password) or does not add up, a mapped column missing, unknown profile, unknown, archived or non-transactional account."
           },
           "401": {
             "description": ""
@@ -15763,9 +15763,10 @@
         "enum": [
           "cic_csv",
           "standard_csv",
-          "csv_profile"
+          "csv_profile",
+          "cic_pdf"
         ],
-        "description": "Omitted: recognised from the header (a saved profile, the CIC export, the standard format); 400 `Unrecognised CSV format` otherwise."
+        "description": "Omitted: a PDF is read as a CIC statement (400 `Unrecognised PDF format` otherwise); a CSV is recognised from the header (a saved profile, the CIC export, the standard format; 400 `Unrecognised CSV format` otherwise)."
       },
       "PreviewImportBodyDto": {
         "type": "object",
@@ -15781,7 +15782,7 @@
             "description": "Target account (checking or savings)."
           },
           "source": {
-            "description": "Omitted: recognised from the header (a saved profile, the CIC export, the standard format); 400 `Unrecognised CSV format` otherwise.",
+            "description": "Omitted: a PDF is read as a CIC statement (400 `Unrecognised PDF format` otherwise); a CSV is recognised from the header (a saved profile, the CIC export, the standard format; 400 `Unrecognised CSV format` otherwise).",
             "allOf": [
               {
                 "$ref": "#/components/schemas/ImportUploadSource"
@@ -15805,7 +15806,8 @@
           "cic_csv",
           "spreadsheet",
           "standard_csv",
-          "csv_profile"
+          "csv_profile",
+          "cic_pdf"
         ]
       },
       "ImportStatus": {

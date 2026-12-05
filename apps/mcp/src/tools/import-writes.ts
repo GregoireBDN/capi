@@ -215,6 +215,8 @@ function formatLabel(detail: ImportDetailDto): string {
   switch (detail.source) {
     case 'cic_csv':
       return 'export CIC'
+    case 'cic_pdf':
+      return 'relevé PDF CIC'
     case 'standard_csv':
       return 'format standard'
     case 'csv_profile':

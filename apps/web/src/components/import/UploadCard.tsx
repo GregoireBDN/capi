@@ -56,8 +56,13 @@ function accountLabel(
   return account.institution ? `${name} (${account.institution})` : name
 }
 
-function isCsv(file: File): boolean {
-  return /\.csv$/i.test(file.name) || file.type.includes('csv')
+/** A bank export (.csv) or a statement PDF (#790). */
+function isStatementFile(file: File): boolean {
+  return (
+    /\.(csv|pdf)$/i.test(file.name) ||
+    file.type.includes('csv') ||
+    file.type === 'application/pdf'
+  )
 }
 
 export function UploadCard({
@@ -127,8 +132,8 @@ export function UploadCard({
         return
       }
     }
-    if (!isCsv(file)) {
-      setError('Choisissez un fichier .csv exporté depuis votre banque.')
+    if (!isStatementFile(file)) {
+      setError('Choisissez un export .csv ou un relevé .pdf de votre banque.')
       return
     }
     if (file.size > MAX_FILE_BYTES) {
@@ -154,6 +159,7 @@ export function UploadCard({
           <FileDropzone
             onFile={send}
             title="Importer un relevé"
+            acceptPdf
             disabled={!accountId}
             busy={upload.isPending}
           >
