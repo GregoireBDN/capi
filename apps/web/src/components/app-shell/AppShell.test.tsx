@@ -249,7 +249,9 @@ describe('App shell sidebar (≥ md)', () => {
     const dot = await screen.findByTestId('nav-review-dot')
     expect(dot).toHaveClass('group-data-[collapsible=icon]:block')
     expect(dot.closest('li')).toContainElement(
-      screen.getByRole('link', { name: 'Mouvements' }),
+      within(sidebar() as HTMLElement).getByRole('link', {
+        name: 'Mouvements',
+      }),
     )
   })
 
@@ -352,13 +354,13 @@ describe('App shell sidebar (< md)', () => {
 
     const bar = screen.getByRole('navigation', { name: 'Navigation' })
     const links = within(bar).getAllByRole('link')
+    // Icons alone, each named for screen readers (2026-12-05).
     expect(links.map((link) => link.textContent)).toEqual([
       'Accueil',
-      expect.stringMatching(/^12/),
+      expect.stringMatching(/Mouvements$/),
       'Budget',
       'Menu',
     ])
-    expect(links[1]).toHaveTextContent(/Mouvements$/)
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/dashboard',
       '/spending',
@@ -371,7 +373,7 @@ describe('App shell sidebar (< md)', () => {
     ).toBeInTheDocument()
     // Accueil is current on the dashboard.
     expect(links[0]).toHaveAttribute('aria-current', 'page')
-    // The « À revoir » count sits on Mouvements.
+    // The « À revoir » count sits beside Mouvements' icon, off its arrows.
     expect(await within(links[1]).findByText('12')).toBeInTheDocument()
   })
 

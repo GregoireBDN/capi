@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import {
+  ChartPieIcon,
   ArrowRightLeftIcon,
   HouseIcon,
   LayoutGridIcon,
   PlusIcon,
-  TargetIcon,
 } from 'lucide-react'
 import { expect, within } from 'storybook/test'
 
@@ -19,7 +19,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'The phone’s navigation (#709, the owner’s « B · Le + au centre » in the look « C · Capsule flottante », the + « C1 · Dans la capsule »): refined after the App Store of iOS 26: a clear glass capsule (`glass-lens`) floating over the bottom of the page, which shows through it blurred, five equal places with 26px icons, the current one in primary on a soft pill sliding there on a spring, a count astride an icon, and the « + » a round solid key inside the capsule that turns into ✕ while its sheet is open. It clears the home indicator (`env(safe-area-inset-bottom)`); place it in a positioned box over the scrolling area. Pass router `Link`s with `asChild`.',
+          'The phone’s navigation (#709, the owner’s « B · Le + au centre » in the look « C · Capsule flottante », the + « C1 · Dans la capsule »): refined after the App Store of iOS 26: a clear glass capsule (`glass-lens`) floating over the bottom of the page, which shows through it blurred, five equal places with 26px icons and no names (screen readers only), the current one in primary on a soft pill sliding there on a spring, a count astride an icon, and the « + » a round solid key inside the capsule that turns into ✕ while its sheet is open. It clears the home indicator (`env(safe-area-inset-bottom)`); place it in a positioned box over the scrolling area. Pass router `Link`s with `asChild`.',
       },
     },
   },
@@ -50,7 +50,7 @@ function Bar({ count = 3 }: { count?: number }) {
           countLabel="opérations à revoir"
         />
         <TabBarAction icon={<PlusIcon />} label="Ajouter" />
-        <TabBarLink href="#" icon={<TargetIcon />} label="Budget" />
+        <TabBarLink href="#" icon={<ChartPieIcon />} label="Budget" />
         <TabBarLink href="#" icon={<LayoutGridIcon />} label="Menu" />
       </TabBar>
     </div>
@@ -89,7 +89,7 @@ export const Default: Story = {
   },
 }
 
-/** 320px, the narrowest phone: « Mouvements » whole. */
+/** 320px, the narrowest phone: icons alone, every place named for screen readers. */
 export const Narrowest: Story = {
   render: () => (
     <div className="w-[320px]">
@@ -97,12 +97,10 @@ export const Narrowest: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
-    const label = within(canvasElement).getByText('Mouvements')
-    const place = label.closest('li') as HTMLElement
-    const text = label.getBoundingClientRect()
-    const box = place.getBoundingClientRect()
-    await expect(text.left).toBeGreaterThanOrEqual(box.left - 0.5)
-    await expect(text.right).toBeLessThanOrEqual(box.right + 0.5)
+    const nav = within(canvasElement).getByRole('navigation')
+    await expect(
+      within(nav).getByRole('link', { name: /Mouvements/ }),
+    ).toBeInTheDocument()
   },
 }
 

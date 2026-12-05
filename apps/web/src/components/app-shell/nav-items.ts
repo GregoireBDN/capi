@@ -1,11 +1,11 @@
 import {
   ArrowRightLeftIcon,
+  ChartPieIcon,
   FileUpIcon,
   HouseIcon,
   LandmarkIcon,
   LayoutDashboardIcon,
   NotebookPenIcon,
-  TargetIcon,
   UsersRoundIcon,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -126,7 +126,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       {
         label: 'Budget',
         to: ROUTES.budget,
-        icon: TargetIcon,
+        icon: ChartPieIcon,
         alsoActiveOn: [ROUTES.subscriptions],
         tab: { label: 'Budget' },
       },
