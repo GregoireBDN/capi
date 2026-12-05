@@ -393,9 +393,9 @@ describe.skipIf(!process.env.DATABASE_URL)(
           isSubscription: true,
           isFixedCost: true,
         })
-        expect((await f.service.summary(TODAY)).debits.subscriptions.count).toBe(
-          1,
-        )
+        expect(
+          (await f.service.summary(TODAY)).debits.subscriptions.count,
+        ).toBe(1)
         // A detection run keeps the owner's choice.
         await f.service.detect(TODAY)
         expect((await f.service.list())[0].isSubscription).toBe(true)
@@ -406,7 +406,10 @@ describe.skipIf(!process.env.DATABASE_URL)(
           isFixedCost: false,
         })
         await expect(
-          f.service.update(item.id, { isSubscription: true, isFixedCost: false }),
+          f.service.update(item.id, {
+            isSubscription: true,
+            isFixedCost: false,
+          }),
         ).rejects.toBeInstanceOf(BadRequestException)
       })
     })

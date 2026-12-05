@@ -47,6 +47,7 @@ import {
   type RecurringTransaction,
   type SeriesStats,
   seriesKey,
+  seriesMerchantKey,
   STALE_PERIODS,
   type TransactionGroup,
   yearlyCostCents,
@@ -381,7 +382,9 @@ export class RecurringService {
               accountId: item.accountId,
               bookingDate: on,
               // The owner's amount when set (#767), else the latest charge.
-              amountCents: -(item.amountOverrideCents ?? item.latestAmountCents),
+              amountCents: -(
+                item.amountOverrideCents ?? item.latestAmountCents
+              ),
               rawLabel: item.name,
               merchant: item.name,
               kind: 'expense' as const,
@@ -411,9 +414,7 @@ export class RecurringService {
       }
       return created
     }
-    return executor
-      ? run(executor)
-      : this.db.transaction((tx) => run(tx))
+    return executor ? run(executor) : this.db.transaction((tx) => run(tx))
   }
 
   /**
@@ -588,9 +589,7 @@ export class RecurringService {
       changes.termMonths !== undefined ? changes.termMonths : item.termMonths
     if (dto.amountCents !== undefined) {
       if (dto.amountCents !== null && prepaid !== null) {
-        throw new BadRequestException(
-          'A prepaid item is priced by its payment',
-        )
+        throw new BadRequestException('A prepaid item is priced by its payment')
       }
       changes.amountCents = dto.amountCents
     }
@@ -706,7 +705,10 @@ export class RecurringService {
         transaction.rawLabel,
         transaction.amountCents,
       )
-      const merchantKey = (normalized.merchantKey ?? '').slice(0, 255)
+      // A payment intermediary's series is per amount (#773).
+      const merchantKey = (
+        seriesMerchantKey(transaction.rawLabel, transaction.amountCents) ?? ''
+      ).slice(0, 255)
       if (!merchantKey) {
         throw new BadRequestException('No merchant found in this label')
       }
@@ -986,8 +988,7 @@ export class RecurringService {
       )
     const candidates = rows.filter(
       (row) =>
-        normalizeLabel(row.rawLabel, row.amountCents).merchantKey ===
-        item.merchantKey,
+        seriesMerchantKey(row.rawLabel, row.amountCents) === item.merchantKey,
     )
     const renewals = matchRenewals(latest.date, item.termMonths, candidates)
     if (renewals.length > 0) {

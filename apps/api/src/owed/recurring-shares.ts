@@ -7,7 +7,7 @@ import {
   transactionSplitsTable,
   transactionsTable,
 } from '#/database/schema'
-import { normalizeLabel } from '#/imports/normalize/label'
+import { seriesMerchantKey } from '#/recurring/detect'
 import { recurringShareOf } from './shares'
 
 type Db = PostgresJsDatabase<typeof schema>
@@ -96,7 +96,7 @@ export async function applyRecurringShares(
     const values = charges
       .filter(
         (charge) =>
-          normalizeLabel(charge.rawLabel, charge.amountCents).merchantKey ===
+          seriesMerchantKey(charge.rawLabel, charge.amountCents) ===
           item.merchantKey,
       )
       .map((charge) => ({
