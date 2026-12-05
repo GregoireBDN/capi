@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { renderEmail } from '#/email/email.service'
 import { LOGO_CID } from '#/email/logo'
+import {
+  NOTICE_NOTIFICATION_KIND,
+  noticeMessage,
+  type NoticeFacts,
+} from '#/notifications/friend-notices.service'
 import { InvitationEmail } from './invitation'
 import { NotificationEmail } from './notification'
 import { ResetPasswordEmail } from './reset-password'
@@ -39,6 +44,34 @@ const TEMPLATES = {
     openUrl: `${APP_URL}/owed/00000000-0000-4000-8000-000000000001`,
     unsubscribeUrl: `${APP_URL}/ne-plus-recevoir?u=x&k=repayment_requested&t=y`,
   }),
+  // #580: what a linked friend did, in the words the API writes.
+  'friend-expenses': friendEmail({
+    kind: 'shared_expense_added',
+    claims: [
+      { title: 'Restaurant', bookedOn: '2026-11-19' },
+      { title: 'Courses', bookedOn: '2026-11-21' },
+    ],
+  }),
+  'friend-repaid': friendEmail({
+    kind: 'friend_repaid',
+    claims: [{ title: 'Cinéma', bookedOn: '2026-11-02', fullyRepaid: true }],
+  }),
+  'friend-link': friendEmail({ kind: 'link_requested', contactId: null }),
+}
+
+function friendEmail(facts: Partial<NoticeFacts> & Pick<NoticeFacts, 'kind'>) {
+  const message = noticeMessage({
+    name: 'Alex',
+    contactId: '00000000-0000-4000-8000-000000000001',
+    claims: [],
+    ...facts,
+  })
+  return NotificationEmail({
+    title: message.title,
+    lines: message.body ? message.body.split('\n') : [],
+    openUrl: `${APP_URL}${message.url}`,
+    unsubscribeUrl: `${APP_URL}/ne-plus-recevoir?u=x&k=${NOTICE_NOTIFICATION_KIND[facts.kind]}&t=y`,
+  })
 }
 
 describe.each(Object.entries(TEMPLATES))('%s', (name, element) => {
