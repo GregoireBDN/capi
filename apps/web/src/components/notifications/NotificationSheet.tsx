@@ -9,7 +9,7 @@ import {
   useIsMobile,
 } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
-import { LockIcon } from 'lucide-react'
+import { LockIcon, MinusIcon, PlusIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type {
   NotificationKindSettingDto,
@@ -19,8 +19,10 @@ import { SettingsIcon } from '#/components/settings/SettingsList'
 import {
   DAY_LETTERS,
   DAY_NAMES,
+  dayOfMonthLabel,
   FAMILIES,
   kindCopy,
+  LAST_DAY_OF_MONTH,
   minuteOf,
   timeValue,
 } from './kinds'
@@ -31,7 +33,9 @@ type Channel = NotificationKindSettingDto['channel']
 /**
  * One notification's sheet (#722): on or off, where it goes (Téléphone,
  * Email, Les deux), a reminder's time and days (« Noter ma journée »: only
- * if nothing was noted today, #723), and what it looks like on
+ * if nothing was noted today, #723; a monthly one's day, « Relevé à
+ * importer »'s delay, « Opérations à revoir »'s threshold, #724), and what
+ * it looks like on
  * the locked screen. Security: on, never on the phone alone. From the bottom
  * on a phone; every change is saved at once.
  */
@@ -141,38 +145,14 @@ function Detail({
             }}
             className="h-14 text-center text-3xl font-semibold tabular-nums"
           />
-          <div
-            role="group"
-            aria-label="Jours"
-            className="mt-3 grid grid-cols-7 gap-1.5"
-          >
-            {DAY_LETTERS.map((letter, i) => {
-              const bit = 1 << i
-              const on = (setting.remindDays! & bit) !== 0
-              // At least one day: the last one cannot be turned off.
-              const last = on && setting.remindDays === bit
-              return (
-                <button
-                  key={DAY_NAMES[i]}
-                  type="button"
-                  aria-label={DAY_NAMES[i]}
-                  aria-pressed={on}
-                  disabled={last}
-                  onClick={() =>
-                    onChange({ remindDays: setting.remindDays! ^ bit })
-                  }
-                  className={cn(
-                    'focus-visible:ring-ring/50 mx-auto flex size-[44px] items-center justify-center rounded-full text-sm font-semibold outline-none focus-visible:ring-[3px]',
-                    on
-                      ? 'bg-primary text-primary-foreground'
-                      : 'bg-muted text-foreground',
-                  )}
-                >
-                  <span className="cap-trim">{letter}</span>
-                </button>
-              )
-            })}
-          </div>
+          {setting.remindDayOfMonth === null ? (
+            <DayPicker setting={setting} onChange={onChange} />
+          ) : (
+            <DayOfMonth
+              day={setting.remindDayOfMonth}
+              onChange={(remindDayOfMonth) => onChange({ remindDayOfMonth })}
+            />
+          )}
           {setting.onlyIfNothingNoted !== null && (
             <label className="glass-card rounded-card mt-3 flex min-h-11 items-center gap-3 py-2 pr-3 pl-4">
               <span className="min-w-0 flex-1 text-sm text-pretty">
@@ -189,10 +169,143 @@ function Detail({
         </div>
       )}
 
+      {setting.staleAfterDays !== null && (
+        <div>
+          <Label>Quand le dernier relevé a plus de</Label>
+          <SegmentedControl<string>
+            aria-label="Délai"
+            fullWidth
+            value={String(setting.staleAfterDays)}
+            onValueChange={(value) =>
+              onChange({
+                staleAfterDays: STALE_AFTER_DAYS.find(
+                  (days) => String(days) === value,
+                ),
+              })
+            }
+          >
+            {STALE_AFTER_DAYS.map((days) => (
+              <SegmentedControlItem key={days} value={String(days)}>
+                {`${days} jours`}
+              </SegmentedControlItem>
+            ))}
+          </SegmentedControl>
+        </div>
+      )}
+
+      {setting.minCount !== null && (
+        <div>
+          <Label>À partir de</Label>
+          <SegmentedControl<string>
+            aria-label="À partir de"
+            fullWidth
+            value={String(setting.minCount)}
+            onValueChange={(value) =>
+              onChange({
+                minCount: MIN_COUNTS.find((count) => String(count) === value),
+              })
+            }
+          >
+            {MIN_COUNTS.map((count) => (
+              <SegmentedControlItem key={count} value={String(count)}>
+                {count === 1 ? '1 opération' : `${count} opérations`}
+              </SegmentedControlItem>
+            ))}
+          </SegmentedControl>
+        </div>
+      )}
+
       <div>
         <Label>Aperçu</Label>
         <NotificationPreview title={copy.title} body={copy.example} />
       </div>
+    </div>
+  )
+}
+
+/** « Relevé à importer »'s delays and « Opérations à revoir »'s thresholds (#724). */
+const STALE_AFTER_DAYS = [7, 14, 30] as const
+const MIN_COUNTS = [1, 10] as const
+
+/** A weekly reminder's days, at least one. */
+function DayPicker({
+  setting,
+  onChange,
+}: {
+  setting: NotificationKindSettingDto
+  onChange: (next: Partial<UpdateNotificationKindDto>) => void
+}) {
+  return (
+    <div
+      role="group"
+      aria-label="Jours"
+      className="mt-3 grid grid-cols-7 gap-1.5"
+    >
+      {DAY_LETTERS.map((letter, i) => {
+        const bit = 1 << i
+        const on = (setting.remindDays! & bit) !== 0
+        // At least one day: the last one cannot be turned off.
+        const last = on && setting.remindDays === bit
+        return (
+          <button
+            key={DAY_NAMES[i]}
+            type="button"
+            aria-label={DAY_NAMES[i]}
+            aria-pressed={on}
+            disabled={last}
+            onClick={() => onChange({ remindDays: setting.remindDays! ^ bit })}
+            className={cn(
+              'focus-visible:ring-ring/50 mx-auto flex size-[44px] items-center justify-center rounded-full text-sm font-semibold outline-none focus-visible:ring-[3px]',
+              on
+                ? 'bg-primary text-primary-foreground'
+                : 'bg-muted text-foreground',
+            )}
+          >
+            <span className="cap-trim">{letter}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** A monthly reminder's day, 1 to 28 (#724): − « le 3 du mois » +. */
+function DayOfMonth({
+  day,
+  onChange,
+}: {
+  day: number
+  onChange: (day: number) => void
+}) {
+  const step = (by: number) => onChange(day + by)
+  const button =
+    'focus-visible:ring-ring/50 bg-muted text-foreground flex size-[44px] shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-[3px] disabled:opacity-40'
+  return (
+    <div className="glass-card rounded-card mt-3 flex items-center gap-2 p-1.5">
+      <button
+        type="button"
+        aria-label="Jour précédent"
+        disabled={day <= 1}
+        onClick={() => step(-1)}
+        className={button}
+      >
+        <MinusIcon className="size-5" />
+      </button>
+      <span
+        aria-live="polite"
+        className="min-w-0 flex-1 text-center text-base font-semibold"
+      >
+        {dayOfMonthLabel(day).replace(/^l/, 'L')}
+      </span>
+      <button
+        type="button"
+        aria-label="Jour suivant"
+        disabled={day >= LAST_DAY_OF_MONTH}
+        onClick={() => step(1)}
+        className={button}
+      >
+        <PlusIcon className="size-5" />
+      </button>
     </div>
   )
 }

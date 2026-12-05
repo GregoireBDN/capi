@@ -7,7 +7,7 @@ import { OwedService } from '#/owed/owed.service'
 import { RecurringService } from '#/recurring/recurring.service'
 import { currentMonth, shiftMonth } from '../calendar'
 import { DashboardService } from '../dashboard.service'
-import { buildTodos } from './todos'
+import { buildTodos, type Todo } from './todos'
 import type { TodosDto } from './todos.dto'
 
 /**
@@ -24,6 +24,13 @@ export class TodosService {
   ) {}
 
   async todos(now: Date = new Date()): Promise<TodosDto> {
+    return this.list(now)
+  }
+
+  /** The same list, typed for the reminders (#724). */
+  async list(
+    now: Date = new Date(),
+  ): Promise<{ today: string; todos: Todo[] }> {
     const today = parisToday(now)
     const previousMonth = shiftMonth(currentMonth(now), -1)
     const [overview, previous, coverage, repayments, recurring] =
