@@ -122,6 +122,15 @@ describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
       insert into webauthn_credentials (user_id, credential_id, public_key, device_type, name)
       values (${friend}, 'credential-fictif-547', 'cle-fictive', 'singleDevice', 'Clé fictive')
     `)
+    // The friend's data key (#745), only wrapped.
+    await tx.execute(sql`
+      insert into user_keys (user_id, public_key, wrapped_private_key)
+      values (${friend}, 'cle-publique-fictive', 'uk:v1:iv:fictif')
+    `)
+    await tx.execute(sql`
+      insert into user_key_wrappers (user_id, kind, salt, kdf, wrapped_key)
+      values (${friend}, 'recovery', 'sel', 'hkdf-sha256', 'uk:v1:iv:fictif')
+    `)
     await tx.execute(sql`
       insert into invitations (user_id, invited_by, code_hash, expires_at, used_at)
       values (${friend}, ${admin}, repeat('b', 64), now() + interval '1 day', now())

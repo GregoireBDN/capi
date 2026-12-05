@@ -278,6 +278,9 @@ erDiagram
   users ||--o{ password_reset_tokens : "cascade"
   users ||--o{ email_verification_tokens : "cascade"
   users ||--o{ webauthn_credentials : "cascade"
+  users ||--o| user_keys : "cascade"
+  user_keys ||--o{ user_key_wrappers : "cascade"
+  webauthn_credentials ||--o| user_key_wrappers : "cascade"
   users |o--o{ webauthn_challenges : "cascade"
   users ||--o{ personal_access_tokens : "cascade"
   personal_access_tokens ||--o{ access_token_audit : "cascade"
@@ -346,7 +349,7 @@ These 13 tables are covered by [`docs/domain/auth-and-sessions.md`](../domain/au
 
 ### Access
 
-`users`, `refresh_tokens`, `password_reset_tokens`, `email_verification_tokens`, `webauthn_credentials`, `webauthn_challenges`, `personal_access_tokens`, `access_token_audit`, `oauth_clients`, `oauth_grants`, `oauth_authorization_codes`, `oauth_tokens`, `oauth_audit`, `invitations` (#546), `admin_audit` (#560, the admin's journal: ids only). Instance data, without owner: `database_accesses` (#743, the database access log: when, role, kind; read-only for `capi_app`, [privacy](../domain/privacy.md#the-operators-database-accesses-743)).
+`users`, `refresh_tokens`, `password_reset_tokens`, `email_verification_tokens`, `webauthn_credentials`, `webauthn_challenges`, `personal_access_tokens`, `access_token_audit`, `oauth_clients`, `oauth_grants`, `oauth_authorization_codes`, `oauth_tokens`, `oauth_audit`, `invitations` (#546), `user_keys` and `user_key_wrappers` (#745, each user's data key, only wrapped: [data key](../domain/data-key.md)), `admin_audit` (#560, the admin's journal: ids only). Instance data, without owner: `database_accesses` (#743, the database access log: when, role, kind; read-only for `capi_app`, [privacy](../domain/privacy.md#the-operators-database-accesses-743)).
 
 ## 4. Stored, derived, or both
 
