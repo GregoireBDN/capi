@@ -1,5 +1,5 @@
 {
-  "id": "cab01a7d-ab25-4f34-a12c-09cda43651fc",
+  "id": "095fecdd-01e7-40bb-b557-27c4a2f9730d",
   "prevId": "b0f86562-0c6f-4166-bf75-854365e5c5ea",
   "version": "7",
   "dialect": "postgresql",
@@ -304,101 +304,6 @@
       },
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.password_sign_in_attempts": {
-      "name": "password_sign_in_attempts",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "email_key": {
-          "name": "email_key",
-          "type": "varchar(64)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "attempts": {
-          "name": "attempts",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "last_attempt_at": {
-          "name": "last_attempt_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "blocked_until": {
-          "name": "blocked_until",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "password_sign_in_attempts_last_attempt_at_idx": {
-          "name": "password_sign_in_attempts_last_attempt_at_idx",
-          "columns": [
-            {
-              "expression": "last_attempt_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "password_sign_in_attempts_email_key_unique": {
-          "name": "password_sign_in_attempts_email_key_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "email_key"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "password_sign_in_attempts_counted": {
-          "name": "password_sign_in_attempts_counted",
-          "value": "\"password_sign_in_attempts\".\"attempts\" > 0"
-        },
-        "password_sign_in_attempts_email_key_hashed": {
-          "name": "password_sign_in_attempts_email_key_hashed",
-          "value": "\"password_sign_in_attempts\".\"email_key\" ~ '^[0-9a-f]{64}$'"
-        },
-        "password_sign_in_attempts_block_after_attempt": {
-          "name": "password_sign_in_attempts_block_after_attempt",
-          "value": "\"password_sign_in_attempts\".\"blocked_until\" IS NULL OR \"password_sign_in_attempts\".\"blocked_until\" > \"password_sign_in_attempts\".\"last_attempt_at\""
-        }
-      },
       "isRLSEnabled": false
     },
     "public.refresh_tokens": {
@@ -3515,6 +3420,13 @@
           "primaryKey": false,
           "notNull": true
         },
+        "is_subscription": {
+          "name": "is_subscription",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "cadence": {
           "name": "cadence",
           "type": "recurring_cadence",
@@ -3547,6 +3459,12 @@
           "type": "real",
           "primaryKey": false,
           "notNull": true
+        },
+        "amount_cents": {
+          "name": "amount_cents",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
         },
         "last_seen_date": {
           "name": "last_seen_date",
@@ -3732,6 +3650,18 @@
         "recurring_items_term_months_range": {
           "name": "recurring_items_term_months_range",
           "value": "\"recurring_items\".\"term_months\" is null or (\"recurring_items\".\"term_months\" >= 2 and \"recurring_items\".\"term_months\" <= 60)"
+        },
+        "recurring_items_subscription_is_fixed_cost": {
+          "name": "recurring_items_subscription_is_fixed_cost",
+          "value": "not \"recurring_items\".\"is_subscription\" or \"recurring_items\".\"is_fixed_cost\""
+        },
+        "recurring_items_amount_positive": {
+          "name": "recurring_items_amount_positive",
+          "value": "\"recurring_items\".\"amount_cents\" is null or \"recurring_items\".\"amount_cents\" > 0"
+        },
+        "recurring_items_amount_not_prepaid": {
+          "name": "recurring_items_amount_not_prepaid",
+          "value": "\"recurring_items\".\"amount_cents\" is null or \"recurring_items\".\"term_months\" is null"
         },
         "recurring_items_share_complete": {
           "name": "recurring_items_share_complete",

@@ -24,6 +24,8 @@ import {
 
 interface RecurringListProps {
   title: string
+  /** The section's colour (#767), a disc before its title. */
+  color?: string
   items: RecurringItemDto[]
   /** The page's biggest monthly cost, so every section's bars compare. */
   maxMonthlyCents?: number
@@ -197,6 +199,7 @@ export function monthlyShare(item: RecurringItemDto) {
  */
 export function RecurringList({
   title,
+  color,
   items,
   today,
   onEdit,
@@ -217,7 +220,17 @@ export function RecurringList({
   return (
     <section aria-labelledby={headingId} className="space-y-2">
       <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-        <h3 id={headingId} className="font-semibold break-normal">
+        <h3
+          id={headingId}
+          className="flex items-center gap-2 font-semibold break-normal"
+        >
+          {color && (
+            <span
+              aria-hidden="true"
+              className="size-3 shrink-0 rounded-full"
+              style={{ backgroundColor: color }}
+            />
+          )}
           {title}
         </h3>
         <span className="text-muted-foreground ml-auto shrink-0 text-sm whitespace-nowrap tabular-nums">

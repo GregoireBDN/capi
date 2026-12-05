@@ -134,6 +134,27 @@ export class UpdateRecurringItemDto {
   isFixedCost?: boolean
 
   @ApiPropertyOptional({
+    type: Boolean,
+    description:
+      'Shown in « Abonnements » (#767). True also makes it a fixed cost; `isFixedCost: false` clears it.',
+  })
+  @ValidateIf((_o: object, value: unknown) => value !== undefined)
+  @IsBoolean()
+  isSubscription?: boolean
+
+  @ApiPropertyOptional({
+    type: 'integer',
+    nullable: true,
+    description:
+      'The owner\'s amount per charge in positive cents (#767), used instead of the detected one; null follows the detection. 400 on a prepaid item.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(100_000_000_00)
+  amountCents?: number | null
+
+  @ApiPropertyOptional({
     ...CADENCE_DOC,
     nullable: true,
     description: 'Cadence used instead of the detected one; null = detected.',
@@ -329,7 +350,8 @@ export class RecurringItemDto {
 
   @ApiProperty({
     type: Boolean,
-    description: 'Filed under the `subscriptions` category.',
+    description:
+      'Shown in « Abonnements » (#767): set from the `subscriptions` category when created, then the owner\'s.',
   })
   isSubscription!: boolean
 
@@ -351,9 +373,24 @@ export class RecurringItemDto {
   @ApiProperty({
     type: 'integer',
     description:
-      'Positive cents: current price (fixed) or median of the recent amounts (variable).',
+      'Positive cents: the owner\'s amount (#767), else the current price (fixed) or median of the recent amounts (variable).',
   })
   typicalAmountCents!: number
+
+  @ApiProperty({
+    type: 'integer',
+    nullable: true,
+    description:
+      'The owner\'s amount per charge (#767), which `typicalAmountCents` then is; null when it follows the detection.',
+  })
+  amountOverrideCents!: number | null
+
+  @ApiProperty({
+    type: 'integer',
+    description:
+      'Detected amount per charge (the latest payment for a prepaid item), shown beside the owner\'s.',
+  })
+  detectedAmountCents!: number
 
   @ApiProperty({ type: 'integer', description: 'Latest occurrence.' })
   latestAmountCents!: number

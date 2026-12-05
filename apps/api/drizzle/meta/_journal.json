@@ -558,8 +558,15 @@
     {
       "idx": 79,
       "version": "7",
-      "when": 1796455522699,
-      "tag": "0079_password_sign_in_attempts",
+      "when": 1796455193871,
+      "tag": "0079_recurring_owner_section_and_amount",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1796456161840,
+      "tag": "0080_password_sign_in_attempts",
       "breakpoints": true
     }
   ]
