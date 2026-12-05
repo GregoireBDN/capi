@@ -264,3 +264,29 @@ export function SettingsInfoRow({
     </li>
   )
 }
+
+/**
+ * A row with a label and its field or value (Compte): the label above, the
+ * value under it on the full width of a narrow card, side by side from the
+ * `@md` container width (a computer). Needs an `@container` ancestor.
+ */
+export function SettingsFieldRow({
+  label,
+  htmlFor,
+  children,
+}: {
+  label: string
+  /** The field's id, when the value is a field. */
+  htmlFor?: string
+  children: ReactNode
+}) {
+  const Label = htmlFor ? 'label' : 'span'
+  return (
+    <li className="flex min-h-14 flex-col justify-center gap-1 px-3 py-2 text-sm @md:flex-row @md:items-center @md:gap-3">
+      <Label htmlFor={htmlFor} className="shrink-0 font-medium @md:w-16">
+        {label}
+      </Label>
+      {children}
+    </li>
+  )
+}

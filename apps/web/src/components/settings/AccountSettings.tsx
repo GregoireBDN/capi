@@ -5,7 +5,7 @@ import { profileControllerUpdate } from '#/api'
 import type { UserDto } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell/PageHeader'
 import { useAuth } from '#/lib/auth-context'
-import { SettingsGroup } from './SettingsList'
+import { SettingsFieldRow, SettingsGroup } from './SettingsList'
 
 const MAX_NAME_LENGTH = 255
 
@@ -19,7 +19,8 @@ const memberSinceFormat = new Intl.DateTimeFormat('fr-FR', {
 /**
  * Compte (#300): the name edited in place and saved when the field is left
  * (or on Enter), with a toast offering « Annuler »; the email as text (it
- * cannot be changed); the sign-up date as one line.
+ * cannot be changed); the sign-up date as one line. On the phone each label
+ * sits above its value, so the email keeps one line.
  */
 export function AccountSettings({ user }: { user: UserDto }) {
   const { refresh } = useAuth()
@@ -72,10 +73,7 @@ export function AccountSettings({ user }: { user: UserDto }) {
 
       <div className="space-y-2">
         <SettingsGroup>
-          <li className="flex min-h-14 items-center gap-3 px-3 py-1.5 text-sm">
-            <label htmlFor={nameId} className="w-16 shrink-0 font-medium">
-              Nom
-            </label>
+          <SettingsFieldRow label="Nom" htmlFor={nameId}>
             <Input
               id={nameId}
               type="text"
@@ -102,11 +100,10 @@ export function AccountSettings({ user }: { user: UserDto }) {
               }}
               className="min-w-0 flex-1"
             />
-          </li>
-          <li className="flex min-h-14 items-center gap-3 px-3 py-2 text-sm">
-            <span className="w-16 shrink-0 font-medium">Email</span>
+          </SettingsFieldRow>
+          <SettingsFieldRow label="Email">
             <EmailText email={user.email} />
-          </li>
+          </SettingsFieldRow>
         </SettingsGroup>
         {error && (
           <p
