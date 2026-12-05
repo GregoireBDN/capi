@@ -143,34 +143,29 @@ function EnvelopeList({
     )
   }
   return (
-    // Three tiles a row, two on a 320px phone: a third left each one
-    // narrower than « 1 234 € » or « Courses » (#684).
-    <div className="@container">
-      <ul
-        className="grid grid-cols-2 gap-2 px-1 pt-1 @[270px]:grid-cols-3"
-        aria-label="Budgets suivis du mois"
-      >
-        {data.items.map((item) => (
-          <EnvelopeTile
-            key={item.categoryId}
-            item={item}
-            live={data.current}
-            onAdd={() => onAdd(item.categoryId)}
-          />
-        ))}
-      </ul>
-    </div>
+    // One row per budget (owner's « A · Lignes », 2026-12-05): three tiles
+    // a row hyphenated long names over three lines on a phone.
+    <ul className="space-y-1 px-2 pt-1" aria-label="Budgets suivis du mois">
+      {data.items.map((item) => (
+        <EnvelopeRow
+          key={item.categoryId}
+          item={item}
+          live={data.current}
+          onAdd={() => onAdd(item.categoryId)}
+        />
+      ))}
+    </ul>
   )
 }
 
 /**
- * One tracked budget as a tile (#495, the owner's « B. Tuiles « + » »): its
- * category icon in a ring of what's left (red once over), what's left under
- * it (« −12 € » once over, in the warning tone when ahead of the pace), its
- * name, and a filled « + » on the corner: the whole tile is the button that
- * notes an expense in it, and says so.
+ * One tracked budget as a row, like the shared budgets' rows under it: its
+ * category icon with a filled « + », its name, what's left (« −12 € » once
+ * over, in the warning tone when ahead of the pace) and a bar of what's left
+ * (red once over). The whole row is the button that notes an expense in it
+ * (owner's « Appuyer = ajouter », #495).
  */
-function EnvelopeTile({
+function EnvelopeRow({
   item,
   live,
   onAdd,
@@ -187,7 +182,7 @@ function EnvelopeTile({
       : 0
   const ratio = item.targetCents > 0 ? item.spentCents / item.targetCents : 0
   const ahead = !over && item.aheadOfPace
-  const ringColor = over
+  const barColor = over
     ? 'var(--chart-over)'
     : ratio >= WARNING_THRESHOLD
       ? 'var(--chart-warning)'
@@ -198,81 +193,52 @@ function EnvelopeTile({
         type="button"
         aria-label={`Ajouter une dépense ${item.name}`}
         onClick={onAdd}
-        className="bg-muted/50 hover:bg-muted focus-visible:ring-ring/50 relative flex h-full w-full min-w-0 flex-col items-center gap-1 rounded-2xl px-1 pt-2.5 pb-2 text-center outline-none focus-visible:ring-[3px]"
+        className="hover:bg-muted/50 focus-visible:ring-ring/50 flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-xl p-2 text-left outline-none focus-visible:ring-[3px]"
       >
-        <span
-          role="meter"
-          aria-label={item.name}
-          aria-valuemin={0}
-          aria-valuemax={item.targetCents}
-          aria-valuenow={item.spentCents}
-          aria-valuetext={`${formatBudgetAmount(item.spentCents)} sur ${formatBudgetAmount(item.targetCents)}, ${over ? `dépassé de ${formatBudgetAmount(-item.remainingCents)}` : `reste ${formatBudgetAmount(item.remainingCents)}`}${live ? `, rythme du mois : ${formatBudgetAmount(item.paceCents)}` : ''}${ahead ? ', en avance sur le rythme' : ''}`}
-          className="relative grid size-[56px] place-items-center"
-        >
-          <Ring ratio={over ? 1 : left} color={ringColor} />
+        <span aria-hidden className="relative shrink-0">
           <CategoryIcon
             icon={item.icon}
             color={item.color}
-            className="size-[40px] rounded-full [&_svg]:size-[20px]"
+            className="size-[36px] rounded-full [&_svg]:size-[18px]"
           />
+          <span className="bg-primary text-primary-foreground ring-card absolute -right-1.5 -bottom-1.5 grid size-[18px] place-items-center rounded-full ring-2">
+            <PlusIcon className="size-[10px]" strokeWidth={3.5} />
+          </span>
         </span>
-        <span
-          className={cn(
-            'text-sm font-bold whitespace-nowrap tabular-nums',
-            over && 'text-chart-delta-bad',
-            ahead && 'text-amber-700 dark:text-amber-300',
-          )}
-        >
-          {over
-            ? `−${formatWholeEuros(-item.remainingCents)}`
-            : formatWholeEuros(item.remainingCents)}
-        </span>
-        <span className="text-muted-foreground line-clamp-3 max-w-full text-xs leading-tight hyphens-auto wrap-anywhere">
-          {item.name}
-        </span>
-        <span
-          aria-hidden
-          className="bg-primary text-primary-foreground absolute top-1.5 right-1.5 grid size-[24px] place-items-center rounded-full shadow-sm"
-        >
-          <PlusIcon className="size-[14px]" strokeWidth={3} />
+        <span className="block min-w-0 flex-1 space-y-1.5">
+          <span className="flex w-full items-baseline gap-2 text-sm">
+            <span className="min-w-0 flex-1 truncate">{item.name}</span>
+            <span
+              className={cn(
+                'shrink-0 font-bold whitespace-nowrap tabular-nums',
+                over && 'text-chart-delta-bad',
+                ahead && 'text-amber-700 dark:text-amber-300',
+              )}
+            >
+              {over
+                ? `−${formatWholeEuros(-item.remainingCents)}`
+                : formatWholeEuros(item.remainingCents)}
+            </span>
+          </span>
+          <span
+            role="meter"
+            aria-label={item.name}
+            aria-valuemin={0}
+            aria-valuemax={item.targetCents}
+            aria-valuenow={item.spentCents}
+            aria-valuetext={`${formatBudgetAmount(item.spentCents)} sur ${formatBudgetAmount(item.targetCents)}, ${over ? `dépassé de ${formatBudgetAmount(-item.remainingCents)}` : `reste ${formatBudgetAmount(item.remainingCents)}`}${live ? `, rythme du mois : ${formatBudgetAmount(item.paceCents)}` : ''}${ahead ? ', en avance sur le rythme' : ''}`}
+            className="bg-muted block h-1.5 overflow-hidden rounded-full"
+          >
+            <span
+              className="block h-full rounded-full"
+              style={{
+                width: `${(over ? 1 : left) * 100}%`,
+                background: barColor,
+              }}
+            />
+          </span>
         </span>
       </button>
     </li>
-  )
-}
-
-/** A ring filled to `ratio` from the top, clockwise, on the muted track. */
-function Ring({ ratio, color }: { ratio: number; color: string }) {
-  const size = 56
-  const stroke = 5
-  const r = (size - stroke) / 2
-  const c = 2 * Math.PI * r
-  return (
-    <svg
-      aria-hidden
-      viewBox={`0 0 ${size} ${size}`}
-      className="absolute inset-0 size-full -rotate-90"
-    >
-      <circle
-        cx={size / 2}
-        cy={size / 2}
-        r={r}
-        fill="none"
-        stroke="var(--muted)"
-        strokeWidth={stroke}
-      />
-      {ratio > 0 && (
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          stroke={color}
-          strokeWidth={stroke}
-          strokeLinecap="round"
-          strokeDasharray={`${c * Math.min(ratio, 1)} ${c}`}
-        />
-      )}
-    </svg>
   )
 }
