@@ -1,4 +1,4 @@
-import { Badge, cn } from '@capi/ui'
+import { cn } from '@capi/ui'
 import {
   BanIcon,
   RefreshCwIcon,
@@ -127,29 +127,6 @@ function RowSignals({
         </span>
       )}
     </span>
-  )
-}
-
-/** Warning badge of a charge booked on or after the end date. */
-export function ChargedAfterEndBadge({
-  item,
-  today,
-}: {
-  item: RecurringItemDto
-  today: string
-}) {
-  const label = formatChargedAfterEnd(item, today)
-  if (!label) return null
-  return (
-    <Badge
-      variant="warning"
-      outline
-      // Long: wraps on narrow phones rather than being clipped.
-      className="h-auto min-h-5 max-w-full shrink rounded-lg py-0.5 text-left whitespace-normal"
-    >
-      <TriangleAlertIcon aria-hidden="true" />
-      {label}
-    </Badge>
   )
 }
 

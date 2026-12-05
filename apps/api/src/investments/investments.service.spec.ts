@@ -135,6 +135,24 @@ describe.skipIf(!process.env.DATABASE_URL)(
       })
     })
 
+    it('takes a balance below zero on a cash account only (#775)', async () => {
+      await inRollback(async ({ investments, account }) => {
+        const checking = await account('checking')
+        expect(
+          await investments.upsert(
+            checking,
+            '2026-10-31',
+            { valueCents: -120_00 },
+            NOW,
+          ),
+        ).toMatchObject({ valueCents: -120_00 })
+        const pea = await account('brokerage')
+        await expect(
+          investments.upsert(pea, '2026-10-31', { valueCents: -1 }, NOW),
+        ).rejects.toThrow(BadRequestException)
+      })
+    })
+
     it('never types, replaces or deletes a crypto account’s values (#366)', async () => {
       await inRollback(async ({ tx, investments, account }) => {
         const crypto = await account('crypto')

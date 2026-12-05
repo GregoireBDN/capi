@@ -77,6 +77,7 @@ const account = (
   balanceDate: null,
   dataUntil: null,
   stale: false,
+  balanceOnly: false,
 })
 const checking = account(
   '10000000-0000-4000-8000-000000000001',

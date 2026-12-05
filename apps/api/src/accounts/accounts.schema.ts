@@ -8,6 +8,7 @@ import {
 } from '#/database/schema/domain-enums'
 import {
   bigint,
+  boolean,
   check,
   date,
   index,
@@ -86,6 +87,13 @@ export const accountsTable = pgTable(
      * that take an invested base only.
      */
     openedOn: date('opened_on', { mode: 'string' }),
+    /**
+     * « Solde seul » (#775): a checking or savings account followed by the
+     * balances typed by hand (`balance_snapshots`) instead of imports. It
+     * takes no import, is not projected by the forecast and is reminded in
+     * « À faire » once its balance is a month old.
+     */
+    balanceOnly: boolean('balance_only').notNull().default(false),
   },
   (t) => [
     check(
@@ -118,6 +126,11 @@ export const accountsTable = pgTable(
     check(
       'accounts_opened_on_type',
       sql`${t.openedOn} IS NULL OR ${t.type}::text IN ('brokerage', 'securities', 'life_insurance', 'employee_savings')`,
+    ),
+    // « Solde seul » is a way to follow a bank account only (#775).
+    check(
+      'accounts_balance_only_bank',
+      sql`NOT ${t.balanceOnly} OR ${t.type}::text IN ('checking', 'savings')`,
     ),
   ],
 )

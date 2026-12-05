@@ -32,7 +32,10 @@ import { contactsQuery, owedSummaryQuery } from '#/components/owed/queries'
 import { ShareFields } from '#/components/owed/ShareScreen'
 import { EnvelopeScreen } from '#/components/envelopes/EnvelopeScreen'
 import { envelopesQuery } from '#/components/envelopes/queries'
-import { PrepaidScreen } from '#/components/subscriptions/PrepaidScreen'
+import {
+  FollowScreen,
+  followLabel,
+} from '#/components/subscriptions/FollowScreen'
 import { formatCents } from '#/lib/money'
 import { accountsQuery, categoriesQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
@@ -80,7 +83,7 @@ export function detourTitle(detour: EditDetour, item: TransactionDto): string {
     case 'split':
       return 'Répartir'
     case 'prepaid':
-      return 'Abonnement prépayé'
+      return 'Abonnement'
     case 'envelope':
       return 'Enveloppe'
   }
@@ -257,15 +260,20 @@ export function EditOptionRows({
       <SettingRow
         key="prepaid"
         icon={CalendarClockIcon}
-        // Short: « 24 mois » stays whole beside it on a phone.
-        label="Prépayé"
+        // « Revient » or « Payé d'avance » (#784); short values, so they
+        // stay whole beside the label on a phone.
+        label="Abonnement"
         value={
-          draft.prepaidTermMonths
-            ? `${draft.prepaidTermMonths} mois`
-            : // Not prepaid: the term #439 suggests, until one is chosen.
-              !saved.prepaidItemId && saved.prepaidSuggestion
-              ? `${saved.prepaidSuggestion.termMonths} mois ?`
-              : 'Non'
+          // Not followed: the term #439 suggests, until one is chosen.
+          !draft.prepaidTermMonths &&
+          !draft.recurringCadence &&
+          !saved.prepaidItemId &&
+          saved.prepaidSuggestion
+            ? `${saved.prepaidSuggestion.termMonths} mois ?`
+            : followLabel({
+                cadence: draft.recurringCadence,
+                termMonths: draft.prepaidTermMonths,
+              })
         }
         onClick={() => onOpen('prepaid')}
       />
@@ -419,11 +427,18 @@ export function EditDetourScreen({
       )
     case 'prepaid':
       return (
-        <PrepaidScreen
+        <FollowScreen
           item={item}
-          value={draft.prepaidTermMonths}
-          onChange={(prepaidTermMonths) => {
-            onDraftChange({ ...draft, prepaidTermMonths })
+          value={{
+            cadence: draft.recurringCadence,
+            termMonths: draft.prepaidTermMonths,
+          }}
+          onChange={({ cadence, termMonths }) => {
+            onDraftChange({
+              ...draft,
+              recurringCadence: cadence,
+              prepaidTermMonths: termMonths,
+            })
             onDone()
           }}
         />

@@ -1,5 +1,6 @@
 import type {
   CategoryDto,
+  FollowCadence,
   MoneyDirection,
   SaveTransactionEditDto,
   TransactionDto,
@@ -106,6 +107,8 @@ export interface EditDraft {
   share: ShareDraft
   /** The prepaid term of the item it pays (#314), null when none. */
   prepaidTermMonths: number | null
+  /** How often the series it belongs to comes back (#784), null when not followed. */
+  recurringCadence: FollowCadence | null
   repayment: RepaymentDraft
   /** « Rétablir les valeurs de la banque » of a row corrected before #398. */
   restoreBank: boolean
@@ -135,6 +138,12 @@ export function fieldsOf(item: TransactionDto): EditFields {
   }
 }
 
+/** The cadence the expense's series is followed at (#784), if any. */
+export function followedCadence(item: TransactionDto): FollowCadence | null {
+  const cadence = item.recurringItem?.cadence
+  return cadence === 'monthly' || cadence === 'weekly' ? cadence : null
+}
+
 /** A transaction's options as the editor opens them: nothing changed. */
 export function editDraftOf(item: TransactionDto): EditDraft {
   return {
@@ -145,6 +154,7 @@ export function editDraftOf(item: TransactionDto): EditDraft {
     })),
     share: shareDraftOf(item),
     prepaidTermMonths: item.prepaidItemId ? item.prepaidTermMonths : null,
+    recurringCadence: followedCadence(item),
     repayment: { unlink: [], link: null },
     restoreBank: false,
     envelope: item.envelopeId
@@ -282,6 +292,9 @@ export function editBody({
   if (draft.prepaidTermMonths !== initial.prepaidTermMonths) {
     body.prepaidTermMonths = draft.prepaidTermMonths
   }
+  if (draft.recurringCadence !== initial.recurringCadence) {
+    body.recurringCadence = draft.recurringCadence
+  }
 
   const { unlink, link } = draft.repayment
   if (unlink.length > 0 || link) {
@@ -347,6 +360,8 @@ export function undoBody(
   ) {
     return null
   }
+  // Following a series created or confirmed its item: no way back here.
+  if (edit.recurringCadence && followedCadence(previous) === null) return null
   const undo: SaveTransactionEditDto = {}
 
   if (edit.manual) {
@@ -401,6 +416,9 @@ export function undoBody(
 
   if (edit.prepaidTermMonths !== undefined) {
     undo.prepaidTermMonths = previous.prepaidTermMonths
+  }
+  if (edit.recurringCadence !== undefined) {
+    undo.recurringCadence = followedCadence(previous)
   }
 
   if (edit.envelope !== undefined) {

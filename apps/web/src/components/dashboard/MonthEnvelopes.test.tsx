@@ -884,6 +884,7 @@ describe('ManualTransactionSheet (editing)', () => {
     expectedOn: null,
     prepaidItemId: null,
     prepaidTermMonths: null,
+    recurringItem: null,
     envelopeId: null,
     envelopeAmountCents: null,
     originalAmountCents: null,
@@ -1016,12 +1017,12 @@ describe('ManualTransactionSheet (editing)', () => {
     const { onOpenChange, actions } = renderSheet()
     const dialog = await screen.findByRole('dialog')
 
-    // Prépayé (#314): a tap chooses a term, back to the options, unsaved.
-    await user.click(within(dialog).getByRole('button', { name: /^Prépayé/ }))
+    // Abonnement › Payé d’avance (#314, #784): a tap chooses a term, back to the options, unsaved.
+    await user.click(within(dialog).getByRole('button', { name: /^Abonnement/ }))
     await user.click(within(dialog).getByRole('radio', { name: /^12 mois/ }))
     expect(currentStep(dialog)).toMatch(/^4\./)
     expect(
-      within(dialog).getByRole('button', { name: /^Prépayé/ }),
+      within(dialog).getByRole('button', { name: /^Abonnement/ }),
     ).toHaveTextContent('12 mois')
     await user.type(within(dialog).getByLabelText('Note'), 'Abonnement')
     expect(
@@ -1112,7 +1113,7 @@ describe('ManualTransactionSheet (editing)', () => {
     )
     expect(currentStep(dialog)).toMatch(/^4\./)
     expect(
-      within(dialog).getByRole('button', { name: /^Prépayé/ }),
+      within(dialog).getByRole('button', { name: /^Abonnement/ }),
     ).toBeInTheDocument()
   })
 

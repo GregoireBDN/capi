@@ -56,6 +56,7 @@ import { ROUTES } from '#/lib/routes'
 import { accountBackLink } from './account-origin'
 import type { AccountSearch } from './account-origin'
 import { AccountEditor } from './AccountEditor'
+import { BalanceOnlyAccount } from './BalanceOnlyAccount'
 import { CashAccount } from './CashAccount'
 import { todayInParis } from './dates'
 import { InvestedSheet } from './InvestedSheet'
@@ -264,6 +265,8 @@ export function AccountDetailPage({
   const wallet = crypto && current.cryptoSource === 'wallet'
   // A meal-voucher card: entered by hand, its entries first (#298).
   const mealVoucher = current.type === 'meal_voucher'
+  // « Solde seul » (#775): followed by its typed balances, no import.
+  const balanceOnly = current.balanceOnly
   const openAdd = () => setEditor({ open: true })
   // The chart's contributions: from the linked transfers when they make them.
   const chartSnapshots = data.snapshots.map((snapshot, i) => ({
@@ -293,7 +296,11 @@ export function AccountDetailPage({
   const valueHistory = crypto
     ? null
     : valueHistoryDetail({
-        kind: investment || mealVoucher ? 'values' : 'statements',
+        kind: balanceOnly
+          ? 'balances'
+          : investment || mealVoucher
+            ? 'values'
+            : 'statements',
         snapshots: data.snapshots,
         withContributions: investment,
         invested: investment
@@ -377,29 +384,38 @@ export function AccountDetailPage({
                   : []),
                 paste('Coller un historique'),
               ]
-            : [
-                {
-                  label: 'Importer un relevé',
-                  icon: <FileUpIcon />,
-                  primary: true,
-                  onSelect: openImport,
-                },
-                {
-                  label: 'Ajouter une dépense',
-                  icon: <ReceiptIcon />,
-                  onSelect: () => setAddKind('expense'),
-                },
-                {
-                  label: 'Ajouter un revenu',
-                  icon: <BanknoteIcon />,
-                  onSelect: () => setAddKind('income'),
-                },
-                {
-                  label: 'Ajouter un virement',
-                  icon: <ArrowDownUpIcon />,
-                  onSelect: () => setAddKind('transfer'),
-                },
-              ]
+            : balanceOnly
+              ? [
+                  {
+                    label: 'Mettre à jour le solde',
+                    icon: <PencilLineIcon />,
+                    primary: true,
+                    onSelect: openAdd,
+                  },
+                ]
+              : [
+                  {
+                    label: 'Importer un relevé',
+                    icon: <FileUpIcon />,
+                    primary: true,
+                    onSelect: openImport,
+                  },
+                  {
+                    label: 'Ajouter une dépense',
+                    icon: <ReceiptIcon />,
+                    onSelect: () => setAddKind('expense'),
+                  },
+                  {
+                    label: 'Ajouter un revenu',
+                    icon: <BanknoteIcon />,
+                    onSelect: () => setAddKind('income'),
+                  },
+                  {
+                    label: 'Ajouter un virement',
+                    icon: <ArrowDownUpIcon />,
+                    onSelect: () => setAddKind('transfer'),
+                  },
+                ]
 
   // A wallet (#294): its value, holdings by asset, evolution, then its keys
   // and tokens; its values come from the chain, so none is added by hand.
@@ -529,6 +545,15 @@ export function AccountDetailPage({
             )}
           </Empty>
         )
+      ) : balanceOnly ? (
+        <BalanceOnlyAccount
+          account={current}
+          snapshots={data.snapshots}
+          writable={writable}
+          today={today}
+          onUpdate={openAdd}
+          details={[valueHistory]}
+        />
       ) : (
         <CashAccount
           account={current}
@@ -578,6 +603,7 @@ export function AccountDetailPage({
               accountId={current.id}
               today={today}
               withContributions={investment}
+              balance={balanceOnly}
               snapshot={editor.open ? editor.snapshot : undefined}
               // A new value carries the invested amount only while it is
               // typed on the values: a base counts from its own day (#360).

@@ -1,5 +1,5 @@
 {
-  "id": "3d979466-1c7c-49b9-a8a8-87b7f751a726",
+  "id": "1f80ed1e-2b2b-4012-bbb1-2a7835a66ba2",
   "prevId": "bae0a259-8b34-4676-8ebd-e3e3ab529ab3",
   "version": "7",
   "dialect": "postgresql",
@@ -316,101 +316,6 @@
       },
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.password_sign_in_attempts": {
-      "name": "password_sign_in_attempts",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "email_key": {
-          "name": "email_key",
-          "type": "varchar(64)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "attempts": {
-          "name": "attempts",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "last_attempt_at": {
-          "name": "last_attempt_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "blocked_until": {
-          "name": "blocked_until",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "password_sign_in_attempts_last_attempt_at_idx": {
-          "name": "password_sign_in_attempts_last_attempt_at_idx",
-          "columns": [
-            {
-              "expression": "last_attempt_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "password_sign_in_attempts_email_key_unique": {
-          "name": "password_sign_in_attempts_email_key_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "email_key"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "password_sign_in_attempts_counted": {
-          "name": "password_sign_in_attempts_counted",
-          "value": "\"password_sign_in_attempts\".\"attempts\" > 0"
-        },
-        "password_sign_in_attempts_email_key_hashed": {
-          "name": "password_sign_in_attempts_email_key_hashed",
-          "value": "\"password_sign_in_attempts\".\"email_key\" ~ '^[0-9a-f]{64}$'"
-        },
-        "password_sign_in_attempts_block_after_attempt": {
-          "name": "password_sign_in_attempts_block_after_attempt",
-          "value": "\"password_sign_in_attempts\".\"blocked_until\" IS NULL OR \"password_sign_in_attempts\".\"blocked_until\" > \"password_sign_in_attempts\".\"last_attempt_at\""
-        }
-      },
       "isRLSEnabled": false
     },
     "public.refresh_tokens": {
@@ -1717,6 +1622,13 @@
           "type": "date",
           "primaryKey": false,
           "notNull": false
+        },
+        "balance_only": {
+          "name": "balance_only",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         }
       },
       "indexes": {},
@@ -1766,6 +1678,10 @@
         "accounts_opened_on_type": {
           "name": "accounts_opened_on_type",
           "value": "\"accounts\".\"opened_on\" IS NULL OR \"accounts\".\"type\"::text IN ('brokerage', 'securities', 'life_insurance', 'employee_savings')"
+        },
+        "accounts_balance_only_bank": {
+          "name": "accounts_balance_only_bank",
+          "value": "NOT \"accounts\".\"balance_only\" OR \"accounts\".\"type\"::text IN ('checking', 'savings')"
         }
       },
       "isRLSEnabled": false

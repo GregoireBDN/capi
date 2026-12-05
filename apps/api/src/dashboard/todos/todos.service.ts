@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import { isBankAccount } from '#/accounts/accounts.service'
+import { isImportedAccount } from '#/accounts/accounts.service'
 import { coverageSummary } from '#/coverage/coverage'
 import { DatabaseService } from '#/database/database.service'
 import { parisToday } from '#/investments/days'
@@ -44,7 +44,7 @@ export class TodosService {
     const todos = buildTodos({
       today,
       dataUntil: coverage.dataUntil,
-      hasBankAccount: overview.accounts.some(isBankAccount),
+      hasBankAccount: overview.accounts.some(isImportedAccount),
       // Only a month that has data can be closed.
       previous: coverage.months.includes(previousMonth)
         ? {
@@ -71,6 +71,9 @@ export class TodosService {
       ).length,
       staleValues: overview.accounts.filter(
         (account) => account.group === 'investments' && account.stale,
+      ).length,
+      staleBalances: overview.accounts.filter(
+        (account) => account.balanceOnly && account.stale,
       ).length,
     })
     return { today, todos }

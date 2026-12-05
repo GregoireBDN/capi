@@ -146,7 +146,7 @@ export class UpdateRecurringItemDto {
     type: 'integer',
     nullable: true,
     description:
-      'The owner\'s amount per charge in positive cents (#767), used instead of the detected one; null follows the detection. 400 on a prepaid item.',
+      "The owner's amount per charge in positive cents (#767), used instead of the detected one; null follows the detection. 400 on a prepaid item.",
   })
   @IsOptional()
   @IsInt()
@@ -258,6 +258,31 @@ export class DeclarePrepaidDto {
   isFixedCost?: boolean
 }
 
+/** Cadences an expense can be followed at by hand (#784). */
+export const FOLLOW_CADENCES = ['monthly', 'weekly'] as const
+export type FollowCadence = (typeof FOLLOW_CADENCES)[number]
+
+export class FollowTransactionDto {
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    description: 'An expense (money out) of one of the owner’s accounts.',
+  })
+  @IsUUID()
+  transactionId!: string
+
+  @ApiProperty({
+    enum: FOLLOW_CADENCES,
+    enumName: 'FollowCadence',
+    nullable: true,
+    description:
+      'How often it comes back: its series becomes, or is created as, a confirmed item of that cadence. `null`: not a recurring charge, its series is dismissed (never suggested again).',
+  })
+  @ValidateIf((_o: object, value: unknown) => value !== null)
+  @IsIn(FOLLOW_CADENCES)
+  cadence!: FollowCadence | null
+}
+
 export class ConfirmRecurringItemsDto {
   @ApiProperty({
     type: [String],
@@ -351,7 +376,7 @@ export class RecurringItemDto {
   @ApiProperty({
     type: Boolean,
     description:
-      'Shown in « Abonnements » (#767): set from the `subscriptions` category when created, then the owner\'s.',
+      "Shown in « Abonnements » (#767): set from the `subscriptions` category when created, then the owner's.",
   })
   isSubscription!: boolean
 
@@ -373,7 +398,7 @@ export class RecurringItemDto {
   @ApiProperty({
     type: 'integer',
     description:
-      'Positive cents: the owner\'s amount (#767), else the current price (fixed) or median of the recent amounts (variable).',
+      "Positive cents: the owner's amount (#767), else the current price (fixed) or median of the recent amounts (variable).",
   })
   typicalAmountCents!: number
 
@@ -381,14 +406,14 @@ export class RecurringItemDto {
     type: 'integer',
     nullable: true,
     description:
-      'The owner\'s amount per charge (#767), which `typicalAmountCents` then is; null when it follows the detection.',
+      "The owner's amount per charge (#767), which `typicalAmountCents` then is; null when it follows the detection.",
   })
   amountOverrideCents!: number | null
 
   @ApiProperty({
     type: 'integer',
     description:
-      'Detected amount per charge (the latest payment for a prepaid item), shown beside the owner\'s.',
+      "Detected amount per charge (the latest payment for a prepaid item), shown beside the owner's.",
   })
   detectedAmountCents!: number
 
@@ -563,6 +588,43 @@ export class PrepaidDeclarationDto {
       'Status of the item before the declaration; null when it was created (undo: `DELETE /recurring/:id`).',
   })
   previousStatus!: RecurringStatus | null
+}
+
+export class FollowTransactionResultDto {
+  @ApiProperty({ type: RecurringItemDto })
+  item!: RecurringItemDto
+
+  @ApiProperty({
+    ...STATUS_DOC,
+    nullable: true,
+    description: 'Status of the item before; null when it was created.',
+  })
+  previousStatus!: RecurringStatus | null
+}
+
+/**
+ * An expense filed under « Abonnements » whose series Capi does not follow
+ * (#784): offered on the Abonnements page with ✓ / ✕.
+ */
+export class UnfollowedExpenseDto {
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    description: 'Its latest charge.',
+  })
+  transactionId!: string
+
+  @ApiProperty({ type: String, description: 'Merchant, or the label.' })
+  name!: string
+
+  @ApiProperty({
+    type: 'integer',
+    description: 'Amount of the latest charge, positive cents.',
+  })
+  amountCents!: number
+
+  @ApiProperty({ type: String, format: 'date' })
+  bookingDate!: string
 }
 
 export class RecurringDetectResultDto {
