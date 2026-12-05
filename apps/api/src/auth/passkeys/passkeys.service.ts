@@ -62,7 +62,8 @@ type Executor = Pick<DatabaseService['db'], 'insert'>
 
 export interface RelyingParty {
   rpId: string
-  origin: string
+  /** `APP_URL`'s origin, and the admin host's when set (`ADMIN_APP_URL`, #568). */
+  origins: string[]
 }
 
 /** WebAuthn user handle: the user id's UTF-8 bytes. */
@@ -120,7 +121,7 @@ export class PasskeysService {
     private readonly security?: SecurityEvents,
   ) {}
 
-  /** Relying party id and expected origin, from `WEBAUTHN_*` or `APP_URL`. */
+  /** Relying party id and expected origins, from `WEBAUTHN_*`, `APP_URL` and `ADMIN_APP_URL`. */
   private relyingParty(): RelyingParty {
     return env.webauthn
   }
@@ -277,13 +278,13 @@ export class PasskeysService {
       userId,
       now,
     )
-    const { rpId, origin } = this.relyingParty()
+    const { rpId, origins } = this.relyingParty()
     let verification: Awaited<ReturnType<typeof verifyRegistrationResponse>>
     try {
       verification = await verifyRegistrationResponse({
         response,
         expectedChallenge,
-        expectedOrigin: origin,
+        expectedOrigin: origins,
         expectedRPID: rpId,
         requireUserVerification: true,
       })
@@ -371,13 +372,13 @@ export class PasskeysService {
       throw fail()
     }
 
-    const { rpId, origin } = this.relyingParty()
+    const { rpId, origins } = this.relyingParty()
     let verification: Awaited<ReturnType<typeof verifyAuthenticationResponse>>
     try {
       verification = await verifyAuthenticationResponse({
         response,
         expectedChallenge,
-        expectedOrigin: origin,
+        expectedOrigin: origins,
         expectedRPID: rpId,
         requireUserVerification: true,
         credential: {

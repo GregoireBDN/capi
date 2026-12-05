@@ -209,6 +209,7 @@ describe('env', () => {
       expect(env.webauthn).toEqual({
         rpId: 'capi.example.ts.net',
         origin: 'https://capi.example.ts.net',
+        origins: ['https://capi.example.ts.net'],
       })
     })
 
@@ -221,6 +222,7 @@ describe('env', () => {
       expect(env.webauthn).toEqual({
         rpId: 'example.test',
         origin: 'https://app.example.test:8443',
+        origins: ['https://app.example.test:8443'],
       })
     })
 
@@ -233,7 +235,36 @@ describe('env', () => {
       expect(env.webauthn).toEqual({
         rpId: 'localhost',
         origin: 'http://localhost:3100',
+        origins: ['http://localhost:3100'],
       })
+    })
+
+    it('accepts the admin host under the RP id (#568)', async () => {
+      const { env } = await importEnv({
+        APP_URL: 'https://capi.example.test',
+        WEBAUTHN_RP_ID: undefined,
+        WEBAUTHN_ORIGIN: undefined,
+        ADMIN_APP_URL: 'https://admin.capi.example.test/',
+      })
+      expect(env.webauthn).toEqual({
+        rpId: 'capi.example.test',
+        origin: 'https://capi.example.test',
+        origins: [
+          'https://capi.example.test',
+          'https://admin.capi.example.test',
+        ],
+      })
+    })
+
+    it('refuses an admin host outside the RP id (#568)', async () => {
+      await expect(
+        importEnv({
+          APP_URL: 'https://capi.example.test',
+          WEBAUTHN_RP_ID: undefined,
+          WEBAUTHN_ORIGIN: undefined,
+          ADMIN_APP_URL: 'https://admin.example.test',
+        }),
+      ).rejects.toThrow(/ADMIN_APP_URL/)
     })
 
     it('refuses an RP id that does not cover the origin', async () => {

@@ -45,6 +45,8 @@ import {
   VerifySecondFactorDto,
 } from './second-factor.dto'
 import { SecondFactorService } from './second-factor.service'
+import type { Edge } from '#/common/http/edge'
+import { RequestEdge } from '#/common/http/request-edge.decorator'
 
 const FRESH =
   'Needs a fresh session: a password or passkey sign-in within the last 5 minutes.'
@@ -84,6 +86,7 @@ export class SecondFactorController {
   async verify(
     @Body() body: VerifySecondFactorDto,
     @Res() reply: FastifyReply,
+    @RequestEdge() edge: Edge,
     @Headers('user-agent') userAgent?: string,
   ): Promise<void> {
     let userId: string
@@ -95,7 +98,11 @@ export class SecondFactorController {
     }
     setSessionCookies(
       reply,
-      await this.auth.createSession(userId, { method: 'password', userAgent }),
+      await this.auth.createSession(userId, {
+        method: 'password',
+        userAgent,
+        edge,
+      }),
     )
     await reply.send({ success: true })
   }

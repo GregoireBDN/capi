@@ -57,6 +57,7 @@ import type {
   LoginDto,
   RegisterDto,
 } from './dto/auth.dto'
+import type { Edge } from '#/common/http/edge'
 
 /** How a session (refresh-token family) started; shown in the sessions list. */
 /** `demo`: the previews' demo sign-in (#608, `demo-sign-in.ts`). */
@@ -67,6 +68,11 @@ export interface SessionSignIn {
   method: SessionSignInMethod
   /** The request's `User-Agent`; only `describeDevice(...)` of it is kept. */
   userAgent?: string
+  /**
+   * The edge the sign-in came through (`X-Capi-Edge`, #568): an admin gets
+   * no session on the public one. Left out by sign-ups, which never make one.
+   */
+  edge?: Edge
 }
 
 /**
@@ -441,14 +447,34 @@ export class AuthService {
   }
 
   /**
+   * The admin account works on the tailnet only (ADR 0010 §1, #568): no
+   * session opened or renewed for it through the public edge. The answer
+   * comes after the right credentials only, like a suspended account's.
+   */
+  async refuseAdminOnPublicEdge(
+    userId: string,
+    edge: Edge | undefined,
+  ): Promise<void> {
+    if (edge !== 'public') return
+    const [user] = await this.db.db
+      .select({ role: usersTable.role })
+      .from(usersTable)
+      .where(eq(usersTable.id, userId))
+      .limit(1)
+    if (user?.role === 'admin')
+      throw new UnauthorizedException(AUTH_ERRORS.ADMIN_TAILNET_ONLY)
+  }
+
+  /**
    * Starts a brand-new session (fresh family) after a successful auth, password
    * or passkey alike: same cookies, rotation and reuse detection. The method
    * and a coarse device name are kept for the sessions list (#217).
    */
   async createSession(
     userId: string,
-    { method, userAgent }: SessionSignIn,
+    { method, userAgent, edge }: SessionSignIn,
   ): Promise<SessionTokens> {
+    await this.refuseAdminOnPublicEdge(userId, edge)
     // A suspended account (#560) gets no session, whichever way it signed in
     // (the database refuses the token too). Otherwise the sign-in is dated
     // for the admin's list.
@@ -513,6 +539,7 @@ export class AuthService {
   async rotateRefreshToken(
     token: string,
     now = new Date(),
+    edge?: Edge,
   ): Promise<SessionTokens> {
     const tokenHash = this.hashToken(token)
     const [record] = await this.db.db
@@ -522,6 +549,8 @@ export class AuthService {
 
     if (!record) throw this.refused('unknown')
     if (record.expiresAt < now) throw this.refused('expired')
+    // Left as it is: the admin's session goes on on its own host (#568).
+    await this.refuseAdminOnPublicEdge(record.userId, edge)
 
     if (record.revokedAt) return this.rotateRevoked(record, now)
 

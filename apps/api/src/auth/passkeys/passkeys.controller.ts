@@ -49,6 +49,8 @@ import {
 } from './dto/passkey.dto'
 import { PasskeysService } from './passkeys.service'
 import { WithoutOwnerScope } from '#/database/request-scope/owner-scope.interceptor'
+import type { Edge } from '#/common/http/edge'
+import { RequestEdge } from '#/common/http/request-edge.decorator'
 
 const OPTIONS_THROTTLE = {
   default: { ttl: THROTTLE_TTL, limit: THROTTLE_LIMITS.passkeyOptions },
@@ -101,12 +103,17 @@ export class PasskeysController {
   async authenticate(
     @Body() body: AuthenticatePasskeyDto,
     @Res() reply: FastifyReply,
+    @RequestEdge() edge: Edge,
     @Headers('user-agent') userAgent?: string,
   ): Promise<void> {
     const userId = await this.passkeys.authenticate(body.response)
     setSessionCookies(
       reply,
-      await this.auth.createSession(userId, { method: 'passkey', userAgent }),
+      await this.auth.createSession(userId, {
+        method: 'passkey',
+        userAgent,
+        edge,
+      }),
     )
     await reply.send({ success: true })
   }

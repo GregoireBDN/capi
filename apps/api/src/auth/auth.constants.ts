@@ -65,4 +65,9 @@ export const AUTH_ERRORS = {
   EMAIL_NOT_VERIFIED: 'Email not verified',
   /** Too many password attempts for this address (#565). */
   TOO_MANY_ATTEMPTS: 'Too many attempts',
+  /**
+   * The admin account signs in on its tailnet host only (ADR 0010, #568),
+   * never through the public edge. Told only after the right credentials.
+   */
+  ADMIN_TAILNET_ONLY: 'Admin account signs in on the tailnet only',
 } as const

@@ -115,6 +115,14 @@ services:
       # Passkeys (WebAuthn): empty = APP_URL's host name and origin.
       WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-}
       WEBAUTHN_ORIGIN: ${WEBAUTHN_ORIGIN:-}
+      # The admin's own host, tailnet only (ADR 0010, #568), e.g.
+      # https://admin.capi.<domain>: accepted beside APP_URL (passkeys, CORS,
+      # same-origin check). Empty = none.
+      ADMIN_APP_URL: ${ADMIN_APP_URL:-}
+      # `true` once every Caddy site sets X-Capi-Edge (#568): a request
+      # without it then counts as public (no admin). Empty = it counts as
+      # the tailnet.
+      EDGE_HEADER_REQUIRED: ${EDGE_HEADER_REQUIRED:-false}
       # Peers allowed to set the client IP (X-Forwarded-For): `web`, on this
       # project's network, which only `web` and `db` join (#49).
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-loopback,uniquelocal}

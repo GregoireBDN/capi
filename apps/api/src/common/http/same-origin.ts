@@ -13,7 +13,8 @@ import type { ErrorResponse } from '../filters/all-exceptions.filter'
  * owner's cookies. Browsers say where a request comes from, so unsafe
  * requests from another origin are refused:
  *
- * - `Origin` equal to the app origin (`APP_URL`, or `WEBAUTHN_ORIGIN`) passes;
+ * - `Origin` equal to an app origin (`APP_URL`, `WEBAUTHN_ORIGIN`, or the
+ *   admin host `ADMIN_APP_URL`, #568) passes;
  * - otherwise `Sec-Fetch-Site` decides: `same-origin` (the page and `/api` on
  *   the same origin, through the web proxy) or `none` (typed by the user)
  *   pass, `same-site` / `cross-site` are refused;
@@ -46,9 +47,9 @@ const SAME_ORIGIN_FETCH_SITES = new Set(['same-origin', 'none'])
 
 export const CROSS_ORIGIN_MESSAGE = 'Cross-origin request refused'
 
-/** The origins the web app is served from (`APP_URL`, `WEBAUTHN_ORIGIN`). */
+/** The origins the web app is served from (`APP_URL`, `WEBAUTHN_ORIGIN`, `ADMIN_APP_URL`). */
 export function appOrigins(): ReadonlySet<string> {
-  return new Set([new URL(env.APP_URL).origin, env.webauthn.origin])
+  return new Set([new URL(env.APP_URL).origin, ...env.webauthn.origins])
 }
 
 function header(
