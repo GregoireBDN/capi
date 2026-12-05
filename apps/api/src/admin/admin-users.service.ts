@@ -12,6 +12,7 @@ import { setOwner } from '#/database/owner-scope'
 import { usersTable } from '#/user/user.schema'
 import { recordAdminAction } from './admin-audit'
 import type { AdminUserDto } from './admin-users.dto'
+import { invitationRemovedAt } from './expired-invitations.job'
 
 export const ADMIN_USERS_ERRORS = {
   /** Their own account: from Réglages › Compte, not from the admin page. */
@@ -85,6 +86,9 @@ export class AdminUsersService {
       createdAt: user.createdAt.toISOString(),
       invitationId: user.invitationId,
       invitationExpiresAt: user.invitationExpiresAt?.toISOString() ?? null,
+      invitationRemovedAt: user.invitationExpiresAt
+        ? invitationRemovedAt(user.invitationExpiresAt).toISOString()
+        : null,
     }))
   }
 

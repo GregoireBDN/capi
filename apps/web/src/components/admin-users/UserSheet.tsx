@@ -44,7 +44,8 @@ import { accountsLabel, shortDay, signInLabel } from './user-labels'
  * A user's sheet (#560): who, how many accounts, the last sign-in, and the
  * actions: « Suspendre » / « Réactiver » and « Supprimer » (confirmed, a
  * fresh session asked when the last sign-in is too old); for an invitation,
- * « Renvoyer » and « Annuler ». From the bottom on a phone.
+ * « Renvoyer » and « Annuler », and when an expired one goes by itself
+ * (#759). From the bottom on a phone.
  */
 export function UserSheet({
   user,
@@ -175,12 +176,22 @@ function UserDetail({
 
       <ul>
         {invited ? (
-          <Line icon={<ClockIcon />}>
+          <>
+            <Line icon={<ClockIcon />}>
+              {user.invitationExpiresAt &&
+              Date.parse(user.invitationExpiresAt) > now.getTime()
+                ? `Lien valable jusqu’au ${shortDay(user.invitationExpiresAt)}`
+                : 'Lien expiré'}
+            </Line>
+            {/* Never accepted: it goes by itself 30 days after (#759). */}
             {user.invitationExpiresAt &&
-            Date.parse(user.invitationExpiresAt) > now.getTime()
-              ? `Lien valable jusqu’au ${shortDay(user.invitationExpiresAt)}`
-              : 'Lien expiré'}
-          </Line>
+              Date.parse(user.invitationExpiresAt) <= now.getTime() &&
+              user.invitationRemovedAt && (
+                <Line icon={<Trash2Icon />}>
+                  {`Retirée le ${shortDay(user.invitationRemovedAt)}`}
+                </Line>
+              )}
+          </>
         ) : (
           <>
             <Line icon={<WalletIcon />}>

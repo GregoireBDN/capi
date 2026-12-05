@@ -50,4 +50,13 @@ export class AdminUserDto {
 
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   invitationExpiresAt!: string | null
+
+  @ApiProperty({
+    type: String,
+    format: 'date-time',
+    nullable: true,
+    description:
+      'When an invitation never accepted goes by itself: 30 days after it expired (#759).',
+  })
+  invitationRemovedAt!: string | null
 }

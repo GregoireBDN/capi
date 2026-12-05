@@ -21,6 +21,6 @@ A backup restored after a user deleted their account would bring the account bac
 Found while checking, each with its issue (filed with this PR):
 
 1. **The export leaves out identity data and shared rows.** The archive has no profile file (name, email, sign-up date, passkeys and their devices, active sessions, access tokens and Claude grants: metadata, never secrets), and none of the shared tables the user wrote (linked contacts, shared claims, repayment requests, shared budget rows: their own side only). Art. 15 covers them. #758
-2. **Invitations never accepted stay.** An invited user row keeps the invitee's name and email until the admin cancels it. It should go by itself 30 days after the code expired. #759
+2. ~~**Invitations never accepted stay.**~~ Closed by #759: an invited user goes by itself 30 days after the last code expired.
 3. **Container logs have no time limit.** They are dropped at each release and rotated by size, so a quiet period could keep IPs for months. A time limit (e.g. 3 months, Docker `local` driver or a nightly cut) makes the register's promise exact. #760
 4. **Acceptance of the terms is not recorded.** Signing up says « en créant votre compte, vous acceptez… », with links; a `terms_accepted_at` + version on `users` would prove it (needs a migration, out of #571). #761

@@ -1,5 +1,5 @@
 import { setOwner } from '#/database/owner-scope'
-import { createHash } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import * as bcrypt from 'bcryptjs'
 import { and, asc, desc, eq, inArray, isNull, lt, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
@@ -2165,7 +2165,10 @@ async function seedPositions(
   return { statements: options.days.length, values }
 }
 
-/** Adds `DEMO_INVITATION`, sent by `adminId` (see there). */
+/**
+ * Adds `DEMO_INVITATION`, sent by `adminId` (see there), and an expired
+ * invitation never accepted (#759).
+ */
 export async function seedDemoInvitation(
   db: DemoDb,
   adminId: string,
@@ -2185,6 +2188,22 @@ export async function seedDemoInvitation(
       .update(DEMO_INVITATION.code, 'utf8')
       .digest('hex'),
     expiresAt: new Date(Date.now() + DEMO_INVITATION_DAYS * 86_400_000),
+  })
+  // A second one, expired 5 days ago and never accepted, so a preview shows
+  // when it goes by itself (#759: 25 days from now). No usable code.
+  const [expired] = await db
+    .insert(usersTable)
+    .values({
+      email: 'expiretest@finances.test',
+      name: 'Invité expiré',
+      status: 'invited',
+    })
+    .returning({ id: usersTable.id })
+  await db.insert(invitationsTable).values({
+    userId: expired.id,
+    invitedBy: adminId,
+    codeHash: createHash('sha256').update(randomBytes(32)).digest('hex'),
+    expiresAt: new Date(Date.now() - 5 * 86_400_000),
   })
 }
 
