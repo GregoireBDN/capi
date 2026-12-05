@@ -1,8 +1,10 @@
 import {
   BadRequestException,
+  Inject,
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common'
 import { and, count, desc, eq, gt, isNull, lt, or } from 'drizzle-orm'
 import * as crypto from 'node:crypto'
@@ -30,6 +32,7 @@ import type {
   CreatedAccessTokenDto,
   UpdateAccessTokenDto,
 } from '#/auth/access-tokens/dto/access-token.dto'
+import { SecurityEvents } from '#/auth/security-events'
 import { DatabaseService } from '#/database/database.service'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -55,7 +58,12 @@ export class AccessTokensService {
   private readonly logger = new Logger(AccessTokensService.name)
   private lastPruneAt = 0
 
-  constructor(private readonly database: DatabaseService) {}
+  constructor(
+    @Inject(DatabaseService) private readonly database: DatabaseService,
+    @Optional()
+    @Inject(SecurityEvents)
+    private readonly security?: SecurityEvents,
+  ) {}
 
   private get db() {
     return this.database.db
@@ -120,6 +128,7 @@ export class AccessTokensService {
         createdAt: now,
       })
       .returning()
+    this.security?.emit(userId, { kind: 'access_token_created' })
     return { ...AccessTokensService.toDto(row, now), token }
   }
 

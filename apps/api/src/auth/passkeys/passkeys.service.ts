@@ -1,7 +1,9 @@
 import {
   BadRequestException,
+  Inject,
   Injectable,
   NotFoundException,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common'
 import {
@@ -19,6 +21,7 @@ import { AUTH_ERRORS } from '#/auth/auth.constants'
 import { assertFreshSession } from '#/auth/guards/fresh-auth.guard'
 import type { RequestUser } from '#/auth/request-user'
 import { env } from '#/config/env'
+import { SecurityEvents } from '#/auth/security-events'
 import { DatabaseService } from '#/database/database.service'
 import { usersTable } from '#/user/user.schema'
 import {
@@ -110,7 +113,12 @@ function toView(row: WebauthnCredential): PasskeyView {
  */
 @Injectable()
 export class PasskeysService {
-  constructor(private readonly db: DatabaseService) {}
+  constructor(
+    @Inject(DatabaseService) private readonly db: DatabaseService,
+    @Optional()
+    @Inject(SecurityEvents)
+    private readonly security?: SecurityEvents,
+  ) {}
 
   /** Relying party id and expected origin, from `WEBAUTHN_*` or `APP_URL`. */
   private relyingParty(): RelyingParty {
@@ -243,7 +251,14 @@ export class PasskeysService {
     if (total >= MAX_PASSKEYS)
       throw new BadRequestException(PASSKEY_ERRORS.TOO_MANY)
 
-    return this.storeCredential(this.db.db, user.sub, verified, name)
+    const stored = await this.storeCredential(
+      this.db.db,
+      user.sub,
+      verified,
+      name,
+    )
+    this.security?.emit(user.sub, { kind: 'passkey_added' })
+    return stored
   }
 
   /**
@@ -425,5 +440,6 @@ export class PasskeysService {
       .returning({ id: webauthnCredentialsTable.id })
     if (deleted.length === 0)
       throw new NotFoundException(PASSKEY_ERRORS.NOT_FOUND)
+    this.security?.emit(userId, { kind: 'passkey_removed' })
   }
 }

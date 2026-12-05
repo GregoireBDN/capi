@@ -14,6 +14,7 @@ import {
 import { InvitationsService } from '#/auth/invitations/invitations.service'
 import { OAuthService } from '#/auth/oauth/oauth.service'
 import { REMOTE_MCP_CONFIG } from '#/auth/oauth/remote-mcp.config'
+import { SecurityEvents } from '#/auth/security-events'
 import { PasskeysController } from '#/auth/passkeys/passkeys.controller'
 import { PasskeysService } from '#/auth/passkeys/passkeys.service'
 import { SessionsController } from '#/auth/sessions/sessions.controller'
@@ -43,6 +44,7 @@ import { env } from '#/config/env'
     SessionsService,
     InvitationsService,
     AdminGuard,
+    SecurityEvents,
     // Remote MCP (#78): always provided so JwtGuard can refuse OAuth tokens
     // while it is off; its routes live in RemoteMcpModule.
     { provide: REMOTE_MCP_CONFIG, useValue: env.remoteMcp },
@@ -55,6 +57,7 @@ import { env } from '#/config/env'
     JwtModule,
     AccessTokensService,
     OAuthService,
+    SecurityEvents,
   ],
 })
 export class AuthModule {}

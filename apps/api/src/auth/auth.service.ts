@@ -4,8 +4,10 @@ import { setOwner } from '#/database/owner-scope'
 import {
   BadRequestException,
   ForbiddenException,
+  Inject,
   Injectable,
   Logger,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common'
 import { JwtService } from '@nestjs/jwt'
@@ -13,6 +15,7 @@ import * as bcrypt from 'bcryptjs'
 import * as crypto from 'node:crypto'
 import { and, eq, isNotNull, isNull, ne, sql } from 'drizzle-orm'
 import { personalAccessTokensTable } from '#/auth/access-tokens/access-tokens.schema'
+import { SecurityEvents } from '#/auth/security-events'
 import { describeDevice } from '#/auth/sessions/device'
 import { oauthGrantsTable } from '#/auth/oauth/oauth.schema'
 import { DatabaseService, outsideOwnerScope } from '#/database/database.service'
@@ -96,9 +99,14 @@ export class AuthService {
   private readonly logger = new Logger(AuthService.name)
 
   constructor(
-    private readonly db: DatabaseService,
-    private readonly jwt: JwtService,
-    private readonly email: EmailService,
+    // Explicit tokens: esbuild-based runners (tsx, used by the spec
+    // generator) drop the reflected type next to a decorated parameter.
+    @Inject(DatabaseService) private readonly db: DatabaseService,
+    @Inject(JwtService) private readonly jwt: JwtService,
+    @Inject(EmailService) private readonly email: EmailService,
+    @Optional()
+    @Inject(SecurityEvents)
+    private readonly security?: SecurityEvents,
   ) {}
 
   /**
@@ -343,12 +351,38 @@ export class AuthService {
       .returning({ id: usersTable.id })
     if (!signedIn)
       throw new UnauthorizedException(AUTH_ERRORS.ACCOUNT_SUSPENDED)
-    return this.issueRefreshToken(userId, {
+    const device = describeDevice(userAgent)
+    const newDevice =
+      this.security !== undefined &&
+      (method === 'password' || method === 'passkey') &&
+      (await this.isNewDevice(userId, device))
+    const tokens = await this.issueRefreshToken(userId, {
       familyId: crypto.randomUUID(),
       authenticatedAt: new Date(),
       signInMethod: method,
-      device: describeDevice(userAgent),
+      device,
     })
+    if (newDevice) this.security?.emit(userId, { kind: 'new_sign_in', device })
+    return tokens
+  }
+
+  /**
+   * A sign-in from a device (its coarse name) none of the user's sessions
+   * ever had (#726). The very first sign-in of an account is not new: the
+   * account was just made on it.
+   */
+  private async isNewDevice(
+    userId: string,
+    device: string | null,
+  ): Promise<boolean> {
+    const [seen] = await this.db.db
+      .select({
+        any: sql<boolean>`count(*) > 0`,
+        same: sql<boolean>`count(*) filter (where ${refreshTokensTable.device} is not distinct from ${device}::varchar) > 0`,
+      })
+      .from(refreshTokensTable)
+      .where(eq(refreshTokensTable.userId, userId))
+    return !!seen?.any && !seen.same
   }
 
   /**
@@ -678,6 +712,7 @@ export class AuthService {
       keepFamilyId: null,
       revokeAccessTokens,
     })
+    this.security?.emit(record.userId, { kind: 'password_changed' })
   }
 
   /**
@@ -716,6 +751,7 @@ export class AuthService {
       keepFamilyId: await this.liveFamilyOf(userId, currentRefreshToken),
       revokeAccessTokens: dto.revokeAccessTokens ?? false,
     })
+    this.security?.emit(userId, { kind: 'password_changed' })
   }
 
   /** The family of a refresh token still usable by this user, if any. */

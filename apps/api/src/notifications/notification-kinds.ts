@@ -186,18 +186,29 @@ export const NOTIFICATION_KINDS: Readonly<
     defaultChannel: 'both',
   }),
   // Placements et crypto
-  crypto_prices_stale: later('investments', false),
-  wallet_sync_failed: later('investments', false),
-  // Sécurité: locked on, at least by email
+  // #726: checked with the digest, each once per episode.
+  crypto_prices_stale: later('investments', false, {
+    live: true,
+    atDigest: true,
+  }),
+  wallet_sync_failed: later('investments', false, {
+    live: true,
+    atDigest: true,
+  }),
+  // Sécurité: locked on, at least by email; sent at once (#726,
+  // `SecurityNotices`).
   security_new_sign_in: later('security', true, {
+    live: true,
     urgent: true,
     defaultChannel: 'both',
   }),
   security_sign_in_changed: later('security', true, {
+    live: true,
     urgent: true,
     defaultChannel: 'both',
   }),
   security_token_created: later('security', true, {
+    live: true,
     urgent: true,
     defaultChannel: 'both',
   }),
