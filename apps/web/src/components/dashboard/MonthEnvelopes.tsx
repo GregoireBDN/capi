@@ -159,10 +159,12 @@ function EnvelopeList({
 }
 
 /**
- * One tracked budget as a card of its own, one a row (owner, 2026-12-05):
- * its category icon, its name (one line) with what's left on the right (« −12 € » once
- * over, in the warning tone when ahead of the pace), a bar of what's left
- * under them (red once over), and a filled « + » on the right. The whole row is the button that notes an expense in it
+ * One tracked budget as a card of its own, one a row (owner, 2026-12-05,
+ * « C · Remplie »): the card itself fills from the left with a tint of its
+ * category's colour as far as what's left (amber from 80 % spent, red and
+ * full once over), on the muted track; on it the category icon, the name on
+ * one line, what's left (« −12 € » once over, in the warning tone when ahead
+ * of the pace) and a filled « + » on the right. The whole row is the button that notes an expense in it
  * (owner's « Appuyer = ajouter », #495).
  */
 function EnvelopeRow({
@@ -193,19 +195,36 @@ function EnvelopeRow({
         type="button"
         aria-label={`Ajouter une dépense ${item.name}`}
         onClick={onAdd}
-        className="bg-muted/50 hover:bg-muted focus-visible:ring-ring/50 flex min-h-11 w-full min-w-0 items-center gap-2 rounded-2xl py-2.5 pr-2 pl-2 text-left outline-none focus-visible:ring-[3px]"
+        className="bg-muted focus-visible:ring-ring/50 relative isolate flex min-h-11 w-full min-w-0 items-center gap-2 rounded-2xl py-3 pr-2 pl-2 text-left outline-none focus-visible:ring-[3px]"
       >
+        <span
+          role="meter"
+          aria-label={item.name}
+          aria-valuemin={0}
+          aria-valuemax={item.targetCents}
+          aria-valuenow={item.spentCents}
+          aria-valuetext={`${formatBudgetAmount(item.spentCents)} sur ${formatBudgetAmount(item.targetCents)}, ${over ? `dépassé de ${formatBudgetAmount(-item.remainingCents)}` : `reste ${formatBudgetAmount(item.remainingCents)}`}${live ? `, rythme du mois : ${formatBudgetAmount(item.paceCents)}` : ''}${ahead ? ', en avance sur le rythme' : ''}`}
+          className="absolute inset-0 overflow-hidden rounded-2xl"
+        >
+          <span
+            className="block h-full transition-[width]"
+            style={{
+              width: `${(over ? 1 : left) * 100}%`,
+              background: `color-mix(in oklab, ${barColor} 24%, var(--card))`,
+            }}
+          />
+        </span>
         <CategoryIcon
           icon={item.icon}
           color={item.color}
-          className="size-[32px] shrink-0 rounded-full [&_svg]:size-[16px]"
+          className="relative size-[32px] shrink-0 rounded-full [&_svg]:size-[16px]"
         />
-        <span className="block min-w-0 flex-1 space-y-1.5">
+        <span className="relative block min-w-0 flex-1">
           <span className="flex w-full items-baseline gap-2 text-sm">
             <span className="min-w-0 flex-1 truncate">{item.name}</span>
             <span
               className={cn(
-                'shrink-0 font-bold whitespace-nowrap tabular-nums',
+                'relative shrink-0 font-bold whitespace-nowrap tabular-nums',
                 over && 'text-chart-delta-bad',
                 ahead && 'text-amber-700 dark:text-amber-300',
               )}
@@ -215,27 +234,10 @@ function EnvelopeRow({
                 : formatWholeEuros(item.remainingCents)}
             </span>
           </span>
-          <span
-            role="meter"
-            aria-label={item.name}
-            aria-valuemin={0}
-            aria-valuemax={item.targetCents}
-            aria-valuenow={item.spentCents}
-            aria-valuetext={`${formatBudgetAmount(item.spentCents)} sur ${formatBudgetAmount(item.targetCents)}, ${over ? `dépassé de ${formatBudgetAmount(-item.remainingCents)}` : `reste ${formatBudgetAmount(item.remainingCents)}`}${live ? `, rythme du mois : ${formatBudgetAmount(item.paceCents)}` : ''}${ahead ? ', en avance sur le rythme' : ''}`}
-            className="bg-foreground/10 block h-1.5 overflow-hidden rounded-full"
-          >
-            <span
-              className="block h-full rounded-full"
-              style={{
-                width: `${(over ? 1 : left) * 100}%`,
-                background: barColor,
-              }}
-            />
-          </span>
         </span>
         <span
           aria-hidden
-          className="bg-primary text-primary-foreground ml-0.5 grid size-[22px] shrink-0 place-items-center rounded-full shadow-sm"
+          className="bg-primary text-primary-foreground relative ml-0.5 grid size-[22px] shrink-0 place-items-center rounded-full shadow-sm"
         >
           <PlusIcon className="size-[13px]" strokeWidth={3} />
         </span>
