@@ -43,12 +43,10 @@ const USER = {
 
 const ok = <T,>(data: T, status = 200) =>
   Promise.resolve({ data, response: new Response(null, { status }) })
-const failure = (status: number) =>
-  Promise.resolve({ error: {}, response: new Response(null, { status }) })
 const list = (n: number, extra: object = {}) =>
   Array.from({ length: n }, (_, i) => ({ id: String(i), ...extra }))
 
-/** Matches a link by the start of its name (its state follows it). */
+/** Matches a link by the start of its name. */
 const startsWith = (start: string) => (accessibleName: string) =>
   accessibleName.startsWith(start)
 
@@ -58,7 +56,6 @@ const SECTIONS = [
   ['Catégories', '/categories'],
   ['Règles', '/rules'],
   ['Claude et accès', '/settings/access'],
-  ['Zone dangereuse', '/settings/danger'],
 ] as const
 
 async function renderPage(user: UserDto = USER) {
@@ -123,33 +120,27 @@ describe('SettingsPage', () => {
     }
   })
 
-  it('shows each section’s state', async () => {
+  it('puts each setting in its own card under a titled section', async () => {
     await renderPage()
 
-    const link = (name: string) =>
-      screen.getByRole('link', { name: startsWith(name) })
-    expect(link('Compte')).toHaveTextContent('Owner Test')
-    expect(
-      await within(link('Sécurité')).findByText(
-        'Mot de passe, 2 passkeys, 3 sessions',
-      ),
-    ).toBeInTheDocument()
-    // Archived categories are left out.
-    expect(
-      within(link('Catégories')).getByText('24 catégories'),
-    ).toBeInTheDocument()
-    expect(within(link('Règles')).getByText('57 règles')).toBeInTheDocument()
-    expect(
-      within(link('Claude et accès')).getByText('1 accès actif'),
-    ).toBeInTheDocument()
-    expect(link('Zone dangereuse')).toHaveTextContent('Supprimer le compte')
-  })
-
-  it('counts the tokens alone while remote access is off', async () => {
-    api.oAuthConsentControllerGrants.mockImplementation(() => failure(404))
-    await renderPage()
-
-    expect(await screen.findByText('1 accès actif')).toBeInTheDocument()
+    for (const title of [
+      'Moi',
+      'Classement',
+      'Application',
+      'Accès',
+      'Données',
+    ]) {
+      expect(screen.getByRole('region', { name: title })).toBeInTheDocument()
+    }
+    const moi = screen.getByRole('region', { name: 'Moi' })
+    const rows = within(moi).getAllByRole('listitem')
+    expect(rows.map((row) => row.textContent)).toEqual([
+      'Compte',
+      'Sécurité',
+      'Notifications',
+    ])
+    for (const row of rows)
+      expect(row.parentElement?.className).toContain('[&>li]:glass-card')
   })
 
   it('opens a section', async () => {
@@ -171,7 +162,7 @@ describe('SettingsPage', () => {
 
     const section = screen.getByRole('region', { name: 'Apparence' })
     // Phones only: the computer has the header's account menu.
-    expect(section).toHaveClass('md:hidden')
+    expect(section.closest('li')).toHaveClass('md:hidden')
     const choice = within(section).getByRole('radiogroup', {
       name: 'Apparence',
     })
@@ -219,7 +210,6 @@ describe('SettingsPage', () => {
       'Contacts',
       'Claude et accès',
       'Mes données',
-      'Zone dangereuse',
     ]) {
       expect(
         screen.queryByRole('link', { name: startsWith(name) }),

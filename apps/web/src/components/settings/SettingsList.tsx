@@ -33,6 +33,38 @@ export function SettingsGroup({
   )
 }
 
+/**
+ * A titled section of the Réglages list: its name above, then each setting
+ * in its own card, space between them (no shared card, no lines).
+ */
+export function SettingsSection({
+  title,
+  className,
+  children,
+}: {
+  /** Shown above the cards; also the section's accessible name. */
+  title?: string
+  className?: string
+  children: ReactNode
+}) {
+  const id = useId()
+  return (
+    <section
+      aria-labelledby={title ? id : undefined}
+      className={cn('space-y-2', className)}
+    >
+      {title && (
+        <h2 id={id} className="text-muted-foreground px-3 text-sm font-medium">
+          {title}
+        </h2>
+      )}
+      <ul className="[&>li]:glass-card [&>li]:rounded-card space-y-2 [&>li]:overflow-hidden">
+        {children}
+      </ul>
+    </section>
+  )
+}
+
 /** Tints of the icon squares, from the theme's tokens. */
 export const SETTINGS_TONES = {
   primary: 'bg-primary/12 text-primary',
@@ -41,6 +73,7 @@ export const SETTINGS_TONES = {
   warning: 'bg-warning/15 text-warning',
   muted: 'bg-muted text-muted-foreground',
   danger: 'bg-destructive/12 text-destructive',
+  violet: 'bg-chart-7/12 text-chart-7',
 } as const
 
 export type SettingsTone = keyof typeof SETTINGS_TONES

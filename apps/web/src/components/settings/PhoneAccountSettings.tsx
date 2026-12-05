@@ -13,18 +13,17 @@ import { ThemeChoice } from './ThemeChoice'
 export function PhoneThemeSettings() {
   const labelId = useId()
   return (
-    <section
-      aria-labelledby={labelId}
-      className="glass-card rounded-card space-y-3 p-3 md:hidden"
-    >
-      <div className="flex items-center gap-3 text-sm">
-        <SettingsIcon icon={SunMoonIcon} tone="info" />
-        <h2 id={labelId} className="font-medium">
-          Apparence
-        </h2>
-      </div>
-      <ThemeChoice labelledBy={labelId} />
-    </section>
+    <li className="md:hidden">
+      <section aria-labelledby={labelId} className="space-y-3 p-3">
+        <div className="flex items-center gap-3 text-sm">
+          <SettingsIcon icon={SunMoonIcon} tone="info" />
+          <h2 id={labelId} className="font-medium">
+            Apparence
+          </h2>
+        </div>
+        <ThemeChoice labelledBy={labelId} />
+      </section>
+    </li>
   )
 }
 
@@ -54,7 +53,7 @@ export function PhoneSignOut() {
   }
 
   return (
-    <div className="glass-card rounded-card overflow-hidden py-1 md:hidden">
+    <li className="md:hidden">
       <button
         type="button"
         disabled={pending}
@@ -78,6 +77,6 @@ export function PhoneSignOut() {
         description="Vous devrez vous reconnecter pour revoir vos comptes."
         confirmLabel="Se déconnecter"
       />
-    </div>
+    </li>
   )
 }
