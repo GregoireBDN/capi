@@ -74,15 +74,14 @@ describe('pageCspDirectives', () => {
   })
 
   it('allows exactly what the app loads', () => {
-    expect(production.get('style-src')).toEqual([
-      "'self'",
-      "'unsafe-inline'",
-      'https://fonts.googleapis.com',
-    ])
-    expect(production.get('font-src')).toEqual([
-      "'self'",
-      'https://fonts.gstatic.com',
-    ])
+    expect(production.get('style-src')).toEqual(["'self'", "'unsafe-inline'"])
+    // Fonts are self-hosted (#845): no third-party origin anywhere.
+    expect(production.get('font-src')).toEqual(["'self'"])
+    expect(
+      Object.values(pageCspDirectives({ nonce: 'abc', scriptHashes: [] }))
+        .flat()
+        .filter((source) => source.startsWith('https:')),
+    ).toEqual([])
     expect(production.get('connect-src')).toEqual(["'self'"])
     expect(production.get('worker-src')).toEqual(["'self'"])
     expect(production.get('img-src')).toEqual(["'self'", 'data:'])
