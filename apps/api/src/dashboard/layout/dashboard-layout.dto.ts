@@ -6,6 +6,7 @@ import {
   IsArray,
   IsBoolean,
   IsIn,
+  IsObject,
   IsOptional,
   IsUUID,
   ValidateNested,
@@ -120,6 +121,7 @@ export class DashboardWidgetDto {
   categoryIds?: string[] | null
 
   @ApiProperty({ type: DashboardWidgetSettingsDto })
+  @IsObject()
   @ValidateNested()
   @Type(() => DashboardWidgetSettingsDto)
   settings!: DashboardWidgetSettingsDto

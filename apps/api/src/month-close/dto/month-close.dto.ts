@@ -8,6 +8,7 @@ import {
   Matches,
   MaxLength,
 } from 'class-validator'
+import { IsOmittable } from '#/common/omittable'
 import {
   CATEGORY_ICON_DOC,
   type CategoryIcon,
@@ -93,7 +94,7 @@ export class UpdateMonthCloseDto {
     isArray: true,
     description: 'Steps marked as seen; replaces the current list.',
   })
-  @IsOptional()
+  @IsOmittable()
   @IsArray()
   @ArrayUnique()
   @IsIn(ACKNOWLEDGEABLE_STEPS, { each: true })

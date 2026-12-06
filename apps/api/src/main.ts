@@ -8,6 +8,7 @@ import fastifyHelmet from '@fastify/helmet'
 import { Logger } from 'nestjs-pino'
 import { AppModule } from './app.module'
 import { registerJsonDepthLimit } from './common/http/json-depth'
+import { registerNulCharacterCheck } from './common/http/nul-characters'
 import { registerNoStoreHeaders } from './common/http/no-store'
 import { registerPermissionsPolicy } from './common/http/permissions-policy'
 import { registerPublicEdgeFilter } from './common/http/edge'
@@ -68,6 +69,10 @@ async function bootstrap() {
 
   // Deeply nested JSON bodies get a 400 before validation (#182).
   registerJsonDepthLimit(app.getHttpAdapter().getInstance())
+
+  // A NUL character in a body, query or path parameter gets a 400 naming the
+  // field: Postgres refuses it in text, which ended in a 500 (#823).
+  registerNulCharacterCheck(app.getHttpAdapter().getInstance())
 
   await app.register(fastifyCookie)
 

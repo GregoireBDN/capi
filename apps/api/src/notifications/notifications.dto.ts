@@ -4,6 +4,7 @@ import {
   IsBoolean,
   IsIn,
   IsInt,
+  IsObject,
   IsOptional,
   IsString,
   IsUUID,
@@ -67,6 +68,7 @@ export class SubscribePushDto {
   endpoint!: string
 
   @ApiProperty({ type: () => PushSubscriptionKeysDto })
+  @IsObject()
   @ValidateNested()
   @Type(() => PushSubscriptionKeysDto)
   keys!: PushSubscriptionKeysDto

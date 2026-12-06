@@ -8,6 +8,7 @@ import {
   IsArray,
   IsIn,
   IsInt,
+  IsObject,
   IsOptional,
   IsUUID,
   Max,
@@ -15,6 +16,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator'
+import { IsOmittable } from '#/common/omittable'
 import { LINKS_MAX, LinkItemDto, ReplaceSharesDto } from '#/owed/dto/owed.dto'
 import {
   PREPAID_TERM_MAX_MONTHS,
@@ -70,7 +72,8 @@ export class EditRepaymentsDto {
     description:
       'Items this transaction repays, linked after the unlinks and every other change, dated on its day.',
   })
-  @IsOptional()
+  @IsOmittable()
+  @IsObject()
   @ValidateNested()
   @Type(() => EditRepaymentLinkDto)
   link?: EditRepaymentLinkDto
@@ -115,7 +118,8 @@ export class SaveTransactionEditDto {
     description:
       'Fields of a transaction entered by hand (`PATCH /transactions/manual/{id}`): 400 on an imported row.',
   })
-  @IsOptional()
+  @IsOmittable()
+  @IsObject()
   @ValidateNested()
   @Type(() => UpdateManualTransactionDto)
   manual?: UpdateManualTransactionDto
@@ -125,7 +129,8 @@ export class SaveTransactionEditDto {
     description:
       'Category, kind, flags, note and a transfer’s other account (`PATCH /transactions/{id}`), applied after the manual fields.',
   })
-  @IsOptional()
+  @IsOmittable()
+  @IsObject()
   @ValidateNested()
   @Type(() => UpdateTransactionDto)
   changes?: UpdateTransactionDto
@@ -137,6 +142,7 @@ export class SaveTransactionEditDto {
       'The parts of a split (`PUT /transactions/{id}/splits`); `null` puts it back in one category (`DELETE`). Ending a split is applied before the other fields, a new split after them.',
   })
   @IsOptional()
+  @IsObject()
   @ValidateNested()
   @Type(() => SplitTransactionDto)
   split?: SplitTransactionDto | null
@@ -146,7 +152,8 @@ export class SaveTransactionEditDto {
     description:
       'Who owes the owner what on this expense (`PUT /transactions/{id}/shares`): what goes down first, what goes up after the other fields.',
   })
-  @IsOptional()
+  @IsOmittable()
+  @IsObject()
   @ValidateNested()
   @Type(() => ReplaceSharesDto)
   shares?: ReplaceSharesDto
@@ -185,12 +192,14 @@ export class SaveTransactionEditDto {
       'The envelope that pays this expense or carries this transfer’s money (#430): detached first when it changes, attached after the other fields; `null` detaches it.',
   })
   @IsOptional()
+  @IsObject()
   @ValidateNested()
   @Type(() => EditEnvelopeDto)
   envelope?: EditEnvelopeDto | null
 
   @ApiPropertyOptional({ type: EditRepaymentsDto })
-  @IsOptional()
+  @IsOmittable()
+  @IsObject()
   @ValidateNested()
   @Type(() => EditRepaymentsDto)
   repayments?: EditRepaymentsDto
