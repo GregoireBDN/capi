@@ -32,8 +32,11 @@ FROM postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077
 # time instead of waiting for a new digest (#687). The entrypoint drops from
 # root to `postgres` with gosu, a Go binary whose standard library the Trivy
 # scan keeps flagging: Alpine's su-exec (C, same arguments) takes its place.
+# Removed, then linked under /usr/bin (later in PATH): a file overwritten in
+# place stays in the base layer, where Trivy still finds it.
 RUN apk upgrade --no-cache \
   && apk add --no-cache su-exec \
-  && ln -sf "$(command -v su-exec)" /usr/local/bin/gosu \
+  && rm /usr/local/bin/gosu \
+  && ln -s "$(command -v su-exec)" /usr/bin/gosu \
   && gosu postgres true
 COPY --from=build /out/ /
