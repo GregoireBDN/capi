@@ -37,9 +37,7 @@ const WITHOUT_OWNER = new Set([
   // Global reference data.
   'crypto_prices',
   'crypto_price_history',
-  'crypto_asset_aliases',
   'securities',
-  'security_prices',
   // Identity.
   'users',
   'refresh_tokens',
@@ -156,7 +154,7 @@ describe.skipIf(!process.env.DATABASE_URL)('row owners (ADR 0009)', () => {
     // identity table goes in WITHOUT_OWNER with its reason (ADR 0009 §1).
     expect(unowned).toEqual([])
     expect(tables.filter((t) => !WITHOUT_OWNER.has(t.table_name))).toHaveLength(
-      45,
+      49,
     )
   })
 
@@ -388,8 +386,8 @@ describe.skipIf(!process.env.DATABASE_URL)('row owners (ADR 0009)', () => {
                c.relrowsecurity as enabled,
                c.relforcerowsecurity as forced,
                (select array_agg(p.polname || ':' || p.polcmd::text || ':' ||
-                                 pg_get_expr(p.polqual, p.polrelid) || ':' ||
-                                 pg_get_expr(p.polwithcheck, p.polrelid))
+                                 coalesce(pg_get_expr(p.polqual, p.polrelid), 'null') || ':' ||
+                                 coalesce(pg_get_expr(p.polwithcheck, p.polrelid), 'null'))
                   from pg_policy p where p.polrelid = c.oid) as policies
           from pg_class c
           join pg_namespace n on n.oid = c.relnamespace
@@ -413,14 +411,49 @@ describe.skipIf(!process.env.DATABASE_URL)('row owners (ADR 0009)', () => {
       // A new private table needs, in its migration: ENABLE and FORCE ROW
       // LEVEL SECURITY and its "<table>_owner" policy (see 0060).
       expect(wrong).toEqual([])
-      // Global and identity tables stay readable before a user is known.
+      // Global and identity tables stay readable before a user is known;
+      // the reference data a user's request may not change (#821) is read
+      // by all and written by the price feed (no user) or, for securities,
+      // only added to.
       const shared = new Set<string>(SHARED_TABLES)
+      const reference: Record<string, string[]> = {
+        crypto_price_history: [
+          'crypto_price_history_feed:*:(( SELECT app_user_id() AS app_user_id) IS NULL):(( SELECT app_user_id() AS app_user_id) IS NULL)',
+          'crypto_price_history_read:r:true:null',
+        ],
+        crypto_prices: [
+          'crypto_prices_feed:*:(( SELECT app_user_id() AS app_user_id) IS NULL):(( SELECT app_user_id() AS app_user_id) IS NULL)',
+          'crypto_prices_read:r:true:null',
+        ],
+        securities: [
+          'securities_add:a:null:true',
+          'securities_read:r:true:null',
+        ],
+      }
+      expect(
+        tables
+          .filter((t) => reference[t.table_name])
+          .map((t) => ({
+            table: t.table_name,
+            enabled: t.enabled,
+            policies: [...(t.policies ?? [])].sort(),
+          })),
+      ).toEqual(
+        Object.keys(reference)
+          .sort()
+          .map((table) => ({
+            table,
+            enabled: true,
+            policies: reference[table],
+          })),
+      )
       expect(
         tables
           .filter(
             (t) =>
               WITHOUT_OWNER.has(t.table_name) &&
               !shared.has(t.table_name) &&
+              !reference[t.table_name] &&
               t.enabled,
           )
           .map((t) => t.table_name),

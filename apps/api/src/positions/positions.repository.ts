@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, sql } from 'drizzle-orm'
+import { and, asc, eq, gte, inArray, type SQL, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import * as schema from '#/database/schema'
 import {
@@ -6,6 +6,7 @@ import {
   positionLinesTable,
   positionStatementsTable,
   securitiesTable,
+  securityLabelsTable,
   securityPricesTable,
 } from '#/database/schema'
 import type { PositionStatementSource } from '#/database/schema/domain-enums'
@@ -91,7 +92,7 @@ export async function loadStatements(
   return byAccount
 }
 
-/** Each security's prices, oldest first. */
+/** Each security's prices, the user's own (#821), oldest first. */
 export async function loadPrices(
   executor: Executor,
   securityIds: readonly string[],
@@ -131,16 +132,39 @@ export function securityIdsOf(statements: readonly Statement[]): string[] {
   ]
 }
 
-/** The securities by id. */
+/**
+ * Securities with the user's own name for them (#821): their label, else the
+ * shared name (the first one given). Row-level security keeps the labels to
+ * the user's.
+ */
+export function selectSecurities(executor: Executor, where: SQL) {
+  const s = securitiesTable
+  const l = securityLabelsTable
+  return executor
+    .select({
+      id: s.id,
+      createdAt: s.createdAt,
+      updatedAt: s.updatedAt,
+      isin: s.isin,
+      name: sql<string>`coalesce(${l.name}, ${s.name})`,
+      ticker: s.ticker,
+      exchange: s.exchange,
+    })
+    .from(s)
+    .leftJoin(l, eq(l.securityId, s.id))
+    .where(where)
+}
+
+/** The securities by id, named as the user names them. */
 export async function loadSecurities(
   executor: Executor,
   ids: readonly string[],
 ): Promise<Map<string, schema.SelectSecurity>> {
   if (ids.length === 0) return new Map()
-  const rows = await executor
-    .select()
-    .from(securitiesTable)
-    .where(inArray(securitiesTable.id, [...ids]))
+  const rows = await selectSecurities(
+    executor,
+    inArray(securitiesTable.id, [...ids]),
+  )
   return new Map(rows.map((row) => [row.id, row]))
 }
 
@@ -203,3 +227,45 @@ export async function accountsHolding(
 /** `sql` fragment: the number of statements of an account. */
 export const statementCount = (accountId: string) =>
   sql<number>`(select count(*)::int from ${st} where ${st.accountId} = ${accountId})`
+
+/**
+ * The id of a new ISIN's security, added with this name when nobody added it
+ * yet (#821): the API never changes a security, and an ISIN already known
+ * keeps its first name.
+ */
+export async function addSecurity(
+  tx: Executor,
+  isin: string,
+  name: string,
+): Promise<string> {
+  await tx
+    .insert(securitiesTable)
+    .values({ isin, name })
+    .onConflictDoNothing({ target: securitiesTable.isin })
+  const [row] = await tx
+    .select({ id: securitiesTable.id })
+    .from(securitiesTable)
+    .where(eq(securitiesTable.isin, isin))
+  return row.id
+}
+
+/**
+ * Records the user's name for a security (#821, #822): `rename` replaces
+ * the one they gave before, otherwise a name they already gave is kept.
+ */
+export async function nameSecurity(
+  tx: Executor,
+  securityId: string,
+  name: string,
+  rename: boolean,
+): Promise<void> {
+  const l = securityLabelsTable
+  const insert = tx.insert(l).values({ securityId, name })
+  await (rename
+    ? insert.onConflictDoUpdate({
+        target: [l.userId, l.securityId],
+        set: { name },
+        setWhere: sql`${l.name} is distinct from excluded.name`,
+      })
+    : insert.onConflictDoNothing({ target: [l.userId, l.securityId] }))
+}

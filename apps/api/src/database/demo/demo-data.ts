@@ -6,6 +6,7 @@ import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { BCRYPT_SALT_ROUNDS } from '#/auth/auth.constants'
 import { categorize } from '#/categories/rules/categorize'
 import { seedDefaultCategories } from '#/categories/seed-default-categories'
+import { asPriceFeed } from '#/database/price-feed'
 import {
   dayRange,
   exchangeLinesByDay,
@@ -36,6 +37,7 @@ import {
   receivablesTable,
   recurringItemsTable,
   securitiesTable,
+  securityLabelsTable,
   securityPricesTable,
   type SelectCategorizationRule,
   type SelectCategory,
@@ -1545,26 +1547,29 @@ export async function generateDemoData(
         origin: 'import' as const,
       })),
   ])
-  await db
-    .insert(cryptoPricesTable)
-    .values(
-      Object.entries(prices).map(([assetId, priceEur]) => ({
-        assetId,
-        priceEur,
-        change24hPercent: changes[assetId] ?? null,
-        source: 'manual' as const,
-        fetchedAt: new Date(),
-      })),
-    )
-    .onConflictDoUpdate({
-      target: cryptoPricesTable.assetId,
-      set: {
-        priceEur: sql`excluded.price_eur`,
-        change24hPercent: sql`excluded.change_24h_percent`,
-        source: 'manual',
-        fetchedAt: new Date(),
-      },
-    })
+  // As the price feed would (#821): written with no user named.
+  await asPriceFeed(db, (feed) =>
+    feed
+      .insert(cryptoPricesTable)
+      .values(
+        Object.entries(prices).map(([assetId, priceEur]) => ({
+          assetId,
+          priceEur,
+          change24hPercent: changes[assetId] ?? null,
+          source: 'provider' as const,
+          fetchedAt: new Date(),
+        })),
+      )
+      .onConflictDoUpdate({
+        target: cryptoPricesTable.assetId,
+        set: {
+          priceEur: sql`excluded.price_eur`,
+          change24hPercent: sql`excluded.change_24h_percent`,
+          source: 'provider',
+          fetchedAt: new Date(),
+        },
+      }),
+  )
   // Crypto values (#366): computed, one per day, from seeded daily prices
   // (a random walk ending at the manual prices: no price API call) and what
   // each account held at the end of the day (the euros waiting on Binance
@@ -1581,16 +1586,18 @@ export async function generateDemoData(
     for (const day of [...priceDays].reverse()) {
       const price = `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, '0')}`
       byDay.set(day, price)
-      priceRows.push({ assetId, day, priceEur: price, source: 'manual' })
+      priceRows.push({ assetId, day, priceEur: price, source: 'provider' })
       cents = Math.max(100, Math.round(cents / (0.97 + 0.06 * random.next())))
     }
     dayPrices.set(assetId, byDay)
   }
   for (let i = 0; i < priceRows.length; i += 500) {
-    await db
-      .insert(cryptoPriceHistoryTable)
-      .values(priceRows.slice(i, i + 500))
-      .onConflictDoNothing()
+    await asPriceFeed(db, (feed) =>
+      feed
+        .insert(cryptoPriceHistoryTable)
+        .values(priceRows.slice(i, i + 500))
+        .onConflictDoNothing(),
+    )
   }
   const pricesOn = (day: string) =>
     new Map(
@@ -2178,6 +2185,16 @@ async function seedPositions(
       ),
     )
   const idOf = new Map(securities.map((row) => [row.isin, row.id]))
+  // Each user's own name of the securities they hold (#821).
+  await db
+    .insert(securityLabelsTable)
+    .values(
+      options.securities.map(({ isin, name }) => ({
+        securityId: idOf.get(isin)!,
+        name,
+      })),
+    )
+    .onConflictDoNothing()
   const held = options.securities.map((security) => {
     const budget = Math.round(options.startValueCents * security.share)
     const quantity = Math.max(1, Math.floor(budget / security.priceCents))
@@ -2248,7 +2265,7 @@ async function seedPositions(
           source: 'statement' as const,
         })),
       )
-      // Global prices: the second demo user's statements share them (#559).
+      // Each user's own prices (#821).
       .onConflictDoNothing()
   }
   const values = await revalue(

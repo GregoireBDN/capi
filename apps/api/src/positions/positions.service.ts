@@ -17,6 +17,7 @@ import {
   positionLinesTable,
   positionStatementsTable,
   securitiesTable,
+  securityLabelsTable,
   securityPricesTable,
 } from '#/database/schema'
 import type {
@@ -42,6 +43,9 @@ import {
   loadStatements,
   revalue,
   securityIdsOf,
+  selectSecurities,
+  addSecurity,
+  nameSecurity,
   type StoredStatement,
 } from './positions.repository'
 import {
@@ -103,18 +107,23 @@ export class PositionsService {
     return this.read(this.db, accountId, parisToday(now))
   }
 
-  /** The securities the app knows, by name (names fill the line editor). */
+  /**
+   * The securities the user has named (on a line or a dividend), by their
+   * name (names fill the line editor). Never another user's (#822): row-level
+   * security keeps the labels to the user's.
+   */
   async securities(): Promise<SecurityDto[]> {
-    const rows = await this.db
+    const l = securityLabelsTable
+    return this.db
       .select({
         id: securitiesTable.id,
         isin: securitiesTable.isin,
-        name: securitiesTable.name,
+        name: l.name,
         ticker: securitiesTable.ticker,
       })
-      .from(securitiesTable)
-      .orderBy(asc(securitiesTable.name))
-    return rows
+      .from(l)
+      .innerJoin(securitiesTable, eq(securitiesTable.id, l.securityId))
+      .orderBy(asc(l.name), asc(securitiesTable.isin))
   }
 
   /** What writing this statement would change. Saves nothing. */
@@ -418,8 +427,9 @@ export class PositionsService {
   }
 
   /**
-   * A manual price of a day for a known security; every account holding it
-   * gets its values computed again from that day.
+   * A manual price of a day for a known security, the user's own (#821):
+   * every account of theirs holding it gets its values computed again from
+   * that day; nobody else's figures change.
    */
   async setPrice(
     isin: string,
@@ -444,7 +454,11 @@ export class PositionsService {
           source: 'manual',
         })
         .onConflictDoUpdate({
-          target: [securityPricesTable.securityId, securityPricesTable.day],
+          target: [
+            securityPricesTable.userId,
+            securityPricesTable.securityId,
+            securityPricesTable.day,
+          ],
           set: { priceEur: normalizeDecimal(priceEur), source: 'manual' },
         })
       for (const accountId of await accountsHolding(tx, security.id)) {
@@ -500,16 +514,17 @@ export class PositionsService {
 
   private async securitiesByIsin(executor: Executor, isins: readonly string[]) {
     if (isins.length === 0) return new Map<string, schema.SelectSecurity>()
-    const rows = await executor
-      .select()
-      .from(securitiesTable)
-      .where(inArray(securitiesTable.isin, [...isins]))
+    const rows = await selectSecurities(
+      executor,
+      inArray(securitiesTable.isin, [...isins]),
+    )
     return new Map(rows.map((row) => [row.isin, row]))
   }
 
   /**
-   * The lines' securities, created when unknown (a name is then required) and
-   * renamed when a new name is sent.
+   * The lines' securities, created when unknown (a name is then required).
+   * A name sent becomes the user's own name for it (#821): the shared
+   * security is never renamed, and the user's other figures only change.
    */
   private async resolveLines(
     tx: Executor,
@@ -531,16 +546,19 @@ export class PositionsService {
             `Unknown security ${line.isin}: its name is required`,
           )
         }
-        ;[security] = await tx
-          .insert(securitiesTable)
-          .values({ isin: line.isin, name: line.name })
-          .returning()
-      } else if (line.name && line.name !== security.name) {
-        await tx
-          .update(securitiesTable)
-          .set({ name: line.name })
-          .where(eq(securitiesTable.id, security.id))
+        const id = await addSecurity(tx, line.isin, line.name)
+        security = {
+          id,
+          isin: line.isin,
+          name: line.name,
+        } as schema.SelectSecurity
       }
+      await nameSecurity(
+        tx,
+        security.id,
+        line.name ?? security.name,
+        !!line.name,
+      )
       resolved.push({
         securityId: security.id,
         quantity: normalizeDecimal(line.quantity),
@@ -605,7 +623,7 @@ export class PositionsService {
         })),
       )
       .onConflictDoUpdate({
-        target: [p.securityId, p.day],
+        target: [p.userId, p.securityId, p.day],
         set: { priceEur: sql`excluded.price_eur`, source: 'statement' },
         setWhere: sql`${p.source} <> 'manual'`,
       })

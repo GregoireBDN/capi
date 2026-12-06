@@ -601,8 +601,9 @@ export class CryptoImportsService {
       await tx
         .insert(aliases)
         .values(mapping)
+        // The user's own (#821): never another user's ticker.
         .onConflictDoUpdate({
-          target: aliases.ticker,
+          target: [aliases.userId, aliases.ticker],
           set: {
             assetId: mapping.assetId,
             symbol: mapping.symbol,

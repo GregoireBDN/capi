@@ -11,9 +11,11 @@ import {
   accountsTable,
   balanceSnapshotsTable,
   cryptoHoldingsTable,
+  cryptoManualPricesTable,
   cryptoMovementsTable,
   usersTable,
 } from '#/database/schema'
+import { formatDecimal, parseDecimal } from '#/common/decimal'
 import { WalletSyncService } from '../wallet-sync/wallet-sync.service'
 import { loadAssetMappings } from '#/imports/crypto/asset-mappings'
 import type { AssetMapping } from '#/imports/crypto/crypto-import.types'
@@ -383,6 +385,7 @@ export class CryptoDailyCloseService implements OnModuleDestroy {
     now: Date,
   ): Promise<number> {
     let written = 0
+    const manual = await this.manualPrices()
     for (const plan of plans) {
       const rows: (typeof s.$inferInsert)[] = []
       let valued = plan.valued
@@ -393,7 +396,8 @@ export class CryptoDailyCloseService implements OnModuleDestroy {
         if (lines.length === 0 && fiat === 0 && !valued) continue
         const dayPrices = new Map<string, string>()
         for (const line of lines) {
-          const price = prices.get(line.assetId)?.get(day)
+          const price =
+            prices.get(line.assetId)?.get(day) ?? manual.on(line.assetId, day)
           if (price !== undefined) dayPrices.set(line.assetId, price)
         }
         const value = valueDay(lines, dayPrices)
@@ -417,6 +421,38 @@ export class CryptoDailyCloseService implements OnModuleDestroy {
       }
     }
     return written
+  }
+
+  /**
+   * The owner's own manual prices (#821): a day the feed left without a
+   * price takes the one typed by hand, from the day it was typed. Read in
+   * the owner's transaction, so never another user's.
+   */
+  private async manualPrices(): Promise<{
+    on(assetId: string, day: string): string | undefined
+  }> {
+    const rows = await this.db
+      .select({
+        assetId: cryptoManualPricesTable.assetId,
+        priceEur: cryptoManualPricesTable.priceEur,
+        setAt: cryptoManualPricesTable.setAt,
+      })
+      .from(cryptoManualPricesTable)
+    const byAsset = new Map(
+      rows.map((row) => [
+        row.assetId,
+        {
+          since: parisToday(row.setAt),
+          priceEur: formatDecimal(parseDecimal(row.priceEur)!),
+        },
+      ]),
+    )
+    return {
+      on: (assetId, day) => {
+        const price = byAsset.get(assetId)
+        return price && day >= price.since ? price.priceEur : undefined
+      },
+    }
   }
 
   /** Computed points only: a typed value is never overwritten. */

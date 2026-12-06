@@ -114,6 +114,15 @@ describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
     await tx.execute(sql`
       insert into month_closes (user_id, month, notes) values (${friend}, '2026-10', 'enc:v1:dev:note-fictive');
     `)
+    // A user's own crypto price and ticker alias (#821).
+    await tx.execute(sql`
+      insert into crypto_manual_prices (user_id, asset_id, price_eur, set_at)
+      values (${friend}, 'zz-coin', 1, now())
+    `)
+    await tx.execute(sql`
+      insert into crypto_asset_aliases (user_id, ticker, asset_id, symbol, name)
+      values (${friend}, 'ZZC', 'zz-coin', 'ZZC', 'Pièce fictive')
+    `)
     await tx.execute(sql`
       insert into refresh_tokens (user_id, family_id, token_hash, expires_at)
       values (${friend}, gen_random_uuid(), 'hash-fictif-547', now() + interval '1 day')
