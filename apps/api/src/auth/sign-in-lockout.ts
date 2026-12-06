@@ -1,5 +1,5 @@
 import * as crypto from 'node:crypto'
-import { and, eq, isNull, lt, or, sql } from 'drizzle-orm'
+import { and, eq, isNull, lt, or, sql, type SQL } from 'drizzle-orm'
 import { passwordSignInAttemptsTable } from '#/auth/auth.schema'
 import type { DatabaseService } from '#/database/database.service'
 
@@ -38,6 +38,12 @@ export function waitAfterAttempt(n: number): number {
   if (n <= FREE_ATTEMPTS) return 0
   if (n >= LOCK_AT_ATTEMPT) return LOCK_MS
   return FIRST_WAIT_MS * 2 ** (n - FREE_ATTEMPTS - 1)
+}
+
+/** `waitAfterAttempt` in SQL: when attempt `n` lets the next one in. */
+function waitUntil(n: SQL, now: Date): SQL {
+  const at = sql`${now.toISOString()}::timestamptz`
+  return sql`CASE WHEN ${n} <= ${FREE_ATTEMPTS} THEN NULL WHEN ${n} >= ${LOCK_AT_ATTEMPT} THEN ${at} + make_interval(secs => ${LOCK_MS / 1000}) ELSE ${at} + make_interval(secs => ${FIRST_WAIT_MS / 1000} * power(2, ${n} - ${FREE_ATTEMPTS + 1})) END`
 }
 
 /**
@@ -85,17 +91,19 @@ export class SignInLockout {
           ),
         )
 
-      // Counted only when not waiting: the row stays locked until the wait
-      // below is written, so a parallel attempt sees it.
+      // Counted only when not waiting, and the wait it earns written in the
+      // same statement: a parallel attempt finds it, whatever the isolation
+      // (#826).
+      const attempts = sql`CASE WHEN ${passwordSignInAttemptsTable.lastAttemptAt} < ${windowStart.toISOString()}::timestamptz THEN 1 ELSE ${passwordSignInAttemptsTable.attempts} + 1 END`
       const [counted] = await tx
         .insert(passwordSignInAttemptsTable)
         .values({ emailKey: key, attempts: 1, lastAttemptAt: now })
         .onConflictDoUpdate({
           target: passwordSignInAttemptsTable.emailKey,
           set: {
-            attempts: sql`CASE WHEN ${passwordSignInAttemptsTable.lastAttemptAt} < ${windowStart.toISOString()}::timestamptz THEN 1 ELSE ${passwordSignInAttemptsTable.attempts} + 1 END`,
+            attempts,
             lastAttemptAt: now,
-            blockedUntil: null,
+            blockedUntil: waitUntil(attempts, now),
           },
           setWhere: sql`${passwordSignInAttemptsTable.blockedUntil} IS NULL OR ${passwordSignInAttemptsTable.blockedUntil} <= ${now.toISOString()}::timestamptz`,
         })
@@ -116,13 +124,6 @@ export class SignInLockout {
         }
       }
 
-      const wait = waitAfterAttempt(counted.attempts)
-      if (wait > 0) {
-        await tx
-          .update(passwordSignInAttemptsTable)
-          .set({ blockedUntil: new Date(now.getTime() + wait) })
-          .where(eq(passwordSignInAttemptsTable.emailKey, key))
-      }
       return { allowed: true, attempt: counted.attempts }
     })
   }
