@@ -25,7 +25,7 @@ import {
   RECURRING_DIRECTIONS,
   RECURRING_STATUSES,
 } from '#/database/schema/domain-enums'
-import { encryptedText } from '#/database/schema/encrypted'
+import { userText } from '#/database/schema/encrypted'
 
 export const recurringCadenceEnum = pgEnum(
   'recurring_cadence',
@@ -104,7 +104,7 @@ export const recurringItemsTable = pgTable(
     amountCents: bigint('amount_cents', { mode: 'number' }),
     lastSeenDate: date('last_seen_date', { mode: 'string' }).notNull(),
     nextExpectedDate: date('next_expected_date', { mode: 'string' }),
-    notes: encryptedText('recurring_items', 'notes'),
+    notes: userText('recurring_items', 'notes', { serverKey: true }),
     /**
      * The user's cancellation (« Résilier »): the first day no charge is
      * expected any more (past, today or future). Never touched by detection.

@@ -3,7 +3,7 @@ import {
   ConflictException,
   Injectable,
 } from '@nestjs/common'
-import { and, asc, eq, isNull, ne, sql } from 'drizzle-orm'
+import { and, eq, isNull, ne } from 'drizzle-orm'
 import { DatabaseService } from '#/database/database.service'
 import {
   contactsTable,
@@ -18,6 +18,7 @@ import type {
 } from './dto/owed.dto'
 import type { ContactLinkInfoDto } from './linked/linked.dto'
 import { LinkedService } from './linked/linked.service'
+import { byContactName, contactName, contactNamed } from './contact-names'
 import { OffsetsService } from './offsets.service'
 import {
   type Db,
@@ -56,10 +57,11 @@ export class ContactsService {
       .select()
       .from(contactsTable)
       .where(includeArchived ? undefined : isNull(contactsTable.archivedAt))
-      .orderBy(asc(sql`lower(${contactsTable.name})`))
     const balances = await this.balances(this.db)
     const links = await this.linked.linksOf(this.db)
-    return rows.map((row) => this.toContact(row, balances, links))
+    return byContactName(rows).map((row) =>
+      this.toContact(row, balances, links),
+    )
   }
 
   async createContact(dto: CreateContactDto): Promise<ContactDto> {
@@ -68,7 +70,7 @@ export class ContactsService {
       const [row] = await tx
         .insert(contactsTable)
         .values({
-          name: dto.name,
+          ...contactName(dto.name),
           matchLabels: cleanLabels(dto.matchLabels ?? []),
           repaymentDay: dto.repaymentDay ?? null,
         })
@@ -83,7 +85,7 @@ export class ContactsService {
       const set: Partial<typeof contactsTable.$inferInsert> = {}
       if (dto.name !== undefined && dto.name !== current.name) {
         await this.assertNameFree(tx, dto.name, id)
-        set.name = dto.name
+        Object.assign(set, contactName(dto.name))
       }
       if (dto.matchLabels !== undefined) {
         set.matchLabels = cleanLabels(dto.matchLabels)
@@ -186,19 +188,19 @@ export class ContactsService {
     const [existing] = await executor
       .select({ id: contactsTable.id })
       .from(contactsTable)
-      .where(sql`lower(${contactsTable.name}) = lower(${name})`)
+      .where(contactNamed(name))
       .limit(1)
     if (existing) return existing.id
     const [created] = await executor
       .insert(contactsTable)
-      .values({ name })
+      .values(contactName(name))
       .onConflictDoNothing()
       .returning({ id: contactsTable.id })
     if (created) return created.id
     const [raced] = await executor
       .select({ id: contactsTable.id })
       .from(contactsTable)
-      .where(sql`lower(${contactsTable.name}) = lower(${name})`)
+      .where(contactNamed(name))
     return raced.id
   }
 
@@ -212,7 +214,7 @@ export class ContactsService {
       .from(contactsTable)
       .where(
         and(
-          sql`lower(${contactsTable.name}) = lower(${name})`,
+          contactNamed(name),
           except === undefined ? undefined : ne(contactsTable.id, except),
         ),
       )

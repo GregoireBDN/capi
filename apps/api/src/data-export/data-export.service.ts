@@ -3,9 +3,11 @@ import { amount, text, toCsv, type CsvCell } from '#/common/csv'
 import { sql } from 'drizzle-orm'
 import { DatabaseService } from '#/database/database.service'
 import { decryptField } from '#/common/encryption/field-encryption'
+import { readText } from '#/common/encryption/user-text'
 import {
   ENCRYPTED_COLUMNS,
   encryptedColumnName,
+  USER_TEXT_COLUMNS,
 } from '#/database/schema/encrypted'
 import { extraFiles, NOT_EXPORTED } from './account-and-shared'
 import { zip, type ZipEntry } from './zip'
@@ -20,6 +22,8 @@ export { NOT_EXPORTED }
  */
 const LEFT_OUT_COLUMNS: Record<string, readonly string[]> = {
   crypto_wallet_keys: ['public_key', 'public_key_hash'],
+  // A keyed hash of the contact's name (#746), nothing readable.
+  contacts: ['name_index'],
   // The vault's titles and keys are encrypted (#789): the PDFs themselves
   // come in `documents/`, named by their title, when the vault is open.
   documents: ['title', 'file_key', 'content_hash'],
@@ -49,14 +53,21 @@ function documentPaths(documents: ExportedDocument[]): ZipEntry[] {
   })
 }
 
-/** Clear text of an encrypted column's value (#569), else the value. */
+/**
+ * Clear text of an encrypted column's value: the server's key (#569) or the
+ * user's (#746, the request's key), else the value.
+ */
 function readable(table: string, column: string, value: string | null) {
+  if (value === null) return value
+  const name = encryptedColumnName(table, column)
+  const own = USER_TEXT_COLUMNS.find(
+    (c) => c.table === table && c.column === column,
+  )
+  if (own) return readText(name, value, { serverKey: own.serverKey })
   const encrypted = ENCRYPTED_COLUMNS.some(
     (c) => c.table === table && c.column === column,
   )
-  return encrypted && value !== null
-    ? decryptField(encryptedColumnName(table, column), value)
-    : value
+  return encrypted ? decryptField(name, value) : value
 }
 
 /**
@@ -296,7 +307,7 @@ export class DataExportService {
           ...rows.map((r) => [
             text(r.date),
             cents(r.amount),
-            text(r.label),
+            text(readable('transactions', 'raw_label', r.label) ?? ''),
             cents(r.balance),
             text(r.value_date ?? ''),
           ]),
@@ -345,7 +356,7 @@ export class DataExportService {
         text(r.date),
         text(r.account ?? ''),
         cents(r.amount),
-        text(r.label),
+        text(readable('transactions', 'raw_label', r.label) ?? ''),
         text(r.kind),
         text(r.category ?? ''),
         text(r.split ? 'oui' : 'non'),

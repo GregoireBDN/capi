@@ -11,6 +11,7 @@ Copy `apps/api/.env.example` to `apps/api/.env` and fill in:
 - `APP_URL` — web app origin (default: `http://localhost:3000`), used in email links and as the CORS origin
 - `TRUSTED_PROXIES` — peers allowed to set the client IP through `X-Forwarded-For` (default `loopback,uniquelocal`, see Client IP)
 - `WEBAUTHN_RP_ID`, `WEBAUTHN_ORIGIN` — passkeys relying party; empty = `APP_URL`'s host name and origin (see [Passkeys](../domain/auth-and-sessions.md#passkeys-webauthn))
+- `USER_TEXT_ENCRYPTION` — labels, notes and names under each user's own key (#746): unset, on outside production and off in production until #747–#749; `true` / `false` decide ([data key](../domain/data-key.md#labels-notes-and-names-under-the-key-b2-746))
 - `REMOTE_MCP_ENABLED`, `REMOTE_MCP_PUBLIC_URL`, `REMOTE_MCP_REDIRECT_URIS` — remote MCP OAuth (#78), off by default (see [Remote MCP OAuth](../domain/auth-and-sessions.md#remote-mcp-oauth))
 
 The web app reads two runtime variables (see `apps/web/.env.example`), never exposed to the browser: `API_URL`, the API origin as reached from the web server (default `http://localhost:4000`), and `TRUSTED_PROXIES` (see Client IP).
