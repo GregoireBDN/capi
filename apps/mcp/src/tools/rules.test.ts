@@ -178,7 +178,9 @@ describe('update_rule', () => {
       '- Après : libellé contenant « BOULANGERIE TEST » → Restaurants (dépense)',
     )
     expect(text).toContain('réappliquer les règles en changerait 3')
-    expect(text).toContain('CB BOULANGERIE TEST 02/11 : Courses → Restaurants')
+    expect(text).toContain(
+      '« CB BOULANGERIE TEST 02/11 » : Courses → Restaurants',
+    )
     expect(text).toContain(
       '« BOULANGERIE TEST » → Restaurants (gagne) sur « BOULANGERIE » → Restaurants',
     )

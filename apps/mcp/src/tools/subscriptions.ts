@@ -6,6 +6,8 @@ import {
   frenchDate,
   parisToday,
   signedEuros,
+  THIRD_PARTY_NOTE,
+  thirdParty,
 } from '../format.js'
 import { CADENCE_LABELS } from './labels.js'
 import { defineTool } from './tool.js'
@@ -48,7 +50,7 @@ function itemLine(item: RecurringItemDto): string {
     item.accountName,
     // Shared with a contact (#359): their share and the owner's part.
     item.share
-      ? `partagé avec ${item.share.contactName} (${item.share.bps !== null ? `${item.share.bps / 100} %` : `${euros(item.share.amountCents ?? 0)} par prélèvement`}), ma part ${euros(item.ownMonthlyEquivalentCents)} / mois`
+      ? `partagé avec ${thirdParty(item.share.contactName)} (${item.share.bps !== null ? `${item.share.bps / 100} %` : `${euros(item.share.amountCents ?? 0)} par prélèvement`}), ma part ${euros(item.ownMonthlyEquivalentCents)} / mois`
       : null,
   ].filter(Boolean)
   const priceChange =
@@ -66,7 +68,7 @@ function itemLine(item: RecurringItemDto): string {
   const reminder = item.renewalReminder
     ? ' [renouvellement à décider : garder ou résilier dans l’application]'
     : ''
-  return `- ${item.name} : ${parts.join(' · ')}${priceChange}${suggested}${ending}${reminder}`
+  return `- ${thirdParty(item.name)} : ${parts.join(' · ')}${priceChange}${suggested}${ending}${reminder}`
 }
 
 /** A cancelled item (`ended`): its end date and any charge after it. */
@@ -74,7 +76,7 @@ function endedLine(item: RecurringItemDto): string {
   const charged = item.chargedAfterEnd
     ? ` · prélevé après la résiliation le ${frenchDate(item.chargedAfterEnd)}, à vérifier`
     : ''
-  return `- ${item.name} : résilié, fin le ${frenchDate(item.endedOn)} · dernier prélèvement ${frenchDate(item.lastSeenDate)} · ${euros(item.yearlyCostCents)} / an avant la fin${charged}`
+  return `- ${thirdParty(item.name)} : résilié, fin le ${frenchDate(item.endedOn)} · dernier prélèvement ${frenchDate(item.lastSeenDate)} · ${euros(item.yearlyCostCents)} / an avant la fin${charged}`
 }
 
 export const subscriptionsTool = defineTool({
@@ -143,7 +145,7 @@ export const subscriptionsTool = defineTool({
       ...(upcoming.length > 0
         ? upcoming.map(
             (i) =>
-              `- ${frenchDate(i.nextExpectedDate)} · ${i.name} · ${euros(i.typicalAmountCents)}${i.amountType === 'variable' ? ' (variable)' : ''}${i.termMonths === null ? '' : ` (renouvellement pour ${i.termMonths} mois)`} · ${i.accountName}${i.status === 'suggested' ? ' [non confirmé]' : ''}`,
+              `- ${frenchDate(i.nextExpectedDate)} · ${thirdParty(i.name)} · ${euros(i.typicalAmountCents)}${i.amountType === 'variable' ? ' (variable)' : ''}${i.termMonths === null ? '' : ` (renouvellement pour ${i.termMonths} mois)`} · ${i.accountName}${i.status === 'suggested' ? ' [non confirmé]' : ''}`,
           )
         : ['- aucun']),
     )
@@ -157,6 +159,7 @@ export const subscriptionsTool = defineTool({
         'Abonnements résiliés (hors totaux) :',
         ...ended.map(endedLine),
       )
+    lines.push('', THIRD_PARTY_NOTE)
     return lines.join('\n')
   },
 })

@@ -32,6 +32,11 @@ export type CicPdfAccountKind = 'checking' | 'savings'
 export interface CicPdfStatement {
   /** The account's kind, from its title (« C/C … », « LIVRET … »). */
   kind: CicPdfAccountKind
+  /**
+   * The account's number as printed (digits only, #793): matched against the
+   * user's accounts by a keyed hash, never stored, logged or returned.
+   */
+  number: string
   /** Balance before the first row, signed cents; null when not printed. */
   openingBalanceCents: number | null
   /** Balance after the last row, signed cents; null when not printed. */
@@ -58,7 +63,7 @@ const CONTINUATION_GAP = 14
 /** Pieces left of this are margin marks, never part of a table. */
 const MARGIN = 30
 
-const SECTION_TITLE = /^(.+?) N° ?\d+ en euros/
+const SECTION_TITLE = /^(.+?) N° ?(\d+) en euros/
 const BALANCE =
   /^(?:Réf : \S+ )?SOLDE (CREDITEUR|DEBITEUR) AU (\d{2}\/\d{2}\/\d{4})/
 const DATE = /^\d{2}\/\d{2}\/\d{4}$/
@@ -112,6 +117,7 @@ export function parseCicPdfStatements(pages: PdfPage[]): CicPdfStatement[] {
         current = {
           title: name,
           kind: kindOf(name),
+          number: title[2],
           openingBalanceCents: null,
           closingBalanceCents: null,
           rows: [],
@@ -229,14 +235,27 @@ export function parseCicPdfStatements(pages: PdfPage[]): CicPdfStatement[] {
 }
 
 /**
- * The statement of the account to import: the only one, or the only one of
- * the account's kind.
+ * The statement of the account to import: the one at `index` when given
+ * (#793, from `POST /imports/identify`), else the only one, or the only one
+ * of the account's kind.
  */
 export function parseCicPdf(
   pages: PdfPage[],
   accountKind: CicPdfAccountKind,
-): ParseResult {
+  index?: number,
+): ParseResult & { number: string } {
   const statements = parseCicPdfStatements(pages)
+  if (index !== undefined) {
+    const statement = statements[index]
+    if (!statement) {
+      throw new CicPdfFormatError('This PDF has no statement at this index')
+    }
+    return {
+      rows: statement.rows,
+      issues: statement.issues,
+      number: statement.number,
+    }
+  }
   const candidates =
     statements.length === 1
       ? statements
@@ -252,7 +271,11 @@ export function parseCicPdf(
     )
   }
   const [statement] = candidates
-  return { rows: statement.rows, issues: statement.issues }
+  return {
+    rows: statement.rows,
+    issues: statement.issues,
+    number: statement.number,
+  }
 }
 
 /** Running balances from the opening one, checked against the closing one. */

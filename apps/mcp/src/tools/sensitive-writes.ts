@@ -8,7 +8,7 @@
  */
 import { z } from 'zod'
 import type { ReceivableDto, RecurringItemDto } from '../api/types.js'
-import { euros, frenchDate, parseEuros } from '../format.js'
+import { euros, frenchDate, parseEuros, thirdParty } from '../format.js'
 import { DATE_PATTERN, normalize, UUID_PATTERN } from './lookup.js'
 import { defineTool, ToolInputError } from './tool.js'
 import { confirmSchema, PREVIEW_FOOTER, PREVIEW_HEADER } from './write.js'
@@ -34,7 +34,7 @@ export function pickRecurring(
   if (matches.length === 1 && matches[0]) return matches[0]
   if (matches.length > 1) {
     throw new ToolInputError(
-      `Plusieurs abonnements correspondent à « ${input} » : ${matches.map((i) => `${i.name} (${i.accountName}, id ${i.id})`).join(', ')}. Rien n'a été modifié ; précisez avec l'id.`,
+      `Plusieurs abonnements correspondent à « ${input} » : ${matches.map((i) => `${thirdParty(i.name)} (${i.accountName}, id ${i.id})`).join(', ')}. Rien n'a été modifié ; précisez avec l'id.`,
     )
   }
   const suggested = items.find(
@@ -42,7 +42,7 @@ export function pickRecurring(
   )
   throw new ToolInputError(
     suggested
-      ? `« ${suggested.name} » est détecté mais pas confirmé : il se confirme dans l'application (« Abonnements ») avant de pouvoir être résilié.`
+      ? `${thirdParty(suggested.name)} est détecté mais pas confirmé : il se confirme dans l'application (« Abonnements ») avant de pouvoir être résilié.`
       : `Aucun abonnement confirmé ne s'appelle « ${input} » ; voyez la liste avec subscriptions.`,
   )
 }
@@ -67,7 +67,7 @@ export const cancelSubscriptionTool = defineTool({
   async run({ api }, args) {
     const items = await api.get<RecurringItemDto[]>('/api/recurring')
     const item = pickRecurring(items, args.subscription)
-    const what = `${item.name} · ${euros(item.typicalAmountCents)} · ${euros(item.monthlyEquivalentCents)} / mois · ${item.accountName}`
+    const what = `${thirdParty(item.name)} · ${euros(item.typicalAmountCents)} · ${euros(item.monthlyEquivalentCents)} / mois · ${item.accountName}`
     if (item.endedOn === args.ended_on) {
       return `Rien à modifier : ${what} est déjà résilié à partir du ${frenchDate(args.ended_on)}.`
     }
@@ -93,7 +93,7 @@ export const cancelSubscriptionTool = defineTool({
       { endedOn: args.ended_on },
     )
     return [
-      `Résilié : ${saved.name}, plus de prélèvement attendu à partir du ${frenchDate(saved.endedOn)}.`,
+      `Résilié : ${thirdParty(saved.name)}, plus de prélèvement attendu à partir du ${frenchDate(saved.endedOn)}.`,
       'Pour annuler : « Réactiver » sur l’abonnement dans l’application.',
     ].join('\n')
   },
@@ -121,9 +121,9 @@ export const forgiveDebtTool = defineTool({
     const item = await api.get<ReceivableDto>(`/api/receivables/${args.item}`)
     const owedToMe = item.direction === 'owed_to_me'
     const who = owedToMe
-      ? `${item.contactName} vous doit`
-      : `vous devez à ${item.contactName}`
-    const what = `${frenchDate(item.bookingDate)} · ${item.label} · ${who} ${euros(item.amountCents)}`
+      ? `${thirdParty(item.contactName)} vous doit`
+      : `vous devez à ${thirdParty(item.contactName)}`
+    const what = `${frenchDate(item.bookingDate)} · ${thirdParty(item.label)} · ${who} ${euros(item.amountCents)}`
     if (item.leftCents <= 0) {
       return `Rien à effacer : ${what}, il ne reste rien (${item.state === 'repaid' ? 'remboursé' : 'déjà abandonné'}).`
     }
@@ -161,7 +161,7 @@ export const forgiveDebtTool = defineTool({
       { amountCents: cents, ...(args.note ? { note: args.note } : {}) },
     )
     return [
-      `Effacé : ${euros(cents)} sur ${item.label} (${item.contactName}) ; reste ${euros(saved.leftCents)}.`,
+      `Effacé : ${euros(cents)} sur ${thirdParty(item.label)} (${thirdParty(item.contactName)}) ; reste ${euros(saved.leftCents)}.`,
       'Pour annuler : « Réclamer à nouveau » dans l’application.',
     ].join('\n')
   },

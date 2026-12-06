@@ -14,6 +14,7 @@ import {
   parisToday,
   parseEuros,
   signedEuros,
+  thirdParty,
 } from '../format.js'
 import { KIND_LABELS, kindOfCategoryError } from './labels.js'
 import {
@@ -198,7 +199,9 @@ async function editManualTransaction(
     date !== t.bookingDate
       ? `- Date : ${frenchDate(t.bookingDate)} → ${frenchDate(date)}`
       : null,
-    label !== t.rawLabel ? `- Libellé : ${t.rawLabel} → ${label}` : null,
+    label !== t.rawLabel
+      ? `- Libellé : ${thirdParty(t.rawLabel)} → ${thirdParty(label)}`
+      : null,
     account.id !== t.accountId
       ? `- Compte : ${accountOf(t)} → ${account.name}`
       : null,
@@ -672,7 +675,7 @@ export const setTransactionNoteTool = defineTool({
     if (!t) throw new ToolInputError('Opération introuvable.')
     const next = args.note || null
     const current = t.note ?? null
-    const show = (note: string | null) => (note ? `« ${note} »` : '(aucune)')
+    const show = (note: string | null) => (note ? thirdParty(note) : '(aucune)')
     if (current === next) {
       return `Rien à modifier : la note de ${transactionRef(t)} est déjà ${show(current)}.`
     }

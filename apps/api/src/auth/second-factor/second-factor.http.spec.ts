@@ -351,6 +351,35 @@ describe.skipIf(!process.env.DATABASE_URL)('Second factor (HTTP)', () => {
       })
     })
 
+    it('judges five of twenty wrong codes sent at once, and refuses the rest (#826)', async () => {
+      await asOwner(async ({ id, tx }) => {
+        const challenge = await emailStep()
+        const wrong = sentCodes[0] === '000000' ? '000001' : '000000'
+        const answers = await Promise.all(
+          Array.from({ length: 20 }, () => verify(challenge.token, wrong)),
+        )
+        const statuses = answers.map((res) => res.statusCode)
+        expect(statuses.filter((s) => s === 401)).toHaveLength(5)
+        expect(statuses.filter((s) => s === 429)).toHaveLength(15)
+
+        const [user] = await tx
+          .select({ failures: usersTable.secondFactorFailures })
+          .from(usersTable)
+          .where(eq(usersTable.id, id))
+        expect(user!.failures).toBe(5)
+
+        // After the wait, one more burst gets a single code judged.
+        await tx
+          .update(usersTable)
+          .set({ secondFactorBlockedUntil: new Date(Date.now() - 1000) })
+          .where(eq(usersTable.id, id))
+        const again = await Promise.all(
+          Array.from({ length: 10 }, () => verify(challenge.token, wrong)),
+        )
+        expect(again.filter((res) => res.statusCode === 401)).toHaveLength(1)
+      })
+    })
+
     it('refuses a forged or foreign step token, and never takes it as a session', async () => {
       await asOwner(async () => {
         const challenge = await emailStep()

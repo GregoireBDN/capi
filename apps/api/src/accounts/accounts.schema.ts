@@ -9,6 +9,7 @@ import {
 import {
   bigint,
   boolean,
+  char,
   check,
   date,
   index,
@@ -17,6 +18,7 @@ import {
   pgTable,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core'
@@ -94,6 +96,12 @@ export const accountsTable = pgTable(
      * « À faire » once its balance is a month old.
      */
     balanceOnly: boolean('balance_only').notNull().default(false),
+    /**
+     * Keyed hash of the account number printed on its statements (#793),
+     * learnt when a statement PDF is imported into it, so the next one goes
+     * to it by itself. The number itself is never stored. Bank accounts only.
+     */
+    statementNumberHash: char('statement_number_hash', { length: 64 }),
   },
   (t) => [
     check(
@@ -132,6 +140,15 @@ export const accountsTable = pgTable(
       'accounts_balance_only_bank',
       sql`NOT ${t.balanceOnly} OR ${t.type}::text IN ('checking', 'savings')`,
     ),
+    // A statement number names a bank account, in hex HMAC form (#793).
+    check(
+      'accounts_statement_number_hash_bank',
+      sql`${t.statementNumberHash} IS NULL OR (${t.type}::text IN ('checking', 'savings') AND ${t.statementNumberHash} ~ '^[0-9a-f]{64}$')`,
+    ),
+    // One account per statement number and user (#793).
+    uniqueIndex('accounts_user_statement_number_unique')
+      .on(t.userId, t.statementNumberHash)
+      .where(sql`${t.statementNumberHash} IS NOT NULL`),
   ],
 )
 
