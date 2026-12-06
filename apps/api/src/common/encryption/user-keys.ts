@@ -1,4 +1,3 @@
-import { argon2idAsync } from '@noble/hashes/argon2'
 import {
   createCipheriv,
   createDecipheriv,
@@ -6,6 +5,7 @@ import {
   hkdfSync,
   randomBytes,
 } from 'node:crypto'
+import { argon2idInWorker } from './password-kdf'
 
 /**
  * Each user's own keys (ADR 0011 B1, #745): a **data key** that the server
@@ -39,7 +39,7 @@ const SALT_BYTES = 16
 
 /**
  * Argon2id at OWASP's first recommended setting (19 MiB, 2 passes, 1 lane):
- * about 0.35 s on the server per sign-in. Stored with each wrapper, so it can
+ * about 0.35 s of CPU per sign-in, on a worker thread (`password-kdf.ts`). Stored with each wrapper, so it can
  * be raised later without breaking older ones.
  */
 export const PASSWORD_KDF = process.env['VITEST']
@@ -149,7 +149,11 @@ function hkdf(secret: Buffer, salt: string, info: string): Buffer {
   )
 }
 
-/** The key that wraps the data key for a password (Argon2id, yields). */
+/**
+ * The key that wraps the data key for a password: Argon2id, on a worker
+ * thread (#863), never the main one. Rejects with a 429 when too many
+ * derivations are waiting.
+ */
 export async function passwordKey(
   password: string,
   salt: string,
@@ -158,12 +162,11 @@ export async function passwordKey(
   const match = /^argon2id:m=(\d+),t=(\d+),p=(\d+)$/.exec(kdf)
   if (!match) throw new Error('Unknown password key derivation')
   const [m, t, p] = match.slice(1).map(Number)
-  const out = await argon2idAsync(
+  return argon2idInWorker(
     Buffer.from(password, 'utf8'),
     Buffer.from(salt, 'base64url'),
     { m, t, p, dkLen: DATA_KEY_BYTES },
   )
-  return Buffer.from(out)
 }
 
 /** The key that wraps the data key for one passkey, from its PRF output. */
