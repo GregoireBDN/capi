@@ -27,9 +27,13 @@ import {
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
-import { Throttle } from '@nestjs/throttler'
+import { SkipThrottle, Throttle } from '@nestjs/throttler'
 import type { FastifyReply, FastifyRequest } from 'fastify'
-import { THROTTLE_LIMITS, THROTTLE_TTL } from '#/throttle.config'
+import {
+  SESSION_USER_THROTTLER,
+  THROTTLE_LIMITS,
+  THROTTLE_TTL,
+} from '#/throttle.config'
 import { TokenAccess } from '#/auth/access-tokens/token-access.decorator'
 import { AuthService, SignInWaitException } from '#/auth/auth.service'
 import { demoSignInAllowed } from '#/auth/demo-sign-in'
@@ -92,6 +96,9 @@ export class AuthController {
   ) {}
 
   @Get('me')
+  // Asked by every page (the SSR guard, then the browser): one lookup by
+  // primary key, left to the per-address bucket only (#824).
+  @SkipThrottle({ [SESSION_USER_THROTTLER.name]: true })
   @UseGuards(JwtGuard)
   @AllowUnverifiedEmail()
   @ApiCookieAuth('token')
@@ -350,23 +357,34 @@ export class AuthController {
     description:
       'Recent authentication required, or called with an access token.',
   })
-  @ApiTooManyRequestsResponse()
+  @ApiTooManyRequestsResponse({
+    description:
+      'Too many attempts from this IP, or too many wrong passwords for this account (the sign-in lockout, #827): try again after `Retry-After` seconds.',
+  })
   async changePassword(
     @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
     @Body() dto: ChangePasswordDto,
   ) {
     const { sub } = (req as FastifyRequest & { user: { sub: string } }).user
     const refreshToken = readRefreshCookie(req)
-    await this.authService.changePassword(
-      sub,
-      dto,
-      refreshToken,
-      (await this.keys?.sessionDataKey(
+    try {
+      await this.authService.changePassword(
         sub,
+        dto,
         refreshToken,
-        readKeyCookie(req),
-      )) ?? null,
-    )
+        (await this.keys?.sessionDataKey(
+          sub,
+          refreshToken,
+          readKeyCookie(req),
+        )) ?? null,
+      )
+    } catch (error) {
+      // The current password is under the sign-in lockout (#827).
+      if (error instanceof SignInWaitException)
+        void reply.header('Retry-After', String(error.retryAfterSeconds))
+      throw error
+    }
     return { success: true }
   }
 

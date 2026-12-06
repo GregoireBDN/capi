@@ -31,10 +31,14 @@ export function UnlockForm({
       await queryClient.invalidateQueries({ queryKey: dataKeyKeys.all })
       onDone()
     } catch (failure) {
+      const status = failure instanceof ApiRequestError ? failure.status : null
       setError(
-        failure instanceof ApiRequestError && failure.status === 400
+        status === 400
           ? 'Mot de passe incorrect.'
-          : 'Non ouvertes. Réessayez.',
+          : // Under the sign-in lockout (#827): the wait can reach 15 min.
+            status === 429
+            ? 'Trop de tentatives. Réessayez plus tard.'
+            : 'Non ouvertes. Réessayez.',
       )
     } finally {
       setPending(false)

@@ -23,10 +23,10 @@ import {
 } from '@nestjs/swagger'
 import { Throttle } from '@nestjs/throttler'
 import type { PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/server'
-import * as bcrypt from 'bcryptjs'
 import { eq } from 'drizzle-orm'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { TokenAccess } from '#/auth/access-tokens/token-access.decorator'
+import { AuthService, SignInWaitException } from '#/auth/auth.service'
 import { CurrentUser } from '#/auth/decorators/current-user.decorator'
 import { FreshAuthGuard } from '#/auth/guards/fresh-auth.guard'
 import { JwtGuard } from '#/auth/guards/jwt.guard'
@@ -71,6 +71,7 @@ export class UserKeysController {
     private readonly keys: UserKeysService,
     private readonly passkeys: PasskeysService,
     private readonly db: DatabaseService,
+    private readonly auth: AuthService,
   ) {}
 
   private sessionKey(user: RequestUser, req: FastifyRequest) {
@@ -113,7 +114,10 @@ export class UserKeysController {
   @ApiBadRequestResponse({
     description: 'Wrong password or recovery key, or neither given.',
   })
-  @ApiTooManyRequestsResponse()
+  @ApiTooManyRequestsResponse({
+    description:
+      'Too many attempts from this IP, or too many wrong passwords for this account (the sign-in lockout, #827): try again after `Retry-After` seconds.',
+  })
   async unlock(
     @CurrentUser() user: RequestUser,
     @Body() dto: UnlockUserKeyDto,
@@ -124,19 +128,21 @@ export class UserKeysController {
     if (dto.recoveryKey) {
       dataKey = await this.keys.openWithRecoveryKey(user.sub, dto.recoveryKey)
     } else if (dto.password) {
+      // Under the sign-in lockout (#827): any session could guess here.
+      let valid: boolean
+      try {
+        valid = await this.auth.checkCurrentPassword(user.sub, dto.password)
+      } catch (error) {
+        if (error instanceof SignInWaitException)
+          void reply.header('Retry-After', String(error.retryAfterSeconds))
+        throw error
+      }
+      if (!valid) throw new BadRequestException(USER_KEY_ERRORS.WRONG_PASSWORD)
       const [row] = await this.db.db
-        .select({
-          passwordHash: usersTable.passwordHash,
-          role: usersTable.role,
-        })
+        .select({ role: usersTable.role })
         .from(usersTable)
         .where(eq(usersTable.id, user.sub))
-      const valid =
-        !!row?.passwordHash &&
-        (await bcrypt.compare(dto.password, row.passwordHash))
-      if (!row || !valid) {
-        throw new BadRequestException(USER_KEY_ERRORS.WRONG_PASSWORD)
-      }
+      if (!row) throw new BadRequestException(USER_KEY_ERRORS.WRONG_PASSWORD)
       dataKey = await this.keys.openWithPassword(
         { id: user.sub, role: row.role },
         dto.password,
