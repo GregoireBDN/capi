@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { createHash, createHmac } from 'node:crypto'
 import { absoluteDaysBetween, toEpochDay } from '#/common/calendar'
 
 /**
@@ -33,6 +33,21 @@ import { absoluteDaysBetween, toEpochDay } from '#/common/calendar'
  * - Changing anything in this recipe changes every hash and breaks
  *   idempotency with already imported rows: bump the `v1` prefix and plan a
  *   migration instead of editing it in place.
+ *
+ * ### Under the user's key (#747, ADR 0011 B3)
+ *
+ * Once a user's labels are under their data key (`user_keys.text_encrypted_at`,
+ * #746), a plain SHA-256 of the label would let whoever holds a dump test
+ * guesses of it. Their hashes are then keyed:
+ *
+ *     "k:" + hex(HMAC-SHA256(dedupeKey, "dedupe:v2" | same fields))[0..62]
+ *
+ * with `dedupeKey` derived from the data key (`dedupeKeyOf`), the same fields
+ * and occurrences as above: identical rows still match and re-imports stay
+ * idempotent. The sweep that moves a user (`database/text-sweep.ts`) makes
+ * their stored `v1` hashes again under the key with the same occurrences
+ * (`rekeyDedupeHashes`), and from then on the database refuses an unkeyed
+ * hash for them (`refuse_unkeyed_dedupe_hash`).
  *
  * Limit: a file whose first or last day is cut in the middle of the day can
  * contain fewer occurrences of an identical group than the full day has.
@@ -69,6 +84,14 @@ export interface DedupeInput {
 
 /** Version prefix of the hash recipe. See the header comment before changing it. */
 const HASH_VERSION = 'dedupe:v1'
+/** Version prefix of the keyed recipe (#747). */
+const KEYED_HASH_VERSION = 'dedupe:v2'
+/** Prefix of a keyed hash as stored: 2 + 62 hex characters fit `varchar(64)`. */
+export const KEYED_HASH_PREFIX = 'k:'
+
+/** Whether a stored hash is keyed (#747). */
+export const isKeyedDedupeHash = (hash: string) =>
+  hash.startsWith(KEYED_HASH_PREFIX)
 
 /**
  * Label as hashed: uppercase, accents and ligatures folded, whitespace
@@ -79,29 +102,117 @@ export function normalizeLabelForHash(rawLabel: string): string {
 }
 
 /**
- * One SHA-256 hex digest per row, in input order. Identical rows (same date,
- * amount and normalized label) are told apart by their occurrence index.
+ * The identity of a row without its occurrence: date, amount and normalized
+ * label. Rows with the same group key are interchangeable.
  *
  * @throws {RangeError} on an invalid date or a non-integer amount.
  */
-export function computeDedupeHashes(rows: DedupeInput[]): string[] {
+export function dedupeGroupKey(row: DedupeInput): string {
+  toEpochDay(row.bookingDate) // validates the date
+  if (!Number.isSafeInteger(row.amountCents)) {
+    throw new RangeError('Expected an integer amount in cents')
+  }
+  return [
+    row.bookingDate,
+    String(row.amountCents),
+    normalizeLabelForHash(row.rawLabel),
+  ].join('\n')
+}
+
+/**
+ * The hash of the `occurrence`-th row of a group: SHA-256 hex (`dedupe:v1`)
+ * without a key, `k:` + keyed HMAC (`dedupe:v2`, #747) with one.
+ */
+export function dedupeHashOf(
+  groupKey: string,
+  occurrence: number,
+  key: Buffer | null = null,
+): string {
+  if (!key) {
+    return createHash('sha256')
+      .update(`${HASH_VERSION}\n${groupKey}\n${occurrence}`, 'utf8')
+      .digest('hex')
+  }
+  const mac = createHmac('sha256', key)
+    .update(`${KEYED_HASH_VERSION}\n${groupKey}\n${occurrence}`, 'utf8')
+    .digest('hex')
+  return `${KEYED_HASH_PREFIX}${mac.slice(0, 64 - KEYED_HASH_PREFIX.length)}`
+}
+
+/**
+ * One hash per row, in input order. Identical rows (same date, amount and
+ * normalized label) are told apart by their occurrence index. `key`: the
+ * user's dedupe key once their labels are under it (`currentDedupeKey`).
+ *
+ * @throws {RangeError} on an invalid date or a non-integer amount.
+ */
+export function computeDedupeHashes(
+  rows: DedupeInput[],
+  key: Buffer | null = null,
+): string[] {
   const occurrences = new Map<string, number>()
   return rows.map((row) => {
-    toEpochDay(row.bookingDate) // validates the date
-    if (!Number.isSafeInteger(row.amountCents)) {
-      throw new RangeError('Expected an integer amount in cents')
-    }
-    const key = [
-      row.bookingDate,
-      String(row.amountCents),
-      normalizeLabelForHash(row.rawLabel),
-    ].join('\n')
-    const occurrence = occurrences.get(key) ?? 0
-    occurrences.set(key, occurrence + 1)
-    return createHash('sha256')
-      .update(`${HASH_VERSION}\n${key}\n${occurrence}`, 'utf8')
-      .digest('hex')
+    const groupKey = dedupeGroupKey(row)
+    const occurrence = occurrences.get(groupKey) ?? 0
+    occurrences.set(groupKey, occurrence + 1)
+    return dedupeHashOf(groupKey, occurrence, key)
   })
+}
+
+/** A stored row whose hash is made again under the key. */
+export interface StoredHash extends DedupeInput {
+  id: string
+  accountId: string
+  dedupeHash: string
+}
+
+/**
+ * The keyed hash of every stored row with an unkeyed one (#747), keeping
+ * the occurrence each had: a row's `v1` hash is recognized by recomputing
+ * its group's `v1` hashes, so a later file holding the same rows finds them
+ * again. A row whose hash is no occurrence of its group (its label was
+ * changed) takes the first occurrence its group does not use yet. Pure.
+ * Keyed rows given are left as they are.
+ */
+export function rekeyDedupeHashes(
+  rows: StoredHash[],
+  key: Buffer,
+): Map<string, string> {
+  const groups = new Map<string, StoredHash[]>()
+  for (const row of rows) {
+    if (isKeyedDedupeHash(row.dedupeHash)) continue
+    const id = `${row.accountId}\n${dedupeGroupKey(row)}`
+    const group = groups.get(id)
+    if (group) group.push(row)
+    else groups.set(id, [row])
+  }
+  const result = new Map<string, string>()
+  for (const [id, group] of groups) {
+    const groupKey = id.slice(id.indexOf('\n') + 1)
+    const taken = new Set<number>()
+    const isFree = (occurrence: number) => !taken.has(occurrence)
+    const unmatched: StoredHash[] = []
+    const byHash = new Map<string, number>()
+    for (let occurrence = 0; occurrence < group.length * 2 + 8; occurrence++) {
+      byHash.set(dedupeHashOf(groupKey, occurrence), occurrence)
+    }
+    for (const row of group) {
+      const occurrence = byHash.get(row.dedupeHash)
+      if (occurrence === undefined || !isFree(occurrence)) {
+        unmatched.push(row)
+        continue
+      }
+      taken.add(occurrence)
+      result.set(row.id, dedupeHashOf(groupKey, occurrence, key))
+    }
+    let next = 0
+    for (const row of unmatched) {
+      while (!isFree(next)) next++
+      taken.add(next)
+      result.set(row.id, dedupeHashOf(groupKey, next, key))
+    }
+  }
+  return result
 }
 
 // --- Classification ---------------------------------------------------------
