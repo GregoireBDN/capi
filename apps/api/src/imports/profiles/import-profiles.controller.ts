@@ -73,7 +73,9 @@ export class ImportProfilesController {
   @ApiConsumes('multipart/form-data')
   @ApiBody({ type: InspectCsvBodyDto })
   @ApiOkResponse({ type: CsvInspectionDto })
-  @ApiBadRequestResponse({ description: 'Missing file, empty or unreadable.' })
+  @ApiBadRequestResponse({
+    description: 'Missing file, empty, unreadable or more than 20 000 lines.',
+  })
   @ApiPayloadTooLargeResponse({ description: 'The file exceeds 5 MB.' })
   async inspect(@Req() request: FastifyRequest): Promise<CsvInspectionDto> {
     const upload = await readMultipartUpload(request)

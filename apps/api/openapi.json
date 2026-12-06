@@ -4780,7 +4780,7 @@
             }
           },
           "400": {
-            "description": "Missing file or fields, unrecognised format (`Unrecognised CSV format`, `Unrecognised PDF format`), a PDF that cannot be read (scan, password) or does not add up, a mapped column missing, unknown profile, unknown, archived or non-transactional account."
+            "description": "Missing file or fields, unrecognised format (`Unrecognised CSV format`, `Unrecognised PDF format`), a CSV of more than 20 000 lines, a PDF that cannot be read (scan, password) or does not add up, a mapped column missing, unknown profile, unknown, archived or non-transactional account."
           },
           "401": {
             "description": ""
@@ -5268,7 +5268,7 @@
             }
           },
           "400": {
-            "description": "Missing file, empty or unreadable."
+            "description": "Missing file, empty, unreadable or more than 20 000 lines."
           },
           "401": {
             "description": ""
@@ -12843,7 +12843,7 @@
             }
           },
           "400": {
-            "description": "Missing file, not a Binance, Coinbase or Ledger Live export, export of another exchange or source, not an exchange or wallet crypto account, archived account."
+            "description": "Missing file, more than 20 000 lines, not a Binance, Coinbase or Ledger Live export, export of another exchange or source, not an exchange or wallet crypto account, archived account."
           },
           "401": {
             "description": ""
