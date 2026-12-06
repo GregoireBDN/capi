@@ -274,7 +274,7 @@ erDiagram
   }
 ```
 
-`crypto_prices` and `crypto_asset_aliases` are keyed by asset id or ticker, with no foreign key: they are shared by every account.
+`crypto_prices` is keyed by asset id, with no foreign key: the feed's prices, shared by every account and written by the price feed only (#821). `crypto_asset_aliases` and `crypto_manual_prices` are each user's own.
 
 ### Access (single owner)
 
@@ -337,9 +337,10 @@ These 13 tables are covered by [`docs/domain/auth-and-sessions.md`](../domain/au
 ### Crypto
 
 - **`crypto_holdings`** — quantity of one asset in one place, per origin. Unique `(account_id, asset_id, location, origin)` (DB). `import` lines are the sum of the account's movements (derived, rewritten on commit); `sync` lines come from the chain (a cache of the last read); `manual` lines are the owner's. Code only: wallet accounts take no manual line, tokens may only touch manual lines of manual-source accounts.
-- **`crypto_prices`** — last known EUR price per asset (API cache or manual), with the 24-hour change.
-- **`crypto_price_history`** (#366) — closing EUR price per asset and Europe/Paris day (provider daily history, or the manual price of the day), read by the daily close and the exchange history rebuild.
-- **`crypto_asset_aliases`** — ticker → price id for tickers outside the built-in table.
+- **`crypto_prices`** — last known EUR price per asset from the price API, with the 24-hour change; source `provider` only (DB), written by the feed only (row-level security: no user named, #821).
+- **`crypto_manual_prices`** (#821) — a user's own EUR price typed by hand per asset, with when it was set; wins over the feed's until a newer one is fetched.
+- **`crypto_price_history`** (#366) — closing EUR price per asset and Europe/Paris day (provider daily history only, DB; written by the feed only, #821), read by the daily close and the exchange history rebuild; a user's manual price fills their own days at the close, never this table.
+- **`crypto_asset_aliases`** — a user's ticker → price id for tickers outside the built-in table, unique `(user_id, ticker)` (#821).
 - **`crypto_wallet_keys`**, **`crypto_wallet_tokens`** — what a wallet account reads; public key unique (DB), chains not empty (DB), contract fields all or none (DB); `sync_key`, the « Synchro hors connexion » copy (#749), under the server's key only (DB).
 - **`crypto_bitcoin_scans`**, **`crypto_bitcoin_scan_addresses`** — resumable scan state per key and address type; addresses are derived again, never stored.
 - **`import_profiles`** (#431, [ADR 0007](../adr/0007-import-profiles.md)) — how the CSV files of one source are read: target (`cash` / `investment`), normalized header (unique with the separator, recognition key), `columns` field → header key, date layout, decimal mark, encoding, separator, investment `kind_values`. Column names only, never rows. The settings are checked against their lists, the mapping by `import_profile_columns_valid`, the kind values by `import_profile_kind_values_valid` (DB). Details: [import formats](../domain/import-formats.md).
@@ -347,8 +348,9 @@ These 13 tables are covered by [`docs/domain/auth-and-sessions.md`](../domain/au
 
 ### Securities (the lines of a PEA or a compte-titres, #413, #414, ADR 0006)
 
-- **`securities`** — one per ISIN (format and check digit checked by `isin_is_valid`, DB), name, optional ticker; public reference data, no amount.
-- **`security_prices`** — one exact EUR price per security and day, source `manual` > `statement` > `provider` (a weaker source never replaces a stronger one: code). Unique `(security_id, day)` (DB).
+- **`securities`** — one per ISIN (format and check digit checked by `isin_is_valid`, DB), name (the first one given), optional ticker; public reference data, no amount. The API adds a new ISIN and never changes one (no `UPDATE`/`DELETE` for `capi_app`, #821).
+- **`security_labels`** (#821, #822) — a user's own name for a security, unique `(user_id, security_id)`: shown on their lines and dividends, and the list of securities they know.
+- **`security_prices`** — a user's exact EUR price per security and day (#821), source `manual` > `statement` > `provider` (a weaker source never replaces a stronger one: code). Unique `(user_id, security_id, day)` (DB).
 - **`position_statements`**, **`position_lines`** — what a PEA or a compte-titres held on a day, as a whole (its lines and its cash), unique `(account_id, as_of)` and `(statement_id, security_id)` (DB); quantity > 0, PRU ≥ 0, cash ≥ 0 (DB); only on `POSITION_ACCOUNT_TYPES` (`brokerage`, `securities`; trigger). The account's computed values are rewritten from them in the transaction of every write.
 - **`dividends`** (#414) — what a compte-titres received: day, net amount > 0 (DB), optional security (`ON DELETE SET NULL`); only on a `securities` account (trigger `dividends_account_type`); cascade with the account. Information only: never in a value, an invested amount or a statistic.
 
@@ -435,7 +437,7 @@ Finding 15 no longer holds: the owner chose real users in one instance (#538, 20
 - **Per-user unique keys**: `(user_id, slug)` for `categories` and `deleted_default_categories`, `(user_id, key)` for `app_settings`, `(user_id, coalesce(name_index, lower(name)))` for `contacts` (the name's keyed hash once it is under the user's key, #746), `(user_id, month)` for `month_closes`, `(user_id, type)` and `(user_id, position)` for `dashboard_widgets`, `(user_id, delimiter, headers)` for `import_profiles`, `(user_id, public_key)` for `crypto_wallet_keys` (#555).
 - **Row-level security** on every private table (`user_id = app_user_id()`, `FORCE`), the API connected as `capi_app` (not the owner, no `BYPASSRLS`), `transaction_lines` with `security_invoker` (#557).
 - **No private row for an admin** (#704): the statement trigger `<table>_not_for_admins` on every private table, `users_admin_holds_no_data` on `users` (migration `0071`).
-- **Global**: `crypto_prices`, `crypto_price_history`, `crypto_asset_aliases`, `securities`, `security_prices`. **Identity** (already per user, outside RLS): `users` and the session, passkey, token and OAuth tables.
+- **Global**: `crypto_prices`, `crypto_price_history` (read by all, written by the feed only: row-level security with no user named), `securities` (read by all, only added to). Their writes never come from one user's request (#821). **Identity** (already per user, outside RLS): `users` and the session, passkey, token and OAuth tables.
 - **Shared tables** (#561, #562): `user_connections` and one table per shared object with its members, read through a membership policy, each member writing only the rows that come from their own data.
 
 ## Database conventions

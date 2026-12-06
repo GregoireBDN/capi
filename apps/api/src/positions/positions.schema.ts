@@ -32,7 +32,9 @@ export const positionStatementSourceEnum = pgEnum(
 /**
  * A security known by its ISIN (ADR 0006): public reference data shared by
  * every account, no amount of the owner's in it. The ISIN's format and check
- * digit are checked by `isin_is_valid` (migration 0046).
+ * digit are checked by `isin_is_valid` (migration 0046). The API only reads
+ * it (#821): a new ISIN is added through `security_for_isin()`, and its name
+ * is the first one given; each user's own name is in `security_labels`.
  */
 export const securitiesTable = pgTable(
   'securities',
@@ -52,15 +54,17 @@ export const securitiesTable = pgTable(
 )
 
 /**
- * One EUR price per security and day, exact (`numeric(38, 12)`). The latest
- * day is the current price; the earlier ones value the account's past days.
- * A write never replaces a stronger source of the same day (manual >
- * statement > provider).
+ * One EUR price per user, security and day, exact (`numeric(38, 12)`): the
+ * prices a user types or reads on their statements value their own lines
+ * only (#821). The latest day is the current price; the earlier ones value
+ * the account's past days. A write never replaces a stronger source of the
+ * same day (manual > statement > provider).
  */
 export const securityPricesTable = pgTable(
   'security_prices',
   {
     ...coreColumns,
+    userId: ownerColumn(),
     securityId: uuid('security_id')
       .notNull()
       .references(() => securitiesTable.id, { onDelete: 'cascade' }),
@@ -69,8 +73,34 @@ export const securityPricesTable = pgTable(
     source: securityPriceSourceEnum('source').notNull(),
   },
   (t) => [
-    unique('security_prices_security_day_unique').on(t.securityId, t.day),
+    unique('security_prices_user_security_day_unique').on(
+      t.userId,
+      t.securityId,
+      t.day,
+    ),
     check('security_prices_positive', sql`${t.priceEur} > 0`),
+  ],
+)
+
+/**
+ * The name a user gives a security (#821, #822): shown on their own lines
+ * and dividends only, and the list of securities they know. The shared
+ * `securities.name` is the first name ever given, never changed by a user.
+ */
+export const securityLabelsTable = pgTable(
+  'security_labels',
+  {
+    ...coreColumns,
+    userId: ownerColumn(),
+    securityId: uuid('security_id')
+      .notNull()
+      .references(() => securitiesTable.id, { onDelete: 'cascade' }),
+    name: varchar('name', { length: 200 }).notNull(),
+  },
+  (t) => [
+    unique('security_labels_user_security_unique').on(t.userId, t.securityId),
+    index().on(t.securityId),
+    check('security_labels_name_not_blank', sql`btrim(${t.name}) <> ''`),
   ],
 )
 
@@ -129,6 +159,7 @@ export const positionLinesTable = pgTable(
 )
 
 export type SelectSecurity = typeof securitiesTable.$inferSelect
+export type SelectSecurityLabel = typeof securityLabelsTable.$inferSelect
 export type SelectPositionStatement =
   typeof positionStatementsTable.$inferSelect
 export type SelectPositionLine = typeof positionLinesTable.$inferSelect

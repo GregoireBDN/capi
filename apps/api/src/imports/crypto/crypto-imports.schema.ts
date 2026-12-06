@@ -227,15 +227,22 @@ export const cryptoTransferLinksTable = pgTable(
 /**
  * Price id of an exchange ticker that the built-in table (`assets.ts`) does
  * not know: found by the asset search when previewing, or picked by the
- * owner. Shared by every exchange account.
+ * owner. One user's, shared by their exchange accounts only (#821).
  */
-export const cryptoAssetAliasesTable = pgTable('crypto_asset_aliases', {
-  ...coreColumns,
-  ticker: varchar('ticker', { length: 20 }).notNull().unique(),
-  assetId: varchar('asset_id', { length: 100 }).notNull(),
-  symbol: varchar('symbol', { length: 20 }).notNull(),
-  name: varchar('name', { length: 100 }).notNull(),
-})
+export const cryptoAssetAliasesTable = pgTable(
+  'crypto_asset_aliases',
+  {
+    ...coreColumns,
+    userId: ownerColumn(),
+    ticker: varchar('ticker', { length: 20 }).notNull(),
+    assetId: varchar('asset_id', { length: 100 }).notNull(),
+    symbol: varchar('symbol', { length: 20 }).notNull(),
+    name: varchar('name', { length: 100 }).notNull(),
+  },
+  (t) => [
+    unique('crypto_asset_aliases_user_ticker_unique').on(t.userId, t.ticker),
+  ],
+)
 
 export type SelectCryptoImport = typeof cryptoImportsTable.$inferSelect
 export type SelectCryptoMovement = typeof cryptoMovementsTable.$inferSelect

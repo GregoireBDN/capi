@@ -1,8 +1,8 @@
 import { Inject, Injectable, Logger } from '@nestjs/common'
 import { inArray, sql } from 'drizzle-orm'
 import { DatabaseService, outsideOwnerScope } from '#/database/database.service'
-import { cryptoPricesTable } from '#/database/schema'
-import type { CryptoPriceSource } from '#/database/schema/domain-enums'
+import { cryptoManualPricesTable, cryptoPricesTable } from '#/database/schema'
+import { asPriceFeed } from '#/database/price-feed'
 import { searchBuiltinAssets } from './builtin-assets'
 import { isContractAssetId } from './contract-assets'
 import {
@@ -36,6 +36,7 @@ const CHANGE_SCALE = 4
 const CHANGE_INTEGER_DIGITS = 8
 
 const p = cryptoPricesTable
+const mp = cryptoManualPricesTable
 
 interface PriceRow {
   assetId: string
@@ -45,7 +46,10 @@ interface PriceRow {
 
 /**
  * EUR prices of crypto assets. `crypto_prices` is both the cache (a price is
- * fresh for the TTL) and the last known price kept when the provider fails.
+ * fresh for the TTL) and the last known price kept when the provider fails;
+ * only the feed writes it (#821). A price typed by hand is the user's own
+ * (`crypto_manual_prices`) and wins over the feed's until a newer one is
+ * fetched.
  * Provider calls batch every due asset in one request, are serialized, and
  * each asset is asked again at most once per TTL (`auto`) or per
  * `FORCE_MIN_INTERVAL_MS` (`force`), failures included.
@@ -90,7 +94,10 @@ export class CryptoPricesService {
         this.refresh(priced, mode, now),
       )
     }
-    return { quotes: await this.load(ids), refreshFailed }
+    return {
+      quotes: await this.withManual(await this.load(ids), ids),
+      refreshFailed,
+    }
   }
 
   /**
@@ -111,29 +118,29 @@ export class CryptoPricesService {
     )
   }
 
-  /** Sets a price by hand (used when the price API is disabled or lacks it). */
+  /**
+   * Sets a price by hand (used when the price API is disabled or lacks it):
+   * the user's own (#821), valuing their holdings only.
+   */
   async setManualPrice(
     assetId: string,
     priceEur: string,
     now: Date = new Date(),
   ): Promise<CryptoPriceDto> {
-    const [row] = await this.upsert(
-      // A price typed by hand has no change over 24 hours.
-      [
-        {
-          assetId,
-          priceEur: canonicalPrice(priceEur)!,
-          change24hPercent: null,
-        },
-      ],
-      'manual',
-      now,
-    )
+    const price = canonicalPrice(priceEur)!
+    const [row] = await this.database.db
+      .insert(mp)
+      .values({ assetId, priceEur: price, setAt: now })
+      .onConflictDoUpdate({
+        target: [mp.userId, mp.assetId],
+        set: { priceEur: price, setAt: now, updatedAt: now },
+      })
+      .returning()
     return {
       assetId: row.assetId,
       priceEur: formatDecimal(parseDecimal(row.priceEur)!),
-      source: row.source,
-      fetchedAt: row.fetchedAt.toISOString(),
+      source: 'manual',
+      fetchedAt: row.setAt.toISOString(),
     }
   }
 
@@ -185,7 +192,7 @@ export class CryptoPricesService {
         change24hPercent: canonicalChange(quote.change24hPercent),
       }))
       .filter((row): row is PriceRow => row.priceEur !== null)
-    if (rows.length > 0) await this.upsert(rows, 'provider', now)
+    if (rows.length > 0) await this.upsert(rows, now)
     return false
   }
 
@@ -202,26 +209,56 @@ export class CryptoPricesService {
     return attempt === undefined || at - attempt >= retryAfter
   }
 
-  private upsert(rows: PriceRow[], source: CryptoPriceSource, now: Date) {
+  /** The feed's prices (#821: written as the feed, never as a user). */
+  private async upsert(rows: PriceRow[], now: Date) {
     // Rows in one order (by asset id), so that two concurrent upserts lock
     // them in the same order and never deadlock.
     const sorted = [...rows].sort((x, y) =>
       x.assetId < y.assetId ? -1 : x.assetId > y.assetId ? 1 : 0,
     )
-    return this.database.db
-      .insert(p)
-      .values(sorted.map((row) => ({ ...row, source, fetchedAt: now })))
-      .onConflictDoUpdate({
-        target: p.assetId,
-        set: {
-          priceEur: sql`excluded.price_eur`,
-          change24hPercent: sql`excluded.change_24h_percent`,
-          source,
-          fetchedAt: now,
-          updatedAt: now,
-        },
+    const source = 'provider' as const
+    await asPriceFeed(this.database.db, (tx) =>
+      tx
+        .insert(p)
+        .values(sorted.map((row) => ({ ...row, source, fetchedAt: now })))
+        .onConflictDoUpdate({
+          target: p.assetId,
+          set: {
+            priceEur: sql`excluded.price_eur`,
+            change24hPercent: sql`excluded.change_24h_percent`,
+            source,
+            fetchedAt: now,
+            updatedAt: now,
+          },
+        }),
+    )
+  }
+
+  /**
+   * The user's own manual prices over the feed's (#821), when typed after
+   * the feed's price was fetched (or the feed has none).
+   */
+  private async withManual(
+    quotes: Map<string, Quote>,
+    ids: string[],
+  ): Promise<Map<string, Quote>> {
+    if (ids.length === 0) return quotes
+    const rows = await this.database.db
+      .select()
+      .from(mp)
+      .where(inArray(mp.assetId, ids))
+    for (const row of rows) {
+      const feed = quotes.get(row.assetId)
+      if (feed && feed.fetchedAt.getTime() > row.setAt.getTime()) continue
+      quotes.set(row.assetId, {
+        priceEur: formatDecimal(parseDecimal(row.priceEur)!),
+        fetchedAt: row.setAt,
+        source: 'manual',
+        // A price typed by hand has no change over 24 hours.
+        change24hPercent: null,
       })
-      .returning()
+    }
+    return quotes
   }
 
   private async load(ids: string[]): Promise<Map<string, Quote>> {
