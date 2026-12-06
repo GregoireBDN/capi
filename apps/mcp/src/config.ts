@@ -12,6 +12,32 @@ export class ConfigError extends Error {}
 
 const TOKEN_PATTERN = /^fin_pat_[A-Za-z0-9_-]{43}$/
 
+/**
+ * Whether a plain-`http` URL may carry the token (#837): only to this machine, a
+ * name with no dot (a Docker service or a tailnet MagicDNS short name, never
+ * resolved on the public internet) or the tailnet, which WireGuard encrypts.
+ */
+export function isPrivateHttpHost(hostname: string): boolean {
+  const host = hostname.toLowerCase().replace(/\.$/, '')
+  if (host.startsWith('[')) {
+    const ip = host.slice(1, -1)
+    // ::1, and Tailscale's IPv6 range fd7a:115c:a1e0::/48.
+    return ip === '::1' || /^fd7a:115c:a1e0:/.test(ip)
+  }
+  const ipv4 = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(host)
+  if (ipv4) {
+    const [a, b] = [Number(ipv4[1]), Number(ipv4[2])]
+    // 127.0.0.0/8, and the tailnet's 100.64.0.0/10.
+    return a === 127 || (a === 100 && b >= 64 && b <= 127)
+  }
+  return (
+    !host.includes('.') ||
+    host === 'localhost' ||
+    host.endsWith('.localhost') ||
+    host.endsWith('.ts.net')
+  )
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const rawUrl = readEnv(env, 'CAPI_API_URL')
   const token = readEnv(env, 'CAPI_API_TOKEN')
@@ -37,6 +63,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (url.username || url.password || url.search || url.hash) {
     throw new ConfigError(
       'CAPI_API_URL must be a plain origin (no credentials, query or hash).',
+    )
+  }
+  if (url.protocol === 'http:' && !isPrivateHttpHost(url.hostname)) {
+    throw new ConfigError(
+      `CAPI_API_URL must use https (e.g. https://${url.host}): plain http is accepted only for localhost or the tailnet, so the token never travels in clear.`,
     )
   }
   if (!TOKEN_PATTERN.test(token)) {
