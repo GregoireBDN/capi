@@ -78,16 +78,19 @@ function expectSoundMovements(result: CryptoParseResult | undefined): void {
     expect(movement.quantity).toMatch(QUANTITY)
     expect(movement.asset).toMatch(/^[A-Z0-9][A-Z0-9._-]{0,19}$/)
     if (movement.eurCents !== null) {
-      // Integer cents; not yet bounded to safe integers (#860).
-      expect(Number.isInteger(movement.eurCents)).toBe(true)
+      expect(Number.isSafeInteger(movement.eurCents)).toBe(true)
     }
     if (movement.txHashDigest)
       expect(movement.txHashDigest).toMatch(/^[0-9a-f]{64}$/)
   }
   const text = JSON.stringify(result)
-  // The xpub and the raw hash are left out here: a line one field short or
-  // long is read shifted and can keep them as the wallet name (#860).
-  for (const secret of [COINBASE_HOLDER, COINBASE_USER_ID]) {
+  // A line one field short or long is never read shifted (#860).
+  for (const secret of [
+    COINBASE_HOLDER,
+    COINBASE_USER_ID,
+    LEDGER_XPUB_PLACEHOLDER,
+    ...LEDGER_LIVE_LINES.map((line) => line[6].slice(0, 40)).filter(Boolean),
+  ]) {
     expect(text).not.toContain(secret)
   }
 }
@@ -156,38 +159,39 @@ describe('fuzz: crypto exports (#577)', () => {
     FUZZ_TEST_TIMEOUT_MS,
   )
 
-  it.fails(
-    'keeps no xpub or raw hash from a Ledger Live line one field short or long (#860)',
-    () => {
-      const hash = 'ab'.repeat(32)
-      const lines = [
-        // One field short: the xpub falls in the account column.
-        `2025-03-01T10:00:00.000Z,Confirmed,BTC,IN,0.01,0.00002,${hash},${LEDGER_XPUB_PLACEHOLDER},EUR,1,2`,
-        // One field long (an unquoted decimal comma): the hash falls in it.
-        `2025-03-02T10:00:00.000Z,Confirmed,BTC,IN,1,5,0.00002,${hash},Bitcoin 1,${LEDGER_XPUB_PLACEHOLDER},EUR,1,2`,
-      ]
-      const result = parseCryptoExport(
-        exportFile([LEDGER_LIVE_HEADER, ...lines].join('\r\n')),
-      )
-      const text = JSON.stringify(result)
-      expect(text).not.toContain(LEDGER_XPUB_PLACEHOLDER)
-      expect(text).not.toContain(hash.slice(0, 40))
-    },
-  )
+  it('keeps no xpub or raw hash from a Ledger Live line one field short or long (#860)', () => {
+    const hash = 'ab'.repeat(32)
+    const lines = [
+      // One field short: the xpub falls in the account column.
+      `2025-03-01T10:00:00.000Z,Confirmed,BTC,IN,0.01,0.00002,${hash},${LEDGER_XPUB_PLACEHOLDER},EUR,1,2`,
+      // One field long (an unquoted decimal comma): the hash falls in it.
+      `2025-03-02T10:00:00.000Z,Confirmed,BTC,IN,1,5,0.00002,${hash},Bitcoin 1,${LEDGER_XPUB_PLACEHOLDER},EUR,1,2`,
+    ]
+    const result = parseCryptoExport(
+      exportFile([LEDGER_LIVE_HEADER, ...lines].join('\r\n')),
+    )
+    const text = JSON.stringify(result)
+    expect(text).not.toContain(LEDGER_XPUB_PLACEHOLDER)
+    expect(text).not.toContain(hash.slice(0, 40))
+    expect(result.movements).toHaveLength(0)
+    expect(result.issues).toEqual([
+      { lineNumber: 2, message: 'Ligne incomplète' },
+      { lineNumber: 3, message: 'Colonnes en trop' },
+    ])
+  })
 
-  it.fails(
-    'keeps the EUR amount of an exchange line within safe integer cents (#860)',
-    () => {
-      const header = COINBASE_HEADER
-      const line =
-        'cb1,2025-03-08 09:00:00 UTC,Buy,BTC,0.1,EUR,€1.00,€99999999999999999999999.00,€99999999999999999999999.00,€0.00,"x",,'
-      const result = parseCryptoExport(
-        exportFile(`Transactions\nUser,ZZ,0\n${header}\n${line}\n`),
-      )
-      expect(result.movements).toHaveLength(1)
-      expect(Number.isSafeInteger(result.movements[0].eurCents)).toBe(true)
-    },
-  )
+  it('refuses an EUR amount beyond safe integer cents (#860)', () => {
+    const header = COINBASE_HEADER
+    const line =
+      'cb1,2025-03-08 09:00:00 UTC,Buy,BTC,0.1,EUR,€1.00,€99999999999999999999999.00,€99999999999999999999999.00,€0.00,"x",,'
+    const result = parseCryptoExport(
+      exportFile(`Transactions\nUser,ZZ,0\n${header}\n${line}\n`),
+    )
+    expect(result.movements).toHaveLength(0)
+    expect(result.issues).toEqual([
+      { lineNumber: 4, message: 'Montant illisible' },
+    ])
+  })
 
   it(
     'reads a quantity back exactly as written, and nothing that is not one',

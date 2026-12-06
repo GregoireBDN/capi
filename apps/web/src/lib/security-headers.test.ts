@@ -74,22 +74,29 @@ describe('pageCspDirectives', () => {
   })
 
   it('allows exactly what the app loads', () => {
-    expect(production.get('style-src')).toEqual([
-      "'self'",
-      "'unsafe-inline'",
-      'https://fonts.googleapis.com',
-    ])
-    expect(production.get('font-src')).toEqual([
-      "'self'",
-      'https://fonts.gstatic.com',
-    ])
+    expect(production.get('style-src')).toEqual(["'self'", "'unsafe-inline'"])
+    // Fonts are self-hosted (#845): no third-party origin anywhere.
+    expect(production.get('font-src')).toEqual(["'self'"])
+    expect(
+      Object.values(pageCspDirectives({ nonce: 'abc', scriptHashes: [] }))
+        .flat()
+        .filter((source) => source.startsWith('https:')),
+    ).toEqual([])
     expect(production.get('connect-src')).toEqual(["'self'"])
     expect(production.get('worker-src')).toEqual(["'self'"])
     expect(production.get('img-src')).toEqual(["'self'", 'data:'])
   })
 
+  it('enforces Trusted Types with the app single policy (#846)', () => {
+    expect(production.get('require-trusted-types-for')).toEqual(["'script'"])
+    expect(production.get('trusted-types')).toEqual(['capi'])
+  })
+
   it('relaxes only what vite dev needs, in dev', () => {
     const dev = pageCspDirectives({ nonce: 'abc', scriptHashes: [], dev: true })
+
+    // The TanStack devtools (Solid) write `innerHTML` (#846).
+    expect(dev['require-trusted-types-for']).toBeUndefined()
 
     expect(dev['connect-src']).toEqual(["'self'", 'ws:', 'wss:'])
     expect(dev['script-src']).not.toContain("'unsafe-inline'")

@@ -4,9 +4,12 @@ import {
   addDays,
   addMonths,
   daysBetween,
+  DAY_PATTERN,
   daysInMonth,
   fromEpochDay,
+  isCalendarDate,
   isLastDayOfMonth,
+  MONTH_PATTERN,
   monthEnd,
   monthsBetween,
   monthStart,
@@ -139,6 +142,54 @@ describe('calendar (#813)', () => {
         '2026-02',
       ])
       expect(monthsBetween('2026-02', '2026-01')).toEqual([])
+    })
+  })
+
+  describe('what the API takes in (#861)', () => {
+    it.each(['1900-01', '2026-12', '2100-12'])(
+      'takes the month %s',
+      (month) => {
+        expect(MONTH_PATTERN.test(month)).toBe(true)
+      },
+    )
+
+    it.each([
+      '0000-01',
+      '0001-01',
+      '1899-12',
+      '2101-01',
+      '9999-12',
+      '2026-13',
+      '2026-00',
+      '2026-1',
+      '12026-01',
+    ])('refuses the month %s', (month) => {
+      expect(MONTH_PATTERN.test(month)).toBe(false)
+    })
+
+    it.each(['1900-01-01', '2024-02-29', '2026-12-31', '2100-12-31'])(
+      'takes the day %s',
+      (day) => {
+        expect(DAY_PATTERN.test(day)).toBe(true)
+        expect(isCalendarDate(day)).toBe(true)
+      },
+    )
+
+    it.each([
+      '0000-01-15',
+      '0001-01-01',
+      '1899-12-31',
+      '2101-01-01',
+      '2026-02-29',
+      '2100-02-29',
+      '2026-04-31',
+      '2026-13-01',
+      '2026-01-32',
+      '2026-01-00',
+      '2026-1-01',
+      '2026-01-01T00:00:00Z',
+    ])('refuses the day %s', (day) => {
+      expect(isCalendarDate(day)).toBe(false)
     })
   })
 })

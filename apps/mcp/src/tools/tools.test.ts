@@ -57,6 +57,7 @@ describe('tool list', () => {
     expect(tools.map((t) => t.name).sort()).toEqual([
       'accounts_overview',
       'add_investment_snapshots',
+      'add_payslip',
       'add_to_envelope',
       'add_transaction',
       'budget_history',
@@ -69,6 +70,7 @@ describe('tool list', () => {
       'create_envelope',
       'create_investment_account',
       'create_rule',
+      'file_document',
       'forgive_debt',
       'integrity_checks',
       'link_repayment',
@@ -125,6 +127,8 @@ describe('tool list', () => {
       'create_envelope',
       'add_to_envelope',
       'review_subscriptions',
+      'add_payslip',
+      'file_document',
     ])
     // #597: the client asks the owner to approve each of these calls.
     const destructive = new Set(['cancel_subscription', 'forgive_debt'])

@@ -149,6 +149,9 @@ const TOKEN_MUTATING_ROUTES: Record<string, TokenAccessLevel> = {
   'POST /api/envelopes': 'write',
   'POST /api/envelopes/:id/top-up': 'write',
   'POST /api/envelopes/:id/transactions': 'write',
+  // #794: file_document (MCP) files a PDF sealed to the public key; the
+  // vault's lock, list, file, rename and delete stay session-only.
+  'POST /api/documents': 'write',
   // #791 (MCP #794): preview then add a payslip; changing, linking
   // afterwards and deleting stay session-only.
   'POST /api/payslips': 'write',

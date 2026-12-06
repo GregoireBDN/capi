@@ -150,15 +150,21 @@ export class CategoriesService {
             ? (category.archivedAt ?? new Date())
             : null
 
+      const changes = {
+        name: dto.name,
+        kind: dto.kind,
+        color: dto.color,
+        icon: dto.icon,
+        archivedAt,
+      }
+      // An empty body changes nothing (#861): Drizzle refuses an empty SET.
+      if (Object.values(changes).every((value) => value === undefined)) {
+        return category
+      }
+
       const [updated] = await tx
         .update(categoriesTable)
-        .set({
-          name: dto.name,
-          kind: dto.kind,
-          color: dto.color,
-          icon: dto.icon,
-          archivedAt,
-        })
+        .set(changes)
         .where(eq(categoriesTable.id, id))
         .returning()
       return updated

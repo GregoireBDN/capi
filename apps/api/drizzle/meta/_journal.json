@@ -663,8 +663,15 @@
     {
       "idx": 94,
       "version": "7",
-      "when": 1796557665518,
-      "tag": "0094_shared_prices_per_user",
+      "when": 1796564527201,
+      "tag": "0094_payslip_lines",
+      "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1796569468220,
+      "tag": "0095_shared_prices_per_user",
       "breakpoints": true
     }
   ]

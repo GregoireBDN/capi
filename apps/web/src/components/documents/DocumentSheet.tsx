@@ -13,7 +13,7 @@ import {
   useIsMobile,
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ExternalLinkIcon, Trash2Icon } from 'lucide-react'
+import { FileTextIcon, Trash2Icon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { DocumentDto, DocumentKind } from '#/api/types.gen'
@@ -28,6 +28,7 @@ import {
 import { accountsQuery } from '#/lib/queries'
 import { documentMonth, monthPeriod } from './document-groups'
 import { KIND_LOOK } from './DocumentDisc'
+import { PdfViewer } from './PdfViewer'
 import {
   afterVaultChanged,
   documentErrorMessage,
@@ -80,6 +81,7 @@ export function DocumentSheet({
   const [accountId, setAccountId] = useState('')
   const [month, setMonth] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [viewing, setViewing] = useState(false)
 
   useEffect(() => {
     if (!target) return
@@ -160,122 +162,136 @@ export function DocumentSheet({
   }
 
   return (
-    <Sheet open={target !== null} onOpenChange={onOpenChange}>
-      <SheetContent
-        side={editorSide(isMobile)}
-        className={isMobile ? FORM_SHEET_SCREEN : 'overflow-y-auto'}
-      >
-        {target && (
-          <>
-            <EditorHeader
-              title={target.mode === 'add' ? 'Ranger le PDF' : 'Document'}
-              action={{
-                type: 'submit',
-                form: `${id}-form`,
-                label: target.mode === 'add' ? 'Ranger' : 'Enregistrer',
-                disabled: !title.trim(),
-                loading: save.isPending,
-              }}
-            />
-            <SheetScroll>
-              <form
-                id={`${id}-form`}
-                noValidate
-                onSubmit={submit}
-                className="space-y-4 px-4 pb-6"
-              >
-                {target.mode === 'edit' && (
-                  <Button asChild size="lg" className="w-full">
-                    <a
-                      href={documentFileUrl(target.document.id)}
-                      target="_blank"
-                      rel="noopener"
-                    >
-                      <ExternalLinkIcon aria-hidden />
-                      Ouvrir le PDF
-                    </a>
-                  </Button>
-                )}
-                <Field>
-                  <FieldLabel htmlFor={`${id}-title`}>Nom</FieldLabel>
-                  <Input
-                    id={`${id}-title`}
-                    autoComplete="off"
-                    maxLength={TITLE_MAX}
-                    value={title}
-                    onChange={(event) => setTitle(event.target.value)}
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel id={`${id}-kind`}>Type</FieldLabel>
-                  <ToggleGroup
-                    type="single"
-                    spacing={1.5}
-                    aria-labelledby={`${id}-kind`}
-                    className="flex-wrap"
-                    value={kind}
-                    onValueChange={(next) => {
-                      if (next) setKind(next as DocumentKind)
-                    }}
-                  >
-                    {(Object.keys(KIND_LOOK) as DocumentKind[]).map((k) => (
-                      <ToggleGroupItem
-                        key={k}
-                        value={k}
-                        className={cn(CHIP_CLASS, CHIP_ON)}
-                      >
-                        {KIND_LOOK[k].one}
-                      </ToggleGroupItem>
-                    ))}
-                  </ToggleGroup>
-                </Field>
-                {kind === 'bank_statement' && bankAccounts.length > 0 && (
-                  <Field>
-                    <FieldLabel htmlFor={`${id}-account`}>Compte</FieldLabel>
-                    <NativeSelect
-                      id={`${id}-account`}
-                      className="w-full"
-                      value={accountId}
-                      onChange={(event) => setAccountId(event.target.value)}
-                    >
-                      {bankAccounts.map((account) => (
-                        <NativeSelectOption key={account.id} value={account.id}>
-                          {account.name}
-                        </NativeSelectOption>
-                      ))}
-                    </NativeSelect>
-                  </Field>
-                )}
-                <Field>
-                  <FieldLabel htmlFor={`${id}-month`}>Mois</FieldLabel>
-                  <Input
-                    id={`${id}-month`}
-                    type="month"
-                    value={month}
-                    onChange={(event) => setMonth(event.target.value)}
-                  />
-                </Field>
-                {target.mode === 'edit' && (
-                  <FormSheetMoreActions>
+    <>
+      <Sheet open={target !== null} onOpenChange={onOpenChange}>
+        <SheetContent
+          side={editorSide(isMobile)}
+          className={isMobile ? FORM_SHEET_SCREEN : 'overflow-y-auto'}
+        >
+          {target && (
+            <>
+              <EditorHeader
+                title={target.mode === 'add' ? 'Ranger le PDF' : 'Document'}
+                action={{
+                  type: 'submit',
+                  form: `${id}-form`,
+                  label: target.mode === 'add' ? 'Ranger' : 'Enregistrer',
+                  disabled: !title.trim(),
+                  loading: save.isPending,
+                }}
+              />
+              <SheetScroll>
+                <form
+                  id={`${id}-form`}
+                  noValidate
+                  onSubmit={submit}
+                  className="space-y-4 px-4 pb-6"
+                >
+                  {target.mode === 'edit' && (
                     <Button
                       type="button"
-                      variant="danger"
-                      ghost={!confirmDelete}
-                      loading={remove.isPending}
-                      onClick={() =>
-                        confirmDelete ? remove.mutate() : setConfirmDelete(true)
-                      }
+                      size="lg"
+                      className="w-full"
+                      iconStart={<FileTextIcon />}
+                      onClick={() => setViewing(true)}
                     >
-                      <Trash2Icon aria-hidden />
-                      {confirmDelete ? 'Supprimer pour de bon' : 'Supprimer'}
+                      Voir le PDF
                     </Button>
-                  </FormSheetMoreActions>
-                )}
-              </form>
-            </SheetScroll>
-          </>
-        )}
-      </SheetContent>
-    </Sheet>
+                  )}
+                  <Field>
+                    <FieldLabel htmlFor={`${id}-title`}>Nom</FieldLabel>
+                    <Input
+                      id={`${id}-title`}
+                      autoComplete="off"
+                      maxLength={TITLE_MAX}
+                      value={title}
+                      onChange={(event) => setTitle(event.target.value)}
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel id={`${id}-kind`}>Type</FieldLabel>
+                    <ToggleGroup
+                      type="single"
+                      spacing={1.5}
+                      aria-labelledby={`${id}-kind`}
+                      className="flex-wrap"
+                      value={kind}
+                      onValueChange={(next) => {
+                        if (next) setKind(next as DocumentKind)
+                      }}
+                    >
+                      {(Object.keys(KIND_LOOK) as DocumentKind[]).map((k) => (
+                        <ToggleGroupItem
+                          key={k}
+                          value={k}
+                          className={cn(CHIP_CLASS, CHIP_ON)}
+                        >
+                          {KIND_LOOK[k].one}
+                        </ToggleGroupItem>
+                      ))}
+                    </ToggleGroup>
+                  </Field>
+                  {kind === 'bank_statement' && bankAccounts.length > 0 && (
+                    <Field>
+                      <FieldLabel htmlFor={`${id}-account`}>Compte</FieldLabel>
+                      <NativeSelect
+                        id={`${id}-account`}
+                        className="w-full"
+                        value={accountId}
+                        onChange={(event) => setAccountId(event.target.value)}
+                      >
+                        {bankAccounts.map((account) => (
+                          <NativeSelectOption
+                            key={account.id}
+                            value={account.id}
+                          >
+                            {account.name}
+                          </NativeSelectOption>
+                        ))}
+                      </NativeSelect>
+                    </Field>
+                  )}
+                  <Field>
+                    <FieldLabel htmlFor={`${id}-month`}>Mois</FieldLabel>
+                    <Input
+                      id={`${id}-month`}
+                      type="month"
+                      value={month}
+                      onChange={(event) => setMonth(event.target.value)}
+                    />
+                  </Field>
+                  {target.mode === 'edit' && (
+                    <FormSheetMoreActions>
+                      <Button
+                        type="button"
+                        variant="danger"
+                        ghost={!confirmDelete}
+                        loading={remove.isPending}
+                        onClick={() =>
+                          confirmDelete
+                            ? remove.mutate()
+                            : setConfirmDelete(true)
+                        }
+                      >
+                        <Trash2Icon aria-hidden />
+                        {confirmDelete ? 'Supprimer pour de bon' : 'Supprimer'}
+                      </Button>
+                    </FormSheetMoreActions>
+                  )}
+                </form>
+              </SheetScroll>
+            </>
+          )}
+        </SheetContent>
+      </Sheet>
+      <PdfViewer
+        url={
+          target?.mode === 'edit' ? documentFileUrl(target.document.id) : null
+        }
+        title={title}
+        open={viewing && target?.mode === 'edit'}
+        onOpenChange={setViewing}
+      />
+    </>
   )
 }

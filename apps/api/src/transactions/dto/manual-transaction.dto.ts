@@ -18,6 +18,7 @@ import {
   TRANSACTION_KINDS,
   type TransactionKind,
 } from '#/database/schema/domain-enums'
+import { DAY_PATTERN } from '#/common/calendar'
 
 /** Highest amount entered by hand: 1 000 000 €. */
 export const MANUAL_AMOUNT_MAX_CENTS = 100_000_000
@@ -41,8 +42,8 @@ const DATE_DOC = {
   example: '2026-11-13',
 } as const
 
-/** A `YYYY-MM-DD` calendar date that exists. */
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+/** A `YYYY-MM-DD` calendar date (IsISO8601 checks it exists). */
+const ISO_DATE = DAY_PATTERN
 
 const KIND_DOC = {
   enum: TRANSACTION_KINDS,

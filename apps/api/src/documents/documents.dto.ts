@@ -6,9 +6,11 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   MaxLength,
   ValidateIf,
 } from 'class-validator'
+import { DAY_PATTERN } from '#/common/calendar'
 import { DOCUMENT_KINDS, type DocumentKind } from './documents.schema'
 
 export const DOCUMENT_TITLE_MAX = 120
@@ -112,11 +114,13 @@ export class FileDocumentFieldsDto {
   importId?: string
 
   @IsOptional()
+  @Matches(DAY_PATTERN, { message: '$property must be YYYY-MM-DD' })
   @IsDateString({ strict: true })
   @ApiPropertyOptional({ type: String, format: 'date' })
   periodStart?: string
 
   @IsOptional()
+  @Matches(DAY_PATTERN, { message: '$property must be YYYY-MM-DD' })
   @IsDateString({ strict: true })
   @ApiPropertyOptional({ type: String, format: 'date' })
   periodEnd?: string
@@ -153,12 +157,14 @@ export class UpdateDocumentDto {
 
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
+  @Matches(DAY_PATTERN, { message: '$property must be YYYY-MM-DD' })
   @IsDateString({ strict: true })
   @ApiPropertyOptional({ type: String, format: 'date', nullable: true })
   periodStart?: string | null
 
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
+  @Matches(DAY_PATTERN, { message: '$property must be YYYY-MM-DD' })
   @IsDateString({ strict: true })
   @ApiPropertyOptional({ type: String, format: 'date', nullable: true })
   periodEnd?: string | null

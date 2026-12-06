@@ -17,6 +17,12 @@ const shared = {
   environment: 'node',
   // Specs sign in users without a second factor; the #566 specs turn it on.
   env: { DATABASE_URL: testDatabaseUrl, SECOND_FACTOR_REQUIRED: 'false' },
+  // Database specs take well under a second alone, but in CI they share the
+  // runner with the web and Storybook tests whenever a PR touches apps/web
+  // (turbo runs them at once): Postgres then answers slowly enough to pass
+  // vitest's 5 s default now and then, a different spec each time (#877).
+  testTimeout: 30_000,
+  hookTimeout: 30_000,
 } as const
 
 export default defineConfig({

@@ -48,6 +48,8 @@ import {
 } from './dto/import.dto'
 import { ImportsService } from './imports.service'
 import { IMPORT_FILE_FIELD, readMultipartUpload } from './upload/multipart'
+import { ThrottlePerAccount } from '#/common/throttle/throttle-per-account.decorator'
+import { ACCOUNT_LIMITS } from '#/throttle.config'
 
 const ID_PARAM = { name: 'id', type: String, format: 'uuid' } as const
 const LINE_PARAM = {
@@ -68,6 +70,7 @@ export class ImportsController {
   // (#103): they keep the preview → commit flow, dedupe and continuity check.
   // Deleting (discarding or undoing) an import stays session-only.
   @Post('preview')
+  @ThrottlePerAccount(ACCOUNT_LIMITS.fileReading)
   @TokenAccess('write')
   @ApiOperation({
     summary: 'Upload a bank export and preview it',
@@ -113,6 +116,7 @@ export class ImportsController {
 
   // Session only, like the drop area it serves: nothing is written.
   @Post('identify')
+  @ThrottlePerAccount(ACCOUNT_LIMITS.fileReading)
   @HttpCode(200)
   @ApiOperation({
     summary: 'Say what a PDF is and where it goes',
@@ -139,6 +143,7 @@ export class ImportsController {
   }
 
   @Post(':id/commit')
+  @ThrottlePerAccount(ACCOUNT_LIMITS.fileReading)
   @TokenAccess('write')
   @HttpCode(200)
   @ApiOperation({

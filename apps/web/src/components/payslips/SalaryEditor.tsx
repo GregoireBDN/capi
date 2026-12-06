@@ -73,7 +73,7 @@ export function SalaryEditor({
     <EnvelopeSheet
       open={open}
       onOpenChange={onOpenChange}
-      title="Mon salaire"
+      title="Salaire prévu"
       actionLabel="Enregistrer"
       loading={save.isPending}
       disabled={save.isPending}
