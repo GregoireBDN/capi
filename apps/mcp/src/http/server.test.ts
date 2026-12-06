@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { groceries, salary } from '../test/fixtures.js'
 import { jsonError, mockFetch } from '../test/mock-api.js'
 import type { HttpConfig } from './config.js'
-import { RATE_LIMITS, startHttpServer } from './server.js'
+import { IN_FLIGHT_LIMITS, RATE_LIMITS, startHttpServer } from './server.js'
 
 /**
  * The remote adapter (#78) over real HTTP on an ephemeral port: a real MCP
@@ -43,7 +43,10 @@ const tokenInfo = (_url: URL, _body: unknown, headers: Headers) =>
       }
     : jsonError(401, { message: ['Invalid or expired access token'] })
 
-async function start(routes: Record<string, unknown> = {}) {
+async function start(
+  routes: Record<string, unknown> = {},
+  inFlight?: { perToken: number; total: number },
+) {
   const api = mockFetch({
     'GET /api/oauth/token-info': tokenInfo,
     'GET /api/oauth/metadata': {
@@ -58,6 +61,7 @@ async function start(routes: Record<string, unknown> = {}) {
     config,
     fetch: api.fetch,
     log: (line) => logs.push(line),
+    inFlight,
   })
   servers.push(server)
   const { port } = server.address() as AddressInfo
@@ -370,5 +374,101 @@ describe('remote MCP adapter', () => {
         .status
     }
     expect(last).toBe(429)
+  })
+
+  describe('one user cannot take the adapter down (#832)', () => {
+    const listCategories = (id: number) => ({
+      jsonrpc: '2.0',
+      id,
+      method: 'tools/call',
+      params: { name: 'list_categories', arguments: {} },
+    })
+    const post = (base: string, body: unknown) =>
+      fetch(`${base}/mcp`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json, text/event-stream',
+          Authorization: `Bearer ${OAUTH_TOKEN}`,
+        },
+        body: JSON.stringify(body),
+      })
+
+    it('refuses a JSON-RPC batch before serving any of it', async () => {
+      const { base, api } = await start()
+      const res = await post(
+        base,
+        Array.from({ length: 50 }, (_, i) => listCategories(i)),
+      )
+      expect(res.status).toBe(400)
+      expect(await res.json()).toEqual({
+        jsonrpc: '2.0',
+        error: { code: -32600, message: 'Batch requests are not supported' },
+        id: null,
+      })
+      expect(
+        api.calls.filter((c) => c.url.pathname === '/api/categories'),
+      ).toEqual([])
+    })
+
+    /** `/api/categories` answers only once `release()` is called. */
+    function heldCategories() {
+      let release = () => {}
+      const held = new Promise<void>((resolve) => {
+        release = resolve
+      })
+      let arrived = 0
+      const route = async () => {
+        arrived += 1
+        await held
+        return [groceries, salary]
+      }
+      return { route, release: () => release(), arrived: () => arrived }
+    }
+
+    async function until(condition: () => boolean) {
+      for (let i = 0; i < 200 && !condition(); i += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 10))
+      }
+      expect(condition()).toBe(true)
+    }
+
+    it('answers 429 to a token past its requests in flight, then serves it again', async () => {
+      const categories = heldCategories()
+      const { base } = await start({ 'GET /api/categories': categories.route })
+      const held = Array.from({ length: IN_FLIGHT_LIMITS.perToken }, (_, i) =>
+        post(base, listCategories(i)),
+      )
+      await until(() => categories.arrived() === IN_FLIGHT_LIMITS.perToken)
+
+      const extra = await post(base, listCategories(99))
+      expect(extra.status).toBe(429)
+      expect(extra.headers.get('retry-after')).toBe('1')
+      expect(await extra.json()).toEqual({
+        error: 'too_many_requests_in_flight',
+      })
+
+      categories.release()
+      for (const res of await Promise.all(held)) expect(res.status).toBe(200)
+      // The slots are given back.
+      expect((await post(base, listCategories(100))).status).toBe(200)
+    })
+
+    it('answers 503 past the total requests in flight', async () => {
+      const categories = heldCategories()
+      const { base } = await start(
+        { 'GET /api/categories': categories.route },
+        { perToken: 4, total: 2 },
+      )
+      const held = [
+        post(base, listCategories(1)),
+        post(base, listCategories(2)),
+      ]
+      await until(() => categories.arrived() === 2)
+      const extra = await post(base, listCategories(3))
+      expect(extra.status).toBe(503)
+      categories.release()
+      for (const res of await Promise.all(held)) expect(res.status).toBe(200)
+    })
   })
 })

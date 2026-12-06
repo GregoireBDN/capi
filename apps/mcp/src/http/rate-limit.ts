@@ -28,3 +28,30 @@ export class RateLimiter {
     return Math.max(1, Math.ceil((window.start + this.windowMs - now) / 1000))
   }
 }
+
+/**
+ * Requests being served at once, per key and in total (#832). `acquire`
+ * says which cap is full, or takes a slot that `release` gives back.
+ */
+export class InFlightLimiter {
+  private readonly perKey = new Map<string, number>()
+  private total = 0
+
+  constructor(private readonly limits: { perToken: number; total: number }) {}
+
+  acquire(key: string): 'token' | 'total' | null {
+    const current = this.perKey.get(key) ?? 0
+    if (current >= this.limits.perToken) return 'token'
+    if (this.total >= this.limits.total) return 'total'
+    this.perKey.set(key, current + 1)
+    this.total += 1
+    return null
+  }
+
+  release(key: string): void {
+    const current = this.perKey.get(key) ?? 0
+    if (current <= 1) this.perKey.delete(key)
+    else this.perKey.set(key, current - 1)
+    if (this.total > 0) this.total -= 1
+  }
+}
