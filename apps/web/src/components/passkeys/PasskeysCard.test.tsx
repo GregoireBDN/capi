@@ -76,15 +76,13 @@ beforeEach(() => {
 })
 
 describe('PasskeysCard', () => {
-  it('lists the passkeys with their dates', async () => {
+  it('lists the passkeys, one line each', async () => {
     renderCard()
     const list = await screen.findByRole('list', { name: 'Passkeys' })
     expect(within(list).getByText('iPhone')).toBeInTheDocument()
-    expect(within(list).getByText('Synchronisée')).toBeInTheDocument()
     expect(
-      within(list).getByText(/ajoutée le 1 oct\. 2026/),
+      within(list).getByRole('img', { name: 'Synchronisée' }),
     ).toBeInTheDocument()
-    expect(within(list).getByText(/utilisée le 10 nov\./)).toBeInTheDocument()
   })
 
   it('adds a passkey named after the device', async () => {
@@ -102,7 +100,7 @@ describe('PasskeysCard', () => {
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith('Passkey Mac ajoutée'),
     )
-    expect(await screen.findByText(/jamais utilisée/)).toBeInTheDocument()
+    expect(await screen.findByText('Mac')).toBeInTheDocument()
   })
 
   it('asks for the password when the session is not fresh, then adds on a new press', async () => {
@@ -175,7 +173,7 @@ describe('PasskeysCard', () => {
     renderCard()
     await screen.findByText('iPhone')
 
-    await user.click(screen.getByRole('button', { name: 'Renommer' }))
+    await user.click(screen.getByRole('button', { name: 'Renommer iPhone' }))
     const sheet = await screen.findByRole('dialog', {
       name: 'Renommer la passkey',
     })
@@ -199,7 +197,7 @@ describe('PasskeysCard', () => {
     renderCard()
     await screen.findByText('iPhone')
 
-    await user.click(screen.getByRole('button', { name: 'Révoquer' }))
+    await user.click(screen.getByRole('button', { name: 'Révoquer iPhone' }))
     const dialog = await screen.findByRole('dialog')
     expect(dialog).toHaveTextContent('Révoquer la passkey iPhone ?')
     await user.click(within(dialog).getByRole('button', { name: 'Révoquer' }))
@@ -227,7 +225,7 @@ describe('PasskeysCard', () => {
     renderCard()
     await screen.findByText('iPhone')
 
-    await user.click(screen.getByRole('button', { name: 'Révoquer' }))
+    await user.click(screen.getByRole('button', { name: 'Révoquer iPhone' }))
     await user.click(
       within(await screen.findByRole('dialog')).getByRole('button', {
         name: 'Révoquer',
