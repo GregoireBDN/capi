@@ -28,6 +28,9 @@ export function uploadErrorMessage(error: unknown): string {
       if (message.startsWith(UNRECOGNISED)) {
         return 'Ce fichier n’est dans aucun format connu.'
       }
+      if (message.startsWith('The file has more than')) {
+        return 'Le fichier dépasse 20 000 lignes : exportez une période plus courte.'
+      }
       if (message.startsWith('Unrecognised PDF format')) {
         return 'Capi ne lit que les relevés PDF du CIC. Pour un autre document, passez par Claude.'
       }

@@ -18,6 +18,7 @@ import {
   LEDGER_LIVE_HEADER,
 } from '#/imports/crypto/testing/crypto-fixtures'
 import { CIC_HEADER, cicCsv } from '#/imports/testing/cic-csv-fixture'
+import { BIG_BODIES } from './big-bodies'
 import { timed } from './fuzz'
 
 /**
@@ -33,36 +34,18 @@ const BUDGET_MS = Number(process.env.FUZZ_BIG_BUDGET_MS ?? 15_000)
 /** The upload limit in the weekly run (`FUZZ_BIG`); 512 KB in `pnpm test`. */
 const SIZE = (process.env.FUZZ_BIG ? IMPORT_FILE_MAX_BYTES : 512 * 1024) - 1024
 
-/** `unit` repeated up to the upload limit, after `head`. */
-function fill(head: string, unit: string): string {
-  return head + unit.repeat(Math.floor((SIZE - head.length) / unit.length))
-}
-
 const latin1 = (text: string) => Buffer.from(text, 'latin1')
 const utf8 = (text: string) => Buffer.from(text, 'utf8')
 
 const STANDARD = standardProfileFor(['date', 'label', 'amount'])!
 
-/** Adversarial bodies under a header: separators, quotes, blank lines… */
-const BODIES: Record<string, (header: string) => string> = {
-  'one line of separators': (h) => fill(`${h}\n`, ';'),
-  'one line of commas': (h) => fill(`${h}\n`, ','),
-  'quotes only': (h) => fill(`${h}\n`, '"'),
-  'an open quote, then text': (h) => fill(`${h}\n"`, 'a;b,'),
-  'a quote on every line': (h) => fill(`${h}\n`, '"a;\n'),
-  'escaped quotes': (h) => fill(`${h}\n"`, '""'),
-  'blank lines': (h) => fill(`${h}\n`, '\n'),
-  'carriage returns': (h) => fill(`${h}\n`, '\r'),
-  'separator lines': (h) => fill(`${h}\n`, ';;;;;\r\n'),
-  'one huge label': (h) => fill(`${h}\n01/03/2026;01/03/2026;-1,00;;`, 'A'),
-  'grouped digits that never end well': (h) =>
-    fill(`${h}\n01/03/2026;;`, '1 234 ') + 'x;;Z;',
-  digits: (h) => fill(`${h}\n01/03/2026;;`, '9') + ';;Z;',
-  'many short rows': (h) =>
-    fill(`${h}\n`, '01/03/2026;01/03/2026;-1,00;;ZZ;\r\n'),
-  'many columns': (h) => fill(`${h}\n`, 'x;'),
-  'nul bytes': (h) => fill(`${h}\n`, '\u0000'),
-}
+/** Adversarial bodies under a header, at `SIZE`. */
+const BODIES = Object.fromEntries(
+  Object.entries(BIG_BODIES).map(([name, body]) => [
+    name,
+    (header: string) => body(header, SIZE),
+  ]),
+)
 
 const CIC_ROWS = cicCsv(
   Array.from({ length: Math.floor(SIZE / 80) }, (_, i) => ({

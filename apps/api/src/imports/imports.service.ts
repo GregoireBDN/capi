@@ -81,7 +81,12 @@ import { detectFormat } from '#/imports/profiles/detect-format'
 import { ImportProfilesService } from '#/imports/profiles/import-profiles.service'
 import { parseCashCsv } from '#/imports/profiles/parse-with-profile'
 import type { CsvProfile } from '#/imports/profiles/profile.types'
-import { CsvFormatError, readCsvTable } from '#/imports/profiles/read-table'
+import { assertImportLineCap } from '#/imports/upload/line-cap'
+import {
+  CsvFormatError,
+  decodeCsv,
+  tableOf,
+} from '#/imports/profiles/read-table'
 import { standardProfileFor } from '#/imports/profiles/standard-format'
 import {
   matchManualExpenses,
@@ -857,6 +862,8 @@ export class ImportsService {
     ) {
       return this.pdfReader(input.buffer)
     }
+    // Every CSV reader holds the file's lines in memory: cap them first.
+    assertImportLineCap(input.buffer)
     if (input.profileId !== undefined) {
       if (input.source !== undefined && input.source !== 'csv_profile') {
         throw new BadRequestException(
@@ -921,7 +928,9 @@ export class ImportsService {
 
   private standardProfile(buffer: Buffer): CsvProfile | null {
     try {
-      const table = readCsvTable(buffer, { encoding: null, delimiter: null })
+      const { text, encoding } = decodeCsv(buffer, null)
+      // The header only: the rows are read once, by the parser (#859).
+      const table = tableOf(text, encoding, null, { headerOnly: true })
       return standardProfileFor(table.headerKeys)
     } catch (error) {
       if (error instanceof CsvFormatError) {

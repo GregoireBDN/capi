@@ -1,6 +1,6 @@
 import { headerKey } from '#/imports/crypto/parsers/common'
-import type { CsvProfile, StoredCsvProfile } from './profile.types'
-import { readCsvTable } from './read-table'
+import type { CsvEncoding, CsvProfile, StoredCsvProfile } from './profile.types'
+import { decodeCsv, tableOf } from './read-table'
 import { standardProfileFor } from './standard-format'
 
 /**
@@ -28,15 +28,44 @@ export function sameHeader(a: string[], b: string[]): boolean {
   return x.length === y.length && x.every((key, i) => key === y[i])
 }
 
-/** Header keys of `bytes` read with the given options, or null if unreadable. */
-function headerKeysOf(
-  bytes: Buffer,
-  options: Pick<CsvProfile, 'encoding' | 'delimiter'>,
-): string[] | null {
-  try {
-    return readCsvTable(bytes, options).headerKeys
-  } catch {
-    return null
+/**
+ * Header keys of a file under each reading option. The file is decoded once
+ * per encoding and only its first lines are split, however long it is: a
+ * file of 5 MB of line breaks read in full once per saved profile took the
+ * API down (#859).
+ */
+class HeaderReader {
+  private readonly decoded = new Map<
+    CsvEncoding | null,
+    { text: string; encoding: CsvEncoding } | null
+  >()
+
+  constructor(private readonly bytes: Buffer) {}
+
+  /** Header keys read with the given options, or null if unreadable. */
+  keys(options: Pick<CsvProfile, 'encoding' | 'delimiter'>): string[] | null {
+    const decoded = this.decode(options.encoding)
+    if (!decoded) return null
+    try {
+      return tableOf(decoded.text, decoded.encoding, options.delimiter, {
+        headerOnly: true,
+      }).headerKeys
+    } catch {
+      return null
+    }
+  }
+
+  private decode(encoding: CsvEncoding | null) {
+    if (!this.decoded.has(encoding)) {
+      let result: { text: string; encoding: CsvEncoding } | null
+      try {
+        result = decodeCsv(this.bytes, encoding)
+      } catch {
+        result = null
+      }
+      this.decoded.set(encoding, result)
+    }
+    return this.decoded.get(encoding) ?? null
   }
 }
 
@@ -49,17 +78,18 @@ export function detectFormat(
   bytes: Buffer,
   profiles: StoredCsvProfile[],
 ): DetectedFormat | null {
+  const reader = new HeaderReader(bytes)
   for (const profile of profiles) {
-    const keys = headerKeysOf(bytes, profile)
+    const keys = reader.keys(profile)
     if (keys && sameHeader(keys, profile.headers)) {
       return { source: 'csv_profile', profile }
     }
   }
-  const semicolon = headerKeysOf(bytes, { encoding: null, delimiter: ';' })
+  const semicolon = reader.keys({ encoding: null, delimiter: ';' })
   if (semicolon && CIC_KEYS.every((key) => semicolon.includes(key))) {
     return { source: 'cic_csv' }
   }
-  const keys = headerKeysOf(bytes, { encoding: null, delimiter: null })
+  const keys = reader.keys({ encoding: null, delimiter: null })
   const standard = keys ? standardProfileFor(keys) : null
   return standard ? { source: 'standard_csv', profile: standard } : null
 }
