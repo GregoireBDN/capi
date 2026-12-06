@@ -64,6 +64,7 @@ import {
 } from '#/imports/parsers/cic-pdf.parser'
 import {
   isPdf,
+  pdfReadHttpError,
   PdfReadError,
   readPdfText,
   type PdfPage,
@@ -759,9 +760,7 @@ export class ImportsService {
       pages = await readPdfText(buffer)
     } catch (error) {
       // The messages name the reason only, never the file's text.
-      if (error instanceof PdfReadError) {
-        throw new BadRequestException(error.message)
-      }
+      if (error instanceof PdfReadError) throw pdfReadHttpError(error)
       throw error
     }
     if (!isCicPdfStatement(pages)) {

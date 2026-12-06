@@ -1,11 +1,14 @@
+import { createDeflate, deflateSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 
-import { makePdf } from '#/imports/testing/make-pdf'
+import { makePdf, makePdfWithStream } from '#/imports/testing/make-pdf'
 
 import {
   groupLines,
   isPdf,
+  PDF_MAX_INFLATED_BYTES,
   PDF_MAX_PAGES,
+  PDF_MAX_WAITING,
   PdfReadError,
   readPdfText,
 } from './pdf-text'
@@ -81,4 +84,100 @@ describe('groupLines', () => {
     ])
     expect(lines.map((line) => line.text)).toEqual(['ZZAB', 'next'])
   })
+})
+
+/** `size` zero bytes, deflated by chunks: the spec never holds them inflated. */
+async function deflatedZeros(size: number): Promise<Buffer> {
+  const deflate = createDeflate({ level: 9 })
+  const chunks: Buffer[] = []
+  deflate.on('data', (chunk: Buffer) => chunks.push(chunk))
+  const done = new Promise((resolve) => deflate.on('end', resolve))
+  const block = Buffer.alloc(1024 * 1024)
+  for (let written = 0; written < size; written += block.length) {
+    if (!deflate.write(block)) {
+      await new Promise((resolve) => deflate.once('drain', resolve))
+    }
+  }
+  deflate.end()
+  await done
+  return Buffer.concat(chunks)
+}
+
+const MB = 1024 * 1024
+
+// The pentest's file (#573, #820): 199 KB that inflate to 200 MB.
+describe('readPdfText and decompression bombs (#820)', () => {
+  it('reads a PDF with a FlateDecode content stream', async () => {
+    const stream = deflateSync(
+      Buffer.from('BT /F1 9 Tf 50 700 Td (ZZ deux) Tj ET'),
+    )
+    const pages = await readPdfText(makePdfWithStream(stream, ['/FlateDecode']))
+    expect(pages[0].lines.map((line) => line.text)).toEqual([
+      'ZZ fictif',
+      'ZZ deux',
+    ])
+  })
+
+  it('refuses a stream that inflates past the cap, fast and without holding it', async () => {
+    const bomb = makePdfWithStream(await deflatedZeros(200 * MB), [
+      '/FlateDecode',
+    ])
+    expect(bomb.length).toBeLessThan(300 * 1024)
+    const before = process.memoryUsage()
+    const started = Date.now()
+    const error = await readPdfText(bomb).catch((e: unknown) => e)
+    expect(error).toMatchObject({ code: 'too_large' })
+    expect(Date.now() - started).toBeLessThan(5_000)
+    const after = process.memoryUsage()
+    expect(after.arrayBuffers - before.arrayBuffers).toBeLessThan(
+      PDF_MAX_INFLATED_BYTES + 8 * MB,
+    )
+  })
+
+  it('follows chained FlateDecode filters', async () => {
+    const twice = deflateSync(await deflatedZeros(64 * MB))
+    const error = await readPdfText(
+      makePdfWithStream(twice, ['/FlateDecode', '/FlateDecode']),
+    ).catch((e: unknown) => e)
+    expect(error).toMatchObject({ code: 'too_large' })
+  })
+
+  it('kills the reading process when a filter it cannot measure hides the bomb', async () => {
+    // ASCIIHex in front: the raw bytes are not zlib, only pdf.js inflates
+    // them, in its own process, killed past its memory limit.
+    const hex = Buffer.from(
+      (await deflatedZeros(200 * MB)).toString('hex') + '>',
+      'latin1',
+    )
+    const before = process.memoryUsage().rss
+    const started = Date.now()
+    const error = await readPdfText(
+      makePdfWithStream(hex, ['/ASCIIHexDecode', '/FlateDecode']),
+    ).catch((e: unknown) => e)
+    expect(error).toMatchObject({ code: 'too_large' })
+    expect(Date.now() - started).toBeLessThan(10_000)
+    expect(process.memoryUsage().rss - before).toBeLessThan(64 * MB)
+  }, 20_000)
+
+  it('kills the reading process when it takes too long', async () => {
+    const error = await readPdfText(makePdf([[{ x: 50, y: 50, text: 'x' }]]), {
+      timeoutMs: 1,
+    }).catch((e: unknown) => e)
+    expect(error).toMatchObject({ code: 'too_large' })
+  })
+
+  it(`reads one PDF at a time and refuses past ${PDF_MAX_WAITING} waiting`, async () => {
+    const pdf = makePdf([[{ x: 50, y: 50, text: 'ZZ' }]])
+    const reads = Array.from({ length: PDF_MAX_WAITING + 2 }, () =>
+      readPdfText(pdf).then(
+        () => 'read',
+        (error: PdfReadError) => error.code,
+      ),
+    )
+    const outcomes = await Promise.all(reads)
+    expect(outcomes.filter((outcome) => outcome === 'read')).toHaveLength(
+      PDF_MAX_WAITING + 1,
+    )
+    expect(outcomes.at(-1)).toBe('busy')
+  }, 30_000)
 })
