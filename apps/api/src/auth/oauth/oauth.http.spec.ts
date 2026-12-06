@@ -312,6 +312,21 @@ describe.skipIf(!process.env.DATABASE_URL)('Remote MCP OAuth (HTTP)', () => {
       })
     })
 
+    it('stores and returns the client name without bidi or invisible characters (#835)', async () => {
+      await asOwner(async () => {
+        const res = await call('POST', '/api/oauth/register', {
+          payload: {
+            client_name: '<b>Claude</b>\u202Eofficiel \u200B\n by',
+            redirect_uris: [CALLBACK],
+          },
+        })
+        expect(res.statusCode).toBe(201)
+        expect(res.json<{ client_name: string }>().client_name).toBe(
+          '<b>Claude</b>officiel by',
+        )
+      })
+    })
+
     it.each([
       [
         'a redirect URI outside the allow-list',

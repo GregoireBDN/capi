@@ -125,13 +125,34 @@ function safeEqual(a: string, b: string): boolean {
   return left.length === right.length && crypto.timingSafeEqual(left, right)
 }
 
-/** Strips control characters from a self-declared client name. */
-function cleanClientName(name: unknown): string {
+/**
+ * Characters a consent screen must never show (#835): control and format
+ * characters (`\p{Cc}`, `\p{Cf}`: bidirectional overrides and isolates,
+ * zero-width spaces and joiners, soft hyphen, BOM, tags), line and paragraph
+ * separators, lone surrogates, and the fillers that draw nothing (combining
+ * grapheme joiner, Hangul fillers, braille blank, Mongolian vowel separator).
+ */
+const INVISIBLE_CHARACTERS =
+  /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\u034f\u115f\u1160\u180e\u2800\u3164\uffa0]/gu
+
+/**
+ * The client name the owner reads on the consent page: whitespace (tabs and
+ * line breaks included) becomes one space, invisible characters are removed,
+ * so the name shown is the name stored, then it is cut to its maximum length
+ * without splitting a character.
+ */
+export function cleanClientName(name: unknown): string {
   if (typeof name !== 'string') return OAUTH_DEFAULT_CLIENT_NAME
-  const cleaned = name.replace(/[\u0000-\u001f\u007f-\u009f]/g, '').trim()
-  return (
-    cleaned.slice(0, OAUTH_CLIENT_NAME_MAX_LENGTH) || OAUTH_DEFAULT_CLIENT_NAME
-  )
+  const cleaned = name
+    .replace(/[\t\n\v\f\r\u0085\u2028\u2029]/g, ' ')
+    .replace(INVISIBLE_CHARACTERS, '')
+    .replace(/\s+/gu, ' ')
+    .trim()
+  const cut = Array.from(cleaned)
+    .slice(0, OAUTH_CLIENT_NAME_MAX_LENGTH)
+    .join('')
+    .trim()
+  return cut || OAUTH_DEFAULT_CLIENT_NAME
 }
 
 const registrationSchema = z.looseObject({
