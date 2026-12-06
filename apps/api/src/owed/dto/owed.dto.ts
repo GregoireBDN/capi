@@ -18,6 +18,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator'
+import { IsOmittable } from '#/common/omittable'
 import {
   CATEGORY_ICON_DOC,
   type CategoryIcon,
@@ -828,7 +829,7 @@ export class CreateOffsetDto {
     description:
       'The items to settle (the ones the owner ticked), both directions, adding up to the same amount on each side. Omitted: the oldest open items first, for the smaller of the two totals.',
   })
-  @IsOptional()
+  @IsOmittable()
   @IsArray()
   @ArrayMinSize(2)
   @ArrayMaxSize(LINKS_MAX)

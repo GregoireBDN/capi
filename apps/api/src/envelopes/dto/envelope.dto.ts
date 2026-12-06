@@ -17,6 +17,7 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator'
+import { IsOmittable } from '#/common/omittable'
 import {
   ENVELOPE_MOVEMENT_REASONS,
   type EnvelopeMovementReason,
@@ -132,7 +133,7 @@ class EnvelopeFieldsDto {
     description:
       'Expense categories it pays for (offers only). On update, replaces them.',
   })
-  @IsOptional()
+  @IsOmittable()
   @IsArray()
   @ArrayMaxSize(ENVELOPE_CATEGORIES_MAX)
   @ArrayUnique()
@@ -168,7 +169,7 @@ export class UpdateEnvelopeDto extends EnvelopeFieldsDto {
     minLength: 1,
     maxLength: ENVELOPE_NAME_MAX,
   })
-  @IsOptional()
+  @IsOmittable()
   @trim()
   @IsString()
   @MinLength(1)
@@ -176,7 +177,7 @@ export class UpdateEnvelopeDto extends EnvelopeFieldsDto {
   name?: string
 
   @ApiPropertyOptional({ type: Boolean })
-  @IsOptional()
+  @IsOmittable()
   @IsBoolean()
   archived?: boolean
 }

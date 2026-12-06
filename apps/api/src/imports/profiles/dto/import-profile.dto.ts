@@ -6,6 +6,7 @@ import {
   IsArray,
   IsIn,
   IsNotEmpty,
+  IsObject,
   IsOptional,
   IsString,
   MaxLength,
@@ -133,6 +134,7 @@ export class CreateImportProfileDto {
   dateFormat!: DateFormat
 
   @ApiProperty({ type: CashColumnsDto })
+  @IsObject()
   @ValidateNested()
   @Type(() => CashColumnsDto)
   columns!: CashColumnsDto
