@@ -735,12 +735,16 @@ export class ImportsService {
     try {
       pages = await readPdfText(buffer)
     } catch (error) {
-      if (error instanceof PdfReadError && error.code !== 'too_large') {
+      // A scan, a locked or broken file: Claude may read it, never guessed.
+      // Too large or the reader busy: an error, like the preview's.
+      if (
+        error instanceof PdfReadError &&
+        error.code !== 'too_large' &&
+        error.code !== 'busy'
+      ) {
         return { kind: 'unknown', statements: [] }
       }
-      if (error instanceof PdfReadError) {
-        throw new BadRequestException(error.message)
-      }
+      if (error instanceof PdfReadError) throw pdfReadHttpError(error)
       throw error
     }
     if (isClarifiedPayslip(pages)) return { kind: 'payslip', statements: [] }
