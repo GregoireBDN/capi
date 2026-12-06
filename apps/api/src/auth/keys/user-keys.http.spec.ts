@@ -387,6 +387,80 @@ describe.skipIf(!process.env.DATABASE_URL)('Per-user data key (HTTP)', () => {
     })
   })
 
+  it('hands the key on to a passkey sign-in made from a session that holds it (#789)', async () => {
+    await asOwner(async (owner) => {
+      const s = await login()
+      const key = (await keyOf(owner.id, s))!
+      const authenticator = new SoftAuthenticator()
+      // A passkey saved without a PRF output: it cannot open the key alone.
+      const creation = await call(
+        'POST',
+        '/api/auth/passkeys/registration/options',
+        { cookie: s.cookie },
+      )
+      const saved = await call(
+        'POST',
+        '/api/auth/passkeys/registration/verify',
+        {
+          cookie: s.cookie,
+          payload: {
+            response: authenticator.register(
+              creation.json<PublicKeyCredentialCreationOptionsJSON>(),
+            ),
+          },
+        },
+      )
+      expect(saved.statusCode, saved.body).toBe(201)
+      expect((await status(s)).passkeysProtected).toBe(0)
+
+      const signIn = async ({
+        cookie,
+        prf,
+      }: { cookie?: string; prf?: string } = {}) => {
+        const options = await call(
+          'POST',
+          '/api/auth/passkeys/authentication/options',
+        )
+        const res = await call(
+          'POST',
+          '/api/auth/passkeys/authentication/verify',
+          {
+            cookie,
+            payload: {
+              response: authenticator.authenticate(
+                options.json<PublicKeyCredentialRequestOptionsJSON>(),
+              ),
+              ...(prf ? { prf } : {}),
+            },
+          },
+        )
+        expect(res.statusCode, res.body).toBe(200)
+        return session(res)
+      }
+
+      // From a browser with no session: locked, as before.
+      expect(await keyOf(owner.id, await signIn())).toBeNull()
+
+      // From the session that holds the key (the vault's fresh sign-in).
+      const again = await signIn({ cookie: s.cookie })
+      expect((await keyOf(owner.id, again))!.equals(key)).toBe(true)
+
+      // The cookie alone, without its refresh token, hands nothing on.
+      const cookieOnly = await signIn({
+        cookie: `data_key=${s.cookies['data_key']}`,
+      })
+      expect(await keyOf(owner.id, cookieOnly)).toBeNull()
+
+      // With a PRF output, the passkey opens the key from then on.
+      const prf = randomBytes(32).toString('base64url')
+      const protectedNow = await signIn({ cookie: again.cookie, prf })
+      expect((await keyOf(owner.id, protectedNow))!.equals(key)).toBe(true)
+      expect((await status(protectedNow)).passkeysProtected).toBe(1)
+      const alone = await signIn({ prf })
+      expect((await keyOf(owner.id, alone))!.equals(key)).toBe(true)
+    })
+  })
+
   it('keeps the key through a refresh and drops the session’s copy at logout', async () => {
     await asOwner(async (owner) => {
       const s = await login()

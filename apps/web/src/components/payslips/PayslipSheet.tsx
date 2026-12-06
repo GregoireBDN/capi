@@ -29,6 +29,7 @@ import {
   documentKeys,
   documentsQuery,
   unlockVault,
+  vaultLockedReason,
   vaultQuery,
 } from '#/components/documents/queries'
 import { useAuth } from '#/lib/auth-context'
@@ -536,18 +537,26 @@ function PayslipPdf({
   const vault = useQuery(vaultQuery)
   const open = vault.data?.open === true
   const documents = useQuery({ ...documentsQuery, enabled: open })
-  const [reauthOpen, setReauthOpen] = useState(false)
+  const [ask, setAsk] = useState<'reauth' | 'password' | null>(null)
   const [viewing, setViewing] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const unlock = useMutation({
     mutationFn: unlockVault,
     onSuccess: async () => {
+      setAsk(null)
       await afterVaultChanged(queryClient)
       setViewing(true)
     },
     onError: (error) => {
-      if (needsReauth(error)) setReauthOpen(true)
-      else toast.error(documentErrorMessage(error))
+      // The key locked on this device: the password here, as on Documents.
+      const reason = vaultLockedReason(error)
+      if ((reason === 'key' || reason === 'no-key') && ask !== 'password')
+        setAsk('password')
+      else if (needsReauth(error)) setAsk('reauth')
+      else {
+        setAsk(null)
+        toast.error(documentErrorMessage(error))
+      }
     },
   })
   const add = useMutation({
@@ -624,21 +633,29 @@ function PayslipPdf({
           fullWidth
           iconStart={<LockIcon />}
           loading={unlock.isPending}
-          onClick={() => unlock.mutate()}
+          onClick={() =>
+            vault.data.keyUnlocked === false
+              ? setAsk('password')
+              : unlock.mutate()
+          }
         >
           Voir le PDF
         </Button>
         <ReauthSheet
-          open={reauthOpen}
-          onOpenChange={setReauthOpen}
+          open={ask !== null}
+          onOpenChange={(next) => {
+            if (!next) setAsk(null)
+          }}
           email={user?.email ?? ''}
           purpose="ouvrir le coffre"
-          continueLabel="Ouvrir le coffre"
-          continueDescription="Le coffre s’ouvre 5 minutes."
-          onContinue={() => {
-            setReauthOpen(false)
-            unlock.mutate()
-          }}
+          title="Ouvrir le coffre"
+          description={
+            ask === 'password'
+              ? 'Votre mot de passe, une fois sur cet appareil.'
+              : 'Face ID ou mot de passe.'
+          }
+          passwordOnly={ask === 'password'}
+          onContinue={() => unlock.mutate()}
         />
       </>
     )

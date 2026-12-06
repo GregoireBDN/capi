@@ -66,7 +66,7 @@ export async function afterVaultChanged(queryClient: QueryClient) {
 export function documentErrorMessage(error: unknown): string {
   const reason = vaultLockedReason(error)
   if (reason === 'vault') return 'Le coffre s’est refermé.'
-  if (reason) return 'Déverrouillez d’abord vos données (Réglages › Sécurité).'
+  if (reason) return 'Ouvrez d’abord le coffre (Documents).'
   if (error instanceof ApiRequestError) {
     const message = error.apiMessage ?? ''
     if (message.includes('Not a PDF')) return 'Ce fichier n’est pas un PDF.'

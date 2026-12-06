@@ -109,6 +109,7 @@ export class PasskeysController {
   @ApiTooManyRequestsResponse()
   async authenticate(
     @Body() body: AuthenticatePasskeyDto,
+    @Req() req: FastifyRequest,
     @Res() reply: FastifyReply,
     @RequestEdge() edge: Edge,
     @Headers('user-agent') userAgent?: string,
@@ -116,15 +117,20 @@ export class PasskeysController {
     const { userId, passkeyId } = await this.passkeys.authenticateCredential(
       body.response,
     )
-    // The PRF output, when the browser gave one, opens the data key (#745).
+    // The PRF output, when the browser gave one, opens the data key (#745);
+    // else a session of the same user that holds it hands it on (#789).
     const role = await this.keys.role(userId)
     const dataKey =
       role === null
         ? null
-        : await this.keys.openWithPasskey(
+        : await this.keys.openForPasskeySignIn(
             { id: userId, role },
             passkeyId,
             body.prf ? Buffer.from(body.prf, 'base64url') : undefined,
+            {
+              refreshToken: readRefreshCookie(req),
+              secret: readKeyCookie(req),
+            },
           )
     setSessionCookies(
       reply,
