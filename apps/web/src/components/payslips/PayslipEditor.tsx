@@ -32,6 +32,8 @@ import { FormSheetMoreActions } from '#/components/sheets/form-sheet'
 import { formatCents } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { PayBar } from './PayBar'
+import { filePayslipPdf } from './payslip-vault'
+import { documentKeys } from '#/components/documents/queries'
 import {
   afterPayslipsChanged,
   createPayslip,
@@ -108,6 +110,8 @@ export function PayslipEditor({
     'lines' | 'incomeTaxRate' | 'employerChargesCents' | 'employerCostCents'
   > | null>(null)
   const [followSalary, setFollowSalary] = useState(true)
+  // The PDF read, kept in the vault once the payslip is added (#842).
+  const [pdfFile, setPdfFile] = useState<File | null>(null)
   const pdfInput = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -117,6 +121,7 @@ export function PayslipEditor({
     setLink(true)
     setDetails(null)
     setFollowSalary(true)
+    setPdfFile(null)
     if (payslip) {
       setPayMonth(payslip.payMonth)
       setEmployer(payslip.employer)
@@ -203,12 +208,17 @@ export function PayslipEditor({
       if (offersSalary && followSalary) {
         await saveBudget(salary.categoryId!, payMonth, cents.paid!)
       }
+      if (pdfFile) {
+        // Best effort: the payslip is added whether the vault keeps it.
+        await filePayslipPdf(pdfFile, payMonth).catch(() => undefined)
+      }
       return created
     },
     onSuccess: async () => {
       await Promise.all([
         afterPayslipsChanged(queryClient),
         afterBudgetsChanged(queryClient),
+        queryClient.invalidateQueries({ queryKey: documentKeys.vault }),
       ])
       toast.success(payslip ? 'Fiche enregistrée' : 'Fiche ajoutée')
       onOpenChange(false)
@@ -218,7 +228,8 @@ export function PayslipEditor({
   // #792: the PDF fills the fields, then straight to « Vérifier ».
   const readPdf = useMutation({
     mutationFn: (file: File) => readPayslipPdf(file),
-    onSuccess: ({ payslip: read, preview: checked }) => {
+    onSuccess: ({ payslip: read, preview: checked }, file) => {
+      setPdfFile(file)
       setPayMonth(read.payMonth)
       setEmployer(read.employer)
       setAmounts({

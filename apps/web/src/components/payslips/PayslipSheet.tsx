@@ -1,5 +1,5 @@
 import { Button, cn, Sheet, SheetContent, useIsMobile } from '@capi/ui'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   BuildingIcon,
   CheckIcon,
@@ -8,6 +8,7 @@ import {
   HeartPulseIcon,
   LandmarkIcon,
   Link2Icon,
+  LockIcon,
   PencilIcon,
   ShieldIcon,
   SlidersHorizontalIcon,
@@ -18,6 +19,18 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { toast } from 'sonner'
 import type { PayslipDto, PayslipLineDto } from '#/api/types.gen'
+import { ReauthSheet } from '#/components/auth/ReauthSheet'
+import {
+  afterVaultChanged,
+  documentErrorMessage,
+  documentFileUrl,
+  documentKeys,
+  documentsQuery,
+  unlockVault,
+  vaultQuery,
+} from '#/components/documents/queries'
+import { useAuth } from '#/lib/auth-context'
+import { needsReauth } from '#/lib/reauth'
 import {
   EditorHeader,
   editorSide,
@@ -27,6 +40,7 @@ import {
 import { formatCents, formatWholeEuros } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { cascadeOf, formatRate } from './payslip-cascade'
+import { filePayslipPdf, payslipDocumentOf } from './payslip-vault'
 import type { CascadeGroup } from './payslip-cascade'
 import {
   afterPayslipsChanged,
@@ -202,7 +216,7 @@ function Body({ payslip }: { payslip: PayslipDto }) {
         >
           <Row
             icon={<BuildingIcon />}
-            name="Part employeur"
+            name="Employeur"
             cents={c.employer}
             open={c.employerGroups.length > 0 ? open === 'employer' : undefined}
             onToggle={() => toggle('employer')}
@@ -213,6 +227,7 @@ function Body({ payslip }: { payslip: PayslipDto }) {
         </section>
       )}
       <BankLink payslip={payslip} />
+      <PayslipPdf month={payslip.payMonth} />
       {!c.detailed && <ReadDetail payslip={payslip} />}
     </>
   )
@@ -506,15 +521,21 @@ function ReadDetail({ payslip }: { payslip: PayslipDto }) {
       if (reading.payMonth !== payslip.payMonth) {
         throw new OtherMonth()
       }
-      return updatePayslip(payslip.id, {
+      const updated = await updatePayslip(payslip.id, {
         lines: reading.lines ?? [],
         incomeTaxRate: reading.incomeTaxRate ?? null,
         employerChargesCents: reading.employerChargesCents ?? null,
         employerCostCents: reading.employerCostCents ?? null,
       })
+      // Kept in the vault too, best effort: the detail is saved anyway.
+      await filePayslipPdf(file, payslip.payMonth).catch(() => undefined)
+      return updated
     },
     onSuccess: async () => {
-      await afterPayslipsChanged(queryClient)
+      await Promise.all([
+        afterPayslipsChanged(queryClient),
+        queryClient.invalidateQueries({ queryKey: documentKeys.vault }),
+      ])
       toast.success('Fiche détaillée')
     },
     onError: (e) =>
@@ -554,3 +575,67 @@ function ReadDetail({ payslip }: { payslip: PayslipDto }) {
 }
 
 class OtherMonth extends Error {}
+
+/**
+ * The month's PDF from the vault (#842, #789): « Voir le PDF » opens it once
+ * the vault is open; closed, the same button opens it (Face ID or the
+ * password again, then 5 minutes). Nothing when the vault holds no PDF of
+ * that month.
+ */
+function PayslipPdf({ month }: { month: string }) {
+  const queryClient = useQueryClient()
+  const { user } = useAuth()
+  const vault = useQuery(vaultQuery)
+  const open = vault.data?.open === true
+  const documents = useQuery({ ...documentsQuery, enabled: open })
+  const [reauthOpen, setReauthOpen] = useState(false)
+  const unlock = useMutation({
+    mutationFn: unlockVault,
+    onSuccess: () => afterVaultChanged(queryClient),
+    onError: (error) => {
+      if (needsReauth(error)) setReauthOpen(true)
+      else toast.error(documentErrorMessage(error))
+    },
+  })
+  if (!vault.data || vault.data.count === 0) return null
+  if (open) {
+    const document = documents.data
+      ? payslipDocumentOf(documents.data, month)
+      : undefined
+    if (!document) return null
+    return (
+      <Button asChild variant="secondary" outline fullWidth>
+        <a href={documentFileUrl(document.id)} target="_blank" rel="noopener">
+          <FileTextIcon aria-hidden />
+          Voir le PDF
+        </a>
+      </Button>
+    )
+  }
+  return (
+    <>
+      <Button
+        variant="secondary"
+        outline
+        fullWidth
+        iconStart={<LockIcon />}
+        loading={unlock.isPending}
+        onClick={() => unlock.mutate()}
+      >
+        Voir le PDF
+      </Button>
+      <ReauthSheet
+        open={reauthOpen}
+        onOpenChange={setReauthOpen}
+        email={user?.email ?? ''}
+        purpose="ouvrir le coffre"
+        continueLabel="Ouvrir le coffre"
+        continueDescription="Le coffre s’ouvre 5 minutes."
+        onContinue={() => {
+          setReauthOpen(false)
+          unlock.mutate()
+        }}
+      />
+    </>
+  )
+}
