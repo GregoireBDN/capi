@@ -89,5 +89,10 @@ export const ACCESS_TOKEN_THROTTLER = {
 export const SESSION_USER_THROTTLER = {
   name: 'user',
   ttl: THROTTLE_TTL,
-  limit: 60,
+  /**
+   * Five times the per-address default: one account rightly uses several
+   * devices at once, and the phone layout audit runs six browsers on one
+   * session. Still holds back a burst spread over many addresses.
+   */
+  limit: 300,
 } as const
