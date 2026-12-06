@@ -209,6 +209,14 @@ describe.skipIf(!process.env.DATABASE_URL)(
         .get(AccessTokensService, { strict: false })
         .create(id, { name: 'Script', scope: 'read' })
 
+    /** The access JWT alone (no refresh token), as a thief replays it (#829). */
+    const accessJwtWorks = async (session: Session) =>
+      (
+        await call('GET', '/api/auth/me', {
+          cookie: session.cookie.split('; ')[0],
+        })
+      ).statusCode === 200
+
     const tokenWorks = async (token: string) =>
       (await call('GET', '/api/auth/me', { bearer: token })).statusCode === 200
 
@@ -225,6 +233,9 @@ describe.skipIf(!process.env.DATABASE_URL)(
           })
 
           expect(res.statusCode, res.body).toBe(200)
+          // The other session's access JWT is refused at once (#829).
+          expect(await accessJwtWorks(other)).toBe(false)
+          expect(await accessJwtWorks(current)).toBe(true)
           expect((await refresh(other.refreshToken)).statusCode).toBe(401)
           expect((await refresh(current.refreshToken)).statusCode).toBe(200)
           expect(await passwordWorks(PASSWORD)).toBe(false)
@@ -414,9 +425,14 @@ describe.skipIf(!process.env.DATABASE_URL)(
           const second = await signIn()
           const { token } = await createToken(id)
 
+          expect(await accessJwtWorks(first)).toBe(true)
+
           const res = await reset(await requestLink())
 
           expect(res.statusCode, res.body).toBe(200)
+          // Their access JWTs are refused at once, not in 15 minutes (#829).
+          expect(await accessJwtWorks(first)).toBe(false)
+          expect(await accessJwtWorks(second)).toBe(false)
           expect((await refresh(first.refreshToken)).statusCode).toBe(401)
           expect((await refresh(second.refreshToken)).statusCode).toBe(401)
           expect(

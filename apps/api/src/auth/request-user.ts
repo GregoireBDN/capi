@@ -9,6 +9,11 @@ export interface RequestUser {
    * for personal access tokens and for sessions older than this claim.
    */
   authTime?: number
+  /**
+   * Session requests only: the session (refresh-token family) the access JWT
+   * was issued for, its `sid` (#829). Absent for tokens and older JWTs.
+   */
+  sessionId?: string
 }
 
 /**
