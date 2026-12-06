@@ -41,8 +41,9 @@ import {
  * A job (B5, #749) runs with {@link TextKeys.job}: it never reads these
  * columns, and what it writes for a moved user is sealed to their public
  * key (`us:v1:`, `sealed-text.ts`), made `ut:v1:` by their next request.
- * Access tokens (B4) and shared objects (B6) follow in their own issues:
- * until then the switch {@link userTextEncryptionOn} is off in production.
+ * Access tokens carry their own copy of the key (B4, #748); shared objects
+ * (B6) follow in their own issue. The switch {@link userTextEncryptionOn}
+ * stays off in production until it is turned on there.
  *
  * Never log a value, a key or an input: errors here say what failed only.
  */
@@ -154,8 +155,8 @@ let forced: boolean | undefined
  * Whether requests move their user's text to their key. `USER_TEXT_ENCRYPTION`
  * « true » or « false » decides; unset, it is on everywhere but production
  * (staging and previews, `DEMO_STAGING_DATABASE`, are on) and the specs,
- * which turn it on themselves. Production waits for tokens (#748), which
- * would otherwise lose the labels; jobs came with #749.
+ * which turn it on themselves. Production turns it on by hand once tokens
+ * (#748) and jobs (#749) are deployed.
  */
 export function userTextEncryptionOn(
   environment: NodeJS.ProcessEnv = process.env,

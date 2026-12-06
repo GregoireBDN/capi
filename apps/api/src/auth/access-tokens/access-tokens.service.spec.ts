@@ -114,6 +114,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
           id,
           userId,
           scope: 'write',
+          dataKey: null,
         })
         const [listed] = await tokens.list(userId, later(2000))
         expect(listed.lastUsedAt).toBe(later(1000).toISOString())

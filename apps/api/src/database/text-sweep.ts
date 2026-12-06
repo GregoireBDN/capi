@@ -5,7 +5,13 @@ import type { FastifyRequest } from 'fastify'
 import { refreshTokensTable } from '#/auth/auth.schema'
 import { userKeysTable } from '#/auth/keys/user-keys.schema'
 import { readKeyCookie, readRefreshCookie } from '#/auth/session-cookies'
-import { sessionKey, unwrap, UnwrapError } from '#/common/encryption/user-keys'
+import { readBearerToken } from '#/auth/bearer'
+import {
+  openForToken,
+  sessionKey,
+  unwrap,
+  UnwrapError,
+} from '#/common/encryption/user-keys'
 import {
   dedupeKeyOf,
   encryptUserText,
@@ -33,15 +39,18 @@ const hashToken = (token: string) =>
 /**
  * What the request holds of its user's keys (#746): the session's copy of
  * the data key (its refresh token row, opened by the `data_key` cookie's
- * secret, #745) and whether the user's text has moved under it. One query.
+ * secret, #745), or the token's copy (#748, opened by the presented token,
+ * which `JwtGuard` has already checked), and whether the user's text has
+ * moved under it. One query.
  */
 export async function loadTextKeys(
   db: Db,
   userId: string,
   request: FastifyRequest,
 ): Promise<TextKeys> {
-  const refreshToken = readRefreshCookie(request)
-  const secret = readKeyCookie(request)
+  const token = request.accessToken
+  const refreshToken = token ? undefined : readRefreshCookie(request)
+  const secret = token ? undefined : readKeyCookie(request)
   const [row] = await db
     .select({
       encryptedAt: userKeysTable.textEncryptedAt,
@@ -60,8 +69,15 @@ export async function loadTextKeys(
       ),
     )
     .where(eq(userKeysTable.userId, userId))
-  const dataKey =
-    refreshToken && secret ? openSession(userId, row?.stored, secret) : null
+  const dataKey = token
+    ? openForToken(
+        token.wrappedKey,
+        readBearerToken(request.headers?.authorization),
+        userId,
+      )
+    : refreshToken && secret
+      ? openSession(userId, row?.stored, secret)
+      : null
   return {
     userId,
     textKey: dataKey ? textKeyOf(dataKey) : null,

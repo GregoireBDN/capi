@@ -59,6 +59,14 @@ describe('ApiClient', () => {
     expect(error.message).not.toContain(TEST_TOKEN)
   })
 
+  it('explains a token without the data key (423)', async () => {
+    const { api } = client({ '/api/transactions': jsonError(423) })
+    const error = await failure(api.get('/api/transactions'))
+    expect(error.status).toBe(423)
+    expect(error.message).toMatch(/Données verrouillées/)
+    expect(error.message).toMatch(/nouveau token/)
+  })
+
   it('explains a forbidden route (403)', async () => {
     const { api } = client({ '/api/accounts': jsonError(403) })
     expect((await failure(api.get('/api/accounts'))).message).toMatch(

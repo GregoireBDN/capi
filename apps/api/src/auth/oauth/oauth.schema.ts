@@ -1,4 +1,6 @@
+import { sql } from 'drizzle-orm'
 import {
+  check,
   index,
   integer,
   pgEnum,
@@ -74,7 +76,18 @@ export const oauthAuthorizationCodesTable = pgTable(
     grantId: uuid('grant_id').references(() => oauthGrantsTable.id, {
       onDelete: 'cascade',
     }),
+    /**
+     * The user's data key wrapped by the code (#748), handed to the grant's
+     * tokens at the exchange; dropped once the code is used.
+     */
+    dataKey: text('data_key'),
   },
+  (table) => [
+    check(
+      'oauth_authorization_codes_data_key_wrapped',
+      sql`${table.dataKey} is null or (${table.usedAt} is null and ${table.dataKey} like '%.uk:v1:%')`,
+    ),
+  ],
 )
 
 export const OAUTH_TOKEN_KINDS = ['access', 'refresh'] as const
@@ -98,10 +111,21 @@ export const oauthTokensTable = pgTable(
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     rotatedAt: timestamp('rotated_at', { withTimezone: true }),
     revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    /**
+     * The user's data key wrapped by this token (#748): an access token
+     * reads the labels with it, a refresh token hands it to the next pair.
+     * Dropped by the database when the token is revoked or rotated
+     * (`oauth_tokens_drop_data_key`).
+     */
+    dataKey: text('data_key'),
   },
   (table) => [
     index('oauth_tokens_grant_id_idx').on(table.grantId),
     index('oauth_tokens_expires_at_idx').on(table.expiresAt),
+    check(
+      'oauth_tokens_data_key_wrapped',
+      sql`${table.dataKey} is null or (${table.revokedAt} is null and ${table.dataKey} like '%.uk:v1:%')`,
+    ),
   ],
 )
 

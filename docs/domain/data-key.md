@@ -14,7 +14,7 @@ Each user gets a **data key** that the server never stores in clear: the first s
 - **Second step** (#566): the password opens the key at the first step; it waits wrapped (purpose `challenge`) in the step's signed token, its secret in the `data_key` cookie, and the accepted code hands it to the new session. Neither the token nor the cookie opens it alone.
 - A session that could not open the key (a passkey without PRF, the previews' demo sign-in) is **locked**: Réglages › Sécurité › Clé de secours unlocks it with the password (`POST /api/auth/keys/unlock`).
 - **Password change** wraps the key again for the new password. **Forgotten password**: with the recovery key the key is kept; without it the reset is refused with `Recovery key needed` until the page has said the encrypted text will be lost (`loseEncryptedText`), then the user's keys are made anew.
-- **Access tokens** never reach `/api/auth/keys` (#748 gives them their own copy).
+- **Access tokens** never reach `/api/auth/keys`; each token keeps its own copy of the key ([below](#tokens-and-the-remote-mcp-b4-748)).
 - Never logged: a key, a secret, a password or a recovery key. Specs: `auth/keys/user-keys.http.spec.ts` (no clear key in a dump or the logs; password, PRF and recovery key open the same key; resets).
 
 ## Labels, notes and names under the key (B2, #746)
@@ -23,8 +23,8 @@ Each user gets a **data key** that the server never stores in clear: the first s
 - **Values**: `ut:v1:<iv>:<ciphertext + tag>`, AES-256-GCM under a key derived from the data key (HKDF, `capi user text v1`), bound to the user and the column (`common/encryption/user-text.ts`). Before a user moves, a column holds what it held: clear labels and names, `enc:v1:` notes, words and wallet keys (#569).
 - **Request**: `OwnerScopeInterceptor` opens the session's copy of the data key (one query, `database/text-sweep.ts`) and runs the request with it; Drizzle encrypts and decrypts on the way. Never compare, sort, group or `coalesce` these columns in SQL: read them, then work in the API (`transactions/shown-label.ts` for « merchant, else bank label », `owed/contact-names.ts` for a contact's name, found by its keyed hash `name_index`).
 - **Moving a user**: the first request whose session holds the key re-encrypts every value of the user (one savepoint, an advisory lock, a row changed meanwhile is left to the next request), then sets `user_keys.text_encrypted_at`. From then on the trigger `refuse_clear_user_text` refuses anything but `ut:v1:` in those columns, whoever writes. A reset without the recovery key makes a new key: the old values read « Illisible ».
-- **Without the key** (a locked session, an access token until #748): reading shows « Verrouillé » (a wallet key answers 423), writing answers 423. A job never reads them ([below](#jobs-b5-749)); a notification goes without the contact's name.
-- **The switch** `USER_TEXT_ENCRYPTION`: unset, it is on everywhere but production and the specs (staging and previews are on, through `DEMO_STAGING_DATABASE`); `true` / `false` decide. Production waits for tokens (#748), which would otherwise lose the labels; search came with #747 ([below](#search-rules-and-dedupe-b3-747)), jobs with #749 ([below](#jobs-b5-749)).
+- **Without the key** (a locked session, a token without a copy): reading shows « Verrouillé » (a wallet key answers 423), writing answers 423. A job never reads them ([below](#jobs-b5-749)); a notification goes without the contact's name.
+- **The switch** `USER_TEXT_ENCRYPTION`: unset, it is on everywhere but production and the specs (staging and previews are on, through `DEMO_STAGING_DATABASE`); `true` / `false` decide. Production can turn it on: search came with #747, tokens with #748 (a token made before needs to be made again) and jobs with #749 ([below](#jobs-b5-749)).
 - **Not yet under the key** (follow-up issue): recurring items' names, rule patterns, a closed month's report, an import's preview, the manual rows an import absorbed, the copies in shared tables.
 - Specs: `common/encryption/user-text.spec.ts`, `database/text-sweep.http.spec.ts` (a dump shows no label, note or name; the screens show the same text; clear text refused once moved; a locked session).
 
@@ -36,6 +36,16 @@ Each user gets a **data key** that the server never stores in clear: the first s
 - **Migration 0091** set `text_encrypted_at` back to null for the users already moved (staging, previews): their next request with the key moves them again, which now also makes their hashes again.
 - **Limit**: after a reset without the recovery key the old hashes stay under the old key, so a file re-imported over days imported before the reset is not recognised exactly (its rows are compared as probable duplicates only).
 - Specs: `imports/encrypted-labels.http.spec.ts` (re-import, overlap, rules, search, totals, a dump, the refusals), `imports/dedupe/dedupe.spec.ts` › keyed hashes.
+
+## Tokens and the remote MCP (B4, #748)
+
+- **Copy per token**: a personal access token, an OAuth authorization code and each OAuth access or refresh token of the remote MCP keep the data key wrapped by **the token itself** (`data_key`, `<salt>.uk:v1:…`, HKDF of the token, purpose `token`, `wrapForToken` / `openForToken` in `common/encryption/user-keys.ts`). The row keeps only the token's SHA-256, so neither the row nor a dump opens it.
+- **Made from the session**: creating a token (`POST /api/access-tokens`) or approving a connection (`POST /api/oauth/authorize`) copies the session's key (`UserKeysService.dataKeyForNewToken`); a user who has a key but whose session is locked gets 423 (« Vos données sont verrouillées sur cet appareil… »), so no token is made blind. A user with no key yet (an admin) gets a token without a copy.
+- **Handed along**: the code's copy goes to the first access and refresh token at the exchange; each refresh opens the spent refresh token's copy and wraps it for the next pair. The code and the spent refresh token are read `FOR UPDATE` before they are used.
+- **Request**: `JwtGuard` puts the token's wrapped copy on `request.accessToken.wrappedKey`; `loadTextKeys` opens it with the presented bearer, so a token reads and writes labels and notes like the session (and moves the user's text if it is the first to hold the key).
+- **Destroyed**: the database drops the copy when a token is revoked or rotated (`personal_access_tokens_drop_data_key`, `oauth_tokens_drop_data_key`) or a code is used (`oauth_authorization_codes_drop_data_key`), and refuses one that is not wrapped (`*_data_key_wrapped`). A reset without the recovery key drops every token's copy (`dropTokenCopies`).
+- **Older tokens**: a token or connection made before #748 has no copy: it reads « Verrouillé » and its writes answer 423 once the user moved; the MCP says to make a new token or reconnect.
+- Specs: `auth/keys/token-data-key.http.spec.ts` (reads and writes with a token, revoke, rotation, locked session, database rules), `common/encryption/user-keys.spec.ts`.
 
 ## Jobs (B5, #749)
 
