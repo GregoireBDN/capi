@@ -36,8 +36,10 @@ export function mockFetch(routes: Record<string, Route>) {
     calls.push({ method, url, headers, body })
     const route = routes[`${method} ${url.pathname}`] ?? routes[url.pathname]
     if (route === undefined) return new Response('{}', { status: 404 })
-    const result =
-      typeof route === 'function' ? route(url, body, headers) : route
+    // A route may answer later (a promise), to hold a request in flight.
+    const result: unknown = await (typeof route === 'function'
+      ? route(url, body, headers)
+      : route)
     if (result instanceof Response) return result
     return new Response(JSON.stringify(result), {
       status: 200,
