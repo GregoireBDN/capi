@@ -80,9 +80,11 @@ function contentDisposition(title: string): string {
 }
 
 /**
- * The document vault (#789): its lock, then the documents. Session only:
- * an access token never reaches it. Listing, opening, changing and
- * deleting need the vault open (423 otherwise); filing does not.
+ * The document vault (#789): its lock, then the documents. Session only,
+ * except filing: a `write` access token (the MCP's `file_document`, #794)
+ * may file a PDF, always sealed to the user's public key, and never lists,
+ * opens, changes or deletes one. Listing, opening, changing and deleting
+ * need the vault open (423 otherwise); filing does not.
  */
 @ApiTags('Documents')
 @ApiCookieAuth('token')
@@ -172,10 +174,11 @@ export class DocumentsController {
 
   @Post('documents')
   @ThrottlePerAccount(ACCOUNT_LIMITS.fileReading)
+  @TokenAccess('write')
   @ApiOperation({
     summary: 'File a PDF in the vault',
     description:
-      'Encrypted at once by its own key, wrapped by the data key (or sealed to the public key when this session does not hold it). The same PDF already kept answers its document with `duplicate: true`. The vault need not be open.',
+      'Encrypted at once by its own key, wrapped by the data key (or sealed to the public key when this session does not hold it). The same PDF already kept answers its document with `duplicate: true`. The vault need not be open. A `write` access token (the MCP, #794) may file too, always sealed to the public key, even when it carries the data key: the same PDF is then found at the next unlock.',
   })
   @ApiConsumes('multipart/form-data')
   @ApiBody({ type: FileDocumentBodyDto })
@@ -203,7 +206,9 @@ export class DocumentsController {
     if (!upload.file) {
       throw new BadRequestException(`${IMPORT_FILE_FIELD} is required`)
     }
-    const keys = await this.vault.sessionKeys(user.sub, req)
+    const keys = req.accessToken
+      ? await this.vault.publicKeyOnly(user.sub)
+      : await this.vault.sessionKeys(user.sub, req)
     return this.documents.file(keys, upload.file.buffer, fields)
   }
 

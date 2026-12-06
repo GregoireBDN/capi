@@ -110,7 +110,7 @@ export const spendingByCategoryTool = defineTool({
   name: 'spending_by_category',
   title: 'Dépenses par catégorie',
   description:
-    'Expenses of one month by category (transfers excluded; `kind` for income or savings), each compared with the previous month and with the average of the months before, plus its budget target. A partial month is compared like for like (same first days). Use spending_history for month-by-month figures.',
+    'Expenses of one month by category (transfers excluded; `kind` for income or savings), each against the previous month, the earlier average and its budget. A partial month is compared like for like.',
   inputSchema: {
     kind: kindInput,
     month: monthInput,
@@ -181,7 +181,7 @@ export const spendingHistoryTool = defineTool({
   name: 'spending_history',
   title: 'Historique des dépenses',
   description:
-    'Month-by-month expenses (or `kind` income, savings per account) per category over the last N months (ending with `month`), with totals and the average of the complete months. Useful to see trends or to prepare a budget. The last month may be partial.',
+    'Month-by-month expenses (or `kind` income, savings per account) per category over the last N months up to `month`, with totals and the average of complete months. The last month may be partial.',
   inputSchema: {
     kind: kindInput,
     month: monthInput,
