@@ -93,7 +93,7 @@ export const searchTransactionsTool = defineTool({
       .string()
       .regex(MONTH_PATTERN)
       .optional()
-      .describe('Calendar month YYYY-MM. Cannot be combined with from/to.'),
+      .describe('YYYY-MM, not with from/to.'),
     from: z
       .string()
       .regex(DATE_PATTERN)

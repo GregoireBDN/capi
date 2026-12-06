@@ -72,7 +72,7 @@ export const shareExpenseTool = defineTool({
   name: 'share_expense',
   title: 'J’ai payé pour quelqu’un',
   description:
-    "Say who owes the owner what on an expense he paid: « moitié » with one person, « parts égales » with the owner, or an amount each. The owner's spending then counts only his part; each share shows in owed_to_me until repaid (link_repayment) or let go (in the app). New names become contacts. Changing a share is done in the app.",
+    'Say who owes the owner what on an expense he paid: « moitié », « parts égales » with the owner, or an amount each. His spending then counts only his part; each share shows in owed_to_me until repaid (link_repayment). New names become contacts.',
   write: { idempotent: true },
   inputSchema: {
     id: z
@@ -201,7 +201,7 @@ export const linkRepaymentTool = defineTool({
   name: 'link_repayment',
   title: 'Lier un remboursement',
   description:
-    'Link a transfer to what it repays: money in from someone who owed the owner, or out to someone who paid for him. The linked part is neither income nor spending. `items`: "auto" (the oldest open items that fit the transfer) or item ids from owed_to_me with optional amounts. Never past the transfer or what is left on an item. Unlinking is done in the app.',
+    'Link a transfer to what it repays: money in from someone who owed the owner, or out to someone who paid for him; the linked part is neither income nor spending. `items`: "auto" (oldest open items that fit) or ids from owed_to_me with optional amounts.',
   write: { idempotent: true },
   inputSchema: {
     id: z

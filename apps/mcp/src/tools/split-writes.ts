@@ -132,7 +132,7 @@ export const splitTransactionTool = defineTool({
   name: 'split_transaction',
   title: 'Répartir une opération',
   description:
-    "Split one transaction between 2 to 20 categories; the parts (euros as text, without sign) add up exactly to its amount. Each part has its category's kind: an incoming part in an expense category is a refund of it. A transfer category cannot be mixed with others. Replaces any previous split; undone in the app or by categorize_transactions.",
+    "Split one transaction between 2 to 20 categories; the parts (unsigned euros) add up exactly to its amount. Each part has its category's kind (money in on an expense category = a refund); no transfer category among others. Replaces any previous split.",
   write: { idempotent: true },
   inputSchema: {
     id: z

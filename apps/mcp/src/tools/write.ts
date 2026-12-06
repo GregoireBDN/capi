@@ -18,9 +18,7 @@ export const MAX_TRANSACTION_IDS = 100
 export const confirmSchema = z
   .boolean()
   .optional()
-  .describe(
-    'Omit: preview, nothing written. true: apply, once the owner agreed.',
-  )
+  .describe('Omit: preview only. true: apply once the owner agreed.')
 
 export const transactionIdsSchema = z
   .array(z.string().regex(UUID_PATTERN))

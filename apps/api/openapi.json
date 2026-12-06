@@ -2178,7 +2178,7 @@
         ]
       },
       "post": {
-        "description": "Encrypted at once by its own key, wrapped by the data key (or sealed to the public key when this session does not hold it). The same PDF already kept answers its document with `duplicate: true`. The vault need not be open.",
+        "description": "Encrypted at once by its own key, wrapped by the data key (or sealed to the public key when this session does not hold it). The same PDF already kept answers its document with `duplicate: true`. The vault need not be open. A `write` access token (the MCP, #794) may file too, always sealed to the public key, even when it carries the data key: the same PDF is then found at the next unlock.",
         "operationId": "DocumentsController_file",
         "parameters": [],
         "requestBody": {

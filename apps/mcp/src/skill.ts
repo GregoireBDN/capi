@@ -22,6 +22,7 @@ export const SKILL_FILES = [
   'SKILL.md',
   'references/bilan-du-mois.md',
   'references/crypto.md',
+  'references/document.md',
   'references/export-banque.md',
   'references/import-releve.md',
   'references/operations.md',
