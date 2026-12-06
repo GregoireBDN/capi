@@ -7,6 +7,7 @@ import { userKeysTable } from '#/auth/keys/user-keys.schema'
 import { readKeyCookie, readRefreshCookie } from '#/auth/session-cookies'
 import { sessionKey, unwrap, UnwrapError } from '#/common/encryption/user-keys'
 import {
+  dedupeKeyOf,
   encryptUserText,
   readText,
   textKeyOf,
@@ -21,6 +22,7 @@ import {
   USER_TEXT_COLUMNS,
   type UserTextColumn,
 } from '#/database/schema/encrypted'
+import { KEYED_HASH_PREFIX, rekeyDedupeHashes } from '#/imports/dedupe/dedupe'
 
 type Db = DatabaseService['db']
 
@@ -95,8 +97,10 @@ const logger = new Logger('TextSweep')
 /**
  * Moves every label, note and name of the request's user under their key
  * (#746): clear text and `enc:v1:` values (the server's key, #569) become
- * `ut:v1:`, then `user_keys.text_encrypted_at` is set and the database
- * refuses clear text for them. Runs in the first request that holds the
+ * `ut:v1:`, and the import dedupe hashes of their bank rows are made again
+ * under the key (#747, `rekeyDedupeHashes`); then
+ * `user_keys.text_encrypted_at` is set and the database refuses clear text
+ * and unkeyed hashes for them. Runs in the first request that holds the
  * key, as the user (row-level security keeps it to their rows), in its own
  * savepoint: a failure leaves things as they were and the next request
  * tries again. One request at a time per user (an advisory lock); a row
@@ -114,12 +118,15 @@ export async function sweepUserText(db: Db, keys: TextKeys): Promise<boolean> {
       for (const entry of USER_TEXT_COLUMNS) {
         moved += await sweepColumn(tx, keys, entry)
       }
+      const rekeyed = await rekeyDedupe(tx, keys)
       if (!(await allMoved(tx))) return false
       await tx
         .update(userKeysTable)
         .set({ textEncryptedAt: new Date() })
         .where(eq(userKeysTable.userId, keys.userId))
-      logger.log(`User text moved under the user's key: ${moved} values`)
+      logger.log(
+        `User text moved under the user's key: ${moved} values, ${rekeyed} hashes`,
+      )
       return true
     })
     if (done) keys.encrypted = true
@@ -177,8 +184,62 @@ async function sweepColumn(
   return updates.length
 }
 
-/** No value of the user's is left outside their key. */
+/** Bank rows (not noted by hand) whose dedupe hash is not keyed yet. */
+const unkeyedBankRows = sql`user_id = app_user_id() and not manual
+   and left(dedupe_hash, ${KEYED_HASH_PREFIX.length}) <> ${KEYED_HASH_PREFIX}`
+
+/**
+ * Makes the user's unkeyed dedupe hashes again under their key (#747),
+ * each keeping its occurrence. Reads the labels as moved just before.
+ */
+async function rekeyDedupe(tx: Db, keys: TextKeys): Promise<number> {
+  const rows = await tx.execute<{
+    id: string
+    account_id: string
+    booking_date: string
+    amount_cents: string | number
+    raw_label: string
+    dedupe_hash: string
+  }>(sql`
+    select id, account_id, bank_booking_date::text as booking_date,
+           bank_amount_cents as amount_cents, raw_label, dedupe_hash
+      from transactions where ${unkeyedBankRows}`)
+  if (rows.length === 0) return 0
+  const column = encryptedColumnName('transactions', 'raw_label')
+  const stored = rows.map((row) => ({
+    id: row.id,
+    accountId: row.account_id,
+    bookingDate: row.booking_date,
+    amountCents: Number(row.amount_cents),
+    rawLabel: readText(column, row.raw_label, { serverKey: false }, keys),
+    dedupeHash: row.dedupe_hash,
+  }))
+  const hashes = rekeyDedupeHashes(stored, dedupeKeyOf(keys.textKey!))
+  const updates = stored.map((row) => ({
+    id: row.id,
+    old: row.dedupeHash,
+    hash: hashes.get(row.id)!,
+  }))
+  for (let at = 0; at < updates.length; at += BATCH) {
+    const values = sql.join(
+      updates
+        .slice(at, at + BATCH)
+        .map((u) => sql`(${u.id}::uuid, ${u.old}::text, ${u.hash}::text)`),
+      sql`, `,
+    )
+    await tx.execute(sql`
+      update transactions set dedupe_hash = v.hash
+        from (values ${values}) as v(id, old, hash)
+       where transactions.id = v.id and transactions.dedupe_hash = v.old`)
+  }
+  return updates.length
+}
+
+/** No value of the user's is left outside their key, nor an unkeyed hash. */
 async function allMoved(tx: Db): Promise<boolean> {
+  const [unkeyed] = await tx.execute<{ found: number }>(sql`
+    select 1 as found from transactions where ${unkeyedBankRows} limit 1`)
+  if (unkeyed) return false
   for (const entry of USER_TEXT_COLUMNS) {
     const column = sql.identifier(entry.column)
     const [left] = await tx.execute<{ found: number }>(sql`

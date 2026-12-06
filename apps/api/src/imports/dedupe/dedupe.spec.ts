@@ -6,6 +6,7 @@ import {
   type DedupeInput,
   type ExistingTransaction,
   normalizeLabelForHash,
+  rekeyDedupeHashes,
   significantTokens,
   tokenOverlap,
 } from './dedupe'
@@ -369,5 +370,75 @@ describe('label tokens', () => {
     const history = significantTokens('CARTE X1234 02/10 CAFE DE LA GARE')
     expect(tokenOverlap(history, csv)).toBe(1)
     expect(tokenOverlap(new Set(), csv)).toBe(0)
+  })
+})
+
+describe('keyed hashes (#747)', () => {
+  const KEY = Buffer.alloc(32, 7)
+  const OTHER_KEY = Buffer.alloc(32, 8)
+
+  it('are `k:` + 62 hex, stable, and tell identical rows apart', () => {
+    const hashes = computeDedupeHashes(OCTOBER, KEY)
+    for (const hash of hashes) expect(hash).toMatch(/^k:[0-9a-f]{62}$/)
+    expect(new Set(hashes).size).toBe(OCTOBER.length)
+    // Identical rows are interchangeable: the same set in any order.
+    expect(new Set(computeDedupeHashes([...OCTOBER].reverse(), KEY))).toEqual(
+      new Set(hashes),
+    )
+  })
+
+  it('cannot be computed without the key: neither the plain hash nor another key gives them', () => {
+    const keyed = computeDedupeHashes(OCTOBER, KEY)
+    const plain = computeDedupeHashes(OCTOBER)
+    const other = computeDedupeHashes(OCTOBER, OTHER_KEY)
+    keyed.forEach((hash, i) => {
+      expect(hash).not.toBe(`k:${plain[i].slice(0, 62)}`)
+      expect(hash).not.toBe(other[i])
+    })
+  })
+
+  it('a stored file rekeyed matches the same file hashed under the key, identical rows included', () => {
+    // Stored in another order than the file, as rows are read back.
+    const order = [2, 0, 4, 1, 3]
+    const plain = computeDedupeHashes(OCTOBER)
+    const rows = order.map((k) => ({
+      ...OCTOBER[k],
+      id: `t${k}`,
+      accountId: 'a1',
+      dedupeHash: plain[k],
+    }))
+    const rekeyed = rekeyDedupeHashes(rows, KEY)
+    expect(new Set(rekeyed.values())).toEqual(
+      new Set(computeDedupeHashes(OCTOBER, KEY)),
+    )
+    // Each row keeps its own occurrence.
+    expect(rekeyed.get('t1')).toBe(computeDedupeHashes(OCTOBER, KEY)[1])
+    expect(rekeyed.get('t2')).toBe(computeDedupeHashes(OCTOBER, KEY)[2])
+  })
+
+  it('gives a row whose hash is no occurrence of its group a free one, and leaves keyed rows', () => {
+    const rows = [
+      { ...OCTOBER[1], id: 'a', accountId: 'a1', dedupeHash: 'f'.repeat(64) },
+      {
+        ...OCTOBER[1],
+        id: 'b',
+        accountId: 'a1',
+        dedupeHash: computeDedupeHashes([OCTOBER[1]])[0],
+      },
+      { ...OCTOBER[1], id: 'c', accountId: 'a2', dedupeHash: 'e'.repeat(64) },
+      {
+        ...OCTOBER[0],
+        id: 'd',
+        accountId: 'a1',
+        dedupeHash: `k:${'0'.repeat(62)}`,
+      },
+    ]
+    const rekeyed = rekeyDedupeHashes(rows, KEY)
+    const [first, second] = computeDedupeHashes([OCTOBER[1], OCTOBER[1]], KEY)
+    expect(rekeyed.get('b')).toBe(first)
+    expect(rekeyed.get('a')).toBe(second)
+    // Another account: its own occurrences.
+    expect(rekeyed.get('c')).toBe(first)
+    expect(rekeyed.has('d')).toBe(false)
   })
 })
