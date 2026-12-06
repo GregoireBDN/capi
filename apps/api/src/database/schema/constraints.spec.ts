@@ -626,6 +626,31 @@ describe.skipIf(!process.env.DATABASE_URL)('database rules (#367)', () => {
     })
   })
 
+  describe('accounts statement number (#793)', () => {
+    const hash = 'a'.repeat(64)
+
+    it('refuses a number that is not a hex hash, or on a non-bank account', async () => {
+      await inRollback(async (tx) => {
+        await refused(tx, 'accounts_statement_number_hash_bank', (nested) =>
+          account(nested, { statementNumberHash: '0'.repeat(63) + 'Z' }),
+        )
+        await refused(tx, 'accounts_statement_number_hash_bank', (nested) =>
+          account(nested, { type: 'brokerage', statementNumberHash: hash }),
+        )
+        await account(tx, { type: 'savings', statementNumberHash: hash })
+      })
+    })
+
+    it('refuses the same number on two accounts of a user', async () => {
+      await inRollback(async (tx) => {
+        await account(tx, { statementNumberHash: hash })
+        await refused(tx, 'accounts_user_statement_number_unique', (nested) =>
+          account(nested, { statementNumberHash: hash }),
+        )
+      })
+    })
+  })
+
   describe('accounts « Solde seul » (#775)', () => {
     it('refuses « Solde seul » on an account that is not checking or savings', async () => {
       await inRollback(async (tx) => {
