@@ -783,7 +783,10 @@ export class CategorizationRulesService {
     return (last ?? -1) + 1
   }
 
-  /** One `UPDATE ... FROM (VALUES ...)` per chunk. */
+  /**
+   * One `UPDATE ... FROM (VALUES ...)` per chunk. The merchant goes through
+   * its column's encoder: it is under the user's key (#746).
+   */
   private async writeChanges(
     executor: Executor,
     changes: CategorizationChange[],
@@ -791,7 +794,7 @@ export class CategorizationRulesService {
     const values = sql.join(
       changes.map(
         (c) =>
-          sql`(${c.id}::uuid, ${c.categoryId}::uuid, ${c.ruleId}::uuid, ${c.kind}::transaction_kind, ${c.merchant}::varchar, ${c.needsReview}::boolean, ${c.counterpartAccountId}::uuid)`,
+          sql`(${c.id}::uuid, ${c.categoryId}::uuid, ${c.ruleId}::uuid, ${c.kind}::transaction_kind, ${sql.param(c.merchant, transactionsTable.merchant)}::text, ${c.needsReview}::boolean, ${c.counterpartAccountId}::uuid)`,
       ),
       sql`, `,
     )

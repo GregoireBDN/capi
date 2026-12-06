@@ -26,7 +26,7 @@ import {
   CRYPTO_KEY_FAMILIES,
   CRYPTO_PRICE_SOURCES,
 } from '#/database/schema/domain-enums'
-import { encryptedText } from '#/database/schema/encrypted'
+import { userText } from '#/database/schema/encrypted'
 
 export const cryptoPriceSourceEnum = pgEnum(
   'crypto_price_source',
@@ -70,7 +70,7 @@ export const cryptoHoldingsTable = pgTable(
     location: varchar('location', { length: 100 }).notNull().default(''),
     /** Total EUR invested in this holding, when known. */
     investedCents: bigint('invested_cents', { mode: 'number' }),
-    note: encryptedText('crypto_holdings', 'note'),
+    note: userText('crypto_holdings', 'note', { serverKey: true }),
     origin: cryptoHoldingOriginEnum('origin').notNull().default('manual'),
   },
   (t) => [
@@ -106,9 +106,12 @@ export const cryptoWalletKeysTable = pgTable(
     family: cryptoKeyFamilyEnum('family').notNull(),
     /**
      * Validated key; EVM addresses in their EIP-55 checksummed form.
-     * Encrypted at rest (#569): never compared or sorted in SQL.
+     * Encrypted at rest (#569), under the user's key once they moved
+     * (#746): never compared or sorted in SQL.
      */
-    publicKey: encryptedText('crypto_wallet_keys', 'public_key', {
+    publicKey: userText('crypto_wallet_keys', 'public_key', {
+      serverKey: true,
+      strict: true,
       blindIndex: 'public_key_hash',
     }).notNull(),
     /**

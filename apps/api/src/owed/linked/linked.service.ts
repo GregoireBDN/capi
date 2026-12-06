@@ -8,6 +8,7 @@ import { and, eq, gte, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { randomUUID } from 'node:crypto'
 import { DatabaseService } from '#/database/database.service'
+import { labelColumns, withShownLabel } from '#/transactions/shown-label'
 import * as schema from '#/database/schema'
 import {
   categoriesTable,
@@ -30,6 +31,7 @@ import type {
   SharedClaimInfoDto,
 } from './linked.dto'
 import { parisToday } from '#/common/calendar'
+import { contactName, contactNamed } from '../contact-names'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -193,13 +195,13 @@ export class LinkedService {
         const [same] = await tx
           .select({ id: contactsTable.id })
           .from(contactsTable)
-          .where(sql`lower(${contactsTable.name}) = lower(${name})`)
+          .where(contactNamed(name))
         contactId =
           same?.id ??
           (
             await tx
               .insert(contactsTable)
-              .values({ name })
+              .values(contactName(name))
               .returning({ id: contactsTable.id })
           )[0].id
       }
@@ -431,7 +433,7 @@ export class LinkedService {
     const rows = await executor
       .select({
         transactionId: t.id,
-        label: sql<string>`coalesce(${t.merchant}, ${t.rawLabel})`,
+        ...labelColumns,
         bookingDate: t.bookingDate,
         amountCents: t.amountCents,
         categoryIcon: categoriesTable.icon,
@@ -455,7 +457,7 @@ export class LinkedService {
         t.id,
       )
       .limit(limit)
-    return rows.map((row) => ({
+    return rows.map(withShownLabel).map((row) => ({
       transactionId: row.transactionId,
       label: row.label,
       bookingDate: row.bookingDate,

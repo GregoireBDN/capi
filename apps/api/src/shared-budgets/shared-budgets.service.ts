@@ -20,6 +20,7 @@ import {
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { resolvePeriod } from '#/coverage/coverage'
 import { DatabaseService } from '#/database/database.service'
+import { lineLabelColumns, withShownLabel } from '#/transactions/shown-label'
 import * as schema from '#/database/schema'
 import {
   categoriesTable,
@@ -540,7 +541,7 @@ export class SharedBudgetsService {
               categoryId: t.categoryId,
               bookedOn: t.bookingDate,
               amountCents: t.amountCents,
-              label: sql<string>`coalesce(${t.merchant}, ${t.rawLabel})`,
+              ...lineLabelColumns,
             })
             .from(t)
             .where(
@@ -565,7 +566,7 @@ export class SharedBudgetsService {
       amountCents: number
       label: string
     }[] = []
-    for (const op of operations) {
+    for (const op of operations.map(withShownLabel)) {
       const mapping = byCategory.get(op.categoryId!)!
       // The owner's part is negative when spent: positive here.
       const amountCents = -op.amountCents
@@ -919,7 +920,7 @@ async function ownOperations(
   const rows = await executor
     .select({
       bookedOn: t.bookingDate,
-      label: sql<string>`coalesce(${t.merchant}, ${t.rawLabel})`,
+      ...lineLabelColumns,
       amountCents: t.amountCents,
     })
     .from(t)
@@ -933,6 +934,7 @@ async function ownOperations(
     )
     .orderBy(desc(t.bookingDate))
   return rows
+    .map(withShownLabel)
     .filter((r) => r.amountCents !== 0)
     .map((r) => ({ ...r, amountCents: -r.amountCents }))
 }

@@ -1,5 +1,5 @@
 {
-  "id": "2aebbb09-0bbd-4936-94b8-4f0f6f43b83a",
+  "id": "907b1b1a-3cae-4e99-ba76-e5a212d85870",
   "prevId": "f756f697-77bb-4571-bada-2912d47bffbe",
   "version": "7",
   "dialect": "postgresql",
@@ -1496,6 +1496,12 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "text_encrypted_at": {
+          "name": "text_encrypted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
@@ -2309,38 +2315,9 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "statement_number_hash": {
-          "name": "statement_number_hash",
-          "type": "char(64)",
-          "primaryKey": false,
-          "notNull": false
         }
       },
-      "indexes": {
-        "accounts_user_statement_number_unique": {
-          "name": "accounts_user_statement_number_unique",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "statement_number_hash",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"accounts\".\"statement_number_hash\" IS NOT NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "accounts_user_id_users_id_fk": {
           "name": "accounts_user_id_users_id_fk",
@@ -2391,10 +2368,6 @@
         "accounts_balance_only_bank": {
           "name": "accounts_balance_only_bank",
           "value": "NOT \"accounts\".\"balance_only\" OR \"accounts\".\"type\"::text IN ('checking', 'savings')"
-        },
-        "accounts_statement_number_hash_bank": {
-          "name": "accounts_statement_number_hash_bank",
-          "value": "\"accounts\".\"statement_number_hash\" IS NULL OR (\"accounts\".\"type\"::text IN ('checking', 'savings') AND \"accounts\".\"statement_number_hash\" ~ '^[0-9a-f]{64}$')"
         }
       },
       "isRLSEnabled": false
@@ -3482,7 +3455,7 @@
         },
         "merchant": {
           "name": "merchant",
-          "type": "varchar(255)",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -6118,9 +6091,15 @@
         },
         "name": {
           "name": "name",
-          "type": "varchar(60)",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "name_index": {
+          "name": "name_index",
+          "type": "char(64)",
+          "primaryKey": false,
+          "notNull": false
         },
         "match_labels": {
           "name": "match_labels",
@@ -6159,7 +6138,7 @@
               "nulls": "last"
             },
             {
-              "expression": "lower(\"name\")",
+              "expression": "coalesce(\"name_index\", lower(\"name\"))",
               "asc": true,
               "isExpression": true,
               "nulls": "last"
@@ -7958,7 +7937,7 @@
         },
         "name": {
           "name": "name",
-          "type": "varchar(100)",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         },
@@ -11602,7 +11581,7 @@
         },
         "merchant": {
           "name": "merchant",
-          "type": "varchar(255)",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },

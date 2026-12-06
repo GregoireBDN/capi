@@ -1022,17 +1022,24 @@ export class EnvelopesService {
         envelopeId: k.envelopeId,
         basisPoints: k.basisPoints,
         active: sql<boolean>`${e.archivedAt} is null`,
+        name: e.name,
       })
       .from(k)
       .innerJoin(e, eq(e.id, k.envelopeId))
       .where(eq(k.accountId, accountId))
-      .orderBy(desc(k.basisPoints), asc(e.name))
       .then((rows) =>
-        rows.map((row) => ({
-          envelopeId: row.envelopeId,
-          basisPoints: row.basisPoints,
-          active: row.active,
-        })),
+        // Names are under the user's key (#746): sorted here, not in SQL.
+        rows
+          .sort(
+            (a, b) =>
+              b.basisPoints - a.basisPoints ||
+              a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' }),
+          )
+          .map((row) => ({
+            envelopeId: row.envelopeId,
+            basisPoints: row.basisPoints,
+            active: row.active,
+          })),
       )
   }
 

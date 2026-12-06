@@ -2,14 +2,14 @@ import { ownerColumn } from '#/database/schema/owner'
 import { sql } from 'drizzle-orm'
 import {
   boolean,
+  char,
   check,
   pgTable,
   smallint,
   timestamp,
   uniqueIndex,
-  varchar,
 } from 'drizzle-orm/pg-core'
-import { encryptedStringList } from '#/database/schema/encrypted'
+import { userText, userTextList } from '#/database/schema/encrypted'
 import { coreColumns } from '#/database/schema/core.schema'
 
 /** Longest contact name. */
@@ -26,13 +26,24 @@ export const contactsTable = pgTable(
   {
     ...coreColumns,
     userId: ownerColumn(),
-    name: varchar('name', { length: CONTACT_NAME_MAX }).notNull(),
+    /** Under the user's key (#746); at most {@link CONTACT_NAME_MAX} characters. */
+    name: userText('contacts', 'name', {
+      userIndex: 'name_index',
+      maxLength: CONTACT_NAME_MAX,
+    }).notNull(),
+    /**
+     * Keyed hash of the lowercased name under the user's key
+     * (`contactNameIndex`), set with every name written under it: the name
+     * stays unique and is found without decrypting. Null while the name is
+     * clear.
+     */
+    nameIndex: char('name_index', { length: 64 }),
     /**
      * Words of the bank labels of this person's transfers (« VIR CAMILLE
      * MARTIN »), matched case- and accent-insensitively to suggest that an
      * incoming transfer repays them, or that an outgoing one repays them.
      */
-    matchLabels: encryptedStringList('contacts', 'match_labels')
+    matchLabels: userTextList('contacts', 'match_labels')
       .notNull()
       .$defaultFn(() => []),
     /** Usual day of the month their repayments arrive (forecast). */
@@ -47,7 +58,10 @@ export const contactsTable = pgTable(
     archivedAt: timestamp('archived_at', { withTimezone: true }),
   },
   (t) => [
-    uniqueIndex('contacts_name_unique').on(t.userId, sql`lower(${t.name})`),
+    uniqueIndex('contacts_name_unique').on(
+      t.userId,
+      sql`coalesce(${t.nameIndex}, lower(${t.name}))`,
+    ),
     check(
       'contacts_repayment_day_range',
       sql`${t.repaymentDay} is null or (${t.repaymentDay} >= 1 and ${t.repaymentDay} <= 31)`,

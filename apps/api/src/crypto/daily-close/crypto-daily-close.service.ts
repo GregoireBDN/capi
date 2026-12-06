@@ -198,10 +198,18 @@ export class CryptoDailyCloseService implements OnModuleDestroy {
       .orderBy(asc(usersTable.createdAt), asc(usersTable.id))
     const planned: { owner: string; plans: Plan[]; rebuilt: Set<string> }[] = []
     for (const { id: owner } of owners) {
-      const result = await this.database.asOwner(owner, () =>
-        this.plan(owner, now, options),
-      )
-      planned.push({ owner, ...result })
+      try {
+        const result = await this.database.asOwner(owner, () =>
+          this.plan(owner, now, options),
+        )
+        planned.push({ owner, ...result })
+      } catch (error) {
+        // One owner's failure never stops the others' (an owner whose text
+        // is under their own key cannot be read here until #749).
+        this.logger.warn(
+          `Crypto daily close skipped an owner (${(error as Error).name})`,
+        )
+      }
     }
 
     const needs = new Map<string, Set<string>>()

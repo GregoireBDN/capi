@@ -12,7 +12,7 @@ import {
 } from 'drizzle-orm/pg-core'
 import { coreColumns } from '#/database/schema/core.schema'
 import type { MonthReportDto } from './dto/month-close.dto'
-import { encryptedText } from '#/database/schema/encrypted'
+import { userText } from '#/database/schema/encrypted'
 
 /**
  * The guided month-end review of one calendar month (#75): the steps the
@@ -28,7 +28,7 @@ export const monthClosesTable = pgTable(
     userId: ownerColumn(),
     /** `YYYY-MM`. */
     month: varchar('month', { length: 7 }).notNull(),
-    notes: encryptedText('month_closes', 'notes'),
+    notes: userText('month_closes', 'notes', { serverKey: true }),
     /** Steps marked as seen by hand (`recurring`, `budget`, `savings`). */
     acknowledged: text('acknowledged')
       .array()

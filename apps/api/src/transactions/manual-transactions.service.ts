@@ -12,7 +12,6 @@ import {
   isNotNull,
   isNull,
   ne,
-  or,
   sql,
 } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
@@ -282,14 +281,13 @@ export class ManualTransactionsService {
     const today = parisToday(now)
     const since = (days: number) => sql`(${today}::date - ${days}::int)`
 
-    const typedKey = sql<string>`lower(btrim(${t.rawLabel}))`
+    // Labels are under the user's key (#746): read, then grouped here.
     const typed = this.db
       .select({
-        key: typedKey,
-        label: sql<string>`(array_agg(btrim(${t.rawLabel}) order by ${t.bookingDate} desc))[1]`,
+        label: t.rawLabel,
         categoryId: t.categoryId,
-        uses: sql<number>`count(*)::int`,
-        lastUsed: sql<string>`max(${t.bookingDate})::text`,
+        categoryName: c.name,
+        bookingDate: t.bookingDate,
       })
       .from(t)
       .leftJoin(c, eq(c.id, t.categoryId))
@@ -298,20 +296,20 @@ export class ManualTransactionsService {
           eq(t.manual, true),
           eq(t.kind, kind),
           gte(t.bookingDate, since(TYPED_LABEL_DAYS)),
-          // A label left to its default is the category name: not typed.
-          or(isNull(c.name), ne(t.rawLabel, c.name)),
         ),
       )
-      .groupBy(typedKey, t.categoryId)
+      .then((rows) =>
+        groupLabels(
+          // A label left to its default is the category name: not typed.
+          rows.filter((row) => row.label !== row.categoryName),
+        ),
+      )
 
-    const merchantKey = sql<string>`lower(btrim(${t.merchant}))`
     const merchants = this.db
       .select({
-        key: merchantKey,
-        label: sql<string>`(array_agg(btrim(${t.merchant}) order by ${t.bookingDate} desc))[1]`,
+        label: t.merchant,
         categoryId: t.categoryId,
-        uses: sql<number>`count(*)::int`,
-        lastUsed: sql<string>`max(${t.bookingDate})::text`,
+        bookingDate: t.bookingDate,
       })
       .from(t)
       .where(
@@ -322,7 +320,7 @@ export class ManualTransactionsService {
           gte(t.bookingDate, since(MERCHANT_DAYS)),
         ),
       )
-      .groupBy(merchantKey, t.categoryId)
+      .then(groupLabels)
 
     const lines = transactionLinesView
     const uses = sql<number>`count(*)::int`
@@ -598,4 +596,57 @@ export class ManualTransactionsService {
     }
     return day
   }
+}
+
+/**
+ * Rows grouped by label (trimmed, case ignored) and category, as
+ * `manual-suggestions.ts` reads them: the latest spelling, the uses and the
+ * last day used.
+ */
+function groupLabels(
+  rows: {
+    label: string | null
+    categoryId: string | null
+    bookingDate: string
+  }[],
+): {
+  key: string
+  label: string
+  categoryId: string | null
+  uses: number
+  lastUsed: string
+}[] {
+  const groups = new Map<
+    string,
+    {
+      key: string
+      label: string
+      categoryId: string | null
+      uses: number
+      lastUsed: string
+    }
+  >()
+  for (const row of rows) {
+    const label = row.label?.trim()
+    if (!label) continue
+    const key = label.toLowerCase()
+    const id = `${key}\u0000${row.categoryId ?? ''}`
+    const group = groups.get(id)
+    if (!group) {
+      groups.set(id, {
+        key,
+        label,
+        categoryId: row.categoryId,
+        uses: 1,
+        lastUsed: row.bookingDate,
+      })
+      continue
+    }
+    group.uses += 1
+    if (row.bookingDate > group.lastUsed) {
+      group.lastUsed = row.bookingDate
+      group.label = label
+    }
+  }
+  return [...groups.values()]
 }

@@ -1,6 +1,6 @@
 # Per-user data key (ADR 0011 B1, #745)
 
-Each user gets a **data key** that the server never stores in clear: the first step of [ADR 0011](../adr/0011-hiding-data-from-the-operator.md) option B. B1 makes and keeps the key; the document vault (#789, [documents](documents.md)) is the first to use it, and B2 (#746) encrypts labels, notes and names.
+Each user gets a **data key** that the server never stores in clear: the first step of [ADR 0011](../adr/0011-hiding-data-from-the-operator.md) option B. B1 makes and keeps the key; the document vault (#789, [documents](documents.md)) is the first to use it, and B2 (#746, [below](#labels-notes-and-names-under-the-key-b2-746)) encrypts labels, notes and names.
 
 ## In short
 
@@ -16,6 +16,17 @@ Each user gets a **data key** that the server never stores in clear: the first s
 - **Password change** wraps the key again for the new password. **Forgotten password**: with the recovery key the key is kept; without it the reset is refused with `Recovery key needed` until the page has said the encrypted text will be lost (`loseEncryptedText`), then the user's keys are made anew.
 - **Access tokens** never reach `/api/auth/keys` (#748 gives them their own copy).
 - Never logged: a key, a secret, a password or a recovery key. Specs: `auth/keys/user-keys.http.spec.ts` (no clear key in a dump or the logs; password, PRF and recovery key open the same key; resets).
+
+## Labels, notes and names under the key (B2, #746)
+
+- **Columns**: `transactions.raw_label`, `merchant`, `note`; the notes of `receivables` (and `forgiven_note`), `receivable_payments`, `crypto_holdings`, `balance_snapshots`, `envelope_movements`, `budgets`, `month_closes`, `recurring_items`; `contacts.name` and `match_labels`; `envelopes.name`; `crypto_wallet_keys.public_key`. Declared with `userText()` / `userTextList()` (`database/schema/encrypted.ts`, listed in `USER_TEXT_COLUMNS`); `shared_claims.dispute_note` stays on the server's key until shared objects (B6, #750).
+- **Values**: `ut:v1:<iv>:<ciphertext + tag>`, AES-256-GCM under a key derived from the data key (HKDF, `capi user text v1`), bound to the user and the column (`common/encryption/user-text.ts`). Before a user moves, a column holds what it held: clear labels and names, `enc:v1:` notes, words and wallet keys (#569).
+- **Request**: `OwnerScopeInterceptor` opens the session's copy of the data key (one query, `database/text-sweep.ts`) and runs the request with it; Drizzle encrypts and decrypts on the way. Never compare, sort, group or `coalesce` these columns in SQL: read them, then work in the API (`transactions/shown-label.ts` for « merchant, else bank label », `owed/contact-names.ts` for a contact's name, found by its keyed hash `name_index`).
+- **Moving a user**: the first request whose session holds the key re-encrypts every value of the user (one savepoint, an advisory lock, a row changed meanwhile is left to the next request), then sets `user_keys.text_encrypted_at`. From then on the trigger `refuse_clear_user_text` refuses anything but `ut:v1:` in those columns, whoever writes. A reset without the recovery key makes a new key: the old values read « Illisible ».
+- **Without the key** (a locked session, an access token until #748): reading shows « Verrouillé » (a wallet key answers 423), writing answers 423. A job (no request) cannot read them: the jobs skip that user until #749 gives them the public key; a notification goes without the contact's name.
+- **The switch** `USER_TEXT_ENCRYPTION`: unset, it is on everywhere but production and the specs (staging and previews are on, through `DEMO_STAGING_DATABASE`); `true` / `false` decide. Production waits for search (#747), tokens (#748) and jobs (#749), which would otherwise lose the labels.
+- **Not yet under the key** (follow-up issue): recurring items' names, rule patterns, a closed month's report, an import's preview, the manual rows an import absorbed, the copies in shared tables.
+- Specs: `common/encryption/user-text.spec.ts`, `database/text-sweep.http.spec.ts` (a dump shows no label, note or name; the screens show the same text; clear text refused once moved; a locked session).
 
 ## Screens
 
