@@ -168,6 +168,47 @@ export class UserKeysService {
     return dataKey
   }
 
+  /**
+   * The data key for a passkey sign-in made from a browser whose session
+   * already holds it (#789: « Ouvrir » the vault asks a fresh sign-in, and a
+   * passkey without its own wrapper used to hand back a locked session).
+   * The passkey opens it when it can; otherwise the current session's copy
+   * (its refresh token and `data_key` secret, the same user) goes on to the
+   * new one, and a PRF output with no wrapper yet lets this passkey open the
+   * key from now on. Nothing is carried from another user's session.
+   */
+  async openForPasskeySignIn(
+    user: { id: string; role: string },
+    passkeyId: string,
+    prfOutput: Buffer | undefined,
+    current: { refreshToken: string | undefined; secret: string | undefined },
+  ): Promise<Buffer | null> {
+    const opened = await this.openWithPasskey(user, passkeyId, prfOutput)
+    if (opened || user.role === 'admin') return opened
+    const carried = await this.sessionDataKey(
+      user.id,
+      current.refreshToken,
+      current.secret,
+    )
+    if (!carried) return null
+    if (prfOutput) {
+      const [wrapper] = await this.db.db
+        .select({ id: userKeyWrappersTable.id })
+        .from(userKeyWrappersTable)
+        .where(
+          and(
+            eq(userKeyWrappersTable.userId, user.id),
+            eq(userKeyWrappersTable.passkeyId, passkeyId),
+          ),
+        )
+      if (!wrapper) {
+        await this.protectWithPasskey(user.id, carried, passkeyId, prfOutput)
+        this.logger.log('Data key: passkey protected at sign-in')
+      }
+    }
+    return carried
+  }
+
   /** The data key from the recovery key, or a 400. */
   async openWithRecoveryKey(userId: string, text: string): Promise<Buffer> {
     const bytes = parseRecoveryKey(text)

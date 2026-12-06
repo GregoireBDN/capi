@@ -14,7 +14,7 @@
 
 ## The lock
 
-- **Open for one session**: `POST /api/vault/unlock` needs a fresh session (`FreshAuthGuard`: a passkey, or the password with its second step, within 5 minutes) that holds the data key (423 `Data key locked` otherwise: unlock it in Réglages › Sécurité). It sets `refresh_tokens.vault_open_until` to now + 5 minutes; every vault read pushes it back (`VaultService.use`). Copied on rotation; the database clears it when the token is revoked (`refresh_tokens_close_vault`), so sign-out closes it.
+- **Open for one session**: `POST /api/vault/unlock` needs a fresh session (`FreshAuthGuard`: a passkey, or the password with its second step, within 5 minutes) that holds the data key (423 `Data key locked` or `No data key` otherwise). The screen never sends the user elsewhere (#789 follow-up): « Ouvrir » asks Face ID or the password when the sign-in is too old, the password alone when the session holds no key (a password sign-in opens the key and is fresh at once), then opens the vault without a second tap. A passkey sign-in made from a session that holds the key keeps it (`UserKeysService.openForPasskeySignIn`, [data key](data-key.md)), so the fresh sign-in by Face ID no longer locks the session. It sets `refresh_tokens.vault_open_until` to now + 5 minutes; every vault read pushes it back (`VaultService.use`). Copied on rotation; the database clears it when the token is revoked (`refresh_tokens_close_vault`), so sign-out closes it.
 - **Closed** (423 `Vault locked`): listing, opening, renaming, moving, deleting. **Filing** needs no open vault.
 - **Session only**: `@TokenAccess('none')`; the MCP files documents later through its own issue (#794), never reads one.
 
@@ -32,4 +32,4 @@
 
 ## Screen
 
-`/documents` (« Outils › Documents »), direction « B · Année par compte », chosen by the owner (2026-12-05): closed, a lock and « Ouvrir » (`ReauthSheet` when the sign-in is too old); open, a countdown (tap to close) and « Ajouter », then one card per account and one for the payslips with the year's twelve months as discs, the others as a list, and the space used. A disc or a row opens the document's sheet: « Ouvrir le PDF », name, type, account, month, « Supprimer ».
+`/documents` (« Outils › Documents »), direction « B · Année par compte », chosen by the owner (2026-12-05): closed, a lock and « Ouvrir » (`ReauthSheet` when the sign-in is too old, password only when the key is locked here); « Face ID la prochaine fois » under the open vault's bar while a passkey cannot open the key; open, a countdown (tap to close) and « Ajouter », then one card per account and one for the payslips with the year's twelve months as discs, the others as a list, and the space used. A disc or a row opens the document's sheet: « Ouvrir le PDF », name, type, account, month, « Supprimer ».
