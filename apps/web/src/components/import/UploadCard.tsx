@@ -208,7 +208,6 @@ export function UploadCard({
           <FileDropzone
             onFiles={drop}
             title="Ajouter des documents"
-            hint="Relevés CSV ou PDF, fiches de paie"
             acceptPdf
             multiple
             disabled={!accountId}

@@ -338,10 +338,10 @@ describe('ImportPage — drop any PDF (#793)', () => {
       name: 'Documents déposés',
     })
     expect(within(strip).getAllByRole('listitem')).toHaveLength(3)
-    expect(
-      await screen.findByText('Je ne sais pas lire ce document'),
-    ).toBeVisible()
-    expect(screen.getByText(/connecteur Capi/)).toBeVisible()
+    expect(await screen.findByText('Illisible pour Capi')).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Passer par Claude' }))
+    expect(await screen.findByText('Joignez ce PDF')).toBeVisible()
+    await user.keyboard('{Escape}')
     expect(api.importsControllerPreview).not.toHaveBeenCalled()
 
     await user.click(screen.getByRole('button', { name: 'Suivant' }))

@@ -29,7 +29,7 @@ The Relevés drop area takes several files at once (CSV and PDF). `POST /api/imp
 
 - **`bank_statement`**: a CIC statement, one entry per account it holds, with the account it goes to. The account number printed after « N° » is matched by a **keyed hash** (`accounts.statement_number_hash`, HMAC-SHA-256 under a key derived from `DATA_ENCRYPTION_KEYS`, `imports/identify/statement-number.ts`), learnt on the commit of a PDF import into an account (and taken from any other account of the user). The number itself is never stored, logged or returned. A rotation cannot recompute the hash (nothing keeps the number), so a match is looked for under every key and the next import stores it under the current one. No hash: the only bank account of its kind with no number yet (`matchedBy: kind`, one statement of that kind in the file); the web then tries the name guess of `account-guess.ts` before it, and asks « Quel compte ? » when nothing names one.
 - **`payslip`**: the payslip sheet opens with the PDF read (#792).
-- **`unknown`** (another layout, a scan, a locked file): **never guessed**. The card gives the three steps to go through Claude (the Capi connector) and offers « Garder le PDF » (vault, kind `other`).
+- **`unknown`** (another layout, a scan, a locked file): **never guessed**. The card « Illisible pour Capi » keeps the three steps to go through Claude (the Capi connector) behind « Passer par Claude » and offers « Garder le PDF » (vault, kind `other`).
 
 The files then open in turn, one preview each, under a strip of discs (done, current, waiting). A single CSV keeps the old path (format recognised, or mapped once).
 

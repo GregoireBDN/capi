@@ -1,5 +1,14 @@
 import { useMutation } from '@tanstack/react-query'
-import { Button, Card, CardContent, cn, Spinner } from '@capi/ui'
+import {
+  Button,
+  Card,
+  CardContent,
+  cn,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  Spinner,
+} from '@capi/ui'
 import {
   CheckIcon,
   FileQuestionIcon,
@@ -8,6 +17,7 @@ import {
   FolderLockIcon,
   LandmarkIcon,
   ReceiptEuroIcon,
+  SparklesIcon,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -260,44 +270,56 @@ export function UnknownStep({
   return (
     <StepCard
       item={item}
-      title="Je ne sais pas lire ce document"
+      title="Illisible pour Capi"
       next={onNext}
       extra={
-        isPdfFile(item.file) && (
-          <Button
-            variant="secondary"
-            outline
-            loading={keep.isPending}
-            disabled={keep.isSuccess}
-            onClick={() => keep.mutate()}
-          >
-            <FolderLockIcon aria-hidden />
-            {keep.isSuccess ? 'Dans le coffre' : 'Garder le PDF'}
-          </Button>
-        )
+        <>
+          <ClaudeSteps />
+          {isPdfFile(item.file) && (
+            <Button
+              variant="secondary"
+              outline
+              loading={keep.isPending}
+              disabled={keep.isSuccess}
+              onClick={() => keep.mutate()}
+            >
+              <FolderLockIcon aria-hidden />
+              {keep.isSuccess ? 'Dans le coffre' : 'Garder le PDF'}
+            </Button>
+          )}
+        </>
       }
-    >
-      <div className="space-y-2">
-        <p className="text-sm font-medium">Passer par Claude</p>
+    />
+  )
+}
+
+/** The Claude route, one tap away: three short steps in a popover. */
+function ClaudeSteps() {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button variant="primary" iconStart={<SparklesIcon />}>
+          Passer par Claude
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-72">
         <ol className="space-y-2 text-sm">
-          {[
-            'Ouvrez Claude avec le connecteur Capi.',
-            'Joignez ce PDF : « Ajoute-le à Capi ».',
-            'Vérifiez l’aperçu, puis dites oui.',
-          ].map((step, index) => (
-            <li key={index} className="flex items-start gap-3">
-              <span
-                aria-hidden
-                className="bg-primary/10 text-primary grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold tabular-nums"
-              >
-                {index + 1}
-              </span>
-              <span className="pt-0.5">{step}</span>
-            </li>
-          ))}
+          {['Ouvrez Claude', 'Joignez ce PDF', 'Validez l’aperçu'].map(
+            (step, index) => (
+              <li key={index} className="flex items-center gap-3">
+                <span
+                  aria-hidden
+                  className="bg-primary/10 text-primary grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold tabular-nums"
+                >
+                  {index + 1}
+                </span>
+                {step}
+              </li>
+            ),
+          )}
         </ol>
-      </div>
-    </StepCard>
+      </PopoverContent>
+    </Popover>
   )
 }
 
