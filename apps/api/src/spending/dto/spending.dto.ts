@@ -16,6 +16,7 @@ import {
 import { CATEGORY_ICON_DOC } from '#/categories/category-icons'
 import type { CategoryIcon } from '#/categories/category-icons'
 import { ACCOUNT_TYPES, type AccountType } from '#/database/schema'
+import { MONTH_PATTERN } from '#/common/calendar'
 
 /**
  * What a month's movements are read for (#410): `expense` (by category),
@@ -35,9 +36,6 @@ export const TREND_MONTHS_MAX = 36
 export const TREND_TOP_CATEGORIES = 5
 /** Categories named for each month of the trend (its largest ones). */
 export const TREND_MONTH_TOP_CATEGORIES = 3
-
-/** `YYYY-MM` with a real month. */
-const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/
 
 /** Query-string booleans: only the literal `true` / `false` are accepted. */
 const QueryBoolean = () =>
