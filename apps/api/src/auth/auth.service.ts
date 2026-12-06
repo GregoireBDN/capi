@@ -932,6 +932,49 @@ export class AuthService {
   }
 
   /**
+   * The signed-in user's password, typed again (changing it, opening the data
+   * key): whether it is right. Counted by the same per-address lockout as
+   * sign-in (#565, #827), so a stolen session can't guess it outside the
+   * lockout: a waiting address gets {@link SignInWaitException} (429) before
+   * any check, a wrong one counts, a right one clears the counter. The
+   * callers are outside the owner's transaction (`@WithoutOwnerScope`): a
+   * refusal must not roll the counted attempt back.
+   */
+  async checkCurrentPassword(
+    userId: string,
+    password: string,
+  ): Promise<boolean> {
+    const [user] = await this.db.db
+      .select({
+        id: usersTable.id,
+        email: usersTable.email,
+        status: usersTable.status,
+        passwordHash: usersTable.passwordHash,
+      })
+      .from(usersTable)
+      .where(eq(usersTable.id, userId))
+    if (!user) throw new UnauthorizedException(AUTH_ERRORS.USER_NOT_FOUND)
+    // No password to guess (passkeys only): nothing to count.
+    if (!user.passwordHash) return false
+
+    const verdict = await this.lockout.attempt(user.email)
+    if (!verdict.allowed) {
+      throw new SignInWaitException(verdict.retryAfterSeconds)
+    }
+    if (!(await bcrypt.compare(password, user.passwordHash))) {
+      this.instanceFailures.record()
+      recordSecuritySignal('sign_in_failed')
+      if (verdict.attempt === LOCK_AT_ATTEMPT) {
+        recordSecuritySignal('sign_in_locked')
+        this.tellOwnerLocked(user)
+      }
+      return false
+    }
+    await this.lockout.clear(user.email)
+    return true
+  }
+
+  /**
    * Changes the password of the signed-in owner (fresh session required by
    * the route). The current password must match. Every other session is
    * ended; the one making the change (its refresh token) stays signed in.
@@ -943,16 +986,7 @@ export class AuthService {
     /** This session's data key (#745), when the current password has no wrapper. */
     sessionDataKey: Buffer | null = null,
   ): Promise<void> {
-    const [user] = await this.db.db
-      .select({ passwordHash: usersTable.passwordHash })
-      .from(usersTable)
-      .where(eq(usersTable.id, userId))
-    if (!user) throw new UnauthorizedException(AUTH_ERRORS.USER_NOT_FOUND)
-
-    const valid =
-      !!user.passwordHash &&
-      (await bcrypt.compare(dto.currentPassword, user.passwordHash))
-    if (!valid) {
+    if (!(await this.checkCurrentPassword(userId, dto.currentPassword))) {
       throw new BadRequestException(AUTH_ERRORS.WRONG_CURRENT_PASSWORD)
     }
     if (dto.newPassword === dto.currentPassword) {
