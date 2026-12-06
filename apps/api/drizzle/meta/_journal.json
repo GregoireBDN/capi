@@ -649,8 +649,15 @@
     {
       "idx": 92,
       "version": "7",
-      "when": 1796544580249,
-      "tag": "0092_shared_prices_per_user",
+      "when": 1796544670275,
+      "tag": "0092_token_data_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1796555880383,
+      "tag": "0093_shared_prices_per_user",
       "breakpoints": true
     }
   ]

@@ -1,5 +1,5 @@
 {
-  "id": "6e246b18-dcb4-46ff-a826-c3a8a7e76bc1",
+  "id": "ca919dbe-83d1-4f3b-be32-771fd625bdaf",
   "prevId": "16ff2acf-1bba-44ab-8d95-33ea3734c330",
   "version": "7",
   "dialect": "postgresql",
@@ -745,6 +745,12 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "data_key": {
+          "name": "data_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
@@ -774,7 +780,12 @@
         }
       },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "personal_access_tokens_data_key_wrapped": {
+          "name": "personal_access_tokens_data_key_wrapped",
+          "value": "\"personal_access_tokens\".\"data_key\" is null or (\"personal_access_tokens\".\"revoked_at\" is null and \"personal_access_tokens\".\"data_key\" like '%.uk:v1:%')"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.webauthn_challenges": {
@@ -1712,6 +1723,12 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
+        },
+        "data_key": {
+          "name": "data_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
@@ -1767,7 +1784,12 @@
         }
       },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "oauth_authorization_codes_data_key_wrapped": {
+          "name": "oauth_authorization_codes_data_key_wrapped",
+          "value": "\"oauth_authorization_codes\".\"data_key\" is null or (\"oauth_authorization_codes\".\"used_at\" is null and \"oauth_authorization_codes\".\"data_key\" like '%.uk:v1:%')"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.oauth_clients": {
@@ -2011,6 +2033,12 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "data_key": {
+          "name": "data_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -2071,7 +2099,12 @@
         }
       },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "oauth_tokens_data_key_wrapped": {
+          "name": "oauth_tokens_data_key_wrapped",
+          "value": "\"oauth_tokens\".\"data_key\" is null or (\"oauth_tokens\".\"revoked_at\" is null and \"oauth_tokens\".\"data_key\" like '%.uk:v1:%')"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.invitations": {
@@ -4814,93 +4847,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.crypto_manual_prices": {
-      "name": "crypto_manual_prices",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "app_user_id()"
-        },
-        "asset_id": {
-          "name": "asset_id",
-          "type": "varchar(100)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "price_eur": {
-          "name": "price_eur",
-          "type": "numeric(38, 12)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "set_at": {
-          "name": "set_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "crypto_manual_prices_user_id_users_id_fk": {
-          "name": "crypto_manual_prices_user_id_users_id_fk",
-          "tableFrom": "crypto_manual_prices",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "crypto_manual_prices_user_asset_unique": {
-          "name": "crypto_manual_prices_user_asset_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "user_id",
-            "asset_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "crypto_manual_prices_price_non_negative": {
-          "name": "crypto_manual_prices_price_non_negative",
-          "value": "\"crypto_manual_prices\".\"price_eur\" >= 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.crypto_price_history": {
       "name": "crypto_price_history",
       "schema": "",
@@ -4970,10 +4916,6 @@
         "crypto_price_history_price_non_negative": {
           "name": "crypto_price_history_price_non_negative",
           "value": "\"crypto_price_history\".\"price_eur\" >= 0"
-        },
-        "crypto_price_history_feed_only": {
-          "name": "crypto_price_history_feed_only",
-          "value": "\"crypto_price_history\".\"source\" = 'provider'"
         }
       },
       "isRLSEnabled": false
@@ -5052,10 +4994,6 @@
         "crypto_prices_price_non_negative": {
           "name": "crypto_prices_price_non_negative",
           "value": "\"crypto_prices\".\"price_eur\" >= 0"
-        },
-        "crypto_prices_feed_only": {
-          "name": "crypto_prices_feed_only",
-          "value": "\"crypto_prices\".\"source\" = 'provider'"
         }
       },
       "isRLSEnabled": false
@@ -5558,13 +5496,6 @@
           "notNull": true,
           "default": "now()"
         },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "app_user_id()"
-        },
         "ticker": {
           "name": "ticker",
           "type": "varchar(20)",
@@ -5591,28 +5522,13 @@
         }
       },
       "indexes": {},
-      "foreignKeys": {
-        "crypto_asset_aliases_user_id_users_id_fk": {
-          "name": "crypto_asset_aliases_user_id_users_id_fk",
-          "tableFrom": "crypto_asset_aliases",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "crypto_asset_aliases_user_ticker_unique": {
-          "name": "crypto_asset_aliases_user_ticker_unique",
+        "crypto_asset_aliases_ticker_unique": {
+          "name": "crypto_asset_aliases_ticker_unique",
           "nullsNotDistinct": false,
           "columns": [
-            "user_id",
             "ticker"
           ]
         }
@@ -7372,116 +7288,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.security_labels": {
-      "name": "security_labels",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "app_user_id()"
-        },
-        "security_id": {
-          "name": "security_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "varchar(200)",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "security_labels_security_id_index": {
-          "name": "security_labels_security_id_index",
-          "columns": [
-            {
-              "expression": "security_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "security_labels_user_id_users_id_fk": {
-          "name": "security_labels_user_id_users_id_fk",
-          "tableFrom": "security_labels",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "security_labels_security_id_securities_id_fk": {
-          "name": "security_labels_security_id_securities_id_fk",
-          "tableFrom": "security_labels",
-          "tableTo": "securities",
-          "columnsFrom": [
-            "security_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "security_labels_user_security_unique": {
-          "name": "security_labels_user_security_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "user_id",
-            "security_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "security_labels_name_not_blank": {
-          "name": "security_labels_name_not_blank",
-          "value": "btrim(\"security_labels\".\"name\") <> ''"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.security_prices": {
       "name": "security_prices",
       "schema": "",
@@ -7506,13 +7312,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "app_user_id()"
         },
         "security_id": {
           "name": "security_id",
@@ -7542,19 +7341,6 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "security_prices_user_id_users_id_fk": {
-          "name": "security_prices_user_id_users_id_fk",
-          "tableFrom": "security_prices",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
         "security_prices_security_id_securities_id_fk": {
           "name": "security_prices_security_id_securities_id_fk",
           "tableFrom": "security_prices",
@@ -7571,11 +7357,10 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "security_prices_user_security_day_unique": {
-          "name": "security_prices_user_security_day_unique",
+        "security_prices_security_day_unique": {
+          "name": "security_prices_security_day_unique",
           "nullsNotDistinct": false,
           "columns": [
-            "user_id",
             "security_id",
             "day"
           ]
