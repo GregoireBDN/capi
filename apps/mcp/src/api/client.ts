@@ -157,6 +157,13 @@ async function errorMessage(
       ? "Accès refusé : cette donnée n'est pas accessible à un connecteur."
       : "Modification refusée : le connecteur a été autorisé en lecture seule (ou cette action reste réservée à l'application). Pour les modifications, déconnectez-le depuis le profil et reconnectez-le en cochant « Autoriser les modifications ». Rien n'a été modifié."
   }
+  if (response.status === 423) {
+    // #748: the token or connection holds no copy of the user's data key
+    // (made before #748, or the key was made anew after a reset).
+    return mode === 'http'
+      ? "Données verrouillées : cette connexion n'a pas la clé qui ouvre les libellés et les notes. Déconnectez le connecteur Capi depuis le profil et reconnectez-le. Rien n'a été modifié."
+      : "Données verrouillées : ce token n'a pas la clé qui ouvre les libellés et les notes (créé avant cette clé, ou clé refaite depuis). Créez un nouveau token sur la page Profil et mettez à jour CAPI_API_TOKEN. Rien n'a été modifié."
+  }
   switch (response.status) {
     case 401:
       return "Token refusé par l'API (invalide, expiré ou révoqué). Créez un token sur la page Profil de l'application (portée « Lecture seule », ou « Lecture et écriture » pour les modifications) et mettez à jour CAPI_API_TOKEN."

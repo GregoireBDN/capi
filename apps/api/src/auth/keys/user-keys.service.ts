@@ -1,7 +1,22 @@
-import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common'
-import { and, eq, isNull } from 'drizzle-orm'
+import {
+  BadRequestException,
+  HttpException,
+  HttpStatus,
+  Inject,
+  Injectable,
+  Logger,
+} from '@nestjs/common'
+import type { FastifyRequest } from 'fastify'
+import { and, eq, inArray, isNull } from 'drizzle-orm'
 import { createHash, randomBytes } from 'node:crypto'
+import { personalAccessTokensTable } from '#/auth/access-tokens/access-tokens.schema'
 import { refreshTokensTable } from '#/auth/auth.schema'
+import {
+  oauthAuthorizationCodesTable,
+  oauthGrantsTable,
+  oauthTokensTable,
+} from '#/auth/oauth/oauth.schema'
+import { readKeyCookie, readRefreshCookie } from '#/auth/session-cookies'
 import { webauthnCredentialsTable } from '#/auth/passkeys/passkeys.schema'
 import {
   HKDF_KDF,
@@ -284,6 +299,29 @@ export class UserKeysService {
     return updated.length > 0 ? grant.secret : null
   }
 
+  /**
+   * The data key a new token gets a copy of (#748: an access token, an
+   * approved MCP connection): the session's own. Null for a user who has
+   * none (an admin, or nobody signed in with a password yet); 423 when the
+   * user has one but this session is locked, so the token is never made
+   * blind to their labels.
+   */
+  async dataKeyForNewToken(
+    userId: string,
+    request: FastifyRequest,
+  ): Promise<Buffer | null> {
+    const dataKey = await this.sessionDataKey(
+      userId,
+      readRefreshCookie(request),
+      readKeyCookie(request),
+    )
+    if (dataKey) return dataKey
+    if (await this.hasKey(userId)) {
+      throw new HttpException(USER_KEY_ERRORS.LOCKED, HttpStatus.LOCKED)
+    }
+    return null
+  }
+
   /* Status, recovery key, passkeys ---------------------------------------- */
 
   async status(userId: string, unlocked: boolean): Promise<UserKeyStatus> {
@@ -470,11 +508,36 @@ export class UserKeysService {
     await this.db.db
       .delete(userKeysTable)
       .where(eq(userKeysTable.userId, user.id))
+    await this.dropTokenCopies(user.id)
     this.logger.warn('Data key replaced after a reset without recovery key')
     await this.openWithPassword(user, newPassword)
   }
 
   /* Internals ------------------------------------------------------------- */
+
+  /**
+   * The copies of the old data key held by the user's tokens (#748): a key
+   * made anew leaves them nothing to open, so they read « Verrouillé »
+   * until the owner makes a new token or connection.
+   */
+  private async dropTokenCopies(userId: string): Promise<void> {
+    await this.db.db
+      .update(personalAccessTokensTable)
+      .set({ dataKey: null })
+      .where(eq(personalAccessTokensTable.userId, userId))
+    const grants = this.db.db
+      .select({ id: oauthGrantsTable.id })
+      .from(oauthGrantsTable)
+      .where(eq(oauthGrantsTable.userId, userId))
+    await this.db.db
+      .update(oauthTokensTable)
+      .set({ dataKey: null })
+      .where(inArray(oauthTokensTable.grantId, grants))
+    await this.db.db
+      .update(oauthAuthorizationCodesTable)
+      .set({ dataKey: null })
+      .where(eq(oauthAuthorizationCodesTable.userId, userId))
+  }
 
   async hasKey(userId: string): Promise<boolean> {
     const [row] = await this.db.db

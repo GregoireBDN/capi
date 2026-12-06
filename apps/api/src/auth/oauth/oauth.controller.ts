@@ -1,4 +1,5 @@
 import {
+  Inject,
   Body,
   Controller,
   DefaultValuePipe,
@@ -16,6 +17,7 @@ import {
   UseGuards,
 } from '@nestjs/common'
 import {
+  ApiResponse,
   ApiBadRequestResponse,
   ApiBearerAuth,
   ApiBody,
@@ -39,6 +41,7 @@ import { CurrentUser } from '#/auth/decorators/current-user.decorator'
 import { FreshAuthGuard } from '#/auth/guards/fresh-auth.guard'
 import { JwtGuard } from '#/auth/guards/jwt.guard'
 import type { RequestUser } from '#/auth/request-user'
+import { UserKeysService } from '#/auth/keys/user-keys.service'
 import { THROTTLE_LIMITS, THROTTLE_TTL } from '#/throttle.config'
 import {
   ApproveAuthorizationDto,
@@ -169,7 +172,10 @@ export class OAuthController {
 @WithoutOwnerScope()
 @Controller('oauth')
 export class OAuthConsentController {
-  constructor(private readonly oauth: OAuthService) {}
+  constructor(
+    @Inject(OAuthService) private readonly oauth: OAuthService,
+    @Inject(UserKeysService) private readonly keys: UserKeysService,
+  ) {}
 
   @Get('authorize')
   // Listed one by one: the OpenAPI generator runs without decorator metadata.
@@ -206,12 +212,20 @@ export class OAuthConsentController {
   @ApiBody({ type: ApproveAuthorizationDto })
   @ApiOkResponse({ type: AuthorizationRedirectDto })
   @ApiBadRequestResponse()
-  approve(
+  @ApiResponse({
+    status: 423,
+    description:
+      'The user has a data key and this session cannot open it: unlock it first.',
+  })
+  async approve(
     @CurrentUser() user: RequestUser,
     @Body() body: ApproveAuthorizationDto,
+    @Req() request: FastifyRequest,
   ): Promise<AuthorizationRedirectDto> {
     const { allowWrite, ...params } = body
-    return this.oauth.approve(user.sub, params, allowWrite)
+    // The connection reads the labels with a copy of the session's key (#748).
+    const dataKey = await this.keys.dataKeyForNewToken(user.sub, request)
+    return this.oauth.approve(user.sub, params, allowWrite, new Date(), dataKey)
   }
 
   @Post('authorize/deny')
