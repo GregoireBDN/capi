@@ -25,11 +25,7 @@ const api = vi.hoisted(() => ({
 vi.mock('#/api', () => api)
 
 const auth = vi.hoisted(() => ({ logout: vi.fn() }))
-const theme = vi.hoisted(() => ({ mode: 'auto', setPreference: vi.fn() }))
 vi.mock('#/lib/auth-context', () => ({ useAuth: () => auth }))
-vi.mock('#/lib/use-theme-preference', () => ({
-  useThemePreference: () => theme,
-}))
 
 /** Synthetic owner and lists only. */
 const USER = {
@@ -43,12 +39,10 @@ const USER = {
 
 const ok = <T,>(data: T, status = 200) =>
   Promise.resolve({ data, response: new Response(null, { status }) })
-const failure = (status: number) =>
-  Promise.resolve({ error: {}, response: new Response(null, { status }) })
 const list = (n: number, extra: object = {}) =>
   Array.from({ length: n }, (_, i) => ({ id: String(i), ...extra }))
 
-/** Matches a link by the start of its name (its state follows it). */
+/** Matches a link by the start of its name. */
 const startsWith = (start: string) => (accessibleName: string) =>
   accessibleName.startsWith(start)
 
@@ -58,7 +52,6 @@ const SECTIONS = [
   ['Catégories', '/categories'],
   ['Règles', '/rules'],
   ['Claude et accès', '/settings/access'],
-  ['Zone dangereuse', '/settings/danger'],
 ] as const
 
 async function renderPage(user: UserDto = USER) {
@@ -75,6 +68,8 @@ async function renderPage(user: UserDto = USER) {
     ...SECTIONS.map(([, path]) => path),
     '/auth',
     '/settings/users',
+    '/settings/appearance',
+    '/settings/install',
   ].map((path) =>
     createRoute({
       getParentRoute: () => rootRoute,
@@ -123,33 +118,28 @@ describe('SettingsPage', () => {
     }
   })
 
-  it('shows each section’s state', async () => {
+  it('puts each setting in its own card under a titled section', async () => {
     await renderPage()
 
-    const link = (name: string) =>
-      screen.getByRole('link', { name: startsWith(name) })
-    expect(link('Compte')).toHaveTextContent('Owner Test')
-    expect(
-      await within(link('Sécurité')).findByText(
-        'Mot de passe, 2 passkeys, 3 sessions',
-      ),
-    ).toBeInTheDocument()
-    // Archived categories are left out.
-    expect(
-      within(link('Catégories')).getByText('24 catégories'),
-    ).toBeInTheDocument()
-    expect(within(link('Règles')).getByText('57 règles')).toBeInTheDocument()
-    expect(
-      within(link('Claude et accès')).getByText('1 accès actif'),
-    ).toBeInTheDocument()
-    expect(link('Zone dangereuse')).toHaveTextContent('Supprimer le compte')
-  })
-
-  it('counts the tokens alone while remote access is off', async () => {
-    api.oAuthConsentControllerGrants.mockImplementation(() => failure(404))
-    await renderPage()
-
-    expect(await screen.findByText('1 accès actif')).toBeInTheDocument()
+    for (const title of [
+      'Moi',
+      'Classement',
+      'Application',
+      'Accès',
+      'Données',
+    ]) {
+      expect(screen.getByRole('region', { name: title })).toBeInTheDocument()
+    }
+    const moi = screen.getByRole('region', { name: 'Moi' })
+    const rows = within(moi).getAllByRole('listitem')
+    expect(rows.map((row) => row.textContent)).toEqual([
+      'Compte',
+      'Sécurité',
+      'Notifications',
+      'Apparence',
+    ])
+    for (const row of rows)
+      expect(row.parentElement?.className).toContain('[&>li]:glass-card')
   })
 
   it('opens a section', async () => {
@@ -165,18 +155,24 @@ describe('SettingsPage', () => {
     expect(router.state.location.pathname).toBe('/settings/security')
   })
 
-  it('has the theme on a phone, applied at once (#714)', async () => {
-    const ue = userEvent.setup()
+  it('opens Apparence from its row, one colour per section', async () => {
     await renderPage()
 
-    const section = screen.getByRole('region', { name: 'Apparence' })
-    // Phones only: the computer has the header's account menu.
-    expect(section).toHaveClass('md:hidden')
-    const choice = within(section).getByRole('radiogroup', {
-      name: 'Apparence',
-    })
-    await ue.click(within(choice).getByRole('radio', { name: 'Sombre' }))
-    expect(theme.setPreference).toHaveBeenCalledWith('dark')
+    const row = screen.getByRole('link', { name: 'Apparence' })
+    expect(row).toHaveAttribute('href', '/settings/appearance')
+    // The install switches have their own screen, not in the list nor in
+    // Apparence; its row shows in a browser tab.
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument()
+    expect(
+      await screen.findByRole('link', { name: 'Installer l’app' }),
+    ).toHaveAttribute('href', '/settings/install')
+    // Every icon of « Moi » takes the same tint.
+    const moi = screen.getByRole('region', { name: 'Moi' })
+    const tints = [...moi.querySelectorAll('a > span[aria-hidden]')].map(
+      (icon) => icon.className,
+    )
+    expect(tints).toHaveLength(4)
+    expect(new Set(tints).size).toBe(1)
   })
 
   it('signs out on a phone after « Se déconnecter ? » (#714)', async () => {
@@ -219,7 +215,6 @@ describe('SettingsPage', () => {
       'Contacts',
       'Claude et accès',
       'Mes données',
-      'Zone dangereuse',
     ]) {
       expect(
         screen.queryByRole('link', { name: startsWith(name) }),
