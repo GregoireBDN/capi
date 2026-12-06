@@ -23,7 +23,6 @@ import type {
   AccountType,
   PositionStatementSource,
 } from '#/database/schema/domain-enums'
-import { parisToday } from '#/investments/days'
 import type {
   PositionLineDto,
   PositionsDto,
@@ -54,6 +53,7 @@ import {
   statementOn,
   valueOn,
 } from './valuation'
+import { parisToday } from '#/common/calendar'
 
 type Db = PostgresJsDatabase<typeof schema>
 

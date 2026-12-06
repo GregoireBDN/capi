@@ -59,16 +59,14 @@ import {
   addDays,
   addMonths,
   daysInMonth,
-  todayInParis,
-} from '#/recurring/dates'
+  parisMonth,
+  parisToday,
+  shiftMonth as shiftParisMonth,
+} from '#/common/calendar'
 import { LinkedService } from '#/owed/linked/linked.service'
 import { sharedClaimsTable } from '#/owed/linked/linked.schema'
 import { OwedService } from '#/owed/owed.service'
 import { SharedBudgetsService } from '#/shared-budgets/shared-budgets.service'
-import {
-  currentParisMonth,
-  shiftMonth as shiftParisMonth,
-} from '#/budgets/months'
 import { RecurringService } from '#/recurring/recurring.service'
 import { AccountsService } from '#/accounts/accounts.service'
 import { EnvelopesService } from '#/envelopes/envelopes.service'
@@ -880,7 +878,7 @@ export async function generateDemoData(
   db: DemoDb,
   options: DemoOptions = {},
 ): Promise<DemoResult> {
-  const today = options.today ?? todayInParis()
+  const today = options.today ?? parisToday()
   const dataUntil = addDays(today, -DATA_LAG_DAYS)
   const firstMonth = addMonths(monthStart(dataUntil), -DEMO_MONTHS)
   const monthList: string[] = []
@@ -1787,7 +1785,10 @@ export async function generateDemoData(
   // whose bank row is proposed (« Relier »). Information only.
   const payslips = new PayslipsService({ db } as never)
   const salaries = await db
-    .select({ id: transactionsTable.id, bookingDate: transactionsTable.bookingDate })
+    .select({
+      id: transactionsTable.id,
+      bookingDate: transactionsTable.bookingDate,
+    })
     .from(transactionsTable)
     .where(sql`${transactionsTable.rawLabel} = 'VIR SEPA SALAIRE ACME'`)
     .orderBy(transactionsTable.bookingDate)
@@ -2437,7 +2438,7 @@ export async function seedDemoSharedBudget(
   friendId: string,
 ): Promise<void> {
   const shared = new SharedBudgetsService({ db } as never)
-  const current = currentParisMonth()
+  const current = parisMonth()
   const from = shiftParisMonth(current, -2)
   const months = [from, shiftParisMonth(current, -1), current]
   const lines = [

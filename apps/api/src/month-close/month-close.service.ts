@@ -20,7 +20,6 @@ import { AccountsService, isImportedAccount } from '#/accounts/accounts.service'
 import { BudgetsService } from '#/budgets/budgets.service'
 import type { BudgetMonthDto } from '#/budgets/dto/budget.dto'
 import { dataUntilByAccount } from '#/coverage/coverage'
-import { currentMonth, monthEnd, shiftMonth } from '#/dashboard/calendar'
 import { DashboardService } from '#/dashboard/dashboard.service'
 import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
@@ -32,7 +31,6 @@ import {
   transactionLinesView,
   transactionsTable,
 } from '#/database/schema'
-import { daysBetween } from '#/investments/days'
 import { RecurringService } from '#/recurring/recurring.service'
 import { EnvelopesService } from '#/envelopes/envelopes.service'
 import { SavingsService } from '#/savings/savings.service'
@@ -52,6 +50,12 @@ import {
 import { monthClosesTable, type SelectMonthClose } from './month-close.schema'
 import { REPORT_VERSION, upgradeReport } from './report-version'
 import { storedContinuityGaps, type StoredRow } from './stored-continuity'
+import {
+  daysBetween,
+  monthEnd,
+  parisMonth,
+  shiftMonth,
+} from '#/common/calendar'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -289,7 +293,7 @@ export class MonthCloseService {
       month,
       nextMonth: shiftMonth(month, 1),
       period: review.period,
-      closable: month < currentMonth(now),
+      closable: month < parisMonth(now),
       status: closed ? 'closed' : 'open',
       closedAt: closed ? row.closedAt!.toISOString() : null,
       notes,
@@ -391,7 +395,7 @@ export class MonthCloseService {
     dto: CloseMonthDto,
     { now = new Date() }: { now?: Date } = {},
   ): Promise<MonthCloseDto> {
-    if (month >= currentMonth(now)) {
+    if (month >= parisMonth(now)) {
       throw new BadRequestException(
         'Le mois n’est pas terminé : il ne peut pas encore être clôturé.',
       )

@@ -16,10 +16,10 @@ import {
   transactionsTable,
 } from '#/database/schema'
 import { normalizeLabel } from '#/imports/normalize/label'
-import { addMonths } from '#/recurring/dates'
 import { RecurringService } from '#/recurring/recurring.service'
 import { ForecastService } from './forecast.service'
 import { bankRows } from '#/transactions/testing/bank-rows'
+import { addMonths } from '#/common/calendar'
 
 /**
  * Integration checks against the migrated test database. Each test runs in a

@@ -1,6 +1,5 @@
 import { applyDecorators } from '@nestjs/common'
 import { MonthPeriodDto } from '#/coverage/dto/period.dto'
-import { MONTH_PATTERN } from '#/dashboard/calendar'
 import { MonthFlowDto } from '#/dashboard/dto/dashboard.dto'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
@@ -17,6 +16,7 @@ import {
   InvestmentAccountSummaryDto,
   InvestmentsTotalsDto,
 } from '#/investments/dto/snapshot.dto'
+import { MONTH_PATTERN } from '#/common/calendar'
 
 export const SAVINGS_MONTHS_DEFAULT = 12
 export const SAVINGS_MONTHS_MAX = 60

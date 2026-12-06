@@ -42,8 +42,6 @@ import {
   UNBUDGETED_TOP_COUNT,
   type UpsertBudgetDto,
 } from './dto/budget.dto'
-import { parisToday } from '#/investments/days'
-import { monthEnd } from '#/dashboard/calendar'
 import { monthlyEquivalentCents } from '#/recurring/detect'
 import type { MonthPeriod } from '#/coverage/period'
 import {
@@ -52,8 +50,14 @@ import {
   type IncomeCredit,
   incomeLineStatus,
 } from './income'
-import { firstDay, monthRange, shiftMonth } from './months'
 import { envelopePaid, type EnvelopePaidRow } from '#/envelopes/paid'
+import {
+  monthEnd,
+  monthStart,
+  monthsUntil,
+  parisToday,
+  shiftMonth,
+} from '#/common/calendar'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -204,7 +208,11 @@ export class BudgetsService {
         this.income(executor, month, month),
         this.incomeCredits(executor),
         this.prepaid(executor, month),
-        envelopePaid(executor, firstDay(month), firstDay(shiftMonth(month, 1))),
+        envelopePaid(
+          executor,
+          monthStart(month),
+          monthStart(shiftMonth(month, 1)),
+        ),
       ])
     const paidBy = envelopePaidByCategory(paid)
     const inEffect = targetsInEffect(rows, month)
@@ -359,13 +367,17 @@ export class BudgetsService {
         .where(
           and(
             eq(t.kind, 'expense'),
-            gte(t.bookingDate, firstDay(month)),
-            lt(t.bookingDate, firstDay(shiftMonth(month, 1))),
+            gte(t.bookingDate, monthStart(month)),
+            lt(t.bookingDate, monthStart(shiftMonth(month, 1))),
           ),
         )
         .groupBy(t.categoryId),
       this.categories(executor),
-      envelopePaid(executor, firstDay(month), firstDay(shiftMonth(month, 1))),
+      envelopePaid(
+        executor,
+        monthStart(month),
+        monthStart(shiftMonth(month, 1)),
+      ),
     ])
     const spentBy = new Map(spending.map((row) => [row.categoryId, row]))
     const paidBy = envelopePaidByCategory(paid)
@@ -418,7 +430,7 @@ export class BudgetsService {
     count: number,
     executor: Executor = this.db,
   ): Promise<BudgetHistoryDto> {
-    const months = monthRange(last, count)
+    const months = monthsUntil(last, count)
     const [rows, spending, categories, income] = await Promise.all([
       this.budgetRows(executor, last),
       this.spending(executor, months[0], last),
@@ -548,9 +560,9 @@ export class BudgetsService {
     count: number,
     executor: Executor = this.db,
   ): Promise<BudgetSuggestionsDto> {
-    const months = monthRange(shiftMonth(month, -1), count)
-    const start = firstDay(months[0])
-    const next = firstDay(month)
+    const months = monthsUntil(shiftMonth(month, -1), count)
+    const start = monthStart(months[0])
+    const next = monthStart(month)
     const [rows, spending, categories, withData] = await Promise.all([
       this.budgetRows(executor, month),
       this.spending(executor, months[0], months.at(-1)!),
@@ -629,7 +641,7 @@ export class BudgetsService {
           'Planned income is not followed during the month',
         )
       }
-      const start = firstDay(effectiveFrom)
+      const start = monthStart(effectiveFrom)
       let note = dto.note
       // Income has no envelope.
       let tracked = kind === 'income' ? false : dto.tracked
@@ -682,7 +694,7 @@ export class BudgetsService {
    */
   remove(categoryId: string, from: string): Promise<void> {
     return this.db.transaction(async (tx) => {
-      const start = firstDay(from)
+      const start = monthStart(from)
       const rows = await tx
         .select(budgetColumns)
         .from(budgetsTable)
@@ -820,8 +832,8 @@ export class BudgetsService {
       .where(
         and(
           eq(t.kind, 'income'),
-          gte(t.bookingDate, firstDay(first)),
-          lt(t.bookingDate, firstDay(shiftMonth(last, 1))),
+          gte(t.bookingDate, monthStart(first)),
+          lt(t.bookingDate, monthStart(shiftMonth(last, 1))),
         ),
       )
       .groupBy(month, t.categoryId)
@@ -857,7 +869,7 @@ export class BudgetsService {
     return executor
       .select(budgetColumns)
       .from(budgetsTable)
-      .where(lte(budgetsTable.effectiveFrom, firstDay(last)))
+      .where(lte(budgetsTable.effectiveFrom, monthStart(last)))
   }
 
   /** Spending per month and category (null = uncategorized), `first`–`last`. */
@@ -884,8 +896,8 @@ export class BudgetsService {
       .where(
         and(
           eq(t.kind, 'expense'),
-          gte(t.bookingDate, firstDay(first)),
-          lt(t.bookingDate, firstDay(shiftMonth(last, 1))),
+          gte(t.bookingDate, monthStart(first)),
+          lt(t.bookingDate, monthStart(shiftMonth(last, 1))),
         ),
       )
       .groupBy(month, t.categoryId)
@@ -916,8 +928,8 @@ export class BudgetsService {
       .where(
         and(
           eq(t.kind, 'expense'),
-          gte(t.bookingDate, firstDay(month)),
-          lt(t.bookingDate, firstDay(shiftMonth(month, 1))),
+          gte(t.bookingDate, monthStart(month)),
+          lt(t.bookingDate, monthStart(shiftMonth(month, 1))),
         ),
       )
       .groupBy(

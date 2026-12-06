@@ -1,12 +1,11 @@
-import { addDays } from '#/imports/dedupe/calendar-date'
 import type { AssetMapping } from '#/imports/crypto/crypto-import.types'
 import {
   computeHoldings,
   type HoldingMovement,
 } from '#/imports/crypto/holdings'
-import { parisToday } from '#/investments/days'
 import type { PricePoint } from '../price-provider'
 import { valuateHoldings } from '../valuation'
+import { addDays, parisToday } from '#/common/calendar'
 
 /**
  * Pure helpers of the daily close (#366): Europe/Paris day boundaries, the

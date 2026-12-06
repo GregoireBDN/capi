@@ -20,8 +20,8 @@ import {
   type CategoryIcon,
 } from '#/categories/category-icons'
 import { PERIOD_STATUSES, type PeriodStatus } from '#/coverage/period'
-import { MONTH_PATTERN } from '#/budgets/months'
 import { SHARED_LINE_NAME_MAX } from './shared-budgets.schema'
+import { MONTH_PATTERN } from '#/common/calendar'
 
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value

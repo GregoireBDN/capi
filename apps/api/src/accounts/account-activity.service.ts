@@ -5,7 +5,6 @@ import {
 } from '@nestjs/common'
 import { and, asc, eq, gte, isNotNull, lte, max, sql } from 'drizzle-orm'
 import { dataUntil, resolvePeriod } from '#/coverage/coverage'
-import { monthEnd, shiftMonth } from '#/dashboard/calendar'
 import { DatabaseService } from '#/database/database.service'
 import {
   accountsTable,
@@ -15,7 +14,6 @@ import {
   importsTable,
   transactionsTable,
 } from '#/database/schema'
-import { parisToday } from '#/investments/days'
 import { storedContinuityGaps } from '#/month-close/stored-continuity'
 import { isTransactionalAccount } from './accounts.service'
 import { balanceHistory } from './balance-history'
@@ -23,6 +21,7 @@ import type {
   AccountMonthFlowsDto,
   BalanceHistoryDto,
 } from './dto/account-activity.dto'
+import { monthEnd, parisToday, shiftMonth } from '#/common/calendar'
 
 /** Months shown by the balance history, the last one included. */
 export const BALANCE_HISTORY_MONTHS = 12

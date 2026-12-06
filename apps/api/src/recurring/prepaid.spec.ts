@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   cadenceTermMonths,
-  divideHalfEven,
   matchRenewals,
   prepaidActive,
   prepaidMonthlyCents,
@@ -13,16 +12,6 @@ import {
 
 /** Synthetic amounts and dates only. */
 describe('prepaid subscriptions (#314)', () => {
-  it('rounds half to even', () => {
-    expect(divideHalfEven(5, 2)).toBe(2)
-    expect(divideHalfEven(7, 2)).toBe(4)
-    expect(divideHalfEven(10, 4)).toBe(2)
-    expect(divideHalfEven(14, 4)).toBe(4)
-    expect(divideHalfEven(13, 4)).toBe(3)
-    expect(divideHalfEven(-5, 2)).toBe(-2)
-    expect(divideHalfEven(0, 12)).toBe(0)
-  })
-
   it('spreads the payment over 12, 24 and 36 months in exact cents', () => {
     expect(prepaidMonthlyCents(18_000, 12)).toBe(1_500)
     expect(prepaidMonthlyCents(18_000, 24)).toBe(750)

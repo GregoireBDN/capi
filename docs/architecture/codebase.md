@@ -76,6 +76,8 @@ Standard NestJS module structure: each domain has a `*.module.ts`, `*.controller
 
 **Health**: `HealthModule` exposes `GET /api/health` (Terminus), checking the database and, when SMTP is configured, SMTP. The production healthchecks and the deploy script rely on it.
 
+**Calendar** (#813): Europe/Paris « today » and « this month » and every day or month arithmetic on `YYYY-MM-DD` / `YYYY-MM` strings come from `common/calendar.ts` only (`parisToday`, `parisMonth`, `addDays`, a signed `daysBetween` and `absoluteDaysBetween`, `shiftMonth`, `monthEnd`…); integer division half to even is `common/decimal.ts` (`divideHalfEven` for bigint, `divideIntHalfEven` for number).
+
 **Path alias**: `#/*` resolves to `./src/*` in both the API and web apps.
 
 ### Web architecture (TanStack Start)

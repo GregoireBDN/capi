@@ -14,7 +14,6 @@ import {
   resolvePeriod,
 } from '#/coverage/coverage'
 import { DatabaseService } from '#/database/database.service'
-import { daysBetween, parisToday } from '#/investments/days'
 import {
   BALANCE_ONLY_STALE_AFTER_DAYS,
   STALE_AFTER_DAYS,
@@ -25,7 +24,6 @@ import {
   monthBounds,
   TransactionsService,
 } from '#/transactions/transactions.service'
-import { currentMonth, monthEnd, monthsUntil, shiftMonth } from './calendar'
 import type {
   DashboardAccountDto,
   DashboardHistoryDto,
@@ -39,6 +37,14 @@ import {
   type ReviewCategoryDto,
   type ReviewMissingAccountDto,
 } from './dto/review.dto'
+import {
+  daysBetween,
+  monthEnd,
+  monthsUntil,
+  parisMonth,
+  parisToday,
+  shiftMonth,
+} from '#/common/calendar'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -99,7 +105,7 @@ export class DashboardService {
       executor = this.db,
     }: { now?: Date; executor?: Executor } = {},
   ): Promise<DashboardOverviewDto> {
-    const lastMonthEnd = monthEnd(shiftMonth(currentMonth(now), -1))
+    const lastMonthEnd = monthEnd(shiftMonth(parisMonth(now), -1))
     const period = await resolvePeriod(executor, month, { now })
     const [
       accounts,
@@ -201,7 +207,7 @@ export class DashboardService {
       executor = this.db,
     }: { now?: Date; executor?: Executor } = {},
   ): Promise<DashboardHistoryDto> {
-    const months = monthsUntil(currentMonth(now), count)
+    const months = monthsUntil(parisMonth(now), count)
     const [flows, monthEnds] = await Promise.all([
       this.monthlyFlows(months, executor),
       Promise.all(
@@ -252,12 +258,12 @@ export class DashboardService {
       executor = this.db,
     }: { now?: Date; executor?: Executor } = {},
   ): Promise<MonthReviewDto> {
-    const defaultMonth = currentMonth(now)
+    const defaultMonth = parisMonth(now)
     const shown = month ?? defaultMonth
     const today = parisToday(now)
     // The current month (#321) is read so far: its net worth as of today.
-    const current = shown === currentMonth(now)
-    const open = shown >= currentMonth(now)
+    const current = shown === parisMonth(now)
+    const open = shown >= parisMonth(now)
     const end = monthEnd(shown)
     const netWorthDate = open && today < end ? today : end
     const previousEnd = monthEnd(shiftMonth(shown, -1))

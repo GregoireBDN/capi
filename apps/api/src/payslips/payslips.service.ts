@@ -29,7 +29,6 @@ import {
   type SelectPayslip,
 } from '#/database/schema'
 import { encryptedColumnName } from '#/database/schema/encrypted'
-import { currentParisMonth } from '#/budgets/months'
 import { isPdf, PdfReadError, readPdfText } from '#/imports/pdf/pdf-text'
 import {
   type CreatePayslipDto,
@@ -52,6 +51,7 @@ import {
   PayslipPdfFormatError,
 } from './pdf/payslip-pdf.parser'
 import { PAYSLIP_EMPLOYER_MAX } from './payslips.schema'
+import { parisMonth } from '#/common/calendar'
 
 /** Start of the 400 message for a PDF no payslip reader knows (#792). */
 export const UNRECOGNISED_PAYSLIP_MESSAGE = 'Unrecognised payslip format'
@@ -97,7 +97,7 @@ export class PayslipsService {
         .from(p)
         .orderBy(desc(sql`left(${p.payMonth}, 4)`))
     ).map((row) => Number(row.year))
-    const shown = year ?? years[0] ?? Number(currentParisMonth().slice(0, 4))
+    const shown = year ?? years[0] ?? Number(parisMonth().slice(0, 4))
     const rows =
       shown === null
         ? []
@@ -107,7 +107,12 @@ export class PayslipsService {
             .where(like(p.payMonth, `${shown}-%`))
             .orderBy(desc(p.payMonth), asc(p.paidOn))
     const payslips = await Promise.all(rows.map((row) => this.toDto(row)))
-    const totals = { grossCents: 0, netTaxableCents: 0, netPaidCents: 0, incomeTaxCents: 0 }
+    const totals = {
+      grossCents: 0,
+      netTaxableCents: 0,
+      netPaidCents: 0,
+      incomeTaxCents: 0,
+    }
     for (const row of rows) {
       totals.grossCents += row.grossCents
       totals.netTaxableCents += row.netTaxableCents
@@ -131,7 +136,7 @@ export class PayslipsService {
    * what reached the bank under that category.
    */
   private async salary(year: number | null) {
-    const today = currentParisMonth()
+    const today = parisMonth()
     const [category] = await this.db
       .select({ id: categoriesTable.id })
       .from(categoriesTable)
@@ -222,7 +227,10 @@ export class PayslipsService {
   /** What creating would do; writes nothing. */
   async preview(input: PayslipInputDto): Promise<PayslipPreviewDto> {
     this.checkAmounts(input)
-    const existing = await this.sameEmployerMonth(input.employer, input.payMonth)
+    const existing = await this.sameEmployerMonth(
+      input.employer,
+      input.payMonth,
+    )
     const warnings: PayslipWarning[] = []
     if (input.netBeforeTaxCents - input.incomeTaxCents !== input.netPaidCents) {
       warnings.push('net_does_not_add_up')
@@ -241,7 +249,10 @@ export class PayslipsService {
     return {
       existingId: existing?.id ?? null,
       warnings,
-      proposedTransaction: await this.proposal(input.netPaidCents, input.paidOn),
+      proposedTransaction: await this.proposal(
+        input.netPaidCents,
+        input.paidOn,
+      ),
     }
   }
 
@@ -329,7 +340,9 @@ export class PayslipsService {
       throw new ConflictException('A payslip of this employer and month exists')
     }
     let transactionId =
-      dto.transactionId === undefined ? current.transactionId : dto.transactionId
+      dto.transactionId === undefined
+        ? current.transactionId
+        : dto.transactionId
     if (dto.transactionId) {
       await this.checkLink(dto.transactionId, next.netPaidCents)
     } else if (
@@ -393,7 +406,9 @@ export class PayslipsService {
       throw new BadRequestException('netPaidCents cannot exceed grossCents')
     }
     if (input.netBeforeTaxCents > input.grossCents) {
-      throw new BadRequestException('netBeforeTaxCents cannot exceed grossCents')
+      throw new BadRequestException(
+        'netBeforeTaxCents cannot exceed grossCents',
+      )
     }
     if (input.incomeTaxCents > input.netBeforeTaxCents) {
       throw new BadRequestException(

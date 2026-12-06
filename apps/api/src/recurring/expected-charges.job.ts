@@ -8,8 +8,8 @@ import { asc, eq } from 'drizzle-orm'
 import { msUntilNextClose } from '#/crypto/daily-close/daily-values'
 import { DatabaseService, outsideOwnerScope } from '#/database/database.service'
 import { usersTable } from '#/database/schema'
-import { todayInParis } from './dates'
 import { RecurringService } from './recurring.service'
+import { parisToday } from '#/common/calendar'
 
 /** The run starts this many minutes after midnight, Europe/Paris. */
 export const EXPECTED_CHARGES_MINUTES_AFTER_MIDNIGHT = 10
@@ -49,7 +49,7 @@ export class ExpectedChargesJob implements OnModuleDestroy {
   /** One run over every owner; returns how many charges were created. */
   run(now: Date = new Date()): Promise<number> {
     return outsideOwnerScope(async () => {
-      const today = todayInParis(now)
+      const today = parisToday(now)
       const owners = await this.database.db
         .select({ id: usersTable.id })
         .from(usersTable)

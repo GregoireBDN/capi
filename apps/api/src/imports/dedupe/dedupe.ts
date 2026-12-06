@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { daysBetween, toEpochDay } from './calendar-date'
+import { absoluteDaysBetween, toEpochDay } from '#/common/calendar'
 
 /**
  * Deduplication of imported rows against the transactions already stored for
@@ -183,7 +183,7 @@ export function classifyRows(
     const rowTokens = significantTokens(row.rawLabel)
     existing.forEach((tx, j) => {
       if (used.has(j) || tx.amountCents !== row.amountCents) return
-      const dayDiff = daysBetween(row.bookingDate, tx.bookingDate)
+      const dayDiff = absoluteDaysBetween(row.bookingDate, tx.bookingDate)
       if (dayDiff > tolerance) return
       const sameMerchant =
         row.merchantKey !== null && row.merchantKey === tx.merchantKey

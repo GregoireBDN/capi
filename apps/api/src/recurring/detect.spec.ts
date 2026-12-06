@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, addMonths } from './dates'
 import {
   type DetectedSeries,
   detectRecurring,
@@ -9,6 +8,7 @@ import {
   seriesMerchantKey,
   yearlyCostCents,
 } from './detect'
+import { addDays, addMonths } from '#/common/calendar'
 
 /** Synthetic labels and amounts only. */
 

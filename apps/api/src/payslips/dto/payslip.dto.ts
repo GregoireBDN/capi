@@ -13,9 +13,9 @@ import {
   MinLength,
   ValidateIf,
 } from 'class-validator'
-import { MONTH_PATTERN } from '#/dashboard/calendar'
 import { CalendarDate } from '#/investments/calendar-date'
 import { PAYSLIP_EMPLOYER_MAX } from '../payslips.schema'
+import { MONTH_PATTERN } from '#/common/calendar'
 
 /** Highest amount on a payslip: 1 000 000 €. */
 export const PAYSLIP_AMOUNT_MAX_CENTS = 100_000_000
@@ -81,7 +81,11 @@ export class PayslipInputDto {
   @Amount(0)
   netTaxableCents!: number
 
-  @ApiProperty({ type: String, format: 'date', description: 'Day it was paid.' })
+  @ApiProperty({
+    type: String,
+    format: 'date',
+    description: 'Day it was paid.',
+  })
   @CalendarDate()
   paidOn!: string
 }
@@ -191,7 +195,10 @@ export class PayslipBankRowDto {
   @ApiProperty({ type: 'integer' })
   amountCents!: number
 
-  @ApiProperty({ type: String, description: 'The merchant, else the bank label.' })
+  @ApiProperty({
+    type: String,
+    description: 'The merchant, else the bank label.',
+  })
   label!: string
 
   @ApiProperty({ type: String, format: 'uuid', nullable: true })

@@ -5,12 +5,6 @@ import { AccountsService } from '#/accounts/accounts.service'
 import { resolvePeriod } from '#/coverage/coverage'
 import { monthPeriod } from '#/coverage/period'
 import { savingsRate } from '#/dashboard/dashboard.service'
-import {
-  currentMonth,
-  monthEnd,
-  monthsUntil,
-  shiftMonth,
-} from '#/dashboard/calendar'
 import type { MonthFlowDto } from '#/dashboard/dto/dashboard.dto'
 import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
@@ -21,7 +15,6 @@ import {
   transactionLinesView,
   transactionsTable,
 } from '#/database/schema'
-import { parisToday } from '#/investments/days'
 import { InvestmentsService } from '#/investments/investments.service'
 import { monthBounds } from '#/transactions/transactions.service'
 import {
@@ -34,6 +27,13 @@ import {
 } from './dto/savings.dto'
 import { MOVED_CATEGORIES, savingsAccountsHaveRows } from './moved'
 import { averageOver, type MonthFigures } from './savings-math'
+import {
+  monthEnd,
+  monthsUntil,
+  parisMonth,
+  parisToday,
+  shiftMonth,
+} from '#/common/calendar'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -95,7 +95,7 @@ export class SavingsService {
       month,
     }: { now?: Date; executor?: Executor; month?: string } = {},
   ): Promise<SavingsOverviewDto> {
-    const current = currentMonth(now)
+    const current = parisMonth(now)
     const today = parisToday(now)
     // The month of the headline figures (asked for, else the current one
     // when it has data, else the month the data stops in), compared like
@@ -198,7 +198,7 @@ export class SavingsService {
     now: Date,
     executor: Executor = this.db,
   ): Promise<number | null> {
-    const current = currentMonth(now)
+    const current = parisMonth(now)
     const [figures, firstDataMonth] = await Promise.all([
       this.monthlyFigures(
         monthsUntil(shiftMonth(current, -1), PROJECTION_WINDOW),

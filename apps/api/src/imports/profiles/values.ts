@@ -1,5 +1,6 @@
 import { formatDecimal, parseDecimal } from '#/common/decimal'
 import type { DateFormat, DecimalSeparator } from './profile.types'
+import { daysInMonth } from '#/common/calendar'
 
 /**
  * Cell parsers of the CSV profiles (#431). Amounts go straight from text to
@@ -156,14 +157,6 @@ const DATE_PATTERNS: Record<
     day: 2,
     year: 3,
   },
-}
-
-function daysInMonth(year: number, month: number): number {
-  if (month === 2) {
-    const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0
-    return leap ? 29 : 28
-  }
-  return [4, 6, 9, 11].includes(month) ? 30 : 31
 }
 
 function pad2(n: number): string {

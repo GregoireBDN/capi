@@ -1,5 +1,5 @@
 import type { BudgetStatus } from './dto/budget.dto'
-import { firstDay } from './months'
+import { monthStart } from '#/common/calendar'
 
 /**
  * Pure budget arithmetic, in integer cents: no floats until the rounded
@@ -52,7 +52,7 @@ export function targetsInEffect(
   rows: readonly BudgetRow[],
   month: string,
 ): Map<string, BudgetRow & { monthlyTargetCents: number }> {
-  const start = firstDay(month)
+  const start = monthStart(month)
   const latest = new Map<string, BudgetRow>()
   for (const row of rows) {
     if (row.effectiveFrom > start) continue

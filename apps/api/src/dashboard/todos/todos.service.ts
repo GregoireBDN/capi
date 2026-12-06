@@ -2,13 +2,12 @@ import { Injectable } from '@nestjs/common'
 import { isImportedAccount } from '#/accounts/accounts.service'
 import { coverageSummary } from '#/coverage/coverage'
 import { DatabaseService } from '#/database/database.service'
-import { parisToday } from '#/investments/days'
 import { OwedService } from '#/owed/owed.service'
 import { RecurringService } from '#/recurring/recurring.service'
-import { currentMonth, shiftMonth } from '../calendar'
 import { DashboardService } from '../dashboard.service'
 import { buildTodos, type Todo } from './todos'
 import type { TodosDto } from './todos.dto'
+import { parisMonth, parisToday, shiftMonth } from '#/common/calendar'
 
 /**
  * Gathers what « À faire » reads (#532): the reads the dashboard made one by
@@ -32,7 +31,7 @@ export class TodosService {
     now: Date = new Date(),
   ): Promise<{ today: string; todos: Todo[] }> {
     const today = parisToday(now)
-    const previousMonth = shiftMonth(currentMonth(now), -1)
+    const previousMonth = shiftMonth(parisMonth(now), -1)
     const [overview, previous, coverage, repayments, recurring] =
       await Promise.all([
         this.dashboard.overview(undefined, { now }),

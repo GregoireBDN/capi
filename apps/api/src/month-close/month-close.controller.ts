@@ -21,7 +21,6 @@ import {
 } from '@nestjs/swagger'
 import { TokenAccess } from '#/auth/access-tokens/token-access.decorator'
 import { JwtGuard } from '#/auth/guards/jwt.guard'
-import { MONTH_PATTERN } from '#/dashboard/calendar'
 import {
   CloseMonthDto,
   MonthCloseDto,
@@ -30,6 +29,7 @@ import {
   UpdateMonthCloseDto,
 } from './dto/month-close.dto'
 import { MonthCloseService } from './month-close.service'
+import { MONTH_PATTERN } from '#/common/calendar'
 
 const MONTH_PARAM = {
   name: 'month',

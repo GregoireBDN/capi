@@ -1,4 +1,4 @@
-import { daysBetween } from '#/imports/dedupe/calendar-date'
+import { absoluteDaysBetween } from '#/common/calendar'
 
 /** Days apart the two sides of a transfer may be booked (#296). */
 export const TRANSFER_MATCH_TOLERANCE_DAYS = 3
@@ -60,7 +60,7 @@ export function matchTransfers(
       ) {
         continue
       }
-      const distance = daysBetween(row.bookingDate, other.bookingDate)
+      const distance = absoluteDaysBetween(row.bookingDate, other.bookingDate)
       if (distance > toleranceDays) continue
       if (distance < bestDistance) {
         best = other

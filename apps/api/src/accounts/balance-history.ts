@@ -1,3 +1,4 @@
+import { addDays } from '#/common/calendar'
 import { endOfDayBalance } from '#/imports/dedupe/continuity'
 
 /** A stored transaction of one cash account, with its bank values. */
@@ -18,15 +19,6 @@ export interface HistorySnapshot {
 export interface BalancePoint {
   date: string
   balanceCents: number
-}
-
-const DAY_MS = 86_400_000
-
-function addDays(day: string, days: number): string {
-  const [year, month, date] = day.split('-').map(Number)
-  return new Date(Date.UTC(year, month - 1, date) + days * DAY_MS)
-    .toISOString()
-    .slice(0, 10)
 }
 
 /**

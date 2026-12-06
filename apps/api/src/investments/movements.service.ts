@@ -33,13 +33,12 @@ import {
 import type { AccountType } from '#/database/schema/domain-enums'
 import { FIAT_TICKERS } from '#/imports/crypto/assets'
 import { CRYPTO_TRANSFER_KINDS } from '#/imports/crypto/movement-links'
-import { addDays } from '#/imports/dedupe/calendar-date'
-import { parisToday } from './days'
 import type {
   InvestmentMovementDto,
   InvestmentMovementsDto,
   MovementAccountDto,
 } from './dto/movements.dto'
+import { addDays, parisToday } from '#/common/calendar'
 
 /** Most movements one listing returns. */
 export const MOVEMENTS_MAX = 500

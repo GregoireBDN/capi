@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { IsOptional, Matches } from 'class-validator'
-import { MONTH_PATTERN } from '#/dashboard/calendar'
+import { MONTH_PATTERN } from '#/common/calendar'
 
 /**
  * The checks (#427). `envelopes` (envelopes vs balances) comes with M13,
