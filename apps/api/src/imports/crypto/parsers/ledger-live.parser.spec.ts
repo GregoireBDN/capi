@@ -127,4 +127,19 @@ describe('txHashDigest', () => {
     expect(txHashDigest('abc')).toBeNull()
     expect(txHashDigest('not a hash at all, really')).toBeNull()
   })
+
+  it('never keeps a key-shaped cell as the wallet name (#860)', () => {
+    const parsed = parseLedgerLiveCsv(
+      [
+        LEDGER_LIVE_HEADER,
+        // Header's field count, but a field lost and one gained: shifted.
+        `2025-03-01T10:00:00.000Z,Confirmed,BTC,IN,1,0,${fakeHash(1)},xpub6Synthetic0Key0Never0Real,EUR,EUR,1,1`,
+        `2025-03-02T10:00:00.000Z,Confirmed,BTC,IN,1,0,${fakeHash(2)},Bitcoin 1,x,EUR,1,1`,
+      ].join('\r\n'),
+    )
+    expect(parsed.issues).toEqual([
+      { lineNumber: 2, message: 'Ligne illisible' },
+    ])
+    expect(parsed.movements.map((m) => m.wallet)).toEqual(['Bitcoin 1'])
+  })
 })
