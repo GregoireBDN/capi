@@ -111,6 +111,10 @@ describe('BudgetsController (HTTP)', () => {
       ['month=2026-13'],
       ['month=2026-1'],
       ['month=2026-01-01'],
+      // Years out of 1900–2100 (#861): year 0 reached Postgres, a 500.
+      ['month=0000-01'],
+      ['month=1899-12'],
+      ['month=2101-01'],
       ['x=1'],
     ])('rejects %s', async (query) => {
       const response = await request('GET', `/budgets?${query}`)
@@ -233,6 +237,9 @@ describe('BudgetsController (HTTP)', () => {
       [{ monthlyTargetCents: 100, effectiveFrom: '2026-11-01' }],
       [{ monthlyTargetCents: 100, note: 'x'.repeat(501) }],
       [{ monthlyTargetCents: 100, kind: 'expense' }],
+      [{ monthlyTargetCents: 100, effectiveFrom: '0000-01' }],
+      // Optional, never null (#861): null reached the NOT NULL column.
+      [{ monthlyTargetCents: 100, tracked: null }],
     ])('rejects %j', async (body) => {
       const response = await request('PUT', `/budgets/${CATEGORY_ID}`, body)
       expect(response.statusCode).toBe(400)

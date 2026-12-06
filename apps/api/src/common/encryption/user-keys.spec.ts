@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import {
   formatRecoveryKey,
   newDataKey,
+  openForToken,
+  wrapForToken,
   newKeyPair,
   newRecoveryKey,
   newSalt,
@@ -81,5 +83,23 @@ describe('user keys (#745)', () => {
     const pair = newKeyPair()
     expect(Buffer.from(pair.publicKey, 'base64url')).toHaveLength(32)
     expect(pair.privateKey.length).toBeGreaterThan(32)
+  })
+})
+
+describe('token copies of the data key (#748)', () => {
+  const token = `fin_pat_${'t'.repeat(43)}`
+
+  it('opens with its own token and user only', () => {
+    const dataKey = newDataKey()
+    const stored = wrapForToken(dataKey, token, 'user-1')
+    expect(stored).toMatch(/^[A-Za-z0-9_-]+\.uk:v1:/)
+    expect(stored).not.toContain(token)
+    expect(openForToken(stored, token, 'user-1')?.equals(dataKey)).toBe(true)
+    expect(
+      openForToken(stored, `fin_pat_${'u'.repeat(43)}`, 'user-1'),
+    ).toBeNull()
+    expect(openForToken(stored, token, 'user-2')).toBeNull()
+    expect(openForToken(null, token, 'user-1')).toBeNull()
+    expect(openForToken(stored, undefined, 'user-1')).toBeNull()
   })
 })

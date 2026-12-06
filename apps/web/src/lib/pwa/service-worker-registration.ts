@@ -17,6 +17,7 @@
  * registration: a page claimed after it loaded must still reload for a later
  * version, and a page already current never reloads.
  */
+import { trustedScriptURL } from '#/lib/trusted-types'
 import { GET_VERSION, SKIP_WAITING, readVersionReply } from '#/sw/messages'
 
 /** Replaced at build time (`plugins/service-worker.ts`). */
@@ -146,9 +147,12 @@ export async function registerServiceWorker({
     })
   })
 
-  const registration = await container.register(SERVICE_WORKER_URL, {
-    scope: '/',
-  })
+  const registration = await container.register(
+    trustedScriptURL(SERVICE_WORKER_URL),
+    {
+      scope: '/',
+    },
+  )
 
   const activate = () => {
     clicked = true

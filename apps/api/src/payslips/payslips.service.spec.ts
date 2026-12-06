@@ -12,6 +12,7 @@ import {
   accountsTable,
   budgetsTable,
   categoriesTable,
+  payslipLinesTable,
   payslipsTable,
   transactionsTable,
   type InsertPayslip,
@@ -327,7 +328,7 @@ describe.skipIf(!process.env.DATABASE_URL)('payslips (#791)', () => {
       })
     })
 
-    it('gives every month a salary, 0 when none, and says where it differs', async () => {
+    it('gives every month a salary, 0 when none, and says where the payslip and the bank differ', async () => {
       await inRollback(async ({ tx, service, bank }) => {
         const [salary] = await tx
           .insert(categoriesTable)
@@ -358,6 +359,19 @@ describe.skipIf(!process.env.DATABASE_URL)('payslips (#791)', () => {
           netPaidCents: 230_000,
           netBeforeTaxCents: 245_000,
         })
+        const october = await bank(225_000, '2026-10-29')
+        await tx
+          .update(transactionsTable)
+          .set({ categoryId: salary.id })
+          .where(eq(transactionsTable.id, october))
+        // #842: a payslip alone agrees with itself, whatever the salary set.
+        await service.create({
+          ...NOVEMBER,
+          payMonth: '2026-08',
+          paidOn: '2026-08-28',
+          netPaidCents: 199_000,
+          netBeforeTaxCents: 214_000,
+        })
         const year = await service.year(2026)
         expect(year.salary).toMatchObject({
           currentCents: 220_000,
@@ -371,6 +385,7 @@ describe.skipIf(!process.env.DATABASE_URL)('payslips (#791)', () => {
         })
         expect(byMonth.get('2026-10')?.status).toBe('gap')
         expect(byMonth.get('2026-09')?.status).toBe('none')
+        expect(byMonth.get('2026-08')?.status).toBe('match')
         expect(year.months[year.months.length - 1].month).toBe('2026-01')
       })
     })
@@ -391,21 +406,218 @@ describe.skipIf(!process.env.DATABASE_URL)('payslips (#791)', () => {
       })
     })
   })
+  describe('the printed lines (#842)', () => {
+    const LINES: CreatePayslipDto['lines'] = [
+      {
+        group: 'pay',
+        label: 'Salaire de base',
+        baseCents: null,
+        employeeRate: null,
+        employeeCents: 300_000,
+        employerRate: null,
+        employerCents: null,
+      },
+      {
+        group: 'retirement',
+        label: 'Retraite fictive',
+        baseCents: 300_000,
+        employeeRate: '6.9000',
+        employeeCents: -20_700,
+        employerRate: '8.5500',
+        employerCents: 25_650,
+      },
+      {
+        group: 'mutual',
+        label: 'Complémentaire - Santé',
+        baseCents: null,
+        employeeRate: null,
+        employeeCents: -3_000,
+        employerRate: null,
+        employerCents: 3_000,
+      },
+      {
+        group: 'csg',
+        label: 'CSG fictive',
+        baseCents: 294_750,
+        employeeRate: '9.7000',
+        employeeCents: -32_300,
+        employerRate: null,
+        employerCents: null,
+      },
+      {
+        group: 'relief',
+        label: 'Exonérations',
+        baseCents: null,
+        employeeRate: null,
+        employeeCents: null,
+        employerRate: null,
+        employerCents: -10_000,
+      },
+      {
+        group: 'meal_vouchers',
+        label: 'Titres-restaurant',
+        baseCents: 2_000,
+        employeeRate: '4.5000',
+        employeeCents: -9_000,
+        employerRate: '4.5000',
+        employerCents: 9_000,
+      },
+    ]
+
+    it('keeps the lines in order with the payslip, replaces and deletes them with it', async () => {
+      await inRollback(async ({ tx, service }) => {
+        const created = await service.create({
+          ...NOVEMBER,
+          lines: LINES,
+          incomeTaxRate: '6.3800',
+          employerChargesCents: 27_650,
+          employerCostCents: 327_650,
+        })
+        expect(created.lines).toEqual(LINES)
+        expect(created).toMatchObject({
+          incomeTaxRate: '6.3800',
+          employerChargesCents: 27_650,
+          employerCostCents: 327_650,
+        })
+        const preview = await service.preview({ ...NOVEMBER, lines: LINES })
+        expect(preview.warnings).not.toContain('lines_do_not_add_up')
+
+        // Changing the figures only keeps the lines; new lines replace them.
+        const same = await service.update(created.id, {
+          netTaxableCents: 246_000,
+        })
+        expect(same.lines).toHaveLength(LINES!.length)
+        const fewer = await service.update(created.id, {
+          lines: LINES!.slice(0, 2),
+        })
+        expect(fewer.lines).toEqual(LINES!.slice(0, 2))
+
+        await service.remove(created.id)
+        expect(await tx.select().from(payslipLinesTable)).toEqual([])
+      })
+    })
+
+    it('says when the lines do not give the net before tax', async () => {
+      await inRollback(async ({ service }) => {
+        const preview = await service.preview({
+          ...NOVEMBER,
+          lines: LINES!.slice(0, 3),
+        })
+        expect(preview.warnings).toContain('lines_do_not_add_up')
+      })
+    })
+
+    it('refuses a charge below zero that is not a relief', async () => {
+      await inRollback(async ({ service }) => {
+        await expect(
+          service.create({
+            ...NOVEMBER,
+            lines: [{ ...LINES![1], employerCents: -1 }],
+          }),
+        ).rejects.toThrow('relief')
+      })
+    })
+
+    describe('database rules', () => {
+      const lineRow = (
+        payslipId: string,
+        overrides: Record<string, unknown> = {},
+      ) => ({
+        payslipId,
+        position: 0,
+        group: 'retirement',
+        label: 'Retraite fictive',
+        employeeCents: -100,
+        ...overrides,
+      })
+
+      it.each([
+        ['payslip_lines_position_not_negative', { position: -1 }],
+        ['payslip_lines_group_known', { group: 'bonus' }],
+        ['payslip_lines_label_not_blank', { label: '  ' }],
+        [
+          'payslip_lines_has_amount',
+          { employeeCents: null, employerCents: null },
+        ],
+        ['payslip_lines_employer_negative_only_relief', { employerCents: -1 }],
+        ['payslip_lines_rates_not_negative', { employeeRate: '-1.0000' }],
+      ] as const)('refuses %s', async (constraint, overrides) => {
+        await inRollback(async ({ tx }) => {
+          const [slip] = await tx
+            .insert(payslipsTable)
+            .values(row())
+            .returning()
+          await refused(tx, constraint, (nested) =>
+            nested
+              .insert(payslipLinesTable)
+              .values(lineRow(slip.id, overrides) as never),
+          )
+        })
+      })
+
+      it('keeps one line per position', async () => {
+        await inRollback(async ({ tx }) => {
+          const [slip] = await tx
+            .insert(payslipsTable)
+            .values(row())
+            .returning()
+          await tx.insert(payslipLinesTable).values(lineRow(slip.id) as never)
+          await refused(tx, 'payslip_lines_position_unique', (nested) =>
+            nested.insert(payslipLinesTable).values(lineRow(slip.id) as never),
+          )
+        })
+      })
+
+      it('lets a relief lower the charges', async () => {
+        await inRollback(async ({ tx }) => {
+          const [slip] = await tx
+            .insert(payslipsTable)
+            .values(row())
+            .returning()
+          await tx
+            .insert(payslipLinesTable)
+            .values(
+              lineRow(slip.id, {
+                group: 'relief',
+                employeeCents: null,
+                employerCents: -500,
+              }) as never,
+            )
+        })
+      })
+
+      it.each([
+        ['payslips_income_tax_rate_percent', { incomeTaxRate: '100.5000' }],
+        ['payslips_employer_cost_covers_gross', { employerCostCents: 299_999 }],
+      ] as const)('refuses %s', async (constraint, overrides) => {
+        await inRollback(async ({ tx }) => {
+          await refused(tx, constraint, (nested) =>
+            nested.insert(payslipsTable).values(row(overrides)),
+          )
+        })
+      })
+    })
+  })
+
   describe('reading a payslip PDF (#792)', () => {
     it('reads the fields, previews them and writes nothing', async () => {
       await inRollback(async ({ tx, service, bank }) => {
-        const pay = await bank(238_571, '2026-03-31')
+        const pay = await bank(231_340, '2026-03-31')
         const result = await service.readPdf(makePayslipPdf())
-        expect(result.payslip).toEqual({
+        expect(result.payslip).toMatchObject({
           payMonth: '2026-03',
           employer: 'ACME CONSEIL',
           grossCents: 321_045,
-          netBeforeTaxCents: 249_812,
+          netBeforeTaxCents: 242_581,
           incomeTaxCents: 11_241,
-          netPaidCents: 238_571,
+          netPaidCents: 231_340,
           netTaxableCents: 260_133,
           paidOn: '2026-03-31',
+          incomeTaxRate: '4.5000',
+          employerChargesCents: 88_251,
+          employerCostCents: 409_296,
         })
+        expect(result.payslip.lines).toHaveLength(10)
         expect(result.preview).toMatchObject({
           existingId: null,
           warnings: [],
@@ -421,6 +633,11 @@ describe.skipIf(!process.env.DATABASE_URL)('payslips (#791)', () => {
           makePayslipPdf({ netPaid: '2 300.00' }),
         )
         expect(result.preview?.warnings).toContain('net_does_not_add_up')
+        expect(result.preview?.warnings).not.toContain('lines_do_not_add_up')
+        const lines = await service.readPdf(
+          makePayslipPdf({ netBeforeTax: '2 400.00' }),
+        )
+        expect(lines.preview?.warnings).toContain('lines_do_not_add_up')
       })
     })
 

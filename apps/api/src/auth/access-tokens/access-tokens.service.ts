@@ -33,6 +33,7 @@ import type {
   UpdateAccessTokenDto,
 } from '#/auth/access-tokens/dto/access-token.dto'
 import { SecurityEvents } from '#/auth/security-events'
+import { wrapForToken } from '#/common/encryption/user-keys'
 import { DatabaseService } from '#/database/database.service'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -44,6 +45,8 @@ export interface AuthenticatedAccessToken {
   id: string
   userId: string
   scope: AccessTokenScope
+  /** The user's data key wrapped by this token (#748), or null. */
+  dataKey: string | null
 }
 
 export interface AccessTokenUse {
@@ -93,10 +96,15 @@ export class AccessTokensService {
     }
   }
 
+  /**
+   * `dataKey`: the session's data key (#748), of which the token keeps a
+   * copy wrapped by itself, so it reads the user's labels and notes.
+   */
   async create(
     userId: string,
     input: CreateAccessTokenDto,
     now = new Date(),
+    dataKey: Buffer | null = null,
   ): Promise<CreatedAccessTokenDto> {
     const [{ active }] = await this.db
       .select({ active: count() })
@@ -126,6 +134,7 @@ export class AccessTokensService {
           ? new Date(now.getTime() + input.expiresInDays * DAY_MS)
           : null,
         createdAt: now,
+        dataKey: dataKey ? wrapForToken(dataKey, token, userId) : null,
       })
       .returning()
     this.security?.emit(userId, { kind: 'access_token_created' })
@@ -200,6 +209,7 @@ export class AccessTokensService {
         id: personalAccessTokensTable.id,
         userId: personalAccessTokensTable.userId,
         scope: personalAccessTokensTable.scope,
+        dataKey: personalAccessTokensTable.dataKey,
       })
       .from(personalAccessTokensTable)
       .where(

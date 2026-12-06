@@ -183,6 +183,7 @@ export function toWalletKeyDto(
     publicKey: row.publicKey,
     chains: row.chains,
     label: row.label,
+    syncWhileAway: row.syncKey !== null,
     format: walletKeyFormat(row),
     addressTypes,
     detectingAddressType: row.family === 'bitcoin' && addressTypes === null,

@@ -9,6 +9,7 @@ import {
   and,
   asc,
   eq,
+  getTableColumns,
   gt,
   inArray,
   isNotNull,
@@ -21,6 +22,7 @@ import {
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import type { CategoryIcon } from '#/categories/category-icons'
 import { DatabaseService } from '#/database/database.service'
+import { currentTextKeys } from '#/common/encryption/user-text'
 import * as schema from '#/database/schema'
 import {
   accountsTable,
@@ -390,14 +392,17 @@ export class RecurringService {
       const open = stored.filter((row) => !row.archived)
       if (open.length === 0) return 0
       const byId = new Map(open.map((row) => [row.id, row]))
-      const items = await this.items(
-        inArray(
-          recurringItemsTable.id,
-          open.map((row) => row.id),
-        ),
-        tx,
-        today,
+      const which = inArray(
+        recurringItemsTable.id,
+        open.map((row) => row.id),
       )
+      // A job reads no label of a moved user (#749): the series are not
+      // grouped again, the item's stats from the last detection stand.
+      const keys = currentTextKeys()
+      const items =
+        keys?.job && keys.encrypted
+          ? await this.storedItems(which, tx, today)
+          : await this.items(which, tx, today)
       let created = 0
       for (const item of items) {
         const row = byId.get(item.id)!
@@ -1416,6 +1421,46 @@ export class RecurringService {
           horizons.get(row.item.accountId) ?? today,
           today,
         ),
+      ),
+    )
+  }
+
+  /**
+   * Items as their last detection left them, without reading a label, a
+   * note or a name under the user's key (#749): for a job, which runs
+   * without the key. Enough to create expected charges (the next date, the
+   * amount, the account, the name and the category), not to show them.
+   */
+  private async storedItems(
+    where: SQL | undefined,
+    executor: Executor,
+    today: string,
+  ): Promise<BaseItemDto[]> {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { notes, ...columns } = getTableColumns(recurringItemsTable)
+    const rows = await executor
+      .select({ item: columns, accountName: accountsTable.name })
+      .from(recurringItemsTable)
+      .innerJoin(
+        accountsTable,
+        eq(accountsTable.id, recurringItemsTable.accountId),
+      )
+      .where(where)
+    return rows.map((row) =>
+      this.toDto(
+        {
+          item: { ...row.item, notes: null },
+          accountName: row.accountName,
+          shareContactName: null,
+          categorySlug: null,
+          categoryName: null,
+          categoryColor: null,
+          categoryIcon: null,
+        },
+        [],
+        undefined,
+        today,
+        today,
       ),
     )
   }

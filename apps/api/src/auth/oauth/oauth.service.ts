@@ -24,6 +24,7 @@ import { z } from 'zod'
 import type { AccessTokenScope } from '#/auth/access-tokens/access-tokens.schema'
 import { hashAccessToken } from '#/auth/access-tokens/access-tokens.service'
 import { SecurityEvents } from '#/auth/security-events'
+import { openForToken, wrapForToken } from '#/common/encryption/user-keys'
 import { DatabaseService } from '#/database/database.service'
 import type {
   AuthorizationDetailsDto,
@@ -97,6 +98,8 @@ export interface AuthenticatedOAuthToken {
   userId: string
   scope: AccessTokenScope
   expiresAt: Date
+  /** The user's data key wrapped by this access token (#748), or null. */
+  dataKey: string | null
 }
 
 export interface OAuthUse {
@@ -412,6 +415,7 @@ export class OAuthService {
     params: AuthorizeRequestDto,
     allowWrite: boolean,
     now = new Date(),
+    dataKey: Buffer | null = null,
   ): Promise<{ redirectTo: string }> {
     const request = await this.validateAuthorization(params)
     const code = secret(OAUTH_CODE_PREFIX)
@@ -427,6 +431,8 @@ export class OAuthService {
       resource: request.resource,
       expiresAt: new Date(now.getTime() + OAUTH_CODE_TTL_MS),
       createdAt: now,
+      // The session's data key (#748), handed to the grant's tokens.
+      dataKey: dataKey ? wrapForToken(dataKey, code, userId) : null,
     })
     this.security?.emit(userId, { kind: 'connection_approved' })
     return {
@@ -485,17 +491,30 @@ export class OAuthService {
     if (!OAUTH_CODE_PATTERN.test(input.code)) throw invalid()
     const codeHash = hashAccessToken(input.code)
 
-    // Consumed whatever happens next: a code is tried once.
-    const [code] = await this.db
-      .update(oauthAuthorizationCodesTable)
-      .set({ usedAt: now })
-      .where(
-        and(
-          eq(oauthAuthorizationCodesTable.codeHash, codeHash),
-          isNull(oauthAuthorizationCodesTable.usedAt),
-        ),
-      )
-      .returning()
+    // Consumed whatever happens next: a code is tried once. Its copy of
+    // the data key is read first: using the code drops it (#748).
+    const code = await this.db.transaction(async (tx) => {
+      const [unused] = await tx
+        .select({
+          id: oauthAuthorizationCodesTable.id,
+          dataKey: oauthAuthorizationCodesTable.dataKey,
+        })
+        .from(oauthAuthorizationCodesTable)
+        .where(
+          and(
+            eq(oauthAuthorizationCodesTable.codeHash, codeHash),
+            isNull(oauthAuthorizationCodesTable.usedAt),
+          ),
+        )
+        .for('update')
+      if (!unused) return null
+      const [used] = await tx
+        .update(oauthAuthorizationCodesTable)
+        .set({ usedAt: now })
+        .where(eq(oauthAuthorizationCodesTable.id, unused.id))
+        .returning()
+      return { ...used, dataKey: unused.dataKey }
+    })
     if (!code) {
       const [replayed] = await this.db
         .select({ grantId: oauthAuthorizationCodesTable.grantId })
@@ -544,7 +563,12 @@ export class OAuthService {
         .update(oauthAuthorizationCodesTable)
         .set({ grantId: grant.id })
         .where(eq(oauthAuthorizationCodesTable.id, code.id))
-      return this.issueTokens(tx, grant, now)
+      return this.issueTokens(
+        tx,
+        grant,
+        now,
+        openForToken(code.dataKey, input.code, code.userId),
+      )
     })
   }
 
@@ -562,19 +586,32 @@ export class OAuthService {
     if (!OAUTH_REFRESH_TOKEN_PATTERN.test(input.refresh_token)) throw invalid()
     const tokenHash = hashAccessToken(input.refresh_token)
 
-    // Rotation: only one request can spend a refresh token.
-    const [spent] = await this.db
-      .update(oauthTokensTable)
-      .set({ rotatedAt: now, revokedAt: now })
-      .where(
-        and(
-          eq(oauthTokensTable.tokenHash, tokenHash),
-          eq(oauthTokensTable.kind, 'refresh'),
-          isNull(oauthTokensTable.revokedAt),
-          gt(oauthTokensTable.expiresAt, now),
-        ),
-      )
-      .returning({ grantId: oauthTokensTable.grantId })
+    // Rotation: only one request can spend a refresh token. Its copy of the
+    // data key is read first: rotating it drops it (#748).
+    const spent = await this.db.transaction(async (tx) => {
+      const [live] = await tx
+        .select({
+          id: oauthTokensTable.id,
+          grantId: oauthTokensTable.grantId,
+          dataKey: oauthTokensTable.dataKey,
+        })
+        .from(oauthTokensTable)
+        .where(
+          and(
+            eq(oauthTokensTable.tokenHash, tokenHash),
+            eq(oauthTokensTable.kind, 'refresh'),
+            isNull(oauthTokensTable.revokedAt),
+            gt(oauthTokensTable.expiresAt, now),
+          ),
+        )
+        .for('update')
+      if (!live) return null
+      await tx
+        .update(oauthTokensTable)
+        .set({ rotatedAt: now, revokedAt: now })
+        .where(eq(oauthTokensTable.id, live.id))
+      return live
+    })
     if (!spent) {
       const [known] = await this.db
         .select({
@@ -626,13 +663,31 @@ export class OAuthService {
     this.checkResource(input.resource, () => {
       throw new OAuthError('invalid_target', 'Unknown resource')
     })
-    return this.db.transaction((tx) => this.issueTokens(tx, row.grant, now))
+    const dataKey = openForToken(
+      spent.dataKey,
+      input.refresh_token,
+      row.grant.userId,
+    )
+    return this.db.transaction((tx) =>
+      this.issueTokens(tx, row.grant, now, dataKey),
+    )
   }
 
+  /**
+   * A new access and refresh token for the grant. `dataKey` (#748): the
+   * user's data key, from the code or the spent refresh token; each new
+   * token keeps a copy wrapped by itself.
+   */
   private async issueTokens(
     tx: Parameters<Parameters<DatabaseService['db']['transaction']>[0]>[0],
-    grant: { id: string; scope: AccessTokenScope; expiresAt: Date },
+    grant: {
+      id: string
+      userId: string
+      scope: AccessTokenScope
+      expiresAt: Date
+    },
     now: Date,
+    dataKey: Buffer | null,
   ): Promise<OAuthTokenResponse> {
     const accessToken = secret(OAUTH_ACCESS_TOKEN_PREFIX)
     const refreshToken = secret(OAUTH_REFRESH_TOKEN_PREFIX)
@@ -647,11 +702,17 @@ export class OAuthService {
         tokenHash: hashAccessToken(accessToken),
         expiresAt: new Date(accessExpiry),
         createdAt: now,
+        dataKey: dataKey
+          ? wrapForToken(dataKey, accessToken, grant.userId)
+          : null,
       },
       {
         grantId: grant.id,
         kind: 'refresh',
         tokenHash: hashAccessToken(refreshToken),
+        dataKey: dataKey
+          ? wrapForToken(dataKey, refreshToken, grant.userId)
+          : null,
         expiresAt: new Date(
           Math.min(
             now.getTime() + OAUTH_REFRESH_TOKEN_TTL_MS,
@@ -777,6 +838,7 @@ export class OAuthService {
         scope: oauthGrantsTable.scope,
         expiresAt: oauthTokensTable.expiresAt,
         lastUsedAt: oauthGrantsTable.lastUsedAt,
+        dataKey: oauthTokensTable.dataKey,
       })
       .from(oauthTokensTable)
       .innerJoin(
@@ -810,6 +872,7 @@ export class OAuthService {
       userId: row.userId,
       scope: row.scope,
       expiresAt: row.expiresAt,
+      dataKey: row.dataKey,
     }
   }
 

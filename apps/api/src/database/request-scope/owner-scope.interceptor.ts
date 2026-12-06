@@ -17,6 +17,8 @@ import { withTextKeys } from '#/common/encryption/user-text'
 import {
   loadTextKeys,
   sweepUserText,
+  resealDue,
+  resealUserText,
   textSweepDue,
 } from '#/database/text-sweep'
 import '#/auth/request-user'
@@ -61,15 +63,21 @@ export class OwnerScopeInterceptor implements NestInterceptor {
       return next.handle()
     }
     return from(
-      this.database.asOwner(owner, async () => {
-        await this.assertOwnsPathRows(request, owner)
-        // The user's own key for their labels, notes and names (#746).
-        const keys = await loadTextKeys(this.database.db, owner, request)
-        if (textSweepDue(keys)) await sweepUserText(this.database.db, keys)
-        return withTextKeys(keys, () =>
-          lastValueFrom(next.handle(), { defaultValue: undefined }),
-        )
-      }),
+      this.database.asOwner(
+        owner,
+        async () => {
+          await this.assertOwnsPathRows(request, owner)
+          // The user's own key for their labels, notes and names (#746).
+          const keys = await loadTextKeys(this.database.db, owner, request)
+          if (textSweepDue(keys)) await sweepUserText(this.database.db, keys)
+          // What jobs wrote for the user while away (#749).
+          if (resealDue(keys)) await resealUserText(this.database.db, keys)
+          return withTextKeys(keys, () =>
+            lastValueFrom(next.handle(), { defaultValue: undefined }),
+          )
+        },
+        { requestKeys: true },
+      ),
     )
   }
 

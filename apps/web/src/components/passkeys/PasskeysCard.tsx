@@ -1,12 +1,5 @@
-import { useRegisterPageAction } from '#/components/app-shell/page-actions'
 import {
-  Badge,
   Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
   ConfirmDialog,
   Field,
   FieldError,
@@ -14,11 +7,13 @@ import {
   Input,
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { FingerprintIcon, PlusIcon } from 'lucide-react'
+import { CloudIcon, PlusIcon, XIcon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { PasskeyDto } from '#/api/types.gen'
+import { FaceIdIcon } from '#/components/auth/FaceIdIcon'
 import { ReauthSheet } from '#/components/auth/ReauthSheet'
+import { DataKeyPasskeys } from '#/components/data-key/DataKeyPasskeys'
 import {
   addPasskey,
   defaultPasskeyName,
@@ -36,20 +31,10 @@ import {
 
 const NAME_MAX = 100
 
-const dateFormat = new Intl.DateTimeFormat('fr-FR', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'Europe/Paris',
-})
-const dateTimeFormat = new Intl.DateTimeFormat('fr-FR', {
-  day: 'numeric',
-  month: 'short',
-  hour: '2-digit',
-  minute: '2-digit',
-  timeZone: 'Europe/Paris',
-})
-
+/**
+ * One passkey on one line: its name (a tap renames it), a cloud when it is
+ * synced to the user's other devices, a ✕ to revoke it.
+ */
 function PasskeyRow({
   passkey,
   onRename,
@@ -60,44 +45,36 @@ function PasskeyRow({
   onRevoke: () => void
 }) {
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
-      <div className="min-w-[7rem] flex-1 space-y-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-medium break-words">{passkey.name}</span>
-          {passkey.backedUp && (
-            <Badge variant="secondary" outline>
-              Synchronisée
-            </Badge>
-          )}
-        </div>
-        <p className="text-muted-foreground text-xs">
-          ajoutée le {dateFormat.format(new Date(passkey.createdAt))}
-          {' · '}
-          {passkey.lastUsedAt
-            ? `utilisée le ${dateTimeFormat.format(new Date(passkey.lastUsedAt))}`
-            : 'jamais utilisée'}
-        </p>
-      </div>
-      <div className="ml-auto flex gap-2">
-        <Button
-          type="button"
-          variant="secondary"
-          outline
-          size="sm"
-          onClick={onRename}
-        >
-          Renommer
-        </Button>
-        <Button
-          type="button"
-          variant="danger"
-          outline
-          size="sm"
-          onClick={onRevoke}
-        >
-          Révoquer
-        </Button>
-      </div>
+    <li className="flex min-h-12 items-center gap-2.5 px-1">
+      <span
+        aria-hidden
+        className="bg-primary grid size-9 shrink-0 place-items-center rounded-full text-white [&_svg]:size-5"
+      >
+        <FaceIdIcon />
+      </span>
+      <button
+        type="button"
+        aria-label={`Renommer ${passkey.name}`}
+        onClick={onRename}
+        className="focus-visible:ring-ring/50 flex min-h-11 min-w-0 flex-1 items-center gap-1.5 rounded-md text-left text-sm font-medium outline-none focus-visible:ring-[3px]"
+      >
+        <span className="truncate">{passkey.name}</span>
+        {passkey.backedUp && (
+          <CloudIcon
+            role="img"
+            aria-label="Synchronisée"
+            className="text-muted-foreground size-4 shrink-0"
+          />
+        )}
+      </button>
+      <button
+        type="button"
+        aria-label={`Révoquer ${passkey.name}`}
+        onClick={onRevoke}
+        className="touch-hitbox bg-muted text-muted-foreground hover:bg-destructive/12 hover:text-destructive focus-visible:ring-ring/50 relative grid size-7 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-[3px] [&_svg]:size-4"
+      >
+        <XIcon aria-hidden />
+      </button>
     </li>
   )
 }
@@ -175,7 +152,8 @@ function RenameSheet({
 type PendingAction = { kind: 'add' } | { kind: 'revoke'; passkey: PasskeyDto }
 
 /**
- * Profile section: the owner's passkeys (add, rename, revoke). Adding and
+ * Sécurité › « Face ID » sheet: the owner's passkeys (add, rename, revoke),
+ * one line each, and whether they also open the user's data. Adding and
  * revoking need a fresh session; when the last sign-in is too old,
  * `ReauthSheet` asks for the password or a passkey first, then the action
  * resumes.
@@ -231,72 +209,47 @@ export function PasskeysCard({ email }: { email: string }) {
   })
 
   const list = passkeys.data ?? []
-  // In the page's « ⋮ » inside the shell (#386); a tap on it is the user
-  // gesture Safari needs to create a passkey.
-  const inMenu = useRegisterPageAction(
-    supported
-      ? {
-          label: 'Ajouter une passkey',
-          icon: <FingerprintIcon />,
-          loading: adding,
-          onSelect: () => void add(),
-        }
-      : null,
-  )
-
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <FingerprintIcon className="size-4 text-muted-foreground" />
-          Passkeys
-        </CardTitle>
-        <CardDescription>
-          Face ID ou Touch ID au lieu du mot de passe, qui reste utilisable.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {passkeys.isPending ? (
-          <p className="text-muted-foreground text-sm">Chargement…</p>
-        ) : passkeys.isError ? (
-          <p className="text-destructive text-sm">
-            {passkeyErrorMessage(passkeys.error)}
-          </p>
-        ) : list.length === 0 ? (
-          <p className="text-muted-foreground text-sm">Aucune passkey.</p>
-        ) : (
-          <ul className="space-y-1" aria-label="Passkeys">
-            {list.map((passkey) => (
-              <PasskeyRow
-                key={passkey.id}
-                passkey={passkey}
-                onRename={() => setToRename(passkey)}
-                onRevoke={() => setToRevoke(passkey)}
-              />
-            ))}
-          </ul>
-        )}
+    <div className="space-y-4">
+      {passkeys.isPending ? (
+        <p className="text-muted-foreground text-sm">Chargement…</p>
+      ) : passkeys.isError ? (
+        <p className="text-destructive text-sm">
+          {passkeyErrorMessage(passkeys.error)}
+        </p>
+      ) : list.length === 0 ? (
+        <p className="text-muted-foreground text-sm">Aucune passkey.</p>
+      ) : (
+        <ul className="space-y-1" aria-label="Passkeys">
+          {list.map((passkey) => (
+            <PasskeyRow
+              key={passkey.id}
+              passkey={passkey}
+              onRename={() => setToRename(passkey)}
+              onRevoke={() => setToRevoke(passkey)}
+            />
+          ))}
+        </ul>
+      )}
 
-        {supported ? (
-          !inMenu && (
-            <Button
-              type="button"
-              variant="secondary"
-              outline
-              className="w-full"
-              loading={adding}
-              onClick={() => void add()}
-            >
-              <PlusIcon />
-              Ajouter une passkey
-            </Button>
-          )
-        ) : (
-          <p className="text-muted-foreground text-sm">
-            Ce navigateur ne permet pas d’ajouter une passkey.
-          </p>
-        )}
-      </CardContent>
+      {supported ? (
+        <Button
+          type="button"
+          variant="secondary"
+          outline
+          className="w-full"
+          loading={adding}
+          onClick={() => void add()}
+        >
+          <PlusIcon />
+          Ajouter une passkey
+        </Button>
+      ) : (
+        <p className="text-muted-foreground text-sm">
+          Ce navigateur ne permet pas d’ajouter une passkey.
+        </p>
+      )}
+      <DataKeyPasskeys />
 
       <ReauthSheet
         open={reauthOpen}
@@ -336,6 +289,6 @@ export function PasskeysCard({ email }: { email: string }) {
           if (toRevoke) revoke.mutate(toRevoke)
         }}
       />
-    </Card>
+    </div>
   )
 }

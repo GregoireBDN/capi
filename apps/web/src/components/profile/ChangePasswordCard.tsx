@@ -6,11 +6,6 @@ import {
   Alert,
   AlertDescription,
   Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
   Checkbox,
   Field,
   FieldDescription,
@@ -21,7 +16,6 @@ import {
 } from '@capi/ui'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
-import { LockKeyholeIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -45,12 +39,19 @@ const emptyValues: ChangePasswordValues = {
 }
 
 /**
- * Profile section: changes the password with the current one. The API also
+ * Sécurité › « Mot de passe » sheet: changes the password with the current one. The API also
  * wants a fresh session: when the last sign-in is too old, `ReauthSheet`
  * asks for the password or a passkey, then the same values are sent again.
  * Every other session is ended; this one stays signed in.
  */
-export function ChangePasswordCard({ email }: { email: string }) {
+export function ChangePasswordCard({
+  email,
+  onDone,
+}: {
+  email: string
+  /** After a change, e.g. to close the sheet it sits in. */
+  onDone?: () => void
+}) {
   const id = useId()
   const queryClient = useQueryClient()
   const [reauthOpen, setReauthOpen] = useState(false)
@@ -93,7 +94,8 @@ export function ChangePasswordCard({ email }: { email: string }) {
           message: 'Choisissez un mot de passe différent de l’actuel',
         })
       } else if (failure instanceof ApiRequestError && failure.status === 429) {
-        setError('Trop de tentatives. Réessayez dans une minute.')
+        // The sign-in lockout (#827) can make it wait up to 15 minutes.
+        setError('Trop de tentatives. Réessayez plus tard.')
       } else if (
         failure instanceof ApiRequestError &&
         failure.status === null
@@ -113,107 +115,92 @@ export function ChangePasswordCard({ email }: { email: string }) {
     if (values.revokeAccessTokens) {
       await queryClient.invalidateQueries({ queryKey: accessTokenKeys.all })
     }
+    onDone?.()
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <LockKeyholeIcon className="size-4 text-muted-foreground" />
-          Mot de passe
-        </CardTitle>
-        <CardDescription>
-          Changer de mot de passe ferme vos sessions sur les autres appareils ;
-          celle-ci reste ouverte.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form
-          method="post"
-          noValidate
-          className="space-y-4"
-          onSubmit={form.handleSubmit(submit)}
-        >
-          {/* Lets the password manager match the account. */}
-          <input
-            type="email"
-            name="username"
-            autoComplete="username"
-            value={email}
-            readOnly
-            hidden
+    <>
+      <form
+        method="post"
+        noValidate
+        className="space-y-4"
+        onSubmit={form.handleSubmit(submit)}
+      >
+        {/* Lets the password manager match the account. */}
+        <input
+          type="email"
+          name="username"
+          autoComplete="username"
+          value={email}
+          readOnly
+          hidden
+        />
+        <Field data-invalid={!!errors.currentPassword}>
+          <FieldLabel htmlFor={`${id}-current`}>Mot de passe actuel</FieldLabel>
+          <PasswordInput
+            id={`${id}-current`}
+            autoComplete="current-password"
+            aria-invalid={!!errors.currentPassword}
+            {...form.register('currentPassword')}
           />
-          <Field data-invalid={!!errors.currentPassword}>
-            <FieldLabel htmlFor={`${id}-current`}>
-              Mot de passe actuel
-            </FieldLabel>
-            <PasswordInput
-              id={`${id}-current`}
-              autoComplete="current-password"
-              aria-invalid={!!errors.currentPassword}
-              {...form.register('currentPassword')}
-            />
-            {errors.currentPassword && (
-              <FieldError>{errors.currentPassword.message}</FieldError>
-            )}
-          </Field>
-          <Field data-invalid={!!errors.newPassword}>
-            <FieldLabel htmlFor={`${id}-new`}>Nouveau mot de passe</FieldLabel>
-            <PasswordInput
-              id={`${id}-new`}
-              autoComplete="new-password"
-              aria-invalid={!!errors.newPassword}
-              {...form.register('newPassword')}
-            />
-            {errors.newPassword ? (
-              <FieldError>{errors.newPassword.message}</FieldError>
-            ) : (
-              <FieldDescription>Au moins 12 caractères.</FieldDescription>
-            )}
-          </Field>
-          <Field data-invalid={!!errors.confirm}>
-            <FieldLabel htmlFor={`${id}-confirm`}>
-              Confirmer le nouveau mot de passe
-            </FieldLabel>
-            <PasswordInput
-              id={`${id}-confirm`}
-              autoComplete="new-password"
-              aria-invalid={!!errors.confirm}
-              {...form.register('confirm')}
-            />
-            {errors.confirm && (
-              <FieldError>{errors.confirm.message}</FieldError>
-            )}
-          </Field>
-          <div className="flex min-h-11 items-center gap-2 py-1">
-            <Checkbox
-              id={`${id}-tokens`}
-              checked={form.watch('revokeAccessTokens')}
-              onCheckedChange={(value) =>
-                form.setValue('revokeAccessTokens', value === true)
-              }
-            />
-            <Label htmlFor={`${id}-tokens`} className="cap-trim font-normal">
-              Couper aussi Claude
-            </Label>
-          </div>
-          {error && (
-            <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
+          {errors.currentPassword && (
+            <FieldError>{errors.currentPassword.message}</FieldError>
           )}
-          <div className="flex justify-end">
-            <Button
-              type="submit"
-              className="w-full"
-              loading={isSubmitting}
-              disabled={!hydrated}
-            >
-              Changer le mot de passe
-            </Button>
-          </div>
-        </form>
-      </CardContent>
+        </Field>
+        <Field data-invalid={!!errors.newPassword}>
+          <FieldLabel htmlFor={`${id}-new`}>Nouveau mot de passe</FieldLabel>
+          <PasswordInput
+            id={`${id}-new`}
+            autoComplete="new-password"
+            aria-invalid={!!errors.newPassword}
+            {...form.register('newPassword')}
+          />
+          {errors.newPassword ? (
+            <FieldError>{errors.newPassword.message}</FieldError>
+          ) : (
+            <FieldDescription>Au moins 12 caractères.</FieldDescription>
+          )}
+        </Field>
+        <Field data-invalid={!!errors.confirm}>
+          <FieldLabel htmlFor={`${id}-confirm`}>
+            Confirmer le nouveau mot de passe
+          </FieldLabel>
+          <PasswordInput
+            id={`${id}-confirm`}
+            autoComplete="new-password"
+            aria-invalid={!!errors.confirm}
+            {...form.register('confirm')}
+          />
+          {errors.confirm && <FieldError>{errors.confirm.message}</FieldError>}
+        </Field>
+        <div className="flex min-h-11 items-center gap-2 py-1">
+          <Checkbox
+            id={`${id}-tokens`}
+            checked={form.watch('revokeAccessTokens')}
+            onCheckedChange={(value) =>
+              form.setValue('revokeAccessTokens', value === true)
+            }
+          />
+          <Label htmlFor={`${id}-tokens`} className="cap-trim font-normal">
+            Couper aussi Claude
+          </Label>
+        </div>
+        {error && (
+          <Alert variant="destructive">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+        <div className="flex justify-end">
+          <Button
+            type="submit"
+            className="w-full"
+            loading={isSubmitting}
+            disabled={!hydrated}
+          >
+            Changer le mot de passe
+          </Button>
+        </div>
+      </form>
 
       <ReauthSheet
         open={reauthOpen}
@@ -227,6 +214,6 @@ export function ChangePasswordCard({ email }: { email: string }) {
           void form.handleSubmit(submit)()
         }}
       />
-    </Card>
+    </>
   )
 }

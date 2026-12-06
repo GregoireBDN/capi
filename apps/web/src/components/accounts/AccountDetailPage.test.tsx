@@ -1398,6 +1398,7 @@ describe('AccountDetailPage', () => {
         'xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8',
       chains: ['bitcoin'],
       label: null,
+      syncWhileAway: false,
       format: 'xpub',
       addressTypes: ['native_segwit'],
       detectingAddressType: false,
@@ -1656,6 +1657,20 @@ describe('AccountDetailPage', () => {
     expect(
       within(keySheet).queryByRole('button', { name: /Changer/ }),
     ).not.toBeInTheDocument()
+    // « Synchro hors connexion » (#749): saved at once, per key.
+    const away = within(keySheet).getByRole('switch', {
+      name: 'Synchro hors connexion',
+    })
+    expect(away).not.toBeChecked()
+    await user.click(away)
+    await waitFor(() =>
+      expect(api.walletKeysControllerUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          path: { id: ACCOUNT_ID, keyId: 'k-evm' },
+          body: { syncWhileAway: true },
+        }),
+      ),
+    )
     await user.click(
       within(keySheet).getByRole('button', { name: 'Retirer la clé' }),
     )

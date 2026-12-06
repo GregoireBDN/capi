@@ -65,6 +65,18 @@ export class VaultService {
     return { userId, dataKey, publicKey: row?.publicKey ?? null }
   }
 
+  /**
+   * The user's public key alone, for an access token (#794): it files
+   * sealed, never with the data key, so nothing it holds opens the vault.
+   */
+  async publicKeyOnly(userId: string): Promise<SessionKeys> {
+    const [row] = await this.db.db
+      .select({ publicKey: userKeysTable.publicKey })
+      .from(userKeysTable)
+      .where(eq(userKeysTable.userId, userId))
+    return { userId, dataKey: null, publicKey: row?.publicKey ?? null }
+  }
+
   private liveToken(userId: string, req: FastifyRequest) {
     const token = readRefreshCookie(req)
     if (!token) return null

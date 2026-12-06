@@ -18,15 +18,106 @@ async function read(overrides: Partial<PayslipFixture> = {}) {
   return readPdfText(makePayslipPdf(overrides))
 }
 
+const line = (
+  group: string,
+  label: string,
+  baseCents: number | null,
+  employeeRate: string | null,
+  employeeCents: number | null,
+  employerRate: string | null,
+  employerCents: number | null,
+) => ({
+  group,
+  label,
+  baseCents,
+  employeeRate,
+  employeeCents,
+  employerRate,
+  employerCents,
+})
+
+const EXPECTED_LINES = [
+  line('pay', 'Salaire de base', null, null, 321045, null, null),
+  line(
+    'health',
+    'Sécurité Sociale - Mal. Mat. Inval. Décès',
+    321045,
+    null,
+    null,
+    '13.0000',
+    41736,
+  ),
+  line('mutual', 'Complémentaire - Santé', null, null, -3000, null, 3000),
+  line(
+    'retirement',
+    'Sécurité Sociale plafonnée',
+    321045,
+    '6.9000',
+    -22152,
+    '8.5500',
+    27449,
+  ),
+  line(
+    'retirement',
+    'Complémentaire Tranche 1',
+    321045,
+    '4.0100',
+    -12874,
+    '6.0100',
+    19295,
+  ),
+  line('unemployment', 'APEC', 321045, '0.0240', -77, '0.0360', 116),
+  line(
+    'csg',
+    'CSG déduct. de l impôt sur le revenu',
+    323310,
+    '6.8000',
+    -21985,
+    null,
+    null,
+  ),
+  line(
+    'csg',
+    'CSG/CRDS non déduct. de l impôt sur le revenu',
+    323310,
+    '2.9000',
+    -9376,
+    null,
+    null,
+  ),
+  line(
+    'relief',
+    'Exonérations de cotisations employeur',
+    null,
+    null,
+    null,
+    null,
+    -12345,
+  ),
+  line(
+    'meal_vouchers',
+    'Titres-restaurant',
+    1800,
+    '5.0000',
+    -9000,
+    '5.0000',
+    9000,
+  ),
+]
+
 const EXPECTED = {
   payMonth: '2026-03',
   employer: 'ACME CONSEIL',
   grossCents: 321045,
-  netBeforeTaxCents: 249812,
+  netBeforeTaxCents: 242581,
   incomeTaxCents: 11241,
-  netPaidCents: 238571,
+  netPaidCents: 231340,
   netTaxableCents: 260133,
   paidOn: '2026-03-31',
+  lines: EXPECTED_LINES,
+  incomeTaxRate: '4.5000',
+  employerChargesCents: 88251,
+  employerCostCents: 409296,
 }
 
 describe('parsePayslipPdf', () => {
@@ -34,6 +125,26 @@ describe('parsePayslipPdf', () => {
     const pages = await read()
     expect(isClarifiedPayslip(pages)).toBe(true)
     expect(parsePayslipPdf(pages)).toEqual(EXPECTED)
+  })
+
+  it('reads every line in its column, and they add up to the net (#842)', async () => {
+    const reading = parsePayslipPdf(await read())
+    const after = reading.lines
+      .filter((l) => l.group !== 'pay')
+      .reduce((sum, l) => sum + (l.employeeCents ?? 0), 0)
+    expect(reading.grossCents + after).toBe(reading.netBeforeTaxCents)
+    // The margin's « Code de sécurité » and the lines with no part to pay,
+    // deduct or charge are left out.
+    expect(reading.lines.map((l) => l.label)).not.toContain(
+      'Réintégration fiscale',
+    )
+    expect(reading.lines.some((l) => l.label.startsWith('Code'))).toBe(false)
+  })
+
+  it('gives no lines, never a refusal, when the table has no header', async () => {
+    const reading = parsePayslipPdf(await read({ without: 'table header' }))
+    expect(reading.lines).toEqual([])
+    expect(reading.netPaidCents).toBe(EXPECTED.netPaidCents)
   })
 
   it('reads a PDF that prints each word apart', async () => {

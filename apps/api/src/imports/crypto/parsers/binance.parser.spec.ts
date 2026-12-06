@@ -128,4 +128,16 @@ describe('parseBinanceCsv', () => {
     const buffer = Buffer.from(binanceCsv(BINANCE_EARLY), 'utf8')
     expect(parseCryptoExport(buffer).format).toBe('binance_csv')
   })
+
+  it('refuses a line one field long, tolerating trailing empty fields (#860)', () => {
+    const csv = binanceCsv([
+      ['2025-01-01 10:00:00', 'Spot', 'Deposit', 'BTC', '1', 'note'],
+      ['2025-01-02 10:00:00', 'Spot', 'Deposit', 'BTC', '2'],
+    ])
+      .replace(',note', ',note,extra')
+      .replace(',BTC,2,', ',BTC,2,,,')
+    const { movements, issues } = parseBinanceCsv(csv)
+    expect(issues).toEqual([{ lineNumber: 2, message: 'Colonnes en trop' }])
+    expect(movements.map((m) => m.quantity)).toEqual(['2'])
+  })
 })

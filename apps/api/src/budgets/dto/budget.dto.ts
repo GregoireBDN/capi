@@ -10,6 +10,7 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateIf,
 } from 'class-validator'
 import {
   CATEGORY_ICON_DOC,
@@ -219,7 +220,8 @@ export class UpsertBudgetDto {
     description:
       'Envelope: follow the category during the month on the dashboard (« Budget »). Omitted: kept from the target in effect. Expense categories only: true is refused for an income category.',
   })
-  @IsOptional()
+  // Optional but never null: null used to reach the NOT NULL column (#861).
+  @ValidateIf((_object: object, value: unknown) => value !== undefined)
   @IsBoolean()
   tracked?: boolean
 }

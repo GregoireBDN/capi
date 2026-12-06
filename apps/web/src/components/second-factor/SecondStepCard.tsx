@@ -2,10 +2,6 @@ import {
   Alert,
   AlertDescription,
   Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
   ConfirmDialog,
   InputOTP,
   InputOTPGroup,
@@ -13,13 +9,9 @@ import {
 } from '@capi/ui'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  CheckIcon,
   CopyIcon,
-  KeyRoundIcon,
-  MinusIcon,
-  PlusIcon,
+  ListOrderedIcon,
   MailIcon,
-  ShieldCheckIcon,
   SmartphoneIcon,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -28,6 +20,8 @@ import { toast } from 'sonner'
 import { FaceIdIcon } from '#/components/auth/FaceIdIcon'
 import { ReauthSheet } from '#/components/auth/ReauthSheet'
 import { PasskeySheet } from '#/components/passkeys/PasskeySheet'
+import { StateDisc } from '#/components/security/StateDisc'
+import type { DiscState } from '#/components/security/StateDisc'
 import { ApiRequestError } from '#/lib/queries'
 import { needsReauth } from '#/lib/reauth'
 import {
@@ -64,7 +58,7 @@ const REAUTH: Record<
 }
 
 /**
- * Réglages › Sécurité, « Après le mot de passe » (#566): the ways through
+ * Réglages › Sécurité › « Deuxième étape » sheet (#566): the ways through
  * the second step, one row each with its coloured disc (the sign-in's
  * « B · Pastilles »): the email (always), the authenticator app, Face ID
  * (the passkeys, below) and the recovery codes. Adding or removing the app
@@ -109,63 +103,55 @@ export function SecondStepCard({ email }: { email: string }) {
 
   const data = status.data
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <ShieldCheckIcon className="text-muted-foreground size-4" />
-          Après le mot de passe
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <ul className="space-y-1" aria-label="Deuxième étape">
-          <Way
-            icon={<MailIcon className="size-5" />}
-            colour="var(--chart-1)"
-            label="Email"
-            state={{ kind: 'on', label: 'Toujours actif' }}
-          />
-          <Way
-            icon={<SmartphoneIcon className="size-5" />}
-            colour="var(--chart-7)"
-            label="Authentificateur"
-            state={
-              data?.totp
-                ? { kind: 'on', label: 'Actif, retirer' }
-                : { kind: 'add', label: 'Ajouter' }
-            }
-            loading={pending === 'add-app' || pending === 'remove-app'}
-            onClick={() =>
-              data?.totp ? setConfirmRemove(true) : void run('add-app')
-            }
-          />
-          <Way
-            icon={<FaceIdIcon className="size-5" />}
-            colour="var(--primary)"
-            label="Face ID"
-            state={
-              (data?.passkeys ?? 0) > 0
-                ? { kind: 'on', label: 'Actif' }
-                : { kind: 'none', label: 'Aucune clé' }
-            }
-          />
-          <Way
-            icon={<KeyRoundIcon className="size-5" />}
-            colour="var(--chart-4)"
-            label="Récupération"
-            state={
-              data && data.recoveryCodesLeft > 0
-                ? {
-                    kind: 'count',
-                    count: data.recoveryCodesLeft,
-                    label: `${data.recoveryCodesLeft} codes restants, en refaire`,
-                  }
-                : { kind: 'add', label: 'Créer les codes' }
-            }
-            loading={pending === 'new-codes'}
-            onClick={() => void run('new-codes')}
-          />
-        </ul>
-      </CardContent>
+    <>
+      <ul className="space-y-1" aria-label="Deuxième étape">
+        <Way
+          icon={<MailIcon className="size-5" />}
+          colour="var(--chart-1)"
+          label="Email"
+          state={{ kind: 'on', label: 'Toujours actif' }}
+        />
+        <Way
+          icon={<SmartphoneIcon className="size-5" />}
+          colour="var(--chart-7)"
+          label="Authentificateur"
+          state={
+            data?.totp
+              ? { kind: 'on', label: 'Actif, retirer' }
+              : { kind: 'add', label: 'Ajouter' }
+          }
+          loading={pending === 'add-app' || pending === 'remove-app'}
+          onClick={() =>
+            data?.totp ? setConfirmRemove(true) : void run('add-app')
+          }
+        />
+        <Way
+          icon={<FaceIdIcon className="size-5" />}
+          colour="var(--primary)"
+          label="Face ID"
+          state={
+            (data?.passkeys ?? 0) > 0
+              ? { kind: 'on', label: 'Actif' }
+              : { kind: 'none', label: 'Aucune clé' }
+          }
+        />
+        <Way
+          icon={<ListOrderedIcon className="size-5" />}
+          colour="var(--chart-4)"
+          label="Récupération"
+          state={
+            data && data.recoveryCodesLeft > 0
+              ? {
+                  kind: 'count',
+                  count: data.recoveryCodesLeft,
+                  label: `${data.recoveryCodesLeft} codes restants, en refaire`,
+                }
+              : { kind: 'add', label: 'Créer les codes' }
+          }
+          loading={pending === 'new-codes'}
+          onClick={() => void run('new-codes')}
+        />
+      </ul>
 
       <TotpSheet
         setup={setup}
@@ -203,13 +189,11 @@ export function SecondStepCard({ email }: { email: string }) {
           void run(lastAction)
         }}
       />
-    </Card>
+    </>
   )
 }
 
-type WayState =
-  | { kind: 'on' | 'add' | 'none'; label: string }
-  | { kind: 'count'; count: number; label: string }
+type WayState = DiscState
 
 /**
  * One way through: its disc, its name, its state as a small disc (a tick,
@@ -427,57 +411,4 @@ function errorMessage(error: unknown): string {
   if (error.status === 401) return 'Votre session a expiré. Reconnectez-vous.'
   if (error.status === 429) return 'Trop d’essais. Réessayez dans un instant.'
   return 'Une erreur est survenue. Réessayez.'
-}
-
-function StateDisc({ state, loading }: { state: WayState; loading?: boolean }) {
-  const base =
-    'grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold tabular-nums [&_svg]:size-4'
-  if (loading)
-    return (
-      <span className={`${base} text-muted-foreground`} aria-label="…">
-        …
-      </span>
-    )
-  switch (state.kind) {
-    case 'on':
-      return (
-        <span
-          role="img"
-          aria-label={state.label}
-          className={`${base} bg-emerald-500/15 text-emerald-600 dark:text-emerald-400`}
-        >
-          <CheckIcon aria-hidden />
-        </span>
-      )
-    case 'add':
-      return (
-        <span
-          role="img"
-          aria-label={state.label}
-          className={`${base} bg-primary text-primary-foreground`}
-        >
-          <PlusIcon aria-hidden />
-        </span>
-      )
-    case 'count':
-      return (
-        <span
-          role="img"
-          aria-label={state.label}
-          className={`${base} bg-emerald-500/15 text-emerald-700 dark:text-emerald-300`}
-        >
-          {state.count}
-        </span>
-      )
-    case 'none':
-      return (
-        <span
-          role="img"
-          aria-label={state.label}
-          className={`${base} bg-muted text-muted-foreground`}
-        >
-          <MinusIcon aria-hidden />
-        </span>
-      )
-  }
 }

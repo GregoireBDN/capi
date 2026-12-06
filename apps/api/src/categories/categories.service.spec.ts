@@ -235,6 +235,18 @@ describe.skipIf(!process.env.DATABASE_URL)(
         })
       })
 
+      it('changes nothing for an empty body (#861)', async () => {
+        await withFixture(async ({ service }) => {
+          const category = await service.create({
+            name: 'Test',
+            kind: 'expense',
+            color: '#2a78d6',
+          })
+          expect(await service.update(category.id, {})).toEqual(category)
+          expect(await service.list()).toEqual([category])
+        })
+      })
+
       it('refuses a name used by another category but accepts its own', async () => {
         await withFixture(async ({ service }) => {
           const a = await service.create({

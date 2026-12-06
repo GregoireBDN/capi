@@ -18,7 +18,9 @@ import { join } from 'node:path'
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { AppModule } from '#/app.module'
+import { AccessTokensService } from '#/auth/access-tokens/access-tokens.service'
 import { refreshTokensTable } from '#/auth/auth.schema'
+import { UserKeysService } from '#/auth/keys/user-keys.service'
 import { createFastifyAdapter } from '#/config/fastify-adapter'
 import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
@@ -148,10 +150,12 @@ describe.skipIf(!process.env.DATABASE_URL)('Document vault (HTTP)', () => {
     url: string,
     {
       cookie,
+      bearer,
       payload,
       contentType,
     }: {
       cookie?: string
+      bearer?: string
       payload?: object | Buffer
       contentType?: string
     } = {},
@@ -162,6 +166,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Document vault (HTTP)', () => {
       remoteAddress: nextIp(),
       headers: {
         ...(cookie ? { cookie } : {}),
+        ...(bearer ? { authorization: `Bearer ${bearer}` } : {}),
         ...(contentType ? { 'content-type': contentType } : {}),
       },
       payload: payload as never,
@@ -345,6 +350,87 @@ describe.skipIf(!process.env.DATABASE_URL)('Document vault (HTTP)', () => {
       expect(readdirSync(join(root, owner.id)).sort()).toEqual(
         after.map((r) => r.id).sort(),
       )
+    })
+  })
+
+  it('lets a write token file a PDF, sealed, and never read the vault (#794)', async () => {
+    await asOwner(async (owner) => {
+      const s = await login()
+      // Even a token that carries the data key (#748) files sealed.
+      const dataKey = await app
+        .get(UserKeysService)
+        .sessionDataKey(
+          owner.id,
+          s.cookies['refresh_token'],
+          s.cookies['data_key'],
+        )
+      expect(dataKey).not.toBeNull()
+      const tokens = app.get(AccessTokensService)
+      const writer = await tokens.create(
+        owner.id,
+        { name: 'MCP', scope: 'write' },
+        new Date(),
+        dataKey,
+      )
+      const reader = await tokens.create(
+        owner.id,
+        { name: 'Lecture', scope: 'read' },
+        new Date(),
+        dataKey,
+      )
+      const fields = {
+        kind: 'payslip',
+        title: 'Fiche de paie synthétique',
+        periodStart: '2026-11-01',
+        periodEnd: '2026-11-30',
+      }
+      const body = multipart(fields, pdf('mcp'))
+      const byReader = await call('POST', '/api/documents', {
+        bearer: reader.token,
+        payload: body.payload,
+        contentType: body.contentType,
+      })
+      expect(byReader.statusCode).toBe(403)
+
+      const filed = await call('POST', '/api/documents', {
+        bearer: writer.token,
+        payload: body.payload,
+        contentType: body.contentType,
+      })
+      expect(filed.statusCode, filed.body).toBe(201)
+      expect(filed.json()).toMatchObject({ duplicate: false })
+      const [row] = await currentTx!.select().from(documentsTable)
+      expect(row.fileKey.startsWith('pk:v1:')).toBe(true)
+      expect(row.contentHash).toBeNull()
+      expect(row).toMatchObject({ kind: 'payslip', periodStart: '2026-11-01' })
+
+      // Not even an unlocked vault lets a token in: every other route is
+      // session only.
+      expect((await unlock(s)).statusCode).toBe(200)
+      const id = row.id
+      for (const token of [writer.token, reader.token]) {
+        for (const [method, url] of [
+          ['GET', '/api/vault'],
+          ['POST', '/api/vault/unlock'],
+          ['POST', '/api/vault/lock'],
+          ['GET', '/api/documents'],
+          ['GET', `/api/documents/${id}/file`],
+          ['PATCH', `/api/documents/${id}`],
+          ['DELETE', `/api/documents/${id}`],
+        ] as const) {
+          const res = await call(method, url, {
+            bearer: token,
+            ...(method === 'PATCH' ? { payload: { title: 'x' } } : {}),
+          })
+          expect(res.statusCode, `${method} ${url}`).toBe(403)
+          expect(res.body).not.toContain('Fiche de paie')
+        }
+      }
+      // The owner reads it, settled by the unlock.
+      const list = await call('GET', '/api/documents', { cookie: s.cookie })
+      expect(list.json()).toEqual([
+        expect.objectContaining({ id, title: 'Fiche de paie synthétique' }),
+      ])
     })
   })
 
