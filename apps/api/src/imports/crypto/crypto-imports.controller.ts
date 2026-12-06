@@ -40,6 +40,8 @@ import {
   CryptoImportUploadDto,
   DeleteCryptoImportResultDto,
 } from './dto/crypto-import.dto'
+import { ThrottlePerAccount } from '#/common/throttle/throttle-per-account.decorator'
+import { ACCOUNT_LIMITS } from '#/throttle.config'
 
 const ID_PARAM = { name: 'id', type: String, format: 'uuid' } as const
 
@@ -54,6 +56,7 @@ export class AccountCryptoImportsController {
   constructor(private readonly imports: CryptoImportsService) {}
 
   @Post()
+  @ThrottlePerAccount(ACCOUNT_LIMITS.fileReading)
   @ApiOperation({
     summary:
       'Upload an exchange export or a Ledger Live history and preview it',
@@ -111,6 +114,7 @@ export class CryptoImportsController {
   }
 
   @Post(':id/commit')
+  @ThrottlePerAccount(ACCOUNT_LIMITS.fileReading)
   @HttpCode(200)
   @ApiOperation({
     summary: 'Commit a previewed exchange import',

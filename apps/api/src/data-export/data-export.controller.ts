@@ -25,9 +25,14 @@ import { CurrentUser } from '#/auth/decorators/current-user.decorator'
 import type { RequestUser } from '#/auth/request-user'
 import { DocumentsService } from '#/documents/documents.service'
 import { VaultService } from '#/documents/vault.service'
-import { THROTTLE_LIMITS, THROTTLE_TTL } from '#/throttle.config'
+import {
+  THROTTLE_LIMITS,
+  THROTTLE_TTL,
+  ACCOUNT_LIMITS,
+} from '#/throttle.config'
 import { DataExportSummaryDto } from './data-export.dto'
 import { DataExportService, type ExportedDocument } from './data-export.service'
+import { ThrottlePerAccount } from '#/common/throttle/throttle-per-account.decorator'
 
 const EXPORT_THROTTLE = {
   default: { ttl: THROTTLE_TTL, limit: THROTTLE_LIMITS.dataExport },
@@ -85,6 +90,7 @@ export class DataExportController {
   @Get()
   @UseGuards(FreshAuthGuard)
   @Throttle(EXPORT_THROTTLE)
+  @ThrottlePerAccount(ACCOUNT_LIMITS.dataExport)
   @ApiOperation({
     summary: 'Download every data of the signed-in user as a zip',
     description:

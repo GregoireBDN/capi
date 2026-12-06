@@ -48,6 +48,7 @@ import {
 import { AllowUnverifiedEmail } from '#/auth/decorators/allow-unverified-email.decorator'
 import { ProofOfWorkService } from '#/auth/proof-of-work/proof-of-work.service'
 import { SignInFailures } from '#/auth/proof-of-work/sign-in-failures'
+import { addressBucket } from '#/common/http/address-bucket'
 import { FreshAuthGuard } from '#/auth/guards/fresh-auth.guard'
 import { JwtGuard } from '#/auth/guards/jwt.guard'
 import { UserKeysService } from '#/auth/keys/user-keys.service'
@@ -173,7 +174,7 @@ export class AuthController {
     const edge = requestEdge(req)
     // A proof sent anyway (the web always sends one) is spent only when
     // asked for: a valid one stays usable for its next form (#567).
-    if (this.signInFailures.proofRequired(req.ip, dto.email))
+    if (this.signInFailures.proofRequired(addressBucket(req.ip), dto.email))
       this.proofOfWork.require(dto.proof)
     let user
     try {
@@ -183,7 +184,7 @@ export class AuthController {
         void reply.header('Retry-After', String(error.retryAfterSeconds))
       }
       if (error instanceof UnauthorizedException)
-        this.signInFailures.record(req.ip, dto.email)
+        this.signInFailures.record(addressBucket(req.ip), dto.email)
       throw error
     }
     // Before the second step: no code is sent to an admin on the public

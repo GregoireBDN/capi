@@ -56,6 +56,8 @@ import {
 import { DOCUMENT_MAX_BYTES } from './documents.schema'
 import { type DocumentView, DocumentsService } from './documents.service'
 import { VaultService } from './vault.service'
+import { ThrottlePerAccount } from '#/common/throttle/throttle-per-account.decorator'
+import { ACCOUNT_LIMITS } from '#/throttle.config'
 
 const ID_PARAM = { name: 'id', type: String, format: 'uuid' } as const
 
@@ -171,6 +173,7 @@ export class DocumentsController {
   }
 
   @Post('documents')
+  @ThrottlePerAccount(ACCOUNT_LIMITS.fileReading)
   @TokenAccess('write')
   @ApiOperation({
     summary: 'File a PDF in the vault',
