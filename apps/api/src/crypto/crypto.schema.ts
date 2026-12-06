@@ -260,7 +260,11 @@ export const cryptoWalletTokensTable = pgTable(
   ],
 )
 
-/** Last known EUR price of an asset: cache of the price API, or manual. */
+/**
+ * Last known EUR price of an asset: cache of the price API, written by the
+ * price feed only, never by a user's request (#821). A user's own price is
+ * in `crypto_manual_prices`.
+ */
 export const cryptoPricesTable = pgTable(
   'crypto_prices',
   {
@@ -278,14 +282,38 @@ export const cryptoPricesTable = pgTable(
     source: cryptoPriceSourceEnum('source').notNull(),
     fetchedAt: timestamp('fetched_at', { withTimezone: true }).notNull(),
   },
-  (t) => [check('crypto_prices_price_non_negative', sql`${t.priceEur} >= 0`)],
+  (t) => [
+    check('crypto_prices_price_non_negative', sql`${t.priceEur} >= 0`),
+    check('crypto_prices_feed_only', sql`${t.source} = 'provider'`),
+  ],
+)
+
+/**
+ * The EUR price of an asset a user typed by hand (#821), when the price API
+ * is off or lacks the asset: it values that user's holdings only, and wins
+ * over the feed's price until a newer one is fetched.
+ */
+export const cryptoManualPricesTable = pgTable(
+  'crypto_manual_prices',
+  {
+    ...coreColumns,
+    userId: ownerColumn(),
+    assetId: varchar('asset_id', { length: 100 }).notNull(),
+    priceEur: numeric('price_eur', { precision: 38, scale: 12 }).notNull(),
+    setAt: timestamp('set_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    unique('crypto_manual_prices_user_asset_unique').on(t.userId, t.assetId),
+    check('crypto_manual_prices_price_non_negative', sql`${t.priceEur} >= 0`),
+  ],
 )
 
 /**
  * The EUR price of an asset at the end of each day (#366), for the daily
  * close and the history rebuilt from an exchange's movements: from the price
- * API's daily history (`provider`), or the manual price of the day when the
- * API is off or lacks the asset (`manual`). Exact decimal strings.
+ * API's daily history only (`provider`), written by the price feed, never by
+ * a user's request (#821); a user's manual price fills their own days at
+ * read time. Exact decimal strings.
  */
 export const cryptoPriceHistoryTable = pgTable(
   'crypto_price_history',
@@ -299,6 +327,7 @@ export const cryptoPriceHistoryTable = pgTable(
   (t) => [
     unique('crypto_price_history_asset_day_unique').on(t.assetId, t.day),
     check('crypto_price_history_price_non_negative', sql`${t.priceEur} >= 0`),
+    check('crypto_price_history_feed_only', sql`${t.source} = 'provider'`),
   ],
 )
 
@@ -310,3 +339,5 @@ export type SelectCryptoWalletToken =
 export type SelectCryptoBitcoinScan =
   typeof cryptoBitcoinScansTable.$inferSelect
 export type SelectCryptoPrice = typeof cryptoPricesTable.$inferSelect
+export type SelectCryptoManualPrice =
+  typeof cryptoManualPricesTable.$inferSelect

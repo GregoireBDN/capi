@@ -6,6 +6,7 @@ Part of [crypto](crypto.md), split by #627. The domain rules, workflow conventio
 
 - Prices come from a key-less public API (CoinGecko `simple/price`, behind the `PriceProvider` interface), **server-side only**, all assets batched in one request, cached in `crypto_prices` for `PRICE_CACHE_TTL_SECONDS` (default 600) and kept as last known price when the API fails (flagged stale, never a 500).
   `PRICE_API_ENABLED=false` disables it: only manual prices (`PUT /api/crypto/prices/:assetId`) are used.
+  A manual price is the user's own (`crypto_manual_prices`, #821): it values their holdings only and wins over the feed's until a newer one is fetched; `crypto_prices` and `crypto_price_history` are written by the feed only.
   The same request carries each price's change over 24 hours (#295, `include_24hr_change`, `PriceProvider.fetchEurQuotes`): `crypto_prices.change_24h_percent` (`numeric(12, 4)`, signed, read from the JSON text with `signedDecimalFromJsonNumber`, an unreadable one left null and never fatal), null for a manual price;
   shown per asset (`priceChange24hPercent` on valued holdings) and summed into what the portfolio moved.
 
