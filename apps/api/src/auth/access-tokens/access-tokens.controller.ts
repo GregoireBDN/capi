@@ -5,12 +5,14 @@ import {
   Delete,
   Get,
   HttpCode,
+  Inject,
   Param,
   ParseIntPipe,
   Patch,
   ParseUUIDPipe,
   Post,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common'
 import {
@@ -25,6 +27,7 @@ import {
   ApiOperation,
   ApiParam,
   ApiQuery,
+  ApiResponse,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
@@ -40,6 +43,8 @@ import { TokenAccess } from '#/auth/access-tokens/token-access.decorator'
 import { CurrentUser } from '#/auth/decorators/current-user.decorator'
 import { FreshAuthGuard } from '#/auth/guards/fresh-auth.guard'
 import { JwtGuard } from '#/auth/guards/jwt.guard'
+import { UserKeysService } from '#/auth/keys/user-keys.service'
+import type { FastifyRequest } from 'fastify'
 import { WithoutOwnerScope } from '#/database/request-scope/owner-scope.interceptor'
 
 const AUDIT_DEFAULT_LIMIT = 50
@@ -55,7 +60,11 @@ const AUDIT_MAX_LIMIT = 200
 @WithoutOwnerScope()
 @Controller('access-tokens')
 export class AccessTokensController {
-  constructor(private readonly accessTokens: AccessTokensService) {}
+  constructor(
+    @Inject(AccessTokensService)
+    private readonly accessTokens: AccessTokensService,
+    @Inject(UserKeysService) private readonly keys: UserKeysService,
+  ) {}
 
   @Get()
   @ApiOperation({
@@ -71,7 +80,7 @@ export class AccessTokensController {
   @ApiOperation({
     summary: 'Create a personal access token',
     description:
-      'The token is returned once in `token` and only its hash is stored. Needs a fresh session: a password or passkey sign-in within the last 5 minutes.',
+      "The token is returned once in `token` and only its hash is stored. Needs a fresh session: a password or passkey sign-in within the last 5 minutes. The token keeps a copy of the session's data key, wrapped by itself, to read the labels and notes (#748).",
   })
   @ApiBody({ type: CreateAccessTokenDto })
   @ApiCreatedResponse({ type: CreatedAccessTokenDto })
@@ -82,11 +91,18 @@ export class AccessTokensController {
     description:
       'Recent authentication required, or called with an access token.',
   })
-  create(
+  @ApiResponse({
+    status: 423,
+    description:
+      'The user has a data key and this session cannot open it: unlock it first.',
+  })
+  async create(
     @CurrentUser() user: { sub: string },
     @Body() body: CreateAccessTokenDto,
+    @Req() request: FastifyRequest,
   ): Promise<CreatedAccessTokenDto> {
-    return this.accessTokens.create(user.sub, body)
+    const dataKey = await this.keys.dataKeyForNewToken(user.sub, request)
+    return this.accessTokens.create(user.sub, body, new Date(), dataKey)
   }
 
   @Get('audit')

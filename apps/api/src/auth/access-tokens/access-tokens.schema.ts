@@ -1,8 +1,11 @@
+import { sql } from 'drizzle-orm'
 import {
+  check,
   index,
   integer,
   pgEnum,
   pgTable,
+  text,
   timestamp,
   uuid,
   varchar,
@@ -28,20 +31,36 @@ export const accessTokenScopeEnum = pgEnum(
  * itself is shown once at creation. `tokenPrefix` (the first characters) lets
  * the owner recognise a token in the list.
  */
-export const personalAccessTokensTable = pgTable('personal_access_tokens', {
-  ...coreColumns,
-  userId: uuid('user_id')
-    .notNull()
-    .references(() => usersTable.id, { onDelete: 'cascade' }),
-  name: varchar('name', { length: 100 }).notNull(),
-  tokenHash: varchar('token_hash', { length: 64 }).notNull().unique(),
-  tokenPrefix: varchar('token_prefix', { length: 16 }).notNull(),
-  scope: accessTokenScopeEnum('scope').notNull(),
-  /** Null = never expires. */
-  expiresAt: timestamp('expires_at', { withTimezone: true }),
-  lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
-  revokedAt: timestamp('revoked_at', { withTimezone: true }),
-})
+export const personalAccessTokensTable = pgTable(
+  'personal_access_tokens',
+  {
+    ...coreColumns,
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => usersTable.id, { onDelete: 'cascade' }),
+    name: varchar('name', { length: 100 }).notNull(),
+    tokenHash: varchar('token_hash', { length: 64 }).notNull().unique(),
+    tokenPrefix: varchar('token_prefix', { length: 16 }).notNull(),
+    scope: accessTokenScopeEnum('scope').notNull(),
+    /** Null = never expires. */
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    /**
+     * The user's data key wrapped by the token itself (#748, `wrapForToken`):
+     * the token reads their labels and notes. Dropped by the database when
+     * the token is revoked (`personal_access_tokens_drop_data_key`). Null for
+     * a token made before #748 or by a user without a data key.
+     */
+    dataKey: text('data_key'),
+  },
+  (table) => [
+    check(
+      'personal_access_tokens_data_key_wrapped',
+      sql`${table.dataKey} is null or (${table.revokedAt} is null and ${table.dataKey} like '%.uk:v1:%')`,
+    ),
+  ],
+)
 
 /**
  * One row per API call made with a token: method, route pattern (never the

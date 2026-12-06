@@ -31,6 +31,15 @@ Details (undoing an import, reconciliation with manual transactions, the one-sho
 
 A bank file is read by a saved import profile, the CIC export's parser or the app's standard format, recognised from its header; an unknown file is mapped once on the Relevés page and saved as a profile (#431, [ADR 0007](../adr/0007-import-profiles.md)). A CIC statement PDF is read on the server (#790, [details](import-formats.md#cic-statement-pdf-790)). The formats, the profiles and their rules: [`import-formats.md`](import-formats.md).
 
+## Size limits (#859)
+
+Every CSV reader runs in the API's one process, so a file's size is bounded twice before any row is read:
+
+- **5 MB** per upload (`IMPORT_FILE_MAX_BYTES`, `413 The file exceeds the 5 MB limit`).
+- **20 000 lines** per CSV (`IMPORT_MAX_LINES`, `apps/api/src/imports/upload/line-cap.ts`), blank lines included, counted on the raw bytes (`\n`, `\r\n`, a lone `\r`) before any decoding: `400 The file has more than 20000 lines: export a shorter period` (« Le fichier dépasse 20 000 lignes : exportez une période plus courte. » on the Relevés page and the crypto sheet). It covers the bank preview (`POST /api/imports/preview`, session or MCP `write` token; not the PDFs, which have [their own limits](import-formats.md)), the profile inspection (`POST /api/import-profiles/inspect`) and the crypto preview (`POST /api/accounts/:id/crypto-imports`). A busy year is a few thousand lines; 5 MB of short lines was over a million and exhausted the API's heap for every user.
+
+The readers are written so that a file's cost is its records, not its bytes: `readCsv` skips blank lines without building a record and copies plain runs at once (never one string per character), format detection (`detectFormat`, the crypto `parseCryptoExport`) decodes the file once and reads only the first lines for the header. `apps/api/src/fuzz/import-heap.fuzz.spec.ts` runs the routes' readers on worst-case 5 MB files in a process with a 192 MB heap (every body with `pnpm --filter @capi/api fuzz`).
+
 ## The Relevés page (#540)
 
 One action and one list of accounts, almost no text (#540: the owner chose direction A « Un bouton, puis les comptes », then « Une ligne par compte » for the imports, finally one card per account, all open on a computer (« Tout ouvert »); no « N mois manquants » sentence, no « ⋯ » menu, never two columns). The rules the page used to spell out (formats, 5 MB, nothing saved before « Valider », what undoing does) are behind the « ⓘ » next to the title.

@@ -1,4 +1,8 @@
 import { asSpecOwner } from '#/database/testing/spec-owner'
+import {
+  IMPORT_MAX_LINES,
+  TOO_MANY_LINES_MESSAGE,
+} from '#/imports/upload/line-cap'
 import '#/load-env'
 import {
   BadRequestException,
@@ -216,6 +220,17 @@ describe.skipIf(!process.env.DATABASE_URL)(
         ).toEqual(BINANCE_EARLY_BALANCES)
         expect(await tx.select().from(schema.cryptoMovementsTable)).toEqual([])
         expect(await quantities(tx, accountId)).toEqual({})
+      })
+    })
+
+    it('refuses an export of more than 20 000 lines before reading it (#859)', async () => {
+      await inRollback(async ({ imports, exchange }) => {
+        const accountId = await exchange()
+        const text =
+          binanceCsv(BINANCE_EARLY) + ';;;;;\r\n'.repeat(IMPORT_MAX_LINES)
+        await expect(
+          imports.preview({ accountId, ...file(text) }, NOW),
+        ).rejects.toThrow(TOO_MANY_LINES_MESSAGE)
       })
     })
 

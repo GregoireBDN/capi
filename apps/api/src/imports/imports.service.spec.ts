@@ -1,4 +1,8 @@
 import { asSpecOwner } from '#/database/testing/spec-owner'
+import {
+  IMPORT_MAX_LINES,
+  TOO_MANY_LINES_MESSAGE,
+} from '#/imports/upload/line-cap'
 import '#/load-env'
 import {
   BadRequestException,
@@ -310,6 +314,23 @@ describe.skipIf(!process.env.DATABASE_URL)('ImportsService (database)', () => {
         // Without a source, a header no reader knows (#431).
         await expect(preview(unknown)).rejects.toThrow(
           /^Unrecognised CSV format/,
+        )
+      })
+    })
+
+    it('refuses a CSV of more than 20 000 lines before reading it (#859)', async () => {
+      await withFixture(async ({ tx, preview, accountId }) => {
+        const blank = Buffer.from(
+          `date;label;amount\n${'\n'.repeat(IMPORT_MAX_LINES)}`,
+        )
+        for (const source of [undefined, 'cic_csv', 'standard_csv'] as const) {
+          await expect(
+            preview(blank, accountId, source ? { source } : {}),
+          ).rejects.toThrow(TOO_MANY_LINES_MESSAGE)
+        }
+        const profiles = new ImportProfilesService({ db: tx } as never)
+        await expect(profiles.inspect(blank)).rejects.toThrow(
+          TOO_MANY_LINES_MESSAGE,
         )
       })
     })
