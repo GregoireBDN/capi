@@ -27,9 +27,13 @@ import {
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
-import { Throttle } from '@nestjs/throttler'
+import { SkipThrottle, Throttle } from '@nestjs/throttler'
 import type { FastifyReply, FastifyRequest } from 'fastify'
-import { THROTTLE_LIMITS, THROTTLE_TTL } from '#/throttle.config'
+import {
+  SESSION_USER_THROTTLER,
+  THROTTLE_LIMITS,
+  THROTTLE_TTL,
+} from '#/throttle.config'
 import { TokenAccess } from '#/auth/access-tokens/token-access.decorator'
 import { AuthService, SignInWaitException } from '#/auth/auth.service'
 import { demoSignInAllowed } from '#/auth/demo-sign-in'
@@ -92,6 +96,9 @@ export class AuthController {
   ) {}
 
   @Get('me')
+  // Asked by every page (the SSR guard, then the browser): one lookup by
+  // primary key, left to the per-address bucket only (#824).
+  @SkipThrottle({ [SESSION_USER_THROTTLER.name]: true })
   @UseGuards(JwtGuard)
   @AllowUnverifiedEmail()
   @ApiCookieAuth('token')
