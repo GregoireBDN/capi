@@ -105,7 +105,7 @@ Installable PWA with a small hand-written service worker that caches only the st
 
 ### MCP server (`apps/mcp`)
 
-Local MCP server for Claude Desktop / Claude Code (official TypeScript SDK, stdio transport, setup in [`apps/mcp/README.md`](../../apps/mcp/README.md)). Configured with `CAPI_API_URL` and `CAPI_API_TOKEN` (a personal access token: `read` for the read tools, `write` for the write tools); the names before #464, `FINANCES_API_URL` / `FINANCES_API_TOKEN`, are still read when the new ones are unset. Rules:
+Local MCP server for Claude Desktop / Claude Code (official TypeScript SDK, stdio transport, setup in [`apps/mcp/README.md`](../../apps/mcp/README.md)). Configured with `CAPI_API_URL` and `CAPI_API_TOKEN` (a personal access token: `read` for the read tools, `write` for the write tools); the names before #464, `FINANCES_API_URL` / `FINANCES_API_TOKEN`, are still read when the new ones are unset. `CAPI_API_URL` must be `https`, except for localhost, `127.0.0.0/8`, `::1`, a name with no dot (a Docker service), the tailnet (`100.64.0.0/10`, `fd7a:115c:a1e0::/48`, `*.ts.net`) (#837): the token never travels in clear. Rules:
 
 - **API only**: tools call `/api/*` with `Authorization: Bearer`, never the database or `apps/web` code. Read tools (`GET`, plus the read-only `POST /budgets/suggest`) keep working with a `read` token; write tools get a clear "lecture seule" error with one.
 - **Write tools** never change anything without `confirm: true` (a preview first) and there are no delete tools.

@@ -128,14 +128,14 @@ In the app, open **Réglages → Claude et accès → Claude sur ce Mac**, choos
 
 Two environment variables:
 
-| Variable         | Example                                                           |
-| ---------------- | ----------------------------------------------------------------- |
-| `CAPI_API_URL`   | `http://localhost:4000` (local API) or the app URL on the tailnet |
-| `CAPI_API_TOKEN` | `fin_pat_…` (read scope, or write for the write tools)            |
+| Variable         | Example                                                                      |
+| ---------------- | ---------------------------------------------------------------------------- |
+| `CAPI_API_URL`   | `https://capi.example.com` (the app), or `http://localhost:4000` (local API) |
+| `CAPI_API_TOKEN` | `fin_pat_…` (read scope, or write for the write tools)                       |
 
 The names these variables had before the app was renamed Capi (#464), `FINANCES_API_URL` and `FINANCES_API_TOKEN`, are still read when the new ones are unset, so an older configuration keeps working.
 
-`CAPI_API_URL` can be the API origin or the web origin (the web server proxies `/api/*` with the `Authorization` header); a trailing `/api` is ignored. In production use the app's address on the tailnet: the API port is never published.
+`CAPI_API_URL` can be the API origin or the web origin (the web server proxies `/api/*` with the `Authorization` header); a trailing `/api` is ignored. In production use the app's `https` address: the API port is never published. Plain `http` is refused at start (the token would travel in clear, #837) except for localhost, `127.0.0.0/8`, `::1`, a name with no dot (a Docker service) and the tailnet (`100.64.0.0/10`, `fd7a:115c:a1e0::/48`, `*.ts.net`).
 
 ### Claude Code
 
