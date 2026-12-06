@@ -414,7 +414,7 @@
             "description": "Recent authentication required, or called with an access token."
           },
           "429": {
-            "description": ""
+            "description": "Too many attempts from this IP, or too many wrong passwords for this account (the sign-in lockout, #827): try again after `Retry-After` seconds."
           }
         },
         "security": [
@@ -1695,7 +1695,7 @@
             "description": "Wrong password or recovery key, or neither given."
           },
           "429": {
-            "description": ""
+            "description": "Too many attempts from this IP, or too many wrong passwords for this account (the sign-in lockout, #827): try again after `Retry-After` seconds."
           }
         },
         "security": [
