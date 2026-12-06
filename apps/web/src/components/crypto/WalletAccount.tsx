@@ -903,23 +903,17 @@ function WalletKeySheet({
                 )}
               </dl>
               {writable && (
-                <div className="space-y-1.5">
-                  <div className={SETTING_GROUP_CLASS}>
-                    <SettingSwitchRow
-                      icon={MoonStarIcon}
-                      label="Synchro hors connexion"
-                      checked={
-                        away.isPending
-                          ? away.variables.on
-                          : (shown ?? key).syncWhileAway
-                      }
-                      onCheckedChange={(on) => away.mutate({ key, on })}
-                    />
-                  </div>
-                  <p className="text-muted-foreground px-3 text-xs">
-                    La nuit, Capi lit l’adresse sans vous : elle est alors
-                    gardée avec la clé du serveur, pas la vôtre.
-                  </p>
+                <div className={SETTING_GROUP_CLASS}>
+                  <SettingSwitchRow
+                    icon={MoonStarIcon}
+                    label="Synchro hors connexion"
+                    checked={
+                      away.isPending
+                        ? away.variables.on
+                        : (shown ?? key).syncWhileAway
+                    }
+                    onCheckedChange={(on) => away.mutate({ key, on })}
+                  />
                 </div>
               )}
               {writable && removable && (
