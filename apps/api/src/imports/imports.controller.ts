@@ -39,6 +39,8 @@ import {
   CommitImportDto,
   DeleteImportResultDto,
   FixImportLineDto,
+  IdentifiedDocumentDto,
+  IdentifyBodyDto,
   ImportDetailDto,
   ImportSummaryDto,
   PreviewImportBodyDto,
@@ -70,7 +72,7 @@ export class ImportsController {
   @ApiOperation({
     summary: 'Upload a bank export and preview it',
     description:
-      'Reads the file with its format (the CIC export, the standard cash format, a saved import profile, recognised from the header unless `source` / `profileId` say it, or a CIC statement PDF, read on the server, the statement of the account\'s kind when it holds several), parses it, classifies every row (new / duplicate / conflict) against the account, proposes categories and checks the running balance. Stores a pending import; no transaction is written until `POST /imports/{id}/commit`. Pending previews older than 24 h are discarded when a new one is made.',
+      "Reads the file with its format (the CIC export, the standard cash format, a saved import profile, recognised from the header unless `source` / `profileId` say it, or a CIC statement PDF, read on the server, the statement of the account's kind when it holds several), parses it, classifies every row (new / duplicate / conflict) against the account, proposes categories and checks the running balance. Stores a pending import; no transaction is written until `POST /imports/{id}/commit`. Pending previews older than 24 h are discarded when a new one is made.",
   })
   @ApiConsumes('multipart/form-data')
   @ApiBody({ type: PreviewImportBodyDto })
@@ -105,7 +107,35 @@ export class ImportsController {
       profileId: fields.profileId,
       fileName: upload.file.fileName,
       buffer: upload.file.buffer,
+      statement: fields.statement,
     })
+  }
+
+  // Session only, like the drop area it serves: nothing is written.
+  @Post('identify')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Say what a PDF is and where it goes',
+    description:
+      'Reads the PDF on the server (nothing leaves it, nothing is written) and says what it is (#793): a CIC statement, with one entry per account it holds and the account each goes to (the one its number was imported into before, matched by a keyed hash, else the only bank account of its kind with no number yet), a payslip Capi reads, or `unknown` (a scan, a locked file, any other layout), never guessed.',
+  })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({ type: IdentifyBodyDto })
+  @ApiOkResponse({ type: IdentifiedDocumentDto })
+  @ApiBadRequestResponse({
+    description:
+      'Missing file, not a PDF, too many pages, or a statement that does not add up.',
+  })
+  @ApiPayloadTooLargeResponse({ description: 'The file exceeds 5 MB.' })
+  @ApiUnsupportedMediaTypeResponse({ description: 'Not a multipart body.' })
+  async identify(
+    @Req() request: FastifyRequest,
+  ): Promise<IdentifiedDocumentDto> {
+    const upload = await readMultipartUpload(request)
+    if (!upload.file) {
+      throw new BadRequestException(`${IMPORT_FILE_FIELD} is required`)
+    }
+    return this.importsService.identify(upload.file.buffer)
   }
 
   @Post(':id/commit')

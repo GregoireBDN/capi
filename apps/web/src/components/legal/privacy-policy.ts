@@ -29,7 +29,7 @@ export const PRIVACY_POLICY: readonly LegalSection[] = [
           'Pour la sécurité : adresse IP et page demandée dans les journaux du serveur, jamais un montant ni un libellé ; le nombre de mauvais mots de passe par adresse e-mail, 24 heures au plus.',
         ],
       },
-      'Capi ne demande ni RIB, ni identifiants bancaires, ni pièce d’identité, ni numéro de téléphone. Le fichier importé n’est pas gardé, seulement les lignes que vous validez, sauf si vous le rangez dans le coffre.',
+      'Capi ne demande ni RIB, ni identifiants bancaires, ni pièce d’identité, ni numéro de téléphone. Le fichier importé n’est pas gardé, seulement les lignes que vous validez, sauf si vous le rangez dans le coffre. D’un relevé PDF, Capi garde seulement une empreinte chiffrée du numéro de compte, jamais le numéro, pour reconnaître le compte la fois suivante.',
       'Un libellé bancaire peut en dire beaucoup (une pharmacie, un don, une cotisation). Capi ne les analyse pas et ne s’en sert que pour vous les montrer. Vous pouvez les modifier.',
       'Les contacts que vous ajoutez sont des personnes : n’enregistrez que le nom qui vous suffit.',
     ],

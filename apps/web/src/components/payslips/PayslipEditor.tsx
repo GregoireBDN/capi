@@ -81,6 +81,7 @@ export function PayslipEditor({
   initialMonth,
   salary,
   onDeleted,
+  pdf,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -91,6 +92,8 @@ export function PayslipEditor({
   /** « Salaire prévu »: offered the new net paid when it differs (#842). */
   salary?: SalaryDto
   onDeleted?: () => void
+  /** A payslip PDF dropped on « Relevés » (#793): read as the sheet opens. */
+  pdf?: File
 }) {
   const id = useId()
   const queryClient = useQueryClient()
@@ -143,7 +146,8 @@ export function PayslipEditor({
       ? null
       : 'Choisissez le mois.',
     employer: employer.trim() === '' ? 'Indiquez l’employeur.' : null,
-    gross: cents.gross === null || cents.gross <= 0 ? 'Montant invalide.' : null,
+    gross:
+      cents.gross === null || cents.gross <= 0 ? 'Montant invalide.' : null,
     beforeTax:
       cents.beforeTax === null
         ? 'Montant invalide.'
@@ -239,6 +243,10 @@ export function PayslipEditor({
     },
     onError: (e) => toast.error(payslipPdfErrorMessage(e)),
   })
+  const readPdfNow = readPdf.mutate
+  useEffect(() => {
+    if (open && pdf && !payslip) readPdfNow(pdf)
+  }, [open, pdf, payslip, readPdfNow])
   const unlink = useMutation({
     mutationFn: () => updatePayslip(payslip!.id, { transactionId: null }),
     onSuccess: async () => {
@@ -315,8 +323,7 @@ export function PayslipEditor({
           </Label>
         ) : (
           <p className="text-muted-foreground text-sm">
-            Aucun virement de ce montant autour du{' '}
-            {formatShortDay(paidOn)}.
+            Aucun virement de ce montant autour du {formatShortDay(paidOn)}.
           </p>
         )}
         {offersSalary && (

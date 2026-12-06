@@ -23,6 +23,13 @@ import { ImportPreview } from './ImportPreview'
 import type { CommitOutcome } from './ImportPreview'
 import { ImportSuccess } from './ImportSuccess'
 import { UploadCard } from './UploadCard'
+import type { QueueItem } from './document-queue'
+import {
+  PayslipStep,
+  QueueStrip,
+  StatementStep,
+  UnknownStep,
+} from './DocumentQueue'
 import { scrollAppTo } from '#/components/app-shell/app-scroll'
 
 type Step =
@@ -49,9 +56,23 @@ export function ImportPage({ accountId }: { accountId?: string } = {}) {
     (a) => isImportedAccount(a) && !a.archivedAt,
   )
 
+  /** Files dropped together (#793): one preview each, in order. */
+  const [queue, setQueue] = useState<{
+    items: QueueItem[]
+    at: number
+  } | null>(null)
+  const current = queue?.items[queue.at]
+  const hasNext = queue !== null && queue.at + 1 < queue.items.length
+
   /** `file`: the file just dropped, kept to change its format (#433). */
   const openPreview = (detail: ImportDetailDto, file?: File) => {
     setStep({ name: 'preview', detail, file })
+    scrollAppTo({ top: 0 })
+  }
+  /** The next file of the drop, or back to the drop area. */
+  const next = () => {
+    setQueue(hasNext ? { ...queue, at: queue.at + 1 } : null)
+    setStep({ name: 'upload' })
     scrollAppTo({ top: 0 })
   }
 
@@ -67,7 +88,7 @@ export function ImportPage({ accountId }: { accountId?: string } = {}) {
           setStep({ name: 'done', outcome, file: step.file })
           scrollAppTo({ top: 0 })
         }}
-        onClosed={() => setStep({ name: 'upload' })}
+        onClosed={() => (queue ? next() : setStep({ name: 'upload' }))}
       />
     )
   } else if (step.name === 'done') {
@@ -75,9 +96,26 @@ export function ImportPage({ accountId }: { accountId?: string } = {}) {
       <ImportSuccess
         outcome={step.outcome}
         file={step.file}
-        onAnother={() => setStep({ name: 'upload' })}
+        anotherLabel={hasNext ? 'Suivant' : undefined}
+        onAnother={() => (queue ? next() : setStep({ name: 'upload' }))}
       />
     )
+  } else if (current) {
+    const key = `${queue.at}`
+    main =
+      current.kind === 'statement' ? (
+        <StatementStep
+          key={key}
+          item={current}
+          accounts={transactional}
+          onPreview={openPreview}
+          onSkip={next}
+        />
+      ) : current.kind === 'payslip' ? (
+        <PayslipStep key={key} item={current} onDone={next} />
+      ) : (
+        <UnknownStep key={key} item={current} onNext={next} />
+      )
   } else if (accounts.isPending) {
     main = (
       <Skeleton className="h-64 w-full" aria-label="Chargement des comptes" />
@@ -108,6 +146,9 @@ export function ImportPage({ accountId }: { accountId?: string } = {}) {
         accounts={transactional}
         defaultAccountId={accountId}
         onPreview={openPreview}
+        onQueue={(items) => {
+          if (items.length > 0) setQueue({ items, at: 0 })
+        }}
       />
     )
   }
@@ -115,6 +156,12 @@ export function ImportPage({ accountId }: { accountId?: string } = {}) {
   return (
     <div className="space-y-6">
       <PageHeader title="Relevés" titleAddon={<HowItWorks />} />
+      {queue && queue.items.length > 1 && (
+        <QueueStrip
+          items={queue.items}
+          at={step.name === 'done' ? queue.at + 1 : queue.at}
+        />
+      )}
       {main}
       {showNotice && (
         <FirstImportNotice onClose={() => setNoticeClosed(true)} />
@@ -149,9 +196,11 @@ function HowItWorks() {
       </PopoverTrigger>
       <PopoverContent className="w-72 space-y-2 text-sm">
         <p>
-          L’export CSV de la banque, le format standard, ou le relevé PDF du
-          CIC, lu sur le serveur. 5 Mo maximum.
+          L’export CSV de la banque, le format standard, le relevé PDF du CIC ou
+          une fiche de paie, lus sur le serveur. Plusieurs à la fois, 5 Mo
+          chacun.
         </p>
+        <p>Un PDF que Capi ne sait pas lire passe par Claude.</p>
         <p>
           Rien n’est enregistré avant « Valider » ; les doublons sont écartés.
         </p>

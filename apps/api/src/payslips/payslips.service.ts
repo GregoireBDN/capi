@@ -30,7 +30,12 @@ import {
   type SelectPayslip,
 } from '#/database/schema'
 import { encryptedColumnName } from '#/database/schema/encrypted'
-import { isPdf, PdfReadError, readPdfText } from '#/imports/pdf/pdf-text'
+import {
+  isPdf,
+  pdfReadHttpError,
+  PdfReadError,
+  readPdfText,
+} from '#/imports/pdf/pdf-text'
 import {
   type CreatePayslipDto,
   type PayslipBankRowDto,
@@ -296,10 +301,8 @@ export class PayslipsService {
       reading = parsePayslipPdf(pages)
     } catch (error) {
       // The messages name the reason or the field only, never the text.
-      if (
-        error instanceof PdfReadError ||
-        error instanceof PayslipPdfFormatError
-      ) {
+      if (error instanceof PdfReadError) throw pdfReadHttpError(error)
+      if (error instanceof PayslipPdfFormatError) {
         throw new BadRequestException(error.message)
       }
       throw error

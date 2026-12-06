@@ -3,7 +3,10 @@ import '#/load-env'
 import { eq, sql } from 'drizzle-orm'
 import { drizzle, PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
+import { createDeflate } from 'node:zlib'
+import { BadRequestException } from '@nestjs/common'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { makePdfWithStream } from '#/imports/testing/make-pdf'
 import * as schema from '#/database/schema'
 import {
   accountsTable,
@@ -71,7 +74,11 @@ describe.skipIf(!process.env.DATABASE_URL)('payslips (#791)', () => {
           .values({ name: 'Courant fictif', type: 'checking' })
           .returning({ id: accountsTable.id })
         let n = 0
-        const bank = async (amountCents: number, day: string, manual = false) => {
+        const bank = async (
+          amountCents: number,
+          day: string,
+          manual = false,
+        ) => {
           n += 1
           const [row] = await tx
             .insert(transactionsTable)
@@ -121,7 +128,15 @@ describe.skipIf(!process.env.DATABASE_URL)('payslips (#791)', () => {
   describe('database rules', () => {
     it.each([
       ['payslips_pay_month_format', { payMonth: '2026-13' }],
-      ['payslips_gross_positive', { grossCents: 0, netPaidCents: 0, netBeforeTaxCents: 0, incomeTaxCents: 0 }],
+      [
+        'payslips_gross_positive',
+        {
+          grossCents: 0,
+          netPaidCents: 0,
+          netBeforeTaxCents: 0,
+          incomeTaxCents: 0,
+        },
+      ],
       ['payslips_amounts_not_negative', { netTaxableCents: -1 }],
       ['payslips_net_within_gross', { netPaidCents: 300_001 }],
       ['payslips_net_within_gross', { netBeforeTaxCents: 300_001 }],
@@ -210,7 +225,9 @@ describe.skipIf(!process.env.DATABASE_URL)('payslips (#791)', () => {
           .update(payslipsTable)
           .set({ transactionId: second })
           .where(eq(payslipsTable.id, created.id))
-        await tx.delete(transactionsTable).where(eq(transactionsTable.id, second))
+        await tx
+          .delete(transactionsTable)
+          .where(eq(transactionsTable.id, second))
         const [afterDelete] = await tx
           .select({ transactionId: payslipsTable.transactionId })
           .from(payslipsTable)
@@ -269,9 +286,14 @@ describe.skipIf(!process.env.DATABASE_URL)('payslips (#791)', () => {
     it('unlinks when a new net paid no longer matches', async () => {
       await inRollback(async ({ service, bank }) => {
         const pay = await bank(220_000, '2026-11-28')
-        const created = await service.create({ ...NOVEMBER, transactionId: pay })
+        const created = await service.create({
+          ...NOVEMBER,
+          transactionId: pay,
+        })
         expect(created.transaction?.id).toBe(pay)
-        const changed = await service.update(created.id, { netPaidCents: 219_000 })
+        const changed = await service.update(created.id, {
+          netPaidCents: 219_000,
+        })
         expect(changed.transaction).toBeNull()
       })
     })
@@ -279,12 +301,23 @@ describe.skipIf(!process.env.DATABASE_URL)('payslips (#791)', () => {
     it('sums a year, newest month first', async () => {
       await inRollback(async ({ service }) => {
         await service.create(NOVEMBER)
-        await service.create({ ...NOVEMBER, payMonth: '2026-10', paidOn: '2026-10-29' })
-        await service.create({ ...NOVEMBER, payMonth: '2025-12', paidOn: '2025-12-29' })
+        await service.create({
+          ...NOVEMBER,
+          payMonth: '2026-10',
+          paidOn: '2026-10-29',
+        })
+        await service.create({
+          ...NOVEMBER,
+          payMonth: '2025-12',
+          paidOn: '2025-12-29',
+        })
         const year = await service.year()
         expect(year.year).toBe(2026)
         expect(year.years).toEqual([2026, 2025])
-        expect(year.payslips.map((p) => p.payMonth)).toEqual(['2026-11', '2026-10'])
+        expect(year.payslips.map((p) => p.payMonth)).toEqual([
+          '2026-11',
+          '2026-10',
+        ])
         expect(year.totals).toEqual({
           grossCents: 600_000,
           netTaxableCents: 490_000,
@@ -556,6 +589,24 @@ describe.skipIf(!process.env.DATABASE_URL)('payslips (#791)', () => {
         await expect(
           service.readPdf(Buffer.from('Date;Libellé\n')),
         ).rejects.toThrow('Not a PDF')
+      })
+    })
+
+    it('answers 400 to a PDF that inflates to 200 MB (#820)', async () => {
+      await inRollback(async ({ service }) => {
+        // Built by chunks: 200 MB of zeros, about 200 KB deflated.
+        const deflate = createDeflate({ level: 9 })
+        const chunks: Buffer[] = []
+        deflate.on('data', (chunk: Buffer) => chunks.push(chunk))
+        const block = Buffer.alloc(1024 * 1024)
+        for (let i = 0; i < 200; i++) deflate.write(block)
+        await new Promise((resolve) => deflate.end(resolve))
+        const bomb = makePdfWithStream(Buffer.concat(chunks), ['/FlateDecode'])
+        const error = await service.readPdf(bomb).catch((e: unknown) => e)
+        expect(error).toBeInstanceOf(BadRequestException)
+        expect((error as BadRequestException).message).toBe(
+          'The PDF is too heavy to be read',
+        )
       })
     })
   })
