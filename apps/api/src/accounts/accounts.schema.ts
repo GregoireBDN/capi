@@ -22,7 +22,7 @@ import {
 } from 'drizzle-orm/pg-core'
 import { createInsertSchema, createSelectSchema } from 'drizzle-zod'
 import { coreColumns } from '#/database/schema/core.schema'
-import { encryptedText } from '#/database/schema/encrypted'
+import { userText } from '#/database/schema/encrypted'
 
 export const accountTypeEnum = pgEnum('account_type', ACCOUNT_TYPES)
 export const snapshotSourceEnum = pgEnum('snapshot_source', SNAPSHOT_SOURCES)
@@ -152,7 +152,7 @@ export const balanceSnapshotsTable = pgTable(
     valueCents: bigint('value_cents', { mode: 'number' }).notNull(),
     /** Net contributions to date (deposits minus withdrawals), when known. */
     contributionsCents: bigint('contributions_cents', { mode: 'number' }),
-    note: encryptedText('balance_snapshots', 'note'),
+    note: userText('balance_snapshots', 'note', { serverKey: true }),
     /**
      * `typed` (statements, values typed by hand or through the MCP) or
      * `computed` (a crypto account's daily close, #366: never edited).

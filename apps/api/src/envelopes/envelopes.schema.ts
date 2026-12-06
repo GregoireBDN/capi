@@ -19,7 +19,7 @@ import { categoriesTable } from '#/categories/categories.schema'
 import { coreColumns } from '#/database/schema/core.schema'
 import { ENVELOPE_MOVEMENT_REASONS } from '#/database/schema/domain-enums'
 import { transactionsTable } from '#/transactions/transactions.schema'
-import { encryptedText } from '#/database/schema/encrypted'
+import { userText } from '#/database/schema/encrypted'
 
 export const envelopeMovementReasonEnum = pgEnum(
   'envelope_movement_reason',
@@ -36,7 +36,8 @@ export const envelopesTable = pgTable(
   {
     ...coreColumns,
     userId: ownerColumn(),
-    name: varchar('name', { length: 100 }).notNull(),
+    /** Under the user's key (#746); at most 100 characters. */
+    name: userText('envelopes', 'name', { maxLength: 100 }).notNull(),
     /** An icon name of the web app (`plane`, `gift`…), optional. */
     icon: varchar('icon', { length: 40 }),
     /** Hex colour (`#0284c7`), optional. */
@@ -103,7 +104,7 @@ export const envelopeMovementsTable = pgTable(
       () => transactionsTable.id,
       { onDelete: 'cascade' },
     ),
-    note: encryptedText('envelope_movements', 'note'),
+    note: userText('envelope_movements', 'note', { serverKey: true }),
   },
   (t) => [
     index().on(t.envelopeId, t.accountId),

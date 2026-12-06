@@ -13,6 +13,12 @@ import { from, lastValueFrom, type Observable } from 'rxjs'
 import { DatabaseService } from '#/database/database.service'
 import { ownedTableOf } from './owned-params'
 import { recordSecuritySignal } from '#/monitoring/security-signals'
+import { withTextKeys } from '#/common/encryption/user-text'
+import {
+  loadTextKeys,
+  sweepUserText,
+  textSweepDue,
+} from '#/database/text-sweep'
 import '#/auth/request-user'
 
 export const WITHOUT_OWNER_SCOPE = 'withoutOwnerScope'
@@ -28,7 +34,9 @@ export const WithoutOwnerScope = () => SetMetadata(WITHOUT_OWNER_SCOPE, true)
  * Every authenticated request runs in one transaction that reads and writes
  * as its user (ADR 0009, #557): `JwtGuard` has set `request.user`, and
  * `DatabaseService.asOwner` sets `app.user_id` for the transaction. A
- * failure rolls the whole request back.
+ * failure rolls the whole request back. The request also holds its user's
+ * text key when the session holds their data key (#746, `text-sweep.ts`),
+ * and the first one to hold it moves their text under it.
  */
 @Injectable()
 export class OwnerScopeInterceptor implements NestInterceptor {
@@ -55,7 +63,12 @@ export class OwnerScopeInterceptor implements NestInterceptor {
     return from(
       this.database.asOwner(owner, async () => {
         await this.assertOwnsPathRows(request, owner)
-        return lastValueFrom(next.handle(), { defaultValue: undefined })
+        // The user's own key for their labels, notes and names (#746).
+        const keys = await loadTextKeys(this.database.db, owner, request)
+        if (textSweepDue(keys)) await sweepUserText(this.database.db, keys)
+        return withTextKeys(keys, () =>
+          lastValueFrom(next.handle(), { defaultValue: undefined }),
+        )
       }),
     )
   }

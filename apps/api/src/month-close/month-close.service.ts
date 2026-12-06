@@ -22,6 +22,7 @@ import type { BudgetMonthDto } from '#/budgets/dto/budget.dto'
 import { dataUntilByAccount } from '#/coverage/coverage'
 import { DashboardService } from '#/dashboard/dashboard.service'
 import { DatabaseService } from '#/database/database.service'
+import { labelColumns, withShownLabel } from '#/transactions/shown-label'
 import * as schema from '#/database/schema'
 import {
   bankAmountCents,
@@ -605,11 +606,11 @@ export class MonthCloseService {
   private async oneOffs(month: string, executor: Executor) {
     const t = transactionsTable
     const c = categoriesTable
-    return executor
+    const rows = await executor
       .select({
         transactionId: t.id,
         date: t.bookingDate,
-        label: sql<string>`coalesce(${t.merchant}, ${t.rawLabel})`,
+        ...labelColumns,
         amountCents: t.amountCents,
         categoryName: c.name,
       })
@@ -625,6 +626,7 @@ export class MonthCloseService {
       )
       .orderBy(sql`abs(${t.amountCents}) desc`, asc(t.bookingDate), asc(t.id))
       .limit(REPORT_ONE_OFFS)
+    return rows.map(withShownLabel)
   }
 
   private async reviewCount(

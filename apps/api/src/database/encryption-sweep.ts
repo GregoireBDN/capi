@@ -8,6 +8,7 @@ import {
   keyIdOf,
   type Keyring,
 } from '#/common/encryption/field-encryption'
+import { isUserText, USER_TEXT_PREFIX } from '#/common/encryption/user-text'
 import '#/database/schema'
 import {
   ENCRYPTED_COLUMNS,
@@ -18,7 +19,9 @@ import {
  * Brings every encrypted column (#569) under the current key: values still in
  * clear (rows written before migration 0076) are encrypted, values under an
  * older key are decrypted and encrypted again (a rotation,
- * docs/runbooks/secrets-rotation.md), and blind indexes are recomputed. Then
+ * docs/runbooks/secrets-rotation.md), and blind indexes are recomputed.
+ * Values under their user's own key (`ut:v1:`, #746) are not the server's
+ * to read and are left alone. Then
  * validates each column's `<table>_<column>_encrypted` check, so Postgres
  * guarantees no clear text is left.
  *
@@ -54,7 +57,8 @@ export async function sweepIn(
     const rows = await tx<{ id: string; value: string }[]>`
       select id, ${tx(entry.column)} as value from ${tx(entry.table)}
        where ${tx(entry.column)} is not null
-         and left(${tx(entry.column)}, ${current.length}) <> ${current}`
+         and left(${tx(entry.column)}, ${current.length}) <> ${current}
+         and left(${tx(entry.column)}, ${USER_TEXT_PREFIX.length}) <> ${USER_TEXT_PREFIX}`
     for (const row of rows) {
       let clear: string
       if (isEncrypted(row.value)) {
@@ -93,7 +97,8 @@ export async function encryptionKeyUse(
        where ${client(entry.column)} is not null`
     const counts: Record<string, number> = {}
     for (const { value } of rows) {
-      const id = keyIdOf(value) ?? 'clair'
+      // A value under its user's key (#746) is not the server's to read.
+      const id = isUserText(value) ? 'utilisateur' : (keyIdOf(value) ?? 'clair')
       counts[id] = (counts[id] ?? 0) + 1
     }
     use[encryptedColumnName(entry.table, entry.column)] = counts
