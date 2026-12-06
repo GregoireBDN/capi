@@ -76,7 +76,7 @@ Standard NestJS module structure: each domain has a `*.module.ts`, `*.controller
 
 **Health**: `HealthModule` exposes `GET /api/health` (Terminus), checking the database and, when SMTP is configured, SMTP. The production healthchecks and the deploy script rely on it.
 
-**Calendar** (#813): Europe/Paris « today » and « this month » and every day or month arithmetic on `YYYY-MM-DD` / `YYYY-MM` strings come from `common/calendar.ts` only (`parisToday`, `parisMonth`, `addDays`, a signed `daysBetween` and `absoluteDaysBetween`, `shiftMonth`, `monthEnd`…); integer division half to even is `common/decimal.ts` (`divideHalfEven` for bigint, `divideIntHalfEven` for number).
+**Calendar** (#813): Europe/Paris « today » and « this month » and every day or month arithmetic on `YYYY-MM-DD` / `YYYY-MM` strings come from `common/calendar.ts` only (`parisToday`, `parisMonth`, `addDays`, a signed `daysBetween` and `absoluteDaysBetween`, `shiftMonth`, `monthEnd`…). Every month or date the API takes in (query, path, body) is checked against the same rule there (#861): `MONTH_PATTERN`, `DAY_PATTERN` and `isCalendarDate`, years 1900 to 2100 only (Postgres has no year 0, which ended in a 500); DTOs use them (or `CalendarDate()` / `ParseCalendarDatePipe` from `investments/calendar-date.ts`), never a regex of their own. Integer division half to even is `common/decimal.ts` (`divideHalfEven` for bigint, `divideIntHalfEven` for number).
 
 **Path alias**: `#/*` resolves to `./src/*` in both the API and web apps.
 
