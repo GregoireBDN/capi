@@ -322,7 +322,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Sessions list (HTTP)', () => {
     })
   })
 
-  it('ends another session: its next refresh fails, the current one stays', async () => {
+  it('ends another session at once, its access JWT too; the current one stays', async () => {
     await asOwner(async () => {
       const phone = await signIn(IPHONE_SAFARI)
       const laptop = await signIn(LINUX_FIREFOX)
@@ -333,6 +333,11 @@ describe.skipIf(!process.env.DATABASE_URL)('Sessions list (HTTP)', () => {
       })
 
       expect(res.statusCode, res.body).toBe(204)
+      // Its access JWT is refused at once, not in 15 minutes (#829).
+      const phoneMe = await send('GET', '/api/auth/me', {
+        cookie: `token=${phone.access}`,
+      })
+      expect(phoneMe.statusCode).toBe(401)
       const phoneRefresh = await send('POST', '/api/auth/refresh', {
         cookie: `refresh_token=${phone.refresh}`,
       })

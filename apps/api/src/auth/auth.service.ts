@@ -432,17 +432,22 @@ export class AuthService {
   /**
    * `auth_time` (seconds) is when the user last signed in with a password or a
    * passkey; routes that need a fresh session read it (see `JwtGuard`).
+   * `sid` is the session (the refresh-token family): once the session ends
+   * (logout, sessions list, password reset or change, revoke-all…), `JwtGuard`
+   * refuses the access JWTs it issued at once (#829), not when they expire.
    */
   private signAccessToken(
     userId: string,
     authenticatedAt: Date | null,
+    familyId: string,
   ): string {
     const payload = authenticatedAt
       ? {
           sub: userId,
+          sid: familyId,
           auth_time: Math.floor(authenticatedAt.getTime() / 1000),
         }
-      : { sub: userId }
+      : { sub: userId, sid: familyId }
     return this.jwt.sign(payload, { expiresIn: ACCESS_TOKEN_TTL_SECONDS })
   }
 
@@ -486,7 +491,7 @@ export class AuthService {
       vaultOpenUntil: family.vaultOpenUntil ?? null,
     })
     return {
-      accessToken: this.signAccessToken(userId, authenticatedAt),
+      accessToken: this.signAccessToken(userId, authenticatedAt, familyId),
       refreshToken,
     }
   }
@@ -1035,8 +1040,8 @@ export class AuthService {
    * After a reset or a change: revokes every refresh-token family of the
    * user but `keepFamilyId`, spends pending reset links and, when asked,
    * revokes the personal access tokens and the remote MCP connections (OAuth
-   * grants, #78, whose tokens die with them). Access JWTs already issued stay
-   * valid until they expire (15 minutes, stateless).
+   * grants, #78, whose tokens die with them). The access JWTs of the ended
+   * sessions are refused at once by `JwtGuard` (their `sid`, #829).
    */
   private async endSessionsAfterPasswordChange(
     userId: string,

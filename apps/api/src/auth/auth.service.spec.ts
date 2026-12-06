@@ -127,7 +127,11 @@ describe('AuthService', () => {
       expect(tokens.accessToken).toBe('mock-token')
       expect(tokens.refreshToken).toMatch(/^[a-f0-9]{64}$/) // 32 random bytes, hex
       expect(mockJwt.sign).toHaveBeenCalledWith(
-        { sub: 'new-id', auth_time: expect.any(Number) },
+        {
+          sub: 'new-id',
+          sid: expect.any(String),
+          auth_time: expect.any(Number),
+        },
         expect.any(Object),
       )
     })
