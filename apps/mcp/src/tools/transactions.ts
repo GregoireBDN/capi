@@ -5,7 +5,14 @@ import type {
   TransactionSummaryDto,
   TransactionsControllerListData,
 } from '../api/types.js'
-import { euros, frenchDate, frenchMonth, signedEuros } from '../format.js'
+import {
+  euros,
+  frenchDate,
+  frenchMonth,
+  signedEuros,
+  THIRD_PARTY_NOTE,
+  thirdParty,
+} from '../format.js'
 import { KIND_LABELS } from './labels.js'
 import {
   DATE_PATTERN,
@@ -36,10 +43,10 @@ export function transactionLine(t: TransactionDto): string {
   ].filter(Boolean)
   const label =
     t.merchant && t.merchant !== t.rawLabel
-      ? `${t.rawLabel} (${t.merchant})`
-      : t.rawLabel
+      ? `${thirdParty(t.rawLabel)} (${thirdParty(t.merchant)})`
+      : thirdParty(t.rawLabel)
   const category = t.category?.name ?? 'sans catégorie'
-  const note = t.note ? ` — note : ${t.note}` : ''
+  const note = t.note ? ` — note : ${thirdParty(t.note)}` : ''
   const suffix = flags.length > 0 ? ` [${flags.join(', ')}]` : ''
   // The owner's other account of a transfer (#296).
   const link = t.counterpartAccountName
@@ -64,12 +71,12 @@ export function transactionLine(t: TransactionDto): string {
   const owed = [
     ...t.shares.map((s) =>
       s.direction === 'owed_to_me'
-        ? `${s.contactName} doit ${euros(s.amountCents)}${shareState(s)}`
-        : `je dois ${euros(s.amountCents)} à ${s.contactName}${shareState(s)}`,
+        ? `${thirdParty(s.contactName)} doit ${euros(s.amountCents)}${shareState(s)}`
+        : `je dois ${euros(s.amountCents)} à ${thirdParty(s.contactName)}${shareState(s)}`,
     ),
     ...t.repayments.map(
       (r) =>
-        `${euros(r.amountCents)} ${r.direction === 'owed_to_me' ? 'remboursés par' : 'remboursés à'} ${r.contactName}`,
+        `${euros(r.amountCents)} ${r.direction === 'owed_to_me' ? 'remboursés par' : 'remboursés à'} ${thirdParty(r.contactName)}`,
     ),
   ]
   const owedText = owed.length > 0 ? ` (partage : ${owed.join(', ')})` : ''
@@ -196,7 +203,7 @@ export const searchTransactionsTool = defineTool({
       )
     }
     if (list.items.length > 0)
-      lines.push('', ...list.items.map(transactionLine))
+      lines.push('', ...list.items.map(transactionLine), '', THIRD_PARTY_NOTE)
     if (list.page < pages)
       lines.push('', `Page suivante : page = ${list.page + 1}.`)
     return lines.join('\n')

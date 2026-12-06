@@ -62,7 +62,7 @@ describe('cancel_subscription (#597)', () => {
       ended_on: '2026-12-01',
       confirm: true,
     })
-    expect(done.text).toContain('Résilié : Streamflix')
+    expect(done.text).toContain('Résilié : « Streamflix »')
     expect(writes(calls).map((c) => c.body)).toEqual([
       { endedOn: '2026-12-01' },
     ])
@@ -106,7 +106,7 @@ describe('forgive_debt (#597)', () => {
       },
     })
     const preview = await call('forgive_debt', { item: ITEM, amount: '10' })
-    expect(preview.text).toContain('Alex vous doit 31,67 €')
+    expect(preview.text).toContain('« Alex » vous doit 31,67 €')
     expect(preview.text).toContain(
       'Montant effacé : 10,00 € ; reste réclamé : 21,67 €.',
     )

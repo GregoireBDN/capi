@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { ForecastDto, ForecastItemDto } from '../api/types.js'
-import { euros, frenchDate, signedEuros } from '../format.js'
+import { euros, frenchDate, signedEuros, thirdParty } from '../format.js'
 import { resolveAccount } from './lookup.js'
 import { defineTool, ToolInputError } from './tool.js'
 
@@ -10,7 +10,7 @@ function itemLine(item: ForecastItemDto): string {
       ? ` (attendu le ${frenchDate(item.expectedDate)})`
       : ''
   const variable = item.amountType === 'variable' ? ', montant variable' : ''
-  return `- ${frenchDate(item.date)}${late} · ${item.name} · ${signedEuros(item.amountCents)}${variable}`
+  return `- ${frenchDate(item.date)}${late} · ${thirdParty(item.name)} · ${signedEuros(item.amountCents)}${variable}`
 }
 
 export const monthEndForecastTool = defineTool({

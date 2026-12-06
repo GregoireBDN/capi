@@ -16,6 +16,8 @@ import {
   parisToday,
   periodNote,
   signedEuros,
+  THIRD_PARTY_NOTE,
+  thirdParty,
 } from '../format.js'
 import { ACCOUNT_TYPE_LABELS } from './labels.js'
 import { MONTH_PATTERN } from './lookup.js'
@@ -83,11 +85,11 @@ export const monthCloseStatusTool = defineTool({
         : []),
       ...close.recurring.chargedAfterEnd.map(
         (c) =>
-          `  - ${c.name} : résilié à partir du ${frenchDate(c.endedOn)}, mais prélevé de ${euros(c.amountCents)} le ${frenchDate(c.chargedOn)} (résiliation à vérifier).`,
+          `  - ${thirdParty(c.name)} : résilié à partir du ${frenchDate(c.endedOn)}, mais prélevé de ${euros(c.amountCents)} le ${frenchDate(c.chargedOn)} (résiliation à vérifier).`,
       ),
       ...close.recurring.priceChanges.map(
         (p) =>
-          `  - ${p.name} : ${p.previousAmountCents === null ? 'n/c' : euros(Math.abs(p.previousAmountCents))} → ${euros(Math.abs(p.latestAmountCents))} le ${frenchDate(p.priceChangedOn)}`,
+          `  - ${thirdParty(p.name)} : ${p.previousAmountCents === null ? 'n/c' : euros(Math.abs(p.previousAmountCents))} → ${euros(Math.abs(p.latestAmountCents))} le ${frenchDate(p.priceChangedOn)}`,
       ),
       mark('budget'),
       close.budget.budgetCount > 0
@@ -127,7 +129,7 @@ export function repaymentSuggestionLine(s: RepaymentSuggestionDto): string {
   const items = s.links
     .map((l) => `${l.receivableId} (${euros(l.amountCents)})`)
     .join(', ')
-  return `- ${frenchDate(s.bookingDate)} · ${s.label} · ${signedEuros(s.amountCents)} : remboursement ${from} ${s.contactName} ? id ${s.transactionId} · éléments : ${items}`
+  return `- ${frenchDate(s.bookingDate)} · ${thirdParty(s.label)} · ${signedEuros(s.amountCents)} : remboursement ${from} ${thirdParty(s.contactName)} ? id ${s.transactionId} · éléments : ${items}`
 }
 
 /** A review row, with « Prépayé 12 mois ? » when the API offers it (#439). */
@@ -181,12 +183,14 @@ export const reviewQueueTool = defineTool({
     }
     if (list.total === 0) {
       lines.push(`Aucune opération à revoir${scope}.`)
+      if (suggestions.length > 0) lines.push(THIRD_PARTY_NOTE)
       return lines.join('\n')
     }
     lines.push(
       `${list.total} opération(s) à revoir${scope}${list.items.length < list.total ? `, les ${list.items.length} plus récentes` : ''} :`,
       ...list.items.map(reviewLine),
       'Dans l’application : Opérations, filtre « À revoir ».',
+      THIRD_PARTY_NOTE,
     )
     return lines.join('\n')
   },

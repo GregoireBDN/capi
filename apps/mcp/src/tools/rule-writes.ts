@@ -6,7 +6,7 @@ import type {
   CategorizationRulePreviewDto,
   CreateCategorizationRuleDto,
 } from '../api/types.js'
-import { frenchDate, signedEuros } from '../format.js'
+import { frenchDate, signedEuros, thirdParty } from '../format.js'
 import { KIND_LABELS } from './labels.js'
 import {
   listAccounts,
@@ -137,7 +137,7 @@ export const createRuleTool = defineTool({
         .slice(0, SHOWN_CHANGES)
         .map(
           (t) =>
-            `- ${frenchDate(t.bookingDate)} · ${signedEuros(t.amountCents)} · ${t.rawLabel} : ${name(t.categoryId)} → ${name(t.nextCategoryId)}`,
+            `- ${frenchDate(t.bookingDate)} · ${signedEuros(t.amountCents)} · ${thirdParty(t.rawLabel)} : ${name(t.categoryId)} → ${name(t.nextCategoryId)}`,
         )
       return [
         PREVIEW_HEADER,

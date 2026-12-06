@@ -27,7 +27,15 @@ import type {
   TransactionDto,
   TransactionListDto,
 } from '../api/types.js'
-import { euros, frenchDate, parisToday, signedEuros, table } from '../format.js'
+import {
+  euros,
+  frenchDate,
+  parisToday,
+  signedEuros,
+  table,
+  THIRD_PARTY_NOTE,
+  thirdParty,
+} from '../format.js'
 import {
   listAccounts,
   listCategories,
@@ -303,9 +311,9 @@ function describePreview(
           .map((r) => [
             frenchDate(r.bookingDate),
             signedEuros(r.amountCents),
-            r.rawLabel,
+            thirdParty(r.rawLabel),
             r.manualMatch
-              ? `remplace la saisie manuelle « ${r.manualMatch.rawLabel} »`
+              ? `remplace la saisie manuelle ${thirdParty(r.manualMatch.rawLabel)}`
               : categoryLabel(r, categories),
           ]),
       ),
@@ -319,11 +327,11 @@ function describePreview(
     )
     for (const r of conflicts.slice(0, CONFLICTS_SHOWN)) {
       const existing = r.existing
-        ? ` — ressemble à : ${frenchDate(r.existing.bookingDate)} · ${signedEuros(r.existing.amountCents)} · ${r.existing.rawLabel}`
+        ? ` — ressemble à : ${frenchDate(r.existing.bookingDate)} · ${signedEuros(r.existing.amountCents)} · ${thirdParty(r.existing.rawLabel)}`
         : ''
       const reason = r.conflictReason ? ` (${r.conflictReason})` : ''
       lines.push(
-        `- ligne ${r.lineNumber} : ${frenchDate(r.bookingDate)} · ${signedEuros(r.amountCents)} · ${r.rawLabel}${existing}${reason}`,
+        `- ligne ${r.lineNumber} : ${frenchDate(r.bookingDate)} · ${signedEuros(r.amountCents)} · ${thirdParty(r.rawLabel)}${existing}${reason}`,
       )
     }
     if (conflicts.length > CONFLICTS_SHOWN) {
@@ -363,7 +371,7 @@ function describePreview(
       'Prélèvements prévus absents du relevé (résiliés ? à décider dans l’application avant de valider, sinon gardés et marqués à revoir) :',
       ...missing.map(
         (m) =>
-          `- ${m.expected?.name ?? m.rawLabel} : ${euros(-m.amountCents)} prévu le ${frenchDate(m.expected?.on ?? m.bookingDate)}`,
+          `- ${thirdParty(m.expected?.name ?? m.rawLabel)} : ${euros(-m.amountCents)} prévu le ${frenchDate(m.expected?.on ?? m.bookingDate)}`,
       ),
     )
   }
@@ -454,6 +462,7 @@ export const previewBankImportTool = defineTool({
       ...describePreview(detail, byId),
       '',
       `Montrez cet aperçu au propriétaire. S'il est d'accord, appelez commit_bank_import avec previewId "${detail.id}" et confirm: true${detail.counts.conflicts > 0 ? ' (ajoutez includeConflicts: true seulement s’il veut aussi importer les conflits)' : ''}. Pour abandonner, ne faites rien : l'aperçu expire au bout de 24 heures.`,
+      THIRD_PARTY_NOTE,
     ].join('\n')
   },
 })
