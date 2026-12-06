@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
 import {
+  bigint,
   boolean,
   check,
   date,
@@ -10,7 +11,10 @@ import {
   text,
   timestamp,
   unique,
+  uuid,
 } from 'drizzle-orm/pg-core'
+import { accountsTable } from '#/accounts/accounts.schema'
+import { categoriesTable } from '#/categories/categories.schema'
 import { coreColumns } from '#/database/schema/core.schema'
 import { NOTIFICATION_CHANNELS } from '#/database/schema/domain-enums'
 import { ownerColumn } from '#/database/schema/owner'
@@ -125,6 +129,21 @@ export const notificationSettingsTable = pgTable(
      * day, a count), so that the same occurrence never goes twice.
      */
     lastOccurrence: text('last_occurrence'),
+    /**
+     * « Budget presque atteint » (#725): from what share of the target, in
+     * percent; null = the kind's default.
+     */
+    thresholdPercent: smallint('threshold_percent'),
+    /**
+     * « Fin de mois sous le seuil » (#725): the forecast's threshold, signed
+     * cents; null = the kind's default (0).
+     */
+    thresholdCents: bigint('threshold_cents', { mode: 'number' }),
+    /**
+     * « Échéance d'enveloppe » (#725): days before the due date; « Prévu »
+     * pas arrivé: days of imported data after its day. Null = default.
+     */
+    delayDays: smallint('delay_days'),
   },
   (t) => [
     unique('notification_settings_kind_unique').on(t.userId, t.kind),
@@ -165,9 +184,101 @@ export const notificationSettingsTable = pgTable(
       'notification_settings_min_count',
       sql`${t.minCount} is null or (${t.kind} = 'to_review' and ${t.minCount} between 1 and 99)`,
     ),
+    // « Budget presque atteint »'s threshold (#725).
+    check(
+      'notification_settings_threshold_percent',
+      sql`${t.thresholdPercent} is null or (${t.kind} = 'budget_almost_reached' and ${t.thresholdPercent} between 50 and 99)`,
+    ),
+    // « Fin de mois sous le seuil »'s threshold, within the forecast's bound.
+    check(
+      'notification_settings_threshold_cents',
+      sql`${t.thresholdCents} is null or (${t.kind} = 'month_end_below_threshold' and abs(${t.thresholdCents}) <= 100000000000)`,
+    ),
+    // An envelope's notice, a « Prévu » not arrived: a delay in days.
+    check(
+      'notification_settings_delay_days',
+      sql`${t.delayDays} is null or (${t.kind} in ('envelope_due', 'expected_not_arrived') and ${t.delayDays} between 1 and 60)`,
+    ),
     check(
       'notification_settings_last_occurrence',
       sql`${t.lastOccurrence} is null or length(${t.lastOccurrence}) between 1 and 40`,
+    ),
+  ],
+)
+
+/**
+ * What a kind of notification watches (#725), when the user narrowed it:
+ * « Budget presque atteint »'s categories, « Fin de mois sous le seuil »'s
+ * accounts. No row for a kind = all of them (its default).
+ */
+export const notificationScopesTable = pgTable(
+  'notification_scopes',
+  {
+    ...coreColumns,
+    userId: ownerColumn(),
+    kind: text('kind').notNull(),
+    categoryId: uuid('category_id').references(() => categoriesTable.id, {
+      onDelete: 'cascade',
+    }),
+    accountId: uuid('account_id').references(() => accountsTable.id, {
+      onDelete: 'cascade',
+    }),
+  },
+  (t) => [
+    unique('notification_scopes_category_unique').on(
+      t.userId,
+      t.kind,
+      t.categoryId,
+    ),
+    unique('notification_scopes_account_unique').on(
+      t.userId,
+      t.kind,
+      t.accountId,
+    ),
+    index().on(t.categoryId),
+    index().on(t.accountId),
+    // A row names one category or one account, never both.
+    check(
+      'notification_scopes_one_target',
+      sql`num_nonnulls(${t.categoryId}, ${t.accountId}) = 1`,
+    ),
+    // Categories narrow the budget's notice, accounts the forecast's.
+    check(
+      'notification_scopes_kind',
+      sql`(${t.categoryId} is null or ${t.kind} = 'budget_almost_reached') and (${t.accountId} is null or ${t.kind} = 'month_end_below_threshold')`,
+    ),
+  ],
+)
+
+/**
+ * What an alert of #725 already told (« Budget dépassé » for a category in
+ * a month, an envelope filled…): one row per subject while its condition
+ * holds, so that it goes once; deleted when the condition ends (back under
+ * the threshold), so that it may go again. A subject is ids and dates only,
+ * never an amount or a label.
+ */
+export const notificationAlertsTable = pgTable(
+  'notification_alerts',
+  {
+    ...coreColumns,
+    userId: ownerColumn(),
+    kind: text('kind').notNull(),
+    subject: text('subject').notNull(),
+  },
+  (t) => [
+    unique('notification_alerts_subject_unique').on(
+      t.userId,
+      t.kind,
+      t.subject,
+    ),
+    check(
+      'notification_alerts_kind_format',
+      sql`${t.kind} ~ '^[a-z][a-z0-9_]{0,39}$'`,
+    ),
+    // Ids, months and days only: never an amount or a label.
+    check(
+      'notification_alerts_subject_format',
+      sql`${t.subject} ~ '^[0-9a-f:-]{1,80}$'`,
     ),
   ],
 )

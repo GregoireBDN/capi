@@ -272,21 +272,36 @@ export function dayOfMonthLabel(day: number): string {
 /** A monthly reminder's last day: every month has it (#724). */
 export const LAST_DAY_OF_MONTH = 28
 
+/** What a #725 option says of when it goes, if it has one. */
+function optionWhen(setting: NotificationKindSettingDto): string | undefined {
+  if (setting.thresholdPercent !== null) {
+    return `Dès ${setting.thresholdPercent} %`
+  }
+  if (setting.kind === 'envelope_due' && setting.delayDays !== null) {
+    return `${setting.delayDays} jours avant`
+  }
+  if (setting.kind === 'expected_not_arrived' && setting.delayDays !== null) {
+    return `Après ${setting.delayDays} jours`
+  }
+  return undefined
+}
+
 /** The line under a notification's name. */
 export function kindLine(
   setting: NotificationKindSettingDto,
   copy: KindCopy,
 ): string | undefined {
+  const fixed = optionWhen(setting) ?? copy.when
   const when =
     setting.reminder &&
     setting.remindAtMinute !== null &&
     setting.remindDays !== null
       ? setting.remindDayOfMonth !== null
         ? `${dayOfMonthLabel(setting.remindDayOfMonth)}, ${hourLabel(setting.remindAtMinute)}`
-        : copy.when
-          ? `${copy.when}, ${hourLabel(setting.remindAtMinute)}`
+        : fixed
+          ? `${fixed}, ${hourLabel(setting.remindAtMinute)}`
           : `${hourLabel(setting.remindAtMinute)}, ${daysLabel(setting.remindDays)}`
-      : copy.when
+      : fixed
   const channel =
     setting.channel === 'email'
       ? 'Email'

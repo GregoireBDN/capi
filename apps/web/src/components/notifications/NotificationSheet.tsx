@@ -26,6 +26,7 @@ import {
   minuteOf,
   timeValue,
 } from './kinds'
+import { KindOptions } from './KindOptions'
 import { NotificationPreview } from './NotificationPreview'
 
 type Channel = NotificationKindSettingDto['channel']
@@ -34,7 +35,9 @@ type Channel = NotificationKindSettingDto['channel']
  * One notification's sheet (#722): on or off, where it goes (Téléphone,
  * Email, Les deux), a reminder's time and days (« Noter ma journée »: only
  * if nothing was noted today, #723; a monthly one's day, « Relevé à
- * importer »'s delay, « Opérations à revoir »'s threshold, #724), and what
+ * importer »'s delay, « Opérations à revoir »'s threshold, #724; a budget,
+ * balance or subscription notice's threshold, delay, categories or
+ * accounts, #725), and what
  * it looks like on
  * the locked screen. Security: on, never on the phone alone. From the bottom
  * on a phone; every change is saved at once.
@@ -214,6 +217,8 @@ function Detail({
           </SegmentedControl>
         </div>
       )}
+
+      <KindOptions setting={setting} onChange={onChange} />
 
       <div>
         <Label>Aperçu</Label>

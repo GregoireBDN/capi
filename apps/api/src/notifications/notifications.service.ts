@@ -394,6 +394,9 @@ export class NotificationsService {
         staleAfterDays: null,
         minCount: null,
         lastOccurrence: null,
+        thresholdPercent: null,
+        thresholdCents: null,
+        delayDays: null,
       }
     )
   }
