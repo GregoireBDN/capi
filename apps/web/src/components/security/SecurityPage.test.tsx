@@ -93,7 +93,9 @@ describe('SecurityPage', () => {
       waitFor(() =>
         expect(
           within(
-            screen.getByRole('button', { name: new RegExp(`^${row}`) }),
+            screen.getByRole('button', {
+              name: (name) => name.startsWith(row),
+            }),
           ).getByRole('img', { name: state }),
         ).toBeInTheDocument(),
       )
