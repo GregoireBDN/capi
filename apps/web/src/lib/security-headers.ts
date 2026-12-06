@@ -20,15 +20,13 @@ import { OAUTH_AUTHORIZE_PATH, safeReturnPath } from './post-login'
  * protection rests on `script-src`.
  *
  * WebAuthn needs no directive; the service worker is same-origin
- * (`worker-src`); Google Fonts serves the stylesheet and the font files.
+ * (`worker-src`); fonts are served by the app itself (#845), so no third-party
+ * origin is listed.
  *
  * Plus `Permissions-Policy` and cross-origin isolation (COOP / CORP, #204),
  * see `crossOriginHeaders`.
  */
 export type CspDirectives = Readonly<Record<string, readonly string[]>>
-
-export const GOOGLE_FONTS_STYLESHEETS = 'https://fonts.googleapis.com'
-export const GOOGLE_FONTS_FILES = 'https://fonts.gstatic.com'
 
 export interface PageCspOptions {
   /** Per-response nonce for TanStack's inline scripts. */
@@ -47,8 +45,8 @@ export function pageCspDirectives({
   return {
     'default-src': ["'self'"],
     'script-src': ["'self'", `'nonce-${nonce}'`, ...scriptHashes],
-    'style-src': ["'self'", "'unsafe-inline'", GOOGLE_FONTS_STYLESHEETS],
-    'font-src': ["'self'", GOOGLE_FONTS_FILES],
+    'style-src': ["'self'", "'unsafe-inline'"],
+    'font-src': ["'self'"],
     'img-src': ["'self'", 'data:'],
     // Vite's HMR (and the TanStack devtools) talk over websockets in dev.
     'connect-src': ["'self'", ...(dev ? ['ws:', 'wss:'] : [])],
