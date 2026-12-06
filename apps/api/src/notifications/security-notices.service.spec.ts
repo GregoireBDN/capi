@@ -3,7 +3,16 @@ import { JwtService } from '@nestjs/jwt'
 import { eq } from 'drizzle-orm'
 import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
 import { AccessTokensService } from '#/auth/access-tokens/access-tokens.service'
 import { AuthService } from '#/auth/auth.service'
 import { PasskeysService } from '#/auth/passkeys/passkeys.service'
@@ -114,6 +123,19 @@ describe.skipIf(!process.env.DATABASE_URL)('SecurityNotices', () => {
 
   afterAll(async () => {
     await client.end()
+  })
+
+  // Outside the default quiet hours (22 h–8 h, Europe/Paris), or every
+  // notice is queued, not sent, and these specs fail at night. Only the
+  // clock is faked, at midday of the real day, so promises run as usual.
+  beforeEach(() => {
+    const midday = new Date()
+    midday.setUTCHours(11, 0, 0, 0)
+    vi.useFakeTimers({ toFake: ['Date'], now: midday })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
   })
 
   async function inRollback(fn: (context: Context) => Promise<void>) {
