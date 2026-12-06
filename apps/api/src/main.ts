@@ -10,11 +10,14 @@ import { AppModule } from './app.module'
 import { registerJsonDepthLimit } from './common/http/json-depth'
 import { registerNoStoreHeaders } from './common/http/no-store'
 import { registerPermissionsPolicy } from './common/http/permissions-policy'
-import { registerSameOriginCheck } from './common/http/same-origin'
+import { registerPublicEdgeFilter } from './common/http/edge'
+import { appOrigins, registerSameOriginCheck } from './common/http/same-origin'
 import { CryptoDailyCloseService } from './crypto/daily-close/crypto-daily-close.service'
 import { ExpiredInvitationsJob } from './admin/expired-invitations.job'
 import { ExpectedChargesJob } from './recurring/expected-charges.job'
 import { NotificationsJob } from './notifications/notifications.job'
+import { SecurityAlertsJob } from './monitoring/security-alerts.job'
+import { registerSecuritySignals } from './monitoring/security-signals'
 import { env } from './config/env'
 import { createFastifyAdapter } from './config/fastify-adapter'
 import { REQUEST_ID_HEADER } from './config/logger'
@@ -45,6 +48,9 @@ async function bootstrap() {
       done()
     })
 
+  // Every 401, 403, 429 and 5xx counted for the security alerts (#570).
+  registerSecuritySignals(app.getHttpAdapter().getInstance())
+
   // `Cache-Control: no-store` on every response (see `common/http/no-store.ts`).
   // Helmet sets no caching headers, so nothing conflicts with it.
   registerNoStoreHeaders(app.getHttpAdapter().getInstance())
@@ -52,6 +58,13 @@ async function bootstrap() {
   // Unsafe requests from a page on another origin (a sibling subdomain's form
   // post with the owner's cookies) get 403 before anything else runs (#179).
   registerSameOriginCheck(app.getHttpAdapter().getInstance())
+
+  // The admin API is not served on the public edge (ADR 0010, #568): 404
+  // there, as if it did not exist (`common/http/edge.ts`).
+  registerPublicEdgeFilter(
+    app.getHttpAdapter().getInstance(),
+    env.EDGE_HEADER_REQUIRED,
+  )
 
   // Deeply nested JSON bodies get a 400 before validation (#182).
   registerJsonDepthLimit(app.getHttpAdapter().getInstance())
@@ -93,7 +106,7 @@ async function bootstrap() {
   // browser calls are same-origin; CORS only matters for direct calls from the
   // web origin (e.g. a dev setup without the proxy) and stays limited to it.
   app.enableCors({
-    origin: env.APP_URL,
+    origin: [...appOrigins()],
     credentials: true,
     methods: ['GET', 'HEAD', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
     // Expose rate-limit headers so the web client can warn the user before
@@ -151,6 +164,8 @@ async function bootstrap() {
   app.get(NotificationsJob).start()
   // Invitations never accepted, removed 30 days after they expired (#759).
   app.get(ExpiredInvitationsJob).start()
+  // Security counts checked every minute, alerts to the owner's phone (#570).
+  app.get(SecurityAlertsJob).start()
 }
 
 bootstrap()

@@ -148,7 +148,11 @@ describe('AuthController session cookies', () => {
       reply as unknown as FastifyReply,
     )
 
-    expect(authService.rotateRefreshToken).toHaveBeenCalledWith('r1')
+    expect(authService.rotateRefreshToken).toHaveBeenCalledWith(
+      'r1',
+      expect.any(Date),
+      'tailnet',
+    )
     expect(reply.cookie).toHaveBeenCalledWith(
       'token',
       'a2',

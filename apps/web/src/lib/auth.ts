@@ -10,6 +10,7 @@ import {
   getRequestCookieHeader,
   serverApiUrl,
   serverClientIp,
+  serverEdge,
   setRequestCookieHeader,
 } from '#/lib/server-api'
 import { loadCurrentUser } from '#/lib/current-user'
@@ -20,7 +21,7 @@ import type { UserDto } from '#/api/types.gen'
 function createServerClient() {
   return createClient({
     baseUrl: serverApiUrl(),
-    headers: forwardedFor({ clientIp: serverClientIp() }),
+    headers: forwardedFor({ clientIp: serverClientIp(), edge: serverEdge() }),
   })
 }
 
@@ -38,6 +39,7 @@ export const getMe = createServerFn().handler(
     const session = await resolveServerSession(getRequestCookieHeader(), {
       apiUrl: serverApiUrl(),
       clientIp: serverClientIp(),
+      edge: serverEdge(),
     })
     if (session.setCookies.length > 0) {
       // Through the helper: `getResponseHeaders()` is a read-only snapshot

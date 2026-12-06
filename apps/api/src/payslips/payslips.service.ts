@@ -30,12 +30,14 @@ import {
 } from '#/database/schema'
 import { encryptedColumnName } from '#/database/schema/encrypted'
 import { currentParisMonth } from '#/budgets/months'
+import { isPdf, PdfReadError, readPdfText } from '#/imports/pdf/pdf-text'
 import {
   type CreatePayslipDto,
   type PayslipBankRowDto,
   type PayslipDto,
   type PayslipInputDto,
   PAYSLIP_LINK_DAYS,
+  type PayslipPdfReadingDto,
   type PayslipPreviewDto,
   type PayslipWarning,
   type PayslipYearDto,
@@ -43,6 +45,16 @@ import {
   type SalaryMonthDto,
   type UpdatePayslipDto,
 } from './dto/payslip.dto'
+
+import {
+  isClarifiedPayslip,
+  parsePayslipPdf,
+  PayslipPdfFormatError,
+} from './pdf/payslip-pdf.parser'
+import { PAYSLIP_EMPLOYER_MAX } from './payslips.schema'
+
+/** Start of the 400 message for a PDF no payslip reader knows (#792). */
+export const UNRECOGNISED_PAYSLIP_MESSAGE = 'Unrecognised payslip format'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -231,6 +243,46 @@ export class PayslipsService {
       warnings,
       proposedTransaction: await this.proposal(input.netPaidCents, input.paidOn),
     }
+  }
+
+  /**
+   * Reads a payslip PDF on the server (#792; nothing leaves it, nothing is
+   * written) and previews it. A layout no reader knows is a 400 that points
+   * to Claude. The fields are returned even when they break a payslip rule,
+   * for the owner to correct.
+   */
+  async readPdf(buffer: Buffer): Promise<PayslipPdfReadingDto> {
+    if (!isPdf(buffer)) throw new BadRequestException('Not a PDF')
+    let reading
+    try {
+      const pages = await readPdfText(buffer)
+      if (!isClarifiedPayslip(pages)) {
+        throw new BadRequestException(
+          `${UNRECOGNISED_PAYSLIP_MESSAGE}: this payslip's layout is not read yet; give it to Claude, who fills the payslip in`,
+        )
+      }
+      reading = parsePayslipPdf(pages)
+    } catch (error) {
+      // The messages name the reason or the field only, never the text.
+      if (
+        error instanceof PdfReadError ||
+        error instanceof PayslipPdfFormatError
+      ) {
+        throw new BadRequestException(error.message)
+      }
+      throw error
+    }
+    const payslip: PayslipInputDto = {
+      ...reading,
+      employer: reading.employer.slice(0, PAYSLIP_EMPLOYER_MAX),
+    }
+    let preview: PayslipPreviewDto | null = null
+    try {
+      preview = await this.preview(payslip)
+    } catch (error) {
+      if (!(error instanceof BadRequestException)) throw error
+    }
+    return { payslip, preview }
   }
 
   async create(dto: CreatePayslipDto): Promise<PayslipDto> {

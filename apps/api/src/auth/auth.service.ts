@@ -36,6 +36,7 @@ import {
   SignInLockout,
 } from '#/auth/sign-in-lockout'
 import { env } from '#/config/env'
+import { recordSecuritySignal } from '#/monitoring/security-signals'
 import {
   acceptedTerms,
   adminAddress,
@@ -58,6 +59,7 @@ import type {
   LoginDto,
   RegisterDto,
 } from './dto/auth.dto'
+import type { Edge } from '#/common/http/edge'
 
 /** How a session (refresh-token family) started; shown in the sessions list. */
 /** `demo`: the previews' demo sign-in (#608, `demo-sign-in.ts`). */
@@ -68,6 +70,11 @@ export interface SessionSignIn {
   method: SessionSignInMethod
   /** The request's `User-Agent`; only `describeDevice(...)` of it is kept. */
   userAgent?: string
+  /**
+   * The edge the sign-in came through (`X-Capi-Edge`, #568): an admin gets
+   * no session on the public one. Left out by sign-ups, which never make one.
+   */
+  edge?: Edge
   /**
    * The user's data key opened by this sign-in (ADR 0011 B1, #745): the
    * session keeps it wrapped by a secret of its cookie. None: a locked
@@ -356,13 +363,20 @@ export class AuthService {
       // Same bcrypt cost as a wrong password: no hint the address is unknown.
       await bcrypt.compare(dto.password, await dummyHash())
       this.instanceFailures.record()
+      recordSecuritySignal('sign_in_failed')
+      if (verdict.attempt === LOCK_AT_ATTEMPT)
+        recordSecuritySignal('sign_in_locked')
       throw new UnauthorizedException(AUTH_ERRORS.INVALID_CREDENTIALS)
     }
 
     const valid = await bcrypt.compare(dto.password, user.passwordHash)
     if (!valid) {
       this.instanceFailures.record()
-      if (verdict.attempt === LOCK_AT_ATTEMPT) this.tellOwnerLocked(user)
+      recordSecuritySignal('sign_in_failed')
+      if (verdict.attempt === LOCK_AT_ATTEMPT) {
+        recordSecuritySignal('sign_in_locked')
+        this.tellOwnerLocked(user)
+      }
       throw new UnauthorizedException(AUTH_ERRORS.INVALID_CREDENTIALS)
     }
 
@@ -478,14 +492,34 @@ export class AuthService {
   }
 
   /**
+   * The admin account works on the tailnet only (ADR 0010 §1, #568): no
+   * session opened or renewed for it through the public edge. The answer
+   * comes after the right credentials only, like a suspended account's.
+   */
+  async refuseAdminOnPublicEdge(
+    userId: string,
+    edge: Edge | undefined,
+  ): Promise<void> {
+    if (edge !== 'public') return
+    const [user] = await this.db.db
+      .select({ role: usersTable.role })
+      .from(usersTable)
+      .where(eq(usersTable.id, userId))
+      .limit(1)
+    if (user?.role === 'admin')
+      throw new UnauthorizedException(AUTH_ERRORS.ADMIN_TAILNET_ONLY)
+  }
+
+  /**
    * Starts a brand-new session (fresh family) after a successful auth, password
    * or passkey alike: same cookies, rotation and reuse detection. The method
    * and a coarse device name are kept for the sessions list (#217).
    */
   async createSession(
     userId: string,
-    { method, userAgent, dataKey }: SessionSignIn,
+    { method, userAgent, edge, dataKey }: SessionSignIn,
   ): Promise<SessionTokens> {
+    await this.refuseAdminOnPublicEdge(userId, edge)
     // A suspended account (#560) gets no session, whichever way it signed in
     // (the database refuses the token too). Otherwise the sign-in is dated
     // for the admin's list.
@@ -553,6 +587,7 @@ export class AuthService {
   async rotateRefreshToken(
     token: string,
     now = new Date(),
+    edge?: Edge,
   ): Promise<SessionTokens> {
     const tokenHash = this.hashToken(token)
     const [record] = await this.db.db
@@ -562,6 +597,8 @@ export class AuthService {
 
     if (!record) throw this.refused('unknown')
     if (record.expiresAt < now) throw this.refused('expired')
+    // Left as it is: the admin's session goes on on its own host (#568).
+    await this.refuseAdminOnPublicEdge(record.userId, edge)
 
     if (record.revokedAt) return this.rotateRevoked(record, now)
 

@@ -60,6 +60,25 @@ const envSchema = z.object({
     (value) => (value === '' ? undefined : value),
     z.url().optional(),
   ),
+  /**
+   * The admin account's own host (ADR 0010, #568), e.g.
+   * `https://admin.capi.<domain>`: tailnet only, same containers. Its origin
+   * is accepted beside `APP_URL`'s (passkeys, the same-origin check, CORS);
+   * its host must sit under the passkeys' relying party id. Empty = none.
+   */
+  ADMIN_APP_URL: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.url().optional(),
+  ),
+  /**
+   * `true` once every Caddy site sets `X-Capi-Edge` (#568): a request
+   * without it then counts as coming from the public edge (fail closed).
+   * Otherwise a missing header counts as the tailnet (`common/http/edge.ts`).
+   */
+  EDGE_HEADER_REQUIRED: z
+    .string()
+    .optional()
+    .transform((value) => value === 'true'),
 
   /**
    * Peers allowed to set the client IP through `X-Forwarded-For` (Fastify
@@ -141,6 +160,20 @@ const envSchema = z.object({
     .transform((value) => value === 'true'),
   SMTP_USER: z.string().optional(),
   SMTP_PASSWORD: z.string().optional(),
+  /**
+   * Security alerts to the owner's phone (#570): an ntfy topic URL
+   * (`https://ntfy.sh/<secret topic>` or a self-hosted server) and its
+   * optional access token. Unset, alerts are log lines only
+   * (docs/runbooks/incident.md).
+   */
+  SECURITY_ALERT_URL: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.url({ protocol: /^https?$/ }).optional(),
+  ),
+  SECURITY_ALERT_TOKEN: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.string().min(1).optional(),
+  ),
   // The sender's address: emails go out as `Capi <EMAIL_FROM>` (#677), with
   // their Message-ID on its domain. A value with its own name (`Name <a@b>`)
   // is kept as is. EMAIL_REPLY_TO (optional) receives the answers.
@@ -287,16 +320,28 @@ export function resolveWebauthn(values: {
   APP_URL: string
   WEBAUTHN_RP_ID?: string
   WEBAUTHN_ORIGIN?: string
-}): { rpId: string; origin: string } {
+  ADMIN_APP_URL?: string
+}): { rpId: string; origin: string; origins: string[] } {
   const origin = new URL(values.WEBAUTHN_ORIGIN ?? values.APP_URL).origin
   const host = new URL(origin).hostname
   const rpId = values.WEBAUTHN_RP_ID ?? host
-  if (host !== rpId && !host.endsWith(`.${rpId}`)) {
+  const under = (name: string) => name === rpId || name.endsWith(`.${rpId}`)
+  if (!under(host)) {
     throw new Error(
       `Invalid environment configuration:\n  - WEBAUTHN_RP_ID: must be the host of WEBAUTHN_ORIGIN (or APP_URL) or a parent domain of it`,
     )
   }
-  return { rpId, origin }
+  const origins = [origin]
+  if (values.ADMIN_APP_URL) {
+    const admin = new URL(values.ADMIN_APP_URL).origin
+    if (!under(new URL(admin).hostname)) {
+      throw new Error(
+        `Invalid environment configuration:\n  - ADMIN_APP_URL: its host must be under WEBAUTHN_RP_ID (${rpId}), or the admin's passkeys would not work there`,
+      )
+    }
+    if (!origins.includes(admin)) origins.push(admin)
+  }
+  return { rpId, origin, origins }
 }
 
 function loadEnv() {

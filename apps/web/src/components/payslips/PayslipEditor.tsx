@@ -10,8 +10,8 @@ import {
   Switch,
 } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Link2Icon, TriangleAlertIcon } from 'lucide-react'
-import { useEffect, useId, useState } from 'react'
+import { FileTextIcon, Link2Icon, TriangleAlertIcon } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type {
   PayslipDto,
@@ -29,7 +29,9 @@ import {
   afterPayslipsChanged,
   createPayslip,
   payslipErrorMessage,
+  payslipPdfErrorMessage,
   previewPayslip,
+  readPayslipPdf,
   removePayslip,
   updatePayslip,
 } from './queries'
@@ -85,6 +87,7 @@ export function PayslipEditor({
   const [preview, setPreview] = useState<PayslipPreviewDto | null>(null)
   const [link, setLink] = useState(true)
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const pdfInput = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (!open) return
@@ -173,6 +176,25 @@ export function PayslipEditor({
     },
     onError: (e) => toast.error(payslipErrorMessage(e)),
   })
+  // #792: the PDF fills the fields, then straight to « Vérifier ».
+  const readPdf = useMutation({
+    mutationFn: (file: File) => readPayslipPdf(file),
+    onSuccess: ({ payslip: read, preview: checked }) => {
+      setPayMonth(read.payMonth)
+      setEmployer(read.employer)
+      setAmounts({
+        gross: centsToInput(read.grossCents),
+        beforeTax: centsToInput(read.netBeforeTaxCents),
+        tax: centsToInput(read.incomeTaxCents),
+        paid: centsToInput(read.netPaidCents),
+        taxable: centsToInput(read.netTaxableCents),
+      })
+      setPaidOn(read.paidOn)
+      setTried(true)
+      setPreview(checked)
+    },
+    onError: (e) => toast.error(payslipPdfErrorMessage(e)),
+  })
   const unlink = useMutation({
     mutationFn: () => updatePayslip(payslip!.id, { transactionId: null }),
     onSuccess: async () => {
@@ -193,7 +215,11 @@ export function PayslipEditor({
     onError: (e) => toast.error(payslipErrorMessage(e)),
   })
   const busy =
-    check.isPending || save.isPending || unlink.isPending || remove.isPending
+    check.isPending ||
+    save.isPending ||
+    unlink.isPending ||
+    remove.isPending ||
+    readPdf.isPending
 
   if (preview && !payslip) {
     const proposed = preview.proposedTransaction
@@ -267,6 +293,35 @@ export function PayslipEditor({
           else check.mutate()
         }}
       >
+        {!payslip && (
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              outline
+              fullWidth
+              iconStart={<FileTextIcon />}
+              loading={readPdf.isPending}
+              disabled={busy}
+              onClick={() => pdfInput.current?.click()}
+            >
+              Lire le PDF
+            </Button>
+            <input
+              ref={pdfInput}
+              type="file"
+              accept=".pdf,application/pdf"
+              className="sr-only"
+              tabIndex={-1}
+              aria-hidden
+              onChange={(event) => {
+                const file = event.target.files?.[0]
+                event.target.value = ''
+                if (file) readPdf.mutate(file)
+              }}
+            />
+          </>
+        )}
         <div className="grid grid-cols-2 gap-3">
           <Field data-invalid={tried && !!errors.payMonth}>
             <FieldLabel htmlFor={`${id}-month`}>Mois</FieldLabel>

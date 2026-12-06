@@ -27,6 +27,7 @@ import { ForecastModule } from '#/forecast/forecast.module'
 import { HealthModule } from '#/health/health.module'
 import { ImportsModule } from '#/imports/imports.module'
 import { IntegrityModule } from '#/integrity/integrity.module'
+import { MonitoringModule } from '#/monitoring/monitoring.module'
 import { MonthCloseModule } from '#/month-close/month-close.module'
 import { NotificationsModule } from '#/notifications/notifications.module'
 import { OwedModule } from '#/owed/owed.module'
@@ -64,6 +65,7 @@ import { YearReviewModule } from '#/year-review/year-review.module'
     AdminModule,
     TransparencyModule,
     NotificationsModule,
+    MonitoringModule,
     UserModule,
     DataExportModule,
     DocumentsModule,
