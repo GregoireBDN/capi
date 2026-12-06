@@ -61,7 +61,13 @@ import {
   CicPdfFormatError,
   isCicPdfStatement,
   parseCicPdf,
+  parseCicPdfStatements,
 } from '#/imports/parsers/cic-pdf.parser'
+import {
+  statementNumberHash,
+  statementNumberHashes,
+} from '#/imports/identify/statement-number'
+import { isClarifiedPayslip } from '#/payslips/pdf/payslip-pdf.parser'
 import {
   isPdf,
   PdfReadError,
@@ -102,6 +108,7 @@ import type {
   FixImportLineDto,
   DeleteImportResultDto,
   ImportDetailDto,
+  IdentifiedDocumentDto,
   ImportSummaryDto,
   UploadSource,
 } from './dto/import.dto'
@@ -127,6 +134,8 @@ export interface PreviewImportInput {
   profileId?: string
   fileName: string
   buffer: Buffer
+  /** A statement PDF of several accounts: the one to read (#793). */
+  statement?: number
 }
 
 /** Start of the 400 message for a file no reader recognises. */
@@ -182,7 +191,12 @@ export class ImportsService {
     const source = reader.source
     const profileId = reader.source === 'csv_profile' ? reader.profile.id : null
 
-    const parsed = this.parse(reader, input.buffer, account.type)
+    const parsed = this.parse(
+      reader,
+      input.buffer,
+      account.type,
+      input.statement,
+    )
     const fileHash = createHash('sha256').update(input.buffer).digest('hex')
     const { periodStart, periodEnd } = periodOf(parsed.rows)
 
@@ -193,6 +207,10 @@ export class ImportsService {
       parsed.issues,
     )
     preview.ignoredColumns = parsed.ignoredColumns ?? []
+    if (parsed.number) {
+      // Learnt by the account on commit; the number itself is dropped here.
+      preview.statementNumberHash = statementNumberHash(parsed.number)
+    }
 
     const created = await this.db.transaction(async (tx) => {
       await this.discardStalePreviews(tx)
@@ -389,6 +407,14 @@ export class ImportsService {
       await this.sharedBudgets?.syncAll(tx, [
         ...new Set(toInsert.map((row) => row.bookingDate.slice(0, 7))),
       ])
+
+      if (preview.statementNumberHash) {
+        await this.learnStatementNumber(
+          tx,
+          record.accountId,
+          preview.statementNumberHash,
+        )
+      }
 
       const previewDuplicates = rows.filter(
         (row) => row.status === 'duplicate',
@@ -695,6 +721,113 @@ export class ImportsService {
   }
 
   /**
+   * What a PDF is and where it goes (#793), without writing anything: a CIC
+   * statement (one entry per account it holds, with the account its number
+   * was imported into before), a payslip Capi reads, or `unknown` (a scan,
+   * a locked file, any other layout): never guessed.
+   */
+  async identify(buffer: Buffer): Promise<IdentifiedDocumentDto> {
+    if (!isPdf(buffer)) {
+      throw new BadRequestException('Not a PDF')
+    }
+    let pages: PdfPage[]
+    try {
+      pages = await readPdfText(buffer)
+    } catch (error) {
+      if (error instanceof PdfReadError && error.code !== 'too_large') {
+        return { kind: 'unknown', statements: [] }
+      }
+      if (error instanceof PdfReadError) {
+        throw new BadRequestException(error.message)
+      }
+      throw error
+    }
+    if (isClarifiedPayslip(pages)) return { kind: 'payslip', statements: [] }
+    if (!isCicPdfStatement(pages)) return { kind: 'unknown', statements: [] }
+
+    let statements
+    try {
+      statements = parseCicPdfStatements(pages)
+    } catch (error) {
+      if (error instanceof CicPdfFormatError) {
+        throw new BadRequestException(error.message)
+      }
+      throw error
+    }
+    const accounts = (
+      await this.db
+        .select({
+          id: accountsTable.id,
+          type: accountsTable.type,
+          balanceOnly: accountsTable.balanceOnly,
+          archivedAt: accountsTable.archivedAt,
+          statementNumberHash: accountsTable.statementNumberHash,
+        })
+        .from(accountsTable)
+        .orderBy(accountsTable.position, accountsTable.createdAt)
+    ).filter((account) => isImportedAccount(account) && !account.archivedAt)
+
+    return {
+      kind: 'bank_statement',
+      statements: statements.map((statement, index) => {
+        const hashes = new Set(statementNumberHashes(statement.number))
+        const known = accounts.find(
+          (account) =>
+            account.statementNumberHash !== null &&
+            hashes.has(account.statementNumberHash),
+        )
+        // Else the only account of its kind with no number yet, when the
+        // PDF holds one statement of that kind (never two on one account).
+        const sameKind = statements.filter((s) => s.kind === statement.kind)
+        const free = accounts.filter(
+          (account) =>
+            account.type === statement.kind &&
+            account.statementNumberHash === null,
+        )
+        const guess =
+          !known && sameKind.length === 1 && free.length === 1
+            ? free[0]
+            : undefined
+        const { periodStart, periodEnd } = periodOf(statement.rows)
+        return {
+          index,
+          accountKind: statement.kind,
+          accountId: known?.id ?? guess?.id ?? null,
+          matchedBy: known ? 'number' : guess ? 'kind' : null,
+          periodStart,
+          periodEnd,
+          rowCount: statement.rows.length,
+        }
+      }),
+    }
+  }
+
+  /**
+   * The account now owns the statement number (#793): taken from any other
+   * account of the user first (an account closed and its number moved, or a
+   * first PDF filed in the wrong account and undone).
+   */
+  private async learnStatementNumber(
+    tx: Tx,
+    accountId: string,
+    hash: string,
+  ): Promise<void> {
+    await tx
+      .update(accountsTable)
+      .set({ statementNumberHash: null })
+      .where(
+        and(
+          eq(accountsTable.statementNumberHash, hash),
+          ne(accountsTable.id, accountId),
+        ),
+      )
+    await tx
+      .update(accountsTable)
+      .set({ statementNumberHash: hash })
+      .where(eq(accountsTable.id, accountId))
+  }
+
+  /**
    * The reader of an upload: the profile asked for, the source asked for, or
    * the format recognised from the header (a saved profile first, then the
    * CIC export, then the standard format).
@@ -789,13 +922,15 @@ export class ImportsService {
     reader: Reader,
     buffer: Buffer,
     accountType: AccountType,
-  ): ParseResult {
+    statement?: number,
+  ): ParseResult & { number?: string } {
     try {
       if (reader.source === 'cic_csv') return parseCicCsv(buffer)
       if (reader.source === 'cic_pdf') {
         return parseCicPdf(
           reader.pages,
           accountType === 'savings' ? 'savings' : 'checking',
+          statement,
         )
       }
       if (reader.profile.target !== 'cash') {

@@ -97,6 +97,11 @@ export interface ImportPreviewData {
    * whether the subscription was cancelled (`expectedDecisions` on commit).
    */
   missingExpected?: ManualExpenseSummary[]
+  /**
+   * A statement PDF: the keyed hash of its account number (#793), learnt by
+   * the account on commit. Never the number itself.
+   */
+  statementNumberHash?: string
 }
 
 export const PREVIEW_VERSION = 1

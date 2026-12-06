@@ -12,11 +12,14 @@ import { CircleAlertIcon } from 'lucide-react'
 import { useState } from 'react'
 import {
   importProfilesControllerInspect,
+  importsControllerIdentify,
   importsControllerPreview,
 } from '#/api'
 import type { AccountDto, CsvInspectionDto, ImportDetailDto } from '#/api'
 import { importKeys, importsQuery, MAX_FILE_BYTES, unwrap } from './api'
 import { firstAccountId, guessAccountId } from './account-guess'
+import { buildQueue, isPdfFile } from './document-queue'
+import type { DroppedFile, QueueItem } from './document-queue'
 import { isUnrecognisedFormat, uploadErrorMessage } from './errors'
 import { FileDropzone } from './FileDropzone'
 import { ProfileMappingForm } from './ProfileMappingForm'
@@ -29,6 +32,8 @@ interface UploadCardProps {
   defaultAccountId?: string
   /** With the file, kept to change its format from the preview (#433). */
   onPreview: (detail: ImportDetailDto, file: File) => void
+  /** Several files, or a PDF: one preview each, in order (#793). */
+  onQueue: (queue: QueueItem[]) => void
 }
 
 const ACCOUNT_TYPE_LABEL: Record<string, string> = {
@@ -40,7 +45,7 @@ const ACCOUNT_TYPE_LABEL: Record<string, string> = {
  * "Livret A · CIC" for the chip (#540); the type too only when two accounts
  * would read the same: "Compte joint · Compte courant (CIC)".
  */
-function accountLabel(
+export function accountLabel(
   account: AccountDto,
   accounts: readonly AccountDto[],
 ): string {
@@ -69,6 +74,7 @@ export function UploadCard({
   accounts,
   defaultAccountId,
   onPreview,
+  onQueue,
 }: UploadCardProps) {
   const history = useQuery(importsQuery)
   /** Picked by hand: wins over any guess. */
@@ -122,6 +128,49 @@ export function UploadCard({
     onError: (err) => setError(uploadErrorMessage(err)),
   })
 
+  // #793: what each PDF is and where it goes, then one preview each.
+  const identify = useMutation({
+    mutationFn: async (files: File[]) => {
+      const dropped: DroppedFile[] = []
+      for (const file of files) {
+        if (file.size > MAX_FILE_BYTES) {
+          dropped.push({ file, error: 'Plus de 5 Mo.' })
+        } else if (isPdfFile(file)) {
+          try {
+            const identified = await unwrap(
+              importsControllerIdentify({
+                body: { file },
+                throwOnError: false,
+              }),
+            )
+            dropped.push({ file, identified })
+          } catch (err) {
+            dropped.push({ file, error: uploadErrorMessage(err) })
+          }
+        } else if (isStatementFile(file)) {
+          dropped.push({ file, csv: true })
+        } else {
+          dropped.push({ file, error: 'Ni CSV ni PDF.' })
+        }
+      }
+      return buildQueue(dropped, {
+        accounts,
+        imports: history.data ?? [],
+        picked,
+        fallback: accountId,
+      })
+    },
+    onSuccess: (queue) => onQueue(queue),
+    onError: (err) => setError(uploadErrorMessage(err)),
+  })
+
+  function drop(files: File[]) {
+    setError(null)
+    const [only] = files
+    if (files.length === 1 && !isPdfFile(only)) send(only)
+    else if (files.length > 0) identify.mutate(files)
+  }
+
   function send(file: File) {
     setError(null)
     if (picked === null && history.data) {
@@ -157,16 +206,18 @@ export function UploadCard({
           />
         ) : (
           <FileDropzone
-            onFile={send}
-            title="Importer un relevé"
+            onFiles={drop}
+            title="Ajouter des documents"
+            hint="Relevés CSV ou PDF, fiches de paie"
             acceptPdf
+            multiple
             disabled={!accountId}
-            busy={upload.isPending}
+            busy={upload.isPending || identify.isPending}
           >
             <AccountChip
               accounts={accounts}
               value={accountId}
-              disabled={upload.isPending}
+              disabled={upload.isPending || identify.isPending}
               onChange={(id) => {
                 setPicked(id)
                 setError(null)

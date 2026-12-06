@@ -24,6 +24,9 @@ const api = vi.hoisted(() => ({
   categoriesControllerList: vi.fn(),
   importsControllerList: vi.fn(),
   importsControllerPreview: vi.fn(),
+  importsControllerIdentify: vi.fn(),
+  payslipsControllerRead: vi.fn(),
+  documentsControllerFile: vi.fn(),
   importsControllerCommit: vi.fn(),
   importsControllerRemove: vi.fn(),
   importsControllerFindOne: vi.fn(),
@@ -48,6 +51,13 @@ vi.mock('#/lib/auth-context', () => ({ useAuth: () => auth }))
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 
 vi.mock('#/api', () => api)
+vi.mock('#/components/documents/queries', () => ({
+  fileDocument: (body: unknown) =>
+    api
+      .documentsControllerFile({ body, throwOnError: false })
+      .then((result: { data: unknown }) => result.data),
+  documentErrorMessage: () => 'Erreur',
+}))
 vi.mock('sonner', () => ({ toast }))
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
@@ -243,21 +253,6 @@ describe('ImportPage — upload errors', () => {
     })
   })
 
-  it('sends a statement PDF to the API (#790)', async () => {
-    api.importsControllerPreview.mockResolvedValue(ok(pendingDetail))
-    const { user } = setup()
-    await user.upload(
-      await screen.findByLabelText('Fichier CSV ou PDF'),
-      csv('releve.pdf', 'application/pdf'),
-    )
-    await waitFor(() =>
-      expect(api.importsControllerPreview).toHaveBeenCalledWith({
-        body: { file: expect.any(File), accountId: account.id },
-        throwOnError: false,
-      }),
-    )
-  })
-
   it('rejects a file that is neither a CSV nor a PDF without calling the API', async () => {
     const { user } = setup()
     await user.upload(
@@ -268,6 +263,116 @@ describe('ImportPage — upload errors', () => {
       /\.csv ou un relevé \.pdf/,
     )
     expect(api.importsControllerPreview).not.toHaveBeenCalled()
+  })
+})
+
+describe('ImportPage — drop any PDF (#793)', () => {
+  const statement = (overrides = {}) => ({
+    index: 0,
+    accountKind: 'checking' as const,
+    accountId: account.id,
+    matchedBy: 'number' as const,
+    periodStart: '2026-10-01',
+    periodEnd: '2026-10-31',
+    rowCount: 3,
+    ...overrides,
+  })
+  const pdf = (name: string) => csv(name, 'application/pdf')
+
+  it('sends a statement PDF to the account its number names', async () => {
+    api.importsControllerIdentify.mockResolvedValue(
+      ok({ kind: 'bank_statement', statements: [statement()] }),
+    )
+    api.importsControllerPreview.mockResolvedValue(ok(pendingDetail))
+    const { user } = setup()
+    await user.upload(
+      await screen.findByLabelText('Fichier CSV ou PDF'),
+      pdf('releve.pdf'),
+    )
+    await screen.findByRole('region', { name: 'Opérations du fichier' })
+    expect(api.importsControllerPreview).toHaveBeenCalledWith({
+      body: { file: expect.any(File), accountId: account.id, statement: 0 },
+      throwOnError: false,
+    })
+  })
+
+  it('asks for the account when nothing names it, then previews', async () => {
+    api.importsControllerIdentify.mockResolvedValue(
+      ok({
+        kind: 'bank_statement',
+        statements: [statement({ accountId: null, matchedBy: null })],
+      }),
+    )
+    api.importsControllerPreview.mockResolvedValue(ok(pendingDetail))
+    const { user } = setup()
+    await user.upload(
+      await screen.findByLabelText('Fichier CSV ou PDF'),
+      pdf('scan-releve.pdf'),
+    )
+    expect(await screen.findByText('Quel compte ?')).toBeVisible()
+    expect(api.importsControllerPreview).not.toHaveBeenCalled()
+    await user.click(
+      within(screen.getByRole('group', { name: 'Comptes' })).getByRole(
+        'button',
+        { name: /Compte test/ },
+      ),
+    )
+    await screen.findByRole('region', { name: 'Opérations du fichier' })
+    expect(api.importsControllerPreview).toHaveBeenCalledWith({
+      body: { file: expect.any(File), accountId: account.id, statement: 0 },
+      throwOnError: false,
+    })
+  })
+
+  it('never guesses an unknown PDF, then opens the next file: a payslip', async () => {
+    api.importsControllerIdentify
+      .mockResolvedValueOnce(ok({ kind: 'unknown', statements: [] }))
+      .mockResolvedValueOnce(ok({ kind: 'payslip', statements: [] }))
+    api.payslipsControllerRead.mockReturnValue(new Promise(() => {}))
+    const { user } = setup()
+    await user.upload(await screen.findByLabelText('Fichier CSV ou PDF'), [
+      pdf('facture.pdf'),
+      pdf('paie.pdf'),
+    ])
+    const strip = await screen.findByRole('list', {
+      name: 'Documents déposés',
+    })
+    expect(within(strip).getAllByRole('listitem')).toHaveLength(3)
+    expect(
+      await screen.findByText('Je ne sais pas lire ce document'),
+    ).toBeVisible()
+    expect(screen.getByText(/connecteur Capi/)).toBeVisible()
+    expect(api.importsControllerPreview).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'Suivant' }))
+    await waitFor(() =>
+      expect(api.payslipsControllerRead).toHaveBeenCalledWith({
+        body: { file: expect.any(File) },
+        throwOnError: false,
+      }),
+    )
+    expect(api.importsControllerPreview).not.toHaveBeenCalled()
+  })
+
+  it('keeps an unknown PDF in the vault on demand', async () => {
+    api.importsControllerIdentify.mockResolvedValue(
+      ok({ kind: 'unknown', statements: [] }),
+    )
+    api.documentsControllerFile.mockResolvedValue(ok({ id: 'd1' }))
+    const { user } = setup()
+    await user.upload(
+      await screen.findByLabelText('Fichier CSV ou PDF'),
+      pdf('Facture ZZ.pdf'),
+    )
+    await user.click(
+      await screen.findByRole('button', { name: /Garder le PDF/ }),
+    )
+    await waitFor(() =>
+      expect(api.documentsControllerFile).toHaveBeenCalledWith({
+        body: { kind: 'other', title: 'Facture ZZ', file: expect.any(File) },
+        throwOnError: false,
+      }),
+    )
   })
 })
 

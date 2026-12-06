@@ -150,6 +150,17 @@ describe('parseCicPdf', () => {
     const two = await pages([livret, { ...livret, title: 'LIVRET A' }])
     expect(() => parseCicPdf(two, 'savings')).toThrow(CicPdfFormatError)
   })
+
+  it('takes the statement at the index asked, with its number (#793)', async () => {
+    const two = await pages([
+      { ...livret, number: '00011122233' },
+      { ...livret, title: 'LIVRET A', number: '00044455566' },
+    ])
+    const second = parseCicPdf(two, 'checking', 1)
+    expect(second.rows).toHaveLength(1)
+    expect(second.number).toBe('00044455566')
+    expect(() => parseCicPdf(two, 'savings', 2)).toThrow(CicPdfFormatError)
+  })
 })
 
 describe('isCicPdfStatement', () => {
