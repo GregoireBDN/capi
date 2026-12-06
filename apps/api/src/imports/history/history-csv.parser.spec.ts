@@ -46,6 +46,28 @@ describe('readCsv', () => {
     expect(unterminatedLines).toEqual([2])
     expect(records.map((r) => r.lineNumber)).toEqual([1, 3])
   })
+
+  it('skips blank lines and blank records, keeping line numbers (#859)', () => {
+    const { records } = readCsv('a,b\n\n\r\n\r , \nc,d\n,\n')
+    expect(records).toEqual([
+      { lineNumber: 1, fields: ['a', 'b'] },
+      { lineNumber: 6, fields: ['c', 'd'] },
+    ])
+  })
+
+  it('stops after maxRecords records (#859)', () => {
+    const text = `\n\nh1,h2\n${'x,y\n'.repeat(1000)}`
+    expect(readCsv(text, ',', { maxRecords: 2 }).records).toEqual([
+      { lineNumber: 3, fields: ['h1', 'h2'] },
+      { lineNumber: 4, fields: ['x', 'y'] },
+    ])
+  })
+
+  it('keeps quotes inside a started field and text after a closing quote', () => {
+    expect(readCsv('ab"c,"d"e,"f\r\ng"').records).toEqual([
+      { lineNumber: 1, fields: ['ab"c', 'de', 'f\ng'] },
+    ])
+  })
 })
 
 describe('cell parsers', () => {

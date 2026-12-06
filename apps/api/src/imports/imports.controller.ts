@@ -79,7 +79,7 @@ export class ImportsController {
   @ApiCreatedResponse({ type: ImportDetailDto })
   @ApiBadRequestResponse({
     description:
-      'Missing file or fields, unrecognised format (`Unrecognised CSV format`, `Unrecognised PDF format`), a PDF that cannot be read (scan, password) or does not add up, a mapped column missing, unknown profile, unknown, archived or non-transactional account.',
+      'Missing file or fields, unrecognised format (`Unrecognised CSV format`, `Unrecognised PDF format`), a CSV of more than 20 000 lines, a PDF that cannot be read (scan, password) or does not add up, a mapped column missing, unknown profile, unknown, archived or non-transactional account.',
   })
   @ApiPayloadTooLargeResponse({ description: 'The file exceeds 5 MB.' })
   @ApiUnsupportedMediaTypeResponse({ description: 'Not a multipart body.' })
