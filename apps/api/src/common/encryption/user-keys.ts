@@ -21,7 +21,11 @@ import {
  * - the recovery key shown to the user once, through HKDF (it is 160 random
  *   bits, so no slow hash is needed);
  * - the session: a random secret held only in the session's cookie, through
- *   HKDF; the wrapped copy lives on the session's refresh token row.
+ *   HKDF; the wrapped copy lives on the session's refresh token row;
+ * - a token (#748): an access token, an OAuth code or token of the remote
+ *   MCP, through HKDF of the token itself; the wrapped copy lives on the
+ *   token's row, where only its SHA-256 is kept, so the row alone opens
+ *   nothing.
  *
  * Every wrapped value reads `uk:v1:<iv>:<ciphertext + tag>` (base64url) and
  * is bound by its associated data to its user and its purpose, so a value
@@ -73,6 +77,7 @@ export type WrapPurpose =
   | 'recovery'
   | 'session'
   | 'challenge'
+  | 'token'
   | 'private-key'
   | 'document'
 
@@ -180,6 +185,46 @@ export function recoveryKeyKey(recoveryKey: Buffer, salt: string): Buffer {
 /** The key that wraps the data key for one session, from its cookie secret. */
 export function sessionKey(secret: Buffer, salt: string): Buffer {
   return hkdf(secret, salt, 'capi session key v1')
+}
+
+/** The key that wraps the data key for one token, from the token itself. */
+export function tokenKey(token: string, salt: string): Buffer {
+  return hkdf(Buffer.from(token, 'utf8'), salt, 'capi token key v1')
+}
+
+/**
+ * The data key wrapped for a token (#748): `<salt>.uk:v1:…`, stored on the
+ * token's row. Only whoever presents the token opens it.
+ */
+export function wrapForToken(
+  dataKey: Buffer,
+  token: string,
+  userId: string,
+): string {
+  const salt = newSalt()
+  return `${salt}.${wrap(tokenKey(token, salt), dataKey, userId, 'token')}`
+}
+
+/** A copy made by {@link wrapForToken}, opened by its token; null when it does not open. */
+export function openForToken(
+  stored: string | null | undefined,
+  token: string | undefined,
+  userId: string,
+): Buffer | null {
+  if (!stored || !token) return null
+  const dot = stored.indexOf('.')
+  if (dot < 0) return null
+  try {
+    return unwrap(
+      tokenKey(token, stored.slice(0, dot)),
+      stored.slice(dot + 1),
+      userId,
+      'token',
+    )
+  } catch (error) {
+    if (!(error instanceof UnwrapError)) throw error
+    return null
+  }
 }
 
 /* Recovery keys ----------------------------------------------------------- */

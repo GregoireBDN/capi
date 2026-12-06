@@ -25,6 +25,7 @@ import {
 } from 'vitest'
 import { CurrentUser } from '#/auth/decorators/current-user.decorator'
 import { JwtGuard } from '#/auth/guards/jwt.guard'
+import { UserKeysService } from '#/auth/keys/user-keys.service'
 import { AccessTokenAuditHook } from './access-token-audit.hook'
 import { AccessTokensController } from './access-tokens.controller'
 import { AccessTokensService } from './access-tokens.service'
@@ -91,6 +92,10 @@ describe('Personal access tokens (HTTP)', () => {
         JwtGuard,
         AccessTokenAuditHook,
         { provide: AccessTokensService, useValue: service },
+        {
+          provide: UserKeysService,
+          useValue: { dataKeyForNewToken: () => Promise.resolve(null) },
+        },
       ],
     }).compile()
     app = moduleRef.createNestApplication<NestFastifyApplication>(

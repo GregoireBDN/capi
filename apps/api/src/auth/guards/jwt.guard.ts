@@ -29,17 +29,11 @@ import { DatabaseService } from '#/database/database.service'
 import { usersTable } from '#/user/user.schema'
 import type { RequestAccessToken } from '#/auth/request-user'
 import '#/auth/request-user'
+import { readBearerToken } from '#/auth/bearer'
+
+export { readBearerToken }
 
 const READ_METHODS = new Set(['GET', 'HEAD'])
-
-/** `Authorization: Bearer <token>` → the token; another scheme → `''` (rejected); no header → undefined. */
-export function readBearerToken(
-  header: string | undefined,
-): string | undefined {
-  if (header === undefined) return undefined
-  const match = /^Bearer[ ]+(\S+)[ ]*$/i.exec(header)
-  return match ? match[1] : ''
-}
 
 /**
  * Authenticates a request with either:
@@ -179,6 +173,7 @@ export class JwtGuard implements CanActivate {
               scope: token.scope,
               kind: 'oauth',
               expiresAt: token.expiresAt,
+              wrappedKey: token.dataKey,
             },
           }
         : null
@@ -188,7 +183,11 @@ export class JwtGuard implements CanActivate {
       ? {
           userId: token.userId,
           scope: token.scope,
-          access: { id: token.id, scope: token.scope },
+          access: {
+            id: token.id,
+            scope: token.scope,
+            wrappedKey: token.dataKey,
+          },
         }
       : null
   }
