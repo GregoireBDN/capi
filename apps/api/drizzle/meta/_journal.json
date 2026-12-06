@@ -659,6 +659,13 @@
       "when": 1796556062027,
       "tag": "0093_job_sealed_text",
       "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1796564527201,
+      "tag": "0094_payslip_lines",
+      "breakpoints": true
     }
   ]
 }

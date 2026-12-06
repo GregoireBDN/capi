@@ -2,6 +2,9 @@ import { applyDecorators } from '@nestjs/common'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Transform, Type } from 'class-transformer'
 import {
+  ArrayMaxSize,
+  IsArray,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -12,9 +15,16 @@ import {
   Min,
   MinLength,
   ValidateIf,
+  ValidateNested,
 } from 'class-validator'
 import { CalendarDate } from '#/investments/calendar-date'
 import { PAYSLIP_EMPLOYER_MAX } from '../payslips.schema'
+import {
+  PAYSLIP_LINE_GROUPS,
+  PAYSLIP_LINE_LABEL_MAX,
+  PAYSLIP_LINES_MAX,
+  type PayslipLineGroup,
+} from '../payslip-lines'
 import { MONTH_PATTERN } from '#/common/calendar'
 
 /** Highest amount on a payslip: 1 000 000 €. */
@@ -39,12 +49,126 @@ const cents = (description: string, minimum = 0) =>
     description,
   })
 
+/** A rate as printed, an exact decimal: « 6.9000 ». */
+const RATE_PATTERN = /^\d{1,6}(\.\d{1,4})?$/
+
+const SignedAmount = () =>
+  applyDecorators(
+    IsInt(),
+    Min(-PAYSLIP_AMOUNT_MAX_CENTS),
+    Max(PAYSLIP_AMOUNT_MAX_CENTS),
+  )
+
+const Rate = (description: string) =>
+  applyDecorators(
+    ApiProperty({
+      type: String,
+      nullable: true,
+      example: '6.9000',
+      description,
+    }),
+    ValidateIf((_, value) => value !== null),
+    IsString(),
+    Matches(RATE_PATTERN, {
+      message: '$property must be a decimal like 6.9000',
+    }),
+  )
+
 /* ============================================================================
  * Inputs
  * ========================================================================= */
 
+/** One printed line of a payslip (#842). */
+export class PayslipLineDto {
+  @ApiProperty({ enum: PAYSLIP_LINE_GROUPS, enumName: 'PayslipLineGroup' })
+  @IsIn(PAYSLIP_LINE_GROUPS)
+  group!: PayslipLineGroup
+
+  @ApiProperty({
+    type: String,
+    minLength: 1,
+    maxLength: PAYSLIP_LINE_LABEL_MAX,
+  })
+  @tidy()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(PAYSLIP_LINE_LABEL_MAX)
+  label!: string
+
+  @ApiProperty({
+    type: 'integer',
+    nullable: true,
+    description: '« Base », in cents (a count × 100 for meal vouchers).',
+  })
+  @ValidateIf((_, value) => value !== null)
+  @SignedAmount()
+  baseCents!: number | null
+
+  @Rate('The employee’s rate, percent (a unit price for meal vouchers).')
+  employeeRate!: string | null
+
+  @ApiProperty({
+    type: 'integer',
+    nullable: true,
+    description: '« A payer » positive, « A déduire » negative.',
+  })
+  @ValidateIf((_, value) => value !== null)
+  @SignedAmount()
+  employeeCents!: number | null
+
+  @Rate('The employer’s rate.')
+  employerRate!: string | null
+
+  @ApiProperty({
+    type: 'integer',
+    nullable: true,
+    description: '« Charges patronales »; negative for a relief only.',
+  })
+  @ValidateIf((_, value) => value !== null)
+  @SignedAmount()
+  employerCents!: number | null
+}
+
+/** The details a PDF gives beyond the five figures (#842), all optional. */
+class PayslipDetailsDto {
+  @ApiPropertyOptional({
+    type: [PayslipLineDto],
+    description: 'The printed lines, in order; replaces them all when given.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(PAYSLIP_LINES_MAX)
+  @ValidateNested({ each: true })
+  @Type(() => PayslipLineDto)
+  lines?: PayslipLineDto[]
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    example: '5.3000',
+    description: 'The withholding rate, percent.',
+  })
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsString()
+  @Matches(RATE_PATTERN)
+  incomeTaxRate?: string | null
+
+  @ApiPropertyOptional({ type: 'integer', nullable: true, minimum: 0 })
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @Amount(0)
+  employerChargesCents?: number | null
+
+  @ApiPropertyOptional({ type: 'integer', nullable: true, minimum: 0 })
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @Amount(0)
+  employerCostCents?: number | null
+}
+
 /** A payslip as read on the paper (cents, ≥ 0). */
-export class PayslipInputDto {
+export class PayslipInputDto extends PayslipDetailsDto {
   @ApiProperty({
     type: String,
     example: '2026-11',
@@ -105,7 +229,7 @@ export class CreatePayslipDto extends PayslipInputDto {
 }
 
 /** Every field optional; `transactionId: null` unlinks. */
-export class UpdatePayslipDto {
+export class UpdatePayslipDto extends PayslipDetailsDto {
   @ApiPropertyOptional({ type: String, example: '2026-11' })
   @IsOptional()
   @IsString()
@@ -233,6 +357,21 @@ export class PayslipDto {
   @ApiProperty({ type: String, format: 'date' })
   paidOn!: string
 
+  @ApiProperty({
+    type: [PayslipLineDto],
+    description: 'The printed lines, in order; empty when typed by hand.',
+  })
+  lines!: PayslipLineDto[]
+
+  @ApiProperty({ type: String, nullable: true, example: '5.3000' })
+  incomeTaxRate!: string | null
+
+  @ApiProperty({ type: 'integer', nullable: true })
+  employerChargesCents!: number | null
+
+  @ApiProperty({ type: 'integer', nullable: true })
+  employerCostCents!: number | null
+
   @ApiProperty({ type: PayslipBankRowDto, nullable: true })
   transaction!: PayslipBankRowDto | null
 
@@ -349,7 +488,11 @@ export class PayslipYearDto {
   payslips!: PayslipDto[]
 }
 
-export const PAYSLIP_WARNINGS = ['net_does_not_add_up', 'same_month'] as const
+export const PAYSLIP_WARNINGS = [
+  'net_does_not_add_up',
+  'lines_do_not_add_up',
+  'same_month',
+] as const
 export type PayslipWarning = (typeof PAYSLIP_WARNINGS)[number]
 
 export class PayslipPreviewDto {
@@ -367,7 +510,7 @@ export class PayslipPreviewDto {
     enumName: 'PayslipWarning',
     isArray: true,
     description:
-      '`net_does_not_add_up`: net before tax − tax ≠ net paid (deductions such as meal vouchers can explain it). `same_month`: another employer’s payslip for this month exists.',
+      '`net_does_not_add_up`: net before tax − tax ≠ net paid (deductions such as meal vouchers can explain it). `lines_do_not_add_up`: gross + the lines after it ≠ net before tax. `same_month`: another employer’s payslip for this month exists.',
   })
   warnings!: PayslipWarning[]
 
