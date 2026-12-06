@@ -88,6 +88,13 @@ export interface UserTextColumn {
   serverKey: boolean
   /** Column holding a keyed hash of the text under the user's key. */
   userIndex?: string
+  /** The keyed hash is of the exact text, not of its lowercase. */
+  indexExact?: boolean
+  /**
+   * A `jsonb` column (#839): a JSON value in clear, a JSON string holding
+   * `ut:v1:…` (the value's JSON text under the key) once the user moved.
+   */
+  jsonb?: boolean
 }
 
 /**
@@ -116,6 +123,8 @@ export interface UserTextOptions {
   blindIndex?: string
   /** Column holding a keyed hash under the user's key (`userTextIndex`). */
   userIndex?: string
+  /** That hash is of the exact text (default: its lowercase). */
+  indexExact?: boolean
   /**
    * Longest text, in characters: the database checks it only while the
    * text is clear, so it is checked here before encrypting.
@@ -142,6 +151,7 @@ export function userText(
     json: false,
     serverKey,
     userIndex: options.userIndex,
+    indexExact: options.indexExact,
   })
   if (serverKey) {
     register({ table, column, json: false, blindIndex: options.blindIndex })
@@ -191,4 +201,48 @@ export function userTextList(table: string, column: string) {
       return Array.isArray(list) ? list.map(String) : []
     },
   })(column)
+}
+
+/**
+ * A `jsonb` column under the user's key (#839: a frozen month report, an
+ * import preview): a JSON value in clear before the user moved, then a JSON
+ * string holding the value's JSON text as `ut:v1:…`. Read through Drizzle
+ * only; SQL sees a string. Without the key it answers 423 (the code acts on
+ * the value); a value no key opens any more reads as null.
+ */
+export function userJson<T>(table: string, column: string) {
+  registerUserText({
+    table,
+    column,
+    json: false,
+    serverKey: false,
+    jsonb: true,
+  })
+  const aad = encryptedColumnName(table, column)
+  const columnOptions = { serverKey: false, strict: true }
+  return customType<{ data: T; driverData: unknown }>({
+    dataType: () => 'jsonb',
+    toDriver: (value) => {
+      const text = JSON.stringify(value)
+      const stored = storeText(aad, text, columnOptions)
+      return stored === text ? text : JSON.stringify(stored)
+    },
+    fromDriver: (value) => {
+      const parsed = typeof value === 'string' ? parseJson(value) : value
+      if (typeof parsed !== 'string') return parsed as T
+      const text = readText(aad, parsed, columnOptions)
+      if (text === parsed) return parsed as T
+      if (text === UNREADABLE_TEXT) return null as T
+      return JSON.parse(text) as T
+    },
+  })(column)
+}
+
+/** The driver hands `jsonb` parsed, raw SQL may hand its text. */
+function parseJson(value: string): unknown {
+  try {
+    return JSON.parse(value)
+  } catch {
+    return value
+  }
 }

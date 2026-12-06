@@ -6,7 +6,6 @@ import {
   date,
   index,
   integer,
-  jsonb,
   pgEnum,
   pgTable,
   timestamp,
@@ -18,6 +17,7 @@ import { accountsTable } from '#/accounts/accounts.schema'
 import { coreColumns } from '#/database/schema/core.schema'
 import type { ImportPreviewData } from '#/imports/preview/preview.types'
 import { importProfilesTable } from '#/imports/profiles/import-profiles.schema'
+import { userJson } from '#/database/schema/encrypted'
 
 export const importSourceEnum = pgEnum('import_source', IMPORT_SOURCES)
 
@@ -64,7 +64,8 @@ export const importsTable = pgTable(
      * Classified rows of a pending import, so committing does not need the
      * file again. Null once committed (the transactions are the record then).
      */
-    preview: jsonb('preview').$type<ImportPreviewData>(),
+    /** Its rows, labels included: under the user's key once they moved (#839). */
+    preview: userJson<ImportPreviewData>('imports', 'preview'),
     committedAt: timestamp('committed_at', { withTimezone: true }),
   },
   (t) => [
