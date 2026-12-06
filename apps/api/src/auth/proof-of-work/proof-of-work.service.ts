@@ -23,8 +23,13 @@ import { env } from '#/config/env'
  * unexpired proof be replayed once more.
  */
 export const PROOF_OF_WORK_TTL_MS = 10 * 60 * 1000
-/** Upper bound of the secret number: the cost of a proof. */
-export const PROOF_OF_WORK_MAX_NUMBER = 150_000
+/**
+ * Upper bound of the secret number: the cost of a proof. Specs only (like
+ * `PASSWORD_KDF`): the same code path at a light cost, since every spec
+ * sign-in solves one synchronously and the full cost made the auth specs
+ * time out on a shared CI runner. Never in a running app.
+ */
+export const PROOF_OF_WORK_MAX_NUMBER = process.env['VITEST'] ? 2_000 : 150_000
 /** At most this many spent challenges remembered (they expire anyway). */
 const SPENT_LIMIT = 50_000
 
