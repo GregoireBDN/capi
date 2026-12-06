@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   decimalFromJsonNumber,
   divideHalfEven,
+  divideIntHalfEven,
   fitsNumeric,
   JSON_NUMBER_MARK,
   normalizeDecimal,
@@ -101,5 +102,29 @@ describe('decimal helper', () => {
     expect(signedDecimalFromJsonNumber('-0')).toBe('0')
     expect(signedDecimalFromJsonNumber('--1')).toBeNull()
     expect(signedDecimalFromJsonNumber('abc')).toBeNull()
+  })
+})
+
+describe('divideIntHalfEven', () => {
+  it.each([
+    [9000, 3, 3000],
+    [10000, 3, 3333],
+    [9500, 3, 3167],
+    [9001, 2, 4500], // 4500.5 → even
+    [9003, 2, 4502], // 4501.5 → even
+    [5, 2, 2],
+    [7, 2, 4],
+    [10, 4, 2],
+    [14, 4, 4],
+    [13, 4, 3],
+    [-5, 2, -2],
+    [0, 12, 0],
+  ])('%i / %i = %i', (numerator, denominator, expected) => {
+    expect(divideIntHalfEven(numerator, denominator)).toBe(expected)
+  })
+
+  it('refuses floats and a zero denominator', () => {
+    expect(() => divideIntHalfEven(1.5, 2)).toThrow(RangeError)
+    expect(() => divideIntHalfEven(1, 0)).toThrow(RangeError)
   })
 })

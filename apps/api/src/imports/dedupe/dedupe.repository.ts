@@ -7,13 +7,13 @@ import {
   transactionsTable,
 } from '#/database/schema'
 import { normalizeLabel } from '#/imports/normalize/label'
-import { addDays, toEpochDay } from './calendar-date'
 import { endOfDayBalance } from './continuity'
 import {
   type ClassifyOptions,
   DEFAULT_DATE_TOLERANCE_DAYS,
   type ExistingTransaction,
 } from './dedupe'
+import { addDays, toEpochDay } from '#/common/calendar'
 
 /**
  * Database reads for the import preview: the existing transactions a file is

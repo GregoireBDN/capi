@@ -21,7 +21,6 @@ import {
   type SelectAccount,
   type SelectCryptoHolding,
 } from '#/database/schema'
-import { parisToday } from '#/investments/days'
 import { formatQuantity } from '#/imports/crypto/quantity'
 import { toUnits } from './cost-basis'
 import {
@@ -52,6 +51,7 @@ import {
   type WalletSyncStatus,
   WalletSyncService,
 } from './wallet-sync/wallet-sync.service'
+import { parisToday } from '#/common/calendar'
 
 const h = cryptoHoldingsTable
 const s = balanceSnapshotsTable

@@ -10,12 +10,12 @@ import { AccountsService } from '#/accounts/accounts.service'
 import { DatabaseService } from '#/database/database.service'
 import type * as schema from '#/database/schema'
 import { dividendsTable, securitiesTable } from '#/database/schema'
-import { oneYearBefore, parisToday } from '#/investments/days'
 import type {
   DividendDto,
   DividendsDto,
   SaveDividendDto,
 } from './dto/dividends.dto'
+import { oneYearBefore, parisToday } from '#/common/calendar'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]

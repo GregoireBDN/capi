@@ -24,7 +24,7 @@ import {
   transactionsTable,
 } from '#/database/schema'
 import type { ReceivableDirection } from '#/database/schema/domain-enums'
-import { todayInParis } from '#/recurring/dates'
+import { parisToday } from '#/common/calendar'
 import type {
   LinkRepaymentDto,
   LinkRepaymentResultDto,
@@ -98,7 +98,7 @@ export class RepaymentsService {
     if (new Set(ids).size !== ids.length) {
       throw new BadRequestException('An item is listed twice')
     }
-    const today = todayInParis(now)
+    const today = parisToday(now)
     const result = await this.write(async (tx) => {
       const rows = await receivableRows(tx, inArray(receivablesTable.id, ids), {
         lock: true,
@@ -349,7 +349,7 @@ export class RepaymentsService {
       (row) => leftCents(row) > 0,
     )
     if (open.length === 0) return []
-    const today = todayInParis(now)
+    const today = parisToday(now)
     const t = transactionsTable
     const candidates = await this.db
       .select({

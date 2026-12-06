@@ -30,7 +30,6 @@ import {
   type TransactionKind,
   transactionsTable,
 } from '#/database/schema'
-import { addMonths, todayInParis } from '#/recurring/dates'
 import {
   type ApplyCategorizationRulesResultDto,
   type CategorizationRuleConflictDto,
@@ -62,6 +61,7 @@ import {
   type SuggestedRule,
   suggestRuleFromTransaction,
 } from './rules/suggest-rule'
+import { addMonths, parisToday } from '#/common/calendar'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -96,7 +96,7 @@ function inApplyScope(row: Pick<ScannedTransaction, 'categoryId' | 'ruleId'>) {
 
 /** First day of the match window: `MATCH_WINDOW_MONTHS` months back. */
 export function matchWindowStart(now: Date = new Date()): string {
-  return addMonths(todayInParis(now), -MATCH_WINDOW_MONTHS)
+  return addMonths(parisToday(now), -MATCH_WINDOW_MONTHS)
 }
 
 /**

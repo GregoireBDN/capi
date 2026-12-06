@@ -13,7 +13,7 @@ phone / laptop ──tailnet──▶ Caddy (infra, 443 on the Tailscale IP, net
                  │  │  /api/* and SSR → http://api:4000                │
                  │ api  (default network only)                         │
                  │  │                                                  │
-                 │ db   postgres:17-alpine, volume finances_db_data    │
+                 │ db   capi-db:17 (pgaudit), volume finances_db_data   │
                  │ capi-mcp (profile remote-mcp, proxy + default)  │
                  │  │  → http://api:4000 with the connector's token    │
                  └─────────────────────────────────────────────────────┘

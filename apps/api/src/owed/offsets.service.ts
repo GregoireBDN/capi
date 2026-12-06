@@ -11,7 +11,7 @@ import {
   receivablePaymentsTable,
   receivablesTable,
 } from '#/database/schema'
-import { todayInParis } from '#/recurring/dates'
+import { parisToday } from '#/common/calendar'
 import type {
   CreateOffsetDto,
   OffsetDto,
@@ -184,7 +184,7 @@ export class OffsetsService {
       items = ticked
       amountCents = sides.owed_to_me
     }
-    const offsetOn = todayInParis(now)
+    const offsetOn = parisToday(now)
     const [made] = await tx
       .insert(receivableOffsetsTable)
       .values({ contactId, amountCents, offsetOn, automatic })

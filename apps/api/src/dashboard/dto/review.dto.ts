@@ -6,12 +6,12 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { IsOptional, Matches } from 'class-validator'
 import { MonthPeriodDto } from '#/coverage/dto/period.dto'
 import { ACCOUNT_TYPES, type AccountType } from '#/database/schema/domain-enums'
-import { MONTH_PATTERN } from '../calendar'
 import {
   ACCOUNT_GROUPS,
   type AccountGroup,
   MonthFlowDto,
 } from './dashboard.dto'
+import { MONTH_PATTERN } from '#/common/calendar'
 
 /** Categories listed above / below their target. */
 export const REVIEW_TOP_CATEGORIES = 3
@@ -174,8 +174,7 @@ export class ReviewMissingAccountDto {
 
   @ApiProperty({
     type: Boolean,
-    description:
-      '« Solde seul » (#775): its balance is typed, not imported.',
+    description: '« Solde seul » (#775): its balance is typed, not imported.',
   })
   balanceOnly!: boolean
 }

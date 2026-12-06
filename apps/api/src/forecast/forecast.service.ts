@@ -14,11 +14,9 @@ import {
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { AccountsService, isImportedAccount } from '#/accounts/accounts.service'
 import { dataUntilByAccount } from '#/coverage/coverage'
-import { monthEnd, shiftMonth } from '#/dashboard/calendar'
 import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
 import { transactionLinesView, transactionsTable } from '#/database/schema'
-import { daysBetween, maxDate, todayInParis } from '#/recurring/dates'
 import { seriesKey, seriesMerchantKey } from '#/recurring/detect'
 import { OwedService } from '#/owed/owed.service'
 import { RecurringService } from '#/recurring/recurring.service'
@@ -38,6 +36,13 @@ import {
   projectionStart,
   spreadEstimate,
 } from './project'
+import {
+  daysBetween,
+  maxDate,
+  monthEnd,
+  parisToday,
+  shiftMonth,
+} from '#/common/calendar'
 
 type Db = PostgresJsDatabase<typeof schema>
 
@@ -96,7 +101,7 @@ export class ForecastService {
     }: ForecastOptions = {},
     now: Date = new Date(),
   ): Promise<ForecastDto> {
-    const today = todayInParis(now)
+    const today = parisToday(now)
     const month = today.slice(0, 7)
 
     const accounts = await this.selectAccounts(accountIds)

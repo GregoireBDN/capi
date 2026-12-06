@@ -1,5 +1,6 @@
+import { divideIntHalfEven } from '#/common/decimal'
 import type { RecurringCadence } from '#/database/schema/domain-enums'
-import { addMonths, daysBetween } from './dates'
+import { addMonths, daysBetween } from '#/common/calendar'
 
 /**
  * Prepaid long-term subscriptions (#314): a plan paid once, upfront, for a
@@ -21,28 +22,12 @@ export const PREPAID_RENEWAL_WINDOW_DAYS = 30
 /** The renewal reminder (« Garder » / « Résilier ») shows this many days before. */
 export const PREPAID_REMINDER_DAYS = 30
 
-/**
- * `numerator / denominator` rounded to the nearest integer, ties to the even
- * one (banker's rounding). Integers only; `denominator` > 0.
- */
-export function divideHalfEven(numerator: number, denominator: number): number {
-  const sign = numerator < 0 ? -1 : 1
-  const n = Math.abs(numerator)
-  const quotient = Math.floor(n / denominator)
-  const twice = 2 * (n - quotient * denominator)
-  const rounded =
-    twice > denominator || (twice === denominator && quotient % 2 === 1)
-      ? quotient + 1
-      : quotient
-  return sign * rounded || 0
-}
-
 /** Monthly equivalent of `amountCents` paid for `termMonths`. */
 export function prepaidMonthlyCents(
   amountCents: number,
   termMonths: number,
 ): number {
-  return divideHalfEven(amountCents, termMonths)
+  return divideIntHalfEven(amountCents, termMonths)
 }
 
 /** Cost over a year of `amountCents` paid for `termMonths`. */
@@ -50,7 +35,7 @@ export function prepaidYearlyCents(
   amountCents: number,
   termMonths: number,
 ): number {
-  return divideHalfEven(amountCents * 12, termMonths)
+  return divideIntHalfEven(amountCents * 12, termMonths)
 }
 
 /**

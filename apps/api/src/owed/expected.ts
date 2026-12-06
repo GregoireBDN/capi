@@ -1,6 +1,6 @@
-import { daysInMonth } from '#/recurring/dates'
 import type { ExpectedRepaymentStatus } from './dto/owed.dto'
 import { recurringShareOf } from './shares'
+import { daysInMonth } from '#/common/calendar'
 
 /**
  * Repayments expected in a month from recurring items shared with a contact

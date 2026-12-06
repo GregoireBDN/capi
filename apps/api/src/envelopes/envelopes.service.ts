@@ -7,7 +7,6 @@ import {
 import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { AccountsService } from '#/accounts/accounts.service'
-import { currentMonth, monthsUntil } from '#/dashboard/calendar'
 import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
 import {
@@ -22,7 +21,6 @@ import {
   transactionsTable,
   type SelectEnvelope,
 } from '#/database/schema'
-import { parisToday } from '#/investments/days'
 import { monthsLeft } from '#/savings/savings-math'
 import { monthBounds } from '#/transactions/transactions.service'
 import { TRANSFER_MATCH_TOLERANCE_DAYS } from '#/transactions/transfer-links/match-transfers'
@@ -46,6 +44,7 @@ import {
   type UpdateEnvelopeDto,
 } from './dto/envelope.dto'
 import { envelopePaid } from './paid'
+import { monthsUntil, parisMonth, parisToday } from '#/common/calendar'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -115,7 +114,7 @@ export class EnvelopesService {
     const envelope = await this.find(id, executor)
     const [dto] = await this.toDtos([envelope], now, executor)
 
-    const months = monthsUntil(currentMonth(now), ENVELOPE_HISTORY_MONTHS)
+    const months = monthsUntil(parisMonth(now), ENVELOPE_HISTORY_MONTHS)
     const [byMonth, movements] = await Promise.all([
       executor
         .select({
@@ -230,7 +229,7 @@ export class EnvelopesService {
       executor = this.db,
     }: { now?: Date; executor?: Executor } = {},
   ): Promise<EnvelopeMonthDto> {
-    const month = requested ?? currentMonth(now)
+    const month = requested ?? parisMonth(now)
     const { start, next } = monthBounds(month)
     const rows = await envelopePaid(executor, start, next)
     const ids = [...new Set(rows.map((row) => row.envelopeId))]

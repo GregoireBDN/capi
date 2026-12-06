@@ -4,6 +4,8 @@ import type {
   RecurringCadence,
   RecurringDirection,
 } from '#/database/schema/domain-enums'
+import { CADENCE_SPECS, nextExpectedDate } from '#/recurring/detect'
+import { PREPAID_RENEWAL_WINDOW_DAYS } from '#/recurring/prepaid'
 import {
   addDays,
   addMonths,
@@ -11,9 +13,7 @@ import {
   daysBetween,
   isLastDayOfMonth,
   maxDate,
-} from '#/recurring/dates'
-import { CADENCE_SPECS, nextExpectedDate } from '#/recurring/detect'
-import { PREPAID_RENEWAL_WINDOW_DAYS } from '#/recurring/prepaid'
+} from '#/common/calendar'
 
 /**
  * End-of-month cash-flow projection. Pure functions only: no I/O, no

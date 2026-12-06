@@ -16,7 +16,7 @@ import {
   transactionsTable,
 } from '#/database/schema'
 import type { ReceivableDirection } from '#/database/schema/domain-enums'
-import { daysBetween, todayInParis } from '#/recurring/dates'
+import { daysBetween, parisToday } from '#/common/calendar'
 import { RecurringService } from '#/recurring/recurring.service'
 import type { TransactionDto } from '#/transactions/dto/transaction.dto'
 import { TransactionsService } from '#/transactions/transactions.service'
@@ -383,7 +383,7 @@ export class OwedService {
       if (category.kind !== 'expense') {
         throw new BadRequestException('categoryId must be an expense category')
       }
-      const today = todayInParis(now)
+      const today = parisToday(now)
       const bookingDate = dto.bookingDate ?? today
       if (bookingDate > today) {
         throw new BadRequestException('bookingDate cannot be in the future')
@@ -556,7 +556,7 @@ export class OwedService {
 
   /** « Dépenses partagées »: both lists, per person, and this month's expected. */
   async summary(now: Date = new Date()): Promise<OwedSummaryDto> {
-    const today = todayInParis(now)
+    const today = parisToday(now)
     const month = today.slice(0, 7)
     await syncLinked(this.database, this.linked, now)
     const [rows, contacts, expected, links, linkRequests, fresh, pending] =
@@ -607,7 +607,7 @@ export class OwedService {
     id: string,
     now: Date = new Date(),
   ): Promise<ContactOwedDto> {
-    const today = todayInParis(now)
+    const today = parisToday(now)
     const contact = await requireContact(this.db, id)
     await syncLinked(this.database, this.linked, now)
     const rows = await receivableRows(
@@ -736,7 +736,7 @@ export class OwedService {
    */
   async expected(
     month: string,
-    today: string = todayInParis(),
+    today: string = parisToday(),
   ): Promise<ExpectedRepaymentDto[]> {
     const shared = await this.db
       .select({
@@ -835,7 +835,7 @@ export class OwedService {
         throw new BadRequestException('Give bps or amountCents, not both')
       }
       const contactId = await this.contacts.resolveContact(tx, dto)
-      const from = dto.from ?? `${todayInParis(now).slice(0, 7)}-01`
+      const from = dto.from ?? `${parisToday(now).slice(0, 7)}-01`
       const sameContact = item.shareContactId === contactId
       await tx
         .update(recurringItemsTable)

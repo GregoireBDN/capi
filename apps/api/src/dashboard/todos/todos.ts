@@ -1,9 +1,9 @@
+import { daysBetween } from '#/common/calendar'
 /**
  * The dashboard's « À faire » (#405, #495), moved from the web app to the API
  * (#532) so that the web and the MCP list the same things. A pure function,
  * tested apart from the reads that feed it (`todos.service.ts`).
  */
-import { daysBetween } from '#/investments/days'
 
 /**
  * Bank data older than this many days is stale: « À faire » asks for an

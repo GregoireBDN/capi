@@ -1,4 +1,4 @@
-import { addDays, APP_TIME_ZONE } from '#/recurring/dates'
+import { APP_TIME_ZONE, addDays } from '#/common/calendar'
 
 /**
  * Wall-clock arithmetic for notifications (#721), in Europe/Paris: quiet

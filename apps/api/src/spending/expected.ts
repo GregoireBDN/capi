@@ -1,7 +1,6 @@
-import { monthEnd } from '#/dashboard/calendar'
 import { expectedOccurrences } from '#/forecast/project'
 import type { RecurringItemDto } from '#/recurring/dto/recurring.dto'
-import { firstDay } from './spending-months'
+import { monthEnd, monthStart } from '#/common/calendar'
 
 /** The fields of a recurring item the expected costs need. */
 export type ExpectedSeries = Pick<
@@ -45,7 +44,7 @@ export function expectedByCategory(
   horizons: ReadonlyMap<string, string>,
   direction: 'debit' | 'credit' = 'debit',
 ): Map<string | null, number> {
-  const start = firstDay(month)
+  const start = monthStart(month)
   const window = { today: start, start, monthEnd: monthEnd(month) }
   const result = new Map<string | null, number>()
   for (const item of items) {

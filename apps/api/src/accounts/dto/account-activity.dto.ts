@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { IsOptional, Matches } from 'class-validator'
 import { MonthPeriodDto } from '#/coverage/dto/period.dto'
-import { MONTH_PATTERN } from '#/dashboard/calendar'
+import { MONTH_PATTERN } from '#/common/calendar'
 
 export class BalancePointDto {
   @ApiProperty({ type: String, format: 'date', example: '2026-10-31' })

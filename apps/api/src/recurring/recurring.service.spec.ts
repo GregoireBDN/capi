@@ -18,9 +18,9 @@ import {
   transactionLinesView,
   transactionsTable,
 } from '#/database/schema'
-import { addMonths } from './dates'
 import { amountRuns, RecurringService } from './recurring.service'
 import { bankRows } from '#/transactions/testing/bank-rows'
+import { addMonths } from '#/common/calendar'
 
 /**
  * Integration checks against the migrated test database. Each test runs in a

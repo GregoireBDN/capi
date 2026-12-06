@@ -1,31 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import {
-  basisPointsOf,
-  divideHalfEven,
-  equalPart,
-  ownPart,
-  recurringShareOf,
-} from './shares'
+import { basisPointsOf, equalPart, ownPart, recurringShareOf } from './shares'
 
-describe('divideHalfEven', () => {
-  it.each([
-    [9000, 3, 3000],
-    [10000, 3, 3333],
-    [9500, 3, 3167],
-    [9000, 2, 4500],
-    [9001, 2, 4500], // 4500.5 → even
-    [9003, 2, 4502], // 4501.5 → even
-    [5, 2, 2],
-    [7, 2, 4],
-    [0, 4, 0],
-  ])('%i / %i = %i', (numerator, denominator, expected) => {
-    expect(divideHalfEven(numerator, denominator)).toBe(expected)
-  })
-
-  it('refuses floats and negatives', () => {
-    expect(() => divideHalfEven(1.5, 2)).toThrow(RangeError)
-    expect(() => divideHalfEven(-1, 2)).toThrow(RangeError)
-    expect(() => divideHalfEven(1, 0)).toThrow(RangeError)
+describe('share rounding', () => {
+  it('refuses negative amounts', () => {
+    expect(() => equalPart(-1, 2)).toThrow(RangeError)
+    expect(() => basisPointsOf(-1, 5000)).toThrow(RangeError)
   })
 })
 

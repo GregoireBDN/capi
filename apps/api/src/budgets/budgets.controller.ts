@@ -44,7 +44,7 @@ import {
   IncomeSuggestQueryDto,
   UpsertBudgetDto,
 } from './dto/budget.dto'
-import { currentParisMonth } from './months'
+import { parisMonth } from '#/common/calendar'
 
 const CATEGORY_PARAM = {
   name: 'categoryId',
@@ -101,7 +101,7 @@ export class BudgetsController {
   @ApiBadRequestResponse({ description: 'Invalid months or month.' })
   history(@Query() query: BudgetHistoryQueryDto): Promise<BudgetHistoryDto> {
     return this.budgetsService.history(
-      query.month ?? currentParisMonth(),
+      query.month ?? parisMonth(),
       query.months ?? BUDGET_HISTORY_MONTHS_DEFAULT,
     )
   }
@@ -121,7 +121,7 @@ export class BudgetsController {
     @Query() query: BudgetSuggestQueryDto,
   ): Promise<BudgetSuggestionsDto> {
     return this.budgetsService.suggest(
-      query.month ?? currentParisMonth(),
+      query.month ?? parisMonth(),
       query.months ?? BUDGET_SUGGEST_MONTHS_DEFAULT,
     )
   }
@@ -138,7 +138,7 @@ export class BudgetsController {
   incomeSuggestions(
     @Query() query: IncomeSuggestQueryDto,
   ): Promise<IncomeSuggestionsDto> {
-    return this.budgetsService.suggestIncome(query.month ?? currentParisMonth())
+    return this.budgetsService.suggestIncome(query.month ?? parisMonth())
   }
 
   @Put(':categoryId')
@@ -162,7 +162,7 @@ export class BudgetsController {
   ): Promise<BudgetDto> {
     return this.budgetsService.upsert(
       categoryId,
-      dto.effectiveFrom ?? currentParisMonth(),
+      dto.effectiveFrom ?? parisMonth(),
       dto,
     )
   }
@@ -183,9 +183,6 @@ export class BudgetsController {
     @Param('categoryId', ParseUUIDPipe) categoryId: string,
     @Query() query: BudgetRemoveQueryDto,
   ): Promise<void> {
-    await this.budgetsService.remove(
-      categoryId,
-      query.from ?? currentParisMonth(),
-    )
+    await this.budgetsService.remove(categoryId, query.from ?? parisMonth())
   }
 }

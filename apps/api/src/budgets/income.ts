@@ -1,8 +1,12 @@
 import type { PeriodStatus } from '#/coverage/period'
 import type { RecurringCadence } from '#/database/schema/domain-enums'
-import { addMonths, isLastDayOfMonth } from '#/recurring/dates'
 import type { IncomeLineStatus } from './dto/budget.dto'
-import { firstDay, shiftMonth } from './months'
+import {
+  addMonths,
+  isLastDayOfMonth,
+  monthStart,
+  shiftMonth,
+} from '#/common/calendar'
 
 /**
  * Planned income (#315), pure: no I/O, no logging (amounts are private).
@@ -41,14 +45,14 @@ function monthIndex(month: string): number {
  * starts, and seen within the two months before it (or since).
  */
 export function creditRunsIn(credit: IncomeCredit, month: string): boolean {
-  if (credit.endedOn !== null && credit.endedOn <= firstDay(month)) {
+  if (credit.endedOn !== null && credit.endedOn <= monthStart(month)) {
     return false
   }
   const months = CADENCE_MONTHS[credit.cadence] ?? 1
   // A stale series (no credit for 1.5 periods and more) is not expected.
   return (
     credit.lastSeenDate >=
-    firstDay(shiftMonth(month, -Math.max(2, Math.ceil(months * 1.5))))
+    monthStart(shiftMonth(month, -Math.max(2, Math.ceil(months * 1.5))))
   )
 }
 
@@ -67,7 +71,7 @@ export function expectedDateIn(
   const offset = monthIndex(month) - monthIndex(anchor.slice(0, 7))
   if (((offset % step) + step) % step !== 0) return null
   const day = isLastDayOfMonth(anchor) ? 31 : Number(anchor.slice(8, 10))
-  const date = addMonths(firstDay(month), 0, day)
+  const date = addMonths(monthStart(month), 0, day)
   if (credit.endedOn !== null && date >= credit.endedOn) return null
   return date
 }

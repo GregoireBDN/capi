@@ -14,7 +14,7 @@ import {
   isLastDayOfMonth,
   maxDate,
   minDate,
-} from './dates'
+} from '#/common/calendar'
 
 /**
  * Detection of recurring transactions (subscriptions, rent, salary, ...).

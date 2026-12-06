@@ -21,8 +21,6 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
 import { JwtGuard } from '#/auth/guards/jwt.guard'
-import { shiftMonth } from '#/dashboard/calendar'
-import { parisToday } from './days'
 import {
   InvestmentFlowsDto,
   InvestmentFlowsQueryDto,
@@ -36,6 +34,7 @@ import {
 } from './dto/movements.dto'
 import { InvestmentsService } from './investments.service'
 import { MovementsService } from './movements.service'
+import { parisToday, shiftMonth } from '#/common/calendar'
 
 /** Months `GET /investments/flows` covers by default. */
 export const INVESTMENT_FLOWS_MONTHS_DEFAULT = 12

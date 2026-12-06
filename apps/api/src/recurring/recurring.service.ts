@@ -35,7 +35,6 @@ import { normalizeLabel } from '#/imports/normalize/label'
 import { applyRecurringShares } from '#/owed/recurring-shares'
 import { recurringShareOf } from '#/owed/shares'
 import { manualDedupeHash } from '#/transactions/manual-transactions.service'
-import { addDays, daysBetween, maxDate, todayInParis } from './dates'
 import { dueExpectedCharges } from './expected-charges'
 import {
   accountHorizons,
@@ -79,6 +78,7 @@ import {
   renewalDate,
   renewalReminderDue,
 } from './prepaid'
+import { addDays, daysBetween, maxDate, parisToday } from '#/common/calendar'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -211,7 +211,7 @@ export class RecurringService {
    * items stay dismissed. Suggestions no longer detected, or now inactive,
    * are removed. Idempotent; concurrent runs are serialized.
    */
-  detect(today: string = todayInParis()): Promise<RecurringDetectResultDto> {
+  detect(today: string = parisToday()): Promise<RecurringDetectResultDto> {
     return this.db.transaction(async (tx) => {
       await tx.execute(
         sql`select pg_advisory_xact_lock(hashtext('recurring_items_detect'))`,
@@ -360,7 +360,7 @@ export class RecurringService {
    * makes concurrent runs harmless. Returns how many were created.
    */
   async createExpectedCharges(
-    today: string = todayInParis(),
+    today: string = parisToday(),
     executor?: Executor,
   ): Promise<number> {
     const run = async (tx: Executor) => {
@@ -467,7 +467,7 @@ export class RecurringService {
   /** Items with their stats, by name; `ended` is judged against `today`. */
   list(
     status?: RecurringStatus,
-    today: string = todayInParis(),
+    today: string = parisToday(),
   ): Promise<RecurringItemDto[]> {
     return this.items(
       status ? eq(recurringItemsTable.status, status) : undefined,
@@ -480,7 +480,7 @@ export class RecurringService {
    * Totals of the confirmed, active items not cancelled as of today (an item
    * cancelled from a future date counts until then).
    */
-  async summary(today: string = todayInParis()): Promise<RecurringSummaryDto> {
+  async summary(today: string = parisToday()): Promise<RecurringSummaryDto> {
     const [items, [{ count: suggestedCount }]] = await Promise.all([
       this.list('confirmed', today),
       this.db
@@ -532,7 +532,7 @@ export class RecurringService {
   async update(
     id: string,
     dto: UpdateRecurringItemDto,
-    today: string = todayInParis(),
+    today: string = parisToday(),
   ): Promise<RecurringItemDto> {
     const [item] = await this.db
       .select()
@@ -701,7 +701,7 @@ export class RecurringService {
    */
   async declarePrepaid(
     dto: DeclarePrepaidDto,
-    today: string = todayInParis(),
+    today: string = parisToday(),
   ): Promise<PrepaidDeclarationDto> {
     const { itemId, previousStatus } = await this.db.transaction(async (tx) => {
       const [transaction] = await tx
@@ -844,7 +844,7 @@ export class RecurringService {
    */
   async followTransaction(
     dto: FollowTransactionDto,
-    today: string = todayInParis(),
+    today: string = parisToday(),
   ): Promise<FollowTransactionResultDto> {
     const { itemId, previousStatus } = await this.db.transaction(async (tx) => {
       const [transaction] = await tx
@@ -996,7 +996,7 @@ export class RecurringService {
    * « nouveaux », a dismissed one was refused.
    */
   async unfollowed(
-    today: string = todayInParis(),
+    today: string = parisToday(),
   ): Promise<UnfollowedExpenseDto[]> {
     const t = transactionsTable
     const [rows, items] = await Promise.all([
@@ -1086,7 +1086,7 @@ export class RecurringService {
    */
   async confirm(
     ids: readonly string[],
-    today: string = todayInParis(),
+    today: string = parisToday(),
   ): Promise<RecurringConfirmResultDto> {
     return this.db.transaction(async (tx) => {
       const confirmed = await tx
@@ -1366,7 +1366,7 @@ export class RecurringService {
   private async items(
     where: SQL | undefined,
     executor: Executor = this.db,
-    today: string = todayInParis(),
+    today: string = parisToday(),
   ): Promise<RecurringItemDto[]> {
     const rows = await executor
       .select(itemColumns)

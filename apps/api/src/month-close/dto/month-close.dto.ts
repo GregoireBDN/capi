@@ -13,7 +13,6 @@ import {
   type CategoryIcon,
 } from '#/categories/category-icons'
 import { MonthPeriodDto } from '#/coverage/dto/period.dto'
-import { MONTH_PATTERN } from '#/dashboard/calendar'
 import { MonthFlowDto } from '#/dashboard/dto/dashboard.dto'
 import {
   ReviewBudgetDto,
@@ -24,6 +23,7 @@ import {
   INCOME_LINE_STATUSES,
   type IncomeLineStatus,
 } from '#/budgets/dto/budget.dto'
+import { MONTH_PATTERN } from '#/common/calendar'
 
 /** The steps of the review, in order. */
 export const MONTH_CLOSE_STEPS = [

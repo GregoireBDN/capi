@@ -1,6 +1,6 @@
 import type { RecurringCadence } from '#/database/schema/domain-enums'
-import { addDays, dayOfMonth, isLastDayOfMonth } from './dates'
 import { nextExpectedDate } from './detect'
+import { addDays, dayOfMonth, isLastDayOfMonth } from '#/common/calendar'
 
 /**
  * Expected charges (#661, « Prévu »): a confirmed subscription's charge is
