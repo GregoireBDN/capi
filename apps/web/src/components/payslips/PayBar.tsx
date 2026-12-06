@@ -1,36 +1,49 @@
 import { cn } from '@capi/ui'
+import type { PayslipDto } from '#/api/types.gen'
 import { formatWholeEuros } from '#/lib/money'
+import { barOf } from './payslip-cascade'
+import { PAY_COLOURS } from './PayslipSheet'
 
 /**
- * Where a gross pay goes (#791, the owner's « B · Barres »): net paid green,
- * income tax amber, the rest (social charges) grey. `max` scales the bar
+ * Where a gross pay goes (#791, #842): net paid, contributions, meal
+ * vouchers, income tax, in the cascade's colours. `max` scales the bar
  * against the year's largest gross.
  */
 export function PayBar({
-  gross,
-  tax,
-  paid,
-  max = gross,
+  payslip,
+  max = payslip.grossCents,
   className,
 }: {
-  gross: number
-  beforeTax?: number
-  tax: number
-  paid: number
+  payslip: PayslipDto
   max?: number
   className?: string
 }) {
+  const gross = payslip.grossCents
+  const { paid, contributions, resto, tax } = barOf(payslip)
   const share = (cents: number) => `${Math.max(0, (cents / gross) * 100)}%`
   return (
     <div
       role="img"
-      aria-label={`Brut ${formatWholeEuros(gross)} : net payé ${formatWholeEuros(paid)}, impôt ${formatWholeEuros(tax)}`}
+      aria-label={`Brut ${formatWholeEuros(gross)} : net payé ${formatWholeEuros(paid)}, cotisations ${formatWholeEuros(contributions)}, titres-restaurant ${formatWholeEuros(resto)}, impôt ${formatWholeEuros(tax)}`}
       className={cn('flex h-2.5 overflow-hidden rounded-full', className)}
       style={{ width: `${Math.min(1, gross / Math.max(1, max)) * 100}%` }}
     >
-      <span className="bg-chart-income h-full" style={{ width: share(paid) }} />
-      <span className="bg-warning h-full" style={{ width: share(tax) }} />
-      <span className="bg-muted-foreground/35 h-full flex-1" />
+      <span
+        className="h-full"
+        style={{ width: share(paid), background: PAY_COLOURS.paid }}
+      />
+      <span
+        className="h-full"
+        style={{
+          width: share(contributions),
+          background: PAY_COLOURS.contributions,
+        }}
+      />
+      <span
+        className="h-full"
+        style={{ width: share(resto), background: PAY_COLOURS.resto }}
+      />
+      <span className="h-full flex-1" style={{ background: PAY_COLOURS.tax }} />
     </div>
   )
 }

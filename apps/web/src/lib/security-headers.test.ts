@@ -87,8 +87,16 @@ describe('pageCspDirectives', () => {
     expect(production.get('img-src')).toEqual(["'self'", 'data:'])
   })
 
+  it('enforces Trusted Types with the app single policy (#846)', () => {
+    expect(production.get('require-trusted-types-for')).toEqual(["'script'"])
+    expect(production.get('trusted-types')).toEqual(['capi'])
+  })
+
   it('relaxes only what vite dev needs, in dev', () => {
     const dev = pageCspDirectives({ nonce: 'abc', scriptHashes: [], dev: true })
+
+    // The TanStack devtools (Solid) write `innerHTML` (#846).
+    expect(dev['require-trusted-types-for']).toBeUndefined()
 
     expect(dev['connect-src']).toEqual(["'self'", 'ws:', 'wss:'])
     expect(dev['script-src']).not.toContain("'unsafe-inline'")

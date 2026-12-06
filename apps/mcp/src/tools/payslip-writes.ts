@@ -60,6 +60,8 @@ const WARNINGS: Record<PayslipPreviewDto['warnings'][number], string> = {
     'Le net avant impôt moins l’impôt ne donne pas le net payé : une retenue (titres-restaurant, acompte, mutuelle…) l’explique peut-être ; relisez la fiche.',
   same_month:
     'Une fiche d’un autre employeur existe déjà pour ce mois (deux employeurs ce mois-là ?).',
+  lines_do_not_add_up:
+    'Les lignes de la fiche ne retombent pas du brut sur le net avant impôt ; relisez-les.',
 }
 
 function describe(input: PayslipInputDto): string[] {

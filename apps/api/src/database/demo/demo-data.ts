@@ -1807,6 +1807,11 @@ export async function generateDemoData(
       netTaxableCents: 331_200 + gap,
       paidOn: salary.bookingDate,
       transactionId: fromEnd === 0 || gap ? null : salary.id,
+      // #842: every line, as read on a PDF (fictional rates and amounts).
+      lines: demoPayslipLines(gap),
+      incomeTaxRate: '5.5900',
+      employerChargesCents: 135_425,
+      employerCostCents: 390_000 + gap + 135_425,
     })
   }
 
@@ -2504,4 +2509,77 @@ export async function seedDemoSharedBudget(
     for (const month of months) await shared.month(created.id, month)
   }
   await setOwner(db, ownerId)
+}
+
+/**
+ * A demo payslip's lines (#842): the gross of 3 900 € (plus `overtime`),
+ * contributions, mutuelle, meal vouchers, down to 3 170 € before tax.
+ */
+function demoPayslipLines(overtime: number) {
+  type Line = {
+    group:
+      | 'pay'
+      | 'health'
+      | 'mutual'
+      | 'retirement'
+      | 'family'
+      | 'unemployment'
+      | 'csg'
+      | 'relief'
+      | 'meal_vouchers'
+    label: string
+    baseCents: number | null
+    employeeRate: string | null
+    employeeCents: number | null
+    employerRate: string | null
+    employerCents: number | null
+  }
+  const line = (
+    group: Line['group'],
+    label: string,
+    employeeCents: number | null,
+    employerCents: number | null,
+    baseCents: number | null = 390_000,
+    employeeRate: string | null = null,
+    employerRate: string | null = null,
+  ): Line => ({
+    group,
+    label,
+    baseCents,
+    employeeRate,
+    employeeCents,
+    employerRate,
+    employerCents,
+  })
+  return [
+    line('pay', 'Salaire de base', 390_000, null, null),
+    ...(overtime
+      ? [line('pay', 'Heures supplémentaires', overtime, null, null)]
+      : []),
+    line('health', 'Sécurité Sociale - Maladie', null, 50_700, 390_000),
+    line('mutual', 'Complémentaire - Santé', -3_500, 3_500, null),
+    line('retirement', 'Sécurité Sociale plafonnée', -21_000, 33_000, 390_000),
+    line('retirement', 'Complémentaire Tranche 1', -9_000, 21_000, 390_000),
+    line('family', 'Famille', null, 13_650, 390_000),
+    line('unemployment', 'Chômage', null, 16_475, 390_000),
+    line('unemployment', 'APEC', -100, 100, 390_000),
+    line('csg', 'CSG déductible', -22_000, null, 395_000),
+    line('csg', 'CSG/CRDS non déductible', -8_400, null, 395_000),
+    line(
+      'relief',
+      'Exonérations de cotisations employeur',
+      null,
+      -12_000,
+      null,
+    ),
+    line(
+      'meal_vouchers',
+      'Titres-restaurant',
+      -9_000,
+      9_000,
+      2_000,
+      '4.5000',
+      '4.5000',
+    ),
+  ]
 }

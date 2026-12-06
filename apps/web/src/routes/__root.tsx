@@ -16,6 +16,7 @@ import {
   THEME_INIT_SCRIPT,
   ZOD_JITLESS_SCRIPT,
 } from '../lib/inline-scripts'
+import { trustedInlineScript } from '../lib/trusted-types'
 import { ENVIRONMENT_HEAD } from '../lib/pwa/environment-head'
 import { forcedInThisTab, readInstallPrompt } from '../lib/pwa/install-allowed'
 
@@ -93,10 +94,23 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       data-install-prompt={installPrompt ? 'on' : 'off'}
     >
       <head>
-        {/* Allowed by their hashes in the CSP (`lib/security-headers.ts`). */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
-        <script dangerouslySetInnerHTML={{ __html: ZOD_JITLESS_SCRIPT }} />
-        <script dangerouslySetInnerHTML={{ __html: INSTALL_EVENT_SCRIPT }} />
+        {/* Allowed by their hashes in the CSP (`lib/security-headers.ts`) and
+            by the Trusted Types policy (`lib/trusted-types.ts`). */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: trustedInlineScript(THEME_INIT_SCRIPT),
+          }}
+        />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: trustedInlineScript(ZOD_JITLESS_SCRIPT),
+          }}
+        />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: trustedInlineScript(INSTALL_EVENT_SCRIPT),
+          }}
+        />
         <HeadContent />
         {/* Rendered here: `head()` keeps a single meta per name. */}
         <meta

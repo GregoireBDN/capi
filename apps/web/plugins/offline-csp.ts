@@ -23,6 +23,9 @@ export function offlinePageHeaders(
       'base-uri': ["'none'"],
       'form-action': ["'none'"],
       'frame-ancestors': ["'none'"],
+      // No script sink at all (#846).
+      'require-trusted-types-for': ["'script'"],
+      'trusted-types': ["'none'"],
     }),
     'x-frame-options': 'DENY',
     ...crossOriginHeaders(),

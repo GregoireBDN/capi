@@ -74,6 +74,10 @@ function payslipRoutes(
           ? bankRow
           : null,
         proposedTransaction: null,
+        lines: [],
+        incomeTaxRate: null,
+        employerChargesCents: null,
+        employerCostCents: null,
       } satisfies PayslipDto),
   }
 }
