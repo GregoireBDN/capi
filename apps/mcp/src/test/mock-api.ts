@@ -2,6 +2,10 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { ApiClient } from '../api/client.js'
 import { createServer } from '../server.js'
+import { tools } from '../tools/index.js'
+import { makePreviewId, needsPreviewId } from '../tools/preview-id.js'
+import type { ToolDefinition } from '../tools/tool.js'
+import { z } from 'zod'
 
 export const TEST_TOKEN = `fin_pat_${'a'.repeat(43)}`
 
@@ -75,7 +79,31 @@ export async function connect(
       (c) => c.method !== 'GET' && !/\/(preview|suggest)$/.test(c.url.pathname),
     )
 
+  /**
+   * Calls a tool. A write with `confirm: true` and no `previewId` gets the id
+   * of a preview of the same arguments (#834), as a client that previewed
+   * first would; `rawCall` sends the arguments as they are.
+   */
   async function call(name: string, args: Record<string, unknown> = {}) {
+    const tool = (tools as ToolDefinition<z.ZodRawShape>[]).find(
+      (t) => t.name === name,
+    )
+    if (
+      tool &&
+      needsPreviewId(tool) &&
+      args.confirm === true &&
+      !('previewId' in args)
+    ) {
+      const parsed = z.object(tool.inputSchema).safeParse(args)
+      if (parsed.success) {
+        const previewId = makePreviewId(name, api.callerId, parsed.data, now)
+        return rawCall(name, { ...args, previewId })
+      }
+    }
+    return rawCall(name, args)
+  }
+
+  async function rawCall(name: string, args: Record<string, unknown> = {}) {
     const result = await client.callTool({ name, arguments: args })
     const content = result.content as { type: string; text: string }[]
     return {
@@ -83,7 +111,7 @@ export async function connect(
       isError: result.isError === true,
     }
   }
-  return { client, call, calls, writes }
+  return { client, call, rawCall, calls, writes }
 }
 
 export function jsonError(

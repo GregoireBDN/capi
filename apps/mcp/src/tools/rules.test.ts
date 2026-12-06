@@ -9,6 +9,7 @@ import type {
 } from '../api/types.js'
 import { checking, groceries, restaurants, salary } from '../test/fixtures.js'
 import { connect, jsonError } from '../test/mock-api.js'
+import { expectPreviewGate } from '../test/preview-gate.js'
 
 const NARROW = '00000000-0000-4000-8000-0000000000b1'
 const BROAD = '00000000-0000-4000-8000-0000000000b2'
@@ -185,6 +186,15 @@ describe('update_rule', () => {
       '« BOULANGERIE TEST » → Restaurants (gagne) sur « BOULANGERIE » → Restaurants',
     )
     expect(text).toContain('confirm: true')
+  })
+
+  it('updates a rule only with the id of its preview (#834)', async () => {
+    await expectPreviewGate(
+      await connect(routes()),
+      'update_rule',
+      { rule: NARROW, category: 'restaurants', enabled: true },
+      { rule: NARROW, category: 'restaurants', enabled: false },
+    )
   })
 
   it('sends only the changed fields with confirm, then re-applies on request', async () => {

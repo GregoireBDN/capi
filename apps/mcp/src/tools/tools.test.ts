@@ -147,7 +147,10 @@ describe('tool list', () => {
       expect(tool.name).not.toMatch(/delete|remove/)
       expect(tool.description?.length).toBeGreaterThan(40)
       expect(
-        Object.keys(tool.inputSchema.properties ?? {}).length,
+        // #834: previewId is the preview's receipt, not an argument.
+        Object.keys(tool.inputSchema.properties ?? {}).filter(
+          (key) => key !== 'previewId',
+        ).length,
       ).toBeLessThanOrEqual(10)
     }
   })

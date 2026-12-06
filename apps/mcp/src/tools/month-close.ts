@@ -146,7 +146,7 @@ export const reviewQueueTool = defineTool({
   name: 'review_queue',
   title: 'Opérations à revoir',
   description:
-    'What to review (in the app, « À revoir »): first the transfers that look like a repayment, with the transfer id and the item ids to pass to link_repayment (ask the owner first); then the transactions to review (uncategorized or flagged), newest first, with their id for categorize_transactions, mark_one_off or a note, and « Prépayé 12 mois ? » on a large debit that may be a yearly fee (declared in the app).',
+    'What to review (« À revoir » in the app): first transfers that look like a repayment, with the transfer and item ids for link_repayment (ask the owner first); then transactions to review (uncategorized or flagged), newest first, with ids for categorize_transactions, mark_one_off or a note, and « Prépayé 12 mois ? » on a large debit that may be a yearly fee (declared in the app).',
   inputSchema: {
     month: z
       .string()

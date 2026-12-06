@@ -20,6 +20,7 @@ import type {
 } from '../api/types.js'
 import { checking, livret, pea } from '../test/fixtures.js'
 import { connect, jsonError } from '../test/mock-api.js'
+import { expectPreviewGate } from '../test/preview-gate.js'
 
 const lifeInsurance: AccountDto = {
   ...pea,
@@ -662,6 +663,19 @@ describe('set_invested_amount', () => {
     expect(text).toContain('Dont 1 virement(s) de montant inconnu')
     expect(writes()).toHaveLength(0)
     expect(state.base).toBeNull()
+  })
+
+  it('saves it only with the id of its preview (#834)', async () => {
+    const { routes } = investedRoutes()
+    await expectPreviewGate(
+      await connect(routes),
+      'set_invested_amount',
+      args,
+      {
+        ...args,
+        amount: '9 999',
+      },
+    )
   })
 
   it('saves it with confirm, then a repeated call changes nothing', async () => {

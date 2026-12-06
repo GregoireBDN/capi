@@ -6,6 +6,8 @@
  * labels and searches.
  */
 
+import { createHash } from 'node:crypto'
+
 export type QueryValue = string | number | boolean | null | undefined
 export type Query = Record<string, QueryValue>
 export type WriteMethod = 'POST' | 'PATCH' | 'PUT'
@@ -45,6 +47,11 @@ export class ApiClient {
   private readonly timeoutMs: number
   private readonly mode: 'stdio' | 'http'
   private readonly forwardedFor: string | undefined
+  /**
+   * SHA-256 of the token (#834): binds a write preview's id to its caller.
+   * Never logged nor shown.
+   */
+  readonly callerId: string
 
   constructor(options: ApiClientOptions) {
     this.baseUrl = options.baseUrl.replace(/\/+$/, '')
@@ -53,6 +60,7 @@ export class ApiClient {
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
     this.mode = options.mode ?? 'stdio'
     this.forwardedFor = options.forwardedFor
+    this.callerId = createHash('sha256').update(options.token).digest('hex')
   }
 
   /** GET `path` (starting with `/api/`) with the query parameters that are set. */

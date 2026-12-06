@@ -3,7 +3,7 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import type { AddressInfo } from 'node:net'
 import type { Server } from 'node:http'
 import { afterEach, describe, expect, it } from 'vitest'
-import { groceries, salary } from '../test/fixtures.js'
+import { groceries, salary, transaction } from '../test/fixtures.js'
 import { jsonError, mockFetch } from '../test/mock-api.js'
 import type { HttpConfig } from './config.js'
 import { IN_FLIGHT_LIMITS, RATE_LIMITS, startHttpServer } from './server.js'
@@ -195,6 +195,37 @@ describe('remote MCP adapter', () => {
     expect(logs.length).toBeGreaterThan(0)
     expect(logs.join('\n')).not.toContain('fin_oat_')
     expect(logs).toContain('[capi-mcp] POST mcp 200')
+  })
+
+  it('takes a preview id across connections, from the same token (#834)', async () => {
+    const tx = {
+      ...transaction,
+      id: '00000000-0000-4000-8000-0000000000a1',
+      note: null,
+    }
+    const { base, api } = await start({
+      'GET /api/transactions': { items: [tx], total: 1, page: 1, limit: 100 },
+      [`PATCH /api/transactions/${tx.id}`]: { ...tx, note: 'cadeau' },
+    })
+    const args = { id: tx.id, note: 'cadeau' }
+    const text = (result: unknown) =>
+      (result as { content: { text: string }[] }).content[0]?.text ?? ''
+    const first = await connectClient(base, OAUTH_TOKEN)
+    const preview = text(
+      await first.callTool({ name: 'set_transaction_note', arguments: args }),
+    )
+    await first.close()
+    const previewId = /previewId: "([^"]+)"/.exec(preview)?.[1]
+    expect(previewId, preview).toBeDefined()
+
+    const second = await connectClient(base, OAUTH_TOKEN)
+    await second.callTool({
+      name: 'set_transaction_note',
+      arguments: { ...args, confirm: true, previewId },
+    })
+    await second.close()
+    const patches = api.calls.filter((c) => c.method === 'PATCH')
+    expect(patches.map((c) => c.body)).toEqual([{ note: 'cadeau' }])
   })
 
   it('never reads a file on the server for a bank import', async () => {
