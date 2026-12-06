@@ -33,6 +33,38 @@ export function SettingsGroup({
   )
 }
 
+/**
+ * A titled section of the Réglages list: its name above, then each setting
+ * in its own card, space between them (no shared card, no lines).
+ */
+export function SettingsSection({
+  title,
+  className,
+  children,
+}: {
+  /** Shown above the cards; also the section's accessible name. */
+  title?: string
+  className?: string
+  children: ReactNode
+}) {
+  const id = useId()
+  return (
+    <section
+      aria-labelledby={title ? id : undefined}
+      className={cn('space-y-2', className)}
+    >
+      {title && (
+        <h2 id={id} className="text-muted-foreground px-3 text-sm font-medium">
+          {title}
+        </h2>
+      )}
+      <ul className="[&>li]:glass-card [&>li]:rounded-card space-y-2 [&>li]:overflow-hidden">
+        {children}
+      </ul>
+    </section>
+  )
+}
+
 /** Tints of the icon squares, from the theme's tokens. */
 export const SETTINGS_TONES = {
   primary: 'bg-primary/12 text-primary',
@@ -41,6 +73,7 @@ export const SETTINGS_TONES = {
   warning: 'bg-warning/15 text-warning',
   muted: 'bg-muted text-muted-foreground',
   danger: 'bg-destructive/12 text-destructive',
+  violet: 'bg-chart-7/12 text-chart-7',
 } as const
 
 export type SettingsTone = keyof typeof SETTINGS_TONES
@@ -108,6 +141,7 @@ export function SettingsLinkRow({
   tone = 'muted',
   title,
   state,
+  className,
 }: {
   to: LinkProps['to']
   icon: LucideIcon
@@ -115,9 +149,10 @@ export function SettingsLinkRow({
   title: string
   /** Current state under the name; `null` while it loads. */
   state?: ReactNode
+  className?: string
 }) {
   return (
-    <li>
+    <li className={className}>
       <Link
         to={to}
         className={cn(
@@ -261,6 +296,32 @@ export function SettingsInfoRow({
     <li className={ROW}>
       <SettingsIcon icon={icon} tone={tone} />
       <RowText title={title} state={state} />
+    </li>
+  )
+}
+
+/**
+ * A row with a label and its field or value (Compte): the label above, the
+ * value under it on the full width of a narrow card, side by side from the
+ * `@md` container width (a computer). Needs an `@container` ancestor.
+ */
+export function SettingsFieldRow({
+  label,
+  htmlFor,
+  children,
+}: {
+  label: string
+  /** The field's id, when the value is a field. */
+  htmlFor?: string
+  children: ReactNode
+}) {
+  const Label = htmlFor ? 'label' : 'span'
+  return (
+    <li className="flex min-h-14 flex-col justify-center gap-1 px-3 py-2 text-sm @md:flex-row @md:items-center @md:gap-3">
+      <Label htmlFor={htmlFor} className="shrink-0 font-medium @md:w-16">
+        {label}
+      </Label>
+      {children}
     </li>
   )
 }
