@@ -280,7 +280,9 @@ export class SecondFactorService {
     now = new Date(),
   ): Promise<string> {
     const userId = this.readChallenge(token)
-    await this.assertNotBlocked(userId, now)
+    // Counted before it is judged (#826): parallel wrong codes can't all
+    // pass a read of the block before any of them is counted.
+    await this.countAttempt(userId, now)
 
     const trimmed = code.trim().replace(/\s+/g, '')
     const accepted = /^\d{6}$/.test(trimmed)
@@ -288,7 +290,6 @@ export class SecondFactorService {
         (await this.acceptEmailCode(userId, trimmed, now)))
       : await this.acceptRecoveryCode(userId, code, now)
     if (!accepted) {
-      await this.recordFailure(userId, now)
       recordSecuritySignal('second_step_failed')
       throw new UnauthorizedException(SECOND_FACTOR_ERRORS.INVALID_CODE)
     }
@@ -301,25 +302,40 @@ export class SecondFactorService {
     return userId
   }
 
-  private async assertNotBlocked(userId: string, now: Date): Promise<void> {
+  /**
+   * Counts one attempt, or refuses it while the account waits, in one
+   * statement: the row lock makes parallel attempts take their turn, so at
+   * most `SECOND_FACTOR_MAX_FAILURES` wrong codes in a row are ever judged
+   * (#826). The attempt that reaches the limit starts the wait itself; a
+   * right code then clears both.
+   */
+  private async countAttempt(userId: string, now: Date): Promise<void> {
+    const at = now.toISOString()
+    const blockedUntil = new Date(
+      now.getTime() + SECOND_FACTOR_BLOCK_MS,
+    ).toISOString()
+    const [counted] = await this.db.db
+      .update(usersTable)
+      .set({
+        secondFactorFailures: sql`${usersTable.secondFactorFailures} + 1`,
+        secondFactorBlockedUntil: sql`case when ${usersTable.secondFactorFailures} + 1 >= ${SECOND_FACTOR_MAX_FAILURES} then ${blockedUntil}::timestamptz else null end`,
+      })
+      .where(
+        and(
+          eq(usersTable.id, userId),
+          sql`(${usersTable.secondFactorBlockedUntil} is null or ${usersTable.secondFactorBlockedUntil} <= ${at}::timestamptz)`,
+        ),
+      )
+      .returning({ id: usersTable.id })
+    if (counted) return
+
     const [user] = await this.db.db
       .select({ until: usersTable.secondFactorBlockedUntil })
       .from(usersTable)
       .where(eq(usersTable.id, userId))
     if (!user)
       throw new UnauthorizedException(SECOND_FACTOR_ERRORS.INVALID_CHALLENGE)
-    if (user.until && user.until > now) throw tooMany(user.until, now)
-  }
-
-  private async recordFailure(userId: string, now: Date): Promise<void> {
-    const blockedUntil = new Date(now.getTime() + SECOND_FACTOR_BLOCK_MS)
-    await this.db.db
-      .update(usersTable)
-      .set({
-        secondFactorFailures: sql`${usersTable.secondFactorFailures} + 1`,
-        secondFactorBlockedUntil: sql`case when ${usersTable.secondFactorFailures} + 1 >= ${SECOND_FACTOR_MAX_FAILURES} then ${blockedUntil.toISOString()}::timestamptz else ${usersTable.secondFactorBlockedUntil} end`,
-      })
-      .where(eq(usersTable.id, userId))
+    throw tooMany(user.until ?? now, now)
   }
 
   /** The confirmed app's code, spent at once; a replay finds the step used. */

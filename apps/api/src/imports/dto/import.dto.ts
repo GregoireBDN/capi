@@ -95,6 +95,14 @@ export class PreviewImportBodyDto {
     description: 'Read the file with this saved import profile.',
   })
   profileId?: string
+
+  @ApiPropertyOptional({
+    type: 'integer',
+    minimum: 0,
+    description:
+      "A statement PDF holding several accounts: the statement to read, its `index` from `POST /imports/identify` (#793). Omitted: the only one, or the only one of the account's kind.",
+  })
+  statement?: number
 }
 
 /** Validates the text fields of the multipart body. */
@@ -109,6 +117,93 @@ export class PreviewImportFieldsDto {
   @IsOptional()
   @IsUUID()
   profileId?: string
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(50)
+  statement?: number
+}
+
+// --- Identify (#793) --------------------------------------------------------
+
+export const IDENTIFIED_KINDS = [
+  'bank_statement',
+  'payslip',
+  'unknown',
+] as const
+export type IdentifiedKind = (typeof IDENTIFIED_KINDS)[number]
+
+export const ACCOUNT_MATCHES = ['number', 'kind'] as const
+export type AccountMatch = (typeof ACCOUNT_MATCHES)[number]
+
+export class IdentifyBodyDto {
+  @ApiProperty({
+    type: 'string',
+    format: 'binary',
+    description: 'A PDF, at most 5 MB.',
+  })
+  file!: unknown
+}
+
+/** One account's statement in a bank statement PDF. */
+export class IdentifiedStatementDto {
+  @ApiProperty({
+    type: 'integer',
+    minimum: 0,
+    description:
+      'Its position in the PDF: the `statement` field of the preview.',
+  })
+  index!: number
+
+  @ApiProperty({
+    enum: ['checking', 'savings'],
+    enumName: 'StatementAccountKind',
+  })
+  accountKind!: 'checking' | 'savings'
+
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description:
+      'The account it goes to: the one its number was imported into before, else the only bank account of its kind that has no number yet. Null: ask.',
+  })
+  accountId!: string | null
+
+  @ApiProperty({
+    enum: ACCOUNT_MATCHES,
+    enumName: 'StatementAccountMatch',
+    nullable: true,
+    description: '`number`: sure; `kind`: a guess to show; null: no account.',
+  })
+  matchedBy!: AccountMatch | null
+
+  @ApiProperty({ type: String, format: 'date', nullable: true })
+  periodStart!: string | null
+
+  @ApiProperty({ type: String, format: 'date', nullable: true })
+  periodEnd!: string | null
+
+  @ApiProperty({ type: 'integer' })
+  rowCount!: number
+}
+
+export class IdentifiedDocumentDto {
+  @ApiProperty({
+    enum: IDENTIFIED_KINDS,
+    enumName: 'IdentifiedDocumentKind',
+    description:
+      '`bank_statement` (a CIC statement), `payslip` (a payslip Capi reads) or `unknown`: Capi never guesses, the owner goes through Claude.',
+  })
+  kind!: IdentifiedKind
+
+  @ApiProperty({
+    type: [IdentifiedStatementDto],
+    description: 'A bank statement: one per account it holds, in order.',
+  })
+  statements!: IdentifiedStatementDto[]
 }
 
 // --- Commit -----------------------------------------------------------------
@@ -137,7 +232,8 @@ export class ExpectedDecisionDto {
   @ApiProperty({
     type: String,
     format: 'uuid',
-    description: 'A missing expected charge of the preview (`missingExpected`).',
+    description:
+      'A missing expected charge of the preview (`missingExpected`).',
   })
   @IsUUID()
   transactionId!: string

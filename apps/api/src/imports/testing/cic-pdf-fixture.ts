@@ -22,6 +22,8 @@ export interface FixtureRow {
 export interface FixtureAccount {
   /** e.g. « C/C ZZ COMPTE TEST ». */
   title: string
+  /** Made-up account number printed after « N° » (default all zeros). */
+  number?: string
   /** Null: no opening balance printed (first statement of the account). */
   openingCents: number | null
   openingDate: string
@@ -151,7 +153,11 @@ export function cicStatementPdf(accounts: FixtureAccount[]): Buffer {
     y = 150
   }
   const tableHeader = (account: FixtureAccount) => {
-    text(48, y, `${account.title} N° 00000000000 en euros (GD)`)
+    text(
+      48,
+      y,
+      `${account.title} N° ${account.number ?? '00000000000'} en euros (GD)`,
+    )
     text(48, (y += 12), 'TITULAIRE(S) : M ZZ TEST')
     y += 20
     text(63, y, 'Date')
