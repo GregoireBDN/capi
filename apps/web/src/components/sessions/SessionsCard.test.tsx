@@ -89,26 +89,22 @@ beforeEach(() => {
 describe('SessionsCard', () => {
   it('lists the sessions, marks this device and offers to end the others', async () => {
     renderCard()
-    const list = await screen.findByRole('list', { name: 'Sessions' })
+    const list = await screen.findByRole('list', { name: 'Appareils' })
     const rows = within(list).getAllByRole('listitem')
     expect(rows).toHaveLength(3)
 
     expect(rows[0]).toHaveTextContent('Firefox · Linux')
-    expect(rows[0]).toHaveTextContent('Cet appareil')
-    expect(rows[0]).toHaveTextContent('connecté le 1 nov. 2026 (mot de passe)')
-    expect(rows[0]).toHaveTextContent(/actif le 16 nov\.(,| à) 19:30/)
-    expect(
-      within(rows[0]).queryByRole('button', { name: 'Déconnecter' }),
-    ).not.toBeInTheDocument()
+    expect(rows[0]).toHaveTextContent('Ici')
+    expect(within(rows[0]).queryByRole('button')).not.toBeInTheDocument()
 
     expect(rows[1]).toHaveTextContent('Safari · iPhone')
-    expect(rows[1]).toHaveTextContent('(passkey)')
     expect(
-      within(rows[1]).getByRole('button', { name: 'Déconnecter' }),
+      within(rows[1]).getByRole('button', {
+        name: 'Déconnecter Safari · iPhone',
+      }),
     ).toBeInTheDocument()
 
     expect(rows[2]).toHaveTextContent('Appareil inconnu')
-    expect(rows[2]).toHaveTextContent('(méthode inconnue)')
   })
 
   it('shows a session ended by reuse detection, without an action (#292)', async () => {
@@ -121,27 +117,27 @@ describe('SessionsCard', () => {
     api.sessionsControllerList.mockImplementation(() => ok([LAPTOP, reused]))
     renderCard()
 
-    const list = await screen.findByRole('list', { name: 'Sessions' })
+    const list = await screen.findByRole('list', { name: 'Appareils' })
     const row = within(list).getAllByRole('listitem')[1]
     expect(row).toHaveTextContent('Safari · iPhone')
-    expect(row).toHaveTextContent(
-      /Déconnecté : réutilisation détectée le 18 nov\.(,| à) 14:02/,
-    )
     expect(
-      within(row).queryByRole('button', { name: 'Déconnecter' }),
-    ).not.toBeInTheDocument()
+      within(row).getByRole('img', {
+        name: /Déconnecté : réutilisation détectée le 18 nov\.(,| à) 14:02/,
+      }),
+    ).toBeInTheDocument()
+    expect(within(row).queryByRole('button')).not.toBeInTheDocument()
   })
 
   it('ends a session after confirmation', async () => {
     api.sessionsControllerRevoke.mockImplementation(() => ok(undefined, 204))
     const user = userEvent.setup()
     renderCard()
-    const list = await screen.findByRole('list', { name: 'Sessions' })
+    const list = await screen.findByRole('list', { name: 'Appareils' })
     api.sessionsControllerList.mockImplementation(() => ok([LAPTOP, OLD]))
 
     await user.click(
       within(within(list).getAllByRole('listitem')[1]).getByRole('button', {
-        name: 'Déconnecter',
+        name: 'Déconnecter Safari · iPhone',
       }),
     )
     const dialog = await screen.findByRole('dialog')
@@ -171,11 +167,11 @@ describe('SessionsCard', () => {
     api.authControllerLogin.mockImplementation(() => ok({ success: true }))
     const user = userEvent.setup()
     renderCard()
-    const list = await screen.findByRole('list', { name: 'Sessions' })
+    const list = await screen.findByRole('list', { name: 'Appareils' })
 
     await user.click(
       within(within(list).getAllByRole('listitem')[1]).getByRole('button', {
-        name: 'Déconnecter',
+        name: 'Déconnecter Safari · iPhone',
       }),
     )
     await user.click(
@@ -215,11 +211,11 @@ describe('SessionsCard', () => {
     )
     const user = userEvent.setup()
     renderCard()
-    const list = await screen.findByRole('list', { name: 'Sessions' })
+    const list = await screen.findByRole('list', { name: 'Appareils' })
 
     await user.click(
       within(within(list).getAllByRole('listitem')[1]).getByRole('button', {
-        name: 'Déconnecter',
+        name: 'Déconnecter Safari · iPhone',
       }),
     )
     await user.click(

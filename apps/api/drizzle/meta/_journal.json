@@ -656,8 +656,15 @@
     {
       "idx": 93,
       "version": "7",
-      "when": 1796555880383,
-      "tag": "0093_shared_prices_per_user",
+      "when": 1796556062027,
+      "tag": "0093_job_sealed_text",
+      "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1796557665518,
+      "tag": "0094_shared_prices_per_user",
       "breakpoints": true
     }
   ]

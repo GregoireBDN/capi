@@ -7,7 +7,8 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common'
-import { and, eq } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
+import { newKeyPair } from '#/common/encryption/user-keys'
 import { drizzle, PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
 import {
@@ -342,6 +343,103 @@ describe.skipIf(!process.env.DATABASE_URL)(
       holdings
         .map((h) => `${h.origin} ${h.symbol} ${h.location} ${h.quantity}`)
         .sort()
+
+    it('syncs while the owner is away only the wallets they chose « adresse au niveau 1 » for, without their key (#749)', async () => {
+      await inRollback(async ({ accounts, keys, mocks, walletSync, tx }) => {
+        const away = await accounts.create({
+          name: 'Ledger',
+          type: 'crypto',
+          cryptoSource: 'wallet',
+          walletKeys: [{ publicKey: EVM_ADDRESS, chains: ['ethereum'] }],
+        })
+        const signedIn = await accounts.create({
+          name: 'Trezor',
+          type: 'crypto',
+          cryptoSource: 'wallet',
+          walletKeys: [{ publicKey: BIP84_ZPUB }],
+        })
+        const [awayKey] = await keys.list(away.id)
+        expect(awayKey.syncWhileAway).toBe(false)
+        expect(
+          await keys.update(away.id, awayKey.id, { syncWhileAway: true }),
+        ).toMatchObject({ syncWhileAway: true, publicKey: EVM_ADDRESS })
+        // A dump: the copy is under the server key, never in clear.
+        const [stored] = await tx.execute<{ sync_key: string }>(
+          sql`select sync_key from crypto_wallet_keys where id = ${awayKey.id}`,
+        )
+        expect(stored.sync_key).toMatch(/^enc:v1:/)
+
+        // The owner moves (#746): their keys are under their own key now.
+        const owner = await asSpecOwner(tx)
+        await tx.insert(schema.userKeysTable).values({
+          userId: owner,
+          publicKey: newKeyPair().publicKey,
+          wrappedPrivateKey: 'uk:v1:spec:spec',
+          textEncryptedAt: new Date(),
+        })
+        await tx.execute(
+          sql`update crypto_wallet_keys set public_key = 'ut:v1:spec:spec'`,
+        )
+
+        // The nightly run, as the owner without their key.
+        const database = DatabaseService.within(tx as never)
+        const synced = await database.asOwner(owner, () =>
+          walletSync.syncAway(later(60)),
+        )
+        expect(synced).toBe(1)
+        expect(mocks.evm.balances).toHaveBeenCalledWith(
+          'ethereum',
+          EVM_ADDRESS,
+          expect.anything(),
+        )
+        expect(mocks.bitcoin.addressStates).not.toHaveBeenCalled()
+        const holdings = await tx
+          .select({ accountId: schema.cryptoHoldingsTable.accountId })
+          .from(schema.cryptoHoldingsTable)
+        expect(holdings.map((h) => h.accountId)).toContain(away.id)
+        expect(holdings.map((h) => h.accountId)).not.toContain(signedIn.id)
+
+        // Turned off, the copy is gone and the next night skips it.
+        await tx.execute(
+          sql`update crypto_wallet_keys set sync_key = null where id = ${awayKey.id}`,
+        )
+        expect(
+          await database.asOwner(owner, () =>
+            walletSync.syncAway(later(24 * 60)),
+          ),
+        ).toBe(0)
+      })
+    })
+
+    it('keeps the « adresse au niveau 1 » copy encrypted and drops it when turned off', async () => {
+      await inRollback(async ({ wallet, keys, tx }) => {
+        const id = await wallet()
+        const [key] = await keys.list(id)
+        await keys.update(id, key.id, { syncWhileAway: true })
+        expect(
+          await keys.update(id, key.id, { syncWhileAway: false }),
+        ).toMatchObject({ syncWhileAway: false })
+        const [row] = await tx.execute<{ sync_key: string | null }>(
+          sql`select sync_key from crypto_wallet_keys where id = ${key.id}`,
+        )
+        expect(row.sync_key).toBeNull()
+        await expect(
+          keys.update(id, key.id, {} as never),
+        ).rejects.toBeInstanceOf(BadRequestException)
+        // The database refuses the copy in clear.
+        await expect(
+          tx.transaction((sp) =>
+            sp.execute(
+              sql`update crypto_wallet_keys set sync_key = ${EVM_ADDRESS} where id = ${key.id}`,
+            ),
+          ),
+        ).rejects.toSatisfy((error) =>
+          /crypto_wallet_keys_sync_key_encrypted/.test(
+            String((error as { cause?: unknown }).cause ?? error),
+          ),
+        )
+      })
+    })
 
     it('reads receive and change addresses up to the gap limit, native coins and tokens', async () => {
       await inRollback(async ({ crypto, tokens, mocks, wallet, tx }) => {
