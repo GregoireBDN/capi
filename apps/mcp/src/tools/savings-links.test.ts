@@ -138,7 +138,9 @@ describe('categorize_transactions counterpart', () => {
     })
     expect(isError).toBe(false)
     expect(text).toContain('APERÇU')
-    expect(text).toContain(`VIR PEA TEST · Compte courant (id ${ID_1}) : → PEA`)
+    expect(text).toContain(
+      `« VIR PEA TEST » · Compte courant (id ${ID_1}) : → PEA`,
+    )
     expect(text).toContain(
       'Montant investi de PEA : +300,00 € (actuellement 5 000,00 €).',
     )

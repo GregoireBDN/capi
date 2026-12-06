@@ -366,7 +366,7 @@ describe('categorize_transactions', () => {
     expect(text).toContain('APERÇU')
     expect(text).toContain('2 opération(s) changeraient')
     expect(text).toContain(
-      `CB BOULANGERIE TEST · Compte courant (id ${ID_1}) : sans catégorie → Courses (n’est plus à revoir)`,
+      `« CB BOULANGERIE TEST » · Compte courant (id ${ID_1}) : sans catégorie → Courses (n’est plus à revoir)`,
     )
     expect(text).toContain('Déjà dans Courses, rien à faire : 1 opération(s).')
     expect(writes()).toHaveLength(0)
@@ -614,7 +614,7 @@ describe('create_rule', () => {
       'Opérations existantes correspondant au libellé : 3.',
     )
     expect(text).toContain('2 opération(s) changeraient de catégorie')
-    expect(text).toContain('CB BOULANGERIE TEST : sans catégorie → Courses')
+    expect(text).toContain('« CB BOULANGERIE TEST » : sans catégorie → Courses')
     expect(writes()).toHaveLength(0)
     expect(
       calls.find((c) => c.url.pathname.endsWith('/preview'))?.body,
@@ -1100,7 +1100,7 @@ describe('month-end review', () => {
     expect(writes()).toHaveLength(0)
     expect(text).toContain('1 remboursement(s) à confirmer en novembre 2026')
     expect(text).toContain(
-      `remboursement de Alex ? id ${transfer} · éléments : ${item} (30,00 €)`,
+      `remboursement de « Alex » ? id ${transfer} · éléments : ${item} (30,00 €)`,
     )
     expect(text).not.toContain(ID_3)
     expect(text.indexOf('remboursement de Alex')).toBeLessThan(

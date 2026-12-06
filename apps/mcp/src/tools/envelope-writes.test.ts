@@ -301,7 +301,7 @@ describe('add_to_envelope with transaction (#537)', () => {
     expect(isError).toBe(false)
     expect(text).toContain('APERÇU')
     expect(text).toContain(
-      '« Voyage Japon » paie 300,00 € de 03/11/2026 · -715,00 € · HOTEL FICTIF · Livret A',
+      '« Voyage Japon » paie 300,00 € de 03/11/2026 · -715,00 € · « HOTEL FICTIF » · Livret A',
     )
     expect(text).toContain(
       '- Livret A : « Voyage Japon » 300,00 € → 0,00 € · « libre » 4 000,00 € → 4 300,00 € (solde inchangé)',

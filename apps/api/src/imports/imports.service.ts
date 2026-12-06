@@ -21,6 +21,8 @@ import {
 } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { createHash } from 'node:crypto'
+import { currentDedupeKey } from '#/common/encryption/user-text'
+import { isKeyedDedupeHash } from '#/imports/dedupe/dedupe'
 import { isImportedAccount } from '#/accounts/accounts.service'
 import { CategorizationRulesService } from '#/categories/categorization-rules.service'
 import { defaultKind } from '#/categories/rules/categorize'
@@ -275,6 +277,14 @@ export class ImportsService {
       }
 
       const rows = preview.rows
+      // A preview made before the user's labels moved under their key holds
+      // unkeyed hashes (#747): they would no longer match the stored ones.
+      const keyed = currentDedupeKey() !== null
+      if (rows.some((row) => isKeyedDedupeHash(row.dedupeHash) !== keyed)) {
+        throw new ConflictException(
+          'This preview is outdated: upload the file again',
+        )
+      }
       const resolutions = indexByRow(
         dto.conflictResolutions ?? [],
         rows.length,
@@ -615,6 +625,7 @@ export class ImportsService {
       previousBalanceCents,
       ruleSet,
       manual,
+      dedupeKey: currentDedupeKey(),
     })
   }
 

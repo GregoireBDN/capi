@@ -14,7 +14,7 @@ import type {
   RepaymentOptionsDto,
   TransactionDto,
 } from '../api/types.js'
-import { euros, parseEuros } from '../format.js'
+import { euros, parseEuros, thirdParty } from '../format.js'
 import { normalize, UUID_PATTERN } from './lookup.js'
 import { itemLine, pickContact } from './owed.js'
 import { defineTool, ToolInputError } from './tool.js'
@@ -186,7 +186,10 @@ export const shareExpenseTool = defineTool({
       `- ${transactionRef(saved)}`,
       ...saved.shares
         .filter((s) => s.direction === 'owed_to_me')
-        .map((s) => `- ${s.contactName} vous doit ${euros(s.amountCents)}`),
+        .map(
+          (s) =>
+            `- ${thirdParty(s.contactName)} vous doit ${euros(s.amountCents)}`,
+        ),
       `Ma part : ${euros(ownAfter)}.`,
       '',
       'Pour annuler : « J’ai payé pour quelqu’un » sur l’opération dans l’application.',
@@ -311,7 +314,7 @@ export const linkRepaymentTool = defineTool({
           }
           if (amountCents > item.leftCents) {
             throw new ToolInputError(
-              `${euros(amountCents)} dépasse ce qui reste dû sur « ${item.label} » (${euros(item.leftCents)}). Rien n’a été modifié.`,
+              `${euros(amountCents)} dépasse ce qui reste dû sur ${thirdParty(item.label)} (${euros(item.leftCents)}). Rien n’a été modifié.`,
             )
           }
           return { item, amountCents }
@@ -360,7 +363,9 @@ export const linkRepaymentTool = defineTool({
     return [
       'Remboursement lié :',
       `- ${transactionRef(t)}`,
-      ...links.map((l) => `- ${l.item.label} : ${euros(l.amountCents)}`),
+      ...links.map(
+        (l) => `- ${thirdParty(l.item.label)} : ${euros(l.amountCents)}`,
+      ),
       `Reste dans sa catégorie : ${euros(result.restCents ?? rest)}.`,
       balance,
       '',

@@ -1,4 +1,5 @@
 import { eq, inArray, max, sql } from 'drizzle-orm'
+import { currentDedupeKey } from '#/common/encryption/user-text'
 import {
   accountsTable,
   balanceSnapshotsTable,
@@ -382,7 +383,7 @@ async function importAccountRows(
     rawLabel: r.source.rawLabel,
     merchantKey: r.merchantKey,
   }))
-  const hashes = computeDedupeHashes(dedupeRows)
+  const hashes = computeDedupeHashes(dedupeRows, currentDedupeKey())
   const existing = await loadExistingForRange(
     tx,
     account.id,

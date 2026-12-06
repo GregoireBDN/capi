@@ -82,9 +82,9 @@ describe('shared budgets in budget_status', () => {
       path: '/api/shared-budgets/month',
       query: { budget: BUDGET, month: '2026-11' },
     })
-    expect(text).toContain('Budget commun avec Sam')
+    expect(text).toContain('Budget commun avec « Sam »')
     expect(text).toContain("connu jusqu'au")
-    expect(text).toMatch(/- Sorties : 225,00\s€ sur 200,00\s€/)
+    expect(text).toMatch(/- « Sorties » : 225,00\s€ sur 200,00\s€/)
     expect(text).toContain('dépassé')
   })
 

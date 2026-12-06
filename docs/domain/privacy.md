@@ -17,7 +17,7 @@ Moved word for word from `CLAUDE.md` by #692, which keeps each rule in a line or
 
 ## Per-user data key (#745)
 
-Each user has a data key the server never stores in clear (ADR 0011 B1): wrapped by their password, passkeys (PRF) and recovery key, and held by a session only wrapped by its cookie's secret. The document vault (#789) is the first thing encrypted with it: each PDF by its own key, wrapped by the data key, so a file, a title or a backup is unreadable without the user ([vault](documents.md)); labels, merchants, notes, contact names and words, envelope names and wallet keys follow with B2 (#746): each user's are re-encrypted under their key by their first request that holds it, then the database refuses them in clear (switched on outside production until #747–#749). [Details](data-key.md).
+Each user has a data key the server never stores in clear (ADR 0011 B1): wrapped by their password, passkeys (PRF) and recovery key, and held by a session only wrapped by its cookie's secret. The document vault (#789) is the first thing encrypted with it: each PDF by its own key, wrapped by the data key, so a file, a title or a backup is unreadable without the user ([vault](documents.md)); labels, merchants, notes, contact names and words, envelope names and wallet keys follow with B2 (#746): each user's are re-encrypted under their key by their first request that holds it, then the database refuses them in clear (switched on outside production until #748–#749); search and the import dedupe hashes follow them under the key (#747). [Details](data-key.md).
 
 ## GDPR (#571)
 
