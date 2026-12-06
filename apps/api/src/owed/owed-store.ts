@@ -13,6 +13,7 @@ import {
 } from '#/database/schema'
 import type { ReceivableDirection } from '#/database/schema/domain-enums'
 import type { TransactionDto } from '#/transactions/dto/transaction.dto'
+import { labelColumns, withShownLabel } from '#/transactions/shown-label'
 import type { ReceivableDto, ReceivablePaymentDto } from './dto/owed.dto'
 import type { LinkedService } from './linked/linked.service'
 import { leftCents, receivableState } from './state'
@@ -152,7 +153,7 @@ export async function toReceivables(
   const details = await executor
     .select({
       id: receivablesTable.id,
-      label: sql<string>`coalesce(${t.merchant}, ${t.rawLabel})`,
+      ...labelColumns,
       lineCents:
         sql<number>`abs(coalesce(${s.amountCents}, ${t.amountCents}))`.mapWith(
           Number,
@@ -177,7 +178,7 @@ export async function toReceivables(
         rows.map((row) => row.id),
       ),
     )
-  const detailById = new Map(details.map((d) => [d.id, d]))
+  const detailById = new Map(details.map((d) => [d.id, withShownLabel(d)]))
   const p = receivablePaymentsTable
   const payments = await executor
     .select({
@@ -187,7 +188,7 @@ export async function toReceivables(
       amountCents: p.amountCents,
       paidOn: p.paidOn,
       note: p.note,
-      label: sql<string | null>`coalesce(${t.merchant}, ${t.rawLabel})`,
+      ...labelColumns,
       offsetId: p.offsetId,
       mirrored: p.mirrored,
     })
@@ -201,7 +202,7 @@ export async function toReceivables(
     )
     .orderBy(asc(p.paidOn), asc(p.createdAt))
   const paymentsBy = new Map<string, ReceivablePaymentDto[]>()
-  for (const payment of payments) {
+  for (const payment of payments.map(withShownLabel)) {
     const list = paymentsBy.get(payment.receivableId) ?? []
     list.push(payment)
     paymentsBy.set(payment.receivableId, list)
@@ -263,12 +264,13 @@ export async function lockLine(
       kind: transactionsTable.kind,
       bookingDate: transactionsTable.bookingDate,
       amountCents: transactionsTable.amountCents,
-      label: sql<string>`coalesce(${transactionsTable.merchant}, ${transactionsTable.rawLabel})`,
+      ...labelColumns,
       rawLabel: transactionsTable.rawLabel,
     })
     .from(transactionsTable)
     .where(eq(transactionsTable.id, transactionId))
-  const [row] = lock ? await query.for('update') : await query
+  const [found] = lock ? await query.for('update') : await query
+  const row = found && withShownLabel(found)
   if (!row) throw new NotFoundException('Transaction not found')
   const parts = await executor
     .select({

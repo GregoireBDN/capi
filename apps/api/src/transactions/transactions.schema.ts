@@ -9,7 +9,6 @@ import {
   jsonb,
   pgTable,
   pgView,
-  text,
   unique,
   uuid,
   varchar,
@@ -26,7 +25,7 @@ import { coreColumns } from '#/database/schema/core.schema'
 import { importsTable } from '#/imports/imports.schema'
 import { recurringItemsTable } from '#/recurring/recurring.schema'
 import { contactsTable } from '#/owed/contacts.schema'
-import { encryptedText } from '#/database/schema/encrypted'
+import { userText, userTextOf } from '#/database/schema/encrypted'
 
 export const transactionsTable = pgTable(
   'transactions',
@@ -51,8 +50,10 @@ export const transactionsTable = pgTable(
     amountCents: bigint('amount_cents', { mode: 'number' }).notNull(),
     /** Running balance after this row, as given by the bank export. */
     balanceAfterCents: bigint('balance_after_cents', { mode: 'number' }),
-    rawLabel: text('raw_label').notNull(),
-    merchant: varchar('merchant', { length: 255 }),
+    /** Under the user's key (#746): never compared or searched in SQL. */
+    rawLabel: userText('transactions', 'raw_label').notNull(),
+    /** At most 255 characters (checked before encrypting). */
+    merchant: userText('transactions', 'merchant', { maxLength: 255 }),
     /**
      * Always the category's kind when there is a category (#368): the
      * `transactions_kind_follows_category` trigger sets it on every insert
@@ -69,7 +70,7 @@ export const transactionsTable = pgTable(
     needsReview: boolean('needs_review').notNull().default(false),
     /** Exceptional expense or income, excluded from monthly averages. */
     isOneOff: boolean('is_one_off').notNull().default(false),
-    note: encryptedText('transactions', 'note'),
+    note: userText('transactions', 'note', { serverKey: true }),
     /**
      * The owner's other account a `transfer` goes to (money out) or comes
      * from (money in) (#296): set by hand, by a rule's destination account or
@@ -321,8 +322,8 @@ export const transactionLinesView = pgView('transaction_lines', {
   grossAmountCents: bigint('gross_amount_cents', {
     mode: 'number',
   }).notNull(),
-  rawLabel: text('raw_label').notNull(),
-  merchant: varchar('merchant', { length: 255 }),
+  rawLabel: userTextOf('transactions', 'raw_label').notNull(),
+  merchant: userTextOf('transactions', 'merchant'),
   /** The line's category's kind; the transaction's own when uncategorized. */
   kind: transactionKindEnum('kind').notNull(),
   categoryId: uuid('category_id'),

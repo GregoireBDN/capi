@@ -40,6 +40,12 @@ export const userKeysTable = pgTable(
     recoveryConfirmedAt: timestamp('recovery_confirmed_at', {
       withTimezone: true,
     }),
+    /**
+     * When every label, note and name of the user was re-encrypted under
+     * their key (#746, `database/text-sweep.ts`): from then on the database
+     * refuses clear text in those columns (`refuse_clear_user_text`).
+     */
+    textEncryptedAt: timestamp('text_encrypted_at', { withTimezone: true }),
   },
   (table) => [
     check(

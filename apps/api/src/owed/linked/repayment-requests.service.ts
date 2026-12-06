@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common'
 import { and, asc, desc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm'
 import { DatabaseService } from '#/database/database.service'
+import { TextLockedError } from '#/common/encryption/user-text'
 import {
   contactLinksTable,
   contactsTable,
@@ -128,10 +129,19 @@ export class RepaymentRequestsService implements OnModuleInit {
       .where(and(isNull(r.notifiedAt), sql`${r.toUserId} = app_user_id()`))
       .orderBy(asc(r.createdAt))
     for (const row of rows) {
-      const [contact] = await this.db
+      // Outside a session the name may be under the user's key (#746):
+      // the message goes without it.
+      const name = await this.db
         .select({ name: contactsTable.name })
         .from(contactsTable)
         .where(eq(contactsTable.id, row.contactId))
+        .then(
+          ([contact]) => contact?.name ?? null,
+          (error: unknown) => {
+            if (error instanceof TextLockedError) return null
+            throw error
+          },
+        )
       const claims = await this.db
         .select({
           title: sharedClaimsTable.title,
@@ -142,7 +152,7 @@ export class RepaymentRequestsService implements OnModuleInit {
         .orderBy(asc(sharedClaimsTable.bookedOn), asc(sharedClaimsTable.id))
       await this.notifications.notify(
         'repayment_requested',
-        repaymentMessage(contact?.name ?? null, row.contactId, claims),
+        repaymentMessage(name, row.contactId, claims),
         now,
       )
       await this.db.update(r).set({ notifiedAt: now }).where(eq(r.id, row.id))

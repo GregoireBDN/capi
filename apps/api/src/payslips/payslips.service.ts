@@ -52,6 +52,7 @@ import {
 } from './pdf/payslip-pdf.parser'
 import { PAYSLIP_EMPLOYER_MAX } from './payslips.schema'
 import { parisMonth } from '#/common/calendar'
+import { labelColumns, withShownLabel } from '#/transactions/shown-label'
 
 /** Start of the 400 message for a PDF no payslip reader knows (#792). */
 export const UNRECOGNISED_PAYSLIP_MESSAGE = 'Unrecognised payslip format'
@@ -72,7 +73,7 @@ const bankRow = {
   id: t.id,
   bookingDate: t.bookingDate,
   amountCents: t.amountCents,
-  label: sql<string>`coalesce(${t.merchant}, ${t.rawLabel})`,
+  ...labelColumns,
   accountId: t.accountId,
 }
 
@@ -471,7 +472,7 @@ export class PayslipsService {
       )
       .orderBy(sql`abs(${t.bookingDate} - ${paidOn}::date)`, asc(t.bookingDate))
       .limit(1)
-    return row ?? null
+    return row ? withShownLabel(row) : null
   }
 
   private async toDto(row: SelectPayslip): Promise<PayslipDto> {
@@ -481,7 +482,7 @@ export class PayslipsService {
         .select(bankRow)
         .from(t)
         .where(eq(t.id, row.transactionId))
-      transaction = linked ?? null
+      transaction = linked ? withShownLabel(linked) : null
     }
     return {
       id: row.id,
