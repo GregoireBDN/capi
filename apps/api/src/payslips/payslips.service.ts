@@ -260,7 +260,8 @@ export class PayslipsService {
     if (input.netBeforeTaxCents - input.incomeTaxCents !== input.netPaidCents) {
       warnings.push('net_does_not_add_up')
     }
-    if (input.lines?.length && !linesAddUp(input)) warnings.push('lines_do_not_add_up')
+    if (input.lines?.length && !linesAddUp(input))
+      warnings.push('lines_do_not_add_up')
     const [other] = await this.db
       .select({ id: p.id })
       .from(p)
@@ -501,7 +502,9 @@ export class PayslipsService {
       input.employerCostCents != null &&
       input.employerCostCents < input.grossCents
     ) {
-      throw new BadRequestException('employerCostCents cannot be below grossCents')
+      throw new BadRequestException(
+        'employerCostCents cannot be below grossCents',
+      )
     }
     if (input.incomeTaxRate != null && Number(input.incomeTaxRate) > 100) {
       throw new BadRequestException('incomeTaxRate is a percentage')

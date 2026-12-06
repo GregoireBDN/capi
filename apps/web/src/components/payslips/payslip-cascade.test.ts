@@ -59,14 +59,21 @@ describe('cascadeOf', () => {
     })
     expect(c.groups.map((g) => g.name)).toEqual(['Retraite', 'CSG / CRDS'])
     expect(
-      c.gross - c.contributions - c.mutual - c.mealVouchers - c.adjustments - c.tax,
+      c.gross -
+        c.contributions -
+        c.mutual -
+        c.mealVouchers -
+        c.adjustments -
+        c.tax,
     ).toBe(c.paid)
   })
 
   it('adds the employer’s part, its reliefs taken off', () => {
     const c = cascadeOf(PAYSLIP)
     expect(c.employer).toBe(47_000)
-    expect(cascadeOf({ ...PAYSLIP, employerChargesCents: 48_000 }).employer).toBe(48_000)
+    expect(
+      cascadeOf({ ...PAYSLIP, employerChargesCents: 48_000 }).employer,
+    ).toBe(48_000)
   })
 
   it('without lines, shows the contributions as one step and no employer', () => {
@@ -84,7 +91,12 @@ describe('cascadeOf', () => {
 describe('barOf', () => {
   it('splits the gross into net, contributions, meal vouchers and tax', () => {
     const bar = barOf(PAYSLIP)
-    expect(bar).toEqual({ paid: 215_000, contributions: 66_000, resto: 9_000, tax: 10_000 })
+    expect(bar).toEqual({
+      paid: 215_000,
+      contributions: 66_000,
+      resto: 9_000,
+      tax: 10_000,
+    })
     expect(bar.paid + bar.contributions + bar.resto + bar.tax).toBe(300_000)
   })
 })

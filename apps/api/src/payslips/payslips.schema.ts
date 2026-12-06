@@ -17,10 +17,7 @@ import { coreColumns } from '#/database/schema/core.schema'
 import { encryptedText } from '#/database/schema/encrypted'
 import { ownerColumn } from '#/database/schema/owner'
 import { transactionsTable } from '#/transactions/transactions.schema'
-import {
-  PAYSLIP_LINE_GROUPS,
-  PAYSLIP_LINE_LABEL_MAX,
-} from './payslip-lines'
+import { PAYSLIP_LINE_GROUPS, PAYSLIP_LINE_LABEL_MAX } from './payslip-lines'
 
 /** Longest employer name. */
 export const PAYSLIP_EMPLOYER_MAX = 80

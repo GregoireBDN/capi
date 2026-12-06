@@ -69,7 +69,9 @@ const Rate = (description: string) =>
     }),
     ValidateIf((_, value) => value !== null),
     IsString(),
-    Matches(RATE_PATTERN, { message: '$property must be a decimal like 6.9000' }),
+    Matches(RATE_PATTERN, {
+      message: '$property must be a decimal like 6.9000',
+    }),
   )
 
 /* ============================================================================
@@ -82,7 +84,11 @@ export class PayslipLineDto {
   @IsIn(PAYSLIP_LINE_GROUPS)
   group!: PayslipLineGroup
 
-  @ApiProperty({ type: String, minLength: 1, maxLength: PAYSLIP_LINE_LABEL_MAX })
+  @ApiProperty({
+    type: String,
+    minLength: 1,
+    maxLength: PAYSLIP_LINE_LABEL_MAX,
+  })
   @tidy()
   @IsString()
   @MinLength(1)

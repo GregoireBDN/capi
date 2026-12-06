@@ -102,7 +102,9 @@ export function parsePayslipPdf(pages: PdfPage[]): PayslipReading {
   if (printed) {
     const again = lastAmount(printed.text)
     if (again !== null && again !== netPaidCents) {
-      throw new PayslipPdfFormatError('The net paid is printed twice, differently')
+      throw new PayslipPdfFormatError(
+        'The net paid is printed twice, differently',
+      )
     }
   }
 
@@ -196,7 +198,8 @@ function lastAmount(text: string): number | null {
  */
 function netTaxableOf(lines: PdfLine[]): number {
   const cents = monthlyOf(lines, 'Net', 'imposable')
-  if (cents === null) throw new PayslipPdfFormatError('Missing field: net taxable')
+  if (cents === null)
+    throw new PayslipPdfFormatError('Missing field: net taxable')
   return cents
 }
 
@@ -348,7 +351,9 @@ function groupOf(
  */
 function payLinesOf(lines: PdfLine[]): PayslipLineReading[] {
   const headerAt = lines.findIndex(
-    (line) => line.text.includes('Eléments de paie') || line.text.includes('Éléments de paie'),
+    (line) =>
+      line.text.includes('Eléments de paie') ||
+      line.text.includes('Éléments de paie'),
   )
   if (headerAt === -1) return []
   const columns = columnsOf(lines[headerAt])
@@ -381,7 +386,10 @@ function payLinesOf(lines: PdfLine[]): PayslipLineReading[] {
       ...[...amounts, ...rates].map((cell) => cell.index),
       line.text.length,
     )
-    const label = line.text.slice(0, first).replace(/[\s-]+$/, '').trim()
+    const label = line.text
+      .slice(0, first)
+      .replace(/[\s-]+$/, '')
+      .trim()
     if (amounts.length === 0) {
       if (zone === 'contributions') {
         section =
@@ -410,7 +418,8 @@ function payLinesOf(lines: PdfLine[]): PayslipLineReading[] {
       ].sort((a, b) => (a[1] as number) - (b[1] as number))[0][0]
       const cents = signed(cell)
       if (nearest === 'base') baseCents = cents
-      else if (nearest === 'deduct') employeeCents = (employeeCents ?? 0) - cents
+      else if (nearest === 'deduct')
+        employeeCents = (employeeCents ?? 0) - cents
       else employeeCents = (employeeCents ?? 0) + cents
     }
     const employerCents =

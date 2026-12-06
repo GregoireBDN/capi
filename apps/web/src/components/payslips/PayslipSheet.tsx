@@ -93,7 +93,10 @@ export function PayslipSheet({
     >
       <SheetContent
         side={editorSide(isMobile)}
-        className={cn('gap-0', isMobile ? FORM_SHEET_SCREEN : 'overflow-y-auto')}
+        className={cn(
+          'gap-0',
+          isMobile ? FORM_SHEET_SCREEN : 'overflow-y-auto',
+        )}
       >
         {shown && (
           <>
@@ -219,7 +222,7 @@ function Disc({ colour, children }: { colour?: string; children: ReactNode }) {
   return (
     <span
       aria-hidden
-      style={colour ? ({ background: colour }) : undefined}
+      style={colour ? { background: colour } : undefined}
       className={cn(
         'grid size-8 shrink-0 place-items-center rounded-full [&_svg]:size-4',
         colour ? 'text-white' : 'bg-muted text-muted-foreground',
@@ -460,7 +463,8 @@ function BankLink({ payslip }: { payslip: PayslipDto }) {
   const queryClient = useQueryClient()
   const proposed = payslip.proposedTransaction
   const link = useMutation({
-    mutationFn: () => updatePayslip(payslip.id, { transactionId: proposed!.id }),
+    mutationFn: () =>
+      updatePayslip(payslip.id, { transactionId: proposed!.id }),
     onSuccess: async () => {
       await afterPayslipsChanged(queryClient)
       toast.success('Virement relié')

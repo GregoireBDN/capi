@@ -140,7 +140,9 @@ export class PayslipsController {
   @ApiCreatedResponse({ type: PayslipDto })
   @ApiBadRequestResponse()
   @ApiNotFoundResponse({ description: 'The transaction to link is unknown.' })
-  @ApiConflictResponse({ description: 'This employer’s month already has one.' })
+  @ApiConflictResponse({
+    description: 'This employer’s month already has one.',
+  })
   create(@Body() dto: CreatePayslipDto): Promise<PayslipDto> {
     return this.payslips.create(dto)
   }
@@ -156,7 +158,9 @@ export class PayslipsController {
   @ApiOkResponse({ type: PayslipDto })
   @ApiBadRequestResponse()
   @ApiNotFoundResponse()
-  @ApiConflictResponse({ description: 'This employer’s month already has one.' })
+  @ApiConflictResponse({
+    description: 'This employer’s month already has one.',
+  })
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdatePayslipDto,

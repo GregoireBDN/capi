@@ -38,15 +38,71 @@ const line = (
 
 const EXPECTED_LINES = [
   line('pay', 'Salaire de base', null, null, 321045, null, null),
-  line('health', 'Sécurité Sociale - Mal. Mat. Inval. Décès', 321045, null, null, '13.0000', 41736),
+  line(
+    'health',
+    'Sécurité Sociale - Mal. Mat. Inval. Décès',
+    321045,
+    null,
+    null,
+    '13.0000',
+    41736,
+  ),
   line('mutual', 'Complémentaire - Santé', null, null, -3000, null, 3000),
-  line('retirement', 'Sécurité Sociale plafonnée', 321045, '6.9000', -22152, '8.5500', 27449),
-  line('retirement', 'Complémentaire Tranche 1', 321045, '4.0100', -12874, '6.0100', 19295),
+  line(
+    'retirement',
+    'Sécurité Sociale plafonnée',
+    321045,
+    '6.9000',
+    -22152,
+    '8.5500',
+    27449,
+  ),
+  line(
+    'retirement',
+    'Complémentaire Tranche 1',
+    321045,
+    '4.0100',
+    -12874,
+    '6.0100',
+    19295,
+  ),
   line('unemployment', 'APEC', 321045, '0.0240', -77, '0.0360', 116),
-  line('csg', 'CSG déduct. de l impôt sur le revenu', 323310, '6.8000', -21985, null, null),
-  line('csg', 'CSG/CRDS non déduct. de l impôt sur le revenu', 323310, '2.9000', -9376, null, null),
-  line('relief', 'Exonérations de cotisations employeur', null, null, null, null, -12345),
-  line('meal_vouchers', 'Titres-restaurant', 1800, '5.0000', -9000, '5.0000', 9000),
+  line(
+    'csg',
+    'CSG déduct. de l impôt sur le revenu',
+    323310,
+    '6.8000',
+    -21985,
+    null,
+    null,
+  ),
+  line(
+    'csg',
+    'CSG/CRDS non déduct. de l impôt sur le revenu',
+    323310,
+    '2.9000',
+    -9376,
+    null,
+    null,
+  ),
+  line(
+    'relief',
+    'Exonérations de cotisations employeur',
+    null,
+    null,
+    null,
+    null,
+    -12345,
+  ),
+  line(
+    'meal_vouchers',
+    'Titres-restaurant',
+    1800,
+    '5.0000',
+    -9000,
+    '5.0000',
+    9000,
+  ),
 ]
 
 const EXPECTED = {
@@ -79,7 +135,9 @@ describe('parsePayslipPdf', () => {
     expect(reading.grossCents + after).toBe(reading.netBeforeTaxCents)
     // The margin's « Code de sécurité » and the lines with no part to pay,
     // deduct or charge are left out.
-    expect(reading.lines.map((l) => l.label)).not.toContain('Réintégration fiscale')
+    expect(reading.lines.map((l) => l.label)).not.toContain(
+      'Réintégration fiscale',
+    )
     expect(reading.lines.some((l) => l.label.startsWith('Code'))).toBe(false)
   })
 

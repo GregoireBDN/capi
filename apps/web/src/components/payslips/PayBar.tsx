@@ -28,9 +28,21 @@ export function PayBar({
       className={cn('flex h-2.5 overflow-hidden rounded-full', className)}
       style={{ width: `${Math.min(1, gross / Math.max(1, max)) * 100}%` }}
     >
-      <span className="h-full" style={{ width: share(paid), background: PAY_COLOURS.paid }} />
-      <span className="h-full" style={{ width: share(contributions), background: PAY_COLOURS.contributions }} />
-      <span className="h-full" style={{ width: share(resto), background: PAY_COLOURS.resto }} />
+      <span
+        className="h-full"
+        style={{ width: share(paid), background: PAY_COLOURS.paid }}
+      />
+      <span
+        className="h-full"
+        style={{
+          width: share(contributions),
+          background: PAY_COLOURS.contributions,
+        }}
+      />
+      <span
+        className="h-full"
+        style={{ width: share(resto), background: PAY_COLOURS.resto }}
+      />
       <span className="h-full flex-1" style={{ background: PAY_COLOURS.tax }} />
     </div>
   )

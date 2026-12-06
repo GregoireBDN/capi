@@ -24,10 +24,7 @@ import type {
   PayslipPreviewDto,
   SalaryDto,
 } from '#/api/types.gen'
-import {
-  afterBudgetsChanged,
-  saveBudget,
-} from '#/components/budget/queries'
+import { afterBudgetsChanged, saveBudget } from '#/components/budget/queries'
 import { AmountField } from '#/components/amount/AmountField'
 import { centsToInput, parseEurosToCents } from '#/components/budget/amount'
 import { EnvelopeSheet } from '#/components/envelopes/EnvelopeSheet'

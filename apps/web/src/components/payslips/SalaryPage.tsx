@@ -219,7 +219,10 @@ function Hero({
         {latest.transaction && (
           <>
             {' · '}
-            <Link2Icon aria-hidden className="inline size-3.5 align-[-0.1em]" />{' '}
+            <Link2Icon
+              aria-hidden
+              className="inline size-3.5 align-[-0.1em]"
+            />{' '}
             {formatShortDay(latest.transaction.bookingDate)}
           </>
         )}
@@ -280,7 +283,9 @@ function Months({
       )}
       <ol className="space-y-2">
         {data.months.map((month) => {
-          const payslip = month.payslipId ? byId.get(month.payslipId) : undefined
+          const payslip = month.payslipId
+            ? byId.get(month.payslipId)
+            : undefined
           return payslip ? (
             <MonthRow
               key={month.month}
@@ -334,7 +339,11 @@ function MonthRow({
 }) {
   const gap = month.status === 'gap'
   const disc = payslip.transaction
-    ? { icon: <CheckIcon />, className: 'bg-chart-income text-white', label: 'reçu' }
+    ? {
+        icon: <CheckIcon />,
+        className: 'bg-chart-income text-white',
+        label: 'reçu',
+      }
     : gap
       ? {
           icon: <TriangleAlertIcon />,

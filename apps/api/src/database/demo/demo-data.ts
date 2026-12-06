@@ -2553,7 +2553,9 @@ function demoPayslipLines(overtime: number) {
   })
   return [
     line('pay', 'Salaire de base', 390_000, null, null),
-    ...(overtime ? [line('pay', 'Heures supplémentaires', overtime, null, null)] : []),
+    ...(overtime
+      ? [line('pay', 'Heures supplémentaires', overtime, null, null)]
+      : []),
     line('health', 'Sécurité Sociale - Maladie', null, 50_700, 390_000),
     line('mutual', 'Complémentaire - Santé', -3_500, 3_500, null),
     line('retirement', 'Sécurité Sociale plafonnée', -21_000, 33_000, 390_000),
@@ -2563,7 +2565,21 @@ function demoPayslipLines(overtime: number) {
     line('unemployment', 'APEC', -100, 100, 390_000),
     line('csg', 'CSG déductible', -22_000, null, 395_000),
     line('csg', 'CSG/CRDS non déductible', -8_400, null, 395_000),
-    line('relief', 'Exonérations de cotisations employeur', null, -12_000, null),
-    line('meal_vouchers', 'Titres-restaurant', -9_000, 9_000, 2_000, '4.5000', '4.5000'),
+    line(
+      'relief',
+      'Exonérations de cotisations employeur',
+      null,
+      -12_000,
+      null,
+    ),
+    line(
+      'meal_vouchers',
+      'Titres-restaurant',
+      -9_000,
+      9_000,
+      2_000,
+      '4.5000',
+      '4.5000',
+    ),
   ]
 }

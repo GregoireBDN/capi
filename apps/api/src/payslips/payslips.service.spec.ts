@@ -408,12 +408,60 @@ describe.skipIf(!process.env.DATABASE_URL)('payslips (#791)', () => {
   })
   describe('the printed lines (#842)', () => {
     const LINES: CreatePayslipDto['lines'] = [
-      { group: 'pay', label: 'Salaire de base', baseCents: null, employeeRate: null, employeeCents: 300_000, employerRate: null, employerCents: null },
-      { group: 'retirement', label: 'Retraite fictive', baseCents: 300_000, employeeRate: '6.9000', employeeCents: -20_700, employerRate: '8.5500', employerCents: 25_650 },
-      { group: 'mutual', label: 'Complémentaire - Santé', baseCents: null, employeeRate: null, employeeCents: -3_000, employerRate: null, employerCents: 3_000 },
-      { group: 'csg', label: 'CSG fictive', baseCents: 294_750, employeeRate: '9.7000', employeeCents: -32_300, employerRate: null, employerCents: null },
-      { group: 'relief', label: 'Exonérations', baseCents: null, employeeRate: null, employeeCents: null, employerRate: null, employerCents: -10_000 },
-      { group: 'meal_vouchers', label: 'Titres-restaurant', baseCents: 2_000, employeeRate: '4.5000', employeeCents: -9_000, employerRate: '4.5000', employerCents: 9_000 },
+      {
+        group: 'pay',
+        label: 'Salaire de base',
+        baseCents: null,
+        employeeRate: null,
+        employeeCents: 300_000,
+        employerRate: null,
+        employerCents: null,
+      },
+      {
+        group: 'retirement',
+        label: 'Retraite fictive',
+        baseCents: 300_000,
+        employeeRate: '6.9000',
+        employeeCents: -20_700,
+        employerRate: '8.5500',
+        employerCents: 25_650,
+      },
+      {
+        group: 'mutual',
+        label: 'Complémentaire - Santé',
+        baseCents: null,
+        employeeRate: null,
+        employeeCents: -3_000,
+        employerRate: null,
+        employerCents: 3_000,
+      },
+      {
+        group: 'csg',
+        label: 'CSG fictive',
+        baseCents: 294_750,
+        employeeRate: '9.7000',
+        employeeCents: -32_300,
+        employerRate: null,
+        employerCents: null,
+      },
+      {
+        group: 'relief',
+        label: 'Exonérations',
+        baseCents: null,
+        employeeRate: null,
+        employeeCents: null,
+        employerRate: null,
+        employerCents: -10_000,
+      },
+      {
+        group: 'meal_vouchers',
+        label: 'Titres-restaurant',
+        baseCents: 2_000,
+        employeeRate: '4.5000',
+        employeeCents: -9_000,
+        employerRate: '4.5000',
+        employerCents: 9_000,
+      },
     ]
 
     it('keeps the lines in order with the payslip, replaces and deletes them with it', async () => {
@@ -435,9 +483,13 @@ describe.skipIf(!process.env.DATABASE_URL)('payslips (#791)', () => {
         expect(preview.warnings).not.toContain('lines_do_not_add_up')
 
         // Changing the figures only keeps the lines; new lines replace them.
-        const same = await service.update(created.id, { netTaxableCents: 246_000 })
+        const same = await service.update(created.id, {
+          netTaxableCents: 246_000,
+        })
         expect(same.lines).toHaveLength(LINES!.length)
-        const fewer = await service.update(created.id, { lines: LINES!.slice(0, 2) })
+        const fewer = await service.update(created.id, {
+          lines: LINES!.slice(0, 2),
+        })
         expect(fewer.lines).toEqual(LINES!.slice(0, 2))
 
         await service.remove(created.id)
@@ -467,7 +519,10 @@ describe.skipIf(!process.env.DATABASE_URL)('payslips (#791)', () => {
     })
 
     describe('database rules', () => {
-      const lineRow = (payslipId: string, overrides: Record<string, unknown> = {}) => ({
+      const lineRow = (
+        payslipId: string,
+        overrides: Record<string, unknown> = {},
+      ) => ({
         payslipId,
         position: 0,
         group: 'retirement',
@@ -480,21 +535,32 @@ describe.skipIf(!process.env.DATABASE_URL)('payslips (#791)', () => {
         ['payslip_lines_position_not_negative', { position: -1 }],
         ['payslip_lines_group_known', { group: 'bonus' }],
         ['payslip_lines_label_not_blank', { label: '  ' }],
-        ['payslip_lines_has_amount', { employeeCents: null, employerCents: null }],
+        [
+          'payslip_lines_has_amount',
+          { employeeCents: null, employerCents: null },
+        ],
         ['payslip_lines_employer_negative_only_relief', { employerCents: -1 }],
         ['payslip_lines_rates_not_negative', { employeeRate: '-1.0000' }],
       ] as const)('refuses %s', async (constraint, overrides) => {
         await inRollback(async ({ tx }) => {
-          const [slip] = await tx.insert(payslipsTable).values(row()).returning()
+          const [slip] = await tx
+            .insert(payslipsTable)
+            .values(row())
+            .returning()
           await refused(tx, constraint, (nested) =>
-            nested.insert(payslipLinesTable).values(lineRow(slip.id, overrides) as never),
+            nested
+              .insert(payslipLinesTable)
+              .values(lineRow(slip.id, overrides) as never),
           )
         })
       })
 
       it('keeps one line per position', async () => {
         await inRollback(async ({ tx }) => {
-          const [slip] = await tx.insert(payslipsTable).values(row()).returning()
+          const [slip] = await tx
+            .insert(payslipsTable)
+            .values(row())
+            .returning()
           await tx.insert(payslipLinesTable).values(lineRow(slip.id) as never)
           await refused(tx, 'payslip_lines_position_unique', (nested) =>
             nested.insert(payslipLinesTable).values(lineRow(slip.id) as never),
@@ -504,10 +570,19 @@ describe.skipIf(!process.env.DATABASE_URL)('payslips (#791)', () => {
 
       it('lets a relief lower the charges', async () => {
         await inRollback(async ({ tx }) => {
-          const [slip] = await tx.insert(payslipsTable).values(row()).returning()
+          const [slip] = await tx
+            .insert(payslipsTable)
+            .values(row())
+            .returning()
           await tx
             .insert(payslipLinesTable)
-            .values(lineRow(slip.id, { group: 'relief', employeeCents: null, employerCents: -500 }) as never)
+            .values(
+              lineRow(slip.id, {
+                group: 'relief',
+                employeeCents: null,
+                employerCents: -500,
+              }) as never,
+            )
         })
       })
 
