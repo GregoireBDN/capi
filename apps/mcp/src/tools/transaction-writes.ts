@@ -287,7 +287,7 @@ export const addTransactionTool = defineTool({
   name: 'add_transaction',
   title: 'Ajouter une opération',
   description:
-    'Enter a transaction by hand (expense, income or internal transfer), e.g. "12,50 € at the bakery yesterday"; the bank row replaces it on import, keeping its category and note. A same-day same-amount transaction blocks it unless allowDuplicate. With id: fixes a manual one (one-off: mark_one_off).',
+    'Enter a transaction by hand (expense, income or transfer); its bank row replaces it on import, keeping category and note. Same day and amount: blocked unless allowDuplicate. With id: fixes a manual one.',
   write: { idempotent: true },
   inputSchema: {
     id: z
@@ -302,7 +302,7 @@ export const addTransactionTool = defineTool({
       .max(20)
       .optional()
       .describe(
-        'Euros as text, e.g. "12,50"; required without id. Unsigned: out, except income (with id: unchanged). "-" forces out, "+" in (e.g. "+20", a refund filed as an expense).',
+        'Euros as text, e.g. "12,50"; required without id. Unsigned: out, except income. "-" forces out, "+" in (a refund).',
       ),
     kind: z
       .enum(KINDS)
@@ -336,7 +336,7 @@ export const addTransactionTool = defineTool({
       .max(100)
       .optional()
       .describe(
-        'Open checking, savings or meal-voucher account name. Default: the main checking account.',
+        'Checking, savings or meal-voucher account. Default: the main checking account.',
       ),
     note: z.string().trim().max(NOTE_MAX).optional().describe('Free note.'),
     allowDuplicate: z
@@ -454,7 +454,7 @@ export const categorizeTransactionsTool = defineTool({
   name: 'categorize_transactions',
   title: 'Catégoriser des opérations',
   description:
-    'Set the category of transactions (by id), filed by hand so rules never overwrite it; they leave the review queue and take the category\'s kind (to change a kind, choose a category of that kind). "uncategorized" removes the category. A category for the whole transaction ends a split. counterpart links transfers to the other account.',
+    'Set the category of transactions (by id), filed by hand so rules never overwrite it; they leave the review queue and take the category\'s kind. "uncategorized" removes it; a whole-transaction category ends a split. counterpart links transfers.',
   write: { idempotent: true },
   inputSchema: {
     ids: transactionIdsSchema,
@@ -463,7 +463,7 @@ export const categorizeTransactionsTool = defineTool({
       .max(100)
       .optional()
       .describe(
-        'Category name or slug (see list_categories), or "uncategorized". Omit to keep it (with counterpart).',
+        'Category name or slug, or "uncategorized". Omit to keep it (with counterpart).',
       ),
     kind: z
       .enum(KINDS)

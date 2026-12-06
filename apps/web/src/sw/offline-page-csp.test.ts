@@ -19,6 +19,9 @@ describe('offline page headers', () => {
     expect(policy).toMatch(/script-src 'sha256-[A-Za-z0-9+/]+=*';/)
     expect(policy).toMatch(/style-src 'sha256-[A-Za-z0-9+/]+=*';/)
     expect(policy).toContain("frame-ancestors 'none'")
+    // No script sink, and no policy to pass one through (#846).
+    expect(policy).toContain("require-trusted-types-for 'script'")
+    expect(policy).toContain("trusted-types 'none'")
     expect(policy).not.toContain('unsafe')
     expect(headers['x-frame-options']).toBe('DENY')
     expect(headers['cross-origin-opener-policy']).toBe('same-origin')

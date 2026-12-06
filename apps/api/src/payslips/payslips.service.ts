@@ -23,6 +23,7 @@ import * as schema from '#/database/schema'
 import {
   budgetsTable,
   categoriesTable,
+  payslipLinesTable,
   payslipsTable,
   transactionLinesView,
   transactionsTable,
@@ -40,6 +41,7 @@ import {
   type PayslipBankRowDto,
   type PayslipDto,
   type PayslipInputDto,
+  type PayslipLineDto,
   PAYSLIP_LINK_DAYS,
   type PayslipPdfReadingDto,
   type PayslipPreviewDto,
@@ -68,6 +70,21 @@ type Executor = Db | Tx
 
 const p = payslipsTable
 const t = transactionsTable
+
+/**
+ * Whether the gross and the lines printed under it give the net before tax
+ * (#842): each contribution, the mutuelle, the meal vouchers deducted.
+ */
+export function linesAddUp(input: {
+  grossCents: number
+  netBeforeTaxCents: number
+  lines?: PayslipLineDto[]
+}): boolean {
+  const after = (input.lines ?? [])
+    .filter((line) => line.group !== 'pay')
+    .reduce((sum, line) => sum + (line.employeeCents ?? 0), 0)
+  return input.grossCents + after === input.netBeforeTaxCents
+}
 
 /** Blind index of an employer (#569): unique per month while encrypted. */
 export function payslipEmployerHash(employer: string): string {
@@ -213,10 +230,12 @@ export class PayslipsService {
           salaryCents,
           receivedCents,
           payslipId: slips[0]?.id ?? null,
+          // #842: the payslip against the bank, never against the salary
+          // set by hand (0 € until set, it flagged every month).
           status:
             known.length === 0
               ? 'none'
-              : known.every((cents) => cents === salaryCents)
+              : known.every((cents) => cents === known[0])
                 ? 'match'
                 : 'gap',
         })
@@ -241,6 +260,8 @@ export class PayslipsService {
     if (input.netBeforeTaxCents - input.incomeTaxCents !== input.netPaidCents) {
       warnings.push('net_does_not_add_up')
     }
+    if (input.lines?.length && !linesAddUp(input))
+      warnings.push('lines_do_not_add_up')
     const [other] = await this.db
       .select({ id: p.id })
       .from(p)
@@ -311,6 +332,9 @@ export class PayslipsService {
     const [created] = await this.db
       .insert(p)
       .values({
+        incomeTaxRate: dto.incomeTaxRate ?? null,
+        employerChargesCents: dto.employerChargesCents ?? null,
+        employerCostCents: dto.employerCostCents ?? null,
         payMonth: dto.payMonth,
         employer: dto.employer,
         employerHash: payslipEmployerHash(dto.employer),
@@ -323,6 +347,7 @@ export class PayslipsService {
         transactionId: dto.transactionId ?? null,
       })
       .returning()
+    await this.writeLines(created.id, dto.lines ?? [])
     return this.toDto(created)
   }
 
@@ -337,8 +362,20 @@ export class PayslipsService {
       netPaidCents: dto.netPaidCents ?? current.netPaidCents,
       netTaxableCents: dto.netTaxableCents ?? current.netTaxableCents,
       paidOn: dto.paidOn ?? current.paidOn,
+      incomeTaxRate:
+        dto.incomeTaxRate === undefined
+          ? current.incomeTaxRate
+          : dto.incomeTaxRate,
+      employerChargesCents:
+        dto.employerChargesCents === undefined
+          ? current.employerChargesCents
+          : dto.employerChargesCents,
+      employerCostCents:
+        dto.employerCostCents === undefined
+          ? current.employerCostCents
+          : dto.employerCostCents,
     }
-    this.checkAmounts(next)
+    this.checkAmounts({ ...next, lines: dto.lines })
     const same = await this.sameEmployerMonth(next.employer, next.payMonth)
     if (same && same.id !== id) {
       throw new ConflictException('A payslip of this employer and month exists')
@@ -365,6 +402,7 @@ export class PayslipsService {
       })
       .where(eq(p.id, id))
       .returning()
+    if (dto.lines !== undefined) await this.writeLines(id, dto.lines)
     return this.toDto(updated)
   }
 
@@ -377,6 +415,44 @@ export class PayslipsService {
   }
 
   /* ------------------------------------------------------------------------ */
+
+  /** Replaces a payslip's lines, in the order given. */
+  private async writeLines(payslipId: string, lines: PayslipLineDto[]) {
+    await this.db
+      .delete(payslipLinesTable)
+      .where(eq(payslipLinesTable.payslipId, payslipId))
+    if (lines.length === 0) return
+    await this.db.insert(payslipLinesTable).values(
+      lines.map((line, position) => ({
+        payslipId,
+        position,
+        group: line.group,
+        label: line.label,
+        baseCents: line.baseCents,
+        employeeRate: line.employeeRate,
+        employeeCents: line.employeeCents,
+        employerRate: line.employerRate,
+        employerCents: line.employerCents,
+      })),
+    )
+  }
+
+  private async linesOf(payslipId: string): Promise<PayslipLineDto[]> {
+    const rows = await this.db
+      .select()
+      .from(payslipLinesTable)
+      .where(eq(payslipLinesTable.payslipId, payslipId))
+      .orderBy(asc(payslipLinesTable.position))
+    return rows.map((row) => ({
+      group: row.group as PayslipLineDto['group'],
+      label: row.label,
+      baseCents: row.baseCents,
+      employeeRate: row.employeeRate,
+      employeeCents: row.employeeCents,
+      employerRate: row.employerRate,
+      employerCents: row.employerCents,
+    }))
+  }
 
   private async find(id: string): Promise<SelectPayslip> {
     const [row] = await this.db.select().from(p).where(eq(p.id, id))
@@ -399,6 +475,9 @@ export class PayslipsService {
 
   /** The database rules, said first as a 400 with the field. */
   private checkAmounts(input: {
+    incomeTaxRate?: string | null
+    employerCostCents?: number | null
+    lines?: PayslipLineDto[]
     grossCents: number
     netBeforeTaxCents: number
     incomeTaxCents: number
@@ -418,6 +497,31 @@ export class PayslipsService {
       throw new BadRequestException(
         'incomeTaxCents cannot exceed netBeforeTaxCents',
       )
+    }
+    if (
+      input.employerCostCents != null &&
+      input.employerCostCents < input.grossCents
+    ) {
+      throw new BadRequestException(
+        'employerCostCents cannot be below grossCents',
+      )
+    }
+    if (input.incomeTaxRate != null && Number(input.incomeTaxRate) > 100) {
+      throw new BadRequestException('incomeTaxRate is a percentage')
+    }
+    for (const line of input.lines ?? []) {
+      if (line.employeeCents === null && line.employerCents === null) {
+        throw new BadRequestException('A payslip line needs an amount')
+      }
+      if (
+        line.employerCents !== null &&
+        line.employerCents < 0 &&
+        line.group !== 'relief'
+      ) {
+        throw new BadRequestException(
+          'Only a relief line lowers the employer’s charges',
+        )
+      }
     }
     const [year, month] = input.payMonth.split('-').map(Number)
     const start = Date.UTC(year, month - 1, 1)
@@ -497,6 +601,10 @@ export class PayslipsService {
       netPaidCents: row.netPaidCents,
       netTaxableCents: row.netTaxableCents,
       paidOn: row.paidOn,
+      lines: await this.linesOf(row.id),
+      incomeTaxRate: row.incomeTaxRate,
+      employerChargesCents: row.employerChargesCents,
+      employerCostCents: row.employerCostCents,
       transaction,
       proposedTransaction: transaction
         ? null

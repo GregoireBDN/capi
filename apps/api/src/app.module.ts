@@ -3,10 +3,9 @@ import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core'
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler'
 import { LoggerModule } from 'nestjs-pino'
 import { loggerParams } from './config/logger'
-import { THROTTLE_LIMITS, THROTTLE_TTL } from './throttle.config'
+import { APP_THROTTLERS } from './throttlers'
 import { AllExceptionsFilter } from '#/common/filters/all-exceptions.filter'
 import { AccountsModule } from '#/accounts/accounts.module'
-import { accessTokenThrottler } from '#/auth/access-tokens/access-token.throttler'
 import { AuthModule } from '#/auth/auth.module'
 import { RemoteMcpModule } from '#/auth/oauth/remote-mcp.module'
 import { env } from '#/config/env'
@@ -50,14 +49,11 @@ import { YearReviewModule } from '#/year-review/year-review.module'
   imports: [
     // Structured JSON logging with a per-request correlation id (see logger.ts).
     LoggerModule.forRoot(loggerParams),
-    // Global rate limiting: 60 requests / minute per IP by default.
-    // Sensitive auth routes tighten this with route-level @Throttle() overrides.
+    // Rate limiting: per address, per access token and per signed-in user
+    // (throttlers.ts); routes tighten it with @Throttle() or
+    // @ThrottlePerAccount().
     ThrottlerModule.forRoot({
-      throttlers: [
-        { name: 'default', ttl: THROTTLE_TTL, limit: THROTTLE_LIMITS.global },
-        // Personal access tokens get their own bucket on top of the IP one.
-        accessTokenThrottler,
-      ],
+      throttlers: APP_THROTTLERS,
     }),
     DatabaseModule,
     EmailModule,

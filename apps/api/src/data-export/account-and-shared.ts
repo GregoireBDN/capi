@@ -259,10 +259,8 @@ export const NOT_EXPORTED: Record<string, string> = {
   // Global reference data, nobody's: `tables/securities.csv` holds those the
   // user's rows name.
   securities: 'global reference data; those the user holds are exported',
-  security_prices: 'public market prices, nobody’s data',
   crypto_prices: 'public market prices, nobody’s data',
   crypto_price_history: 'public market prices, nobody’s data',
-  crypto_asset_aliases: 'public asset ids, nobody’s data',
   // Secrets and one-time codes: a hash, never readable.
   password_reset_tokens: 'one-time code hashes, valid one hour',
   email_verification_tokens: 'one-time code hashes',

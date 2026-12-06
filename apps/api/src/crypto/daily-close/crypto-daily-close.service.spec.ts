@@ -2,7 +2,8 @@ import { DatabaseService } from '#/database/database.service'
 import { asSpecOwner } from '#/database/testing/spec-owner'
 import '#/load-env'
 import { Logger } from '@nestjs/common'
-import { asc, eq } from 'drizzle-orm'
+import { asc, eq, sql } from 'drizzle-orm'
+import { newKeyPair } from '#/common/encryption/user-keys'
 import { drizzle, PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -239,6 +240,37 @@ describe.skipIf(!process.env.DATABASE_URL)(
         for (const call of provider.fetchEurHistory.mock.calls) {
           expect(call).toEqual(['bitcoin', expect.any(Number)])
         }
+      })
+    })
+
+    it("closes a moved owner's day without their key, after the wallets they let sync while away (#749)", async () => {
+      await inRollback(async ({ close, account, points, tx }) => {
+        const id = await account(
+          'wallet',
+          [{ assetId: 'bitcoin', quantity: '0.5', origin: 'sync' }],
+          new Date('2026-11-05T08:00:00Z'),
+        )
+        // The owner moved (#746): their notes are under their own key.
+        const owner = await asSpecOwner(tx)
+        await tx.insert(schema.userKeysTable).values({
+          userId: owner,
+          publicKey: newKeyPair().publicKey,
+          wrappedPrivateKey: 'uk:v1:spec:spec',
+          textEncryptedAt: new Date(),
+        })
+        await tx.execute(
+          sql`update crypto_holdings set note = 'ut:v1:spec:spec'`,
+        )
+        const syncAway = vi.fn(() => Promise.resolve(0))
+        const withSync = new CryptoDailyCloseService(
+          DatabaseService.within(tx as never),
+          (close as unknown as { history: CryptoPriceHistoryService }).history,
+          undefined,
+          { syncAway },
+        )
+        expect(await withSync.run(CLOSE)).toEqual({ written: 1, retry: false })
+        expect(syncAway).toHaveBeenCalledWith(CLOSE)
+        expect(await points(id)).toHaveLength(1)
       })
     })
 

@@ -4,12 +4,17 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common'
-import { and, desc, eq } from 'drizzle-orm'
+import { and, desc, eq, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { AccountsService } from '#/accounts/accounts.service'
 import { DatabaseService } from '#/database/database.service'
 import type * as schema from '#/database/schema'
-import { dividendsTable, securitiesTable } from '#/database/schema'
+import {
+  dividendsTable,
+  securitiesTable,
+  securityLabelsTable,
+} from '#/database/schema'
+import { nameSecurity } from './positions.repository'
 import type {
   DividendDto,
   DividendsDto,
@@ -149,12 +154,19 @@ export class DividendsService {
         paidOn: dividendsTable.paidOn,
         amountCents: dividendsTable.amountCents,
         isin: securitiesTable.isin,
-        securityName: securitiesTable.name,
+        // The user's own name for it (#821), else the shared one.
+        securityName: sql<
+          string | null
+        >`coalesce(${securityLabelsTable.name}, ${securitiesTable.name})`,
       })
       .from(dividendsTable)
       .leftJoin(
         securitiesTable,
         eq(securitiesTable.id, dividendsTable.securityId),
+      )
+      .leftJoin(
+        securityLabelsTable,
+        eq(securityLabelsTable.securityId, dividendsTable.securityId),
       )
       .where(eq(dividendsTable.accountId, accountId))
       .orderBy(desc(dividendsTable.paidOn), desc(dividendsTable.createdAt))
@@ -173,17 +185,21 @@ function sum(dividends: readonly { amountCents: number }[]): number {
   return dividends.reduce((total, d) => total + d.amountCents, 0)
 }
 
-/** The security of an ISIN the app knows; null when none is said. */
+/**
+ * The security of an ISIN the app knows; null when none is said. It joins
+ * the securities the user knows (#822), under the name they already gave.
+ */
 async function securityId(
   executor: Executor,
   isin: string | null | undefined,
 ): Promise<string | null> {
   if (isin === null || isin === undefined) return null
   const [security] = await executor
-    .select({ id: securitiesTable.id })
+    .select({ id: securitiesTable.id, name: securitiesTable.name })
     .from(securitiesTable)
     .where(eq(securitiesTable.isin, isin))
     .limit(1)
   if (!security) throw new BadRequestException(`Unknown security ${isin}`)
+  await nameSecurity(executor, security.id, security.name, false)
   return security.id
 }

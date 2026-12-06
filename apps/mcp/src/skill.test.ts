@@ -35,7 +35,7 @@ function skillFiles(): { path: string; text: string }[] {
  * owner's choice in #529, to leave room for the few new tools of #519's
  * phase 2 (envelopes, rules, subscriptions review); slim existing
  * descriptions before raising it again (done for `todo_list`, #532, and for
- * `year_review`, #666). */
+ * `year_review`, #666, and for the tools of #794). */
 const TOOL_DEFINITIONS_BUDGET = 50_000
 
 describe('Capi skill', () => {
@@ -53,7 +53,7 @@ describe('Capi skill', () => {
     const names = new Set(tools.map((t) => t.name))
     const toolLike = /`([a-z]+(?:_[a-z]+)+)`/g
     // Arguments and values written in backticks, not tools.
-    const notTools = new Set(['value_date'])
+    const notTools = new Set(['value_date', 'bank_statement'])
     for (const { path, text } of skillFiles()) {
       for (const [, name] of text.matchAll(toolLike)) {
         if (name && !notTools.has(name))
@@ -92,6 +92,8 @@ describe('Capi skill', () => {
       'create_envelope',
       'add_to_envelope',
       'review_subscriptions',
+      'add_payslip',
+      'file_document',
     ])
       expect(all).toContain(`\`${name}\``)
     expect(all).toContain('date;amount;label;balance')
@@ -288,7 +290,7 @@ describe('tool definitions size', () => {
   it(`stays under ${TOOL_DEFINITIONS_BUDGET} characters`, async () => {
     const { client } = await connect({})
     const { tools: listed } = await client.listTools()
-    expect(listed).toHaveLength(45)
+    expect(listed).toHaveLength(47)
     const size = listed.reduce((sum, t) => sum + JSON.stringify(t).length, 0)
     expect(size).toBeLessThanOrEqual(TOOL_DEFINITIONS_BUDGET)
   })

@@ -60,7 +60,9 @@ describe('PayslipEditor › Lire le PDF (#792)', () => {
       throwOnError: false,
     })
     expect(await screen.findByText('Employeur Fictif')).toBeVisible()
-    expect(screen.getByText('Net avant impôt − impôt ≠ net payé.')).toBeVisible()
+    expect(
+      screen.getByText('Net avant impôt − impôt ≠ net payé.'),
+    ).toBeVisible()
     expect(api.payslipsControllerPreview).not.toHaveBeenCalled()
   })
 

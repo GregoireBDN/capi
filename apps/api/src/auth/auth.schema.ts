@@ -123,6 +123,9 @@ export const refreshTokensTable = pgTable(
   },
   (table) => [
     index('refresh_tokens_parent_id_idx').on(table.parentId),
+    // JwtGuard reads whether an access JWT's session (`sid`) has ended on
+    // every request (#829).
+    index('refresh_tokens_family_id_idx').on(table.familyId),
     // Never a key in clear, and none left on a revoked token.
     check(
       'refresh_tokens_session_key_wrapped',

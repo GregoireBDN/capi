@@ -2,6 +2,7 @@ import { proofOfWork } from '#/auth/proof-of-work/proof-of-work.testing'
 import fastifyCookie from '@fastify/cookie'
 import { ValidationPipe } from '@nestjs/common'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
+import { JwtService } from '@nestjs/jwt'
 import { Test } from '@nestjs/testing'
 import * as bcrypt from 'bcryptjs'
 import { eq } from 'drizzle-orm'
@@ -385,6 +386,104 @@ describe.skipIf(!process.env.DATABASE_URL)('Password lockout (HTTP)', () => {
         ].sort(),
       )
       expect(JSON.stringify(rows)).not.toContain('example.test')
+    })
+  })
+
+  describe('the password typed again by a signed-in user (#827)', () => {
+    /** A fresh session's cookies, from a password sign-in. */
+    async function signIn(): Promise<string> {
+      const res = await login(EMAIL, PASSWORD)
+      expect(res.statusCode, res.body).toBe(200)
+      const cookie = (name: string) =>
+        res.cookies.filter((c) => c.name === name).at(-1)?.value
+      return `token=${cookie('token')}; refresh_token=${cookie('refresh_token')}; data_key=${cookie('data_key') ?? ''}`
+    }
+    const changePassword = (cookie: string, currentPassword: string) =>
+      app.inject({
+        method: 'POST',
+        url: '/api/auth/change-password',
+        remoteAddress: nextIp(),
+        headers: { cookie },
+        payload: { currentPassword, newPassword: NEW_PASSWORD },
+      })
+    const unlock = (cookie: string, password: string) =>
+      app.inject({
+        method: 'POST',
+        url: '/api/auth/keys/unlock',
+        remoteAddress: nextIp(),
+        headers: { cookie },
+        payload: { password },
+      })
+
+    it('counts wrong current passwords like sign-ins, and a waiting address cannot change it', async () => {
+      await withOwner(async () => {
+        const session = await signIn()
+        const wrong: number[] = []
+        for (let i = 0; i < 5; i++)
+          wrong.push((await changePassword(session, WRONG)).statusCode)
+        expect(wrong).toEqual([400, 400, 400, 400, 400])
+
+        // The right one waits too, and so does a sign-in.
+        const waiting = await changePassword(session, PASSWORD)
+        expect(waiting.statusCode).toBe(429)
+        expect(waiting.headers['retry-after']).toBe('15')
+        expect((await login(EMAIL, PASSWORD)).statusCode).toBe(429)
+
+        later(15_000)
+        const changed = await changePassword(session, PASSWORD)
+        expect(changed.statusCode, changed.body).toBe(200)
+        expect((await login(EMAIL, NEW_PASSWORD)).statusCode).toBe(200)
+      })
+    })
+
+    it('shares one count with sign-in, and locks with an email at the 10th', async () => {
+      await withOwner(async ({ id }) => {
+        // The waits outlast the fresh window: a new fresh token each time.
+        const jwt = app.get(JwtService, { strict: false })
+        const fresh = () =>
+          `token=${jwt.sign({ sub: id, auth_time: Math.floor(Date.now() / 1000) })}`
+        expect(await fail(EMAIL, 4)).toEqual([401, 401, 401, 401])
+        for (let i = 5; i <= LOCK_AT_ATTEMPT; i++) {
+          const res = await changePassword(fresh(), WRONG)
+          expect(res.statusCode, res.body).toBe(400)
+          if (i < LOCK_AT_ATTEMPT)
+            later(LOCK_WAIT_PADDING + waitAfterAttempt(i))
+        }
+        const locked = await changePassword(fresh(), PASSWORD)
+        expect(locked.statusCode).toBe(429)
+        expect(Number(locked.headers['retry-after'])).toBe(900)
+        expect((await login(EMAIL, PASSWORD)).statusCode).toBe(429)
+        await vi.waitFor(() => expect(lockEmails).toHaveLength(1))
+        expect(lockEmails[0].to).toBe(EMAIL)
+      })
+    }, 20_000)
+
+    it('counts wrong passwords that open the data key, from any session', async () => {
+      await withOwner(async () => {
+        const session = await signIn()
+        const wrong: number[] = []
+        for (let i = 0; i < 5; i++)
+          wrong.push((await unlock(session, WRONG)).statusCode)
+        expect(wrong).toEqual([400, 400, 400, 400, 400])
+
+        const waiting = await unlock(session, PASSWORD)
+        expect(waiting.statusCode).toBe(429)
+        expect(waiting.headers['retry-after']).toBe('15')
+
+        later(15_000)
+        const opened = await unlock(session, PASSWORD)
+        expect(opened.statusCode, opened.body).toBe(200)
+      })
+    })
+
+    it('starts the count again after the right current password', async () => {
+      await withOwner(async ({ tx }) => {
+        const session = await signIn()
+        for (let i = 0; i < 3; i++)
+          expect((await unlock(session, WRONG)).statusCode).toBe(400)
+        expect((await unlock(session, PASSWORD)).statusCode).toBe(200)
+        expect(await tx.select().from(passwordSignInAttemptsTable)).toEqual([])
+      })
     })
   })
 

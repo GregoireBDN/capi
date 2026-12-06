@@ -89,7 +89,7 @@ cd /srv/capi && docker compose --profile migrate run --rm migrate node dist/inci
 # Ended: 7 session token(s), 1 access token(s), 1 remote connection(s), 4 OAuth token(s), 0 reset link(s) (#570).
 ```
 
-Access JWTs still live up to 15 minutes: step 3 changes `JWT_SECRET`, which ends them at once. To stop every remote MCP client until it is understood, also set `REMOTE_MCP_ENABLED=false` ([remote MCP](remote-mcp.md)).
+The access JWTs of the ended sessions are refused at once too (#829). Step 3 still changes `JWT_SECRET`, in case the secret itself leaked. To stop every remote MCP client until it is understood, also set `REMOTE_MCP_ENABLED=false` ([remote MCP](remote-mcp.md)).
 
 ### 3. Rotate the secrets
 

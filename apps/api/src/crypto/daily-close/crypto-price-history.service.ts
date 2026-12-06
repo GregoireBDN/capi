@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common'
 import { and, gte, inArray, lte, sql } from 'drizzle-orm'
 import { DatabaseService } from '#/database/database.service'
 import { cryptoPriceHistoryTable, cryptoPricesTable } from '#/database/schema'
-import type { CryptoPriceSource } from '#/database/schema/domain-enums'
+import { asPriceFeed } from '#/database/price-feed'
 import { PRICE_HISTORY_MAX_DAYS } from '../coingecko.provider'
 import { isContractAssetId } from '../contract-assets'
 import {
@@ -35,9 +35,9 @@ export interface DayPrices {
  * The EUR price of an asset at the end of each day (#366), kept in
  * `crypto_price_history`: read from the table, else from the provider's
  * daily history (one request per asset, only its id sent, as far back as
- * `PRICE_HISTORY_MAX_DAYS`), else — with the price API off, or for an asset
- * it does not know — the manual price, for the days from the one it was
- * set. A failed request leaves the days without a price (retried by the
+ * `PRICE_HISTORY_MAX_DAYS`), else — with the price API off — the feed's last
+ * price, for the days from the one it was fetched. A user's manual price is
+ * theirs (#821): the close fills their own days with it, never this table. A failed request leaves the days without a price (retried by the
  * next close), never an error.
  *
  * Privacy: the provider only receives asset ids; nothing about quantities or
@@ -107,39 +107,32 @@ export class CryptoPriceHistoryService {
           if (reason === 'rate_limited') break
           continue
         }
-        await this.save(assetId, closes, 'provider', now, prices)
+        await this.save(assetId, closes, now, prices)
       }
     }
 
-    // The manual price of the day: the current price, for the days from the
-    // one it was set, when the API is off or does not know the asset.
-    const fallback = await this.db
-      .select({
-        assetId: cryptoPricesTable.assetId,
-        priceEur: cryptoPricesTable.priceEur,
-        source: cryptoPricesTable.source,
-        fetchedAt: cryptoPricesTable.fetchedAt,
-      })
-      .from(cryptoPricesTable)
-      .where(
-        wanted.size > 0
-          ? inArray(cryptoPricesTable.assetId, [...wanted.keys()])
-          : sql`false`,
-      )
-    for (const row of fallback) {
-      if (provider !== null && row.source !== 'manual') continue
-      const since = parisToday(row.fetchedAt)
-      const days = missing(row.assetId).filter((day) => day >= since)
-      if (days.length === 0) continue
-      const price = canonicalPrice(row.priceEur)
-      if (price === null) continue
-      await this.save(
-        row.assetId,
-        new Map(days.map((day) => [day, price])),
-        'manual',
-        now,
-        prices,
-      )
+    // With the price API off, the feed's last price, for the days from the
+    // one it was fetched (a user's own manual price fills their own days at
+    // the close, #821: never written here).
+    if (provider === null && wanted.size > 0) {
+      const fallback = await this.db
+        .select({
+          assetId: cryptoPricesTable.assetId,
+          priceEur: cryptoPricesTable.priceEur,
+          fetchedAt: cryptoPricesTable.fetchedAt,
+        })
+        .from(cryptoPricesTable)
+        .where(inArray(cryptoPricesTable.assetId, [...wanted.keys()]))
+      for (const row of fallback) {
+        const since = parisToday(row.fetchedAt)
+        const price = canonicalPrice(row.priceEur)
+        if (price === null) continue
+        const byDay = prices.get(row.assetId) ?? new Map<string, string>()
+        for (const day of missing(row.assetId)) {
+          if (day >= since) byDay.set(day, formatDecimal(parseDecimal(price)!))
+        }
+        prices.set(row.assetId, byDay)
+      }
     }
     return { prices, failed }
   }
@@ -168,32 +161,35 @@ export class CryptoPriceHistoryService {
     return prices
   }
 
+  /** The feed's closes (#821: written as the feed, never as a user). */
   private async save(
     assetId: string,
     closes: ReadonlyMap<string, string>,
-    source: CryptoPriceSource,
     now: Date,
     into: Map<string, Map<string, string>>,
   ) {
+    const source = 'provider' as const
     const rows = [...closes]
       .map(([day, price]) => ({ day, priceEur: canonicalPrice(price) }))
       .filter((row): row is { day: string; priceEur: string } => !!row.priceEur)
     for (let i = 0; i < rows.length; i += CHUNK) {
-      await this.db
-        .insert(ph)
-        .values(
-          rows
-            .slice(i, i + CHUNK)
-            .map((row) => ({ assetId, ...row, source, updatedAt: now })),
-        )
-        .onConflictDoUpdate({
-          target: [ph.assetId, ph.day],
-          set: {
-            priceEur: sql`excluded.price_eur`,
-            source,
-            updatedAt: now,
-          },
-        })
+      await asPriceFeed(this.db, (tx) =>
+        tx
+          .insert(ph)
+          .values(
+            rows
+              .slice(i, i + CHUNK)
+              .map((row) => ({ assetId, ...row, source, updatedAt: now })),
+          )
+          .onConflictDoUpdate({
+            target: [ph.assetId, ph.day],
+            set: {
+              priceEur: sql`excluded.price_eur`,
+              source,
+              updatedAt: now,
+            },
+          }),
+      )
     }
     const byDay = into.get(assetId) ?? new Map<string, string>()
     for (const row of rows) {

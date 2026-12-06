@@ -32,6 +32,7 @@ import {
   type TransactionKind,
 } from '#/database/schema/domain-enums'
 import { RECEIVABLE_STATES, type ReceivableState } from '#/owed/dto/owed.dto'
+import { DAY_PATTERN, MONTH_PATTERN } from '#/common/calendar'
 
 /** Same bounds as `paginationSchema` in `@capi/shared`. */
 export const TRANSACTIONS_PAGE_LIMIT_DEFAULT = 20
@@ -41,9 +42,6 @@ export const BULK_UPDATE_MAX_IDS = 500
 
 const NOTE_MAX = 2000
 const SEARCH_MAX = 200
-/** `YYYY-MM` with a real month. */
-const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/
-
 /** Present and non-null when sent; may be omitted (PATCH semantics). */
 const NotNullIfPresent = () =>
   ValidateIf((_object: object, value: unknown) => value !== undefined)
@@ -62,7 +60,7 @@ const QueryBoolean = () =>
 const CalendarDate = () =>
   applyDecorators(
     IsOptional(),
-    Matches(/^\d{4}-\d{2}-\d{2}$/, { message: '$property must be YYYY-MM-DD' }),
+    Matches(DAY_PATTERN, { message: '$property must be YYYY-MM-DD' }),
     IsISO8601({ strict: true }),
   )
 

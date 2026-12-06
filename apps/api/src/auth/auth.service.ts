@@ -432,17 +432,22 @@ export class AuthService {
   /**
    * `auth_time` (seconds) is when the user last signed in with a password or a
    * passkey; routes that need a fresh session read it (see `JwtGuard`).
+   * `sid` is the session (the refresh-token family): once the session ends
+   * (logout, sessions list, password reset or change, revoke-all…), `JwtGuard`
+   * refuses the access JWTs it issued at once (#829), not when they expire.
    */
   private signAccessToken(
     userId: string,
     authenticatedAt: Date | null,
+    familyId: string,
   ): string {
     const payload = authenticatedAt
       ? {
           sub: userId,
+          sid: familyId,
           auth_time: Math.floor(authenticatedAt.getTime() / 1000),
         }
-      : { sub: userId }
+      : { sub: userId, sid: familyId }
     return this.jwt.sign(payload, { expiresIn: ACCESS_TOKEN_TTL_SECONDS })
   }
 
@@ -486,7 +491,7 @@ export class AuthService {
       vaultOpenUntil: family.vaultOpenUntil ?? null,
     })
     return {
-      accessToken: this.signAccessToken(userId, authenticatedAt),
+      accessToken: this.signAccessToken(userId, authenticatedAt, familyId),
       refreshToken,
     }
   }
@@ -932,6 +937,49 @@ export class AuthService {
   }
 
   /**
+   * The signed-in user's password, typed again (changing it, opening the data
+   * key): whether it is right. Counted by the same per-address lockout as
+   * sign-in (#565, #827), so a stolen session can't guess it outside the
+   * lockout: a waiting address gets {@link SignInWaitException} (429) before
+   * any check, a wrong one counts, a right one clears the counter. The
+   * callers are outside the owner's transaction (`@WithoutOwnerScope`): a
+   * refusal must not roll the counted attempt back.
+   */
+  async checkCurrentPassword(
+    userId: string,
+    password: string,
+  ): Promise<boolean> {
+    const [user] = await this.db.db
+      .select({
+        id: usersTable.id,
+        email: usersTable.email,
+        status: usersTable.status,
+        passwordHash: usersTable.passwordHash,
+      })
+      .from(usersTable)
+      .where(eq(usersTable.id, userId))
+    if (!user) throw new UnauthorizedException(AUTH_ERRORS.USER_NOT_FOUND)
+    // No password to guess (passkeys only): nothing to count.
+    if (!user.passwordHash) return false
+
+    const verdict = await this.lockout.attempt(user.email)
+    if (!verdict.allowed) {
+      throw new SignInWaitException(verdict.retryAfterSeconds)
+    }
+    if (!(await bcrypt.compare(password, user.passwordHash))) {
+      this.instanceFailures.record()
+      recordSecuritySignal('sign_in_failed')
+      if (verdict.attempt === LOCK_AT_ATTEMPT) {
+        recordSecuritySignal('sign_in_locked')
+        this.tellOwnerLocked(user)
+      }
+      return false
+    }
+    await this.lockout.clear(user.email)
+    return true
+  }
+
+  /**
    * Changes the password of the signed-in owner (fresh session required by
    * the route). The current password must match. Every other session is
    * ended; the one making the change (its refresh token) stays signed in.
@@ -943,16 +991,7 @@ export class AuthService {
     /** This session's data key (#745), when the current password has no wrapper. */
     sessionDataKey: Buffer | null = null,
   ): Promise<void> {
-    const [user] = await this.db.db
-      .select({ passwordHash: usersTable.passwordHash })
-      .from(usersTable)
-      .where(eq(usersTable.id, userId))
-    if (!user) throw new UnauthorizedException(AUTH_ERRORS.USER_NOT_FOUND)
-
-    const valid =
-      !!user.passwordHash &&
-      (await bcrypt.compare(dto.currentPassword, user.passwordHash))
-    if (!valid) {
+    if (!(await this.checkCurrentPassword(userId, dto.currentPassword))) {
       throw new BadRequestException(AUTH_ERRORS.WRONG_CURRENT_PASSWORD)
     }
     if (dto.newPassword === dto.currentPassword) {
@@ -1001,8 +1040,8 @@ export class AuthService {
    * After a reset or a change: revokes every refresh-token family of the
    * user but `keepFamilyId`, spends pending reset links and, when asked,
    * revokes the personal access tokens and the remote MCP connections (OAuth
-   * grants, #78, whose tokens die with them). Access JWTs already issued stay
-   * valid until they expire (15 minutes, stateless).
+   * grants, #78, whose tokens die with them). The access JWTs of the ended
+   * sessions are refused at once by `JwtGuard` (their `sid`, #829).
    */
   private async endSessionsAfterPasswordChange(
     userId: string,

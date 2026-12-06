@@ -8,10 +8,11 @@ import {
   findHeader,
   type HeaderMatch,
   kindOf,
+  looksLikeKey,
   parseTicker,
   parseUtcTimestamp,
   readRecords,
-  requiredWidth,
+  widthIssue,
 } from './common'
 
 /**
@@ -87,8 +88,9 @@ export function parseCoinbaseCsv(text: string): CryptoParseResult {
   for (const record of records.slice(header.index + 1)) {
     const { lineNumber, fields } = record
     const issue = (message: string) => issues.push({ lineNumber, message })
-    if (fields.length < requiredWidth(header)) {
-      issue('Ligne incomplète')
+    const width = widthIssue(fields, header)
+    if (width) {
+      issue(width)
       continue
     }
     const occurredAt = parseUtcTimestamp(cell(fields, header.columns, 'time'))
@@ -97,6 +99,10 @@ export function parseCoinbaseCsv(text: string): CryptoParseResult {
       continue
     }
     const operation = cleanOperation(cell(fields, header.columns, 'type'))
+    if (looksLikeKey(operation)) {
+      issue('Ligne illisible')
+      continue
+    }
     if (operation === '') {
       issue('Opération manquante')
       continue
@@ -123,6 +129,11 @@ export function parseCoinbaseCsv(text: string): CryptoParseResult {
     const money = parseMoneyCents(moneyText)
     const inEur =
       currency === 'EUR' || (currency === '' && moneyText.includes('€'))
+    if (inEur && moneyText !== '' && money === null) {
+      // Unreadable or out of bounds (#860): never stored as a guess.
+      issue('Montant illisible')
+      continue
+    }
     const eurCents = money !== null && inEur ? Math.abs(money) : null
     const ref = cleanRef(cell(fields, header.columns, 'id'))
 

@@ -148,7 +148,7 @@ export const addInvestmentSnapshotsTool = defineTool({
   name: 'add_investment_snapshots',
   title: 'Ajouter des valeurs de placement',
   description:
-    "Record dated values of an investment account (PEA, compte-titres, life insurance, employee savings) read from statements, one per day (upserted). A day's value is the account value at the end of that day: the statement's valuation date. Never after today. Not for crypto accounts (sync_crypto_holdings). Method: Capi skill, « placements ».",
+    "Record dated values of a non-crypto investment account from statements, one per day (upserted): the value at the end of the statement's valuation day, never after today. Method: Capi skill, « placements ».",
   write: { idempotent: true },
   inputSchema: {
     account: z
@@ -433,7 +433,7 @@ export const syncCryptoHoldingsTool = defineTool({
   name: 'sync_crypto_holdings',
   title: 'Mettre à jour des avoirs crypto',
   description:
-    "Set the quantities held at one location (wallet or exchange label) of a manual crypto account, from an export or statement. The list becomes that location's hand-entered lines; imported or synced lines are kept. Hand-entered lines left out go to quantity 0 (deleted in the app). Quantities are exact decimal strings, never rounded. Method: Capi skill, « placements ».",
+    "Set the quantities held at one location (wallet or exchange) of a manual crypto account. The list becomes that location's hand-entered lines (imported or synced ones kept; those left out go to 0). Exact decimal strings, never rounded. Method: Capi skill, « placements ».",
   write: { idempotent: true },
   inputSchema: {
     account: z
@@ -730,7 +730,7 @@ export const setInvestedAmountTool = defineTool({
   name: 'set_invested_amount',
   title: 'Montant investi d’un placement',
   description:
-    'Set what the owner invested in a PEA, a compte-titres, a life insurance or employee savings up to a day (« Investi au … »), so its result and rate show; transfers linked to the account after that day add on top. Not for crypto accounts (cost of their coins, in the app). Removing it is done in the app.',
+    'Set what the owner invested in a non-crypto investment account up to a day (« Investi au … »), so its result and rate show; transfers linked to it after that day add on top.',
   write: { idempotent: true },
   inputSchema: {
     account: z
@@ -830,7 +830,7 @@ export const setInvestedAmountTool = defineTool({
 export const createInvestmentAccountTool = defineTool({
   name: 'create_investment_account',
   title: 'Préparer un compte de placement',
-  description: `Check a new investment account before the owner creates it in the app (tokens cannot create accounts; writes nothing): whether the name exists (open or archived) and the fields to enter (Comptes → Ajouter un compte). ${INVESTMENT_TYPE_DESCRIPTION}`,
+  description: `Check a new investment account before the owner creates it in the app (Comptes → Ajouter un compte; writes nothing): whether the name exists and the fields to enter. ${INVESTMENT_TYPE_DESCRIPTION}`,
   inputSchema: {
     name: z
       .string()

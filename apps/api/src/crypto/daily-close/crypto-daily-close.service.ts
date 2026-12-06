@@ -11,9 +11,12 @@ import {
   accountsTable,
   balanceSnapshotsTable,
   cryptoHoldingsTable,
+  cryptoManualPricesTable,
   cryptoMovementsTable,
   usersTable,
 } from '#/database/schema'
+import { formatDecimal, parseDecimal } from '#/common/decimal'
+import { WalletSyncService } from '../wallet-sync/wallet-sync.service'
 import { loadAssetMappings } from '#/imports/crypto/asset-mappings'
 import type { AssetMapping } from '#/imports/crypto/crypto-import.types'
 import type { HoldingMovement } from '#/imports/crypto/holdings'
@@ -118,6 +121,9 @@ export class CryptoDailyCloseService implements OnModuleDestroy {
     @Optional()
     @Inject(CryptoCostBasisService)
     costBasis?: CryptoCostBasisService,
+    @Optional()
+    @Inject(WalletSyncService)
+    private readonly walletSync?: Pick<WalletSyncService, 'syncAway'>,
   ) {
     this.costBasis = costBasis ?? new CryptoCostBasisService(database)
   }
@@ -198,14 +204,24 @@ export class CryptoDailyCloseService implements OnModuleDestroy {
       .orderBy(asc(usersTable.createdAt), asc(usersTable.id))
     const planned: { owner: string; plans: Plan[]; rebuilt: Set<string> }[] = []
     for (const { id: owner } of owners) {
+      // The wallets their owner lets sync while away (#749) first, so the
+      // day closes on their latest lines.
+      if (this.walletSync) {
+        await this.database
+          .asOwner(owner, () => this.walletSync!.syncAway(now))
+          .catch((error: unknown) =>
+            this.logger.warn(
+              `Wallet sync while away failed for an owner (${(error as Error).name})`,
+            ),
+          )
+      }
       try {
         const result = await this.database.asOwner(owner, () =>
           this.plan(owner, now, options),
         )
         planned.push({ owner, ...result })
       } catch (error) {
-        // One owner's failure never stops the others' (an owner whose text
-        // is under their own key cannot be read here until #749).
+        // One owner's failure never stops the others'.
         this.logger.warn(
           `Crypto daily close skipped an owner (${(error as Error).name})`,
         )
@@ -369,6 +385,7 @@ export class CryptoDailyCloseService implements OnModuleDestroy {
     now: Date,
   ): Promise<number> {
     let written = 0
+    const manual = await this.manualPrices()
     for (const plan of plans) {
       const rows: (typeof s.$inferInsert)[] = []
       let valued = plan.valued
@@ -379,7 +396,8 @@ export class CryptoDailyCloseService implements OnModuleDestroy {
         if (lines.length === 0 && fiat === 0 && !valued) continue
         const dayPrices = new Map<string, string>()
         for (const line of lines) {
-          const price = prices.get(line.assetId)?.get(day)
+          const price =
+            prices.get(line.assetId)?.get(day) ?? manual.on(line.assetId, day)
           if (price !== undefined) dayPrices.set(line.assetId, price)
         }
         const value = valueDay(lines, dayPrices)
@@ -403,6 +421,38 @@ export class CryptoDailyCloseService implements OnModuleDestroy {
       }
     }
     return written
+  }
+
+  /**
+   * The owner's own manual prices (#821): a day the feed left without a
+   * price takes the one typed by hand, from the day it was typed. Read in
+   * the owner's transaction, so never another user's.
+   */
+  private async manualPrices(): Promise<{
+    on(assetId: string, day: string): string | undefined
+  }> {
+    const rows = await this.db
+      .select({
+        assetId: cryptoManualPricesTable.assetId,
+        priceEur: cryptoManualPricesTable.priceEur,
+        setAt: cryptoManualPricesTable.setAt,
+      })
+      .from(cryptoManualPricesTable)
+    const byAsset = new Map(
+      rows.map((row) => [
+        row.assetId,
+        {
+          since: parisToday(row.setAt),
+          priceEur: formatDecimal(parseDecimal(row.priceEur)!),
+        },
+      ]),
+    )
+    return {
+      on: (assetId, day) => {
+        const price = byAsset.get(assetId)
+        return price && day >= price.since ? price.priceEur : undefined
+      },
+    }
   }
 
   /** Computed points only: a typed value is never overwritten. */

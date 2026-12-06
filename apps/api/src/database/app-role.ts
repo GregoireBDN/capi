@@ -21,6 +21,12 @@ export const DEPLOY_APPLICATION_NAME = 'capi-migrate'
 const READ_ONLY_TABLES = ['database_accesses']
 
 /**
+ * Tables the API adds rows to and never changes (#821): a security, once
+ * known, keeps its first name for everyone.
+ */
+const INSERT_ONLY_TABLES = ['securities']
+
+/**
  * Creates `capi_app` when missing and grants it what the API needs on every
  * table, sequence and function of `public` (rows only: no `TRUNCATE`, no
  * DDL; the read-only tables below lose their writes again), now and for
@@ -62,6 +68,15 @@ export async function ensureAppRole(
       DO $$ BEGIN
         IF to_regclass('public.${table}') IS NOT NULL THEN
           REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.${table} FROM ${APP_ROLE};
+        END IF;
+      END $$
+    `)
+  }
+  for (const table of INSERT_ONLY_TABLES) {
+    await sql.unsafe(`
+      DO $$ BEGIN
+        IF to_regclass('public.${table}') IS NOT NULL THEN
+          REVOKE UPDATE, DELETE, TRUNCATE ON public.${table} FROM ${APP_ROLE};
         END IF;
       END $$
     `)

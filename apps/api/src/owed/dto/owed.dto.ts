@@ -36,6 +36,7 @@ import {
   PendingClaimDto,
   SharedClaimInfoDto,
 } from '../linked/linked.dto'
+import { DAY_PATTERN } from '#/common/calendar'
 
 /** Highest amount owed on one item: 1 000 000 €. */
 export const OWED_AMOUNT_MAX_CENTS = 100_000_000
@@ -81,8 +82,8 @@ const trimToNull = ({ value }: { value: unknown }) => {
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : value
 
-/** A `YYYY-MM-DD` calendar date that exists. */
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+/** A `YYYY-MM-DD` calendar date (IsISO8601 checks it exists). */
+const ISO_DATE = DAY_PATTERN
 
 const Cents = () =>
   [IsInt(), Min(1), Max(OWED_AMOUNT_MAX_CENTS)] as PropertyDecorator[]

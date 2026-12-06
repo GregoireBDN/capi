@@ -1,6 +1,7 @@
 import fastifyCookie from '@fastify/cookie'
 import { Logger, ValidationPipe } from '@nestjs/common'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
+import { JwtService } from '@nestjs/jwt'
 import { Test } from '@nestjs/testing'
 import * as bcrypt from 'bcryptjs'
 import { eq, isNull } from 'drizzle-orm'
@@ -336,6 +337,98 @@ describe.skipIf(!process.env.DATABASE_URL)('Session lifetime (HTTP)', () => {
         expect(
           (await familyTokens(tx)).map((t) => t.revokedReason).sort(),
         ).toEqual(['logout', 'rotated'])
+      })
+    })
+  })
+
+  describe('access JWT of an ended session (#829)', () => {
+    const accessOf = (res: { cookies: { name: string; value: string }[] }) =>
+      res.cookies.filter((c) => c.name === 'token').at(-1)?.value
+
+    async function signInPair(): Promise<{ access: string; refresh: string }> {
+      const res = await call('/api/auth/login', {
+        payload: { email: EMAIL, password: PASSWORD },
+      })
+      expect(res.statusCode, res.body).toBe(200)
+      return { access: accessOf(res)!, refresh: refreshTokenOf(res)! }
+    }
+
+    /** `/api/auth/me` with the access JWT alone, as a thief replays it. */
+    const me = (access: string) =>
+      app
+        .inject({
+          method: 'GET',
+          url: '/api/auth/me',
+          remoteAddress: nextIp(),
+          headers: { cookie: `token=${access}` },
+        })
+        .then((res) => res.statusCode)
+
+    const jwt = () => app.get(JwtService, { strict: false })
+
+    it('keeps the access JWT through a renewal of its session', async () => {
+      await asOwner(async () => {
+        const session = await signInPair()
+        const renewed = await refresh(session.refresh)
+        expect(renewed.statusCode).toBe(200)
+
+        expect(await me(session.access)).toBe(200)
+        expect(await me(accessOf(renewed)!)).toBe(200)
+      })
+    })
+
+    it('refuses it at once after logout, the other session kept', async () => {
+      await asOwner(async () => {
+        const session = await signInPair()
+        const other = await signInPair()
+        const out = await call('/api/auth/logout', {
+          cookie: `refresh_token=${session.refresh}`,
+        })
+        expect(out.statusCode).toBe(201)
+
+        expect(await me(session.access)).toBe(401)
+        expect(await me(other.access)).toBe(200)
+      })
+    })
+
+    it('refuses it once reuse detection burned the session', async () => {
+      await asOwner(async (tx) => {
+        const session = await signInPair()
+        const next = refreshTokenOf(await refresh(session.refresh))!
+        expect((await refresh(next)).statusCode).toBe(200)
+        await rotatedAgo(tx, SESSION_REFRESH_REUSE_GRACE_MS + 1000)
+        expect((await refresh(session.refresh)).statusCode).toBe(401)
+
+        expect(await me(session.access)).toBe(401)
+      })
+    })
+
+    it('refuses it after revoke-all (incident) and a suspension', async () => {
+      for (const reason of ['incident', 'suspended'] as const) {
+        await asOwner(async (tx) => {
+          const session = await signInPair()
+          // What `revokeAllAccess` and the suspension trigger write.
+          await tx
+            .update(refreshTokensTable)
+            .set({ revokedAt: new Date(), revokedReason: reason })
+            .where(isNull(refreshTokensTable.revokedAt))
+
+          expect(await me(session.access)).toBe(401)
+        })
+      }
+    })
+
+    it('accepts a JWT from before #829, refuses a malformed session id', async () => {
+      await asOwner(async (tx) => {
+        const session = await signInPair()
+        const [user] = await tx.select({ id: usersTable.id }).from(usersTable)
+        const sign = (payload: object) => jwt().sign(payload)
+
+        // Signed before #829 (no sid): accepted until it expires.
+        expect(await me(sign({ sub: user.id }))).toBe(200)
+        expect(await me(sign({ sub: user.id, sid: 'not-a-uuid' }))).toBe(401)
+        expect(await me(sign({ sub: user.id, sid: 42 }))).toBe(401)
+        expect(await me(session.access)).toBe(200)
       })
     })
   })

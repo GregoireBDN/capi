@@ -50,6 +50,8 @@ import {
   UpdatePayslipDto,
 } from './dto/payslip.dto'
 import { PayslipsService } from './payslips.service'
+import { ThrottlePerAccount } from '#/common/throttle/throttle-per-account.decorator'
+import { ACCOUNT_LIMITS } from '#/throttle.config'
 
 const ID_PARAM = { name: 'id', type: String, format: 'uuid' } as const
 
@@ -79,6 +81,7 @@ export class PayslipsController {
   }
 
   @Post('preview')
+  @ThrottlePerAccount(ACCOUNT_LIMITS.fileReading)
   @HttpCode(200)
   @TokenAccess('read')
   @ApiOperation({
@@ -94,6 +97,7 @@ export class PayslipsController {
   }
 
   @Post('read')
+  @ThrottlePerAccount(ACCOUNT_LIMITS.fileReading)
   @HttpCode(200)
   @ApiOperation({
     summary: 'Read a payslip PDF',
@@ -140,7 +144,9 @@ export class PayslipsController {
   @ApiCreatedResponse({ type: PayslipDto })
   @ApiBadRequestResponse()
   @ApiNotFoundResponse({ description: 'The transaction to link is unknown.' })
-  @ApiConflictResponse({ description: 'This employer’s month already has one.' })
+  @ApiConflictResponse({
+    description: 'This employer’s month already has one.',
+  })
   create(@Body() dto: CreatePayslipDto): Promise<PayslipDto> {
     return this.payslips.create(dto)
   }
@@ -156,7 +162,9 @@ export class PayslipsController {
   @ApiOkResponse({ type: PayslipDto })
   @ApiBadRequestResponse()
   @ApiNotFoundResponse()
-  @ApiConflictResponse({ description: 'This employer’s month already has one.' })
+  @ApiConflictResponse({
+    description: 'This employer’s month already has one.',
+  })
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdatePayslipDto,

@@ -1,6 +1,6 @@
 ---
 name: capi
-description: Methods for the MCP tools of Capi, the owner's personal finance app (accounts, transactions, budget, month-end review, bank statement import, investments, crypto, shared expenses, a finance review and project budgets). Read it as soon as a request touches their money and the Capi tools (accounts_overview, search_transactions, month_close_status…) are available, whatever the language, e.g. « fais le bilan du mois », « importe ce relevé », « combien j'ai dépensé en restaurants », « où en est mon budget », « mets à jour mon PEA », « fais un point sur mes finances », « budgétise mon voyage ».
+description: Methods for the MCP tools of Capi, the owner's personal finance app (accounts, transactions, budget, month-end review, bank statement import, payslips and PDFs, investments, crypto, shared expenses, a finance review and project budgets). Read it as soon as a request touches their money and the Capi tools (accounts_overview, search_transactions, month_close_status…) are available, whatever the language, e.g. « fais le bilan du mois », « importe ce relevé », « range cette fiche de paie », « combien j'ai dépensé en restaurants », « où en est mon budget », « mets à jour mon PEA », « fais un point sur mes finances », « budgétise mon voyage ».
 ---
 
 # Capi
@@ -21,7 +21,7 @@ Other answers from a tool: too many requests (429), wait the time it gives, then
 2. **Moves between the owner's own accounts are never income or expenses** (checking → Livret A, → PEA…). Their kind is `transfer`; never add them to spending or income.
 3. **Preview first, always.** Call every write tool first without `confirm`: it only reads and returns the exact preview of what would change. Show that preview and wait for the owner's explicit agreement (« oui », « vas-y », "yes") before calling the same tool again with the same arguments and `confirm: true`. An agreement covers the preview shown, nothing after it. Calling again changes nothing more (the tools are idempotent).
 4. **Amounts as text.** Pass amounts in euros as text (`"12,50"`, `"1 234,56"`) and crypto quantities as exact decimal text (`"0.01234567"`), digit for digit from the document. Never a floating-point number, never rounded.
-5. **No deleting.** No tool deletes or reopens anything. Deleting a transaction, a rule, an import or a line, reopening a month, creating an account: tell the owner what to do in the app.
+5. **No deleting.** No tool deletes or reopens anything, and none reads the document vault (`file_document` only puts a PDF in it). Deleting a transaction, a rule, an import or a line, reopening a month, creating an account: tell the owner what to do in the app.
 6. **Partial months.** Statements are imported by hand, so the current month is often partial: the tools say how far the data goes and compare like for like. Repeat what they say (« données jusqu'au 18/11 ») instead of drawing conclusions from an incomplete month.
 7. **Privacy.** Never copy elsewhere (another tool, a file, a message outside the conversation) an account or contract number, a name, an address or the content of one of the owner's documents. Only the extracted values go to the Capi tools.
 8. **Read-only access.** If a write tool answers « lecture seule », say so: it takes a token or a connection allowed to write (« Autoriser les modifications »). Do not retry.
@@ -85,3 +85,4 @@ Read the task's file before starting:
 | Budgeting a project (a trip, a purchase), then its envelope                                                                 | [references/projet.md](references/projet.md)                 |
 | Guiding a bank export (« je suis chez … »), before an import                                                                | [references/export-banque.md](references/export-banque.md)   |
 | Bringing in all the crypto (exchanges, a Ledger) so quantities and gains match                                              | [references/crypto.md](references/crypto.md)                 |
+| A PDF the owner gives you (statement, payslip, other paper): its values, then keeping it in the vault                       | [references/document.md](references/document.md)             |

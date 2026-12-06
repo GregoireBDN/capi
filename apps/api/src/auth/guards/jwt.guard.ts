@@ -8,9 +8,10 @@ import {
 } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
 import { JwtService } from '@nestjs/jwt'
-import { eq } from 'drizzle-orm'
+import { and, eq, exists, notInArray, sql } from 'drizzle-orm'
 import type { FastifyRequest } from 'fastify'
 import { AUTH_ERRORS } from '#/auth/auth.constants'
+import { refreshTokensTable } from '#/auth/auth.schema'
 import { ALLOW_UNVERIFIED_EMAIL_KEY } from '#/auth/decorators/allow-unverified-email.decorator'
 import { ACCESS_TOKEN_ERRORS } from '#/auth/access-tokens/access-tokens.constants'
 import {
@@ -34,6 +35,40 @@ import { readBearerToken } from '#/auth/bearer'
 export { readBearerToken }
 
 const READ_METHODS = new Set(['GET', 'HEAD'])
+
+/**
+ * Whether the session (refresh-token family) has ended: one of its tokens
+ * was revoked for another reason than its own renewal (`rotated`, or
+ * `superseded` for an unused sibling). Rows revoked before #292 carry no
+ * reason and are read as renewed, like `rotateRevoked` does. A family whose
+ * last token merely expired is not ended here: its access JWT expires first.
+ */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** A signed `sid` is always a family id; anything else is refused (401). */
+function readSid(sid: unknown): string {
+  if (typeof sid !== 'string' || !UUID.test(sid))
+    throw new UnauthorizedException()
+  return sid
+}
+
+function sessionEnded(db: DatabaseService['db'], sessionId: string) {
+  return sql<boolean>`${exists(
+    db
+      .select({ one: sql`1` })
+      .from(refreshTokensTable)
+      .where(
+        and(
+          eq(refreshTokensTable.familyId, sessionId),
+          eq(refreshTokensTable.userId, usersTable.id),
+          notInArray(refreshTokensTable.revokedReason, [
+            'rotated',
+            'superseded',
+          ]),
+        ),
+      ),
+  )}`
+}
 
 /**
  * Authenticates a request with either:
@@ -64,7 +99,12 @@ export class JwtGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<FastifyRequest>()
     await this.authenticate(context, request)
-    await this.refuseUnusableAccount(context, request, request.user?.sub)
+    await this.refuseUnusableAccount(
+      context,
+      request,
+      request.user?.sub,
+      request.user?.sessionId,
+    )
     return true
   }
 
@@ -76,11 +116,17 @@ export class JwtGuard implements CanActivate {
    * `@AllowUnverifiedEmail()` (#567): no data before the address is proved.
    * The admin account is served on the tailnet only (ADR 0010, #568): its
    * session or token is refused through the public edge (`X-Capi-Edge`).
+   * An access JWT whose session (`sid`, its refresh-token family) has ended
+   * is refused at once too (#829): logout, the sessions list, a password
+   * reset or change, revoke-all and reuse detection all end the family, and
+   * a stolen JWT must not outlive them by its 15 minutes. The same lookup
+   * reads it, by the `refresh_tokens_family_id_idx` index.
    */
   private async refuseUnusableAccount(
     context: ExecutionContext,
     request: FastifyRequest,
     userId: string | undefined,
+    sessionId: string | undefined,
   ): Promise<void> {
     if (!userId || !this.database) return
     const [user] = await this.database.db
@@ -88,11 +134,16 @@ export class JwtGuard implements CanActivate {
         disabledAt: usersTable.disabledAt,
         emailVerifiedAt: usersTable.emailVerifiedAt,
         role: usersTable.role,
+        sessionEnded: sessionId
+          ? sessionEnded(this.database.db, sessionId)
+          : sql<boolean>`false`,
       })
       .from(usersTable)
       .where(eq(usersTable.id, userId))
       .limit(1)
     if (!user) throw new UnauthorizedException()
+    // The same answer as an expired JWT: the web tries a refresh, refused.
+    if (user.sessionEnded) throw new UnauthorizedException()
     if (user.disabledAt)
       throw new UnauthorizedException(AUTH_ERRORS.ACCOUNT_SUSPENDED)
     if (user.role === 'admin' && requestEdge(request) === 'public')
@@ -118,13 +169,20 @@ export class JwtGuard implements CanActivate {
     const token = readAccessCookie(request)
     if (!token) throw new UnauthorizedException()
     try {
-      const payload = this.jwt.verify<{ sub: string; auth_time?: unknown }>(
-        token,
-      )
-      request.user =
-        typeof payload.auth_time === 'number'
-          ? { sub: payload.sub, authTime: payload.auth_time }
-          : { sub: payload.sub }
+      const payload = this.jwt.verify<{
+        sub: string
+        sid?: unknown
+        auth_time?: unknown
+      }>(token)
+      request.user = {
+        sub: payload.sub,
+        ...(typeof payload.auth_time === 'number'
+          ? { authTime: payload.auth_time }
+          : {}),
+        ...(payload.sid === undefined
+          ? {}
+          : { sessionId: readSid(payload.sid) }),
+      }
       return true
     } catch {
       throw new UnauthorizedException()

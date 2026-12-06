@@ -160,7 +160,11 @@ describe('AuthService sessions', () => {
 
       expect(inserted.values).toMatchObject({ authenticatedAt })
       expect(mockJwt.sign).toHaveBeenCalledWith(
-        { sub: 'user-1', auth_time: authenticatedAt.getTime() / 1000 },
+        {
+          sub: 'user-1',
+          sid: expect.any(String),
+          auth_time: authenticatedAt.getTime() / 1000,
+        },
         expect.any(Object),
       )
     })
@@ -212,7 +216,7 @@ describe('AuthService sessions', () => {
       await service.rotateRefreshToken('old-raw-token')
 
       expect(mockJwt.sign).toHaveBeenCalledWith(
-        { sub: 'user-1' },
+        { sub: 'user-1', sid: expect.any(String) },
         expect.any(Object),
       )
     })

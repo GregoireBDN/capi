@@ -28,6 +28,23 @@ describe('parseCoinbaseCsv', () => {
     })
   })
 
+  it('refuses a line one field short and an amount out of bounds (#860)', () => {
+    const csv = coinbaseCsv(COINBASE_2025.slice(0, 3))
+    const lines = csv.split('\n')
+    // Line 4 loses its price, line 5 gets an amount past 10^12 €.
+    lines[3] = lines[3].replace(',€1.00,', ',')
+    lines[4] = lines[4].replace(
+      /,€[\d.]+,€[\d.]+,€0\.00,/,
+      ',€1e30,€99999999999999999999.00,€0.00,',
+    )
+    const result = parseCoinbaseCsv(lines.join('\n'))
+    expect(result.issues).toEqual([
+      { lineNumber: 4, message: 'Ligne incomplète' },
+      { lineNumber: 5, message: 'Montant illisible' },
+    ])
+    expect(result.movements.map((m) => m.lineNumber)).toEqual([6])
+  })
+
   it('never keeps the account holder of the preamble', () => {
     const result = parseCoinbaseCsv(coinbaseCsv(COINBASE_2025))
     const text = JSON.stringify(result)

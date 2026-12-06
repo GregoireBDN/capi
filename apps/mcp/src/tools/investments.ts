@@ -286,7 +286,7 @@ export const listInvestmentAccountsTool = defineTool({
   name: 'list_investment_accounts',
   title: 'Comptes de placement',
   description:
-    "Open investment accounts (PEA, compte-titres, life insurance, employee savings, crypto): institution, source, last value and date, invested amount with result and rate (crypto: cost of the coins held, unknown costs apart, realised gain), stale ones; a PEA's or compte-titres' lines (ISIN, quantity, value, PRU, result, cash) and dividends over 12 months (information only); a crypto account's assets and its « À préciser » count (answered in the app). With `account`: that account, its dividends of the year and each « À préciser » question. Call it before importing statement values (only documents after the last snapshot): it names the accounts the write tools accept.",
+    "Open investment accounts: last value and date, invested amount, result and rate, stale ones; PEA/compte-titres lines and dividends (information only); crypto assets and « À préciser » count. With `account`: its year's dividends and « À préciser » questions. Call it before importing statement values (only those after the last snapshot): it names the accounts the write tools accept.",
   inputSchema: {
     account: z
       .string()

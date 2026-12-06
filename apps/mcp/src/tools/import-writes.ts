@@ -381,7 +381,7 @@ function describePreview(
 export const previewBankImportTool = defineTool({
   name: 'preview_bank_import',
   title: 'Aperçu d’un import de relevé',
-  description: `Preview a bank statement for a checking or savings account: new, duplicate and conflicting rows, balance check, categories. File: the CIC CSV, a format saved in the app, or a statement converted to the standard format (header \`${STANDARD_FORMAT.header}\`, signed euros, ${STANDARD_FORMAT.dateLayout}; method: Capi skill, « import de relevé »). Give filePath (owner's machine) or content (the CSV text). ${NOTHING_WRITTEN} The previewId expires after 24 hours.`,
+  description: `Preview a statement for a checking or savings account: new, duplicate and conflicting rows, balance check, categories. File: the CIC CSV, a saved format, or a statement converted to the standard format (header \`${STANDARD_FORMAT.header}\`, signed euros, ${STANDARD_FORMAT.dateLayout}; method: Capi skill, « import de relevé »). Give filePath (owner's machine) or content (the CSV text). ${NOTHING_WRITTEN} The previewId expires after 24 hours.`,
   write: { idempotent: true },
   inputSchema: {
     account: z
@@ -395,22 +395,18 @@ export const previewBankImportTool = defineTool({
       .max(4096)
       .optional()
       .describe(
-        'Absolute path of the .csv file on the owner’s machine (~ allowed), at most 5 MB, sent as is: the CIC export (Windows-1252), a standard-format file or one of a format saved in the app.',
+        'Absolute path of the .csv on the owner’s machine (~ allowed), at most 5 MB, sent as is.',
       ),
     content: z
       .string()
       .max(IMPORT_FILE_MAX_BYTES)
       .optional()
-      .describe(
-        `The CSV text, header line included: usually a statement converted to the standard format (\`${STANDARD_FORMAT.header}\`), or a CIC export.`,
-      ),
+      .describe('The CSV text, header line included.'),
     fileName: z
       .string()
       .max(FILE_NAME_MAX)
       .optional()
-      .describe(
-        'Name shown in the import history. Default: the file name, or releve.csv for content.',
-      ),
+      .describe('Name in the import history.'),
   },
   async run({ api, remote }, args) {
     if (remote && args.filePath !== undefined) {
@@ -555,7 +551,7 @@ export const commitBankImportTool = defineTool({
   name: 'commit_bank_import',
   title: 'Valider un import de relevé',
   description:
-    'Commit a preview made by preview_bank_import, once the owner agreed: writes its new rows at once (conflicts only with includeConflicts) and returns the rows that went to the review queue, with their ids. Committing twice changes nothing. Undoing an import is done in the app.',
+    'Commit a preview_bank_import preview once the owner agreed: writes its new rows (conflicts only with includeConflicts) and returns those left in the review queue, with ids. Committing twice changes nothing.',
   write: { idempotent: true },
   inputSchema: {
     previewId: z

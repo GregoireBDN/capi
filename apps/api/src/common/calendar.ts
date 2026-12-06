@@ -12,8 +12,25 @@
 
 export const APP_TIME_ZONE = 'Europe/Paris'
 
-/** `YYYY-MM` with a real month. */
-export const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/
+/**
+ * The years a date or a month sent to the API may name (#861), one rule for
+ * every route: Postgres has no year 0 (a 500 before), and nothing Capi
+ * follows predates 1900 or outlives 2100.
+ */
+export const FIRST_YEAR = 1900
+export const LAST_YEAR = 2100
+const YEAR = '(?:19\\d{2}|20\\d{2}|2100)'
+
+/** `YYYY-MM` with a real month, in FIRST_YEAR–LAST_YEAR. */
+export const MONTH_PATTERN = new RegExp(`^${YEAR}-(0[1-9]|1[0-2])$`)
+
+/**
+ * `YYYY-MM-DD` in FIRST_YEAR–LAST_YEAR with a month 01–12 and a day 01–31;
+ * {@link isCalendarDate} also checks that the day exists.
+ */
+export const DAY_PATTERN = new RegExp(
+  `^${YEAR}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$`,
+)
 
 const CALENDAR_DATE = /^(\d{4})-(\d{2})-(\d{2})$/
 const DAY_MS = 86_400_000
@@ -86,6 +103,16 @@ export function daysBetween(from: string, to: string): number {
 /** Number of days between two dates, whichever comes first. */
 export function absoluteDaysBetween(a: string, b: string): number {
   return Math.abs(daysBetween(a, b))
+}
+
+/**
+ * A `YYYY-MM-DD` string naming a day that exists (no `2026-02-30`), in
+ * FIRST_YEAR–LAST_YEAR: what every date the API takes in must be (#861).
+ */
+export function isCalendarDate(value: string): boolean {
+  if (!DAY_PATTERN.test(value)) return false
+  const [year, month, day] = value.split('-').map(Number)
+  return day <= daysInMonth(year, month)
 }
 
 /** Days in a month (`month` 1–12): 29 in a leap February. */

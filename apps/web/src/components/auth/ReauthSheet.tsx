@@ -20,7 +20,9 @@ import { useReauthentication } from './use-reauthentication'
  *
  * The action then runs on its own button press: Safari only lets a passkey be
  * created from a user gesture, which the re-authentication round trip uses
- * up, and a destructive action stays an explicit choice.
+ * up, and a destructive action stays an explicit choice. Without
+ * `continueLabel` it runs as soon as the identity is confirmed (opening the
+ * vault, #789: nothing to confirm twice).
  */
 export function ReauthSheet({
   open,
@@ -31,18 +33,29 @@ export function ReauthSheet({
   continueDescription,
   continueVariant = 'primary',
   onContinue,
+  title = 'Confirmez votre identité',
+  description,
+  passwordOnly = false,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   email: string
   /** Completes "Pour …, reconnectez-vous", e.g. "ajouter une passkey". */
   purpose: string
-  /** The second step's button, e.g. "Ajouter la passkey". */
-  continueLabel: string
+  /** The second step's button, e.g. "Ajouter la passkey"; none: no step. */
+  continueLabel?: string
   /** Shown once the identity is confirmed. */
-  continueDescription: string
+  continueDescription?: string
   continueVariant?: 'primary' | 'danger'
   onContinue: () => void
+  title?: string
+  /** Replaces « Pour …, reconnectez-vous : … ». */
+  description?: string
+  /**
+   * The password only: a session whose data key is locked (#789) gets it
+   * back from the password, not from a passkey that has no PRF wrapper.
+   */
+  passwordOnly?: boolean
 }) {
   const id = useId()
   const {
@@ -64,13 +77,18 @@ export function ReauthSheet({
     if (open) reset()
   }, [open])
 
+  const runsAtOnce = continueLabel === undefined
+  useEffect(() => {
+    if (open && confirmed && runsAtOnce) onContinue()
+  }, [open, confirmed, runsAtOnce])
+
   if (challenge && !confirmed) {
     return (
       <PasskeySheet
         open={open}
         onOpenChange={onOpenChange}
-        title="Confirmez votre identité"
-        description="Le code, puis l’action."
+        title={title}
+        description={runsAtOnce ? 'Le code reçu.' : 'Le code, puis l’action.'}
       >
         <SecondFactorStep
           challenge={challenge}
@@ -81,13 +99,13 @@ export function ReauthSheet({
     )
   }
 
-  if (confirmed) {
+  if (confirmed && !runsAtOnce) {
     return (
       <PasskeySheet
         open={open}
         onOpenChange={onOpenChange}
         title="Identité confirmée"
-        description={continueDescription}
+        description={continueDescription ?? ''}
       >
         <Button
           type="button"
@@ -105,10 +123,13 @@ export function ReauthSheet({
     <PasskeySheet
       open={open}
       onOpenChange={onOpenChange}
-      title="Confirmez votre identité"
-      description={`Pour ${purpose}, reconnectez-vous : la dernière connexion date de plus de 5 minutes.`}
+      title={title}
+      description={
+        description ??
+        `Pour ${purpose}, reconnectez-vous : la dernière connexion date de plus de 5 minutes.`
+      }
     >
-      {canUsePasskey && (
+      {canUsePasskey && !passwordOnly && (
         <Button
           type="button"
           variant="secondary"

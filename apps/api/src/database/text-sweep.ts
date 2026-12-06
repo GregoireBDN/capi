@@ -22,6 +22,7 @@ import {
   userTextIndex,
   USER_TEXT_PREFIX,
 } from '#/common/encryption/user-text'
+import { SEALED_TEXT_PREFIX } from '#/common/encryption/sealed-text'
 import type { DatabaseService } from '#/database/database.service'
 import {
   encryptedColumnName,
@@ -53,6 +54,9 @@ export async function loadTextKeys(
   const [row] = await db
     .select({
       encryptedAt: userKeysTable.textEncryptedAt,
+      sealedAt: userKeysTable.sealedTextAt,
+      publicKey: userKeysTable.publicKey,
+      wrappedPrivateKey: userKeysTable.wrappedPrivateKey,
       stored: refreshTokensTable.sessionKey,
     })
     .from(userKeysTable)
@@ -78,6 +82,25 @@ export async function loadTextKeys(
     userId,
     textKey: dataKey ? textKeyOf(dataKey) : null,
     encrypted: !!row?.encryptedAt,
+    publicKey: row?.publicKey ?? null,
+    privateKey:
+      dataKey && row
+        ? openPrivateKey(userId, row.wrappedPrivateKey, dataKey)
+        : null,
+    sealedAt: row?.sealedAt ?? null,
+  }
+}
+
+function openPrivateKey(
+  userId: string,
+  wrapped: string,
+  dataKey: Buffer,
+): Buffer | null {
+  try {
+    return unwrap(dataKey, wrapped, userId, 'private-key')
+  } catch (error) {
+    if (!(error instanceof UnwrapError)) throw error
+    return null
   }
 }
 
@@ -105,6 +128,11 @@ function openSession(
 /** Whether this request should move its user's text now. */
 export function textSweepDue(keys: TextKeys): boolean {
   return !!keys.textKey && !keys.encrypted && userTextEncryptionOn()
+}
+
+/** Whether this request should make what jobs sealed `ut:v1:` now (#749). */
+export function resealDue(keys: TextKeys): boolean {
+  return !!keys.textKey && keys.encrypted && !!keys.sealedAt
 }
 
 const BATCH = 500
@@ -159,14 +187,18 @@ async function sweepColumn(
   tx: Db,
   keys: TextKeys,
   entry: UserTextColumn,
+  sealedOnly = false,
 ): Promise<number> {
   const column = sql.identifier(entry.column)
   const table = sql.identifier(entry.table)
   const aad = encryptedColumnName(entry.table, entry.column)
+  // Every value not under the key yet, or only what jobs sealed (#749).
+  const which = sealedOnly
+    ? sql`left(${column}, ${SEALED_TEXT_PREFIX.length}) = ${SEALED_TEXT_PREFIX}`
+    : sql`left(${column}, ${USER_TEXT_PREFIX.length}) <> ${USER_TEXT_PREFIX}`
   const rows = await tx.execute<{ id: string; value: string }>(sql`
     select id, ${column} as value from ${table}
-     where user_id = app_user_id() and ${column} is not null
-       and left(${column}, ${USER_TEXT_PREFIX.length}) <> ${USER_TEXT_PREFIX}`)
+     where user_id = app_user_id() and ${column} is not null and ${which}`)
   const options = { serverKey: entry.serverKey }
   const updates = rows.map((row) => {
     const clear = readText(aad, row.value, options, keys)
@@ -198,6 +230,48 @@ async function sweepColumn(
        where ${table}.id = v.id and ${table}.${column} = v.old`)
   }
   return updates.length
+}
+
+/**
+ * Makes every text a job sealed for the request's user (`us:v1:`, #749)
+ * `ut:v1:` under their key, then clears `user_keys.sealed_text_at` unless a
+ * job sealed again meanwhile. Same savepoint, lock and failure rules as
+ * {@link sweepUserText}; a value that no longer opens (keys made anew) is
+ * kept as « Illisible ». Logs counts only.
+ */
+export async function resealUserText(db: Db, keys: TextKeys): Promise<boolean> {
+  if (!keys.textKey || !keys.sealedAt) return false
+  const sealedAt = keys.sealedAt
+  try {
+    const done = await db.transaction(async (tx) => {
+      const [lock] = await tx.execute<{ locked: boolean }>(
+        sql`select pg_try_advisory_xact_lock(hashtext(${`capi user text ${keys.userId}`})) as locked`,
+      )
+      if (!lock?.locked) return false
+      let moved = 0
+      for (const entry of USER_TEXT_COLUMNS) {
+        moved += await sweepColumn(tx, keys, entry, true)
+      }
+      await tx
+        .update(userKeysTable)
+        .set({ sealedTextAt: null })
+        .where(
+          and(
+            eq(userKeysTable.userId, keys.userId),
+            eq(userKeysTable.sealedTextAt, sealedAt),
+          ),
+        )
+      logger.log(`Sealed text moved under the user's key: ${moved} values`)
+      return true
+    })
+    if (done) keys.sealedAt = null
+    return done
+  } catch (error) {
+    logger.warn(
+      `Sealed text sweep failed: ${error instanceof Error ? error.name : 'error'}`,
+    )
+    return false
+  }
 }
 
 /** Bank rows (not noted by hand) whose dedupe hash is not keyed yet. */

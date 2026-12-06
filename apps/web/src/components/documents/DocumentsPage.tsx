@@ -1,11 +1,9 @@
 import { Button, cn, EmptyState, Spinner } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
   FileUpIcon,
-  KeyRoundIcon,
   LockIcon,
   LockOpenIcon,
   PlusIcon,
@@ -16,10 +14,11 @@ import { toast } from 'sonner'
 import type { DocumentDto, VaultStatusDto } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell/PageHeader'
 import { ReauthSheet } from '#/components/auth/ReauthSheet'
+import { dataKeyKeys, dataKeyQuery } from '#/components/data-key/queries'
+import { passkeysSupported, protectDataWithPasskey } from '#/lib/passkeys'
 import { accountsQuery } from '#/lib/queries'
 import { needsReauth } from '#/lib/reauth'
 import { ROW_BUTTON, ROW_LIST } from '#/lib/row-list'
-import { ROUTES } from '#/lib/routes'
 import type { DocumentGroup } from './document-groups'
 import {
   documentYears,
@@ -135,7 +134,12 @@ function DocumentRow({
   )
 }
 
-/** The vault closed: a lock, « Ouvrir » (after a fresh sign-in). */
+/**
+ * The vault closed: a lock and « Ouvrir », nothing else to understand. A
+ * sign-in too old asks Face ID or the password; a session that does not
+ * hold the data key (#789: signed in with a passkey that cannot open it)
+ * asks the password here, never a detour through Réglages › Sécurité.
+ */
 function VaultClosed({
   status,
   email,
@@ -144,40 +148,26 @@ function VaultClosed({
   email: string
 }) {
   const queryClient = useQueryClient()
-  const [reauthOpen, setReauthOpen] = useState(false)
-  const [keyLocked, setKeyLocked] = useState(false)
+  const [ask, setAsk] = useState<'reauth' | 'password' | null>(null)
   const unlock = useMutation({
     mutationFn: unlockVault,
     onSuccess: async () => {
+      setAsk(null)
+      await queryClient.invalidateQueries({ queryKey: dataKeyKeys.all })
       await afterVaultChanged(queryClient)
     },
     onError: (error) => {
-      if (needsReauth(error)) setReauthOpen(true)
-      else if (
-        vaultLockedReason(error) === 'key' ||
-        vaultLockedReason(error) === 'no-key'
-      )
-        setKeyLocked(true)
+      const reason = vaultLockedReason(error)
+      if (reason === 'key' || reason === 'no-key') {
+        // Still locked right after the password: say so, never loop.
+        if (ask === 'password') {
+          setAsk(null)
+          toast.error('Le coffre ne s’est pas ouvert. Réessayez.')
+        } else setAsk('password')
+      } else if (needsReauth(error)) setAsk('reauth')
       else toast.error(documentErrorMessage(error))
     },
   })
-
-  if (keyLocked || !status.keyUnlocked) {
-    return (
-      <EmptyState
-        variant="page"
-        icon={<KeyRoundIcon />}
-        tone="var(--chart-4)"
-        title="Clé verrouillée"
-        description="Ouvrez d’abord vos données avec votre mot de passe."
-        actions={
-          <Button asChild>
-            <Link to={ROUTES.settingsSecurity}>Ouvrir mes données</Link>
-          </Button>
-        }
-      />
-    )
-  }
 
   return (
     <>
@@ -195,25 +185,80 @@ function VaultClosed({
           <Button
             iconStart={unlock.isPending ? <Spinner /> : <ScanFaceIcon />}
             disabled={unlock.isPending}
-            onClick={() => unlock.mutate()}
+            onClick={() =>
+              status.keyUnlocked ? unlock.mutate() : setAsk('password')
+            }
           >
             Ouvrir
           </Button>
         }
       />
       <ReauthSheet
-        open={reauthOpen}
-        onOpenChange={setReauthOpen}
+        open={ask !== null}
+        onOpenChange={(next) => {
+          if (!next) setAsk(null)
+        }}
         email={email}
         purpose="ouvrir le coffre"
-        continueLabel="Ouvrir le coffre"
-        continueDescription="Dernière étape : le coffre s’ouvre 5 minutes."
-        onContinue={() => {
-          setReauthOpen(false)
-          unlock.mutate()
-        }}
+        title="Ouvrir le coffre"
+        description={
+          ask === 'password'
+            ? 'Votre mot de passe, une fois sur cet appareil.'
+            : 'Face ID ou mot de passe.'
+        }
+        passwordOnly={ask === 'password'}
+        onContinue={() => unlock.mutate()}
       />
     </>
+  )
+}
+
+/**
+ * Opened with the password because this device's passkey could not open
+ * the data key: one tap lets Face ID do it next time (#789). Hidden once
+ * every passkey can, or when this browser cannot.
+ */
+function FaceIdNextTime() {
+  const queryClient = useQueryClient()
+  const keys = useQuery(dataKeyQuery)
+  const [supported, setSupported] = useState(false)
+  const [pending, setPending] = useState(false)
+  useEffect(() => setSupported(passkeysSupported()), [])
+  const data = keys.data
+  if (
+    !supported ||
+    !data?.unlocked ||
+    data.passkeysTotal <= data.passkeysProtected
+  )
+    return null
+
+  async function protect() {
+    setPending(true)
+    const result = await protectDataWithPasskey()
+    setPending(false)
+    if (result.status === 'ok') {
+      toast.success('Face ID ouvrira le coffre')
+    } else if (result.status === 'unsupported') {
+      toast.error('Cet appareil ne le permet pas.')
+      setSupported(false)
+      return
+    } else if (result.status === 'error') {
+      toast.error(result.message)
+    }
+    await queryClient.invalidateQueries({ queryKey: dataKeyKeys.all })
+  }
+
+  return (
+    <Button
+      outline
+      size="sm"
+      className="w-full"
+      loading={pending}
+      iconStart={<ScanFaceIcon />}
+      onClick={() => void protect()}
+    >
+      Face ID la prochaine fois
+    </Button>
   )
 }
 
@@ -295,6 +340,8 @@ function VaultOpen({ status }: { status: VaultStatusDto }) {
           }}
         />
       </div>
+
+      <FaceIdNextTime />
 
       {documents.isPending && (
         <div className="flex justify-center py-10">

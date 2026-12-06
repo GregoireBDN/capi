@@ -9,10 +9,11 @@ import {
   findHeader,
   type HeaderMatch,
   kindOf,
+  looksLikeKey,
   parseTicker,
   parseUtcTimestamp,
   readRecords,
-  requiredWidth,
+  widthIssue,
 } from './common'
 
 /**
@@ -88,8 +89,9 @@ export function parseBinanceCsv(text: string): CryptoParseResult {
   for (const record of records.slice(header.index + 1)) {
     const { lineNumber, fields } = record
     const issue = (message: string) => issues.push({ lineNumber, message })
-    if (fields.length < requiredWidth(header)) {
-      issue('Ligne incomplète')
+    const width = widthIssue(fields, header)
+    if (width) {
+      issue(width)
       continue
     }
     const occurredAt = parseUtcTimestamp(cell(fields, header.columns, 'time'))
@@ -98,6 +100,10 @@ export function parseBinanceCsv(text: string): CryptoParseResult {
       continue
     }
     const operation = cleanOperation(cell(fields, header.columns, 'operation'))
+    if (looksLikeKey(operation)) {
+      issue('Ligne illisible')
+      continue
+    }
     if (operation === '') {
       issue('Opération manquante')
       continue
@@ -113,6 +119,10 @@ export function parseBinanceCsv(text: string): CryptoParseResult {
       continue
     }
     const wallet = cleanWallet(cell(fields, header.columns, 'account'))
+    if (looksLikeKey(wallet)) {
+      issue('Ligne illisible')
+      continue
+    }
     movements.push({
       lineNumber,
       occurredAt,

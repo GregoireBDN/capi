@@ -25,6 +25,19 @@ export function cleanText(text: string, max: number): string {
   return text.replace(/\s+/g, ' ').trim().slice(0, max)
 }
 
+/**
+ * A run of 20 letters or digits: the shape of a key, an address or a
+ * transaction hash (an xpub is 111 characters, an address 26 or more, a hash
+ * 64), never of an operation type or a wallet name. A damaged line can be
+ * read shifted even with the header's field count (a field lost here, one
+ * gained there): such a cell is never kept as a name (#860).
+ */
+const KEY_SHAPED = /[A-Za-z0-9]{20}/
+
+export function looksLikeKey(text: string): boolean {
+  return KEY_SHAPED.test(text)
+}
+
 export const cleanOperation = (text: string) =>
   cleanText(text, MAX_OPERATION_LENGTH)
 export const cleanWallet = (text: string) => cleanText(text, MAX_WALLET_LENGTH)
@@ -35,6 +48,8 @@ export interface HeaderMatch {
   index: number
   /** Column position by key. */
   columns: Map<string, number>
+  /** Fields of the header row, trailing empty ones left out. */
+  width: number
 }
 
 /**
@@ -56,15 +71,33 @@ export function findHeader(
       if (position >= 0) columns.set(name, position)
     }
     if (required.every((name) => columns.has(name))) {
-      return { index, columns }
+      return { index, columns, width: filledWidth(records[index].fields) }
     }
   }
   return null
 }
 
-/** Fields a data row needs to reach every matched column. */
-export function requiredWidth(header: HeaderMatch): number {
-  return Math.max(...header.columns.values()) + 1
+/** Number of fields up to the last non-empty one. */
+function filledWidth(fields: string[]): number {
+  let width = fields.length
+  while (width > 0 && fields[width - 1].trim() === '') width--
+  return width
+}
+
+/**
+ * Why a data row cannot be read against its header, or null when it can
+ * (#860). A row must have the header's field count: one field short or long
+ * would be read shifted, and could keep a column that is never read (an
+ * xpub, a raw transaction hash, an address) as a name. Trailing empty
+ * fields past the header's are tolerated.
+ */
+export function widthIssue(
+  fields: string[],
+  header: HeaderMatch,
+): string | null {
+  if (fields.length < header.width) return 'Ligne incomplète'
+  if (filledWidth(fields) > header.width) return 'Colonnes en trop'
+  return null
 }
 
 export function readRecords(text: string): {

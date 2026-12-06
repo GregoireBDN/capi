@@ -27,9 +27,13 @@ import {
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
-import { Throttle } from '@nestjs/throttler'
+import { SkipThrottle, Throttle } from '@nestjs/throttler'
 import type { FastifyReply, FastifyRequest } from 'fastify'
-import { THROTTLE_LIMITS, THROTTLE_TTL } from '#/throttle.config'
+import {
+  SESSION_USER_THROTTLER,
+  THROTTLE_LIMITS,
+  THROTTLE_TTL,
+} from '#/throttle.config'
 import { TokenAccess } from '#/auth/access-tokens/token-access.decorator'
 import { AuthService, SignInWaitException } from '#/auth/auth.service'
 import { demoSignInAllowed } from '#/auth/demo-sign-in'
@@ -48,6 +52,7 @@ import {
 import { AllowUnverifiedEmail } from '#/auth/decorators/allow-unverified-email.decorator'
 import { ProofOfWorkService } from '#/auth/proof-of-work/proof-of-work.service'
 import { SignInFailures } from '#/auth/proof-of-work/sign-in-failures'
+import { addressBucket } from '#/common/http/address-bucket'
 import { FreshAuthGuard } from '#/auth/guards/fresh-auth.guard'
 import { JwtGuard } from '#/auth/guards/jwt.guard'
 import { UserKeysService } from '#/auth/keys/user-keys.service'
@@ -91,6 +96,9 @@ export class AuthController {
   ) {}
 
   @Get('me')
+  // Asked by every page (the SSR guard, then the browser): one lookup by
+  // primary key, left to the per-address bucket only (#824).
+  @SkipThrottle({ [SESSION_USER_THROTTLER.name]: true })
   @UseGuards(JwtGuard)
   @AllowUnverifiedEmail()
   @ApiCookieAuth('token')
@@ -173,7 +181,7 @@ export class AuthController {
     const edge = requestEdge(req)
     // A proof sent anyway (the web always sends one) is spent only when
     // asked for: a valid one stays usable for its next form (#567).
-    if (this.signInFailures.proofRequired(req.ip, dto.email))
+    if (this.signInFailures.proofRequired(addressBucket(req.ip), dto.email))
       this.proofOfWork.require(dto.proof)
     let user
     try {
@@ -183,7 +191,7 @@ export class AuthController {
         void reply.header('Retry-After', String(error.retryAfterSeconds))
       }
       if (error instanceof UnauthorizedException)
-        this.signInFailures.record(req.ip, dto.email)
+        this.signInFailures.record(addressBucket(req.ip), dto.email)
       throw error
     }
     // Before the second step: no code is sent to an admin on the public
@@ -349,23 +357,34 @@ export class AuthController {
     description:
       'Recent authentication required, or called with an access token.',
   })
-  @ApiTooManyRequestsResponse()
+  @ApiTooManyRequestsResponse({
+    description:
+      'Too many attempts from this IP, or too many wrong passwords for this account (the sign-in lockout, #827): try again after `Retry-After` seconds.',
+  })
   async changePassword(
     @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
     @Body() dto: ChangePasswordDto,
   ) {
     const { sub } = (req as FastifyRequest & { user: { sub: string } }).user
     const refreshToken = readRefreshCookie(req)
-    await this.authService.changePassword(
-      sub,
-      dto,
-      refreshToken,
-      (await this.keys?.sessionDataKey(
+    try {
+      await this.authService.changePassword(
         sub,
+        dto,
         refreshToken,
-        readKeyCookie(req),
-      )) ?? null,
-    )
+        (await this.keys?.sessionDataKey(
+          sub,
+          refreshToken,
+          readKeyCookie(req),
+        )) ?? null,
+      )
+    } catch (error) {
+      // The current password is under the sign-in lockout (#827).
+      if (error instanceof SignInWaitException)
+        void reply.header('Retry-After', String(error.retryAfterSeconds))
+      throw error
+    }
     return { success: true }
   }
 
