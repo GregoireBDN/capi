@@ -20,7 +20,6 @@ import {
   isTransactionalAccount,
 } from '#/accounts/accounts.service'
 import { dataUntilByAccount } from '#/coverage/coverage'
-import { currentMonth, monthEnd, shiftMonth } from '#/dashboard/calendar'
 import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
 import {
@@ -36,7 +35,6 @@ import {
 import { parseQuantity, formatQuantity } from '#/imports/crypto/quantity'
 import { MANUAL_MATCH_TOLERANCE_DAYS } from '#/imports/reconcile/manual-match'
 import { OwedService } from '#/owed/owed.service'
-import { addDays, todayInParis } from '#/recurring/dates'
 import { TransactionsService } from '#/transactions/transactions.service'
 import { balanceChainGaps, type ChainRow } from './balance-chain'
 import type {
@@ -45,6 +43,13 @@ import type {
   IntegrityDto,
   IntegrityFindingDto,
 } from './dto/integrity.dto'
+import {
+  addDays,
+  monthEnd,
+  parisMonth,
+  parisToday,
+  shiftMonth,
+} from '#/common/calendar'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -118,7 +123,7 @@ export class IntegrityService {
       executor = this.db,
     }: { now?: Date; executor?: Executor } = {},
   ): Promise<IntegrityDto> {
-    const shown = month ?? currentMonth(now)
+    const shown = month ?? parisMonth(now)
     const runs: Record<IntegrityCheck, () => Promise<Finding[]>> = {
       balances: () => this.balances(shown, now, executor),
       crypto: () => this.crypto(executor),
@@ -180,7 +185,9 @@ export class IntegrityService {
     now: Date,
     executor: Executor,
   ): Promise<Finding[]> {
-    const banks = (await this.accounts.list({}, executor)).filter(isImportedAccount)
+    const banks = (await this.accounts.list({}, executor)).filter(
+      isImportedAccount,
+    )
     if (banks.length === 0) return []
     const ids = banks.map((account) => account.id)
     const names = new Map(banks.map((account) => [account.id, account.name]))
@@ -363,7 +370,7 @@ export class IntegrityService {
           code: 'holding_differs_from_read',
           accountId: account.id,
           accountName: account.name,
-          date: todayInParis(account.observedAt!),
+          date: parisToday(account.observedAt!),
           asset: asset.symbol,
           quantity: formatQuantity(asset.held),
           readQuantity: formatQuantity(asset.read),

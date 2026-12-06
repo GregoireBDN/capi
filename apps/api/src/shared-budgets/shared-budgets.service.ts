@@ -18,9 +18,7 @@ import {
   sql,
 } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
-import { currentParisMonth, firstDay, shiftMonth } from '#/budgets/months'
 import { resolvePeriod } from '#/coverage/coverage'
-import { monthEnd } from '#/dashboard/calendar'
 import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
 import {
@@ -59,6 +57,7 @@ import {
   SHARED_LABEL_MAX,
   type SelectSharedBudget,
 } from './shared-budgets.schema'
+import { monthEnd, monthStart, parisMonth, shiftMonth } from '#/common/calendar'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -275,7 +274,7 @@ export class SharedBudgetsService {
       await tx.insert(sharedBudgetTargetsTable).values({
         budgetId: dto.budgetId,
         lineId: line.id,
-        effectiveFrom: firstDay(dto.month),
+        effectiveFrom: monthStart(dto.month),
         monthlyTargetCents: dto.targetCents,
       })
     })
@@ -369,7 +368,7 @@ export class SharedBudgetsService {
           ),
         )
       const months = new Set([
-        currentParisMonth(),
+        parisMonth(),
         ...written.map((w) => w.month.slice(0, 7)),
       ])
       for (const month of months) await this.sync(tx, side, month)
@@ -388,7 +387,7 @@ export class SharedBudgetsService {
   ): Promise<SharedBudgetMonthDto> {
     return this.db.transaction(async (tx) => {
       const side = await this.side(tx, budgetId)
-      const month = requested ?? currentParisMonth()
+      const month = requested ?? parisMonth()
       await this.sync(tx, side, month)
       return this.read(tx, side, month)
     })
@@ -433,7 +432,7 @@ export class SharedBudgetsService {
             and(
               eq(sharedBudgetSpendingTable.lineId, lineId),
               eq(sharedBudgetMonthsTable.memberUserId, side.partner),
-              eq(sharedBudgetMonthsTable.month, firstDay(month)),
+              eq(sharedBudgetMonthsTable.month, monthStart(month)),
             ),
           )
           .orderBy(desc(sharedBudgetSpendingTable.bookedOn))
@@ -516,7 +515,7 @@ export class SharedBudgetsService {
    */
   private async sync(executor: Executor, side: Side, month: string) {
     if (side.state === 'invited') return
-    if (month > currentParisMonth()) return
+    if (month > parisMonth()) return
     const mapped = await executor
       .select({
         categoryId: sharedBudgetCategoriesTable.categoryId,
@@ -551,8 +550,8 @@ export class SharedBudgetsService {
                   t.categoryId,
                   mapped.map((m) => m.categoryId),
                 ),
-                gte(t.bookingDate, firstDay(month)),
-                lt(t.bookingDate, firstDay(shiftMonth(month, 1))),
+                gte(t.bookingDate, monthStart(month)),
+                lt(t.bookingDate, monthStart(shiftMonth(month, 1))),
               ),
             )
     const byCategory = new Map(mapped.map((m) => [m.categoryId, m]))
@@ -596,14 +595,14 @@ export class SharedBudgetsService {
         and(
           eq(sharedBudgetMonthsTable.budgetId, side.budget.id),
           eq(sharedBudgetMonthsTable.memberUserId, side.me),
-          eq(sharedBudgetMonthsTable.month, firstDay(month)),
+          eq(sharedBudgetMonthsTable.month, monthStart(month)),
         ),
       )
     const [row] = await executor
       .insert(sharedBudgetMonthsTable)
       .values({
         budgetId: side.budget.id,
-        month: firstDay(month),
+        month: monthStart(month),
         status: period.status,
         dataUntil: period.status === 'partial' ? period.dataUntil : null,
       })
@@ -631,7 +630,7 @@ export class SharedBudgetsService {
     month: string,
   ): Promise<SharedBudgetMonthDto> {
     const budgetId = side.budget.id
-    const start = firstDay(month)
+    const start = monthStart(month)
     const [lines, targets, months, spending, mapped] = await Promise.all([
       executor
         .select()
@@ -897,7 +896,7 @@ async function setTarget(
     .values({
       budgetId: line.budgetId,
       lineId: line.id,
-      effectiveFrom: firstDay(month),
+      effectiveFrom: monthStart(month),
       monthlyTargetCents: targetCents,
     })
     .onConflictDoUpdate({
@@ -928,8 +927,8 @@ async function ownOperations(
       and(
         eq(t.kind, 'expense'),
         inArray(t.categoryId, categoryIds),
-        gte(t.bookingDate, firstDay(month)),
-        lt(t.bookingDate, firstDay(shiftMonth(month, 1))),
+        gte(t.bookingDate, monthStart(month)),
+        lt(t.bookingDate, monthStart(shiftMonth(month, 1))),
       ),
     )
     .orderBy(desc(t.bookingDate))

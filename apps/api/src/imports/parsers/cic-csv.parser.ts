@@ -6,6 +6,7 @@ import {
   type ParsedRow,
 } from './parsed-row'
 import { decodeWindows1252 } from './windows-1252'
+import { daysInMonth } from '#/common/calendar'
 
 /**
  * Thrown when the input is not a CIC CSV export at all (empty file, missing
@@ -152,14 +153,6 @@ export function parseFrenchDate(s: string): string {
   }
   if (day > daysInMonth(year, month)) throw new Error('Invalid date')
   return `${match[3]}-${pad2(month)}-${pad2(day)}`
-}
-
-function daysInMonth(year: number, month: number): number {
-  if (month === 2) {
-    const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0
-    return leap ? 29 : 28
-  }
-  return [4, 6, 9, 11].includes(month) ? 30 : 31
 }
 
 function pad2(n: number): string {

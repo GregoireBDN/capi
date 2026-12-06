@@ -2,7 +2,6 @@ import { Injectable, Logger } from '@nestjs/common'
 import { amount, text, toCsv, type CsvCell } from '#/common/csv'
 import { sql } from 'drizzle-orm'
 import { DatabaseService } from '#/database/database.service'
-import { parisToday } from '#/investments/days'
 import { decryptField } from '#/common/encryption/field-encryption'
 import {
   ENCRYPTED_COLUMNS,
@@ -10,6 +9,7 @@ import {
 } from '#/database/schema/encrypted'
 import { extraFiles, NOT_EXPORTED } from './account-and-shared'
 import { zip, type ZipEntry } from './zip'
+import { parisToday } from '#/common/calendar'
 
 export { NOT_EXPORTED }
 

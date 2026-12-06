@@ -21,8 +21,8 @@ import {
   withBalances,
 } from '#/imports/testing/cic-csv-fixture'
 import { bankRows } from '#/transactions/testing/bank-rows'
-import { addMonths } from './dates'
 import { RecurringService } from './recurring.service'
+import { addMonths } from '#/common/calendar'
 
 /**
  * Expected charges (#661) against the migrated test database: created on

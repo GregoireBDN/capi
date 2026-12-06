@@ -55,6 +55,30 @@ export function divideHalfEven(numerator: bigint, denominator: bigint): bigint {
   return quotient
 }
 
+/**
+ * `numerator / denominator` rounded to the nearest integer, ties to the even
+ * one (banker's rounding), for plain `number` cents. Safe integers only,
+ * `denominator` > 0; a negative numerator rounds like its opposite.
+ */
+export function divideIntHalfEven(
+  numerator: number,
+  denominator: number,
+): number {
+  if (!Number.isSafeInteger(numerator) || !Number.isSafeInteger(denominator)) {
+    throw new RangeError('Integers only')
+  }
+  if (denominator <= 0) throw new RangeError('Out of range')
+  const sign = numerator < 0 ? -1 : 1
+  const n = Math.abs(numerator)
+  const quotient = Math.floor(n / denominator)
+  const twice = 2 * (n - quotient * denominator)
+  const rounded =
+    twice > denominator || (twice === denominator && quotient % 2 === 1)
+      ? quotient + 1
+      : quotient
+  return sign * rounded || 0
+}
+
 /** The same value with exactly `scale` decimals, rounded half to even. */
 export function rescale(value: Decimal, scale: number): Decimal {
   if (scale >= value.scale) {

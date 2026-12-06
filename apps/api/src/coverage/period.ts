@@ -1,3 +1,4 @@
+import { monthEnd, shiftMonth } from '#/common/calendar'
 /**
  * How far a month's figures go, and what they can fairly be compared with.
  *
@@ -19,8 +20,6 @@
  * Days are `YYYY-MM-DD` and months `YYYY-MM` strings, never shifted through a
  * time zone.
  */
-
-import { monthEnd, shiftMonth } from '#/dashboard/calendar'
 
 export const PERIOD_STATUSES = ['complete', 'partial', 'empty'] as const
 export type PeriodStatus = (typeof PERIOD_STATUSES)[number]

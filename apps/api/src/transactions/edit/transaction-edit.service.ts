@@ -4,12 +4,12 @@ import { DatabaseService } from '#/database/database.service'
 import { EnvelopesService } from '#/envelopes/envelopes.service'
 import type { ShareInputDto } from '#/owed/dto/owed.dto'
 import { OwedService } from '#/owed/owed.service'
-import { todayInParis } from '#/recurring/dates'
 import { RecurringService } from '#/recurring/recurring.service'
 import type { TransactionDto } from '../dto/transaction.dto'
 import { ManualTransactionsService } from '../manual-transactions.service'
 import { TransactionsService } from '../transactions.service'
 import type { SaveTransactionEditDto } from './transaction-edit.dto'
+import { parisToday } from '#/common/calendar'
 
 /** The services an edit goes through, every one on the same transaction. */
 interface Scoped {
@@ -71,7 +71,7 @@ export class TransactionEditService {
     dto: SaveTransactionEditDto,
     now: Date,
   ): Promise<boolean> {
-    const today = todayInParis(now)
+    const today = parisToday(now)
     const current = await transactions.findOne(id)
     let applied = false
 

@@ -8,7 +8,6 @@ import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { AccountsService } from '#/accounts/accounts.service'
 import * as schema from '#/database/schema'
-import { addDays } from '#/imports/dedupe/calendar-date'
 import { CryptoPricesService } from '../crypto-prices.service'
 import { CryptoService } from '../crypto.service'
 import {
@@ -19,6 +18,7 @@ import {
 import { WalletSyncService } from '../wallet-sync/wallet-sync.service'
 import { CryptoDailyCloseService } from './crypto-daily-close.service'
 import { CryptoPriceHistoryService } from './crypto-price-history.service'
+import { addDays } from '#/common/calendar'
 
 /**
  * The daily close against the dedicated test database (see

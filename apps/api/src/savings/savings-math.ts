@@ -1,16 +1,15 @@
+import { monthEnd, shiftMonth } from '#/common/calendar'
 /**
  * Pure savings arithmetic: averages over full months and the plan /
  * projection of a goal. Amounts are integer cents, days `YYYY-MM-DD` and
  * months `YYYY-MM` strings handled without any time zone (see
- * `dashboard/calendar.ts`).
+ * `common/calendar.ts`).
  *
  * Month counting convention: one monthly saving is counted at each **month
  * end** (the end of the current month included). A goal due on 31 December,
  * seen on 6 November, has 2 savings left (end of November, end of December);
  * one due on 15 December has 1 (end of November).
  */
-
-import { monthEnd, shiftMonth } from '#/dashboard/calendar'
 
 /** Income and expense totals of one calendar month. */
 export interface MonthFigures {

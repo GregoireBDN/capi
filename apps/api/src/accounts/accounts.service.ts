@@ -52,7 +52,6 @@ import {
   prepareWalletKeys,
 } from '#/crypto/wallet-keys/wallet-keys.repository'
 import { endOfDayBalance } from '#/imports/dedupe/continuity'
-import { parisToday } from '#/investments/days'
 import { takesInvestedBase } from '#/investments/performance'
 import { deletePaymentsOfShares } from '#/owed/settled'
 import type {
@@ -60,6 +59,7 @@ import type {
   CreateAccountDto,
   UpdateAccountDto,
 } from './dto/account.dto'
+import { parisToday } from '#/common/calendar'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]

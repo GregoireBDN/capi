@@ -6,8 +6,8 @@ import {
   importsTable,
   transactionsTable,
 } from '#/database/schema'
-import { parisToday } from '#/investments/days'
 import { type MonthPeriod, monthPeriod } from './period'
+import { parisToday } from '#/common/calendar'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]

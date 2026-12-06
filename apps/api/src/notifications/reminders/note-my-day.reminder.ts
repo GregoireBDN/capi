@@ -1,13 +1,13 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
 import { and, isNull, sql } from 'drizzle-orm'
 import { DatabaseService } from '#/database/database.service'
-import { APP_TIME_ZONE } from '#/recurring/dates'
 import { transactionsTable } from '#/transactions/transactions.schema'
 import type { NotificationMessage } from '../notification-kinds'
 import {
   NotificationsService,
   type ReminderContext,
 } from '../notifications.service'
+import { APP_TIME_ZONE } from '#/common/calendar'
 
 export const NOTE_MY_DAY = 'note_my_day'
 

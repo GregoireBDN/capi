@@ -1,5 +1,5 @@
 import type { AccountType } from '#/database/schema/domain-enums'
-import { daysBetween, oneYearBefore } from './days'
+import { daysBetween, oneYearBefore } from '#/common/calendar'
 
 /** One dated value of an account, as the performance needs it. */
 export interface SnapshotPoint {

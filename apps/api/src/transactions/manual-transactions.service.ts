@@ -29,7 +29,6 @@ import {
   transactionsTable,
 } from '#/database/schema'
 import type { TransactionKind } from '#/database/schema/domain-enums'
-import { parisToday } from '#/investments/days'
 import { assertNoSettledShare } from '#/owed/settled'
 import {
   type CreateManualTransactionDto,
@@ -43,6 +42,7 @@ import { assertKindOfCategory } from './category-kind'
 import { rankSuggestions, type SuggestionGroup } from './manual-suggestions'
 import type { TransactionDto } from './dto/transaction.dto'
 import { TransactionsService } from './transactions.service'
+import { parisToday } from '#/common/calendar'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]

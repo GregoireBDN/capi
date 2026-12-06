@@ -20,7 +20,6 @@ import {
   transactionsTable,
   usersTable,
 } from '#/database/schema'
-import { todayInParis } from '#/recurring/dates'
 import type {
   AcceptLinkDto,
   AskLinkDto,
@@ -30,6 +29,7 @@ import type {
   PendingClaimDto,
   SharedClaimInfoDto,
 } from './linked.dto'
+import { parisToday } from '#/common/calendar'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -638,7 +638,7 @@ export class LinkedService {
         ),
       )
     if (links.length === 0) return
-    const today = todayInParis(now)
+    const today = parisToday(now)
     for (const link of links) {
       const mine = link.fromUserId === me
       const side = {

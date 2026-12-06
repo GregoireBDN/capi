@@ -36,7 +36,6 @@ import {
 } from '#/positions/positions.repository'
 import { takesPositions } from '#/positions/positions.service'
 import { linesInvestedOn, type Statement } from '#/positions/valuation'
-import { parisToday } from './days'
 import type {
   AccountPerformanceDto,
   BulkSnapshotRowDto,
@@ -62,6 +61,7 @@ import {
   takesInvestedBase,
   withInvested,
 } from './performance'
+import { parisToday } from '#/common/calendar'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]

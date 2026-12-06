@@ -12,7 +12,7 @@
  */
 
 import { PERIOD_STATUSES, type PeriodStatus } from '#/coverage/period'
-import { monthEnd } from '#/dashboard/calendar'
+import { monthEnd } from '#/common/calendar'
 
 export { PERIOD_STATUSES }
 

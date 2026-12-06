@@ -3,7 +3,7 @@ import { Type } from 'class-transformer'
 import { IsInt, IsOptional, Matches, Max, Min } from 'class-validator'
 import { MonthPeriodDto } from '#/coverage/dto/period.dto'
 import { ACCOUNT_TYPES, type AccountType } from '#/database/schema/domain-enums'
-import { MONTH_PATTERN } from '../calendar'
+import { MONTH_PATTERN } from '#/common/calendar'
 
 export const HISTORY_MONTHS_DEFAULT = 12
 /** Ten years and the month before (« Patrimoine » over 10 years, #495). */

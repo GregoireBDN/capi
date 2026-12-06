@@ -3,17 +3,21 @@ import { and, gte, inArray, lte, sql } from 'drizzle-orm'
 import { DatabaseService } from '#/database/database.service'
 import { cryptoPriceHistoryTable, cryptoPricesTable } from '#/database/schema'
 import type { CryptoPriceSource } from '#/database/schema/domain-enums'
-import { addDays } from '#/imports/dedupe/calendar-date'
-import { daysBetween, parisToday } from '#/investments/days'
 import { PRICE_HISTORY_MAX_DAYS } from '../coingecko.provider'
 import { isContractAssetId } from '../contract-assets'
-import { fitsNumeric, formatDecimal, parseDecimal, rescale } from '#/common/decimal'
+import {
+  fitsNumeric,
+  formatDecimal,
+  parseDecimal,
+  rescale,
+} from '#/common/decimal'
 import {
   CRYPTO_PRICE_OPTIONS,
   type CryptoPriceOptions,
   PriceProviderError,
 } from '../price-provider'
 import { closingPrices } from './daily-values'
+import { addDays, daysBetween, parisToday } from '#/common/calendar'
 
 const ph = cryptoPriceHistoryTable
 const PRICE_SCALE = 12

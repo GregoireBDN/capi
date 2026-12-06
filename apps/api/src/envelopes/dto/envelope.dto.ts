@@ -17,12 +17,12 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator'
-import { MONTH_PATTERN } from '#/dashboard/calendar'
 import {
   ENVELOPE_MOVEMENT_REASONS,
   type EnvelopeMovementReason,
 } from '#/database/schema/domain-enums'
 import { CalendarDate } from '#/investments/calendar-date'
+import { MONTH_PATTERN } from '#/common/calendar'
 
 export const ENVELOPE_NAME_MAX = 100
 export const ENVELOPE_ICON_MAX = 40

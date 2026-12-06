@@ -1,11 +1,11 @@
 import type { TransactionKind } from '#/database/schema/domain-enums'
-import { toEpochDay } from '#/imports/dedupe/calendar-date'
 import {
   parseFrenchAmountToCents,
   parseFrenchDate,
 } from '#/imports/parsers/cic-csv.parser'
 import type { ParseIssue } from '#/imports/parsers/parsed-row'
 import { type CsvRecord, isBlankRecord, readCsv } from './csv'
+import { toEpochDay } from '#/common/calendar'
 
 /**
  * Parsers for the CSV export of the owner's spreadsheet history (#13): the

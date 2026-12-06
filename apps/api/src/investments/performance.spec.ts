@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { daysBetween, oneYearBefore, parisToday } from './days'
 import {
   computePerformance,
   type InvestedBase,
@@ -11,6 +10,7 @@ import {
   takesInvestedBase,
   withInvested,
 } from './performance'
+import { daysBetween, oneYearBefore, parisToday } from '#/common/calendar'
 
 const point = (
   date: string,

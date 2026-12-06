@@ -18,7 +18,6 @@ import {
   transactionLinesView,
   transactionsTable,
 } from '#/database/schema'
-import { parisToday } from '#/investments/days'
 import { RecurringService } from '#/recurring/recurring.service'
 import { MOVED_CATEGORIES, savingsAccountsHaveRows } from '#/savings/moved'
 import {
@@ -36,8 +35,13 @@ import {
   TREND_TOP_CATEGORIES,
 } from './dto/spending.dto'
 import { expectedByCategory } from './expected'
-import { firstDay, monthsBetween, shiftMonth } from './spending-months'
 import type { CategoryIcon } from '#/categories/category-icons'
+import {
+  monthStart,
+  monthsBetween,
+  parisToday,
+  shiftMonth,
+} from '#/common/calendar'
 
 type Db = PostgresJsDatabase<typeof schema>
 
@@ -509,8 +513,8 @@ export class SpendingService {
     const sign = sql.raw(kind === 'expense' ? '-' : '')
     const conditions: SQL[] = [
       eq(t.kind, kind),
-      gte(t.bookingDate, firstDay(from)),
-      lt(t.bookingDate, firstDay(shiftMonth(to, 1))),
+      gte(t.bookingDate, monthStart(from)),
+      lt(t.bookingDate, monthStart(shiftMonth(to, 1))),
     ]
     if (accountId !== undefined) conditions.push(eq(t.accountId, accountId))
     if (throughDay !== null) {
@@ -580,8 +584,8 @@ export class SpendingService {
     const conditions: SQL[] = [
       eq(t.kind, 'transfer'),
       sql`(${sql.join(moves, sql` or `)})`,
-      gte(t.bookingDate, firstDay(from)),
-      lt(t.bookingDate, firstDay(shiftMonth(to, 1))),
+      gte(t.bookingDate, monthStart(from)),
+      lt(t.bookingDate, monthStart(shiftMonth(to, 1))),
     ]
     if (accountId !== undefined) {
       conditions.push(
@@ -635,7 +639,7 @@ export class SpendingService {
         note: budgetsTable.note,
       })
       .from(budgetsTable)
-      .where(lte(budgetsTable.effectiveFrom, firstDay(month)))
+      .where(lte(budgetsTable.effectiveFrom, monthStart(month)))
     return new Map(
       [...targetsInEffect(rows, month)].map(([id, row]) => [
         id,

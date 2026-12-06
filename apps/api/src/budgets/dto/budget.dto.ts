@@ -16,7 +16,7 @@ import {
   type CategoryIcon,
 } from '#/categories/category-icons'
 import { MonthPeriodDto } from '#/coverage/dto/period.dto'
-import { MONTH_PATTERN } from '../months'
+import { MONTH_PATTERN } from '#/common/calendar'
 
 /** Highest monthly target accepted: 10 000 000 € (fits a Postgres `integer`). */
 export const BUDGET_TARGET_MAX_CENTS = 1_000_000_000

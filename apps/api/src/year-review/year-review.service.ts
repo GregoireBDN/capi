@@ -15,7 +15,6 @@ import {
   transactionsTable,
 } from '#/database/schema'
 import { EnvelopesService } from '#/envelopes/envelopes.service'
-import { parisToday } from '#/investments/days'
 import { RecurringService } from '#/recurring/recurring.service'
 import {
   YEAR_TOP_CATEGORIES,
@@ -25,6 +24,7 @@ import {
   type YearReviewDto,
 } from './dto/year-review.dto'
 import { yearEnd, yearPeriod, yearStart } from './year'
+import { parisToday } from '#/common/calendar'
 
 type Db = PostgresJsDatabase<typeof schema>
 
