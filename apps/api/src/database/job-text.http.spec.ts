@@ -1,0 +1,336 @@
+import fastifyCookie from '@fastify/cookie'
+import { ValidationPipe } from '@nestjs/common'
+import type { NestFastifyApplication } from '@nestjs/platform-fastify'
+import { Test } from '@nestjs/testing'
+import * as bcrypt from 'bcryptjs'
+import { eq, sql } from 'drizzle-orm'
+import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js'
+import postgres from 'postgres'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { AppModule } from '#/app.module'
+import { userKeysTable } from '#/auth/keys/user-keys.schema'
+import {
+  setUserTextEncryption,
+  TextLockedError,
+} from '#/common/encryption/user-text'
+import { createFastifyAdapter } from '#/config/fastify-adapter'
+import { DatabaseService } from '#/database/database.service'
+import * as schema from '#/database/schema'
+import { addMonths } from '#/common/calendar'
+import { ExpectedChargesJob } from '#/recurring/expected-charges.job'
+import { RecurringService } from '#/recurring/recurring.service'
+import { bankRows } from '#/transactions/testing/bank-rows'
+import { acceptedTerms, usersTable } from '#/user/user.schema'
+
+/**
+ * Jobs and the user's key (ADR 0011 B5, #749), through the real Nest +
+ * Fastify stack and the test database: a job writes the labels of a moved
+ * user sealed to their public key, reads none of their text (not even what
+ * it wrote), and the user's next request that holds the key reads them and
+ * makes them `ut:v1:`. Each test runs in a rolled-back transaction.
+ */
+
+vi.mock('#/config/logger', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('#/config/logger')>()
+  return { ...actual, loggerParams: { pinoHttp: { level: 'silent' } } }
+})
+
+type Db = PostgresJsDatabase<typeof schema>
+const ROLLBACK = Symbol('rollback')
+const EMAIL = 'job-owner@example.test'
+const PASSWORD = 'correct horse battery staple'
+
+// Synthetic words, searched for in the raw rows afterwards.
+const LABEL = 'PRLV SEPA STREAMFAKEZ ABONNEMENT'
+const NOTE = 'notesecretez'
+/** The subscription's name, made from the label by the detection. */
+const NAME = 'Streamfakez Abonnement'
+const SECRET = /streamfakez/i
+
+describe.skipIf(!process.env.DATABASE_URL)(
+  'Jobs and the user key (HTTP)',
+  () => {
+    let app: NestFastifyApplication
+    let client: postgres.Sql
+    let db: Db
+    let currentTx: Db | undefined
+    let passwordHash: string
+
+    beforeAll(async () => {
+      setUserTextEncryption(true)
+      client = postgres(process.env.DATABASE_URL!, { max: 1 })
+      db = drizzle(client, { schema })
+      // A real DatabaseService on the test's transaction, so that the owner
+      // scope (and its keys) runs as in the app.
+      const database = Object.create(DatabaseService.prototype) as object
+      Object.defineProperty(database, 'fixed', {
+        get() {
+          if (!currentTx) throw new Error('No test transaction is open')
+          return currentTx
+        },
+      })
+      Object.assign(database, { ping: () => Promise.resolve() })
+      const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+        .overrideProvider(DatabaseService)
+        .useValue(database)
+        .compile()
+      app = moduleRef.createNestApplication<NestFastifyApplication>(
+        createFastifyAdapter(),
+        { logger: false },
+      )
+      await app.register(fastifyCookie)
+      app.useGlobalPipes(
+        new ValidationPipe({
+          whitelist: true,
+          forbidNonWhitelisted: true,
+          transform: true,
+        }),
+      )
+      app.setGlobalPrefix('api')
+      await app.init()
+      await app.getHttpAdapter().getInstance().ready()
+      passwordHash = await bcrypt.hash(PASSWORD, 4)
+    })
+
+    afterAll(async () => {
+      setUserTextEncryption(undefined)
+      await app?.close()
+      await client?.end()
+    })
+
+    let ipCounter = 0
+    const nextIp = () => {
+      ipCounter += 1
+      return `198.51.${Math.floor(ipCounter / 250)}.${(ipCounter % 250) + 1}`
+    }
+
+    function call(
+      method: 'GET' | 'POST' | 'PATCH',
+      url: string,
+      { cookie, payload }: { cookie?: string; payload?: object } = {},
+    ) {
+      return app.inject({
+        method,
+        url,
+        remoteAddress: nextIp(),
+        headers: cookie ? { cookie } : {},
+        payload,
+      })
+    }
+
+    async function login(): Promise<Record<string, string>> {
+      const res = await call('POST', '/api/auth/login', {
+        payload: { email: EMAIL, password: PASSWORD },
+      })
+      expect(res.statusCode, res.body).toBe(200)
+      return Object.fromEntries(
+        res.cookies.filter((c) => c.value).map((c) => [c.name, c.value]),
+      )
+    }
+
+    const cookieOf = (cookies: Record<string, string>, without?: string) =>
+      Object.entries(cookies)
+        .filter(([name]) => name !== without)
+        .map(([name, value]) => `${name}=${value}`)
+        .join('; ')
+
+    interface Owner {
+      id: string
+      tx: Db
+      accountId: string
+    }
+
+    async function asOwner(fn: (owner: Owner) => Promise<void>) {
+      await db
+        .transaction(async (tx) => {
+          currentTx = tx
+          const [owner] = await tx
+            .insert(usersTable)
+            .values({
+              ...acceptedTerms(),
+              email: EMAIL,
+              name: 'Job Owner',
+              passwordHash,
+              role: 'user',
+              emailVerifiedAt: new Date(),
+            })
+            .returning({ id: usersTable.id })
+          await tx.execute(
+            sql`select set_config('app.user_id', ${owner.id}, true)`,
+          )
+          const [account] = await tx
+            .insert(schema.accountsTable)
+            .values({ name: 'Compte test', type: 'checking' })
+            .returning({ id: schema.accountsTable.id })
+          await fn({ id: owner.id, tx, accountId: account.id })
+          throw ROLLBACK
+        })
+        .catch((error: unknown) => {
+          if (error !== ROLLBACK) throw error
+        })
+        .finally(() => {
+          currentTx = undefined
+        })
+    }
+
+    /**
+     * Five monthly charges up to November 5, made a confirmed subscription
+     * that creates its charge in advance (#661), with a note.
+     */
+    async function subscription({ tx, accountId }: Owner) {
+      await tx.insert(schema.transactionsTable).values(
+        await bankRows(
+          tx,
+          Array.from({ length: 5 }, (_, i) => ({
+            accountId,
+            bookingDate: addMonths('2026-11-05', i - 4),
+            amountCents: -1_099,
+            rawLabel: LABEL,
+            kind: 'expense' as const,
+            dedupeHash: `job-spec-${i}`,
+          })),
+        ),
+      )
+      const recurring = new RecurringService({ db: tx } as never)
+      await recurring.detect('2026-11-06')
+      const [item] = await recurring.list('suggested', '2026-11-06')
+      await recurring.confirm([item.id], '2026-11-06')
+      await tx
+        .update(schema.recurringItemsTable)
+        .set({ createsExpected: true, notes: NOTE })
+        .where(eq(schema.recurringItemsTable.id, item.id))
+    }
+
+    async function expectedLabels(tx: Db) {
+      return tx.execute<{ raw_label: string; merchant: string }>(sql`
+      select raw_label, merchant from transactions
+       where expected_recurring_item_id is not null`)
+    }
+
+    async function keysOf(tx: Db, userId: string) {
+      const [row] = await tx
+        .select({
+          movedAt: userKeysTable.textEncryptedAt,
+          sealedAt: userKeysTable.sealedTextAt,
+        })
+        .from(userKeysTable)
+        .where(eq(userKeysTable.userId, userId))
+      return row
+    }
+
+    const DECEMBER_6 = new Date('2026-12-06T09:00:00Z')
+
+    it('a job writes sealed labels for a moved user; the next request reads them and moves them under the key', async () => {
+      await asOwner(async (owner) => {
+        await subscription(owner)
+        const cookies = await login()
+        const cookie = cookieOf(cookies)
+        await call('GET', '/api/transactions', { cookie })
+        expect((await keysOf(owner.tx, owner.id)).movedAt).not.toBeNull()
+
+        // The night's run, the user away.
+        const created = await app.get(ExpectedChargesJob).run(DECEMBER_6)
+        expect(created).toBe(1)
+        const [sealed] = await expectedLabels(owner.tx)
+        expect(sealed.raw_label).toMatch(/^us:v1:/)
+        expect(sealed.merchant).toMatch(/^us:v1:/)
+        expect((await keysOf(owner.tx, owner.id)).sealedAt).not.toBeNull()
+        const dump = await owner.tx.execute<{ row: string }>(
+          sql`select row_to_json(t)::text as row from transactions t`,
+        )
+        expect(dump.map((r) => r.row).join('\n')).not.toMatch(SECRET)
+
+        // The next request with the key reads them, then stores them under it.
+        const list = await call('GET', '/api/transactions', { cookie })
+        expect(list.statusCode, list.body).toBe(200)
+        const items = list.json<{ items: { rawLabel: string }[] }>().items
+        expect(items.filter((item) => item.rawLabel === LABEL)).toHaveLength(5)
+        expect(items.filter((item) => item.rawLabel === NAME)).toHaveLength(1)
+        const [moved] = await expectedLabels(owner.tx)
+        expect(moved.raw_label).toMatch(/^ut:v1:/)
+        expect(moved.merchant).toMatch(/^ut:v1:/)
+        expect((await keysOf(owner.tx, owner.id)).sealedAt).toBeNull()
+      })
+    })
+
+    it('no job can read a label, a note or what it sealed', async () => {
+      await asOwner(async (owner) => {
+        await subscription(owner)
+        const cookies = await login()
+        await call('GET', '/api/transactions', { cookie: cookieOf(cookies) })
+        await app.get(ExpectedChargesJob).run(DECEMBER_6)
+        const database = app.get(DatabaseService)
+        const asJob = <T>(fn: () => Promise<T>) =>
+          database.asOwner(owner.id, () => database.db.transaction(() => fn()))
+        // Bank rows (`ut:v1:`) and the charge it sealed (`us:v1:`).
+        for (const manual of [false, true]) {
+          await expect(
+            asJob(() =>
+              database.db
+                .select({ label: schema.transactionsTable.rawLabel })
+                .from(schema.transactionsTable)
+                .where(eq(schema.transactionsTable.manual, manual)),
+            ),
+          ).rejects.toBeInstanceOf(TextLockedError)
+        }
+        await expect(
+          asJob(() =>
+            database.db
+              .select({ notes: schema.recurringItemsTable.notes })
+              .from(schema.recurringItemsTable),
+          ),
+        ).rejects.toBeInstanceOf(TextLockedError)
+        // Nor write a note: only a label and a merchant are sealed.
+        await expect(
+          asJob(() =>
+            database.db.update(schema.recurringItemsTable).set({ notes: 'X' }),
+          ),
+        ).rejects.toBeInstanceOf(TextLockedError)
+      })
+    })
+
+    it('a job writes as before for a user not moved yet', async () => {
+      await asOwner(async (owner) => {
+        await subscription(owner)
+        expect(await app.get(ExpectedChargesJob).run(DECEMBER_6)).toBe(1)
+        const [row] = await expectedLabels(owner.tx)
+        expect(row.raw_label).toBe(NAME)
+        expect(await keysOf(owner.tx, owner.id)).toBeUndefined()
+      })
+    })
+
+    it('the database keeps a sealed text to the label and merchant of a moved user', async () => {
+      await asOwner(async (owner) => {
+        const cookies = await login()
+        await call('GET', '/api/transactions', { cookie: cookieOf(cookies) })
+        const refused = (error: unknown) =>
+          String((error as { cause?: unknown }).cause ?? error)
+        const sealed = 'us:v1:AAAA:BBBB:CCCC'
+        await expect(
+          owner.tx.transaction((sp) =>
+            sp.execute(sql`insert into envelopes (name) values (${sealed})`),
+          ),
+        ).rejects.toSatisfy((error) =>
+          /envelopes.name must be under the user's key/.test(refused(error)),
+        )
+        await expect(
+          owner.tx.transaction((sp) =>
+            sp.execute(sql`
+            insert into transactions (account_id, booking_date, amount_cents,
+              raw_label, note, kind, manual, dedupe_hash)
+            values (${owner.accountId}, '2026-12-01', -100, ${sealed},
+              ${sealed}, 'expense', true, 'manual:sealed-note')`),
+          ),
+        ).rejects.toSatisfy((error) =>
+          /transactions.note must be under the user's key/.test(refused(error)),
+        )
+        await owner.tx.execute(sql`
+        insert into transactions (account_id, booking_date, amount_cents,
+          raw_label, merchant, kind, manual, dedupe_hash)
+        values (${owner.accountId}, '2026-12-01', -100, ${sealed}, ${sealed},
+          'expense', true, 'manual:sealed-label')`)
+        expect((await keysOf(owner.tx, owner.id)).sealedAt).not.toBeNull()
+      })
+    })
+  },
+)

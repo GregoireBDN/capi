@@ -4,6 +4,8 @@ import { sql } from 'drizzle-orm'
 import { drizzle, PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
 import { env } from '#/config/env'
+import { currentTextKeys, withTextKeys } from '#/common/encryption/user-text'
+import { jobTextKeys } from './job-keys'
 import { setOwner } from './owner-scope'
 import * as schema from './schema'
 
@@ -197,20 +199,37 @@ export class DatabaseService implements OnModuleDestroy {
    * for everything `fn` awaits, so the services' own transactions become
    * savepoints and a failure anywhere rolls the whole of it back. Always a
    * new transaction from the pool, even inside another owner's.
+   *
+   * Outside a request of that user (a job, a notice to another user), `fn`
+   * holds only the user's public key (#749, `jobTextKeys`): it reads none of
+   * their labels, notes or names, and seals what it writes for them once
+   * they moved. `OwnerScopeInterceptor` passes `requestKeys`: it loads the
+   * session's own.
    */
-  async asOwner<T>(userId: string, fn: () => Promise<T>): Promise<T> {
+  async asOwner<T>(
+    userId: string,
+    fn: () => Promise<T>,
+    { requestKeys = false }: { requestKeys?: boolean } = {},
+  ): Promise<T> {
+    const keep = requestKeys || currentTextKeys()?.userId === userId
+    const withKeys = (db: Db) =>
+      keep
+        ? fn()
+        : jobTextKeys(db, userId).then((keys) => withTextKeys(keys, fn))
     if (this.fixed) {
       // Specs: a savepoint of their rolled-back transaction.
       return this.fixed.transaction(async (tx) => {
         await setOwner(tx, userId)
-        return fn()
+        return withKeys(tx as unknown as Db)
       })
     }
     return this.pool.transaction(async (tx) => {
       await setOwner(tx, userId)
       const scope = openScope(tx, null, userId)
       try {
-        const result = await scopes.run(scope, fn)
+        const result = await scopes.run(scope, () =>
+          withKeys(tx as unknown as Db),
+        )
         // A failed query whose error was caught leaves the transaction
         // aborted, and Postgres would answer COMMIT with a silent rollback:
         // this fails instead (25P02), so nothing reports a write it lost.

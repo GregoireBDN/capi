@@ -1,5 +1,13 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common'
-import { and, eq, inArray, isNull, notInArray } from 'drizzle-orm'
+import {
+  and,
+  eq,
+  getTableColumns,
+  inArray,
+  isNull,
+  notInArray,
+  sql,
+} from 'drizzle-orm'
 import { DatabaseService } from '#/database/database.service'
 import {
   accountsTable,
@@ -273,6 +281,39 @@ export class WalletSyncService {
   }
 
   /**
+   * The sync while the owner is away (#749), run by the nightly crypto
+   * close as the owner (`asOwner`), without their data key: only the open
+   * wallet accounts whose every key has the owner's « adresse au niveau 1 »
+   * copy (`sync_key`, under the server's key) and that are due. The others
+   * sync only while the owner is signed in. Returns how many were synced.
+   */
+  async syncAway(now: Date): Promise<number> {
+    if (!this.enabled) return 0
+    const rows = await this.db
+      .select({
+        accountId: k.accountId,
+        away: sql<boolean>`${k.syncKey} is not null`,
+      })
+      .from(k)
+      .innerJoin(a, eq(a.id, k.accountId))
+      .where(and(eq(a.cryptoSource, 'wallet'), isNull(a.archivedAt)))
+    const accounts = new Map<string, boolean>()
+    for (const row of rows) {
+      accounts.set(
+        row.accountId,
+        (accounts.get(row.accountId) ?? true) && row.away,
+      )
+    }
+    let synced = 0
+    for (const [accountId, away] of accounts) {
+      if (!away || !this.syncDueFor(accountId, now)) continue
+      await this.run(accountId, now, 'background')
+      synced += 1
+    }
+    return synced
+  }
+
+  /**
    * Whether `syncDue` would read this wallet account (#381): sync on, no
    * sync running, the last attempt older than the interval. Memory only.
    */
@@ -431,10 +472,7 @@ export class WalletSyncService {
     now: Date,
     mode: SyncMode,
   ): Promise<void> {
-    const keys = await this.db
-      .select()
-      .from(k)
-      .where(eq(k.accountId, accountId))
+    const keys = await this.keysOf(accountId)
     const { lines, read, failed } = await this.readChains(
       accountId,
       keys,
@@ -513,6 +551,42 @@ export class WalletSyncService {
           ? `, ${failed.size} chain(s) kept from the last sync`
           : ''),
     )
+  }
+
+  /**
+   * The account's keys, each read from its « adresse au niveau 1 » copy
+   * when the owner chose it (#749: readable without their data key), else
+   * from the key itself (under their key once they moved: a request of
+   * theirs only).
+   */
+  private async keysOf(accountId: string): Promise<SelectCryptoWalletKey[]> {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { publicKey, ...columns } = getTableColumns(k)
+    const rows = await this.db
+      .select(columns)
+      .from(k)
+      .where(eq(k.accountId, accountId))
+    const missing = rows.filter((row) => row.syncKey === null)
+    const own =
+      missing.length === 0
+        ? new Map<string, string>()
+        : new Map(
+            (
+              await this.db
+                .select({ id: k.id, publicKey: k.publicKey })
+                .from(k)
+                .where(
+                  inArray(
+                    k.id,
+                    missing.map((row) => row.id),
+                  ),
+                )
+            ).map((row) => [row.id, row.publicKey]),
+          )
+    return rows.map((row) => ({
+      ...row,
+      publicKey: row.syncKey ?? own.get(row.id)!,
+    }))
   }
 
   /**

@@ -13,6 +13,8 @@ import {
   ItemListRow,
   SegmentedControl,
   SegmentedControlItem,
+  SETTING_GROUP_CLASS,
+  SettingSwitchRow,
   Sheet,
   SheetContent,
   Skeleton,
@@ -27,6 +29,7 @@ import {
   KeyRoundIcon,
   LineChartIcon,
   LoaderCircleIcon,
+  MoonStarIcon,
   PlusIcon,
   RefreshCwIcon,
   Trash2Icon,
@@ -71,6 +74,7 @@ import {
   refreshPrices,
   removeHolding,
   removeWalletKey,
+  updateWalletKeySyncWhileAway,
   walletKeysQuery,
   walletTokensQuery,
 } from './queries'
@@ -772,7 +776,8 @@ function KeyFact({
 /**
  * One key's screen (#294, the owner's « Un écran par clé »): the key with
  * « Copier », its address type and « Changer » (an xpub), its chains, what
- * its last scan found, and « Retirer la clé » (not the last one).
+ * its last scan found, « Synchro hors connexion » (#749) and « Retirer
+ * la clé » (not the last one).
  */
 function WalletKeySheet({
   accountId,
@@ -806,6 +811,18 @@ function WalletKeySheet({
       toast.success('Clé retirée')
       setRemoving(false)
       onOpenChange(false)
+      await queryClient.invalidateQueries({
+        queryKey: cryptoKeys.walletKeys(accountId),
+      })
+    },
+    onError: (error) => toast.error(keyErrorMessage(error)),
+  })
+
+  const away = useMutation({
+    mutationFn: ({ key, on }: { key: WalletKeyDto; on: boolean }) =>
+      updateWalletKeySyncWhileAway(accountId, key.id, on),
+    onSuccess: async (updated) => {
+      setShown(updated)
       await queryClient.invalidateQueries({
         queryKey: cryptoKeys.walletKeys(accountId),
       })
@@ -885,6 +902,20 @@ function WalletKeySheet({
                   </KeyFact>
                 )}
               </dl>
+              {writable && (
+                <div className={SETTING_GROUP_CLASS}>
+                  <SettingSwitchRow
+                    icon={MoonStarIcon}
+                    label="Synchro hors connexion"
+                    checked={
+                      away.isPending
+                        ? away.variables.on
+                        : (shown ?? key).syncWhileAway
+                    }
+                    onCheckedChange={(on) => away.mutate({ key, on })}
+                  />
+                </div>
+              )}
               {writable && removable && (
                 <Button
                   className="w-full"

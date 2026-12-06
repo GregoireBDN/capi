@@ -14,6 +14,7 @@ import {
   cryptoMovementsTable,
   usersTable,
 } from '#/database/schema'
+import { WalletSyncService } from '../wallet-sync/wallet-sync.service'
 import { loadAssetMappings } from '#/imports/crypto/asset-mappings'
 import type { AssetMapping } from '#/imports/crypto/crypto-import.types'
 import type { HoldingMovement } from '#/imports/crypto/holdings'
@@ -118,6 +119,9 @@ export class CryptoDailyCloseService implements OnModuleDestroy {
     @Optional()
     @Inject(CryptoCostBasisService)
     costBasis?: CryptoCostBasisService,
+    @Optional()
+    @Inject(WalletSyncService)
+    private readonly walletSync?: Pick<WalletSyncService, 'syncAway'>,
   ) {
     this.costBasis = costBasis ?? new CryptoCostBasisService(database)
   }
@@ -198,14 +202,24 @@ export class CryptoDailyCloseService implements OnModuleDestroy {
       .orderBy(asc(usersTable.createdAt), asc(usersTable.id))
     const planned: { owner: string; plans: Plan[]; rebuilt: Set<string> }[] = []
     for (const { id: owner } of owners) {
+      // The wallets their owner lets sync while away (#749) first, so the
+      // day closes on their latest lines.
+      if (this.walletSync) {
+        await this.database
+          .asOwner(owner, () => this.walletSync!.syncAway(now))
+          .catch((error: unknown) =>
+            this.logger.warn(
+              `Wallet sync while away failed for an owner (${(error as Error).name})`,
+            ),
+          )
+      }
       try {
         const result = await this.database.asOwner(owner, () =>
           this.plan(owner, now, options),
         )
         planned.push({ owner, ...result })
       } catch (error) {
-        // One owner's failure never stops the others' (an owner whose text
-        // is under their own key cannot be read here until #749).
+        // One owner's failure never stops the others'.
         this.logger.warn(
           `Crypto daily close skipped an owner (${(error as Error).name})`,
         )

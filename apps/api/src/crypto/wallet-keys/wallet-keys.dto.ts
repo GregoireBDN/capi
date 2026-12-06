@@ -5,6 +5,7 @@ import {
   ArrayMinSize,
   ArrayUnique,
   IsArray,
+  IsBoolean,
   IsIn,
   IsOptional,
   IsString,
@@ -175,13 +176,33 @@ export class WalletKeyDto {
   @ApiProperty({ type: String, nullable: true })
   label!: string | null
 
+  @ApiProperty({
+    type: Boolean,
+    description:
+      'The owner chose « adresse au niveau 1 » (#749): a copy of the key under the server key lets the wallet sync while they are away (nightly). False: it syncs only while they are signed in.',
+  })
+  syncWhileAway!: boolean
+
   @ApiProperty({ type: String, format: 'date-time' })
   createdAt!: Date
 }
 
-/** Changes the address type of an `xpub` key. */
+/**
+ * Changes the address type of an `xpub` key, or where the key may be read
+ * to sync the wallet (#749).
+ */
 export class UpdateWalletKeyDto {
-  @ApiProperty(ADDRESS_TYPE_CHOICE_DOC)
+  @ApiPropertyOptional(ADDRESS_TYPE_CHOICE_DOC)
+  @IsOptional()
   @IsIn(WALLET_KEY_ADDRESS_TYPE_CHOICES)
-  addressType!: WalletKeyAddressTypeChoice
+  addressType?: WalletKeyAddressTypeChoice
+
+  @ApiPropertyOptional({
+    type: Boolean,
+    description:
+      'True: « adresse au niveau 1 », the wallet syncs while the owner is away. False: only while they are signed in (the key under their own key only).',
+  })
+  @IsOptional()
+  @IsBoolean()
+  syncWhileAway?: boolean
 }
