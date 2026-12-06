@@ -3,11 +3,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   BuildingIcon,
   CheckIcon,
+  ClockIcon,
   ChevronDownIcon,
+  FilePlusIcon,
   FileTextIcon,
   HeartPulseIcon,
   LandmarkIcon,
-  Link2Icon,
   LockIcon,
   PencilIcon,
   ShieldIcon,
@@ -139,6 +140,7 @@ function Body({ payslip }: { payslip: PayslipDto }) {
   const toggle = (key: string) => setOpen((now) => (now === key ? null : key))
   return (
     <>
+      <PayslipPdf payslip={payslip} detailed={c.detailed} />
       <section
         aria-label="Du brut au net payé"
         className="glass-card rounded-card @container space-y-4 p-3"
@@ -227,8 +229,6 @@ function Body({ payslip }: { payslip: PayslipDto }) {
         </section>
       )}
       <BankLink payslip={payslip} />
-      <PayslipPdf month={payslip.payMonth} />
-      {!c.detailed && <ReadDetail payslip={payslip} />}
     </>
   )
 }
@@ -473,7 +473,7 @@ function LineRow({
   )
 }
 
-/** Linked: the day it reached the bank; a row proposed: « Relier ». */
+/** On the bank: the day; a row that looks like it: confirm it; else waiting. */
 function BankLink({ payslip }: { payslip: PayslipDto }) {
   const queryClient = useQueryClient()
   const proposed = payslip.proposedTransaction
@@ -482,15 +482,16 @@ function BankLink({ payslip }: { payslip: PayslipDto }) {
       updatePayslip(payslip.id, { transactionId: proposed!.id }),
     onSuccess: async () => {
       await afterPayslipsChanged(queryClient)
-      toast.success('Virement relié')
+      toast.success('Arrivé sur le compte')
     },
     onError: (e) => toast.error(payslipErrorMessage(e)),
   })
   if (payslip.transaction) {
     return (
       <p className="text-muted-foreground flex items-center justify-center gap-2 text-sm">
-        <Link2Icon aria-hidden className="text-chart-income size-4" />
-        Reçu le {formatShortDay(payslip.transaction.bookingDate)}
+        <CheckIcon aria-hidden className="text-chart-income size-4" />
+        Arrivé sur le compte le{' '}
+        {formatShortDay(payslip.transaction.bookingDate)}
       </p>
     )
   }
@@ -500,62 +501,144 @@ function BankLink({ payslip }: { payslip: PayslipDto }) {
         variant="warning"
         outline
         fullWidth
-        iconStart={<Link2Icon />}
+        iconStart={<CheckIcon />}
         loading={link.isPending}
         onClick={() => link.mutate()}
       >
-        Relier au virement du {formatShortDay(proposed.bookingDate)}
+        Reçu le {formatShortDay(proposed.bookingDate)} ?
       </Button>
     )
   }
-  return null
+  return (
+    <p className="text-muted-foreground flex items-center justify-center gap-2 text-sm">
+      <ClockIcon aria-hidden className="size-4" />
+      Pas encore arrivé sur le compte
+    </p>
+  )
 }
 
-/** A payslip typed by hand: its PDF gives the detail, the figures stay. */
-function ReadDetail({ payslip }: { payslip: PayslipDto }) {
+/**
+ * The month's PDF (#842, #789), on top of the sheet: « Voir le PDF » opens
+ * it from the vault (closed: Face ID or the password again, then 5
+ * minutes). No PDF of that month yet: « Ajouter le PDF » keeps one, and on
+ * a payslip typed by hand reads its lines too (the figures stay).
+ */
+function PayslipPdf({
+  payslip,
+  detailed,
+}: {
+  payslip: PayslipDto
+  detailed: boolean
+}) {
   const queryClient = useQueryClient()
+  const { user } = useAuth()
+  const vault = useQuery(vaultQuery)
+  const open = vault.data?.open === true
+  const documents = useQuery({ ...documentsQuery, enabled: open })
+  const [reauthOpen, setReauthOpen] = useState(false)
   const input = useRef<HTMLInputElement>(null)
-  const read = useMutation({
+  const unlock = useMutation({
+    mutationFn: unlockVault,
+    onSuccess: () => afterVaultChanged(queryClient),
+    onError: (error) => {
+      if (needsReauth(error)) setReauthOpen(true)
+      else toast.error(documentErrorMessage(error))
+    },
+  })
+  const add = useMutation({
     mutationFn: async (file: File) => {
-      const { payslip: reading } = await readPayslipPdf(file)
-      if (reading.payMonth !== payslip.payMonth) {
-        throw new OtherMonth()
+      const { payslip: reading } = await readPayslipPdf(file).catch(
+        (error: unknown) => {
+          throw new Unreadable(payslipPdfErrorMessage(error))
+        },
+      )
+      if (reading.payMonth !== payslip.payMonth) throw new OtherMonth()
+      if (!detailed) {
+        await updatePayslip(payslip.id, {
+          lines: reading.lines ?? [],
+          incomeTaxRate: reading.incomeTaxRate ?? null,
+          employerChargesCents: reading.employerChargesCents ?? null,
+          employerCostCents: reading.employerCostCents ?? null,
+        })
       }
-      const updated = await updatePayslip(payslip.id, {
-        lines: reading.lines ?? [],
-        incomeTaxRate: reading.incomeTaxRate ?? null,
-        employerChargesCents: reading.employerChargesCents ?? null,
-        employerCostCents: reading.employerCostCents ?? null,
-      })
-      // Kept in the vault too, best effort: the detail is saved anyway.
-      await filePayslipPdf(file, payslip.payMonth).catch(() => undefined)
-      return updated
+      await filePayslipPdf(file, payslip.payMonth)
     },
     onSuccess: async () => {
       await Promise.all([
         afterPayslipsChanged(queryClient),
         queryClient.invalidateQueries({ queryKey: documentKeys.vault }),
       ])
-      toast.success('Fiche détaillée')
+      toast.success('PDF gardé')
     },
-    onError: (e) =>
+    onError: async (e) => {
+      // The lines may be saved even when the vault refused the file.
+      await afterPayslipsChanged(queryClient)
       toast.error(
         e instanceof OtherMonth
           ? 'Ce PDF est la fiche d’un autre mois.'
-          : payslipPdfErrorMessage(e),
-      ),
+          : e instanceof Unreadable
+            ? e.message
+            : documentErrorMessage(e),
+      )
+    },
   })
+
+  if (!vault.data) return null
+  const document =
+    open && documents.data
+      ? payslipDocumentOf(documents.data, payslip.payMonth)
+      : undefined
+  if (document) {
+    return (
+      <Button asChild variant="secondary" outline fullWidth>
+        <a href={documentFileUrl(document.id)} target="_blank" rel="noopener">
+          <FileTextIcon aria-hidden />
+          Voir le PDF
+        </a>
+      </Button>
+    )
+  }
+  // Closed with documents inside: this month's may be one of them.
+  if (!open && vault.data.count > 0) {
+    return (
+      <>
+        <Button
+          variant="secondary"
+          outline
+          fullWidth
+          iconStart={<LockIcon />}
+          loading={unlock.isPending}
+          onClick={() => unlock.mutate()}
+        >
+          Voir le PDF
+        </Button>
+        <ReauthSheet
+          open={reauthOpen}
+          onOpenChange={setReauthOpen}
+          email={user?.email ?? ''}
+          purpose="ouvrir le coffre"
+          continueLabel="Ouvrir le coffre"
+          continueDescription="Le coffre s’ouvre 5 minutes."
+          onContinue={() => {
+            setReauthOpen(false)
+            unlock.mutate()
+          }}
+        />
+      </>
+    )
+  }
+  if (open && !documents.data) return null
   return (
     <>
       <Button
         variant="secondary"
         outline
         fullWidth
-        iconStart={<FileTextIcon />}
-        loading={read.isPending}
+        iconStart={<FilePlusIcon />}
+        loading={add.isPending}
         onClick={() => input.current?.click()}
       >
-        Détailler avec le PDF
+        Ajouter le PDF
       </Button>
       <input
         ref={input}
@@ -567,7 +650,7 @@ function ReadDetail({ payslip }: { payslip: PayslipDto }) {
         onChange={(event) => {
           const file = event.target.files?.[0]
           event.target.value = ''
-          if (file) read.mutate(file)
+          if (file) add.mutate(file)
         }}
       />
     </>
@@ -575,67 +658,4 @@ function ReadDetail({ payslip }: { payslip: PayslipDto }) {
 }
 
 class OtherMonth extends Error {}
-
-/**
- * The month's PDF from the vault (#842, #789): « Voir le PDF » opens it once
- * the vault is open; closed, the same button opens it (Face ID or the
- * password again, then 5 minutes). Nothing when the vault holds no PDF of
- * that month.
- */
-function PayslipPdf({ month }: { month: string }) {
-  const queryClient = useQueryClient()
-  const { user } = useAuth()
-  const vault = useQuery(vaultQuery)
-  const open = vault.data?.open === true
-  const documents = useQuery({ ...documentsQuery, enabled: open })
-  const [reauthOpen, setReauthOpen] = useState(false)
-  const unlock = useMutation({
-    mutationFn: unlockVault,
-    onSuccess: () => afterVaultChanged(queryClient),
-    onError: (error) => {
-      if (needsReauth(error)) setReauthOpen(true)
-      else toast.error(documentErrorMessage(error))
-    },
-  })
-  if (!vault.data || vault.data.count === 0) return null
-  if (open) {
-    const document = documents.data
-      ? payslipDocumentOf(documents.data, month)
-      : undefined
-    if (!document) return null
-    return (
-      <Button asChild variant="secondary" outline fullWidth>
-        <a href={documentFileUrl(document.id)} target="_blank" rel="noopener">
-          <FileTextIcon aria-hidden />
-          Voir le PDF
-        </a>
-      </Button>
-    )
-  }
-  return (
-    <>
-      <Button
-        variant="secondary"
-        outline
-        fullWidth
-        iconStart={<LockIcon />}
-        loading={unlock.isPending}
-        onClick={() => unlock.mutate()}
-      >
-        Voir le PDF
-      </Button>
-      <ReauthSheet
-        open={reauthOpen}
-        onOpenChange={setReauthOpen}
-        email={user?.email ?? ''}
-        purpose="ouvrir le coffre"
-        continueLabel="Ouvrir le coffre"
-        continueDescription="Le coffre s’ouvre 5 minutes."
-        onContinue={() => {
-          setReauthOpen(false)
-          unlock.mutate()
-        }}
-      />
-    </>
-  )
-}
+class Unreadable extends Error {}

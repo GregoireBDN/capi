@@ -11,8 +11,8 @@ import {
 } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
+  CheckIcon,
   FileTextIcon,
-  Link2Icon,
   TriangleAlertIcon,
   WalletIcon,
 } from 'lucide-react'
@@ -33,7 +33,10 @@ import { formatCents } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { PayBar } from './PayBar'
 import { filePayslipPdf } from './payslip-vault'
-import { documentKeys } from '#/components/documents/queries'
+import {
+  documentErrorMessage,
+  documentKeys,
+} from '#/components/documents/queries'
 import {
   afterPayslipsChanged,
   createPayslip,
@@ -71,7 +74,7 @@ function lastMonth(today = new Date()): string {
 /**
  * Adding (two steps: the fields, then what Capi checked and the bank row
  * to link) or changing a payslip. Nothing is linked without the owner's
- * « Relier » switch, and nothing is written before the last ✓.
+ * « Arrivé sur le compte » switch, and nothing is written before the last ✓.
  */
 export function PayslipEditor({
   open,
@@ -210,7 +213,9 @@ export function PayslipEditor({
       }
       if (pdfFile) {
         // Best effort: the payslip is added whether the vault keeps it.
-        await filePayslipPdf(pdfFile, payMonth).catch(() => undefined)
+        await filePayslipPdf(pdfFile, payMonth).catch((error: unknown) => {
+          toast.error(`PDF pas gardé : ${documentErrorMessage(error)}`)
+        })
       }
       return created
     },
@@ -318,10 +323,10 @@ export function PayslipEditor({
         {proposed ? (
           <Label className="glass-well rounded-card flex min-h-11 items-center gap-3 p-3 font-normal">
             <span className="bg-chart-income/15 text-chart-income grid size-9 shrink-0 place-items-center rounded-full [&_svg]:size-4">
-              <Link2Icon />
+              <CheckIcon />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block font-medium">Relier au virement</span>
+              <span className="block font-medium">Arrivé sur le compte</span>
               <span className="text-muted-foreground block text-sm">
                 {formatShortDay(proposed.bookingDate)} ·{' '}
                 {formatCents(proposed.amountCents)}

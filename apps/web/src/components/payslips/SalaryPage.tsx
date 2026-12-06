@@ -11,7 +11,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   CheckIcon,
   ChevronRightIcon,
-  Link2Icon,
+  ClockIcon,
   PencilIcon,
   PlusIcon,
   ReceiptTextIcon,
@@ -58,7 +58,7 @@ type Editing =
 /**
  * « Salaire » (#791, redone #842): the latest payslip's net paid in large,
  * then each month of the year, its payslip as a bar of where the gross went
- * and its bank row (linked, or « Relier »). A month opens on its payslip
+ * and whether it reached the bank (✓, or « Reçu ? »). A month opens on its payslip
  * from the gross down to the net (« A · Cascade »). Information only:
  * income is the bank rows. The salary set by hand (the budget's planned
  * income) stays behind « Salaire prévu », never compared month by month.
@@ -219,7 +219,7 @@ function Hero({
         {latest.transaction && (
           <>
             {' · '}
-            <Link2Icon
+            <CheckIcon
               aria-hidden
               className="inline size-3.5 align-[-0.1em]"
             />{' '}
@@ -342,7 +342,7 @@ function MonthRow({
     ? {
         icon: <CheckIcon />,
         className: 'bg-chart-income text-white',
-        label: 'reçu',
+        label: 'arrivé sur le compte',
       }
     : gap
       ? {
@@ -351,9 +351,9 @@ function MonthRow({
           label: 'écart avec la banque',
         }
       : {
-          icon: <ReceiptTextIcon />,
+          icon: <ClockIcon />,
           className: 'bg-muted text-muted-foreground',
-          label: 'pas encore relié',
+          label: 'pas encore arrivé sur le compte',
         }
   return (
     <li
@@ -431,7 +431,10 @@ function EmptyMonth({
   )
 }
 
-/** Linked: a green link; a bank row proposed: « Relier » it; else room kept. */
+/**
+ * A bank row that looks like this payslip's: « Reçu ? » confirms it. Once
+ * confirmed, the month's ✓ says it all.
+ */
 function LinkSlot({ payslip }: { payslip?: PayslipDto }) {
   const queryClient = useQueryClient()
   const proposed = payslip?.proposedTransaction
@@ -440,35 +443,22 @@ function LinkSlot({ payslip }: { payslip?: PayslipDto }) {
       updatePayslip(payslip!.id, { transactionId: proposed!.id }),
     onSuccess: async () => {
       await afterPayslipsChanged(queryClient)
-      toast.success('Virement relié')
+      toast.success('Arrivé sur le compte')
     },
     onError: (e) => toast.error(payslipErrorMessage(e)),
   })
-  if (payslip?.transaction) {
-    return (
-      <span
-        role="img"
-        aria-label={`Relié au virement du ${formatShortDay(payslip.transaction.bookingDate)}`}
-        className="bg-chart-income/15 text-chart-income grid size-7 shrink-0 place-items-center rounded-full [&_svg]:size-3.5"
-      >
-        <Link2Icon />
-      </span>
-    )
-  }
-  if (payslip && proposed) {
-    return (
-      <Button
-        size="sm"
-        variant="warning"
-        outline
-        className="touch-hitbox shrink-0"
-        aria-label={`Relier au virement du ${formatShortDay(proposed.bookingDate)}`}
-        loading={link.isPending}
-        onClick={() => link.mutate()}
-      >
-        <Link2Icon /> Relier
-      </Button>
-    )
-  }
-  return null
+  if (!payslip || payslip.transaction || !proposed) return null
+  return (
+    <Button
+      size="sm"
+      variant="warning"
+      outline
+      className="touch-hitbox relative shrink-0"
+      aria-label={`Arrivé sur le compte le ${formatShortDay(proposed.bookingDate)} ?`}
+      loading={link.isPending}
+      onClick={() => link.mutate()}
+    >
+      <CheckIcon /> Reçu ?
+    </Button>
+  )
 }
