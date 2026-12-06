@@ -86,16 +86,17 @@ export class WalletKeysController {
 
   @Patch(':keyId')
   @ApiOperation({
-    summary: 'Change the address type of an xpub',
+    summary: 'Change the address type of an xpub, or the sync while away',
     description:
-      'Ledger exports `xpub` for every account type: the owner sets the type to derive, or `detect` to find it on the next sync.',
+      'Ledger exports `xpub` for every account type: the owner sets the type to derive, or `detect` to find it on the next sync. `syncWhileAway` (#749): « adresse au niveau 1 », the wallet syncs while the owner is away; off, only while they are signed in.',
   })
   @ApiParam(ID_PARAM)
   @ApiParam(KEY_PARAM)
   @ApiBody({ type: UpdateWalletKeyDto })
   @ApiOkResponse({ type: WalletKeyDto })
   @ApiBadRequestResponse({
-    description: 'Not an xpub, not a wallet account, archived account.',
+    description:
+      'Not an xpub, nothing to change, not a wallet account, archived account.',
   })
   @ApiNotFoundResponse()
   update(

@@ -46,6 +46,12 @@ export const userKeysTable = pgTable(
      * refuses clear text in those columns (`refuse_clear_user_text`).
      */
     textEncryptedAt: timestamp('text_encrypted_at', { withTimezone: true }),
+    /**
+     * When a job last sealed a text to the user's public key (#749, set by
+     * the database, `refuse_clear_user_text`, to the millisecond): their
+     * next request that holds the key makes it `ut:v1:` and clears this.
+     */
+    sealedTextAt: timestamp('sealed_text_at', { withTimezone: true }),
   },
   (table) => [
     check(

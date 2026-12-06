@@ -295,6 +295,24 @@ export function updateWalletKeyAddressType(
   )
 }
 
+/**
+ * « Synchro hors connexion » (#749): a copy of the key under the
+ * server's key lets the wallet sync at night; off, only while signed in.
+ */
+export function updateWalletKeySyncWhileAway(
+  accountId: string,
+  keyId: string,
+  syncWhileAway: boolean,
+) {
+  return unwrap(
+    walletKeysControllerUpdate({
+      path: { id: accountId, keyId },
+      body: { syncWhileAway },
+      throwOnError: false,
+    }),
+  )
+}
+
 export function removeWalletKey(accountId: string, keyId: string) {
   return unwrap(
     walletKeysControllerRemove({

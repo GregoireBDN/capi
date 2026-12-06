@@ -12,6 +12,11 @@ import {
   encryptField,
   isEncrypted,
 } from '#/common/encryption/field-encryption'
+import {
+  isSealedText,
+  openSealedUserText,
+  sealUserText,
+} from '#/common/encryption/sealed-text'
 
 /**
  * Free text encrypted with the user's own data key (ADR 0011 B2, #746):
@@ -33,9 +38,11 @@ import {
  * on the database refuses anything but `ut:v1:` in those columns
  * (`refuse_clear_user_text`), and their import dedupe hashes are keyed
  * ({@link currentDedupeKey}, #747); search runs in the API (B3, #747).
- * Access tokens (B4), jobs (B5) and shared objects (B6) follow in their own
- * issues: until then the switch {@link userTextEncryptionOn} is off in
- * production.
+ * A job (B5, #749) runs with {@link TextKeys.job}: it never reads these
+ * columns, and what it writes for a moved user is sealed to their public
+ * key (`us:v1:`, `sealed-text.ts`), made `ut:v1:` by their next request.
+ * Access tokens (B4) and shared objects (B6) follow in their own issues:
+ * until then the switch {@link userTextEncryptionOn} is off in production.
  *
  * Never log a value, a key or an input: errors here say what failed only.
  */
@@ -56,7 +63,32 @@ export interface TextKeys {
   textKey: Buffer | null
   /** The user is moved: clear text is refused. */
   encrypted: boolean
+  /**
+   * A job (#749, `DatabaseService.asOwner` outside the user's requests): it
+   * reads none of these columns (refused, even what it wrote) and seals what
+   * it writes for a moved user to {@link publicKey}.
+   */
+  job?: boolean
+  /** The user's X25519 public key (raw, base64url), when they have keys. */
+  publicKey?: string | null
+  /**
+   * The user's private key (PKCS#8 DER), opened by the session's data key:
+   * reads what a job sealed (`us:v1:`). Never in a job.
+   */
+  privateKey?: Buffer | null
+  /** When a job last sealed a text for the user (`user_keys.sealed_text_at`). */
+  sealedAt?: Date | null
 }
+
+/**
+ * The columns a job may write for a user it cannot read for (#749): an
+ * expected charge's bank label and merchant. The database refuses a sealed
+ * value anywhere else (the columns' checks).
+ */
+export const SEALABLE_COLUMNS: ReadonlySet<string> = new Set([
+  'transactions.raw_label',
+  'transactions.merchant',
+])
 
 /** The request cannot read or write its user's encrypted text (423). */
 export class TextLockedError extends HttpException {
@@ -122,8 +154,8 @@ let forced: boolean | undefined
  * Whether requests move their user's text to their key. `USER_TEXT_ENCRYPTION`
  * « true » or « false » decides; unset, it is on everywhere but production
  * (staging and previews, `DEMO_STAGING_DATABASE`, are on) and the specs,
- * which turn it on themselves. Production waits for tokens and jobs
- * (#748, #749), which would otherwise lose the labels.
+ * which turn it on themselves. Production waits for tokens (#748), which
+ * would otherwise lose the labels; jobs came with #749.
  */
 export function userTextEncryptionOn(
   environment: NodeJS.ProcessEnv = process.env,
@@ -255,14 +287,21 @@ export function storeText(
   if (keys?.textKey && (keys.encrypted || userTextEncryptionOn())) {
     return encryptUserText(keys.textKey, keys.userId, column, plaintext)
   }
-  if (keys?.encrypted) throw new TextLockedError()
+  if (keys?.encrypted) {
+    // A job writes what it cannot read: sealed to the user's public key.
+    if (keys.job && keys.publicKey && SEALABLE_COLUMNS.has(column)) {
+      return sealUserText(keys.publicKey, keys.userId, column, plaintext)
+    }
+    throw new TextLockedError()
+  }
   return options.serverKey ? encryptField(column, plaintext) : plaintext
 }
 
 /**
- * The text of a stored value. A `ut:v1:` value needs the request's key: a
- * request without it reads {@link LOCKED_TEXT} (or 423 for a strict
- * column), and code outside any request (a job) is refused.
+ * The text of a stored value. A `ut:v1:` value needs the request's key and
+ * a sealed `us:v1:` one its private key: a request without it reads
+ * {@link LOCKED_TEXT} (or 423 for a strict column), and a job, or code
+ * outside any request, is refused (#749: no job reads a label).
  */
 export function readText(
   column: string,
@@ -270,11 +309,25 @@ export function readText(
   options: ColumnOptions,
   keys: TextKeys | undefined = currentTextKeys(),
 ): string {
-  if (isUserText(stored)) {
-    if (!keys || (!keys.textKey && options.strict)) {
+  const sealed = isSealedText(stored)
+  if (sealed || isUserText(stored)) {
+    if (!keys || keys.job || (!keys.textKey && options.strict)) {
       throw new TextLockedError()
     }
     if (!keys.textKey) return LOCKED_TEXT
+    if (sealed) {
+      return (
+        (keys.privateKey && keys.publicKey
+          ? openSealedUserText(
+              keys.privateKey,
+              keys.publicKey,
+              keys.userId,
+              column,
+              stored,
+            )
+          : null) ?? UNREADABLE_TEXT
+      )
+    }
     return (
       decryptUserText(keys.textKey, keys.userId, column, stored) ??
       UNREADABLE_TEXT

@@ -11818,7 +11818,7 @@
     },
     "/api/accounts/{id}/wallet-keys/{keyId}": {
       "patch": {
-        "description": "Ledger exports `xpub` for every account type: the owner sets the type to derive, or `detect` to find it on the next sync.",
+        "description": "Ledger exports `xpub` for every account type: the owner sets the type to derive, or `detect` to find it on the next sync. `syncWhileAway` (#749): « adresse au niveau 1 », the wallet syncs while the owner is away; off, only while they are signed in.",
         "operationId": "WalletKeysController_update",
         "parameters": [
           {
@@ -11862,7 +11862,7 @@
             }
           },
           "400": {
-            "description": "Not an xpub, not a wallet account, archived account."
+            "description": "Not an xpub, nothing to change, not a wallet account, archived account."
           },
           "401": {
             "description": ""
@@ -11876,7 +11876,7 @@
             "token": []
           }
         ],
-        "summary": "Change the address type of an xpub",
+        "summary": "Change the address type of an xpub, or the sync while away",
         "tags": [
           "Crypto"
         ]
@@ -28864,6 +28864,10 @@
             "type": "string",
             "nullable": true
           },
+          "syncWhileAway": {
+            "type": "boolean",
+            "description": "The owner chose « adresse au niveau 1 » (#749): a copy of the key under the server key lets the wallet sync while they are away (nightly). False: it syncs only while they are signed in."
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -28880,6 +28884,7 @@
           "detectingAddressType",
           "scans",
           "label",
+          "syncWhileAway",
           "createdAt"
         ]
       },
@@ -28892,11 +28897,12 @@
                 "$ref": "#/components/schemas/WalletKeyAddressTypeChoice"
               }
             ]
+          },
+          "syncWhileAway": {
+            "type": "boolean",
+            "description": "True: « adresse au niveau 1 », the wallet syncs while the owner is away. False: only while they are signed in (the key under their own key only)."
           }
-        },
-        "required": [
-          "addressType"
-        ]
+        }
       },
       "WalletTokenDto": {
         "type": "object",

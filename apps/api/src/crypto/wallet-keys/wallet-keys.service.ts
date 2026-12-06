@@ -78,7 +78,10 @@ export class WalletKeysService {
 
   /**
    * Sets the address type of an `xpub` (or asks to detect it on the next
-   * sync). A `ypub` / `zpub` or an address keeps its own type.
+   * sync); a `ypub` / `zpub` or an address keeps its own type. And the
+   * owner's choice for the sync (#749): « adresse au niveau 1 » keeps a copy
+   * of the key under the server's key, read by the nightly sync while they
+   * are away; turned off, the copy is deleted.
    */
   async update(
     accountId: string,
@@ -91,8 +94,11 @@ export class WalletKeysService {
       .from(k)
       .where(and(eq(k.id, keyId), eq(k.accountId, accountId)))
     if (!key) throw new NotFoundException('Wallet key not found')
+    if (dto.addressType === undefined && dto.syncWhileAway === undefined) {
+      throw new BadRequestException('Nothing to change')
+    }
     const format = walletKeyFormat(key)
-    if (format !== 'xpub') {
+    if (dto.addressType !== undefined && format !== 'xpub') {
       throw new BadRequestException(
         'Only the address type of an xpub can be changed',
       )
@@ -100,7 +106,12 @@ export class WalletKeysService {
     const [row] = await this.db
       .update(k)
       .set({
-        ...extendedKeyAddressTypes(format, dto.addressType),
+        ...(dto.addressType !== undefined && format === 'xpub'
+          ? extendedKeyAddressTypes(format, dto.addressType)
+          : {}),
+        ...(dto.syncWhileAway !== undefined
+          ? { syncKey: dto.syncWhileAway ? key.publicKey : null }
+          : {}),
         updatedAt: new Date(),
       })
       .where(eq(k.id, keyId))
