@@ -53,6 +53,13 @@ describe('money', () => {
     expect(parseMoneyCents('$12')).toBeNull()
   })
 
+  it('refuses a money cell beyond 10^12 € (#860)', () => {
+    expect(parseMoneyCents('€1000000000000.00')).toBe(10 ** 14)
+    expect(parseMoneyCents('-€1000000000000.00')).toBe(-(10 ** 14))
+    expect(parseMoneyCents('€1000000000000.01')).toBeNull()
+    expect(parseMoneyCents('€99999999999999999999999.00')).toBeNull()
+  })
+
   it('turns EUR quantities into cents', () => {
     expect(quantityToCents(parseQuantity('-200.005')!)).toBe(-20000)
     expect(quantityToCents(parseQuantity('0.015')!)).toBe(2)
