@@ -110,9 +110,14 @@ describe.skipIf(!process.env.DATABASE_URL)('SecurityNotices', () => {
   beforeAll(() => {
     client = postgres(process.env.DATABASE_URL!, { max: 1 })
     db = drizzle(client, { schema })
+    // Midday in Paris: in the default quiet hours a notice waits for their
+    // end, so a run at night found nothing sent.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-06-15T10:00:00Z'))
   })
 
   afterAll(async () => {
+    vi.useRealTimers()
     await client.end()
   })
 
