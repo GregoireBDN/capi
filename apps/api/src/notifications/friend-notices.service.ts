@@ -1,6 +1,7 @@
 import { Injectable, type OnModuleInit } from '@nestjs/common'
 import { and, asc, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm'
 import { DatabaseService } from '#/database/database.service'
+import { TextLockedError } from '#/common/encryption/user-text'
 import {
   contactLinksTable,
   contactsTable,
@@ -192,12 +193,19 @@ export class FriendNoticesService implements OnModuleInit {
     return row?.contactId ?? null
   }
 
+  /** Null too outside a session, when the name is under the key (#746). */
   private async contactName(contactId: string): Promise<string | null> {
-    const [row] = await this.db
+    return this.db
       .select({ name: contactsTable.name })
       .from(contactsTable)
       .where(eq(contactsTable.id, contactId))
-    return row?.name ?? null
+      .then(
+        ([row]) => row?.name ?? null,
+        (error: unknown) => {
+          if (error instanceof TextLockedError) return null
+          throw error
+        },
+      )
   }
 
   private async userName(userId: string): Promise<string | null> {
