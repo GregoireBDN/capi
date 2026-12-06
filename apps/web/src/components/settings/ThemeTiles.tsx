@@ -82,7 +82,7 @@ export function ThemeTiles({ labelledBy }: { labelledBy: string }) {
       onValueChange={(value) => {
         if (value && value !== mode) void setPreference(value as ThemeMode)
       }}
-      className="grid grid-cols-3 gap-2"
+      className="@container grid grid-cols-3 gap-2"
     >
       {THEMES.map(({ value, label }) => (
         <ToggleGroup.Item
@@ -92,7 +92,7 @@ export function ThemeTiles({ labelledBy }: { labelledBy: string }) {
           aria-checked={mode === value}
           aria-label={label}
           className={cn(
-            'group/theme flex min-w-0 flex-col items-center gap-2 rounded-2xl p-1 outline-none',
+            'group/theme flex min-w-0 flex-col items-center gap-2 rounded-2xl px-0 py-1 outline-none',
             'focus-visible:ring-ring/50 focus-visible:ring-[3px]',
           )}
         >
@@ -105,7 +105,7 @@ export function ThemeTiles({ labelledBy }: { labelledBy: string }) {
           >
             <Preview mode={value} />
           </span>
-          <span className="text-[15px] leading-tight font-medium whitespace-nowrap">
+          <span className="max-w-full text-[min(15px,5.4cqi)] leading-tight font-medium whitespace-nowrap">
             {label}
           </span>
           <span
