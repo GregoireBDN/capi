@@ -1,5 +1,5 @@
 import { headerKey } from '#/imports/crypto/parsers/common'
-import { type CsvRecord, isBlankRecord, readCsv } from '#/imports/history/csv'
+import { type CsvRecord, readCsv } from '#/imports/history/csv'
 import { decodeWindows1252 } from '#/imports/parsers/windows-1252'
 import {
   CSV_DELIMITERS,
@@ -64,11 +64,7 @@ export function decodeCsv(
  * fields outside quotes (`;` first on a tie, the CIC's and the French one).
  */
 export function detectDelimiter(text: string): CsvDelimiter {
-  const firstLine =
-    text
-      .replace(/^﻿/, '')
-      .split(/\r\n|\r|\n/)
-      .find((line) => line.trim() !== '') ?? ''
+  const firstLine = firstNonBlankLine(text)
   let best: CsvDelimiter = ';'
   let bestCount = 0
   for (const delimiter of CSV_DELIMITERS) {
@@ -79,6 +75,29 @@ export function detectDelimiter(text: string): CsvDelimiter {
     }
   }
   return best
+}
+
+/**
+ * The first line holding more than whitespace (a BOM dropped), found without
+ * splitting the whole text: 5 MB of line breaks would be millions of
+ * strings (#859).
+ */
+function firstNonBlankLine(text: string): string {
+  let start = text.charCodeAt(0) === 0xfeff ? 1 : 0
+  while (start < text.length) {
+    let end = start
+    while (
+      end < text.length &&
+      text.charCodeAt(end) !== 0x0a &&
+      text.charCodeAt(end) !== 0x0d
+    ) {
+      end++
+    }
+    const line = text.slice(start, end)
+    if (line.trim() !== '') return line
+    start = end + 1
+  }
+  return ''
 }
 
 function countOutsideQuotes(line: string, char: string): number {
@@ -102,10 +121,29 @@ export function readCsvTable(
   options: { encoding: CsvEncoding | null; delimiter: CsvDelimiter | null },
 ): CsvTable {
   const { text, encoding } = decodeCsv(bytes, options.encoding)
-  const delimiter = options.delimiter ?? detectDelimiter(text)
-  const { records, unterminatedLines } = readCsv(text, delimiter)
-  const nonBlank = records.filter((record) => !isBlankRecord(record))
-  const header = nonBlank[0]
+  return tableOf(text, encoding, options.delimiter)
+}
+
+/**
+ * The table of already decoded text. With `headerOnly`, only the header is
+ * read (`records` is empty): what format detection needs, at the cost of the
+ * first lines whatever the file's length (#859).
+ *
+ * @throws {CsvFormatError} when the text is empty or its header unreadable.
+ */
+export function tableOf(
+  text: string,
+  encoding: CsvEncoding,
+  delimiterOption: CsvDelimiter | null,
+  { headerOnly = false }: { headerOnly?: boolean } = {},
+): CsvTable {
+  const delimiter = delimiterOption ?? detectDelimiter(text)
+  const { records, unterminatedLines } = readCsv(
+    text,
+    delimiter,
+    headerOnly ? { maxRecords: 1 } : {},
+  )
+  const header = records[0]
   if (!header) throw new CsvFormatError('The file is empty')
   if (unterminatedLines.some((line) => line <= header.lineNumber)) {
     throw new CsvFormatError('The header has an unterminated quoted field')
@@ -115,7 +153,7 @@ export function readCsvTable(
     delimiter,
     header,
     headerKeys: header.fields.map(headerKey),
-    records: nonBlank.slice(1),
+    records: records.slice(1),
     unterminatedLines,
   }
 }

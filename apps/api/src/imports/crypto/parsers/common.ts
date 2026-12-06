@@ -1,5 +1,5 @@
 import type { CryptoMovementKind } from '#/database/schema/domain-enums'
-import { type CsvRecord, isBlankRecord, readCsv } from '#/imports/history/csv'
+import { type CsvRecord, readCsv } from '#/imports/history/csv'
 import type { ParseIssue } from '#/imports/parsers/parsed-row'
 
 /** Longest ticker kept (`crypto_movements.asset`). */
@@ -8,7 +8,7 @@ const MAX_OPERATION_LENGTH = 100
 const MAX_WALLET_LENGTH = 50
 const MAX_REF_LENGTH = 100
 /** Lines searched for the header row (Coinbase puts a preamble first). */
-const HEADER_SEARCH_LINES = 15
+export const HEADER_SEARCH_LINES = 15
 
 /** `Durée` → `duree`, `UTC_Time` → `utc time`, trims and collapses spaces. */
 export function headerKey(text: string): string {
@@ -73,7 +73,7 @@ export function readRecords(text: string): {
 } {
   const { records, unterminatedLines } = readCsv(text)
   return {
-    records: records.filter((record) => !isBlankRecord(record)),
+    records,
     issues: unterminatedLines.map((lineNumber) => ({
       lineNumber,
       message: 'Guillemet non fermé',

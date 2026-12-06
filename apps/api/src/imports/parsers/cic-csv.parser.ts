@@ -191,22 +191,45 @@ function parseLine(line: string): Omit<Line, 'lineNumber'> {
   const fields: string[] = []
   let field = ''
   let inQuotes = false
-  for (let i = 0; i < line.length; i++) {
+  /** Whether the field so far is whitespace (a quote then opens it). */
+  let blank = true
+  let i = 0
+  while (i < line.length) {
     const ch = line[i]
     if (inQuotes) {
-      if (ch !== '"') field += ch
-      else if (line[i + 1] === '"') {
+      if (ch !== '"') {
+        // The run up to the next quote, copied at once (#859).
+        const end = line.indexOf('"', i)
+        const stop = end === -1 ? line.length : end
+        field += line.slice(i, stop)
+        i = stop
+      } else if (line[i + 1] === '"') {
         field += '"'
+        i += 2
+      } else {
+        inQuotes = false
         i++
-      } else inQuotes = false
-    } else if (ch === '"' && field.trim() === '') {
+      }
+    } else if (ch === '"' && blank) {
       field = ''
       inQuotes = true
+      blank = false
+      i++
     } else if (ch === SEPARATOR) {
       fields.push(field)
       field = ''
+      blank = true
+      i++
     } else {
-      field += ch
+      // The run up to the next separator or quote: one string per run, not
+      // one per character (a 5 MB cell took hundreds of MB, #859).
+      let end = i + 1
+      while (end < line.length && line[end] !== SEPARATOR && line[end] !== '"')
+        end++
+      const run = line.slice(i, end)
+      field += run
+      blank = blank && run.trim() === ''
+      i = end
     }
   }
   fields.push(field)
