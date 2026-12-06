@@ -11,6 +11,7 @@ import {
   type SelectImportProfile,
 } from '#/database/schema'
 import { headerKey } from '#/imports/crypto/parsers/common'
+import { assertImportLineCap } from '../upload/line-cap'
 import { detectFormat, isBuiltInHeader } from './detect-format'
 import type {
   CreateImportProfileDto,
@@ -115,6 +116,7 @@ export class ImportProfilesService {
 
   /** Header, first lines and a guessed mapping of a file; saves nothing. */
   async inspect(buffer: Buffer): Promise<CsvInspectionDto> {
+    assertImportLineCap(buffer)
     let inspection
     try {
       inspection = inspectCsv(buffer)

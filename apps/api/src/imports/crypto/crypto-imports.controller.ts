@@ -66,7 +66,7 @@ export class AccountCryptoImportsController {
   @ApiCreatedResponse({ type: CryptoImportDto })
   @ApiBadRequestResponse({
     description:
-      'Missing file, not a Binance, Coinbase or Ledger Live export, export of another exchange or source, not an exchange or wallet crypto account, archived account.',
+      'Missing file, more than 20 000 lines, not a Binance, Coinbase or Ledger Live export, export of another exchange or source, not an exchange or wallet crypto account, archived account.',
   })
   @ApiNotFoundResponse()
   @ApiPayloadTooLargeResponse({ description: 'The file exceeds 5 MB.' })

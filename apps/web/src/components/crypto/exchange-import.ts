@@ -115,6 +115,9 @@ export function exchangeImportErrorMessage(error: unknown): string {
   const message = error.apiMessage ?? ''
   switch (error.status) {
     case 400:
+      if (message.startsWith('The file has more than')) {
+        return 'Le fichier dépasse 20 000 lignes : exportez une période plus courte.'
+      }
       if (message.startsWith('Not a Ledger Live')) {
         return 'Ce fichier n’est pas un historique des opérations exporté depuis Ledger Live (CSV).'
       }

@@ -46,6 +46,7 @@ import {
   parseCryptoExport,
   UnsupportedCryptoExportError,
 } from './parsers/detect'
+import { assertImportLineCap } from '#/imports/upload/line-cap'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -127,6 +128,7 @@ export class CryptoImportsService {
   ): Promise<CryptoImportDto> {
     const account = await this.importAccount(input.accountId)
     const wallet = account.cryptoSource === 'wallet'
+    assertImportLineCap(input.buffer)
     let parsed
     try {
       parsed = parseCryptoExport(input.buffer)
