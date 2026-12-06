@@ -32,4 +32,4 @@
 
 ## Screen
 
-`/documents` (« Outils › Documents »), direction « B · Année par compte », chosen by the owner (2026-12-05): closed, a lock and « Ouvrir » (`ReauthSheet` when the sign-in is too old); open, a countdown (tap to close) and « Ajouter », then one card per account and one for the payslips with the year's twelve months as discs, the others as a list, and the space used. A disc or a row opens the document's sheet: « Ouvrir le PDF », name, type, account, month, « Supprimer ».
+`/documents` (« Outils › Documents »), direction « B · Année par compte », chosen by the owner (2026-12-05): closed, a lock and « Ouvrir » (`ReauthSheet` when the sign-in is too old); open, a countdown (tap to close) and « Ajouter », then one card per account and one for the payslips with the year's twelve months as discs, the others as a list, and the space used. A disc or a row opens the document's sheet: « Voir le PDF » (inside Capi: `PdfViewer`, pages drawn by pdf.js, its worker loaded only then, no WebAssembly for the CSP; the owner wants never to leave the app, 2026-12-06), name, type, account, month, « Supprimer ».

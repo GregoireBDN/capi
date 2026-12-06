@@ -21,6 +21,7 @@ import type { ReactNode } from 'react'
 import { toast } from 'sonner'
 import type { PayslipDto, PayslipLineDto } from '#/api/types.gen'
 import { ReauthSheet } from '#/components/auth/ReauthSheet'
+import { PdfViewer } from '#/components/documents/PdfViewer'
 import {
   afterVaultChanged,
   documentErrorMessage,
@@ -536,10 +537,14 @@ function PayslipPdf({
   const open = vault.data?.open === true
   const documents = useQuery({ ...documentsQuery, enabled: open })
   const [reauthOpen, setReauthOpen] = useState(false)
+  const [viewing, setViewing] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const unlock = useMutation({
     mutationFn: unlockVault,
-    onSuccess: () => afterVaultChanged(queryClient),
+    onSuccess: async () => {
+      await afterVaultChanged(queryClient)
+      setViewing(true)
+    },
     onError: (error) => {
       if (needsReauth(error)) setReauthOpen(true)
       else toast.error(documentErrorMessage(error))
@@ -590,12 +595,23 @@ function PayslipPdf({
       : undefined
   if (document) {
     return (
-      <Button asChild variant="secondary" outline fullWidth>
-        <a href={documentFileUrl(document.id)} target="_blank" rel="noopener">
-          <FileTextIcon aria-hidden />
+      <>
+        <Button
+          variant="secondary"
+          outline
+          fullWidth
+          iconStart={<FileTextIcon />}
+          onClick={() => setViewing(true)}
+        >
           Voir le PDF
-        </a>
-      </Button>
+        </Button>
+        <PdfViewer
+          url={documentFileUrl(document.id)}
+          title={monthTitle(payslip.payMonth)}
+          open={viewing}
+          onOpenChange={setViewing}
+        />
+      </>
     )
   }
   // Closed with documents inside: this month's may be one of them.
