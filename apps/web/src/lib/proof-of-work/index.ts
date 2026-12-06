@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { authControllerLogin, authControllerProofOfWorkChallenge } from '#/api'
 import type { ProofOfWorkChallengeDto } from '#/api'
+import { trustedScriptURL } from '#/lib/trusted-types'
 import { solveProofOfWork } from './solve'
+import workerUrl from './proof-of-work.worker.ts?worker&url'
 
 /**
  * The proof of work of the public auth forms (#567, ADR 0010): a self-hosted
@@ -18,10 +20,9 @@ function solveInWorker(challenge: ProofOfWorkChallengeDto): Promise<string> {
   return new Promise((resolve, reject) => {
     let worker: Worker
     try {
-      worker = new Worker(
-        new URL('./proof-of-work.worker.ts', import.meta.url),
-        { type: 'module' },
-      )
+      // Built by Vite (`?worker&url`), passed through the Trusted Types
+      // policy (#846): `new Worker` refuses a plain string.
+      worker = new Worker(trustedScriptURL(workerUrl), { type: 'module' })
     } catch {
       solveProofOfWork(challenge).then(resolve, reject)
       return

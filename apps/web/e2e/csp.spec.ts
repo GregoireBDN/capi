@@ -5,7 +5,8 @@ import type { Page } from '@playwright/test'
  * The Content-Security-Policy (#174, `src/lib/security-headers.ts`) must not
  * break the app: pages load, hydrate and navigate with no violation.
  *
- * Violations are collected by a listener installed before any page script
+ * Trusted Types violations (#846) are violations too, so a script sink fed a
+ * plain string fails here. Violations are collected by a listener installed before any page script
  * (init scripts are not subject to the page's CSP). The signed-in part needs
  * an existing owner on the stack under test: set `E2E_EMAIL` and
  * `E2E_PASSWORD` (a throwaway database, never real data), else it is skipped.
@@ -59,6 +60,12 @@ test('pages are sent with a CSP, frame protection and isolation headers', async 
   // No third-party origin anywhere in the policy (#845).
   expect(policy).not.toMatch(/https?:\/\//)
   expect(headers['x-frame-options']).toBe('DENY')
+  // Trusted Types (#846), outside `vite dev` (its devtools write innerHTML):
+  // a violation of it is collected like any other below.
+  if (!/connect-src[^;]*ws:/.test(policy)) {
+    expect(policy).toContain("require-trusted-types-for 'script'")
+    expect(policy).toContain('trusted-types capi')
+  }
 
   // Cross-origin isolation and unused features denied, passkeys kept (#204).
   expect(headers['cross-origin-opener-policy']).toBe('same-origin')

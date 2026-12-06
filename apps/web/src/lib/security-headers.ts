@@ -1,4 +1,5 @@
 import { INLINE_SCRIPTS } from './inline-scripts'
+import { POLICY_NAME } from './trusted-types'
 import { OAUTH_AUTHORIZE_PATH, safeReturnPath } from './post-login'
 
 /**
@@ -18,6 +19,9 @@ import { OAUTH_AUTHORIZE_PATH, safeReturnPath } from './post-login'
  * charts) and the `<style>` elements libraries inject at runtime (toasts,
  * scroll lock) can't carry a nonce. CSS can't run script, so the XSS
  * protection rests on `script-src`.
+ *
+ * Trusted Types (#846): DOM script sinks refuse plain strings; the app's own
+ * few go through the `capi` policy (`lib/trusted-types.ts`).
  *
  * WebAuthn needs no directive; the service worker is same-origin
  * (`worker-src`); fonts are served by the app itself (#845), so no third-party
@@ -56,6 +60,15 @@ export function pageCspDirectives({
     'base-uri': ["'none'"],
     'form-action': ["'self'"],
     'frame-ancestors': ["'none'"],
+    // Trusted Types (#846): script sinks take only what the app's own `capi`
+    // policy lets through (`lib/trusted-types.ts`). Not in dev: the TanStack
+    // devtools (Solid) build their DOM through `innerHTML`.
+    ...(dev
+      ? {}
+      : {
+          'require-trusted-types-for': ["'script'"],
+          'trusted-types': [POLICY_NAME],
+        }),
   }
 }
 
