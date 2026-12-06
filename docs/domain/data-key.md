@@ -7,7 +7,7 @@ Each user gets a **data key** that the server never stores in clear: the first s
 - **Data key**: 32 random bytes per user, made at their first sign-in that can keep it: a password, or a passkey that gives a WebAuthn PRF output. An admin account has none (#704, `user_keys_not_for_admins`).
 - **Key pair**: X25519 per user, the public key in clear in `user_keys` (jobs B5, sharing B6), the private key wrapped by the data key.
 - **Wrappers** (`user_key_wrappers`): the data key wrapped (AES-256-GCM, `uk:v1:`) once per way in, each bound to its user and purpose:
-  - `password`: Argon2id (19 MiB, 2 passes, `@noble/hashes`, ~0.35 s), params stored with the wrapper;
+  - `password`: Argon2id (19 MiB, 2 passes, `@noble/hashes`, ~0.35 s), params stored with the wrapper; it runs on worker threads, never the API's main thread (`common/encryption/password-kdf.ts`, one per CPU up to 4, 429 past 32 waiting, #863);
   - `passkey`: HKDF of the passkey's PRF output (one per passkey, deleted with it);
   - `recovery`: HKDF of the recovery key (160 random bits, 8 groups of 4 Crockford base32, shown once).
 - **Session**: a sign-in that opens the key gives the session a random secret in the `data_key` cookie (`__Host-` in production, httpOnly, lives as long as the session can) and stores the key wrapped by it on the refresh token row (`refresh_tokens.session_key`, `<salt>.uk:v1:…`), copied at each rotation. The database drops it when the token is revoked (`refresh_tokens_drop_session_key`), and refuses it in clear.
