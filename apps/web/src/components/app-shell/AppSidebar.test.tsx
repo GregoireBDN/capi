@@ -132,7 +132,10 @@ describe('AppSidebar', () => {
       ['Salaire', '/salary'],
       ['Dépenses partagées', '/owed'],
     ])
-    expect(group('Outils')).toEqual([['Relevés', '/import']])
+    expect(group('Outils')).toEqual([
+      ['Relevés', '/import'],
+      ['Documents', '/documents'],
+    ])
     expect(nav.getAllByRole('link')).toHaveLength(
       NAV_GROUPS.flatMap((g) => g.items).length,
     )

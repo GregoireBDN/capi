@@ -1,0 +1,35 @@
+# Document vault (#789)
+
+« Documents »: the PDFs the user keeps in Capi (bank statements, payslips, anything else), found again from the app, **opened only after an authentication and unreadable on the server**, the operator included (owner's ask, 2026-12-05; ADR 0011 B).
+
+## In short
+
+- **One file per document** under `DOCUMENTS_DIR/<user id>/<document id>` (`/data/documents`, the `documents` volume, in the image; `apps/api/data/documents`, git-ignored, locally). Named by the row's id, never by its title. Written to `<id>.part` then renamed.
+- **Encryption** (`documents/document-crypto.ts`): each document has its own random **file key** (AES-256-GCM, bound to its user and id). It encrypts the file (`CAPIDOC1` + IV + ciphertext + tag) and the title (`dt:v1:`). The file key is stored only:
+  - wrapped by the user's **data key** (`uk:v1:`, purpose `document`, [data key](data-key.md)), which the server holds only while a session of theirs has it;
+  - or **sealed** to the user's X25519 public key (`pk:v1:`) when it is filed by a session without the data key; the next unlock wraps it by the data key.
+- **Same PDF kept once**: `content_hash` is an HMAC of the content under a key derived from the data key, unique per user. Null while sealed (`documents_hash_once_wrapped`); the unlock computes it and drops a copy of a PDF already kept.
+- **In clear**: kind (`bank_statement`, `payslip`, `other`), account, import, period, size, dates (ADR 0011 B keeps links and dates in clear).
+- **Database rules**: 10 MB per document (`documents_size`), 1 GB per user (`documents_within_quota`, one user's writes take turns), title and key never in clear, period in order, account and import of the same owner (`ON DELETE SET NULL`), RLS `documents_owner`, none for an admin.
+
+## The lock
+
+- **Open for one session**: `POST /api/vault/unlock` needs a fresh session (`FreshAuthGuard`: a passkey, or the password with its second step, within 5 minutes) that holds the data key (423 `Data key locked` otherwise: unlock it in Réglages › Sécurité). It sets `refresh_tokens.vault_open_until` to now + 5 minutes; every vault read pushes it back (`VaultService.use`). Copied on rotation; the database clears it when the token is revoked (`refresh_tokens_close_vault`), so sign-out closes it.
+- **Closed** (423 `Vault locked`): listing, opening, renaming, moving, deleting. **Filing** needs no open vault.
+- **Session only**: `@TokenAccess('none')`; the MCP files documents later through its own issue (#794), never reads one.
+
+## Routes
+
+`GET /api/vault` (open or not, `keyUnlocked`, count, bytes used and allowed), `POST /api/vault/unlock`, `POST /api/vault/lock`, `GET /api/documents`, `POST /api/documents` (multipart: `file`, `kind`, `title`, optional `accountId`, `importId`, `periodStart`, `periodEnd`; answers `duplicate: true` for a PDF already kept), `GET /api/documents/:id/file` (`application/pdf`, `no-store`, `inline`), `PATCH /api/documents/:id`, `DELETE /api/documents/:id`.
+
+## Around it
+
+- **« Garder le PDF »** (import done screen): a PDF statement just imported goes to the vault as `bank_statement`, on its account, period and import, titled after its file; the vault need not be open (the key is sealed until the next unlock).
+- **Account deletion** removes the user's folder (`DocumentStorage.removeUser`, from `UserService.remove` and the admin's delete).
+- **« Télécharger mes données »** adds `documents/<day> <title>.pdf` when the session's vault is open; otherwise `LISEZMOI.txt` says to open it first. `tables/documents.csv` leaves out the title, the file key and the hash.
+- **Backups**: the volume goes with the database's backup (Serveur project); its files are useless without each user's key.
+- **Never logged**: a title, a content, a key; the service logs counts only.
+
+## Screen
+
+`/documents` (« Outils › Documents »), direction « B · Année par compte », chosen by the owner (2026-12-05): closed, a lock and « Ouvrir » (`ReauthSheet` when the sign-in is too old); open, a countdown (tap to close) and « Ajouter », then one card per account and one for the payslips with the year's twelve months as discs, the others as a list, and the space used. A disc or a row opens the document's sheet: « Ouvrir le PDF », name, type, account, month, « Supprimer ».

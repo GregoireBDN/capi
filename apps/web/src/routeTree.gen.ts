@@ -25,6 +25,7 @@ import { Route as AppBienvenueRouteImport } from './routes/_app/bienvenue'
 import { Route as AppBudgetRouteImport } from './routes/_app/budget'
 import { Route as AppCryptoRouteImport } from './routes/_app/crypto'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
+import { Route as AppDocumentsRouteImport } from './routes/_app/documents'
 import { Route as AppForecastRouteImport } from './routes/_app/forecast'
 import { Route as AppImportRouteImport } from './routes/_app/import'
 import { Route as AppMenuRouteImport } from './routes/_app/menu'
@@ -136,6 +137,11 @@ const AppCryptoRoute = AppCryptoRouteImport.update({
 const AppDashboardRoute = AppDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDocumentsRoute = AppDocumentsRouteImport.update({
+  id: '/documents',
+  path: '/documents',
   getParentRoute: () => AppRoute,
 } as any)
 const AppForecastRoute = AppForecastRouteImport.update({
@@ -335,6 +341,7 @@ export interface FileRoutesByFullPath {
   '/budget': typeof AppBudgetRoute
   '/crypto': typeof AppCryptoRoute
   '/dashboard': typeof AppDashboardRoute
+  '/documents': typeof AppDocumentsRoute
   '/forecast': typeof AppForecastRoute
   '/import': typeof AppImportRoute
   '/menu': typeof AppMenuRoute
@@ -385,6 +392,7 @@ export interface FileRoutesByTo {
   '/budget': typeof AppBudgetRoute
   '/crypto': typeof AppCryptoRoute
   '/dashboard': typeof AppDashboardRoute
+  '/documents': typeof AppDocumentsRoute
   '/forecast': typeof AppForecastRoute
   '/import': typeof AppImportRoute
   '/menu': typeof AppMenuRoute
@@ -438,6 +446,7 @@ export interface FileRoutesById {
   '/_app/budget': typeof AppBudgetRoute
   '/_app/crypto': typeof AppCryptoRoute
   '/_app/dashboard': typeof AppDashboardRoute
+  '/_app/documents': typeof AppDocumentsRoute
   '/_app/forecast': typeof AppForecastRoute
   '/_app/import': typeof AppImportRoute
   '/_app/menu': typeof AppMenuRoute
@@ -490,6 +499,7 @@ export interface FileRouteTypes {
     | '/budget'
     | '/crypto'
     | '/dashboard'
+    | '/documents'
     | '/forecast'
     | '/import'
     | '/menu'
@@ -540,6 +550,7 @@ export interface FileRouteTypes {
     | '/budget'
     | '/crypto'
     | '/dashboard'
+    | '/documents'
     | '/forecast'
     | '/import'
     | '/menu'
@@ -592,6 +603,7 @@ export interface FileRouteTypes {
     | '/_app/budget'
     | '/_app/crypto'
     | '/_app/dashboard'
+    | '/_app/documents'
     | '/_app/forecast'
     | '/_app/import'
     | '/_app/menu'
@@ -756,6 +768,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof AppDashboardRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/documents': {
+      id: '/_app/documents'
+      path: '/documents'
+      fullPath: '/documents'
+      preLoaderRoute: typeof AppDocumentsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/forecast': {
@@ -1045,6 +1064,7 @@ interface AppRouteChildren {
   AppBudgetRoute: typeof AppBudgetRoute
   AppCryptoRoute: typeof AppCryptoRoute
   AppDashboardRoute: typeof AppDashboardRoute
+  AppDocumentsRoute: typeof AppDocumentsRoute
   AppForecastRoute: typeof AppForecastRoute
   AppImportRoute: typeof AppImportRoute
   AppMenuRoute: typeof AppMenuRoute
@@ -1070,6 +1090,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppBudgetRoute: AppBudgetRoute,
   AppCryptoRoute: AppCryptoRoute,
   AppDashboardRoute: AppDashboardRoute,
+  AppDocumentsRoute: AppDocumentsRoute,
   AppForecastRoute: AppForecastRoute,
   AppImportRoute: AppImportRoute,
   AppMenuRoute: AppMenuRoute,

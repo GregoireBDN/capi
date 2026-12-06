@@ -3,6 +3,7 @@ import {
   BanknoteIcon,
   ChartPieIcon,
   FileUpIcon,
+  FolderLockIcon,
   HouseIcon,
   LandmarkIcon,
   LayoutDashboardIcon,
@@ -25,6 +26,7 @@ export interface NavItem {
     | 'salary'
     | 'accounts'
     | 'import'
+    | 'documents'
     | 'settingsUsers']
   icon: LucideIcon
   /**
@@ -176,6 +178,13 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     label: 'Outils',
     items: [
       { label: 'Relevés', to: ROUTES.import, icon: FileUpIcon, tone: 'muted' },
+      // The vault of PDFs (#789), opened by a fresh sign-in.
+      {
+        label: 'Documents',
+        to: ROUTES.documents,
+        icon: FolderLockIcon,
+        tone: 'muted',
+      },
     ],
   },
 ]

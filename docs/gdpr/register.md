@@ -1,6 +1,6 @@
 # Register of processing activities (Art. 30)
 
-Controller: the owner, as a private person (identity and contact: `apps/web/src/components/legal/controller.ts`). No joint controller, no representative, no DPO. Last reviewed: 2026-12-04 (#571).
+Controller: the owner, as a private person (identity and contact: `apps/web/src/components/legal/controller.ts`). No joint controller, no representative, no DPO. Last reviewed: 2026-12-05 (#571, vault #789).
 
 People concerned in every entry: **users** (invited adults with an account). Entry 2 also holds data about **third parties** named by a user (contacts in « Dépenses partagées », counterparties in bank labels). Entry 5 concerns **invitees** who have no account yet.
 
@@ -16,11 +16,11 @@ People concerned in every entry: **users** (invited adults with an account). Ent
 
 - **Purpose**: import statements, categorize, show balances, budgets, envelopes, forecasts, investments, money owed, monthly reviews.
 - **Legal basis**: contract (Art. 6(1)(b)).
-- **Data**: accounts (name, type; no IBAN or account number is asked), transactions (date, amount, bank label, category, notes), imports (file name, counts; the file itself is not kept), budgets, envelopes, the salary and payslips (employer, gross, net, tax withheld, net taxable; employer encrypted; the PDF is not kept, #791), rules, recurring items, investment values and lines, crypto holdings (wallet public key, quantities, hashed transaction ids), contacts (a name chosen by the user) and what they owe, month reviews and notes.
+- **Data**: accounts (name, type; no IBAN or account number is asked), transactions (date, amount, bank label, category, notes), imports (file name, counts; the file itself is not kept unless the user files it in the vault), the document vault (#789: PDFs the user files, such as statements and payslips, each encrypted by its own key wrapped by the user's data key, so neither the operator nor a backup can read them; kind, account, period and size in clear, title encrypted), budgets, envelopes, the salary and payslips (employer, gross, net, tax withheld, net taxable; employer encrypted; the PDF is not kept unless filed in the vault, #791), rules, recurring items, investment values and lines, crypto holdings (wallet public key, quantities, hashed transaction ids), contacts (a name chosen by the user) and what they owe, month reviews and notes.
 - **Sensitive data**: none is asked for. A bank label can reveal health, religion, union membership or political opinion (a pharmacy, a donation, a union fee); Capi does not look for, infer or use it. Covered by the security measures of the DPIA ([`dpia.md`](dpia.md)).
 - **Third parties' data**: a contact's chosen name and the amounts the user says they owe; labels naming a payee. Minimal, kept by the user, never contacted by Capi unless the contact is a Capi user the user links to (#561).
 - **Recipients**: the users the user chooses to share with (linked contacts, shared budget: only the shared rows, #561, #562). The operator can technically read the database (ADR 0011 option A: every direct access is logged and shown, #743; option B, encrypted free text, before go-live, #744; its per-user keys exist since #745, only wrapped: [data key](../domain/data-key.md)).
-- **Retention**: while the account exists; deleted with it, then backups up to 12 months. A user can delete an import, an account or a transaction at any time.
+- **Retention**: while the account exists; deleted with it, then backups up to 12 months. A user can delete an import, an account, a transaction or a vault document at any time; the vault's files are removed with the account (#789).
 
 ## 3. Service emails and notifications
 
@@ -50,7 +50,7 @@ People concerned in every entry: **users** (invited adults with an account). Ent
 
 - **Purpose**: restore the service after a loss.
 - **Legal basis**: legitimate interest and Art. 32 (availability and resilience).
-- **Data**: a nightly encrypted dump of the whole database (all of the above except logs).
+- **Data**: a nightly encrypted dump of the whole database (all of the above except logs), and the vault's files (#789), already encrypted with each user's own key.
 - **Recipients**: the backup storage processor (EU, encrypted before it leaves the server, key held by the owner).
 - **Retention**: 7 daily, 4 weekly, 12 monthly copies (ADR 0001 § 7); a deleted account disappears from the last copy after 12 months. Restoring a backup re-applies deletions made since (see [`rights.md`](rights.md#erasure)).
 

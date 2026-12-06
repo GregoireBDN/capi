@@ -302,6 +302,13 @@ const envSchema = z.object({
   ),
   /** Comma-separated redirect URIs a client may register (exact match). Empty = the claude.ai / claude.com callbacks. */
   REMOTE_MCP_REDIRECT_URIS: z.string().optional(),
+
+  /**
+   * The document vault's directory (#789): one encrypted file per document,
+   * under a folder per user. The Docker image sets `/data/documents` (a
+   * volume); locally the git-ignored `data/documents` of the API's folder.
+   */
+  DOCUMENTS_DIR: z.string().min(1).default('data/documents'),
 })
 
 /**

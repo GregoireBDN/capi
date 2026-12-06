@@ -28,7 +28,7 @@ import { scrollAppTo } from '#/components/app-shell/app-scroll'
 type Step =
   | { name: 'upload' }
   | { name: 'preview'; detail: ImportDetailDto; file?: File }
-  | { name: 'done'; outcome: CommitOutcome }
+  | { name: 'done'; outcome: CommitOutcome; file?: File }
 
 /**
  * `/import`: account → upload → preview → commit, plus the import history.
@@ -64,7 +64,7 @@ export function ImportPage({ accountId }: { accountId?: string } = {}) {
         file={step.file}
         onReplaced={(detail) => openPreview(detail, step.file)}
         onCommitted={(outcome) => {
-          setStep({ name: 'done', outcome })
+          setStep({ name: 'done', outcome, file: step.file })
           scrollAppTo({ top: 0 })
         }}
         onClosed={() => setStep({ name: 'upload' })}
@@ -74,6 +74,7 @@ export function ImportPage({ accountId }: { accountId?: string } = {}) {
     main = (
       <ImportSuccess
         outcome={step.outcome}
+        file={step.file}
         onAnother={() => setStep({ name: 'upload' })}
       />
     )

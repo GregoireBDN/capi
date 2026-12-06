@@ -8,6 +8,7 @@ import { and, asc, count, eq, isNull, ne, sql } from 'drizzle-orm'
 import { accountsTable } from '#/accounts/accounts.schema'
 import { invitationsTable } from '#/auth/invitations/invitations.schema'
 import { DatabaseService } from '#/database/database.service'
+import { DocumentStorage } from '#/documents/document-storage'
 import { setOwner } from '#/database/owner-scope'
 import { usersTable } from '#/user/user.schema'
 import { recordAdminAction } from './admin-audit'
@@ -34,7 +35,10 @@ export const ADMIN_USERS_ERRORS = {
 export class AdminUsersService {
   private readonly logger = new Logger(AdminUsersService.name)
 
-  constructor(private readonly database: DatabaseService) {}
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly documents: DocumentStorage,
+  ) {}
 
   async list(adminId: string): Promise<AdminUserDto[]> {
     const users = await this.database.db
@@ -163,6 +167,7 @@ export class AdminUsersService {
       .where(and(eq(usersTable.id, id), ne(usersTable.role, 'admin')))
       .returning({ id: usersTable.id })
     if (deleted.length === 0) throw new NotFoundException()
+    await this.documents.removeUser(id)
     await recordAdminAction(this.database, adminId, 'delete_user', id)
     this.logger.log('User deleted by the admin')
   }

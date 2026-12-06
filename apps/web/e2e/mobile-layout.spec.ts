@@ -277,6 +277,8 @@ const SCENARIOS: Array<Scenario> = [
     },
   },
   { name: 'import', path: '/import' },
+  // The vault, closed (#789): opening it needs a fresh sign-in.
+  { name: 'documents', path: '/documents' },
   {
     name: 'import-preview',
     path: '/import',

@@ -19,6 +19,7 @@ export const ROUTES = {
   accounts: '/accounts',
   account: '/accounts/$accountId',
   import: '/import',
+  documents: '/documents',
   menu: '/menu',
   settings: '/settings',
   settingsAccount: '/settings/account',

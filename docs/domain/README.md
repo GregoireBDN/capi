@@ -24,6 +24,7 @@ Each feature's details, moved out of [`CLAUDE.md`](../../CLAUDE.md) by #422 so t
 | [`import-formats.md`](import-formats.md)             | The standard CSV formats (cash, investments), import profiles per source, unknown files                          |
 | [`categorization.md`](categorization.md)             | Rule order, the review queue, categories and seed data                                                           |
 | [`data-key.md`](data-key.md)                         | Each user's data key (ADR 0011 B1, #745): wrappers, session cookie, recovery key, resets                         |
+| [`documents.md`](documents.md)                       | The document vault (#789): encrypted files, the 5-minute lock, quota, export and deletion                        |
 | [`privacy.md`](privacy.md)                           | No real data, what is never logged, no analytics, CSV exports; GDPR documents in [`../gdpr/`](../gdpr/README.md) |
 | [`auth-and-sessions.md`](auth-and-sessions.md)       | Sessions and cookies, passkeys, personal access tokens, remote MCP OAuth, SSR session renewal                    |
 | [`emails.md`](emails.md)                             | Sending emails: one path, plain text, inline logo, retries, health, the test email, privacy                      |
