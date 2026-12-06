@@ -287,7 +287,7 @@ function Step({
           type="button"
           aria-expanded={open}
           onClick={onToggle}
-          className="touch-hitbox flex min-h-8 w-full items-center gap-3 text-left outline-none"
+          className="touch-hitbox relative flex min-h-8 w-full items-center gap-3 text-left outline-none"
         >
           {head}
         </button>
@@ -375,7 +375,7 @@ function Row({
       type="button"
       aria-expanded={open}
       onClick={onToggle}
-      className="touch-hitbox flex min-h-9 w-full items-center gap-3 text-left outline-none"
+      className="touch-hitbox relative flex min-h-9 w-full items-center gap-3 text-left outline-none"
     >
       {head}
     </button>
@@ -401,7 +401,7 @@ function Groups({
             onClick={() =>
               setOpen((now) => (now === group.group ? null : group.group))
             }
-            className="touch-hitbox flex min-h-8 w-full items-center gap-2 rounded-[0.6rem] px-1.5 text-left outline-none"
+            className="touch-hitbox relative flex min-h-8 w-full items-center gap-2 rounded-[0.6rem] px-1.5 text-left outline-none"
           >
             <span className="cap-trim-truncate min-w-0 flex-1">
               {group.name}

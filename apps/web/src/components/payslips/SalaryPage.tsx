@@ -354,7 +354,7 @@ function MonthRow({
       <button
         type="button"
         onClick={onOpen}
-        className="touch-hitbox flex w-full min-w-0 items-center gap-3 text-left outline-none"
+        className="touch-hitbox relative flex w-full min-w-0 items-center gap-3 text-left outline-none"
         aria-label={`${nameOf(month.month)} : ${formatWholeEuros(payslip.netPaidCents)}, ${disc.label}, ouvrir la fiche`}
       >
         <span
