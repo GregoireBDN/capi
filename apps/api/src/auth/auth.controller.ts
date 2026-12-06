@@ -350,23 +350,34 @@ export class AuthController {
     description:
       'Recent authentication required, or called with an access token.',
   })
-  @ApiTooManyRequestsResponse()
+  @ApiTooManyRequestsResponse({
+    description:
+      'Too many attempts from this IP, or too many wrong passwords for this account (the sign-in lockout, #827): try again after `Retry-After` seconds.',
+  })
   async changePassword(
     @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
     @Body() dto: ChangePasswordDto,
   ) {
     const { sub } = (req as FastifyRequest & { user: { sub: string } }).user
     const refreshToken = readRefreshCookie(req)
-    await this.authService.changePassword(
-      sub,
-      dto,
-      refreshToken,
-      (await this.keys?.sessionDataKey(
+    try {
+      await this.authService.changePassword(
         sub,
+        dto,
         refreshToken,
-        readKeyCookie(req),
-      )) ?? null,
-    )
+        (await this.keys?.sessionDataKey(
+          sub,
+          refreshToken,
+          readKeyCookie(req),
+        )) ?? null,
+      )
+    } catch (error) {
+      // The current password is under the sign-in lockout (#827).
+      if (error instanceof SignInWaitException)
+        void reply.header('Retry-After', String(error.retryAfterSeconds))
+      throw error
+    }
     return { success: true }
   }
 

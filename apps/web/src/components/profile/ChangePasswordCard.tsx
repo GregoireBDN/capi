@@ -94,7 +94,8 @@ export function ChangePasswordCard({
           message: 'Choisissez un mot de passe différent de l’actuel',
         })
       } else if (failure instanceof ApiRequestError && failure.status === 429) {
-        setError('Trop de tentatives. Réessayez dans une minute.')
+        // The sign-in lockout (#827) can make it wait up to 15 minutes.
+        setError('Trop de tentatives. Réessayez plus tard.')
       } else if (
         failure instanceof ApiRequestError &&
         failure.status === null
