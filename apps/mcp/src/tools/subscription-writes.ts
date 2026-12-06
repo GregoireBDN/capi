@@ -7,7 +7,7 @@
  */
 import { z } from 'zod'
 import type { RecurringItemDto, RecurringSummaryDto } from '../api/types.js'
-import { euros } from '../format.js'
+import { euros, thirdParty } from '../format.js'
 import { normalize } from './lookup.js'
 import { defineTool, ToolInputError } from './tool.js'
 import { confirmSchema, PREVIEW_FOOTER, PREVIEW_HEADER } from './write.js'
@@ -55,7 +55,7 @@ function pickItem(items: RecurringItemDto[], input: string): RecurringItemDto {
   if (picked.length === 1 && picked[0]) return picked[0]
   if (picked.length > 1) {
     throw new ToolInputError(
-      `Plusieurs éléments correspondent à « ${input} » : ${picked.map((i) => `${i.name} (${i.accountName}, ${STATUS_LABEL[i.status]}, id ${i.id})`).join(', ')}. Rien n'a été modifié ; précisez avec l'id.`,
+      `Plusieurs éléments correspondent à « ${input} » : ${picked.map((i) => `${thirdParty(i.name)} (${i.accountName}, ${STATUS_LABEL[i.status]}, id ${i.id})`).join(', ')}. Rien n'a été modifié ; précisez avec l'id.`,
     )
   }
   throw new ToolInputError(
@@ -108,14 +108,14 @@ export const reviewSubscriptionsTool = defineTool({
       const item = pickItem(items, input.subscription)
       if (seen.has(item.id)) {
         throw new ToolInputError(
-          `${item.name} est cité deux fois. Rien n'a été modifié.`,
+          `${thirdParty(item.name)} est cité deux fois. Rien n'a été modifié.`,
         )
       }
       seen.add(item.id)
       const target = TARGET[input.action]
       if (item.status !== 'suggested' && item.status !== target) {
         throw new ToolInputError(
-          `${item.name} est déjà ${STATUS_LABEL[item.status]} : cela se change dans l'application (« Abonnements »). Rien n'a été modifié.`,
+          `${thirdParty(item.name)} est déjà ${STATUS_LABEL[item.status]} : cela se change dans l'application (« Abonnements »). Rien n'a été modifié.`,
         )
       }
       const body: Change['body'] = {}
@@ -128,7 +128,9 @@ export const reviewSubscriptionsTool = defineTool({
       )
         body.isFixedCost = input.fixed_cost
       if (Object.keys(body).length === 0) {
-        unchanged.push(`- ${item.name} : déjà ${STATUS_LABEL[target]}`)
+        unchanged.push(
+          `- ${thirdParty(item.name)} : déjà ${STATUS_LABEL[target]}`,
+        )
       } else {
         changes.push({ item, action: input.action, body })
       }
@@ -155,7 +157,7 @@ export const reviewSubscriptionsTool = defineTool({
           `devient un prépayé de ${term} mois (hors moyennes, renouvellement rappelé)`,
         )
       }
-      return `- ${item.name} : ${parts.join(' · ')}`
+      return `- ${thirdParty(item.name)} : ${parts.join(' · ')}`
     })
 
     if (args.confirm !== true) {

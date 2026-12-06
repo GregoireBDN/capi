@@ -15,7 +15,14 @@ import type {
   OwedSummaryDto,
   ReceivableDto,
 } from '../api/types.js'
-import { euros, frenchDate, frenchMonth } from '../format.js'
+import {
+  euros,
+  frenchDate,
+  frenchMonth,
+  THIRD_PARTY_NOTE,
+  thirdParty,
+  writtenBy,
+} from '../format.js'
 import { normalize } from './lookup.js'
 import { defineTool, ToolInputError } from './tool.js'
 
@@ -31,7 +38,7 @@ export function pickContact(
   if (partial.length === 1) return partial[0] ?? null
   if (partial.length > 1) {
     throw new ToolInputError(
-      `Plusieurs personnes correspondent à « ${input} » : ${partial.map((c) => c.name).join(', ')}. Précisez le nom.`,
+      `Plusieurs personnes correspondent à « ${input} » : ${partial.map((c) => thirdParty(c.name)).join(', ')}. Précisez le nom.`,
     )
   }
   return null
@@ -48,22 +55,24 @@ function net(row: OwedContactRowDto): string {
   if (Math.abs(row.netCents) === row.owedCents) return ''
   if (row.netCents === 0) return ' · net : quittes'
   return row.netCents > 0
-    ? ` · net : ${row.name} vous doit ${euros(row.netCents)}`
-    : ` · net : vous devez ${euros(-row.netCents)} à ${row.name}`
+    ? ` · net : ${thirdParty(row.name)} vous doit ${euros(row.netCents)}`
+    : ` · net : vous devez ${euros(-row.netCents)} à ${thirdParty(row.name)}`
 }
 
 function offerLine(offer: OffsetProposalDto): string {
-  return `- ${offer.contactName} : ${euros(offer.amountCents)} de chaque côté (on lui doit ${euros(offer.iOweCents)}, il doit ${euros(offer.owedToMeCents)})`
+  return `- ${thirdParty(offer.contactName)} : ${euros(offer.amountCents)} de chaque côté (on lui doit ${euros(offer.iOweCents)}, il doit ${euros(offer.owedToMeCents)})`
 }
 
 function listLines(list: OwedListDto): string[] {
   if (list.contacts.length === 0) return ['- personne']
   const lines = list.contacts.map(
     (row) =>
-      `- ${row.name}${row.linked ? ' (relié à son compte Capi)' : ''} : ${euros(row.owedCents)} (${row.openCount} dépense${row.openCount > 1 ? 's' : ''}${age(row)})${net(row)}${row.newCount > 0 ? ` · ${row.newCount} nouvelle${row.newCount > 1 ? 's' : ''} à confirmer` : ''}`,
+      `- ${thirdParty(row.name)}${row.linked ? ' (relié à son compte Capi)' : ''} : ${euros(row.owedCents)} (${row.openCount} dépense${row.openCount > 1 ? 's' : ''}${age(row)})${net(row)}${row.newCount > 0 ? ` · ${row.newCount} nouvelle${row.newCount > 1 ? 's' : ''} à confirmer` : ''}`,
   )
   if (list.settled.length > 0) {
-    lines.push(`Tout réglé : ${list.settled.map((r) => r.name).join(', ')}`)
+    lines.push(
+      `Tout réglé : ${list.settled.map((r) => thirdParty(r.name)).join(', ')}`,
+    )
   }
   return lines
 }
@@ -75,7 +84,7 @@ function expectedLine(item: ExpectedRepaymentDto): string {
       : item.status === 'partial'
         ? `reçu ${euros(item.receivedCents)}`
         : `attendu le ${frenchDate(item.date)}`
-  return `- ${item.contactName} · ${item.name} : ${euros(item.expectedCents)} (${status})`
+  return `- ${thirdParty(item.contactName)} · ${thirdParty(item.name)} : ${euros(item.expectedCents)} (${status})`
 }
 
 /** One open or settled item, with its id (what link_repayment takes). */
@@ -105,25 +114,25 @@ export function itemLine(item: ReceivableDto): string {
         : `reste ${euros(item.leftCents)}${detail}`
   const bill =
     item.billCents !== null ? ` · addition ${euros(item.billCents)}` : ''
-  return `- ${frenchDate(item.bookingDate)} · ${item.label} · ${item.category?.name ?? 'sans catégorie'} · ${euros(item.amountCents)}${bill} · ${state}${sharedText(item)} · id ${item.id}`
+  return `- ${frenchDate(item.bookingDate)} · ${thirdParty(item.label)} · ${item.category?.name ?? 'sans catégorie'} · ${euros(item.amountCents)}${bill} · ${state}${sharedText(item)} · id ${item.id}`
 }
 
 /** What a linked person said about an item (#561), else nothing. */
 function sharedText(item: ReceivableDto): string {
   const shared = item.shared
   if (!shared) return ''
-  if (shared.removed) return ` · retiré par ${shared.otherName}`
+  if (shared.removed) return ` · retiré par ${thirdParty(shared.otherName)}`
   const answer =
     shared.state === 'accepted'
       ? 'd’accord'
       : shared.state === 'disputed'
-        ? `contesté « ${shared.disputeNote ?? ''} »`
+        ? `contesté : ${writtenBy(shared.disputeNote, shared.otherName)}`
         : shared.notedBy === 'me'
           ? 'pas encore vu'
           : 'nouveau, à confirmer'
   return shared.notedBy === 'me'
-    ? ` · partagé avec ${shared.otherName} (« ${shared.title} ») : ${answer}`
-    : ` · noté par ${shared.otherName} : ${answer}`
+    ? ` · partagé avec ${thirdParty(shared.otherName)} (${thirdParty(shared.title)}) : ${answer}`
+    : ` · noté par ${thirdParty(shared.otherName)} : ${answer}`
 }
 
 export const owedToMeTool = defineTool({
@@ -146,7 +155,7 @@ export const owedToMeTool = defineTool({
       const contact = pickContact(contacts, args.contact)
       if (!contact) {
         throw new ToolInputError(
-          `Personne inconnue : « ${args.contact} ». Contacts : ${contacts.map((c) => c.name).join(', ') || 'aucun'}.`,
+          `Personne inconnue : « ${args.contact} ». Contacts : ${contacts.map((c) => thirdParty(c.name)).join(', ') || 'aucun'}.`,
         )
       }
       const detail = await api.get<ContactOwedDto>(
@@ -165,19 +174,19 @@ export const owedToMeTool = defineTool({
       const balance = detail.contact.owedToMeCents - detail.contact.iOweCents
       const link = detail.contact.link
       return [
-        `${detail.contact.name}${
+        `${thirdParty(detail.contact.name)}${
           link === null
             ? ''
             : link.state === 'linked'
-              ? ` (relié au compte Capi de ${link.userName ?? '?'} : ce que l’un note, l’autre le voit)`
+              ? ` (relié au compte Capi de ${thirdParty(link.userName ?? '?')} : ce que l’un note, l’autre le voit)`
               : ' (demande de liaison envoyée, en attente)'
         }`,
         `Net : ${
           balance === 0
             ? 'quittes'
             : balance > 0
-              ? `${detail.contact.name} vous doit ${euros(balance)}`
-              : `vous devez ${euros(-balance)} à ${detail.contact.name}`
+              ? `${thirdParty(detail.contact.name)} vous doit ${euros(balance)}`
+              : `vous devez ${euros(-balance)} à ${thirdParty(detail.contact.name)}`
         }${detail.contact.alwaysOffset ? ' (toujours compenser)' : ''}`,
         ...(detail.offer
           ? [
@@ -192,13 +201,13 @@ export const owedToMeTool = defineTool({
               'Noté par l’autre, à relier à une de vos dépenses (dans l’app) :',
               ...detail.pendingClaims.map(
                 (claim) =>
-                  `- ${frenchDate(claim.bookedOn)} · ${claim.title} · ${euros(claim.amountCents)} · ${
+                  `- ${frenchDate(claim.bookedOn)} · ${writtenBy(claim.title, claim.otherName)} · ${euros(claim.amountCents)} · ${
                     claim.state === 'accepted'
                       ? 'd’accord'
                       : claim.state === 'disputed'
-                        ? `contesté « ${claim.disputeNote ?? ''} »`
+                        ? `contesté : ${thirdParty(claim.disputeNote)}`
                         : 'nouveau'
-                  }${claim.guess ? ` · sans doute ${claim.guess.label} du ${frenchDate(claim.guess.bookingDate)}` : ''}`,
+                  }${claim.guess ? ` · sans doute ${thirdParty(claim.guess.label)} du ${frenchDate(claim.guess.bookingDate)}` : ''}`,
               ),
             ]
           : []),
@@ -222,13 +231,15 @@ export const owedToMeTool = defineTool({
               'Partagé chaque mois :',
               ...detail.sharedItems.map(
                 (item) =>
-                  `- ${item.name} : ${item.share.bps !== null ? `${item.share.bps / 100} %` : euros(item.share.amountCents ?? 0)} depuis le ${frenchDate(item.share.from)}`,
+                  `- ${thirdParty(item.name)} : ${item.share.bps !== null ? `${item.share.bps / 100} %` : euros(item.share.amountCents ?? 0)} depuis le ${frenchDate(item.share.from)}`,
               ),
             ]
           : []),
         ...(detail.expected.length > 0
           ? ['Attendu ce mois-ci :', ...detail.expected.map(expectedLine)]
           : []),
+        '',
+        THIRD_PARTY_NOTE,
       ].join('\n')
     }
 
@@ -251,7 +262,7 @@ export const owedToMeTool = defineTool({
         ? [
             '',
             'Demandes de liaison (à accepter dans l’app) :',
-            ...summary.linkRequests.map((r) => `- ${r.fromName}`),
+            ...summary.linkRequests.map((r) => `- ${thirdParty(r.fromName)}`),
           ]
         : []),
       ...(expected.length > 0
@@ -263,6 +274,7 @@ export const owedToMeTool = defineTool({
         : []),
       '',
       'Les deux listes se compensent seulement quand le propriétaire le choisit (« Compenser » dans l’app) ; elles restent hors du patrimoine. Le détail d’une personne : owed_to_me avec contact.',
+      THIRD_PARTY_NOTE,
     ].join('\n')
   },
 })

@@ -20,6 +20,7 @@ import {
   shortMonth,
   signedEuros,
   table,
+  thirdParty,
 } from '../format.js'
 import { ACCOUNT_TYPE_LABELS } from './labels.js'
 import { listAccounts } from './lookup.js'
@@ -148,7 +149,7 @@ export function offerLines(
     const to = t.counterpartAccountId
       ? ` → ${name(t.counterpartAccountId)}`
       : ''
-    return `- ${what} : ${frenchDate(t.bookingDate)} · ${signedEuros(t.amountCents)} · ${t.label} · ${name(t.accountId)}${to} · ${choices}${withId ? ` · id ${t.transactionId}` : ''}`
+    return `- ${what} : ${frenchDate(t.bookingDate)} · ${signedEuros(t.amountCents)} · ${thirdParty(t.label)} · ${name(t.accountId)}${to} · ${choices}${withId ? ` · id ${t.transactionId}` : ''}`
   }
   const holds = (o: EnvelopeOfferDto) =>
     o.envelopes

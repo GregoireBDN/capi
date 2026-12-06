@@ -5,7 +5,7 @@ import type {
   SharedLineDto,
   SharedMemberMonthDto,
 } from '../api/types.js'
-import { euros, frenchDate, frenchMonth } from '../format.js'
+import { euros, frenchDate, frenchMonth, thirdParty } from '../format.js'
 
 const STATE_LABELS: Record<SharedBudgetMonthDto['state'], string> = {
   invited: "vous êtes invité, pas encore rejoint (à faire dans l'app)",
@@ -27,7 +27,7 @@ function member(m: SharedMemberMonthDto): string {
       : m.status === 'empty' || m.status === null
         ? ' (rien encore ce mois)'
         : ''
-  return `${m.name} ${euros(m.spentCents)}${state}`
+  return `${thirdParty(m.name)} ${euros(m.spentCents)}${state}`
 }
 
 function line(l: SharedLineDto, partner: string): string {
@@ -37,7 +37,7 @@ function line(l: SharedLineDto, partner: string): string {
       : ''
   const mine =
     l.categoryIds.length === 0 ? ' · aucune de vos catégories reliée' : ''
-  return `- ${l.name} : ${euros(l.spentCents)} sur ${euros(l.targetCents)} (vous ${euros(l.meCents)}, ${partner} ${euros(l.partnerCents)}), reste ${euros(l.remainingCents)} — ${LINE_STATUS[l.status]}${alike}${mine}`
+  return `- ${thirdParty(l.name)} : ${euros(l.spentCents)} sur ${euros(l.targetCents)} (vous ${euros(l.meCents)}, ${partner} ${euros(l.partnerCents)}), reste ${euros(l.remainingCents)} — ${LINE_STATUS[l.status]}${alike}${mine}`
 }
 
 /**
@@ -54,7 +54,9 @@ export async function sharedBudgetsText(
   const blocks: string[] = []
   for (const budget of list.budgets) {
     if (budget.state === 'invited') {
-      blocks.push(`Avec ${budget.partnerName} : ${STATE_LABELS.invited}.`)
+      blocks.push(
+        `Avec ${thirdParty(budget.partnerName)} : ${STATE_LABELS.invited}.`,
+      )
       continue
     }
     const data = await api.get<SharedBudgetMonthDto>(
@@ -62,7 +64,7 @@ export async function sharedBudgetsText(
       { budget: budget.id, month },
     )
     const lines = [
-      `Budget commun avec ${data.partnerName}, ${frenchMonth(data.month)} (${STATE_LABELS[data.state]}). Une catégorie reliée au commun n'y compte qu'une fois.`,
+      `Budget commun avec ${thirdParty(data.partnerName)}, ${frenchMonth(data.month)} (${STATE_LABELS[data.state]}). Une catégorie reliée au commun n'y compte qu'une fois.`,
       `Dépensé : ${data.members.map(member).join(' · ')}.`,
     ]
     if (data.lines.length === 0) {
@@ -70,7 +72,7 @@ export async function sharedBudgetsText(
     } else {
       lines.push(
         `Total : ${euros(data.totals.spentCents)} sur ${euros(data.totals.targetCents)}, reste ${euros(data.totals.remainingCents)} · ${data.totals.overCount} dépassée(s), ${data.totals.warningCount} à surveiller.`,
-        ...data.lines.map((l) => line(l, data.partnerName)),
+        ...data.lines.map((l) => line(l, thirdParty(data.partnerName))),
       )
     }
     blocks.push(lines.join('\n'))

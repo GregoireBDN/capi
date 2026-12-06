@@ -8,7 +8,7 @@
 import { z } from 'zod'
 import type { TransactionDto, TransactionListDto } from '../api/types.js'
 import type { ApiClient } from '../api/client.js'
-import { frenchDate, signedEuros } from '../format.js'
+import { frenchDate, signedEuros, thirdParty } from '../format.js'
 import { UUID_PATTERN } from './lookup.js'
 import { ToolInputError } from './tool.js'
 
@@ -44,7 +44,7 @@ export function accountOf(t: TransactionDto): string {
 
 /** Short one-line description of a transaction, with its id. */
 export function transactionRef(t: TransactionDto): string {
-  return `${frenchDate(t.bookingDate)} · ${signedEuros(t.amountCents)} · ${t.rawLabel} · ${accountOf(t)} (id ${t.id})`
+  return `${frenchDate(t.bookingDate)} · ${signedEuros(t.amountCents)} · ${thirdParty(t.rawLabel)} · ${accountOf(t)} (id ${t.id})`
 }
 
 /**

@@ -1,5 +1,5 @@
 import type { TodoDto, TodosDto } from '../api/types.js'
-import { euros, frenchDate, frenchMonth } from '../format.js'
+import { euros, frenchDate, frenchMonth, thirdParty } from '../format.js'
 import { defineTool } from './tool.js'
 
 const s = (count: number) => (count > 1 ? 's' : '')
@@ -28,9 +28,9 @@ export function todoLine(todo: TodoDto): string {
     case 'review':
       return `${count} opération${s(count)} à revoir. Outil : review_queue · app : Mouvements, « À revoir ».`
     case 'repayment':
-      return `${count} remboursement${s(count)} à lier (${count > 1 ? 'dont ' : ''}${todo.contactName}, ${euros(todo.amountCents ?? 0)}). Outils : review_queue puis link_repayment · app : Mouvements, « À revoir ».`
+      return `${count} remboursement${s(count)} à lier (${count > 1 ? 'dont ' : ''}${thirdParty(todo.contactName)}, ${euros(todo.amountCents ?? 0)}). Outils : review_queue puis link_repayment · app : Mouvements, « À revoir ».`
     case 'renewal':
-      return `${todo.name} se renouvelle le ${frenchDate(todo.renewalDate)} : renouveler ou résilier. Outil : subscriptions · app : Abonnements.`
+      return `${thirdParty(todo.name)} se renouvelle le ${frenchDate(todo.renewalDate)} : renouveler ou résilier. Outil : subscriptions · app : Abonnements.`
     case 'subscriptions':
       return `${count} abonnement${s(count)} détecté${s(count)} à confirmer ou écarter. Outil : review_subscriptions · app : Abonnements.`
     case 'values':
