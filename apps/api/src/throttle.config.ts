@@ -6,7 +6,10 @@
 /** Sliding window applied to every throttler, in milliseconds (1 minute). */
 export const THROTTLE_TTL = 60_000
 
-/** Max requests per THROTTLE_TTL window, per IP. */
+/**
+ * Max requests per THROTTLE_TTL window, per address (an IPv6 address counts
+ * by its /64, `common/http/address-bucket.ts`, #824) and per route.
+ */
 export const THROTTLE_LIMITS = {
   /** Default applied to all routes unless overridden. */
   global: 60,
@@ -53,12 +56,38 @@ export const THROTTLE_LIMITS = {
 } as const
 
 /**
+ * Per-account limits of the heavy routes (#824), per THROTTLE_TTL window and
+ * per route, set on the session bucket and the token bucket alike with
+ * `@ThrottlePerAccount()`: the per-address limit alone lets one account
+ * spread its requests over many addresses.
+ */
+export const ACCOUNT_LIMITS = {
+  /** Reads a file the user sends: import previews and commits, PDFs, vault. */
+  fileReading: 10,
+  /** Asks the price API or the chains: valuation, wallet sync. */
+  valuation: 20,
+  /** « Télécharger mes données »: like `THROTTLE_LIMITS.dataExport`. */
+  dataExport: 5,
+} as const
+
+/**
  * Extra bucket for requests carrying `Authorization: Bearer`, keyed by the
  * token's hash rather than the IP (the IP bucket above still applies). Lets a
  * script or the MCP server be throttled on its own, whoever relays it.
  */
 export const ACCESS_TOKEN_THROTTLER = {
   name: 'access-token',
+  ttl: THROTTLE_TTL,
+  limit: 60,
+} as const
+
+/**
+ * Extra bucket for browser sessions, keyed by the signed-in user's id (#824;
+ * `auth/session-user.throttler.ts`): the IP bucket above still applies, and
+ * requests with a bearer token go to the token bucket instead.
+ */
+export const SESSION_USER_THROTTLER = {
+  name: 'user',
   ttl: THROTTLE_TTL,
   limit: 60,
 } as const

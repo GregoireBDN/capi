@@ -47,6 +47,8 @@ import {
   ManualPriceDto,
   SaveHoldingDto,
 } from './dto/crypto.dto'
+import { ThrottlePerAccount } from '#/common/throttle/throttle-per-account.decorator'
+import { ACCOUNT_LIMITS } from '#/throttle.config'
 
 const ID_PARAM = { name: 'id', type: String, format: 'uuid' } as const
 const HOLDING_PARAM = {
@@ -120,6 +122,7 @@ export class AccountHoldingsController {
   }
 
   @Post('valuate')
+  @ThrottlePerAccount(ACCOUNT_LIMITS.valuation)
   @HttpCode(200)
   @ApiOperation({
     summary: "Refresh prices, then today's live value",
@@ -141,6 +144,7 @@ export class AccountHoldingsController {
   }
 
   @Post('sync')
+  @ThrottlePerAccount(ACCOUNT_LIMITS.valuation)
   @HttpCode(200)
   @ApiOperation({
     summary: 'Sync a wallet account from its public keys ("Synchroniser")',
@@ -240,6 +244,7 @@ export class CryptoController {
   }
 
   @Post('valuate')
+  @ThrottlePerAccount(ACCOUNT_LIMITS.valuation)
   @HttpCode(200)
   @ApiOperation({
     summary:
@@ -264,6 +269,7 @@ export class CryptoController {
   }
 
   @Post('portfolio/refresh')
+  @ThrottlePerAccount(ACCOUNT_LIMITS.valuation)
   @HttpCode(200)
   @TokenAccess('none')
   @ApiOperation({

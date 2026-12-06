@@ -39,6 +39,8 @@ import {
 } from './dto/positions.dto'
 import { isValidIsin, normalizeIsin } from './isin'
 import { PositionsService } from './positions.service'
+import { ThrottlePerAccount } from '#/common/throttle/throttle-per-account.decorator'
+import { ACCOUNT_LIMITS } from '#/throttle.config'
 
 /** Route parameter pipe: a valid ISIN, normalized. */
 class ParseIsinPipe implements PipeTransform<string, string> {
@@ -113,6 +115,7 @@ export class PositionsController {
   }
 
   @Post('statements/:asOf/preview')
+  @ThrottlePerAccount(ACCOUNT_LIMITS.fileReading)
   @TokenAccess('read')
   @HttpCode(200)
   @ApiOperation({
