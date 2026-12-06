@@ -1,7 +1,8 @@
 import type { CryptoParseResult } from '../crypto-import.types'
 import { findBinanceHeader, parseBinanceCsv } from './binance.parser'
 import { findCoinbaseHeader, parseCoinbaseCsv } from './coinbase.parser'
-import { readRecords } from './common'
+import { readCsv } from '#/imports/history/csv'
+import { HEADER_SEARCH_LINES } from './common'
 import { findLedgerLiveHeader, parseLedgerLiveCsv } from './ledger-live.parser'
 
 /** Thrown when a file is none of the supported crypto exports. */
@@ -18,7 +19,9 @@ export class UnsupportedCryptoExportError extends Error {
  */
 export function parseCryptoExport(buffer: Buffer): CryptoParseResult {
   const text = new TextDecoder('utf-8').decode(buffer)
-  const { records } = readRecords(text)
+  // The header is among the first records: only those are read here, and
+  // the whole file once, by the parser (#859).
+  const { records } = readCsv(text, ',', { maxRecords: HEADER_SEARCH_LINES })
   if (findLedgerLiveHeader(records)) return parseLedgerLiveCsv(text)
   if (findBinanceHeader(records)) return parseBinanceCsv(text)
   if (findCoinbaseHeader(records)) return parseCoinbaseCsv(text)
