@@ -61,7 +61,15 @@ export function MonthEnvelopes({
           <h2 id="month-envelopes-title" className="text-sm font-semibold">
             Budgets suivis
           </h2>
-          <SeeLink label="Budget" to={ROUTES.budget} />
+          {/* Its own box a full 44px tall on a touch screen, padding and
+              negative margin so nothing moves: the 44px ::after alone left
+              the audit's probes 1px inside it, and the run at 320px caught
+              it short (#684). */}
+          <SeeLink
+            label="Budget"
+            to={ROUTES.budget}
+            className="pointer-coarse:-my-2 pointer-coarse:py-2"
+          />
         </div>
         {data ? (
           <EnvelopeList
