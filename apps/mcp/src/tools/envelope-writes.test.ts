@@ -9,6 +9,7 @@ import type {
 } from '../api/types.js'
 import { checking, livret, transaction } from '../test/fixtures.js'
 import { connect, jsonError } from '../test/mock-api.js'
+import { expectPreviewGate } from '../test/preview-gate.js'
 
 const JAPAN_ID = '00000000-0000-4000-8000-0000000000e1'
 
@@ -194,6 +195,15 @@ describe('add_to_envelope', () => {
     expect(text).toContain('« Voyage Japon » sur Livret A : 0,00 € → 200,00 €')
     expect(text).toContain('« libre » 4 000,00 € → 3 800,00 €')
     expect(writes()).toHaveLength(0)
+  })
+
+  it('adds only with the id of its preview (#834)', async () => {
+    await expectPreviewGate(
+      await connect(envelopesApi([envelope()])),
+      'add_to_envelope',
+      ADD,
+      { ...ADD, amount: '201' },
+    )
   })
 
   it('adds from « libre » with confirm, through the top-up route only', async () => {

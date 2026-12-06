@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { ReceivableDto } from '../api/types.js'
 import { restaurants, streamflix } from '../test/fixtures.js'
 import { type Call, connect } from '../test/mock-api.js'
+import { expectPreviewGate } from '../test/preview-gate.js'
 
 const ITEM = '00000000-0000-4000-8000-0000000000e1'
 
@@ -66,6 +67,22 @@ describe('cancel_subscription (#597)', () => {
     expect(writes(calls).map((c) => c.body)).toEqual([
       { endedOn: '2026-12-01' },
     ])
+  })
+
+  it('cancels only with the id of its preview (#834)', async () => {
+    const args = { subscription: 'Streamflix', ended_on: '2026-12-01' }
+    await expectPreviewGate(
+      await connect({
+        'GET /api/recurring': [streamflix],
+        [`PATCH /api/recurring/${streamflix.id}`]: {
+          ...streamflix,
+          endedOn: '2026-12-01',
+        },
+      }),
+      'cancel_subscription',
+      args,
+      { ...args, ended_on: '2026-11-01' },
+    )
   })
 
   it('changes nothing when already cancelled from that day', async () => {

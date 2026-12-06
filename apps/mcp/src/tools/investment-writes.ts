@@ -154,7 +154,7 @@ export const addInvestmentSnapshotsTool = defineTool({
     account: z
       .string()
       .max(100)
-      .describe('Investment account name (see list_investment_accounts).'),
+      .describe('Investment account name (list_investment_accounts).'),
     snapshots: z
       .array(
         z.object({
@@ -439,7 +439,7 @@ export const syncCryptoHoldingsTool = defineTool({
     account: z
       .string()
       .max(100)
-      .describe('Investment account name (see list_investment_accounts).'),
+      .describe('Investment account name (list_investment_accounts).'),
     location: z
       .string()
       .max(LOCATION_MAX)
@@ -736,7 +736,7 @@ export const setInvestedAmountTool = defineTool({
     account: z
       .string()
       .max(100)
-      .describe('Investment account name (see list_investment_accounts).'),
+      .describe('Investment account name (list_investment_accounts).'),
     amount: z
       .string()
       .max(20)
@@ -830,7 +830,7 @@ export const setInvestedAmountTool = defineTool({
 export const createInvestmentAccountTool = defineTool({
   name: 'create_investment_account',
   title: 'Préparer un compte de placement',
-  description: `Check a new investment account before the owner creates it in the app (Comptes → Ajouter un compte; writes nothing): whether the name exists and the fields to enter. ${INVESTMENT_TYPE_DESCRIPTION}`,
+  description: `Check a new investment account before the owner creates it in the app (Comptes → Ajouter un compte; writes nothing): whether the name exists and the fields to enter.`,
   inputSchema: {
     name: z
       .string()

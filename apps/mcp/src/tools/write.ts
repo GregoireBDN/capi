@@ -18,18 +18,18 @@ export const MAX_TRANSACTION_IDS = 100
 export const confirmSchema = z
   .boolean()
   .optional()
-  .describe('Omit: preview only. true: apply once the owner agreed.')
+  .describe('Omit: preview. true + previewId once the owner agreed.')
 
 export const transactionIdsSchema = z
   .array(z.string().regex(UUID_PATTERN))
   .min(1)
   .max(MAX_TRANSACTION_IDS)
   .describe(
-    `Transaction ids (the "id" shown by search_transactions or review_queue), 1 to ${MAX_TRANSACTION_IDS}.`,
+    `Transaction ids from search_transactions or review_queue, 1 to ${MAX_TRANSACTION_IDS}.`,
   )
 
 export const PREVIEW_FOOTER =
-  "Aperçu seulement : rien n'a été modifié. Montrez-le au propriétaire et, s'il est d'accord, rappelez l'outil avec les mêmes arguments et confirm: true."
+  "Aperçu seulement : rien n'a été modifié. Montrez-le au propriétaire et, s'il est d'accord, rappelez l'outil avec les mêmes arguments, confirm: true et le previewId ci-dessous."
 
 export const PREVIEW_HEADER = 'APERÇU — rien n’a encore été modifié.'
 

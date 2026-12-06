@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import type { RecurringItemDto, RecurringSummaryDto } from '../api/types.js'
 import { streamflix } from '../test/fixtures.js'
 import { connect, jsonError } from '../test/mock-api.js'
+import { expectPreviewGate } from '../test/preview-gate.js'
 
 const gym: RecurringItemDto = {
   ...streamflix,
@@ -93,6 +94,15 @@ describe('review_subscriptions (#527)', () => {
       'Prélèvements récurrents confirmés : 13,99 € → 63,98 € / mois.',
     )
     expect(writes()).toHaveLength(0)
+  })
+
+  it('applies only with the id of its preview (#834)', async () => {
+    await expectPreviewGate(
+      await connect(recurringApi()),
+      'review_subscriptions',
+      REVIEW,
+      { ...REVIEW, items: REVIEW.items.slice(0, 1) },
+    )
   })
 
   it('applies with confirm, then a second call changes nothing', async () => {

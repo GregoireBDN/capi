@@ -9,6 +9,7 @@ import type {
 } from '../api/types.js'
 import { pea, period } from '../test/fixtures.js'
 import { connect, jsonError } from '../test/mock-api.js'
+import { expectPreviewGate } from '../test/preview-gate.js'
 
 // `connect` runs on 14/11/2026: the current month is November 2026.
 const MONTHS = ['2026-06', '2026-07', '2026-08', '2026-09', '2026-10']
@@ -121,6 +122,15 @@ describe('close_months', () => {
     expect(text).not.toContain('juin 2026')
     expect(text).not.toContain('tableau de bord')
     expect(text).toContain('confirm: true')
+  })
+
+  it('closes months only with the id of their preview (#834)', async () => {
+    await expectPreviewGate(
+      await connect(monthCloseApi(['2026-07'])),
+      'close_months',
+      { allBefore: true },
+      { month: '2026-08' },
+    )
   })
 
   it('closes the open months oldest first, then changes nothing more', async () => {
