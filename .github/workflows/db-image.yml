@@ -1,0 +1,142 @@
+# Database image (#754, apps/db/Dockerfile): the official Postgres 17 Alpine
+# image plus pgaudit.
+#
+# Not tied to the app's releases: production, staging and every preview run
+# the same tag (CAPI_DB_IMAGE in docker-compose.prod.yml, default
+# capi-db:17), so a pull request builds no database image and the preview
+# tooling needs nothing new. deploy/deploy.sh pulls it at every deploy, as it
+# did the former `postgres:17-alpine`.
+#
+# - Pull request touching the image: build and scan only (nothing pushed).
+# - Main, weekly (Alpine fixes reach it through `apk upgrade`) and by hand:
+#   build, scan with Trivy (same check as release.yml: a vulnerable image is
+#   never pushed), then push `17` and `17-<short commit>`.
+name: Database image
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/db/**'
+      - '.github/workflows/db-image.yml'
+  pull_request:
+    paths:
+      - 'apps/db/**'
+      - '.github/workflows/db-image.yml'
+  schedule:
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: db-image-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/gregoirebdn/capi-db
+  TRIVY_IMAGE: aquasec/trivy:0.76.1@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c
+
+jobs:
+  scan:
+    name: Build and scan
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/db/Dockerfile
+          platforms: linux/amd64
+          outputs: type=docker,dest=${{ runner.temp }}/image.tar
+          cache-from: type=gha,scope=capi-db
+
+      - name: Trivy
+        env:
+          IMAGE_DIR: ${{ runner.temp }}
+        run: |
+          docker run --rm -v "$IMAGE_DIR:/scan:ro" -v "$PWD:/repo:ro" -w /repo "$TRIVY_IMAGE" \
+            image --input /scan/image.tar --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed \
+            --no-progress --skip-version-check --disable-telemetry
+
+  publish:
+    name: Build, scan and push
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image metadata
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          flavor: latest=false
+          tags: |
+            type=raw,value=17
+            type=sha,format=short,prefix=17-
+
+      # The weekly run rebuilds from scratch: `apk upgrade` must see today's
+      # Alpine fixes, not a cached layer.
+      - name: Build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/db/Dockerfile
+          platforms: linux/amd64
+          outputs: type=docker,dest=${{ runner.temp }}/image.tar
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          no-cache: ${{ github.event_name == 'schedule' }}
+          cache-from: type=gha,scope=capi-db
+          cache-to: type=gha,mode=max,scope=capi-db
+
+      - name: Trivy (fixable high/critical, secrets)
+        env:
+          IMAGE_DIR: ${{ runner.temp }}
+        run: |
+          docker run --rm -v "$IMAGE_DIR:/scan:ro" -v "$PWD:/repo:ro" -w /repo "$TRIVY_IMAGE" \
+            image --input /scan/image.tar --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed \
+            --no-progress --skip-version-check --disable-telemetry
+
+      # Same build, replayed from the builder's cache, then pushed.
+      - name: Push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/db/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=capi-db

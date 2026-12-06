@@ -55,7 +55,12 @@ x-hardening: &hardening
 
 services:
   db:
-    image: postgres:17-alpine
+    # Postgres 17 Alpine + pgaudit (#754, apps/db/Dockerfile). Not tied to
+    # CAPI_VERSION: production, staging and the previews run the same tag,
+    # pushed by .github/workflows/db-image.yml from main (and weekly, for the
+    # base image's fixes), and pulled at each deploy like the former
+    # `postgres:17-alpine`. CAPI_DB_IMAGE pins another one (`capi-db:17-<sha>`).
+    image: ${CAPI_DB_IMAGE:-ghcr.io/gregoirebdn/capi-db:17}
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-finances}
       POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
@@ -66,8 +71,28 @@ services:
     # database and application name, never a statement or a value. The infra
     # repo ships these lines off the server; the login event trigger (migration
     # `database_access_log`) also shows the operator's sign-ins in Réglages.
+    # pgaudit (#754) adds a line per table such a session reads or writes:
+    # class, command and table only (`log_statement` and `log_parameter` off,
+    # catalog reads skipped). Who is audited is set by the deploy (migrate.ts,
+    # `ensureAudit`): every direct session, never the API's `capi_app`.
     command:
-      ['postgres', '-c', 'log_connections=on', '-c', 'log_disconnections=on']
+      [
+        'postgres',
+        '-c',
+        'log_connections=on',
+        '-c',
+        'log_disconnections=on',
+        '-c',
+        'shared_preload_libraries=pgaudit',
+        '-c',
+        'pgaudit.log_statement=off',
+        '-c',
+        'pgaudit.log_parameter=off',
+        '-c',
+        'pgaudit.log_relation=on',
+        '-c',
+        'pgaudit.log_catalog=off',
+      ]
     # The entrypoint starts as root to fix the data directory's ownership,
     # then drops to `postgres` (su-exec): only the capabilities it needs.
     cap_drop:
