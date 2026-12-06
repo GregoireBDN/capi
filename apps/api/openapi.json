@@ -29,9 +29,7 @@
           }
         ],
         "summary": "Whether the signed-in user administers the emails, and their setup",
-        "tags": [
-          "Email"
-        ]
+        "tags": ["Email"]
       }
     },
     "/api/email/test": {
@@ -63,9 +61,7 @@
           }
         ],
         "summary": "Send a test email to the admin's own address",
-        "tags": [
-          "Email"
-        ]
+        "tags": ["Email"]
       }
     },
     "/api/auth/me": {
@@ -89,9 +85,7 @@
             "token": []
           }
         ],
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       }
     },
     "/api/auth/registration-status": {
@@ -110,9 +104,7 @@
             }
           }
         },
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       }
     },
     "/api/auth/proof-of-work": {
@@ -131,9 +123,7 @@
             }
           }
         },
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       }
     },
     "/api/auth/register": {
@@ -167,9 +157,7 @@
             "description": "Registration is closed (an account already exists), or the proof of work is missing or invalid."
           }
         },
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       }
     },
     "/api/auth/login": {
@@ -206,9 +194,7 @@
           }
         },
         "summary": "Sign in with the password",
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       }
     },
     "/api/auth/refresh": {
@@ -229,9 +215,7 @@
             }
           }
         },
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       }
     },
     "/api/auth/demo-sign-in": {
@@ -250,9 +234,7 @@
             }
           }
         },
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       },
       "post": {
         "operationId": "AuthController_demoSignIn",
@@ -274,9 +256,7 @@
             "description": "No demo sign-in on this server."
           }
         },
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       }
     },
     "/api/auth/logout": {
@@ -297,9 +277,7 @@
             }
           }
         },
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       }
     },
     "/api/auth/forgot-password": {
@@ -333,9 +311,7 @@
             "description": "The proof of work is missing or invalid."
           }
         },
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       }
     },
     "/api/auth/reset-password": {
@@ -371,9 +347,7 @@
           }
         },
         "summary": "Set a new password from an emailed link",
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       }
     },
     "/api/auth/change-password": {
@@ -423,9 +397,7 @@
           }
         ],
         "summary": "Change the password of the signed-in user",
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       }
     },
     "/api/auth/verify-email": {
@@ -456,9 +428,7 @@
             }
           }
         },
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       }
     },
     "/api/auth/resend-verification": {
@@ -497,9 +467,7 @@
             "token": []
           }
         ],
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       }
     },
     "/api/access-tokens": {
@@ -533,9 +501,7 @@
           }
         ],
         "summary": "List personal access tokens (revoked ones excluded)",
-        "tags": [
-          "Access tokens"
-        ]
+        "tags": ["Access tokens"]
       },
       "post": {
         "description": "The token is returned once in `token` and only its hash is stored. Needs a fresh session: a password or passkey sign-in within the last 5 minutes.",
@@ -578,9 +544,7 @@
           }
         ],
         "summary": "Create a personal access token",
-        "tags": [
-          "Access tokens"
-        ]
+        "tags": ["Access tokens"]
       }
     },
     "/api/access-tokens/audit": {
@@ -635,9 +599,7 @@
           }
         ],
         "summary": "Latest API calls made with access tokens",
-        "tags": [
-          "Access tokens"
-        ]
+        "tags": ["Access tokens"]
       }
     },
     "/api/access-tokens/{id}": {
@@ -694,9 +656,7 @@
           }
         ],
         "summary": "Rename a personal access token",
-        "tags": [
-          "Access tokens"
-        ]
+        "tags": ["Access tokens"]
       },
       "delete": {
         "operationId": "AccessTokensController_revoke",
@@ -731,9 +691,7 @@
           }
         ],
         "summary": "Revoke a personal access token",
-        "tags": [
-          "Access tokens"
-        ]
+        "tags": ["Access tokens"]
       }
     },
     "/api/auth/passkeys/authentication/options": {
@@ -758,9 +716,7 @@
           }
         },
         "summary": "Start a passkey sign-in (discoverable credential)",
-        "tags": [
-          "Passkeys"
-        ]
+        "tags": ["Passkeys"]
       }
     },
     "/api/auth/passkeys/authentication/verify": {
@@ -799,9 +755,7 @@
           }
         },
         "summary": "Sign in with a passkey",
-        "tags": [
-          "Passkeys"
-        ]
+        "tags": ["Passkeys"]
       }
     },
     "/api/auth/passkeys": {
@@ -835,9 +789,7 @@
           }
         ],
         "summary": "List the passkeys of the signed-in user",
-        "tags": [
-          "Passkeys"
-        ]
+        "tags": ["Passkeys"]
       }
     },
     "/api/auth/passkeys/registration/options": {
@@ -877,9 +829,7 @@
           }
         ],
         "summary": "Start adding a passkey",
-        "tags": [
-          "Passkeys"
-        ]
+        "tags": ["Passkeys"]
       }
     },
     "/api/auth/passkeys/registration/verify": {
@@ -926,9 +876,7 @@
           }
         ],
         "summary": "Save a new passkey (fresh session only)",
-        "tags": [
-          "Passkeys"
-        ]
+        "tags": ["Passkeys"]
       }
     },
     "/api/auth/passkeys/{id}": {
@@ -976,9 +924,7 @@
           }
         ],
         "summary": "Rename a passkey",
-        "tags": [
-          "Passkeys"
-        ]
+        "tags": ["Passkeys"]
       },
       "delete": {
         "description": "It can no longer sign in. The password always stays available. Needs a fresh session: a password or passkey sign-in within the last 5 minutes.",
@@ -1014,9 +960,7 @@
           }
         ],
         "summary": "Revoke a passkey",
-        "tags": [
-          "Passkeys"
-        ]
+        "tags": ["Passkeys"]
       }
     },
     "/api/auth/sessions": {
@@ -1051,9 +995,7 @@
           }
         ],
         "summary": "List the active sessions of the signed-in user",
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       }
     },
     "/api/auth/sessions/{id}": {
@@ -1091,9 +1033,7 @@
           }
         ],
         "summary": "End a session",
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       }
     },
     "/api/auth/second-factor/verify": {
@@ -1132,9 +1072,7 @@
           }
         },
         "summary": "Finish a password sign-in with a code",
-        "tags": [
-          "Second factor"
-        ]
+        "tags": ["Second factor"]
       }
     },
     "/api/auth/second-factor/email": {
@@ -1171,9 +1109,7 @@
           }
         },
         "summary": "Send the second step’s code by email (the email chosen, or « Renvoyer »)",
-        "tags": [
-          "Second factor"
-        ]
+        "tags": ["Second factor"]
       }
     },
     "/api/auth/second-factor": {
@@ -1204,9 +1140,7 @@
           }
         ],
         "summary": "The signed-in user’s second factors",
-        "tags": [
-          "Second factor"
-        ]
+        "tags": ["Second factor"]
       }
     },
     "/api/auth/second-factor/totp/setup": {
@@ -1238,9 +1172,7 @@
           }
         ],
         "summary": "Start adding an authenticator app",
-        "tags": [
-          "Second factor"
-        ]
+        "tags": ["Second factor"]
       }
     },
     "/api/auth/second-factor/totp/confirm": {
@@ -1285,9 +1217,7 @@
           }
         ],
         "summary": "Confirm the new authenticator app with its first code",
-        "tags": [
-          "Second factor"
-        ]
+        "tags": ["Second factor"]
       }
     },
     "/api/auth/second-factor/totp": {
@@ -1315,9 +1245,7 @@
           }
         ],
         "summary": "Remove the authenticator app",
-        "tags": [
-          "Second factor"
-        ]
+        "tags": ["Second factor"]
       }
     },
     "/api/auth/second-factor/recovery-codes": {
@@ -1349,9 +1277,7 @@
           }
         ],
         "summary": "Make ten new recovery codes",
-        "tags": [
-          "Second factor"
-        ]
+        "tags": ["Second factor"]
       }
     },
     "/api/invitations": {
@@ -1382,9 +1308,7 @@
           }
         ],
         "summary": "Invitations not used yet (admin)",
-        "tags": [
-          "Invitations"
-        ]
+        "tags": ["Invitations"]
       },
       "post": {
         "description": "Creates their user, `invited` (no password, no sign-in), and a single-use code valid 7 days; emails the link to the invited person only (never returned: the admin cannot open it).",
@@ -1427,9 +1351,7 @@
           }
         ],
         "summary": "Invite someone (admin)",
-        "tags": [
-          "Invitations"
-        ]
+        "tags": ["Invitations"]
       }
     },
     "/api/invitations/{id}/resend": {
@@ -1471,9 +1393,7 @@
           }
         ],
         "summary": "Resend an invitation (admin)",
-        "tags": [
-          "Invitations"
-        ]
+        "tags": ["Invitations"]
       }
     },
     "/api/invitations/{id}": {
@@ -1508,9 +1428,7 @@
           }
         ],
         "summary": "Cancel an invitation (admin)",
-        "tags": [
-          "Invitations"
-        ]
+        "tags": ["Invitations"]
       }
     },
     "/api/auth/invitation": {
@@ -1546,9 +1464,7 @@
           }
         },
         "summary": "What the sign-up page shows from a code",
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       }
     },
     "/api/auth/invitation/passkey-options": {
@@ -1586,9 +1502,7 @@
           }
         },
         "summary": "Start creating the passkey of an invited user",
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       }
     },
     "/api/auth/invitation/accept": {
@@ -1627,9 +1541,7 @@
           }
         },
         "summary": "Finish an invited account and sign in",
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       }
     },
     "/api/auth/keys": {
@@ -1657,9 +1569,7 @@
           }
         ],
         "summary": "Whether the user has a data key and this session holds it",
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       }
     },
     "/api/auth/keys/unlock": {
@@ -1701,9 +1611,7 @@
           }
         ],
         "summary": "Open the data key for this session",
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       }
     },
     "/api/auth/keys/recovery-key": {
@@ -1735,9 +1643,7 @@
           }
         ],
         "summary": "Make a new recovery key, shown once",
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       }
     },
     "/api/auth/keys/recovery-key/confirm": {
@@ -1778,9 +1684,7 @@
           }
         ],
         "summary": "Type the recovery key back: it is kept",
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       }
     },
     "/api/auth/keys/passkey/options": {
@@ -1814,9 +1718,7 @@
           }
         ],
         "summary": "Start letting a passkey open the data key",
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       }
     },
     "/api/auth/keys/passkey": {
@@ -1860,9 +1762,7 @@
           }
         ],
         "summary": "Let a passkey open the data key, from its PRF output",
-        "tags": [
-          "Auth"
-        ]
+        "tags": ["Auth"]
       }
     },
     "/api/admin/users": {
@@ -1900,9 +1800,7 @@
           }
         ],
         "summary": "Every account of the instance (admin)",
-        "tags": [
-          "Admin"
-        ]
+        "tags": ["Admin"]
       }
     },
     "/api/admin/users/{id}/suspend": {
@@ -1943,9 +1841,7 @@
           }
         ],
         "summary": "Suspend a user (admin)",
-        "tags": [
-          "Admin"
-        ]
+        "tags": ["Admin"]
       }
     },
     "/api/admin/users/{id}/reactivate": {
@@ -1985,9 +1881,7 @@
           }
         ],
         "summary": "Lift a suspension (admin)",
-        "tags": [
-          "Admin"
-        ]
+        "tags": ["Admin"]
       }
     },
     "/api/admin/users/{id}": {
@@ -2028,9 +1922,7 @@
           }
         ],
         "summary": "Delete a user and all their data (admin)",
-        "tags": [
-          "Admin"
-        ]
+        "tags": ["Admin"]
       }
     },
     "/api/vault": {
@@ -2061,9 +1953,7 @@
           }
         ],
         "summary": "Whether the vault is open, and how full it is",
-        "tags": [
-          "Documents"
-        ]
+        "tags": ["Documents"]
       }
     },
     "/api/vault/unlock": {
@@ -2098,9 +1988,7 @@
           }
         ],
         "summary": "Open the vault for this session",
-        "tags": [
-          "Documents"
-        ]
+        "tags": ["Documents"]
       }
     },
     "/api/vault/lock": {
@@ -2131,9 +2019,7 @@
           }
         ],
         "summary": "Close the vault now",
-        "tags": [
-          "Documents"
-        ]
+        "tags": ["Documents"]
       }
     },
     "/api/documents": {
@@ -2170,9 +2056,7 @@
           }
         ],
         "summary": "The documents of the vault, newest first",
-        "tags": [
-          "Documents"
-        ]
+        "tags": ["Documents"]
       },
       "post": {
         "description": "Encrypted at once by its own key, wrapped by the data key (or sealed to the public key when this session does not hold it). The same PDF already kept answers its document with `duplicate: true`. The vault need not be open.",
@@ -2221,9 +2105,7 @@
           }
         ],
         "summary": "File a PDF in the vault",
-        "tags": [
-          "Documents"
-        ]
+        "tags": ["Documents"]
       }
     },
     "/api/documents/{id}/file": {
@@ -2272,9 +2154,7 @@
           }
         ],
         "summary": "The PDF in clear",
-        "tags": [
-          "Documents"
-        ]
+        "tags": ["Documents"]
       }
     },
     "/api/documents/{id}": {
@@ -2331,9 +2211,7 @@
           }
         ],
         "summary": "Rename, move or re-date a document",
-        "tags": [
-          "Documents"
-        ]
+        "tags": ["Documents"]
       },
       "delete": {
         "operationId": "DocumentsController_remove",
@@ -2371,9 +2249,7 @@
           }
         ],
         "summary": "Delete a document and its file",
-        "tags": [
-          "Documents"
-        ]
+        "tags": ["Documents"]
       }
     },
     "/api/transparency/database-accesses": {
@@ -2402,9 +2278,7 @@
           }
         ],
         "summary": "Direct accesses to the database by the operator",
-        "tags": [
-          "Transparency"
-        ]
+        "tags": ["Transparency"]
       }
     },
     "/api/notifications/settings": {
@@ -2435,9 +2309,7 @@
           }
         ],
         "summary": "Réglages › Notifications: every notification, quiet hours, digest",
-        "tags": [
-          "Notifications"
-        ]
+        "tags": ["Notifications"]
       }
     },
     "/api/notifications/settings/kind": {
@@ -2482,9 +2354,7 @@
           }
         ],
         "summary": "One notification: on or off, channel, a reminder’s time and days",
-        "tags": [
-          "Notifications"
-        ]
+        "tags": ["Notifications"]
       }
     },
     "/api/notifications/settings/preferences": {
@@ -2528,9 +2398,7 @@
           }
         ],
         "summary": "« Ne pas déranger » and « Résumé du jour »",
-        "tags": [
-          "Notifications"
-        ]
+        "tags": ["Notifications"]
       }
     },
     "/api/notifications/push-key": {
@@ -2561,9 +2429,7 @@
           }
         ],
         "summary": "The server's Web Push public key",
-        "tags": [
-          "Notifications"
-        ]
+        "tags": ["Notifications"]
       }
     },
     "/api/notifications/devices": {
@@ -2597,9 +2463,7 @@
           }
         ],
         "summary": "The devices that receive the notifications",
-        "tags": [
-          "Notifications"
-        ]
+        "tags": ["Notifications"]
       },
       "post": {
         "operationId": "NotificationsController_subscribe",
@@ -2638,9 +2502,7 @@
           }
         ],
         "summary": "Subscribe this device (or renew its keys and name)",
-        "tags": [
-          "Notifications"
-        ]
+        "tags": ["Notifications"]
       }
     },
     "/api/notifications/devices/{id}": {
@@ -2677,9 +2539,7 @@
           }
         ],
         "summary": "« Retirer »: this device no longer receives the notifications",
-        "tags": [
-          "Notifications"
-        ]
+        "tags": ["Notifications"]
       }
     },
     "/api/notifications/test": {
@@ -2721,9 +2581,7 @@
           }
         ],
         "summary": "« Envoyer un essai »: a push to the calling device",
-        "tags": [
-          "Notifications"
-        ]
+        "tags": ["Notifications"]
       }
     },
     "/api/notifications/unsubscribe": {
@@ -2760,9 +2618,7 @@
           }
         },
         "summary": "Stop a notification by email, from its link",
-        "tags": [
-          "Notifications"
-        ]
+        "tags": ["Notifications"]
       }
     },
     "/api/profile": {
@@ -2803,9 +2659,7 @@
           }
         ],
         "summary": "Update the name or theme of the signed-in user",
-        "tags": [
-          "Profile"
-        ]
+        "tags": ["Profile"]
       },
       "delete": {
         "description": "Deletes the account and every row it owns, in one transaction (#547). Needs a fresh session: a password or passkey sign-in within the last 5 minutes. Sign-up does not reopen, even when it was the last account.",
@@ -2831,9 +2685,7 @@
           }
         ],
         "summary": "Delete the signed-in user account",
-        "tags": [
-          "Profile"
-        ]
+        "tags": ["Profile"]
       }
     },
     "/api/profile/privacy-notice": {
@@ -2862,9 +2714,7 @@
           }
         ],
         "summary": "Record that the testers' notice was read (#670)",
-        "tags": [
-          "Profile"
-        ]
+        "tags": ["Profile"]
       }
     },
     "/api/profile/terms": {
@@ -2893,9 +2743,7 @@
           }
         ],
         "summary": "Accept the current terms of use (#761)",
-        "tags": [
-          "Profile"
-        ]
+        "tags": ["Profile"]
       }
     },
     "/api/data-export/summary": {
@@ -2926,9 +2774,7 @@
           }
         ],
         "summary": "Count what the archive will hold",
-        "tags": [
-          "Data export"
-        ]
+        "tags": ["Data export"]
       }
     },
     "/api/data-export": {
@@ -2961,9 +2807,7 @@
           }
         ],
         "summary": "Download every data of the signed-in user as a zip",
-        "tags": [
-          "Data export"
-        ]
+        "tags": ["Data export"]
       }
     },
     "/api/oauth/metadata": {
@@ -2985,9 +2829,7 @@
           }
         },
         "summary": "Authorization server metadata (RFC 8414)",
-        "tags": [
-          "OAuth (remote MCP)"
-        ]
+        "tags": ["OAuth (remote MCP)"]
       }
     },
     "/api/oauth/register": {
@@ -3025,9 +2867,7 @@
           }
         },
         "summary": "Dynamic Client Registration (RFC 7591), public clients only",
-        "tags": [
-          "OAuth (remote MCP)"
-        ]
+        "tags": ["OAuth (remote MCP)"]
       }
     },
     "/api/oauth/token": {
@@ -3065,9 +2905,7 @@
           }
         },
         "summary": "Token endpoint: authorization code (PKCE S256) or refresh token",
-        "tags": [
-          "OAuth (remote MCP)"
-        ]
+        "tags": ["OAuth (remote MCP)"]
       }
     },
     "/api/oauth/revoke": {
@@ -3102,9 +2940,7 @@
           }
         },
         "summary": "Token revocation (RFC 7009)",
-        "tags": [
-          "OAuth (remote MCP)"
-        ]
+        "tags": ["OAuth (remote MCP)"]
       }
     },
     "/api/oauth/authorize": {
@@ -3203,9 +3039,7 @@
           }
         ],
         "summary": "Check an authorization request and describe it for the consent page",
-        "tags": [
-          "OAuth (remote MCP)"
-        ]
+        "tags": ["OAuth (remote MCP)"]
       },
       "post": {
         "description": "Issues a single-use code and returns where to send the browser. Needs a fresh session.",
@@ -3248,9 +3082,7 @@
           }
         ],
         "summary": "Approve an authorization request",
-        "tags": [
-          "OAuth (remote MCP)"
-        ]
+        "tags": ["OAuth (remote MCP)"]
       }
     },
     "/api/oauth/authorize/deny": {
@@ -3294,9 +3126,7 @@
           }
         ],
         "summary": "Refuse an authorization request",
-        "tags": [
-          "OAuth (remote MCP)"
-        ]
+        "tags": ["OAuth (remote MCP)"]
       }
     },
     "/api/oauth/grants": {
@@ -3330,9 +3160,7 @@
           }
         ],
         "summary": "Connected applications (active grants)",
-        "tags": [
-          "OAuth (remote MCP)"
-        ]
+        "tags": ["OAuth (remote MCP)"]
       }
     },
     "/api/oauth/grants/{id}": {
@@ -3369,9 +3197,7 @@
           }
         ],
         "summary": "Disconnect an application (revokes its access and refresh tokens)",
-        "tags": [
-          "OAuth (remote MCP)"
-        ]
+        "tags": ["OAuth (remote MCP)"]
       }
     },
     "/api/oauth/audit": {
@@ -3416,9 +3242,7 @@
           }
         ],
         "summary": "Latest API calls made by connected applications",
-        "tags": [
-          "OAuth (remote MCP)"
-        ]
+        "tags": ["OAuth (remote MCP)"]
       }
     },
     "/api/oauth/token-info": {
@@ -3449,9 +3273,7 @@
           }
         ],
         "summary": "Scope and expiry of the presented OAuth access token",
-        "tags": [
-          "OAuth (remote MCP)"
-        ]
+        "tags": ["OAuth (remote MCP)"]
       }
     },
     "/api/health": {
@@ -3479,9 +3301,7 @@
                       },
                       "additionalProperties": {
                         "type": "object",
-                        "required": [
-                          "status"
-                        ],
+                        "required": ["status"],
                         "properties": {
                           "status": {
                             "type": "string"
@@ -3496,9 +3316,7 @@
                       "example": {},
                       "additionalProperties": {
                         "type": "object",
-                        "required": [
-                          "status"
-                        ],
+                        "required": ["status"],
                         "properties": {
                           "status": {
                             "type": "string"
@@ -3517,9 +3335,7 @@
                       },
                       "additionalProperties": {
                         "type": "object",
-                        "required": [
-                          "status"
-                        ],
+                        "required": ["status"],
                         "properties": {
                           "status": {
                             "type": "string"
@@ -3553,9 +3369,7 @@
                       },
                       "additionalProperties": {
                         "type": "object",
-                        "required": [
-                          "status"
-                        ],
+                        "required": ["status"],
                         "properties": {
                           "status": {
                             "type": "string"
@@ -3575,9 +3389,7 @@
                       },
                       "additionalProperties": {
                         "type": "object",
-                        "required": [
-                          "status"
-                        ],
+                        "required": ["status"],
                         "properties": {
                           "status": {
                             "type": "string"
@@ -3600,9 +3412,7 @@
                       },
                       "additionalProperties": {
                         "type": "object",
-                        "required": [
-                          "status"
-                        ],
+                        "required": ["status"],
                         "properties": {
                           "status": {
                             "type": "string"
@@ -3617,9 +3427,7 @@
             }
           }
         },
-        "tags": [
-          "Health"
-        ]
+        "tags": ["Health"]
       }
     },
     "/api/categories": {
@@ -3649,9 +3457,7 @@
             "token": []
           }
         ],
-        "tags": [
-          "Categories"
-        ]
+        "tags": ["Categories"]
       },
       "post": {
         "description": "Its slug is generated from the name and never changes.",
@@ -3694,9 +3500,7 @@
           }
         ],
         "summary": "Create a category",
-        "tags": [
-          "Categories"
-        ]
+        "tags": ["Categories"]
       }
     },
     "/api/categories/{id}": {
@@ -3753,9 +3557,7 @@
           }
         ],
         "summary": "Rename, recolour, change the kind of, archive or restore",
-        "tags": [
-          "Categories"
-        ]
+        "tags": ["Categories"]
       },
       "delete": {
         "description": "A category in use needs `reassignTo`: its transactions, rules and recurring items move to that category, and its budget is added to the target’s, in one transaction.",
@@ -3804,9 +3606,7 @@
           }
         ],
         "summary": "Delete a category",
-        "tags": [
-          "Categories"
-        ]
+        "tags": ["Categories"]
       }
     },
     "/api/categories/{id}/usage": {
@@ -3848,9 +3648,7 @@
           }
         ],
         "summary": "What uses a category",
-        "tags": [
-          "Categories"
-        ]
+        "tags": ["Categories"]
       }
     },
     "/api/categorization-rules": {
@@ -3881,9 +3679,7 @@
           }
         ],
         "summary": "List rules in evaluation order",
-        "tags": [
-          "Categorization rules"
-        ]
+        "tags": ["Categorization rules"]
       },
       "post": {
         "description": "Its place in the evaluation order is computed (`rank`: higher `priority`, then the most specific rule). Existing transactions are only affected by `POST /categorization-rules/apply`.",
@@ -3923,9 +3719,7 @@
           }
         ],
         "summary": "Create a rule",
-        "tags": [
-          "Categorization rules"
-        ]
+        "tags": ["Categorization rules"]
       }
     },
     "/api/categorization-rules/insights": {
@@ -3954,9 +3748,7 @@
           }
         ],
         "summary": "Match counts and conflicts of the rules",
-        "tags": [
-          "Categorization rules"
-        ]
+        "tags": ["Categorization rules"]
       }
     },
     "/api/categorization-rules/matches": {
@@ -3998,9 +3790,7 @@
           }
         ],
         "summary": "Transactions some rule conditions would match",
-        "tags": [
-          "Categorization rules"
-        ]
+        "tags": ["Categorization rules"]
       }
     },
     "/api/categorization-rules/reorder": {
@@ -4045,9 +3835,7 @@
           }
         ],
         "summary": "Set the evaluation order by hand",
-        "tags": [
-          "Categorization rules"
-        ]
+        "tags": ["Categorization rules"]
       }
     },
     "/api/categorization-rules/{id}/prefer": {
@@ -4102,9 +3890,7 @@
           }
         ],
         "summary": "Make a rule win over another",
-        "tags": [
-          "Categorization rules"
-        ]
+        "tags": ["Categorization rules"]
       }
     },
     "/api/categorization-rules/suggest": {
@@ -4146,9 +3932,7 @@
           }
         ],
         "summary": "Suggest a rule from a categorized transaction",
-        "tags": [
-          "Categorization rules"
-        ]
+        "tags": ["Categorization rules"]
       }
     },
     "/api/categorization-rules/preview": {
@@ -4193,9 +3977,7 @@
           }
         ],
         "summary": "Preview the effect of a new or edited rule",
-        "tags": [
-          "Categorization rules"
-        ]
+        "tags": ["Categorization rules"]
       }
     },
     "/api/categorization-rules/apply": {
@@ -4224,9 +4006,7 @@
           }
         ],
         "summary": "Re-run the rules on existing transactions",
-        "tags": [
-          "Categorization rules"
-        ]
+        "tags": ["Categorization rules"]
       }
     },
     "/api/categorization-rules/{id}": {
@@ -4280,9 +4060,7 @@
           }
         ],
         "summary": "Update a rule",
-        "tags": [
-          "Categorization rules"
-        ]
+        "tags": ["Categorization rules"]
       },
       "delete": {
         "description": "Transactions it categorized are re-run through the remaining rules; those left unmatched go back to review.",
@@ -4315,9 +4093,7 @@
           }
         ],
         "summary": "Delete a rule",
-        "tags": [
-          "Categorization rules"
-        ]
+        "tags": ["Categorization rules"]
       }
     },
     "/api/accounts": {
@@ -4360,9 +4136,7 @@
           }
         ],
         "summary": "List accounts with their current balance",
-        "tags": [
-          "Accounts"
-        ]
+        "tags": ["Accounts"]
       },
       "post": {
         "description": "The account is appended last in the display order.",
@@ -4402,9 +4176,7 @@
           }
         ],
         "summary": "Create an account",
-        "tags": [
-          "Accounts"
-        ]
+        "tags": ["Accounts"]
       }
     },
     "/api/accounts/{id}": {
@@ -4446,9 +4218,7 @@
           }
         ],
         "summary": "Get an account with its current balance",
-        "tags": [
-          "Accounts"
-        ]
+        "tags": ["Accounts"]
       },
       "patch": {
         "description": "Rename, reorder, archive or restore. Archiving keeps the history; `DELETE` removes the account and its data.",
@@ -4501,9 +4271,7 @@
           }
         ],
         "summary": "Update an account",
-        "tags": [
-          "Accounts"
-        ]
+        "tags": ["Accounts"]
       },
       "delete": {
         "description": "In one database transaction: its transactions and splits, imports, recurring items, snapshots, crypto data, account-scoped rules and savings goal links, then the account. Budgets and categories are untouched; closed months keep their frozen report. Cannot be undone. Session only, with a fresh session (a password or passkey sign-in within the last 5 minutes).",
@@ -4539,9 +4307,7 @@
           }
         ],
         "summary": "Delete an account and everything that belongs to it",
-        "tags": [
-          "Accounts"
-        ]
+        "tags": ["Accounts"]
       }
     },
     "/api/accounts/{id}/balance-history": {
@@ -4586,9 +4352,7 @@
           }
         ],
         "summary": "Daily balance of a cash account",
-        "tags": [
-          "Accounts"
-        ]
+        "tags": ["Accounts"]
       }
     },
     "/api/accounts/{id}/month-flows": {
@@ -4644,9 +4408,7 @@
           }
         ],
         "summary": "Money in and out of a cash account over a month",
-        "tags": [
-          "Accounts"
-        ]
+        "tags": ["Accounts"]
       }
     },
     "/api/accounts/{id}/crypto-source": {
@@ -4704,9 +4466,7 @@
           }
         ],
         "summary": "Turn a manual crypto account into an exchange or a wallet",
-        "tags": [
-          "Accounts"
-        ]
+        "tags": ["Accounts"]
       }
     },
     "/api/accounts/{id}/deletion-preview": {
@@ -4748,9 +4508,7 @@
           }
         ],
         "summary": "Count what deleting an account would remove",
-        "tags": [
-          "Accounts"
-        ]
+        "tags": ["Accounts"]
       }
     },
     "/api/imports/preview": {
@@ -4780,7 +4538,7 @@
             }
           },
           "400": {
-            "description": "Missing file or fields, unrecognised format (`Unrecognised CSV format`, `Unrecognised PDF format`), a PDF that cannot be read (scan, password) or does not add up, a mapped column missing, unknown profile, unknown, archived or non-transactional account."
+            "description": "Missing file or fields, unrecognised format (`Unrecognised CSV format`, `Unrecognised PDF format`), a CSV of more than 20 000 lines, a PDF that cannot be read (scan, password) or does not add up, a mapped column missing, unknown profile, unknown, archived or non-transactional account."
           },
           "401": {
             "description": ""
@@ -4801,9 +4559,7 @@
           }
         ],
         "summary": "Upload a bank export and preview it",
-        "tags": [
-          "Imports"
-        ]
+        "tags": ["Imports"]
       }
     },
     "/api/imports/identify": {
@@ -4851,9 +4607,7 @@
           }
         ],
         "summary": "Say what a PDF is and where it goes",
-        "tags": [
-          "Imports"
-        ]
+        "tags": ["Imports"]
       }
     },
     "/api/imports/{id}/commit": {
@@ -4914,9 +4668,7 @@
           }
         ],
         "summary": "Commit a previewed import",
-        "tags": [
-          "Imports"
-        ]
+        "tags": ["Imports"]
       }
     },
     "/api/imports/{id}/lines/{lineNumber}": {
@@ -4983,9 +4735,7 @@
           }
         ],
         "summary": "Type an unreadable line of a pending import",
-        "tags": [
-          "Imports"
-        ]
+        "tags": ["Imports"]
       },
       "delete": {
         "description": "The line typed in the preview is left out of the import again, and the preview is checked again (#433).",
@@ -5037,9 +4787,7 @@
           }
         ],
         "summary": "Put a typed line back as unreadable",
-        "tags": [
-          "Imports"
-        ]
+        "tags": ["Imports"]
       }
     },
     "/api/imports": {
@@ -5071,9 +4819,7 @@
           }
         ],
         "summary": "Import history",
-        "tags": [
-          "Imports"
-        ]
+        "tags": ["Imports"]
       }
     },
     "/api/imports/{id}": {
@@ -5115,9 +4861,7 @@
           }
         ],
         "summary": "Get an import",
-        "tags": [
-          "Imports"
-        ]
+        "tags": ["Imports"]
       },
       "delete": {
         "description": "A pending import is discarded. A committed import is undone: it is deleted with every transaction it wrote.",
@@ -5157,9 +4901,7 @@
           }
         ],
         "summary": "Discard or undo an import",
-        "tags": [
-          "Imports"
-        ]
+        "tags": ["Imports"]
       }
     },
     "/api/import-profiles": {
@@ -5191,9 +4933,7 @@
           }
         ],
         "summary": "Saved import profiles",
-        "tags": [
-          "Imports"
-        ]
+        "tags": ["Imports"]
       },
       "post": {
         "description": "Which column is which for the files of one source, with their date layout, decimal mark, encoding and separator.",
@@ -5236,9 +4976,7 @@
           }
         ],
         "summary": "Save an import profile",
-        "tags": [
-          "Imports"
-        ]
+        "tags": ["Imports"]
       }
     },
     "/api/import-profiles/inspect": {
@@ -5268,7 +5006,7 @@
             }
           },
           "400": {
-            "description": "Missing file, empty or unreadable."
+            "description": "Missing file, empty, unreadable or more than 20 000 lines."
           },
           "401": {
             "description": ""
@@ -5283,9 +5021,7 @@
           }
         ],
         "summary": "Read the header of a CSV file",
-        "tags": [
-          "Imports"
-        ]
+        "tags": ["Imports"]
       }
     },
     "/api/import-profiles/{id}": {
@@ -5343,9 +5079,7 @@
           }
         ],
         "summary": "Change an import profile",
-        "tags": [
-          "Imports"
-        ]
+        "tags": ["Imports"]
       },
       "delete": {
         "description": "The imports made with it stay.",
@@ -5378,9 +5112,7 @@
           }
         ],
         "summary": "Delete an import profile",
-        "tags": [
-          "Imports"
-        ]
+        "tags": ["Imports"]
       }
     },
     "/api/recurring/detect": {
@@ -5409,9 +5141,7 @@
           }
         ],
         "summary": "Detect recurring transactions",
-        "tags": [
-          "Recurring"
-        ]
+        "tags": ["Recurring"]
       }
     },
     "/api/recurring": {
@@ -5460,9 +5190,7 @@
           }
         ],
         "summary": "Recurring items with their stats",
-        "tags": [
-          "Recurring"
-        ]
+        "tags": ["Recurring"]
       }
     },
     "/api/recurring/summary": {
@@ -5491,9 +5219,7 @@
           }
         ],
         "summary": "Monthly and yearly recurring costs",
-        "tags": [
-          "Recurring"
-        ]
+        "tags": ["Recurring"]
       }
     },
     "/api/recurring/unfollowed": {
@@ -5525,9 +5251,7 @@
           }
         ],
         "summary": "Subscription expenses Capi does not follow",
-        "tags": [
-          "Recurring"
-        ]
+        "tags": ["Recurring"]
       }
     },
     "/api/recurring/confirm": {
@@ -5569,9 +5293,7 @@
           }
         ],
         "summary": "Confirm several items",
-        "tags": [
-          "Recurring"
-        ]
+        "tags": ["Recurring"]
       }
     },
     "/api/recurring/prepaid": {
@@ -5619,9 +5341,7 @@
           }
         ],
         "summary": "Declare a prepaid subscription",
-        "tags": [
-          "Recurring"
-        ]
+        "tags": ["Recurring"]
       }
     },
     "/api/recurring/follow": {
@@ -5669,9 +5389,7 @@
           }
         ],
         "summary": "Follow an expense as a recurring charge",
-        "tags": [
-          "Recurring"
-        ]
+        "tags": ["Recurring"]
       }
     },
     "/api/recurring/{id}": {
@@ -5709,9 +5427,7 @@
           }
         ],
         "summary": "Remove a prepaid item",
-        "tags": [
-          "Recurring"
-        ]
+        "tags": ["Recurring"]
       },
       "patch": {
         "description": "Confirm or dismiss it, rename it, change its category, fixed-cost flag, cadence or notes, cancel it from a date (`endedOn`, confirmed items only) or reactivate it (`endedOn: null`), set or clear its prepaid term (`termMonths`), keep its coming renewal (`keepRenewal`). Omitted fields are kept.",
@@ -5767,9 +5483,7 @@
           }
         ],
         "summary": "Edit a recurring item",
-        "tags": [
-          "Recurring"
-        ]
+        "tags": ["Recurring"]
       }
     },
     "/api/shared-budgets": {
@@ -5798,9 +5512,7 @@
           }
         ],
         "summary": "List shared budgets",
-        "tags": [
-          "Budgets"
-        ]
+        "tags": ["Budgets"]
       },
       "post": {
         "description": "With a contact linked to their Capi account (#561); they join it from their budget page. Session only.",
@@ -5846,9 +5558,7 @@
           }
         ],
         "summary": "Start a shared budget",
-        "tags": [
-          "Budgets"
-        ]
+        "tags": ["Budgets"]
       }
     },
     "/api/shared-budgets/join": {
@@ -5886,9 +5596,7 @@
           }
         ],
         "summary": "Join a shared budget",
-        "tags": [
-          "Budgets"
-        ]
+        "tags": ["Budgets"]
       }
     },
     "/api/shared-budgets/leave": {
@@ -5923,9 +5631,7 @@
           }
         ],
         "summary": "Leave a shared budget",
-        "tags": [
-          "Budgets"
-        ]
+        "tags": ["Budgets"]
       }
     },
     "/api/shared-budgets/month": {
@@ -5976,9 +5682,7 @@
           }
         ],
         "summary": "A month of a shared budget",
-        "tags": [
-          "Budgets"
-        ]
+        "tags": ["Budgets"]
       }
     },
     "/api/shared-budgets/line": {
@@ -6029,9 +5733,7 @@
           }
         ],
         "summary": "A shared line’s operations",
-        "tags": [
-          "Budgets"
-        ]
+        "tags": ["Budgets"]
       }
     },
     "/api/shared-budgets/lines": {
@@ -6069,9 +5771,7 @@
           }
         ],
         "summary": "Add a shared line",
-        "tags": [
-          "Budgets"
-        ]
+        "tags": ["Budgets"]
       },
       "put": {
         "description": "Its name, icon, colour, or its target from a month on (earlier months keep theirs). Session only.",
@@ -6104,9 +5804,7 @@
           }
         ],
         "summary": "Change a shared line",
-        "tags": [
-          "Budgets"
-        ]
+        "tags": ["Budgets"]
       }
     },
     "/api/shared-budgets/lines/end": {
@@ -6141,9 +5839,7 @@
           }
         ],
         "summary": "End a shared line",
-        "tags": [
-          "Budgets"
-        ]
+        "tags": ["Budgets"]
       }
     },
     "/api/shared-budgets/categories": {
@@ -6181,9 +5877,7 @@
           }
         ],
         "summary": "Choose the categories of a shared line",
-        "tags": [
-          "Budgets"
-        ]
+        "tags": ["Budgets"]
       }
     },
     "/api/transactions": {
@@ -6370,9 +6064,7 @@
           }
         ],
         "summary": "List transactions",
-        "tags": [
-          "Transactions"
-        ]
+        "tags": ["Transactions"]
       }
     },
     "/api/transactions/summary": {
@@ -6524,9 +6216,7 @@
           }
         ],
         "summary": "Totals of the transactions matching the filters",
-        "tags": [
-          "Transactions"
-        ]
+        "tags": ["Transactions"]
       }
     },
     "/api/transactions/review-count": {
@@ -6554,9 +6244,7 @@
           }
         ],
         "summary": "Number of transactions waiting for review",
-        "tags": [
-          "Transactions"
-        ]
+        "tags": ["Transactions"]
       }
     },
     "/api/transactions/bulk-update": {
@@ -6598,9 +6286,7 @@
           }
         ],
         "summary": "Apply the same changes to several transactions",
-        "tags": [
-          "Transactions"
-        ]
+        "tags": ["Transactions"]
       }
     },
     "/api/transactions/manual/suggestions": {
@@ -6646,9 +6332,7 @@
           }
         ],
         "summary": "Labels to suggest when entering a transaction by hand",
-        "tags": [
-          "Transactions"
-        ]
+        "tags": ["Transactions"]
       }
     },
     "/api/transactions/manual": {
@@ -6690,9 +6374,7 @@
           }
         ],
         "summary": "Enter a transaction by hand",
-        "tags": [
-          "Transactions"
-        ]
+        "tags": ["Transactions"]
       }
     },
     "/api/transactions/manual/{id}": {
@@ -6747,9 +6429,7 @@
           }
         ],
         "summary": "Edit a transaction entered by hand",
-        "tags": [
-          "Transactions"
-        ]
+        "tags": ["Transactions"]
       },
       "delete": {
         "operationId": "TransactionsController_removeManual",
@@ -6784,9 +6464,7 @@
           }
         ],
         "summary": "Delete a transaction entered by hand",
-        "tags": [
-          "Transactions"
-        ]
+        "tags": ["Transactions"]
       }
     },
     "/api/transactions/{id}/splits": {
@@ -6841,9 +6519,7 @@
           }
         ],
         "summary": "Split a transaction between categories",
-        "tags": [
-          "Transactions"
-        ]
+        "tags": ["Transactions"]
       },
       "delete": {
         "description": "It stays in its current category (the largest part’s).",
@@ -6883,9 +6559,7 @@
           }
         ],
         "summary": "Undo the split of a transaction",
-        "tags": [
-          "Transactions"
-        ]
+        "tags": ["Transactions"]
       }
     },
     "/api/transactions/{id}/correction": {
@@ -6930,9 +6604,7 @@
           }
         ],
         "summary": "Restore the bank amount and date of a corrected transaction",
-        "tags": [
-          "Transactions"
-        ]
+        "tags": ["Transactions"]
       }
     },
     "/api/transactions/{id}": {
@@ -6987,9 +6659,7 @@
           }
         ],
         "summary": "Correct a transaction",
-        "tags": [
-          "Transactions"
-        ]
+        "tags": ["Transactions"]
       }
     },
     "/api/transactions/{id}/edit": {
@@ -7047,9 +6717,7 @@
           }
         ],
         "summary": "Save every change of the transaction editor at once",
-        "tags": [
-          "Transactions"
-        ]
+        "tags": ["Transactions"]
       }
     },
     "/api/contacts": {
@@ -7091,9 +6759,7 @@
           }
         ],
         "summary": "Contacts",
-        "tags": [
-          "Contacts"
-        ]
+        "tags": ["Contacts"]
       },
       "post": {
         "description": "Session only (contact settings).",
@@ -7133,9 +6799,7 @@
           }
         ],
         "summary": "Add a contact",
-        "tags": [
-          "Contacts"
-        ]
+        "tags": ["Contacts"]
       }
     },
     "/api/contacts/{id}/owed": {
@@ -7177,9 +6841,7 @@
           }
         ],
         "summary": "A contact’s page",
-        "tags": [
-          "Contacts"
-        ]
+        "tags": ["Contacts"]
       }
     },
     "/api/contacts/{id}/offset": {
@@ -7221,9 +6883,7 @@
           }
         ],
         "summary": "The offset to propose",
-        "tags": [
-          "Contacts"
-        ]
+        "tags": ["Contacts"]
       },
       "post": {
         "description": "« Compenser » (#484): settles the same amount on each side as repayments without a transfer, tied together (undone as one). The items ticked, or the proposal. Neither income nor spending: no statistic moves. Session only.",
@@ -7276,9 +6936,7 @@
           }
         ],
         "summary": "Offset what is owed both ways",
-        "tags": [
-          "Contacts"
-        ]
+        "tags": ["Contacts"]
       }
     },
     "/api/contacts/{id}": {
@@ -7333,9 +6991,7 @@
           }
         ],
         "summary": "Edit a contact",
-        "tags": [
-          "Contacts"
-        ]
+        "tags": ["Contacts"]
       },
       "delete": {
         "description": "Only one never used; archive the others. Session only.",
@@ -7371,9 +7027,7 @@
           }
         ],
         "summary": "Delete a contact",
-        "tags": [
-          "Contacts"
-        ]
+        "tags": ["Contacts"]
       }
     },
     "/api/owed": {
@@ -7402,9 +7056,7 @@
           }
         ],
         "summary": "Money owed, both ways",
-        "tags": [
-          "Owed"
-        ]
+        "tags": ["Owed"]
       }
     },
     "/api/receivables": {
@@ -7452,9 +7104,7 @@
           }
         ],
         "summary": "Share an expense",
-        "tags": [
-          "Owed"
-        ]
+        "tags": ["Owed"]
       }
     },
     "/api/receivables/debts": {
@@ -7496,9 +7146,7 @@
           }
         ],
         "summary": "Note an expense someone paid for the owner",
-        "tags": [
-          "Owed"
-        ]
+        "tags": ["Owed"]
       }
     },
     "/api/receivables/suggestions": {
@@ -7530,9 +7178,7 @@
           }
         ],
         "summary": "Repayments to confirm",
-        "tags": [
-          "Owed"
-        ]
+        "tags": ["Owed"]
       }
     },
     "/api/receivables/repayment-options": {
@@ -7597,9 +7243,7 @@
           }
         ],
         "summary": "What a transfer can repay",
-        "tags": [
-          "Owed"
-        ]
+        "tags": ["Owed"]
       }
     },
     "/api/receivables/payments": {
@@ -7644,9 +7288,7 @@
           }
         ],
         "summary": "Link a repayment",
-        "tags": [
-          "Owed"
-        ]
+        "tags": ["Owed"]
       }
     },
     "/api/receivables/offsets/{id}": {
@@ -7681,9 +7323,7 @@
           }
         ],
         "summary": "Undo an offset",
-        "tags": [
-          "Owed"
-        ]
+        "tags": ["Owed"]
       }
     },
     "/api/receivables/payments/{id}": {
@@ -7721,9 +7361,7 @@
           }
         ],
         "summary": "Unlink a repayment",
-        "tags": [
-          "Owed"
-        ]
+        "tags": ["Owed"]
       }
     },
     "/api/receivables/{id}": {
@@ -7764,9 +7402,7 @@
           }
         ],
         "summary": "One item",
-        "tags": [
-          "Owed"
-        ]
+        "tags": ["Owed"]
       },
       "patch": {
         "description": "Its amount (never below what was repaid; for « Je dois », the owner’s part of the expense) or note. Session only.",
@@ -7816,9 +7452,7 @@
           }
         ],
         "summary": "Edit an item",
-        "tags": [
-          "Owed"
-        ]
+        "tags": ["Owed"]
       },
       "delete": {
         "description": "A share goes, its expense stays; what the owner owes goes with its expense « Quelqu’un a payé pour moi ». Session only.",
@@ -7854,9 +7488,7 @@
           }
         ],
         "summary": "Delete an item",
-        "tags": [
-          "Owed"
-        ]
+        "tags": ["Owed"]
       }
     },
     "/api/receivables/{id}/forgive": {
@@ -7914,9 +7546,7 @@
           }
         ],
         "summary": "Let a debt go",
-        "tags": [
-          "Owed"
-        ]
+        "tags": ["Owed"]
       },
       "delete": {
         "description": "« Réclamer à nouveau ». Session only.",
@@ -7956,9 +7586,7 @@
           }
         ],
         "summary": "Claim a debt again",
-        "tags": [
-          "Owed"
-        ]
+        "tags": ["Owed"]
       }
     },
     "/api/transactions/{id}/shares": {
@@ -8016,9 +7644,7 @@
           }
         ],
         "summary": "Set who an expense is shared with",
-        "tags": [
-          "Owed"
-        ]
+        "tags": ["Owed"]
       }
     },
     "/api/recurring/{id}/share": {
@@ -8073,9 +7699,7 @@
           }
         ],
         "summary": "Share a recurring item",
-        "tags": [
-          "Owed"
-        ]
+        "tags": ["Owed"]
       },
       "delete": {
         "description": "The shares already made stay. Session only.",
@@ -8108,9 +7732,7 @@
           }
         ],
         "summary": "Stop sharing a recurring item",
-        "tags": [
-          "Owed"
-        ]
+        "tags": ["Owed"]
       }
     },
     "/api/contacts/{id}/repayment-request": {
@@ -8152,9 +7774,7 @@
           }
         ],
         "summary": "What « Demander » would ask a linked person",
-        "tags": [
-          "Owed"
-        ]
+        "tags": ["Owed"]
       },
       "post": {
         "description": "Sends them a « Demande de remboursement » notification (their settings: phone, email or both) naming the open shared claims by title and day, never an amount (#580). One request every 7 days per person. Session only.",
@@ -8200,9 +7820,7 @@
           }
         ],
         "summary": "Ask a linked person to repay",
-        "tags": [
-          "Owed"
-        ]
+        "tags": ["Owed"]
       }
     },
     "/api/contacts/{id}/link": {
@@ -8260,9 +7878,7 @@
           }
         ],
         "summary": "Link a contact to a Capi user",
-        "tags": [
-          "Owed"
-        ]
+        "tags": ["Owed"]
       },
       "delete": {
         "description": "Cancels a request, or unlinks, from either side (#561). What was shared goes; each side keeps its own history. Session only.",
@@ -8295,9 +7911,7 @@
           }
         ],
         "summary": "Unlink a contact",
-        "tags": [
-          "Owed"
-        ]
+        "tags": ["Owed"]
       }
     },
     "/api/contact-links/accept": {
@@ -8338,9 +7952,7 @@
           }
         ],
         "summary": "Accept a request to link",
-        "tags": [
-          "Owed"
-        ]
+        "tags": ["Owed"]
       }
     },
     "/api/contact-links/decline": {
@@ -8375,9 +7987,7 @@
           }
         ],
         "summary": "Decline a request to link",
-        "tags": [
-          "Owed"
-        ]
+        "tags": ["Owed"]
       }
     },
     "/api/receivables/{id}/agree": {
@@ -8419,9 +8029,7 @@
           }
         ],
         "summary": "Agree with what a linked person noted",
-        "tags": [
-          "Owed"
-        ]
+        "tags": ["Owed"]
       }
     },
     "/api/receivables/{id}/dispute": {
@@ -8473,9 +8081,7 @@
           }
         ],
         "summary": "Dispute what a linked person noted",
-        "tags": [
-          "Owed"
-        ]
+        "tags": ["Owed"]
       }
     },
     "/api/receivables/{id}/shared-title": {
@@ -8527,9 +8133,7 @@
           }
         ],
         "summary": "Title a linked person reads",
-        "tags": [
-          "Owed"
-        ]
+        "tags": ["Owed"]
       }
     },
     "/api/shared-claims/expenses": {
@@ -8574,9 +8178,7 @@
           }
         ],
         "summary": "Expenses a claim noted for you may be on",
-        "tags": [
-          "Owed"
-        ]
+        "tags": ["Owed"]
       }
     },
     "/api/shared-claims/link": {
@@ -8624,9 +8226,7 @@
           }
         ],
         "summary": "Link what a linked person noted to one of your expenses",
-        "tags": [
-          "Owed"
-        ]
+        "tags": ["Owed"]
       }
     },
     "/api/shared-claims/agree": {
@@ -8661,9 +8261,7 @@
           }
         ],
         "summary": "Agree with what a linked person noted, before linking it",
-        "tags": [
-          "Owed"
-        ]
+        "tags": ["Owed"]
       }
     },
     "/api/shared-claims/dispute": {
@@ -8698,9 +8296,7 @@
           }
         ],
         "summary": "Dispute what a linked person noted, before linking it",
-        "tags": [
-          "Owed"
-        ]
+        "tags": ["Owed"]
       }
     },
     "/api/budgets": {
@@ -8744,9 +8340,7 @@
           }
         ],
         "summary": "Targets vs spending for a month",
-        "tags": [
-          "Budgets"
-        ]
+        "tags": ["Budgets"]
       }
     },
     "/api/budgets/envelopes": {
@@ -8799,9 +8393,7 @@
           }
         ],
         "summary": "Envelopes followed during a month",
-        "tags": [
-          "Budgets"
-        ]
+        "tags": ["Budgets"]
       }
     },
     "/api/budgets/history": {
@@ -8857,9 +8449,7 @@
           }
         ],
         "summary": "Target and spending per month",
-        "tags": [
-          "Budgets"
-        ]
+        "tags": ["Budgets"]
       }
     },
     "/api/budgets/suggest": {
@@ -8915,9 +8505,7 @@
           }
         ],
         "summary": "Suggest targets from past spending",
-        "tags": [
-          "Budgets"
-        ]
+        "tags": ["Budgets"]
       }
     },
     "/api/budgets/income-suggestions": {
@@ -8961,9 +8549,7 @@
           }
         ],
         "summary": "Prepare the planned income of a month",
-        "tags": [
-          "Budgets"
-        ]
+        "tags": ["Budgets"]
       }
     },
     "/api/budgets/{categoryId}": {
@@ -9018,9 +8604,7 @@
           }
         ],
         "summary": "Set the monthly target of a category",
-        "tags": [
-          "Budgets"
-        ]
+        "tags": ["Budgets"]
       },
       "delete": {
         "description": "From `from` (default: the current month) on. Targets planned for later months are deleted; earlier months keep their target.",
@@ -9067,9 +8651,7 @@
           }
         ],
         "summary": "Stop budgeting a category",
-        "tags": [
-          "Budgets"
-        ]
+        "tags": ["Budgets"]
       }
     },
     "/api/dashboard/layout": {
@@ -9098,9 +8680,7 @@
           }
         ],
         "summary": "The dashboard’s elements",
-        "tags": [
-          "Dashboard"
-        ]
+        "tags": ["Dashboard"]
       },
       "put": {
         "description": "Replaces the whole layout in one transaction. Each element at most once; accounts only on the elements that show accounts, envelopes only on `envelopes`, each element only its own settings.",
@@ -9140,9 +8720,7 @@
           }
         ],
         "summary": "Save the dashboard’s elements",
-        "tags": [
-          "Dashboard"
-        ]
+        "tags": ["Dashboard"]
       }
     },
     "/api/dashboard/layout/reset": {
@@ -9171,9 +8749,7 @@
           }
         ],
         "summary": "Back to the default dashboard",
-        "tags": [
-          "Dashboard"
-        ]
+        "tags": ["Dashboard"]
       }
     },
     "/api/dashboard/overview": {
@@ -9217,9 +8793,7 @@
           }
         ],
         "summary": "Net worth, accounts and the month at a glance",
-        "tags": [
-          "Dashboard"
-        ]
+        "tags": ["Dashboard"]
       }
     },
     "/api/dashboard/history": {
@@ -9264,9 +8838,7 @@
           }
         ],
         "summary": "Monthly cash flow and month-end net worth",
-        "tags": [
-          "Dashboard"
-        ]
+        "tags": ["Dashboard"]
       }
     },
     "/api/dashboard/review": {
@@ -9310,9 +8882,7 @@
           }
         ],
         "summary": "Review of a month against its budget",
-        "tags": [
-          "Dashboard"
-        ]
+        "tags": ["Dashboard"]
       }
     },
     "/api/dashboard/todos": {
@@ -9341,9 +8911,7 @@
           }
         ],
         "summary": "The dashboard’s « À faire »",
-        "tags": [
-          "Dashboard"
-        ]
+        "tags": ["Dashboard"]
       }
     },
     "/api/spending/by-category": {
@@ -9433,9 +9001,7 @@
           }
         ],
         "summary": "Spending of a month by category",
-        "tags": [
-          "Spending"
-        ]
+        "tags": ["Spending"]
       }
     },
     "/api/spending/trend": {
@@ -9547,9 +9113,7 @@
           }
         ],
         "summary": "Monthly spending over the last months",
-        "tags": [
-          "Spending"
-        ]
+        "tags": ["Spending"]
       }
     },
     "/api/year-review": {
@@ -9594,9 +9158,7 @@
           }
         ],
         "summary": "A year at a glance (« Bilan de l’année »)",
-        "tags": [
-          "Year review"
-        ]
+        "tags": ["Year review"]
       }
     },
     "/api/envelopes": {
@@ -9638,9 +9200,7 @@
           }
         ],
         "summary": "Envelopes with what they hold per account and their plan",
-        "tags": [
-          "Envelopes"
-        ]
+        "tags": ["Envelopes"]
       },
       "post": {
         "description": "`start` takes an amount per account from its « libre »; the money does not move.",
@@ -9680,9 +9240,7 @@
           }
         ],
         "summary": "Create an envelope",
-        "tags": [
-          "Envelopes"
-        ]
+        "tags": ["Envelopes"]
       }
     },
     "/api/envelopes/offers": {
@@ -9711,9 +9269,7 @@
           }
         ],
         "summary": "Savings to split, transfers and expenses to attach",
-        "tags": [
-          "Envelopes"
-        ]
+        "tags": ["Envelopes"]
       }
     },
     "/api/envelopes/month": {
@@ -9754,9 +9310,7 @@
           }
         ],
         "summary": "What envelopes paid in a month, per category",
-        "tags": [
-          "Envelopes"
-        ]
+        "tags": ["Envelopes"]
       }
     },
     "/api/envelopes/{id}": {
@@ -9797,9 +9351,7 @@
           }
         ],
         "summary": "An envelope with its history and movements",
-        "tags": [
-          "Envelopes"
-        ]
+        "tags": ["Envelopes"]
       },
       "patch": {
         "description": "Omitted fields keep their value; `categoryIds` replaces them.",
@@ -9852,9 +9404,7 @@
           }
         ],
         "summary": "Change, archive or restore an envelope",
-        "tags": [
-          "Envelopes"
-        ]
+        "tags": ["Envelopes"]
       },
       "delete": {
         "description": "Its money goes back to « libre »; balances do not change.",
@@ -9887,9 +9437,7 @@
           }
         ],
         "summary": "Delete an envelope",
-        "tags": [
-          "Envelopes"
-        ]
+        "tags": ["Envelopes"]
       }
     },
     "/api/envelopes/moves": {
@@ -9934,9 +9482,7 @@
           }
         ],
         "summary": "Move money between envelopes and « libre » on one account",
-        "tags": [
-          "Envelopes"
-        ]
+        "tags": ["Envelopes"]
       }
     },
     "/api/envelopes/{id}/top-up": {
@@ -9991,9 +9537,7 @@
           }
         ],
         "summary": "Add money to an envelope from an account’s « libre »",
-        "tags": [
-          "Envelopes"
-        ]
+        "tags": ["Envelopes"]
       }
     },
     "/api/envelopes/{id}/transactions": {
@@ -10051,9 +9595,7 @@
           }
         ],
         "summary": "Attach an expense or a transfer out to an envelope",
-        "tags": [
-          "Envelopes"
-        ]
+        "tags": ["Envelopes"]
       }
     },
     "/api/envelopes/{id}/transactions/{transactionId}": {
@@ -10106,9 +9648,7 @@
           }
         ],
         "summary": "Detach an expense, a transfer or a saving split",
-        "tags": [
-          "Envelopes"
-        ]
+        "tags": ["Envelopes"]
       }
     },
     "/api/envelopes/splits/{transactionId}": {
@@ -10166,9 +9706,7 @@
           }
         ],
         "summary": "Split a saving between envelopes",
-        "tags": [
-          "Envelopes"
-        ]
+        "tags": ["Envelopes"]
       }
     },
     "/api/envelopes/offers/{transactionId}/dismiss": {
@@ -10202,9 +9740,7 @@
           }
         ],
         "summary": "« Non » to the envelope offers on a transaction",
-        "tags": [
-          "Envelopes"
-        ]
+        "tags": ["Envelopes"]
       }
     },
     "/api/accounts/{id}/envelopes": {
@@ -10246,9 +9782,7 @@
           }
         ],
         "summary": "An account split between its envelopes and « libre »",
-        "tags": [
-          "Envelopes"
-        ]
+        "tags": ["Envelopes"]
       }
     },
     "/api/accounts/{id}/envelope-key": {
@@ -10303,9 +9837,7 @@
           }
         ],
         "summary": "Set an account’s split key",
-        "tags": [
-          "Envelopes"
-        ]
+        "tags": ["Envelopes"]
       }
     },
     "/api/accounts/{id}/snapshots": {
@@ -10350,9 +9882,7 @@
           }
         ],
         "summary": "List the value snapshots of an account",
-        "tags": [
-          "Accounts"
-        ]
+        "tags": ["Accounts"]
       }
     },
     "/api/accounts/{id}/snapshots/{date}": {
@@ -10418,9 +9948,7 @@
           }
         ],
         "summary": "Create or replace the snapshot of a day",
-        "tags": [
-          "Accounts"
-        ]
+        "tags": ["Accounts"]
       },
       "delete": {
         "operationId": "AccountSnapshotsController_remove",
@@ -10466,9 +9994,7 @@
           }
         ],
         "summary": "Delete the snapshot of a day",
-        "tags": [
-          "Accounts"
-        ]
+        "tags": ["Accounts"]
       }
     },
     "/api/accounts/{id}/snapshots/bulk": {
@@ -10523,9 +10049,7 @@
           }
         ],
         "summary": "Upsert a statement history",
-        "tags": [
-          "Accounts"
-        ]
+        "tags": ["Accounts"]
       }
     },
     "/api/accounts/{id}/performance": {
@@ -10567,9 +10091,7 @@
           }
         ],
         "summary": "Value, contributions, gain and history of an account",
-        "tags": [
-          "Accounts"
-        ]
+        "tags": ["Accounts"]
       }
     },
     "/api/accounts/{id}/invested-base": {
@@ -10624,9 +10146,7 @@
           }
         ],
         "summary": "Set the invested base of an investment account",
-        "tags": [
-          "Accounts"
-        ]
+        "tags": ["Accounts"]
       },
       "delete": {
         "description": "What is typed on its values and linked to it (or a crypto account's holdings' invested amounts) gives its invested amount again. Session only.",
@@ -10669,9 +10189,7 @@
           }
         ],
         "summary": "Remove the invested base of an account",
-        "tags": [
-          "Accounts"
-        ]
+        "tags": ["Accounts"]
       }
     },
     "/api/accounts/{id}/invested-base/preview": {
@@ -10726,9 +10244,7 @@
           }
         ],
         "summary": "Preview an invested base",
-        "tags": [
-          "Accounts"
-        ]
+        "tags": ["Accounts"]
       }
     },
     "/api/investments/summary": {
@@ -10757,9 +10273,7 @@
           }
         ],
         "summary": "Value, contributions and gain of the investment accounts",
-        "tags": [
-          "Investments"
-        ]
+        "tags": ["Investments"]
       }
     },
     "/api/investments/flows": {
@@ -10798,9 +10312,7 @@
           }
         ],
         "summary": "Where the invested money went",
-        "tags": [
-          "Investments"
-        ]
+        "tags": ["Investments"]
       }
     },
     "/api/investments/movements": {
@@ -10849,9 +10361,7 @@
           }
         ],
         "summary": "Movements towards the investments",
-        "tags": [
-          "Investments"
-        ]
+        "tags": ["Investments"]
       }
     },
     "/api/crypto-movements/{id}": {
@@ -10906,9 +10416,7 @@
           }
         ],
         "summary": "Link an exchange withdrawal or deposit to another crypto account",
-        "tags": [
-          "Investments"
-        ]
+        "tags": ["Investments"]
       }
     },
     "/api/accounts/{id}/holdings": {
@@ -10953,9 +10461,7 @@
           }
         ],
         "summary": "Holdings of a crypto account, valued at the last known prices",
-        "tags": [
-          "Crypto"
-        ]
+        "tags": ["Crypto"]
       },
       "post": {
         "description": "One asset at one location (wallet, exchange) per account. The account is valued again.",
@@ -11014,9 +10520,7 @@
           }
         ],
         "summary": "Add a holding",
-        "tags": [
-          "Crypto"
-        ]
+        "tags": ["Crypto"]
       }
     },
     "/api/accounts/{id}/holdings/valuate": {
@@ -11030,10 +10534,7 @@
             "in": "query",
             "description": "`force` (default, « Actualiser »): everything now. `auto` (#381): what is due only, the live step a page fires after showing the stored values.",
             "schema": {
-              "enum": [
-                "auto",
-                "force"
-              ],
+              "enum": ["auto", "force"],
               "type": "string"
             }
           },
@@ -11074,9 +10575,7 @@
           }
         ],
         "summary": "Refresh prices, then today's live value",
-        "tags": [
-          "Crypto"
-        ]
+        "tags": ["Crypto"]
       }
     },
     "/api/accounts/{id}/holdings/sync": {
@@ -11121,9 +10620,7 @@
           }
         ],
         "summary": "Sync a wallet account from its public keys (\"Synchroniser\")",
-        "tags": [
-          "Crypto"
-        ]
+        "tags": ["Crypto"]
       }
     },
     "/api/accounts/{id}/holdings/{holdingId}": {
@@ -11193,9 +10690,7 @@
           }
         ],
         "summary": "Replace a holding",
-        "tags": [
-          "Crypto"
-        ]
+        "tags": ["Crypto"]
       },
       "delete": {
         "operationId": "AccountHoldingsController_remove",
@@ -11239,9 +10734,7 @@
           }
         ],
         "summary": "Delete a holding",
-        "tags": [
-          "Crypto"
-        ]
+        "tags": ["Crypto"]
       }
     },
     "/api/crypto/settings": {
@@ -11270,9 +10763,7 @@
           }
         ],
         "summary": "What this server reads by itself",
-        "tags": [
-          "Crypto"
-        ]
+        "tags": ["Crypto"]
       }
     },
     "/api/crypto/summary": {
@@ -11301,9 +10792,7 @@
           }
         ],
         "summary": "Holdings, prices, values and gains of every crypto account",
-        "tags": [
-          "Crypto"
-        ]
+        "tags": ["Crypto"]
       }
     },
     "/api/crypto/valuate": {
@@ -11332,9 +10821,7 @@
           }
         ],
         "summary": "Refresh prices of every crypto account and write today's snapshots",
-        "tags": [
-          "Crypto"
-        ]
+        "tags": ["Crypto"]
       }
     },
     "/api/crypto/portfolio": {
@@ -11363,9 +10850,7 @@
           }
         ],
         "summary": "The crypto portfolio: holdings summed per asset across accounts",
-        "tags": [
-          "Crypto"
-        ]
+        "tags": ["Crypto"]
       }
     },
     "/api/crypto/portfolio/refresh": {
@@ -11379,10 +10864,7 @@
             "in": "query",
             "description": "`force` (default, « Actualiser »): everything now. `auto` (#381): what is due only, the live step a page fires after showing the stored values.",
             "schema": {
-              "enum": [
-                "auto",
-                "force"
-              ],
+              "enum": ["auto", "force"],
               "type": "string"
             }
           }
@@ -11408,9 +10890,7 @@
           }
         ],
         "summary": "Refresh the whole crypto section (\"Actualiser\")",
-        "tags": [
-          "Crypto"
-        ]
+        "tags": ["Crypto"]
       }
     },
     "/api/crypto/assets": {
@@ -11456,9 +10936,7 @@
           }
         ],
         "summary": "Search assets to hold",
-        "tags": [
-          "Crypto"
-        ]
+        "tags": ["Crypto"]
       }
     },
     "/api/crypto/prices/{assetId}": {
@@ -11510,9 +10988,7 @@
           }
         ],
         "summary": "Set the EUR price of an asset by hand",
-        "tags": [
-          "Crypto"
-        ]
+        "tags": ["Crypto"]
       }
     },
     "/api/accounts/{id}/crypto-pending": {
@@ -11557,9 +11033,7 @@
           }
         ],
         "summary": "The coins of a crypto account to answer for (« À préciser »)",
-        "tags": [
-          "Crypto"
-        ]
+        "tags": ["Crypto"]
       }
     },
     "/api/crypto-movements/{id}/answer": {
@@ -11617,9 +11091,7 @@
           }
         ],
         "summary": "Answer a crypto movement of « À préciser »",
-        "tags": [
-          "Crypto"
-        ]
+        "tags": ["Crypto"]
       },
       "delete": {
         "description": "It is asked again in « À préciser ». Session only.",
@@ -11659,9 +11131,7 @@
           }
         ],
         "summary": "Take back the answer of a crypto movement",
-        "tags": [
-          "Crypto"
-        ]
+        "tags": ["Crypto"]
       }
     },
     "/api/crypto-movements/{id}/link": {
@@ -11703,9 +11173,7 @@
           }
         ],
         "summary": "Unlink the two sides of a crypto transfer",
-        "tags": [
-          "Crypto"
-        ]
+        "tags": ["Crypto"]
       }
     },
     "/api/accounts/{id}/wallet-keys": {
@@ -11753,9 +11221,7 @@
           }
         ],
         "summary": "Public keys of a wallet crypto account",
-        "tags": [
-          "Crypto"
-        ]
+        "tags": ["Crypto"]
       },
       "post": {
         "description": "The key is validated (format and checksum) before it is saved; private keys and recovery phrases are refused.",
@@ -11811,9 +11277,7 @@
           }
         ],
         "summary": "Add a public key to a wallet crypto account",
-        "tags": [
-          "Crypto"
-        ]
+        "tags": ["Crypto"]
       }
     },
     "/api/accounts/{id}/wallet-keys/{keyId}": {
@@ -11877,9 +11341,7 @@
           }
         ],
         "summary": "Change the address type of an xpub",
-        "tags": [
-          "Crypto"
-        ]
+        "tags": ["Crypto"]
       },
       "delete": {
         "description": "A wallet account keeps at least one key.",
@@ -11924,9 +11386,7 @@
           }
         ],
         "summary": "Remove a public key",
-        "tags": [
-          "Crypto"
-        ]
+        "tags": ["Crypto"]
       }
     },
     "/api/accounts/{id}/wallet-tokens": {
@@ -11974,9 +11434,7 @@
           }
         ],
         "summary": "Tokens read on the EVM chains of a wallet account",
-        "tags": [
-          "Crypto"
-        ]
+        "tags": ["Crypto"]
       },
       "post": {
         "description": "Its contract and decimals per chain come from the price provider (only the asset id is sent). The next sync reads the chains again at once.",
@@ -12032,9 +11490,7 @@
           }
         ],
         "summary": "Read a token on the wallet's EVM chains (\"Ajouter un jeton\")",
-        "tags": [
-          "Crypto"
-        ]
+        "tags": ["Crypto"]
       }
     },
     "/api/accounts/{id}/wallet-tokens/{tokenId}": {
@@ -12080,9 +11536,7 @@
           }
         ],
         "summary": "Stop reading a token",
-        "tags": [
-          "Crypto"
-        ]
+        "tags": ["Crypto"]
       }
     },
     "/api/accounts/{id}/positions": {
@@ -12127,9 +11581,7 @@
           }
         ],
         "summary": "A PEA's or a compte-titres' lines as of today (ADR 0006)",
-        "tags": [
-          "Positions"
-        ]
+        "tags": ["Positions"]
       }
     },
     "/api/accounts/{id}/positions/statements/{asOf}": {
@@ -12194,9 +11646,7 @@
           }
         ],
         "summary": "Write a whole statement of a day",
-        "tags": [
-          "Positions"
-        ]
+        "tags": ["Positions"]
       },
       "delete": {
         "description": "Session only. Values are computed again from that day.",
@@ -12246,9 +11696,7 @@
           }
         ],
         "summary": "Delete the statement of a day",
-        "tags": [
-          "Positions"
-        ]
+        "tags": ["Positions"]
       }
     },
     "/api/accounts/{id}/positions/statements/{asOf}/preview": {
@@ -12313,9 +11761,7 @@
           }
         ],
         "summary": "Preview a statement",
-        "tags": [
-          "Positions"
-        ]
+        "tags": ["Positions"]
       }
     },
     "/api/accounts/{id}/positions/lines/{isin}": {
@@ -12379,9 +11825,7 @@
           }
         ],
         "summary": "Add or change a line, as of today",
-        "tags": [
-          "Positions"
-        ]
+        "tags": ["Positions"]
       },
       "delete": {
         "description": "Session only.",
@@ -12430,9 +11874,7 @@
           }
         ],
         "summary": "Remove a line, as of today (sold)",
-        "tags": [
-          "Positions"
-        ]
+        "tags": ["Positions"]
       }
     },
     "/api/accounts/{id}/positions/cash": {
@@ -12487,9 +11929,7 @@
           }
         ],
         "summary": "Set the cash (« Liquidités »), as of today",
-        "tags": [
-          "Positions"
-        ]
+        "tags": ["Positions"]
       }
     },
     "/api/securities": {
@@ -12520,9 +11960,7 @@
           }
         ],
         "summary": "The securities the app knows (by ISIN)",
-        "tags": [
-          "Positions"
-        ]
+        "tags": ["Positions"]
       }
     },
     "/api/securities/{isin}/prices/{day}": {
@@ -12579,9 +12017,7 @@
           }
         ],
         "summary": "Set the manual price of a security on a day",
-        "tags": [
-          "Positions"
-        ]
+        "tags": ["Positions"]
       }
     },
     "/api/accounts/{id}/dividends": {
@@ -12626,9 +12062,7 @@
           }
         ],
         "summary": "A compte-titres' dividends (#414)",
-        "tags": [
-          "Positions"
-        ]
+        "tags": ["Positions"]
       },
       "post": {
         "description": "Session only.",
@@ -12681,9 +12115,7 @@
           }
         ],
         "summary": "Record a dividend",
-        "tags": [
-          "Positions"
-        ]
+        "tags": ["Positions"]
       }
     },
     "/api/accounts/{id}/dividends/{dividendId}": {
@@ -12747,9 +12179,7 @@
           }
         ],
         "summary": "Change a dividend",
-        "tags": [
-          "Positions"
-        ]
+        "tags": ["Positions"]
       },
       "delete": {
         "description": "Session only.",
@@ -12801,9 +12231,7 @@
           }
         ],
         "summary": "Delete a dividend",
-        "tags": [
-          "Positions"
-        ]
+        "tags": ["Positions"]
       }
     },
     "/api/accounts/{id}/crypto-imports": {
@@ -12843,7 +12271,7 @@
             }
           },
           "400": {
-            "description": "Missing file, not a Binance, Coinbase or Ledger Live export, export of another exchange or source, not an exchange or wallet crypto account, archived account."
+            "description": "Missing file, more than 20 000 lines, not a Binance, Coinbase or Ledger Live export, export of another exchange or source, not an exchange or wallet crypto account, archived account."
           },
           "401": {
             "description": ""
@@ -12864,9 +12292,7 @@
           }
         ],
         "summary": "Upload an exchange export or a Ledger Live history and preview it",
-        "tags": [
-          "Crypto imports"
-        ]
+        "tags": ["Crypto imports"]
       }
     },
     "/api/crypto-imports/{id}": {
@@ -12908,9 +12334,7 @@
           }
         ],
         "summary": "Get an exchange import",
-        "tags": [
-          "Crypto imports"
-        ]
+        "tags": ["Crypto imports"]
       },
       "delete": {
         "description": "A pending import is discarded. A committed one is undone: its movements are deleted and the imported holdings recomputed.",
@@ -12950,9 +12374,7 @@
           }
         ],
         "summary": "Discard or undo an exchange import",
-        "tags": [
-          "Crypto imports"
-        ]
+        "tags": ["Crypto imports"]
       }
     },
     "/api/crypto-imports/{id}/commit": {
@@ -13010,9 +12432,7 @@
           }
         ],
         "summary": "Commit a previewed exchange import",
-        "tags": [
-          "Crypto imports"
-        ]
+        "tags": ["Crypto imports"]
       }
     },
     "/api/forecast": {
@@ -13077,9 +12497,7 @@
           }
         ],
         "summary": "End-of-month cash-flow forecast",
-        "tags": [
-          "Forecast"
-        ]
+        "tags": ["Forecast"]
       }
     },
     "/api/savings/overview": {
@@ -13135,9 +12553,7 @@
           }
         ],
         "summary": "Monthly savings, averages, target and savings stock",
-        "tags": [
-          "Savings"
-        ]
+        "tags": ["Savings"]
       }
     },
     "/api/savings/target": {
@@ -13179,9 +12595,7 @@
           }
         ],
         "summary": "Set or clear the monthly savings target",
-        "tags": [
-          "Savings"
-        ]
+        "tags": ["Savings"]
       }
     },
     "/api/payslips": {
@@ -13221,9 +12635,7 @@
           }
         ],
         "summary": "A year’s payslips and totals",
-        "tags": [
-          "Payslips"
-        ]
+        "tags": ["Payslips"]
       },
       "post": {
         "description": "After its preview. `transactionId` links the salary bank row the preview proposed.",
@@ -13269,9 +12681,7 @@
           }
         ],
         "summary": "Add a payslip",
-        "tags": [
-          "Payslips"
-        ]
+        "tags": ["Payslips"]
       }
     },
     "/api/payslips/preview": {
@@ -13313,9 +12723,7 @@
           }
         ],
         "summary": "Check a payslip before adding it",
-        "tags": [
-          "Payslips"
-        ]
+        "tags": ["Payslips"]
       }
     },
     "/api/payslips/read": {
@@ -13363,9 +12771,7 @@
           }
         ],
         "summary": "Read a payslip PDF",
-        "tags": [
-          "Payslips"
-        ]
+        "tags": ["Payslips"]
       }
     },
     "/api/payslips/{id}": {
@@ -13406,9 +12812,7 @@
           }
         ],
         "summary": "A payslip",
-        "tags": [
-          "Payslips"
-        ]
+        "tags": ["Payslips"]
       },
       "patch": {
         "description": "A new net paid that no longer matches the linked row unlinks it.",
@@ -13464,9 +12868,7 @@
           }
         ],
         "summary": "Change a payslip, link or unlink its bank row",
-        "tags": [
-          "Payslips"
-        ]
+        "tags": ["Payslips"]
       },
       "delete": {
         "operationId": "PayslipsController_remove",
@@ -13498,9 +12900,7 @@
           }
         ],
         "summary": "Delete a payslip",
-        "tags": [
-          "Payslips"
-        ]
+        "tags": ["Payslips"]
       }
     },
     "/api/month-close": {
@@ -13529,9 +12929,7 @@
           }
         ],
         "summary": "Closed months",
-        "tags": [
-          "Month close"
-        ]
+        "tags": ["Month close"]
       }
     },
     "/api/month-close/{month}": {
@@ -13574,9 +12972,7 @@
           }
         ],
         "summary": "Steps, progress and report of a month’s review",
-        "tags": [
-          "Month close"
-        ]
+        "tags": ["Month close"]
       },
       "patch": {
         "description": "Open to write tokens. A closed month refuses ticks and notes until it is reopened in the app.",
@@ -13630,9 +13026,7 @@
           }
         ],
         "summary": "Save the notes and the steps marked as seen",
-        "tags": [
-          "Month close"
-        ]
+        "tags": ["Month close"]
       }
     },
     "/api/month-close/{month}/close": {
@@ -13688,9 +13082,7 @@
           }
         ],
         "summary": "Close the month",
-        "tags": [
-          "Month close"
-        ]
+        "tags": ["Month close"]
       }
     },
     "/api/month-close/{month}/reopen": {
@@ -13736,9 +13128,7 @@
           }
         ],
         "summary": "Reopen a closed month",
-        "tags": [
-          "Month close"
-        ]
+        "tags": ["Month close"]
       }
     },
     "/api/integrity": {
@@ -13782,9 +13172,7 @@
           }
         ],
         "summary": "Consistency checks computed from the stored data",
-        "tags": [
-          "Integrity"
-        ]
+        "tags": ["Integrity"]
       }
     },
     "/api/coverage": {
@@ -13813,9 +13201,7 @@
           }
         ],
         "summary": "How far the data goes, for the month navigators",
-        "tags": [
-          "Coverage"
-        ]
+        "tags": ["Coverage"]
       }
     }
   },
@@ -13853,22 +13239,14 @@
             "description": "The sender address (EMAIL_FROM). Admin only, else null."
           }
         },
-        "required": [
-          "admin",
-          "configured",
-          "from"
-        ]
+        "required": ["admin", "configured", "from"]
       },
       "EmailTestResultDto": {
         "type": "object",
         "properties": {
           "status": {
             "type": "string",
-            "enum": [
-              "sent",
-              "failed",
-              "not_configured"
-            ]
+            "enum": ["sent", "failed", "not_configured"]
           },
           "to": {
             "type": "string",
@@ -13879,10 +13257,7 @@
             "description": "When it failed: the SMTP error class (`EAUTH 535`, `ECONNECTION`, `TIMEOUT`…), never its message."
           }
         },
-        "required": [
-          "status",
-          "to"
-        ]
+        "required": ["status", "to"]
       },
       "UserDto": {
         "type": "object",
@@ -13899,11 +13274,7 @@
           },
           "theme": {
             "type": "string",
-            "enum": [
-              "light",
-              "dark",
-              "auto"
-            ]
+            "enum": ["light", "dark", "auto"]
           },
           "emailVerifiedAt": {
             "type": "string",
@@ -13912,10 +13283,7 @@
           },
           "role": {
             "type": "string",
-            "enum": [
-              "admin",
-              "user"
-            ]
+            "enum": ["admin", "user"]
           },
           "privacyNoticeSeenAt": {
             "type": "string",
@@ -13953,18 +13321,14 @@
             "description": "True until the single owner account has been created."
           }
         },
-        "required": [
-          "open"
-        ]
+        "required": ["open"]
       },
       "ProofOfWorkChallengeDto": {
         "type": "object",
         "properties": {
           "algorithm": {
             "type": "string",
-            "enum": [
-              "SHA-256"
-            ]
+            "enum": ["SHA-256"]
           },
           "challenge": {
             "type": "string",
@@ -13982,13 +13346,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "algorithm",
-          "challenge",
-          "maxnumber",
-          "salt",
-          "signature"
-        ]
+        "required": ["algorithm", "challenge", "maxnumber", "salt", "signature"]
       },
       "RegisterDto": {
         "type": "object",
@@ -14009,11 +13367,7 @@
             "description": "Solved proof of work (base64 JSON) of a challenge from `GET /api/auth/proof-of-work`. Required on sign-up, forgotten password and resend verification, and on sign-in after a failure."
           }
         },
-        "required": [
-          "email",
-          "name",
-          "password"
-        ]
+        "required": ["email", "name", "password"]
       },
       "LoginDto": {
         "type": "object",
@@ -14029,10 +13383,7 @@
             "description": "Solved proof of work (base64 JSON) of a challenge from `GET /api/auth/proof-of-work`. Required on sign-up, forgotten password and resend verification, and on sign-in after a failure."
           }
         },
-        "required": [
-          "email",
-          "password"
-        ]
+        "required": ["email", "password"]
       },
       "SecondFactorChallengeDto": {
         "type": "object",
@@ -14050,11 +13401,7 @@
             "description": "The account has an authenticator app."
           }
         },
-        "required": [
-          "token",
-          "passkey",
-          "totp"
-        ]
+        "required": ["token", "passkey", "totp"]
       },
       "LoginResultDto": {
         "type": "object",
@@ -14076,9 +13423,7 @@
             "description": "True on a pull request preview that signs in the demo account by itself (#608)."
           }
         },
-        "required": [
-          "available"
-        ]
+        "required": ["available"]
       },
       "ForgotPasswordDto": {
         "type": "object",
@@ -14091,9 +13436,7 @@
             "description": "Solved proof of work (base64 JSON) of a challenge from `GET /api/auth/proof-of-work`. Required on sign-up, forgotten password and resend verification, and on sign-in after a failure."
           }
         },
-        "required": [
-          "email"
-        ]
+        "required": ["email"]
       },
       "ResetPasswordDto": {
         "type": "object",
@@ -14121,10 +13464,7 @@
             "description": "The user was told that without the recovery key the encrypted text can no longer be read (amounts are kept)."
           }
         },
-        "required": [
-          "token",
-          "password"
-        ]
+        "required": ["token", "password"]
       },
       "ChangePasswordDto": {
         "type": "object",
@@ -14143,10 +13483,7 @@
             "description": "Also revoke every personal access token and connected application (remote MCP). Other sessions are always ended."
           }
         },
-        "required": [
-          "currentPassword",
-          "newPassword"
-        ]
+        "required": ["currentPassword", "newPassword"]
       },
       "VerifyEmailDto": {
         "type": "object",
@@ -14155,9 +13492,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "token"
-        ]
+        "required": ["token"]
       },
       "ResendVerificationDto": {
         "type": "object",
@@ -14170,10 +13505,7 @@
       },
       "AccessTokenScope": {
         "type": "string",
-        "enum": [
-          "read",
-          "write"
-        ]
+        "enum": ["read", "write"]
       },
       "AccessTokenDto": {
         "type": "object",
@@ -14251,10 +13583,7 @@
             "description": "Days until the token expires. Omitted or null: never expires."
           }
         },
-        "required": [
-          "name",
-          "scope"
-        ]
+        "required": ["name", "scope"]
       },
       "CreatedAccessTokenDto": {
         "type": "object",
@@ -14364,9 +13693,7 @@
             "maxLength": 100
           }
         },
-        "required": [
-          "name"
-        ]
+        "required": ["name"]
       },
       "AuthenticatePasskeyDto": {
         "type": "object",
@@ -14381,9 +13708,7 @@
             "description": "WebAuthn PRF output (base64url), when the browser gave one (#745)."
           }
         },
-        "required": [
-          "response"
-        ]
+        "required": ["response"]
       },
       "PasskeyDto": {
         "type": "object",
@@ -14441,9 +13766,7 @@
             "example": "iPhone"
           }
         },
-        "required": [
-          "response"
-        ]
+        "required": ["response"]
       },
       "RenamePasskeyDto": {
         "type": "object",
@@ -14454,19 +13777,11 @@
             "maxLength": 100
           }
         },
-        "required": [
-          "name"
-        ]
+        "required": ["name"]
       },
       "SessionSignInMethod": {
         "type": "string",
-        "enum": [
-          "password",
-          "passkey",
-          "sign_up",
-          "demo",
-          "unknown"
-        ],
+        "enum": ["password", "passkey", "sign_up", "demo", "unknown"],
         "description": "`unknown` for sessions started before the list existed."
       },
       "SessionDto": {
@@ -14540,10 +13855,7 @@
             "example": "042917"
           }
         },
-        "required": [
-          "token",
-          "code"
-        ]
+        "required": ["token", "code"]
       },
       "SecondFactorTokenDto": {
         "type": "object",
@@ -14553,9 +13865,7 @@
             "description": "The token answered by `POST /auth/login`."
           }
         },
-        "required": [
-          "token"
-        ]
+        "required": ["token"]
       },
       "EmailCodeSentDto": {
         "type": "object",
@@ -14569,9 +13879,7 @@
             "description": "Demo accounts on a demo database without SMTP only (the previews): the code itself."
           }
         },
-        "required": [
-          "emailSent"
-        ]
+        "required": ["emailSent"]
       },
       "SecondFactorStatusDto": {
         "type": "object",
@@ -14587,11 +13895,7 @@
             "type": "number"
           }
         },
-        "required": [
-          "passkeys",
-          "totp",
-          "recoveryCodesLeft"
-        ]
+        "required": ["passkeys", "totp", "recoveryCodesLeft"]
       },
       "TotpSetupDto": {
         "type": "object",
@@ -14605,10 +13909,7 @@
             "description": "The `otpauth://` link (QR code or tap)."
           }
         },
-        "required": [
-          "secret",
-          "uri"
-        ]
+        "required": ["secret", "uri"]
       },
       "TotpCodeDto": {
         "type": "object",
@@ -14618,9 +13919,7 @@
             "example": "042917"
           }
         },
-        "required": [
-          "code"
-        ]
+        "required": ["code"]
       },
       "RecoveryCodesDto": {
         "type": "object",
@@ -14634,9 +13933,7 @@
             }
           }
         },
-        "required": [
-          "recoveryCodes"
-        ]
+        "required": ["recoveryCodes"]
       },
       "InvitationDto": {
         "type": "object",
@@ -14661,20 +13958,10 @@
           },
           "state": {
             "type": "string",
-            "enum": [
-              "pending",
-              "expired"
-            ]
+            "enum": ["pending", "expired"]
           }
         },
-        "required": [
-          "id",
-          "name",
-          "email",
-          "createdAt",
-          "expiresAt",
-          "state"
-        ]
+        "required": ["id", "name", "email", "createdAt", "expiresAt", "state"]
       },
       "CreateInvitationDto": {
         "type": "object",
@@ -14688,10 +13975,7 @@
             "format": "email"
           }
         },
-        "required": [
-          "name",
-          "email"
-        ]
+        "required": ["name", "email"]
       },
       "IssuedInvitationDto": {
         "type": "object",
@@ -14704,10 +13988,7 @@
             "description": "Whether the invitation email went out (false without SMTP or when sending failed: resend it). The link itself is never returned."
           }
         },
-        "required": [
-          "invitation",
-          "emailed"
-        ]
+        "required": ["invitation", "emailed"]
       },
       "InvitationCodeDto": {
         "type": "object",
@@ -14717,9 +13998,7 @@
             "maxLength": 128
           }
         },
-        "required": [
-          "code"
-        ]
+        "required": ["code"]
       },
       "InvitationPreviewDto": {
         "type": "object",
@@ -14735,11 +14014,7 @@
             "nullable": true
           }
         },
-        "required": [
-          "email",
-          "name",
-          "invitedBy"
-        ]
+        "required": ["email", "name", "invitedBy"]
       },
       "AcceptInvitationDto": {
         "type": "object",
@@ -14770,10 +14045,7 @@
             "description": "WebAuthn PRF output (base64url), when the browser gave one (#745)."
           }
         },
-        "required": [
-          "code",
-          "name"
-        ]
+        "required": ["code", "name"]
       },
       "UserKeyStatusDto": {
         "type": "object",
@@ -14788,11 +14060,7 @@
           },
           "recoveryKey": {
             "type": "string",
-            "enum": [
-              "none",
-              "unconfirmed",
-              "confirmed"
-            ],
+            "enum": ["none", "unconfirmed", "confirmed"],
             "description": "`unconfirmed`: shown once but not typed back yet; the app keeps asking."
           },
           "passkeysProtected": {
@@ -14831,9 +14099,7 @@
             "example": "ABCD-EFGH-JKMN-PQRS-TVWX-YZ01-2345-6789"
           }
         },
-        "required": [
-          "recoveryKey"
-        ]
+        "required": ["recoveryKey"]
       },
       "ProtectWithPasskeyDto": {
         "type": "object",
@@ -14848,9 +14114,7 @@
             "description": "WebAuthn PRF output (base64url), when the browser gave one (#745)."
           }
         },
-        "required": [
-          "response"
-        ]
+        "required": ["response"]
       },
       "AdminUserDto": {
         "type": "object",
@@ -14867,18 +14131,11 @@
           },
           "role": {
             "type": "string",
-            "enum": [
-              "admin",
-              "user"
-            ]
+            "enum": ["admin", "user"]
           },
           "state": {
             "type": "string",
-            "enum": [
-              "active",
-              "suspended",
-              "invited"
-            ]
+            "enum": ["active", "suspended", "invited"]
           },
           "you": {
             "type": "boolean",
@@ -14969,11 +14226,7 @@
       },
       "DocumentKind": {
         "type": "string",
-        "enum": [
-          "bank_statement",
-          "payslip",
-          "other"
-        ]
+        "enum": ["bank_statement", "payslip", "other"]
       },
       "DocumentDto": {
         "type": "object",
@@ -15069,11 +14322,7 @@
             "description": "The PDF, 10 MB at most."
           }
         },
-        "required": [
-          "kind",
-          "title",
-          "file"
-        ]
+        "required": ["kind", "title", "file"]
       },
       "FiledDocumentDto": {
         "type": "object",
@@ -15087,10 +14336,7 @@
             "description": "The same PDF was already in the vault: nothing new kept."
           }
         },
-        "required": [
-          "id",
-          "duplicate"
-        ]
+        "required": ["id", "duplicate"]
       },
       "UpdateDocumentDto": {
         "type": "object",
@@ -15125,10 +14371,7 @@
       },
       "DatabaseAccessKind": {
         "type": "string",
-        "enum": [
-          "direct",
-          "dump"
-        ],
+        "enum": ["direct", "dump"],
         "description": "`direct`: someone signed in to the database by hand; `dump`: a copy of the database outside the nightly backup."
       },
       "DatabaseAccessDto": {
@@ -15147,10 +14390,7 @@
             ]
           }
         },
-        "required": [
-          "at",
-          "kind"
-        ]
+        "required": ["at", "kind"]
       },
       "DatabaseAccessesDto": {
         "type": "object",
@@ -15171,11 +14411,7 @@
             }
           }
         },
-        "required": [
-          "recorded",
-          "months",
-          "accesses"
-        ]
+        "required": ["recorded", "months", "accesses"]
       },
       "NotificationKindSettingDto": {
         "type": "object",
@@ -15208,11 +14444,7 @@
           },
           "channel": {
             "type": "string",
-            "enum": [
-              "push",
-              "email",
-              "both"
-            ]
+            "enum": ["push", "email", "both"]
           },
           "reminder": {
             "type": "boolean",
@@ -15313,11 +14545,7 @@
           },
           "channel": {
             "type": "string",
-            "enum": [
-              "push",
-              "email",
-              "both"
-            ]
+            "enum": ["push", "email", "both"]
           },
           "remindAtMinute": {
             "type": "number",
@@ -15337,27 +14565,16 @@
           },
           "staleAfterDays": {
             "type": "number",
-            "enum": [
-              7,
-              14,
-              30
-            ],
+            "enum": [7, 14, 30],
             "description": "« Relevé à importer » only (#724): after how many days."
           },
           "minCount": {
             "type": "number",
-            "enum": [
-              1,
-              10
-            ],
+            "enum": [1, 10],
             "description": "« Opérations à revoir » only (#724): from how many."
           }
         },
-        "required": [
-          "kind",
-          "enabled",
-          "channel"
-        ]
+        "required": ["kind", "enabled", "channel"]
       },
       "NotificationPreferencesDto": {
         "type": "object",
@@ -15397,9 +14614,7 @@
             "description": "The VAPID public key, base64url: the `applicationServerKey` the browser subscribes with."
           }
         },
-        "required": [
-          "publicKey"
-        ]
+        "required": ["publicKey"]
       },
       "PushDeviceDto": {
         "type": "object",
@@ -15425,13 +14640,7 @@
             "nullable": true
           }
         },
-        "required": [
-          "id",
-          "deviceName",
-          "endpoint",
-          "createdAt",
-          "lastUsedAt"
-        ]
+        "required": ["id", "deviceName", "endpoint", "createdAt", "lastUsedAt"]
       },
       "PushSubscriptionKeysDto": {
         "type": "object",
@@ -15445,10 +14654,7 @@
             "description": "The browser's auth secret, base64url."
           }
         },
-        "required": [
-          "p256dh",
-          "auth"
-        ]
+        "required": ["p256dh", "auth"]
       },
       "SubscribePushDto": {
         "type": "object",
@@ -15465,11 +14671,7 @@
             "description": "A name for the device, e.g. « iPhone »."
           }
         },
-        "required": [
-          "endpoint",
-          "keys",
-          "deviceName"
-        ]
+        "required": ["endpoint", "keys", "deviceName"]
       },
       "TestPushDto": {
         "type": "object",
@@ -15479,27 +14681,18 @@
             "description": "The calling device's push service URL."
           }
         },
-        "required": [
-          "endpoint"
-        ]
+        "required": ["endpoint"]
       },
       "TestPushResultDto": {
         "type": "object",
         "properties": {
           "status": {
             "type": "string",
-            "enum": [
-              "sent",
-              "gone",
-              "failed",
-              "unknown_device"
-            ],
+            "enum": ["sent", "gone", "failed", "unknown_device"],
             "description": "`gone`: the push service says the device unsubscribed (its row is deleted); `unknown_device`: not a device of this user."
           }
         },
-        "required": [
-          "status"
-        ]
+        "required": ["status"]
       },
       "UnsubscribeDto": {
         "type": "object",
@@ -15516,11 +14709,7 @@
             "description": "The link’s signature."
           }
         },
-        "required": [
-          "user",
-          "kind",
-          "token"
-        ]
+        "required": ["user", "kind", "token"]
       },
       "UnsubscribeResultDto": {
         "type": "object",
@@ -15533,10 +14722,7 @@
             "description": "Whether the notification still reaches the phone (it was set to both)."
           }
         },
-        "required": [
-          "kind",
-          "stillOnPhone"
-        ]
+        "required": ["kind", "stillOnPhone"]
       },
       "UpdateProfileDto": {
         "type": "object",
@@ -15548,11 +14734,7 @@
           },
           "theme": {
             "type": "string",
-            "enum": [
-              "light",
-              "dark",
-              "auto"
-            ]
+            "enum": ["light", "dark", "auto"]
           }
         }
       },
@@ -15613,11 +14795,7 @@
             ]
           }
         },
-        "required": [
-          "clientName",
-          "redirectHost",
-          "requestedScope"
-        ]
+        "required": ["clientName", "redirectHost", "requestedScope"]
       },
       "ApproveAuthorizationDto": {
         "type": "object",
@@ -15651,9 +14829,7 @@
             "description": "Grant the `write` scope (only when the client asked for it). False: read only."
           }
         },
-        "required": [
-          "allowWrite"
-        ]
+        "required": ["allowWrite"]
       },
       "AuthorizationRedirectDto": {
         "type": "object",
@@ -15663,9 +14839,7 @@
             "description": "Where to send the browser: the registered redirect URI with `code` (or `error`), `state` and `iss`."
           }
         },
-        "required": [
-          "redirectTo"
-        ]
+        "required": ["redirectTo"]
       },
       "AuthorizeRequestDto": {
         "type": "object",
@@ -15798,18 +14972,11 @@
             "format": "date-time"
           }
         },
-        "required": [
-          "scope",
-          "expiresAt"
-        ]
+        "required": ["scope", "expiresAt"]
       },
       "TransactionKind": {
         "type": "string",
-        "enum": [
-          "expense",
-          "income",
-          "transfer"
-        ],
+        "enum": ["expense", "income", "transfer"],
         "description": "Category group: the kind given to its transactions."
       },
       "CategoryIcon": {
@@ -15974,11 +15141,7 @@
             ]
           }
         },
-        "required": [
-          "name",
-          "kind",
-          "color"
-        ]
+        "required": ["name", "kind", "color"]
       },
       "UpdateCategoryDto": {
         "type": "object",
@@ -16037,19 +15200,11 @@
             "description": "Recurring items."
           }
         },
-        "required": [
-          "transactions",
-          "rules",
-          "budgets",
-          "recurringItems"
-        ]
+        "required": ["transactions", "rules", "budgets", "recurringItems"]
       },
       "RuleMatchType": {
         "type": "string",
-        "enum": [
-          "contains",
-          "regex"
-        ],
+        "enum": ["contains", "regex"],
         "description": "`contains`: case-, accent- and punctuation-insensitive substring of the raw label or merchant. `regex`: case-insensitive regular expression tested against the raw label and merchant."
       },
       "CategorizationRuleDto": {
@@ -16199,10 +15354,7 @@
             "description": "Destination account of the transfers the rule files (#296), set as their counterpart when they have none. Only on a rule whose outcome is a `transfer`."
           }
         },
-        "required": [
-          "labelPattern",
-          "categoryId"
-        ]
+        "required": ["labelPattern", "categoryId"]
       },
       "CategorizationRuleUsageDto": {
         "type": "object",
@@ -16216,10 +15368,7 @@
             "description": "Transactions booked over the last 12 months its conditions match (any categorization, enabled or not)."
           }
         },
-        "required": [
-          "ruleId",
-          "matchCount"
-        ]
+        "required": ["ruleId", "matchCount"]
       },
       "CategorizationRuleConflictDto": {
         "type": "object",
@@ -16239,11 +15388,7 @@
             "description": "Transactions both rules match (not filed by hand), all dates."
           }
         },
-        "required": [
-          "winnerRuleId",
-          "loserRuleId",
-          "count"
-        ]
+        "required": ["winnerRuleId", "loserRuleId", "count"]
       },
       "CategorizationRulesInsightsDto": {
         "type": "object",
@@ -16267,11 +15412,7 @@
             }
           }
         },
-        "required": [
-          "since",
-          "rules",
-          "conflicts"
-        ]
+        "required": ["since", "rules", "conflicts"]
       },
       "CategorizationRuleMatchesQueryDto": {
         "type": "object",
@@ -16304,9 +15445,7 @@
             "nullable": true
           }
         },
-        "required": [
-          "labelPattern"
-        ]
+        "required": ["labelPattern"]
       },
       "CategorizationRuleMatchDto": {
         "type": "object",
@@ -16375,11 +15514,7 @@
             }
           }
         },
-        "required": [
-          "since",
-          "total",
-          "transactions"
-        ]
+        "required": ["since", "total", "transactions"]
       },
       "ReorderCategorizationRulesDto": {
         "type": "object",
@@ -16393,9 +15528,7 @@
             }
           }
         },
-        "required": [
-          "ids"
-        ]
+        "required": ["ids"]
       },
       "PreferCategorizationRuleDto": {
         "type": "object",
@@ -16406,9 +15539,7 @@
             "description": "The rule this one must now be evaluated before."
           }
         },
-        "required": [
-          "overRuleId"
-        ]
+        "required": ["overRuleId"]
       },
       "SuggestCategorizationRuleDto": {
         "type": "object",
@@ -16557,10 +15688,7 @@
             "description": "Existing rule this body would replace. Omitted: a new rule appended last."
           }
         },
-        "required": [
-          "labelPattern",
-          "categoryId"
-        ]
+        "required": ["labelPattern", "categoryId"]
       },
       "CategorizationRulePreviewTransactionDto": {
         "type": "object",
@@ -16774,22 +15902,12 @@
       },
       "CryptoAccountSource": {
         "type": "string",
-        "enum": [
-          "exchange",
-          "wallet",
-          "manual",
-          null
-        ],
+        "enum": ["exchange", "wallet", "manual", null],
         "description": "Crypto accounts only (null otherwise): where the holdings come from. `exchange` = computed from imported exports, `wallet` = read from public keys, `manual` = typed by hand. Set at creation."
       },
       "CryptoExchangeProvider": {
         "type": "string",
-        "enum": [
-          "binance",
-          "coinbase",
-          "other",
-          null
-        ],
+        "enum": ["binance", "coinbase", "other", null],
         "description": "Exchange crypto accounts only (null otherwise)."
       },
       "AccountDto": {
@@ -16922,10 +16040,7 @@
             "description": "Balance at the end of the day, in cents (bank values)."
           }
         },
-        "required": [
-          "date",
-          "balanceCents"
-        ]
+        "required": ["date", "balanceCents"]
       },
       "StatementBalanceDto": {
         "type": "object",
@@ -16940,10 +16055,7 @@
             "description": "Statement balance recorded for the day, in cents."
           }
         },
-        "required": [
-          "date",
-          "valueCents"
-        ]
+        "required": ["date", "valueCents"]
       },
       "BalanceGapDto": {
         "type": "object",
@@ -16963,11 +16075,7 @@
             "description": "Bank balance − expected balance, in cents: the amount of the rows missing between the two days."
           }
         },
-        "required": [
-          "fromDate",
-          "toDate",
-          "differenceCents"
-        ]
+        "required": ["fromDate", "toDate", "differenceCents"]
       },
       "BalanceHistoryDto": {
         "type": "object",
@@ -17030,11 +16138,7 @@
       },
       "PeriodStatus": {
         "type": "string",
-        "enum": [
-          "complete",
-          "partial",
-          "empty"
-        ],
+        "enum": ["complete", "partial", "empty"],
         "description": "`complete`: the data reaches the end of the month. `partial`: it stops inside it, so only its first `throughDay` days are known and comparisons use the same days of the other months. `empty`: it stops before the month, so there is nothing to compare."
       },
       "MonthPeriodDto": {
@@ -17155,12 +16259,7 @@
       },
       "WalletKeyAddressTypeChoice": {
         "type": "string",
-        "enum": [
-          "legacy",
-          "nested_segwit",
-          "native_segwit",
-          "detect"
-        ],
+        "enum": ["legacy", "nested_segwit", "native_segwit", "detect"],
         "description": "Extended keys only. `xpub`: the address type to derive (default `native_segwit`) or `detect` (first sync). `ypub` / `zpub`: their own type only."
       },
       "WalletKeyInputDto": {
@@ -17193,9 +16292,7 @@
             "example": "Compte principal"
           }
         },
-        "required": [
-          "publicKey"
-        ]
+        "required": ["publicKey"]
       },
       "CreateAccountDto": {
         "type": "object",
@@ -17253,10 +16350,7 @@
             "description": "With `balanceOnly`: the balance today, in cents, recorded as the first typed balance."
           }
         },
-        "required": [
-          "name",
-          "type"
-        ]
+        "required": ["name", "type"]
       },
       "UpdateAccountDto": {
         "type": "object",
@@ -17296,10 +16390,7 @@
         "properties": {
           "cryptoSource": {
             "type": "string",
-            "enum": [
-              "exchange",
-              "wallet"
-            ],
+            "enum": ["exchange", "wallet"],
             "description": "The new source: `exchange` or `wallet`."
           },
           "cryptoProvider": {
@@ -17319,9 +16410,7 @@
             }
           }
         },
-        "required": [
-          "cryptoSource"
-        ]
+        "required": ["cryptoSource"]
       },
       "AccountDeletionPreviewDto": {
         "type": "object",
@@ -17398,12 +16487,7 @@
       },
       "ImportUploadSource": {
         "type": "string",
-        "enum": [
-          "cic_csv",
-          "standard_csv",
-          "csv_profile",
-          "cic_pdf"
-        ],
+        "enum": ["cic_csv", "standard_csv", "csv_profile", "cic_pdf"],
         "description": "Omitted: a PDF is read as a CIC statement (400 `Unrecognised PDF format` otherwise); a CSV is recognised from the header (a saved profile, the CIC export, the standard format; 400 `Unrecognised CSV format` otherwise)."
       },
       "PreviewImportBodyDto": {
@@ -17438,10 +16522,7 @@
             "description": "A statement PDF holding several accounts: the statement to read, its `index` from `POST /imports/identify` (#793). Omitted: the only one, or the only one of the account's kind."
           }
         },
-        "required": [
-          "file",
-          "accountId"
-        ]
+        "required": ["file", "accountId"]
       },
       "ImportSource": {
         "type": "string",
@@ -17455,10 +16536,7 @@
       },
       "ImportStatus": {
         "type": "string",
-        "enum": [
-          "pending",
-          "committed"
-        ],
+        "enum": ["pending", "committed"],
         "description": "`pending`: previewed, nothing written yet."
       },
       "ImportCountsDto": {
@@ -17515,10 +16593,7 @@
             "format": "date-time"
           }
         },
-        "required": [
-          "importId",
-          "committedAt"
-        ]
+        "required": ["importId", "committedAt"]
       },
       "ContinuityGapDto": {
         "type": "object",
@@ -17566,11 +16641,7 @@
           },
           "order": {
             "type": "string",
-            "enum": [
-              "ascending",
-              "descending",
-              "unknown"
-            ]
+            "enum": ["ascending", "descending", "unknown"]
           },
           "gaps": {
             "type": "array",
@@ -17589,13 +16660,7 @@
             ]
           }
         },
-        "required": [
-          "checked",
-          "ok",
-          "order",
-          "gaps",
-          "openingMismatch"
-        ]
+        "required": ["checked", "ok", "order", "gaps", "openingMismatch"]
       },
       "IssueCellField": {
         "type": "string",
@@ -17631,11 +16696,7 @@
             ]
           }
         },
-        "required": [
-          "column",
-          "value",
-          "field"
-        ]
+        "required": ["column", "value", "field"]
       },
       "IssueDraftDto": {
         "type": "object",
@@ -17701,20 +16762,11 @@
             ]
           }
         },
-        "required": [
-          "lineNumber",
-          "message",
-          "cells",
-          "draft"
-        ]
+        "required": ["lineNumber", "message", "cells", "draft"]
       },
       "ImportRowStatus": {
         "type": "string",
-        "enum": [
-          "new",
-          "duplicate",
-          "conflict"
-        ]
+        "enum": ["new", "duplicate", "conflict"]
       },
       "ExistingTransactionDto": {
         "type": "object",
@@ -17734,12 +16786,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "id",
-          "bookingDate",
-          "amountCents",
-          "rawLabel"
-        ]
+        "required": ["id", "bookingDate", "amountCents", "rawLabel"]
       },
       "ExpectedChargeLinkDto": {
         "type": "object",
@@ -17758,11 +16805,7 @@
             "description": "The occurrence’s day."
           }
         },
-        "required": [
-          "recurringItemId",
-          "name",
-          "on"
-        ]
+        "required": ["recurringItemId", "name", "on"]
       },
       "ManualExpenseMatchDto": {
         "type": "object",
@@ -17992,10 +17035,7 @@
             "description": "Manual transactions absorbed by reconciliation: undoing puts them back as manual transactions."
           }
         },
-        "required": [
-          "editedCount",
-          "absorbedManualCount"
-        ]
+        "required": ["editedCount", "absorbedManualCount"]
       },
       "ImportDetailDto": {
         "type": "object",
@@ -18121,32 +17161,20 @@
             "description": "A PDF, at most 5 MB."
           }
         },
-        "required": [
-          "file"
-        ]
+        "required": ["file"]
       },
       "IdentifiedDocumentKind": {
         "type": "string",
-        "enum": [
-          "bank_statement",
-          "payslip",
-          "unknown"
-        ],
+        "enum": ["bank_statement", "payslip", "unknown"],
         "description": "`bank_statement` (a CIC statement), `payslip` (a payslip Capi reads) or `unknown`: Capi never guesses, the owner goes through Claude."
       },
       "StatementAccountKind": {
         "type": "string",
-        "enum": [
-          "checking",
-          "savings"
-        ]
+        "enum": ["checking", "savings"]
       },
       "StatementAccountMatch": {
         "type": "string",
-        "enum": [
-          "number",
-          "kind"
-        ],
+        "enum": ["number", "kind"],
         "description": "`number`: sure; `kind`: a guess to show; null: no account."
       },
       "IdentifiedStatementDto": {
@@ -18222,17 +17250,11 @@
             }
           }
         },
-        "required": [
-          "kind",
-          "statements"
-        ]
+        "required": ["kind", "statements"]
       },
       "ConflictAction": {
         "type": "string",
-        "enum": [
-          "import",
-          "skip"
-        ],
+        "enum": ["import", "skip"],
         "description": "`import` keeps the row as a separate transaction, `skip` leaves it out."
       },
       "ConflictResolutionDto": {
@@ -18251,10 +17273,7 @@
             ]
           }
         },
-        "required": [
-          "rowIndex",
-          "action"
-        ]
+        "required": ["rowIndex", "action"]
       },
       "CategoryOverrideDto": {
         "type": "object",
@@ -18268,18 +17287,11 @@
             "format": "uuid"
           }
         },
-        "required": [
-          "rowIndex",
-          "categoryId"
-        ]
+        "required": ["rowIndex", "categoryId"]
       },
       "ExpectedDecision": {
         "type": "string",
-        "enum": [
-          "end",
-          "keep",
-          "delete"
-        ],
+        "enum": ["end", "keep", "delete"],
         "description": "`end` cancels the subscription from the occurrence’s day and deletes the charge, `keep` keeps it (flagged for review), `delete` deletes it."
       },
       "ExpectedDecisionDto": {
@@ -18299,10 +17311,7 @@
             ]
           }
         },
-        "required": [
-          "transactionId",
-          "action"
-        ]
+        "required": ["transactionId", "action"]
       },
       "CommitImportDto": {
         "type": "object",
@@ -18357,11 +17366,7 @@
             "maxLength": 500
           }
         },
-        "required": [
-          "bookingDate",
-          "amountCents",
-          "rawLabel"
-        ]
+        "required": ["bookingDate", "amountCents", "rawLabel"]
       },
       "ImportSummaryDto": {
         "type": "object",
@@ -18454,10 +17459,7 @@
           },
           "result": {
             "type": "string",
-            "enum": [
-              "discarded",
-              "undone"
-            ],
+            "enum": ["discarded", "undone"],
             "description": "`discarded`: a pending preview was dropped. `undone`: a committed import and its transactions were deleted."
           },
           "removedTransactions": {
@@ -18468,42 +17470,24 @@
             "description": "Manual transactions absorbed by the undone import, put back as manual transactions (0 for a discarded preview)."
           }
         },
-        "required": [
-          "id",
-          "result",
-          "removedTransactions",
-          "restoredManual"
-        ]
+        "required": ["id", "result", "removedTransactions", "restoredManual"]
       },
       "ImportProfileTarget": {
         "type": "string",
-        "enum": [
-          "cash",
-          "investment"
-        ]
+        "enum": ["cash", "investment"]
       },
       "CsvEncoding": {
         "type": "string",
-        "enum": [
-          "utf-8",
-          "windows-1252"
-        ]
+        "enum": ["utf-8", "windows-1252"]
       },
       "CsvDelimiter": {
         "type": "string",
-        "enum": [
-          ";",
-          ",",
-          "\t"
-        ],
+        "enum": [";", ",", "\t"],
         "description": "Column separator (`\\t` for tab)."
       },
       "DecimalSeparator": {
         "type": "string",
-        "enum": [
-          ",",
-          "."
-        ]
+        "enum": [",", "."]
       },
       "CsvDateFormat": {
         "type": "string",
@@ -18609,20 +17593,14 @@
             "description": "A CSV file, at most 5 MB."
           }
         },
-        "required": [
-          "file"
-        ]
+        "required": ["file"]
       },
       "RecognisedFormatDto": {
         "type": "object",
         "properties": {
           "source": {
             "type": "string",
-            "enum": [
-              "cic_csv",
-              "standard_csv",
-              "csv_profile"
-            ]
+            "enum": ["cic_csv", "standard_csv", "csv_profile"]
           },
           "profileId": {
             "type": "string",
@@ -18634,11 +17612,7 @@
             "nullable": true
           }
         },
-        "required": [
-          "source",
-          "profileId",
-          "profileName"
-        ]
+        "required": ["source", "profileId", "profileName"]
       },
       "CsvColumnGuessDto": {
         "type": "object",
@@ -18693,11 +17667,7 @@
             ]
           }
         },
-        "required": [
-          "decimalSeparator",
-          "dateFormat",
-          "columns"
-        ]
+        "required": ["decimalSeparator", "dateFormat", "columns"]
       },
       "CsvInspectionDto": {
         "type": "object",
@@ -18789,10 +17759,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "date",
-          "label"
-        ]
+        "required": ["date", "label"]
       },
       "CreateImportProfileDto": {
         "type": "object",
@@ -18886,37 +17853,22 @@
       },
       "RecurringStatus": {
         "type": "string",
-        "enum": [
-          "suggested",
-          "confirmed",
-          "dismissed"
-        ],
+        "enum": ["suggested", "confirmed", "dismissed"],
         "description": "Only items with this status. Default: every item."
       },
       "RecurringDirection": {
         "type": "string",
-        "enum": [
-          "debit",
-          "credit"
-        ],
+        "enum": ["debit", "credit"],
         "description": "`debit` = money out, `credit` = money in."
       },
       "RecurringCadence": {
         "type": "string",
-        "enum": [
-          "weekly",
-          "monthly",
-          "quarterly",
-          "yearly"
-        ],
+        "enum": ["weekly", "monthly", "quarterly", "yearly"],
         "description": "Cadence in use: the override, else the detected one."
       },
       "RecurringAmountType": {
         "type": "string",
-        "enum": [
-          "fixed",
-          "variable"
-        ],
+        "enum": ["fixed", "variable"],
         "description": "`fixed`: same price every time (±1 % or ±1 €), possibly after a price change; `variable` otherwise."
       },
       "RecurringOccurrenceDto": {
@@ -18936,11 +17888,7 @@
             "description": "Positive cents."
           }
         },
-        "required": [
-          "transactionId",
-          "date",
-          "amountCents"
-        ]
+        "required": ["transactionId", "date", "amountCents"]
       },
       "RecurringAmountRunDto": {
         "type": "object",
@@ -18965,12 +17913,7 @@
             "type": "integer"
           }
         },
-        "required": [
-          "amountCents",
-          "from",
-          "to",
-          "count"
-        ]
+        "required": ["amountCents", "from", "to", "count"]
       },
       "RecurringShareInfoDto": {
         "type": "object",
@@ -18996,13 +17939,7 @@
             "example": "2026-11-13"
           }
         },
-        "required": [
-          "contactId",
-          "contactName",
-          "bps",
-          "amountCents",
-          "from"
-        ]
+        "required": ["contactId", "contactName", "bps", "amountCents", "from"]
       },
       "RecurringItemDto": {
         "type": "object",
@@ -19326,11 +18263,7 @@
             "type": "integer"
           }
         },
-        "required": [
-          "monthlyCents",
-          "yearlyCents",
-          "count"
-        ]
+        "required": ["monthlyCents", "yearlyCents", "count"]
       },
       "RecurringDebitsSummaryDto": {
         "type": "object",
@@ -19441,12 +18374,7 @@
             "format": "date"
           }
         },
-        "required": [
-          "transactionId",
-          "name",
-          "amountCents",
-          "bookingDate"
-        ]
+        "required": ["transactionId", "name", "amountCents", "bookingDate"]
       },
       "ConfirmRecurringItemsDto": {
         "type": "object",
@@ -19461,9 +18389,7 @@
             }
           }
         },
-        "required": [
-          "ids"
-        ]
+        "required": ["ids"]
       },
       "RecurringConfirmResultDto": {
         "type": "object",
@@ -19472,9 +18398,7 @@
             "type": "integer"
           }
         },
-        "required": [
-          "confirmedCount"
-        ]
+        "required": ["confirmedCount"]
       },
       "DeclarePrepaidDto": {
         "type": "object",
@@ -19502,10 +18426,7 @@
             "description": "Default: true for a new item, kept for an existing one."
           }
         },
-        "required": [
-          "transactionId",
-          "termMonths"
-        ]
+        "required": ["transactionId", "termMonths"]
       },
       "PrepaidDeclarationDto": {
         "type": "object",
@@ -19523,17 +18444,11 @@
             ]
           }
         },
-        "required": [
-          "item",
-          "previousStatus"
-        ]
+        "required": ["item", "previousStatus"]
       },
       "FollowCadence": {
         "type": "string",
-        "enum": [
-          "monthly",
-          "weekly"
-        ],
+        "enum": ["monthly", "weekly"],
         "description": "How often it comes back: its series becomes, or is created as, a confirmed item of that cadence. `null`: not a recurring charge, its series is dismissed (never suggested again)."
       },
       "FollowTransactionDto": {
@@ -19554,10 +18469,7 @@
             ]
           }
         },
-        "required": [
-          "transactionId",
-          "cadence"
-        ]
+        "required": ["transactionId", "cadence"]
       },
       "FollowTransactionResultDto": {
         "type": "object",
@@ -19575,10 +18487,7 @@
             ]
           }
         },
-        "required": [
-          "item",
-          "previousStatus"
-        ]
+        "required": ["item", "previousStatus"]
       },
       "UpdateRecurringItemDto": {
         "type": "object",
@@ -19656,12 +18565,7 @@
       },
       "SharedBudgetState": {
         "type": "string",
-        "enum": [
-          "invited",
-          "waiting",
-          "joined",
-          "alone"
-        ],
+        "enum": ["invited", "waiting", "joined", "alone"],
         "description": "`invited`: the other created it, the user has not joined yet; `waiting`: the user created it, the other has not joined yet; `joined`: both are in it; `alone`: the other left, the history stays."
       },
       "SharedBudgetSummaryDto": {
@@ -19684,11 +18588,7 @@
             ]
           }
         },
-        "required": [
-          "id",
-          "partnerName",
-          "state"
-        ]
+        "required": ["id", "partnerName", "state"]
       },
       "SharedBudgetCandidateDto": {
         "type": "object",
@@ -19701,10 +18601,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "contactId",
-          "name"
-        ]
+        "required": ["contactId", "name"]
       },
       "SharedBudgetsDto": {
         "type": "object",
@@ -19723,10 +18620,7 @@
             }
           }
         },
-        "required": [
-          "budgets",
-          "candidates"
-        ]
+        "required": ["budgets", "candidates"]
       },
       "CreateSharedBudgetDto": {
         "type": "object",
@@ -19737,9 +18631,7 @@
             "description": "A contact linked to a Capi user (#561)."
           }
         },
-        "required": [
-          "contactId"
-        ]
+        "required": ["contactId"]
       },
       "SharedBudgetRefDto": {
         "type": "object",
@@ -19749,16 +18641,11 @@
             "format": "uuid"
           }
         },
-        "required": [
-          "budgetId"
-        ]
+        "required": ["budgetId"]
       },
       "SharedBudgetMember": {
         "type": "string",
-        "enum": [
-          "me",
-          "partner"
-        ]
+        "enum": ["me", "partner"]
       },
       "SharedMemberMonthDto": {
         "type": "object",
@@ -19809,11 +18696,7 @@
       },
       "SharedLineStatus": {
         "type": "string",
-        "enum": [
-          "under",
-          "warning",
-          "over"
-        ]
+        "enum": ["under", "warning", "over"]
       },
       "SharedLineDto": {
         "type": "object",
@@ -20007,11 +18890,7 @@
             "description": "Positive when spent."
           }
         },
-        "required": [
-          "bookedOn",
-          "label",
-          "amountCents"
-        ]
+        "required": ["bookedOn", "label", "amountCents"]
       },
       "SharedLineDetailDto": {
         "type": "object",
@@ -20031,10 +18910,7 @@
             }
           }
         },
-        "required": [
-          "mine",
-          "partner"
-        ]
+        "required": ["mine", "partner"]
       },
       "CreateSharedLineDto": {
         "type": "object",
@@ -20070,12 +18946,7 @@
             "description": "First month of the line."
           }
         },
-        "required": [
-          "budgetId",
-          "name",
-          "targetCents",
-          "month"
-        ]
+        "required": ["budgetId", "name", "targetCents", "month"]
       },
       "UpdateSharedLineDto": {
         "type": "object",
@@ -20110,10 +18981,7 @@
             "description": "Month a new target applies from."
           }
         },
-        "required": [
-          "lineId",
-          "month"
-        ]
+        "required": ["lineId", "month"]
       },
       "EndSharedLineDto": {
         "type": "object",
@@ -20128,10 +18996,7 @@
             "description": "First month without the line."
           }
         },
-        "required": [
-          "lineId",
-          "month"
-        ]
+        "required": ["lineId", "month"]
       },
       "MapSharedLineDto": {
         "type": "object",
@@ -20152,20 +19017,11 @@
             "description": "Show the other the operations of these categories (off by default)."
           }
         },
-        "required": [
-          "lineId",
-          "categoryIds",
-          "shareDetail"
-        ]
+        "required": ["lineId", "categoryIds", "shareDetail"]
       },
       "TransactionSort": {
         "type": "string",
-        "enum": [
-          "date_desc",
-          "date_asc",
-          "amount_asc",
-          "amount_desc"
-        ],
+        "enum": ["date_desc", "date_asc", "amount_asc", "amount_desc"],
         "description": "By booking date or by signed amount (`amount_asc` = biggest expenses first). Ties: booking date, newest first, then id."
       },
       "TransactionCategoryDto": {
@@ -20204,14 +19060,7 @@
             ]
           }
         },
-        "required": [
-          "id",
-          "slug",
-          "name",
-          "color",
-          "icon",
-          "kind"
-        ]
+        "required": ["id", "slug", "name", "color", "icon", "kind"]
       },
       "TransactionRecurringItemDto": {
         "type": "object",
@@ -20225,30 +19074,18 @@
           },
           "cadence": {
             "type": "string",
-            "enum": [
-              "monthly",
-              "weekly",
-              "quarterly",
-              "yearly"
-            ],
+            "enum": ["monthly", "weekly", "quarterly", "yearly"],
             "description": "Its cadence: the owner’s, else the detected one."
           }
         },
-        "required": [
-          "id",
-          "name",
-          "cadence"
-        ]
+        "required": ["id", "name", "cadence"]
       },
       "TransactionPrepaidSuggestionDto": {
         "type": "object",
         "properties": {
           "kind": {
             "type": "string",
-            "enum": [
-              "renewal",
-              "first"
-            ],
+            "enum": ["renewal", "first"],
             "description": "`renewal`: the merchant was charged once about a year before (a yearly fee seen twice); `first`: its first charge."
           },
           "termMonths": {
@@ -20262,11 +19099,7 @@
             "description": "The merchant’s charge about a year before (`renewal` only)."
           }
         },
-        "required": [
-          "kind",
-          "termMonths",
-          "earlierOn"
-        ]
+        "required": ["kind", "termMonths", "earlierOn"]
       },
       "TransactionSplitDto": {
         "type": "object",
@@ -20295,28 +19128,15 @@
             ]
           }
         },
-        "required": [
-          "id",
-          "categoryId",
-          "category",
-          "amountCents",
-          "kind"
-        ]
+        "required": ["id", "categoryId", "category", "amountCents", "kind"]
       },
       "ReceivableDirection": {
         "type": "string",
-        "enum": [
-          "owed_to_me",
-          "i_owe"
-        ]
+        "enum": ["owed_to_me", "i_owe"]
       },
       "ReceivableState": {
         "type": "string",
-        "enum": [
-          "open",
-          "repaid",
-          "forgiven"
-        ]
+        "enum": ["open", "repaid", "forgiven"]
       },
       "TransactionShareDto": {
         "type": "object",
@@ -20686,12 +19506,7 @@
             "type": "integer"
           }
         },
-        "required": [
-          "items",
-          "total",
-          "page",
-          "limit"
-        ]
+        "required": ["items", "total", "page", "limit"]
       },
       "TransactionSummaryDto": {
         "type": "object",
@@ -20743,9 +19558,7 @@
             "description": "Transactions waiting in the review queue."
           }
         },
-        "required": [
-          "count"
-        ]
+        "required": ["count"]
       },
       "BulkUpdateTransactionsDto": {
         "type": "object",
@@ -20787,9 +19600,7 @@
             }
           }
         },
-        "required": [
-          "ids"
-        ]
+        "required": ["ids"]
       },
       "BulkUpdateResultDto": {
         "type": "object",
@@ -20799,9 +19610,7 @@
             "description": "Transactions updated."
           }
         },
-        "required": [
-          "updated"
-        ]
+        "required": ["updated"]
       },
       "ManualSuggestionDto": {
         "type": "object",
@@ -20817,10 +19626,7 @@
             "description": "Category this label is filed under most of the time (at least 70 % of its uses), when it is still pickable and of the requested kind; else null."
           }
         },
-        "required": [
-          "label",
-          "categoryId"
-        ]
+        "required": ["label", "categoryId"]
       },
       "ManualSuggestionsDto": {
         "type": "object",
@@ -20841,17 +19647,11 @@
             }
           }
         },
-        "required": [
-          "items",
-          "categoryIds"
-        ]
+        "required": ["items", "categoryIds"]
       },
       "MoneyDirection": {
         "type": "string",
-        "enum": [
-          "out",
-          "in"
-        ],
+        "enum": ["out", "in"],
         "description": "Money out of the account or in. Default: `in` for income, `out` otherwise."
       },
       "CreateManualTransactionDto": {
@@ -20913,9 +19713,7 @@
             "maxLength": 2000
           }
         },
-        "required": [
-          "amountCents"
-        ]
+        "required": ["amountCents"]
       },
       "UpdateManualTransactionDto": {
         "type": "object",
@@ -20986,10 +19784,7 @@
             "description": "Signed integer cents, same sign as the transaction, never 0."
           }
         },
-        "required": [
-          "categoryId",
-          "amountCents"
-        ]
+        "required": ["categoryId", "amountCents"]
       },
       "SplitTransactionDto": {
         "type": "object",
@@ -21004,9 +19799,7 @@
             }
           }
         },
-        "required": [
-          "parts"
-        ]
+        "required": ["parts"]
       },
       "UpdateTransactionDto": {
         "type": "object",
@@ -21068,9 +19861,7 @@
             "description": "What this person owes on the expense, positive cents."
           }
         },
-        "required": [
-          "amountCents"
-        ]
+        "required": ["amountCents"]
       },
       "ReplaceSharesDto": {
         "type": "object",
@@ -21087,9 +19878,7 @@
             }
           }
         },
-        "required": [
-          "shares"
-        ]
+        "required": ["shares"]
       },
       "EditEnvelopeDto": {
         "type": "object",
@@ -21104,9 +19893,7 @@
             "description": "What it pays of the expense or carries with the transfer; omitted = all it can (`POST /envelopes/{id}/transactions`)."
           }
         },
-        "required": [
-          "envelopeId"
-        ]
+        "required": ["envelopeId"]
       },
       "LinkItemDto": {
         "type": "object",
@@ -21120,10 +19907,7 @@
             "description": "Part of the repayment for this item, positive cents."
           }
         },
-        "required": [
-          "receivableId",
-          "amountCents"
-        ]
+        "required": ["receivableId", "amountCents"]
       },
       "EditRepaymentLinkDto": {
         "type": "object",
@@ -21140,9 +19924,7 @@
             }
           }
         },
-        "required": [
-          "items"
-        ]
+        "required": ["items"]
       },
       "EditRepaymentsDto": {
         "type": "object",
@@ -21239,10 +20021,7 @@
       },
       "ContactLinkState": {
         "type": "string",
-        "enum": [
-          "asked",
-          "linked"
-        ],
+        "enum": ["asked", "linked"],
         "description": "`asked`: waiting for the other to accept; `linked`: both accepted."
       },
       "ContactLinkInfoDto": {
@@ -21267,11 +20046,7 @@
             "description": "The other user’s name, once linked."
           }
         },
-        "required": [
-          "state",
-          "email",
-          "userName"
-        ]
+        "required": ["state", "email", "userName"]
       },
       "ContactDto": {
         "type": "object",
@@ -21355,9 +20130,7 @@
             "description": "Usual day of the month their repayments arrive (forecast)."
           }
         },
-        "required": [
-          "name"
-        ]
+        "required": ["name"]
       },
       "OwedTotalsDto": {
         "type": "object",
@@ -21379,12 +20152,7 @@
             "description": "Still open."
           }
         },
-        "required": [
-          "totalCents",
-          "repaidCents",
-          "forgivenCents",
-          "openCents"
-        ]
+        "required": ["totalCents", "repaidCents", "forgivenCents", "openCents"]
       },
       "OwedCategoryDto": {
         "type": "object",
@@ -21410,19 +20178,11 @@
             ]
           }
         },
-        "required": [
-          "id",
-          "name",
-          "color",
-          "icon"
-        ]
+        "required": ["id", "name", "color", "icon"]
       },
       "ReceivableOrigin": {
         "type": "string",
-        "enum": [
-          "manual",
-          "recurring"
-        ],
+        "enum": ["manual", "recurring"],
         "description": "`recurring`: made from a shared recurring item."
       },
       "ReceivablePaymentDto": {
@@ -21485,11 +20245,7 @@
       },
       "SharedClaimState": {
         "type": "string",
-        "enum": [
-          "new",
-          "accepted",
-          "disputed"
-        ],
+        "enum": ["new", "accepted", "disputed"],
         "description": "`new` (« Nouveau » / « envoyé »), `accepted` (« vu »), `disputed` (« contesté »)."
       },
       "SharedClaimInfoDto": {
@@ -21497,10 +20253,7 @@
         "properties": {
           "notedBy": {
             "type": "string",
-            "enum": [
-              "me",
-              "them"
-            ],
+            "enum": ["me", "them"],
             "description": "`me`: the user noted it, the other owes it; `them`: the other noted it."
           },
           "otherName": {
@@ -21711,11 +20464,7 @@
             }
           }
         },
-        "required": [
-          "totals",
-          "open",
-          "history"
-        ]
+        "required": ["totals", "open", "history"]
       },
       "ExpenseGuessDto": {
         "type": "object",
@@ -21822,11 +20571,7 @@
       },
       "ExpectedRepaymentStatus": {
         "type": "string",
-        "enum": [
-          "expected",
-          "partial",
-          "received"
-        ]
+        "enum": ["expected", "partial", "received"]
       },
       "ExpectedRepaymentDto": {
         "type": "object",
@@ -21905,11 +20650,7 @@
             "$ref": "#/components/schemas/RecurringShareInfoDto"
           }
         },
-        "required": [
-          "recurringItemId",
-          "name",
-          "share"
-        ]
+        "required": ["recurringItemId", "name", "share"]
       },
       "OffsetDto": {
         "type": "object",
@@ -21936,13 +20677,7 @@
             "description": "Made by « Toujours compenser », not by a tap."
           }
         },
-        "required": [
-          "id",
-          "contactId",
-          "amountCents",
-          "offsetOn",
-          "automatic"
-        ]
+        "required": ["id", "contactId", "amountCents", "offsetOn", "automatic"]
       },
       "OffsetProposalDto": {
         "type": "object",
@@ -22175,11 +20910,7 @@
             }
           }
         },
-        "required": [
-          "totalCents",
-          "contacts",
-          "settled"
-        ]
+        "required": ["totalCents", "contacts", "settled"]
       },
       "IncomingLinkDto": {
         "type": "object",
@@ -22197,11 +20928,7 @@
             "format": "date-time"
           }
         },
-        "required": [
-          "id",
-          "fromName",
-          "askedAt"
-        ]
+        "required": ["id", "fromName", "askedAt"]
       },
       "OwedSummaryDto": {
         "type": "object",
@@ -22287,10 +21014,7 @@
             "maxLength": 500
           }
         },
-        "required": [
-          "transactionId",
-          "shares"
-        ]
+        "required": ["transactionId", "shares"]
       },
       "CreateDebtDto": {
         "type": "object",
@@ -22333,11 +21057,7 @@
             "maxLength": 500
           }
         },
-        "required": [
-          "billCents",
-          "partCents",
-          "categoryId"
-        ]
+        "required": ["billCents", "partCents", "categoryId"]
       },
       "SuggestedLinkDto": {
         "type": "object",
@@ -22351,10 +21071,7 @@
             "description": "Positive cents."
           }
         },
-        "required": [
-          "receivableId",
-          "amountCents"
-        ]
+        "required": ["receivableId", "amountCents"]
       },
       "RepaymentSuggestionDto": {
         "type": "object",
@@ -22427,12 +21144,7 @@
             "description": "Their bank words match the transfer’s label."
           }
         },
-        "required": [
-          "id",
-          "name",
-          "owedCents",
-          "matched"
-        ]
+        "required": ["id", "name", "owedCents", "matched"]
       },
       "RepaymentOptionsDto": {
         "type": "object",
@@ -22540,9 +21252,7 @@
             }
           }
         },
-        "required": [
-          "items"
-        ]
+        "required": ["items"]
       },
       "LinkRepaymentResultDto": {
         "type": "object",
@@ -22563,11 +21273,7 @@
             "description": "What is left of the transfer in its own category, null without a transfer."
           }
         },
-        "required": [
-          "payments",
-          "linkedCents",
-          "restCents"
-        ]
+        "required": ["payments", "linkedCents", "restCents"]
       },
       "UpdateReceivableDto": {
         "type": "object",
@@ -22647,12 +21353,7 @@
             "description": "What is left to repay, integer cents."
           }
         },
-        "required": [
-          "id",
-          "title",
-          "bookedOn",
-          "remainingCents"
-        ]
+        "required": ["id", "title", "bookedOn", "remainingCents"]
       },
       "RepaymentRequestStatusDto": {
         "type": "object",
@@ -22677,11 +21378,7 @@
             "description": "When the next request may be made, if not now (one every 7 days)."
           }
         },
-        "required": [
-          "claims",
-          "lastRequestedAt",
-          "nextAllowedAt"
-        ]
+        "required": ["claims", "lastRequestedAt", "nextAllowedAt"]
       },
       "AskLinkDto": {
         "type": "object",
@@ -22692,9 +21389,7 @@
             "maxLength": 255
           }
         },
-        "required": [
-          "email"
-        ]
+        "required": ["email"]
       },
       "AcceptLinkDto": {
         "type": "object",
@@ -22714,9 +21409,7 @@
             "description": "Or a new contact, by name."
           }
         },
-        "required": [
-          "linkId"
-        ]
+        "required": ["linkId"]
       },
       "DeclineLinkDto": {
         "type": "object",
@@ -22726,9 +21419,7 @@
             "format": "uuid"
           }
         },
-        "required": [
-          "linkId"
-        ]
+        "required": ["linkId"]
       },
       "DisputeClaimDto": {
         "type": "object",
@@ -22738,9 +21429,7 @@
             "maxLength": 300
           }
         },
-        "required": [
-          "note"
-        ]
+        "required": ["note"]
       },
       "SharedTitleDto": {
         "type": "object",
@@ -22750,9 +21439,7 @@
             "maxLength": 80
           }
         },
-        "required": [
-          "title"
-        ]
+        "required": ["title"]
       },
       "LinkPendingDto": {
         "type": "object",
@@ -22771,10 +21458,7 @@
             "description": "« D’accord » at the same time (default true)."
           }
         },
-        "required": [
-          "claimId",
-          "transactionId"
-        ]
+        "required": ["claimId", "transactionId"]
       },
       "PendingClaimRefDto": {
         "type": "object",
@@ -22784,9 +21468,7 @@
             "format": "uuid"
           }
         },
-        "required": [
-          "claimId"
-        ]
+        "required": ["claimId"]
       },
       "DisputePendingDto": {
         "type": "object",
@@ -22800,10 +21482,7 @@
             "maxLength": 300
           }
         },
-        "required": [
-          "claimId",
-          "note"
-        ]
+        "required": ["claimId", "note"]
       },
       "BudgetPrepaidDto": {
         "type": "object",
@@ -22824,12 +21503,7 @@
             "example": 24
           }
         },
-        "required": [
-          "recurringItemId",
-          "name",
-          "amountCents",
-          "termMonths"
-        ]
+        "required": ["recurringItemId", "name", "amountCents", "termMonths"]
       },
       "BudgetEnvelopePaidDto": {
         "type": "object",
@@ -22854,21 +21528,11 @@
             "description": "What the envelope paid in the category this month (« + 95 € par Lisbonne »)."
           }
         },
-        "required": [
-          "envelopeId",
-          "name",
-          "icon",
-          "color",
-          "paidCents"
-        ]
+        "required": ["envelopeId", "name", "icon", "color", "paidCents"]
       },
       "BudgetStatus": {
         "type": "string",
-        "enum": [
-          "ok",
-          "warning",
-          "over"
-        ],
+        "enum": ["ok", "warning", "over"],
         "description": "`ok` below 80 % of the target, `warning` from 80 % to 100 % included, `over` above 100 %."
       },
       "BudgetLineDto": {
@@ -23112,21 +21776,11 @@
             }
           }
         },
-        "required": [
-          "totalCents",
-          "categoryCount",
-          "top"
-        ]
+        "required": ["totalCents", "categoryCount", "top"]
       },
       "IncomeLineStatus": {
         "type": "string",
-        "enum": [
-          "pending",
-          "received",
-          "short",
-          "missing",
-          "so_far"
-        ],
+        "enum": ["pending", "received", "short", "missing", "so_far"],
         "description": "`pending`: nothing to say yet; `received`: the plan came in; `short`: less came in; `missing`: nothing came in although due; `so_far`: partial month without a known date."
       },
       "BudgetIncomeLineDto": {
@@ -23252,10 +21906,7 @@
             "$ref": "#/components/schemas/BudgetIncomeTotalsDto"
           }
         },
-        "required": [
-          "items",
-          "totals"
-        ]
+        "required": ["items", "totals"]
       },
       "BudgetPlanDto": {
         "type": "object",
@@ -23494,12 +22145,7 @@
             ]
           }
         },
-        "required": [
-          "month",
-          "targetCents",
-          "spentCents",
-          "status"
-        ]
+        "required": ["month", "targetCents", "spentCents", "status"]
       },
       "BudgetHistoryCategoryDto": {
         "type": "object",
@@ -23536,14 +22182,7 @@
             }
           }
         },
-        "required": [
-          "categoryId",
-          "slug",
-          "name",
-          "color",
-          "icon",
-          "months"
-        ]
+        "required": ["categoryId", "slug", "name", "color", "icon", "months"]
       },
       "BudgetHistoryIncomeCellDto": {
         "type": "object",
@@ -23562,11 +22201,7 @@
             "type": "integer"
           }
         },
-        "required": [
-          "month",
-          "plannedCents",
-          "receivedCents"
-        ]
+        "required": ["month", "plannedCents", "receivedCents"]
       },
       "BudgetHistoryIncomeCategoryDto": {
         "type": "object",
@@ -23603,14 +22238,7 @@
             }
           }
         },
-        "required": [
-          "categoryId",
-          "slug",
-          "name",
-          "color",
-          "icon",
-          "months"
-        ]
+        "required": ["categoryId", "slug", "name", "color", "icon", "months"]
       },
       "BudgetHistoryTotalDto": {
         "type": "object",
@@ -23693,12 +22321,7 @@
             }
           }
         },
-        "required": [
-          "months",
-          "categories",
-          "income",
-          "totals"
-        ]
+        "required": ["months", "categories", "income", "totals"]
       },
       "BudgetSuggestionDto": {
         "type": "object",
@@ -23780,12 +22403,7 @@
             }
           }
         },
-        "required": [
-          "month",
-          "months",
-          "monthsWithData",
-          "items"
-        ]
+        "required": ["month", "months", "monthsWithData", "items"]
       },
       "IncomeSuggestionDto": {
         "type": "object",
@@ -23859,10 +22477,7 @@
             }
           }
         },
-        "required": [
-          "month",
-          "items"
-        ]
+        "required": ["month", "items"]
       },
       "UpsertBudgetDto": {
         "type": "object",
@@ -23891,9 +22506,7 @@
             "description": "Envelope: follow the category during the month on the dashboard (« Budget »). Omitted: kept from the target in effect. Expense categories only: true is refused for an income category."
           }
         },
-        "required": [
-          "monthlyTargetCents"
-        ]
+        "required": ["monthlyTargetCents"]
       },
       "BudgetDto": {
         "type": "object",
@@ -23952,20 +22565,12 @@
       },
       "DashboardOwedSide": {
         "type": "string",
-        "enum": [
-          "both",
-          "owed_to_me",
-          "i_owe"
-        ],
+        "enum": ["both", "owed_to_me", "i_owe"],
         "description": "`owed`: both sides, what I am owed or what I owe."
       },
       "DashboardBalancesSort": {
         "type": "string",
-        "enum": [
-          "order",
-          "desc",
-          "asc"
-        ],
+        "enum": ["order", "desc", "asc"],
         "description": "`balances`: the owner’s order, or by balance (`desc` largest first, `asc` smallest first)."
       },
       "DashboardWidgetSettingsDto": {
@@ -23973,10 +22578,7 @@
         "properties": {
           "upcomingDays": {
             "type": "number",
-            "enum": [
-              7,
-              30
-            ],
+            "enum": [7, 30],
             "description": "`upcoming_debits`: the next 7 or 30 days."
           },
           "owedSide": {
@@ -24041,13 +22643,7 @@
             "$ref": "#/components/schemas/DashboardWidgetSettingsDto"
           }
         },
-        "required": [
-          "type",
-          "hidden",
-          "accountIds",
-          "envelopeIds",
-          "settings"
-        ]
+        "required": ["type", "hidden", "accountIds", "envelopeIds", "settings"]
       },
       "DashboardLayoutDto": {
         "type": "object",
@@ -24064,10 +22660,7 @@
             }
           }
         },
-        "required": [
-          "custom",
-          "widgets"
-        ]
+        "required": ["custom", "widgets"]
       },
       "UpdateDashboardLayoutDto": {
         "type": "object",
@@ -24080,9 +22673,7 @@
             }
           }
         },
-        "required": [
-          "widgets"
-        ]
+        "required": ["widgets"]
       },
       "NetWorthDto": {
         "type": "object",
@@ -24126,10 +22717,7 @@
       },
       "AccountGroup": {
         "type": "string",
-        "enum": [
-          "cash",
-          "investments"
-        ],
+        "enum": ["cash", "investments"],
         "description": "`cash` = checking and savings accounts, `investments` = the others."
       },
       "DashboardAccountDto": {
@@ -24321,11 +22909,7 @@
             "description": "Balance of the account at the end of the month, in cents."
           }
         },
-        "required": [
-          "accountId",
-          "type",
-          "balanceCents"
-        ]
+        "required": ["accountId", "type", "balanceCents"]
       },
       "HistoryMonthDto": {
         "type": "object",
@@ -24380,9 +22964,7 @@
             }
           }
         },
-        "required": [
-          "months"
-        ]
+        "required": ["months"]
       },
       "ReviewNetWorthDto": {
         "type": "object",
@@ -24566,14 +23148,7 @@
             "description": "« Solde seul » (#775): its balance is typed, not imported."
           }
         },
-        "required": [
-          "id",
-          "name",
-          "type",
-          "group",
-          "lastDate",
-          "balanceOnly"
-        ]
+        "required": ["id", "name", "type", "group", "lastDate", "balanceOnly"]
       },
       "MonthReviewDto": {
         "type": "object",
@@ -24729,9 +23304,7 @@
             "description": "`renewal`: the day it renews."
           }
         },
-        "required": [
-          "kind"
-        ]
+        "required": ["kind"]
       },
       "TodosDto": {
         "type": "object",
@@ -24749,18 +23322,11 @@
             }
           }
         },
-        "required": [
-          "today",
-          "todos"
-        ]
+        "required": ["today", "todos"]
       },
       "SpendingKind": {
         "type": "string",
-        "enum": [
-          "expense",
-          "income",
-          "savings"
-        ],
+        "enum": ["expense", "income", "savings"],
         "description": "`expense`: expenses by category (money out positive, refunds netted). `income`: income by category (money in positive, outgoing amounts filed in income netted). `savings`: « Mis de côté », the transfers from the checking accounts to the savings accounts and investments by account (as the Épargne page counts them: deposits positive, withdrawals negative; one-offs always counted). Transfers are never income or expense."
       },
       "CategorySpendingDto": {
@@ -24967,12 +23533,7 @@
       },
       "SpendingTrendSeriesType": {
         "type": "string",
-        "enum": [
-          "category",
-          "uncategorized",
-          "account",
-          "other"
-        ]
+        "enum": ["category", "uncategorized", "account", "other"]
       },
       "SpendingTrendSeriesDto": {
         "type": "object",
@@ -25076,13 +23637,7 @@
             "description": "Positive integer cents: expenses minus the refunds filed in the same category. Negative when refunds exceed expenses."
           }
         },
-        "required": [
-          "categoryId",
-          "name",
-          "color",
-          "icon",
-          "spentCents"
-        ]
+        "required": ["categoryId", "name", "color", "icon", "spentCents"]
       },
       "SpendingTrendMonthDto": {
         "type": "object",
@@ -25113,12 +23668,7 @@
             }
           }
         },
-        "required": [
-          "month",
-          "status",
-          "throughDay",
-          "topCategories"
-        ]
+        "required": ["month", "status", "throughDay", "topCategories"]
       },
       "SpendingTrendDto": {
         "type": "object",
@@ -25131,10 +23681,7 @@
             ]
           },
           "months": {
-            "example": [
-              "2026-09",
-              "2026-10"
-            ],
+            "example": ["2026-09", "2026-10"],
             "description": "Months shown, oldest first.",
             "type": "array",
             "items": {
@@ -25265,12 +23812,7 @@
             "description": "savedCents / incomeCents, null without income."
           }
         },
-        "required": [
-          "incomeCents",
-          "expenseCents",
-          "savedCents",
-          "savingsRate"
-        ]
+        "required": ["incomeCents", "expenseCents", "savedCents", "savingsRate"]
       },
       "YearMonthDto": {
         "type": "object",
@@ -25390,12 +23932,7 @@
             "nullable": true
           }
         },
-        "required": [
-          "startDate",
-          "startCents",
-          "endDate",
-          "endCents"
-        ]
+        "required": ["startDate", "startCents", "endDate", "endCents"]
       },
       "YearRecurringDto": {
         "type": "object",
@@ -25408,10 +23945,7 @@
             "type": "integer"
           }
         },
-        "required": [
-          "yearlyCents",
-          "count"
-        ]
+        "required": ["yearlyCents", "count"]
       },
       "YearEnvelopesDto": {
         "type": "object",
@@ -25425,10 +23959,7 @@
             "description": "Active envelopes with a target."
           }
         },
-        "required": [
-          "reachedCount",
-          "withTargetCount"
-        ]
+        "required": ["reachedCount", "withTargetCount"]
       },
       "YearReviewDto": {
         "type": "object",
@@ -25542,11 +24073,7 @@
             "description": "What the envelope holds on the account. Below 0 only after an import was undone or an account deleted (reported, never refused)."
           }
         },
-        "required": [
-          "accountId",
-          "accountName",
-          "amountCents"
-        ]
+        "required": ["accountId", "accountName", "amountCents"]
       },
       "EnvelopePlanDto": {
         "type": "object",
@@ -25720,11 +24247,7 @@
             "description": "For a saving: its share by the key. For a transfer or an expense: what the envelope holds on the account."
           }
         },
-        "required": [
-          "envelopeId",
-          "name",
-          "amountCents"
-        ]
+        "required": ["envelopeId", "name", "amountCents"]
       },
       "EnvelopeOfferDto": {
         "type": "object",
@@ -25739,10 +24262,7 @@
             }
           }
         },
-        "required": [
-          "transaction",
-          "envelopes"
-        ]
+        "required": ["transaction", "envelopes"]
       },
       "EnvelopeOffersDto": {
         "type": "object",
@@ -25769,11 +24289,7 @@
             }
           }
         },
-        "required": [
-          "savings",
-          "transfers",
-          "expenses"
-        ]
+        "required": ["savings", "transfers", "expenses"]
       },
       "EnvelopeCategoryPaidDto": {
         "type": "object",
@@ -25787,10 +24303,7 @@
             "type": "integer"
           }
         },
-        "required": [
-          "categoryId",
-          "paidCents"
-        ]
+        "required": ["categoryId", "paidCents"]
       },
       "EnvelopeMonthItemDto": {
         "type": "object",
@@ -25858,11 +24371,7 @@
             }
           }
         },
-        "required": [
-          "month",
-          "paidCents",
-          "envelopes"
-        ]
+        "required": ["month", "paidCents", "envelopes"]
       },
       "EnvelopeHistoryAccountDto": {
         "type": "object",
@@ -25875,10 +24384,7 @@
             "type": "integer"
           }
         },
-        "required": [
-          "accountId",
-          "amountCents"
-        ]
+        "required": ["accountId", "amountCents"]
       },
       "EnvelopeHistoryMonthDto": {
         "type": "object",
@@ -25898,21 +24404,11 @@
             }
           }
         },
-        "required": [
-          "month",
-          "totalCents",
-          "accounts"
-        ]
+        "required": ["month", "totalCents", "accounts"]
       },
       "EnvelopeMovementReason": {
         "type": "string",
-        "enum": [
-          "start",
-          "move",
-          "split",
-          "transfer",
-          "spend"
-        ],
+        "enum": ["start", "move", "split", "transfer", "spend"],
         "description": "`start` taken from « libre » at creation, `move` a hand move, `split` its share of a saving, `transfer` an attached transfer (one leg per account), `spend` what it paid of an expense."
       },
       "EnvelopeMovementDto": {
@@ -26074,10 +24570,7 @@
             "description": "Taken from the account’s « libre »; the money does not move."
           }
         },
-        "required": [
-          "accountId",
-          "amountCents"
-        ]
+        "required": ["accountId", "amountCents"]
       },
       "CreateEnvelopeDto": {
         "type": "object",
@@ -26129,9 +24622,7 @@
             }
           }
         },
-        "required": [
-          "name"
-        ]
+        "required": ["name"]
       },
       "UpdateEnvelopeDto": {
         "type": "object",
@@ -26267,10 +24758,7 @@
             "type": "integer"
           }
         },
-        "required": [
-          "envelopeId",
-          "basisPoints"
-        ]
+        "required": ["envelopeId", "basisPoints"]
       },
       "AccountEnvelopesDto": {
         "type": "object",
@@ -26350,10 +24838,7 @@
             "maxLength": 500
           }
         },
-        "required": [
-          "accountId",
-          "amountCents"
-        ]
+        "required": ["accountId", "amountCents"]
       },
       "AttachTransactionDto": {
         "type": "object",
@@ -26369,9 +24854,7 @@
             "description": "How much the envelope pays of the expense, or carries with the transfer (positive). Default: all of it, at most what the envelope holds on the account."
           }
         },
-        "required": [
-          "transactionId"
-        ]
+        "required": ["transactionId"]
       },
       "SplitShareDto": {
         "type": "object",
@@ -26386,10 +24869,7 @@
             "maximum": 1000000000
           }
         },
-        "required": [
-          "envelopeId",
-          "amountCents"
-        ]
+        "required": ["envelopeId", "amountCents"]
       },
       "ApplySplitDto": {
         "type": "object",
@@ -26418,10 +24898,7 @@
             "description": "Share of each new saving, in basis points (500 = 5 %)."
           }
         },
-        "required": [
-          "envelopeId",
-          "basisPoints"
-        ]
+        "required": ["envelopeId", "basisPoints"]
       },
       "SetSplitKeyDto": {
         "type": "object",
@@ -26435,16 +24912,11 @@
             }
           }
         },
-        "required": [
-          "shares"
-        ]
+        "required": ["shares"]
       },
       "SnapshotSource": {
         "type": "string",
-        "enum": [
-          "typed",
-          "computed"
-        ],
+        "enum": ["typed", "computed"],
         "description": "`typed` (a statement, a value typed by hand or through the MCP) or `computed` (a crypto account’s daily close, #366: read only)."
       },
       "SnapshotDto": {
@@ -26508,9 +24980,7 @@
             "maxLength": 500
           }
         },
-        "required": [
-          "valueCents"
-        ]
+        "required": ["valueCents"]
       },
       "BulkSnapshotRowDto": {
         "type": "object",
@@ -26531,10 +25001,7 @@
             "description": "Net contributions to date (deposits minus withdrawals) in cents, when known. Omitted or null keeps the contributions already known for that day."
           }
         },
-        "required": [
-          "date",
-          "valueCents"
-        ]
+        "required": ["date", "valueCents"]
       },
       "BulkSnapshotsDto": {
         "type": "object",
@@ -26549,9 +25016,7 @@
             }
           }
         },
-        "required": [
-          "rows"
-        ]
+        "required": ["rows"]
       },
       "BulkSnapshotsResultDto": {
         "type": "object",
@@ -26565,20 +25030,11 @@
             "description": "Days whose snapshot was replaced."
           }
         },
-        "required": [
-          "created",
-          "updated"
-        ]
+        "required": ["created", "updated"]
       },
       "ContributionsSource": {
         "type": "string",
-        "enum": [
-          "links",
-          "typed",
-          "base",
-          "coins",
-          "lines"
-        ],
+        "enum": ["links", "typed", "base", "coins", "lines"],
         "description": "`base`: the account's invested base (#360) plus the transfers linked after its day; `typed`: the contributions typed on a value plus the transfers linked after it; `links`: the transfers linked to the account alone (#296); `coins`: a crypto account's coins at their cost, carried across transfers between the owner's accounts (#373); `lines`: a PEA's lines at their PRU plus its cash, when nothing else is known (ADR 0006)."
       },
       "UnknownCostDto": {
@@ -26596,11 +25052,7 @@
             "description": "Exact decimal quantity."
           }
         },
-        "required": [
-          "assetId",
-          "symbol",
-          "quantity"
-        ]
+        "required": ["assetId", "symbol", "quantity"]
       },
       "RealisedGainsDto": {
         "type": "object",
@@ -26622,12 +25074,7 @@
             "description": "Sales of coins whose cost is wholly unknown: no gain."
           }
         },
-        "required": [
-          "yearCents",
-          "totalCents",
-          "count",
-          "unknownCount"
-        ]
+        "required": ["yearCents", "totalCents", "count", "unknownCount"]
       },
       "ValueChangeDto": {
         "type": "object",
@@ -26680,11 +25127,7 @@
             "description": "Net contributions to date (deposits minus withdrawals) in cents, when known."
           }
         },
-        "required": [
-          "date",
-          "valueCents",
-          "contributionsCents"
-        ]
+        "required": ["date", "valueCents", "contributionsCents"]
       },
       "ContributionPointDto": {
         "type": "object",
@@ -26698,10 +25141,7 @@
             "nullable": true
           }
         },
-        "required": [
-          "date",
-          "contributionsCents"
-        ]
+        "required": ["date", "contributionsCents"]
       },
       "InvestedBaseDto": {
         "type": "object",
@@ -26716,10 +25156,7 @@
             "format": "date"
           }
         },
-        "required": [
-          "amountCents",
-          "on"
-        ]
+        "required": ["amountCents", "on"]
       },
       "AccountPerformanceDto": {
         "type": "object",
@@ -26913,10 +25350,7 @@
             "example": "2026-10-31"
           }
         },
-        "required": [
-          "amountCents",
-          "on"
-        ]
+        "required": ["amountCents", "on"]
       },
       "InvestedFiguresDto": {
         "type": "object",
@@ -26997,10 +25431,7 @@
             ]
           }
         },
-        "required": [
-          "current",
-          "next"
-        ]
+        "required": ["current", "next"]
       },
       "InvestmentsTotalsDto": {
         "type": "object",
@@ -27185,10 +25616,7 @@
             }
           }
         },
-        "required": [
-          "totals",
-          "accounts"
-        ]
+        "required": ["totals", "accounts"]
       },
       "InvestmentFlowAccountDto": {
         "type": "object",
@@ -27244,10 +25672,7 @@
             "type": "integer"
           }
         },
-        "required": [
-          "accountId",
-          "netCents"
-        ]
+        "required": ["accountId", "netCents"]
       },
       "InvestmentFlowMonthDto": {
         "type": "object",
@@ -27267,11 +25692,7 @@
             }
           }
         },
-        "required": [
-          "month",
-          "netCents",
-          "accounts"
-        ]
+        "required": ["month", "netCents", "accounts"]
       },
       "InvestmentFlowsDto": {
         "type": "object",
@@ -27320,10 +25741,7 @@
       },
       "InvestmentMovementSource": {
         "type": "string",
-        "enum": [
-          "bank",
-          "crypto"
-        ],
+        "enum": ["bank", "crypto"],
         "description": "`bank`: a transfer from a bank account linked to an investment account (euros); `crypto`: coins withdrawn from or deposited to an exchange."
       },
       "MovementAccountDto": {
@@ -27344,18 +25762,11 @@
             ]
           }
         },
-        "required": [
-          "id",
-          "name",
-          "type"
-        ]
+        "required": ["id", "name", "type"]
       },
       "CryptoTransferKind": {
         "type": "string",
-        "enum": [
-          "withdrawal",
-          "deposit"
-        ],
+        "enum": ["withdrawal", "deposit"],
         "description": "Crypto movements: coins leaving the exchange (`from` = the exchange) or reaching it (`to` = the exchange)."
       },
       "InvestmentMovementDto": {
@@ -27461,11 +25872,7 @@
             }
           }
         },
-        "required": [
-          "from",
-          "to",
-          "items"
-        ]
+        "required": ["from", "to", "items"]
       },
       "LinkCryptoMovementDto": {
         "type": "object",
@@ -27477,17 +25884,11 @@
             "description": "The owner’s other crypto account the coins went to (withdrawal) or came from (deposit); null unlinks it."
           }
         },
-        "required": [
-          "counterpartAccountId"
-        ]
+        "required": ["counterpartAccountId"]
       },
       "CryptoHoldingOrigin": {
         "type": "string",
-        "enum": [
-          "import",
-          "sync",
-          "manual"
-        ],
+        "enum": ["import", "sync", "manual"],
         "description": "`import` (exchange export) and `sync` (wallet) lines are derived and read-only; `manual` lines are typed by hand. Imports and syncs never replace manual lines."
       },
       "ValuedHoldingDto": {
@@ -27547,11 +25948,7 @@
           },
           "priceSource": {
             "type": "string",
-            "enum": [
-              "provider",
-              "manual",
-              null
-            ],
+            "enum": ["provider", "manual", null],
             "nullable": true
           },
           "priceFetchedAt": {
@@ -27664,11 +26061,7 @@
             "nullable": true
           }
         },
-        "required": [
-          "date",
-          "valueCents",
-          "contributionsCents"
-        ]
+        "required": ["date", "valueCents", "contributionsCents"]
       },
       "WalletSyncFailure": {
         "type": "string",
@@ -27710,11 +26103,7 @@
             "description": "End of the rate-limit backoff: the chain is not asked before (page loads and \"Synchroniser\" alike). Null when nothing waits."
           }
         },
-        "required": [
-          "chain",
-          "reason",
-          "retryAt"
-        ]
+        "required": ["chain", "reason", "retryAt"]
       },
       "WalletSyncStatusDto": {
         "type": "object",
@@ -27922,12 +26311,7 @@
             "maxLength": 500
           }
         },
-        "required": [
-          "assetId",
-          "symbol",
-          "name",
-          "quantity"
-        ]
+        "required": ["assetId", "symbol", "name", "quantity"]
       },
       "HoldingDto": {
         "type": "object",
@@ -28004,10 +26388,7 @@
             "description": "Wallet accounts are read on chain from their public keys (`WALLET_SYNC_ENABLED`); off, they stay empty until holdings are typed by hand."
           }
         },
-        "required": [
-          "priceApiEnabled",
-          "walletSyncEnabled"
-        ]
+        "required": ["priceApiEnabled", "walletSyncEnabled"]
       },
       "CryptoSummaryAccountDto": {
         "type": "object",
@@ -28114,12 +26495,7 @@
             "description": "A price refresh was attempted in this request and failed."
           }
         },
-        "required": [
-          "accounts",
-          "totals",
-          "priceApiEnabled",
-          "refreshFailed"
-        ]
+        "required": ["accounts", "totals", "priceApiEnabled", "refreshFailed"]
       },
       "PortfolioPlaceDto": {
         "type": "object",
@@ -28141,12 +26517,7 @@
             "nullable": true
           }
         },
-        "required": [
-          "accountId",
-          "name",
-          "quantity",
-          "valueCents"
-        ]
+        "required": ["accountId", "name", "quantity", "valueCents"]
       },
       "PortfolioAssetDto": {
         "type": "object",
@@ -28174,11 +26545,7 @@
           },
           "priceSource": {
             "type": "string",
-            "enum": [
-              "provider",
-              "manual",
-              null
-            ],
+            "enum": ["provider", "manual", null],
             "nullable": true
           },
           "priceFetchedAt": {
@@ -28468,12 +26835,7 @@
             "nullable": true
           }
         },
-        "required": [
-          "id",
-          "symbol",
-          "name",
-          "rank"
-        ]
+        "required": ["id", "symbol", "name", "rank"]
       },
       "ManualPriceDto": {
         "type": "object",
@@ -28484,9 +26846,7 @@
             "example": "0.000123"
           }
         },
-        "required": [
-          "priceEur"
-        ]
+        "required": ["priceEur"]
       },
       "CryptoPriceDto": {
         "type": "object",
@@ -28501,30 +26861,18 @@
           },
           "source": {
             "type": "string",
-            "enum": [
-              "provider",
-              "manual"
-            ]
+            "enum": ["provider", "manual"]
           },
           "fetchedAt": {
             "type": "string",
             "format": "date-time"
           }
         },
-        "required": [
-          "assetId",
-          "priceEur",
-          "source",
-          "fetchedAt"
-        ]
+        "required": ["assetId", "priceEur", "source", "fetchedAt"]
       },
       "CryptoPendingType": {
         "type": "string",
-        "enum": [
-          "opening",
-          "arrival",
-          "departure"
-        ],
+        "enum": ["opening", "arrival", "departure"],
         "description": "`opening`: coins of the first read whose cost is unknown (« arrivés avant le … »); `arrival`: « D’où viennent ces … ? »; `departure`: « Où sont partis ces … ? »."
       },
       "CryptoMovementKind": {
@@ -28637,12 +26985,7 @@
       },
       "CryptoAnswer": {
         "type": "string",
-        "enum": [
-          "transfer",
-          "bought",
-          "gift",
-          "disposed"
-        ]
+        "enum": ["transfer", "bought", "gift", "disposed"]
       },
       "CryptoAnsweredItemDto": {
         "type": "object",
@@ -28721,11 +27064,7 @@
             }
           }
         },
-        "required": [
-          "accountId",
-          "items",
-          "answered"
-        ]
+        "required": ["accountId", "items", "answered"]
       },
       "AnswerCryptoMovementDto": {
         "type": "object",
@@ -28748,35 +27087,20 @@
             "description": "What the coins cost, fees included, in cents (`bought`)."
           }
         },
-        "required": [
-          "answer"
-        ]
+        "required": ["answer"]
       },
       "CryptoKeyFamily": {
         "type": "string",
-        "enum": [
-          "bitcoin",
-          "evm"
-        ]
+        "enum": ["bitcoin", "evm"]
       },
       "WalletKeyFormat": {
         "type": "string",
-        "enum": [
-          "xpub",
-          "ypub",
-          "zpub",
-          "address"
-        ],
+        "enum": ["xpub", "ypub", "zpub", "address"],
         "description": "Bitcoin keys: extended key prefix or `address`. Null for EVM addresses."
       },
       "BitcoinAddressType": {
         "type": "string",
-        "enum": [
-          "legacy",
-          "nested_segwit",
-          "native_segwit",
-          "taproot"
-        ],
+        "enum": ["legacy", "nested_segwit", "native_segwit", "taproot"],
         "description": "Bitcoin keys: address types read. Null for EVM addresses and while the type of an xpub is being detected."
       },
       "WalletKeyScanDto": {
@@ -28798,11 +27122,7 @@
             "format": "date-time"
           }
         },
-        "required": [
-          "addressType",
-          "usedAddresses",
-          "completedAt"
-        ]
+        "required": ["addressType", "usedAddresses", "completedAt"]
       },
       "WalletKeyDto": {
         "type": "object",
@@ -28894,9 +27214,7 @@
             ]
           }
         },
-        "required": [
-          "addressType"
-        ]
+        "required": ["addressType"]
       },
       "WalletTokenDto": {
         "type": "object",
@@ -29026,11 +27344,7 @@
           },
           "priceSource": {
             "type": "string",
-            "enum": [
-              "manual",
-              "statement",
-              "provider"
-            ],
+            "enum": ["manual", "statement", "provider"],
             "nullable": true
           },
           "valueCents": {
@@ -29110,10 +27424,7 @@
           },
           "source": {
             "type": "string",
-            "enum": [
-              "typed",
-              "mcp"
-            ]
+            "enum": ["typed", "mcp"]
           },
           "lineCount": {
             "type": "integer",
@@ -29123,12 +27434,7 @@
             "type": "integer"
           }
         },
-        "required": [
-          "asOf",
-          "source",
-          "lineCount",
-          "cashCents"
-        ]
+        "required": ["asOf", "source", "lineCount", "cashCents"]
       },
       "PositionsDto": {
         "type": "object",
@@ -29202,10 +27508,7 @@
             "description": "The statement's price of the day in euros, stored as that day's `statement` price (a manual price of the day is kept)."
           }
         },
-        "required": [
-          "isin",
-          "quantity"
-        ]
+        "required": ["isin", "quantity"]
       },
       "PutStatementDto": {
         "type": "object",
@@ -29223,10 +27526,7 @@
             "description": "« Liquidités »."
           }
         },
-        "required": [
-          "lines",
-          "cashCents"
-        ]
+        "required": ["lines", "cashCents"]
       },
       "PreviewLineDto": {
         "type": "object",
@@ -29241,12 +27541,7 @@
           },
           "status": {
             "type": "string",
-            "enum": [
-              "new",
-              "changed",
-              "removed",
-              "unchanged"
-            ]
+            "enum": ["new", "changed", "removed", "unchanged"]
           },
           "quantityBefore": {
             "type": "string",
@@ -29371,9 +27666,7 @@
             "description": "PRU (average cost per unit) in euros, exact decimal string."
           }
         },
-        "required": [
-          "quantity"
-        ]
+        "required": ["quantity"]
       },
       "SetCashDto": {
         "type": "object",
@@ -29383,9 +27676,7 @@
             "minimum": 0
           }
         },
-        "required": [
-          "cashCents"
-        ]
+        "required": ["cashCents"]
       },
       "SecurityDto": {
         "type": "object",
@@ -29405,12 +27696,7 @@
             "nullable": true
           }
         },
-        "required": [
-          "id",
-          "isin",
-          "name",
-          "ticker"
-        ]
+        "required": ["id", "isin", "name", "ticker"]
       },
       "SetSecurityPriceDto": {
         "type": "object",
@@ -29420,9 +27706,7 @@
             "example": "498.32"
           }
         },
-        "required": [
-          "priceEur"
-        ]
+        "required": ["priceEur"]
       },
       "DividendDto": {
         "type": "object",
@@ -29447,13 +27731,7 @@
             "nullable": true
           }
         },
-        "required": [
-          "id",
-          "paidOn",
-          "amountCents",
-          "isin",
-          "securityName"
-        ]
+        "required": ["id", "paidOn", "amountCents", "isin", "securityName"]
       },
       "DividendsDto": {
         "type": "object",
@@ -29505,10 +27783,7 @@
             "description": "The security that paid it: one the app knows (a line of the account, now or before). Null or omitted: not said."
           }
         },
-        "required": [
-          "paidOn",
-          "amountCents"
-        ]
+        "required": ["paidOn", "amountCents"]
       },
       "CryptoImportUploadDto": {
         "type": "object",
@@ -29519,17 +27794,11 @@
             "description": "Binance or Coinbase \"Transactions\" CSV export, or Ledger Live operations history (UTF-8), at most 5 MB."
           }
         },
-        "required": [
-          "file"
-        ]
+        "required": ["file"]
       },
       "CryptoImportFormat": {
         "type": "string",
-        "enum": [
-          "binance_csv",
-          "coinbase_csv",
-          "ledger_live_csv"
-        ]
+        "enum": ["binance_csv", "coinbase_csv", "ledger_live_csv"]
       },
       "CryptoImportCountsDto": {
         "type": "object",
@@ -29554,13 +27823,7 @@
             "description": "Lines written on commit."
           }
         },
-        "required": [
-          "rows",
-          "new",
-          "duplicates",
-          "issues",
-          "inserted"
-        ]
+        "required": ["rows", "new", "duplicates", "issues", "inserted"]
       },
       "CryptoImportIssueDto": {
         "type": "object",
@@ -29573,10 +27836,7 @@
             "description": "Why the line was skipped (no data)."
           }
         },
-        "required": [
-          "lineNumber",
-          "message"
-        ]
+        "required": ["lineNumber", "message"]
       },
       "CryptoUnknownOperationDto": {
         "type": "object",
@@ -29588,10 +27848,7 @@
             "type": "integer"
           }
         },
-        "required": [
-          "operation",
-          "count"
-        ]
+        "required": ["operation", "count"]
       },
       "CryptoImportHoldingDto": {
         "type": "object",
@@ -29627,11 +27884,7 @@
           },
           "status": {
             "type": "string",
-            "enum": [
-              "ok",
-              "negative",
-              "unmapped"
-            ],
+            "enum": ["ok", "negative", "unmapped"],
             "description": "`negative`: earlier movements are missing; `unmapped`: no price id. Neither becomes a holding."
           }
         },
@@ -29693,10 +27946,7 @@
           },
           "status": {
             "type": "string",
-            "enum": [
-              "new",
-              "duplicate"
-            ]
+            "enum": ["new", "duplicate"]
           }
         },
         "required": [
@@ -29736,10 +27986,7 @@
           },
           "status": {
             "type": "string",
-            "enum": [
-              "pending",
-              "committed"
-            ]
+            "enum": ["pending", "committed"]
           },
           "createdAt": {
             "type": "string",
@@ -29837,12 +28084,7 @@
             "maxLength": 100
           }
         },
-        "required": [
-          "ticker",
-          "assetId",
-          "symbol",
-          "name"
-        ]
+        "required": ["ticker", "assetId", "symbol", "name"]
       },
       "CommitCryptoImportDto": {
         "type": "object",
@@ -29864,9 +28106,7 @@
             "description": "Movements deleted (0 for a pending import)."
           }
         },
-        "required": [
-          "deletedMovements"
-        ]
+        "required": ["deletedMovements"]
       },
       "ForecastAccountDto": {
         "type": "object",
@@ -29897,13 +28137,7 @@
             "nullable": true
           }
         },
-        "required": [
-          "id",
-          "name",
-          "type",
-          "balanceCents",
-          "balanceDate"
-        ]
+        "required": ["id", "name", "type", "balanceCents", "balanceDate"]
       },
       "ForecastItemDto": {
         "type": "object",
@@ -30056,12 +28290,7 @@
             "description": "Variable-spending estimate applied that day (≤ 0)."
           }
         },
-        "required": [
-          "date",
-          "balanceCents",
-          "items",
-          "estimateCents"
-        ]
+        "required": ["date", "balanceCents", "items", "estimateCents"]
       },
       "ForecastBalanceAtDto": {
         "type": "object",
@@ -30075,10 +28304,7 @@
             "type": "integer"
           }
         },
-        "required": [
-          "date",
-          "balanceCents"
-        ]
+        "required": ["date", "balanceCents"]
       },
       "ForecastDto": {
         "type": "object",
@@ -30233,11 +28459,7 @@
             "description": "`toSavingsCents + toInvestmentsCents`."
           }
         },
-        "required": [
-          "toSavingsCents",
-          "toInvestmentsCents",
-          "totalCents"
-        ]
+        "required": ["toSavingsCents", "toInvestmentsCents", "totalCents"]
       },
       "SavingsMonthDto": {
         "type": "object",
@@ -30434,10 +28656,7 @@
             }
           }
         },
-        "required": [
-          "totalCents",
-          "accounts"
-        ]
+        "required": ["totalCents", "accounts"]
       },
       "InvestmentsStockDto": {
         "type": "object",
@@ -30452,10 +28671,7 @@
             }
           }
         },
-        "required": [
-          "totals",
-          "accounts"
-        ]
+        "required": ["totals", "accounts"]
       },
       "SavingsStockDto": {
         "type": "object",
@@ -30486,12 +28702,7 @@
             ]
           }
         },
-        "required": [
-          "totalCents",
-          "gainCents",
-          "cash",
-          "investments"
-        ]
+        "required": ["totalCents", "gainCents", "cash", "investments"]
       },
       "SavingsOverviewDto": {
         "type": "object",
@@ -30584,9 +28795,7 @@
             "description": "Monthly savings target in cents (e.g. 86000 = 860 €), null to clear it."
           }
         },
-        "required": [
-          "monthlyTargetCents"
-        ]
+        "required": ["monthlyTargetCents"]
       },
       "SavingsTargetResultDto": {
         "type": "object",
@@ -30596,9 +28805,7 @@
             "nullable": true
           }
         },
-        "required": [
-          "monthlyTargetCents"
-        ]
+        "required": ["monthlyTargetCents"]
       },
       "SalaryDto": {
         "type": "object",
@@ -30620,19 +28827,11 @@
             "description": "Month the current salary applies from."
           }
         },
-        "required": [
-          "categoryId",
-          "currentCents",
-          "since"
-        ]
+        "required": ["categoryId", "currentCents", "since"]
       },
       "SalaryMonthStatus": {
         "type": "string",
-        "enum": [
-          "match",
-          "gap",
-          "none"
-        ],
+        "enum": ["match", "gap", "none"],
         "description": "`match`: the salary, the payslip’s net paid and what was received agree (those known); `gap`: one differs; `none`: nothing received and no payslip."
       },
       "SalaryMonthDto": {
@@ -30719,13 +28918,7 @@
             "nullable": true
           }
         },
-        "required": [
-          "id",
-          "bookingDate",
-          "amountCents",
-          "label",
-          "accountId"
-        ]
+        "required": ["id", "bookingDate", "amountCents", "label", "accountId"]
       },
       "PayslipDto": {
         "type": "object",
@@ -30835,14 +29028,7 @@
             }
           }
         },
-        "required": [
-          "salary",
-          "months",
-          "year",
-          "years",
-          "totals",
-          "payslips"
-        ]
+        "required": ["salary", "months", "year", "years", "totals", "payslips"]
       },
       "PayslipInputDto": {
         "type": "object",
@@ -30906,10 +29092,7 @@
       },
       "PayslipWarning": {
         "type": "string",
-        "enum": [
-          "net_does_not_add_up",
-          "same_month"
-        ],
+        "enum": ["net_does_not_add_up", "same_month"],
         "description": "`net_does_not_add_up`: net before tax − tax ≠ net paid (deductions such as meal vouchers can explain it). `same_month`: another employer’s payslip for this month exists."
       },
       "PayslipPreviewDto": {
@@ -30938,11 +29121,7 @@
             ]
           }
         },
-        "required": [
-          "existingId",
-          "warnings",
-          "proposedTransaction"
-        ]
+        "required": ["existingId", "warnings", "proposedTransaction"]
       },
       "ReadPayslipPdfBodyDto": {
         "type": "object",
@@ -30953,9 +29132,7 @@
             "description": "The payslip PDF, at most 5 MB."
           }
         },
-        "required": [
-          "file"
-        ]
+        "required": ["file"]
       },
       "PayslipPdfReadingDto": {
         "type": "object",
@@ -30979,10 +29156,7 @@
             ]
           }
         },
-        "required": [
-          "payslip",
-          "preview"
-        ]
+        "required": ["payslip", "preview"]
       },
       "CreatePayslipDto": {
         "type": "object",
@@ -31106,10 +29280,7 @@
             "format": "date-time"
           }
         },
-        "required": [
-          "month",
-          "closedAt"
-        ]
+        "required": ["month", "closedAt"]
       },
       "MonthCloseListDto": {
         "type": "object",
@@ -31122,17 +29293,11 @@
             }
           }
         },
-        "required": [
-          "closed"
-        ]
+        "required": ["closed"]
       },
       "AcknowledgeableStep": {
         "type": "string",
-        "enum": [
-          "recurring",
-          "budget",
-          "savings"
-        ]
+        "enum": ["recurring", "budget", "savings"]
       },
       "MonthCloseStep": {
         "type": "string",
@@ -31160,10 +29325,7 @@
             "type": "boolean"
           }
         },
-        "required": [
-          "key",
-          "done"
-        ]
+        "required": ["key", "done"]
       },
       "CloseImportAccountDto": {
         "type": "object",
@@ -31256,10 +29418,7 @@
             }
           }
         },
-        "required": [
-          "accounts",
-          "gaps"
-        ]
+        "required": ["accounts", "gaps"]
       },
       "CloseReviewQueueDto": {
         "type": "object",
@@ -31269,9 +29428,7 @@
             "description": "Transactions of the month waiting in the review queue."
           }
         },
-        "required": [
-          "count"
-        ]
+        "required": ["count"]
       },
       "ClosePriceChangeDto": {
         "type": "object",
@@ -31333,13 +29490,7 @@
             "description": "Positive cents."
           }
         },
-        "required": [
-          "id",
-          "name",
-          "endedOn",
-          "chargedOn",
-          "amountCents"
-        ]
+        "required": ["id", "name", "endedOn", "chargedOn", "amountCents"]
       },
       "CloseRecurringDto": {
         "type": "object",
@@ -31363,11 +29514,7 @@
             }
           }
         },
-        "required": [
-          "suggestedCount",
-          "priceChanges",
-          "chargedAfterEnd"
-        ]
+        "required": ["suggestedCount", "priceChanges", "chargedAfterEnd"]
       },
       "CloseIncomeLineDto": {
         "type": "object",
@@ -31435,11 +29582,7 @@
             }
           }
         },
-        "required": [
-          "plannedCents",
-          "receivedCents",
-          "shortfalls"
-        ]
+        "required": ["plannedCents", "receivedCents", "shortfalls"]
       },
       "CloseEnvelopeDto": {
         "type": "object",
@@ -31516,12 +29659,7 @@
             }
           }
         },
-        "required": [
-          "netCents",
-          "targetCents",
-          "gapCents",
-          "envelopes"
-        ]
+        "required": ["netCents", "targetCents", "gapCents", "envelopes"]
       },
       "CloseInvestmentsDto": {
         "type": "object",
@@ -31534,16 +29672,11 @@
             }
           }
         },
-        "required": [
-          "accounts"
-        ]
+        "required": ["accounts"]
       },
       "ReportCategoryKind": {
         "type": "string",
-        "enum": [
-          "income",
-          "expense"
-        ]
+        "enum": ["income", "expense"]
       },
       "ReportCategoryDto": {
         "type": "object",
@@ -31734,13 +29867,7 @@
       },
       "ReportChangeField": {
         "type": "string",
-        "enum": [
-          "income",
-          "expense",
-          "net",
-          "net_worth",
-          "category"
-        ]
+        "enum": ["income", "expense", "net", "net_worth", "category"]
       },
       "ReportChangeDto": {
         "type": "object",
@@ -31809,10 +29936,7 @@
           },
           "status": {
             "type": "string",
-            "enum": [
-              "open",
-              "closed"
-            ]
+            "enum": ["open", "closed"]
           },
           "closedAt": {
             "type": "string",
@@ -31941,20 +30065,11 @@
       },
       "IntegrityCheck": {
         "type": "string",
-        "enum": [
-          "balances",
-          "crypto",
-          "owed",
-          "totals"
-        ]
+        "enum": ["balances", "crypto", "owed", "totals"]
       },
       "IntegrityCheckStatus": {
         "type": "string",
-        "enum": [
-          "ok",
-          "findings",
-          "failed"
-        ],
+        "enum": ["ok", "findings", "failed"],
         "description": "`failed`: the check could not run (logged); the other checks still answer."
       },
       "IntegrityCheckDto": {
@@ -31969,10 +30084,7 @@
           },
           "scope": {
             "type": "string",
-            "enum": [
-              "month",
-              "current"
-            ],
+            "enum": ["month", "current"],
             "description": "`month`: the asked month’s data (balances, totals). `current`: the data as it stands now, whatever the month (crypto holdings, money owed)."
           },
           "status": {
@@ -31988,12 +30100,7 @@
             "description": "Findings of this check."
           }
         },
-        "required": [
-          "key",
-          "scope",
-          "status",
-          "count"
-        ]
+        "required": ["key", "scope", "status", "count"]
       },
       "IntegrityFindingCode": {
         "type": "string",
@@ -32109,11 +30216,7 @@
             }
           }
         },
-        "required": [
-          "month",
-          "checks",
-          "findings"
-        ]
+        "required": ["month", "checks", "findings"]
       },
       "CoverageDto": {
         "type": "object",
@@ -32136,10 +30239,7 @@
             "description": "Month shown when none is asked for: the current month when it has data, else the month the data stops in (YYYY-MM)."
           },
           "months": {
-            "example": [
-              "2026-09",
-              "2026-10"
-            ],
+            "example": ["2026-09", "2026-10"],
             "description": "Months (YYYY-MM, oldest first) with at least one transaction, imported or entered by hand, up to the current month.",
             "type": "array",
             "items": {
@@ -32147,12 +30247,7 @@
             }
           }
         },
-        "required": [
-          "dataUntil",
-          "currentMonth",
-          "defaultMonth",
-          "months"
-        ]
+        "required": ["dataUntil", "currentMonth", "defaultMonth", "months"]
       }
     }
   }

@@ -191,6 +191,11 @@ describe('uploadErrorMessage', () => {
 
   it('maps too large files, network errors and server errors', () => {
     expect(uploadErrorMessage(err(413))).toMatch(/5 Mo/)
+    expect(
+      uploadErrorMessage(
+        err(400, 'The file has more than 20000 lines: export a shorter period'),
+      ),
+    ).toMatch(/20 000 lignes/)
     expect(uploadErrorMessage(err(null))).toMatch(
       /Impossible de joindre le serveur/,
     )
