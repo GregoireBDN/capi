@@ -2,3 +2,6 @@
 63a51596a23dcd0bb85ae1bdfab7f51420332a62:apps/api/src/email/email.service.spec.ts:generic-api-key:29
 # False positive (#745): a synthetic recovery key in a web spec, since built from its groups.
 ed1ff0b6b2461e18d5610a6a392f947110c8e493:apps/web/src/components/data-key/queries.test.ts:generic-api-key:5
+# False positive (#572): a synthetic wrong password in the sign-in pentest script, since built from its parts.
+6b9c3035737aa9e97c438882752a5c7b8f803dbc:docs/security/pentest/signin.mjs:generic-api-key:652
+6b9c3035737aa9e97c438882752a5c7b8f803dbc:docs/security/pentest/signin.mjs:generic-api-key:667
