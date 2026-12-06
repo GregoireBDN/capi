@@ -34,6 +34,7 @@ import {
   type RecurringStatus,
 } from '#/database/schema/domain-enums'
 import { PREPAID_TERM_MAX_MONTHS, PREPAID_TERM_MIN_MONTHS } from '../prepaid'
+import { DAY_PATTERN } from '#/common/calendar'
 
 export const RECURRING_NAME_MAX = 255
 export const RECURRING_NOTES_MAX = 1000
@@ -182,7 +183,7 @@ export class UpdateRecurringItemDto {
       'Cancellation (« Résilier »), confirmed items only: the first day no charge is expected any more (past, today or future). Null reactivates the item. Refused to access tokens.',
   })
   @IsOptional()
-  @Matches(/^\d{4}-\d{2}-\d{2}$/, {
+  @Matches(DAY_PATTERN, {
     message: 'endedOn must be a YYYY-MM-DD date',
   })
   @IsISO8601({ strict: true })

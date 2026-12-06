@@ -165,6 +165,18 @@ describe.skipIf(!process.env.DATABASE_URL)('Fresh session (HTTP)', () => {
   const accessCookie = (res: { cookies: { name: string; value: string }[] }) =>
     `token=${res.cookies.find((c) => c.name === 'token')?.value ?? ''}`
 
+  /**
+   * Every cookie a sign-in set: the session's data key travels in
+   * `data_key` + `refresh_token`, and a new token gets a copy of it (#748).
+   */
+  const sessionCookies = (res: {
+    cookies: { name: string; value: string }[]
+  }) =>
+    res.cookies
+      .filter((c) => c.value)
+      .map((c) => `${c.name}=${c.value}`)
+      .join('; ')
+
   const nowSeconds = () => Math.floor(Date.now() / 1000)
 
   async function asOwner(fn: (owner: Owner) => Promise<void>) {
@@ -235,7 +247,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Fresh session (HTTP)', () => {
       payload: { email: EMAIL, password: PASSWORD },
     })
     expect(res.statusCode, res.body).toBe(200)
-    return accessCookie(res)
+    return sessionCookies(res)
   }
 
   async function passkeySignIn(owner: Owner): Promise<string> {

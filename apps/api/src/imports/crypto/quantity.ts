@@ -54,8 +54,16 @@ export function quantityToCents(units: bigint): number {
 }
 
 /**
+ * Largest money cell read, in cents: 10^12 €, far below
+ * `Number.MAX_SAFE_INTEGER` and the `bigint` columns (#860).
+ */
+export const MAX_MONEY_CENTS = 10 ** 14
+const MAX_MONEY_UNITS = BigInt(MAX_MONEY_CENTS) * (UNIT / 100n)
+
+/**
  * Money cell to signed cents: `€1234.56`, `-€12.3`, `€-12.30`, `1,234.567 €`,
- * `EUR 12`. Long decimals are rounded half to even. Null when unreadable.
+ * `EUR 12`. Long decimals are rounded half to even. Null when unreadable or
+ * beyond ±`MAX_MONEY_CENTS`.
  */
 export function parseMoneyCents(text: string): number | null {
   const cleaned = text
@@ -64,7 +72,9 @@ export function parseMoneyCents(text: string): number | null {
     .trim()
   if (cleaned === '') return null
   const units = parseMoneyUnits(cleaned)
-  return units === null ? null : quantityToCents(units)
+  if (units === null) return null
+  if (units > MAX_MONEY_UNITS || units < -MAX_MONEY_UNITS) return null
+  return quantityToCents(units)
 }
 
 function parseMoneyUnits(text: string): bigint | null {

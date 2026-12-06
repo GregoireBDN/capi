@@ -538,7 +538,7 @@
         ]
       },
       "post": {
-        "description": "The token is returned once in `token` and only its hash is stored. Needs a fresh session: a password or passkey sign-in within the last 5 minutes.",
+        "description": "The token is returned once in `token` and only its hash is stored. Needs a fresh session: a password or passkey sign-in within the last 5 minutes. The token keeps a copy of the session's data key, wrapped by itself, to read the labels and notes (#748).",
         "operationId": "AccessTokensController_create",
         "parameters": [],
         "requestBody": {
@@ -570,6 +570,9 @@
           },
           "403": {
             "description": "Recent authentication required, or called with an access token."
+          },
+          "423": {
+            "description": "The user has a data key and this session cannot open it: unlock it first."
           }
         },
         "security": [
@@ -2175,7 +2178,7 @@
         ]
       },
       "post": {
-        "description": "Encrypted at once by its own key, wrapped by the data key (or sealed to the public key when this session does not hold it). The same PDF already kept answers its document with `duplicate: true`. The vault need not be open.",
+        "description": "Encrypted at once by its own key, wrapped by the data key (or sealed to the public key when this session does not hold it). The same PDF already kept answers its document with `duplicate: true`. The vault need not be open. A `write` access token (the MCP, #794) may file too, always sealed to the public key, even when it carries the data key: the same PDF is then found at the next unlock.",
         "operationId": "DocumentsController_file",
         "parameters": [],
         "requestBody": {
@@ -3240,6 +3243,9 @@
           },
           "403": {
             "description": "Called with a token."
+          },
+          "423": {
+            "description": "The user has a data key and this session cannot open it: unlock it first."
           }
         },
         "security": [
@@ -4602,7 +4608,7 @@
             "name": "month",
             "in": "query",
             "schema": {
-              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
               "example": "2026-10",
               "type": "string"
             }
@@ -6295,7 +6301,7 @@
             "name": "month",
             "in": "query",
             "schema": {
-              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
               "example": "2026-10",
               "type": "string"
             }
@@ -6484,7 +6490,7 @@
             "name": "month",
             "in": "query",
             "schema": {
-              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
               "example": "2026-10",
               "type": "string"
             }
@@ -8714,7 +8720,7 @@
             "name": "month",
             "in": "query",
             "schema": {
-              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
               "example": "2026-11",
               "type": "string"
             }
@@ -8760,7 +8766,7 @@
             "name": "month",
             "in": "query",
             "schema": {
-              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
               "example": "2026-11",
               "type": "string"
             }
@@ -8827,7 +8833,7 @@
             "name": "month",
             "in": "query",
             "schema": {
-              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
               "example": "2026-11",
               "type": "string"
             }
@@ -8885,7 +8891,7 @@
             "name": "month",
             "in": "query",
             "schema": {
-              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
               "example": "2026-11",
               "type": "string"
             }
@@ -8931,7 +8937,7 @@
             "name": "month",
             "in": "query",
             "schema": {
-              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
               "example": "2026-11",
               "type": "string"
             }
@@ -9032,7 +9038,7 @@
             "name": "from",
             "in": "query",
             "schema": {
-              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
               "example": "2026-11",
               "type": "string"
             }
@@ -9187,7 +9193,7 @@
             "name": "month",
             "in": "query",
             "schema": {
-              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
               "example": "2026-11",
               "type": "string"
             }
@@ -9280,7 +9286,7 @@
             "name": "month",
             "in": "query",
             "schema": {
-              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
               "example": "2026-10",
               "type": "string"
             }
@@ -9371,7 +9377,7 @@
             "name": "month",
             "in": "query",
             "schema": {
-              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
               "example": "2026-10",
               "type": "string"
             }
@@ -9463,7 +9469,7 @@
             "name": "month",
             "in": "query",
             "schema": {
-              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
               "example": "2026-10",
               "type": "string"
             }
@@ -9727,7 +9733,7 @@
             "name": "month",
             "in": "query",
             "schema": {
-              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
               "example": "2026-10",
               "type": "string"
             }
@@ -11818,7 +11824,7 @@
     },
     "/api/accounts/{id}/wallet-keys/{keyId}": {
       "patch": {
-        "description": "Ledger exports `xpub` for every account type: the owner sets the type to derive, or `detect` to find it on the next sync.",
+        "description": "Ledger exports `xpub` for every account type: the owner sets the type to derive, or `detect` to find it on the next sync. `syncWhileAway` (#749): « adresse au niveau 1 », the wallet syncs while the owner is away; off, only while they are signed in.",
         "operationId": "WalletKeysController_update",
         "parameters": [
           {
@@ -11862,7 +11868,7 @@
             }
           },
           "400": {
-            "description": "Not an xpub, not a wallet account, archived account."
+            "description": "Not an xpub, nothing to change, not a wallet account, archived account."
           },
           "401": {
             "description": ""
@@ -11876,7 +11882,7 @@
             "token": []
           }
         ],
-        "summary": "Change the address type of an xpub",
+        "summary": "Change the address type of an xpub, or the sync while away",
         "tags": [
           "Crypto"
         ]
@@ -13105,7 +13111,7 @@
             "name": "month",
             "in": "query",
             "schema": {
-              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
               "example": "2026-10",
               "type": "string"
             }
@@ -13544,7 +13550,7 @@
             "required": true,
             "in": "path",
             "schema": {
-              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
               "example": "2026-10",
               "type": "string"
             }
@@ -13587,7 +13593,7 @@
             "required": true,
             "in": "path",
             "schema": {
-              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
               "example": "2026-10",
               "type": "string"
             }
@@ -13645,7 +13651,7 @@
             "required": true,
             "in": "path",
             "schema": {
-              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
               "example": "2026-10",
               "type": "string"
             }
@@ -13703,7 +13709,7 @@
             "required": true,
             "in": "path",
             "schema": {
-              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
               "example": "2026-10",
               "type": "string"
             }
@@ -13752,7 +13758,7 @@
             "name": "month",
             "in": "query",
             "schema": {
-              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
               "example": "2026-10",
               "type": "string"
             }
@@ -22904,7 +22910,7 @@
           },
           "effectiveFrom": {
             "type": "string",
-            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+            "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
             "example": "2026-11",
             "description": "Month the target in effect was set from."
           },
@@ -23162,7 +23168,7 @@
           },
           "effectiveFrom": {
             "type": "string",
-            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+            "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
             "example": "2026-11",
             "description": "Month the planned amount in effect was set from."
           },
@@ -23284,7 +23290,7 @@
         "properties": {
           "month": {
             "type": "string",
-            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+            "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
             "example": "2026-11"
           },
           "period": {
@@ -23430,7 +23436,7 @@
         "properties": {
           "month": {
             "type": "string",
-            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+            "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
             "example": "2026-11",
             "description": "The month asked for, by default the current month in Europe/Paris."
           },
@@ -23473,7 +23479,7 @@
         "properties": {
           "month": {
             "type": "string",
-            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+            "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
             "example": "2026-11"
           },
           "targetCents": {
@@ -23550,7 +23556,7 @@
         "properties": {
           "month": {
             "type": "string",
-            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+            "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
             "example": "2026-11"
           },
           "plannedCents": {
@@ -23617,7 +23623,7 @@
         "properties": {
           "month": {
             "type": "string",
-            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+            "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
             "example": "2026-11"
           },
           "targetCents": {
@@ -23757,7 +23763,7 @@
         "properties": {
           "month": {
             "type": "string",
-            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+            "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
             "example": "2026-11",
             "description": "Month the targets are for."
           },
@@ -23847,7 +23853,7 @@
         "properties": {
           "month": {
             "type": "string",
-            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+            "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
             "example": "2026-11",
             "description": "Month the plan is for."
           },
@@ -23876,7 +23882,7 @@
           },
           "effectiveFrom": {
             "type": "string",
-            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+            "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
             "example": "2026-11",
             "description": "First month the target applies to (YYYY-MM). Default: the current month in Europe/Paris. Earlier months keep their target; a target already set for a later month still takes over from that month."
           },
@@ -23908,7 +23914,7 @@
           },
           "effectiveFrom": {
             "type": "string",
-            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+            "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
             "example": "2026-11",
             "description": "First month the target applies to."
           },
@@ -28864,6 +28870,10 @@
             "type": "string",
             "nullable": true
           },
+          "syncWhileAway": {
+            "type": "boolean",
+            "description": "The owner chose « adresse au niveau 1 » (#749): a copy of the key under the server key lets the wallet sync while they are away (nightly). False: it syncs only while they are signed in."
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -28880,6 +28890,7 @@
           "detectingAddressType",
           "scans",
           "label",
+          "syncWhileAway",
           "createdAt"
         ]
       },
@@ -28892,11 +28903,12 @@
                 "$ref": "#/components/schemas/WalletKeyAddressTypeChoice"
               }
             ]
+          },
+          "syncWhileAway": {
+            "type": "boolean",
+            "description": "True: « adresse au niveau 1 », the wallet syncs while the owner is away. False: only while they are signed in (the key under their own key only)."
           }
-        },
-        "required": [
-          "addressType"
-        ]
+        }
       },
       "WalletTokenDto": {
         "type": "object",

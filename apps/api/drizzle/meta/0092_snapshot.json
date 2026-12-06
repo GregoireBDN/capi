@@ -1,5 +1,5 @@
 {
-  "id": "5c9b0c48-089b-43d7-94a6-77d97838d3dc",
+  "id": "ca919dbe-83d1-4f3b-be32-771fd625bdaf",
   "prevId": "16ff2acf-1bba-44ab-8d95-33ea3734c330",
   "version": "7",
   "dialect": "postgresql",
@@ -745,6 +745,12 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "data_key": {
+          "name": "data_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
@@ -774,7 +780,12 @@
         }
       },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "personal_access_tokens_data_key_wrapped": {
+          "name": "personal_access_tokens_data_key_wrapped",
+          "value": "\"personal_access_tokens\".\"data_key\" is null or (\"personal_access_tokens\".\"revoked_at\" is null and \"personal_access_tokens\".\"data_key\" like '%.uk:v1:%')"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.webauthn_challenges": {
@@ -1712,6 +1723,12 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
+        },
+        "data_key": {
+          "name": "data_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
@@ -1767,7 +1784,12 @@
         }
       },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "oauth_authorization_codes_data_key_wrapped": {
+          "name": "oauth_authorization_codes_data_key_wrapped",
+          "value": "\"oauth_authorization_codes\".\"data_key\" is null or (\"oauth_authorization_codes\".\"used_at\" is null and \"oauth_authorization_codes\".\"data_key\" like '%.uk:v1:%')"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.oauth_clients": {
@@ -2011,6 +2033,12 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "data_key": {
+          "name": "data_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -2071,7 +2099,12 @@
         }
       },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "oauth_tokens_data_key_wrapped": {
+          "name": "oauth_tokens_data_key_wrapped",
+          "value": "\"oauth_tokens\".\"data_key\" is null or (\"oauth_tokens\".\"revoked_at\" is null and \"oauth_tokens\".\"data_key\" like '%.uk:v1:%')"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.invitations": {
@@ -10795,165 +10828,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.payslip_lines": {
-      "name": "payslip_lines",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "app_user_id()"
-        },
-        "payslip_id": {
-          "name": "payslip_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "position": {
-          "name": "position",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "line_group": {
-          "name": "line_group",
-          "type": "varchar(24)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "label": {
-          "name": "label",
-          "type": "varchar(120)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "base_cents": {
-          "name": "base_cents",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "employee_rate": {
-          "name": "employee_rate",
-          "type": "numeric(10, 4)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "employee_cents": {
-          "name": "employee_cents",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "employer_rate": {
-          "name": "employer_rate",
-          "type": "numeric(10, 4)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "employer_cents": {
-          "name": "employer_cents",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "payslip_lines_user_id_users_id_fk": {
-          "name": "payslip_lines_user_id_users_id_fk",
-          "tableFrom": "payslip_lines",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "payslip_lines_payslip_owner_fk": {
-          "name": "payslip_lines_payslip_owner_fk",
-          "tableFrom": "payslip_lines",
-          "tableTo": "payslips",
-          "columnsFrom": [
-            "payslip_id",
-            "user_id"
-          ],
-          "columnsTo": [
-            "id",
-            "user_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "payslip_lines_position_unique": {
-          "name": "payslip_lines_position_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "user_id",
-            "payslip_id",
-            "position"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "payslip_lines_position_not_negative": {
-          "name": "payslip_lines_position_not_negative",
-          "value": "\"payslip_lines\".\"position\" >= 0"
-        },
-        "payslip_lines_group_known": {
-          "name": "payslip_lines_group_known",
-          "value": "\"line_group\" in ('pay', 'health', 'mutual', 'retirement', 'family', 'unemployment', 'csg', 'other_contributions', 'relief', 'meal_vouchers', 'adjustments')"
-        },
-        "payslip_lines_label_not_blank": {
-          "name": "payslip_lines_label_not_blank",
-          "value": "btrim(\"payslip_lines\".\"label\") <> ''"
-        },
-        "payslip_lines_has_amount": {
-          "name": "payslip_lines_has_amount",
-          "value": "\"payslip_lines\".\"employee_cents\" is not null or \"payslip_lines\".\"employer_cents\" is not null"
-        },
-        "payslip_lines_employer_negative_only_relief": {
-          "name": "payslip_lines_employer_negative_only_relief",
-          "value": "\"payslip_lines\".\"employer_cents\" is null or \"payslip_lines\".\"employer_cents\" >= 0 or \"payslip_lines\".\"line_group\" = 'relief'"
-        },
-        "payslip_lines_rates_not_negative": {
-          "name": "payslip_lines_rates_not_negative",
-          "value": "(\"payslip_lines\".\"employee_rate\" is null or \"payslip_lines\".\"employee_rate\" >= 0) and (\"payslip_lines\".\"employer_rate\" is null or \"payslip_lines\".\"employer_rate\" >= 0)"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.payslips": {
       "name": "payslips",
       "schema": "",
@@ -11043,24 +10917,6 @@
         "transaction_id": {
           "name": "transaction_id",
           "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "income_tax_rate": {
-          "name": "income_tax_rate",
-          "type": "numeric(7, 4)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "employer_charges_cents": {
-          "name": "employer_charges_cents",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "employer_cost_cents": {
-          "name": "employer_cost_cents",
-          "type": "bigint",
           "primaryKey": false,
           "notNull": false
         }
@@ -11158,14 +11014,6 @@
         "payslips_tax_within_net": {
           "name": "payslips_tax_within_net",
           "value": "\"payslips\".\"income_tax_cents\" <= \"payslips\".\"net_before_tax_cents\""
-        },
-        "payslips_income_tax_rate_percent": {
-          "name": "payslips_income_tax_rate_percent",
-          "value": "\"payslips\".\"income_tax_rate\" is null or (\"payslips\".\"income_tax_rate\" >= 0 and \"payslips\".\"income_tax_rate\" <= 100)"
-        },
-        "payslips_employer_cost_covers_gross": {
-          "name": "payslips_employer_cost_covers_gross",
-          "value": "\"payslips\".\"employer_cost_cents\" is null or \"payslips\".\"employer_cost_cents\" >= \"payslips\".\"gross_cents\""
         },
         "payslips_paid_near_month": {
           "name": "payslips_paid_near_month",

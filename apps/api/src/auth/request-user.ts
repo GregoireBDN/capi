@@ -23,6 +23,11 @@ export interface RequestAccessToken {
   kind?: 'oauth'
   /** OAuth access tokens only. */
   expiresAt?: Date
+  /**
+   * The user's data key wrapped by this token (#748), opened with the
+   * presented token by `loadTextKeys`; null when the token has none.
+   */
+  wrappedKey?: string | null
 }
 
 declare module 'fastify' {

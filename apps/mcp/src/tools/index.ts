@@ -42,6 +42,8 @@ import {
   setTransactionNoteTool,
 } from './transaction-writes.js'
 import { splitTransactionTool } from './split-writes.js'
+import { addPayslipTool } from './payslip-writes.js'
+import { fileDocumentTool } from './document-writes.js'
 import { searchTransactionsTool } from './transactions.js'
 import { todoListTool } from './todos.js'
 
@@ -115,6 +117,10 @@ export const writeTools = [
   addToEnvelopeTool,
   // #527: confirm or dismiss detected subscriptions (cancelling above).
   reviewSubscriptionsTool,
+  // #794: a payslip read from its PDF, and the PDF kept in the vault (sealed;
+  // no tool lists or reads the vault).
+  addPayslipTool,
+  fileDocumentTool,
 ]
 
 export const tools = [...readTools, ...writeTools]

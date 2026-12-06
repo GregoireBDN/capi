@@ -26,7 +26,7 @@ import {
   CRYPTO_KEY_FAMILIES,
   CRYPTO_PRICE_SOURCES,
 } from '#/database/schema/domain-enums'
-import { userText } from '#/database/schema/encrypted'
+import { encryptedText, userText } from '#/database/schema/encrypted'
 
 export const cryptoPriceSourceEnum = pgEnum(
   'crypto_price_source',
@@ -119,6 +119,13 @@ export const cryptoWalletKeysTable = pgTable(
      * per user while encrypted. Set by `insertWalletKeys`.
      */
     publicKeyHash: char('public_key_hash', { length: 64 }).notNull(),
+    /**
+     * The owner's choice « adresse au niveau 1 » (#749): a copy of the key
+     * under the server's key (#569), so that the wallet syncs while they are
+     * away (the nightly crypto close). Null: « synchro seulement quand je
+     * suis connecté », the key is under their own key only once they moved.
+     */
+    syncKey: encryptedText('crypto_wallet_keys', 'sync_key'),
     chains: cryptoChainEnum('chains').array().notNull(),
     label: varchar('label', { length: 100 }),
     /**

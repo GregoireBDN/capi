@@ -16,7 +16,7 @@
 
 - **Open for one session**: `POST /api/vault/unlock` needs a fresh session (`FreshAuthGuard`: a passkey, or the password with its second step, within 5 minutes) that holds the data key (423 `Data key locked` otherwise: unlock it in Réglages › Sécurité). It sets `refresh_tokens.vault_open_until` to now + 5 minutes; every vault read pushes it back (`VaultService.use`). Copied on rotation; the database clears it when the token is revoked (`refresh_tokens_close_vault`), so sign-out closes it.
 - **Closed** (423 `Vault locked`): listing, opening, renaming, moving, deleting. **Filing** needs no open vault.
-- **Session only**: `@TokenAccess('none')`; the MCP files documents later through its own issue (#794), never reads one.
+- **Session only, but filing**: `@TokenAccess('none')` on the controller; `POST /api/documents` alone is `@TokenAccess('write')` (#794, the MCP's `file_document`): a token files **sealed** to the public key (`VaultService.publicKeyOnly`), even when it carries the data key, so no hash and no duplicate check until the next unlock settles it. A token never lists, opens, renames or deletes a document, nor locks or unlocks the vault (403).
 
 ## Routes
 
