@@ -39,6 +39,7 @@ import {
   type FixtureAccount,
 } from '#/imports/testing/cic-pdf-fixture'
 import { makePdf } from '#/imports/testing/make-pdf'
+import { makePayslipPdf } from '#/payslips/testing/payslip-pdf-fixture'
 
 /**
  * Integration checks of the import pipeline against the migrated database
@@ -1303,6 +1304,162 @@ describe.skipIf(!process.env.DATABASE_URL)('ImportsService (database)', () => {
           preview(makePdf([[{ x: 50, y: 50, text: 'Bulletin de paie ZZ' }]])),
         ).rejects.toThrow(/^Unrecognised PDF format/)
         await expect(preview(makePdf([[]]))).rejects.toThrow(/holds no text/)
+      })
+    })
+  })
+
+  describe('drop any PDF (#793)', () => {
+    const checking: FixtureAccount = {
+      title: 'C/C ZZ COMPTE TEST',
+      number: '00011122201',
+      openingCents: 10000,
+      openingDate: '30/09/2026',
+      closingDate: '31/10/2026',
+      rows: [{ date: '02/10/2026', label: ['VIR SALAIRE ZZ'], cents: 150000 }],
+    }
+    const livret: FixtureAccount = {
+      title: 'LIVRET A',
+      number: '00011122202',
+      openingCents: 0,
+      openingDate: '30/09/2026',
+      closingDate: '31/10/2026',
+      rows: [
+        { date: '03/10/2026', label: ['VIR DE M ZZ'], cents: 5000 },
+        { date: '20/10/2026', label: ['VIR DE M ZZ'], cents: 2500 },
+      ],
+    }
+    const both = cicStatementPdf([checking, livret])
+
+    it('says a CIC PDF is a statement, one entry per account', async () => {
+      await withFixture(async ({ tx, service, accountId }) => {
+        const [savings] = await tx
+          .insert(accountsTable)
+          .values({ name: 'Test livret', type: 'savings' })
+          .returning()
+        const found = await service.identify(both)
+        expect(found).toEqual({
+          kind: 'bank_statement',
+          statements: [
+            {
+              index: 0,
+              accountKind: 'checking',
+              accountId,
+              matchedBy: 'kind',
+              periodStart: '2026-10-02',
+              periodEnd: '2026-10-02',
+              rowCount: 1,
+            },
+            {
+              index: 1,
+              accountKind: 'savings',
+              accountId: savings.id,
+              matchedBy: 'kind',
+              periodStart: '2026-10-03',
+              periodEnd: '2026-10-20',
+              rowCount: 2,
+            },
+          ],
+        })
+        // Nothing about the file is written, nor any number.
+        expect(JSON.stringify(found)).not.toContain('000111222')
+      })
+    })
+
+    it('sends a CIC PDF to the account its number was imported into', async () => {
+      await withFixture(async ({ tx, service, accountId }) => {
+        // Two current accounts: the kind alone cannot choose.
+        const [other] = await tx
+          .insert(accountsTable)
+          .values({ name: 'Test joint', type: 'checking' })
+          .returning()
+        const first = await service.identify(both)
+        expect(first.statements[0]).toMatchObject({
+          accountId: null,
+          matchedBy: null,
+        })
+
+        const detail = await service.preview({
+          accountId: other.id,
+          fileName: 'releve.pdf',
+          buffer: both,
+          statement: 0,
+        })
+        await service.commit(detail.id, {})
+        const [stored] = await tx
+          .select({ hash: accountsTable.statementNumberHash })
+          .from(accountsTable)
+          .where(eq(accountsTable.id, other.id))
+        expect(stored.hash).toMatch(/^[0-9a-f]{64}$/)
+
+        const next = await service.identify(both)
+        expect(next.statements[0]).toMatchObject({
+          accountId: other.id,
+          matchedBy: 'number',
+        })
+
+        // Imported into the other account: the number moves to it.
+        const again = await service.preview({
+          accountId,
+          fileName: 'releve.pdf',
+          buffer: cicStatementPdf([
+            { ...checking, rows: [{ ...checking.rows[0], cents: 1 }] },
+          ]),
+        })
+        await service.commit(again.id, {})
+        expect((await service.identify(both)).statements[0]).toMatchObject({
+          accountId,
+          matchedBy: 'number',
+        })
+      })
+    })
+
+    it('previews the statement at the index asked', async () => {
+      await withFixture(async ({ tx, service }) => {
+        const [savings] = await tx
+          .insert(accountsTable)
+          .values({ name: 'Test livret', type: 'savings' })
+          .returning()
+        const detail = await service.preview({
+          accountId: savings.id,
+          fileName: 'releve.pdf',
+          buffer: both,
+          statement: 1,
+        })
+        expect(detail.preview!.rows.map((row) => row.amountCents)).toEqual([
+          5000, 2500,
+        ])
+        await expect(
+          service.preview({
+            accountId: savings.id,
+            fileName: 'releve.pdf',
+            buffer: both,
+            statement: 2,
+          }),
+        ).rejects.toBeInstanceOf(BadRequestException)
+      })
+    })
+
+    it('says a payslip is a payslip', async () => {
+      await withFixture(async ({ service }) => {
+        expect(await service.identify(makePayslipPdf())).toEqual({
+          kind: 'payslip',
+          statements: [],
+        })
+      })
+    })
+
+    it('never guesses an unknown PDF, a scan or a locked file', async () => {
+      await withFixture(async ({ service }) => {
+        const unknown = { kind: 'unknown', statements: [] }
+        expect(
+          await service.identify(
+            makePdf([[{ x: 50, y: 50, text: 'Facture ZZ 0001' }]]),
+          ),
+        ).toEqual(unknown)
+        expect(await service.identify(makePdf([[]]))).toEqual(unknown)
+        await expect(
+          service.identify(Buffer.from('date;amount;label')),
+        ).rejects.toBeInstanceOf(BadRequestException)
       })
     })
   })

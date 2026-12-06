@@ -4,7 +4,11 @@ import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
 
 interface FileDropzoneProps {
-  onFile: (file: File) => void
+  onFile?: (file: File) => void
+  /** With `multiple`: every file picked or dropped, in order (#793). */
+  onFiles?: (files: File[]) => void
+  /** Take several files at once. */
+  multiple?: boolean
   disabled?: boolean
   busy?: boolean
   /** What a tap does. */
@@ -27,6 +31,8 @@ const CSV_TYPES =
  */
 export function FileDropzone({
   onFile,
+  onFiles,
+  multiple = false,
   disabled,
   busy,
   title = 'Choisir un fichier CSV',
@@ -39,8 +45,13 @@ export function FileDropzone({
   const inactive = disabled || busy
 
   function pick(files: FileList | null) {
-    const file = files?.[0]
-    if (file && !inactive) onFile(file)
+    if (!files || inactive) return
+    if (multiple && onFiles) {
+      if (files.length > 0) onFiles([...files])
+      return
+    }
+    const file = files.item(0)
+    if (file) onFile?.(file)
   }
 
   return (
@@ -104,6 +115,7 @@ export function FileDropzone({
         type="file"
         accept={acceptPdf ? `${CSV_TYPES},.pdf,application/pdf` : CSV_TYPES}
         className="sr-only"
+        multiple={multiple}
         aria-label={acceptPdf ? 'Fichier CSV ou PDF' : 'Fichier CSV'}
         disabled={inactive}
         onChange={(event) => {

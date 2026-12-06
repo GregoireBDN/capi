@@ -61,9 +61,7 @@ export function ExpectedChargesPanel({
 }) {
   const id = useId()
   const matched = preview.rows.flatMap((row) =>
-    row.manualMatch?.expected
-      ? [{ row, charge: row.manualMatch }]
-      : [],
+    row.manualMatch?.expected ? [{ row, charge: row.manualMatch }] : [],
   )
   const missing = preview.missingExpected
   if (matched.length === 0 && missing.length === 0) return null

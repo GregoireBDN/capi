@@ -10,7 +10,7 @@ import { ApiClient } from '../api/client.js'
 import { createServer } from '../server.js'
 import { clientIp, compileTrustedProxies } from './client-ip.js'
 import type { HttpConfig } from './config.js'
-import { RateLimiter } from './rate-limit.js'
+import { InFlightLimiter, RateLimiter } from './rate-limit.js'
 
 /**
  * Remote MCP adapter (#78, ADR 0003): the only public surface of the app.
@@ -44,6 +44,13 @@ const TOKEN_CACHE_MAX = 100
 /** Requests per minute: per client IP before authentication, per token after. */
 export const RATE_LIMITS = { perIp: 120, perToken: 120 } as const
 
+/**
+ * MCP requests being served at once (#832): per token (429) and in total
+ * (503). Each one holds its whole JSON answer in memory until it is sent, so
+ * one user's parallel requests must not starve the others or the container.
+ */
+export const IN_FLIGHT_LIMITS = { perToken: 4, total: 32 } as const
+
 /** OAuth routes forwarded to the API (`public path` → `API path`). */
 const OAUTH_ROUTES: Record<string, { apiPath: string; form: boolean }> = {
   '/oauth/register': { apiPath: '/api/oauth/register', form: false },
@@ -57,6 +64,8 @@ export interface HttpServerOptions {
   now?: () => Date
   /** Defaults to stderr; receives only method, route label and status. */
   log?: (line: string) => void
+  /** Overrides `IN_FLIGHT_LIMITS` (tests). */
+  inFlight?: { perToken: number; total: number }
 }
 
 class HttpError extends Error {
@@ -149,6 +158,7 @@ export function createHttpHandler(options: HttpServerOptions) {
   proxies.start()
   const ipLimiter = new RateLimiter(RATE_LIMITS.perIp, 60_000)
   const tokenLimiter = new RateLimiter(RATE_LIMITS.perToken, 60_000)
+  const inFlight = new InFlightLimiter(options.inFlight ?? IN_FLIGHT_LIMITS)
   const validTokens = new Map<string, { until: number }>()
   const resourceMetadataUrl = `${config.publicUrl}${PROTECTED_RESOURCE_PATHS[1]}`
 
@@ -262,15 +272,44 @@ export function createHttpHandler(options: HttpServerOptions) {
     if (!bearer || !OAUTH_ACCESS_TOKEN_PATTERN.test(bearer)) {
       throw unauthorized('invalid_token')
     }
-    const wait = tokenLimiter.hit(hash(bearer))
+    const key = hash(bearer)
+    const wait = tokenLimiter.hit(key)
     if (wait)
       throw new HttpError(
         429,
         { error: 'rate_limited' },
         { 'Retry-After': String(wait) },
       )
+    // Only a valid token takes a slot: strangers cannot fill them.
     await checkToken(bearer, ip)
+    const slot = inFlight.acquire(key)
+    if (slot === 'token') {
+      throw new HttpError(
+        429,
+        { error: 'too_many_requests_in_flight' },
+        { 'Retry-After': '1' },
+      )
+    }
+    if (slot === 'total') {
+      throw new HttpError(
+        503,
+        { error: 'temporarily_unavailable' },
+        { 'Retry-After': '1' },
+      )
+    }
+    try {
+      await serveMcp(req, res, ip, bearer)
+    } finally {
+      inFlight.release(key)
+    }
+  }
 
+  async function serveMcp(
+    req: IncomingMessage,
+    res: ServerResponse,
+    ip: string,
+    bearer: string,
+  ): Promise<void> {
     let message: unknown
     try {
       message = JSON.parse(await readBody(req, MCP_BODY_MAX_BYTES))
@@ -279,6 +318,16 @@ export function createHttpHandler(options: HttpServerOptions) {
       throw new HttpError(400, {
         jsonrpc: '2.0',
         error: { code: -32700, message: 'Parse error' },
+        id: null,
+      })
+    }
+    // Batching left the protocol in 2025-06-18, but the SDK still serves up
+    // to 100 messages per request: one request, many answers held in memory,
+    // past the per-token limit (#832). No current client sends one.
+    if (Array.isArray(message)) {
+      throw new HttpError(400, {
+        jsonrpc: '2.0',
+        error: { code: -32600, message: 'Batch requests are not supported' },
         id: null,
       })
     }

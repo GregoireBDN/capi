@@ -285,6 +285,28 @@ describe.skipIf(!process.env.DATABASE_URL)('Password lockout (HTTP)', () => {
     })
   })
 
+  it('judges only the free attempts of a burst sent at once (#826)', async () => {
+    await withOwner(async () => {
+      const proofs = await Promise.all(
+        Array.from({ length: 20 }, () => proofOfWork(app)),
+      )
+      const answers = await Promise.all(
+        proofs.map((proof) =>
+          app.inject({
+            method: 'POST',
+            url: '/api/auth/login',
+            remoteAddress: nextIp(),
+            payload: { email: EMAIL, password: WRONG, proof },
+          }),
+        ),
+      )
+      const statuses = answers.map((res) => res.statusCode)
+      expect(statuses.filter((s) => s === 401)).toHaveLength(5)
+      expect(statuses.filter((s) => s === 429)).toHaveLength(15)
+    })
+    // 20 proofs of work.
+  }, 60_000)
+
   it('unlocks by time, and a success starts the count again', async () => {
     await withOwner(async ({ tx }) => {
       await fail(EMAIL, LOCK_AT_ATTEMPT)

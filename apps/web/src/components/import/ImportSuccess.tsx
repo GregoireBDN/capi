@@ -17,12 +17,15 @@ interface ImportSuccessProps {
   outcome: CommitOutcome
   /** The file just imported, while it is in this page's memory. */
   file?: File
+  /** « Suivant » while files of the same drop wait (#793). */
+  anotherLabel?: string
   onAnother: () => void
 }
 
 export function ImportSuccess({
   outcome,
   file,
+  anotherLabel,
   onAnother,
 }: ImportSuccessProps) {
   const { detail, forReview } = outcome
@@ -64,7 +67,11 @@ export function ImportSuccess({
           )}
         </div>
         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-          <Button asChild>
+          <Button
+            asChild
+            variant={anotherLabel ? 'secondary' : 'primary'}
+            outline={!!anotherLabel}
+          >
             <Link to={ROUTES.transactions}>Voir les opérations</Link>
           </Button>
           {forReview > 0 && (
@@ -74,11 +81,13 @@ export function ImportSuccess({
               </Link>
             </Button>
           )}
-          {file && isPdf(file) && (
-            <KeepPdf file={file} detail={detail} />
-          )}
-          <Button variant="secondary" ghost onClick={onAnother}>
-            Importer un autre fichier
+          {file && isPdf(file) && <KeepPdf file={file} detail={detail} />}
+          <Button
+            variant={anotherLabel ? 'primary' : 'secondary'}
+            ghost={!anotherLabel}
+            onClick={onAnother}
+          >
+            {anotherLabel ?? 'Importer un autre fichier'}
           </Button>
         </div>
       </CardContent>
@@ -92,7 +101,12 @@ export function isPdf(file: File): boolean {
 
 /** The statement's title in the vault: its file name, without `.pdf`. */
 export function pdfTitle(file: File): string {
-  return file.name.replace(/\.pdf$/i, '').trim().slice(0, 200) || 'Relevé'
+  return (
+    file.name
+      .replace(/\.pdf$/i, '')
+      .trim()
+      .slice(0, 200) || 'Relevé'
+  )
 }
 
 /**

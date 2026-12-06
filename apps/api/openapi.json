@@ -4806,6 +4806,56 @@
         ]
       }
     },
+    "/api/imports/identify": {
+      "post": {
+        "description": "Reads the PDF on the server (nothing leaves it, nothing is written) and says what it is (#793): a CIC statement, with one entry per account it holds and the account each goes to (the one its number was imported into before, matched by a keyed hash, else the only bank account of its kind with no number yet), a payslip Capi reads, or `unknown` (a scan, a locked file, any other layout), never guessed.",
+        "operationId": "ImportsController_identify",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentifyBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentifiedDocumentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing file, not a PDF, too many pages, or a statement that does not add up."
+          },
+          "401": {
+            "description": ""
+          },
+          "413": {
+            "description": "The file exceeds 5 MB."
+          },
+          "415": {
+            "description": "Not a multipart body."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Say what a PDF is and where it goes",
+        "tags": [
+          "Imports"
+        ]
+      }
+    },
     "/api/imports/{id}/commit": {
       "post": {
         "description": "Writes the new rows and the conflicts resolved as `import`, atomically. Unresolved conflicts are skipped. Rows stored by another import since the preview count as duplicates.",
@@ -17381,6 +17431,11 @@
             "type": "string",
             "format": "uuid",
             "description": "Read the file with this saved import profile."
+          },
+          "statement": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "A statement PDF holding several accounts: the statement to read, its `index` from `POST /imports/identify` (#793). Omitted: the only one, or the only one of the account's kind."
           }
         },
         "required": [
@@ -18055,6 +18110,121 @@
           "alreadyImported",
           "preview",
           "undo"
+        ]
+      },
+      "IdentifyBodyDto": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "description": "A PDF, at most 5 MB."
+          }
+        },
+        "required": [
+          "file"
+        ]
+      },
+      "IdentifiedDocumentKind": {
+        "type": "string",
+        "enum": [
+          "bank_statement",
+          "payslip",
+          "unknown"
+        ],
+        "description": "`bank_statement` (a CIC statement), `payslip` (a payslip Capi reads) or `unknown`: Capi never guesses, the owner goes through Claude."
+      },
+      "StatementAccountKind": {
+        "type": "string",
+        "enum": [
+          "checking",
+          "savings"
+        ]
+      },
+      "StatementAccountMatch": {
+        "type": "string",
+        "enum": [
+          "number",
+          "kind"
+        ],
+        "description": "`number`: sure; `kind`: a guess to show; null: no account."
+      },
+      "IdentifiedStatementDto": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Its position in the PDF: the `statement` field of the preview."
+          },
+          "accountKind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StatementAccountKind"
+              }
+            ]
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The account it goes to: the one its number was imported into before, else the only bank account of its kind that has no number yet. Null: ask."
+          },
+          "matchedBy": {
+            "nullable": true,
+            "description": "`number`: sure; `kind`: a guess to show; null: no account.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StatementAccountMatch"
+              }
+            ]
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "rowCount": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "index",
+          "accountKind",
+          "accountId",
+          "matchedBy",
+          "periodStart",
+          "periodEnd",
+          "rowCount"
+        ]
+      },
+      "IdentifiedDocumentDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "description": "`bank_statement` (a CIC statement), `payslip` (a payslip Capi reads) or `unknown`: Capi never guesses, the owner goes through Claude.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IdentifiedDocumentKind"
+              }
+            ]
+          },
+          "statements": {
+            "description": "A bank statement: one per account it holds, in order.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IdentifiedStatementDto"
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "statements"
         ]
       },
       "ConflictAction": {
