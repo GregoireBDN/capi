@@ -34,6 +34,8 @@ export interface BuildPreviewInput {
   ruleSet: RuleSet
   /** Expenses noted by hand around the file's dates (`loadManualExpenses`). */
   manual?: StoredManualExpense[]
+  /** The user's dedupe key once their labels are under it (#747, `currentDedupeKey`). */
+  dedupeKey?: Buffer | null
 }
 
 /**
@@ -56,7 +58,7 @@ export function buildPreview(input: BuildPreviewInput): {
   const normalized = rows.map((row) =>
     normalizeLabel(row.rawLabel, row.amountCents),
   )
-  const hashes = computeDedupeHashes(rows)
+  const hashes = computeDedupeHashes(rows, input.dedupeKey ?? null)
   const statuses = classifyRows(
     rows.map((row, i) => ({
       bookingDate: row.bookingDate,

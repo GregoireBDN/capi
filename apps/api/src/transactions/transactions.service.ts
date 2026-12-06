@@ -10,7 +10,6 @@ import {
   desc,
   eq,
   gte,
-  ilike,
   inArray,
   isNotNull,
   isNull,
@@ -32,6 +31,7 @@ import type {
 import { seriesMerchantKey } from '#/recurring/detect'
 import { prepaidSuggestions } from '#/recurring/prepaid-suggestions'
 import { DatabaseService } from '#/database/database.service'
+import { currentTextKeys, TextLockedError } from '#/common/encryption/user-text'
 import * as schema from '#/database/schema'
 import {
   accountsTable,
@@ -282,9 +282,13 @@ function sumWhere(condition: SQL) {
   )
 }
 
-/** Escapes `%`, `_` and `\` for a literal `ILIKE` pattern. */
-function likePattern(text: string): string {
-  return `%${text.replace(/[\\%_]/g, (char) => `\\${char}`)}%`
+/**
+ * Whether a label or merchant contains the searched text, case ignored, as
+ * `ILIKE '%…%'` did before the labels were encrypted (#747): `%` and `_`
+ * are plain characters.
+ */
+export function labelContains(text: string | null, needle: string): boolean {
+  return text !== null && text.toLowerCase().includes(needle)
 }
 
 /**
@@ -314,7 +318,7 @@ export class TransactionsService {
   ): Promise<TransactionListDto> {
     const page = query.page ?? 1
     const limit = query.limit ?? TRANSACTIONS_PAGE_LIMIT_DEFAULT
-    const where = this.filters(query)
+    const where = await this.filters(query, transactionsTable, executor)
 
     const [rows, [{ total }]] = await Promise.all([
       this.select(executor)
@@ -365,7 +369,7 @@ export class TransactionsService {
         oneOffExpenseCents: sumWhere(and(isExpense, eq(t.isOneOff, true))!),
       })
       .from(t)
-      .where(this.filters(query, t))
+      .where(await this.filters(query, t, executor))
     return {
       count: row.count,
       incomeCents: row.incomeCents,
@@ -929,12 +933,11 @@ export class TransactionsService {
    * transactions, a category matches the transaction's own or one of its
    * split parts; on the lines (`transactionLinesView`), the line's.
    */
-  private filters(
+  private async filters(
     query: TransactionFiltersQueryDto,
-    source:
-      | typeof transactionsTable
-      | typeof transactionLinesView = transactionsTable,
-  ): SQL | undefined {
+    source: typeof transactionsTable | typeof transactionLinesView,
+    executor: Executor,
+  ): Promise<SQL | undefined> {
     const transactionsTable = source
     if (query.categoryId !== undefined && query.uncategorized !== undefined) {
       throw new BadRequestException(
@@ -1005,15 +1008,51 @@ export class TransactionsService {
       )
     }
     if (query.q) {
-      const pattern = likePattern(query.q)
+      const ids = await this.searchLabels(query, executor)
       conditions.push(
-        or(
-          ilike(transactionsTable.rawLabel, pattern),
-          ilike(transactionsTable.merchant, pattern),
-        ),
+        ids.length === 0
+          ? sql`false`
+          : sql`${transactionsTable.id} = any(${`{${ids.join(',')}}`}::uuid[])`,
       )
     }
     return conditions.length > 0 ? and(...conditions) : undefined
+  }
+
+  /**
+   * Ids of the transactions whose label or merchant contains `query.q`
+   * (#747): the labels are under the user's key, so Postgres cannot search
+   * them. The other filters narrow the rows read; each is decrypted in the
+   * API and searched there. A request of a moved user without the key
+   * cannot search (423), rather than find nothing.
+   */
+  private async searchLabels(
+    query: TransactionFiltersQueryDto,
+    executor: Executor,
+  ): Promise<string[]> {
+    const keys = currentTextKeys()
+    if (keys?.encrypted && !keys.textKey) throw new TextLockedError()
+    const needle = query.q!.toLowerCase()
+    const rows = await executor
+      .select({
+        id: transactionsTable.id,
+        rawLabel: transactionsTable.rawLabel,
+        merchant: transactionsTable.merchant,
+      })
+      .from(transactionsTable)
+      .where(
+        await this.filters(
+          { ...query, q: undefined },
+          transactionsTable,
+          executor,
+        ),
+      )
+    return rows
+      .filter(
+        (row) =>
+          labelContains(row.rawLabel, needle) ||
+          labelContains(row.merchant, needle),
+      )
+      .map((row) => row.id)
   }
 
   /**
