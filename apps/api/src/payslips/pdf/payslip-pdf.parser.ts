@@ -1,5 +1,10 @@
 import type { PdfLine, PdfPage } from '#/imports/pdf/pdf-text'
 import { parseFrenchDate } from '#/imports/parsers/cic-csv.parser'
+import {
+  PAYSLIP_LINE_LABEL_MAX,
+  PAYSLIP_LINES_MAX,
+  type PayslipLineGroup,
+} from '../payslip-lines'
 
 /**
  * Reads the owner's payslip PDF (#792): the « bulletin clarifié » layout
@@ -24,6 +29,21 @@ export class PayslipPdfFormatError extends Error {
   }
 }
 
+/** One printed line of the payslip, with what it takes or gives. */
+export interface PayslipLineReading {
+  group: PayslipLineGroup
+  label: string
+  /** The employee's base (« Base »), or the employer's when only it. */
+  baseCents: number | null
+  /** « Taux » on the employee's side, an exact decimal string (`6.9000`). */
+  employeeRate: string | null
+  /** « A payer » positive, « A déduire » negative; null when none. */
+  employeeCents: number | null
+  employerRate: string | null
+  /** « Charges patronales », negative for a relief. */
+  employerCents: number | null
+}
+
 /** A payslip as read on the PDF, in the payslip API's shape. */
 export interface PayslipReading {
   /** `YYYY-MM`. */
@@ -36,6 +56,14 @@ export interface PayslipReading {
   netTaxableCents: number
   /** `YYYY-MM-DD`. */
   paidOn: string
+  /** Every line between the first pay line and the net before tax (#842). */
+  lines: PayslipLineReading[]
+  /** The withholding rate, `5.3000`; null when not printed. */
+  incomeTaxRate: string | null
+  /** « Ch. patronales » of the month (meal vouchers included). */
+  employerChargesCents: number | null
+  /** « Coût Global » of the month. */
+  employerCostCents: number | null
 }
 
 /** The hidden index line; other documents of the file say SOLDECPT… */
@@ -95,6 +123,10 @@ export function parsePayslipPdf(pages: PdfPage[]): PayslipReading {
     netPaidCents,
     netTaxableCents: netTaxableOf(lines),
     paidOn: paidOnOf(lines),
+    lines: payLinesOf(lines),
+    incomeTaxRate: incomeTaxRateOf(lines),
+    employerChargesCents: monthlyOf(lines, 'Ch.', 'patronales'),
+    employerCostCents: monthlyOf(lines, 'Coût', 'Global'),
   }
 }
 
@@ -163,26 +195,253 @@ function lastAmount(text: string): number | null {
  * under that header, between it and the next header.
  */
 function netTaxableOf(lines: PdfLine[]): number {
-  const missing = new PayslipPdfFormatError('Missing field: net taxable')
-  const headerAt = lines.findIndex((line) => line.text.includes('Net imposable'))
-  if (headerAt === -1) throw missing
+  const cents = monthlyOf(lines, 'Net', 'imposable')
+  if (cents === null) throw new PayslipPdfFormatError('Missing field: net taxable')
+  return cents
+}
+
+/**
+ * The « Mensuel » row's amount under the header `first second` of the
+ * « Jours · Brut · … » table, between it and the next header; null when
+ * either is missing.
+ */
+function monthlyOf(
+  lines: PdfLine[],
+  first: string,
+  second: string,
+): number | null {
+  const headerAt = lines.findIndex((line) =>
+    line.text.includes(`${first} ${second}`),
+  )
+  if (headerAt === -1) return null
   const header = lines[headerAt]
   const words = header.items.flatMap((item) => splitWords(item))
   const at = words.findIndex(
-    (word, i) => word.text === 'Net' && words[i + 1]?.text === 'imposable',
+    (word, i) => word.text === first && words[i + 1]?.text === second,
   )
-  if (at === -1) throw missing
+  if (at === -1) return null
   const left = words[at].x
   const right = words[at + 2]?.x ?? Number.POSITIVE_INFINITY
   const row = lines
     .slice(headerAt + 1, headerAt + 3)
     .find((line) => line.text.startsWith('Mensuel'))
-  if (!row) throw missing
+  if (!row) return null
   const found = amountsWithX(row).filter(
     (amount) => amount.x >= left - 10 && amount.x < right - 5,
   )
-  if (found.length !== 1) throw missing
-  return found[0].cents
+  return found.length === 1 ? found[0].cents : null
+}
+
+/* -------------------------------------------------------------------------- */
+/* The lines (#842)                                                           */
+/* -------------------------------------------------------------------------- */
+
+/** « 13.0000 », « - 5.3000 »: a rate has four decimals. */
+const RATE = /(?<![\d.])(-\s?)?(\d{1,3})\.(\d{4})(?![\d.])/g
+
+/** A number of a line, with where it starts and ends. */
+interface Cell {
+  x: number
+  right: number
+  /** Where it starts in the line's text. */
+  index: number
+}
+
+/** Each match of `pattern` in the line, with its span in points. */
+function cellsOf(
+  line: PdfLine,
+  pattern: RegExp,
+): (Cell & { match: RegExpMatchArray })[] {
+  let text = ''
+  const starts: { offset: number; x: number; perChar: number }[] = []
+  for (const item of line.items) {
+    if (text !== '') text += ' '
+    starts.push({
+      offset: text.length,
+      x: item.x,
+      perChar: item.text.length > 0 ? item.width / item.text.length : 0,
+    })
+    text += item.text
+  }
+  const at = (offset: number) => {
+    const start = [...starts].reverse().find((s) => s.offset <= offset)!
+    return start.x + start.perChar * (offset - start.offset)
+  }
+  return [...text.matchAll(pattern)].map((match) => ({
+    match,
+    index: match.index,
+    x: at(match.index),
+    right: at(match.index + match[0].length - 1) + 3,
+  }))
+}
+
+/** The pay table's columns, from its header line. */
+interface Columns {
+  /** Right edges of the employee's base, deduction and payment. */
+  base: number
+  deduct: number
+  pay: number
+  /** Left edge of « Charges patronales »: the employer's side. */
+  employer: number
+}
+
+function columnsOf(header: PdfLine): Columns | null {
+  const words = header.items.flatMap((item) => {
+    const perChar = item.text.length > 0 ? item.width / item.text.length : 0
+    return [...item.text.matchAll(/\S+/g)].map((match) => ({
+      text: match[0],
+      x: item.x + perChar * match.index,
+      right: item.x + perChar * (match.index + match[0].length),
+    }))
+  })
+  const find = (text: string) => words.find((word) => word.text === text)
+  const base = find('Base')
+  const deduct = find('déduire')
+  const pay = find('payer')
+  const employer = find('Charges')
+  if (!base || !deduct || !pay || !employer) return null
+  return {
+    base: base.right,
+    deduct: deduct.right,
+    pay: pay.right,
+    employer: employer.x,
+  }
+}
+
+const SECTIONS: [RegExp, PayslipLineGroup][] = [
+  [/^Santé/, 'health'],
+  [/^Accidents du travail/, 'health'],
+  [/^Retraite/, 'retirement'],
+  [/^Famille/, 'family'],
+  [/^Assurance chômage/, 'unemployment'],
+]
+
+/** A line's own label decides before its section. */
+const BY_LABEL: [RegExp, PayslipLineGroup][] = [
+  [/^CSG|CRDS/, 'csg'],
+  [/Complémentaire - Santé|Mutuelle|Frais de santé/i, 'mutual'],
+  [/Exonération|Réduction générale|Allègement/i, 'relief'],
+  [/Titres?[- ]restaurant|Tickets? restaurant/i, 'meal_vouchers'],
+  [/^Famille/, 'family'],
+  [/^Chômage|^APEC/, 'unemployment'],
+  [/^Accidents du travail/, 'health'],
+]
+
+function groupOf(
+  label: string,
+  zone: 'pay' | 'contributions' | 'after',
+  section: PayslipLineGroup,
+): PayslipLineGroup {
+  if (zone === 'pay') return 'pay'
+  for (const [pattern, group] of BY_LABEL) if (pattern.test(label)) return group
+  return zone === 'after' ? 'adjustments' : section
+}
+
+/**
+ * The lines from the first pay line to « Net à payer avant impôt »: each
+ * number is put in its column by where it sits under the header (amounts
+ * are right-aligned, rates have four decimals). Section titles set the
+ * group; « Salaire brut », the total and lines with no amount to pay,
+ * deduct or charge (« Montant net social », « Réintégration fiscale ») are
+ * left out. An unreadable table gives no lines, never a refusal: the five
+ * figures above stand on their own.
+ */
+function payLinesOf(lines: PdfLine[]): PayslipLineReading[] {
+  const headerAt = lines.findIndex(
+    (line) => line.text.includes('Eléments de paie') || line.text.includes('Éléments de paie'),
+  )
+  if (headerAt === -1) return []
+  const columns = columnsOf(lines[headerAt])
+  if (!columns) return []
+  const end = lines.findIndex((line) =>
+    line.text.startsWith('Net à payer avant impôt'),
+  )
+  if (end === -1) return []
+  const gross = lines.find((line) => line.text.startsWith('Salaire brut'))
+  const labelX = gross?.items[0]?.x ?? lines[headerAt + 1]?.items[0]?.x
+  if (labelX === undefined) return []
+
+  const found: PayslipLineReading[] = []
+  let zone: 'pay' | 'contributions' | 'after' = 'pay'
+  let section: PayslipLineGroup = 'other_contributions'
+  for (const line of lines.slice(headerAt + 1, end)) {
+    // Printed in the margin (« Code de sécurité »), not a pay line.
+    if (Math.abs(line.items[0].x - labelX) > 3) continue
+    if (line.text.startsWith('Salaire brut')) {
+      zone = 'contributions'
+      continue
+    }
+    if (line.text.startsWith('Total des cotisations')) {
+      zone = 'after'
+      continue
+    }
+    const amounts = cellsOf(line, AMOUNT)
+    const rates = cellsOf(line, RATE)
+    const first = Math.min(
+      ...[...amounts, ...rates].map((cell) => cell.index),
+      line.text.length,
+    )
+    const label = line.text.slice(0, first).replace(/[\s-]+$/, '').trim()
+    if (amounts.length === 0) {
+      if (zone === 'contributions') {
+        section =
+          SECTIONS.find(([pattern]) => pattern.test(label))?.[1] ??
+          'other_contributions'
+      }
+      continue
+    }
+    const signed = (cell: Cell & { match: RegExpMatchArray }) => {
+      const cents = toCents(cell.match)
+      return /-\s?$/.test(line.text.slice(0, cell.index)) ? -cents : cents
+    }
+    const rate = (cell: Cell & { match: RegExpMatchArray }) =>
+      `${cell.match[2]}.${cell.match[3]}`
+    const side = (cell: Cell) => cell.x >= columns.employer - 15
+    const employeeAmounts = amounts.filter((cell) => !side(cell))
+    const employerAmounts = amounts.filter(side)
+    let baseCents: number | null = null
+    let employeeCents: number | null = null
+    for (const cell of employeeAmounts) {
+      const distance = (edge: number) => Math.abs(cell.right - edge)
+      const nearest = [
+        ['base', distance(columns.base)],
+        ['deduct', distance(columns.deduct)],
+        ['pay', distance(columns.pay)],
+      ].sort((a, b) => (a[1] as number) - (b[1] as number))[0][0]
+      const cents = signed(cell)
+      if (nearest === 'base') baseCents = cents
+      else if (nearest === 'deduct') employeeCents = (employeeCents ?? 0) - cents
+      else employeeCents = (employeeCents ?? 0) + cents
+    }
+    const employerCents =
+      employerAmounts.length > 0 ? signed(employerAmounts.at(-1)!) : null
+    if (baseCents === null && employerAmounts.length > 1) {
+      baseCents = signed(employerAmounts[0])
+    }
+    if (employeeCents === null && employerCents === null) continue
+    const employeeRate = rates.find((cell) => !side(cell))
+    const employerRate = rates.find(side)
+    found.push({
+      group: groupOf(label, zone, section),
+      label: label.slice(0, PAYSLIP_LINE_LABEL_MAX),
+      baseCents,
+      employeeRate: employeeRate ? rate(employeeRate) : null,
+      employeeCents,
+      employerRate: employerRate ? rate(employerRate) : null,
+      employerCents,
+    })
+  }
+  return found.slice(0, PAYSLIP_LINES_MAX)
+}
+
+/** The withholding rate of the « … prélevé à la source » line. */
+function incomeTaxRateOf(lines: PdfLine[]): string | null {
+  const line = lines.find((candidate) =>
+    candidate.text.startsWith('Impôt sur le revenu prélevé à la source'),
+  )
+  if (!line) return null
+  const [cell] = cellsOf(line, RATE)
+  return cell ? `${cell.match[2]}.${cell.match[3]}` : null
 }
 
 /** Each word of a piece, with an estimated x (pieces may hold several). */

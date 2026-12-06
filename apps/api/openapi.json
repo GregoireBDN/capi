@@ -30525,6 +30525,75 @@
           "incomeTaxCents"
         ]
       },
+      "PayslipLineGroup": {
+        "type": "string",
+        "enum": [
+          "pay",
+          "health",
+          "mutual",
+          "retirement",
+          "family",
+          "unemployment",
+          "csg",
+          "other_contributions",
+          "relief",
+          "meal_vouchers",
+          "adjustments"
+        ]
+      },
+      "PayslipLineDto": {
+        "type": "object",
+        "properties": {
+          "group": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PayslipLineGroup"
+              }
+            ]
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "baseCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "« Base », in cents (a count × 100 for meal vouchers)."
+          },
+          "employeeRate": {
+            "type": "string",
+            "nullable": true,
+            "example": "6.9000",
+            "description": "The employee’s rate, percent (a unit price for meal vouchers)."
+          },
+          "employeeCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "« A payer » positive, « A déduire » negative."
+          },
+          "employerRate": {
+            "type": "string",
+            "nullable": true,
+            "example": "6.9000",
+            "description": "The employer’s rate."
+          },
+          "employerCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "« Charges patronales »; negative for a relief only."
+          }
+        },
+        "required": [
+          "group",
+          "label",
+          "baseCents",
+          "employeeRate",
+          "employeeCents",
+          "employerRate",
+          "employerCents"
+        ]
+      },
       "PayslipBankRowDto": {
         "type": "object",
         "properties": {
@@ -30590,6 +30659,26 @@
             "type": "string",
             "format": "date"
           },
+          "lines": {
+            "description": "The printed lines, in order; empty when typed by hand.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayslipLineDto"
+            }
+          },
+          "incomeTaxRate": {
+            "type": "string",
+            "nullable": true,
+            "example": "5.3000"
+          },
+          "employerChargesCents": {
+            "type": "integer",
+            "nullable": true
+          },
+          "employerCostCents": {
+            "type": "integer",
+            "nullable": true
+          },
           "transaction": {
             "nullable": true,
             "type": "object",
@@ -30620,6 +30709,10 @@
           "netPaidCents",
           "netTaxableCents",
           "paidOn",
+          "lines",
+          "incomeTaxRate",
+          "employerChargesCents",
+          "employerCostCents",
           "transaction",
           "proposedTransaction"
         ]
@@ -30677,6 +30770,29 @@
       "PayslipInputDto": {
         "type": "object",
         "properties": {
+          "lines": {
+            "description": "The printed lines, in order; replaces them all when given.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayslipLineDto"
+            }
+          },
+          "incomeTaxRate": {
+            "type": "string",
+            "nullable": true,
+            "example": "5.3000",
+            "description": "The withholding rate, percent."
+          },
+          "employerChargesCents": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
+          "employerCostCents": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
           "payMonth": {
             "type": "string",
             "example": "2026-11",
@@ -30738,9 +30854,10 @@
         "type": "string",
         "enum": [
           "net_does_not_add_up",
+          "lines_do_not_add_up",
           "same_month"
         ],
-        "description": "`net_does_not_add_up`: net before tax − tax ≠ net paid (deductions such as meal vouchers can explain it). `same_month`: another employer’s payslip for this month exists."
+        "description": "`net_does_not_add_up`: net before tax − tax ≠ net paid (deductions such as meal vouchers can explain it). `lines_do_not_add_up`: gross + the lines after it ≠ net before tax. `same_month`: another employer’s payslip for this month exists."
       },
       "PayslipPreviewDto": {
         "type": "object",
@@ -30753,7 +30870,7 @@
           },
           "warnings": {
             "type": "array",
-            "description": "`net_does_not_add_up`: net before tax − tax ≠ net paid (deductions such as meal vouchers can explain it). `same_month`: another employer’s payslip for this month exists.",
+            "description": "`net_does_not_add_up`: net before tax − tax ≠ net paid (deductions such as meal vouchers can explain it). `lines_do_not_add_up`: gross + the lines after it ≠ net before tax. `same_month`: another employer’s payslip for this month exists.",
             "items": {
               "$ref": "#/components/schemas/PayslipWarning"
             }
@@ -30817,6 +30934,29 @@
       "CreatePayslipDto": {
         "type": "object",
         "properties": {
+          "lines": {
+            "description": "The printed lines, in order; replaces them all when given.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayslipLineDto"
+            }
+          },
+          "incomeTaxRate": {
+            "type": "string",
+            "nullable": true,
+            "example": "5.3000",
+            "description": "The withholding rate, percent."
+          },
+          "employerChargesCents": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
+          "employerCostCents": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
           "payMonth": {
             "type": "string",
             "example": "2026-11",
@@ -30883,6 +31023,29 @@
       "UpdatePayslipDto": {
         "type": "object",
         "properties": {
+          "lines": {
+            "description": "The printed lines, in order; replaces them all when given.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayslipLineDto"
+            }
+          },
+          "incomeTaxRate": {
+            "type": "string",
+            "nullable": true,
+            "example": "5.3000",
+            "description": "The withholding rate, percent."
+          },
+          "employerChargesCents": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
+          "employerCostCents": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
           "payMonth": {
             "type": "string",
             "example": "2026-11"

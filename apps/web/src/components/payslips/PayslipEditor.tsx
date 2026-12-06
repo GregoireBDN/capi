@@ -10,14 +10,24 @@ import {
   Switch,
 } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { FileTextIcon, Link2Icon, TriangleAlertIcon } from 'lucide-react'
+import {
+  FileTextIcon,
+  Link2Icon,
+  TriangleAlertIcon,
+  WalletIcon,
+} from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type {
   PayslipDto,
   PayslipInputDto,
   PayslipPreviewDto,
+  SalaryDto,
 } from '#/api/types.gen'
+import {
+  afterBudgetsChanged,
+  saveBudget,
+} from '#/components/budget/queries'
 import { AmountField } from '#/components/amount/AmountField'
 import { centsToInput, parseEurosToCents } from '#/components/budget/amount'
 import { EnvelopeSheet } from '#/components/envelopes/EnvelopeSheet'
@@ -69,6 +79,8 @@ export function PayslipEditor({
   onOpenChange,
   payslip,
   initialMonth,
+  salary,
+  onDeleted,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -76,6 +88,9 @@ export function PayslipEditor({
   payslip?: PayslipDto
   /** The month a new payslip is for (a month's row). */
   initialMonth?: string
+  /** « Salaire prévu »: offered the new net paid when it differs (#842). */
+  salary?: SalaryDto
+  onDeleted?: () => void
 }) {
   const id = useId()
   const queryClient = useQueryClient()
@@ -87,6 +102,12 @@ export function PayslipEditor({
   const [preview, setPreview] = useState<PayslipPreviewDto | null>(null)
   const [link, setLink] = useState(true)
   const [confirmOpen, setConfirmOpen] = useState(false)
+  // What a PDF gives beyond the five figures (#842): kept for « Ajouter ».
+  const [details, setDetails] = useState<Pick<
+    PayslipInputDto,
+    'lines' | 'incomeTaxRate' | 'employerChargesCents' | 'employerCostCents'
+  > | null>(null)
+  const [followSalary, setFollowSalary] = useState(true)
   const pdfInput = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -94,6 +115,8 @@ export function PayslipEditor({
     setTried(false)
     setPreview(null)
     setLink(true)
+    setDetails(null)
+    setFollowSalary(true)
     if (payslip) {
       setPayMonth(payslip.payMonth)
       setEmployer(payslip.employer)
@@ -153,7 +176,15 @@ export function PayslipEditor({
     netPaidCents: cents.paid!,
     netTaxableCents: cents.taxable!,
     paidOn,
+    ...(payslip ? {} : (details ?? {})),
   })
+  // The planned salary follows the newest payslip, when the owner keeps it.
+  const offersSalary =
+    !payslip &&
+    !!salary?.categoryId &&
+    cents.paid !== null &&
+    cents.paid !== salary.currentCents &&
+    payMonth >= (salary.since ?? '')
 
   const check = useMutation({
     mutationFn: () => previewPayslip(input()),
@@ -161,16 +192,23 @@ export function PayslipEditor({
     onError: (e) => toast.error(payslipErrorMessage(e)),
   })
   const save = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       if (payslip) return updatePayslip(payslip.id, input())
       const proposed = preview?.proposedTransaction
-      return createPayslip({
+      const created = await createPayslip({
         ...input(),
         transactionId: link && proposed ? proposed.id : null,
       })
+      if (offersSalary && followSalary) {
+        await saveBudget(salary.categoryId!, payMonth, cents.paid!)
+      }
+      return created
     },
     onSuccess: async () => {
-      await afterPayslipsChanged(queryClient)
+      await Promise.all([
+        afterPayslipsChanged(queryClient),
+        afterBudgetsChanged(queryClient),
+      ])
       toast.success(payslip ? 'Fiche enregistrée' : 'Fiche ajoutée')
       onOpenChange(false)
     },
@@ -190,6 +228,12 @@ export function PayslipEditor({
         taxable: centsToInput(read.netTaxableCents),
       })
       setPaidOn(read.paidOn)
+      setDetails({
+        lines: read.lines ?? [],
+        incomeTaxRate: read.incomeTaxRate ?? null,
+        employerChargesCents: read.employerChargesCents ?? null,
+        employerCostCents: read.employerCostCents ?? null,
+      })
       setTried(true)
       setPreview(checked)
     },
@@ -209,6 +253,7 @@ export function PayslipEditor({
     onSuccess: async () => {
       setConfirmOpen(false)
       onOpenChange(false)
+      onDeleted?.()
       await afterPayslipsChanged(queryClient)
       toast.success('Fiche supprimée')
     },
@@ -234,16 +279,25 @@ export function PayslipEditor({
         onSubmit={() => save.mutate()}
       >
         <PreviewSummary
-          paid={cents.paid!}
-          gross={cents.gross!}
-          tax={cents.tax!}
-          beforeTax={cents.beforeTax!}
+          payslip={{
+            id: '',
+            transaction: null,
+            proposedTransaction: null,
+            lines: [],
+            incomeTaxRate: null,
+            employerChargesCents: null,
+            employerCostCents: null,
+            ...input(),
+          }}
         />
         {preview.existingId !== null && (
           <Notice>Ce mois a déjà sa fiche de cet employeur.</Notice>
         )}
         {preview.warnings.includes('net_does_not_add_up') && (
           <Notice>Net avant impôt − impôt ≠ net payé.</Notice>
+        )}
+        {preview.warnings.includes('lines_do_not_add_up') && (
+          <Notice>Les lignes ne retombent pas sur le net.</Notice>
         )}
         {proposed ? (
           <Label className="glass-well rounded-card flex min-h-11 items-center gap-3 p-3 font-normal">
@@ -264,6 +318,20 @@ export function PayslipEditor({
             Aucun virement de ce montant autour du{' '}
             {formatShortDay(paidOn)}.
           </p>
+        )}
+        {offersSalary && (
+          <Label className="glass-well rounded-card flex min-h-11 items-center gap-3 p-3 font-normal">
+            <span className="bg-chart-income/15 text-chart-income grid size-9 shrink-0 place-items-center rounded-full [&_svg]:size-4">
+              <WalletIcon />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-medium">Salaire prévu</span>
+              <span className="text-muted-foreground block text-sm tabular-nums">
+                {formatCents(salary.currentCents)} → {formatCents(cents.paid!)}
+              </span>
+            </span>
+            <Switch checked={followSalary} onCheckedChange={setFollowSalary} />
+          </Label>
         )}
         <Button
           type="button"
@@ -416,26 +484,21 @@ function Notice({ children }: { children: React.ReactNode }) {
   )
 }
 
-function PreviewSummary({
-  gross,
-  beforeTax,
-  tax,
-  paid,
-}: {
-  gross: number
-  beforeTax: number
-  tax: number
-  paid: number
-}) {
+function PreviewSummary({ payslip }: { payslip: PayslipDto }) {
   return (
     <div className="glass-card rounded-card space-y-2 p-3">
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-muted-foreground text-sm">Net payé</span>
         <span className="text-lg font-semibold whitespace-nowrap tabular-nums">
-          {formatCents(paid)}
+          {formatCents(payslip.netPaidCents)}
         </span>
       </div>
-      <PayBar gross={gross} beforeTax={beforeTax} tax={tax} paid={paid} />
+      <PayBar payslip={payslip} />
+      {payslip.lines.length > 0 && (
+        <p className="text-muted-foreground text-sm">
+          {payslip.lines.length} lignes lues
+        </p>
+      )}
     </div>
   )
 }

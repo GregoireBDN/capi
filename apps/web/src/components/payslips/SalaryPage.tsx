@@ -10,9 +10,10 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   CheckIcon,
+  ChevronRightIcon,
   Link2Icon,
-  MinusIcon,
   PencilIcon,
+  PlusIcon,
   ReceiptTextIcon,
   TriangleAlertIcon,
 } from 'lucide-react'
@@ -24,10 +25,11 @@ import type {
   SalaryMonthDto,
 } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell/PageHeader'
-import { formatCents, formatWholeEuros } from '#/lib/money'
+import { formatWholeEuros } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { PayBar } from './PayBar'
 import { PayslipEditor } from './PayslipEditor'
+import { PAY_COLOURS, PayslipSheet } from './PayslipSheet'
 import { SalaryEditor } from './SalaryEditor'
 import {
   afterPayslipsChanged,
@@ -48,27 +50,18 @@ function nameOf(month: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
-/** `2026-01` → « janv. 2026 ». */
-const sinceLabel = new Intl.DateTimeFormat('fr-FR', {
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'UTC',
-})
-function since(month: string): string {
-  const [year, number] = month.split('-').map(Number)
-  return sinceLabel.format(new Date(Date.UTC(year, number - 1, 1)))
-}
-
 type Editing =
   | { kind: 'salary'; cents?: number; month?: string }
   | { kind: 'payslip'; payslip?: PayslipDto; month?: string }
   | null
 
 /**
- * « Salaire » (#791): the salary set by hand in large (always one, 0 € when
- * none), then each month of the year, the salary, its payslip and the bank
- * row agreeing (green) or not (amber). The payslips (« B · Barres »): where
- * the gross went, as a bar. Information only: income is the bank rows.
+ * « Salaire » (#791, redone #842): the latest payslip's net paid in large,
+ * then each month of the year, its payslip as a bar of where the gross went
+ * and its bank row (linked, or « Relier »). A month opens on its payslip
+ * from the gross down to the net (« A · Cascade »). Information only:
+ * income is the bank rows. The salary set by hand (the budget's planned
+ * income) stays behind « Salaire prévu », never compared month by month.
  */
 export function SalaryPage({
   year,
@@ -80,12 +73,14 @@ export function SalaryPage({
   const query = useQuery(payslipsQuery(year))
   const data = query.data
   const [editing, setEditing] = useState<Editing>(null)
+  const [openId, setOpenId] = useState<string | null>(null)
+  const opened = data?.payslips.find((p) => p.id === openId) ?? null
 
   return (
     <div className="@container space-y-6">
       <PageHeader
         title="Salaire"
-        description="Mon salaire, les fiches de paie, le virement."
+        description="Mes fiches de paie, du brut au virement."
         actions={[
           {
             label: 'Ajouter une fiche de paie',
@@ -96,7 +91,7 @@ export function SalaryPage({
           ...(data?.salary.categoryId
             ? [
                 {
-                  label: 'Modifier mon salaire',
+                  label: 'Salaire prévu',
                   icon: <PencilIcon />,
                   onSelect: () => setEditing({ kind: 'salary' }),
                 },
@@ -115,9 +110,10 @@ export function SalaryPage({
         </div>
       ) : (
         <div className="space-y-4">
-          <SalaryFigure
+          <Hero
             data={data}
-            onEdit={() => setEditing({ kind: 'salary' })}
+            onOpen={(id) => setOpenId(id)}
+            onEditSalary={() => setEditing({ kind: 'salary' })}
           />
           {data.years.length > 1 && (
             <SegmentedControl
@@ -133,16 +129,12 @@ export function SalaryPage({
               ))}
             </SegmentedControl>
           )}
-          <YearTotals data={data} />
           <Months
             data={data}
-            onOpen={(month, payslip) =>
-              setEditing({ kind: 'payslip', payslip, month })
-            }
-            onUseAmount={(cents, month) =>
-              setEditing({ kind: 'salary', cents, month })
-            }
+            onOpen={(payslip) => setOpenId(payslip.id)}
+            onAdd={(month) => setEditing({ kind: 'payslip', month })}
           />
+          <YearTotals data={data} />
         </div>
       )}
       {data?.salary.categoryId && (
@@ -155,58 +147,84 @@ export function SalaryPage({
           initialMonth={editing?.kind === 'salary' ? editing.month : undefined}
         />
       )}
+      <PayslipSheet
+        payslip={editing ? null : opened}
+        onClose={() => setOpenId(null)}
+        onEdit={(payslip) => setEditing({ kind: 'payslip', payslip })}
+      />
       <PayslipEditor
         open={editing?.kind === 'payslip'}
         onOpenChange={(open) => !open && setEditing(null)}
         payslip={editing?.kind === 'payslip' ? editing.payslip : undefined}
         initialMonth={editing?.kind === 'payslip' ? editing.month : undefined}
+        salary={data?.salary}
+        onDeleted={() => setOpenId(null)}
       />
     </div>
   )
 }
 
-function SalaryFigure({
+/**
+ * The latest payslip's net paid, its month, gross and bank day; before any
+ * payslip, the salary set by hand (« Salaire prévu »).
+ */
+function Hero({
   data,
-  onEdit,
+  onOpen,
+  onEditSalary,
 }: {
   data: PayslipYearDto
-  onEdit: () => void
+  onOpen: (id: string) => void
+  onEditSalary: () => void
 }) {
-  const { salary } = data
-  const amount = formatWholeEuros(salary.currentCents)
-  const sinceText = salary.since ? `depuis ${since(salary.since)}` : 'à définir'
-  const edit = salary.categoryId ? (
-    <Button
-      iconOnly
-      variant="secondary"
-      outline
-      className="touch-hitbox size-11 shrink-0 rounded-full"
-      aria-label="Modifier mon salaire"
-      onClick={onEdit}
-    >
-      <PencilIcon />
-    </Button>
-  ) : null
-  return (
-    <section className="bg-chart-income/12 rounded-card relative space-y-1 p-5 text-center">
-      <div className="absolute top-3 right-3">{edit}</div>
-      <p className="text-muted-foreground px-8 text-sm whitespace-nowrap">
-        Mon salaire
-      </p>
-      <p
-        className={cn(
-          'text-4xl font-semibold whitespace-nowrap tabular-nums',
-          salary.currentCents > 0
-            ? 'text-chart-delta-good'
-            : 'text-muted-foreground',
+  const latest = data.payslips.at(0)
+  if (!latest) {
+    const { salary } = data
+    return (
+      <section className="bg-chart-income/12 rounded-card relative space-y-1 p-5 text-center">
+        <p className="text-muted-foreground text-sm">Salaire prévu</p>
+        <p
+          className={cn(
+            'text-4xl font-semibold whitespace-nowrap tabular-nums',
+            salary.currentCents > 0
+              ? 'text-chart-delta-good'
+              : 'text-muted-foreground',
+          )}
+        >
+          {formatWholeEuros(salary.currentCents)}
+        </p>
+        {salary.categoryId && (
+          <Button size="sm" variant="secondary" outline onClick={onEditSalary}>
+            <PencilIcon /> Modifier
+          </Button>
         )}
-      >
-        {amount}
-      </p>
-      <p className="text-muted-foreground text-sm">
-        par mois · <span className="whitespace-nowrap">{sinceText}</span>
-      </p>
-    </section>
+      </section>
+    )
+  }
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(latest.id)}
+      className="bg-chart-income/12 rounded-card block w-full space-y-1 p-5 text-center outline-none"
+      aria-label={`${nameOf(latest.payMonth)} : net payé ${formatWholeEuros(latest.netPaidCents)}, ouvrir la fiche`}
+    >
+      <span className="text-muted-foreground block text-sm">
+        {nameOf(latest.payMonth)} · net payé
+      </span>
+      <span className="text-chart-delta-good block text-4xl font-semibold whitespace-nowrap tabular-nums">
+        {formatWholeEuros(latest.netPaidCents)}
+      </span>
+      <span className="text-muted-foreground block text-sm whitespace-nowrap">
+        brut {formatWholeEuros(latest.grossCents)}
+        {latest.transaction && (
+          <>
+            {' · '}
+            <Link2Icon aria-hidden className="inline size-3.5 align-[-0.1em]" />{' '}
+            {formatShortDay(latest.transaction.bookingDate)}
+          </>
+        )}
+      </span>
+    </button>
   )
 }
 
@@ -241,11 +259,11 @@ function Figure({ label, value }: { label: string; value: string }) {
 function Months({
   data,
   onOpen,
-  onUseAmount,
+  onAdd,
 }: {
   data: PayslipYearDto
-  onOpen: (month: string, payslip?: PayslipDto) => void
-  onUseAmount: (cents: number, month: string) => void
+  onOpen: (payslip: PayslipDto) => void
+  onAdd: (month: string) => void
 }) {
   const byId = new Map(data.payslips.map((p) => [p.id, p]))
   const max = Math.max(1, ...data.payslips.map((p) => p.grossCents))
@@ -253,145 +271,153 @@ function Months({
   return (
     <section className="space-y-2" aria-label="Mois par mois">
       {data.payslips.length > 0 && (
-        <p className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 px-1 text-xs">
-          <Legend className="bg-chart-income">Net payé</Legend>
-          <Legend className="bg-warning">Impôt</Legend>
-          <Legend className="bg-muted-foreground/35">Cotisations</Legend>
+        <p className="flex flex-wrap gap-x-4 gap-y-1 px-1 text-xs">
+          <Legend colour={PAY_COLOURS.paid}>Net</Legend>
+          <Legend colour={PAY_COLOURS.contributions}>Cotisations</Legend>
+          <Legend colour={PAY_COLOURS.resto}>Resto</Legend>
+          <Legend colour={PAY_COLOURS.tax}>Impôt</Legend>
         </p>
       )}
       <ol className="space-y-2">
-        {data.months.map((month) => (
-          <MonthRow
-            key={month.month}
-            month={month}
-            payslip={month.payslipId ? byId.get(month.payslipId) : undefined}
-            max={max}
-            onOpen={() =>
-              onOpen(
-                month.month,
-                month.payslipId ? byId.get(month.payslipId) : undefined,
-              )
-            }
-            onUseAmount={onUseAmount}
-          />
-        ))}
+        {data.months.map((month) => {
+          const payslip = month.payslipId ? byId.get(month.payslipId) : undefined
+          return payslip ? (
+            <MonthRow
+              key={month.month}
+              month={month}
+              payslip={payslip}
+              max={max}
+              onOpen={() => onOpen(payslip)}
+            />
+          ) : (
+            <EmptyMonth
+              key={month.month}
+              month={month}
+              onAdd={() => onAdd(month.month)}
+            />
+          )
+        })}
       </ol>
     </section>
   )
 }
 
 function Legend({
-  className,
+  colour,
   children,
 }: {
-  className: string
+  colour: string
   children: React.ReactNode
 }) {
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-      <span aria-hidden className={cn('size-2.5 rounded-[3px]', className)} />
+    <span className="text-muted-foreground inline-flex items-center gap-1.5 whitespace-nowrap">
+      <span
+        aria-hidden
+        className="size-2.5 rounded-[3px]"
+        style={{ background: colour }}
+      />
       {children}
     </span>
   )
 }
-
-const STATUS = {
-  match: {
-    icon: <CheckIcon />,
-    className: 'bg-chart-income text-white',
-    label: 'concorde',
-  },
-  gap: {
-    icon: <TriangleAlertIcon />,
-    className: 'bg-warning text-warning-foreground',
-    label: 'écart',
-  },
-  none: {
-    icon: <MinusIcon />,
-    className: 'bg-muted text-muted-foreground',
-    label: 'rien encore',
-  },
-} as const
 
 function MonthRow({
   month,
   payslip,
   max,
   onOpen,
-  onUseAmount,
 }: {
   month: SalaryMonthDto
-  payslip?: PayslipDto
+  payslip: PayslipDto
   max: number
   onOpen: () => void
-  onUseAmount: (cents: number, month: string) => void
 }) {
-  const status = STATUS[month.status]
-  const shown =
-    payslip?.netPaidCents ?? (month.receivedCents || month.salaryCents)
-  const gapFromPayslip = payslip && payslip.netPaidCents !== month.salaryCents
+  const gap = month.status === 'gap'
+  const disc = payslip.transaction
+    ? { icon: <CheckIcon />, className: 'bg-chart-income text-white', label: 'reçu' }
+    : gap
+      ? {
+          icon: <TriangleAlertIcon />,
+          className: 'bg-warning text-warning-foreground',
+          label: 'écart avec la banque',
+        }
+      : {
+          icon: <ReceiptTextIcon />,
+          className: 'bg-muted text-muted-foreground',
+          label: 'pas encore relié',
+        }
   return (
     <li
-      className="glass-card rounded-card space-y-2 p-3"
+      className="glass-card rounded-card space-y-2.5 p-3"
       data-status={month.status}
     >
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={onOpen}
-          className="touch-hitbox flex min-w-0 flex-1 items-center gap-3 text-left outline-none"
-          aria-label={`${nameOf(month.month)} : ${status.label}${payslip ? '' : ', ajouter sa fiche de paie'}`}
+      <button
+        type="button"
+        onClick={onOpen}
+        className="touch-hitbox flex w-full min-w-0 items-center gap-3 text-left outline-none"
+        aria-label={`${nameOf(month.month)} : ${formatWholeEuros(payslip.netPaidCents)}, ${disc.label}, ouvrir la fiche`}
+      >
+        <span
+          aria-hidden
+          className={cn(
+            'grid size-8 shrink-0 place-items-center rounded-full [&_svg]:size-4',
+            disc.className,
+          )}
         >
-          <span
-            aria-hidden
-            className={cn(
-              'grid size-8 shrink-0 place-items-center rounded-full [&_svg]:size-4',
-              status.className,
-            )}
-          >
-            {status.icon}
-          </span>
-          <span className="cap-trim-truncate min-w-0 flex-1 font-medium">
-            {nameOf(month.month)}
-          </span>
-          <span
-            className={cn(
-              'font-semibold whitespace-nowrap tabular-nums',
-              !payslip && month.receivedCents === 0 && 'text-muted-foreground',
-            )}
-          >
-            {formatWholeEuros(shown)}
-          </span>
-        </button>
+          {disc.icon}
+        </span>
+        <span className="cap-trim-truncate min-w-0 flex-1 font-medium">
+          {nameOf(month.month)}
+        </span>
+        <span className="font-semibold whitespace-nowrap tabular-nums">
+          {formatWholeEuros(payslip.netPaidCents)}
+        </span>
+        <ChevronRightIcon
+          aria-hidden
+          className="text-muted-foreground size-4 shrink-0"
+        />
+      </button>
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <PayBar payslip={payslip} max={max} />
+        </div>
+        <LinkSlot payslip={payslip} />
       </div>
-      {payslip && (
-        <div className="flex items-center gap-3">
-          <div className="min-w-0 flex-1">
-            <PayBar
-              gross={payslip.grossCents}
-              tax={payslip.incomeTaxCents}
-              paid={payslip.netPaidCents}
-              max={max}
-            />
-          </div>
-          <LinkSlot payslip={payslip} />
-        </div>
-      )}
-      {gapFromPayslip && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-muted-foreground text-sm">
-            Salaire {formatCents(month.salaryCents)}
+    </li>
+  )
+}
+
+/** A month without its payslip: what came in, and + to add it. */
+function EmptyMonth({
+  month,
+  onAdd,
+}: {
+  month: SalaryMonthDto
+  onAdd: () => void
+}) {
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={onAdd}
+        className="rounded-card text-muted-foreground border-muted-foreground/30 flex min-h-14 w-full items-center gap-3 border-2 border-dashed p-3 text-left outline-none"
+        aria-label={`${nameOf(month.month)} : ajouter sa fiche de paie`}
+      >
+        <span
+          aria-hidden
+          className="bg-muted grid size-8 shrink-0 place-items-center rounded-full [&_svg]:size-4"
+        >
+          <PlusIcon />
+        </span>
+        <span className="cap-trim-truncate min-w-0 flex-1 font-medium">
+          {nameOf(month.month)}
+        </span>
+        {month.receivedCents !== 0 && (
+          <span className="whitespace-nowrap tabular-nums">
+            {formatWholeEuros(month.receivedCents)}
           </span>
-          <Button
-            size="sm"
-            variant="secondary"
-            outline
-            onClick={() => onUseAmount(payslip.netPaidCents, month.month)}
-          >
-            Passer à {formatWholeEuros(payslip.netPaidCents)}
-          </Button>
-        </div>
-      )}
+        )}
+      </button>
     </li>
   )
 }
