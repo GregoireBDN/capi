@@ -31,9 +31,11 @@ import {
  * A user is « moved » (`user_keys.text_encrypted_at`) once a request
  * holding their key has re-encrypted every row (`text-sweep.ts`); from then
  * on the database refuses anything but `ut:v1:` in those columns
- * (`refuse_clear_user_text`). Search (B3), access tokens (B4), jobs (B5)
- * and shared objects (B6) follow in their own issues: until then the switch
- * {@link userTextEncryptionOn} is off in production.
+ * (`refuse_clear_user_text`), and their import dedupe hashes are keyed
+ * ({@link currentDedupeKey}, #747); search runs in the API (B3, #747).
+ * Access tokens (B4), jobs (B5) and shared objects (B6) follow in their own
+ * issues: until then the switch {@link userTextEncryptionOn} is off in
+ * production.
  *
  * Never log a value, a key or an input: errors here say what failed only.
  */
@@ -87,6 +89,31 @@ export function textKeyOf(dataKey: Buffer): Buffer {
   )
 }
 
+/**
+ * The key of the import dedupe hashes (#747), derived from the column key:
+ * an identical row still gives the same hash, but nobody without the data
+ * key can compute one to test a guess of a label.
+ */
+export function dedupeKeyOf(textKey: Buffer): Buffer {
+  return Buffer.from(
+    hkdfSync('sha256', textKey, Buffer.alloc(0), 'capi dedupe v2', 32),
+  )
+}
+
+/**
+ * The key the request's new dedupe hashes use: once the user is moved
+ * (their rows' hashes were made again under it by the sweep), the key; a
+ * request of a moved user without it cannot import (423). Before the move,
+ * null: the hashes stay `dedupe:v1` so they still match the stored ones.
+ */
+export function currentDedupeKey(
+  keys: TextKeys | undefined = currentTextKeys(),
+): Buffer | null {
+  if (!keys?.encrypted) return null
+  if (!keys.textKey) throw new TextLockedError()
+  return dedupeKeyOf(keys.textKey)
+}
+
 /* The switch ---------------------------------------------------------------- */
 
 let forced: boolean | undefined
@@ -95,8 +122,8 @@ let forced: boolean | undefined
  * Whether requests move their user's text to their key. `USER_TEXT_ENCRYPTION`
  * « true » or « false » decides; unset, it is on everywhere but production
  * (staging and previews, `DEMO_STAGING_DATABASE`, are on) and the specs,
- * which turn it on themselves. Production waits for search, tokens and jobs
- * (#747–#749), which would otherwise lose the labels.
+ * which turn it on themselves. Production waits for tokens and jobs
+ * (#748, #749), which would otherwise lose the labels.
  */
 export function userTextEncryptionOn(
   environment: NodeJS.ProcessEnv = process.env,
