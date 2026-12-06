@@ -18,7 +18,7 @@ import type {
   PreviewCategorizationRuleDto,
   UpdateCategorizationRuleDto,
 } from '../api/types.js'
-import { frenchDate, signedEuros } from '../format.js'
+import { frenchDate, signedEuros, thirdParty } from '../format.js'
 import { KIND_LABELS } from './labels.js'
 import {
   listAccounts,
@@ -83,7 +83,7 @@ export function ruleSentence(
   ].filter((part) => part !== null)
   const gives = [
     names.category(rule.categoryId),
-    rule.merchant ? `marchand « ${rule.merchant} »` : null,
+    rule.merchant ? `marchand ${thirdParty(rule.merchant)}` : null,
     rule.counterpartAccountId
       ? `virement lié à ${names.account(rule.counterpartAccountId)}`
       : null,
@@ -314,7 +314,7 @@ export const updateRuleTool = defineTool({
         .slice(0, SHOWN_CHANGES)
         .map(
           (t) =>
-            `- ${frenchDate(t.bookingDate)} · ${signedEuros(t.amountCents)} · ${t.rawLabel} : ${names.category(t.categoryId)} → ${names.category(t.nextCategoryId)}`,
+            `- ${frenchDate(t.bookingDate)} · ${signedEuros(t.amountCents)} · ${thirdParty(t.rawLabel)} : ${names.category(t.categoryId)} → ${names.category(t.nextCategoryId)}`,
         )
       const kind = categories.find((c) => c.id === edited.categoryId)?.kind
       return [

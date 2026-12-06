@@ -84,10 +84,10 @@ describe('review_subscriptions (#527)', () => {
     expect(isError).toBe(false)
     expect(text).toContain('APERÇU')
     expect(text).toContain(
-      '- SALLE FICTIVE : 29,99 € · 29,99 € / mois · Compte courant · détecté → confirmé · nom « Salle de sport »',
+      '- « SALLE FICTIVE » : 29,99 € · 29,99 € / mois · Compte courant · détecté → confirmé · nom « Salle de sport »',
     )
     expect(text).toContain(
-      '- Assurance fictive : 240,00 € · 20,00 € / mois · Compte courant · détecté → confirmé · charge fixe · devient un prépayé de 12 mois',
+      '- « Assurance fictive » : 240,00 € · 20,00 € / mois · Compte courant · détecté → confirmé · charge fixe · devient un prépayé de 12 mois',
     )
     expect(text).toContain(
       'Prélèvements récurrents confirmés : 13,99 € → 63,98 € / mois.',

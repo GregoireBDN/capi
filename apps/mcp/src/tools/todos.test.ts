@@ -37,9 +37,9 @@ describe('todo_list', () => {
       '2. Clôturer octobre 2026 (1 compte à mettre à jour avant). Outils : month_close_status puis close_months · app : Bilan du mois.',
       '3. 7 opérations à revoir. Outil : review_queue · app : Mouvements, « À revoir ».',
       expect.stringMatching(
-        /^4\. 2 remboursements à lier \(dont Camille, 24,00\s€\)\. Outils : review_queue puis link_repayment/,
+        /^4\. 2 remboursements à lier \(dont « Camille », 24,00\s€\)\. Outils : review_queue puis link_repayment/,
       ),
-      '5. Antivirus test se renouvelle le 02/12/2026 : renouveler ou résilier. Outil : subscriptions · app : Abonnements.',
+      '5. « Antivirus test » se renouvelle le 02/12/2026 : renouveler ou résilier. Outil : subscriptions · app : Abonnements.',
       '6. 1 abonnement détecté à confirmer ou écarter. Outil : review_subscriptions · app : Abonnements.',
       '7. 3 placements à mettre à jour (valeur ancienne). Outils : list_investment_accounts puis add_investment_snapshots · app : Comptes.',
     ])

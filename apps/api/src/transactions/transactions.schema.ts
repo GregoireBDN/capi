@@ -190,6 +190,11 @@ export const transactionsTable = pgTable(
       'transactions_manual_iff_manual_hash',
       sql`${t.manual} = (${t.dedupeHash} like 'manual:%')`,
     ),
+    // A keyed dedupe hash (#747): `k:` and 62 hex characters, nothing else.
+    check(
+      'transactions_keyed_hash_form',
+      sql`${t.dedupeHash} not like 'k:%' or ${t.dedupeHash} ~ '^k:[0-9a-f]{62}$'`,
+    ),
     check(
       'transactions_counterpart_only_on_transfers',
       sql`${t.counterpartAccountId} is null or ${t.kind} = 'transfer'`,
