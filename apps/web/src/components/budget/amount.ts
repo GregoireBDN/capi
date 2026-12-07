@@ -1,3 +1,4 @@
+import { maskAmount } from '@capi/ui/lib/discreet'
 /**
  * Euro amounts typed by the user, read straight into integer cents: the text
  * is split on the decimal separator and never goes through `parseFloat`.
@@ -57,8 +58,10 @@ const exactEuros = new Intl.NumberFormat('fr-FR', {
  * `44,59 €` otherwise (rounding would hide a 0,10 € overrun).
  */
 export function formatBudgetAmount(cents: number): string {
-  return formatUnsignedZero(
-    cents % 100 === 0 ? wholeEuros : exactEuros,
-    cents / 100,
+  return maskAmount(
+    formatUnsignedZero(
+      cents % 100 === 0 ? wholeEuros : exactEuros,
+      cents / 100,
+    ),
   )
 }
