@@ -16,6 +16,7 @@ import {
   transaction,
 } from '../test/fixtures.js'
 import { connect, jsonError } from '../test/mock-api.js'
+import { expectPreviewGate } from '../test/preview-gate.js'
 
 const refunds: CategoryDto = {
   ...salary,
@@ -185,6 +186,15 @@ describe('split_transaction', () => {
     expect(writes()).toHaveLength(0)
     const read = calls.find((c) => c.url.pathname === '/api/budgets')
     expect(read?.url.searchParams.get('month')).toBe('2026-10')
+  })
+
+  it('splits only with the id of its preview (#834)', async () => {
+    await expectPreviewGate(
+      await connect(routes(payback)),
+      'split_transaction',
+      { id: ID, parts: PARTS },
+      { id: ID, parts: [...PARTS].reverse() },
+    )
   })
 
   it('saves the split with confirm, with signed parts in cents', async () => {

@@ -14,6 +14,7 @@ import type {
 } from '../api/types.js'
 import { restaurants, salary, transaction } from '../test/fixtures.js'
 import { connect } from '../test/mock-api.js'
+import { expectPreviewGate } from '../test/preview-gate.js'
 import { itemLine } from './owed.js'
 import { divideHalfEven, shareOf } from './owed-writes.js'
 
@@ -422,6 +423,20 @@ describe('share_expense', () => {
     expect(text).toContain('Ma part : 31,66 € sur 95,00 €')
     expect(text).toContain('Restaurants 95,00 € → 31,66 €')
     expect(writes()).toHaveLength(0)
+  })
+
+  it('shares only with the id of its preview (#834)', async () => {
+    const args = {
+      id: DINNER,
+      contacts: ['Alex', 'Sam'],
+      share: 'parts égales',
+    }
+    await expectPreviewGate(
+      await connect(routes(dinner, [contact(ALEX, 'Alex')])),
+      'share_expense',
+      args,
+      { ...args, contacts: ['Alex'] },
+    )
   })
 
   it('saves with confirm, then a re-run changes nothing', async () => {

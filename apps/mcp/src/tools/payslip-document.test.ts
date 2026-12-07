@@ -13,6 +13,7 @@ import type {
 } from '../api/types.js'
 import { checking, livret } from '../test/fixtures.js'
 import { connect, jsonError } from '../test/mock-api.js'
+import { expectPreviewGate } from '../test/preview-gate.js'
 
 const PAYSLIP_ID = '00000000-0000-4000-8000-0000000000a1'
 const ROW_ID = '00000000-0000-4000-8000-0000000000b1'
@@ -183,6 +184,14 @@ describe('file_document', () => {
     expect(text).toContain('APERÇU')
     expect(text).toContain('novembre 2026')
     expect(text).toMatch(/ni Capi ni Claude/)
+  })
+
+  it('files it only with the id of its preview (#834)', async () => {
+    const args = { ...base, contentBase64: PDF.toString('base64') }
+    await expectPreviewGate(await connect(routes()), 'file_document', args, {
+      ...args,
+      title: 'Autre fiche',
+    })
   })
 
   it('files it once with confirm, as multipart, with its month', async () => {

@@ -44,7 +44,7 @@ export const setBudgetTargetsTool = defineTool({
   name: 'set_budget_targets',
   title: 'Fixer des cibles de budget',
   description:
-    'Set the monthly budget of categories from `month` on (later months with their own amount keep it): spending target (expense) or planned income (income); no transfer category. Prepare with budget_status, budget_suggestions, budget_history. savingsTarget sets the savings target.',
+    'Set the monthly budget of categories from `month` on (later months with their own amount keep it): spending target (expense) or planned income (income); no transfer category. Prepare with budget_status, budget_suggestions, budget_history.',
   write: { idempotent: true },
   inputSchema: {
     month: z

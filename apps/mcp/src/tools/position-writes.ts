@@ -107,7 +107,7 @@ export const syncSecurityPositionsTool = defineTool({
   name: 'sync_security_positions',
   title: 'Synchroniser les lignes d’un PEA ou d’un compte-titres',
   description:
-    "Record every line of a PEA or compte-titres from a broker's statement (« relevé de portefeuille ») on its day: ISIN, quantity, PRU, price, and the cash. The statement is the whole account: a line left out was sold. Copy the digits; never compute or round. Method: Capi skill, « placements ».",
+    "Record every line of a PEA or compte-titres from a broker's statement on its day: ISIN, quantity, PRU, price, and the cash. The statement is the whole account: a line left out was sold. Copy the digits; never compute or round. Method: Capi skill, « placements ».",
   write: { idempotent: true },
   inputSchema: {
     account: z

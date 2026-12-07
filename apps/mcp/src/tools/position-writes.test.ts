@@ -6,6 +6,7 @@ import type {
 } from '../api/types.js'
 import { checking, pea } from '../test/fixtures.js'
 import { connect } from '../test/mock-api.js'
+import { expectPreviewGate } from '../test/preview-gate.js'
 import { parseEurPrice } from './position-writes.js'
 
 // Synthetic securities (`ZZ…` ISINs) and amounts only.
@@ -131,6 +132,15 @@ describe('sync_security_positions', () => {
       ],
       cashCents: 48_224,
     })
+  })
+
+  it('writes the statement only with the id of its preview (#834)', async () => {
+    await expectPreviewGate(
+      await connect(routes()),
+      'sync_security_positions',
+      args,
+      { ...args, cash: '500' },
+    )
   })
 
   it('writes the statement with confirm: true', async () => {

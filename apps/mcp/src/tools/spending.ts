@@ -65,14 +65,12 @@ const monthInput = z
   .regex(MONTH_PATTERN)
   .optional()
   .describe(
-    'Calendar month YYYY-MM. Default: the current month when it has data, else the month the data stops in.',
+    'Month YYYY-MM. Default: the current month if it has data, else the last month with data.',
   )
 const includeOneOffsInput = z
   .boolean()
   .optional()
-  .describe(
-    'Count one-off (exceptional) expenses. Default false: left out of every figure.',
-  )
+  .describe('Count one-off expenses. Default false: left out of every figure.')
 const accountInput = z
   .string()
   .max(100)
