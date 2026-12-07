@@ -97,11 +97,20 @@ function Detail({
 
   return (
     <div className="flex flex-col gap-5 px-4 pt-6 pb-5">
-      <div className="flex min-h-11 items-center gap-3 pr-12">
-        <SettingsIcon icon={copy.icon} tone={family.tone} />
-        <SheetTitle className="font-heading min-w-0 flex-1 text-base leading-tight font-semibold text-pretty">
+      {/* One line for the name (the owner, 2026-12-07): the icon and the
+          switch have their own row, the name takes the whole width under
+          the ✕, and a long one shrinks to fit instead of wrapping. */}
+      <div className="@container mt-4 flex min-h-11 items-center">
+        <SheetTitle className="font-heading min-w-0 flex-1 truncate text-[min(1rem,7.4cqi)] leading-tight font-semibold">
           {copy.title}
         </SheetTitle>
+      </div>
+
+      <label className="glass-card rounded-card flex min-h-11 items-center gap-3 py-2 pr-3 pl-2">
+        <SettingsIcon icon={copy.icon} tone={family.tone} />
+        <span className="min-w-0 flex-1 text-sm">
+          {setting.locked ? 'Toujours activée' : 'Activée'}
+        </span>
         {setting.locked ? (
           <LockIcon
             aria-label="Toujours activée"
@@ -114,7 +123,7 @@ function Detail({
             onCheckedChange={(enabled) => onChange({ enabled })}
           />
         )}
-      </div>
+      </label>
 
       <div>
         <Label>Où</Label>
