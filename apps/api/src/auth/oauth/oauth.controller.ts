@@ -82,6 +82,9 @@ async function rfcReply(
     await reply.status(status).send(body ?? {})
   } catch (error) {
     if (!(error instanceof OAuthError)) throw error
+    if (error.retryAfterSeconds !== undefined) {
+      void reply.header('Retry-After', String(error.retryAfterSeconds))
+    }
     await reply
       .status(error.status)
       .send({ error: error.error, error_description: error.description })

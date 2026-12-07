@@ -47,12 +47,14 @@ import {
   OAUTH_ERRORS,
   OAUTH_GRANT_MAX_LIFETIME_MS,
   OAUTH_LAST_USED_RESOLUTION_MS,
+  OAUTH_PENDING_CLIENT_GRACE_MS,
   OAUTH_PRUNE_INTERVAL_MS,
   OAUTH_RANDOM_BYTES,
   OAUTH_REFRESH_REUSE_GRACE_MS,
   OAUTH_REFRESH_TOKEN_PATTERN,
   OAUTH_REFRESH_TOKEN_PREFIX,
   OAUTH_REFRESH_TOKEN_TTL_MS,
+  OAUTH_REGISTRATIONS_PER_MINUTE,
   OAUTH_STATE_MAX_LENGTH,
   PKCE_CHALLENGE_PATTERN,
   PKCE_VERIFIER_PATTERN,
@@ -79,6 +81,8 @@ export class OAuthError extends Error {
     readonly error: string,
     readonly description: string,
     readonly status = 400,
+    /** Sent as `Retry-After` (a 429). */
+    readonly retryAfterSeconds?: number,
   ) {
     super(description)
     this.name = 'OAuthError'
@@ -201,6 +205,8 @@ interface ValidatedAuthorization {
 export class OAuthService {
   private readonly logger = new Logger(OAuthService.name)
   private lastPruneAt = 0
+  /** This minute's registrations, for the whole instance (#836). */
+  private registrations = { minute: 0, count: 0 }
 
   // Explicit @Inject: under tsx (the OpenAPI generator) the reflected type of
   // the first parameter came out undefined.
@@ -288,7 +294,8 @@ export class OAuthService {
       )
     }
 
-    await this.makeRoomForClient()
+    this.countRegistration(now)
+    await this.makeRoomForClient(now)
     const redirectUris = [...new Set(input.redirect_uris)]
     const [client] = await this.db
       .insert(oauthClientsTable)
@@ -311,32 +318,89 @@ export class OAuthService {
   }
 
   /**
-   * Keeps at most `MAX_OAUTH_CLIENTS` - 1 clients before an insert by deleting
-   * the oldest ones that never got a grant. A connected client is never
-   * evicted: when all of them are, registration is refused.
+   * At most `OAUTH_REGISTRATIONS_PER_MINUTE` registrations a minute for the
+   * whole instance (one API process), whatever the address: beyond, 429. The
+   * refusal is logged with a count only, and counted by #570's monitoring as
+   * a 429 (`rate_limited`).
    */
-  private async makeRoomForClient(): Promise<void> {
+  private countRegistration(now: Date): void {
+    const minute = Math.floor(now.getTime() / 60_000)
+    if (this.registrations.minute !== minute) {
+      this.registrations = { minute, count: 0 }
+    }
+    this.registrations.count += 1
+    if (this.registrations.count <= OAUTH_REGISTRATIONS_PER_MINUTE) return
+    if (this.registrations.count === OAUTH_REGISTRATIONS_PER_MINUTE + 1) {
+      this.logger.warn(
+        `OAuth registrations over the instance limit: ${OAUTH_REGISTRATIONS_PER_MINUTE} this minute`,
+      )
+    }
+    throw new OAuthError(
+      'temporarily_unavailable',
+      'Too many registrations, try again later',
+      429,
+      60 - Math.floor((now.getTime() % 60_000) / 1000),
+    )
+  }
+
+  /**
+   * Keeps at most `MAX_OAUTH_CLIENTS` - 1 clients before an insert (#836) by
+   * deleting the oldest ones that can go:
+   * - older than `OAUTH_PENDING_CLIENT_GRACE_MS`, so a consent may no longer
+   *   be under way;
+   * - without a live grant (one neither revoked nor expired);
+   * - without an audit row still kept, so a user's « Connexions » journal
+   *   never loses a line before its 90 days.
+   * With too few to evict, registration is refused with a 429, never by
+   * evicting a younger one.
+   */
+  private async makeRoomForClient(now: Date): Promise<void> {
     const [{ total }] = await this.db
       .select({ total: count() })
       .from(oauthClientsTable)
     if (total < MAX_OAUTH_CLIENTS) return
+    const needed = total - MAX_OAUTH_CLIENTS + 1
     const unused = await this.db
       .select({ id: oauthClientsTable.id })
       .from(oauthClientsTable)
       .where(
-        notExists(
-          this.db
-            .select({ id: oauthGrantsTable.id })
-            .from(oauthGrantsTable)
-            .where(eq(oauthGrantsTable.clientId, oauthClientsTable.id)),
+        and(
+          lt(
+            oauthClientsTable.createdAt,
+            new Date(now.getTime() - OAUTH_PENDING_CLIENT_GRACE_MS),
+          ),
+          notExists(
+            this.db
+              .select({ id: oauthGrantsTable.id })
+              .from(oauthGrantsTable)
+              .where(
+                and(
+                  eq(oauthGrantsTable.clientId, oauthClientsTable.id),
+                  isNull(oauthGrantsTable.revokedAt),
+                  gt(oauthGrantsTable.expiresAt, now),
+                ),
+              ),
+          ),
+          notExists(
+            this.db
+              .select({ id: oauthAuditTable.id })
+              .from(oauthAuditTable)
+              .innerJoin(
+                oauthGrantsTable,
+                eq(oauthGrantsTable.id, oauthAuditTable.grantId),
+              )
+              .where(eq(oauthGrantsTable.clientId, oauthClientsTable.id)),
+          ),
         ),
       )
       .orderBy(asc(oauthClientsTable.createdAt))
-      .limit(total - MAX_OAUTH_CLIENTS + 1)
-    if (unused.length < total - MAX_OAUTH_CLIENTS + 1) {
+      .limit(needed)
+    if (unused.length < needed) {
       throw new OAuthError(
-        'invalid_client_metadata',
-        'Too many registered clients',
+        'temporarily_unavailable',
+        'Too many registered clients, try again later',
+        429,
+        Math.ceil(OAUTH_PENDING_CLIENT_GRACE_MS / 1000),
       )
     }
     await this.db.delete(oauthClientsTable).where(

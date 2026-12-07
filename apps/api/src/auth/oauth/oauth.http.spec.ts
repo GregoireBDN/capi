@@ -40,6 +40,13 @@ vi.mock('#/config/logger', async (importOriginal) => {
   return { ...actual, loggerParams: { pinoHttp: { level: 'silent' } } }
 })
 
+// The specs register far more clients a minute than the instance limit (#836),
+// which oauth.eviction.spec.ts covers.
+vi.mock('./oauth.constants', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./oauth.constants')>()
+  return { ...actual, OAUTH_REGISTRATIONS_PER_MINUTE: 10_000 }
+})
+
 vi.mock('#/config/env', async (importOriginal) => {
   const actual = await importOriginal<typeof import('#/config/env')>()
   return {
