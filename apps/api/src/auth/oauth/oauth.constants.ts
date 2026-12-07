@@ -32,8 +32,22 @@ export const OAUTH_GRANT_MAX_LIFETIME_MS = 90 * 24 * 60 * 60 * 1000
  */
 export const OAUTH_REFRESH_REUSE_GRACE_MS = 10_000
 
-/** Registered clients kept; registration evicts the oldest never-connected ones. */
-export const MAX_OAUTH_CLIENTS = 50
+/**
+ * Registered clients kept (#836). Registration evicts the oldest ones without
+ * a live connection, and only once they are older than
+ * {@link OAUTH_PENDING_CLIENT_GRACE_MS}; with none to evict it answers 429.
+ */
+export const MAX_OAUTH_CLIENTS = 200
+/**
+ * A client this young may be waiting for its user's consent: it is never
+ * evicted, whatever the flood of registrations behind it (#836).
+ */
+export const OAUTH_PENDING_CLIENT_GRACE_MS = 15 * 60 * 1000
+/**
+ * Registrations per minute for the whole instance, whatever the address
+ * (#836): the per-address throttle alone lets many addresses flood it.
+ */
+export const OAUTH_REGISTRATIONS_PER_MINUTE = 30
 export const OAUTH_CLIENT_NAME_MAX_LENGTH = 100
 export const OAUTH_DEFAULT_CLIENT_NAME = 'Client MCP'
 export const OAUTH_STATE_MAX_LENGTH = 1024
