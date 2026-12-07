@@ -3,8 +3,8 @@ import {
   SegmentedControl,
   SegmentedControlItem,
   Sheet,
+  SheetBar,
   SheetContent,
-  SheetTitle,
   Switch,
   useIsMobile,
 } from '@capi/ui'
@@ -93,133 +93,142 @@ function Detail({
   if (!copy) return null
 
   return (
-    <div className="flex flex-col gap-5 px-4 pt-6 pb-5">
-      <div className="flex min-h-11 items-center gap-3 pr-12">
-        <SettingsIcon icon={copy.icon} tone={family.tone} />
-        <SheetTitle className="font-heading min-w-0 flex-1 text-base leading-tight font-semibold text-pretty">
-          {copy.title}
-        </SheetTitle>
-        {setting.locked ? (
-          <LockIcon
-            aria-label="Toujours activée"
-            className="text-muted-foreground size-5"
-          />
-        ) : (
-          <Switch
-            aria-label="Activée"
-            checked={setting.enabled}
-            onCheckedChange={(enabled) => onChange({ enabled })}
-          />
-        )}
-      </div>
-
-      <div>
-        <Label>Où</Label>
-        <SegmentedControl<Channel>
-          aria-label="Où"
-          fullWidth
-          value={setting.channel}
-          onValueChange={(channel) => onChange({ channel })}
-        >
-          <SegmentedControlItem value="push" disabled={setting.locked}>
-            Téléphone
-          </SegmentedControlItem>
-          <SegmentedControlItem value="email">Email</SegmentedControlItem>
-          <SegmentedControlItem value="both">Les deux</SegmentedControlItem>
-        </SegmentedControl>
-      </div>
-
-      {setting.reminder && setting.remindDays !== null && (
-        <div>
-          <Label>Quand</Label>
-          <Input
-            type="time"
-            aria-label="Heure"
-            value={time}
-            onChange={(event) => setTime(event.target.value)}
-            onBlur={() => {
-              const minute = minuteOf(time)
-              if (minute !== null && minute !== setting.remindAtMinute) {
-                onChange({ remindAtMinute: minute })
-              }
-            }}
-            className="h-14 text-center text-3xl font-semibold tabular-nums"
-          />
-          {setting.remindDayOfMonth === null ? (
-            <DayPicker setting={setting} onChange={onChange} />
-          ) : (
-            <DayOfMonth
-              day={setting.remindDayOfMonth}
-              onChange={(remindDayOfMonth) => onChange({ remindDayOfMonth })}
-            />
-          )}
-          {setting.onlyIfNothingNoted !== null && (
-            <label className="glass-card rounded-card mt-3 flex min-h-11 items-center gap-3 py-2 pr-3 pl-4">
-              <span className="min-w-0 flex-1 text-sm text-pretty">
-                Seulement si je n’ai rien noté aujourd’hui
-              </span>
-              <Switch
-                checked={setting.onlyIfNothingNoted}
-                onCheckedChange={(onlyIfNothingNoted) =>
-                  onChange({ onlyIfNothingNoted })
-                }
+    <>
+      <SheetBar
+        title={
+          <span className="flex items-center gap-2.5">
+            <SettingsIcon icon={copy.icon} tone={family.tone} />
+            <span className="line-clamp-2 min-w-0">{copy.title}</span>
+          </span>
+        }
+        action={
+          setting.locked ? (
+            <span className="grid size-[40px] shrink-0 place-items-center">
+              <LockIcon
+                aria-label="Toujours activée"
+                className="text-muted-foreground size-5"
               />
-            </label>
-          )}
-        </div>
-      )}
-
-      {setting.staleAfterDays !== null && (
+            </span>
+          ) : (
+            <span className="grid min-w-[40px] shrink-0 place-items-center">
+              <Switch
+                aria-label="Activée"
+                checked={setting.enabled}
+                onCheckedChange={(enabled) => onChange({ enabled })}
+              />
+            </span>
+          )
+        }
+      />
+      <div className="flex flex-col gap-5 px-4 pt-2 pb-5">
         <div>
-          <Label>Quand le dernier relevé a plus de</Label>
-          <SegmentedControl<string>
-            aria-label="Délai"
+          <Label>Où</Label>
+          <SegmentedControl<Channel>
+            aria-label="Où"
             fullWidth
-            value={String(setting.staleAfterDays)}
-            onValueChange={(value) =>
-              onChange({
-                staleAfterDays: STALE_AFTER_DAYS.find(
-                  (days) => String(days) === value,
-                ),
-              })
-            }
+            value={setting.channel}
+            onValueChange={(channel) => onChange({ channel })}
           >
-            {STALE_AFTER_DAYS.map((days) => (
-              <SegmentedControlItem key={days} value={String(days)}>
-                {`${days} jours`}
-              </SegmentedControlItem>
-            ))}
+            <SegmentedControlItem value="push" disabled={setting.locked}>
+              Téléphone
+            </SegmentedControlItem>
+            <SegmentedControlItem value="email">Email</SegmentedControlItem>
+            <SegmentedControlItem value="both">Les deux</SegmentedControlItem>
           </SegmentedControl>
         </div>
-      )}
 
-      {setting.minCount !== null && (
+        {setting.reminder && setting.remindDays !== null && (
+          <div>
+            <Label>Quand</Label>
+            <Input
+              type="time"
+              aria-label="Heure"
+              value={time}
+              onChange={(event) => setTime(event.target.value)}
+              onBlur={() => {
+                const minute = minuteOf(time)
+                if (minute !== null && minute !== setting.remindAtMinute) {
+                  onChange({ remindAtMinute: minute })
+                }
+              }}
+              className="h-14 text-center text-3xl font-semibold tabular-nums"
+            />
+            {setting.remindDayOfMonth === null ? (
+              <DayPicker setting={setting} onChange={onChange} />
+            ) : (
+              <DayOfMonth
+                day={setting.remindDayOfMonth}
+                onChange={(remindDayOfMonth) => onChange({ remindDayOfMonth })}
+              />
+            )}
+            {setting.onlyIfNothingNoted !== null && (
+              <label className="glass-card rounded-card mt-3 flex min-h-11 items-center gap-3 py-2 pr-3 pl-4">
+                <span className="min-w-0 flex-1 text-sm text-pretty">
+                  Seulement si je n’ai rien noté aujourd’hui
+                </span>
+                <Switch
+                  checked={setting.onlyIfNothingNoted}
+                  onCheckedChange={(onlyIfNothingNoted) =>
+                    onChange({ onlyIfNothingNoted })
+                  }
+                />
+              </label>
+            )}
+          </div>
+        )}
+
+        {setting.staleAfterDays !== null && (
+          <div>
+            <Label>Quand le dernier relevé a plus de</Label>
+            <SegmentedControl<string>
+              aria-label="Délai"
+              fullWidth
+              value={String(setting.staleAfterDays)}
+              onValueChange={(value) =>
+                onChange({
+                  staleAfterDays: STALE_AFTER_DAYS.find(
+                    (days) => String(days) === value,
+                  ),
+                })
+              }
+            >
+              {STALE_AFTER_DAYS.map((days) => (
+                <SegmentedControlItem key={days} value={String(days)}>
+                  {`${days} jours`}
+                </SegmentedControlItem>
+              ))}
+            </SegmentedControl>
+          </div>
+        )}
+
+        {setting.minCount !== null && (
+          <div>
+            <Label>À partir de</Label>
+            <SegmentedControl<string>
+              aria-label="À partir de"
+              fullWidth
+              value={String(setting.minCount)}
+              onValueChange={(value) =>
+                onChange({
+                  minCount: MIN_COUNTS.find((count) => String(count) === value),
+                })
+              }
+            >
+              {MIN_COUNTS.map((count) => (
+                <SegmentedControlItem key={count} value={String(count)}>
+                  {count === 1 ? '1 opération' : `${count} opérations`}
+                </SegmentedControlItem>
+              ))}
+            </SegmentedControl>
+          </div>
+        )}
+
         <div>
-          <Label>À partir de</Label>
-          <SegmentedControl<string>
-            aria-label="À partir de"
-            fullWidth
-            value={String(setting.minCount)}
-            onValueChange={(value) =>
-              onChange({
-                minCount: MIN_COUNTS.find((count) => String(count) === value),
-              })
-            }
-          >
-            {MIN_COUNTS.map((count) => (
-              <SegmentedControlItem key={count} value={String(count)}>
-                {count === 1 ? '1 opération' : `${count} opérations`}
-              </SegmentedControlItem>
-            ))}
-          </SegmentedControl>
+          <Label>Aperçu</Label>
+          <NotificationPreview title={copy.title} body={copy.example} />
         </div>
-      )}
-
-      <div>
-        <Label>Aperçu</Label>
-        <NotificationPreview title={copy.title} body={copy.example} />
       </div>
-    </div>
+    </>
   )
 }
 

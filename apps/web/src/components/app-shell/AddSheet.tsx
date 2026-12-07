@@ -12,10 +12,9 @@ import {
   NavTile,
   NavTiles,
   Sheet,
+  SheetBar,
   SheetContent,
   SheetDescription,
-  SheetHeader,
-  SheetTitle,
 } from '@capi/ui'
 import type { NavTileTone } from '@capi/ui'
 import type { TransactionKind } from '#/api/types.gen'
@@ -103,12 +102,10 @@ export function AddSheet({
           side="bottom"
           className="data-[side=bottom]:pb-[max(1rem,env(safe-area-inset-bottom))]"
         >
-          <SheetHeader>
-            <SheetTitle>Ajouter</SheetTitle>
-            <SheetDescription className="sr-only">
-              Ce que vous voulez ajouter.
-            </SheetDescription>
-          </SheetHeader>
+          <SheetBar title="Ajouter" />
+          <SheetDescription className="sr-only">
+            Ce que vous voulez ajouter.
+          </SheetDescription>
           {/* Three a row, then the last two wider: no empty cell (the
               owner's mockups). */}
           <NavTiles className="grid-cols-6 gap-2.5 px-4 sm:grid-cols-6 [&>li]:col-span-2 [&>li:nth-last-child(-n+2)]:col-span-3">

@@ -124,8 +124,13 @@ function Handle() {
 }
 
 /** The bar on top of a bottom sheet, per direction. */
-function BottomBar({ direction }: { direction: Exclude<Direction, 'actuel'> }) {
-  const title = 'Budget dépassé'
+function BottomBar({
+  direction,
+  title = 'Budget dépassé',
+}: {
+  direction: Exclude<Direction, 'actuel'>
+  title?: string
+}) {
   if (direction === 'A')
     return (
       <div className="flex min-h-[60px] items-center gap-1 px-2 py-2">
@@ -145,7 +150,13 @@ function BottomBar({ direction }: { direction: Exclude<Direction, 'actuel'> }) {
   )
 }
 
-function BottomSheet({ direction }: { direction: Direction }) {
+function BottomSheet({
+  direction,
+  title,
+}: {
+  direction: Direction
+  title?: string
+}) {
   return (
     <>
       <Page />
@@ -158,10 +169,10 @@ function BottomSheet({ direction }: { direction: Direction }) {
         >
           {direction === 'actuel' ? (
             <SheetHeader>
-              <SheetTitle>Budget dépassé</SheetTitle>
+              <SheetTitle>{title ?? 'Budget dépassé'}</SheetTitle>
             </SheetHeader>
           ) : (
-            <BottomBar direction={direction} />
+            <BottomBar direction={direction} title={title} />
           )}
           <SheetDescription className="sr-only">Prototype</SheetDescription>
           <Body />
@@ -172,14 +183,19 @@ function BottomSheet({ direction }: { direction: Direction }) {
 }
 
 /** The bar of a full-screen editor, per direction (✓ stays the blue key). */
-function EditorBar({ direction }: { direction: Exclude<Direction, 'actuel'> }) {
+function EditorBar({
+  direction,
+  title = 'Nouvelle opération',
+}: {
+  direction: Exclude<Direction, 'actuel'>
+  title?: string
+}) {
   const check = (
     <SheetBarAction
       label="Enregistrer"
       icon={<CheckIcon aria-hidden strokeWidth={2.6} />}
     />
   )
-  const title = 'Nouvelle opération'
   return (
     <div className="relative z-10 shrink-0 bg-glass-chrome shadow-glass-chrome">
       {direction === 'B' ? (
@@ -199,7 +215,13 @@ function EditorBar({ direction }: { direction: Exclude<Direction, 'actuel'> }) {
   )
 }
 
-function Editor({ direction }: { direction: Direction }) {
+function Editor({
+  direction,
+  title,
+}: {
+  direction: Direction
+  title?: string
+}) {
   return (
     <Sheet open modal={false}>
       <SheetContent
@@ -213,7 +235,7 @@ function Editor({ direction }: { direction: Direction }) {
             action={<SheetBarAction label="Enregistrer" />}
           />
         ) : (
-          <EditorBar direction={direction} />
+          <EditorBar direction={direction} title={title} />
         )}
         <SheetDescription className="sr-only">Prototype</SheetDescription>
         <div data-app-root className="flex flex-col gap-3 p-4">
@@ -241,3 +263,132 @@ export const ActuelEditeur: Story = {
 export const AEditeur: Story = { render: () => <Editor direction="A" /> }
 export const BEditeur: Story = { render: () => <Editor direction="B" /> }
 export const CEditeur: Story = { render: () => <Editor direction="C" /> }
+
+const LONG_SHEET = 'Budget Restaurants et sorties dépassé ce mois-ci'
+const LONG_EDITOR = 'Remboursement du week-end à Bordeaux avec Camille'
+export const ALongPanneau: Story = {
+  render: () => <BottomSheet direction="A" title={LONG_SHEET} />,
+}
+export const ALongEditeur: Story = {
+  render: () => <Editor direction="A" title={LONG_EDITOR} />,
+}
+
+/* Long titles (the owner disliked a centred title on two lines). */
+type TitleMode = 'gauche' | 'grand' | 'coupe'
+
+function ModeBar({
+  mode,
+  title,
+  editor,
+}: {
+  mode: TitleMode
+  title: string
+  editor?: boolean
+}) {
+  const check = editor ? (
+    <SheetBarAction
+      label="Enregistrer"
+      icon={<CheckIcon aria-hidden strokeWidth={2.6} />}
+    />
+  ) : (
+    <Spacer />
+  )
+  const bar = editor ? 'bg-glass-chrome shadow-glass-chrome' : ''
+  if (mode === 'grand')
+    return (
+      <>
+        <div
+          className={cn(
+            'relative z-10 flex min-h-[56px] items-center justify-between px-1 py-2 pr-3',
+            bar,
+          )}
+        >
+          <Close direction="A" />
+          {check}
+        </div>
+        <SheetTitle className="px-4 pt-1 pb-3 font-heading text-[22px] leading-tight font-semibold">
+          {title}
+        </SheetTitle>
+      </>
+    )
+  return (
+    <div
+      className={cn(
+        'relative z-10 flex min-h-[56px] items-center gap-1 px-1 py-2 pr-3',
+        bar,
+      )}
+    >
+      <Close direction="A" />
+      <SheetTitle
+        className={cn(
+          'min-w-0 flex-1 text-[17px] leading-tight',
+          mode === 'gauche'
+            ? 'line-clamp-2 pl-1 text-left'
+            : 'truncate text-center',
+        )}
+      >
+        {title}
+      </SheetTitle>
+      {check}
+    </div>
+  )
+}
+
+function ModeSheet({ mode, title }: { mode: TitleMode; title: string }) {
+  return (
+    <>
+      <Page />
+      <Sheet open modal={false}>
+        <SheetContent
+          side="bottom"
+          showCloseButton={false}
+          onInteractOutside={(e) => e.preventDefault()}
+          onOpenAutoFocus={(e) => e.preventDefault()}
+        >
+          <ModeBar mode={mode} title={title} />
+          <SheetDescription className="sr-only">Prototype</SheetDescription>
+          <Body />
+        </SheetContent>
+      </Sheet>
+    </>
+  )
+}
+
+function ModeEditor({ mode, title }: { mode: TitleMode; title: string }) {
+  return (
+    <Sheet open modal={false}>
+      <SheetContent
+        side="screen"
+        showCloseButton={false}
+        onInteractOutside={(e) => e.preventDefault()}
+        onOpenAutoFocus={(e) => e.preventDefault()}
+      >
+        <ModeBar mode={mode} title={title} editor />
+        <SheetDescription className="sr-only">Prototype</SheetDescription>
+        <div data-app-root className="flex flex-col gap-3 p-4">
+          <div className="h-14 rounded-2xl glass-bar" />
+          <div className="h-14 rounded-2xl glass-bar" />
+          <div className="h-14 rounded-2xl glass-bar" />
+        </div>
+      </SheetContent>
+    </Sheet>
+  )
+}
+
+const modeStories = (mode: TitleMode) => ({
+  court: { render: () => <ModeSheet mode={mode} title="Budget dépassé" /> },
+  long: { render: () => <ModeSheet mode={mode} title={LONG_SHEET} /> },
+  editeur: { render: () => <ModeEditor mode={mode} title={LONG_EDITOR} /> },
+})
+const G = modeStories('gauche')
+const R = modeStories('grand')
+const T = modeStories('coupe')
+export const GaucheCourt: Story = G.court
+export const GaucheLong: Story = G.long
+export const GaucheEditeur: Story = G.editeur
+export const GrandCourt: Story = R.court
+export const GrandLong: Story = R.long
+export const GrandEditeur: Story = R.editeur
+export const CoupeCourt: Story = T.court
+export const CoupeLong: Story = T.long
+export const CoupeEditeur: Story = T.editeur

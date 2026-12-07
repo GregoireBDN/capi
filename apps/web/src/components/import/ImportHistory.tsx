@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Button,
+  PANEL_CLOSE,
   Card,
   CardContent,
   cn,
@@ -286,22 +287,22 @@ export function ImportHistory({
         >
           {opened && (
             <>
-              <SheetHeader className="bg-glass-chrome shadow-glass-chrome relative z-10 shrink-0 flex-row items-center gap-3 rounded-t-xl pb-3">
-                <AccountIcon type={opened.type} />
-                <div className="min-w-0 flex-1">
-                  <SheetTitle className="truncate">{opened.name}</SheetTitle>
-                  <LastImport group={opened} today={today} />
-                </div>
+              <SheetHeader className="bg-glass-chrome shadow-glass-chrome relative z-10 shrink-0 flex-row items-center gap-3 rounded-t-xl px-3 pb-3">
                 <SheetClose asChild>
                   <Button
                     iconOnly
                     variant="secondary"
                     aria-label="Fermer"
-                    className="aspect-square size-[40px] min-h-0 shrink-0 rounded-full p-0 [&_svg]:size-[18px]"
+                    className={PANEL_CLOSE}
                   >
                     <XIcon />
                   </Button>
                 </SheetClose>
+                <AccountIcon type={opened.type} />
+                <div className="min-w-0 flex-1">
+                  <SheetTitle className="truncate">{opened.name}</SheetTitle>
+                  <LastImport group={opened} today={today} />
+                </div>
               </SheetHeader>
               <div className="-mt-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-4 pb-6">
                 <ImportsBody

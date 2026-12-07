@@ -16,6 +16,7 @@ import {
   scrollParentWithin,
 } from './sheet-keyboard'
 import { cn } from '../lib/utils'
+import { PANEL_CLOSE, PANEL_CLOSE_CORNER } from './panel-close'
 
 /* ============================================================================
  * TYPES
@@ -533,22 +534,23 @@ function SheetContent({
         {showCloseButton && (
           <SheetPrimitive.Close data-slot="sheet-close" asChild>
             <Button
-              ghost
+              type="button"
+              variant="secondary"
               iconOnly
-              size="sm"
+              aria-label="Fermer"
               className={cn(
-                'absolute top-3 right-3',
-                // A panel with a `SheetBar` has its round ✕ there (#385).
+                PANEL_CLOSE,
+                PANEL_CLOSE_CORNER,
+                // A panel with a `SheetBar` has its ✕ there (#385).
                 '[[data-slot=sheet-content]:has([data-slot=sheet-bar])_&]:hidden',
                 // Stay clear of the notch / status bar on edge-to-edge sides
-                'group-data-[side=left]/sheet:top-[calc(--spacing(3)+env(safe-area-inset-top))]',
-                'group-data-[side=right]/sheet:top-[calc(--spacing(3)+env(safe-area-inset-top))]',
-                'group-data-[side=right]/sheet:right-[calc(--spacing(3)+env(safe-area-inset-right))]',
-                'group-data-[side=bottom]/sheet:right-[calc(--spacing(3)+env(safe-area-inset-right))]',
+                'group-data-[side=left]/sheet:top-[calc(--spacing(2)+env(safe-area-inset-top))]',
+                'group-data-[side=right]/sheet:top-[calc(--spacing(2)+env(safe-area-inset-top))]',
+                'group-data-[side=left]/sheet:left-[calc(--spacing(3)+env(safe-area-inset-left))]',
+                'group-data-[side=bottom]/sheet:left-[calc(--spacing(3)+env(safe-area-inset-left))]',
               )}
             >
-              <XIcon />
-              <span className="sr-only">Close</span>
+              <XIcon aria-hidden />
             </Button>
           </SheetPrimitive.Close>
         )}
@@ -613,7 +615,7 @@ function SheetBar({
       type="button"
       variant="secondary"
       iconOnly
-      className={ROUND}
+      className={PANEL_CLOSE}
       aria-label={onBack ? backLabel : closeLabel}
       onClick={onBack}
     >
@@ -648,7 +650,8 @@ function SheetBar({
           className={cn(
             'outline-none',
             // Two lines at most, sized in px (the app's root is 22px).
-            'line-clamp-2 min-w-0 flex-1 text-center text-[17px] leading-tight break-normal',
+            // Beside the ✕, aligned left (#891: never centred on two lines).
+            'line-clamp-2 min-w-0 flex-1 pl-1 text-left text-[17px] leading-tight break-normal',
           )}
         >
           {title}

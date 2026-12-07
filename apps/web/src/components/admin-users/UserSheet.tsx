@@ -2,9 +2,8 @@ import {
   Button,
   ConfirmDialog,
   Sheet,
+  SheetBar,
   SheetContent,
-  SheetDescription,
-  SheetTitle,
   useIsMobile,
 } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -161,140 +160,141 @@ function UserDetail({
   const busy = act.isPending || remove.isPending
 
   return (
-    <div className="flex flex-col gap-4 px-4 pt-6 pb-5">
-      <div className="flex items-center gap-3 pr-10">
-        <UserAvatar user={user} size="lg" />
-        <div className="min-w-0">
-          <SheetTitle className="font-heading truncate text-xl font-semibold">
-            {user.name}
-          </SheetTitle>
-          <SheetDescription className="text-muted-foreground truncate text-sm">
-            {user.email}
-          </SheetDescription>
-        </div>
-      </div>
-
-      <ul>
-        {invited ? (
-          <>
-            <Line icon={<ClockIcon />}>
+    <>
+      <SheetBar
+        title={
+          <span className="flex items-center gap-2.5">
+            <UserAvatar user={user} />
+            <span className="min-w-0 truncate">{user.name}</span>
+          </span>
+        }
+        description={user.email}
+      />
+      <div className="flex flex-col gap-4 px-4 pt-2 pb-5">
+        <ul>
+          {invited ? (
+            <>
+              <Line icon={<ClockIcon />}>
+                {user.invitationExpiresAt &&
+                Date.parse(user.invitationExpiresAt) > now.getTime()
+                  ? `Lien valable jusqu’au ${shortDay(user.invitationExpiresAt)}`
+                  : 'Lien expiré'}
+              </Line>
+              {/* Never accepted: it goes by itself 30 days after (#759). */}
               {user.invitationExpiresAt &&
-              Date.parse(user.invitationExpiresAt) > now.getTime()
-                ? `Lien valable jusqu’au ${shortDay(user.invitationExpiresAt)}`
-                : 'Lien expiré'}
-            </Line>
-            {/* Never accepted: it goes by itself 30 days after (#759). */}
-            {user.invitationExpiresAt &&
-              Date.parse(user.invitationExpiresAt) <= now.getTime() &&
-              user.invitationRemovedAt && (
-                <Line icon={<Trash2Icon />}>
-                  {`Retirée le ${shortDay(user.invitationRemovedAt)}`}
-                </Line>
-              )}
-          </>
-        ) : (
-          <>
-            <Line icon={<WalletIcon />}>
-              {accountsLabel(user.accounts ?? 0)}
-            </Line>
-            <Line
-              icon={user.state === 'suspended' ? <PauseIcon /> : <ClockIcon />}
-            >
-              {user.state === 'suspended'
-                ? 'Suspendu'
-                : signInLabel(user.lastSignInAt, now)}
-            </Line>
-          </>
-        )}
-      </ul>
+                Date.parse(user.invitationExpiresAt) <= now.getTime() &&
+                user.invitationRemovedAt && (
+                  <Line icon={<Trash2Icon />}>
+                    {`Retirée le ${shortDay(user.invitationRemovedAt)}`}
+                  </Line>
+                )}
+            </>
+          ) : (
+            <>
+              <Line icon={<WalletIcon />}>
+                {accountsLabel(user.accounts ?? 0)}
+              </Line>
+              <Line
+                icon={
+                  user.state === 'suspended' ? <PauseIcon /> : <ClockIcon />
+                }
+              >
+                {user.state === 'suspended'
+                  ? 'Suspendu'
+                  : signInLabel(user.lastSignInAt, now)}
+              </Line>
+            </>
+          )}
+        </ul>
 
-      {/* Side by side, one under the other on the narrowest phones. */}
-      <div className="flex flex-wrap gap-2.5 [&>*]:min-w-[140px] [&>*]:flex-1">
-        {invited ? (
-          <>
-            <Button
-              size="lg"
-              variant="secondary"
-              disabled={busy || !user.invitationId}
-              iconStart={<RefreshCwIcon />}
-              onClick={() => act.mutate('resend')}
-            >
-              Renvoyer
-            </Button>
-            <Button
-              size="lg"
-              variant="danger"
-              outline
-              disabled={busy || !user.invitationId}
-              iconStart={<XIcon />}
-              onClick={() => act.mutate('cancel')}
-            >
-              Annuler
-            </Button>
-          </>
-        ) : (
-          <>
-            {user.state === 'suspended' ? (
+        {/* Side by side, one under the other on the narrowest phones. */}
+        <div className="flex flex-wrap gap-2.5 [&>*]:min-w-[140px] [&>*]:flex-1">
+          {invited ? (
+            <>
               <Button
                 size="lg"
                 variant="secondary"
-                disabled={busy}
-                iconStart={<PlayIcon />}
-                onClick={() => act.mutate('reactivate')}
+                disabled={busy || !user.invitationId}
+                iconStart={<RefreshCwIcon />}
+                onClick={() => act.mutate('resend')}
               >
-                Réactiver
+                Renvoyer
               </Button>
-            ) : (
               <Button
                 size="lg"
-                variant="secondary"
-                disabled={busy}
-                iconStart={<PauseIcon />}
-                onClick={() => act.mutate('suspend')}
+                variant="danger"
+                outline
+                disabled={busy || !user.invitationId}
+                iconStart={<XIcon />}
+                onClick={() => act.mutate('cancel')}
               >
-                Suspendre
+                Annuler
               </Button>
-            )}
-            <ConfirmDialog
-              open={confirmOpen}
-              onOpenChange={setConfirmOpen}
-              onConfirm={() => remove.mutate()}
-              title={`Supprimer ${user.name} ?`}
-              description="Son compte et toutes ses données. Sans retour."
-              confirmLabel="Supprimer"
-              variant="danger"
-              loading={remove.isPending}
-              trigger={
+            </>
+          ) : (
+            <>
+              {user.state === 'suspended' ? (
                 <Button
                   size="lg"
-                  variant="danger"
-                  outline
+                  variant="secondary"
                   disabled={busy}
-                  iconStart={<Trash2Icon />}
+                  iconStart={<PlayIcon />}
+                  onClick={() => act.mutate('reactivate')}
                 >
-                  Supprimer
+                  Réactiver
                 </Button>
-              }
-            />
-          </>
+              ) : (
+                <Button
+                  size="lg"
+                  variant="secondary"
+                  disabled={busy}
+                  iconStart={<PauseIcon />}
+                  onClick={() => act.mutate('suspend')}
+                >
+                  Suspendre
+                </Button>
+              )}
+              <ConfirmDialog
+                open={confirmOpen}
+                onOpenChange={setConfirmOpen}
+                onConfirm={() => remove.mutate()}
+                title={`Supprimer ${user.name} ?`}
+                description="Son compte et toutes ses données. Sans retour."
+                confirmLabel="Supprimer"
+                variant="danger"
+                loading={remove.isPending}
+                trigger={
+                  <Button
+                    size="lg"
+                    variant="danger"
+                    outline
+                    disabled={busy}
+                    iconStart={<Trash2Icon />}
+                  >
+                    Supprimer
+                  </Button>
+                }
+              />
+            </>
+          )}
+        </div>
+
+        {admin && (
+          <ReauthSheet
+            open={reauthOpen}
+            onOpenChange={setReauthOpen}
+            email={admin.email}
+            purpose={`supprimer ${user.name}`}
+            continueLabel="Supprimer"
+            continueDescription="Dernière étape : son compte et toutes ses données seront supprimés."
+            continueVariant="danger"
+            onContinue={() => {
+              setReauthOpen(false)
+              remove.mutate()
+            }}
+          />
         )}
       </div>
-
-      {admin && (
-        <ReauthSheet
-          open={reauthOpen}
-          onOpenChange={setReauthOpen}
-          email={admin.email}
-          purpose={`supprimer ${user.name}`}
-          continueLabel="Supprimer"
-          continueDescription="Dernière étape : son compte et toutes ses données seront supprimés."
-          continueVariant="danger"
-          onContinue={() => {
-            setReauthOpen(false)
-            remove.mutate()
-          }}
-        />
-      )}
-    </div>
+    </>
   )
 }
