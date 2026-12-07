@@ -30,6 +30,9 @@ import { UserService } from '#/user/user.service'
 import { acceptedTerms, usersTable } from '#/user/user.schema'
 import { DocumentStorage } from './document-storage'
 import { documentsTable } from './documents.schema'
+import { accountsTable } from '#/accounts/accounts.schema'
+import { bankRows } from '#/transactions/testing/bank-rows'
+import { transactionsTable } from '#/transactions/transactions.schema'
 
 /**
  * The document vault (#789) through the real Nest + Fastify stack and the
@@ -63,6 +66,15 @@ function pdf(salt = 'a'): Buffer {
     `%PDF-1.4\n% ${SECRET_TEXT} ${salt}\n1 0 obj << >> endobj\ntrailer << >>\n%%EOF\n`,
     'latin1',
   )
+}
+
+/** A small synthetic JPEG (its first bytes are enough); `salt` makes another one. */
+function photo(salt = 'a'): Buffer {
+  return Buffer.concat([
+    Buffer.from([0xff, 0xd8, 0xff, 0xe0]),
+    Buffer.from(`SYNTHETIC-RECEIPT ${salt}`.padEnd(64, '.'), 'latin1'),
+    Buffer.from([0xff, 0xd9]),
+  ])
 }
 
 function multipart(fields: Record<string, string>, file?: Buffer) {
@@ -320,6 +332,123 @@ describe.skipIf(!process.env.DATABASE_URL)('Document vault (HTTP)', () => {
     })
   })
 
+  /** One operation of `userId`, entered by hand. */
+  async function operation(tx: Db, userId: string): Promise<string> {
+    const [account] = await tx
+      .insert(accountsTable)
+      .values({ userId, name: 'Compte fictif', type: 'checking' })
+      .returning({ id: accountsTable.id })
+    const [row] = await tx
+      .insert(transactionsTable)
+      .values(
+        await bankRows(tx, {
+          userId,
+          accountId: account.id,
+          bookingDate: '2026-11-20',
+          amountCents: -1508,
+          rawLabel: 'Supérette fictive',
+          kind: 'expense',
+          manual: true,
+          dedupeHash: randomBytes(16).toString('hex'),
+        }),
+      )
+      .returning({ id: transactionsTable.id })
+    return row.id
+  }
+
+  it('files a receipt photo on an operation, one per operation, kept when the operation goes (#889)', async () => {
+    await asOwner(async (owner) => {
+      const s = await login()
+      const tx = currentTx!
+      const opId = await operation(tx, owner.id)
+      const receipt = { kind: 'receipt', title: 'Ticket', transactionId: opId }
+
+      const filed = await file(s, photo(), receipt)
+      expect(filed.statusCode, filed.body).toBe(201)
+      const { id } = filed.json<{ id: string }>()
+      const seen = await call('GET', '/api/transactions', { cookie: s.cookie })
+      expect(
+        seen.json<{ items: { id: string; receiptId: string }[] }>().items,
+      ).toEqual([expect.objectContaining({ id: opId, receiptId: id })])
+
+      // A photo is a receipt only; a receipt is a PDF or a photo.
+      const notReceipt = await file(s, photo('b'), {
+        kind: 'other',
+        title: 'Photo',
+      })
+      expect(notReceipt.statusCode).toBe(400)
+      const svg = await file(s, Buffer.from('<svg xmlns="x"></svg>'.repeat(3)), receipt)
+      expect(svg.json<{ message: string[] }>().message).toContain(
+        'Not a PDF or a photo',
+      )
+
+      // Another one for the same operation: the first stays, unlinked.
+      const second = (await file(s, pdf('r'), receipt)).json<{ id: string }>()
+      const rows = await tx
+        .select({ id: documentsTable.id, op: documentsTable.transactionId })
+        .from(documentsTable)
+      expect(rows).toEqual(
+        expect.arrayContaining([
+          { id, op: null },
+          { id: second.id, op: opId },
+        ]),
+      )
+
+      // Opened in clear with its own type, once the vault is open.
+      expect((await unlock(s)).statusCode).toBe(200)
+      const read = await call('GET', `/api/documents/${id}/file`, {
+        cookie: s.cookie,
+      })
+      expect(read.headers['content-type']).toBe('image/jpeg')
+      expect(read.headers['content-disposition']).toContain('Ticket.jpg')
+      expect(read.rawPayload.equals(photo())).toBe(true)
+
+      // The editor takes it off: the receipt stays in the vault.
+      const detached = await call('POST', `/api/transactions/${opId}/edit`, {
+        cookie: s.cookie,
+        payload: { detachReceipt: true },
+      })
+      expect(detached.statusCode, detached.body).toBe(200)
+      expect(detached.json<{ receiptId: null }>().receiptId).toBeNull()
+      expect(await tx.$count(documentsTable)).toBe(2)
+
+      // Filed again on the operation, the same photo is linked, not kept twice.
+      const again = await file(s, photo(), receipt)
+      expect(again.json()).toEqual({ id, duplicate: true })
+      // Deleting the operation keeps the receipt, unlinked.
+      await tx.delete(transactionsTable).where(eq(transactionsTable.id, opId))
+      const [kept] = await tx
+        .select({ op: documentsTable.transactionId })
+        .from(documentsTable)
+        .where(eq(documentsTable.id, id))
+      expect(kept.op).toBeNull()
+    })
+  })
+
+  it('never links another user’s operation (#889)', async () => {
+    await asOwner(async () => {
+      const s = await login()
+      const tx = currentTx!
+      const [other] = await tx
+        .insert(usersTable)
+        .values({
+          ...acceptedTerms(),
+          email: 'other-receipt@example.test',
+          name: 'Other',
+          passwordHash,
+        })
+        .returning({ id: usersTable.id })
+      const theirs = await operation(tx, other.id)
+      const res = await file(s, photo(), {
+        kind: 'receipt',
+        title: 'Ticket',
+        transactionId: theirs,
+      })
+      expect(res.statusCode).toBe(400)
+      expect(await tx.$count(documentsTable)).toBe(0)
+    })
+  })
+
   it('needs the data key to open, seals what is filed without it and settles it at unlock', async () => {
     await asOwner(async (owner) => {
       const s = await login()
@@ -560,6 +689,21 @@ describe.skipIf(!process.env.DATABASE_URL)('Document vault (HTTP)', () => {
       await refused(
         { periodStart: '2026-11-30', periodEnd: '2026-11-01' },
         'documents_period',
+      )
+      // #889: a photo only as a receipt, only a receipt on an operation,
+      // and only the types a phone sends.
+      await refused({ mediaType: 'image/jpeg' }, 'documents_image_is_receipt')
+      await refused(
+        { mediaType: 'image/gif' as never, kind: 'receipt' },
+        'documents_media_type',
+      )
+      await refused(
+        { transactionId: crypto.randomUUID() },
+        'documents_transaction_is_receipt',
+      )
+      await refused(
+        { kind: 'receipt', transactionId: crypto.randomUUID() },
+        'documents_transaction_id_owner_fk',
       )
       // 1 GB per user: 102 documents of 10 MB fit, the next does not.
       await tx.insert(documentsTable).values(

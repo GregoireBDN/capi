@@ -34,6 +34,8 @@ export interface ExportedDocument {
   title: string
   /** `YYYY-MM-DD`: the end of its period, or the day it was filed. */
   day: string
+  /** `pdf`, or a receipt photo's own (#889). */
+  extension?: string
   content: Buffer
 }
 
@@ -45,9 +47,10 @@ function documentPaths(documents: ExportedDocument[]): ZipEntry[] {
       .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ')
       .trim()
       .slice(0, 100)
-    let path = `documents/${base}.pdf`
+    const extension = document.extension ?? 'pdf'
+    let path = `documents/${base}.${extension}`
     for (let n = 2; used.has(path); n += 1)
-      path = `documents/${base} (${n}).pdf`
+      path = `documents/${base} (${n}).${extension}`
     used.add(path)
     return { path, content: document.content }
   })

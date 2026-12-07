@@ -24,6 +24,7 @@ import { JwtGuard } from '#/auth/guards/jwt.guard'
 import { CurrentUser } from '#/auth/decorators/current-user.decorator'
 import type { RequestUser } from '#/auth/request-user'
 import { DocumentsService } from '#/documents/documents.service'
+import { MEDIA_TYPE_EXTENSIONS } from '#/documents/media-type'
 import { VaultService } from '#/documents/vault.service'
 import {
   THROTTLE_LIMITS,
@@ -73,6 +74,7 @@ export class DataExportController {
       ({ view, content }) => ({
         title: view.title || 'document',
         day: view.periodEnd ?? view.createdAt.toISOString().slice(0, 10),
+        extension: MEDIA_TYPE_EXTENSIONS[view.mediaType],
         content,
       }),
     )

@@ -11,7 +11,12 @@ import {
   ValidateIf,
 } from 'class-validator'
 import { DAY_PATTERN } from '#/common/calendar'
-import { DOCUMENT_KINDS, type DocumentKind } from './documents.schema'
+import {
+  DOCUMENT_KINDS,
+  DOCUMENT_MEDIA_TYPES,
+  type DocumentKind,
+  type DocumentMediaType,
+} from './documents.schema'
 
 export const DOCUMENT_TITLE_MAX = 120
 
@@ -67,6 +72,21 @@ export class DocumentDto {
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   importId!: string | null
 
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description: 'A receipt’s operation (#889).',
+  })
+  transactionId!: string | null
+
+  @ApiProperty({
+    enum: DOCUMENT_MEDIA_TYPES,
+    enumName: 'DocumentMediaType',
+    description: 'A PDF, or a photo (a receipt only, #889).',
+  })
+  mediaType!: DocumentMediaType
+
   @ApiProperty({ type: String, format: 'date', nullable: true })
   periodStart!: string | null
 
@@ -114,6 +134,16 @@ export class FileDocumentFieldsDto {
   importId?: string
 
   @IsOptional()
+  @IsUUID()
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    description:
+      'A receipt’s operation (#889): its receipt before, if any, stays in the vault, unlinked.',
+  })
+  transactionId?: string
+
+  @IsOptional()
   @Matches(DAY_PATTERN, { message: '$property must be YYYY-MM-DD' })
   @IsDateString({ strict: true })
   @ApiPropertyOptional({ type: String, format: 'date' })
@@ -130,7 +160,8 @@ export class FileDocumentBodyDto extends FileDocumentFieldsDto {
   @ApiProperty({
     type: 'string',
     format: 'binary',
-    description: 'The PDF, 10 MB at most.',
+    description:
+      'The PDF, 10 MB at most; a receipt may be a JPEG, PNG, WebP or HEIC photo (#889).',
   })
   file!: unknown
 }
