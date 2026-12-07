@@ -23,6 +23,7 @@ import {
   transaction,
 } from '../test/fixtures.js'
 import { connect, jsonError } from '../test/mock-api.js'
+import { expectPreviewGate } from '../test/preview-gate.js'
 
 const accounts = [checking, livret, pea, mealVoucher]
 const categories = [groceries, restaurants, salary]
@@ -529,6 +530,15 @@ describe('mark_one_off and set_transaction_note', () => {
     )
   })
 
+  it('writes a note only with the id of its preview (#834)', async () => {
+    await expectPreviewGate(
+      await connect(routes),
+      'set_transaction_note',
+      { id: ID_3, note: 'cadeau' },
+      { id: ID_3, note: 'autre chose' },
+    )
+  })
+
   it('does nothing when the note is already that text', async () => {
     const { call, writes } = await connect(routes)
     const { text } = await call('set_transaction_note', {
@@ -665,6 +675,15 @@ describe('create_rule', () => {
     expect(text).toContain("Règle créée (rang 5 dans l'ordre d'évaluation")
     expect(text).toContain('2 opération(s) modifiée(s) sur 10')
     expect(text).toContain('page Règles')
+  })
+
+  it('creates a rule only with the id of its preview (#834)', async () => {
+    await expectPreviewGate(
+      await connect(routes()),
+      'create_rule',
+      { pattern: 'BOULANGERIE TEST', category: 'Courses' },
+      { pattern: 'BOULANGERIE TEST', category: 'Restaurants' },
+    )
   })
 
   it('does not create an identical rule twice', async () => {
@@ -809,6 +828,21 @@ describe('set_budget_targets', () => {
     })
     expect(changed.text).toContain(
       'set_budget_targets month "2026-12", targets [{"category":"groceries","amount":"400,00"}], confirm: true',
+    )
+  })
+
+  it('sets targets only with the id of their preview (#834)', async () => {
+    await expectPreviewGate(
+      await connect(routes),
+      'set_budget_targets',
+      {
+        month: '2026-12',
+        targets: [{ category: 'restaurants', amount: '150,50' }],
+      },
+      {
+        month: '2026-12',
+        targets: [{ category: 'restaurants', amount: '999' }],
+      },
     )
   })
 

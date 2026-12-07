@@ -70,14 +70,14 @@ export const budgetStatusTool = defineTool({
   name: 'budget_status',
   title: 'Budget du mois',
   description:
-    "Budget of one month: planned income per category vs what came in (transfers never; a partial month vs what was due by the data's last day), what the plan leaves to save, spent vs target per budgeted expense category (refunds deducted), totals, biggest unbudgeted spending. Without planned income: income to plan (confirmed recurring credits). Current month: tracked envelopes, even pace. Shared budgets too.",
+    "Budget of one month: planned income per category vs received (transfers never; a partial month vs what was due by the data's last day), what the plan leaves to save, spent vs target per budgeted expense category (refunds deducted), totals, biggest unbudgeted spending. No planned income: income to plan (confirmed recurring credits). Current month: tracked envelopes, even pace. Shared budgets too.",
   inputSchema: {
     month: z
       .string()
       .regex(MONTH_PATTERN)
       .optional()
       .describe(
-        'Calendar month YYYY-MM. Default: the current month when it has data, else the month the data stops in.',
+        'Month YYYY-MM. Default: the current month if it has data, else the last month with data.',
       ),
   },
   async run({ api }, args) {
