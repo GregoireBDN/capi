@@ -41,7 +41,7 @@ export function documentYears(docs: readonly DocumentDto[]): number[] {
   ].sort((a, b) => b - a)
 }
 
-/** A card of the year (« B · Année par compte »): an account's statements, or the payslips. */
+/** A card of the year (« B · Année par compte »): an account's statements, the payslips, or the receipts (#889). */
 export interface DocumentGroup {
   key: string
   kind: DocumentKind
@@ -72,7 +72,9 @@ export function groupDocuments(
       continue
     }
     const key =
-      doc.kind === 'payslip' ? 'payslip' : `account:${doc.accountId ?? 'none'}`
+      doc.kind === 'payslip' || doc.kind === 'receipt'
+        ? doc.kind
+        : `account:${doc.accountId ?? 'none'}`
     let group = byKey.get(key)
     if (!group) {
       const account = accounts.find((a) => a.id === doc.accountId)
@@ -82,7 +84,9 @@ export function groupDocuments(
         name:
           doc.kind === 'payslip'
             ? 'Fiches de paie'
-            : (account?.name ?? 'Relevés'),
+            : doc.kind === 'receipt'
+              ? 'Justificatifs'
+              : (account?.name ?? 'Relevés'),
         months: Array.from({ length: 12 }, () => []),
         count: 0,
       }
@@ -92,9 +96,11 @@ export function groupDocuments(
     group.count += 1
   }
   const position = (group: DocumentGroup) => {
-    if (group.kind === 'payslip') return Number.MAX_SAFE_INTEGER
+    // The accounts' statements, then the payslips, then the receipts (#889).
+    if (group.kind === 'receipt') return Number.MAX_SAFE_INTEGER
+    if (group.kind === 'payslip') return Number.MAX_SAFE_INTEGER - 1
     const account = accounts.find((a) => `account:${a.id}` === group.key)
-    return account?.position ?? Number.MAX_SAFE_INTEGER - 1
+    return account?.position ?? Number.MAX_SAFE_INTEGER - 2
   }
   return {
     groups: [...byKey.values()].sort((a, b) => position(a) - position(b)),

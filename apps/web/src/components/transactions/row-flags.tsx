@@ -6,6 +6,7 @@ import {
   HandCoinsIcon,
   HandIcon,
   HandshakeIcon,
+  PaperclipIcon,
   PencilLineIcon,
   ReceiptTextIcon,
   StickyNoteIcon,
@@ -83,7 +84,7 @@ export function owedLabel(item: TransactionDto): string {
  * A row's flags (#512, the owner's « A · Pastilles »), most telling first:
  * the envelope that paid it in its colour, money owed (green: owed to me,
  * orange: I owe, #484), a repayment, a prepaid subscription, a one-off, a
- * note, a hand correction, an entry by hand. Each a small tinted glyph with
+ * receipt (#889), a note, a hand correction, an entry by hand. Each a small tinted glyph with
  * its name for screen readers and as a tooltip.
  */
 export function RowFlags({
@@ -132,6 +133,13 @@ export function RowFlags({
       icon: ZapIcon,
       tone: 'text-chart-4',
       label: 'Exceptionnelle',
+    },
+    // Its receipt in the vault (#889).
+    item.receiptId !== null && {
+      key: 'receipt',
+      icon: PaperclipIcon,
+      tone: 'text-chart-7',
+      label: 'Justificatif',
     },
     item.note !== null &&
       item.note !== '' && {

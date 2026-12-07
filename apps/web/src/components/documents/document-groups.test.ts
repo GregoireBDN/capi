@@ -13,6 +13,8 @@ const doc = (over: Partial<DocumentDto>): DocumentDto => ({
   title: 'Relevé',
   accountId: 'a1',
   importId: null,
+  transactionId: null,
+  mediaType: 'application/pdf',
   periodStart: null,
   periodEnd: null,
   sizeBytes: 1000,
@@ -43,6 +45,26 @@ describe('groupDocuments (#789)', () => {
     expect(groups[0].months.map((m) => m.length).slice(0, 3)).toEqual([1, 1, 0])
     expect(others).toHaveLength(1)
     expect(documentYears(docs)).toEqual([2026, 2025])
+  })
+
+  it('puts the receipts in their own card, last, by month filed (#889)', () => {
+    const docs = [
+      doc({
+        kind: 'receipt',
+        accountId: null,
+        mediaType: 'image/jpeg',
+        createdAt: '2026-04-02T10:00:00.000Z',
+      }),
+      doc({ kind: 'payslip', accountId: null, periodEnd: '2026-02-28' }),
+      doc({ accountId: 'a1', periodEnd: '2026-01-31' }),
+    ]
+    const { groups } = groupDocuments(docs, 2026, [account('a1', 'Courant', 0)])
+    expect(groups.map((g) => g.name)).toEqual([
+      'Courant',
+      'Fiches de paie',
+      'Justificatifs',
+    ])
+    expect(groups[2].months[3]).toHaveLength(1)
   })
 
   it('formats sizes and month periods', () => {

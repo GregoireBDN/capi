@@ -4,7 +4,6 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   FileUpIcon,
-  LockIcon,
   LockOpenIcon,
   PlusIcon,
   ScanFaceIcon,
@@ -13,11 +12,9 @@ import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { DocumentDto, VaultStatusDto } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell/PageHeader'
-import { ReauthSheet } from '#/components/auth/ReauthSheet'
 import { dataKeyKeys, dataKeyQuery } from '#/components/data-key/queries'
 import { passkeysSupported, protectDataWithPasskey } from '#/lib/passkeys'
 import { accountsQuery } from '#/lib/queries'
-import { needsReauth } from '#/lib/reauth'
 import { ROW_BUTTON, ROW_LIST } from '#/lib/row-list'
 import type { DocumentGroup } from './document-groups'
 import {
@@ -30,13 +27,12 @@ import {
 import { DocumentDisc, KIND_LOOK } from './DocumentDisc'
 import type { DocumentSheetTarget } from './DocumentSheet'
 import { DocumentSheet } from './DocumentSheet'
+import { VaultClosed } from './VaultClosed'
 import {
   afterVaultChanged,
-  documentErrorMessage,
   documentKeys,
   documentsQuery,
   lockVault,
-  unlockVault,
   vaultLockedReason,
   vaultQuery,
 } from './queries'
@@ -131,85 +127,6 @@ function DocumentRow({
         </span>
       </span>
     </button>
-  )
-}
-
-/**
- * The vault closed: a lock and « Ouvrir », nothing else to understand. A
- * sign-in too old asks Face ID or the password; a session that does not
- * hold the data key (#789: signed in with a passkey that cannot open it)
- * asks the password here, never a detour through Réglages › Sécurité.
- */
-function VaultClosed({
-  status,
-  email,
-}: {
-  status: VaultStatusDto
-  email: string
-}) {
-  const queryClient = useQueryClient()
-  const [ask, setAsk] = useState<'reauth' | 'password' | null>(null)
-  const unlock = useMutation({
-    mutationFn: unlockVault,
-    onSuccess: async () => {
-      setAsk(null)
-      await queryClient.invalidateQueries({ queryKey: dataKeyKeys.all })
-      await afterVaultChanged(queryClient)
-    },
-    onError: (error) => {
-      const reason = vaultLockedReason(error)
-      if (reason === 'key' || reason === 'no-key') {
-        // Still locked right after the password: say so, never loop.
-        if (ask === 'password') {
-          setAsk(null)
-          toast.error('Le coffre ne s’est pas ouvert. Réessayez.')
-        } else setAsk('password')
-      } else if (needsReauth(error)) setAsk('reauth')
-      else toast.error(documentErrorMessage(error))
-    },
-  })
-
-  return (
-    <>
-      <EmptyState
-        variant="page"
-        icon={<LockIcon />}
-        tone="var(--chart-1)"
-        title="Coffre fermé"
-        description={
-          status.count > 0
-            ? `${status.count} document${status.count > 1 ? 's' : ''} · ${formatSize(status.usedBytes)}`
-            : undefined
-        }
-        actions={
-          <Button
-            iconStart={unlock.isPending ? <Spinner /> : <ScanFaceIcon />}
-            disabled={unlock.isPending}
-            onClick={() =>
-              status.keyUnlocked ? unlock.mutate() : setAsk('password')
-            }
-          >
-            Ouvrir
-          </Button>
-        }
-      />
-      <ReauthSheet
-        open={ask !== null}
-        onOpenChange={(next) => {
-          if (!next) setAsk(null)
-        }}
-        email={email}
-        purpose="ouvrir le coffre"
-        title="Ouvrir le coffre"
-        description={
-          ask === 'password'
-            ? 'Votre mot de passe, une fois sur cet appareil.'
-            : 'Face ID ou mot de passe.'
-        }
-        passwordOnly={ask === 'password'}
-        onContinue={() => unlock.mutate()}
-      />
-    </>
   )
 }
 
