@@ -6,7 +6,7 @@ import * as React from 'react'
 
 import { Button } from './button'
 import { cn } from '../lib/utils'
-import { PANEL_CLOSE, PANEL_CLOSE_CORNER } from './panel-close'
+import { PANEL_CLOSE, PANEL_CLOSE_CORNER, PanelBarContext } from './panel-close'
 
 /* ============================================================================
  * TYPES
@@ -106,6 +106,7 @@ function DialogContent({
   showCloseButton = true,
   ...props
 }: DialogContentProps) {
+  const [hasBar, setHasBar] = React.useState(false)
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -139,8 +140,10 @@ function DialogContent({
         )}
         {...props}
       >
-        {children}
-        {showCloseButton && (
+        <PanelBarContext.Provider value={setHasBar}>
+          {children}
+        </PanelBarContext.Provider>
+        {showCloseButton && !hasBar && (
           <DialogPrimitive.Close data-slot="dialog-close" asChild>
             <Button
               type="button"

@@ -16,7 +16,12 @@ import {
   scrollParentWithin,
 } from './sheet-keyboard'
 import { cn } from '../lib/utils'
-import { PANEL_CLOSE, PANEL_CLOSE_CORNER } from './panel-close'
+import {
+  PANEL_CLOSE,
+  PANEL_CLOSE_CORNER,
+  PanelBarContext,
+  useRegisterPanelBar,
+} from './panel-close'
 
 /* ============================================================================
  * TYPES
@@ -356,6 +361,7 @@ function SheetContent({
   ...props
 }: SheetContentProps) {
   const [node, setNode] = React.useState<HTMLDivElement | null>(null)
+  const [hasBar, setHasBar] = React.useState(false)
   useKeyboardInset(
     node,
     side === 'bottom' ? 'sheet' : side === 'screen' ? 'screen' : null,
@@ -535,8 +541,10 @@ function SheetContent({
           onInteractOutside?.(event)
         }}
       >
-        {children}
-        {showCloseButton && (
+        <PanelBarContext.Provider value={setHasBar}>
+          {children}
+        </PanelBarContext.Provider>
+        {showCloseButton && !hasBar && (
           <SheetPrimitive.Close data-slot="sheet-close" asChild>
             <Button
               type="button"
@@ -616,6 +624,7 @@ function SheetBar({
   // A stepped editor: ‹ and the action move to the bottom (#891).
   const stepped = steps !== undefined
   const [bar, setBar] = React.useState<HTMLDivElement | null>(null)
+  useRegisterPanelBar()
   // `type="button"`: the bar sits inside the editor's form, where a button
   // without a type would submit it (a step back moved forward again).
   const leave = (
