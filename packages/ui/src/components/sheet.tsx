@@ -643,7 +643,7 @@ function SheetBar({
           the left, in place of the ✕. */}
       <div
         className={cn(
-          'flex min-h-[56px] items-center gap-2 py-2 pr-3',
+          'flex min-h-[56px] items-start gap-2 py-2 pr-3',
           onBack ? 'pl-3' : 'pl-4',
         )}
       >
@@ -654,7 +654,13 @@ function SheetBar({
           className={cn(
             'outline-none',
             // Sized in px (the app's root is 22px); never cut, never centred.
-            'min-w-0 flex-1 text-left text-[17px] leading-tight font-semibold break-normal',
+            'min-w-0 flex-1 text-left text-[17px] leading-[20px] font-semibold break-normal',
+            // As tall as the round buttons: one line sits level with their
+            // middle, two lines span them exactly, more run below, never
+            // above their top (the owner, #891).
+            'flex min-h-[40px] items-center',
+            // Clear of the buttons.
+            'mr-2',
           )}
         >
           {title}
