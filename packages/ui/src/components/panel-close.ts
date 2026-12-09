@@ -1,8 +1,8 @@
 /**
  * The one close control of every panel (#891, the owner's « A · Givré »):
- * an exact 40px raised disc in the card's colour, the ✕ (or ‹ for a step
- * back) in the text colour, at the top left of the panel, its title centred
- * beside it. `SheetBar` and the corner ✕ of `SheetContent` / `DialogContent`
+ * an exact 40px raised disc in the card's colour, the ✕ in the text colour,
+ * at the top right of the panel, the title on the left in full (a step back,
+ * ‹, is the same disc on the left). `SheetBar` and the corner ✕ of `SheetContent` / `DialogContent`
  * use it; give it to a `Button` (`variant="secondary" iconOnly`).
  */
 export const PANEL_CLOSE = [
@@ -17,4 +17,4 @@ export const PANEL_CLOSE = [
 ].join(' ')
 
 /** Where the corner ✕ sits: where `SheetBar` puts its own. */
-export const PANEL_CLOSE_CORNER = 'absolute top-2 left-3 z-10'
+export const PANEL_CLOSE_CORNER = 'absolute top-2 right-3 z-10'

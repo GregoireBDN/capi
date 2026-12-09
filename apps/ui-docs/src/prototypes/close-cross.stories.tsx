@@ -392,3 +392,106 @@ export const GrandEditeur: Story = R.editeur
 export const CoupeCourt: Story = T.court
 export const CoupeLong: Story = T.long
 export const CoupeEditeur: Story = T.editeur
+
+/* Round 3 (2026-12-09): the ✕ stays on the right, the title on the left in
+   full (as many lines as it takes). Editors: ✓ beside the ✕ (1) or ✓ as a
+   round key floating at the bottom right (2). */
+function RightBar({
+  title,
+  editor,
+  checkInBar,
+}: {
+  title: string
+  editor?: boolean
+  checkInBar?: boolean
+}) {
+  return (
+    <div
+      className={cn(
+        'relative z-10 flex min-h-[56px] items-center gap-1.5 py-2 pr-1 pl-4',
+        editor && 'bg-glass-chrome shadow-glass-chrome',
+      )}
+    >
+      <SheetTitle className="min-w-0 flex-1 text-left text-[17px] leading-tight font-semibold">
+        {title}
+      </SheetTitle>
+      {checkInBar && (
+        <SheetBarAction
+          label="Enregistrer"
+          icon={<CheckIcon aria-hidden strokeWidth={2.6} />}
+        />
+      )}
+      <Close direction="A" />
+    </div>
+  )
+}
+
+function RightSheet({ title }: { title: string }) {
+  return (
+    <>
+      <Page />
+      <Sheet open modal={false}>
+        <SheetContent
+          side="bottom"
+          showCloseButton={false}
+          onInteractOutside={(e) => e.preventDefault()}
+          onOpenAutoFocus={(e) => e.preventDefault()}
+        >
+          <RightBar title={title} />
+          <SheetDescription className="sr-only">Prototype</SheetDescription>
+          <Body />
+        </SheetContent>
+      </Sheet>
+    </>
+  )
+}
+
+function RightEditor({
+  title,
+  floating,
+}: {
+  title: string
+  floating?: boolean
+}) {
+  return (
+    <Sheet open modal={false}>
+      <SheetContent
+        side="screen"
+        showCloseButton={false}
+        onInteractOutside={(e) => e.preventDefault()}
+        onOpenAutoFocus={(e) => e.preventDefault()}
+      >
+        <RightBar title={title} editor checkInBar={!floating} />
+        <SheetDescription className="sr-only">Prototype</SheetDescription>
+        <div data-app-root className="flex flex-col gap-3 p-4">
+          <div className="h-14 rounded-2xl glass-bar" />
+          <div className="h-14 rounded-2xl glass-bar" />
+          <div className="h-14 rounded-2xl glass-bar" />
+        </div>
+        {floating && (
+          <SheetBarAction
+            label="Enregistrer"
+            icon={<CheckIcon aria-hidden strokeWidth={2.6} />}
+            className="absolute right-4 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] size-[56px] [&_svg]:size-[24px]"
+          />
+        )}
+      </SheetContent>
+    </Sheet>
+  )
+}
+
+export const DroiteCourt: Story = {
+  render: () => <RightSheet title="Budget dépassé" />,
+}
+export const DroiteLong: Story = {
+  render: () => <RightSheet title={LONG_SHEET} />,
+}
+export const DroiteEditeurBarre: Story = {
+  render: () => <RightEditor title={LONG_EDITOR} />,
+}
+export const DroiteEditeurFlottant: Story = {
+  render: () => <RightEditor title={LONG_EDITOR} floating />,
+}
+export const DroiteEditeurCourt: Story = {
+  render: () => <RightEditor title="Nouvelle opération" />,
+}

@@ -546,8 +546,8 @@ function SheetContent({
                 // Stay clear of the notch / status bar on edge-to-edge sides
                 'group-data-[side=left]/sheet:top-[calc(--spacing(2)+env(safe-area-inset-top))]',
                 'group-data-[side=right]/sheet:top-[calc(--spacing(2)+env(safe-area-inset-top))]',
-                'group-data-[side=left]/sheet:left-[calc(--spacing(3)+env(safe-area-inset-left))]',
-                'group-data-[side=bottom]/sheet:left-[calc(--spacing(3)+env(safe-area-inset-left))]',
+                'group-data-[side=right]/sheet:right-[calc(--spacing(3)+env(safe-area-inset-right))]',
+                'group-data-[side=bottom]/sheet:right-[calc(--spacing(3)+env(safe-area-inset-right))]',
               )}
             >
               <XIcon aria-hidden />
@@ -638,25 +638,31 @@ function SheetBar({
       )}
       {...props}
     >
-      <div className="flex min-h-[56px] items-center gap-2 px-3 py-2">
-        {onBack ? (
-          leave
-        ) : (
-          <SheetPrimitive.Close asChild>{leave}</SheetPrimitive.Close>
+      {/* #891 (the owner's choice): the title on the left, in full; the
+          main action, then the ✕ on the right. A step back (‹) stays on
+          the left, in place of the ✕. */}
+      <div
+        className={cn(
+          'flex min-h-[56px] items-center gap-2 py-2 pr-3',
+          onBack ? 'pl-3' : 'pl-4',
         )}
+      >
+        {onBack && leave}
         <SheetTitle
           ref={titleRef}
           tabIndex={titleRef ? -1 : undefined}
           className={cn(
             'outline-none',
-            // Two lines at most, sized in px (the app's root is 22px).
-            // Beside the ✕, aligned left (#891: never centred on two lines).
-            'line-clamp-2 min-w-0 flex-1 pl-1 text-left text-[17px] leading-tight break-normal',
+            // Sized in px (the app's root is 22px); never cut, never centred.
+            'min-w-0 flex-1 text-left text-[17px] leading-tight font-semibold break-normal',
           )}
         >
           {title}
         </SheetTitle>
-        {action ?? <span aria-hidden className="size-[40px] shrink-0" />}
+        {action}
+        {!onBack && (
+          <SheetPrimitive.Close asChild>{leave}</SheetPrimitive.Close>
+        )}
       </div>
       {steps}
       {description && (

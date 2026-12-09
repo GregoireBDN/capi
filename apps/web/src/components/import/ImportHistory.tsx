@@ -287,7 +287,12 @@ export function ImportHistory({
         >
           {opened && (
             <>
-              <SheetHeader className="bg-glass-chrome shadow-glass-chrome relative z-10 shrink-0 flex-row items-center gap-3 rounded-t-xl px-3 pb-3">
+              <SheetHeader className="bg-glass-chrome shadow-glass-chrome relative z-10 shrink-0 flex-row items-center gap-3 rounded-t-xl pr-3 pb-3">
+                <AccountIcon type={opened.type} />
+                <div className="min-w-0 flex-1">
+                  <SheetTitle className="truncate">{opened.name}</SheetTitle>
+                  <LastImport group={opened} today={today} />
+                </div>
                 <SheetClose asChild>
                   <Button
                     iconOnly
@@ -298,11 +303,6 @@ export function ImportHistory({
                     <XIcon />
                   </Button>
                 </SheetClose>
-                <AccountIcon type={opened.type} />
-                <div className="min-w-0 flex-1">
-                  <SheetTitle className="truncate">{opened.name}</SheetTitle>
-                  <LastImport group={opened} today={today} />
-                </div>
               </SheetHeader>
               <div className="-mt-4 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-4 pb-6">
                 <ImportsBody

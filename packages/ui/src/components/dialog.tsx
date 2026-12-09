@@ -152,7 +152,7 @@ function DialogContent({
                 PANEL_CLOSE,
                 PANEL_CLOSE_CORNER,
                 // On the dialog's padding, level with its title.
-                'top-4 left-4',
+                'top-4 right-4',
                 '[[data-slot=dialog-content]:has([data-slot=sheet-bar])_&]:hidden',
               )}
             >
@@ -239,11 +239,11 @@ function DialogTitle({ className, ...props }: DialogTitleProps) {
         [
           // Typography
           'font-heading text-base leading-none font-medium',
-          // Beside the corner ✕ (#891): as tall as it, aligned left.
+          // Beside the corner ✕ (#891): as tall as it, clear of it.
           '[[data-slot=dialog-content]:has(>[data-slot=dialog-close])_&]:flex',
           '[[data-slot=dialog-content]:has(>[data-slot=dialog-close])_&]:min-h-[40px]',
           '[[data-slot=dialog-content]:has(>[data-slot=dialog-close])_&]:items-center',
-          '[[data-slot=dialog-content]:has(>[data-slot=dialog-close])_&]:pl-[48px]',
+          '[[data-slot=dialog-content]:has(>[data-slot=dialog-close])_&]:pr-[48px]',
           '[[data-slot=dialog-content]:has(>[data-slot=dialog-close])_&]:leading-tight',
         ].join(' '),
         className,
