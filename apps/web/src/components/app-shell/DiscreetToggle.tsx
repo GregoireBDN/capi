@@ -1,0 +1,32 @@
+import { EyeIcon, EyeOffIcon } from 'lucide-react'
+import { Button, cn } from '@capi/ui'
+import { setDiscreet, useDiscreet } from '@capi/ui/lib/discreet'
+
+/**
+ * « Mode discret » (#888): the header's eye, on every page and width, hides
+ * every amount on screen (`@capi/ui/lib/discreet`) or shows them again. Its
+ * icon is the state: an open eye while amounts show, a crossed one while
+ * they are hidden. Remembered on this device only.
+ */
+export function DiscreetToggle({ className }: { className?: string }) {
+  const discreet = useDiscreet()
+  const label = discreet ? 'Afficher les montants' : 'Masquer les montants'
+  return (
+    <Button
+      type="button"
+      variant="secondary"
+      iconOnly
+      aria-pressed={discreet}
+      aria-label={label}
+      title={label}
+      onClick={() => setDiscreet(!discreet)}
+      // The same light disc as the page's « ⋮ » (`PageHeader`).
+      className={cn(
+        'bg-glass-fill hover:bg-foreground/10 text-foreground relative rounded-full bg-clip-border [&_svg]:size-[24px]',
+        className,
+      )}
+    >
+      {discreet ? <EyeOffIcon /> : <EyeIcon />}
+    </Button>
+  )
+}

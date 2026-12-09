@@ -1,3 +1,4 @@
+import { maskAmount } from '@capi/ui/lib/discreet'
 import {
   AreaChart,
   Button,
@@ -361,7 +362,7 @@ function MonthFlows({
 }
 
 function signed(cents: number): string {
-  return cents > 0 ? `+${formatCents(cents)}` : formatCents(cents)
+  return maskAmount(cents > 0 ? `+${formatCents(cents)}` : formatCents(cents))
 }
 
 /* ------------------------------------------------------------------------ */

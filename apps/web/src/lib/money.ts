@@ -1,3 +1,5 @@
+import { maskAmount } from '@capi/ui/lib/discreet'
+
 const euros = new Intl.NumberFormat('fr-FR', {
   style: 'currency',
   currency: 'EUR',
@@ -22,7 +24,7 @@ export function formatUnsignedZero(
  * Money stays in integer cents everywhere else; this is the display edge.
  */
 export function formatCents(cents: number): string {
-  return formatUnsignedZero(euros, cents / 100)
+  return maskAmount(formatUnsignedZero(euros, cents / 100))
 }
 
 const wholeEuros = new Intl.NumberFormat('fr-FR', {
@@ -33,7 +35,7 @@ const wholeEuros = new Intl.NumberFormat('fr-FR', {
 
 /** Whole euros for a short figure (a sidebar badge): `34 220` → « 342 € ». */
 export function formatWholeEuros(cents: number): string {
-  return formatUnsignedZero(wholeEuros, Math.round(cents / 100))
+  return maskAmount(formatUnsignedZero(wholeEuros, Math.round(cents / 100)))
 }
 
 const signedWholeEuros = new Intl.NumberFormat('fr-FR', {
@@ -45,7 +47,7 @@ const signedWholeEuros = new Intl.NumberFormat('fr-FR', {
 
 /** A change in whole euros: `+1 120 €`, `−60 €`, `0 €`. */
 export function formatSignedWholeEuros(cents: number): string {
-  return signedWholeEuros.format(cents / 100)
+  return maskAmount(signedWholeEuros.format(cents / 100))
 }
 
 const calendarDate = new Intl.DateTimeFormat('fr-FR', {
