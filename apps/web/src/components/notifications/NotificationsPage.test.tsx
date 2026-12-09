@@ -9,7 +9,7 @@ import type {
   NotificationSettingsDto,
 } from '#/api/types.gen'
 import { NotificationsPage } from './NotificationsPage'
-import { daysLabel, hourLabel, kindLine, KINDS, minuteOf } from './kinds'
+import { daysLabel, hourLabel, kindLine, KINDS } from './kinds'
 
 const api = vi.hoisted(() => ({
   notificationsControllerReadSettings: vi.fn(),
@@ -174,7 +174,7 @@ describe('Réglages › Notifications (#722)', () => {
     ).toBeDisabled()
   })
 
-  it('opens a reminder’s sheet: channel, days, preview', async () => {
+  it('opens a reminder’s sheet: channel, time, days, preview', async () => {
     renderPage()
     await userEvent.click(
       await screen.findByRole('button', { name: /Noter ma journée/ }),
@@ -196,6 +196,16 @@ describe('Réglages › Notifications (#722)', () => {
     expect(api.notificationsControllerUpdateKind).toHaveBeenLastCalledWith(
       expect.objectContaining({
         body: expect.objectContaining({ remindDays: 127 ^ (1 << 5) }),
+      }),
+    )
+    // The time on a wheel, 24 h, never the native AM/PM field (#908).
+    const hours = within(sheet).getByRole('spinbutton', { name: 'Heures' })
+    expect(hours).toHaveAttribute('aria-valuenow', '21')
+    hours.focus()
+    await userEvent.keyboard('{ArrowDown}')
+    expect(api.notificationsControllerUpdateKind).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        body: expect.objectContaining({ remindAtMinute: 22 * 60 }),
       }),
     )
     // « Seulement si je n’ai rien noté aujourd’hui » (#723).
@@ -313,8 +323,6 @@ describe('notification labels', () => {
     expect(daysLabel(127)).toBe('tous les jours')
     expect(daysLabel(1 << 5)).toBe('le samedi')
     expect(daysLabel(0b11)).toBe('2 jours')
-    expect(minuteOf('20:30')).toBe(20 * 60 + 30)
-    expect(minuteOf('')).toBeNull()
     expect(
       kindLine(
         kind({ kind: 'budget_over', family: 'budget', live: true }),

@@ -241,19 +241,6 @@ export function hourLabel(minute: number): string {
   return m === 0 ? `${h} h` : `${h} h ${String(m).padStart(2, '0')}`
 }
 
-/** « 21:00 » for an `<input type="time">`. */
-export function timeValue(minute: number): string {
-  return `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`
-}
-
-/** Minutes after midnight from « 21:00 », null when empty or invalid. */
-export function minuteOf(value: string): number | null {
-  const match = /^(\d{2}):(\d{2})$/.exec(value)
-  if (!match) return null
-  const minute = Number(match[1]) * 60 + Number(match[2])
-  return minute < 1440 ? minute : null
-}
-
 /** « Tous les jours », « Samedi », « Lun.–Ven. »… in a few words. */
 export function daysLabel(days: number): string {
   if (days === EVERY_DAY) return 'tous les jours'

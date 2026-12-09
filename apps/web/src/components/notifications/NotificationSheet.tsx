@@ -1,5 +1,4 @@
 import {
-  Input,
   OptionRow,
   SegmentedControl,
   SegmentedControlItem,
@@ -7,6 +6,7 @@ import {
   SheetContent,
   SheetTitle,
   Switch,
+  TimeWheel,
   useIsMobile,
 } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
@@ -30,8 +30,6 @@ import {
   FAMILIES,
   kindCopy,
   LAST_DAY_OF_MONTH,
-  minuteOf,
-  timeValue,
 } from './kinds'
 import { KindOptions } from './KindOptions'
 import { NotificationPreview } from './NotificationPreview'
@@ -97,9 +95,8 @@ function Detail({
 }) {
   const copy = kindCopy(setting.kind)
   const family = FAMILIES[setting.family]
-  const [time, setTime] = useState(
-    setting.remindAtMinute === null ? '' : timeValue(setting.remindAtMinute),
-  )
+  // Kept here so the wheel does not jump back while the save is on its way.
+  const [time, setTime] = useState(setting.remindAtMinute ?? 0)
   if (!copy) return null
 
   return (
@@ -167,18 +164,13 @@ function Detail({
       {setting.reminder && setting.remindDays !== null && (
         <div>
           <Label>Quand</Label>
-          <Input
-            type="time"
-            aria-label="Heure"
+          <TimeWheel
+            label="Heure"
             value={time}
-            onChange={(event) => setTime(event.target.value)}
-            onBlur={() => {
-              const minute = minuteOf(time)
-              if (minute !== null && minute !== setting.remindAtMinute) {
-                onChange({ remindAtMinute: minute })
-              }
+            onChange={(minute) => {
+              setTime(minute)
+              onChange({ remindAtMinute: minute })
             }}
-            className="h-14 text-center text-3xl font-semibold tabular-nums"
           />
           {setting.remindDayOfMonth === null ? (
             <DayPicker setting={setting} onChange={onChange} />
@@ -305,10 +297,12 @@ function DayPicker({
   onChange: (next: Partial<UpdateNotificationKindDto>) => void
 }) {
   return (
+    // One hollow track, the chosen days as raised keys with room between
+    // them (#908, « A · Molette »): no disc touches its neighbour at 320px.
     <div
       role="group"
       aria-label="Jours"
-      className="mt-3 grid grid-cols-7 gap-1.5"
+      className="glass-bar mt-3 grid grid-cols-7 gap-[5px] rounded-full p-[3px]"
     >
       {DAY_LETTERS.map((letter, i) => {
         const bit = 1 << i
@@ -324,10 +318,8 @@ function DayPicker({
             disabled={last}
             onClick={() => onChange({ remindDays: setting.remindDays! ^ bit })}
             className={cn(
-              'focus-visible:ring-ring/50 mx-auto flex size-[44px] items-center justify-center rounded-full text-sm font-semibold outline-none focus-visible:ring-[3px]',
-              on
-                ? 'bg-primary text-primary-foreground'
-                : 'bg-muted text-foreground',
+              'focus-visible:ring-ring/50 flex h-[44px] min-w-0 items-center justify-center rounded-full text-sm font-semibold outline-none focus-visible:ring-[3px]',
+              on ? 'glass-key' : 'text-muted-foreground',
             )}
           >
             <span className="cap-trim">{letter}</span>
