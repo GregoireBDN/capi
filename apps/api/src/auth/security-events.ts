@@ -18,6 +18,9 @@ export type SecurityEvent =
   | { kind: 'recovery_codes_renewed' }
   | { kind: 'recovery_code_used' }
   | { kind: 'password_changed' }
+  // #896: a Google account linked or unlinked.
+  | { kind: 'google_linked' }
+  | { kind: 'google_unlinked' }
   | { kind: 'access_token_created' }
   | { kind: 'connection_approved' }
 

@@ -73,6 +73,7 @@ export const PRIVACY_POLICY: readonly LegalSection[] = [
           'Resend envoie les e-mails de Capi (invitation, vérification, rappels). C’est une société américaine : l’adresse e-mail et le texte du message transitent par les États-Unis, encadrés par le Data Privacy Framework UE–États-Unis et des clauses contractuelles types. Les e-mails ne contiennent jamais de montant ni de libellé.',
           'Le service de notifications de votre téléphone ou navigateur (Apple, Google, Mozilla) transmet un message chiffré qu’il ne peut pas lire.',
           'Les cours des cryptos sont demandés à CoinGecko sans rien qui vous concerne : ni quantité, ni montant.',
+          'Si vous liez votre compte Google (Réglages › Sécurité), Google sait que vous vous connectez à Capi. Capi ne reçoit de Google qu’un identifiant, gardé sous forme d’empreinte : ni votre nom, ni vos e-mails, ni vos fichiers.',
         ],
       },
       'Si vous branchez Claude (Réglages › Claude et accès), ce qu’il lit de vos comptes passe par Anthropic, à votre demande et selon votre propre contrat avec Anthropic. Sans ce branchement, rien de vos finances ne sort du serveur.',

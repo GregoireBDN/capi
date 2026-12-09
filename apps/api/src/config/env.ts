@@ -255,6 +255,20 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform((value) => value !== 'false'),
+  /**
+   * Sign in with Google (#896, ADR 0012): the OAuth client made in Google
+   * Cloud console, redirect `<APP_URL>/api/auth/oidc/google/callback`. Both
+   * set turn it on; otherwise there is no Google button (staging, previews,
+   * local runs).
+   */
+  GOOGLE_CLIENT_ID: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.string().min(1).optional(),
+  ),
+  GOOGLE_CLIENT_SECRET: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.string().min(1).optional(),
+  ),
   /** The staging or preview database the demo seed may write (#421). */
   DEMO_STAGING_DATABASE: z.preprocess(
     (value) => (value === '' ? undefined : value),

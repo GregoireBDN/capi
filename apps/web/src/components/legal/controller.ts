@@ -21,4 +21,4 @@ export const HOST = {
  * terms also bumps `TERMS_VERSION` in `apps/api/src/legal/terms-version.ts`,
  * which shows them once to everyone at their next visit (#761).
  */
-export const LEGAL_UPDATED_ON = '5 décembre 2026'
+export const LEGAL_UPDATED_ON = '9 décembre 2026'

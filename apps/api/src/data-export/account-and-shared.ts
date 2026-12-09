@@ -50,6 +50,15 @@ export function extraFiles(now: Date): ExtraFile[] {
          order by created_at`,
     },
     {
+      // Outside accounts that sign in (#896): which, never their id.
+      path: 'compte/comptes-lies.csv',
+      tables: ['user_identities'],
+      query: sql`
+        select provider, created_at::text as linked_at, last_used_at::text
+          from user_identities where user_id = ${ME}
+         order by created_at`,
+    },
+    {
       // The second step after the password (#566): which ways, never a
       // secret or a code.
       path: 'compte/deuxieme-etape.csv',

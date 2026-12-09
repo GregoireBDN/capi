@@ -1868,6 +1868,197 @@
         ]
       }
     },
+    "/api/auth/oidc/providers": {
+      "get": {
+        "description": "Empty when none is set up (staging, previews, local runs).",
+        "operationId": "OidcController_providers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OidcProvidersDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The outside accounts this server signs in with",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/oidc/{provider}/link": {
+      "post": {
+        "description": "Answers the provider’s page to open; back from it, the account is linked. Needs a fresh session. Never for the admin account.",
+        "operationId": "OidcController_link",
+        "parameters": [
+          {
+            "name": "provider",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "google"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OidcStartDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Recent authentication required, the admin account, or called with an access token."
+          },
+          "404": {
+            "description": "Provider not set up."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Start linking an outside account to this account",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/oidc/password": {
+      "post": {
+        "description": "The password opens the data key (ADR 0012) and stands for the second step: no code is asked. Counted by the account’s lockout (#565). A passkey sign-in works instead.",
+        "operationId": "OidcController_password",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OidcPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "success": true
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Wrong password, or the step expired or was used (sign in again)."
+          },
+          "429": {
+            "description": ""
+          }
+        },
+        "summary": "After an outside account, open the session with the password",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/oidc/identities": {
+      "get": {
+        "operationId": "OidcController_identities",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LinkedIdentityDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "The outside accounts linked to this account",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/auth/oidc/{provider}": {
+      "delete": {
+        "description": "Needs a fresh session. The password and passkeys stay.",
+        "operationId": "OidcController_unlink",
+        "parameters": [
+          {
+            "name": "provider",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "google"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Recent authentication required, or called with an access token."
+          },
+          "404": {
+            "description": "Not linked."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Unlink an outside account",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/api/admin/users": {
       "get": {
         "description": "Name, email, state, last sign-in and how many accounts: never an amount or any other data of the user.",
@@ -14471,6 +14662,7 @@
           "passkey",
           "sign_up",
           "demo",
+          "google",
           "unknown"
         ],
         "description": "`unknown` for sessions started before the list existed."
@@ -14856,6 +15048,78 @@
         },
         "required": [
           "response"
+        ]
+      },
+      "OidcProvider": {
+        "type": "string",
+        "enum": [
+          "google"
+        ]
+      },
+      "OidcProvidersDto": {
+        "type": "object",
+        "properties": {
+          "providers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OidcProvider"
+            }
+          }
+        },
+        "required": [
+          "providers"
+        ]
+      },
+      "OidcStartDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ]
+      },
+      "OidcPasswordDto": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string"
+          },
+          "proof": {
+            "type": "string",
+            "description": "Solved proof of work (base64 JSON) of a challenge from `GET /api/auth/proof-of-work`. Required on sign-up, forgotten password and resend verification, and on sign-in after a failure."
+          }
+        },
+        "required": [
+          "password"
+        ]
+      },
+      "LinkedIdentityDto": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OidcProvider"
+              }
+            ]
+          },
+          "linkedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastUsedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "provider",
+          "linkedAt",
+          "lastUsedAt"
         ]
       },
       "AdminUserDto": {

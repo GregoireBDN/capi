@@ -284,6 +284,7 @@ erDiagram
   users ||--o{ password_reset_tokens : "cascade"
   users ||--o{ email_verification_tokens : "cascade"
   users ||--o{ webauthn_credentials : "cascade"
+  users ||--o{ user_identities : "cascade"
   users ||--o| totp_factors : "cascade (#566)"
   users ||--o{ recovery_codes : "cascade (#566)"
   users ||--o{ email_sign_in_codes : "cascade (#566)"
@@ -366,7 +367,7 @@ These 13 tables are covered by [`docs/domain/auth-and-sessions.md`](../domain/au
 
 ### Access
 
-`users`, `refresh_tokens`, `password_reset_tokens`, `email_verification_tokens`, `webauthn_credentials`, `webauthn_challenges`, `personal_access_tokens`, `access_token_audit`, `oauth_clients`, `oauth_grants`, `oauth_authorization_codes`, `oauth_tokens`, `oauth_audit`, `invitations` (#546), `user_keys` and `user_key_wrappers` (#745, each user's data key, only wrapped: [data key](../domain/data-key.md); tokens and OAuth codes keep their own wrapped copy in `data_key`, #748), `password_sign_in_attempts` (#565, per address typed, known or not: a keyed hash, never the address; [lockout](../domain/auth-and-sessions.md)), `admin_audit` (#560, the admin's journal: ids only). Instance data, without owner: `database_accesses` (#743, the database access log: when, role, kind; read-only for `capi_app`, [privacy](../domain/privacy.md#the-operators-database-accesses-743)).
+`users`, `refresh_tokens`, `password_reset_tokens`, `email_verification_tokens`, `webauthn_credentials`, `webauthn_challenges`, `user_identities` (#896, a linked Google account: a keyed hash of its id, [Google sign-in](../domain/auth-and-sessions.md#sign-in-with-google-896-adr-0012)), `personal_access_tokens`, `access_token_audit`, `oauth_clients`, `oauth_grants`, `oauth_authorization_codes`, `oauth_tokens`, `oauth_audit`, `invitations` (#546), `user_keys` and `user_key_wrappers` (#745, each user's data key, only wrapped: [data key](../domain/data-key.md); tokens and OAuth codes keep their own wrapped copy in `data_key`, #748), `password_sign_in_attempts` (#565, per address typed, known or not: a keyed hash, never the address; [lockout](../domain/auth-and-sessions.md)), `admin_audit` (#560, the admin's journal: ids only). Instance data, without owner: `database_accesses` (#743, the database access log: when, role, kind; read-only for `capi_app`, [privacy](../domain/privacy.md#the-operators-database-accesses-743)).
 
 ## 4. Stored, derived, or both
 

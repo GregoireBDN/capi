@@ -255,4 +255,35 @@ describe('LoginForm', () => {
     expect(refresh).not.toHaveBeenCalled()
     expect(navigate).not.toHaveBeenCalled()
   })
+
+  describe('Google (#896)', () => {
+    it('offers Google as a round key beside the password when set up', () => {
+      render(<LoginForm onSwitchToForgot={vi.fn()} providers={['google']} />)
+      const google = screen.getByRole('link', {
+        name: 'Se connecter avec Google',
+      })
+      expect(google).toHaveAttribute('href', '/api/auth/oidc/google/start')
+      expect(
+        screen.getByRole('button', { name: 'Mot de passe' }),
+      ).toBeInTheDocument()
+    })
+
+    it('shows no Google when the server has none', () => {
+      render(<LoginForm onSwitchToForgot={vi.fn()} />)
+      expect(screen.queryByRole('link', { name: /Google/ })).toBeNull()
+    })
+
+    it('says an unlinked Google account is not linked', () => {
+      render(
+        <LoginForm
+          onSwitchToForgot={vi.fn()}
+          providers={['google']}
+          googleError="inconnu"
+        />,
+      )
+      expect(
+        screen.getByText('Ce compte Google n’est lié à aucun compte Capi'),
+      ).toBeInTheDocument()
+    })
+  })
 })

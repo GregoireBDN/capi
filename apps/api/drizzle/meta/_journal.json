@@ -694,6 +694,13 @@
       "when": 1796837698968,
       "tag": "0098_money_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1796840836313,
+      "tag": "0099_user_identities",
+      "breakpoints": true
     }
   ]
 }

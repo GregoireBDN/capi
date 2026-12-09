@@ -5,6 +5,7 @@ import {
   authControllerDemoSignInStatus,
   authControllerMe,
   authControllerRegistrationStatus,
+  oidcControllerProviders,
 } from '#/api'
 import {
   getRequestCookieHeader,
@@ -16,7 +17,7 @@ import {
 import { loadCurrentUser } from '#/lib/current-user'
 import { forwardedFor, resolveServerSession } from '#/lib/server-session'
 import { SessionUnavailableError } from '#/lib/session-errors'
-import type { UserDto } from '#/api/types.gen'
+import type { OidcProvider, UserDto } from '#/api/types.gen'
 
 function createServerClient() {
   return createClient({
@@ -104,5 +105,19 @@ export const getDemoSignInAvailable = createServerFn().handler(
       throwOnError: false,
     })
     return res.data?.available ?? false
+  },
+)
+
+/**
+ * The outside accounts this server signs in with (#896): none on staging,
+ * previews and local runs, or when the API can't be reached.
+ */
+export const getOidcProviders = createServerFn().handler(
+  async (): Promise<OidcProvider[]> => {
+    const res = await oidcControllerProviders({
+      client: createServerClient(),
+      throwOnError: false,
+    })
+    return res.data?.providers ?? []
   },
 )

@@ -2,14 +2,22 @@ import { useState } from 'react'
 import { Button } from '@capi/ui'
 import { LegalLinks } from '#/components/legal/LegalLinks'
 import { AuthFooter, AuthFrame, AuthPanel } from './AuthFrame'
+import type { OidcProvider } from '#/api/types.gen'
 import { DemoSignIn } from './DemoSignIn'
+import { GoogleStep } from './GoogleStep'
 import { ForgotForm } from './ForgotForm'
 import { LoginForm } from './LoginForm'
 import { PasskeyOffer } from './PasskeyOffer'
 import { RegisterForm } from './RegisterForm'
 
 /** `passkey-offer`: right after a password sign-in (see `LoginForm`). */
-export type AuthMode = 'login' | 'register' | 'forgot' | 'passkey-offer'
+export type AuthMode =
+  | 'login'
+  | 'register'
+  | 'forgot'
+  | 'passkey-offer'
+  // Back from Google: Face ID or the password opens the data (#896).
+  | 'google-step'
 
 interface AuthCardProps {
   /**
@@ -20,6 +28,10 @@ interface AuthCardProps {
   /** A pull request preview that signs in the demo account (#608). */
   demoSignIn?: boolean
   initialMode?: AuthMode
+  /** Outside accounts this server signs in with (#896). */
+  providers?: OidcProvider[]
+  /** Back from Google with nothing to open. */
+  googleError?: 'inconnu' | 'erreur'
 }
 
 /**
@@ -36,6 +48,8 @@ export function AuthCard({
   registrationOpen,
   demoSignIn = false,
   initialMode = 'login',
+  providers = [],
+  googleError,
 }: AuthCardProps) {
   const [mode, setMode] = useState<AuthMode>(
     initialMode === 'register' && !registrationOpen ? 'login' : initialMode,
@@ -50,6 +64,16 @@ export function AuthCard({
     )
   }
 
+  if (mode === 'google-step') {
+    return (
+      <AuthFrame brand={false}>
+        <AuthPanel>
+          <GoogleStep onRestart={() => setMode('login')} />
+        </AuthPanel>
+      </AuthFrame>
+    )
+  }
+
   return (
     <AuthFrame>
       {mode === 'login' && demoSignIn && <DemoSignIn />}
@@ -58,6 +82,8 @@ export function AuthCard({
           <LoginForm
             onSwitchToForgot={() => setMode('forgot')}
             onPasskeyOffer={() => setMode('passkey-offer')}
+            providers={providers}
+            googleError={googleError}
           />
         )}
         {mode === 'register' && <RegisterForm />}

@@ -11,6 +11,7 @@ Every outside service that stores or receives users' personal data on the contro
 ## Recipients that are not processors
 
 - **Push services** (Apple, Google, Mozilla): the user's own browser picks them; they receive an encrypted payload they cannot read (RFC 8291), with the device's endpoint. Not chosen by Capi; said in the policy.
+- **Google sign-in** (#896, ADR 0012): only for a user who links their Google account. Google is the user's own identity provider, under their own agreement with Google; it learns that the user signs in to Capi. Capi asks for `openid` only and keeps a keyed hash of the Google account's id (`user_identities.subject_key`), never the id, the email, the name or a token. Not a processor.
 - **Crypto price API** (CoinGecko): receives asset ids and the asset search text, from the server, never quantities or anything about a user. No personal data.
 - **Anthropic** (Claude connector): only when the user connects Claude, at their request, under their own agreement with Anthropic. Capi answers the user's own requests; it is not a transfer by the controller.
 - **ntfy** (the owner's security alerts, #570, [incident runbook](../runbooks/incident.md)): self-hosted or ntfy.sh, it receives the server's host name and counts of security events per kind, never a user, an address, an email, a label or an amount. No personal data.

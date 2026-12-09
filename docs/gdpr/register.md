@@ -1,6 +1,6 @@
 # Register of processing activities (Art. 30)
 
-Controller: the owner, as a private person (identity and contact: `apps/web/src/components/legal/controller.ts`). No joint controller, no representative, no DPO. Last reviewed: 2026-12-05 (#571, vault #789).
+Controller: the owner, as a private person (identity and contact: `apps/web/src/components/legal/controller.ts`). No joint controller, no representative, no DPO. Last reviewed: 2026-12-09 (#571, vault #789, Google sign-in #896).
 
 People concerned in every entry: **users** (invited adults with an account). Entry 2 also holds data about **third parties** named by a user (contacts in « Dépenses partagées », counterparties in bank labels). Entry 5 concerns **invitees** who have no account yet.
 
@@ -8,7 +8,7 @@ People concerned in every entry: **users** (invited adults with an account). Ent
 
 - **Purpose**: create and secure the user's account, sign in, keep sessions, recover access.
 - **Legal basis**: contract (Art. 6(1)(b), the terms of use).
-- **Data**: display name, email, which version of the terms they accepted and when (#761), password hash (bcrypt), passkeys (public key, device name), sessions (refresh token hash, device label, last use), email verification and password reset codes (hashes), the second step after the password (#566: an authenticator app's secret, encrypted; recovery codes and emailed sign-in codes as hashes; the count of wrong codes), personal access tokens and Claude connector grants (hashes, scope, last use).
+- **Data**: display name, email, which version of the terms they accepted and when (#761), password hash (bcrypt), passkeys (public key, device name), sessions (refresh token hash, device label, last use), email verification and password reset codes (hashes), the second step after the password (#566: an authenticator app's secret, encrypted; recovery codes and emailed sign-in codes as hashes; the count of wrong codes), personal access tokens and Claude connector grants (hashes, scope, last use), a linked Google account (#896: a keyed hash of its id, linked and last used dates; never its email or a token).
 - **Recipients**: none; emails go through the email processor ([`processors.md`](processors.md)).
 - **Retention**: while the account exists; sessions 30 days without use; email codes 24 h, reset codes 1 h. Deleted with the account (cascade, #547), then present in backups up to `BACKUP_RETENTION_MONTHS` (12).
 
