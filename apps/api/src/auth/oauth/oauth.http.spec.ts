@@ -40,6 +40,13 @@ vi.mock('#/config/logger', async (importOriginal) => {
   return { ...actual, loggerParams: { pinoHttp: { level: 'silent' } } }
 })
 
+// The specs register far more clients a minute than the instance limit (#836),
+// which oauth.eviction.spec.ts covers.
+vi.mock('./oauth.constants', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./oauth.constants')>()
+  return { ...actual, OAUTH_REGISTRATIONS_PER_MINUTE: 10_000 }
+})
+
 vi.mock('#/config/env', async (importOriginal) => {
   const actual = await importOriginal<typeof import('#/config/env')>()
   return {
@@ -309,6 +316,21 @@ describe.skipIf(!process.env.DATABASE_URL)('Remote MCP OAuth (HTTP)', () => {
           token_endpoint_auth_method: 'none',
         })
         expect(res.json<{ client_id: string }>().client_id).toMatch(/^fin_cli_/)
+      })
+    })
+
+    it('stores and returns the client name without bidi or invisible characters (#835)', async () => {
+      await asOwner(async () => {
+        const res = await call('POST', '/api/oauth/register', {
+          payload: {
+            client_name: '<b>Claude</b>\u202Eofficiel \u200B\n by',
+            redirect_uris: [CALLBACK],
+          },
+        })
+        expect(res.statusCode).toBe(201)
+        expect(res.json<{ client_name: string }>().client_name).toBe(
+          '<b>Claude</b>officiel by',
+        )
       })
     })
 
