@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { MailIcon, SmartphoneIcon } from 'lucide-react'
 import { useState } from 'react'
 import { expect, fn, userEvent, within } from 'storybook/test'
 
@@ -98,6 +99,55 @@ function FullWidth({ width }: { width: number }) {
   )
 }
 
+/**
+ * Narrow rows on a phone (#899): icons alone, named by their `aria-label`
+ * (« Les deux » is both icons), and figures alone with their unit once after
+ * the track.
+ */
+function IconsAndFigures({ width }: { width: number }) {
+  const [channel, setChannel] = useState('push')
+  const [days, setDays] = useState('14')
+  return (
+    <div className="space-y-3" style={{ width }}>
+      <SegmentedControl
+        fullWidth
+        aria-label="Où"
+        value={channel}
+        onValueChange={setChannel}
+      >
+        <SegmentedControlItem value="push" aria-label="Téléphone">
+          <SmartphoneIcon />
+        </SegmentedControlItem>
+        <SegmentedControlItem value="email" aria-label="Email">
+          <MailIcon />
+        </SegmentedControlItem>
+        <SegmentedControlItem value="both" aria-label="Les deux">
+          <SmartphoneIcon />
+          <MailIcon />
+        </SegmentedControlItem>
+      </SegmentedControl>
+      <SegmentedControl
+        fullWidth
+        unit="jours"
+        aria-label="Délai"
+        value={days}
+        onValueChange={setDays}
+      >
+        {[7, 14, 30].map((d) => (
+          <SegmentedControlItem
+            key={d}
+            value={String(d)}
+            aria-label={`${d} jours`}
+            figure
+          >
+            {d}
+          </SegmentedControlItem>
+        ))}
+      </SegmentedControl>
+    </div>
+  )
+}
+
 function Gallery() {
   return (
     <div className="space-y-6">
@@ -105,6 +155,7 @@ function Gallery() {
       <ThreeSegments />
       <TwoSegments averageDisabled />
       <FullWidth width={320} />
+      <IconsAndFigures width={320} />
     </div>
   )
 }
@@ -187,6 +238,21 @@ export const DisabledSegment: Story = {
 export const FullWidthStory: Story = {
   name: 'Full width',
   render: () => <FullWidth width={320} />,
+}
+
+/** Icons and figures alone on a 320px phone (#899). */
+export const IconsAndFiguresStory: Story = {
+  name: 'Icons and figures',
+  render: () => <IconsAndFigures width={320} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const both = canvas.getByRole('radio', { name: 'Les deux' })
+    await userEvent.click(both)
+    await expect(both).toHaveAttribute('aria-checked', 'true')
+    const month = canvas.getByRole('radio', { name: '30 jours' })
+    await userEvent.click(month)
+    await expect(month).toHaveAttribute('aria-checked', 'true')
+  },
 }
 
 export const Light: Story = {}

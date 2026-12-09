@@ -9,7 +9,13 @@ import {
   useIsMobile,
 } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
-import { LockIcon, MinusIcon, PlusIcon } from 'lucide-react'
+import {
+  LockIcon,
+  MailIcon,
+  MinusIcon,
+  PlusIcon,
+  SmartphoneIcon,
+} from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type {
   NotificationKindSettingDto,
@@ -133,11 +139,22 @@ function Detail({
           value={setting.channel}
           onValueChange={(channel) => onChange({ channel })}
         >
-          <SegmentedControlItem value="push" disabled={setting.locked}>
-            Téléphone
+          {/* Icons alone, named for screen readers (#899, « A · Icônes
+              seules »): « Les deux » is both icons side by side. */}
+          <SegmentedControlItem
+            value="push"
+            aria-label="Téléphone"
+            disabled={setting.locked}
+          >
+            <SmartphoneIcon />
           </SegmentedControlItem>
-          <SegmentedControlItem value="email">Email</SegmentedControlItem>
-          <SegmentedControlItem value="both">Les deux</SegmentedControlItem>
+          <SegmentedControlItem value="email" aria-label="Email">
+            <MailIcon />
+          </SegmentedControlItem>
+          <SegmentedControlItem value="both" aria-label="Les deux">
+            <SmartphoneIcon />
+            <MailIcon />
+          </SegmentedControlItem>
         </SegmentedControl>
       </div>
 
@@ -187,6 +204,7 @@ function Detail({
           <SegmentedControl<string>
             aria-label="Délai"
             fullWidth
+            unit="jours"
             value={String(setting.staleAfterDays)}
             onValueChange={(value) =>
               onChange({
@@ -197,8 +215,13 @@ function Detail({
             }
           >
             {STALE_AFTER_DAYS.map((days) => (
-              <SegmentedControlItem key={days} value={String(days)}>
-                {`${days} jours`}
+              <SegmentedControlItem
+                key={days}
+                value={String(days)}
+                aria-label={`${days} jours`}
+                figure
+              >
+                {days}
               </SegmentedControlItem>
             ))}
           </SegmentedControl>
@@ -211,6 +234,7 @@ function Detail({
           <SegmentedControl<string>
             aria-label="À partir de"
             fullWidth
+            unit="opérations"
             value={String(setting.minCount)}
             onValueChange={(value) =>
               onChange({
@@ -219,8 +243,13 @@ function Detail({
             }
           >
             {MIN_COUNTS.map((count) => (
-              <SegmentedControlItem key={count} value={String(count)}>
-                {count === 1 ? '1 opération' : `${count} opérations`}
+              <SegmentedControlItem
+                key={count}
+                value={String(count)}
+                aria-label={count === 1 ? '1 opération' : `${count} opérations`}
+                figure
+              >
+                {count}
               </SegmentedControlItem>
             ))}
           </SegmentedControl>
