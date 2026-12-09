@@ -101,6 +101,65 @@ function YearDots({
   )
 }
 
+/** « 2 déc. »: the day a receipt was filed, in Paris. */
+const filedOn = (doc: DocumentDto) =>
+  new Intl.DateTimeFormat('fr-FR', {
+    timeZone: 'Europe/Paris',
+    day: 'numeric',
+    month: 'short',
+  }).format(new Date(doc.createdAt))
+
+/**
+ * The receipts (#889) as a list by month, its name in full (the owner found
+ * the twelve initials unreadable here, 2026-12-09): newest month first,
+ * each receipt its name and the day it was filed.
+ */
+function ReceiptMonths({
+  group,
+  onOpen,
+}: {
+  group: DocumentGroup
+  onOpen: (doc: DocumentDto) => void
+}) {
+  const months = group.months
+    .map((docs, index) => ({ docs, index }))
+    .filter(({ docs }) => docs.length > 0)
+    .reverse()
+  return (
+    <div className="space-y-3">
+      {months.map(({ docs, index }) => (
+        <div key={index} className="space-y-1">
+          <p className="text-muted-foreground px-2 text-xs font-semibold tracking-wide uppercase">
+            {MONTH_NAMES[index]}
+          </p>
+          <div className={ROW_LIST}>
+            {[...docs]
+              .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+              .map((doc) => (
+                <button
+                  key={doc.id}
+                  type="button"
+                  onClick={() => onOpen(doc)}
+                  className={cn(
+                    ROW_BUTTON,
+                    'flex items-center gap-3 px-2 py-2',
+                  )}
+                >
+                  <span className="min-w-0 flex-1 truncate font-medium">
+                    {doc.title || 'Justificatif'}
+                  </span>
+                  <span className="text-muted-foreground shrink-0 text-sm tabular-nums">
+                    {filedOn(doc)}
+                  </span>
+                </button>
+              ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 /** One row of a list: the kind's disc, the name, one short line. */
 function DocumentRow({
   doc,
@@ -328,7 +387,14 @@ function VaultOpen({ status }: { status: VaultStatusDto }) {
                   {group.count}
                 </span>
               </div>
-              <YearDots group={group} year={shown} onOpen={open} />
+              {group.kind === 'receipt' ? (
+                <ReceiptMonths
+                  group={group}
+                  onOpen={(doc) => setTarget({ mode: 'edit', document: doc })}
+                />
+              ) : (
+                <YearDots group={group} year={shown} onOpen={open} />
+              )}
             </section>
           ))}
 
