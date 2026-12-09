@@ -1,3 +1,4 @@
+import { documentsTable } from '#/documents/documents.schema'
 import {
   BadRequestException,
   Injectable,
@@ -133,6 +134,10 @@ const transactionColumns = {
   >`(select max(abs(${envelopeMovementsTable.amountCents})) from ${envelopeMovementsTable} where ${envelopeMovementsTable.transactionId} = ${transactionsTable.id} and ${envelopeMovementsTable.reason} in ('spend', 'transfer'))`.mapWith(
     (value: string | number | null) => (value === null ? null : Number(value)),
   ),
+  // Its receipt in the vault (#889): the link is in clear, the file is not.
+  receiptId: sql<
+    string | null
+  >`(select ${documentsTable.id} from ${documentsTable} where ${documentsTable.transactionId} = ${transactionsTable.id})`,
   originalAmountCents: transactionsTable.originalAmountCents,
   originalBookingDate: transactionsTable.originalBookingDate,
   createdAt: transactionsTable.createdAt,

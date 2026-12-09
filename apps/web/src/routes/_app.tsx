@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Outlet, createFileRoute, redirect } from '@tanstack/react-router'
 import { SidebarInset, SidebarProvider } from '@capi/ui'
+import { loadDiscreet, useDiscreet } from '@capi/ui/lib/discreet'
 import { AddFromLink } from '#/components/app-shell/AddFromLink'
 import { AppSidebar } from '#/components/app-shell/AppSidebar'
 import { AppHeader } from '#/components/app-shell/AppHeader'
@@ -49,6 +51,7 @@ function AppLayout() {
   // user resolved by the guard while the client auth context is loading.
   const { user } = useAuth()
   const currentUser = user ?? guardUser
+  const discreet = useDiscreetShell()
 
   return (
     // Narrower fixed sidebar on small landscape screens (≥ md, e.g. a phone
@@ -76,7 +79,9 @@ function AppLayout() {
     >
       {/* The header hosts the page's way back, its actions and its month
           (`PageBack`, `PageHeader`, `MonthNavigator`). */}
-      <PageActionsSlotProvider>
+      {/* Redrawn whole when « Mode discret » changes (#888): every amount is
+          formatted again, hidden or in clear (`@capi/ui/lib/discreet`). */}
+      <PageActionsSlotProvider key={discreet ? 'discreet' : 'clear'}>
         <AppHeader user={currentUser} />
         <div className="flex min-h-0 min-w-0 flex-1">
           <AppSidebar />
@@ -129,4 +134,22 @@ function AppLayout() {
       )}
     </SidebarProvider>
   )
+}
+
+/**
+ * « Mode discret » (#888): reads this device's choice once hydrated (the
+ * server cannot know it), then lets the shell show (`data-discreet-ready`,
+ * `globals.css`) once it is drawn with that choice.
+ */
+function useDiscreetShell(): boolean {
+  const discreet = useDiscreet()
+  const [loaded, setLoaded] = useState(false)
+  useEffect(() => {
+    loadDiscreet()
+    setLoaded(true)
+  }, [])
+  useEffect(() => {
+    if (loaded) document.documentElement.setAttribute('data-discreet-ready', '')
+  }, [loaded, discreet])
+  return discreet
 }

@@ -88,6 +88,12 @@ body:has([data-app-shell]) {
   overscroll-behavior: none;
   padding-bottom: 0;
 }
+/* « Mode discret » (#888): the server drew the page in clear; it stays
+ * invisible until the app has redrawn it with its amounts hidden
+ * (`DISCREET_INIT_SCRIPT`, `routes/_app.tsx`). */
+html[data-discreet]:not([data-discreet-ready]) [data-app-shell] {
+  visibility: hidden;
+}
 /* A month page keeps its bar's room until its month is in (`MonthBarSlot`). */
 [data-page-month]:not(:empty) ~ [data-month-placeholder] {
   display: none;

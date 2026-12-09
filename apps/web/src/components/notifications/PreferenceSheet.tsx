@@ -1,4 +1,4 @@
-import { Input, Sheet, SheetContent, SheetTitle, useIsMobile } from '@capi/ui'
+import { Input, Sheet, SheetBar, SheetContent, useIsMobile } from '@capi/ui'
 import { useEffect, useState } from 'react'
 import type { NotificationPreferencesDto } from '#/api/types.gen'
 import { minuteOf, timeValue } from './kinds'
@@ -34,10 +34,10 @@ export function PreferenceSheet({
       }}
     >
       <SheetContent side={isMobile ? 'bottom' : 'center'}>
-        <div className="flex flex-col gap-5 px-4 pt-6 pb-5">
-          <SheetTitle className="font-heading pr-12 text-lg font-semibold">
-            {shown === 'digest' ? 'Résumé du jour' : 'Ne pas déranger'}
-          </SheetTitle>
+        <SheetBar
+          title={shown === 'digest' ? 'Résumé du jour' : 'Ne pas déranger'}
+        />
+        <div className="flex flex-col gap-5 px-4 pt-2 pb-5">
           {shown === 'quiet' && (
             <div className="grid grid-cols-2 gap-3">
               <TimeField

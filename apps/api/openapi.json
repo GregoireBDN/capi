@@ -2394,7 +2394,7 @@
             }
           },
           "400": {
-            "description": "Not a PDF, or invalid fields."
+            "description": "Not a PDF (a receipt: nor a photo), an unknown operation, or invalid fields."
           },
           "401": {
             "description": ""
@@ -2414,7 +2414,7 @@
             "token": []
           }
         ],
-        "summary": "File a PDF in the vault",
+        "summary": "File a PDF (or a receipt’s photo, #889) in the vault",
         "tags": [
           "Documents"
         ]
@@ -2444,6 +2444,30 @@
                   "type": "string",
                   "format": "binary"
                 }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/heic": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
               }
             }
           },
@@ -2465,7 +2489,7 @@
             "token": []
           }
         ],
-        "summary": "The PDF in clear",
+        "summary": "The PDF (or a receipt’s photo, #889) in clear",
         "tags": [
           "Documents"
         ]
@@ -15242,8 +15266,20 @@
         "enum": [
           "bank_statement",
           "payslip",
-          "other"
+          "other",
+          "receipt"
         ]
+      },
+      "DocumentMediaType": {
+        "type": "string",
+        "enum": [
+          "application/pdf",
+          "image/jpeg",
+          "image/png",
+          "image/webp",
+          "image/heic"
+        ],
+        "description": "A PDF, or a photo (a receipt only, #889)."
       },
       "DocumentDto": {
         "type": "object",
@@ -15273,6 +15309,20 @@
             "format": "uuid",
             "nullable": true
           },
+          "transactionId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "A receipt’s operation (#889)."
+          },
+          "mediaType": {
+            "description": "A PDF, or a photo (a receipt only, #889).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DocumentMediaType"
+              }
+            ]
+          },
           "periodStart": {
             "type": "string",
             "format": "date",
@@ -15297,6 +15347,8 @@
           "title",
           "accountId",
           "importId",
+          "transactionId",
+          "mediaType",
           "periodStart",
           "periodEnd",
           "sizeBytes",
@@ -15325,6 +15377,11 @@
             "type": "string",
             "format": "uuid"
           },
+          "transactionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A receipt’s operation (#889): its receipt before, if any, stays in the vault, unlinked."
+          },
           "periodStart": {
             "type": "string",
             "format": "date"
@@ -15336,7 +15393,7 @@
           "file": {
             "type": "string",
             "format": "binary",
-            "description": "The PDF, 10 MB at most."
+            "description": "The PDF, 10 MB at most; a receipt may be a JPEG, PNG, WebP or HEIC photo (#889)."
           }
         },
         "required": [
@@ -20351,6 +20408,12 @@
             "nullable": true,
             "description": "Term in months of that prepaid subscription."
           },
+          "receiptId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Its receipt in the document vault (#889); opening it needs the vault open."
+          },
           "envelopeId": {
             "type": "string",
             "format": "uuid",
@@ -20449,6 +20512,7 @@
           "expectedOn",
           "prepaidItemId",
           "prepaidTermMonths",
+          "receiptId",
           "envelopeId",
           "envelopeAmountCents",
           "recurringItem",
@@ -25528,6 +25592,10 @@
                 "$ref": "#/components/schemas/EditEnvelopeDto"
               }
             ]
+          },
+          "detachReceipt": {
+            "type": "boolean",
+            "description": "Takes the receipt off this transaction (#889): it stays in the vault, unlinked. Applied last."
           },
           "repayments": {
             "$ref": "#/components/schemas/EditRepaymentsDto"

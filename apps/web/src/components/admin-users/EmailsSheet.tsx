@@ -1,9 +1,8 @@
 import {
   Button,
   Sheet,
+  SheetBar,
   SheetContent,
-  SheetDescription,
-  SheetTitle,
   Spinner,
   useIsMobile,
 } from '@capi/ui'
@@ -53,29 +52,26 @@ export function EmailsSheet({
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side={isMobile ? 'bottom' : 'center'}>
-        <div className="flex flex-col gap-4 px-4 pt-6 pb-5">
-          <div className="flex items-center gap-3 pr-10">
-            <span
-              aria-hidden
-              className={cn(
-                'grid size-13 shrink-0 place-items-center rounded-full [&_svg]:size-6',
-                configured === false
-                  ? 'bg-warning/15 text-warning'
-                  : 'bg-success/12 text-success',
-              )}
-            >
-              <MailIcon />
+        <SheetBar
+          title={
+            <span className="flex items-center gap-2.5">
+              <span
+                aria-hidden
+                className={cn(
+                  'grid size-9 shrink-0 place-items-center rounded-full [&_svg]:size-5',
+                  configured === false
+                    ? 'bg-warning/15 text-warning'
+                    : 'bg-success/12 text-success',
+                )}
+              >
+                <MailIcon />
+              </span>
+              Emails
             </span>
-            <div className="min-w-0">
-              <SheetTitle className="font-heading text-xl font-semibold">
-                Emails
-              </SheetTitle>
-              <SheetDescription className="text-muted-foreground truncate text-sm">
-                {status.data?.from ?? '–'}
-              </SheetDescription>
-            </div>
-          </div>
-
+          }
+          description={status.data?.from ?? '–'}
+        />
+        <div className="flex flex-col gap-4 px-4 pt-2 pb-5">
           <p
             className={cn(
               'flex min-h-11 items-center gap-3 text-sm [&_svg]:size-5',

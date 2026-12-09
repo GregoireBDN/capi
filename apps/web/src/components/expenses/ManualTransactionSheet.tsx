@@ -97,6 +97,13 @@ import type {
   EditFields,
 } from '#/components/transactions/edit-draft'
 import { splitTransaction } from '#/components/transactions/edits'
+import { transactionKeys } from '#/components/transactions/queries'
+import { ReceiptField, ReceiptViewer } from '#/components/documents/Receipt'
+import {
+  documentErrorMessage,
+  documentKeys,
+  fileDocument,
+} from '#/components/documents/queries'
 import { FormSheetMoreActions } from '#/components/sheets/form-sheet'
 import { isTextEntry } from '#/lib/text-entry'
 import { currentDay } from '#/lib/calendar'
@@ -343,6 +350,11 @@ export function ManualTransactionSheet({
   const shareOnOptions = useRef(false)
   /** Opened by « Classer » and still on its categories: a tap saves. */
   const [quickFile, setQuickFile] = useState(false)
+  /** A receipt chosen (#889): filed in the vault at ✓, on this operation. */
+  const [receiptFile, setReceiptFile] = useState<File | null>(null)
+  /** ✕ on the operation's receipt: taken off at ✓, kept in the vault. */
+  const [detachReceipt, setDetachReceipt] = useState(false)
+  const [viewingReceipt, setViewingReceipt] = useState<string | null>(null)
   /** The fields as the edit opened: what ✓ compares with. */
   const [was, setWas] = useState<Fields | null>(null)
   const amountRef = useRef<HTMLInputElement>(null)
@@ -459,6 +471,9 @@ export function ManualTransactionSheet({
     shareOnOptions.current = !item && startSharing
     setPickingDay(false)
     setQuickFile(Boolean(item) && startOnCategory)
+    setReceiptFile(null)
+    setDetachReceipt(false)
+    setViewingReceipt(null)
     setSubmitted(false)
     // Only on opening: an edit applied by a detour must not reset the form.
   }, [open])
@@ -713,6 +728,9 @@ export function ManualTransactionSheet({
       return created
     },
     onSuccess: async (saved) => {
+      // The receipt on the operation just added (#889); refused, the
+      // operation stays and the toast says so.
+      if (receiptFile && !transferAdd) await fileReceipt(saved.id)
       onOpenChange(false)
       if (transferAdd) {
         const sides = transferSides.current
@@ -793,7 +811,10 @@ export function ManualTransactionSheet({
     item && was && draft && initialDraft
       ? editBody({ item, was, fields, initial: initialDraft, draft })
       : {}
-  const dirty = Object.keys(body).length > 0
+  // A receipt chosen or taken off is a change too (#889).
+  const receiptChanged =
+    receiptFile !== null || (detachReceipt && item?.receiptId != null)
+  const dirty = Object.keys(body).length > 0 || receiptChanged
   const [saving, setSaving] = useState(false)
   /**
    * The transaction as the draft has it (#435): what the options' screens
@@ -853,9 +874,48 @@ export function ManualTransactionSheet({
   async function saveEdit() {
     if (!item || !actions || !dirty) return
     setSaving(true)
-    const saved = await actions.onSave(body)
+    // The receipt first (#889): refused, nothing else is saved.
+    if (receiptFile && !(await fileReceipt(item.id))) {
+      setSaving(false)
+      return
+    }
+    const edit =
+      detachReceipt && !receiptFile && item.receiptId
+        ? { ...body, detachReceipt: true as const }
+        : body
+    const saved =
+      Object.keys(edit).length > 0 ? await actions.onSave(edit) : true
+    if (receiptFile && Object.keys(edit).length === 0) {
+      toast.success('Justificatif rangé dans le coffre')
+    }
     setSaving(false)
     if (saved) onOpenChange(false)
+  }
+
+  /** Files the receipt chosen on `transactionId` (#889); false when refused. */
+  async function fileReceipt(transactionId: string): Promise<boolean> {
+    if (!receiptFile) return true
+    try {
+      await fileDocument({
+        file: receiptFile,
+        kind: 'receipt',
+        // Its operation's name, so Documents lists it by what it was.
+        title: (
+          (item ? displayLabel(item) : label.trim()) || 'Justificatif'
+        ).slice(0, 120),
+        transactionId,
+      })
+    } catch (error) {
+      toast.error(documentErrorMessage(error), {
+        description: 'Justificatif non rangé.',
+      })
+      return false
+    }
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: transactionKeys.all }),
+      queryClient.invalidateQueries({ queryKey: documentKeys.vault }),
+    ])
+    return true
   }
 
   const formError =
@@ -1643,6 +1703,22 @@ export function ManualTransactionSheet({
               Montant et jour de la banque : ils ne se modifient pas.
             </p>
           )}
+          {!transferAdd && (
+            <ReceiptField
+              savedId={item?.receiptId ?? null}
+              file={receiptFile}
+              detached={detachReceipt}
+              onPick={(file) => {
+                setReceiptFile(file)
+                setDetachReceipt(false)
+              }}
+              onRemove={() => {
+                if (receiptFile) setReceiptFile(null)
+                else setDetachReceipt(true)
+              }}
+              onOpen={setViewingReceipt}
+            />
+          )}
 
           <div className="space-y-2">
             <label
@@ -1897,6 +1973,12 @@ export function ManualTransactionSheet({
           onConfirm={() => remove.mutate()}
         />
       )}
+      <ReceiptViewer
+        id={viewingReceipt}
+        onOpenChange={(next) => {
+          if (!next) setViewingReceipt(null)
+        }}
+      />
     </>
   )
 }
