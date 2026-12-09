@@ -1,7 +1,6 @@
 import { Button, cn, EmptyState, Spinner } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  ChevronLeftIcon,
   ChevronRightIcon,
   FileUpIcon,
   FolderOpenIcon,
@@ -13,7 +12,10 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { toast } from 'sonner'
 import type { AccountDto, DocumentDto, VaultStatusDto } from '#/api/types.gen'
-import { usePageTitleEndSlot } from '#/components/app-shell/page-actions'
+import {
+  usePageActionsSlot,
+  usePageTitleEndSlot,
+} from '#/components/app-shell/page-actions'
 import { PageHeader } from '#/components/app-shell/PageHeader'
 import { dataKeyKeys, dataKeyQuery } from '#/components/data-key/queries'
 import { passkeysSupported, protectDataWithPasskey } from '#/lib/passkeys'
@@ -80,67 +82,86 @@ const folderName = (section: DocumentSection, accounts: AccountDto[]) =>
       KIND_LOOK.bank_statement.many)
     : KIND_LOOK[section.kind].many
 
-/**
- * The year's folders, one row each (the owner, 2026-12-09: « juste compte
- * courant, et après on voit les différents mois »): an account's
- * statements, the payslips, the receipts, the rest.
- */
-function FolderList({
-  sections,
-  accounts,
-  onOpen,
-}: {
-  sections: DocumentSection[]
-  accounts: AccountDto[]
-  onOpen: (section: DocumentSection) => void
-}) {
-  return (
-    <div className={ROW_LIST}>
-      {sections.map((section) => (
-        <button
-          key={section.key}
-          type="button"
-          onClick={() => onOpen(section)}
-          className={cn(ROW_BUTTON, 'flex items-center gap-3 px-3 py-2.5')}
-        >
-          <DocumentDisc kind={section.kind} className="size-9" />
-          <span className="min-w-0 flex-1 truncate font-medium">
-            {folderName(section, accounts)}
-          </span>
-          <span className="text-muted-foreground text-sm tabular-nums">
-            {section.docs.length}
-          </span>
-          <ChevronRightIcon
-            aria-hidden
-            className="text-muted-foreground size-4 shrink-0"
-          />
-        </button>
-      ))}
-    </div>
-  )
-}
-
 /** « PDF · 84 Ko », « Photo · 1,2 Mo ». */
 const fileLine = (doc: DocumentDto) =>
   `${doc.mediaType === 'application/pdf' ? 'PDF' : 'Photo'} · ${formatSize(doc.sizeBytes)}`
 
 /**
- * One folder opened: its name with a way back, then its documents under
- * each month's name, newest first (the owner, 2026-12-09: « les documents
- * rangés dans des sections par mois »), each its disc, name and file.
+ * The year's folders, one row each (the owner, 2026-12-09: « juste compte
+ * courant, et après on voit les différents mois »): an account's
+ * statements, the payslips, the receipts, the rest. A folder opens in
+ * place under its row, the chevron turned down, and closes the same way
+ * (« A · Accordéon », 2026-12-09: no back button).
  */
-function FolderView({
-  section,
+function FolderList({
+  sections,
   accounts,
-  onBack,
+  openKey,
+  onToggle,
+  onOpen,
+}: {
+  sections: DocumentSection[]
+  accounts: AccountDto[]
+  openKey: string | null
+  onToggle: (section: DocumentSection) => void
+  onOpen: (doc: DocumentDto) => void
+}) {
+  return (
+    <div className="space-y-3">
+      {sections.map((section) => {
+        const isOpen = section.key === openKey
+        return (
+          <div key={section.key} className="space-y-3">
+            <div className={ROW_LIST}>
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                onClick={() => onToggle(section)}
+                className={cn(
+                  ROW_BUTTON,
+                  'flex items-center gap-3 px-3 py-2.5',
+                )}
+              >
+                <DocumentDisc kind={section.kind} className="size-9" />
+                <span className="min-w-0 flex-1 truncate font-medium">
+                  {folderName(section, accounts)}
+                </span>
+                <span className="text-muted-foreground text-sm tabular-nums">
+                  {section.docs.length}
+                </span>
+                <ChevronRightIcon
+                  aria-hidden
+                  className={cn(
+                    'text-muted-foreground size-4 shrink-0 transition-transform motion-reduce:transition-none',
+                    isOpen && 'rotate-90',
+                  )}
+                />
+              </button>
+            </div>
+            {isOpen && (
+              <div className="pl-4">
+                <FolderMonths section={section} onOpen={onOpen} />
+              </div>
+            )}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+/**
+ * An open folder's documents under each month's name, newest first (the
+ * owner, 2026-12-09: « les documents rangés dans des sections par mois »),
+ * each its disc, name and file.
+ */
+function FolderMonths({
+  section,
   onOpen,
 }: {
   section: DocumentSection
-  accounts: AccountDto[]
-  onBack: () => void
   onOpen: (doc: DocumentDto) => void
 }) {
-  const title = folderName(section, accounts)
   const months: { month: string; docs: DocumentDto[] }[] = []
   for (const doc of section.docs) {
     const month = documentMonth(doc)
@@ -149,19 +170,7 @@ function FolderView({
     else months.push({ month, docs: [doc] })
   }
   return (
-    <section aria-label={title} className="space-y-4">
-      <button
-        type="button"
-        onClick={onBack}
-        aria-label={`Retour aux dossiers, ${title}`}
-        className={cn(ROW_BUTTON, 'flex items-center gap-2 px-1 py-1.5')}
-      >
-        <ChevronLeftIcon aria-hidden className="text-muted-foreground size-5" />
-        <DocumentDisc kind={section.kind} className="size-8" />
-        <span className="min-w-0 flex-1 truncate text-left font-semibold">
-          {title}
-        </span>
-      </button>
+    <div className="space-y-4">
       {months.map(({ month, docs }) => (
         <div key={month} className="space-y-2">
           <p className="text-muted-foreground px-1 text-xs font-semibold tracking-wide uppercase">
@@ -194,7 +203,7 @@ function FolderView({
           </div>
         </div>
       ))}
-    </section>
+    </div>
   )
 }
 
@@ -296,27 +305,32 @@ function VaultOpen({ status }: { status: VaultStatusDto }) {
   // The lock with its countdown and « Ajouter », beside the page's title
   // (the owner, 2026-12-09); in place outside the shell.
   const titleEnd = usePageTitleEndSlot()
+  // The time the vault stays open is the page's, not « Ajouter »'s (the
+  // owner, 2026-12-09): a pill of its own in the app's header, a tap
+  // closing the vault; only a round + beside the title.
+  const headerSlot = usePageActionsSlot()
+  const timerPill = (
+    <Button
+      variant="secondary"
+      onClick={() => lock.mutate()}
+      aria-label="Fermer le coffre"
+      iconStart={<LockOpenIcon />}
+      className="pointer-coarse:touch-hitbox relative rounded-full font-semibold tabular-nums"
+    >
+      {status.openUntil && (
+        <VaultTimer openUntil={status.openUntil} onClosed={closed} />
+      )}
+    </Button>
+  )
   const vaultBar = (
-    <div className="flex items-center">
+    <>
       <Button
-        ghost
-        size="sm"
-        onClick={() => lock.mutate()}
-        aria-label="Fermer le coffre"
-        className="text-muted-foreground pr-1"
-        iconStart={<LockOpenIcon />}
-      >
-        {status.openUntil && (
-          <VaultTimer openUntil={status.openUntil} onClosed={closed} />
-        )}
-      </Button>
-      <Button
-        outline
-        size="sm"
-        iconStart={<PlusIcon />}
+        iconOnly
+        aria-label="Ajouter un document"
         onClick={() => input.current?.click()}
+        className="pointer-coarse:touch-hitbox relative size-[40px] min-h-0 rounded-full p-0 [&_svg]:size-[18px]"
       >
-        Ajouter
+        <PlusIcon />
       </Button>
       <input
         ref={input}
@@ -331,7 +345,7 @@ function VaultOpen({ status }: { status: VaultStatusDto }) {
           if (file) setTarget({ mode: 'add', file })
         }}
       />
-    </div>
+    </>
   )
 
   return (
@@ -345,6 +359,7 @@ function VaultOpen({ status }: { status: VaultStatusDto }) {
         />
       )}
       {titleEnd ? createPortal(vaultBar, titleEnd) : vaultBar}
+      {headerSlot ? createPortal(timerPill, headerSlot) : timerPill}
 
       <FaceIdNextTime />
 
@@ -380,18 +395,15 @@ function VaultOpen({ status }: { status: VaultStatusDto }) {
               tone="var(--chart-1)"
               title={`Rien en ${shown}`}
             />
-          ) : folder ? (
-            <FolderView
-              section={folder}
-              accounts={accounts.data ?? []}
-              onBack={() => setFolderKey(null)}
-              onOpen={open}
-            />
           ) : (
             <FolderList
               sections={sections}
               accounts={accounts.data ?? []}
-              onOpen={(section) => setFolderKey(section.key)}
+              openKey={folder?.key ?? null}
+              onToggle={(section) =>
+                setFolderKey(section.key === folder?.key ? null : section.key)
+              }
+              onOpen={open}
             />
           )}
 
