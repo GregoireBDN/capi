@@ -123,9 +123,9 @@ function PercentSlider({
         max={PERCENT_MAX}
         step={PERCENT_STEP}
         value={[shown]}
-        onValueChange={([next]) => setShown(next!)}
+        onValueChange={([next]) => setShown(next)}
         onValueCommit={([next]) => {
-          if (next !== percent) onChange(next!)
+          if (next !== percent) onChange(next)
         }}
         thumbProps={{
           'aria-label': 'Prévenir à',
