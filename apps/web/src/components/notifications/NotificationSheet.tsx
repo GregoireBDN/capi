@@ -31,6 +31,7 @@ import {
   repeatLabel,
 } from './kinds'
 import { ChannelChoice } from './ChannelChoice'
+import { DelayChoice } from './DelayChoice'
 import { KindOptions } from './KindOptions'
 import { NotificationPreview } from './NotificationPreview'
 
@@ -167,33 +168,17 @@ function Detail({
         )}
 
         {setting.staleAfterDays !== null && (
-          <div>
-            <Label>Quand le dernier relevé a plus de</Label>
-            <SegmentedControl<string>
-              aria-label="Délai"
-              fullWidth
-              unit="jours"
-              value={String(setting.staleAfterDays)}
-              onValueChange={(value) =>
-                onChange({
-                  staleAfterDays: STALE_AFTER_DAYS.find(
-                    (days) => String(days) === value,
-                  ),
-                })
-              }
-            >
-              {STALE_AFTER_DAYS.map((days) => (
-                <SegmentedControlItem
-                  key={days}
-                  value={String(days)}
-                  aria-label={`${days} jours`}
-                  figure
-                >
-                  {days}
-                </SegmentedControlItem>
-              ))}
-            </SegmentedControl>
-          </div>
+          <DelayChoice
+            label="Après"
+            choices={STALE_AFTER_DAYS}
+            value={setting.staleAfterDays}
+            onChange={(staleAfterDays) =>
+              onChange({
+                staleAfterDays:
+                  staleAfterDays as UpdateNotificationKindDto['staleAfterDays'],
+              })
+            }
+          />
         )}
 
         {setting.minCount !== null && (
@@ -238,7 +223,7 @@ function Detail({
 }
 
 /** « Relevé à importer »'s delays and « Opérations à revoir »'s thresholds (#724). */
-const STALE_AFTER_DAYS = [7, 14, 30] as const
+const STALE_AFTER_DAYS = [7, 14, 21, 30, 60] as const
 const MIN_COUNTS = [1, 10] as const
 
 /**

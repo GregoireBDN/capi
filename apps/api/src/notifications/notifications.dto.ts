@@ -199,7 +199,7 @@ export class NotificationKindSettingDto {
     type: Number,
     nullable: true,
     description:
-      '« Relevé à importer » (#724): after how many days (7, 14, 30); null = no such option.',
+      '« Relevé à importer » (#724): after how many days (7, 14, 21, 30, 60, #909); null = no such option.',
   })
   staleAfterDays!: number | null
 
@@ -215,7 +215,7 @@ export class NotificationKindSettingDto {
     type: Number,
     nullable: true,
     description:
-      '« Budget presque atteint » (#725): from what percent of the target (70, 80, 90); null = no such option.',
+      '« Budget presque atteint » (#725): from what percent of the target (50 to 95 by 5, #910); null = no such option.',
   })
   thresholdPercent!: number | null
 
@@ -231,7 +231,7 @@ export class NotificationKindSettingDto {
     type: Number,
     nullable: true,
     description:
-      '« Échéance d’enveloppe »: days before (7, 15, 30); « Prévu » pas arrivé: days of imported data after its day (3, 5, 10) (#725); null = no such option.',
+      '« Échéance d’enveloppe »: days before (3, 7, 15, 30, 60); « Prévu » pas arrivé: days of imported data after its day (1, 3, 5, 7, 10) (#725, #909); null = no such option.',
   })
   delayDays!: number | null
 
@@ -395,7 +395,7 @@ export class UpdateNotificationKindDto {
       ...new Set([...ENVELOPE_DUE_DAYS_CHOICES, ...EXPECTED_LATE_DAYS_CHOICES]),
     ],
     description:
-      '« Échéance d’enveloppe » (7, 15, 30) and « Prévu » pas arrivé (3, 5, 10) only (#725): a delay in days.',
+      '« Échéance d’enveloppe » (3, 7, 15, 30, 60) and « Prévu » pas arrivé (1, 3, 5, 7, 10) only (#725, #909): a delay in days.',
   })
   @IsOptional()
   @IsIn([...ENVELOPE_DUE_DAYS_CHOICES, ...EXPECTED_LATE_DAYS_CHOICES])

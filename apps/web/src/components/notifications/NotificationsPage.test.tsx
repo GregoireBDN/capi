@@ -8,6 +8,7 @@ import type {
   NotificationKindSettingDto,
   NotificationSettingsDto,
 } from '#/api/types.gen'
+import { delayLabel } from './DelayChoice'
 import { NotificationsPage } from './NotificationsPage'
 import { daysLabel, hourLabel, kindLine, KINDS, repeatLabel } from './kinds'
 
@@ -126,6 +127,12 @@ function renderPage() {
 }
 
 beforeEach(() => {
+  // Radix Slider measures its thumb (#910).
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
   vi.clearAllMocks()
   api.notificationsControllerReadSettings.mockImplementation(() =>
     ok(structuredClone(SETTINGS)),
@@ -255,8 +262,10 @@ describe('Réglages › Notifications (#722)', () => {
       screen.getByRole('button', { name: /Relevé à importer/ }),
     )
     let sheet = await screen.findByRole('dialog')
+    // One row with the delay in words, opening the choices (#909).
+    await userEvent.click(within(sheet).getByRole('button', { name: /Après/ }))
     await userEvent.click(
-      within(sheet).getByRole('radio', { name: '14 jours' }),
+      within(sheet).getByRole('radio', { name: '2 semaines' }),
     )
     expect(api.notificationsControllerUpdateKind).toHaveBeenLastCalledWith(
       expect.objectContaining({
@@ -286,12 +295,16 @@ describe('Réglages › Notifications (#722)', () => {
       await screen.findByRole('button', { name: /Budget presque atteint/ }),
     )
     const sheet = await screen.findByRole('dialog')
-    await userEvent.click(within(sheet).getByRole('radio', { name: '90 %' }))
+    // A slider from 50 to 95 % by 5 (#910), saved once let go.
+    const slider = within(sheet).getByRole('slider', { name: 'Prévenir à' })
+    expect(slider).toHaveAttribute('aria-valuetext', '80 %')
+    slider.focus()
+    await userEvent.keyboard('{ArrowRight}')
     expect(api.notificationsControllerUpdateKind).toHaveBeenLastCalledWith(
       expect.objectContaining({
         body: expect.objectContaining({
           kind: 'budget_almost_reached',
-          thresholdPercent: 90,
+          thresholdPercent: 85,
         }),
       }),
     )
@@ -360,5 +373,16 @@ describe('notification labels', () => {
     )
     expect(listed).toHaveLength(29)
     expect(Object.keys(KINDS).sort()).toEqual(listed.sort())
+  })
+})
+
+describe('delayLabel (#909)', () => {
+  it('says a delay in words', () => {
+    expect(delayLabel(1)).toBe('1 jour')
+    expect(delayLabel(7)).toBe('1 semaine')
+    expect(delayLabel(14)).toBe('2 semaines')
+    expect(delayLabel(15)).toBe('15 jours')
+    expect(delayLabel(30)).toBe('1 mois')
+    expect(delayLabel(60)).toBe('2 mois')
   })
 })

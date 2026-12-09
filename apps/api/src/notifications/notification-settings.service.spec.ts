@@ -375,6 +375,14 @@ describe.skipIf(!process.env.DATABASE_URL)(
             thresholdPercent: 100,
           }),
         )
+        // The slider's range (#910) stays inside the database's.
+        await refused(tx, (sp) =>
+          sp.insert(notificationSettingsTable).values({
+            ...base,
+            kind: 'budget_almost_reached',
+            thresholdPercent: 49,
+          }),
+        )
         await refused(tx, (sp) =>
           sp
             .insert(notificationSettingsTable)

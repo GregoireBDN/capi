@@ -245,17 +245,19 @@ export const NOTIFICATION_KINDS: Readonly<
 export const NOTIFICATION_CATALOGUE = Symbol('NOTIFICATION_CATALOGUE')
 
 /** « Relevé à importer » (#724): the delays offered, in days. */
-export const STALE_AFTER_DAYS_CHOICES = [7, 14, 30] as const
+export const STALE_AFTER_DAYS_CHOICES = [7, 14, 21, 30, 60] as const
 /** « Opérations à revoir » (#724): the thresholds offered. */
 export const MIN_COUNT_CHOICES = [1, 10] as const
 /** A monthly reminder's day: 1 to 28, so that every month has it. */
 export const LAST_DAY_OF_MONTH = 28
 
 /** « Budget presque atteint » (#725): the thresholds offered, in percent. */
-export const THRESHOLD_PERCENT_CHOICES = [70, 80, 90] as const
+export const THRESHOLD_PERCENT_CHOICES = [
+  50, 55, 60, 65, 70, 75, 80, 85, 90, 95,
+] as const
 /** « Échéance d'enveloppe » (#725): days before the due date offered. */
-export const ENVELOPE_DUE_DAYS_CHOICES = [7, 15, 30] as const
+export const ENVELOPE_DUE_DAYS_CHOICES = [3, 7, 15, 30, 60] as const
 /** « Prévu » pas arrivé (#725): days of imported data after its day offered. */
-export const EXPECTED_LATE_DAYS_CHOICES = [3, 5, 10] as const
+export const EXPECTED_LATE_DAYS_CHOICES = [1, 3, 5, 7, 10] as const
 /** The forecast's threshold bound (±1 000 000 000 €), as the web app's. */
 export const THRESHOLD_CENTS_LIMIT = 100_000_000_000
