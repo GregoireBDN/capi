@@ -1,20 +1,5 @@
 import type { AccountDto, DocumentDto, DocumentKind } from '#/api/types.gen'
 
-export const MONTH_INITIALS = [
-  'J',
-  'F',
-  'M',
-  'A',
-  'M',
-  'J',
-  'J',
-  'A',
-  'S',
-  'O',
-  'N',
-  'D',
-] as const
-
 export const MONTH_NAMES = [
   'janvier',
   'février',
@@ -41,71 +26,59 @@ export function documentYears(docs: readonly DocumentDto[]): number[] {
   ].sort((a, b) => b - a)
 }
 
-/** A card of the year (« B · Année par compte »): an account's statements, the payslips, or the receipts (#889). */
-export interface DocumentGroup {
+/** A part of the Documents page's year (#889): an account's statements, the payslips, the receipts or the rest. */
+export interface DocumentSection {
   key: string
   kind: DocumentKind
-  name: string
-  /** The documents of each month, 0 = January. */
-  months: DocumentDto[][]
-  count: number
+  /** The account of a statements section. */
+  accountId: string | null
+  docs: DocumentDto[]
 }
 
+const KIND_ORDER: DocumentKind[] = [
+  'bank_statement',
+  'payslip',
+  'receipt',
+  'other',
+]
+
 /**
- * The year's documents as cards: one per account for the statements (in
- * the accounts' order), one for the payslips; the rest (« Autres ») is a
- * plain list.
+ * The year's documents (the owner's « année par année, avec la barre »,
+ * 2026-12-09): one section per account for the statements, in the
+ * accounts' order, then the payslips, the receipts and the rest, each
+ * newest month first.
  */
-export function groupDocuments(
+export function yearSections(
   docs: readonly DocumentDto[],
   year: number,
   accounts: readonly AccountDto[],
-): { groups: DocumentGroup[]; others: DocumentDto[] } {
-  const inYear = docs.filter(
-    (d) => Number(documentMonth(d).slice(0, 4)) === year,
+): DocumentSection[] {
+  const position = (accountId: string | null) =>
+    accounts.find((a) => a.id === accountId)?.position ??
+    Number.MAX_SAFE_INTEGER
+  const sections = new Map<string, DocumentSection>()
+  for (const doc of docs) {
+    if (Number(documentMonth(doc).slice(0, 4)) !== year) continue
+    const accountId = doc.kind === 'bank_statement' ? doc.accountId : null
+    const key = accountId ? `${doc.kind}:${accountId}` : doc.kind
+    let section = sections.get(key)
+    if (!section) {
+      section = { key, kind: doc.kind, accountId, docs: [] }
+      sections.set(key, section)
+    }
+    section.docs.push(doc)
+  }
+  for (const section of sections.values())
+    section.docs.sort(
+      (a, b) =>
+        documentMonth(b).localeCompare(documentMonth(a)) ||
+        b.createdAt.localeCompare(a.createdAt),
+    )
+  return [...sections.values()].sort(
+    (a, b) =>
+      KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) ||
+      position(a.accountId) - position(b.accountId),
   )
-  const byKey = new Map<string, DocumentGroup>()
-  const others: DocumentDto[] = []
-  for (const doc of inYear) {
-    if (doc.kind === 'other') {
-      others.push(doc)
-      continue
-    }
-    const key =
-      doc.kind === 'payslip' || doc.kind === 'receipt'
-        ? doc.kind
-        : `account:${doc.accountId ?? 'none'}`
-    let group = byKey.get(key)
-    if (!group) {
-      const account = accounts.find((a) => a.id === doc.accountId)
-      group = {
-        key,
-        kind: doc.kind,
-        name:
-          doc.kind === 'payslip'
-            ? 'Fiches de paie'
-            : doc.kind === 'receipt'
-              ? 'Justificatifs'
-              : (account?.name ?? 'Relevés'),
-        months: Array.from({ length: 12 }, () => []),
-        count: 0,
-      }
-      byKey.set(key, group)
-    }
-    group.months[Number(documentMonth(doc).slice(5, 7)) - 1].push(doc)
-    group.count += 1
-  }
-  const position = (group: DocumentGroup) => {
-    // The accounts' statements, then the payslips, then the receipts (#889).
-    if (group.kind === 'receipt') return Number.MAX_SAFE_INTEGER
-    if (group.kind === 'payslip') return Number.MAX_SAFE_INTEGER - 1
-    const account = accounts.find((a) => `account:${a.id}` === group.key)
-    return account?.position ?? Number.MAX_SAFE_INTEGER - 2
-  }
-  return {
-    groups: [...byKey.values()].sort((a, b) => position(a) - position(b)),
-    others,
-  }
 }
 
 /** « 84 Ko », « 12,3 Mo » (French units). */

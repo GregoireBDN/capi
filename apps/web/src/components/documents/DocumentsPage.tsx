@@ -1,29 +1,29 @@
 import { Button, cn, EmptyState, Spinner } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
   FileUpIcon,
+  FolderOpenIcon,
   LockOpenIcon,
   PlusIcon,
   ScanFaceIcon,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import type { DocumentDto, VaultStatusDto } from '#/api/types.gen'
+import type { AccountDto, DocumentDto, VaultStatusDto } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell/PageHeader'
 import { dataKeyKeys, dataKeyQuery } from '#/components/data-key/queries'
 import { passkeysSupported, protectDataWithPasskey } from '#/lib/passkeys'
 import { accountsQuery } from '#/lib/queries'
 import { ROW_BUTTON, ROW_LIST } from '#/lib/row-list'
-import type { DocumentGroup } from './document-groups'
+import { YearNavigator } from '#/components/year-review/YearNavigator'
 import {
+  documentMonth,
   documentYears,
   formatSize,
-  groupDocuments,
-  MONTH_INITIALS,
   MONTH_NAMES,
+  yearSections,
 } from './document-groups'
+import type { DocumentSection } from './document-groups'
 import { DocumentDisc, KIND_LOOK } from './DocumentDisc'
 import type { DocumentSheetTarget } from './DocumentSheet'
 import { DocumentSheet } from './DocumentSheet'
@@ -61,46 +61,6 @@ function VaultTimer({
   )
 }
 
-/** The year's twelve months, a disc each, filled when a document is there. */
-function YearDots({
-  group,
-  year,
-  onOpen,
-}: {
-  group: DocumentGroup
-  year: number
-  onOpen: (docs: DocumentDto[]) => void
-}) {
-  const tone = KIND_LOOK[group.kind].tone
-  return (
-    <div className="grid grid-cols-12 gap-1">
-      {group.months.map((docs, index) => {
-        const label = `${MONTH_NAMES[index]} ${year}`
-        return docs.length > 0 ? (
-          <button
-            key={index}
-            type="button"
-            aria-label={`${group.name}, ${label}`}
-            onClick={() => onOpen(docs)}
-            className="focus-visible:ring-ring/85 pointer-coarse:touch-hitbox flex aspect-square items-center justify-center rounded-full text-[0.6rem] font-semibold text-white outline-none focus-visible:ring-3 active:scale-95"
-            style={{ background: tone }}
-          >
-            {MONTH_INITIALS[index]}
-          </button>
-        ) : (
-          <span
-            key={index}
-            aria-label={`${label} : rien`}
-            className="bg-muted-foreground/12 text-muted-foreground flex aspect-square items-center justify-center rounded-full text-[0.6rem] font-medium"
-          >
-            {MONTH_INITIALS[index]}
-          </span>
-        )
-      })}
-    </div>
-  )
-}
-
 /** « 2 déc. »: the day a receipt was filed, in Paris. */
 const filedOn = (doc: DocumentDto) =>
   new Intl.DateTimeFormat('fr-FR', {
@@ -109,83 +69,70 @@ const filedOn = (doc: DocumentDto) =>
     month: 'short',
   }).format(new Date(doc.createdAt))
 
-/**
- * The receipts (#889) as a list by month, its name in full (the owner found
- * the twelve initials unreadable here, 2026-12-09): newest month first,
- * each receipt its name and the day it was filed.
- */
-function ReceiptMonths({
-  group,
-  onOpen,
-}: {
-  group: DocumentGroup
-  onOpen: (doc: DocumentDto) => void
-}) {
-  const months = group.months
-    .map((docs, index) => ({ docs, index }))
-    .filter(({ docs }) => docs.length > 0)
-    .reverse()
-  return (
-    <div className="space-y-3">
-      {months.map(({ docs, index }) => (
-        <div key={index} className="space-y-1">
-          <p className="text-muted-foreground px-2 text-xs font-semibold tracking-wide uppercase">
-            {MONTH_NAMES[index]}
-          </p>
-          <div>
-            {[...docs]
-              .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-              .map((doc) => (
-                <button
-                  key={doc.id}
-                  type="button"
-                  onClick={() => onOpen(doc)}
-                  className={cn(
-                    ROW_BUTTON,
-                    'flex items-center gap-3 px-2 py-2',
-                  )}
-                >
-                  <span className="min-w-0 flex-1 truncate font-medium">
-                    {doc.title || 'Justificatif'}
-                  </span>
-                  <span className="text-muted-foreground shrink-0 text-sm tabular-nums">
-                    {filedOn(doc)}
-                  </span>
-                </button>
-              ))}
-          </div>
-        </div>
-      ))}
-    </div>
-  )
+/** « Mai »: the month a document belongs to, in full. */
+const monthName = (doc: DocumentDto) => {
+  const name = MONTH_NAMES[Number(documentMonth(doc).slice(5, 7)) - 1]
+  return name.charAt(0).toUpperCase() + name.slice(1)
 }
 
-/** One row of a list: the kind's disc, the name, one short line. */
-function DocumentRow({
-  doc,
-  line,
+/**
+ * A part of the year: an account's statements and the payslips by month,
+ * a receipt by its name and the day it was filed (#889), the rest by name.
+ */
+function YearSection({
+  section,
+  accounts,
   onOpen,
 }: {
-  doc: DocumentDto
-  line: string
-  onOpen: () => void
+  section: DocumentSection
+  accounts: AccountDto[]
+  onOpen: (doc: DocumentDto) => void
 }) {
+  const { kind, docs } = section
+  const title =
+    kind === 'bank_statement'
+      ? (accounts.find((a) => a.id === section.accountId)?.name ??
+        KIND_LOOK.bank_statement.many)
+      : KIND_LOOK[kind].many
+  const label = (doc: DocumentDto): { name: string; line?: string } => {
+    if (kind === 'bank_statement' || kind === 'payslip')
+      return { name: monthName(doc) }
+    if (kind === 'receipt')
+      return { name: doc.title || KIND_LOOK.receipt.one, line: filedOn(doc) }
+    return { name: doc.title || KIND_LOOK.other.one, line: monthName(doc) }
+  }
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className={cn(ROW_BUTTON, 'flex items-center gap-3 px-2 py-2')}
-    >
-      <DocumentDisc kind={doc.kind} />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium">
-          {doc.title || 'Document'}
+    <section aria-label={title} className="space-y-2">
+      <div className="flex items-center gap-2 px-1">
+        <DocumentDisc kind={kind} className="size-7" />
+        <p className="min-w-0 flex-1 truncate font-semibold">{title}</p>
+        <span className="text-muted-foreground text-sm tabular-nums">
+          {docs.length}
         </span>
-        <span className="text-muted-foreground block truncate text-sm">
-          {line}
-        </span>
-      </span>
-    </button>
+      </div>
+      <div className={ROW_LIST}>
+        {docs.map((doc) => {
+          const { name, line } = label(doc)
+          return (
+            <button
+              key={doc.id}
+              type="button"
+              onClick={() => onOpen(doc)}
+              className={cn(ROW_BUTTON, 'flex items-center gap-3 px-3 py-2.5')}
+            >
+              <span className="min-w-0 flex-1 truncate font-medium">
+                {name}
+              </span>
+              {line && (
+                <span className="text-muted-foreground max-w-[45%] shrink-0 truncate text-sm tabular-nums">
+                  {line}
+                </span>
+              )}
+            </button>
+          )
+        })}
+      </div>
+    </section>
   )
 }
 
@@ -238,14 +185,17 @@ function FaceIdNextTime() {
   )
 }
 
-/** The vault open: the year's cards, the other documents, the space used. */
+/**
+ * The vault open: the year in the month bar (‹ 2026 ›, the owner's
+ * « année par année, avec la barre », 2026-12-09), its documents by kind
+ * below, the space used.
+ */
 function VaultOpen({ status }: { status: VaultStatusDto }) {
   const queryClient = useQueryClient()
   const documents = useQuery(documentsQuery)
   const accounts = useQuery(accountsQuery)
   const [year, setYear] = useState<number | null>(null)
   const [target, setTarget] = useState<DocumentSheetTarget | null>(null)
-  const [choice, setChoice] = useState<DocumentDto[] | null>(null)
   const input = useRef<HTMLInputElement>(null)
 
   const closed = () => {
@@ -266,21 +216,27 @@ function VaultOpen({ status }: { status: VaultStatusDto }) {
 
   const docs = documents.data ?? []
   const years = documentYears(docs)
-  const shown: number | null =
-    year !== null && years.includes(year) ? year : (years.at(0) ?? null)
-  const { groups, others } =
-    shown !== null
-      ? groupDocuments(docs, shown, accounts.data ?? [])
-      : { groups: [], others: [] }
-  const index = shown !== null ? years.indexOf(shown) : -1
-
-  const open = (list: DocumentDto[]) => {
-    if (list.length === 1) setTarget({ mode: 'edit', document: list[0] })
-    else setChoice(list)
-  }
+  const currentYear = Number(
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Europe/Paris',
+      year: 'numeric',
+    }).format(new Date()),
+  )
+  // The latest year with documents until one is chosen.
+  const shown = year ?? years.at(0) ?? currentYear
+  const sections = yearSections(docs, shown, accounts.data ?? [])
+  const open = (doc: DocumentDto) => setTarget({ mode: 'edit', document: doc })
 
   return (
     <div className="space-y-4">
+      {docs.length > 0 && (
+        <YearNavigator
+          year={shown}
+          max={Math.max(currentYear, years.at(0) ?? currentYear)}
+          years={[...years].reverse()}
+          onYearChange={setYear}
+        />
+      )}
       <div className="flex items-center justify-between gap-2">
         <Button
           ghost
@@ -342,70 +298,23 @@ function VaultOpen({ status }: { status: VaultStatusDto }) {
         />
       )}
 
-      {shown !== null && (
+      {docs.length > 0 && (
         <>
-          <div className="flex items-center gap-1">
-            {years.length > 1 && (
-              <Button
-                ghost
-                iconOnly
-                size="sm"
-                aria-label="Année précédente"
-                disabled={index === years.length - 1}
-                onClick={() => setYear(years[index + 1])}
-              >
-                <ChevronLeftIcon />
-              </Button>
-            )}
-            <h2 className="px-1 text-lg font-semibold tabular-nums">{shown}</h2>
-            {years.length > 1 && (
-              <Button
-                ghost
-                iconOnly
-                size="sm"
-                aria-label="Année suivante"
-                disabled={index === 0}
-                onClick={() => setYear(years[index - 1])}
-              >
-                <ChevronRightIcon />
-              </Button>
-            )}
-          </div>
-
-          {groups.map((group) => (
-            <section
-              key={group.key}
-              aria-label={group.name}
-              className="glass-card rounded-card space-y-3 p-4"
-            >
-              <div className="flex items-center gap-3">
-                <DocumentDisc kind={group.kind} className="size-9" />
-                <span className="min-w-0 flex-1 truncate font-medium">
-                  {group.name}
-                </span>
-                <span className="text-muted-foreground text-sm tabular-nums">
-                  {group.count}
-                </span>
-              </div>
-              {group.kind === 'receipt' ? (
-                <ReceiptMonths
-                  group={group}
-                  onOpen={(doc) => setTarget({ mode: 'edit', document: doc })}
-                />
-              ) : (
-                <YearDots group={group} year={shown} onOpen={open} />
-              )}
-            </section>
-          ))}
-
-          {others.length > 0 && (
-            <div className={ROW_LIST} aria-label={KIND_LOOK.other.many}>
-              {others.map((doc) => (
-                <DocumentRow
-                  key={doc.id}
-                  doc={doc}
-                  line={KIND_LOOK.other.one}
-                  onOpen={() => setTarget({ mode: 'edit', document: doc })}
+          {sections.length === 0 ? (
+            <EmptyState
+              variant="page"
+              icon={<FolderOpenIcon />}
+              tone="var(--chart-1)"
+              title={`Rien en ${shown}`}
+            />
+          ) : (
+            <div className="space-y-5">
+              {sections.map((section) => (
+                <YearSection
+                  key={section.key}
+                  section={section}
+                  accounts={accounts.data ?? []}
+                  onOpen={open}
                 />
               ))}
             </div>
@@ -415,22 +324,6 @@ function VaultOpen({ status }: { status: VaultStatusDto }) {
             {formatSize(status.usedBytes)} sur {formatSize(status.quotaBytes)}
           </p>
         </>
-      )}
-
-      {choice && (
-        <div className={ROW_LIST} aria-label="Ce mois-là">
-          {choice.map((doc) => (
-            <DocumentRow
-              key={doc.id}
-              doc={doc}
-              line={formatSize(doc.sizeBytes)}
-              onOpen={() => {
-                setChoice(null)
-                setTarget({ mode: 'edit', document: doc })
-              }}
-            />
-          ))}
-        </div>
       )}
 
       <DocumentSheet
@@ -446,8 +339,8 @@ function VaultOpen({ status }: { status: VaultStatusDto }) {
 /**
  * « Documents » (#789): the vault of PDFs kept, encrypted with the user's
  * own key. Closed, a lock and « Ouvrir » (a fresh sign-in, then 5 minutes
- * for this session); open, one card per account and the payslips, the
- * year's months as discs.
+ * for this session); open, the year in the month bar and its documents
+ * by kind.
  */
 export function DocumentsPage({ email }: { email: string }) {
   const vault = useQuery(vaultQuery)
