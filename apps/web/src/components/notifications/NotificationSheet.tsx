@@ -26,10 +26,9 @@ import {
   minuteOf,
   timeValue,
 } from './kinds'
+import { ChannelChoice } from './ChannelChoice'
 import { KindOptions } from './KindOptions'
 import { NotificationPreview } from './NotificationPreview'
-
-type Channel = NotificationKindSettingDto['channel']
 
 /**
  * One notification's sheet (#722): on or off, where it goes (Téléphone,
@@ -122,18 +121,11 @@ function Detail({
 
         <div>
           <Label>Où</Label>
-          <SegmentedControl<Channel>
-            aria-label="Où"
-            fullWidth
+          <ChannelChoice
             value={setting.channel}
-            onValueChange={(channel) => onChange({ channel })}
-          >
-            <SegmentedControlItem value="push" disabled={setting.locked}>
-              Téléphone
-            </SegmentedControlItem>
-            <SegmentedControlItem value="email">Email</SegmentedControlItem>
-            <SegmentedControlItem value="both">Les deux</SegmentedControlItem>
-          </SegmentedControl>
+            pushLocked={setting.locked}
+            onChange={(channel) => onChange({ channel })}
+          />
         </div>
 
         {setting.reminder && setting.remindDays !== null && (
@@ -182,6 +174,7 @@ function Detail({
             <SegmentedControl<string>
               aria-label="Délai"
               fullWidth
+              unit="jours"
               value={String(setting.staleAfterDays)}
               onValueChange={(value) =>
                 onChange({
@@ -192,8 +185,13 @@ function Detail({
               }
             >
               {STALE_AFTER_DAYS.map((days) => (
-                <SegmentedControlItem key={days} value={String(days)}>
-                  {`${days} jours`}
+                <SegmentedControlItem
+                  key={days}
+                  value={String(days)}
+                  aria-label={`${days} jours`}
+                  figure
+                >
+                  {days}
                 </SegmentedControlItem>
               ))}
             </SegmentedControl>
@@ -206,6 +204,7 @@ function Detail({
             <SegmentedControl<string>
               aria-label="À partir de"
               fullWidth
+              unit="opérations"
               value={String(setting.minCount)}
               onValueChange={(value) =>
                 onChange({
@@ -214,8 +213,15 @@ function Detail({
               }
             >
               {MIN_COUNTS.map((count) => (
-                <SegmentedControlItem key={count} value={String(count)}>
-                  {count === 1 ? '1 opération' : `${count} opérations`}
+                <SegmentedControlItem
+                  key={count}
+                  value={String(count)}
+                  aria-label={
+                    count === 1 ? '1 opération' : `${count} opérations`
+                  }
+                  figure
+                >
+                  {count}
                 </SegmentedControlItem>
               ))}
             </SegmentedControl>

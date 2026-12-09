@@ -58,6 +58,7 @@ export function KindOptions({
           <SegmentedControl<string>
             aria-label="À partir de"
             fullWidth
+            unit="%"
             value={String(setting.thresholdPercent)}
             onValueChange={(value) =>
               onChange({
@@ -68,8 +69,13 @@ export function KindOptions({
             }
           >
             {THRESHOLD_PERCENTS.map((percent) => (
-              <SegmentedControlItem key={percent} value={String(percent)}>
-                {`${percent} %`}
+              <SegmentedControlItem
+                key={percent}
+                value={String(percent)}
+                aria-label={`${percent} %`}
+                figure
+              >
+                {percent}
               </SegmentedControlItem>
             ))}
           </SegmentedControl>
@@ -89,6 +95,7 @@ export function KindOptions({
           <SegmentedControl<string>
             aria-label="Délai"
             fullWidth
+            unit="jours"
             value={String(setting.delayDays)}
             onValueChange={(value) =>
               onChange({
@@ -99,8 +106,13 @@ export function KindOptions({
             }
           >
             {delays.map((days) => (
-              <SegmentedControlItem key={days} value={String(days)}>
-                {`${days} jours`}
+              <SegmentedControlItem
+                key={days}
+                value={String(days)}
+                aria-label={`${days} jours`}
+                figure
+              >
+                {days}
               </SegmentedControlItem>
             ))}
           </SegmentedControl>
