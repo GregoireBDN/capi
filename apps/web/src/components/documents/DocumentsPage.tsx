@@ -82,10 +82,6 @@ const folderName = (section: DocumentSection, accounts: AccountDto[]) =>
       KIND_LOOK.bank_statement.many)
     : KIND_LOOK[section.kind].many
 
-/** « PDF · 84 Ko », « Photo · 1,2 Mo ». */
-const fileLine = (doc: DocumentDto) =>
-  `${doc.mediaType === 'application/pdf' ? 'PDF' : 'Photo'} · ${formatSize(doc.sizeBytes)}`
-
 /**
  * The year's folders, one row each (the owner, 2026-12-09: « juste compte
  * courant, et après on voit les différents mois »): an account's
@@ -149,7 +145,9 @@ function FolderList({
 /**
  * An open folder's documents under each month's name, newest first (the
  * owner, 2026-12-09: « les documents rangés dans des sections par mois »),
- * each its disc, name and file, inside the folder's own card (« une liste à
+ * each its name on one line (a receipt also its day), smaller than the folder's row and
+ * aligned under its name, no disc repeated (the owner, 2026-12-09), inside
+ * the folder's own card (« une liste à
  * l'intérieur du panel »).
  */
 function FolderMonths({
@@ -170,7 +168,7 @@ function FolderMonths({
     <div className="space-y-2 pb-1">
       {months.map(({ month, docs }) => (
         <div key={month} className="space-y-0.5">
-          <p className="text-muted-foreground px-3 pt-2 pb-1 text-xs font-semibold tracking-wide uppercase">
+          <p className="text-muted-foreground pt-1.5 pr-3 pl-15 text-xs font-semibold tracking-wide uppercase">
             {MONTH_NAMES[Number(month.slice(5, 7)) - 1]}
           </p>
           <div className="space-y-0.5">
@@ -181,20 +179,17 @@ function FolderMonths({
                 onClick={() => onOpen(doc)}
                 className={cn(
                   ROW_BUTTON,
-                  'flex items-center gap-3 px-3 py-2.5',
+                  'flex min-h-11 items-center gap-3 py-1.5 pr-3 pl-15',
                 )}
               >
-                <DocumentDisc kind={doc.kind} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">
-                    {doc.title || KIND_LOOK[doc.kind].one}
-                  </span>
-                  <span className="text-muted-foreground block truncate text-sm">
-                    {doc.kind === 'receipt'
-                      ? `${filedOn(doc)} · ${fileLine(doc)}`
-                      : fileLine(doc)}
-                  </span>
+                <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                  {doc.title || KIND_LOOK[doc.kind].one}
                 </span>
+                {doc.kind === 'receipt' && (
+                  <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+                    {filedOn(doc)}
+                  </span>
+                )}
               </button>
             ))}
           </div>
