@@ -1,3 +1,4 @@
+import { maskAmount } from '@capi/ui/lib/discreet'
 import { cn } from '@capi/ui'
 import { ArrowLeftRightIcon } from 'lucide-react'
 import { formatCents } from '#/lib/money'
@@ -39,7 +40,7 @@ export function Amount({
           aria-label="Virement interne"
         />
       )}
-      {cents > 0 ? `+${formatCents(cents)}` : formatCents(cents)}
+      {maskAmount(cents > 0 ? `+${formatCents(cents)}` : formatCents(cents))}
     </span>
   )
 }

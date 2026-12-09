@@ -1,3 +1,4 @@
+import { maskAmount } from '@capi/ui/lib/discreet'
 import {
   Button,
   Card,
@@ -21,11 +22,11 @@ const signedWholeEuros = new Intl.NumberFormat('fr-FR', {
   signDisplay: 'exceptZero',
 })
 const formatSignedWholeEuros = (cents: number) =>
-  signedWholeEuros.format(cents / 100)
+  maskAmount(signedWholeEuros.format(cents / 100))
 
 /** « +2 000,00 € », « −150,00 € ». */
 function signedCents(cents: number): string {
-  return `${cents > 0 ? '+' : ''}${formatCents(cents)}`
+  return maskAmount(`${cents > 0 ? '+' : ''}${formatCents(cents)}`)
 }
 
 function tone(cents: number) {

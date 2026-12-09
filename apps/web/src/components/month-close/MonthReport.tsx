@@ -1,3 +1,4 @@
+import { maskAmount } from '@capi/ui/lib/discreet'
 import {
   Alert,
   AlertDescription,
@@ -131,7 +132,9 @@ export function MonthReport({ review }: { review: MonthCloseDto }) {
                 <Row
                   key={`${c.kind}-${c.categoryId}`}
                   category={c}
-                  value={`+${formatWholeEuros(c.amountCents - c.previousAmountCents)}`}
+                  value={maskAmount(
+                    `+${formatWholeEuros(c.amountCents - c.previousAmountCents)}`,
+                  )}
                   tone="bad"
                 />
               ))}

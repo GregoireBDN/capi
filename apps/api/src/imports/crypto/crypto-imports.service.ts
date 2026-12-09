@@ -32,6 +32,7 @@ import {
   CRYPTO_PREVIEW_VERSION,
   type CryptoImportPreviewData,
   type CryptoPreviewRow,
+  type PurchaseCost,
   type UnknownOperation,
 } from './crypto-import.types'
 import { computeMovementHashes } from './dedupe'
@@ -42,10 +43,18 @@ import type {
 } from './dto/crypto-import.dto'
 import { computeHoldings, type HoldingMovement } from './holdings'
 import { linkNewCryptoTransfers } from './movement-links'
+import { formatQuantity, parseQuantity } from './quantity'
+import type { PurchaseHistory } from './parsers/binance-purchases.parser'
 import {
   parseCryptoExport,
+  parsePurchaseHistoryExport,
   UnsupportedCryptoExportError,
 } from './parsers/detect'
+import {
+  matchCardPurchases,
+  matchRecurringPlans,
+  type StoredPurchase,
+} from './purchase-costs'
 import { assertImportLineCap } from '#/imports/upload/line-cap'
 
 type Db = PostgresJsDatabase<typeof schema>
@@ -129,6 +138,20 @@ export class CryptoImportsService {
     const account = await this.importAccount(input.accountId)
     const wallet = account.cryptoSource === 'wallet'
     assertImportLineCap(input.buffer)
+    // A Binance purchase history gives costs, never movements (#904).
+    const history = wallet ? null : parsePurchaseHistoryExport(input.buffer)
+    if (history) {
+      if (
+        !FORMATS_BY_PROVIDER[account.cryptoProvider ?? 'other'].includes(
+          'binance_csv',
+        )
+      ) {
+        throw new BadRequestException(
+          'This is a Binance purchase history; the account is not',
+        )
+      }
+      return this.previewCosts(account.id, input, history, now)
+    }
     let parsed
     try {
       parsed = parseCryptoExport(input.buffer)
@@ -184,9 +207,117 @@ export class CryptoImportsService {
       unknownOperations: unknownOperations(rows),
       holdings,
     }
-    const times = rows.map((row) => row.occurredAt).sort()
     const newCount = rows.filter((row) => row.status === 'new').length
 
+    return this.savePreview(
+      {
+        accountId: account.id,
+        format: parsed.format,
+        fileName: input.fileName,
+        buffer: input.buffer,
+        times: rows.map((row) => row.occurredAt),
+        newCount,
+        rowCount: rows.length,
+      },
+      preview,
+      now,
+    )
+  }
+
+  /**
+   * Preview of a Binance purchase history (#904): the `Buy Crypto With Fiat`
+   * lines of the account it gives a cost to (new), or that have it already
+   * (duplicate); purchases with no line are listed as issues. Nothing is
+   * written but the pending import.
+   */
+  private async previewCosts(
+    accountId: string,
+    input: CryptoPreviewInput,
+    history: PurchaseHistory,
+    now: Date,
+  ): Promise<CryptoImportDto> {
+    const stored = await this.storedPurchases(accountId)
+    const match =
+      history.format === 'binance_card'
+        ? matchCardPurchases(history.purchases, stored)
+        : matchRecurringPlans(history.plans, stored)
+    const rows: CryptoPreviewRow[] = match.fills.map((fill, index) => ({
+      lineNumber: fill.lineNumber,
+      occurredAt: fill.movement.occurredAt,
+      wallet: fill.movement.wallet,
+      operation: fill.movement.operation,
+      kind: 'buy',
+      known: true,
+      asset: fill.movement.asset,
+      quantity: fill.movement.quantity,
+      eurCents: fill.eurCents,
+      sourceRef: null,
+      index,
+      dedupeHash: `cost:${fill.movement.id}`,
+      status: fill.already ? 'duplicate' : 'new',
+    }))
+    const costs: PurchaseCost[] = match.fills
+      .filter((fill) => !fill.already)
+      .map((fill) => ({
+        movementId: fill.movement.id,
+        eurCents: fill.eurCents,
+      }))
+
+    // The holdings once the costs are written.
+    const filled = new Map(costs.map((cost) => [cost.movementId, cost]))
+    const existing = (await this.loadMovements(this.db, accountId)).map(
+      (movement) => ({
+        ...movement,
+        eurCents: filled.get(movement.id!)?.eurCents ?? movement.eurCents,
+      }),
+    )
+    const tickers = [
+      ...new Set(existing.map((movement) => movement.asset)),
+    ].filter((ticker) => !FIAT_TICKERS.has(ticker))
+    const mappings = await this.knownMappings(this.db, tickers)
+    const issues = [...history.issues, ...match.issues].sort(
+      (a, b) => a.lineNumber - b.lineNumber,
+    )
+    const preview: CryptoImportPreviewData = {
+      version: CRYPTO_PREVIEW_VERSION,
+      issues,
+      rows,
+      mappings: [],
+      unmappedTickers: [],
+      unknownOperations: [],
+      holdings: computeHoldings(existing, resolverOf(mappings)),
+      costs,
+    }
+    return this.savePreview(
+      {
+        accountId,
+        format: 'binance_csv',
+        fileName: input.fileName,
+        buffer: input.buffer,
+        times: rows.map((row) => row.occurredAt),
+        newCount: costs.length,
+        rowCount: rows.length,
+      },
+      preview,
+      now,
+    )
+  }
+
+  /** Stores a pending import (and drops the stale ones). */
+  private async savePreview(
+    meta: {
+      accountId: string
+      format: CryptoImportFormat
+      fileName: string
+      buffer: Buffer
+      times: string[]
+      rowCount: number
+      newCount: number
+    },
+    preview: CryptoImportPreviewData,
+    now: Date,
+  ): Promise<CryptoImportDto> {
+    const times = [...meta.times].sort()
     const created = await this.db.transaction(async (tx) => {
       await tx
         .delete(ci)
@@ -202,16 +333,16 @@ export class CryptoImportsService {
       const [row] = await tx
         .insert(ci)
         .values({
-          accountId: account.id,
-          format: parsed.format,
-          fileName: cleanFileName(input.fileName),
-          fileHash: createHash('sha256').update(input.buffer).digest('hex'),
+          accountId: meta.accountId,
+          format: meta.format,
+          fileName: cleanFileName(meta.fileName),
+          fileHash: createHash('sha256').update(meta.buffer).digest('hex'),
           periodStart: times.length > 0 ? new Date(times[0]) : null,
           periodEnd: times.length > 0 ? new Date(times.at(-1)!) : null,
-          rowCount: rows.length,
-          newCount,
-          duplicateCount: rows.length - newCount,
-          issueCount: parsed.issues.length,
+          rowCount: meta.rowCount,
+          newCount: meta.newCount,
+          duplicateCount: meta.rowCount - meta.newCount,
+          issueCount: preview.issues.length,
           preview,
         })
         .returning()
@@ -254,6 +385,9 @@ export class CryptoImportsService {
         )
       }
       const account = await this.importAccount(current.accountId, tx)
+      if (preview.costs) {
+        return this.commitCosts(tx, current, preview, preview.costs, now)
+      }
       const wallet = account.cryptoSource === 'wallet'
       // What the wallet's reads found, before the new movements (#426).
       const positions = wallet
@@ -376,6 +510,7 @@ export class CryptoImportsService {
           accountId: ci.accountId,
           format: ci.format,
           committedAt: ci.committedAt,
+          preview: ci.preview,
         })
         .from(ci)
         .where(eq(ci.id, id))
@@ -390,6 +525,21 @@ export class CryptoImportsService {
       const positions = wallet
         ? await this.costBasis.readPositions(tx, current.accountId)
         : null
+      if (current.committedAt && current.preview?.costs) {
+        // The costs it gave are taken back (#904), unless changed since.
+        for (const cost of current.preview.costs) {
+          await tx
+            .update(m)
+            .set({ eurCents: null, updatedAt: now })
+            .where(
+              and(
+                eq(m.id, cost.movementId),
+                eq(m.accountId, current.accountId),
+                eq(m.eurCents, cost.eurCents),
+              ),
+            )
+        }
+      }
       await tx.delete(ci).where(eq(ci.id, id))
       if (wallet) {
         // The reads explain again what the operations did.
@@ -413,6 +563,77 @@ export class CryptoImportsService {
     })
     if (result.committed) await this.valuate(result.accountId, now)
     return { deletedMovements: result.count }
+  }
+
+  /**
+   * Writes the costs of a purchase history (#904) on the lines that still
+   * have none, then recomputes the holdings. The written costs stay on the
+   * import, so undoing it takes them back.
+   */
+  private async commitCosts(
+    tx: Tx,
+    current: SelectCryptoImport,
+    preview: CryptoImportPreviewData,
+    costs: PurchaseCost[],
+    now: Date,
+  ) {
+    const written: PurchaseCost[] = []
+    for (const cost of costs) {
+      const updated = await tx
+        .update(m)
+        .set({ eurCents: cost.eurCents, updatedAt: now })
+        .where(
+          and(
+            eq(m.id, cost.movementId),
+            eq(m.accountId, current.accountId),
+            isNull(m.eurCents),
+          ),
+        )
+        .returning({ id: m.id })
+      if (updated.length > 0) written.push(cost)
+    }
+    const recomputed = await this.recomputeHoldings(tx, current.accountId, now)
+    const [updated] = await tx
+      .update(ci)
+      .set({
+        committedAt: now,
+        insertedCount: written.length,
+        duplicateCount: current.rowCount - written.length,
+        preview: { ...EMPTY_PREVIEW, costs: written },
+        updatedAt: now,
+      })
+      .where(eq(ci.id, current.id))
+      .returning()
+    return {
+      ...updated,
+      preview: {
+        ...preview,
+        rows: [],
+        holdings: recomputed.holdings,
+        unmappedTickers: recomputed.unmapped,
+      },
+    }
+  }
+
+  /** The account's `buy` movements, for a purchase history (#904). */
+  private async storedPurchases(accountId: string): Promise<StoredPurchase[]> {
+    const rows = await this.db
+      .select({
+        id: m.id,
+        occurredAt: m.occurredAt,
+        wallet: m.wallet,
+        operation: m.operation,
+        asset: m.asset,
+        quantity: m.quantity,
+        eurCents: m.eurCents,
+      })
+      .from(m)
+      .where(and(eq(m.accountId, accountId), eq(m.kind, 'buy')))
+    return rows.map((row) => ({
+      ...row,
+      occurredAt: row.occurredAt.toISOString().replace('.000Z', 'Z'),
+      quantity: formatQuantity(parseQuantity(row.quantity) ?? 0n),
+    }))
   }
 
   /**

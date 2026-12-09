@@ -1,3 +1,4 @@
+import { maskAmount } from '@capi/ui/lib/discreet'
 import { useRegisterPageAction } from '#/components/app-shell/page-actions'
 import {
   Alert,
@@ -58,8 +59,9 @@ const signedWholeEuros = new Intl.NumberFormat('fr-FR', {
   signDisplay: 'exceptZero',
 })
 const formatSignedWholeEuros = (cents: number) =>
-  signedWholeEuros.format(cents / 100)
-const signed = (cents: number) => `${cents > 0 ? '+' : ''}${formatCents(cents)}`
+  maskAmount(signedWholeEuros.format(cents / 100))
+const signed = (cents: number) =>
+  maskAmount(`${cents > 0 ? '+' : ''}${formatCents(cents)}`)
 
 /**
  * From 1 000 € a row drops the cents (« 2 871 € »), so the line's name

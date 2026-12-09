@@ -1,7 +1,7 @@
 'use client'
 
 import { CheckIcon, ChevronLeftIcon, XIcon } from 'lucide-react'
-import { Dialog as SheetPrimitive } from 'radix-ui'
+import { Portal, Dialog as SheetPrimitive } from 'radix-ui'
 import * as React from 'react'
 
 import { Button } from './button'
@@ -16,6 +16,12 @@ import {
   scrollParentWithin,
 } from './sheet-keyboard'
 import { cn } from '../lib/utils'
+import {
+  PANEL_CLOSE,
+  PANEL_CLOSE_CORNER,
+  PanelBarContext,
+  useRegisterPanelBar,
+} from './panel-close'
 
 /* ============================================================================
  * TYPES
@@ -355,6 +361,7 @@ function SheetContent({
   ...props
 }: SheetContentProps) {
   const [node, setNode] = React.useState<HTMLDivElement | null>(null)
+  const [hasBar, setHasBar] = React.useState(false)
   useKeyboardInset(
     node,
     side === 'bottom' ? 'sheet' : side === 'screen' ? 'screen' : null,
@@ -445,6 +452,11 @@ function SheetContent({
             'data-[side=screen]:data-keyboard-open:data-sheet-scroll:pb-[calc(var(--keyboard-accessory,0px)+1rem)]',
             'data-[side=screen]:data-keyboard-open:[&_[data-sheet-scroll]]:pb-[calc(var(--keyboard-accessory,0px)+1rem)]',
 
+            // A stepped editor's bottom pill (`SheetStepNav`, #891): what
+            // scrolls ends clear of it.
+            'has-[[data-slot=sheet-step-nav]]:[&_[data-sheet-scroll]]:pb-[calc(96px+env(safe-area-inset-bottom))]',
+            'has-[[data-slot=sheet-step-nav]]:data-sheet-scroll:pb-[calc(96px+env(safe-area-inset-bottom))]',
+
             // Side: Center (#394): a modal in the middle of the page, built
             // like a dialog (`DialogContent`), as tall as its content up to
             // the window's; its own content scrolls.
@@ -529,26 +541,29 @@ function SheetContent({
           onInteractOutside?.(event)
         }}
       >
-        {children}
-        {showCloseButton && (
+        <PanelBarContext.Provider value={setHasBar}>
+          {children}
+        </PanelBarContext.Provider>
+        {showCloseButton && !hasBar && (
           <SheetPrimitive.Close data-slot="sheet-close" asChild>
             <Button
-              ghost
+              type="button"
+              variant="secondary"
               iconOnly
-              size="sm"
+              aria-label="Fermer"
               className={cn(
-                'absolute top-3 right-3',
-                // A panel with a `SheetBar` has its round ✕ there (#385).
+                PANEL_CLOSE,
+                PANEL_CLOSE_CORNER,
+                // A panel with a `SheetBar` has its ✕ there (#385).
                 '[[data-slot=sheet-content]:has([data-slot=sheet-bar])_&]:hidden',
                 // Stay clear of the notch / status bar on edge-to-edge sides
-                'group-data-[side=left]/sheet:top-[calc(--spacing(3)+env(safe-area-inset-top))]',
-                'group-data-[side=right]/sheet:top-[calc(--spacing(3)+env(safe-area-inset-top))]',
+                'group-data-[side=left]/sheet:top-[calc(--spacing(2)+env(safe-area-inset-top))]',
+                'group-data-[side=right]/sheet:top-[calc(--spacing(2)+env(safe-area-inset-top))]',
                 'group-data-[side=right]/sheet:right-[calc(--spacing(3)+env(safe-area-inset-right))]',
                 'group-data-[side=bottom]/sheet:right-[calc(--spacing(3)+env(safe-area-inset-right))]',
               )}
             >
-              <XIcon />
-              <span className="sr-only">Close</span>
+              <XIcon aria-hidden />
             </Button>
           </SheetPrimitive.Close>
         )}
@@ -606,6 +621,10 @@ function SheetBar({
   className,
   ...props
 }: SheetBarProps) {
+  // A stepped editor: ‹ and the action move to the bottom (#891).
+  const stepped = steps !== undefined
+  const [bar, setBar] = React.useState<HTMLDivElement | null>(null)
+  useRegisterPanelBar()
   // `type="button"`: the bar sits inside the editor's form, where a button
   // without a type would submit it (a step back moved forward again).
   const leave = (
@@ -613,15 +632,27 @@ function SheetBar({
       type="button"
       variant="secondary"
       iconOnly
-      className={ROUND}
-      aria-label={onBack ? backLabel : closeLabel}
+      className={PANEL_CLOSE}
+      aria-label={backLabel}
       onClick={onBack}
     >
-      {onBack ? <ChevronLeftIcon aria-hidden /> : <XIcon aria-hidden />}
+      <ChevronLeftIcon aria-hidden />
+    </Button>
+  )
+  const close = (
+    <Button
+      type="button"
+      variant="secondary"
+      iconOnly
+      className={PANEL_CLOSE}
+      aria-label={closeLabel}
+    >
+      <XIcon aria-hidden />
     </Button>
   )
   return (
     <div
+      ref={setBar}
       data-slot="sheet-bar"
       className={cn(
         'relative z-10 shrink-0',
@@ -636,24 +667,42 @@ function SheetBar({
       )}
       {...props}
     >
-      <div className="flex min-h-[56px] items-center gap-2 px-3 py-2">
-        {onBack ? (
-          leave
-        ) : (
-          <SheetPrimitive.Close asChild>{leave}</SheetPrimitive.Close>
+      {/* #891 (the owner's choice): the title on the left, in full; the
+          main action, then the ✕ on the right. A step back (‹) stays on
+          the left, in place of the ✕. A stepped editor keeps only its
+          title and ✕ up here: ‹ and its action go to `SheetStepNav`. */}
+      <div
+        className={cn(
+          'flex min-h-[56px] items-start gap-2 py-2 pr-3',
+          onBack && !stepped ? 'pl-3' : 'pl-4',
+          // Room between the title and a stepped editor's steps (#891).
+          stepped && 'pb-4',
         )}
+      >
+        {onBack && !stepped && leave}
         <SheetTitle
           ref={titleRef}
           tabIndex={titleRef ? -1 : undefined}
           className={cn(
             'outline-none',
-            // Two lines at most, sized in px (the app's root is 22px).
-            'line-clamp-2 min-w-0 flex-1 text-center text-[17px] leading-tight break-normal',
+            // Sized in px (the app's root is 22px); never cut, never centred.
+            'min-w-0 flex-1 text-left text-[17px] leading-[20px] font-semibold break-normal',
+            // Two lines at most, never three (the owner, #891): a size
+            // smaller on the narrowest phones, cut beyond that.
+            'max-[359px]:text-[15px] max-[359px]:leading-[19px]',
+            // As tall as the round buttons: one line sits level with their
+            // middle, two lines span them exactly (the owner, #891).
+            'flex min-h-[40px] items-center',
+            // Clear of the buttons.
+            'mr-2',
           )}
         >
-          {title}
+          <span className="line-clamp-2 min-w-0">{title}</span>
         </SheetTitle>
-        {action ?? <span aria-hidden className="size-[40px] shrink-0" />}
+        {!stepped && action}
+        {(stepped || !onBack) && (
+          <SheetPrimitive.Close asChild>{close}</SheetPrimitive.Close>
+        )}
       </div>
       {steps}
       {description && (
@@ -666,7 +715,104 @@ function SheetBar({
           {description}
         </SheetDescription>
       )}
+      {stepped && (
+        <SheetStepNav
+          anchor={bar}
+          onBack={onBack}
+          backLabel={backLabel}
+          action={action}
+          position={stepPosition(steps)}
+        />
+      )}
     </div>
+  )
+}
+
+/** « 2 / 4 » from a `SheetSteps` element (its `steps` and `current`). */
+function stepPosition(steps: React.ReactNode): string | null {
+  if (!React.isValidElement(steps)) return null
+  const props = steps.props as {
+    steps?: readonly { key: string }[]
+    current?: string
+  }
+  if (!props.steps || props.current === undefined) return null
+  const index = props.steps.findIndex((step) => step.key === props.current)
+  return index < 0 ? null : `${index + 1} / ${props.steps.length}`
+}
+
+/**
+ * Sheet Step Nav
+ * The bottom of a stepped editor (#891, the owner's « 1 · Barre givrée »):
+ * one floating frosted pill holding ‹ (greyed out on the first step), the
+ * step's place (« 2 / 4 ») and the main action, under the thumb. It sits
+ * at the bottom of the panel, which fits the part of the screen the
+ * keyboard leaves free, so it stays above the keyboard.
+ */
+function SheetStepNav({
+  anchor,
+  onBack,
+  backLabel,
+  action,
+  position,
+}: {
+  anchor: HTMLElement | null
+  onBack?: () => void
+  backLabel: string
+  action?: React.ReactNode
+  position: string | null
+}) {
+  const panel = anchor?.closest<HTMLElement>(
+    '[data-slot=sheet-content], [data-slot=dialog-content]',
+  )
+  // The pill is moved out of the editor's form: a submitting action stays
+  // tied to it through its `form` attribute (the form gets an id if none).
+  const form = anchor?.closest('form') ?? null
+  const fallbackId = React.useId()
+  const formId = form ? form.id || fallbackId : undefined
+  React.useLayoutEffect(() => {
+    if (form && !form.id) form.id = fallbackId
+  }, [form, fallbackId])
+  const tied =
+    formId && React.isValidElement<{ form?: string }>(action)
+      ? React.cloneElement(action, { form: formId })
+      : action
+  if (!panel) return null
+  return (
+    <Portal.Root container={panel} asChild>
+      <div
+        data-slot="sheet-step-nav"
+        className={cn(
+          'pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center',
+          'px-4 pb-[calc(1rem+env(safe-area-inset-bottom))]',
+        )}
+      >
+        <div className="glass-panel pointer-events-auto flex w-full max-w-md items-center justify-between rounded-full p-1.5">
+          <Button
+            type="button"
+            variant="secondary"
+            iconOnly
+            aria-label={backLabel}
+            disabled={!onBack}
+            onClick={onBack}
+            className={cn(
+              PANEL_CLOSE,
+              'size-[48px] [&_svg]:size-[22px]',
+              'disabled:opacity-40',
+            )}
+          >
+            <ChevronLeftIcon aria-hidden />
+          </Button>
+          {position && (
+            <span className="text-muted-foreground text-[15px] tabular-nums">
+              {position}
+            </span>
+          )}
+          <span className="[&_[data-slot=button]]:size-[48px] [&_svg]:size-[22px]">
+            {tied ?? <span aria-hidden className="block size-[48px]" />}
+          </span>
+        </div>
+      </div>
+    </Portal.Root>
   )
 }
 

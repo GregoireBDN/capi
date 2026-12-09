@@ -6,6 +6,7 @@ import * as React from 'react'
 
 import { Button } from './button'
 import { cn } from '../lib/utils'
+import { PANEL_CLOSE, PANEL_CLOSE_CORNER, PanelBarContext } from './panel-close'
 
 /* ============================================================================
  * TYPES
@@ -105,6 +106,7 @@ function DialogContent({
   showCloseButton = true,
   ...props
 }: DialogContentProps) {
+  const [hasBar, setHasBar] = React.useState(false)
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -138,18 +140,26 @@ function DialogContent({
         )}
         {...props}
       >
-        {children}
-        {showCloseButton && (
+        <PanelBarContext.Provider value={setHasBar}>
+          {children}
+        </PanelBarContext.Provider>
+        {showCloseButton && !hasBar && (
           <DialogPrimitive.Close data-slot="dialog-close" asChild>
             <Button
+              type="button"
               variant="secondary"
-              ghost
-              // A dialog with a `SheetBar` has its round ✕ there (#385).
-              className="absolute top-2 right-2 [[data-slot=dialog-content]:has([data-slot=sheet-bar])_&]:hidden"
               iconOnly
+              aria-label="Fermer"
+              // A dialog with a `SheetBar` has its ✕ there (#385).
+              className={cn(
+                PANEL_CLOSE,
+                PANEL_CLOSE_CORNER,
+                // On the dialog's padding, level with its title.
+                'top-4 right-4',
+                '[[data-slot=dialog-content]:has([data-slot=sheet-bar])_&]:hidden',
+              )}
             >
-              <XIcon className="size-4" />
-              <span className="sr-only">Close</span>
+              <XIcon aria-hidden />
             </Button>
           </DialogPrimitive.Close>
         )}
@@ -232,6 +242,12 @@ function DialogTitle({ className, ...props }: DialogTitleProps) {
         [
           // Typography
           'font-heading text-base leading-none font-medium',
+          // Beside the corner ✕ (#891): as tall as it, clear of it.
+          '[[data-slot=dialog-content]:has(>[data-slot=dialog-close])_&]:flex',
+          '[[data-slot=dialog-content]:has(>[data-slot=dialog-close])_&]:min-h-[40px]',
+          '[[data-slot=dialog-content]:has(>[data-slot=dialog-close])_&]:items-center',
+          '[[data-slot=dialog-content]:has(>[data-slot=dialog-close])_&]:pr-[48px]',
+          '[[data-slot=dialog-content]:has(>[data-slot=dialog-close])_&]:leading-tight',
         ].join(' '),
         className,
       )}

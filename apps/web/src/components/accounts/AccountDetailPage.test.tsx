@@ -919,6 +919,7 @@ describe('AccountDetailPage', () => {
         expectedOn: null,
         prepaidItemId: null,
         prepaidTermMonths: null,
+        receiptId: null,
         recurringItem: null,
         envelopeId: null,
         envelopeAmountCents: null,

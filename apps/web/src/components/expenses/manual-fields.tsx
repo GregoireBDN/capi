@@ -1,3 +1,4 @@
+import { maskAmount } from '@capi/ui/lib/discreet'
 import { OptionRow, cn } from '@capi/ui'
 import type { ReactNode } from 'react'
 import type { AccountDto } from '#/api/types.gen'
@@ -111,7 +112,7 @@ export function VoucherDayGauge({
   const share = (cents: number) =>
     `${(Math.min(Math.max(cents, 0), capCents) / capCents) * 100}%`
   const euros = (cents: number) =>
-    euroFormat.format(cents / 100).replace(/[,.]00(?=\s?€)/, '')
+    maskAmount(euroFormat.format(cents / 100).replace(/[,.]00(?=\s?€)/, ''))
   return (
     <div className="w-full space-y-1 text-xs">
       <div className="flex items-baseline justify-between gap-2">
