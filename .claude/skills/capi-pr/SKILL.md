@@ -45,6 +45,10 @@ Follow [`.github/pull_request_template.md`](../../../.github/pull_request_templa
 5. Follow the checks. A red check is fixed on the branch; a flaky one is reported, never skipped or disabled.
 6. When it merges: remove `en-cours` from the issue, and add `prêt` to the issues it was blocking if it was their last open blocker (`issues/<n>/dependencies/blocking`).
 
+## Server
+
+What needs the server, Caddy, backups or Tailscale belongs to the separate « Serveur gbodin.cloud » project and its `infra` repository, never this one: write what it must do in `/mnt/project-files/<topic>/pour-projet-serveur.md`, link it in the PR and the reply, and keep the Capi side working without it.
+
 ## Pitfalls
 
 - Files under `.github/workflows/` cannot be pushed from a cloud session: hand the owner the file or patch.

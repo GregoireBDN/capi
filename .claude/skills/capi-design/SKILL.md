@@ -9,7 +9,7 @@ The owner judges every screen on his phone, at a glance. He chooses the directio
 
 ## Read first
 
-1. `DESIGN.md` at the repository root when it exists (tokens and do's and don'ts, #693).
+1. [`DESIGN.md`](../../../DESIGN.md) at the repository root (tokens and do's and don'ts, #693).
 2. [`docs/domain/web-conventions.md`](../../../docs/domain/web-conventions.md) and the file it points to for the part you touch: [`web-glass.md`](../../../docs/domain/web-glass.md) (the « verre » look and its utilities), [`web-shell.md`](../../../docs/domain/web-shell.md) (shell, page header, actions, settings), [`web-mobile-layout.md`](../../../docs/domain/web-mobile-layout.md) (amounts, dates, pickers, sheets, empty states, phone rules).
 3. The existing component in `packages/ui/src/components/` or `apps/web/src/components/` before writing a new one.
 
@@ -34,4 +34,4 @@ The owner judges every screen on his phone, at a glance. He chooses the directio
 
 ## After his choice
 
-Record a lasting choice where the next thread will find it: the rule in the `docs/domain/web-*.md` file (and `DESIGN.md` once it exists), not in a code comment.
+Record a lasting choice where the next thread will find it: the rule in the `docs/domain/web-*.md` file and in `DESIGN.md`, not in a code comment.
