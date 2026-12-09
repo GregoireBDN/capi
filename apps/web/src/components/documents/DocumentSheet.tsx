@@ -29,6 +29,7 @@ import { accountsQuery } from '#/lib/queries'
 import { documentMonth, monthPeriod } from './document-groups'
 import { KIND_LOOK } from './DocumentDisc'
 import { PdfViewer } from './PdfViewer'
+import { ReceiptViewer } from './Receipt'
 import {
   afterVaultChanged,
   documentErrorMessage,
@@ -124,6 +125,10 @@ export function DocumentSheet({
         })
       }
       const document = (target as { document: DocumentDto }).document
+      // A receipt (#889) keeps its kind and its operation: only its name.
+      if (document.kind === 'receipt') {
+        return updateDocument(document.id, { title: title.trim() })
+      }
       return updateDocument(document.id, {
         title: title.trim(),
         kind,
@@ -154,6 +159,10 @@ export function DocumentSheet({
     },
     onError: (error) => toast.error(documentErrorMessage(error)),
   })
+
+  const receipt = target?.mode === 'edit' && target.document.kind === 'receipt'
+  const photo =
+    target?.mode === 'edit' && target.document.mediaType !== 'application/pdf'
 
   function submit(event: React.FormEvent) {
     event.preventDefault()
@@ -195,7 +204,7 @@ export function DocumentSheet({
                       iconStart={<FileTextIcon />}
                       onClick={() => setViewing(true)}
                     >
-                      Voir le PDF
+                      {photo ? 'Voir la photo' : 'Voir le PDF'}
                     </Button>
                   )}
                   <Field>
@@ -208,58 +217,69 @@ export function DocumentSheet({
                       onChange={(event) => setTitle(event.target.value)}
                     />
                   </Field>
-                  <Field>
-                    <FieldLabel id={`${id}-kind`}>Type</FieldLabel>
-                    <ToggleGroup
-                      type="single"
-                      spacing={1.5}
-                      aria-labelledby={`${id}-kind`}
-                      className="flex-wrap"
-                      value={kind}
-                      onValueChange={(next) => {
-                        if (next) setKind(next as DocumentKind)
-                      }}
-                    >
-                      {(Object.keys(KIND_LOOK) as DocumentKind[]).map((k) => (
-                        <ToggleGroupItem
-                          key={k}
-                          value={k}
-                          className={cn(CHIP_CLASS, CHIP_ON)}
-                        >
-                          {KIND_LOOK[k].one}
-                        </ToggleGroupItem>
-                      ))}
-                    </ToggleGroup>
-                  </Field>
-                  {kind === 'bank_statement' && bankAccounts.length > 0 && (
+                  {!receipt && (
                     <Field>
-                      <FieldLabel htmlFor={`${id}-account`}>Compte</FieldLabel>
-                      <NativeSelect
-                        id={`${id}-account`}
-                        className="w-full"
-                        value={accountId}
-                        onChange={(event) => setAccountId(event.target.value)}
+                      <FieldLabel id={`${id}-kind`}>Type</FieldLabel>
+                      <ToggleGroup
+                        type="single"
+                        spacing={1.5}
+                        aria-labelledby={`${id}-kind`}
+                        className="flex-wrap"
+                        value={kind}
+                        onValueChange={(next) => {
+                          if (next) setKind(next as DocumentKind)
+                        }}
                       >
-                        {bankAccounts.map((account) => (
-                          <NativeSelectOption
-                            key={account.id}
-                            value={account.id}
-                          >
-                            {account.name}
-                          </NativeSelectOption>
-                        ))}
-                      </NativeSelect>
+                        {(Object.keys(KIND_LOOK) as DocumentKind[])
+                          // A receipt is made on its operation (#889).
+                          .filter((k) => k !== 'receipt')
+                          .map((k) => (
+                            <ToggleGroupItem
+                              key={k}
+                              value={k}
+                              className={cn(CHIP_CLASS, CHIP_ON)}
+                            >
+                              {KIND_LOOK[k].one}
+                            </ToggleGroupItem>
+                          ))}
+                      </ToggleGroup>
                     </Field>
                   )}
-                  <Field>
-                    <FieldLabel htmlFor={`${id}-month`}>Mois</FieldLabel>
-                    <Input
-                      id={`${id}-month`}
-                      type="month"
-                      value={month}
-                      onChange={(event) => setMonth(event.target.value)}
-                    />
-                  </Field>
+                  {!receipt &&
+                    kind === 'bank_statement' &&
+                    bankAccounts.length > 0 && (
+                      <Field>
+                        <FieldLabel htmlFor={`${id}-account`}>
+                          Compte
+                        </FieldLabel>
+                        <NativeSelect
+                          id={`${id}-account`}
+                          className="w-full"
+                          value={accountId}
+                          onChange={(event) => setAccountId(event.target.value)}
+                        >
+                          {bankAccounts.map((account) => (
+                            <NativeSelectOption
+                              key={account.id}
+                              value={account.id}
+                            >
+                              {account.name}
+                            </NativeSelectOption>
+                          ))}
+                        </NativeSelect>
+                      </Field>
+                    )}
+                  {!receipt && (
+                    <Field>
+                      <FieldLabel htmlFor={`${id}-month`}>Mois</FieldLabel>
+                      <Input
+                        id={`${id}-month`}
+                        type="month"
+                        value={month}
+                        onChange={(event) => setMonth(event.target.value)}
+                      />
+                    </Field>
+                  )}
                   {target.mode === 'edit' && (
                     <FormSheetMoreActions>
                       <Button
@@ -289,7 +309,11 @@ export function DocumentSheet({
           target?.mode === 'edit' ? documentFileUrl(target.document.id) : null
         }
         title={title}
-        open={viewing && target?.mode === 'edit'}
+        open={viewing && target?.mode === 'edit' && !photo}
+        onOpenChange={setViewing}
+      />
+      <ReceiptViewer
+        id={viewing && photo ? target.document.id : null}
         onOpenChange={setViewing}
       />
     </>

@@ -1,3 +1,4 @@
+import { maskAmount } from '@capi/ui/lib/discreet'
 import type {
   AssetCostDto,
   CryptoAnsweredItemDto,
@@ -95,7 +96,7 @@ export function costLines(cost: AssetCostDto): string[] {
   const gain =
     cost.gainCents === null
       ? ''
-      : ` · résultat ${cost.gainCents > 0 ? '+' : ''}${formatCents(cost.gainCents)}`
+      : ` · résultat ${maskAmount(`${cost.gainCents > 0 ? '+' : ''}${formatCents(cost.gainCents)}`)}`
   return [
     `Prix de revient ${formatCents(cost.costCents)}${gain}`,
     ...(unknown

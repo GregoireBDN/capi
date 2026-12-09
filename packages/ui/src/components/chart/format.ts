@@ -9,6 +9,8 @@
  * formatted in UTC so they are never shifted by the browser's time zone.
  */
 
+import { maskAmount } from '../../lib/discreet'
+
 const LOCALE = 'fr-FR'
 
 const eurosFormat = new Intl.NumberFormat(LOCALE, {
@@ -83,19 +85,19 @@ export type IndexFormatter = (value: string) => string
 
 /** `123456` → `1 234,56 €`, `-0` → `0,00 €` */
 export const formatEuros: ValueFormatter = (cents) =>
-  formatUnsignedZero(eurosFormat, cents / 100)
+  maskAmount(formatUnsignedZero(eurosFormat, cents / 100))
 
 /** `123456` → `+1 234,56 €`, `-500` → `-5,00 €`, `0` → `0,00 €` */
 export const formatSignedEuros: ValueFormatter = (cents) =>
-  signedEurosFormat.format(cents / 100)
+  maskAmount(signedEurosFormat.format(cents / 100))
 
 /** `123456` → `1 235 €`, `-40` → `0 €` (no decimals, for dense labels) */
 export const formatWholeEuros: ValueFormatter = (cents) =>
-  formatUnsignedZero(wholeEurosFormat, Math.round(cents / 100))
+  maskAmount(formatUnsignedZero(wholeEurosFormat, Math.round(cents / 100)))
 
 /** Compact axis ticks: `85000` → `850 €`, `123456` → `1,2 k€`, `125000000` → `1,3 M€` */
 export const formatCompactEuros: ValueFormatter = (cents) =>
-  formatUnsignedZero(compactEurosFormat, cents / 100)
+  maskAmount(formatUnsignedZero(compactEurosFormat, cents / 100))
 
 /** `0.125` → `12,5 %` */
 export const formatPercent: ValueFormatter = (ratio) =>

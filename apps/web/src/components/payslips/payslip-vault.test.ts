@@ -12,6 +12,8 @@ const doc = (overrides: Partial<DocumentDto>): DocumentDto => ({
   title: 'Fiche',
   accountId: null,
   importId: null,
+  transactionId: null,
+  mediaType: 'application/pdf',
   periodStart: '2026-11-01',
   periodEnd: '2026-11-30',
   sizeBytes: 1000,

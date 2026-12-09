@@ -1,3 +1,4 @@
+import { maskAmount } from '@capi/ui/lib/discreet'
 /**
  * Crypto quantities and prices are exact decimal strings (`"0.12345678"`).
  * They are parsed and printed as text, never through a JS float: `Intl`
@@ -34,7 +35,7 @@ const smallEuros = new Intl.NumberFormat('fr-FR', {
 /** Price per unit: cents above 1 €, 4 significant digits below (`0,0001234 €`). */
 export function formatPrice(priceEur: string): string {
   const below1 = /^0(\.|$)/.test(priceEur) && priceEur !== '0'
-  return formatString(below1 ? smallEuros : euros, priceEur)
+  return maskAmount(formatString(below1 ? smallEuros : euros, priceEur))
 }
 
 function parseDecimalInput(

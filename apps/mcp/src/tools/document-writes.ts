@@ -41,6 +41,8 @@ const KIND_LABEL: Record<DocumentKind, string> = {
   bank_statement: 'relevé bancaire',
   payslip: 'fiche de paie',
   other: 'autre document',
+  // Filed from the app on an operation (#889), never by the MCP.
+  receipt: 'justificatif',
 }
 
 /** `%PDF-` within the first 1 KB, like the API. */

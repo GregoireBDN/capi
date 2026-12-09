@@ -55,6 +55,7 @@ import {
 } from './documents.dto'
 import { DOCUMENT_MAX_BYTES } from './documents.schema'
 import { type DocumentView, DocumentsService } from './documents.service'
+import { MEDIA_TYPE_EXTENSIONS } from './media-type'
 import { VaultService } from './vault.service'
 import { ThrottlePerAccount } from '#/common/throttle/throttle-per-account.decorator'
 import { ACCOUNT_LIMITS } from '#/throttle.config'
@@ -73,10 +74,10 @@ const toDto = (view: DocumentView): DocumentDto => ({
 })
 
 /** An ASCII file name for the header, the title in UTF-8 beside it. */
-function contentDisposition(title: string): string {
-  const name = `${title.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').trim() || 'document'}.pdf`
+function contentDisposition(title: string, extension: string): string {
+  const name = `${title.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').trim() || 'document'}.${extension}`
   const ascii = name.normalize('NFKD').replace(/[^\x20-\x7e]/g, '')
-  return `inline; filename="${ascii || 'document.pdf'}"; filename*=UTF-8''${encodeURIComponent(name)}`
+  return `inline; filename="${ascii || `document.${extension}`}"; filename*=UTF-8''${encodeURIComponent(name)}`
 }
 
 /**
@@ -176,14 +177,17 @@ export class DocumentsController {
   @ThrottlePerAccount(ACCOUNT_LIMITS.fileReading)
   @TokenAccess('write')
   @ApiOperation({
-    summary: 'File a PDF in the vault',
+    summary: 'File a PDF (or a receipt’s photo, #889) in the vault',
     description:
       'Encrypted at once by its own key, wrapped by the data key (or sealed to the public key when this session does not hold it). The same PDF already kept answers its document with `duplicate: true`. The vault need not be open. A `write` access token (the MCP, #794) may file too, always sealed to the public key, even when it carries the data key: the same PDF is then found at the next unlock.',
   })
   @ApiConsumes('multipart/form-data')
   @ApiBody({ type: FileDocumentBodyDto })
   @ApiCreatedResponse({ type: FiledDocumentDto })
-  @ApiBadRequestResponse({ description: 'Not a PDF, or invalid fields.' })
+  @ApiBadRequestResponse({
+    description:
+      'Not a PDF (a receipt: nor a photo), an unknown operation, or invalid fields.',
+  })
   @ApiPayloadTooLargeResponse({
     description: 'Over 10 MB, or the vault is full (1 GB).',
   })
@@ -215,10 +219,10 @@ export class DocumentsController {
   @Get('documents/:id/file')
   @ApiParam(ID_PARAM)
   @ApiOperation({
-    summary: 'The PDF in clear',
+    summary: 'The PDF (or a receipt’s photo, #889) in clear',
     description: 'Never cached (`no-store`), never logged.',
   })
-  @ApiProduces('application/pdf')
+  @ApiProduces('application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/heic')
   @ApiOkResponse({ schema: { type: 'string', format: 'binary' } })
   @ApiNotFoundResponse()
   @ApiResponse(LOCKED_RESPONSE)
@@ -229,7 +233,7 @@ export class DocumentsController {
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<Buffer> {
     const keys = await this.vault.use(user.sub, req)
-    let document: { title: string; content: Buffer }
+    let document: Awaited<ReturnType<DocumentsService['open']>>
     try {
       document = await this.documents.open(id, keys, user.sub)
     } catch (error) {
@@ -239,8 +243,14 @@ export class DocumentsController {
       throw error
     }
     void reply
-      .header('Content-Type', 'application/pdf')
-      .header('Content-Disposition', contentDisposition(document.title))
+      .header('Content-Type', document.mediaType)
+      .header(
+        'Content-Disposition',
+        contentDisposition(
+          document.title,
+          MEDIA_TYPE_EXTENSIONS[document.mediaType],
+        ),
+      )
       .header('Cache-Control', 'no-store')
       .header('X-Content-Type-Options', 'nosniff')
     return document.content

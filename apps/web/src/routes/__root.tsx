@@ -12,6 +12,7 @@ import {
 } from '../lib/app-environment'
 import { AuthProvider } from '../lib/auth-context'
 import {
+  DISCREET_INIT_SCRIPT,
   INSTALL_EVENT_SCRIPT,
   THEME_INIT_SCRIPT,
   ZOD_JITLESS_SCRIPT,
@@ -99,6 +100,11 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <script
           dangerouslySetInnerHTML={{
             __html: trustedInlineScript(THEME_INIT_SCRIPT),
+          }}
+        />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: trustedInlineScript(DISCREET_INIT_SCRIPT),
           }}
         />
         <script

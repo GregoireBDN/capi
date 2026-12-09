@@ -290,6 +290,7 @@ erDiagram
   users ||--o| user_keys : "cascade"
   user_keys ||--o{ user_key_wrappers : "cascade"
   users ||--o{ documents : "cascade"
+  transactions |o--o| documents : "receipt, set null"
   webauthn_credentials ||--o| user_key_wrappers : "cascade"
   users |o--o{ webauthn_challenges : "cascade"
   users ||--o{ personal_access_tokens : "cascade"
@@ -362,7 +363,7 @@ These 13 tables are covered by [`docs/domain/auth-and-sessions.md`](../domain/au
 
 ### Documents
 
-- **`documents`** (#789, [vault](../domain/documents.md)) — private: a PDF kept in the vault, its file on disk encrypted by its own key; that key wrapped by the user's data key or sealed to their public key, the title encrypted, kind / account / import / period / size in clear; 10 MB each, 1 GB per user, the same PDF once (keyed hash). `refresh_tokens.vault_open_until` says until when a session's vault is open.
+- **`documents`** (#789, [vault](../domain/documents.md)) — private: a PDF (or a receipt's photo, #889) kept in the vault, a receipt naming its operation (`transaction_id`, `ON DELETE SET NULL`, one per operation), its file on disk encrypted by its own key; that key wrapped by the user's data key or sealed to their public key, the title encrypted, kind / account / import / period / size in clear; 10 MB each, 1 GB per user, the same PDF once (keyed hash). `refresh_tokens.vault_open_until` says until when a session's vault is open.
 
 ### Access
 

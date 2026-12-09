@@ -1,10 +1,11 @@
 import { Link } from '@tanstack/react-router'
-import { homeFor } from '#/lib/admin-account'
+import { homeFor, isAdminAccount } from '#/lib/admin-account'
 import { cn } from '@capi/ui'
 import type { UserDto } from '#/api/types.gen'
 import { useAppEnvironment } from '#/lib/app-environment'
 import { useReviewCount } from '#/lib/review-count'
 import { AccountMenu } from './AccountMenu'
+import { DiscreetToggle } from './DiscreetToggle'
 import { useSetPageActionsSlot, useSetPageBackSlot } from './page-actions'
 import { CapiWordmark } from '#/components/brand/CapiWordmark'
 import {
@@ -27,6 +28,7 @@ import {
  *   only on a page that has some: the same header everywhere (the owner's
  *   choice on #386, after trying them as icons, beside the title, and a
  *   permanent « + Ajouter une dépense »).
+ * - The eye of « Mode discret » (#888), on every width: hides every amount.
  * - The avatar, from `md` up: the account menu (`AccountMenu`). A phone
  *   has none (#714): theme and sign-out are in Réglages, « Moi » on top of
  *   the Menu tab.
@@ -89,6 +91,8 @@ export function AppHeader({ user }: { user: UserDto }) {
         className="flex min-w-0 items-center empty:hidden md:ml-1"
       />
       <div className="ml-auto flex shrink-0 items-center gap-2">
+        {/* « Mode discret » (#888); the admin account holds no money. */}
+        {!isAdminAccount(user) && <DiscreetToggle />}
         <div
           ref={setActionsSlot}
           data-page-actions

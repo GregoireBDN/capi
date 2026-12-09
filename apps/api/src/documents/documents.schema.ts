@@ -14,10 +14,25 @@ import {
 import { coreColumns } from '#/database/schema/core.schema'
 import { ownerColumn } from '#/database/schema/owner'
 
-export const DOCUMENT_KINDS = ['bank_statement', 'payslip', 'other'] as const
+export const DOCUMENT_KINDS = [
+  'bank_statement',
+  'payslip',
+  'other',
+  'receipt',
+] as const
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number]
 
 export const documentKindEnum = pgEnum('document_kind', DOCUMENT_KINDS)
+
+/** What a document's file is: a PDF, or a photo for a receipt (#889). */
+export const DOCUMENT_MEDIA_TYPES = [
+  'application/pdf',
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/heic',
+] as const
+export type DocumentMediaType = (typeof DOCUMENT_MEDIA_TYPES)[number]
 
 /** At most 10 MB per document (#789). */
 export const DOCUMENT_MAX_BYTES = 10 * 1024 * 1024
@@ -25,7 +40,7 @@ export const DOCUMENT_MAX_BYTES = 10 * 1024 * 1024
 export const DOCUMENTS_QUOTA_BYTES = 1024 * 1024 * 1024
 
 /**
- * The document vault (#789): one row per PDF kept, its content encrypted on
+ * The document vault (#789): one row per PDF (or receipt photo, #889) kept, its content encrypted on
  * disk (`DOCUMENTS_DIR/<user_id>/<id>`) by its own file key. The file key
  * is stored only wrapped by the user's data key (`uk:v1:`) or sealed to
  * their public key (`pk:v1:`) when it was filed without the data key; the
@@ -42,6 +57,13 @@ export const documentsTable = pgTable(
     accountId: uuid('account_id'),
     /** The import it was filed with; composite foreign key in the migration. */
     importId: uuid('import_id'),
+    /** A receipt's operation (#889); composite foreign key in the migration. */
+    transactionId: uuid('transaction_id'),
+    /** What the file is: a PDF, or an image for a receipt only (#889). */
+    mediaType: text('media_type')
+      .$type<DocumentMediaType>()
+      .notNull()
+      .default('application/pdf'),
     /** The days it covers (a statement's period, a payslip's month). */
     periodStart: date('period_start', { mode: 'string' }),
     periodEnd: date('period_end', { mode: 'string' }),
@@ -66,6 +88,24 @@ export const documentsTable = pgTable(
     uniqueIndex('documents_user_id_content_hash_unique')
       .on(table.userId, table.contentHash)
       .where(sql`${table.contentHash} is not null`),
+    // #889: one receipt per operation.
+    uniqueIndex('documents_user_id_transaction_id_unique')
+      .on(table.userId, table.transactionId)
+      .where(sql`${table.transactionId} is not null`),
+    check(
+      'documents_media_type',
+      sql`${table.mediaType} in (${sql.raw(DOCUMENT_MEDIA_TYPES.map((type) => `'${type}'`).join(', '))})`,
+    ),
+    // #889: a photo only as a receipt, and only a receipt names an operation.
+    // (`kind::text`: the enum value is new in the same migration.)
+    check(
+      'documents_image_is_receipt',
+      sql`${table.mediaType} = 'application/pdf' or ${table.kind}::text = 'receipt'`,
+    ),
+    check(
+      'documents_transaction_is_receipt',
+      sql`${table.transactionId} is null or ${table.kind}::text = 'receipt'`,
+    ),
     check(
       'documents_size',
       sql`${table.sizeBytes} between 1 and ${sql.raw(String(DOCUMENT_MAX_BYTES))}`,

@@ -16,7 +16,6 @@ import {
   DocumentCryptoError,
   encryptContent,
   encryptTitle,
-  looksLikePdf,
   newFileKey,
   type OpenKeys,
   openFileKey,
@@ -25,10 +24,12 @@ import {
   wrapFileKey,
 } from './document-crypto'
 import { DocumentStorage } from './document-storage'
+import { sniffMediaType } from './media-type'
 import {
   DOCUMENT_MAX_BYTES,
   DOCUMENTS_QUOTA_BYTES,
   type DocumentKind,
+  type DocumentMediaType,
   type DocumentRow,
   documentsTable,
 } from './documents.schema'
@@ -36,6 +37,7 @@ import { locked, type SessionKeys, VAULT_ERRORS } from './vault.service'
 
 export const DOCUMENT_ERRORS = {
   NOT_PDF: 'Not a PDF',
+  NOT_RECEIPT_FILE: 'Not a PDF or a photo',
   TOO_LARGE: 'The document exceeds 10 MB',
   QUOTA: 'Vault full',
   EMPTY_TITLE: 'Title required',
@@ -46,6 +48,8 @@ export interface DocumentFields {
   title: string
   accountId?: string | null
   importId?: string | null
+  /** A receipt's operation (#889). */
+  transactionId?: string | null
   periodStart?: string | null
   periodEnd?: string | null
 }
@@ -57,6 +61,8 @@ export interface DocumentView {
   title: string
   accountId: string | null
   importId: string | null
+  transactionId: string | null
+  mediaType: DocumentMediaType
   periodStart: string | null
   periodEnd: string | null
   sizeBytes: number
@@ -65,13 +71,24 @@ export interface DocumentView {
 
 function constraintOf(error: unknown): string | undefined {
   const e = error as
-    | { constraint?: string; cause?: { constraint?: string } }
+    | {
+        constraint?: string
+        constraint_name?: string
+        cause?: { constraint?: string; constraint_name?: string }
+      }
     | undefined
-  return e?.constraint ?? e?.cause?.constraint
+  // postgres.js names it `constraint_name` (the quota and foreign keys
+  // answered 500 before #889).
+  return (
+    e?.constraint_name ??
+    e?.cause?.constraint_name ??
+    e?.constraint ??
+    e?.cause?.constraint
+  )
 }
 
 /**
- * The document vault (#789): files a PDF (encrypted by its own key, see
+ * The document vault (#789): files a PDF (or a receipt's photo, #889) (encrypted by its own key, see
  * `document-crypto.ts`), lists, opens, renames, moves and deletes them.
  * Reading needs the keys of an open vault (`VaultService.use`); filing
  * needs only the session's data key or the user's public key. Runs in the
@@ -100,9 +117,18 @@ export class DocumentsService {
     if (content.length > DOCUMENT_MAX_BYTES) {
       throw new PayloadTooLargeException(DOCUMENT_ERRORS.TOO_LARGE)
     }
-    if (content.length === 0 || !looksLikePdf(content)) {
-      throw new BadRequestException(DOCUMENT_ERRORS.NOT_PDF)
+    // A photo only as a receipt (#889), read from its bytes.
+    const receipt = fields.kind === 'receipt'
+    const mediaType = sniffMediaType(content)
+    if (!mediaType || (!receipt && mediaType !== 'application/pdf')) {
+      throw new BadRequestException(
+        receipt ? DOCUMENT_ERRORS.NOT_RECEIPT_FILE : DOCUMENT_ERRORS.NOT_PDF,
+      )
     }
+    if (fields.transactionId && !receipt) {
+      throw new BadRequestException('Only a receipt names an operation')
+    }
+    const transactionId = fields.transactionId ?? null
     const title = fields.title.trim()
     if (!title) throw new BadRequestException(DOCUMENT_ERRORS.EMPTY_TITLE)
     if (!keys.dataKey && !keys.publicKey) {
@@ -112,7 +138,7 @@ export class DocumentsService {
     const hash = keys.dataKey ? contentHash(keys.dataKey, content) : null
     if (hash) {
       const existing = await this.byHash(hash)
-      if (existing) return { id: existing, duplicate: true }
+      if (existing) return this.duplicate(existing, transactionId)
     }
 
     const id = randomUUID()
@@ -124,10 +150,15 @@ export class DocumentsService {
     )
     try {
       // Its own savepoint: a refusal must not abort the request (#557).
-      await this.db.db.transaction((tx) =>
-        tx.insert(documentsTable).values({
+      await this.db.db.transaction(async (tx) => {
+        // One receipt per operation (#889): the one it had stays in the
+        // vault, unlinked.
+        if (transactionId) await this.unlink(tx, transactionId)
+        await tx.insert(documentsTable).values({
           id,
           kind: fields.kind,
+          transactionId,
+          mediaType,
           title: encryptTitle(fileKey, title, userId, id),
           accountId: fields.accountId ?? null,
           importId: fields.importId ?? null,
@@ -138,8 +169,8 @@ export class DocumentsService {
           fileKey: keys.dataKey
             ? wrapFileKey(keys.dataKey, fileKey, userId)
             : sealFileKey(keys.publicKey!, fileKey, userId),
-        }),
-      )
+        })
+      })
     } catch (error) {
       await this.storage.remove(userId, id)
       const constraint = constraintOf(error)
@@ -148,7 +179,10 @@ export class DocumentsService {
       }
       if (constraint === 'documents_user_id_content_hash_unique' && hash) {
         const existing = await this.byHash(hash)
-        if (existing) return { id: existing, duplicate: true }
+        if (existing) return this.duplicate(existing, transactionId)
+      }
+      if (constraint === 'documents_transaction_id_owner_fk') {
+        throw new BadRequestException('Unknown transaction')
       }
       if (constraint === 'documents_period') {
         throw new BadRequestException('Invalid period')
@@ -165,12 +199,52 @@ export class DocumentsService {
     return { id, duplicate: false }
   }
 
-  private async byHash(hash: string): Promise<string | undefined> {
+  private async byHash(
+    hash: string,
+  ): Promise<{ id: string; kind: DocumentKind } | undefined> {
     const [row] = await this.db.db
-      .select({ id: documentsTable.id })
+      .select({ id: documentsTable.id, kind: documentsTable.kind })
       .from(documentsTable)
       .where(eq(documentsTable.contentHash, hash))
-    return row?.id
+    return row
+  }
+
+  /**
+   * The same file already kept: a receipt filed again for an operation is
+   * attached to it (#889); any other document stays as it is.
+   */
+  private async duplicate(
+    existing: { id: string; kind: DocumentKind },
+    transactionId: string | null,
+  ): Promise<{ id: string; duplicate: true }> {
+    if (transactionId && existing.kind === 'receipt') {
+      try {
+        await this.db.db.transaction(async (tx) => {
+          await this.unlink(tx, transactionId)
+          await tx
+            .update(documentsTable)
+            .set({ transactionId })
+            .where(eq(documentsTable.id, existing.id))
+        })
+      } catch (error) {
+        if (constraintOf(error) === 'documents_transaction_id_owner_fk') {
+          throw new BadRequestException('Unknown transaction')
+        }
+        throw error
+      }
+    }
+    return { id: existing.id, duplicate: true }
+  }
+
+  /** Takes the receipt off an operation; it stays in the vault (#889). */
+  private unlink(
+    tx: Pick<DatabaseService['db'], 'update'>,
+    transactionId: string,
+  ) {
+    return tx
+      .update(documentsTable)
+      .set({ transactionId: null })
+      .where(eq(documentsTable.transactionId, transactionId))
   }
 
   /** Bytes used and allowed, and how many documents (no key needed). */
@@ -233,6 +307,8 @@ export class DocumentsService {
       title,
       accountId: row.accountId,
       importId: row.importId,
+      transactionId: row.transactionId,
+      mediaType: row.mediaType,
       periodStart: row.periodStart,
       periodEnd: row.periodEnd,
       sizeBytes: row.sizeBytes,
@@ -245,7 +321,11 @@ export class DocumentsService {
     id: string,
     keys: OpenKeys,
     userId: string,
-  ): Promise<{ title: string; content: Buffer }> {
+  ): Promise<{
+    title: string
+    content: Buffer
+    mediaType: DocumentMediaType
+  }> {
     const row = await this.row(id)
     const fileKey = openFileKey(row.fileKey, keys, userId)
     const content = decryptContent(
@@ -254,7 +334,11 @@ export class DocumentsService {
       userId,
       id,
     )
-    return { title: decryptTitle(fileKey, row.title, userId, id), content }
+    return {
+      title: decryptTitle(fileKey, row.title, userId, id),
+      content,
+      mediaType: row.mediaType,
+    }
   }
 
   async update(
@@ -295,6 +379,13 @@ export class DocumentsService {
       }
       if (constraintOf(error) === 'documents_account_id_owner_fk') {
         throw new BadRequestException('Unknown account')
+      }
+      // #889: a photo, or a document on an operation, stays a receipt.
+      if (
+        constraintOf(error) === 'documents_image_is_receipt' ||
+        constraintOf(error) === 'documents_transaction_is_receipt'
+      ) {
+        throw new BadRequestException('A receipt stays a receipt')
       }
       throw error
     }
