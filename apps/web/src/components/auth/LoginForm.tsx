@@ -12,7 +12,7 @@ import type {
 } from '#/api/types.gen'
 import { oidcStartUrl } from '#/lib/oidc'
 import { GoogleIcon } from './GoogleIcon'
-import { SignInWays } from './SignInWays'
+import { GoogleButton } from './GoogleButton'
 import {
   isRateLimited,
   rateLimitMessage,
@@ -236,32 +236,24 @@ export function LoginForm({
             Se connecter
           </Button>
           {errorAlert}
-          {providers.length > 0 ? (
-            <SignInWays
-              providers={providers}
-              disabled={passkeyPending}
-              onPassword={() => {
-                setError(null)
-                setView('password')
-              }}
-            />
-          ) : (
-            <Button
-              type="button"
-              variant="secondary"
-              ghost
-              size="lg"
-              fullWidth
-              disabled={passkeyPending}
-              onClick={() => {
-                setError(null)
-                setView('password')
-              }}
-            >
-              <KeyRoundIcon />
-              Mot de passe
-            </Button>
+          {providers.includes('google') && (
+            <GoogleButton disabled={passkeyPending} />
           )}
+          <Button
+            type="button"
+            variant="secondary"
+            ghost
+            size="lg"
+            fullWidth
+            disabled={passkeyPending}
+            onClick={() => {
+              setError(null)
+              setView('password')
+            }}
+          >
+            <KeyRoundIcon />
+            Mot de passe
+          </Button>
         </>
       )}
 

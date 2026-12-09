@@ -257,10 +257,10 @@ describe('LoginForm', () => {
   })
 
   describe('Google (#896)', () => {
-    it('offers Google as a round key beside the password when set up', () => {
+    it('offers Google under Face ID, the password last, when set up', () => {
       render(<LoginForm onSwitchToForgot={vi.fn()} providers={['google']} />)
       const google = screen.getByRole('link', {
-        name: 'Se connecter avec Google',
+        name: 'Continuer avec Google',
       })
       expect(google).toHaveAttribute('href', '/api/auth/oidc/google/start')
       expect(
