@@ -1,5 +1,6 @@
 import {
   Input,
+  OptionRow,
   SegmentedControl,
   SegmentedControlItem,
   Sheet,
@@ -16,7 +17,7 @@ import {
   PlusIcon,
   SmartphoneIcon,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import type {
   NotificationKindSettingDto,
   UpdateNotificationKindDto,
@@ -133,34 +134,34 @@ function Detail({
 
       <div>
         <Label>Où</Label>
-        <SegmentedControl<Channel>
+        {/* Three rows, one under the other, like every list of choices
+            (#899, the owner's ask after « A · Icônes seules »): an icon,
+            one word, the chosen row in solid primary with its check. */}
+        <div
+          role="radiogroup"
           aria-label="Où"
-          fullWidth
-          value={setting.channel}
-          onValueChange={(channel) => onChange({ channel })}
+          className="glass-card rounded-card space-y-1 py-1.5"
         >
-          {/* Icons alone, named for screen readers (#899, « A · Icônes
-              seules »): « Les deux » is phone + envelope. */}
-          <SegmentedControlItem
-            value="push"
-            aria-label="Téléphone"
-            disabled={setting.locked}
-          >
-            <SmartphoneIcon />
-          </SegmentedControlItem>
-          <SegmentedControlItem value="email" aria-label="Email">
-            <MailIcon />
-          </SegmentedControlItem>
-          <SegmentedControlItem
-            value="both"
-            aria-label="Les deux"
-            className="gap-0.5"
-          >
-            <SmartphoneIcon />
-            <PlusIcon className="size-3" />
-            <MailIcon />
-          </SegmentedControlItem>
-        </SegmentedControl>
+          {CHANNELS.map(({ value, label, icons }) => (
+            <OptionRow
+              key={value}
+              selected={setting.channel === value}
+              disabled={value === 'push' && setting.locked}
+              leading={
+                <span
+                  aria-hidden
+                  className="flex w-12 shrink-0 items-center justify-center gap-1 [&_svg]:size-5"
+                >
+                  {icons}
+                </span>
+              }
+              label={label}
+              onClick={() => {
+                if (setting.channel !== value) onChange({ channel: value })
+              }}
+            />
+          ))}
+        </div>
       </div>
 
       {setting.reminder && setting.remindDays !== null && (
@@ -272,6 +273,26 @@ function Detail({
 }
 
 /** « Relevé à importer »'s delays and « Opérations à revoir »'s thresholds (#724). */
+/** « Où »'s three rows (#899): the icon says it, the word confirms it. */
+const CHANNELS: readonly {
+  value: Channel
+  label: string
+  icons: ReactNode
+}[] = [
+  { value: 'push', label: 'Téléphone', icons: <SmartphoneIcon /> },
+  { value: 'email', label: 'Email', icons: <MailIcon /> },
+  {
+    value: 'both',
+    label: 'Les deux',
+    icons: (
+      <>
+        <SmartphoneIcon />
+        <MailIcon />
+      </>
+    ),
+  },
+]
+
 const STALE_AFTER_DAYS = [7, 14, 30] as const
 const MIN_COUNTS = [1, 10] as const
 
