@@ -25,6 +25,8 @@ import {
 import { bankRows } from '#/transactions/testing/bank-rows'
 import { RecurringService } from './recurring.service'
 import { addMonths } from '#/common/calendar'
+import { randomBytes } from 'node:crypto'
+import { withTextKeys } from '#/common/encryption/user-text'
 
 /**
  * A subscription added by hand before its first charge, its credit left and
@@ -44,6 +46,7 @@ const STREAM = 'PRLV SEPA STREAMFAKE ABONNEMENT'
 
 interface Fixture {
   tx: Tx
+  userId: string
   recurring: RecurringService
   imports: ImportsService
   accountId: string
@@ -73,7 +76,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
     async function withFixture(fn: (f: Fixture) => Promise<void>) {
       await db
         .transaction(async (tx) => {
-          await asSpecOwner(tx)
+          const userId = await asSpecOwner(tx)
           await tx.delete(categorizationRulesTable)
           await tx.delete(recurringItemsTable)
           const [account] = await tx
@@ -97,6 +100,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
           )
           await fn({
             tx,
+            userId,
             recurring,
             imports,
             accountId: account.id,
@@ -186,6 +190,23 @@ describe.skipIf(!process.env.DATABASE_URL)(
       })
     })
 
+    it('counts its expected charge as an occurrence for a user whose text is under their key (#839)', async () => {
+      await withFixture(async (f) => {
+        const keys = {
+          userId: f.userId,
+          textKey: randomBytes(32),
+          encrypted: true,
+        }
+        await withTextKeys(keys, async () => {
+          await add(f)
+          expect(await f.recurring.createExpectedCharges(DAY)).toBe(1)
+          const [item] = await f.recurring.list('confirmed', DAY)
+          expect(item.occurrenceCount).toBe(1)
+          expect(item.nextExpectedDate).toBe('2027-01-14')
+        })
+      })
+    })
+
     it('skips a charge the credit covers whole and expects the next one', async () => {
       await withFixture(async (f) => {
         const created = await add(f, { amountCents: 1_000, creditCents: 1_500 })
@@ -232,12 +253,12 @@ describe.skipIf(!process.env.DATABASE_URL)(
 
     it('refuses a start too far back or ahead, a second item of the name, an account not imported', async () => {
       await withFixture(async (f) => {
-        await expect(add(f, { startsOn: '2026-12-01' })).rejects.toMatchObject(
-          { status: 400 },
-        )
-        await expect(add(f, { startsOn: '2028-01-01' })).rejects.toMatchObject(
-          { status: 400 },
-        )
+        await expect(add(f, { startsOn: '2026-12-01' })).rejects.toMatchObject({
+          status: 400,
+        })
+        await expect(add(f, { startsOn: '2028-01-01' })).rejects.toMatchObject({
+          status: 400,
+        })
         await add(f)
         await expect(add(f)).rejects.toMatchObject({ status: 409 })
         const [pea] = await f.tx
@@ -300,7 +321,11 @@ describe.skipIf(!process.env.DATABASE_URL)(
         )
         await f.recurring.detect('2026-11-06')
         const [suggested] = await f.recurring.list('suggested', '2026-11-06')
-        await f.recurring.update(suggested.id, { endedOn: '2026-12-01', status: 'confirmed' }, '2026-11-06')
+        await f.recurring.update(
+          suggested.id,
+          { endedOn: '2026-12-01', status: 'confirmed' },
+          '2026-11-06',
+        )
         const changed = await f.recurring.changePlan(
           suggested.id,
           {

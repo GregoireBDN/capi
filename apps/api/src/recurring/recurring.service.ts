@@ -161,12 +161,51 @@ const transactionColumns = {
   kind: transactionsTable.kind,
   categoryId: transactionsTable.categoryId,
   isOneOff: transactionsTable.isOneOff,
-  // An expected charge (#661) is an occurrence of its subscription's series.
-  expectedMerchantKey: sql<
-    string | null
-  >`(select r.merchant_key from recurring_items r where r.id = ${transactionsTable.expectedRecurringItemId})`.as(
-    'expected_merchant_key',
-  ),
+  // An expected charge (#661) is an occurrence of its subscription's series:
+  // its merchant key is read with the item (`seriesTransactions`), under
+  // the user's key (#839), never in SQL.
+  expectedRecurringItemId: transactionsTable.expectedRecurringItemId,
+}
+
+/**
+ * The transactions matching `where`, each expected charge (#661) carrying
+ * its subscription's merchant key, read through Drizzle so a key under the
+ * user's key (#839) is compared in clear, never as stored.
+ */
+async function seriesTransactions(
+  executor: Executor,
+  where: SQL | undefined,
+): Promise<RecurringTransaction[]> {
+  const rows = await executor
+    .select(transactionColumns)
+    .from(transactionsTable)
+    .where(where)
+  const ids = [
+    ...new Set(
+      rows.flatMap((row) =>
+        row.expectedRecurringItemId ? [row.expectedRecurringItemId] : [],
+      ),
+    ),
+  ]
+  const keys = new Map(
+    ids.length === 0
+      ? []
+      : (
+          await executor
+            .select({
+              id: recurringItemsTable.id,
+              merchantKey: recurringItemsTable.merchantKey,
+            })
+            .from(recurringItemsTable)
+            .where(inArray(recurringItemsTable.id, ids))
+        ).map((item) => [item.id, item.merchantKey]),
+  )
+  return rows.map(({ expectedRecurringItemId, ...row }) => ({
+    ...row,
+    expectedMerchantKey: expectedRecurringItemId
+      ? (keys.get(expectedRecurringItemId) ?? null)
+      : null,
+  }))
 }
 
 /** A payment linked to a prepaid item (#314). */
@@ -236,7 +275,7 @@ export class RecurringService {
         sql`select pg_advisory_xact_lock(hashtext('recurring_items_detect'))`,
       )
       const [transactions, existing, categories] = await Promise.all([
-        tx.select(transactionColumns).from(transactionsTable).where(hasAccount),
+        seriesTransactions(tx, hasAccount),
         tx.select().from(recurringItemsTable),
         tx
           .select({ id: categoriesTable.id, slug: categoriesTable.slug })
@@ -510,7 +549,9 @@ export class RecurringService {
             ...(item.creditCents !== null
               ? { creditCents: credit > 0 ? credit : null }
               : {}),
-            ...(next !== null ? { startsOn: next, nextExpectedDate: next } : {}),
+            ...(next !== null
+              ? { startsOn: next, nextExpectedDate: next }
+              : {}),
           })
           .where(eq(recurringItemsTable.id, item.id))
       }
@@ -1131,8 +1172,7 @@ export class RecurringService {
         }
       }
       const merchantKey = (
-        seriesMerchantKey(dto.name, -dto.amountCents) ??
-        dto.name.toUpperCase()
+        seriesMerchantKey(dto.name, -dto.amountCents) ?? dto.name.toUpperCase()
       ).slice(0, 255)
       const [existing] = await tx
         .select({ id: recurringItemsTable.id })
@@ -1432,15 +1472,13 @@ export class RecurringService {
     >,
     today: string,
   ): Promise<void> {
-    const transactions = await executor
-      .select(transactionColumns)
-      .from(transactionsTable)
-      .where(
-        and(
-          eq(transactionsTable.accountId, item.accountId),
-          isNull(transactionsTable.prepaidItemId),
-        ),
-      )
+    const transactions = await seriesTransactions(
+      executor,
+      and(
+        eq(transactionsTable.accountId, item.accountId),
+        isNull(transactionsTable.prepaidItemId),
+      ),
+    )
     const group = groupTransactions(transactions).get(
       seriesKey(item.accountId, item.merchantKey, item.direction),
     )
@@ -1550,15 +1588,13 @@ export class RecurringService {
       .where(eq(transactionsTable.prepaidItemId, item.id))
       .limit(1)
     if (linked) return
-    const transactions = await executor
-      .select(transactionColumns)
-      .from(transactionsTable)
-      .where(
-        and(
-          eq(transactionsTable.accountId, item.accountId),
-          isNull(transactionsTable.prepaidItemId),
-        ),
-      )
+    const transactions = await seriesTransactions(
+      executor,
+      and(
+        eq(transactionsTable.accountId, item.accountId),
+        isNull(transactionsTable.prepaidItemId),
+      ),
+    )
     const group = groupTransactions(transactions).get(
       seriesKey(item.accountId, item.merchantKey, item.direction),
     )
@@ -1647,10 +1683,10 @@ export class RecurringService {
     rows.sort((a, b) => byName(a.item, b.item))
 
     const accountIds = [...new Set(rows.map((row) => row.item.accountId))]
-    const transactions: RecurringTransaction[] = await executor
-      .select(transactionColumns)
-      .from(transactionsTable)
-      .where(inArray(transactionsTable.accountId, accountIds))
+    const transactions: RecurringTransaction[] = await seriesTransactions(
+      executor,
+      inArray(transactionsTable.accountId, accountIds),
+    )
     const groups = groupTransactions(transactions)
     const horizons = accountHorizons(transactions, today)
     const payments = await this.prepaidPayments(

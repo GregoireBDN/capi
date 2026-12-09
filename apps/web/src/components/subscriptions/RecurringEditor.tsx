@@ -22,6 +22,7 @@ import {
 } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
+  ArrowRightLeftIcon,
   BanIcon,
   CalendarIcon,
   CheckIcon,
@@ -109,6 +110,8 @@ interface RecurringEditorProps {
   today: string
   /** Opens « Résilier » (or the end date of a cancelled item) for `item`. */
   onEnd: (item: RecurringItemDto) => void
+  /** Opens « Changer d'offre » for `item` (#914). */
+  onChangePlan?: (item: RecurringItemDto) => void
 }
 
 /**
@@ -125,6 +128,7 @@ export function RecurringEditor({
   categories,
   today,
   onEnd,
+  onChangePlan,
 }: RecurringEditorProps) {
   const isMobile = useIsMobile()
   const queryClient = useQueryClient()
@@ -545,6 +549,18 @@ export function RecurringEditor({
                       }
                     >
                       Enregistrer et confirmer
+                    </Button>
+                  )}
+                  {/* A new plan of the same subscription (#914). */}
+                  {onChangePlan && item.direction === 'debit' && (
+                    <Button
+                      type="button"
+                      outline
+                      iconStart={<ArrowRightLeftIcon />}
+                      disabled={pending}
+                      onClick={() => onChangePlan(item)}
+                    >
+                      Changer d’offre
                     </Button>
                   )}
                   {/* Secondary actions on one discreet row. */}

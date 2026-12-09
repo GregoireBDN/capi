@@ -2,7 +2,9 @@ import { queryOptions } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
+  recurringControllerChangePlan,
   recurringControllerConfirm,
+  recurringControllerCreate,
   recurringControllerDeclarePrepaid,
   recurringControllerDetect,
   recurringControllerFollow,
@@ -12,6 +14,8 @@ import {
   recurringControllerUpdate,
 } from '#/api'
 import type {
+  ChangePlanDto,
+  CreateRecurringItemDto,
   DeclarePrepaidDto,
   FollowTransactionDto,
   PrepaidDeclarationDto,
@@ -43,6 +47,18 @@ export const unfollowedQuery = queryOptions({
 /** Follows an expense's series (a cadence) or dismisses it (null). */
 export function followTransaction(body: FollowTransactionDto) {
   return unwrap(recurringControllerFollow({ body, throwOnError: false }))
+}
+
+/** Adds a subscription by hand, before its first charge (#914). */
+export function createRecurringItem(body: CreateRecurringItemDto) {
+  return unwrap(recurringControllerCreate({ body, throwOnError: false }))
+}
+
+/** « Changer d'offre » (#914): a new price and cadence from a day. */
+export function changeRecurringPlan(id: string, body: ChangePlanDto) {
+  return unwrap(
+    recurringControllerChangePlan({ path: { id }, body, throwOnError: false }),
+  )
 }
 
 /** Runs the detection over every transaction. */

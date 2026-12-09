@@ -175,7 +175,7 @@ export class RecurringController {
   @ApiOperation({
     summary: 'Add a subscription by hand',
     description:
-      'A confirmed monthly or weekly debit before its first charge (#914): named and priced by the owner, charged to a bank account from `startsOn`, lowered by `creditCents` (credit left with the provider) until it is used up. Its charges are created ahead like any confirmed item\'s; the import recognises its first bank row by amount and the item then takes that row\'s merchant. Share it with `PUT /recurring/:id/share`. Session only.',
+      "A confirmed monthly or weekly debit before its first charge (#914): named and priced by the owner, charged to a bank account from `startsOn`, lowered by `creditCents` (credit left with the provider) until it is used up. Its charges are created ahead like any confirmed item's; the import recognises its first bank row by amount and the item then takes that row's merchant. Share it with `PUT /recurring/:id/share`. Session only.",
   })
   @ApiBody({ type: CreateRecurringItemDto })
   @ApiOkResponse({ type: RecurringItemDto })
@@ -197,7 +197,7 @@ export class RecurringController {
   @ApiOperation({
     summary: 'Change plan',
     description:
-      '« Changer d\'offre » (#914): the subscription takes a new price and cadence from `startsOn`, with the credit carried over from the old plan, used up by the first charges. Confirmed and reactivated; a prepaid item stops being prepaid. Its account, merchant, share and history are kept. Session only.',
+      "« Changer d'offre » (#914): the subscription takes a new price and cadence from `startsOn`, with the credit carried over from the old plan, used up by the first charges. Confirmed and reactivated; a prepaid item stops being prepaid. Its account, merchant, share and history are kept. Session only.",
   })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @ApiBody({ type: ChangePlanDto })
