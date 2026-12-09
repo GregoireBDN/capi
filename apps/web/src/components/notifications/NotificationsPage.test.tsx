@@ -9,7 +9,7 @@ import type {
   NotificationSettingsDto,
 } from '#/api/types.gen'
 import { NotificationsPage } from './NotificationsPage'
-import { daysLabel, hourLabel, kindLine, KINDS } from './kinds'
+import { daysLabel, hourLabel, kindLine, KINDS, repeatLabel } from './kinds'
 
 const api = vi.hoisted(() => ({
   notificationsControllerReadSettings: vi.fn(),
@@ -192,6 +192,11 @@ describe('Réglages › Notifications (#722)', () => {
         body: { kind: 'note_my_day', enabled: true, channel: 'email' },
       }),
     )
+    // The days behind one « Répéter » row, like the iPhone's Réveil (#908).
+    const repeat = within(sheet).getByRole('button', { name: /Répéter/ })
+    expect(repeat).toHaveTextContent('Tous les jours')
+    expect(within(sheet).queryByRole('button', { name: 'samedi' })).toBeNull()
+    await userEvent.click(repeat)
     await userEvent.click(within(sheet).getByRole('button', { name: 'samedi' }))
     expect(api.notificationsControllerUpdateKind).toHaveBeenLastCalledWith(
       expect.objectContaining({
@@ -321,6 +326,8 @@ describe('notification labels', () => {
     expect(hourLabel(21 * 60)).toBe('21 h')
     expect(hourLabel(8 * 60 + 5)).toBe('8 h 05')
     expect(daysLabel(127)).toBe('tous les jours')
+    expect(repeatLabel(0b0011111)).toBe('En semaine')
+    expect(repeatLabel(0b0010101)).toBe('Lu Me Ve')
     expect(daysLabel(1 << 5)).toBe('le samedi')
     expect(daysLabel(0b11)).toBe('2 jours')
     expect(

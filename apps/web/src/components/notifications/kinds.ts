@@ -220,7 +220,6 @@ export function kindCopy(kind: string): KindCopy | undefined {
   return Object.hasOwn(KINDS, kind) ? KINDS[kind] : undefined
 }
 
-const DAY_LETTERS = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
 export const DAY_NAMES = [
   'lundi',
   'mardi',
@@ -232,7 +231,19 @@ export const DAY_NAMES = [
 ]
 export const EVERY_DAY = 0b1111111
 
-export { DAY_LETTERS }
+/**
+ * What « Répéter » says of a weekly reminder's days (#908): « Tous les
+ * jours », « En semaine », « Le week-end », else the days' first letters
+ * (« Lu Me Ve »), like the iPhone's Réveil.
+ */
+export function repeatLabel(days: number): string {
+  if (days === EVERY_DAY) return 'Tous les jours'
+  if (days === 0b0011111) return 'En semaine'
+  if (days === 0b1100000) return 'Le week-end'
+  return DAY_NAMES.filter((_, i) => days & (1 << i))
+    .map((name) => name[0].toUpperCase() + name[1])
+    .join(' ')
+}
 
 /** « 21 h », « 8 h 30 ». */
 export function hourLabel(minute: number): string {

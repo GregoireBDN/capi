@@ -9,7 +9,13 @@ import {
   useIsMobile,
 } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
-import { LockIcon, MinusIcon, PlusIcon } from 'lucide-react'
+import {
+  CheckIcon,
+  ChevronRightIcon,
+  LockIcon,
+  MinusIcon,
+  PlusIcon,
+} from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type {
   NotificationKindSettingDto,
@@ -17,12 +23,12 @@ import type {
 } from '#/api/types.gen'
 import { SettingsIcon } from '#/components/settings/SettingsList'
 import {
-  DAY_LETTERS,
   DAY_NAMES,
   dayOfMonthLabel,
   FAMILIES,
   kindCopy,
   LAST_DAY_OF_MONTH,
+  repeatLabel,
 } from './kinds'
 import { ChannelChoice } from './ChannelChoice'
 import { KindOptions } from './KindOptions'
@@ -235,7 +241,12 @@ function Detail({
 const STALE_AFTER_DAYS = [7, 14, 30] as const
 const MIN_COUNTS = [1, 10] as const
 
-/** A weekly reminder's days, at least one. */
+/**
+ * A weekly reminder's days, at least one (#908, the owner's « B · Comme le
+ * Réveil »): one row « Répéter · En semaine › » that opens, under it, the
+ * seven days with a check, like the iPhone's Réveil. Nothing crowds at
+ * 320px and the row reads in one word.
+ */
 function DayPicker({
   setting,
   onChange,
@@ -243,36 +254,55 @@ function DayPicker({
   setting: NotificationKindSettingDto
   onChange: (next: Partial<UpdateNotificationKindDto>) => void
 }) {
+  const [open, setOpen] = useState(false)
+  const days = setting.remindDays!
   return (
-    // One hollow track, the chosen days as raised keys with room between
-    // them (#908, « A · Molette »): no disc touches its neighbour at 320px.
-    <div
-      role="group"
-      aria-label="Jours"
-      className="glass-bar mt-3 grid grid-cols-7 gap-[5px] rounded-full p-[3px]"
-    >
-      {DAY_LETTERS.map((letter, i) => {
-        const bit = 1 << i
-        const on = (setting.remindDays! & bit) !== 0
-        // At least one day: the last one cannot be turned off.
-        const last = on && setting.remindDays === bit
-        return (
-          <button
-            key={DAY_NAMES[i]}
-            type="button"
-            aria-label={DAY_NAMES[i]}
-            aria-pressed={on}
-            disabled={last}
-            onClick={() => onChange({ remindDays: setting.remindDays! ^ bit })}
-            className={cn(
-              'focus-visible:ring-ring/50 flex h-[44px] min-w-0 items-center justify-center rounded-full text-sm font-semibold outline-none focus-visible:ring-[3px]',
-              on ? 'glass-key' : 'text-muted-foreground',
-            )}
-          >
-            <span className="cap-trim">{letter}</span>
-          </button>
-        )
-      })}
+    <div className="glass-card rounded-card mt-3 py-1">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="reminder-days"
+        onClick={() => setOpen(!open)}
+        className="focus-visible:ring-ring/50 flex min-h-11 w-full items-center gap-3 rounded-[inherit] pr-3 pl-4 text-left outline-none focus-visible:ring-[3px]"
+      >
+        <span className="flex-1 text-sm">Répéter</span>
+        <span className="text-muted-foreground truncate text-sm">
+          {repeatLabel(days)}
+        </span>
+        <ChevronRightIcon
+          aria-hidden
+          className={cn(
+            'text-muted-foreground size-5 shrink-0 transition-transform duration-200',
+            open && 'rotate-90',
+          )}
+        />
+      </button>
+      {open && (
+        <div id="reminder-days" role="group" aria-label="Jours">
+          {DAY_NAMES.map((name, i) => {
+            const bit = 1 << i
+            const on = (days & bit) !== 0
+            // At least one day: the last one cannot be turned off.
+            const last = on && days === bit
+            return (
+              <button
+                key={name}
+                type="button"
+                aria-label={name}
+                aria-pressed={on}
+                disabled={last}
+                onClick={() => onChange({ remindDays: days ^ bit })}
+                className="focus-visible:ring-ring/50 flex min-h-11 w-full items-center gap-3 pr-3 pl-4 text-left text-sm outline-none focus-visible:ring-[3px]"
+              >
+                <span className="flex-1 first-letter:uppercase">{name}</span>
+                {on && (
+                  <CheckIcon aria-hidden className="text-primary size-5" />
+                )}
+              </button>
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 }
