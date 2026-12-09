@@ -40,7 +40,7 @@ export function DelayChoice({
         onClick={() => setOpen(!open)}
         className={cn(row, 'rounded-[inherit]')}
       >
-        <span className="min-w-0 flex-1">{label}</span>
+        <span className="min-w-0 flex-1 truncate">{label}</span>
         <span className="text-muted-foreground shrink-0">
           {delayLabel(value)}
         </span>

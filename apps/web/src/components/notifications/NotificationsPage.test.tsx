@@ -264,7 +264,7 @@ describe('Réglages › Notifications (#722)', () => {
     let sheet = await screen.findByRole('dialog')
     // One row with the delay in words, opening the choices (#909).
     await userEvent.click(
-      within(sheet).getByRole('button', { name: /Relevé plus vieux que/ }),
+      within(sheet).getByRole('button', { name: /Après/ }),
     )
     await userEvent.click(
       within(sheet).getByRole('radio', { name: '2 semaines' }),

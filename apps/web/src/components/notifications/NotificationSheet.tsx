@@ -169,7 +169,7 @@ function Detail({
 
         {setting.staleAfterDays !== null && (
           <DelayChoice
-            label="Relevé plus vieux que"
+            label="Après"
             choices={STALE_AFTER_DAYS}
             value={setting.staleAfterDays}
             onChange={(staleAfterDays) =>

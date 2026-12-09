@@ -27,8 +27,8 @@ const DELAY_DAYS: Partial<Record<string, readonly number[]>> = {
   expected_not_arrived: [1, 3, 5, 7, 10],
 }
 const DELAY_LABEL: Record<string, string> = {
-  envelope_due: 'Prévenir avant',
-  expected_not_arrived: 'Pas arrivé après',
+  envelope_due: 'Avant',
+  expected_not_arrived: 'Après',
 }
 
 function Label({ children }: { children: string }) {
@@ -99,9 +99,10 @@ export function KindOptions({
 }
 
 /**
- * « Budget presque atteint »'s threshold (#910, « 3 · Épais ambre »): a
- * thick amber slider, the figure big beside its label, 50 % and 95 % at its
- * ends. Shown while dragging, saved once let go.
+ * « Budget presque atteint »'s threshold (#910, « 3 · Épais ambre », no
+ * words: the owner wanted no label nor bounds): a thick amber slider, 50 to
+ * 95 % by 5, the figure big on its right. Shown while dragging, saved once
+ * let go.
  */
 function PercentSlider({
   percent,
@@ -113,46 +114,33 @@ function PercentSlider({
   const [shown, setShown] = useState(percent)
   useEffect(() => setShown(percent), [percent])
   return (
-    <div>
-      <div className="mx-1 mb-1 flex items-end justify-between gap-3">
-        <h3 className="text-muted-foreground text-xs font-semibold">
-          Prévenir à
-        </h3>
-        <span
-          aria-hidden
-          className="text-2xl leading-none font-semibold tabular-nums"
-        >
-          {shown}
-          <span className="text-muted-foreground ml-1 text-base font-medium">
-            %
-          </span>
-        </span>
-      </div>
-      <div className="flex h-11 items-center px-3.5">
-        <Slider
-          size="large"
-          rangeClassName="bg-chart-4"
-          min={PERCENT_MIN}
-          max={PERCENT_MAX}
-          step={PERCENT_STEP}
-          value={[shown]}
-          onValueChange={([next]) => setShown(next)}
-          onValueCommit={([next]) => {
-            if (next !== percent) onChange(next)
-          }}
-          thumbProps={{
-            'aria-label': 'Prévenir à',
-            'aria-valuetext': `${shown} %`,
-          }}
-        />
-      </div>
-      <div
+    <div className="flex h-11 items-center gap-4 pl-3.5">
+      <Slider
+        className="min-w-0 flex-1"
+        size="large"
+        rangeClassName="bg-chart-4"
+        min={PERCENT_MIN}
+        max={PERCENT_MAX}
+        step={PERCENT_STEP}
+        value={[shown]}
+        onValueChange={([next]) => setShown(next!)}
+        onValueCommit={([next]) => {
+          if (next !== percent) onChange(next!)
+        }}
+        thumbProps={{
+          'aria-label': 'Prévenir à',
+          'aria-valuetext': `${shown} %`,
+        }}
+      />
+      <span
         aria-hidden
-        className="text-muted-foreground flex justify-between text-xs"
+        className="shrink-0 text-2xl leading-none font-semibold tabular-nums"
       >
-        <span>{PERCENT_MIN} %</span>
-        <span>{PERCENT_MAX} %</span>
-      </div>
+        {shown}
+        <span className="text-muted-foreground ml-1 text-base font-medium">
+          %
+        </span>
+      </span>
     </div>
   )
 }
