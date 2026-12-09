@@ -2,17 +2,16 @@
 small bar of liquid glass that stands for a hidden amount (`HIDDEN_AMOUNT`,
 `packages/ui/src/lib/discreet.ts`).
 
-COLR v0 layers (read by Chrome, Safari and Firefox): the body in the text's
-own colour (palette index 0xFFFF), then translucent shades, a highlight and a
-rim from the CPAL palette (light theme). The dark theme's colours are printed
+COLR v0 layers (read by Chrome, Safari and Firefox), clear glass like the
+tab bar's pill: no colour of its own, a faint fill, a shade, a highlight and
+a rim from the CPAL palette (light theme). The dark theme's colours are printed
 for `@font-palette-values --capi-hidden-amount-dark` in `globals.css`.
 
     pip install fonttools brotli
     python3 scripts/hidden-amount-font.py packages/ui/src/fonts/capi-hidden-amount.woff2 [1|2|3]
 
-then paste the printed colours into `override-colors`. 1 « Gelée » is the one
-in use; 2 « Verre teinté » and 3 « Perle dans le verre » were the other
-mockups (2026-12-09).
+then paste the printed colours into `override-colors`. 1 « Claire » is the one
+in use; 2 « Bombée » and 3 « Fine » were the other mockups (2026-12-09).
 """
 
 import math
@@ -27,7 +26,6 @@ UPM = 1000
 # The bar: 1.8 em long, from 0.12 to 0.56 em above the baseline, 0.06 em of
 # space on each side.
 X0, X1, Y0, Y1, ADVANCE = 60, 1860, 120, 560, 1920
-FG = 0xFFFF  # the text's colour
 
 
 def bar(pen, x0, y0, x1, y1):
@@ -76,23 +74,31 @@ def main(out, variant='1'):
         return len(pal) - 1
 
     H = Y1 - Y0
-    if variant=='1':  # Gelée: the amount's colour, glossy
-        L=[('body',cap(X0,Y0,X1,Y1),FG),
-           ('shade',cap(X0+40,Y0+15,X1-40,Y0+H*0.42),color2((0,0,0,0.16),(0,0,0,0.30))),
-           ('hl',cap(X0+110,Y1-H*0.36,X1-110,Y1-45),color2((1,1,1,0.62),(1,1,1,0.55))),
-           ('rim',ring(X0,Y0,X1,Y1,18),color2((1,1,1,0.30),(1,1,1,0.25)))]
-    elif variant=='2':  # Verre teinté: the colour seen through frosted glass
-        L=[('body',cap(X0,Y0,X1,Y1),FG),
-           ('frost',cap(X0,Y0,X1,Y1),color2((1,1,1,0.55),(0.04,0.06,0.13,0.50))),
-           ('shade',cap(X0+40,Y0+15,X1-40,Y0+H*0.40),color2((0,0,0,0.06),(0,0,0,0.20))),
-           ('hl',cap(X0+90,Y1-H*0.34,X1-90,Y1-40),color2((1,1,1,0.80),(1,1,1,0.45))),
-           ('rim',ring(X0,Y0,X1,Y1,22),color2((1,1,1,0.75),(1,1,1,0.30))),
-           ('edge',ring(X0,Y0,X1,Y1,7),FG)]
-    else:  # Verre clair + perle
-        L=[('glass',cap(X0,Y0,X1,Y1),color2((0.6,0.63,0.7,0.22),(1,1,1,0.10))),
-           ('core',cap(X0+90,Y0+H*0.3,X1-90,Y1-H*0.3),FG),
-           ('hl',cap(X0+80,Y1-H*0.30,X1-80,Y1-35),color2((1,1,1,0.75),(1,1,1,0.35))),
-           ('rim',ring(X0,Y0,X1,Y1,18),color2((1,1,1,0.7),(1,1,1,0.25)))]
+    # Clear glass like the tab bar's pill: no colour of its own, a faint
+    # fill, a bright rim and highlight, a soft shade at the bottom.
+    # (light, dark) for every layer.
+    x0, x1, y0, y1 = X0, X1, Y0, Y1
+    if variant == '3':  # « Fine »: thinner and quieter
+        y0, y1 = 210, 470
+    h = y1 - y0
+    fill = {'1': 0.07, '2': 0.05, '3': 0.08}[variant]
+    L = [
+        ('fill', cap(x0, y0, x1, y1),
+         color2((0.06, 0.09, 0.16, fill), (1, 1, 1, fill + 0.03))),
+        ('shade', cap(x0 + 30, y0 + 12, x1 - 30, y0 + h * 0.45),
+         color2((0.06, 0.09, 0.16, 0.05), (0, 0, 0, 0.22))),
+    ]
+    if variant == '2':  # « Bombée »: a wide sheen over the top half
+        L.append(('sheen', cap(x0 + 40, y0 + h * 0.48, x1 - 40, y1 - 22),
+                  color2((1, 1, 1, 0.75), (1, 1, 1, 0.16))))
+    L += [
+        ('hl', cap(x0 + h * 0.45, y1 - h * 0.26, x1 - h * 0.45, y1 - h * 0.12),
+         color2((1, 1, 1, 0.95), (1, 1, 1, 0.38))),
+        ('rim', ring(x0, y0, x1, y1, 16),
+         color2((1, 1, 1, 0.85), (1, 1, 1, 0.16))),
+        ('edge', ring(x0, y0, x1, y1, 5),
+         color2((0.06, 0.09, 0.16, 0.10), (1, 1, 1, 0.10))),
+    ]
 
     names = [n for n, _, _ in L]
     order = ['.notdef', 'uniE000'] + names

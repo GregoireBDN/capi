@@ -20,11 +20,11 @@ import { useSyncExternalStore } from 'react'
 export const DISCREET_STORAGE_KEY = 'capi.discreet'
 
 /**
- * What an amount reads while the mode is on: one small bar of liquid glass,
- * always the same length, in the amount's own colour and size, without « € »
- * (the owner's « Barre », then « A · Gelée », 2026-12-09). U+E000 is drawn by
- * the colour font of
- * `globals.css` (`fonts/capi-hidden-amount.woff2`,
+ * What an amount reads while the mode is on: one small pill of clear glass,
+ * like the tab bar's (a faint fill, a white rim and highlight, no colour of
+ * its own), always the same length, without « € » (the owner asked for
+ * Apple-like liquid glass, « pas trop visible », 2026-12-09). U+E000 is drawn
+ * by the colour font of `globals.css` (`fonts/capi-hidden-amount.woff2`,
  * `scripts/hidden-amount-font.py`); a screen reader says nothing for it.
  */
 export const HIDDEN_AMOUNT = '\uE000'
