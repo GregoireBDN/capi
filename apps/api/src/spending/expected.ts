@@ -21,7 +21,11 @@ export type ExpectedSeries = Pick<
   | 'categoryId'
   | 'categoryName'
   | 'categoryColor'
-> & { occurrences: readonly { date: string }[] }
+> & {
+  occurrences: readonly { date: string }[]
+  /** Credit left with the provider (#914); absent = none. */
+  creditCents?: number | null
+}
 
 /**
  * Recurring costs still expected in `month` (subscriptions, rent, ...), per
@@ -63,6 +67,7 @@ export function expectedByCategory(
         nextExpectedDate: item.nextExpectedDate,
         endedOn: item.endedOn,
         termMonths: item.termMonths,
+        creditCents: item.creditCents,
         bookedDates: item.occurrences.map((o) => o.date),
         categoryName: item.categoryName,
         categoryColor: item.categoryColor,

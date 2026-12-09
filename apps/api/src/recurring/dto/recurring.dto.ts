@@ -218,6 +218,151 @@ export class UpdateRecurringItemDto {
   @ValidateIf((_o: object, value: unknown) => value !== undefined)
   @IsBoolean()
   createsExpected?: boolean
+
+  @ApiPropertyOptional({
+    type: 'integer',
+    nullable: true,
+    minimum: 1,
+    description:
+      'Credit left with the provider (#914), used up by the next charges; null clears it. 400 on a credit or a prepaid item.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(100_000_000_00)
+  creditCents?: number | null
+}
+
+/** Cadences charged ahead (#661), the ones an item added by hand takes. */
+const FOLLOW_CADENCES_DOC = ['monthly', 'weekly'] as const
+
+const AMOUNT_DOC = {
+  type: 'integer',
+  minimum: 1,
+  example: 10800,
+} as const
+const AMOUNT_MAX_CENTS = 100_000_000_00
+
+export class CreateRecurringItemDto {
+  @ApiProperty({ type: String, minLength: 1, maxLength: RECURRING_NAME_MAX })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsString()
+  @MinLength(1)
+  @MaxLength(RECURRING_NAME_MAX)
+  name!: string
+
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    description: 'The bank account it is charged to (checking or savings).',
+  })
+  @IsUUID()
+  accountId!: string
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description: 'Default: none (the expected charges then need a review).',
+  })
+  @IsOptional()
+  @IsUUID()
+  categoryId?: string | null
+
+  @ApiProperty({
+    ...AMOUNT_DOC,
+    description: 'The price of one charge, positive cents.',
+  })
+  @IsInt()
+  @Min(1)
+  @Max(AMOUNT_MAX_CENTS)
+  amountCents!: number
+
+  @ApiProperty({ enum: FOLLOW_CADENCES_DOC, enumName: 'FollowCadence' })
+  @IsIn(FOLLOW_CADENCES_DOC)
+  cadence!: 'monthly' | 'weekly'
+
+  @ApiProperty({
+    ...DATE_DOC,
+    description:
+      'Its first charge (today or later, or up to a period back): the next ones follow at the cadence.',
+  })
+  @Matches(DAY_PATTERN, { message: 'startsOn must be a YYYY-MM-DD date' })
+  @IsISO8601({ strict: true })
+  startsOn!: string
+
+  @ApiPropertyOptional({
+    ...AMOUNT_DOC,
+    nullable: true,
+    description:
+      'Credit left with the provider (« Crédit restant »), used up by the first charges.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(AMOUNT_MAX_CENTS)
+  creditCents?: number | null
+
+  @ApiPropertyOptional({
+    type: Boolean,
+    description:
+      'Shown in « Abonnements » (#767), default true; false files it under « Autres charges fixes ». A fixed cost either way.',
+  })
+  @ValidateIf((_o: object, value: unknown) => value !== undefined)
+  @IsBoolean()
+  isSubscription?: boolean
+}
+
+export class ChangePlanDto {
+  @ApiProperty({
+    ...AMOUNT_DOC,
+    description: 'The new plan’s price per charge, positive cents.',
+  })
+  @IsInt()
+  @Min(1)
+  @Max(AMOUNT_MAX_CENTS)
+  amountCents!: number
+
+  @ApiProperty({ enum: FOLLOW_CADENCES_DOC, enumName: 'FollowCadence' })
+  @IsIn(FOLLOW_CADENCES_DOC)
+  cadence!: 'monthly' | 'weekly'
+
+  @ApiProperty({
+    ...DATE_DOC,
+    description: 'The new plan’s first charge.',
+  })
+  @Matches(DAY_PATTERN, { message: 'startsOn must be a YYYY-MM-DD date' })
+  @IsISO8601({ strict: true })
+  startsOn!: string
+
+  @ApiPropertyOptional({
+    ...AMOUNT_DOC,
+    nullable: true,
+    description:
+      'Credit carried over from the old plan, used up by the new plan’s first charges. Null or omitted: none.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(AMOUNT_MAX_CENTS)
+  creditCents?: number | null
+
+  @ApiPropertyOptional({
+    type: String,
+    minLength: 1,
+    maxLength: RECURRING_NAME_MAX,
+    description: 'A new name (« Claude Max »); omitted keeps it.',
+  })
+  @ValidateIf((_o: object, value: unknown) => value !== undefined)
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsString()
+  @MinLength(1)
+  @MaxLength(RECURRING_NAME_MAX)
+  name?: string
 }
 
 export class DeclarePrepaidDto {
@@ -532,6 +677,29 @@ export class RecurringItemDto {
       "« Créer l'opération à l'avance » (#661): the owner's switch, on by default. Charges are created only for a confirmed monthly or weekly debit that is not prepaid (`createsExpectedCharges`).",
   })
   createsExpected!: boolean
+
+  @ApiProperty({
+    ...DATE_DOC,
+    nullable: true,
+    description:
+      'The first charge of the current plan (#914): an item added by hand, or a plan change. Null otherwise.',
+  })
+  startsOn!: string | null
+
+  @ApiProperty({
+    type: 'integer',
+    nullable: true,
+    description:
+      'Credit left with the provider (#914), positive cents, used up by the next charges in order (each one lowered by what is left). Null when none.',
+  })
+  creditCents!: number | null
+
+  @ApiProperty({
+    type: Boolean,
+    description:
+      'Added by hand and no bank row seen yet (#914): its first bank row is recognised by its amount.',
+  })
+  awaitingBankRow!: boolean
 
   @ApiProperty({
     ...TERM_DOC,

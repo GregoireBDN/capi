@@ -3741,6 +3741,54 @@
         "tags": [
           "Recurring"
         ]
+      },
+      "post": {
+        "description": "A confirmed monthly or weekly debit before its first charge (#914): named and priced by the owner, charged to a bank account from `startsOn`, lowered by `creditCents` (credit left with the provider) until it is used up. Its charges are created ahead like any confirmed item's; the import recognises its first bank row by amount and the item then takes that row's merchant. Share it with `PUT /recurring/:id/share`. Session only.",
+        "operationId": "RecurringController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRecurringItemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringItemDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, unknown category, an account that is not an open bank account fed by imports, or `startsOn` more than 7 days back or a year ahead."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown account."
+          },
+          "409": {
+            "description": "The account already has an item of that merchant: change its plan instead."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Add a subscription by hand",
+        "tags": [
+          "Recurring"
+        ]
       }
     },
     "/api/recurring/summary": {
@@ -3947,6 +3995,63 @@
           }
         ],
         "summary": "Follow an expense as a recurring charge",
+        "tags": [
+          "Recurring"
+        ]
+      }
+    },
+    "/api/recurring/{id}/plan": {
+      "post": {
+        "description": "« Changer d'offre » (#914): the subscription takes a new price and cadence from `startsOn`, with the credit carried over from the old plan, used up by the first charges. Confirmed and reactivated; a prepaid item stops being prepaid. Its account, merchant, share and history are kept. Session only.",
+        "operationId": "RecurringController_changePlan",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePlanDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringItemDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, a credit (money in), or `startsOn` more than 7 days back or a year ahead."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown item."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Change plan",
         "tags": [
           "Recurring"
         ]
@@ -18219,6 +18324,22 @@
             "type": "boolean",
             "description": "« Créer l'opération à l'avance » (#661): the owner's switch, on by default. Charges are created only for a confirmed monthly or weekly debit that is not prepaid (`createsExpectedCharges`)."
           },
+          "startsOn": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-11-06",
+            "nullable": true,
+            "description": "The first charge of the current plan (#914): an item added by hand, or a plan change. Null otherwise."
+          },
+          "creditCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Credit left with the provider (#914), positive cents, used up by the next charges in order (each one lowered by what is left). Null when none."
+          },
+          "awaitingBankRow": {
+            "type": "boolean",
+            "description": "Added by hand and no bank row seen yet (#914): its first bank row is recognised by its amount."
+          },
           "termMonths": {
             "type": "integer",
             "minimum": 2,
@@ -18301,6 +18422,9 @@
           "ended",
           "chargedAfterEnd",
           "createsExpected",
+          "startsOn",
+          "creditCents",
+          "awaitingBankRow",
           "termMonths",
           "renewalDate",
           "share",
@@ -18578,6 +18702,106 @@
           "previousStatus"
         ]
       },
+      "CreateRecurringItemDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The bank account it is charged to (checking or savings)."
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Default: none (the expected charges then need a review)."
+          },
+          "amountCents": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 10800,
+            "description": "The price of one charge, positive cents."
+          },
+          "cadence": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FollowCadence"
+              }
+            ]
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-11-06",
+            "description": "Its first charge (today or later, or up to a period back): the next ones follow at the cadence."
+          },
+          "creditCents": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 10800,
+            "nullable": true,
+            "description": "Credit left with the provider (« Crédit restant »), used up by the first charges."
+          },
+          "isSubscription": {
+            "type": "boolean",
+            "description": "Shown in « Abonnements » (#767), default true; false files it under « Autres charges fixes ». A fixed cost either way."
+          }
+        },
+        "required": [
+          "name",
+          "accountId",
+          "amountCents",
+          "cadence",
+          "startsOn"
+        ]
+      },
+      "ChangePlanDto": {
+        "type": "object",
+        "properties": {
+          "amountCents": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 10800,
+            "description": "The new plan’s price per charge, positive cents."
+          },
+          "cadence": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FollowCadence"
+              }
+            ]
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-11-06",
+            "description": "The new plan’s first charge."
+          },
+          "creditCents": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 10800,
+            "nullable": true,
+            "description": "Credit carried over from the old plan, used up by the new plan’s first charges. Null or omitted: none."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "description": "A new name (« Claude Max »); omitted keeps it."
+          }
+        },
+        "required": [
+          "amountCents",
+          "cadence",
+          "startsOn"
+        ]
+      },
       "UpdateRecurringItemDto": {
         "type": "object",
         "properties": {
@@ -18649,6 +18873,12 @@
           "createsExpected": {
             "type": "boolean",
             "description": "« Créer l'opération à l'avance » (#661): Capi creates each charge of a confirmed monthly or weekly debit as a manual expense on its day."
+          },
+          "creditCents": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "description": "Credit left with the provider (#914), used up by the next charges; null clears it. 400 on a credit or a prepaid item."
           }
         }
       },
