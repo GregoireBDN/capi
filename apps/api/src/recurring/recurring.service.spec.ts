@@ -8,7 +8,16 @@ import {
 import { eq } from 'drizzle-orm'
 import { drizzle, PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
 import * as schema from '#/database/schema'
 import {
   accountsTable,
@@ -634,28 +643,41 @@ describe.skipIf(!process.env.DATABASE_URL)(
       })
     })
 
-    it('marks a confirmed series inactive once it stops', async () => {
-      await withFixture(async (f) => {
-        await f.insert(
-          monthly('2026-07-09', 6, {
-            rawLabel: 'PRLV SEPA VIDEO EXEMPLE',
-            amountCents: -899,
-          }),
-        )
-        await f.service.detect(TODAY)
-        const [item] = await f.service.list()
-        await f.service.update(item.id, { status: 'confirmed' })
-        // Three more months of data, without the subscription.
-        await f.insert([
-          { rawLabel: 'PRLV SEPA AUTRE EXEMPLE', bookingDate: '2026-10-20' },
-        ])
-        const [after] = await f.service.list('confirmed')
-        expect(after.active).toBe(false)
-        expect((await f.service.summary()).inactiveCount).toBe(1)
-        // Inactive series are not suggested; the confirmed one is kept.
-        const result = await f.service.detect(TODAY)
-        expect(result.removedCount).toBe(0)
-        expect(await f.service.list()).toHaveLength(1)
+    describe('with the clock on TODAY', () => {
+      // `update`, `list` and `summary` default to Paris' real today: confirming
+      // creates the expected charges due by then (#661), so a real date on
+      // the series' monthly day (2026-12-09) made it look active again.
+      beforeEach(() => {
+        vi.useFakeTimers({ toFake: ['Date'] })
+        vi.setSystemTime(new Date(`${TODAY}T12:00:00+01:00`))
+      })
+      afterEach(() => {
+        vi.useRealTimers()
+      })
+
+      it('marks a confirmed series inactive once it stops', async () => {
+        await withFixture(async (f) => {
+          await f.insert(
+            monthly('2026-07-09', 6, {
+              rawLabel: 'PRLV SEPA VIDEO EXEMPLE',
+              amountCents: -899,
+            }),
+          )
+          await f.service.detect(TODAY)
+          const [item] = await f.service.list()
+          await f.service.update(item.id, { status: 'confirmed' })
+          // Three more months of data, without the subscription.
+          await f.insert([
+            { rawLabel: 'PRLV SEPA AUTRE EXEMPLE', bookingDate: '2026-10-20' },
+          ])
+          const [after] = await f.service.list('confirmed')
+          expect(after.active).toBe(false)
+          expect((await f.service.summary()).inactiveCount).toBe(1)
+          // Inactive series are not suggested; the confirmed one is kept.
+          const result = await f.service.detect(TODAY)
+          expect(result.removedCount).toBe(0)
+          expect(await f.service.list()).toHaveLength(1)
+        })
       })
     })
 
