@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { MailIcon, SmartphoneIcon } from 'lucide-react'
+import { MailIcon, PlusIcon, SmartphoneIcon } from 'lucide-react'
 import { useState } from 'react'
 import { expect, fn, userEvent, within } from 'storybook/test'
 
@@ -121,8 +121,13 @@ function IconsAndFigures({ width }: { width: number }) {
         <SegmentedControlItem value="email" aria-label="Email">
           <MailIcon />
         </SegmentedControlItem>
-        <SegmentedControlItem value="both" aria-label="Les deux">
+        <SegmentedControlItem
+          value="both"
+          aria-label="Les deux"
+          className="gap-0.5"
+        >
           <SmartphoneIcon />
+          <PlusIcon className="size-3" />
           <MailIcon />
         </SegmentedControlItem>
       </SegmentedControl>

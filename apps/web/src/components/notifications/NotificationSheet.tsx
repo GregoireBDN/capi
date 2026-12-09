@@ -140,7 +140,7 @@ function Detail({
           onValueChange={(channel) => onChange({ channel })}
         >
           {/* Icons alone, named for screen readers (#899, « A · Icônes
-              seules »): « Les deux » is both icons side by side. */}
+              seules »): « Les deux » is phone + envelope. */}
           <SegmentedControlItem
             value="push"
             aria-label="Téléphone"
@@ -151,8 +151,13 @@ function Detail({
           <SegmentedControlItem value="email" aria-label="Email">
             <MailIcon />
           </SegmentedControlItem>
-          <SegmentedControlItem value="both" aria-label="Les deux">
+          <SegmentedControlItem
+            value="both"
+            aria-label="Les deux"
+            className="gap-0.5"
+          >
             <SmartphoneIcon />
+            <PlusIcon className="size-3" />
             <MailIcon />
           </SegmentedControlItem>
         </SegmentedControl>
