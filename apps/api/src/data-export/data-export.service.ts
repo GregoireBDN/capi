@@ -24,6 +24,13 @@ const LEFT_OUT_COLUMNS: Record<string, readonly string[]> = {
   crypto_wallet_keys: ['public_key', 'public_key_hash'],
   // A keyed hash of the contact's name (#746), nothing readable.
   contacts: ['name_index'],
+  // The merchant's keyed hash and the name's copies for the expected
+  // charges (#839): the name and merchant are exported in clear.
+  recurring_items: [
+    'merchant_key_index',
+    'expected_raw_label',
+    'expected_merchant',
+  ],
   // The vault's titles and keys are encrypted (#789): the PDFs themselves
   // come in `documents/`, named by their title, when the vault is open.
   documents: ['title', 'file_key', 'content_hash'],
@@ -63,6 +70,13 @@ function readable(table: string, column: string, value: string | null) {
   const own = USER_TEXT_COLUMNS.find(
     (c) => c.table === table && c.column === column,
   )
+  if (own?.jsonb) {
+    // A JSON value in clear, or a JSON string under the key (#839).
+    const parsed: unknown = JSON.parse(value)
+    return typeof parsed === 'string'
+      ? readText(name, parsed, { serverKey: false })
+      : value
+  }
   if (own) return readText(name, value, { serverKey: own.serverKey })
   const encrypted = ENCRYPTED_COLUMNS.some(
     (c) => c.table === table && c.column === column,

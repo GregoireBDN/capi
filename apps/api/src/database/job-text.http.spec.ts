@@ -220,36 +220,46 @@ describe.skipIf(!process.env.DATABASE_URL)(
 
     const DECEMBER_6 = new Date('2026-12-06T09:00:00Z')
 
-    it('a job writes sealed labels for a moved user; the next request reads them and moves them under the key', async () => {
+    it("a job writes a moved user's expected charge under their key, from the name's copies (#839)", async () => {
       await asOwner(async (owner) => {
         await subscription(owner)
         const cookies = await login()
         const cookie = cookieOf(cookies)
         await call('GET', '/api/transactions', { cookie })
         expect((await keysOf(owner.tx, owner.id)).movedAt).not.toBeNull()
+        // The sweep moved the name and merchant and left copies of the name.
+        const [item] = await owner.tx.execute<Record<string, string>>(sql`
+          select name, merchant_key, merchant_key_index, expected_raw_label,
+                 expected_merchant from recurring_items`)
+        for (const column of [
+          'name',
+          'merchant_key',
+          'expected_raw_label',
+          'expected_merchant',
+        ]) {
+          expect(item[column]).toMatch(/^ut:v1:/)
+        }
+        expect(item.merchant_key_index).toMatch(/^[0-9a-f]{64}$/)
 
         // The night's run, the user away.
         const created = await app.get(ExpectedChargesJob).run(DECEMBER_6)
         expect(created).toBe(1)
-        const [sealed] = await expectedLabels(owner.tx)
-        expect(sealed.raw_label).toMatch(/^us:v1:/)
-        expect(sealed.merchant).toMatch(/^us:v1:/)
-        expect((await keysOf(owner.tx, owner.id)).sealedAt).not.toBeNull()
+        const [charge] = await expectedLabels(owner.tx)
+        expect(charge.raw_label).toMatch(/^ut:v1:/)
+        expect(charge.merchant).toMatch(/^ut:v1:/)
+        expect((await keysOf(owner.tx, owner.id)).sealedAt).toBeNull()
         const dump = await owner.tx.execute<{ row: string }>(
-          sql`select row_to_json(t)::text as row from transactions t`,
+          sql`select row_to_json(t)::text as row from transactions t
+              union all select row_to_json(r)::text from recurring_items r`,
         )
         expect(dump.map((r) => r.row).join('\n')).not.toMatch(SECRET)
 
-        // The next request with the key reads them, then stores them under it.
+        // The next request with the key reads it.
         const list = await call('GET', '/api/transactions', { cookie })
         expect(list.statusCode, list.body).toBe(200)
         const items = list.json<{ items: { rawLabel: string }[] }>().items
         expect(items.filter((item) => item.rawLabel === LABEL)).toHaveLength(5)
         expect(items.filter((item) => item.rawLabel === NAME)).toHaveLength(1)
-        const [moved] = await expectedLabels(owner.tx)
-        expect(moved.raw_label).toMatch(/^ut:v1:/)
-        expect(moved.merchant).toMatch(/^ut:v1:/)
-        expect((await keysOf(owner.tx, owner.id)).sealedAt).toBeNull()
       })
     })
 
@@ -262,7 +272,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
         const database = app.get(DatabaseService)
         const asJob = <T>(fn: () => Promise<T>) =>
           database.asOwner(owner.id, () => database.db.transaction(() => fn()))
-        // Bank rows (`ut:v1:`) and the charge it sealed (`us:v1:`).
+        // Bank rows and the charge it wrote (`ut:v1:`).
         for (const manual of [false, true]) {
           await expect(
             asJob(() =>
@@ -280,6 +290,19 @@ describe.skipIf(!process.env.DATABASE_URL)(
               .from(schema.recurringItemsTable),
           ),
         ).rejects.toBeInstanceOf(TextLockedError)
+        // Nor a subscription's name or merchant (#839).
+        for (const column of [
+          schema.recurringItemsTable.name,
+          schema.recurringItemsTable.merchantKey,
+        ]) {
+          await expect(
+            asJob(() =>
+              database.db
+                .select({ value: column })
+                .from(schema.recurringItemsTable),
+            ),
+          ).rejects.toBeInstanceOf(TextLockedError)
+        }
         // Nor write a note: only a label and a merchant are sealed.
         await expect(
           asJob(() =>

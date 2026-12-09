@@ -39,6 +39,12 @@ import { recurringShareOf } from '#/owed/shares'
 import { manualDedupeHash } from '#/transactions/manual-transactions.service'
 import { dueExpectedCharges } from './expected-charges'
 import {
+  byName,
+  merchantKeyColumns,
+  merchantKeyIs,
+  nameColumns,
+} from './recurring-text'
+import {
   accountHorizons,
   CADENCE_SPECS,
   describeSeries,
@@ -266,9 +272,9 @@ export class RecurringService {
           .values({
             ...snapshot,
             accountId: series.accountId,
-            merchantKey: series.merchantKey,
+            ...merchantKeyColumns(series.merchantKey),
             direction: series.direction,
-            name: series.displayName.slice(0, 255),
+            ...nameColumns(series.displayName.slice(0, 255)),
             categoryId: series.categoryId,
             status: 'suggested',
             isFixedCost:
@@ -399,13 +405,37 @@ export class RecurringService {
       // A job reads no label of a moved user (#749): the series are not
       // grouped again, the item's stats from the last detection stand.
       const keys = currentTextKeys()
-      const items =
-        keys?.job && keys.encrypted
-          ? await this.storedItems(which, tx, today)
-          : await this.items(which, tx, today)
+      const job = !!keys?.job && keys.encrypted
+      const items = job
+        ? await this.storedItems(which, tx, today)
+        : await this.items(which, tx, today)
+      // Nor its names (#839): the request that wrote a name left copies of
+      // it under the key, for the expected charges' label and merchant.
+      const copies = job
+        ? new Map(
+            (
+              await tx
+                .select({
+                  id: recurringItemsTable.id,
+                  rawLabel: recurringItemsTable.expectedRawLabel,
+                  merchant: recurringItemsTable.expectedMerchant,
+                })
+                .from(recurringItemsTable)
+                .where(which)
+            ).map((copy) => [copy.id, copy]),
+          )
+        : null
       let created = 0
       for (const item of items) {
         const row = byId.get(item.id)!
+        const copy = copies?.get(item.id)
+        if (copies && !(copy?.rawLabel && copy.merchant)) continue
+        const text = copy
+          ? {
+              rawLabel: sql`${copy.rawLabel}::text`,
+              merchant: sql`${copy.merchant}::text`,
+            }
+          : { rawLabel: item.name, merchant: item.name }
         const due = dueExpectedCharges(
           {
             ...item,
@@ -425,8 +455,7 @@ export class RecurringService {
               amountCents: -(
                 item.amountOverrideCents ?? item.latestAmountCents
               ),
-              rawLabel: item.name,
-              merchant: item.name,
+              ...text,
               kind: 'expense' as const,
               categoryId: item.categoryId,
               needsReview: item.categoryId === null,
@@ -595,7 +624,7 @@ export class RecurringService {
         changes.renewalKeptOn = null
       }
     }
-    if (dto.name !== undefined) changes.name = dto.name
+    if (dto.name !== undefined) Object.assign(changes, nameColumns(dto.name))
     if (dto.categoryId !== undefined) changes.categoryId = dto.categoryId
     if (dto.isFixedCost !== undefined) changes.isFixedCost = dto.isFixedCost
     // A subscription is a fixed cost (#767): one choice in the editor,
@@ -759,7 +788,7 @@ export class RecurringService {
         .where(
           and(
             eq(recurringItemsTable.accountId, accountId),
-            eq(recurringItemsTable.merchantKey, merchantKey),
+            merchantKeyIs(merchantKey),
             eq(recurringItemsTable.direction, 'debit'),
           ),
         )
@@ -776,7 +805,7 @@ export class RecurringService {
               existing.termMonths === dto.termMonths
                 ? existing.renewalKeptOn
                 : null,
-            ...(dto.name !== undefined && { name: dto.name }),
+            ...(dto.name !== undefined && nameColumns(dto.name)),
             ...(dto.isFixedCost !== undefined && {
               isFixedCost: dto.isFixedCost,
               ...(!dto.isFixedCost && { isSubscription: false }),
@@ -792,14 +821,16 @@ export class RecurringService {
           .insert(recurringItemsTable)
           .values({
             accountId: accountId,
-            merchantKey,
+            ...merchantKeyColumns(merchantKey),
             direction: 'debit',
-            name: (
-              dto.name ??
-              transaction.merchant ??
-              normalized.merchant ??
-              merchantKey
-            ).slice(0, 255),
+            ...nameColumns(
+              (
+                dto.name ??
+                transaction.merchant ??
+                normalized.merchant ??
+                merchantKey
+              ).slice(0, 255),
+            ),
             categoryId: transaction.categoryId,
             status: 'confirmed',
             isFixedCost: dto.isFixedCost ?? true,
@@ -904,7 +935,7 @@ export class RecurringService {
         .where(
           and(
             eq(recurringItemsTable.accountId, accountId),
-            eq(recurringItemsTable.merchantKey, merchantKey),
+            merchantKeyIs(merchantKey),
             eq(recurringItemsTable.direction, 'debit'),
           ),
         )
@@ -956,13 +987,15 @@ export class RecurringService {
           .insert(recurringItemsTable)
           .values({
             accountId,
-            merchantKey,
+            ...merchantKeyColumns(merchantKey),
             direction: 'debit',
-            name: intermediaryName(
-              transaction.merchant ?? normalized.merchant ?? merchantKey,
-              merchantKey,
-              amountCents,
-            ).slice(0, 255),
+            ...nameColumns(
+              intermediaryName(
+                transaction.merchant ?? normalized.merchant ?? merchantKey,
+                merchantKey,
+                amountCents,
+              ).slice(0, 255),
+            ),
             categoryId: transaction.categoryId,
             status: dto.cadence === null ? 'dismissed' : 'confirmed',
             isFixedCost: true,
@@ -1389,8 +1422,9 @@ export class RecurringService {
         eq(contactsTable.id, recurringItemsTable.shareContactId),
       )
       .where(where)
-      .orderBy(asc(recurringItemsTable.name), asc(recurringItemsTable.id))
     if (rows.length === 0) return []
+    // Names are under the user's key (#839): sorted here, not in SQL.
+    rows.sort((a, b) => byName(a.item, b.item))
 
     const accountIds = [...new Set(rows.map((row) => row.item.accountId))]
     const transactions: RecurringTransaction[] = await executor
@@ -1436,8 +1470,10 @@ export class RecurringService {
     executor: Executor,
     today: string,
   ): Promise<BaseItemDto[]> {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { notes, ...columns } = getTableColumns(recurringItemsTable)
+    /* eslint-disable @typescript-eslint/no-unused-vars */
+    const { notes, name, merchantKey, ...columns } =
+      getTableColumns(recurringItemsTable)
+    /* eslint-enable @typescript-eslint/no-unused-vars */
     const rows = await executor
       .select({ item: columns, accountName: accountsTable.name })
       .from(recurringItemsTable)
@@ -1449,7 +1485,9 @@ export class RecurringService {
     return rows.map((row) =>
       this.toDto(
         {
-          item: { ...row.item, notes: null },
+          // Under the user's key (#839): the expected charges take the
+          // copies of the name instead.
+          item: { ...row.item, notes: null, name: '', merchantKey: '' },
           accountName: row.accountName,
           shareContactName: null,
           categorySlug: null,

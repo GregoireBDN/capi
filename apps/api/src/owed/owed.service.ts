@@ -4,9 +4,10 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common'
-import { and, asc, desc, eq, inArray } from 'drizzle-orm'
+import { and, desc, eq, inArray } from 'drizzle-orm'
 import { randomUUID } from 'node:crypto'
 import { DatabaseService } from '#/database/database.service'
+import { byName } from '#/recurring/recurring-text'
 import {
   categoriesTable,
   contactsTable,
@@ -653,7 +654,8 @@ export class OwedService {
       })
       .from(recurringItemsTable)
       .where(eq(recurringItemsTable.shareContactId, id))
-      .orderBy(asc(recurringItemsTable.name))
+    // Names are under the user's key (#839): sorted here, not in SQL.
+    shared.sort(byName)
     const balances = new Map([
       [
         id,

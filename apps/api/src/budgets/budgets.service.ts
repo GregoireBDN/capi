@@ -938,8 +938,13 @@ export class BudgetsService {
         recurringItemsTable.name,
         recurringItemsTable.termMonths,
       )
-      .orderBy(asc(recurringItemsTable.name))
     const result = new Map<string, BudgetPrepaidDto[]>()
+    // Names are under the user's key (#839): sorted here, not in SQL.
+    rows.sort(
+      (a, b) =>
+        a.name.localeCompare(b.name, 'fr') ||
+        a.recurringItemId.localeCompare(b.recurringItemId),
+    )
     for (const row of rows) {
       if (row.categoryId === null || row.termMonths === null) continue
       if (row.amountCents <= 0) continue

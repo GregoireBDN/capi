@@ -127,7 +127,8 @@ export const cryptoWalletKeysTable = pgTable(
      */
     syncKey: encryptedText('crypto_wallet_keys', 'sync_key'),
     chains: cryptoChainEnum('chains').array().notNull(),
-    label: varchar('label', { length: 100 }),
+    /** Under the user's key once they moved (#839); at most 100 characters. */
+    label: userText('crypto_wallet_keys', 'label', { maxLength: 100 }),
     /**
      * Bitcoin keys: the address types read. An extended key derives each of
      * them (Ledger exports `xpub` for every account type, so it is chosen by

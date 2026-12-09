@@ -2,7 +2,6 @@ import { ownerColumn } from '#/database/schema/owner'
 import { sql } from 'drizzle-orm'
 import {
   check,
-  jsonb,
   pgTable,
   smallint,
   text,
@@ -12,7 +11,7 @@ import {
 } from 'drizzle-orm/pg-core'
 import { coreColumns } from '#/database/schema/core.schema'
 import type { MonthReportDto } from './dto/month-close.dto'
-import { userText } from '#/database/schema/encrypted'
+import { userJson, userText } from '#/database/schema/encrypted'
 
 /**
  * The guided month-end review of one calendar month (#75): the steps the
@@ -36,7 +35,8 @@ export const monthClosesTable = pgTable(
       .default(sql`'{}'::text[]`),
     closedAt: timestamp('closed_at', { withTimezone: true }),
     /** Report frozen at the close; null while the month is open. */
-    report: jsonb('report').$type<MonthReportDto>(),
+    /** Under the user's key once they moved (#839): one-off labels. */
+    report: userJson<MonthReportDto>('month_closes', 'report'),
     /**
      * Shape of `report` (#369): `upgradeReport` turns any stored version into
      * the current DTO; set with the report, cleared with it.

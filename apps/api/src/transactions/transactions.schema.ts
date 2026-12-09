@@ -6,7 +6,6 @@ import {
   date,
   index,
   integer,
-  jsonb,
   pgTable,
   pgView,
   unique,
@@ -25,7 +24,7 @@ import { coreColumns } from '#/database/schema/core.schema'
 import { importsTable } from '#/imports/imports.schema'
 import { recurringItemsTable } from '#/recurring/recurring.schema'
 import { contactsTable } from '#/owed/contacts.schema'
-import { userText, userTextOf } from '#/database/schema/encrypted'
+import { userJson, userText, userTextOf } from '#/database/schema/encrypted'
 
 export const transactionsTable = pgTable(
   'transactions',
@@ -156,7 +155,7 @@ export const transactionsTable = pgTable(
      * link and split were carried over to the row. Undoing the import puts it
      * back as a manual transaction (`imports/undo/`). Null on other rows.
      */
-    absorbedManual: jsonb('absorbed_manual').$type<AbsorbedManual>(),
+    absorbedManual: userJson<AbsorbedManual>('transactions', 'absorbed_manual'),
   },
   (t) => [
     unique('transactions_account_dedupe_hash_unique').on(

@@ -18,6 +18,7 @@ import {
 import { createInsertSchema, createSelectSchema } from 'drizzle-zod'
 import { accountsTable } from '#/accounts/accounts.schema'
 import { coreColumns } from '#/database/schema/core.schema'
+import { userText } from '#/database/schema/encrypted'
 import type { CategoryIcon } from './category-icons'
 
 export const transactionKindEnum = pgEnum('transaction_kind', TRANSACTION_KINDS)
@@ -80,7 +81,10 @@ export const categorizationRulesTable = pgTable(
     enabled: boolean('enabled').notNull().default(true),
     // Conditions
     matchType: ruleMatchTypeEnum('match_type').notNull().default('contains'),
-    labelPattern: varchar('label_pattern', { length: 255 }).notNull(),
+    /** Words of bank labels: under the user's key once they moved (#839). */
+    labelPattern: userText('categorization_rules', 'label_pattern', {
+      maxLength: 255,
+    }).notNull(),
     accountId: uuid('account_id').references(() => accountsTable.id, {
       onDelete: 'cascade',
     }),
@@ -90,7 +94,8 @@ export const categorizationRulesTable = pgTable(
     categoryId: uuid('category_id')
       .notNull()
       .references(() => categoriesTable.id, { onDelete: 'cascade' }),
-    merchant: varchar('merchant', { length: 255 }),
+    /** Under the user's key once they moved (#839). */
+    merchant: userText('categorization_rules', 'merchant', { maxLength: 255 }),
     /**
      * Destination account of the transfers the rule files (#296): set as
      * their counterpart when they have none. Only used on transfers.
