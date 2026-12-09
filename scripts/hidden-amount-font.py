@@ -1,17 +1,16 @@
 """Builds the font of « Mode discret » (#888): one colour glyph, U+E000, a
-small bar of liquid glass that stands for a hidden amount (`HIDDEN_AMOUNT`,
+small flat grey pill that stands for a hidden amount (`HIDDEN_AMOUNT`,
 `packages/ui/src/lib/discreet.ts`).
 
-COLR v0 layers (read by Chrome, Safari and Firefox), clear glass like the
-tab bar's pill: no colour of its own, a faint fill, a shade, a highlight and
-a rim from the CPAL palette (light theme). The dark theme's colours are printed
+A COLR v0 glyph (read by Chrome, Safari and Firefox) in one flat grey from the
+CPAL palette (light theme), whatever the text's colour. The dark theme's colours are printed
 for `@font-palette-values --capi-hidden-amount-dark` in `globals.css`.
 
     pip install fonttools brotli
     python3 scripts/hidden-amount-font.py packages/ui/src/fonts/capi-hidden-amount.woff2 [1|2|3]
 
-then paste the printed colours into `override-colors`. 1 « Claire » is the one
-in use; 2 « Bombée » and 3 « Fine » were the other mockups (2026-12-09).
+then paste the printed colours into `override-colors`. 1 « Pilule grise »;
+2 « Points » and 3 « Chiffres fantômes » were the other mockups (2026-12-09).
 """
 
 import math
@@ -52,6 +51,20 @@ def bar(pen, x0, y0, x1, y1):
     pen.closePath()
 
 
+def bar_rect(pen, x0, y0, x1, y1, r):
+    """A rectangle with round corners of radius r (quadratic quarters)."""
+    pen.moveTo((x0 + r, y1))
+    pen.lineTo((x1 - r, y1))
+    pen.qCurveTo((x1, y1), (x1, y1 - r))
+    pen.lineTo((x1, y0 + r))
+    pen.qCurveTo((x1, y0), (x1 - r, y0))
+    pen.lineTo((x0 + r, y0))
+    pen.qCurveTo((x0, y0), (x0, y0 + r))
+    pen.lineTo((x0, y1 - r))
+    pen.qCurveTo((x0, y1), (x0 + r, y1))
+    pen.closePath()
+
+
 def cap(x0, y0, x1, y1):
     pen = TTGlyphPen(None)
     bar(pen, x0, y0, x1, y1)
@@ -74,31 +87,27 @@ def main(out, variant='1'):
         return len(pal) - 1
 
     H = Y1 - Y0
-    # Clear glass like the tab bar's pill: no colour of its own, a faint
-    # fill, a bright rim and highlight, a soft shade at the bottom.
-    # (light, dark) for every layer.
-    x0, x1, y0, y1 = X0, X1, Y0, Y1
-    if variant == '3':  # « Fine »: thinner and quieter
-        y0, y1 = 210, 470
-    h = y1 - y0
-    fill = {'1': 0.07, '2': 0.05, '3': 0.08}[variant]
-    L = [
-        ('fill', cap(x0, y0, x1, y1),
-         color2((0.06, 0.09, 0.16, fill), (1, 1, 1, fill + 0.03))),
-        ('shade', cap(x0 + 30, y0 + 12, x1 - 30, y0 + h * 0.45),
-         color2((0.06, 0.09, 0.16, 0.05), (0, 0, 0, 0.22))),
-    ]
-    if variant == '2':  # « Bombée »: a wide sheen over the top half
-        L.append(('sheen', cap(x0 + 40, y0 + h * 0.48, x1 - 40, y1 - 22),
-                  color2((1, 1, 1, 0.75), (1, 1, 1, 0.16))))
-    L += [
-        ('hl', cap(x0 + h * 0.45, y1 - h * 0.26, x1 - h * 0.45, y1 - h * 0.12),
-         color2((1, 1, 1, 0.95), (1, 1, 1, 0.38))),
-        ('rim', ring(x0, y0, x1, y1, 16),
-         color2((1, 1, 1, 0.85), (1, 1, 1, 0.16))),
-        ('edge', ring(x0, y0, x1, y1, 5),
-         color2((0.06, 0.09, 0.16, 0.10), (1, 1, 1, 0.10))),
-    ]
+    # One flat grey shape, no colour of its own and no sheen: the theme's
+    # faint grey, like an empty field. (light, dark) for every layer.
+    grey = color2((0.06, 0.09, 0.16, 0.13), (1, 1, 1, 0.16))
+    mid = (Y0 + Y1) / 2
+    if variant == '1':  # « Pilule grise »: one flat rounded bar
+        shape = cap(X0, 190, X1, 490)
+    elif variant == '2':  # « Points »: four round dots, like a hidden code
+        shape = TTGlyphPen(None)
+        for i in range(4):
+            cx = 230 + i * 440
+            bar(shape, cx - 120, mid - 120, cx + 120, mid + 120)
+    else:  # « Chiffres fantômes »: the outline of a figure, « 8 888 »
+        shape = TTGlyphPen(None)
+        x = X0
+        for w in (300, 0, 300, 300, 300):
+            if w == 0:
+                x += 150
+                continue
+            bar_rect(shape, x + 30, 110, x + w - 40, 630, 80)
+            x += w
+    L = [('shape', shape, grey)]
 
     names = [n for n, _, _ in L]
     order = ['.notdef', 'uniE000'] + names
