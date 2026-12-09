@@ -1,5 +1,5 @@
 {
-  "id": "b416e6b4-a2a4-4ec6-966a-a0f43a2786b4",
+  "id": "8b523aa2-d4a7-4161-8ce2-c9b3b7919bc9",
   "prevId": "3afd8422-00bb-4a53-b564-5cc8fc6ff72a",
   "version": "7",
   "dialect": "postgresql",
@@ -2753,7 +2753,7 @@
         },
         "label_pattern": {
           "name": "label_pattern",
-          "type": "varchar(255)",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         },
@@ -2783,7 +2783,7 @@
         },
         "merchant": {
           "name": "merchant",
-          "type": "varchar(255)",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -4183,9 +4183,15 @@
         },
         "merchant_key": {
           "name": "merchant_key",
-          "type": "varchar(255)",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "merchant_key_index": {
+          "name": "merchant_key_index",
+          "type": "char(64)",
+          "primaryKey": false,
+          "notNull": false
         },
         "direction": {
           "name": "direction",
@@ -4196,9 +4202,21 @@
         },
         "name": {
           "name": "name",
-          "type": "varchar(255)",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "expected_raw_label": {
+          "name": "expected_raw_label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "expected_merchant": {
+          "name": "expected_merchant",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "category_id": {
           "name": "category_id",
@@ -4347,6 +4365,33 @@
         }
       },
       "indexes": {
+        "recurring_items_account_merchant_direction_unique": {
+          "name": "recurring_items_account_merchant_direction_unique",
+          "columns": [
+            {
+              "expression": "account_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "coalesce(\"merchant_key_index\", \"merchant_key\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "direction",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "recurring_items_status_index": {
           "name": "recurring_items_status_index",
           "columns": [
@@ -4418,17 +4463,7 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "recurring_items_account_merchant_direction_unique": {
-          "name": "recurring_items_account_merchant_direction_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "account_id",
-            "merchant_key",
-            "direction"
-          ]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
         "recurring_items_typical_amount_positive": {
@@ -5186,7 +5221,7 @@
         },
         "label": {
           "name": "label",
-          "type": "varchar(100)",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -11533,19 +11568,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "transaction_id": {
-          "name": "transaction_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "media_type": {
-          "name": "media_type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'application/pdf'"
-        },
         "period_start": {
           "name": "period_start",
           "type": "date",
@@ -11626,28 +11648,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "documents_user_id_transaction_id_unique": {
-          "name": "documents_user_id_transaction_id_unique",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "transaction_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"documents\".\"transaction_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -11669,18 +11669,6 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "documents_media_type": {
-          "name": "documents_media_type",
-          "value": "\"documents\".\"media_type\" in ('application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/heic')"
-        },
-        "documents_image_is_receipt": {
-          "name": "documents_image_is_receipt",
-          "value": "\"documents\".\"media_type\" = 'application/pdf' or \"documents\".\"kind\"::text = 'receipt'"
-        },
-        "documents_transaction_is_receipt": {
-          "name": "documents_transaction_is_receipt",
-          "value": "\"documents\".\"transaction_id\" is null or \"documents\".\"kind\"::text = 'receipt'"
-        },
         "documents_size": {
           "name": "documents_size",
           "value": "\"documents\".\"size_bytes\" between 1 and 10485760"
@@ -12097,8 +12085,7 @@
       "values": [
         "bank_statement",
         "payslip",
-        "other",
-        "receipt"
+        "other"
       ]
     }
   },

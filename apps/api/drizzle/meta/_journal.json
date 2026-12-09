@@ -684,8 +684,15 @@
     {
       "idx": 97,
       "version": "7",
-      "when": 1796665425027,
-      "tag": "0097_receipts",
+      "when": 1796577112550,
+      "tag": "0097_remaining_user_text",
+      "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1796837666358,
+      "tag": "0098_receipts",
       "breakpoints": true
     }
   ]

@@ -10,6 +10,7 @@ import {
   desc,
   eq,
   gt,
+  inArray,
   isNotNull,
   like,
   ne,
@@ -18,6 +19,7 @@ import {
 } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { blindIndex } from '#/common/encryption/field-encryption'
+import { textIndexFor } from '#/common/encryption/user-text'
 import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
 import {
@@ -86,9 +88,28 @@ export function linesAddUp(input: {
   return input.grossCents + after === input.netBeforeTaxCents
 }
 
-/** Blind index of an employer (#569): unique per month while encrypted. */
+const EMPLOYER_COLUMN = encryptedColumnName('payslips', 'employer')
+
+/**
+ * Keyed hash of an employer, unique per month while encrypted: under the
+ * user's key when the employer is written under it (#839, `textIndexFor`),
+ * else the server's blind index (#569).
+ */
 export function payslipEmployerHash(employer: string): string {
-  return blindIndex(encryptedColumnName('payslips', 'employer'), employer)
+  return (
+    textIndexFor(EMPLOYER_COLUMN, employer) ??
+    blindIndex(EMPLOYER_COLUMN, employer)
+  )
+}
+
+/** Both hashes an employer's payslips may carry (before and after the move). */
+function employerHashes(employer: string): string[] {
+  return [
+    ...new Set([
+      payslipEmployerHash(employer),
+      blindIndex(EMPLOYER_COLUMN, employer),
+    ]),
+  ]
 }
 
 const bankRow = {
@@ -268,7 +289,7 @@ export class PayslipsService {
       .where(
         and(
           eq(p.payMonth, input.payMonth),
-          ne(p.employerHash, payslipEmployerHash(input.employer)),
+          notInArray(p.employerHash, employerHashes(input.employer)),
         ),
       )
       .limit(1)
@@ -466,7 +487,7 @@ export class PayslipsService {
       .from(p)
       .where(
         and(
-          eq(p.employerHash, payslipEmployerHash(employer)),
+          inArray(p.employerHash, employerHashes(employer)),
           eq(p.payMonth, payMonth),
         ),
       )

@@ -3,6 +3,7 @@ import { sql } from 'drizzle-orm'
 import {
   bigint,
   boolean,
+  char,
   check,
   date,
   index,
@@ -10,10 +11,10 @@ import {
   pgTable,
   real,
   smallint,
+  text,
   timestamp,
-  unique,
+  uniqueIndex,
   uuid,
-  varchar,
 } from 'drizzle-orm/pg-core'
 import { accountsTable } from '#/accounts/accounts.schema'
 import { categoriesTable } from '#/categories/categories.schema'
@@ -68,11 +69,38 @@ export const recurringItemsTable = pgTable(
     accountId: uuid('account_id')
       .notNull()
       .references(() => accountsTable.id, { onDelete: 'cascade' }),
-    /** Grouping key from the label normalizer (e.g. `STREAMFLIX`). */
-    merchantKey: varchar('merchant_key', { length: 255 }).notNull(),
+    /**
+     * Grouping key from the label normalizer (e.g. `STREAMFLIX`), at most 255
+     * characters. Under the user's key once they moved (#839): never
+     * compared in SQL but through {@link merchantKeyIndex}.
+     */
+    merchantKey: userText('recurring_items', 'merchant_key', {
+      userIndex: 'merchant_key_index',
+      indexExact: true,
+      maxLength: 255,
+    }).notNull(),
+    /**
+     * Keyed hash of `merchantKey` under the user's key (`textIndexFor`), set
+     * with every key written under it: the series stays unique per account
+     * and is found without decrypting. Null while the key is clear.
+     */
+    merchantKeyIndex: char('merchant_key_index', { length: 64 }),
     direction: recurringDirectionEnum('direction').notNull(),
-    /** Display name; detected from the merchant, then the user's. */
-    name: varchar('name', { length: 255 }).notNull(),
+    /**
+     * Display name; detected from the merchant, then the user's. Under the
+     * user's key once they moved (#839); at most 255 characters.
+     */
+    name: userText('recurring_items', 'name', { maxLength: 255 }).notNull(),
+    /**
+     * The name as an expected charge's bank label and merchant (#839): the
+     * job that creates them (#661) runs without the user's key, so a
+     * request that holds it writes these with the name
+     * (`expectedNameCopies`), under the user's key for those columns of
+     * `transactions`. Null while the name is clear; the database clears them
+     * when the name changes without them.
+     */
+    expectedRawLabel: text('expected_raw_label'),
+    expectedMerchant: text('expected_merchant'),
     categoryId: uuid('category_id').references(() => categoriesTable.id, {
       onDelete: 'set null',
     }),
@@ -153,9 +181,11 @@ export const recurringItemsTable = pgTable(
     shareAppliedAt: timestamp('share_applied_at', { withTimezone: true }),
   },
   (t) => [
-    unique('recurring_items_account_merchant_direction_unique').on(
+    // One item per account, merchant and direction: by the merchant's keyed
+    // hash once it is under the user's key, by the merchant while clear.
+    uniqueIndex('recurring_items_account_merchant_direction_unique').on(
       t.accountId,
-      t.merchantKey,
+      sql`coalesce(${t.merchantKeyIndex}, ${t.merchantKey})`,
       t.direction,
     ),
     index().on(t.status),

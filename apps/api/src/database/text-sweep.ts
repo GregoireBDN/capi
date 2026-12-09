@@ -30,6 +30,7 @@ import {
   type UserTextColumn,
 } from '#/database/schema/encrypted'
 import { KEYED_HASH_PREFIX, rekeyDedupeHashes } from '#/imports/dedupe/dedupe'
+import { expectedNameCopies } from '#/recurring/recurring-text'
 
 type Db = DatabaseService['db']
 
@@ -162,6 +163,7 @@ export async function sweepUserText(db: Db, keys: TextKeys): Promise<boolean> {
       for (const entry of USER_TEXT_COLUMNS) {
         moved += await sweepColumn(tx, keys, entry)
       }
+      await copyExpectedNames(tx, keys)
       const rekeyed = await rekeyDedupe(tx, keys)
       if (!(await allMoved(tx))) return false
       await tx
@@ -189,7 +191,7 @@ async function sweepColumn(
   entry: UserTextColumn,
   sealedOnly = false,
 ): Promise<number> {
-  const column = sql.identifier(entry.column)
+  const column = textOf(entry)
   const table = sql.identifier(entry.table)
   const aad = encryptedColumnName(entry.table, entry.column)
   // Every value not under the key yet, or only what jobs sealed (#749).
@@ -202,13 +204,17 @@ async function sweepColumn(
   const options = { serverKey: entry.serverKey }
   const updates = rows.map((row) => {
     const clear = readText(aad, row.value, options, keys)
-    if (entry.json) JSON.parse(clear)
+    if (entry.json || entry.jsonb) JSON.parse(clear)
     return {
       id: row.id,
       old: row.value,
       value: encryptUserText(keys.textKey!, keys.userId, aad, clear),
       index: entry.userIndex
-        ? userTextIndex(keys.textKey!, aad, clear.toLowerCase())
+        ? userTextIndex(
+            keys.textKey!,
+            aad,
+            entry.indexExact ? clear : clear.toLowerCase(),
+          )
         : null,
     }
   })
@@ -224,10 +230,12 @@ async function sweepColumn(
     const setIndex = entry.userIndex
       ? sql`, ${sql.identifier(entry.userIndex)} = v.index`
       : sql``
+    const target = sql.identifier(entry.column)
+    const value = entry.jsonb ? sql`to_jsonb(v.value)` : sql`v.value`
     await tx.execute(sql`
-      update ${table} set ${column} = v.value${setIndex}
+      update ${table} set ${target} = ${value}${setIndex}
         from (values ${values}) as v(id, old, value, index)
-       where ${table}.id = v.id and ${table}.${column} = v.old`)
+       where ${table}.id = v.id and ${column} = v.old`)
   }
   return updates.length
 }
@@ -271,6 +279,31 @@ export async function resealUserText(db: Db, keys: TextKeys): Promise<boolean> {
       `Sealed text sweep failed: ${error instanceof Error ? error.name : 'error'}`,
     )
     return false
+  }
+}
+
+/**
+ * Gives every subscription whose name is under the key its copies for the
+ * expected charges (#839, `expectedNameCopies`): the job that creates them
+ * cannot read the name.
+ */
+async function copyExpectedNames(tx: Db, keys: TextKeys): Promise<void> {
+  const rows = await tx.execute<{ id: string; name: string }>(sql`
+    select id, name from recurring_items
+     where user_id = app_user_id()
+       and left(name, ${USER_TEXT_PREFIX.length}) = ${USER_TEXT_PREFIX}
+       and (expected_raw_label is null or expected_merchant is null)`)
+  const column = encryptedColumnName('recurring_items', 'name')
+  for (const row of rows) {
+    const copies = expectedNameCopies(
+      readText(column, row.name, { serverKey: false }, keys),
+      keys,
+    )
+    await tx.execute(sql`
+      update recurring_items
+         set expected_raw_label = ${copies.expectedRawLabel},
+             expected_merchant = ${copies.expectedMerchant}
+       where id = ${row.id} and name = ${row.name}`)
   }
 }
 
@@ -331,7 +364,7 @@ async function allMoved(tx: Db): Promise<boolean> {
     select 1 as found from transactions where ${unkeyedBankRows} limit 1`)
   if (unkeyed) return false
   for (const entry of USER_TEXT_COLUMNS) {
-    const column = sql.identifier(entry.column)
+    const column = textOf(entry)
     const [left] = await tx.execute<{ found: number }>(sql`
       select 1 as found from ${sql.identifier(entry.table)}
        where user_id = app_user_id() and ${column} is not null
@@ -340,4 +373,10 @@ async function allMoved(tx: Db): Promise<boolean> {
     if (left) return false
   }
   return true
+}
+
+/** A column's stored text: a `jsonb` one's string, or its JSON text (#839). */
+function textOf(entry: UserTextColumn) {
+  const column = sql.identifier(entry.column)
+  return entry.jsonb ? sql`(${column} #>> '{}')` : column
 }
