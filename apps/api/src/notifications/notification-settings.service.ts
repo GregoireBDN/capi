@@ -4,10 +4,15 @@ import {
   Injectable,
   Optional,
 } from '@nestjs/common'
-import { sql } from 'drizzle-orm'
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
+import { accountsTable } from '#/accounts/accounts.schema'
+import { BANK_ACCOUNT_TYPES } from '#/database/schema/domain-enums'
+import { categoriesTable } from '#/categories/categories.schema'
 import { DatabaseService } from '#/database/database.service'
 import { DEFAULT_PREFERENCES } from './notification-clock'
 import {
+  ENVELOPE_DUE_DAYS_CHOICES,
+  EXPECTED_LATE_DAYS_CHOICES,
   isLockedKind,
   NOTIFICATION_CATALOGUE,
   NOTIFICATION_KINDS,
@@ -21,8 +26,15 @@ import type {
 } from './notifications.dto'
 import {
   notificationPreferencesTable,
+  notificationScopesTable,
   notificationSettingsTable,
 } from './notifications.schema'
+
+/** The delays each kind offers (#725), checked by the API. */
+const DELAY_DAYS_CHOICES: Readonly<Record<string, readonly number[]>> = {
+  envelope_due: ENVELOPE_DUE_DAYS_CHOICES,
+  expected_not_arrived: EXPECTED_LATE_DAYS_CHOICES,
+}
 
 /**
  * Réglages › Notifications (#722), as the current owner: every kind of the
@@ -46,10 +58,11 @@ export class NotificationSettingsService {
   async read(): Promise<NotificationSettingsDto> {
     const rows = await this.database.db.select().from(notificationSettingsTable)
     const byKind = new Map(rows.map((row) => [row.kind, row]))
+    const scopes = await this.scopes()
     return {
       ...(await this.preferences()),
       kinds: Object.entries(this.kinds).map(([kind, definition]) =>
-        toDto(kind, definition, byKind.get(kind)),
+        toDto(kind, definition, byKind.get(kind), scopes.get(kind)),
       ),
     }
   }
@@ -102,7 +115,14 @@ export class NotificationSettingsService {
         body.onlyIfNothingNoted !== undefined) ||
       (!reminder?.defaultDayOfMonth && body.remindDayOfMonth !== undefined) ||
       (!definition.staleAfterDays && body.staleAfterDays !== undefined) ||
-      (!definition.minCount && body.minCount !== undefined)
+      (!definition.minCount && body.minCount !== undefined) ||
+      (definition.thresholdPercent === undefined &&
+        body.thresholdPercent !== undefined) ||
+      (definition.thresholdCents === undefined &&
+        body.thresholdCents !== undefined) ||
+      (body.delayDays !== undefined &&
+        !DELAY_DAYS_CHOICES[body.kind]?.includes(body.delayDays)) ||
+      (definition.scope === undefined && body.scopeIds !== undefined)
     if (unoffered) {
       throw new BadRequestException('No such option for this notification')
     }
@@ -117,6 +137,16 @@ export class NotificationSettingsService {
         ? {}
         : { staleAfterDays: body.staleAfterDays }),
       ...(body.minCount === undefined ? {} : { minCount: body.minCount }),
+      ...(body.thresholdPercent === undefined
+        ? {}
+        : { thresholdPercent: body.thresholdPercent }),
+      ...(body.thresholdCents === undefined
+        ? {}
+        : { thresholdCents: body.thresholdCents }),
+      ...(body.delayDays === undefined ? {} : { delayDays: body.delayDays }),
+    }
+    if (body.scopeIds !== undefined && definition.scope) {
+      await this.replaceScope(body.kind, definition.scope, body.scopeIds)
     }
     const remindAtMinute = reminder
       ? (body.remindAtMinute ??
@@ -152,7 +182,88 @@ export class NotificationSettingsService {
         },
       })
       .returning()
-    return toDto(body.kind, definition, row)
+    return toDto(
+      body.kind,
+      definition,
+      row,
+      (await this.scopes(body.kind)).get(body.kind),
+    )
+  }
+
+  /** The categories or accounts each kind was narrowed to (#725). */
+  private async scopes(kind?: string): Promise<Map<string, string[]>> {
+    const s = notificationScopesTable
+    const rows = await this.database.db
+      .select({
+        kind: s.kind,
+        categoryId: s.categoryId,
+        accountId: s.accountId,
+      })
+      .from(s)
+      .where(kind === undefined ? undefined : eq(s.kind, kind))
+      .orderBy(s.createdAt, s.id)
+    const byKind = new Map<string, string[]>()
+    for (const row of rows) {
+      const id = row.categoryId ?? row.accountId
+      if (id === null) continue
+      byKind.set(row.kind, [...(byKind.get(row.kind) ?? []), id])
+    }
+    return byKind
+  }
+
+  /**
+   * Replaces what `kind` watches (#725): the user's expense categories or
+   * bank accounts only (400 otherwise); empty = all of them.
+   */
+  private async replaceScope(
+    kind: string,
+    scope: 'categories' | 'accounts',
+    ids: readonly string[],
+  ): Promise<void> {
+    const wanted = [...new Set(ids)]
+    if (wanted.length > 0) {
+      const found =
+        scope === 'categories'
+          ? await this.database.db
+              .select({ id: categoriesTable.id })
+              .from(categoriesTable)
+              .where(
+                and(
+                  inArray(categoriesTable.id, wanted),
+                  eq(categoriesTable.kind, 'expense'),
+                ),
+              )
+          : await this.database.db
+              .select({ id: accountsTable.id })
+              .from(accountsTable)
+              .where(
+                and(
+                  inArray(accountsTable.id, wanted),
+                  inArray(accountsTable.type, [...BANK_ACCOUNT_TYPES]),
+                  isNull(accountsTable.archivedAt),
+                ),
+              )
+      if (found.length !== wanted.length) {
+        throw new BadRequestException(
+          scope === 'categories'
+            ? 'Unknown expense category'
+            : 'Unknown bank account',
+        )
+      }
+    }
+    await this.database.db
+      .delete(notificationScopesTable)
+      .where(eq(notificationScopesTable.kind, kind))
+    if (wanted.length === 0) return
+    await this.database.db
+      .insert(notificationScopesTable)
+      .values(
+        wanted.map((id) =>
+          scope === 'categories'
+            ? { kind, categoryId: id }
+            : { kind, accountId: id },
+        ),
+      )
   }
 
   async updatePreferences(
@@ -212,7 +323,11 @@ function toDto(
     remindDayOfMonth: number | null
     staleAfterDays: number | null
     minCount: number | null
+    thresholdPercent: number | null
+    thresholdCents: number | null
+    delayDays: number | null
   },
+  scopeIds: readonly string[] = [],
 ): NotificationKindSettingDto {
   const reminder = definition.reminder
   return {
@@ -240,5 +355,19 @@ function toDto(
     minCount: definition.minCount
       ? (row?.minCount ?? definition.minCount)
       : null,
+    thresholdPercent:
+      definition.thresholdPercent === undefined
+        ? null
+        : (row?.thresholdPercent ?? definition.thresholdPercent),
+    thresholdCents:
+      definition.thresholdCents === undefined
+        ? null
+        : (row?.thresholdCents ?? definition.thresholdCents),
+    delayDays:
+      definition.delayDays === undefined
+        ? null
+        : (row?.delayDays ?? definition.delayDays),
+    scope: definition.scope ?? null,
+    scopeIds: definition.scope ? [...scopeIds] : [],
   }
 }

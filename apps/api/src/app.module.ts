@@ -29,6 +29,7 @@ import { IntegrityModule } from '#/integrity/integrity.module'
 import { MonitoringModule } from '#/monitoring/monitoring.module'
 import { MonthCloseModule } from '#/month-close/month-close.module'
 import { NotificationsModule } from '#/notifications/notifications.module'
+import { AlertsModule } from '#/notifications/alerts/alerts.module'
 import { OwedModule } from '#/owed/owed.module'
 import { InvestmentsModule } from '#/investments/investments.module'
 import { PositionsModule } from '#/positions/positions.module'
@@ -61,6 +62,7 @@ import { YearReviewModule } from '#/year-review/year-review.module'
     AdminModule,
     TransparencyModule,
     NotificationsModule,
+    AlertsModule,
     MonitoringModule,
     UserModule,
     DataExportModule,

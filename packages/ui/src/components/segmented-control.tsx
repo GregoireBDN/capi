@@ -115,7 +115,9 @@ function SegmentedControl<T extends string>({
           // so a row too narrow scrolls (`auto-cols-fr`, `minmax(0, 1fr)`,
           // let the labels overlap instead, #433)
           'grid max-w-full auto-cols-[minmax(max-content,1fr)] grid-flow-col items-stretch gap-0.5',
-          fullWidth ? 'w-full' : 'w-fit',
+          // A full-width track is the size its segments' padding reads
+          // (`cqi`), so a narrow row tightens the padding before it scrolls
+          fullWidth ? '@container w-full' : 'w-fit',
 
           // Track: the glass fill (#506), 44px high with the padding, which also leaves room for
           // the focus ring and the touch hit areas inside the scroll box
@@ -170,6 +172,12 @@ function SegmentedControlItem({
           // Layout: a column of the track, never narrower than its label
           'relative inline-flex items-center justify-center gap-1.5',
           'min-h-[calc(2rem-6px)] min-w-[calc(2rem-6px)] px-3',
+
+          // Full width: the padding shrinks with the row (down to 0.25rem),
+          // so three short labels still fit a 320px phone instead of
+          // scrolling with the last one cut (#725). Wide rows look the same:
+          // the columns share the free space anyway.
+          'in-data-[full-width]:px-[clamp(0.25rem,2cqi,0.75rem)]',
 
           // Touch screens: 44px hit area, inside the track's padding
           'pointer-coarse:touch-hitbox',

@@ -7,6 +7,7 @@ import {
 import { asc } from 'drizzle-orm'
 import { DatabaseService, outsideOwnerScope } from '#/database/database.service'
 import { usersTable } from '#/database/schema'
+import { AlertsService } from './alerts/alerts.service'
 import { NotificationsService } from './notifications.service'
 
 /** The first run starts this long after the server. */
@@ -15,7 +16,8 @@ const BOOT_DELAY_MS = 20_000
 /**
  * The notifications' clock (#721): every minute, for each user in a
  * transaction of their own (`asOwner`), what others asked of them (#580) and
- * the reminders whose time has come are queued and what is due is sent. Started by `main.ts` only: specs and
+ * the reminders whose time has come and the alerts of new data (#725) are
+ * queued and what is due is sent. Started by `main.ts` only: specs and
  * scripts never run it. Logs carry counts only.
  */
 @Injectable()
@@ -28,6 +30,7 @@ export class NotificationsJob implements OnModuleDestroy {
     @Inject(DatabaseService) private readonly database: DatabaseService,
     @Inject(NotificationsService)
     private readonly notifications: NotificationsService,
+    @Inject(AlertsService) private readonly alerts: AlertsService,
   ) {}
 
   start(): void {
@@ -55,6 +58,9 @@ export class NotificationsJob implements OnModuleDestroy {
           sent += await this.database.asOwner(id, async () => {
             await this.notifications.runInboxes(now)
             await this.notifications.runReminders(now)
+            // #725: budget, balance and subscription alerts, when the
+            // user's data changed since the last run.
+            await this.alerts.run(now)
             return this.notifications.dispatchDue(now)
           })
         } catch (error) {
