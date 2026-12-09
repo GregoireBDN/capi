@@ -4,6 +4,12 @@ import { findCoinbaseHeader, parseCoinbaseCsv } from './coinbase.parser'
 import { readCsv } from '#/imports/history/csv'
 import { HEADER_SEARCH_LINES } from './common'
 import { findLedgerLiveHeader, parseLedgerLiveCsv } from './ledger-live.parser'
+import {
+  findCardHeader,
+  findRecurringHeader,
+  parsePurchaseHistory,
+  type PurchaseHistory,
+} from './binance-purchases.parser'
 
 /** Thrown when a file is none of the supported crypto exports. */
 export class UnsupportedCryptoExportError extends Error {
@@ -26,4 +32,18 @@ export function parseCryptoExport(buffer: Buffer): CryptoParseResult {
   if (findBinanceHeader(records)) return parseBinanceCsv(text)
   if (findCoinbaseHeader(records)) return parseCoinbaseCsv(text)
   throw new UnsupportedCryptoExportError()
+}
+
+/**
+ * A Binance purchase history (« Achats avec carte » or « Achats récurrents »,
+ * #904), or null when the file is not one. Like `parseCryptoExport`, only
+ * the first records are read to find the header.
+ */
+export function parsePurchaseHistoryExport(
+  buffer: Buffer,
+): PurchaseHistory | null {
+  const text = new TextDecoder('utf-8').decode(buffer)
+  const { records } = readCsv(text, ',', { maxRecords: HEADER_SEARCH_LINES })
+  if (!findCardHeader(records) && !findRecurringHeader(records)) return null
+  return parsePurchaseHistory(text)
 }

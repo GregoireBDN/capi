@@ -26,8 +26,13 @@ import { CryptoImportsService } from './crypto-imports.service'
 import {
   BINANCE_EARLY,
   BINANCE_EARLY_BALANCES,
+  BINANCE_CARD_LEDGER,
+  BINANCE_CARD_PURCHASES,
   BINANCE_LATE,
+  BINANCE_RECURRING_PLANS,
+  binanceCardCsv,
   binanceCsv,
+  binanceRecurringCsv,
   COINBASE_2025,
   COINBASE_HOLDER,
   COINBASE_USER_ID,
@@ -547,6 +552,103 @@ describe.skipIf(!process.env.DATABASE_URL)(
             ),
           ).rejects.toThrow(BadRequestException)
         }
+      })
+    })
+
+    it('gives card purchases their euro cost from the purchase histories (#904)', async () => {
+      await inRollback(async ({ tx, imports, exchange }) => {
+        const accountId = await exchange()
+        const ledger = await imports.preview(
+          { accountId, ...file(binanceCsv(BINANCE_CARD_LEDGER)) },
+          NOW,
+        )
+        await imports.commit(ledger.id, {}, NOW)
+        const invested = async () =>
+          Object.fromEntries(
+            (
+              await tx
+                .select()
+                .from(schema.cryptoHoldingsTable)
+                .where(eq(schema.cryptoHoldingsTable.accountId, accountId))
+            ).map((row) => [row.assetId, row.investedCents]),
+          )
+        expect(await invested()).toEqual({
+          bitcoin: null,
+          ethereum: null,
+          tether: null,
+        })
+        const movementCount = async () =>
+          (await tx.select().from(schema.cryptoMovementsTable)).length
+
+        const card = await imports.preview(
+          { accountId, ...file(binanceCardCsv(BINANCE_CARD_PURCHASES)) },
+          NOW,
+        )
+        expect(card).toMatchObject({
+          format: 'binance_csv',
+          counts: { rows: 1, new: 1, duplicates: 0, issues: 2 },
+          rows: [
+            { asset: 'BTC', quantity: '0.003', eurCents: 20000, status: 'new' },
+          ],
+          issues: [
+            { lineNumber: 2, message: expect.stringContaining('Aucun achat') },
+            { lineNumber: 3, message: expect.stringContaining('devise') },
+          ],
+        })
+        expect(
+          card.holdings.find((holding) => holding.assetId === 'bitcoin')
+            ?.investedCents,
+        ).toBe(20000)
+        // Nothing written before the commit.
+        expect(await invested()).toMatchObject({ bitcoin: null })
+
+        const committed = await imports.commit(card.id, {}, NOW)
+        expect(committed.counts).toMatchObject({ inserted: 1 })
+        expect(await movementCount()).toBe(BINANCE_CARD_LEDGER.length)
+
+        const plans = await imports.preview(
+          { accountId, ...file(binanceRecurringCsv(BINANCE_RECURRING_PLANS)) },
+          NOW,
+        )
+        expect(plans.counts).toMatchObject({ rows: 2, new: 2, issues: 0 })
+        await imports.commit(plans.id, {}, NOW)
+        expect(await invested()).toEqual({
+          bitcoin: 20000,
+          ethereum: 10000,
+          tether: null,
+        })
+        expect(await movementCount()).toBe(BINANCE_CARD_LEDGER.length)
+
+        // Idempotent: the same file again changes nothing.
+        const again = await imports.preview(
+          { accountId, ...file(binanceCardCsv(BINANCE_CARD_PURCHASES)) },
+          NOW,
+        )
+        expect(again.counts).toMatchObject({ rows: 1, new: 0, duplicates: 1 })
+        await imports.commit(again.id, {}, NOW)
+        await imports.remove(again.id, NOW)
+        expect(await invested()).toMatchObject({ bitcoin: 20000 })
+
+        // Undoing the import takes its costs back.
+        await imports.remove(plans.id, NOW)
+        expect(await invested()).toEqual({
+          bitcoin: 20000,
+          ethereum: null,
+          tether: null,
+        })
+        expect(await movementCount()).toBe(BINANCE_CARD_LEDGER.length)
+      })
+    })
+
+    it('refuses a purchase history on a Coinbase account (#904)', async () => {
+      await inRollback(async ({ imports, exchange }) => {
+        const accountId = await exchange('coinbase')
+        await expect(
+          imports.preview(
+            { accountId, ...file(binanceCardCsv(BINANCE_CARD_PURCHASES)) },
+            NOW,
+          ),
+        ).rejects.toThrow(BadRequestException)
       })
     })
 
