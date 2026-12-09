@@ -132,7 +132,7 @@ function ReceiptMonths({
           <p className="text-muted-foreground px-2 text-xs font-semibold tracking-wide uppercase">
             {MONTH_NAMES[index]}
           </p>
-          <div className={ROW_LIST}>
+          <div>
             {[...docs]
               .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
               .map((doc) => (

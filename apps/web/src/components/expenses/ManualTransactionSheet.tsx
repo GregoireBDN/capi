@@ -899,7 +899,10 @@ export function ManualTransactionSheet({
       await fileDocument({
         file: receiptFile,
         kind: 'receipt',
-        title: 'Justificatif',
+        // Its operation's name, so Documents lists it by what it was.
+        title: (
+          (item ? displayLabel(item) : label.trim()) || 'Justificatif'
+        ).slice(0, 120),
         transactionId,
       })
     } catch (error) {
