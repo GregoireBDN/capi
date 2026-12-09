@@ -69,6 +69,25 @@ describe('computeHoldings', () => {
     expect(holdings.binancecoin.investedCents).toBeNull()
   })
 
+  it('carries the cost of a Binance Convert whose legs are a second apart (#900)', () => {
+    const holdings = byAsset(
+      parseBinanceCsv(
+        binanceCsv([
+          ['2025-01-10 09:05:00', 'Spot', 'Transaction Spend', 'EUR', '-200'],
+          ['2025-01-10 09:05:00', 'Spot', 'Transaction Buy', 'ETH', '0.1'],
+          // The coin received first, the coin given a second later.
+          ['2025-01-12 12:00:08', 'Spot', 'Binance Convert', 'BTC', '0.002'],
+          ['2025-01-12 12:00:09', 'Spot', 'Binance Convert', 'ETH', '-0.1'],
+        ]),
+      ).movements,
+    )
+    expect(holdings.ethereum).toBeUndefined()
+    expect(holdings.bitcoin).toMatchObject({
+      quantity: '0.002',
+      investedCents: 20_000,
+    })
+  })
+
   it('matches the Coinbase balances and costs of the fixture', () => {
     const holdings = byAsset(
       parseCoinbaseCsv(coinbaseCsv(COINBASE_2025)).movements,

@@ -5,6 +5,7 @@ import type {
 import { FIAT_TICKERS } from '#/imports/crypto/assets'
 import { formatQuantity, quantityToCents } from '#/imports/crypto/quantity'
 import { divideHalfEven } from '#/common/decimal'
+import { joinShiftedLegs, type TimedGroup } from '#/imports/crypto/shifted-legs'
 
 /*
  * The cost follows the coins (#373). Every crypto account keeps, per asset,
@@ -16,7 +17,8 @@ import { divideHalfEven } from '#/common/decimal'
  * - a sale removes its share of the cost (average); what it brought in
  *   minus that share is a realised gain;
  * - a conversion (or a sale into another coin) carries the cost over to
- *   the coin it brings in: no gain;
+ *   the coin it brings in: no gain; its two legs are one operation even
+ *   when the export writes them a second apart (#900, `joinShiftedLegs`);
  * - a transfer between two of the owner's accounts (a withdrawal and the
  *   arrival it is linked to) takes its share of the cost out of the source
  *   and puts it whole into the destination: a network fee paid in coins
@@ -382,6 +384,8 @@ export function replayCosts(
   const units: Unit[] = []
   let order = 0
   const groups = new Map<string, CostMovement[]>()
+  const groupOrder = new Map<CostMovement[], number>()
+  const groupsOf = new Map<string, TimedGroup<CostMovement>[]>()
   const ordered = [...byId.values()].sort(
     (a, b) => a.at - b.at || a.id.localeCompare(b.id),
   )
@@ -401,14 +405,25 @@ export function replayCosts(
     if (!group) {
       group = []
       groups.set(key, group)
-      units.push({
-        type: 'group',
-        at: movement.at,
-        order: order++,
-        movements: group,
-      })
+      groupOrder.set(group, order++)
+      const list = groupsOf.get(movement.accountId) ?? []
+      list.push({ at: movement.at, lines: group })
+      groupsOf.set(movement.accountId, list)
     }
     group.push(movement)
+  }
+  // The two legs of a swap written a second apart are one operation (#900).
+  for (const list of groupsOf.values()) {
+    for (const group of joinShiftedLegs(list, (line) => line)) {
+      units.push({
+        type: 'group',
+        at: group.at,
+        order: groupOrder.get(
+          groups.get(`${group.lines[0].accountId}|${group.at}`)!,
+        )!,
+        movements: group.lines,
+      })
+    }
   }
   for (const link of outOf.values()) {
     const out = byId.get(link.outId)!
