@@ -17,6 +17,9 @@ const api = vi.hoisted(() => ({
   notificationsControllerUpdatePreferences: vi.fn(),
   notificationsControllerDevices: vi.fn(),
   notificationsControllerRemoveDevice: vi.fn(),
+  categoriesControllerList: vi.fn(),
+  budgetsControllerMonth: vi.fn(),
+  accountsControllerList: vi.fn(),
 }))
 const push = vi.hoisted(() => ({
   readPushState: vi.fn(),
@@ -45,6 +48,11 @@ const kind = (
   remindDayOfMonth: null,
   staleAfterDays: null,
   minCount: null,
+  thresholdPercent: null,
+  thresholdCents: null,
+  delayDays: null,
+  scope: null,
+  scopeIds: [],
   ...over,
 })
 
@@ -90,6 +98,14 @@ const SETTINGS: NotificationSettingsDto = {
     }),
     kind({ kind: 'budget_over', family: 'budget', live: true }),
     kind({
+      kind: 'budget_almost_reached',
+      family: 'budget',
+      live: true,
+      enabled: false,
+      thresholdPercent: 80,
+      scope: 'categories',
+    }),
+    kind({
       kind: 'security_new_sign_in',
       family: 'security',
       locked: true,
@@ -115,6 +131,10 @@ beforeEach(() => {
     ok(structuredClone(SETTINGS)),
   )
   api.notificationsControllerDevices.mockImplementation(() => ok([]))
+  api.categoriesControllerList.mockImplementation(() => ok([]))
+  api.budgetsControllerMonth.mockImplementation(() =>
+    ok({ items: [{ categoryId: 'c1', name: 'Courses' }] }),
+  )
   api.notificationsControllerUpdateKind.mockImplementation(
     ({ body }: { body: object }) => ok(body),
   )
@@ -241,6 +261,35 @@ describe('Réglages › Notifications (#722)', () => {
     expect(api.notificationsControllerUpdateKind).toHaveBeenLastCalledWith(
       expect.objectContaining({
         body: expect.objectContaining({ kind: 'to_review', minCount: 10 }),
+      }),
+    )
+  })
+
+  it('« Budget presque atteint »: its threshold and categories (#725)', async () => {
+    renderPage()
+    await userEvent.click(
+      await screen.findByRole('button', { name: /Budget presque atteint/ }),
+    )
+    const sheet = await screen.findByRole('dialog')
+    await userEvent.click(within(sheet).getByRole('radio', { name: '90 %' }))
+    expect(api.notificationsControllerUpdateKind).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        body: expect.objectContaining({
+          kind: 'budget_almost_reached',
+          thresholdPercent: 90,
+        }),
+      }),
+    )
+    // The budget lines; « Toutes » while none is chosen.
+    expect(
+      within(sheet).getByRole('button', { name: 'Toutes', pressed: true }),
+    ).toBeInTheDocument()
+    await userEvent.click(
+      await within(sheet).findByRole('button', { name: 'Courses' }),
+    )
+    expect(api.notificationsControllerUpdateKind).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        body: expect.objectContaining({ scopeIds: ['c1'] }),
       }),
     )
   })

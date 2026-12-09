@@ -68,6 +68,20 @@ export interface NotificationKindDefinition {
    * default; absent = no such option.
    */
   onlyIfNothingNoted?: boolean
+  /** « Budget presque atteint » (#725): from what percent, this default. */
+  thresholdPercent?: number
+  /** « Fin de mois sous le seuil » (#725): the threshold in cents, default. */
+  thresholdCents?: number
+  /**
+   * « Échéance d'enveloppe »: how many days before; « Prévu » pas arrivé:
+   * after how many days of imported data (#725). This default.
+   */
+  delayDays?: number
+  /**
+   * What the user may narrow it to (#725): `categories` (budget lines) or
+   * `accounts` (the forecast's); none chosen = all.
+   */
+  scope?: 'categories' | 'accounts'
 }
 
 /** Every day of the week, as `remind_days` bits (bit 0 = Monday). */
@@ -138,21 +152,34 @@ export const NOTIFICATION_KINDS: Readonly<
     live: true,
     atDigest: true,
   }),
-  // Budget et soldes
-  budget_almost_reached: later('budget', false),
-  budget_over: later('budget', true),
-  ahead_of_month: later('budget', false),
-  month_end_below_threshold: later('budget', true),
-  envelope_filled: later('budget', false),
-  envelope_due: later('budget', false),
-  // Abonnements
+  // Budget et soldes (#725): checked after each import or entry, each
+  // once until its condition ends (`notifications/alerts/`).
+  budget_almost_reached: later('budget', false, {
+    live: true,
+    thresholdPercent: 80,
+    scope: 'categories',
+  }),
+  budget_over: later('budget', true, { live: true }),
+  ahead_of_month: later('budget', false, { live: true }),
+  month_end_below_threshold: later('budget', true, {
+    live: true,
+    thresholdCents: 0,
+    scope: 'accounts',
+  }),
+  envelope_filled: later('budget', false, { live: true }),
+  envelope_due: later('budget', false, { live: true, delayDays: 15 }),
+  // Abonnements (#725)
   debit_tomorrow: later('subscriptions', false, {
+    live: true,
     reminder: { defaultAtMinute: 19 * 60, defaultDays: EVERY_DAY },
   }),
-  expected_not_arrived: later('subscriptions', false),
-  price_changed: later('subscriptions', true),
-  subscription_detected: later('subscriptions', false),
-  prepaid_renewal: later('subscriptions', true),
+  expected_not_arrived: later('subscriptions', false, {
+    live: true,
+    delayDays: 5,
+  }),
+  price_changed: later('subscriptions', true, { live: true }),
+  subscription_detected: later('subscriptions', false, { live: true }),
+  prepaid_renewal: later('subscriptions', true, { live: true }),
   // Entre amis
   // #580: the friends' kinds go by email too, as a friend may not have
   // Capi on their phone.
@@ -223,3 +250,12 @@ export const STALE_AFTER_DAYS_CHOICES = [7, 14, 30] as const
 export const MIN_COUNT_CHOICES = [1, 10] as const
 /** A monthly reminder's day: 1 to 28, so that every month has it. */
 export const LAST_DAY_OF_MONTH = 28
+
+/** « Budget presque atteint » (#725): the thresholds offered, in percent. */
+export const THRESHOLD_PERCENT_CHOICES = [70, 80, 90] as const
+/** « Échéance d'enveloppe » (#725): days before the due date offered. */
+export const ENVELOPE_DUE_DAYS_CHOICES = [7, 15, 30] as const
+/** « Prévu » pas arrivé (#725): days of imported data after its day offered. */
+export const EXPECTED_LATE_DAYS_CHOICES = [3, 5, 10] as const
+/** The forecast's threshold bound (±1 000 000 000 €), as the web app's. */
+export const THRESHOLD_CENTS_LIMIT = 100_000_000_000

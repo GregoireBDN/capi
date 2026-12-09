@@ -1,5 +1,5 @@
 {
-  "id": "0b368dfb-e088-4627-9dfa-3639ab8d808a",
+  "id": "2046e3cf-6d92-48fb-8cb9-aab7bdf0538c",
   "prevId": "8b523aa2-d4a7-4161-8ce2-c9b3b7919bc9",
   "version": "7",
   "dialect": "postgresql",
@@ -10266,6 +10266,92 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.notification_alerts": {
+      "name": "notification_alerts",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "app_user_id()"
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "subject": {
+          "name": "subject",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "notification_alerts_user_id_users_id_fk": {
+          "name": "notification_alerts_user_id_users_id_fk",
+          "tableFrom": "notification_alerts",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "notification_alerts_subject_unique": {
+          "name": "notification_alerts_subject_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "user_id",
+            "kind",
+            "subject"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "notification_alerts_kind_format": {
+          "name": "notification_alerts_kind_format",
+          "value": "\"notification_alerts\".\"kind\" ~ '^[a-z][a-z0-9_]{0,39}$'"
+        },
+        "notification_alerts_subject_format": {
+          "name": "notification_alerts_subject_format",
+          "value": "\"notification_alerts\".\"subject\" ~ '^[0-9a-f:-]{1,80}$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.notification_preferences": {
       "name": "notification_preferences",
       "schema": "",
@@ -10510,6 +10596,164 @@
       },
       "isRLSEnabled": false
     },
+    "public.notification_scopes": {
+      "name": "notification_scopes",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "app_user_id()"
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "category_id": {
+          "name": "category_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "account_id": {
+          "name": "account_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "notification_scopes_category_id_index": {
+          "name": "notification_scopes_category_id_index",
+          "columns": [
+            {
+              "expression": "category_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "notification_scopes_account_id_index": {
+          "name": "notification_scopes_account_id_index",
+          "columns": [
+            {
+              "expression": "account_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "notification_scopes_user_id_users_id_fk": {
+          "name": "notification_scopes_user_id_users_id_fk",
+          "tableFrom": "notification_scopes",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "notification_scopes_category_id_categories_id_fk": {
+          "name": "notification_scopes_category_id_categories_id_fk",
+          "tableFrom": "notification_scopes",
+          "tableTo": "categories",
+          "columnsFrom": [
+            "category_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "notification_scopes_account_id_accounts_id_fk": {
+          "name": "notification_scopes_account_id_accounts_id_fk",
+          "tableFrom": "notification_scopes",
+          "tableTo": "accounts",
+          "columnsFrom": [
+            "account_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "notification_scopes_category_unique": {
+          "name": "notification_scopes_category_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "user_id",
+            "kind",
+            "category_id"
+          ]
+        },
+        "notification_scopes_account_unique": {
+          "name": "notification_scopes_account_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "user_id",
+            "kind",
+            "account_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "notification_scopes_one_target": {
+          "name": "notification_scopes_one_target",
+          "value": "num_nonnulls(\"notification_scopes\".\"category_id\", \"notification_scopes\".\"account_id\") = 1"
+        },
+        "notification_scopes_kind": {
+          "name": "notification_scopes_kind",
+          "value": "(\"notification_scopes\".\"category_id\" is null or \"notification_scopes\".\"kind\" = 'budget_almost_reached') and (\"notification_scopes\".\"account_id\" is null or \"notification_scopes\".\"kind\" = 'month_end_below_threshold')"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.notification_settings": {
       "name": "notification_settings",
       "schema": "",
@@ -10608,6 +10852,24 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "threshold_percent": {
+          "name": "threshold_percent",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "threshold_cents": {
+          "name": "threshold_cents",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "delay_days": {
+          "name": "delay_days",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
@@ -10670,6 +10932,18 @@
         "notification_settings_min_count": {
           "name": "notification_settings_min_count",
           "value": "\"notification_settings\".\"min_count\" is null or (\"notification_settings\".\"kind\" = 'to_review' and \"notification_settings\".\"min_count\" between 1 and 99)"
+        },
+        "notification_settings_threshold_percent": {
+          "name": "notification_settings_threshold_percent",
+          "value": "\"notification_settings\".\"threshold_percent\" is null or (\"notification_settings\".\"kind\" = 'budget_almost_reached' and \"notification_settings\".\"threshold_percent\" between 50 and 99)"
+        },
+        "notification_settings_threshold_cents": {
+          "name": "notification_settings_threshold_cents",
+          "value": "\"notification_settings\".\"threshold_cents\" is null or (\"notification_settings\".\"kind\" = 'month_end_below_threshold' and abs(\"notification_settings\".\"threshold_cents\") <= 100000000000)"
+        },
+        "notification_settings_delay_days": {
+          "name": "notification_settings_delay_days",
+          "value": "\"notification_settings\".\"delay_days\" is null or (\"notification_settings\".\"kind\" in ('envelope_due', 'expected_not_arrived') and \"notification_settings\".\"delay_days\" between 1 and 60)"
         },
         "notification_settings_last_occurrence": {
           "name": "notification_settings_last_occurrence",
@@ -11568,19 +11842,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "transaction_id": {
-          "name": "transaction_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "media_type": {
-          "name": "media_type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'application/pdf'"
-        },
         "period_start": {
           "name": "period_start",
           "type": "date",
@@ -11661,28 +11922,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "documents_user_id_transaction_id_unique": {
-          "name": "documents_user_id_transaction_id_unique",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "transaction_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"documents\".\"transaction_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -11704,18 +11943,6 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "documents_media_type": {
-          "name": "documents_media_type",
-          "value": "\"documents\".\"media_type\" in ('application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/heic')"
-        },
-        "documents_image_is_receipt": {
-          "name": "documents_image_is_receipt",
-          "value": "\"documents\".\"media_type\" = 'application/pdf' or \"documents\".\"kind\"::text = 'receipt'"
-        },
-        "documents_transaction_is_receipt": {
-          "name": "documents_transaction_is_receipt",
-          "value": "\"documents\".\"transaction_id\" is null or \"documents\".\"kind\"::text = 'receipt'"
-        },
         "documents_size": {
           "name": "documents_size",
           "value": "\"documents\".\"size_bytes\" between 1 and 10485760"
@@ -12132,8 +12359,7 @@
       "values": [
         "bank_statement",
         "payslip",
-        "other",
-        "receipt"
+        "other"
       ]
     }
   },

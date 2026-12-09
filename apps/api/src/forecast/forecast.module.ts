@@ -11,5 +11,6 @@ import { ForecastService } from './forecast.service'
   imports: [AuthModule, AccountsModule, RecurringModule, OwedModule],
   controllers: [ForecastController],
   providers: [ForecastService],
+  exports: [ForecastService],
 })
 export class ForecastModule {}

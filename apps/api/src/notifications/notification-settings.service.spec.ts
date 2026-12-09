@@ -7,7 +7,11 @@ import { DatabaseService } from '#/database/database.service'
 import { setOwner } from '#/database/owner-scope'
 import * as schema from '#/database/schema'
 import {
+  accountsTable,
+  categoriesTable,
+  notificationAlertsTable,
   notificationPreferencesTable,
+  notificationScopesTable,
   notificationSettingsTable,
   usersTable,
 } from '#/database/schema'
@@ -109,6 +113,11 @@ describe.skipIf(!process.env.DATABASE_URL)(
           remindDayOfMonth: null,
           staleAfterDays: null,
           minCount: null,
+          thresholdPercent: null,
+          thresholdCents: null,
+          delayDays: null,
+          scope: null,
+          scopeIds: [],
         })
         // #724: each « À faire » reminder's own option.
         expect(byKind.get('close_month')).toMatchObject({
@@ -241,6 +250,225 @@ describe.skipIf(!process.env.DATABASE_URL)(
           enabled: true,
           channel: 'email',
         })
+      })
+    })
+
+    it('keeps each #725 option for its own kind, and its categories or accounts', async () => {
+      await inRollback(async (tx, service) => {
+        const [food, salary] = await tx
+          .insert(categoriesTable)
+          .values([
+            { name: 'Courses fictives', slug: 'courses-725', kind: 'expense' },
+            { name: 'Salaire fictif', slug: 'salaire-725', kind: 'income' },
+          ])
+          .returning({ id: categoriesTable.id })
+        const [checking, pea] = await tx
+          .insert(accountsTable)
+          .values([
+            { name: 'Compte fictif', type: 'checking' },
+            { name: 'PEA fictif', type: 'brokerage' },
+          ])
+          .returning({ id: accountsTable.id })
+        const kind = (k: string) =>
+          service.read().then((s) => s.kinds.find((x) => x.kind === k)!)
+        expect(await kind('budget_almost_reached')).toMatchObject({
+          thresholdPercent: 80,
+          scope: 'categories',
+          scopeIds: [],
+        })
+        expect(await kind('envelope_due')).toMatchObject({ delayDays: 15 })
+        expect(await kind('expected_not_arrived')).toMatchObject({
+          delayDays: 5,
+        })
+        expect(await kind('month_end_below_threshold')).toMatchObject({
+          thresholdCents: 0,
+          scope: 'accounts',
+        })
+        await service.updateKind({
+          kind: 'budget_almost_reached',
+          enabled: true,
+          channel: 'push',
+          thresholdPercent: 90,
+          scopeIds: [food.id],
+        })
+        await service.updateKind({
+          kind: 'month_end_below_threshold',
+          enabled: true,
+          channel: 'push',
+          thresholdCents: -20_000,
+          scopeIds: [checking.id],
+        })
+        await service.updateKind({
+          kind: 'expected_not_arrived',
+          enabled: true,
+          channel: 'push',
+          delayDays: 10,
+        })
+        // A later switch keeps the options.
+        await service.updateKind({
+          kind: 'budget_almost_reached',
+          enabled: false,
+          channel: 'push',
+        })
+        expect(await kind('budget_almost_reached')).toMatchObject({
+          enabled: false,
+          thresholdPercent: 90,
+          scopeIds: [food.id],
+        })
+        expect(await kind('month_end_below_threshold')).toMatchObject({
+          thresholdCents: -20_000,
+          scopeIds: [checking.id],
+        })
+        expect(await kind('expected_not_arrived')).toMatchObject({
+          delayDays: 10,
+        })
+        // Empty: all of them again.
+        await service.updateKind({
+          kind: 'budget_almost_reached',
+          enabled: true,
+          channel: 'push',
+          scopeIds: [],
+        })
+        expect((await kind('budget_almost_reached')).scopeIds).toEqual([])
+        const bad = [
+          { kind: 'budget_over', thresholdPercent: 70 },
+          { kind: 'budget_over', scopeIds: [food.id] },
+          { kind: 'envelope_due', delayDays: 5 },
+          { kind: 'expected_not_arrived', delayDays: 15 },
+          { kind: 'budget_almost_reached', thresholdCents: 0 },
+          // An income category, an investment account: not watched.
+          { kind: 'budget_almost_reached', scopeIds: [salary.id] },
+          { kind: 'month_end_below_threshold', scopeIds: [pea.id] },
+        ]
+        for (const options of bad) {
+          await expect(
+            service.updateKind({ enabled: true, channel: 'push', ...options }),
+          ).rejects.toThrow(BadRequestException)
+        }
+      })
+    })
+
+    it('the database keeps each #725 option and scope to its kind', async () => {
+      await inRollback(async (tx) => {
+        const [food] = await tx
+          .insert(categoriesTable)
+          .values({
+            name: 'Courses fictives',
+            slug: 'courses-725',
+            kind: 'expense',
+          })
+          .returning({ id: categoriesTable.id })
+        const [checking] = await tx
+          .insert(accountsTable)
+          .values({ name: 'Compte fictif', type: 'checking' })
+          .returning({ id: accountsTable.id })
+        const base = { enabled: true, channel: 'push' as const }
+        await refused(tx, (sp) =>
+          sp
+            .insert(notificationSettingsTable)
+            .values({ ...base, kind: 'budget_over', thresholdPercent: 80 }),
+        )
+        await refused(tx, (sp) =>
+          sp.insert(notificationSettingsTable).values({
+            ...base,
+            kind: 'budget_almost_reached',
+            thresholdPercent: 100,
+          }),
+        )
+        await refused(tx, (sp) =>
+          sp
+            .insert(notificationSettingsTable)
+            .values({ ...base, kind: 'budget_over', thresholdCents: 0 }),
+        )
+        await refused(tx, (sp) =>
+          sp.insert(notificationSettingsTable).values({
+            ...base,
+            kind: 'month_end_below_threshold',
+            thresholdCents: 100_000_000_001,
+          }),
+        )
+        await refused(tx, (sp) =>
+          sp
+            .insert(notificationSettingsTable)
+            .values({ ...base, kind: 'price_changed', delayDays: 5 }),
+        )
+        await refused(tx, (sp) =>
+          sp
+            .insert(notificationSettingsTable)
+            .values({ ...base, kind: 'envelope_due', delayDays: 0 }),
+        )
+        // A scope names one category or one account, for its own kind.
+        await refused(tx, (sp) =>
+          sp.insert(notificationScopesTable).values({
+            kind: 'budget_almost_reached',
+            categoryId: food.id,
+            accountId: checking.id,
+          }),
+        )
+        await refused(tx, (sp) =>
+          sp
+            .insert(notificationScopesTable)
+            .values({ kind: 'budget_almost_reached' }),
+        )
+        await refused(tx, (sp) =>
+          sp
+            .insert(notificationScopesTable)
+            .values({ kind: 'budget_over', categoryId: food.id }),
+        )
+        await refused(tx, (sp) =>
+          sp.insert(notificationScopesTable).values({
+            kind: 'budget_almost_reached',
+            accountId: checking.id,
+          }),
+        )
+        await tx.insert(notificationScopesTable).values({
+          kind: 'budget_almost_reached',
+          categoryId: food.id,
+        })
+        // An alert's subject is ids and dates, never an amount or a label.
+        await refused(tx, (sp) =>
+          sp
+            .insert(notificationAlertsTable)
+            .values({ kind: 'budget_over', subject: 'Courses 12,50' }),
+        )
+        await tx
+          .insert(notificationAlertsTable)
+          .values({ kind: 'budget_over', subject: `2026-12:${food.id}` })
+        await refused(tx, (sp) =>
+          sp
+            .insert(notificationAlertsTable)
+            .values({ kind: 'budget_over', subject: `2026-12:${food.id}` }),
+        )
+      })
+    })
+
+    it('never points a scope at another user’s category', async () => {
+      await inRollback(async (tx) => {
+        const owner = await asSpecOwner(tx)
+        const [friend] = await tx
+          .insert(usersTable)
+          .values({
+            ...acceptedTerms(),
+            email: 'ami-725@capi.test',
+            name: 'Ami fictif',
+          })
+          .returning({ id: usersTable.id })
+        await setOwner(tx, friend.id)
+        const [theirs] = await tx
+          .insert(categoriesTable)
+          .values({
+            name: 'Courses fictives',
+            slug: 'courses-725',
+            kind: 'expense',
+          })
+          .returning({ id: categoriesTable.id })
+        await setOwner(tx, owner)
+        await refused(tx, (sp) =>
+          sp.insert(notificationScopesTable).values({
+            kind: 'budget_almost_reached',
+            categoryId: theirs.id,
+          }),
+        )
       })
     })
 

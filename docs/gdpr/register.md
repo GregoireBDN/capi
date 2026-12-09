@@ -26,9 +26,9 @@ People concerned in every entry: **users** (invited adults with an account). Ent
 
 - **Purpose**: invitations, welcome, address verification, password reset, account locked after too many wrong passwords (#565), reminders the user switched on (#721–#724).
 - **Legal basis**: contract for service emails; **consent** for push notifications (the browser's permission plus the user's switch in Réglages › Notifications), withdrawn at any time there or in the browser.
-- **Data**: email address, display name; push subscription endpoint and keys per device; notification preferences, quiet hours, queued notifications (title and page only, never an amount or a label, checked by the database).
+- **Data**: email address, display name; push subscription endpoint and keys per device; notification preferences and options (thresholds, delays, the categories or accounts a notice watches, #725), quiet hours, what an alert already told (ids and dates only, #725), queued notifications (title and page only, never an amount or a label, checked by the database).
 - **Recipients**: email processor; the device's push service (Apple, Google, Mozilla), which receives an encrypted payload it cannot read.
-- **Retention**: preferences while the account exists; a device until it is removed or the push service answers 404/410; queued notifications until sent.
+- **Retention**: preferences while the account exists; an alert's record while its condition holds (#725); a device until it is removed or the push service answers 404/410; queued notifications until sent.
 
 ## 4. Security and abuse prevention
 
