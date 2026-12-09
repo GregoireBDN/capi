@@ -3,6 +3,7 @@ import type { CryptoMovementKind } from '#/database/schema/domain-enums'
 import { FIAT_TICKERS } from './assets'
 import type { AssetMapping, ProjectedHolding } from './crypto-import.types'
 import { formatQuantity, parseQuantity, quantityToCents } from './quantity'
+import { joinShiftedLegs, type TimedGroup } from './shifted-legs'
 
 /** What the holdings computation needs of a movement. */
 export interface HoldingMovement {
@@ -45,7 +46,8 @@ interface GroupEntry {
  * holdings unchanged, whether or not the export shows both sides.
  *
  * `investedCents` is the EUR cost of the quantity held, fees included, when
- * the export says so. Movements of the same second form one operation:
+ * the export says so. Movements of the same second form one operation (and
+ * the two legs of a swap written a second apart, #900):
  * - EUR spent in it (Binance `Spend` and EUR `Fee` lines) is the cost of the
  *   one asset it brings in; a conversion carries the cost of what it gives
  *   away over to that asset;
@@ -93,6 +95,7 @@ export function computeHoldings(
     )
     .map(({ movement }) => movement)
 
+  const groups: TimedGroup<HoldingMovement>[] = []
   for (let start = 0; start < ordered.length; ) {
     let end = start
     while (
@@ -101,8 +104,19 @@ export function computeHoldings(
     ) {
       end++
     }
-    applyGroup(ordered.slice(start, end), states, keyOf)
+    groups.push({
+      at: Date.parse(ordered[start].occurredAt),
+      lines: ordered.slice(start, end),
+    })
     start = end
+  }
+  // The two legs of a swap written a second apart are one operation (#900).
+  for (const group of joinShiftedLegs(groups, (line) => ({
+    kind: line.kind,
+    asset: line.asset,
+    quantity: parseQuantity(line.quantity) ?? 0n,
+  }))) {
+    applyGroup(group.lines, states, keyOf)
   }
 
   return [...states.values()]

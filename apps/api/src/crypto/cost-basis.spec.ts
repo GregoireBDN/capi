@@ -522,6 +522,66 @@ describe('replayCosts: the cost follows the coins (#373)', () => {
     expect(basis.gains).toEqual([])
   })
 
+  it('a conversion whose legs are a second apart still carries the cost (#900)', () => {
+    const start = movement('binance', '2026-01-15T10:00:00Z', 'buy', 'ETH', '1')
+    const spend = movement(
+      'binance',
+      '2026-01-15T10:00:00Z',
+      'buy',
+      'EUR',
+      '-3000',
+    )
+    const into = movement(
+      'binance',
+      '2026-02-01T10:00:08Z',
+      'convert',
+      'BTC',
+      '0.05',
+    )
+    const out = movement(
+      'binance',
+      '2026-02-01T10:00:09Z',
+      'convert',
+      'ETH',
+      '-1',
+    )
+    const basis = replayCosts([BINANCE], [start, spend, into, out], [])
+    expect(basis.pools.get('binance')).toEqual([
+      {
+        assetId: 'bitcoin',
+        quantity: '0.05',
+        costCents: 300_000,
+        unknownQuantity: '0',
+      },
+    ])
+    expect(basis.gains).toEqual([])
+  })
+
+  it('two complete conversions a second apart stay two', () => {
+    const start = movement('binance', '2026-01-15T10:00:00Z', 'buy', 'ETH', '2')
+    const spend = movement(
+      'binance',
+      '2026-01-15T10:00:00Z',
+      'buy',
+      'EUR',
+      '-6000',
+    )
+    const legs = [
+      movement('binance', '2026-02-01T10:00:08Z', 'convert', 'ETH', '-1'),
+      movement('binance', '2026-02-01T10:00:08Z', 'convert', 'BTC', '0.05'),
+      movement('binance', '2026-02-01T10:00:09Z', 'convert', 'ETH', '-1'),
+      movement('binance', '2026-02-01T10:00:09Z', 'convert', 'USDT', '3000', {
+        assetId: 'tether',
+      }),
+    ]
+    const basis = replayCosts([BINANCE], [start, spend, ...legs], [])
+    const pools = basis.pools.get('binance')!
+    expect(pools.map((pool) => [pool.quantity, pool.costCents])).toEqual([
+      ['0.05', 300_000],
+      ['3000', 300_000],
+    ])
+  })
+
   it('income comes at no cost', () => {
     const reward = movement(
       'coinbase',
