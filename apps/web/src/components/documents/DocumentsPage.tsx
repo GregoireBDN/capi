@@ -10,8 +10,10 @@ import {
   ScanFaceIcon,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { toast } from 'sonner'
 import type { AccountDto, DocumentDto, VaultStatusDto } from '#/api/types.gen'
+import { usePageTitleEndSlot } from '#/components/app-shell/page-actions'
 import { PageHeader } from '#/components/app-shell/PageHeader'
 import { dataKeyKeys, dataKeyQuery } from '#/components/data-key/queries'
 import { passkeysSupported, protectDataWithPasskey } from '#/lib/passkeys'
@@ -71,12 +73,6 @@ const filedOn = (doc: DocumentDto) =>
     month: 'short',
   }).format(new Date(doc.createdAt))
 
-/** « Mai »: the month a document belongs to, in full. */
-const monthName = (doc: DocumentDto) => {
-  const name = MONTH_NAMES[Number(documentMonth(doc).slice(5, 7)) - 1]
-  return name.charAt(0).toUpperCase() + name.slice(1)
-}
-
 /** A folder's name: its account for statements, else the kind's. */
 const folderName = (section: DocumentSection, accounts: AccountDto[]) =>
   section.kind === 'bank_statement'
@@ -124,10 +120,14 @@ function FolderList({
   )
 }
 
+/** « PDF · 84 Ko », « Photo · 1,2 Mo ». */
+const fileLine = (doc: DocumentDto) =>
+  `${doc.mediaType === 'application/pdf' ? 'PDF' : 'Photo'} · ${formatSize(doc.sizeBytes)}`
+
 /**
- * One folder opened: its name with a way back, then its documents. A
- * statement or a payslip says its month, a receipt its name and the day it
- * was filed (#889), the rest its name and month.
+ * One folder opened: its name with a way back, then its documents under
+ * each month's name, newest first (the owner, 2026-12-09: « les documents
+ * rangés dans des sections par mois »), each its disc, name and file.
  */
 function FolderView({
   section,
@@ -140,17 +140,16 @@ function FolderView({
   onBack: () => void
   onOpen: (doc: DocumentDto) => void
 }) {
-  const { kind, docs } = section
-  const label = (doc: DocumentDto): { name: string; line?: string } => {
-    if (kind === 'bank_statement' || kind === 'payslip')
-      return { name: monthName(doc) }
-    if (kind === 'receipt')
-      return { name: doc.title || KIND_LOOK.receipt.one, line: filedOn(doc) }
-    return { name: doc.title || KIND_LOOK.other.one, line: monthName(doc) }
-  }
   const title = folderName(section, accounts)
+  const months: { month: string; docs: DocumentDto[] }[] = []
+  for (const doc of section.docs) {
+    const month = documentMonth(doc)
+    const last = months.at(-1)
+    if (last?.month === month) last.docs.push(doc)
+    else months.push({ month, docs: [doc] })
+  }
   return (
-    <section aria-label={title} className="space-y-2">
+    <section aria-label={title} className="space-y-4">
       <button
         type="button"
         onClick={onBack}
@@ -158,33 +157,43 @@ function FolderView({
         className={cn(ROW_BUTTON, 'flex items-center gap-2 px-1 py-1.5')}
       >
         <ChevronLeftIcon aria-hidden className="text-muted-foreground size-5" />
-        <DocumentDisc kind={kind} className="size-8" />
+        <DocumentDisc kind={section.kind} className="size-8" />
         <span className="min-w-0 flex-1 truncate text-left font-semibold">
           {title}
         </span>
       </button>
-      <div className={ROW_LIST}>
-        {docs.map((doc) => {
-          const { name, line } = label(doc)
-          return (
-            <button
-              key={doc.id}
-              type="button"
-              onClick={() => onOpen(doc)}
-              className={cn(ROW_BUTTON, 'flex items-center gap-3 px-3 py-2.5')}
-            >
-              <span className="min-w-0 flex-1 truncate font-medium">
-                {name}
-              </span>
-              {line && (
-                <span className="text-muted-foreground max-w-[45%] shrink-0 truncate text-sm tabular-nums">
-                  {line}
+      {months.map(({ month, docs }) => (
+        <div key={month} className="space-y-2">
+          <p className="text-muted-foreground px-1 text-xs font-semibold tracking-wide uppercase">
+            {MONTH_NAMES[Number(month.slice(5, 7)) - 1]}
+          </p>
+          <div className={ROW_LIST}>
+            {docs.map((doc) => (
+              <button
+                key={doc.id}
+                type="button"
+                onClick={() => onOpen(doc)}
+                className={cn(
+                  ROW_BUTTON,
+                  'flex items-center gap-3 px-3 py-2.5',
+                )}
+              >
+                <DocumentDisc kind={doc.kind} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">
+                    {doc.title || KIND_LOOK[doc.kind].one}
+                  </span>
+                  <span className="text-muted-foreground block truncate text-sm">
+                    {doc.kind === 'receipt'
+                      ? `${filedOn(doc)} · ${fileLine(doc)}`
+                      : fileLine(doc)}
+                  </span>
                 </span>
-              )}
-            </button>
-          )
-        })}
-      </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
     </section>
   )
 }
@@ -284,6 +293,47 @@ function VaultOpen({ status }: { status: VaultStatusDto }) {
   const folder = sections.find((section) => section.key === folderKey)
   const open = (doc: DocumentDto) => setTarget({ mode: 'edit', document: doc })
 
+  // The lock with its countdown and « Ajouter », beside the page's title
+  // (the owner, 2026-12-09); in place outside the shell.
+  const titleEnd = usePageTitleEndSlot()
+  const vaultBar = (
+    <div className="flex items-center">
+      <Button
+        ghost
+        size="sm"
+        onClick={() => lock.mutate()}
+        aria-label="Fermer le coffre"
+        className="text-muted-foreground pr-1"
+        iconStart={<LockOpenIcon />}
+      >
+        {status.openUntil && (
+          <VaultTimer openUntil={status.openUntil} onClosed={closed} />
+        )}
+      </Button>
+      <Button
+        outline
+        size="sm"
+        iconStart={<PlusIcon />}
+        onClick={() => input.current?.click()}
+      >
+        Ajouter
+      </Button>
+      <input
+        ref={input}
+        type="file"
+        accept=".pdf,application/pdf"
+        className="sr-only"
+        tabIndex={-1}
+        aria-label="Fichier PDF"
+        onChange={(event) => {
+          const file = event.target.files?.[0]
+          event.target.value = ''
+          if (file) setTarget({ mode: 'add', file })
+        }}
+      />
+    </div>
+  )
+
   return (
     <div className="space-y-4">
       {docs.length > 0 && (
@@ -294,41 +344,7 @@ function VaultOpen({ status }: { status: VaultStatusDto }) {
           onYearChange={setYear}
         />
       )}
-      <div className="flex items-center justify-between gap-2">
-        <Button
-          ghost
-          size="sm"
-          onClick={() => lock.mutate()}
-          aria-label="Fermer le coffre"
-          className="text-muted-foreground"
-          iconStart={<LockOpenIcon />}
-        >
-          {status.openUntil && (
-            <VaultTimer openUntil={status.openUntil} onClosed={closed} />
-          )}
-        </Button>
-        <Button
-          outline
-          size="sm"
-          iconStart={<PlusIcon />}
-          onClick={() => input.current?.click()}
-        >
-          Ajouter
-        </Button>
-        <input
-          ref={input}
-          type="file"
-          accept=".pdf,application/pdf"
-          className="sr-only"
-          tabIndex={-1}
-          aria-label="Fichier PDF"
-          onChange={(event) => {
-            const file = event.target.files?.[0]
-            event.target.value = ''
-            if (file) setTarget({ mode: 'add', file })
-          }}
-        />
-      </div>
+      {titleEnd ? createPortal(vaultBar, titleEnd) : vaultBar}
 
       <FaceIdNextTime />
 
