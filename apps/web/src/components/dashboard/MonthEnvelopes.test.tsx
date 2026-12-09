@@ -911,6 +911,7 @@ describe('ManualTransactionSheet (editing)', () => {
     expectedOn: null,
     prepaidItemId: null,
     prepaidTermMonths: null,
+    receiptId: null,
     recurringItem: null,
     envelopeId: null,
     envelopeAmountCents: null,
@@ -1044,7 +1045,9 @@ describe('ManualTransactionSheet (editing)', () => {
     const dialog = await screen.findByRole('dialog')
 
     // Abonnement › Payé d’avance (#314, #784): a tap chooses a term, back to the options, unsaved.
-    await user.click(within(dialog).getByRole('button', { name: /^Abonnement/ }))
+    await user.click(
+      within(dialog).getByRole('button', { name: /^Abonnement/ }),
+    )
     await user.click(within(dialog).getByRole('radio', { name: /^12 mois/ }))
     expect(currentStep(dialog)).toMatch(/^4\./)
     expect(

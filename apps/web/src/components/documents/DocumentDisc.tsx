@@ -1,5 +1,10 @@
 import { cn } from '@capi/ui'
-import { FileTextIcon, LandmarkIcon, WalletIcon } from 'lucide-react'
+import {
+  FileTextIcon,
+  LandmarkIcon,
+  PaperclipIcon,
+  WalletIcon,
+} from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { DocumentKind } from '#/api/types.gen'
 
@@ -25,6 +30,12 @@ export const KIND_LOOK: Record<
     tone: 'var(--chart-4)',
     one: 'Autre',
     many: 'Autres',
+  },
+  receipt: {
+    icon: PaperclipIcon,
+    tone: 'var(--chart-7)',
+    one: 'Justificatif',
+    many: 'Justificatifs',
   },
 }
 

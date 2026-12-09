@@ -1,6 +1,8 @@
 import { BadRequestException, Injectable } from '@nestjs/common'
 import { AccountsService } from '#/accounts/accounts.service'
 import { DatabaseService } from '#/database/database.service'
+import { documentsTable } from '#/documents/documents.schema'
+import { eq } from 'drizzle-orm'
 import { EnvelopesService } from '#/envelopes/envelopes.service'
 import type { ShareInputDto } from '#/owed/dto/owed.dto'
 import { OwedService } from '#/owed/owed.service'
@@ -58,7 +60,15 @@ export class TransactionEditService {
           new AccountsService(database),
         ),
       }
-      const applied = await this.apply(scoped, id, dto, now)
+      let applied = await this.apply(scoped, id, dto, now)
+      if (dto.detachReceipt) {
+        // #889: the receipt stays in the vault, unlinked.
+        await tx
+          .update(documentsTable)
+          .set({ transactionId: null })
+          .where(eq(documentsTable.transactionId, id))
+        applied = true
+      }
       if (!applied) throw new BadRequestException('Nothing to update')
       return transactions.findOne(id)
     })

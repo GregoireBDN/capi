@@ -197,6 +197,15 @@ export class SaveTransactionEditDto {
   @Type(() => EditEnvelopeDto)
   envelope?: EditEnvelopeDto | null
 
+  @ApiPropertyOptional({
+    type: Boolean,
+    description:
+      'Takes the receipt off this transaction (#889): it stays in the vault, unlinked. Applied last.',
+  })
+  @IsOptional()
+  @Equals(true)
+  detachReceipt?: true
+
   @ApiPropertyOptional({ type: EditRepaymentsDto })
   @IsOmittable()
   @IsObject()

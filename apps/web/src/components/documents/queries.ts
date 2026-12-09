@@ -69,9 +69,11 @@ export function documentErrorMessage(error: unknown): string {
   if (reason) return 'Ouvrez d’abord le coffre (Documents).'
   if (error instanceof ApiRequestError) {
     const message = error.apiMessage ?? ''
+    if (message.includes('Not a PDF or a photo'))
+      return 'Ce fichier n’est ni un PDF ni une photo.'
     if (message.includes('Not a PDF')) return 'Ce fichier n’est pas un PDF.'
     if (message.includes('Vault full')) return 'Le coffre est plein (1 Go).'
-    if (error.status === 413) return 'Ce PDF dépasse 10 Mo.'
+    if (error.status === 413) return 'Ce fichier dépasse 10 Mo.'
   }
   return 'Action impossible. Réessayez.'
 }

@@ -362,6 +362,15 @@ export class TransactionDto {
     format: 'uuid',
     nullable: true,
     description:
+      'Its receipt in the document vault (#889); opening it needs the vault open.',
+  })
+  receiptId!: string | null
+
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description:
       'Envelope that paid this expense or carried its money with this transfer (#430, ADR 0008).',
   })
   envelopeId!: string | null

@@ -79,14 +79,14 @@ export function PdfViewer({
         <SheetScroll
           className={cn('bg-muted/40 px-2 pb-6', zoomed && 'overflow-x-auto')}
         >
-          {url && <Pages url={url} zoomed={zoomed} />}
+          {url && <PdfPages url={url} zoomed={zoomed} />}
         </SheetScroll>
       </SheetContent>
     </Sheet>
   )
 }
 
-function Pages({ url, zoomed }: { url: string; zoomed: boolean }) {
+export function PdfPages({ url, zoomed }: { url: string; zoomed: boolean }) {
   const box = useRef<HTMLDivElement>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')
 
