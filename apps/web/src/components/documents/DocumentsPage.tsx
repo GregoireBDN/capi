@@ -111,7 +111,7 @@ function FolderList({
       {sections.map((section) => {
         const isOpen = section.key === openKey
         return (
-          <div key={section.key} className="space-y-3">
+          <div key={section.key}>
             <div className={ROW_LIST}>
               <button
                 type="button"
@@ -137,12 +137,8 @@ function FolderList({
                   )}
                 />
               </button>
+              {isOpen && <FolderMonths section={section} onOpen={onOpen} />}
             </div>
-            {isOpen && (
-              <div className="pl-4">
-                <FolderMonths section={section} onOpen={onOpen} />
-              </div>
-            )}
           </div>
         )
       })}
@@ -153,7 +149,8 @@ function FolderList({
 /**
  * An open folder's documents under each month's name, newest first (the
  * owner, 2026-12-09: « les documents rangés dans des sections par mois »),
- * each its disc, name and file.
+ * each its disc, name and file, inside the folder's own card (« une liste à
+ * l'intérieur du panel »).
  */
 function FolderMonths({
   section,
@@ -170,13 +167,13 @@ function FolderMonths({
     else months.push({ month, docs: [doc] })
   }
   return (
-    <div className="space-y-4">
+    <div className="space-y-2 pb-1">
       {months.map(({ month, docs }) => (
-        <div key={month} className="space-y-2">
-          <p className="text-muted-foreground px-1 text-xs font-semibold tracking-wide uppercase">
+        <div key={month} className="space-y-0.5">
+          <p className="text-muted-foreground px-3 pt-2 pb-1 text-xs font-semibold tracking-wide uppercase">
             {MONTH_NAMES[Number(month.slice(5, 7)) - 1]}
           </p>
-          <div className={ROW_LIST}>
+          <div className="space-y-0.5">
             {docs.map((doc) => (
               <button
                 key={doc.id}
