@@ -19,6 +19,9 @@ import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
 import { USER_TEXT_COLUMNS } from '#/database/schema/encrypted'
 import { acceptedTerms, usersTable } from '#/user/user.schema'
+import { walletKeyHash } from '#/crypto/wallet-keys/wallet-keys.repository'
+import { payslipEmployerHash } from '#/payslips/payslips.service'
+import { bankRows } from '#/transactions/testing/bank-rows'
 
 /**
  * Labels, notes and names under each user's own key (ADR 0011 B2, #746),
@@ -202,8 +205,11 @@ describe.skipIf(!process.env.DATABASE_URL)('User text key (HTTP)', () => {
   async function rawValues(tx: Db): Promise<string[]> {
     const values: string[] = []
     for (const entry of USER_TEXT_COLUMNS) {
+      const column = entry.jsonb
+        ? sql`${sql.identifier(entry.column)} #>> '{}'`
+        : sql.identifier(entry.column)
       const rows = await tx.execute<{ value: string | null }>(sql`
-        select ${sql.identifier(entry.column)} as value
+        select ${column} as value
           from ${sql.identifier(entry.table)}
          where user_id = app_user_id()`)
       for (const row of rows) if (row.value !== null) values.push(row.value)
@@ -264,6 +270,151 @@ describe.skipIf(!process.env.DATABASE_URL)('User text key (HTTP)', () => {
         cookie: cookieOf(cookies),
       })
       expect(envelopes.body).toContain(ENVELOPE)
+    })
+  })
+
+  /**
+   * The other copies of labels and names (#839): a subscription, a rule, a
+   * closed month's report, an import's preview, an absorbed manual entry, a
+   * wallet key's label and a payslip's employer.
+   */
+  async function seedCopies({ tx, accountId }: Owner) {
+    const [category] = await tx
+      .insert(schema.categoriesTable)
+      .values({ name: 'Courses test', slug: 'courses-test', kind: 'expense' })
+      .returning({ id: schema.categoriesTable.id })
+    await tx.insert(schema.recurringItemsTable).values({
+      accountId,
+      merchantKey: 'BOULANGERIEZ',
+      direction: 'debit',
+      name: MERCHANT,
+      status: 'confirmed',
+      isFixedCost: true,
+      cadence: 'monthly',
+      amountType: 'fixed',
+      typicalAmountCents: 420,
+      confidence: 1,
+      lastSeenDate: '2026-11-03',
+    })
+    await tx.insert(schema.categorizationRulesTable).values({
+      position: 1,
+      labelPattern: 'BOULANGERIEZ',
+      categoryId: category.id,
+      merchant: MERCHANT,
+    })
+    await tx.insert(schema.monthClosesTable).values({
+      month: '2026-10',
+      closedAt: new Date('2026-11-02T08:00:00Z'),
+      report: { oneOffs: [{ label: LABEL }] } as never,
+      reportVersion: 1,
+    })
+    await tx.insert(schema.importsTable).values({
+      accountId,
+      source: 'cic_csv',
+      fileName: 'releve.csv',
+      fileHash: 'f'.repeat(64),
+      preview: { rows: [{ rawLabel: LABEL }] } as never,
+    })
+    await tx.insert(schema.transactionsTable).values(
+      await bankRows(tx, {
+        accountId,
+        bookingDate: '2026-11-04',
+        amountCents: -350,
+        rawLabel: 'CB AUTRE MAGASIN',
+        kind: 'expense',
+        dedupeHash: 'absorbed-spec',
+        absorbedManual: {
+          bookingDate: '2026-11-04',
+          rawLabel: LABEL,
+          note: null,
+        },
+      }),
+    )
+    const [wallet] = await tx
+      .insert(schema.accountsTable)
+      .values({ name: 'Wallet test', type: 'crypto', cryptoSource: 'wallet' })
+      .returning({ id: schema.accountsTable.id })
+    const address = '0x000000000000000000000000000000000000dEaD'
+    await tx.insert(schema.cryptoWalletKeysTable).values({
+      accountId: wallet.id,
+      family: 'evm',
+      publicKey: address,
+      publicKeyHash: walletKeyHash(address),
+      chains: ['ethereum'],
+      label: ENVELOPE,
+    })
+    await tx.insert(schema.payslipsTable).values({
+      payMonth: '2026-11',
+      employer: CONTACT,
+      employerHash: payslipEmployerHash(CONTACT),
+      grossCents: 300_000,
+      netBeforeTaxCents: 235_000,
+      incomeTaxCents: 15_000,
+      netPaidCents: 220_000,
+      netTaxableCents: 245_000,
+      paidOn: '2026-11-28',
+    })
+    return { walletId: wallet.id }
+  }
+
+  async function dumpCopies(tx: Db): Promise<string> {
+    const rows = await tx.execute<{ row: string }>(sql`
+      select row_to_json(r)::text as row from recurring_items r
+      union all select row_to_json(c)::text from categorization_rules c
+      union all select row_to_json(m)::text from month_closes m
+      union all select row_to_json(i)::text from imports i
+      union all select row_to_json(t)::text from transactions t
+      union all select row_to_json(k)::text from crypto_wallet_keys k
+      union all select row_to_json(p)::text from payslips p`)
+    return rows.map((r) => r.row).join('\n')
+  }
+
+  it('moves the other copies of labels and names too; the screens read the same text (#839)', async () => {
+    await asOwner(async (owner) => {
+      const { walletId } = await seedCopies(owner)
+      expect(await dumpCopies(owner.tx)).toContain('BOULANGERIEZ')
+
+      const cookies = await login()
+      const cookie = cookieOf(cookies)
+      await call('GET', '/api/transactions', { cookie })
+      expect(await movedAt(owner.tx, owner.id)).not.toBeNull()
+      for (const value of await rawValues(owner.tx)) {
+        expect(value).toMatch(/^ut:v1:/)
+      }
+      const after = await dumpCopies(owner.tx)
+      for (const secret of SECRETS) expect(after).not.toContain(secret)
+
+      const recurring = await call('GET', '/api/recurring', { cookie })
+      expect(recurring.statusCode, recurring.body).toBe(200)
+      expect(recurring.body).toContain(MERCHANT)
+      const rules = await call('GET', '/api/categorization-rules', { cookie })
+      expect(rules.statusCode, rules.body).toBe(200)
+      expect(rules.body).toContain('BOULANGERIEZ')
+      const keys = await call('GET', `/api/accounts/${walletId}/wallet-keys`, {
+        cookie,
+      })
+      expect(keys.statusCode, keys.body).toBe(200)
+      expect(keys.body).toContain(ENVELOPE)
+      const payslips = await call('GET', '/api/payslips', { cookie })
+      expect(payslips.statusCode, payslips.body).toBe(200)
+      expect(payslips.body).toContain(CONTACT)
+
+      // A second payslip of the same employer and month is still refused:
+      // its keyed hash moved with it.
+      const again = await call('POST', '/api/payslips', {
+        cookie,
+        payload: {
+          payMonth: '2026-11',
+          employer: CONTACT,
+          grossCents: 300_000,
+          netBeforeTaxCents: 235_000,
+          incomeTaxCents: 15_000,
+          netPaidCents: 220_000,
+          netTaxableCents: 245_000,
+          paidOn: '2026-11-28',
+        },
+      })
+      expect(again.statusCode, again.body).toBe(409)
     })
   })
 

@@ -14,7 +14,7 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core'
 import { coreColumns } from '#/database/schema/core.schema'
-import { encryptedText } from '#/database/schema/encrypted'
+import { userText } from '#/database/schema/encrypted'
 import { ownerColumn } from '#/database/schema/owner'
 import { transactionsTable } from '#/transactions/transactions.schema'
 import { PAYSLIP_LINE_GROUPS, PAYSLIP_LINE_LABEL_MAX } from './payslip-lines'
@@ -37,11 +37,21 @@ export const payslipsTable = pgTable(
     userId: ownerColumn(),
     /** The month the pay is for, `YYYY-MM`. */
     payMonth: varchar('pay_month', { length: 7 }).notNull(),
-    /** As written by the owner, trimmed. Encrypted: never compared in SQL. */
-    employer: encryptedText('payslips', 'employer', {
+    /**
+     * As written by the owner, trimmed. Encrypted with the server's key
+     * (#569), then under the user's own key once they moved (#839): never
+     * compared in SQL.
+     */
+    employer: userText('payslips', 'employer', {
+      serverKey: true,
       blindIndex: 'employer_hash',
+      userIndex: 'employer_hash',
+      indexExact: true,
     }).notNull(),
-    /** Blind index of `employer` (`payslipEmployerHash`). */
+    /**
+     * Keyed hash of `employer` (`payslipEmployerHash`): the server's blind
+     * index, then under the user's key once they moved (#839).
+     */
     employerHash: char('employer_hash', { length: 64 }).notNull(),
     /** « Salaire brut ». */
     grossCents: bigint('gross_cents', { mode: 'number' }).notNull(),

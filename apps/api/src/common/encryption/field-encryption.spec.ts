@@ -40,7 +40,13 @@ describe('field encryption (#569)', () => {
 
   it('refuses a tampered value', () => {
     const stored = encryptField('a.b', 'secret', ring)
-    const tampered = stored.slice(0, -2) + (stored.endsWith('A') ? 'BB' : 'AA')
+    // A character well inside the body: the last one of base64 may carry
+    // unused bits, so changing it can leave the bytes as they were.
+    const at = stored.length - 8
+    const tampered =
+      stored.slice(0, at) +
+      (stored[at] === 'A' ? 'B' : 'A') +
+      stored.slice(at + 1)
     expect(() => decryptField('a.b', tampered, ring)).toThrow(/decrypt|damaged/)
   })
 
