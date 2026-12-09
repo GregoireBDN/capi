@@ -8,9 +8,10 @@
  * update them, download the same files again; the line metrics `cap-trim`
  * relies on (#563) come from them.
  */
-/* « Mode discret » (#888): the shapes that stand for a hidden amount, in the
- * Private Use Area only (`HIDDEN_AMOUNT`, `lib/discreet.ts`), so they take the
- * text's colour and size anywhere an amount is written. Its descriptors are
+/* « Mode discret » (#888): the small bar of liquid glass that stands for a
+ * hidden amount, in the Private Use Area only (`HIDDEN_AMOUNT`,
+ * `lib/discreet.ts`): a colour glyph (COLR layers) whose body takes the text's
+ * colour and size anywhere an amount is written. Its descriptors are
  * those of the regular faces, or the browser never joins it to them. Built by
  * `scripts/hidden-amount-font.py`. */
 @font-face {
@@ -21,6 +22,12 @@
   font-display: block;
   src: url('./fonts/capi-hidden-amount.woff2') format('woff2');
   unicode-range: U+E000-E00F;
+}
+/* Its glass in the dark theme: the translucent layers' colours, printed by
+ * the script. */
+@font-palette-values --capi-hidden-amount-dark {
+  font-family: 'Instrument Sans';
+  override-colors: 0 rgb(0 0 0 / 0.3), 1 rgb(255 255 255 / 0.55), 2 rgb(255 255 255 / 0.25);
 }
 @font-face {
   font-family: 'Instrument Sans';
@@ -922,4 +929,10 @@
   [data-slot='sheet-overlay']:has(+ [data-slot='sidebar'][data-mobile='true']) {
     animation: none !important;
   }
+}
+
+/* « Mode discret » (#888): the hidden amounts' glass in the dark theme
+ * (`@font-palette-values --capi-hidden-amount-dark`, above). */
+html.dark {
+  font-palette: --capi-hidden-amount-dark;
 }
