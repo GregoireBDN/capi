@@ -1,6 +1,8 @@
 import { Button, cn, EmptyState, Spinner } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
   FileUpIcon,
   FolderOpenIcon,
   LockOpenIcon,
@@ -75,25 +77,70 @@ const monthName = (doc: DocumentDto) => {
   return name.charAt(0).toUpperCase() + name.slice(1)
 }
 
+/** A folder's name: its account for statements, else the kind's. */
+const folderName = (section: DocumentSection, accounts: AccountDto[]) =>
+  section.kind === 'bank_statement'
+    ? (accounts.find((a) => a.id === section.accountId)?.name ??
+      KIND_LOOK.bank_statement.many)
+    : KIND_LOOK[section.kind].many
+
 /**
- * A part of the year: an account's statements and the payslips by month,
- * a receipt by its name and the day it was filed (#889), the rest by name.
+ * The year's folders, one row each (the owner, 2026-12-09: « juste compte
+ * courant, et après on voit les différents mois »): an account's
+ * statements, the payslips, the receipts, the rest.
  */
-function YearSection({
+function FolderList({
+  sections,
+  accounts,
+  onOpen,
+}: {
+  sections: DocumentSection[]
+  accounts: AccountDto[]
+  onOpen: (section: DocumentSection) => void
+}) {
+  return (
+    <div className={ROW_LIST}>
+      {sections.map((section) => (
+        <button
+          key={section.key}
+          type="button"
+          onClick={() => onOpen(section)}
+          className={cn(ROW_BUTTON, 'flex items-center gap-3 px-3 py-2.5')}
+        >
+          <DocumentDisc kind={section.kind} className="size-9" />
+          <span className="min-w-0 flex-1 truncate font-medium">
+            {folderName(section, accounts)}
+          </span>
+          <span className="text-muted-foreground text-sm tabular-nums">
+            {section.docs.length}
+          </span>
+          <ChevronRightIcon
+            aria-hidden
+            className="text-muted-foreground size-4 shrink-0"
+          />
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * One folder opened: its name with a way back, then its documents. A
+ * statement or a payslip says its month, a receipt its name and the day it
+ * was filed (#889), the rest its name and month.
+ */
+function FolderView({
   section,
   accounts,
+  onBack,
   onOpen,
 }: {
   section: DocumentSection
   accounts: AccountDto[]
+  onBack: () => void
   onOpen: (doc: DocumentDto) => void
 }) {
   const { kind, docs } = section
-  const title =
-    kind === 'bank_statement'
-      ? (accounts.find((a) => a.id === section.accountId)?.name ??
-        KIND_LOOK.bank_statement.many)
-      : KIND_LOOK[kind].many
   const label = (doc: DocumentDto): { name: string; line?: string } => {
     if (kind === 'bank_statement' || kind === 'payslip')
       return { name: monthName(doc) }
@@ -101,15 +148,21 @@ function YearSection({
       return { name: doc.title || KIND_LOOK.receipt.one, line: filedOn(doc) }
     return { name: doc.title || KIND_LOOK.other.one, line: monthName(doc) }
   }
+  const title = folderName(section, accounts)
   return (
     <section aria-label={title} className="space-y-2">
-      <div className="flex items-center gap-2 px-1">
-        <DocumentDisc kind={kind} className="size-7" />
-        <p className="min-w-0 flex-1 truncate font-semibold">{title}</p>
-        <span className="text-muted-foreground text-sm tabular-nums">
-          {docs.length}
+      <button
+        type="button"
+        onClick={onBack}
+        aria-label={`Retour aux dossiers, ${title}`}
+        className={cn(ROW_BUTTON, 'flex items-center gap-2 px-1 py-1.5')}
+      >
+        <ChevronLeftIcon aria-hidden className="text-muted-foreground size-5" />
+        <DocumentDisc kind={kind} className="size-8" />
+        <span className="min-w-0 flex-1 truncate text-left font-semibold">
+          {title}
         </span>
-      </div>
+      </button>
       <div className={ROW_LIST}>
         {docs.map((doc) => {
           const { name, line } = label(doc)
@@ -188,13 +241,15 @@ function FaceIdNextTime() {
 /**
  * The vault open: the year in the month bar (‹ 2026 ›, the owner's
  * « année par année, avec la barre », 2026-12-09), its documents by kind
- * below, the space used.
+ * below as folders (an account, the payslips, the receipts), a folder
+ * opening on its months; the space used.
  */
 function VaultOpen({ status }: { status: VaultStatusDto }) {
   const queryClient = useQueryClient()
   const documents = useQuery(documentsQuery)
   const accounts = useQuery(accountsQuery)
   const [year, setYear] = useState<number | null>(null)
+  const [folderKey, setFolderKey] = useState<string | null>(null)
   const [target, setTarget] = useState<DocumentSheetTarget | null>(null)
   const input = useRef<HTMLInputElement>(null)
 
@@ -225,6 +280,8 @@ function VaultOpen({ status }: { status: VaultStatusDto }) {
   // The latest year with documents until one is chosen.
   const shown = year ?? years.at(0) ?? currentYear
   const sections = yearSections(docs, shown, accounts.data ?? [])
+  // The folder opened, kept from one year to the next while it has documents.
+  const folder = sections.find((section) => section.key === folderKey)
   const open = (doc: DocumentDto) => setTarget({ mode: 'edit', document: doc })
 
   return (
@@ -307,17 +364,19 @@ function VaultOpen({ status }: { status: VaultStatusDto }) {
               tone="var(--chart-1)"
               title={`Rien en ${shown}`}
             />
+          ) : folder ? (
+            <FolderView
+              section={folder}
+              accounts={accounts.data ?? []}
+              onBack={() => setFolderKey(null)}
+              onOpen={open}
+            />
           ) : (
-            <div className="space-y-5">
-              {sections.map((section) => (
-                <YearSection
-                  key={section.key}
-                  section={section}
-                  accounts={accounts.data ?? []}
-                  onOpen={open}
-                />
-              ))}
-            </div>
+            <FolderList
+              sections={sections}
+              accounts={accounts.data ?? []}
+              onOpen={(section) => setFolderKey(section.key)}
+            />
           )}
 
           <p className="text-muted-foreground text-center text-xs">
