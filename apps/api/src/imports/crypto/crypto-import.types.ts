@@ -94,6 +94,18 @@ export interface CryptoImportPreviewData {
   unmappedTickers: string[]
   unknownOperations: UnknownOperation[]
   holdings: ProjectedHolding[]
+  /**
+   * A Binance purchase history (#904): the costs it gives to movements
+   * already stored, written by the commit instead of new movements. Kept
+   * once committed (`rows` emptied) so undoing the import takes them back.
+   */
+  costs?: PurchaseCost[]
+}
+
+/** EUR cost a purchase history gives to a stored movement (#904). */
+export interface PurchaseCost {
+  movementId: string
+  eurCents: number
 }
 
 export const CRYPTO_PREVIEW_VERSION = 1

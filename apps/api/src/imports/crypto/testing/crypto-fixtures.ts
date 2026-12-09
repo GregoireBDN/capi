@@ -378,3 +378,115 @@ export const LEDGER_LIVE_LINES: LedgerLiveLine[] = [
     'Ethereum 1',
   ],
 ]
+
+/**
+ * Binance card purchases (#904): the Transactions export gives the coins,
+ * never the euros; the « Achats avec carte » and « Achats récurrents »
+ * histories give the euros. Made-up quantities, amounts and ids.
+ */
+export const BINANCE_CARD_LEDGER: BinanceLine[] = [
+  [
+    '2025-04-01 10:02:00',
+    'Spot',
+    'Buy Crypto With Fiat',
+    'BTC',
+    '0.00300000',
+    'Ref',
+  ],
+  [
+    '2025-04-02 08:00:30',
+    'Spot',
+    'Buy Crypto With Fiat',
+    'ETH',
+    '0.05000000',
+    'Ref',
+  ],
+  [
+    '2025-04-05 12:00:00',
+    'Spot',
+    'Buy Crypto With Fiat',
+    'USDT',
+    '20.5',
+    'Ref',
+  ],
+  [
+    '2025-04-09 08:00:20',
+    'Spot',
+    'Buy Crypto With Fiat',
+    'ETH',
+    '0.04000000',
+    'Ref',
+  ],
+]
+
+export const BINANCE_CARD_HEADER =
+  'Durée,Méthode,Montant à dépenser,Montant à recevoir,Frais,Prix,Statut,ID de transaction'
+
+/** time, method, spent, received, status */
+export type CardLine = [string, string, string, string, string]
+
+export function binanceCardCsv(lines: CardLine[]): string {
+  const body = lines.map(([time, method, spent, received, status], i) =>
+    [
+      time,
+      method,
+      spent,
+      received,
+      '1.00 EUR',
+      '1 X/EUR',
+      status,
+      `N0${i}`,
+    ].join(','),
+  )
+  return `${BOM}${[BINANCE_CARD_HEADER, ...body].join('\n')}\n`
+}
+
+export const BINANCE_CARD_PURCHASES: CardLine[] = [
+  [
+    '2025-05-01 09:00:00',
+    'Apple Pay',
+    '50.00 EUR',
+    '0.00100000 BTC',
+    'Successful',
+  ],
+  [
+    '2025-04-05 11:58:00',
+    'Third Party',
+    '25.00 USD',
+    '20.5 USDT',
+    'Successful',
+  ],
+  [
+    '2025-04-01 09:55:00',
+    'Apple Pay',
+    '200.00 EUR',
+    '0.00300000 BTC',
+    'Successful',
+  ],
+  ['2025-04-01 09:50:00', 'Card', '200.00 EUR', '0 BTC', 'Failed'],
+]
+
+export const BINANCE_RECURRING_HEADER =
+  'Date,Monnaie fiat,Cryptomonnaie,Montant par unité de temps,Montant payé,Montant total de l’achat,Fréquence,Statut,ID de commande'
+
+/** time, crypto, per execution, paid, total, status */
+export type RecurringLine = [string, string, string, string, string, string]
+
+export function binanceRecurringCsv(lines: RecurringLine[]): string {
+  const body = lines.map(([time, coin, per, paid, total, status], i) =>
+    [time, 'EUR', coin, per, paid, total, '1', status, `c${i}`].join(','),
+  )
+  return `${BOM}${[BINANCE_RECURRING_HEADER, ...body].join('\n')}\n`
+}
+
+export const BINANCE_RECURRING_PLANS: RecurringLine[] = [
+  [
+    '2025-04-02 07:59:00',
+    'ETH',
+    '50 EUR',
+    '100 EUR',
+    '0.09000000 ETH',
+    'CANCELLED',
+  ],
+  ['2025-04-02 07:58:00', 'ETH', '50 EUR', '0 EUR', '0.00000000 ETH', 'FAILED'],
+]
