@@ -1,3 +1,4 @@
+import { maskAmount } from '@capi/ui/lib/discreet'
 import { useRegisterPageAction } from '#/components/app-shell/page-actions'
 import { Button, Card, CategoryIcon, cn, Skeleton, EmptyState } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
@@ -243,7 +244,7 @@ function EnvelopeRow({
               )}
             >
               {over
-                ? `−${formatWholeEuros(-item.remainingCents)}`
+                ? maskAmount(`−${formatWholeEuros(-item.remainingCents)}`)
                 : formatWholeEuros(item.remainingCents)}
             </span>
           </span>

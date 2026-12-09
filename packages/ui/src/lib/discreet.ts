@@ -6,8 +6,8 @@ import { useSyncExternalStore } from 'react'
  *
  * Remembered on this device only (`localStorage`), never sent to the server;
  * off by default. Every money formatter (`apps/web/src/lib/money.ts`, the
- * charts' `chart/format.ts`, a few local ones) asks `isDiscreet()` and prints
- * `HIDDEN_AMOUNT` instead, always the same width so its length tells nothing.
+ * charts' `chart/format.ts`, a few local ones) prints `HIDDEN_AMOUNT` instead,
+ * always the same length so it tells nothing.
  *
  * Before hydration the inline script `DISCREET_INIT_SCRIPT` (web) marks
  * `<html data-discreet>`, and the shell stays invisible until the app has
@@ -19,8 +19,14 @@ import { useSyncExternalStore } from 'react'
 /** The `localStorage` key, also read by the web's inline script. */
 export const DISCREET_STORAGE_KEY = 'capi.discreet'
 
-/** What an amount reads while the mode is on. */
-export const HIDDEN_AMOUNT = '••• €'
+/**
+ * What an amount reads while the mode is on: one rounded bar, always the same
+ * length, in the amount's own colour and size, without « € » (« A · Barre »,
+ * 2026-12-09). U+E000 is drawn by the font of
+ * `globals.css` (`fonts/capi-hidden-amount.woff2`,
+ * `scripts/hidden-amount-font.py`); a screen reader says nothing for it.
+ */
+export const HIDDEN_AMOUNT = '\uE000'
 
 let discreet = false
 const listeners = new Set<() => void>()

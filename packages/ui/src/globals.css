@@ -8,6 +8,20 @@
  * update them, download the same files again; the line metrics `cap-trim`
  * relies on (#563) come from them.
  */
+/* « Mode discret » (#888): the shapes that stand for a hidden amount, in the
+ * Private Use Area only (`HIDDEN_AMOUNT`, `lib/discreet.ts`), so they take the
+ * text's colour and size anywhere an amount is written. Its descriptors are
+ * those of the regular faces, or the browser never joins it to them. Built by
+ * `scripts/hidden-amount-font.py`. */
+@font-face {
+  font-family: 'Instrument Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-stretch: 100%;
+  font-display: block;
+  src: url('./fonts/capi-hidden-amount.woff2') format('woff2');
+  unicode-range: U+E000-E00F;
+}
 @font-face {
   font-family: 'Instrument Sans';
   font-style: normal;
