@@ -84,3 +84,37 @@ export function paceCents(
 ): number {
   return Math.round((targetCents * day) / daysInMonth)
 }
+
+/** Within this many cents of the pace, the month is « dans le rythme ». */
+export const ON_PACE_CENTS = 1_000
+
+/**
+ * The month's spending against an even pace, read up to `day` (its last
+ * known day: like for like with a partial month), as the dashboard reads
+ * it (web `components/dashboard/glance.ts`): `ahead` when spending runs at
+ * least `ON_PACE_CENTS` faster, without being over the target yet.
+ */
+export function budgetPace({
+  targetCents,
+  spentCents,
+  day,
+  daysInMonth,
+}: {
+  targetCents: number
+  spentCents: number
+  day: number
+  daysInMonth: number
+}): { paceCents: number; state: 'under' | 'on' | 'ahead' | 'over' } {
+  const known = Math.max(0, Math.min(day, daysInMonth))
+  const pace = daysInMonth > 0 ? paceCents(targetCents, known, daysInMonth) : 0
+  const ahead = spentCents - pace
+  const state =
+    spentCents > targetCents
+      ? 'over'
+      : Math.abs(ahead) < ON_PACE_CENTS
+        ? 'on'
+        : ahead < 0
+          ? 'under'
+          : 'ahead'
+  return { paceCents: pace, state }
+}

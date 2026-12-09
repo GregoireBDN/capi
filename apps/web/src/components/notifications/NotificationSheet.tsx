@@ -26,6 +26,7 @@ import {
   minuteOf,
   timeValue,
 } from './kinds'
+import { KindOptions } from './KindOptions'
 import { NotificationPreview } from './NotificationPreview'
 
 type Channel = NotificationKindSettingDto['channel']
@@ -34,7 +35,9 @@ type Channel = NotificationKindSettingDto['channel']
  * One notification's sheet (#722): on or off, where it goes (Téléphone,
  * Email, Les deux), a reminder's time and days (« Noter ma journée »: only
  * if nothing was noted today, #723; a monthly one's day, « Relevé à
- * importer »'s delay, « Opérations à revoir »'s threshold, #724), and what
+ * importer »'s delay, « Opérations à revoir »'s threshold, #724; a budget,
+ * balance or subscription notice's threshold, delay, categories or
+ * accounts, #725), and what
  * it looks like on
  * the locked screen. Security: on, never on the phone alone. From the bottom
  * on a phone; every change is saved at once.
@@ -94,33 +97,29 @@ function Detail({
 
   return (
     <>
-      <SheetBar
-        title={
-          <span className="flex items-center gap-2.5">
-            <SettingsIcon icon={copy.icon} tone={family.tone} />
-            <span className="line-clamp-2 min-w-0">{copy.title}</span>
-          </span>
-        }
-        action={
-          setting.locked ? (
-            <span className="grid size-[40px] shrink-0 place-items-center">
-              <LockIcon
-                aria-label="Toujours activée"
-                className="text-muted-foreground size-5"
-              />
-            </span>
-          ) : (
-            <span className="grid min-w-[40px] shrink-0 place-items-center">
-              <Switch
-                aria-label="Activée"
-                checked={setting.enabled}
-                onCheckedChange={(enabled) => onChange({ enabled })}
-              />
-            </span>
-          )
-        }
-      />
+      {/* The name beside the ✕ (#891), the icon and the switch on their own
+          row under it. */}
+      <SheetBar title={copy.title} />
       <div className="flex flex-col gap-5 px-4 pt-2 pb-5">
+        <label className="glass-card rounded-card flex min-h-11 items-center gap-3 py-2 pr-3 pl-2">
+          <SettingsIcon icon={copy.icon} tone={family.tone} />
+          <span className="min-w-0 flex-1 text-sm">
+            {setting.locked ? 'Toujours activée' : 'Activée'}
+          </span>
+          {setting.locked ? (
+            <LockIcon
+              aria-label="Toujours activée"
+              className="text-muted-foreground size-5"
+            />
+          ) : (
+            <Switch
+              aria-label="Activée"
+              checked={setting.enabled}
+              onCheckedChange={(enabled) => onChange({ enabled })}
+            />
+          )}
+        </label>
+
         <div>
           <Label>Où</Label>
           <SegmentedControl<Channel>
@@ -222,6 +221,8 @@ function Detail({
             </SegmentedControl>
           </div>
         )}
+
+        <KindOptions setting={setting} onChange={onChange} />
 
         <div>
           <Label>Aperçu</Label>

@@ -1,6 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsIn,
   IsInt,
@@ -21,6 +23,10 @@ import {
 } from '#/database/schema/domain-enums'
 import { IsPushServiceEndpoint } from './push-services'
 import {
+  ENVELOPE_DUE_DAYS_CHOICES,
+  EXPECTED_LATE_DAYS_CHOICES,
+  THRESHOLD_CENTS_LIMIT,
+  THRESHOLD_PERCENT_CHOICES,
   LAST_DAY_OF_MONTH,
   MIN_COUNT_CHOICES,
   NOTIFICATION_FAMILIES,
@@ -204,6 +210,47 @@ export class NotificationKindSettingDto {
       '« Opérations à revoir » (#724): from how many (1, 10); null = no such option.',
   })
   minCount!: number | null
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description:
+      '« Budget presque atteint » (#725): from what percent of the target (70, 80, 90); null = no such option.',
+  })
+  thresholdPercent!: number | null
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description:
+      '« Fin de mois sous le seuil » (#725): the threshold, signed cents; null = no such option.',
+  })
+  thresholdCents!: number | null
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description:
+      '« Échéance d’enveloppe »: days before (7, 15, 30); « Prévu » pas arrivé: days of imported data after its day (3, 5, 10) (#725); null = no such option.',
+  })
+  delayDays!: number | null
+
+  @ApiProperty({
+    // `null` listed in the enum so the generated client types it as nullable.
+    enum: ['categories', 'accounts', null],
+    nullable: true,
+    description:
+      'What it may be narrowed to (#725); null = nothing. With `scopeIds`.',
+  })
+  scope!: 'categories' | 'accounts' | null
+
+  @ApiProperty({
+    type: String,
+    isArray: true,
+    description:
+      'The categories or accounts chosen (#725); empty = all (or no `scope`).',
+  })
+  scopeIds!: string[]
 }
 
 /** Quiet hours and the daily digest (#721, #722). */
@@ -318,6 +365,54 @@ export class UpdateNotificationKindDto {
   @IsOptional()
   @IsIn(MIN_COUNT_CHOICES)
   minCount?: number
+
+  @ApiProperty({
+    type: Number,
+    required: false,
+    enum: THRESHOLD_PERCENT_CHOICES,
+    description: '« Budget presque atteint » only (#725): from what percent.',
+  })
+  @IsOptional()
+  @IsIn(THRESHOLD_PERCENT_CHOICES)
+  thresholdPercent?: number
+
+  @ApiProperty({
+    type: Number,
+    required: false,
+    description:
+      '« Fin de mois sous le seuil » only (#725): the threshold, signed cents.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(-THRESHOLD_CENTS_LIMIT)
+  @Max(THRESHOLD_CENTS_LIMIT)
+  thresholdCents?: number
+
+  @ApiProperty({
+    type: Number,
+    required: false,
+    enum: [
+      ...new Set([...ENVELOPE_DUE_DAYS_CHOICES, ...EXPECTED_LATE_DAYS_CHOICES]),
+    ],
+    description:
+      '« Échéance d’enveloppe » (7, 15, 30) and « Prévu » pas arrivé (3, 5, 10) only (#725): a delay in days.',
+  })
+  @IsOptional()
+  @IsIn([...ENVELOPE_DUE_DAYS_CHOICES, ...EXPECTED_LATE_DAYS_CHOICES])
+  delayDays?: number
+
+  @ApiProperty({
+    type: String,
+    isArray: true,
+    required: false,
+    description:
+      'Kinds with a `scope` only (#725): the categories or accounts it watches, all of them when empty. Replaces the list.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(200)
+  @IsUUID('all', { each: true })
+  scopeIds?: string[]
 }
 
 /** « Ne plus recevoir » from an email (#580): the link's three parts. */

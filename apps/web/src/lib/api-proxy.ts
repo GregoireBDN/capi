@@ -188,6 +188,28 @@ function downstreamResponse(upstream: Response): Response {
   })
 }
 
+/** `Sec-Fetch-Site` values of a request made by the app's own pages. */
+const SAME_ORIGIN_FETCH_SITES = new Set(['same-origin', 'none'])
+
+/**
+ * Whether a refresh may take the deduplicated shortcut (`refreshSession`),
+ * which calls the API server-side without the browser's `Origin` and
+ * `Sec-Fetch-Site`, so the API's same-origin check (#179,
+ * `apps/api/src/common/http/same-origin.ts`) can't see where it came from
+ * (#828). Only a request the API would let through whatever the app's origins
+ * are takes it: `Sec-Fetch-Site` `same-origin` or `none` (the app's own
+ * pages), or neither header (no page behind it: scripts, curl). Anything else
+ * (`same-site`, `cross-site`, or an `Origin` without `Sec-Fetch-Site`) is
+ * proxied like any other write, headers included, and the API decides: it
+ * knows `APP_URL` and the admin host, the web server doesn't.
+ */
+export function isPlainSameOriginRefresh(request: Request): boolean {
+  const fetchSite = request.headers.get('sec-fetch-site')
+  if (fetchSite !== null)
+    return SAME_ORIGIN_FETCH_SITES.has(fetchSite.toLowerCase())
+  return request.headers.get('origin') === null
+}
+
 /** `POST /api/auth/refresh`, deduplicated with the SSR guard's refreshes. */
 async function proxyRefresh(
   request: Request,
@@ -227,7 +249,11 @@ export async function proxyToApi(
     trust,
   )
 
-  if (request.method === 'POST' && url.pathname === REFRESH_PATH) {
+  if (
+    request.method === 'POST' &&
+    url.pathname === REFRESH_PATH &&
+    isPlainSameOriginRefresh(request)
+  ) {
     const response = await proxyRefresh(request, {
       ...target,
       clientIp,

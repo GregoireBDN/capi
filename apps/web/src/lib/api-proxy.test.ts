@@ -211,6 +211,103 @@ describe('proxyToApi (/api/* → API)', () => {
     )
   })
 
+  it.each([
+    [
+      'cross-site',
+      { 'sec-fetch-site': 'cross-site', origin: 'https://evil.test' },
+    ],
+    [
+      'same-site',
+      { 'sec-fetch-site': 'same-site', origin: 'https://other.web.test' },
+    ],
+    ['an Origin without Sec-Fetch-Site', { origin: 'https://other.web.test' }],
+  ])(
+    'leaves a %s refresh to the API same-origin check, headers included (#828)',
+    async (_, browserHeaders: Record<string, string>) => {
+      const api = upstream(() =>
+        Response.json({ statusCode: 403 }, { status: 403 }),
+      )
+
+      const response = await proxyToApi(
+        new Request('http://web.test/api/auth/refresh', {
+          method: 'POST',
+          headers: { cookie: 'refresh_token=refresh-0', ...browserHeaders },
+        }),
+        { apiUrl: API_URL, fetch: api.fetch },
+      )
+
+      expect(response.status).toBe(403)
+      expect(response.headers.getSetCookie()).toEqual([])
+      expect(api.calls).toHaveLength(1)
+      const headers = new Headers(api.calls[0].init.headers)
+      for (const [name, value] of Object.entries(browserHeaders))
+        expect(headers.get(name)).toBe(value)
+      expect(headers.get('cookie')).toBe('refresh_token=refresh-0')
+    },
+  )
+
+  it('does not share a rotation with a cross-site refresh (#828)', async () => {
+    const api = upstream(async (url, init) => {
+      if (url.pathname !== '/api/auth/refresh')
+        return Response.json({ id: 'u1' })
+      const site = new Headers(init.headers).get('sec-fetch-site')
+      if (site === 'cross-site')
+        return Response.json({ statusCode: 403 }, { status: 403 })
+      await new Promise((resolve) => setTimeout(resolve, 5))
+      return rotatedResponse()
+    })
+    const target = { apiUrl: API_URL, fetch: api.fetch }
+    const refresh = (site: string) =>
+      proxyToApi(
+        new Request('http://web.test/api/auth/refresh', {
+          method: 'POST',
+          headers: {
+            cookie: 'refresh_token=refresh-0',
+            'sec-fetch-site': site,
+          },
+        }),
+        target,
+      )
+
+    const [own, forged] = await Promise.all([
+      refresh('same-origin'),
+      refresh('cross-site'),
+    ])
+
+    expect(own.status).toBe(200)
+    expect(forged.status).toBe(403)
+    expect(forged.headers.getSetCookie()).toEqual([])
+  })
+
+  it.each([
+    [
+      'same-origin',
+      { 'sec-fetch-site': 'same-origin', origin: 'http://web.test' },
+    ],
+    ['typed (none)', { 'sec-fetch-site': 'none' }],
+    ['header-less', {}],
+  ])(
+    'still deduplicates a %s refresh (#828)',
+    async (_, browserHeaders: Record<string, string>) => {
+      const api = upstream(() => rotatedResponse())
+
+      const response = await proxyToApi(
+        new Request('http://web.test/api/auth/refresh', {
+          method: 'POST',
+          headers: { cookie: 'refresh_token=refresh-0', ...browserHeaders },
+        }),
+        { apiUrl: API_URL, fetch: api.fetch },
+      )
+
+      expect(response.status).toBe(200)
+      expect(response.headers.getSetCookie()).toHaveLength(2)
+      // The shortcut sends only the refresh cookie, not the browser's headers.
+      const headers = new Headers(api.calls[0].init.headers)
+      expect(headers.get('cookie')).toBe('refresh_token=refresh-0')
+      expect(headers.get('sec-fetch-site')).toBeNull()
+    },
+  )
+
   it('lets the API answer a refresh without a refresh cookie', async () => {
     const api = upstream(() =>
       Response.json({ statusCode: 401 }, { status: 401 }),

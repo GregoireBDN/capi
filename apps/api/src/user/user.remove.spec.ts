@@ -213,6 +213,16 @@ describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
       insert into notification_queue (user_id, kind, title, url, channel, digest, deliver_after)
       values (${friend}, 'budget_over', 'Budget dépassé', '/budget', 'push', true, now())
     `)
+    // #725: a budget notice narrowed to a category, an alert already told.
+    await tx.execute(sql`
+      insert into notification_scopes (user_id, kind, category_id)
+      select ${friend}, 'budget_almost_reached', id
+        from categories where user_id = ${friend} and kind = 'expense' limit 1
+    `)
+    await tx.execute(sql`
+      insert into notification_alerts (user_id, kind, subject)
+      values (${friend}, 'budget_over', '2026-12')
+    `)
     for (const table of [
       'email_verification_tokens',
       'password_reset_tokens',
