@@ -67,14 +67,6 @@ function VaultTimer({
   )
 }
 
-/** « 2 déc. »: the day a receipt was filed, in Paris. */
-const filedOn = (doc: DocumentDto) =>
-  new Intl.DateTimeFormat('fr-FR', {
-    timeZone: 'Europe/Paris',
-    day: 'numeric',
-    month: 'short',
-  }).format(new Date(doc.createdAt))
-
 /** A folder's name: its account for statements, else the kind's. */
 const folderName = (section: DocumentSection, accounts: AccountDto[]) =>
   section.kind === 'bank_statement'
@@ -133,7 +125,7 @@ function FolderList({
                   )}
                 />
               </button>
-              {isOpen && <FolderMonths section={section} onOpen={onOpen} />}
+              {isOpen && <FolderFiles section={section} onOpen={onOpen} />}
             </div>
           </div>
         )
@@ -142,59 +134,95 @@ function FolderList({
   )
 }
 
+const SHORT_MONTHS = [
+  'janv',
+  'févr',
+  'mars',
+  'avr',
+  'mai',
+  'juin',
+  'juil',
+  'août',
+  'sept',
+  'oct',
+  'nov',
+  'déc',
+] as const
+
+/** A receipt's filing day in Paris: « 20 » and its month's index. */
+function filedDay(doc: DocumentDto): { day: string; month: number } {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Paris',
+    day: 'numeric',
+    month: 'numeric',
+  }).formatToParts(new Date(doc.createdAt))
+  const value = (type: string) =>
+    parts.find((part) => part.type === type)?.value ?? '1'
+  return {
+    day: String(Number(value('day'))),
+    month: Number(value('month')) - 1,
+  }
+}
+
 /**
- * An open folder's documents under each month's name, newest first (the
- * owner, 2026-12-09: « les documents rangés dans des sections par mois »),
- * each its name on one line (a receipt also its day), smaller than the folder's row and
- * aligned under its name, no disc repeated (the owner, 2026-12-09), inside
- * the folder's own card (« une liste à
- * l'intérieur du panel »).
+ * An open folder's files, inside its own card (« une liste à l'intérieur
+ * du panel »), newest first, each a button (« C · Mois sur le bouton », the
+ * owner, 2026-12-09): a tile in the kind's colour with the month (a
+ * receipt: its day and month), the name, ›.
  */
-function FolderMonths({
+function FolderFiles({
   section,
   onOpen,
 }: {
   section: DocumentSection
   onOpen: (doc: DocumentDto) => void
 }) {
-  const months: { month: string; docs: DocumentDto[] }[] = []
-  for (const doc of section.docs) {
-    const month = documentMonth(doc)
-    const last = months.at(-1)
-    if (last?.month === month) last.docs.push(doc)
-    else months.push({ month, docs: [doc] })
-  }
+  const tone = KIND_LOOK[section.kind].tone
   return (
-    <div className="space-y-2 pb-1">
-      {months.map(({ month, docs }) => (
-        <div key={month} className="space-y-0.5">
-          <p className="text-muted-foreground pt-1.5 pr-3 pl-15 text-xs font-semibold tracking-wide uppercase">
-            {MONTH_NAMES[Number(month.slice(5, 7)) - 1]}
-          </p>
-          <div className="space-y-0.5">
-            {docs.map((doc) => (
-              <button
-                key={doc.id}
-                type="button"
-                onClick={() => onOpen(doc)}
-                className={cn(
-                  ROW_BUTTON,
-                  'flex min-h-11 items-center gap-3 py-1.5 pr-3 pl-15',
-                )}
-              >
-                <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                  {doc.title || KIND_LOOK[doc.kind].one}
-                </span>
-                {doc.kind === 'receipt' && (
-                  <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-                    {filedOn(doc)}
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
-        </div>
-      ))}
+    <div className="space-y-1.5 px-2 pt-1 pb-2">
+      {section.docs.map((doc) => {
+        const filed = doc.kind === 'receipt' ? filedDay(doc) : null
+        const month = filed
+          ? filed.month
+          : Number(documentMonth(doc).slice(5, 7)) - 1
+        return (
+          <button
+            key={doc.id}
+            type="button"
+            onClick={() => onOpen(doc)}
+            className="bg-muted/60 hover:bg-muted active:bg-muted focus-visible:ring-ring/50 flex min-h-11 w-full items-center gap-3 rounded-xl py-1.5 pr-3 pl-1.5 text-left outline-none focus-visible:ring-[3px]"
+          >
+            <span
+              aria-hidden
+              className="flex size-10 shrink-0 flex-col items-center justify-center rounded-lg leading-none font-bold uppercase"
+              style={{
+                background: `color-mix(in oklab, ${tone} 18%, transparent)`,
+                color: tone,
+              }}
+            >
+              {filed ? (
+                <>
+                  <span className="text-sm tabular-nums">{filed.day}</span>
+                  <span className="text-[0.55rem]">{SHORT_MONTHS[month]}</span>
+                </>
+              ) : (
+                <span className="text-[0.65rem]">{SHORT_MONTHS[month]}</span>
+              )}
+            </span>
+            <span className="min-w-0 flex-1 truncate text-sm font-medium">
+              <span className="sr-only">
+                {filed ? `${filed.day} ` : ''}
+                {MONTH_NAMES[month]},{' '}
+              </span>
+              {doc.title || KIND_LOOK[doc.kind].one}
+            </span>
+            <ChevronRightIcon
+              aria-hidden
+              className="text-muted-foreground size-4 shrink-0"
+            />
+          </button>
+        )
+      })}
     </div>
   )
 }
