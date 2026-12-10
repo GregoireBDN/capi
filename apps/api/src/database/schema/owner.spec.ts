@@ -49,6 +49,8 @@ const WITHOUT_OWNER = new Set([
   'totp_factors',
   'recovery_codes',
   'email_sign_in_codes',
+  // Outside accounts (#896), read at sign-in before a user is known.
+  'user_identities',
   'personal_access_tokens',
   'access_token_audit',
   'oauth_clients',

@@ -144,6 +144,11 @@ describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
       insert into user_key_wrappers (user_id, kind, salt, kdf, wrapped_key)
       values (${friend}, 'recovery', 'sel', 'hkdf-sha256', 'uk:v1:iv:fictif')
     `)
+    // #896: a linked Google account (a keyed hash of its id).
+    await tx.execute(sql`
+      insert into user_identities (user_id, provider, subject_key)
+      values (${friend}, 'google', repeat('e', 64))
+    `)
     // #566: an authenticator app, a recovery code, an email code.
     await tx.execute(sql`
       insert into totp_factors (user_id, secret, confirmed_at)

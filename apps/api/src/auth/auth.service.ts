@@ -63,7 +63,13 @@ import type { Edge } from '#/common/http/edge'
 
 /** How a session (refresh-token family) started; shown in the sessions list. */
 /** `demo`: the previews' demo sign-in (#608, `demo-sign-in.ts`). */
-export type SessionSignInMethod = 'password' | 'passkey' | 'sign_up' | 'demo'
+export type SessionSignInMethod =
+  | 'password'
+  | 'passkey'
+  | 'sign_up'
+  | 'demo'
+  // Google, then the password (#896, ADR 0012).
+  | 'google'
 
 /** What a sign-in records about its session (#217). */
 export interface SessionSignIn {

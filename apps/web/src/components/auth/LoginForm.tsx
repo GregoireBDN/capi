@@ -6,7 +6,13 @@ import { useForm } from 'react-hook-form'
 import { KeyRoundIcon, X } from 'lucide-react'
 import { FaceIdIcon } from './FaceIdIcon'
 import { SecondFactorStep } from './SecondFactorStep'
-import type { SecondFactorChallengeDto } from '#/api/types.gen'
+import type {
+  OidcProvider,
+  SecondFactorChallengeDto,
+} from '#/api/types.gen'
+import { oidcStartUrl } from '#/lib/oidc'
+import { GoogleIcon } from './GoogleIcon'
+import { GoogleButton } from './GoogleButton'
 import {
   isRateLimited,
   rateLimitMessage,
@@ -42,13 +48,26 @@ interface LoginFormProps {
   onSwitchToForgot: () => void
   /** After a password sign-in, when adding a passkey should be offered. */
   onPasskeyOffer?: () => void
+  /** Outside accounts this server signs in with (#896). */
+  providers?: OidcProvider[]
+  /** Back from Google with nothing to open (`inconnu`, `erreur`). */
+  googleError?: 'inconnu' | 'erreur'
 }
+
+const GOOGLE_ERRORS = {
+  inconnu: 'Ce compte Google n’est lié à aucun compte Capi',
+  erreur: 'Connexion Google interrompue. Réessayez.',
+} as const
 
 export function LoginForm({
   onSwitchToForgot,
   onPasskeyOffer,
+  providers = [],
+  googleError,
 }: LoginFormProps) {
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(
+    googleError ? GOOGLE_ERRORS[googleError] : null,
+  )
   /**
    * `passkey`: Face ID first, the password one tap away (#543). The server
    * renders this view, the password form inside it hidden (still a POST form
@@ -217,6 +236,9 @@ export function LoginForm({
             Se connecter
           </Button>
           {errorAlert}
+          {providers.includes('google') && (
+            <GoogleButton disabled={passkeyPending} />
+          )}
           <Button
             type="button"
             variant="secondary"
@@ -296,6 +318,14 @@ export function LoginForm({
             >
               <FaceIdIcon />
               Face ID
+            </Button>
+          )}
+          {providers.includes('google') && (
+            <Button asChild variant="secondary" ghost size="sm">
+              <a href={oidcStartUrl('google')}>
+                <GoogleIcon />
+                Google
+              </a>
             </Button>
           )}
           <Button

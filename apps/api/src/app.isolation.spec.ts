@@ -76,8 +76,11 @@ const GLOBAL_ROUTES = [
   'PUT /api/securities/{isin}/prices/{day}',
 ]
 
-/** Months are the caller's own, never someone else's ids. */
-const OWN_MONTH_ROUTES = /\/month-close\/\{month\}/
+/**
+ * Months and outside-account providers (#896) are the caller's own, never
+ * someone else's ids.
+ */
+const OWN_MONTH_ROUTES = /\/month-close\/\{month\}|\/auth\/oidc\/\{provider\}/
 
 const ROLLBACK = Symbol('rollback')
 

@@ -39,6 +39,8 @@ export const NOT_ROW_IDS = new Set([
   'date',
   'asOf',
   'lineNumber',
+  // An outside account's provider (#896), not a row.
+  'provider',
 ])
 
 /** Sub-resource ids, whatever the route. */

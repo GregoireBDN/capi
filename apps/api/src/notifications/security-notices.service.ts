@@ -19,6 +19,8 @@ export const SECURITY_NOTIFICATION_KIND: Record<SecurityEvent['kind'], string> =
     passkey_added: 'security_sign_in_changed',
     passkey_removed: 'security_sign_in_changed',
     password_changed: 'security_sign_in_changed',
+    google_linked: 'security_sign_in_changed',
+    google_unlinked: 'security_sign_in_changed',
     totp_added: 'security_sign_in_changed',
     totp_removed: 'security_sign_in_changed',
     recovery_codes_renewed: 'security_sign_in_changed',
@@ -80,6 +82,18 @@ export function securityMessage(event: SecurityEvent): NotificationMessage {
     case 'password_changed':
       return {
         title: 'Ton mot de passe a été changé',
+        body: NOT_YOU,
+        url: SECURITY_URL,
+      }
+    case 'google_linked':
+      return {
+        title: 'Un compte Google a été lié',
+        body: NOT_YOU,
+        url: SECURITY_URL,
+      }
+    case 'google_unlinked':
+      return {
+        title: 'Le compte Google a été délié',
         body: NOT_YOU,
         url: SECURITY_URL,
       }

@@ -5,6 +5,7 @@ export const SESSION_SIGN_IN_METHODS = [
   'passkey',
   'sign_up',
   'demo',
+  'google',
   'unknown',
 ] as const
 

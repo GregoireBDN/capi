@@ -23,6 +23,13 @@ import { PasskeysController } from '#/auth/passkeys/passkeys.controller'
 import { PasskeysService } from '#/auth/passkeys/passkeys.service'
 import { SecondFactorController } from '#/auth/second-factor/second-factor.controller'
 import { SecondFactorService } from '#/auth/second-factor/second-factor.service'
+import { OidcController } from '#/auth/oidc/oidc.controller'
+import { OidcService } from '#/auth/oidc/oidc.service'
+import {
+  OIDC_FETCH,
+  OIDC_PROVIDERS_CONFIG,
+  oidcProvidersFromEnv,
+} from '#/auth/oidc/providers'
 import { SessionsController } from '#/auth/sessions/sessions.controller'
 import { SessionsService } from '#/auth/sessions/sessions.service'
 import { env } from '#/config/env'
@@ -42,6 +49,7 @@ import { env } from '#/config/env'
     InvitationsController,
     InvitationSignUpController,
     UserKeysController,
+    OidcController,
   ],
   providers: [
     AuthService,
@@ -61,6 +69,10 @@ import { env } from '#/config/env'
     // while it is off; its routes live in RemoteMcpModule.
     { provide: REMOTE_MCP_CONFIG, useValue: env.remoteMcp },
     OAuthService,
+    // Sign in with Google (#896): off unless its client is set.
+    { provide: OIDC_PROVIDERS_CONFIG, useValue: oidcProvidersFromEnv(env) },
+    { provide: OIDC_FETCH, useValue: (...args: Parameters<typeof fetch>) => fetch(...args) },
+    OidcService,
   ],
   // JwtGuard is instantiated in each consuming module: export what it injects.
   exports: [

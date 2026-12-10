@@ -159,6 +159,9 @@ services:
       SMTP_SECURE: ${SMTP_SECURE:-false}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      # Sign in with Google (#896, ADR 0012): the button shows only when both are set.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       EMAIL_FROM: ${EMAIL_FROM:-noreply@capi.app}
       EMAIL_REPLY_TO: ${EMAIL_REPLY_TO:-}
       # Security alerts to the owner's phone (#570): an ntfy topic URL and

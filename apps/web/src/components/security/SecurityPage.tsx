@@ -15,6 +15,9 @@ import type { ComponentType, ReactNode } from 'react'
 import { useState } from 'react'
 import { PageHeader } from '#/components/app-shell/PageHeader'
 import { FaceIdIcon } from '#/components/auth/FaceIdIcon'
+import { GoogleIcon } from '#/components/auth/GoogleIcon'
+import { GoogleCard } from '#/components/oidc/GoogleCard'
+import { identitiesQuery } from '#/components/oidc/queries'
 import { dataKeyQuery } from '#/components/data-key/queries'
 import { RecoveryKeySheet } from '#/components/data-key/RecoveryKeySheet'
 import { UnlockForm } from '#/components/data-key/UnlockForm'
@@ -33,7 +36,14 @@ import {
 import { StateDisc } from './StateDisc'
 import type { DiscState } from './StateDisc'
 
-type Sheet = 'unlock' | 'password' | 'faceid' | 'second' | 'key' | 'devices'
+type Sheet =
+  | 'unlock'
+  | 'password'
+  | 'faceid'
+  | 'google'
+  | 'second'
+  | 'key'
+  | 'devices'
 
 /** Each row's sheet: its title and one short line. */
 const SHEETS: Record<Sheet, { title: string; description: string }> = {
@@ -49,6 +59,10 @@ const SHEETS: Record<Sheet, { title: string; description: string }> = {
   faceid: {
     title: 'Face ID',
     description: 'Se connecter sans mot de passe.',
+  },
+  google: {
+    title: 'Google',
+    description: 'Google, puis Face ID ou le mot de passe.',
   },
   second: {
     title: 'Deuxième étape',
@@ -70,7 +84,14 @@ const SHEETS: Record<Sheet, { title: string; description: string }> = {
  * closed on this device, recovery key not kept), then one line per topic
  * with its state as a disc; everything else is in the sheet a tap opens.
  */
-export function SecurityPage({ email }: { email: string }) {
+export function SecurityPage({
+  email,
+  google = false,
+}: {
+  email: string
+  /** Sign in with Google is set up on this server (#896). */
+  google?: boolean
+}) {
   const [open, setOpen] = useState<Sheet | null>(null)
   // Kept while the sheet animates out, so its title doesn't change.
   const [shown, setShown] = useState<Sheet>('password')
@@ -79,6 +100,9 @@ export function SecurityPage({ email }: { email: string }) {
   const passkeys = useQuery(passkeysQuery).data
   const secondFactor = useQuery(secondFactorQuery).data
   const sessions = useQuery(sessionsQuery).data
+  const identities = useQuery({ ...identitiesQuery, enabled: google }).data
+  // Google is the only provider so far (#897 adds Apple).
+  const googleLinked = (identities?.length ?? 0) > 0
 
   const show = (sheet: Sheet) => {
     setShown(sheet)
@@ -125,6 +149,20 @@ export function SecurityPage({ email }: { email: string }) {
           }
           onClick={() => show('faceid')}
         />
+        {google && (
+          <Row
+            icon={GoogleIcon}
+            title="Google"
+            state={
+              identities === undefined
+                ? undefined
+                : googleLinked
+                  ? { kind: 'on', label: 'Lié' }
+                  : { kind: 'add', label: 'Lier' }
+            }
+            onClick={() => show('google')}
+          />
+        )}
         <Row
           icon={RectangleEllipsisIcon}
           title="Deuxième étape"
@@ -175,6 +213,7 @@ export function SecurityPage({ email }: { email: string }) {
           <ChangePasswordCard email={email} onDone={close} />
         )}
         {shown === 'faceid' && <PasskeysCard email={email} />}
+        {shown === 'google' && <GoogleCard email={email} />}
         {shown === 'second' && <SecondStepCard email={email} />}
         {shown === 'key' && (
           <KeyPanel

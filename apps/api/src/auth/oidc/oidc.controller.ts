@@ -1,0 +1,284 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Headers,
+  HttpCode,
+  Inject,
+  Param,
+  Post,
+  Query,
+  Req,
+  Res,
+  UnauthorizedException,
+  UseGuards,
+} from '@nestjs/common'
+import {
+  ApiBody,
+  ApiCookieAuth,
+  ApiExcludeEndpoint,
+  ApiForbiddenResponse,
+  ApiNoContentResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiParam,
+  ApiTags,
+  ApiTooManyRequestsResponse,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger'
+import { Throttle } from '@nestjs/throttler'
+import type { FastifyReply, FastifyRequest } from 'fastify'
+import { TokenAccess } from '#/auth/access-tokens/token-access.decorator'
+import { AuthService, SignInWaitException } from '#/auth/auth.service'
+import { CurrentUser } from '#/auth/decorators/current-user.decorator'
+import { FreshAuthGuard } from '#/auth/guards/fresh-auth.guard'
+import { JwtGuard } from '#/auth/guards/jwt.guard'
+import { ProofOfWorkService } from '#/auth/proof-of-work/proof-of-work.service'
+import { SignInFailures } from '#/auth/proof-of-work/sign-in-failures'
+import type { RequestUser } from '#/auth/request-user'
+import { SESSION_COOKIES, setSessionCookies } from '#/auth/session-cookies'
+import { addressBucket } from '#/common/http/address-bucket'
+import type { Edge } from '#/common/http/edge'
+import { RequestEdge } from '#/common/http/request-edge.decorator'
+import { WithoutOwnerScope } from '#/database/request-scope/owner-scope.interceptor'
+import { THROTTLE_LIMITS, THROTTLE_TTL } from '#/throttle.config'
+import {
+  LinkedIdentityDto,
+  OidcPasswordDto,
+  OidcProvidersDto,
+  OidcStartDto,
+} from './oidc.dto'
+import {
+  OIDC_FLOW_TTL_SECONDS,
+  OIDC_STEP_TTL_SECONDS,
+  type CallbackOutcome,
+  OidcService,
+} from './oidc.service'
+
+/** The browser's cookies for the trip to the provider and the step after it. */
+export const OIDC_COOKIES = {
+  flow: `${SESSION_COOKIES.secure ? '__Host-' : ''}oidc_flow`,
+  step: `${SESSION_COOKIES.secure ? '__Host-' : ''}oidc_step`,
+}
+
+function cookieOptions(maxAge: number) {
+  return {
+    httpOnly: true,
+    path: '/',
+    sameSite: 'lax',
+    secure: SESSION_COOKIES.secure,
+    maxAge,
+  } as const
+}
+
+function clearOptions() {
+  return {
+    httpOnly: true,
+    path: '/',
+    sameSite: 'lax',
+    secure: SESSION_COOKIES.secure,
+  } as const
+}
+
+/** The web page each outcome lands on (relative: the web origin). */
+export function landingOf(outcome: CallbackOutcome): string {
+  switch (outcome.kind) {
+    case 'sign_in':
+      return '/auth?etape=google'
+    case 'unknown':
+      return '/auth?google=inconnu'
+    case 'linked':
+      return '/settings/security?google=lie'
+    case 'taken':
+      return '/settings/security?google=pris'
+    case 'failed':
+      return outcome.intent === 'link'
+        ? '/settings/security?google=erreur'
+        : '/auth?google=erreur'
+  }
+}
+
+/**
+ * Sign in with an outside account (#896, ADR 0012). Google proves who is
+ * there; the session opens only once Face ID (a passkey sign-in, its own
+ * routes) or the password opens the data key. Linking and unlinking need a
+ * fresh session; nothing here is open to access tokens.
+ */
+@ApiTags('Auth')
+@TokenAccess('none')
+@WithoutOwnerScope()
+@Controller('auth/oidc')
+export class OidcController {
+  constructor(
+    @Inject(OidcService) private readonly oidc: OidcService,
+    @Inject(AuthService) private readonly auth: AuthService,
+    @Inject(ProofOfWorkService) private readonly proofOfWork: ProofOfWorkService,
+    @Inject(SignInFailures) private readonly signInFailures: SignInFailures,
+  ) {}
+
+  @Get('providers')
+  @ApiOperation({
+    summary: 'The outside accounts this server signs in with',
+    description: 'Empty when none is set up (staging, previews, local runs).',
+  })
+  @ApiOkResponse({ type: OidcProvidersDto })
+  providers(): OidcProvidersDto {
+    return { providers: this.oidc.enabled() }
+  }
+
+  @Get(':provider/start')
+  @Throttle({ default: { ttl: THROTTLE_TTL, limit: THROTTLE_LIMITS.login } })
+  @ApiExcludeEndpoint()
+  start(@Param('provider') provider: string, @Res() reply: FastifyReply): void {
+    const { url, flow } = this.oidc.start(provider, 'sign_in')
+    void reply
+      .header('Cache-Control', 'no-store')
+      .cookie(OIDC_COOKIES.flow, flow, cookieOptions(OIDC_FLOW_TTL_SECONDS))
+      .redirect(url, 302)
+  }
+
+  @Post(':provider/link')
+  @HttpCode(200)
+  @UseGuards(JwtGuard, FreshAuthGuard)
+  @ApiCookieAuth('token')
+  @ApiParam({ name: 'provider', enum: ['google'] })
+  @ApiOperation({
+    summary: 'Start linking an outside account to this account',
+    description:
+      'Answers the provider’s page to open; back from it, the account is linked. Needs a fresh session. Never for the admin account.',
+  })
+  @ApiOkResponse({ type: OidcStartDto })
+  @ApiUnauthorizedResponse()
+  @ApiForbiddenResponse({
+    description: 'Recent authentication required, the admin account, or called with an access token.',
+  })
+  @ApiNotFoundResponse({ description: 'Provider not set up.' })
+  async link(
+    @Param('provider') provider: string,
+    @CurrentUser() user: RequestUser,
+    @Res() reply: FastifyReply,
+  ): Promise<void> {
+    await this.oidc.refuseAdmin(user.sub)
+    const { url, flow } = this.oidc.start(provider, 'link', user.sub)
+    await reply
+      .cookie(OIDC_COOKIES.flow, flow, cookieOptions(OIDC_FLOW_TTL_SECONDS))
+      .send({ url } satisfies OidcStartDto)
+  }
+
+  @Get(':provider/callback')
+  @Throttle({ default: { ttl: THROTTLE_TTL, limit: THROTTLE_LIMITS.login } })
+  @ApiExcludeEndpoint()
+  async callback(
+    @Param('provider') provider: string,
+    @Query() query: Record<string, unknown>,
+    @Req() req: FastifyRequest,
+    @Res() reply: FastifyReply,
+  ): Promise<void> {
+    const text = (value: unknown) =>
+      typeof value === 'string' && value.length <= 2048 ? value : undefined
+    const outcome = await this.oidc.callback(
+      provider,
+      {
+        code: text(query['code']),
+        state: text(query['state']),
+        error: text(query['error']),
+      },
+      req.cookies?.[OIDC_COOKIES.flow],
+    )
+    reply
+      .header('Cache-Control', 'no-store')
+      .clearCookie(OIDC_COOKIES.flow, clearOptions())
+    if (outcome.kind === 'sign_in')
+      reply.cookie(
+        OIDC_COOKIES.step,
+        outcome.stepToken,
+        cookieOptions(OIDC_STEP_TTL_SECONDS),
+      )
+    await reply.redirect(landingOf(outcome), 302)
+  }
+
+  @Post('password')
+  @HttpCode(200)
+  @Throttle({ default: { ttl: THROTTLE_TTL, limit: THROTTLE_LIMITS.login } })
+  @ApiOperation({
+    summary: 'After an outside account, open the session with the password',
+    description:
+      'The password opens the data key (ADR 0012) and stands for the second step: no code is asked. Counted by the account’s lockout (#565). A passkey sign-in works instead.',
+  })
+  @ApiBody({ type: OidcPasswordDto })
+  @ApiOkResponse({ schema: { example: { success: true } } })
+  @ApiUnauthorizedResponse({
+    description: 'Wrong password, or the step expired or was used (sign in again).',
+  })
+  @ApiTooManyRequestsResponse()
+  async password(
+    @Body() body: OidcPasswordDto,
+    @Req() req: FastifyRequest,
+    @Res() reply: FastifyReply,
+    @RequestEdge() edge: Edge,
+    @Headers('user-agent') userAgent?: string,
+  ): Promise<void> {
+    const step = this.oidc.readStep(req.cookies?.[OIDC_COOKIES.step])
+    const email = await this.oidc.emailOf(step.userId)
+    if (this.signInFailures.proofRequired(addressBucket(req.ip), email))
+      this.proofOfWork.require(body.proof)
+    let user
+    try {
+      user = await this.auth.checkPassword({ email, password: body.password })
+    } catch (error) {
+      if (error instanceof SignInWaitException)
+        void reply.header('Retry-After', String(error.retryAfterSeconds))
+      if (error instanceof UnauthorizedException)
+        this.signInFailures.record(addressBucket(req.ip), email)
+      throw error
+    }
+    this.oidc.spendStep(step.jti)
+    setSessionCookies(
+      reply,
+      await this.auth.createSession(user.id, {
+        method: 'google',
+        userAgent,
+        edge,
+        dataKey: user.dataKey,
+      }),
+    )
+    await reply
+      .clearCookie(OIDC_COOKIES.step, clearOptions())
+      .send({ success: true })
+  }
+
+  @Get('identities')
+  @UseGuards(JwtGuard)
+  @ApiCookieAuth('token')
+  @ApiOperation({ summary: 'The outside accounts linked to this account' })
+  @ApiOkResponse({ type: LinkedIdentityDto, isArray: true })
+  @ApiUnauthorizedResponse()
+  @ApiForbiddenResponse({ description: 'Called with an access token.' })
+  identities(@CurrentUser() user: RequestUser): Promise<LinkedIdentityDto[]> {
+    return this.oidc.list(user.sub)
+  }
+
+  @Delete(':provider')
+  @HttpCode(204)
+  @UseGuards(JwtGuard, FreshAuthGuard)
+  @ApiCookieAuth('token')
+  @ApiParam({ name: 'provider', enum: ['google'] })
+  @ApiOperation({
+    summary: 'Unlink an outside account',
+    description: 'Needs a fresh session. The password and passkeys stay.',
+  })
+  @ApiNoContentResponse()
+  @ApiUnauthorizedResponse()
+  @ApiForbiddenResponse({
+    description: 'Recent authentication required, or called with an access token.',
+  })
+  @ApiNotFoundResponse({ description: 'Not linked.' })
+  async unlink(
+    @Param('provider') provider: string,
+    @CurrentUser() user: RequestUser,
+  ): Promise<void> {
+    await this.oidc.unlink(user.sub, provider)
+  }
+}

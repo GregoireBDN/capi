@@ -87,6 +87,12 @@ const PUBLIC_ROUTES = [
   // The second step after the password (#566): its token in the body.
   'POST /api/auth/second-factor/verify',
   'POST /api/auth/second-factor/email',
+  // Sign in with Google (#896): the trip to Google and back, then the
+  // password with the step's signed cookie.
+  'GET /api/auth/oidc/providers',
+  'GET /api/auth/oidc/:provider/start',
+  'GET /api/auth/oidc/:provider/callback',
+  'POST /api/auth/oidc/password',
 ].sort()
 
 /**

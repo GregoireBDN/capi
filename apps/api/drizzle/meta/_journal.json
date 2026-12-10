@@ -708,6 +708,13 @@
       "when": 1796850045884,
       "tag": "0100_subscription_by_hand",
       "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1796883570114,
+      "tag": "0101_user_identities",
+      "breakpoints": true
     }
   ]
 }
