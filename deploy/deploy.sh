@@ -43,9 +43,20 @@
 # again (seed-demo.js --reset). It refuses to run the MCP adapter, and refuses a configuration that
 # would answer on one of `web`'s production aliases on the `proxy` network.
 #
+# Before anything is pulled or started, the configuration goes through the
+# compose policy (#918, check-compose-policy.sh): no privileged container, host
+# namespace, added capability (but the database's), bind mount or Docker
+# socket. The server's root-owned copy (COMPOSE_POLICY_SYSTEM) is used when it
+# is installed, else the one shipped next to this script; with neither, a
+# warning (the workflows ship it once their patch is applied).
+#
 # The output is also appended to deploy.log in that directory, and SIGHUP is ignored,
 # so a dropped SSH connection (cancelled CI job) doesn't stop a deploy halfway.
 set -euo pipefail
+
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+# Installed by root from the infra repo, never by a deploy (#918).
+COMPOSE_POLICY_SYSTEM=/usr/local/lib/capi/check-compose-policy.sh
 
 mode=production
 reset_demo=false
@@ -224,6 +235,21 @@ check_log_retention() {
   fi
 }
 
+# compose_policy — the policy check (#918) on the installed compose files,
+# every profile on; non-zero when it refuses them.
+compose_policy() {
+  local check
+  if [[ -f $COMPOSE_POLICY_SYSTEM ]]; then
+    check=$COMPOSE_POLICY_SYSTEM
+  elif [[ -f $SCRIPT_DIR/check-compose-policy.sh ]]; then
+    check=$SCRIPT_DIR/check-compose-policy.sh
+  else
+    log "warning: no compose policy check installed (#918): $COMPOSE_POLICY_SYSTEM or next to $0"
+    return 0
+  fi
+  bash "$check" -- "${file_args[@]}"
+}
+
 healthy() {
   timeout 15 docker compose "${compose_args[@]}" exec -T web node -e \
     "fetch('$HEALTH_URL').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" \
@@ -341,6 +367,7 @@ if [[ -n $previous_project && $project != "$previous_project" ]]; then
   log "moving from project $previous_project to $project (volume $db_volume kept)"
 fi
 use_project "$project"
+compose_policy || rollback "the compose policy refuses this configuration (#918)"
 
 if [[ $mode == staging ]]; then
   # The override replaces web's alias (`!override`): a Compose that merged the

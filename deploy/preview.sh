@@ -125,6 +125,9 @@ SUMMARY_HEADING=${PREVIEW_SUMMARY_HEADING:-Aperçu}
 # production (owner's choice), so the panel offers no choice (one look).
 LOOKS=${PREVIEW_LOOKS:-local=💻 Dév}
 DEFAULT_LOOK=${PREVIEW_DEFAULT_LOOK:-local}
+# The compose policy check (#918) the server's root installed, from the infra
+# repo; when it is missing, the one installed next to this script.
+COMPOSE_POLICY_SYSTEM=${PREVIEW_COMPOSE_POLICY:-/usr/local/lib/capi/check-compose-policy.sh}
 # --- end of Capi's settings ---
 
 GITHUB_API=${PREVIEW_GITHUB_API:-https://api.github.com}
@@ -336,6 +339,25 @@ failed_version() {
   cat "$PREVIEWS_DIR/pr-$1/.failed" 2>/dev/null || true
 }
 
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+
+# compose_policy COMPOSE-ARGS... — the policy check (#918) on that
+# configuration, in the current directory, every profile on: no privileged
+# container, host namespace, added capability, bind mount (but the panel's
+# own files) or Docker socket. Non-zero when it refuses it.
+compose_policy() {
+  local check
+  if [[ -f $COMPOSE_POLICY_SYSTEM ]]; then
+    check=$COMPOSE_POLICY_SYSTEM
+  elif [[ -f $SCRIPT_DIR/check-compose-policy.sh ]]; then
+    check=$SCRIPT_DIR/check-compose-policy.sh
+  else
+    log "warning: no compose policy check installed (#918)"
+    return 0
+  fi
+  bash "$check" "$@"
+}
+
 compose_in() {
   local n=$1 version
   shift
@@ -416,6 +438,11 @@ deploy() {
       return 1
     fi
   done
+  if ! (cd "$dir" && CAPI_VERSION=$version FINANCES_VERSION=$version \
+    compose_policy -- -p "capi-pr-$n" -f "${COMPOSE_FILES[0]}" -f "${COMPOSE_FILES[1]}"); then
+    log "pr-$n: refused by the compose policy (#918)"
+    return 1
+  fi
   services=$(compose_in "$n" config --services)
   if grep -Eqx '(capi|finances)-mcp' <<<"$services"; then
     log "pr-$n: refused, the remote MCP adapter never runs in a preview"
@@ -948,6 +975,16 @@ panel() {
   # A new revision of its files (installed by the staging deploy) recreates
   # the container: node reads them once, at start.
   revision=$(cd "$PREVIEWS_DIR" && cat "${PANEL_FILES[@]}" | sha256sum | cut -c1-16)
+  # Its only bind mounts: its own two files and the folders it serves and
+  # writes (#918).
+  local dir=$PREVIEWS_DIR/preview-panel
+  if ! (cd "$dir" && PANEL_REVISION=$revision compose_policy \
+    --allow-bind "$dir/server.mjs" --allow-bind "$dir/panel.css" \
+    --allow-bind "$PUBLIC_DIR" --allow-bind "$REQUESTS_DIR" \
+    -- -p capi-previews-panel --env-file ../panel.env -f compose.yml); then
+    log "panel: refused by the compose policy (#918)"
+    return 1
+  fi
   (cd "$PREVIEWS_DIR/preview-panel" && PANEL_REVISION=$revision docker compose -p capi-previews-panel \
     --env-file ../panel.env -f compose.yml up -d --remove-orphans --quiet-pull) >/dev/null ||
     { log "panel: could not start"; return 1; }
