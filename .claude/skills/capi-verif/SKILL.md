@@ -12,6 +12,7 @@ Tests passing is not enough for a screen: the owner checks on his phone, so chec
 - Specs of the touched files only, while working: `cd apps/api && pnpm vitest run <file>`, `cd apps/web && pnpm vitest run <file>`. Postgres must run (`docker compose up -d`); API specs use the `_test` database.
 - Before the PR: `pnpm lint` and `pnpm check-types`. The whole `pnpm test` only for a wide change.
 - After a failure, re-run only what failed while fixing.
+- When it breaks: reproduce with one spec first. In a cloud session without Docker, Postgres runs with `sudo pg_ctlcluster 16 main start`. Rows of both demo users showing means the dev role bypassed row-level security (the `capi-pr` skill › Pitfalls).
 
 ## 2. Run the app on a throwaway database
 
