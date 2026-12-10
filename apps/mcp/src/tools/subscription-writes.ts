@@ -1,14 +1,24 @@
 /**
  * `review_subscriptions` (#527): the month review's « Abonnements » step
  * through Claude. Detected series (`suggested`) are confirmed or dismissed,
- * optionally renamed or flagged as a fixed cost, through the routes already
- * open to write tokens (`PATCH /api/recurring/:id`). Cancelling (`endedOn`)
- * is not here: it is `cancel_subscription`, re-approved each time (#597).
+ * optionally renamed or flagged as a fixed cost (`PATCH /api/recurring/:id`).
+ * A confirmed debit can also be shared with a contact
+ * (`PUT /api/recurring/:id/share`) and change plan
+ * (`POST /api/recurring/:id/plan`, « Changer d'offre ») (#930). Cancelling
+ * (`endedOn`) is not here: it is `cancel_subscription`, re-approved each time
+ * (#597); stopping a share, reactivating and adding one by hand stay in the app.
  */
 import { z } from 'zod'
-import type { RecurringItemDto, RecurringSummaryDto } from '../api/types.js'
-import { euros, thirdParty } from '../format.js'
+import type {
+  ChangePlanDto,
+  ContactDto,
+  RecurringItemDto,
+  RecurringSummaryDto,
+  SetRecurringShareDto,
+} from '../api/types.js'
+import { euros, frenchDate, parseEuros, thirdParty } from '../format.js'
 import { normalize } from './lookup.js'
+import { pickContact } from './owed.js'
 import { defineTool, ToolInputError } from './tool.js'
 import { confirmSchema, PREVIEW_FOOTER, PREVIEW_HEADER } from './write.js'
 
@@ -67,6 +77,138 @@ interface Change {
   item: RecurringItemDto
   action: Action
   body: { status?: string; name?: string; isFixedCost?: boolean }
+  share?: { body: SetRecurringShareDto; line: string }
+  plan?: { body: ChangePlanDto; line: string }
+}
+
+interface ShareInput {
+  contact: string
+  percent?: string
+  amount?: string
+  from?: string
+}
+
+interface PlanInput {
+  amount: string
+  cadence: 'monthly' | 'weekly'
+  starts_on: string
+  credit?: string
+}
+
+/** Positive cents from euros (or a rate, 50 → 5000 basis points) as text. */
+function positive(text: string, what: string, max?: number): number {
+  const parsed = parseEuros(text.replace('%', ''))
+  if (!parsed || parsed.sign === '-' || parsed.cents === 0) {
+    throw new ToolInputError(
+      `${what} « ${text} » n'est pas valable. Rien n'a été modifié.`,
+    )
+  }
+  if (max !== undefined && parsed.cents > max) {
+    throw new ToolInputError(
+      `${what} dépasse ${max / 100}. Rien n'a été modifié.`,
+    )
+  }
+  return parsed.cents
+}
+
+/** The share to set on `item`, or null when it already is. */
+function shareChange(
+  item: RecurringItemDto,
+  input: ShareInput,
+  contacts: ContactDto[],
+): Change['share'] | null {
+  if ((input.percent === undefined) === (input.amount === undefined)) {
+    throw new ToolInputError(
+      `Partage de ${thirdParty(item.name)} : donnez percent ou amount, pas les deux. Rien n'a été modifié.`,
+    )
+  }
+  const bps =
+    input.percent !== undefined
+      ? positive(input.percent, 'Le pourcentage', 10_000)
+      : undefined
+  const amountCents =
+    input.amount !== undefined
+      ? positive(input.amount, 'Le montant')
+      : undefined
+  if (input.from !== undefined && !/^\d{4}-(0[1-9]|1[0-2])$/.test(input.from)) {
+    throw new ToolInputError(
+      `from « ${input.from} » : un mois AAAA-MM. Rien n'a été modifié.`,
+    )
+  }
+  const known = pickContact(contacts, input.contact)
+  const current = item.share
+  if (
+    current &&
+    input.from === undefined &&
+    (known
+      ? current.contactId === known.id
+      : normalize(current.contactName) === normalize(input.contact)) &&
+    current.bps === (bps ?? null) &&
+    current.amountCents === (amountCents ?? null)
+  ) {
+    return null
+  }
+  const who = known
+    ? thirdParty(known.name)
+    : `« ${input.contact.trim()} » (nouveau contact)`
+  const part =
+    bps !== undefined
+      ? `${bps / 100} % de chaque prélèvement (${euros(Math.round((item.typicalAmountCents * bps) / 10_000))})`
+      : `${euros(amountCents ?? 0)} par prélèvement`
+  const since = input.from
+    ? ` dès ${input.from.slice(5)}/${input.from.slice(0, 4)}`
+    : ' dès ce mois-ci'
+  const replaced = current
+    ? ` (remplace ${thirdParty(current.contactName)} ${current.bps !== null ? `${current.bps / 100} %` : euros(current.amountCents ?? 0)})`
+    : ''
+  return {
+    body: {
+      ...(known
+        ? { contactId: known.id }
+        : { contactName: input.contact.trim() }),
+      ...(bps !== undefined ? { bps } : { amountCents }),
+      ...(input.from ? { from: `${input.from}-01` } : {}),
+    },
+    line: `partagé avec ${who} : ${part}${since}${replaced}`,
+  }
+}
+
+/** « Changer d'offre », or null when the item already has that plan. */
+function planChange(
+  item: RecurringItemDto,
+  input: PlanInput,
+): Change['plan'] | null {
+  if (item.termMonths !== null) {
+    throw new ToolInputError(
+      `${thirdParty(item.name)} est prépayé : son offre se change dans l'application (« Abonnements »). Rien n'a été modifié.`,
+    )
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.starts_on)) {
+    throw new ToolInputError(
+      `starts_on « ${input.starts_on} » : une date AAAA-MM-JJ. Rien n'a été modifié.`,
+    )
+  }
+  const amountCents = positive(input.amount, 'Le prix')
+  const creditCents =
+    input.credit !== undefined ? positive(input.credit, 'Le crédit') : null
+  if (
+    item.typicalAmountCents === amountCents &&
+    item.cadence === input.cadence &&
+    item.startsOn === input.starts_on &&
+    item.creditCents === creditCents
+  ) {
+    return null
+  }
+  const credit = creditCents !== null ? `, crédit ${euros(creditCents)}` : ''
+  return {
+    body: {
+      amountCents,
+      cadence: input.cadence,
+      startsOn: input.starts_on,
+      creditCents,
+    },
+    line: `nouvelle offre : ${euros(amountCents)} ${input.cadence === 'monthly' ? 'par mois' : 'par semaine'} dès le ${frenchDate(input.starts_on)}${credit}`,
+  }
 }
 
 /** Counts in the confirmed totals once confirmed: live, not cancelled. */
@@ -76,7 +218,8 @@ export const reviewSubscriptionsTool = defineTool({
   name: 'review_subscriptions',
   title: 'Confirmer ou écarter des abonnements détectés',
   description:
-    'Confirm or dismiss the recurring items subscriptions flags as detected, optionally with a new name or the fixed-cost flag. A quarterly or yearly debit confirmed becomes prepaid (term 3 / 12). Cancelling is cancel_subscription.',
+    'Confirm or dismiss detected recurring items (name, fixed cost); a quarterly or yearly debit confirmed becomes prepaid. A confirmed debit can be shared (percent or euros) or change plan. Cancelling: cancel_subscription.',
+
   write: { idempotent: true },
   inputSchema: {
     items: z
@@ -90,6 +233,22 @@ export const reviewSubscriptionsTool = defineTool({
           action: z.enum(['confirm', 'dismiss']),
           name: z.string().trim().min(1).max(100).optional(),
           fixed_cost: z.boolean().optional(),
+          share: z
+            .object({
+              contact: z.string().trim().min(1).max(100),
+              percent: z.string().optional(),
+              amount: z.string().optional(),
+              from: z.string().optional().describe('YYYY-MM'),
+            })
+            .optional(),
+          plan: z
+            .object({
+              amount: z.string(),
+              cadence: z.enum(['monthly', 'weekly']),
+              starts_on: z.string().describe('YYYY-MM-DD'),
+              credit: z.string().optional(),
+            })
+            .optional(),
         }),
       )
       .min(1)
@@ -97,9 +256,13 @@ export const reviewSubscriptionsTool = defineTool({
     confirm: confirmSchema,
   },
   async run({ api }, args) {
-    const [items, summary] = await Promise.all([
+    const sharing = args.items.some((i) => i.share !== undefined)
+    const [items, summary, contacts] = await Promise.all([
       api.get<RecurringItemDto[]>('/api/recurring'),
       api.get<RecurringSummaryDto>('/api/recurring/summary'),
+      sharing
+        ? api.get<ContactDto[]>('/api/contacts', { archived: 'true' })
+        : Promise.resolve([]),
     ])
     const changes: Change[] = []
     const unchanged: string[] = []
@@ -118,8 +281,21 @@ export const reviewSubscriptionsTool = defineTool({
           `${thirdParty(item.name)} est déjà ${STATUS_LABEL[item.status]} : cela se change dans l'application (« Abonnements »). Rien n'a été modifié.`,
         )
       }
+      if (
+        (input.share || input.plan) &&
+        (input.action !== 'confirm' || item.direction !== 'debit')
+      ) {
+        throw new ToolInputError(
+          `${thirdParty(item.name)} : seul un prélèvement confirmé se partage ou change d'offre. Rien n'a été modifié.`,
+        )
+      }
+      const plan = input.plan ? planChange(item, input.plan) : null
+      const share = input.share
+        ? shareChange(item, input.share, contacts)
+        : null
       const body: Change['body'] = {}
-      if (item.status !== target) body.status = target
+      // A new plan confirms the item itself (and keeps it from turning prepaid).
+      if (item.status !== target && !plan) body.status = target
       if (input.name !== undefined && input.name !== item.name)
         body.name = input.name
       if (
@@ -127,25 +303,32 @@ export const reviewSubscriptionsTool = defineTool({
         input.fixed_cost !== item.isFixedCost
       )
         body.isFixedCost = input.fixed_cost
-      if (Object.keys(body).length === 0) {
+      if (Object.keys(body).length === 0 && !plan && !share) {
         unchanged.push(
           `- ${thirdParty(item.name)} : déjà ${STATUS_LABEL[target]}`,
         )
       } else {
-        changes.push({ item, action: input.action, body })
+        changes.push({
+          item,
+          action: input.action,
+          body,
+          ...(plan ? { plan } : {}),
+          ...(share ? { share } : {}),
+        })
       }
     }
     if (changes.length === 0) {
       return ['Rien à modifier :', ...unchanged].join('\n')
     }
 
-    const lines = changes.map(({ item, body }) => {
+    const lines = changes.map(({ item, body, plan, share }) => {
       const parts = [
         `${euros(item.typicalAmountCents)} · ${euros(item.monthlyEquivalentCents)} / mois · ${item.accountName}`,
       ]
-      if (body.status) {
+      const status = body.status ?? (plan ? 'confirmed' : undefined)
+      if (status && status !== item.status) {
         parts.push(
-          `${STATUS_LABEL[item.status]} → ${STATUS_LABEL[body.status as RecurringItemDto['status']]}`,
+          `${STATUS_LABEL[item.status]} → ${STATUS_LABEL[status as RecurringItemDto['status']]}`,
         )
       }
       if (body.name) parts.push(`nom « ${body.name} »`)
@@ -157,6 +340,8 @@ export const reviewSubscriptionsTool = defineTool({
           `devient un prépayé de ${term} mois (hors moyennes, renouvellement rappelé)`,
         )
       }
+      if (plan) parts.push(plan.line)
+      if (share) parts.push(share.line)
       return `- ${thirdParty(item.name)} : ${parts.join(' · ')}`
     })
 
@@ -166,6 +351,7 @@ export const reviewSubscriptionsTool = defineTool({
           .filter(
             (c) =>
               c.body.status === 'confirmed' &&
+              !c.plan &&
               c.item.direction === direction &&
               counts(c.item),
           )
@@ -193,12 +379,20 @@ export const reviewSubscriptionsTool = defineTool({
       ].join('\n')
     }
 
-    for (const { item, body } of changes) {
-      await api.send<RecurringItemDto>(
-        'PATCH',
-        `/api/recurring/${item.id}`,
-        body,
-      )
+    for (const { item, body, plan, share } of changes) {
+      if (plan) {
+        await api.send('POST', `/api/recurring/${item.id}/plan`, plan.body)
+      }
+      if (Object.keys(body).length > 0) {
+        await api.send<RecurringItemDto>(
+          'PATCH',
+          `/api/recurring/${item.id}`,
+          body,
+        )
+      }
+      if (share) {
+        await api.send('PUT', `/api/recurring/${item.id}/share`, share.body)
+      }
     }
     return [
       `Fait (${changes.length}) :`,
