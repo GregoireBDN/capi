@@ -41,6 +41,8 @@ export const NOT_ROW_IDS = new Set([
   'lineNumber',
   // An outside account's provider (#896), not a row.
   'provider',
+  // A Google Drive file (#898), not a row: Drive itself keeps it to the user.
+  'fileId',
 ])
 
 /** Sub-resource ids, whatever the route. */

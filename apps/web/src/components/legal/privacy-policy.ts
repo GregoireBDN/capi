@@ -74,6 +74,7 @@ export const PRIVACY_POLICY: readonly LegalSection[] = [
           'Le service de notifications de votre téléphone ou navigateur (Apple, Google, Mozilla) transmet un message chiffré qu’il ne peut pas lire.',
           'Les cours des cryptos sont demandés à CoinGecko sans rien qui vous concerne : ni quantité, ni montant.',
           'Si vous liez votre compte Google (Réglages › Sécurité), Google sait que vous vous connectez à Capi. Capi ne reçoit de Google qu’un identifiant, gardé sous forme d’empreinte : ni votre nom, ni vos e-mails, ni vos fichiers.',
+          'Si vous choisissez un fichier dans Google Drive, Capi ne peut lire que les fichiers que vous choisissez, le temps de les importer ; l’accès est oublié au bout d’une heure au plus et n’est jamais enregistré.',
         ],
       },
       'Si vous branchez Claude (Réglages › Claude et accès), ce qu’il lit de vos comptes passe par Anthropic, à votre demande et selon votre propre contrat avec Anthropic. Sans ce branchement, rien de vos finances ne sort du serveur.',

@@ -6,6 +6,7 @@ import {
   Headers,
   HttpCode,
   Inject,
+  NotFoundException,
   Param,
   Post,
   Query,
@@ -45,6 +46,7 @@ import { RequestEdge } from '#/common/http/request-edge.decorator'
 import { WithoutOwnerScope } from '#/database/request-scope/owner-scope.interceptor'
 import { THROTTLE_LIMITS, THROTTLE_TTL } from '#/throttle.config'
 import {
+  DriveStartDto,
   LinkedIdentityDto,
   OidcPasswordDto,
   OidcProvidersDto,
@@ -56,6 +58,7 @@ import {
   type CallbackOutcome,
   OidcService,
 } from './oidc.service'
+import { DRIVE_PICKER_CONFIG, type DrivePickerConfig } from './providers'
 
 /** The browser's cookies for the trip to the provider and the step after it. */
 export const OIDC_COOKIES = {
@@ -82,9 +85,20 @@ function clearOptions() {
   } as const
 }
 
+/** `back` with `drive=<state>` added: the page opens the Picker or says why not. */
+function driveLanding(back: string, state: 'ouvert' | 'erreur'): string {
+  const url = new URL(back, 'http://app.invalid')
+  url.searchParams.set('drive', state)
+  // `/./`-style paths may normalize to `//host`: never leave the app.
+  const path = url.pathname.startsWith('//') ? '/' : url.pathname
+  return `${path}${url.search}`
+}
+
 /** The web page each outcome lands on (relative: the web origin). */
 export function landingOf(outcome: CallbackOutcome): string {
   switch (outcome.kind) {
+    case 'drive':
+      return driveLanding(outcome.back, 'ouvert')
     case 'sign_in':
       return '/auth?etape=google'
     case 'unknown':
@@ -94,6 +108,8 @@ export function landingOf(outcome: CallbackOutcome): string {
     case 'taken':
       return '/settings/security?google=pris'
     case 'failed':
+      if (outcome.intent === 'drive' && outcome.back)
+        return driveLanding(outcome.back, 'erreur')
       return outcome.intent === 'link'
         ? '/settings/security?google=erreur'
         : '/auth?google=erreur'
@@ -114,8 +130,11 @@ export class OidcController {
   constructor(
     @Inject(OidcService) private readonly oidc: OidcService,
     @Inject(AuthService) private readonly auth: AuthService,
-    @Inject(ProofOfWorkService) private readonly proofOfWork: ProofOfWorkService,
+    @Inject(ProofOfWorkService)
+    private readonly proofOfWork: ProofOfWorkService,
     @Inject(SignInFailures) private readonly signInFailures: SignInFailures,
+    @Inject(DRIVE_PICKER_CONFIG)
+    private readonly drivePicker: DrivePickerConfig | null,
   ) {}
 
   @Get('providers')
@@ -152,7 +171,8 @@ export class OidcController {
   @ApiOkResponse({ type: OidcStartDto })
   @ApiUnauthorizedResponse()
   @ApiForbiddenResponse({
-    description: 'Recent authentication required, the admin account, or called with an access token.',
+    description:
+      'Recent authentication required, the admin account, or called with an access token.',
   })
   @ApiNotFoundResponse({ description: 'Provider not set up.' })
   async link(
@@ -162,6 +182,43 @@ export class OidcController {
   ): Promise<void> {
     await this.oidc.refuseAdmin(user.sub)
     const { url, flow } = this.oidc.start(provider, 'link', user.sub)
+    await reply
+      .cookie(OIDC_COOKIES.flow, flow, cookieOptions(OIDC_FLOW_TTL_SECONDS))
+      .send({ url } satisfies OidcStartDto)
+  }
+
+  @Post(':provider/drive')
+  @HttpCode(200)
+  @UseGuards(JwtGuard)
+  @ApiCookieAuth('token')
+  @ApiParam({ name: 'provider', enum: ['google'] })
+  @ApiOperation({
+    summary: 'Ask Google for the files the person will pick in Drive (#898)',
+    description:
+      'Answers Google’s page to open (scope `drive.file`, asked apart from the sign-in); back from it, the API holds the access for about an hour, in memory only, and the browser lands on `back` with `drive=ouvert` (or `drive=erreur`). 404 when Drive is not set up.',
+  })
+  @ApiBody({ type: DriveStartDto })
+  @ApiOkResponse({ type: OidcStartDto })
+  @ApiUnauthorizedResponse()
+  @ApiForbiddenResponse({
+    description: 'The admin account, or called with an access token.',
+  })
+  @ApiNotFoundResponse({ description: 'Drive not set up.' })
+  async drive(
+    @Param('provider') provider: string,
+    @Body() body: DriveStartDto,
+    @CurrentUser() user: RequestUser,
+    @Res() reply: FastifyReply,
+  ): Promise<void> {
+    if (provider !== 'google' || !this.drivePicker)
+      throw new NotFoundException()
+    await this.oidc.refuseAdmin(user.sub)
+    const { url, flow } = this.oidc.start(
+      provider,
+      'drive',
+      user.sub,
+      body.back,
+    )
     await reply
       .cookie(OIDC_COOKIES.flow, flow, cookieOptions(OIDC_FLOW_TTL_SECONDS))
       .send({ url } satisfies OidcStartDto)
@@ -210,7 +267,8 @@ export class OidcController {
   @ApiBody({ type: OidcPasswordDto })
   @ApiOkResponse({ schema: { example: { success: true } } })
   @ApiUnauthorizedResponse({
-    description: 'Wrong password, or the step expired or was used (sign in again).',
+    description:
+      'Wrong password, or the step expired or was used (sign in again).',
   })
   @ApiTooManyRequestsResponse()
   async password(
@@ -272,7 +330,8 @@ export class OidcController {
   @ApiNoContentResponse()
   @ApiUnauthorizedResponse()
   @ApiForbiddenResponse({
-    description: 'Recent authentication required, or called with an access token.',
+    description:
+      'Recent authentication required, or called with an access token.',
   })
   @ApiNotFoundResponse({ description: 'Not linked.' })
   async unlink(
