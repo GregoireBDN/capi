@@ -33,8 +33,8 @@ One `request_decision`: « Mettre en prod vX.Y.Z ? », options « Oui » (Claude
 
 A cloud session cannot create tags or releases (its GitHub proxy refuses `git/refs` and `releases`). So:
 
-1. `start_remote_control` on the owner's Capi folder (`list_devices`), with instructions: `git fetch origin main --tags`, check `origin/main` is still `<sha>`, `git tag -a vX.Y.Z <sha> -m "vX.Y.Z"`, `git push origin vX.Y.Z`, then `gh release create vX.Y.Z --verify-tag --title vX.Y.Z --notes-file <notes>` if `gh` is signed in there (the notes copied over first), and report the output. His access is admin, so the `release tags` ruleset lets it through.
-2. Mac not reachable or Remote Control refused: hand him `https://github.com/GregoireBDN/capi/releases/new?tag=vX.Y.Z&target=<sha>&title=vX.Y.Z` with the notes to paste. Say which path was used.
+1. `start_remote_control` on a device that serves a Capi clone (`list_devices`): the VPS's `release` user first (always on), else the owner's Mac. Instructions: `git fetch origin main --tags`, check `origin/main` is still `<sha>`, `git tag -a vX.Y.Z <sha> -m "vX.Y.Z"`, `git push origin vX.Y.Z`, then `gh release create vX.Y.Z --verify-tag --title vX.Y.Z --notes-file <notes>` if `gh` is signed in there (the notes copied over first), and report the output. Both act as the owner (his account on the Mac, his fine-grained token on the VPS), so the `release tags` ruleset lets it through.
+2. Neither reachable, or Remote Control refused: hand him `https://github.com/GregoireBDN/capi/releases/new?tag=vX.Y.Z&target=<sha>&title=vX.Y.Z` with the notes to paste. Say which path was used.
 
 Never create a tag on another commit than the one shown on the card; if `main` moved, say so and ask again.
 
