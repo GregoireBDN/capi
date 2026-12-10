@@ -67,6 +67,29 @@ console.log(
     `${counts.moderate ?? 0} moderate, ${counts.low ?? 0} low; ${ignored} high/critical allow-listed`,
 )
 
+// Dev tooling (#922): never in an image, so it does not block, but it runs in
+// CI and on dev machines with the repository checked out. Its high/critical
+// count is printed as a warning so it does not pile up unseen.
+const dev = spawnSync('pnpm', ['audit', '--json'], {
+  cwd: root,
+  encoding: 'utf8',
+  maxBuffer: 64 * 1024 * 1024,
+})
+try {
+  const all = JSON.parse(dev.stdout).metadata?.vulnerabilities ?? {}
+  const devHigh = (all.high ?? 0) - (counts.high ?? 0)
+  const devCritical = (all.critical ?? 0) - (counts.critical ?? 0)
+  if (devHigh > 0 || devCritical > 0) {
+    console.log(
+      `::warning::dev dependencies: ${devCritical} critical, ${devHigh} high (not blocking; run \`pnpm audit\`)`,
+    )
+  } else {
+    console.log('pnpm audit (dev dependencies): no high or critical')
+  }
+} catch {
+  console.log('::warning::pnpm audit (dev dependencies) did not return JSON')
+}
+
 for (const id of allowed.keys()) {
   if (!reported.has(id)) {
     console.log(
