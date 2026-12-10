@@ -1,5 +1,6 @@
 import { asSpecOwner } from '#/database/testing/spec-owner'
 import '#/load-env'
+import { ForbiddenException } from '@nestjs/common'
 import { and, asc, eq, isNotNull } from 'drizzle-orm'
 import { drizzle, PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
@@ -343,6 +344,15 @@ describe.skipIf(!process.env.DATABASE_URL)(
           { endedOn: '2026-12-01', status: 'confirmed' },
           '2026-11-06',
         )
+        // An access token does not reactivate (#930): the app does.
+        await expect(
+          f.recurring.changePlan(
+            suggested.id,
+            { amountCents: 1_349, cadence: 'monthly', startsOn: DAY },
+            TODAY,
+            true,
+          ),
+        ).rejects.toBeInstanceOf(ForbiddenException)
         const changed = await f.recurring.changePlan(
           suggested.id,
           {
@@ -390,6 +400,15 @@ describe.skipIf(!process.env.DATABASE_URL)(
           { transactionId: payment.id, termMonths: 12 },
           TODAY,
         )
+        // Nor ends a prepaid term (#930).
+        await expect(
+          f.recurring.changePlan(
+            item.id,
+            { amountCents: 10_800, cadence: 'monthly', startsOn: DAY },
+            TODAY,
+            true,
+          ),
+        ).rejects.toBeInstanceOf(ForbiddenException)
         const changed = await f.recurring.changePlan(
           item.id,
           {

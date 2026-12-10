@@ -53,7 +53,7 @@ describe('Capi skill', () => {
     const names = new Set(tools.map((t) => t.name))
     const toolLike = /`([a-z]+(?:_[a-z]+)+)`/g
     // Arguments and values written in backticks, not tools.
-    const notTools = new Set(['value_date', 'bank_statement'])
+    const notTools = new Set(['value_date', 'bank_statement', 'starts_on'])
     for (const { path, text } of skillFiles()) {
       for (const [, name] of text.matchAll(toolLike)) {
         if (name && !notTools.has(name))

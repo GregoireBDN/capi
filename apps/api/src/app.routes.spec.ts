@@ -174,6 +174,7 @@ const TOKEN_MUTATING_ROUTES: Record<string, TokenAccessLevel> = {
   'POST /api/receivables/:id/forgive': 'write',
   'POST /api/receivables/debts': 'write',
   'POST /api/receivables/payments': 'write',
+  'POST /api/recurring/:id/plan': 'write',
   'POST /api/recurring/confirm': 'write',
   'POST /api/recurring/detect': 'write',
   'POST /api/transactions/bulk-update': 'write',
@@ -183,6 +184,10 @@ const TOKEN_MUTATING_ROUTES: Record<string, TokenAccessLevel> = {
   'PUT /api/accounts/:id/positions/statements/:asOf': 'write',
   'PUT /api/accounts/:id/snapshots/:date': 'write',
   'PUT /api/budgets/:categoryId': 'write',
+  // #930: review_subscriptions (MCP) shares a subscription and changes its
+  // plan (live items only, 403 on a cancelled or prepaid one); adding one by
+  // hand, following a charge and stopping a share stay session-only.
+  'PUT /api/recurring/:id/share': 'write',
   'PUT /api/savings/target': 'write',
   // #357: split_transaction (MCP); DELETE (undoing the split) stays
   // session-only.

@@ -194,10 +194,11 @@ export class RecurringController {
 
   @Post(':id/plan')
   @HttpCode(200)
+  @TokenAccess('write')
   @ApiOperation({
     summary: 'Change plan',
     description:
-      "« Changer d'offre » (#914): the subscription takes a new price and cadence from `startsOn`, with the credit carried over from the old plan, used up by the first charges. Confirmed and reactivated; a prepaid item stops being prepaid. Its account, merchant, share and history are kept. Session only.",
+      "« Changer d'offre » (#914): the subscription takes a new price and cadence from `startsOn`, with the credit carried over from the old plan, used up by the first charges. Confirmed and reactivated; a prepaid item stops being prepaid. Its account, merchant, share and history are kept. Open to write tokens (MCP `review_subscriptions`, #930) for an item neither cancelled nor prepaid.",
   })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @ApiBody({ type: ChangePlanDto })
@@ -206,12 +207,22 @@ export class RecurringController {
     description:
       'Invalid body, a credit (money in), or `startsOn` more than a year back or ahead.',
   })
+  @ApiForbiddenResponse({
+    description:
+      'Access token on a cancelled or prepaid item: reactivating it and ending its term stay in the app.',
+  })
   @ApiNotFoundResponse({ description: 'Unknown item.' })
   changePlan(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ChangePlanDto,
+    @Req() req: FastifyRequest,
   ): Promise<RecurringItemDto> {
-    return this.recurringService.changePlan(id, dto)
+    return this.recurringService.changePlan(
+      id,
+      dto,
+      undefined,
+      req.accessToken !== undefined,
+    )
   }
 
   @Delete(':id')

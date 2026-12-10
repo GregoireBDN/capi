@@ -41,6 +41,7 @@ describe('RecurringController (HTTP)', () => {
     confirm: vi.fn(),
     declarePrepaid: vi.fn(),
     remove: vi.fn(),
+    changePlan: vi.fn(),
   }
 
   beforeAll(async () => {
@@ -279,6 +280,42 @@ describe('RecurringController (HTTP)', () => {
       )
       expect(allowed.statusCode).toBe(200)
       expect(service.update).toHaveBeenCalledWith(ITEM_ID, { notes: 'ok' })
+    })
+
+    it('lets an access token change a plan, flagged for the service (#930)', async () => {
+      const body = {
+        amountCents: 10800,
+        cadence: 'monthly',
+        startsOn: '2026-11-14',
+        creditCents: 15442,
+      }
+      const byToken = await request(
+        'POST',
+        `/recurring/${ITEM_ID}/plan`,
+        body,
+        {
+          authorization: `Bearer ${WRITE_TOKEN}`,
+        },
+      )
+      expect(byToken.statusCode).toBe(200)
+      expect(service.changePlan).toHaveBeenLastCalledWith(
+        ITEM_ID,
+        body,
+        undefined,
+        true,
+      )
+      const bySession = await request(
+        'POST',
+        `/recurring/${ITEM_ID}/plan`,
+        body,
+      )
+      expect(bySession.statusCode).toBe(200)
+      expect(service.changePlan).toHaveBeenLastCalledWith(
+        ITEM_ID,
+        body,
+        undefined,
+        false,
+      )
     })
 
     it('rejects an invalid id', async () => {

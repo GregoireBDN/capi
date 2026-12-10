@@ -139,7 +139,7 @@ export const owedToMeTool = defineTool({
   name: 'owed_to_me',
   title: 'Ce qu’on me doit et ce que je dois',
   description:
-    'Money owed between the owner and others: « Ce qu’on me doit » and « ce que je dois » per person (oldest item’s age, net both ways, links), offsets to propose (« Compenser », in the app), this month’s expected repayments from shared recurring items. With `contact`: their open items with ids (for link_repayment) and offsets. Outside net worth; a linked repayment or offset is neither income nor spending.',
+    'Money owed between the owner and others, per person both ways (oldest item’s age, net, links), offsets to propose (done in the app), this month’s expected repayments from shared recurring items. With `contact`: their open items with ids (for link_repayment). Outside net worth; a linked repayment or offset is neither income nor spending.',
   inputSchema: {
     contact: z
       .string()
