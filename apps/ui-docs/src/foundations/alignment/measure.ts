@@ -62,7 +62,7 @@ const nextFrame = () =>
 async function shoot(): Promise<Shot> {
   await nextFrame()
   // Only there under Vitest's browser mode; never bundled in Storybook's UI.
-  const { page } = await import('@vitest/browser/context')
+  const { page } = await import('vitest/browser')
   const base64 = await page.screenshot({ save: false })
   const blob = await (await fetch(`data:image/png;base64,${base64}`)).blob()
   const bitmap = await createImageBitmap(blob)
