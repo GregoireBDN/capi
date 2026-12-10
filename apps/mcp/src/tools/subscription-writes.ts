@@ -97,7 +97,7 @@ interface PlanInput {
 
 /** Positive cents from euros (or a rate, 50 → 5000 basis points) as text. */
 function positive(text: string, what: string, max?: number): number {
-  const parsed = parseEuros(text.replace('%', ''))
+  const parsed = parseEuros(text.replace(/%/g, ''))
   if (!parsed || parsed.sign === '-' || parsed.cents === 0) {
     throw new ToolInputError(
       `${what} « ${text} » n'est pas valable. Rien n'a été modifié.`,
