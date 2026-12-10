@@ -50,3 +50,18 @@ updates:
     labels: [chore, area:infra]
     commit-message:
       prefix: chore(docker)
+
+  # The preview panel's compose file pins the same Node base image by digest
+  # (#576): bumped like the Dockerfiles.
+  - package-ecosystem: docker-compose
+    directories: ['/deploy/preview-panel']
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: '*'
+        update-types: [version-update:semver-major]
+    labels: [chore, area:infra]
+    commit-message:
+      prefix: chore(docker)
