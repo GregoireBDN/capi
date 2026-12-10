@@ -174,9 +174,13 @@ jobs:
         run: |
           release_dir=$STAGING_DIR/releases/$VERSION
           # shellcheck disable=SC2029
-          tar -cf - deploy/deploy.sh docker-compose.prod.yml docker-compose.staging.yml |
+          # deploy.sh runs the compose policy shipped next to it (#918), unless
+          # the server has its root-owned copy.
+          tar -cf - deploy/deploy.sh deploy/check-compose-policy.sh docker-compose.prod.yml docker-compose.staging.yml |
             ssh "$DEPLOY_HOST" "rm -rf '$release_dir' && mkdir -p '$release_dir' && tar -xf - -C '$release_dir' &&
               cp '$release_dir/deploy/deploy.sh' '$STAGING_DIR/deploy.sh.new' && mv -f '$STAGING_DIR/deploy.sh.new' '$STAGING_DIR/deploy.sh' &&
+              cp '$release_dir/deploy/check-compose-policy.sh' '$STAGING_DIR/check-compose-policy.sh.new' &&
+              mv -f '$STAGING_DIR/check-compose-policy.sh.new' '$STAGING_DIR/check-compose-policy.sh' &&
               cd '$STAGING_DIR/releases' && ls -1t | tail -n +11 | xargs -r rm -rf --"
 
       - name: Deploy
@@ -209,11 +213,12 @@ jobs:
           # shellcheck disable=SC2029
           # The settings panel (#608) too: preview.sh restarts it when its
           # files change.
-          tar -cf - deploy/preview.sh docker-compose.prod.yml docker-compose.preview.yml \
+          tar -cf - deploy/preview.sh deploy/check-compose-policy.sh docker-compose.prod.yml docker-compose.preview.yml \
             deploy/preview-panel/compose.yml deploy/preview-panel/server.mjs deploy/preview-panel/panel.css |
             ssh "$DEPLOY_HOST" "if [ -d '$PREVIEWS_DIR' ]; then
                 tmp=\$(mktemp -d '$PREVIEWS_DIR/.install.XXXXXX') && tar -xf - -C \"\$tmp\" &&
                 chmod 755 \"\$tmp/deploy/preview.sh\" && mv -f \"\$tmp/deploy/preview.sh\" '$PREVIEWS_DIR/preview.sh' &&
+                mv -f \"\$tmp/deploy/check-compose-policy.sh\" '$PREVIEWS_DIR/check-compose-policy.sh' &&
                 mv -f \"\$tmp/docker-compose.prod.yml\" \"\$tmp/docker-compose.preview.yml\" '$PREVIEWS_DIR/' &&
                 mkdir -p '$PREVIEWS_DIR/preview-panel' &&
                 mv -f \"\$tmp/deploy/preview-panel/compose.yml\" \"\$tmp/deploy/preview-panel/server.mjs\" \"\$tmp/deploy/preview-panel/panel.css\" '$PREVIEWS_DIR/preview-panel/' &&
