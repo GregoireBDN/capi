@@ -20,6 +20,8 @@ import {
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { resolvePeriod } from '#/coverage/coverage'
 import { DatabaseService } from '#/database/database.service'
+import { sealShared } from '#/common/encryption/shared-text'
+import { encryptedColumnName } from '#/database/schema/encrypted'
 import { lineLabelColumns, withShownLabel } from '#/transactions/shown-label'
 import * as schema from '#/database/schema'
 import {
@@ -63,6 +65,10 @@ import { monthEnd, monthStart, parisMonth, shiftMonth } from '#/common/calendar'
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 type Executor = Db | Tx
+
+/** The columns under the budget's key (#750). */
+const LINE_NAME = encryptedColumnName('shared_budget_lines', 'name')
+const SPENDING_LABEL = encryptedColumnName('shared_budget_spending', 'label')
 
 /** A budget row seen from the signed-in user's side. */
 interface Side {
@@ -266,7 +272,7 @@ export class SharedBudgetsService {
         .insert(sharedBudgetLinesTable)
         .values({
           budgetId: dto.budgetId,
-          name: dto.name,
+          name: sealShared(dto.budgetId, LINE_NAME, dto.name),
           icon: dto.icon ?? null,
           color: dto.color ?? null,
           position,
@@ -286,7 +292,9 @@ export class SharedBudgetsService {
       const line = await this.line(tx, dto.lineId)
       await this.side(tx, line.budgetId, { write: true })
       const changes = {
-        ...(dto.name !== undefined && { name: dto.name }),
+        ...(dto.name !== undefined && {
+          name: sealShared(line.budgetId, LINE_NAME, dto.name),
+        }),
         ...(dto.icon !== undefined && { icon: dto.icon }),
         ...(dto.color !== undefined && { color: dto.color }),
       }
@@ -620,6 +628,10 @@ export class SharedBudgetsService {
           budgetId: side.budget.id,
           monthId: row.id,
           ...s,
+          label:
+            s.label === null
+              ? null
+              : sealShared(side.budget.id, SPENDING_LABEL, s.label),
         })),
       )
     }

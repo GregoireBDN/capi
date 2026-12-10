@@ -5,6 +5,11 @@ import {
   encryptField,
 } from '#/common/encryption/field-encryption'
 import {
+  checkSharedValue,
+  isSharedText,
+  readSharedText,
+} from '#/common/encryption/shared-text'
+import {
   LOCKED_TEXT,
   readText,
   storeText,
@@ -245,4 +250,64 @@ function parseJson(value: string): unknown {
   } catch {
     return value
   }
+}
+
+/* Text of shared objects (ADR 0011 B6, #750) -------------------------------- */
+
+export interface SharedTextColumn {
+  table: string
+  column: string
+  /** The column naming the shared object: a contact link or a shared budget. */
+  objectColumn: 'link_id' | 'budget_id'
+  /** Encrypted with the server's key before the object had a key (#569). */
+  serverKey: boolean
+}
+
+/**
+ * Every column of a shared table whose text goes under its object's key:
+ * the sweep (`database/shared-keys.ts`), the data export and the database
+ * rule (`refuse_clear_shared_text`) cover exactly these.
+ */
+export const SHARED_TEXT_COLUMNS: SharedTextColumn[] = []
+
+/**
+ * A `text` column of a shared table under its object's key (#750): the
+ * services write what `sealShared` gives (`sk:v1:` once the object has a
+ * key, clear text before), the app reads clear text through Drizzle. Same
+ * rules as {@link userText}: never compared, sorted or grouped in SQL.
+ */
+export function sharedText(
+  table: string,
+  column: string,
+  options: {
+    objectColumn: SharedTextColumn['objectColumn']
+    serverKey?: boolean
+    maxLength?: number
+  },
+) {
+  const serverKey = !!options.serverKey
+  if (
+    !SHARED_TEXT_COLUMNS.some((c) => c.table === table && c.column === column)
+  ) {
+    SHARED_TEXT_COLUMNS.push({
+      table,
+      column,
+      objectColumn: options.objectColumn,
+      serverKey,
+    })
+  }
+  if (serverKey) register({ table, column, json: false })
+  const aad = encryptedColumnName(table, column)
+  const { maxLength } = options
+  return customType<{ data: string; driverData: string }>({
+    dataType: () => 'text',
+    toDriver: (value) => {
+      if (isSharedText(value)) return checkSharedValue(aad, value)
+      if (maxLength !== undefined && value.length > maxLength) {
+        throw new BadRequestException(`${aad} is too long`)
+      }
+      return serverKey ? encryptField(aad, value) : value
+    },
+    fromDriver: (value) => readSharedText(aad, value),
+  })(column)
 }

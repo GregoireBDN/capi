@@ -18,7 +18,19 @@ import {
   transactionsTable,
   usersTable,
 } from '#/database/schema'
-import { asSpecOwner } from '#/database/testing/spec-owner'
+import { asSpecOwner, asTableOwner } from '#/database/testing/spec-owner'
+import {
+  asSpecRequest,
+  giveSpecKeys,
+  type SpecKeys,
+} from '#/database/testing/spec-keys'
+import { sharedObjectKeysTable } from '#/auth/keys/shared-object-keys.schema'
+import { userKeysTable } from '#/auth/keys/user-keys.schema'
+import {
+  LOCKED_TEXT,
+  setUserTextEncryption,
+  TextLockedError,
+} from '#/common/encryption/user-text'
 import { RecurringService } from '#/recurring/recurring.service'
 import { TransactionsService } from '#/transactions/transactions.service'
 import { OwedService } from '../owed.service'
@@ -957,6 +969,243 @@ describe.skipIf(!process.env.DATABASE_URL)('LinkedService (database)', () => {
         await expect(f.alex.linked.expenses(claimId)).rejects.toThrow(
           NotFoundException,
         )
+      })
+    })
+  })
+  describe('under the link’s own key (ADR 0011 B6, #750)', () => {
+    beforeAll(() => setUserTextEncryption(true))
+    afterAll(() => setUserTextEncryption(undefined))
+
+    /** Sam's single item, read in Sam's request with `keys`. */
+    async function samView(
+      f: Fixture,
+      keys: SpecKeys,
+      options: { locked?: boolean } = {},
+    ) {
+      return asSpecRequest(
+        f.tx,
+        keys,
+        async () => {
+          const summary = await f.sam.owed.summary(NOW)
+          const row = summary.iOwe.contacts.find((c) => c.name === 'Alex')!
+          return (await f.sam.owed.contactOwed(row.contactId, NOW)).iOwe.open[0]
+        },
+        options,
+      )
+    }
+
+    /** Every stored value of the claims and the keys, as a dump shows them. */
+    async function dump(tx: Tx) {
+      return asTableOwner(tx, async () => {
+        const claims = await tx.execute<Record<string, unknown>>(
+          sql`select title, dispute_note from shared_claims`,
+        )
+        const copies = await tx.execute<Record<string, unknown>>(
+          sql`select link_id, member_user_id, wrapped_key from shared_object_keys`,
+        )
+        return { claims: [...claims], copies: [...copies] }
+      })
+    }
+
+    it('lets both members read a claim, a third user and a dump neither', async () => {
+      await withFixture(async (f) => {
+        const { tx, alex, sam, samContact, alexRow, link } = f
+        const alexKeys = await giveSpecKeys(tx, alex.id)
+        const samKeys = await giveSpecKeys(tx, sam.id)
+        const dinner = await alexRow(-9_000)
+        await alex.act()
+        await alex.owed.createShares({
+          transactionId: dinner,
+          shares: [{ contactId: samContact, amountCents: 4_500 }],
+        })
+        await link()
+        // Alex's next request makes the link's key, sealed to both, and
+        // shares the claim under it.
+        await asSpecRequest(tx, alexKeys, () => alex.owed.summary(NOW))
+        const item = await samView(f, samKeys)
+        expect(item).toMatchObject({
+          label: 'Restaurants',
+          shared: { notedBy: 'them', state: 'new' },
+        })
+        await asSpecRequest(tx, samKeys, () =>
+          sam.linked.dispute(item.id, 'Déjà payé'),
+        )
+        const alexItem = await asSpecRequest(
+          tx,
+          alexKeys,
+          async () =>
+            (await alex.owed.contactOwed(samContact, NOW)).owedToMe.open[0],
+        )
+        expect(alexItem.shared).toMatchObject({
+          state: 'disputed',
+          disputeNote: 'Déjà payé',
+        })
+        await asSpecRequest(tx, alexKeys, () =>
+          alex.linked.setTitle(alexItem.id, 'Pizzas'),
+        )
+        expect((await samView(f, samKeys)).shared).toMatchObject({
+          title: 'Pizzas',
+        })
+
+        // A dump: a key per member, sealed; no title, no word.
+        const raw = await dump(tx)
+        expect(raw.copies).toHaveLength(2)
+        for (const copy of raw.copies) {
+          expect(String(copy.wrapped_key)).toMatch(/^sw:v1:/)
+        }
+        expect(String(raw.claims[0].title)).toMatch(/^sk:v1:/)
+        expect(JSON.stringify(raw)).not.toMatch(/Pizzas|Restaurants|Déjà/)
+
+        // A third user, even with keys of their own, reads nothing.
+        const [third] = await tx
+          .insert(usersTable)
+          .values({
+            ...acceptedTerms(),
+            email: 'tiers-cle@capi.test',
+            name: 'Tiers',
+          })
+          .returning({ id: usersTable.id })
+        const thirdKeys = await giveSpecKeys(tx, third.id)
+        await asSpecRequest(tx, thirdKeys, async () => {
+          expect(await tx.select().from(sharedClaimsTable)).toEqual([])
+          expect(await tx.select().from(sharedObjectKeysTable)).toEqual([])
+        })
+
+        // A session that could not open Sam's key reads « Verrouillé »
+        // and cannot write a word.
+        const locked = await samView(f, samKeys, { locked: true })
+        expect(locked.shared).toMatchObject({ title: LOCKED_TEXT })
+        await expect(
+          asSpecRequest(tx, samKeys, () => sam.linked.dispute(item.id, 'Non'), {
+            locked: true,
+          }),
+        ).rejects.toThrow(TextLockedError)
+
+        // Unlinking destroys both copies with the link.
+        await asSpecRequest(tx, samKeys, async () => {
+          const samContactId = (await sam.owed.listContacts())[0].id
+          await sam.linked.unlink(samContactId)
+        })
+        expect((await dump(tx)).copies).toEqual([])
+      })
+    })
+
+    it('moves what each member wrote before the key under it', async () => {
+      await withFixture(async (f) => {
+        const { tx, alex, sam, samContact, alexRow, link, samItem } = f
+        const dinner = await alexRow(-9_000)
+        await alex.act()
+        await alex.owed.createShares({
+          transactionId: dinner,
+          shares: [{ contactId: samContact, amountCents: 4_500 }],
+        })
+        await link()
+        // Before anyone has keys: clear title, the word on the server's key.
+        const before = await samItem()
+        await sam.linked.dispute(before.id, 'Déjà payé')
+        const [clear] = (await dump(tx)).claims
+        expect(clear.title).toBe('Restaurants')
+        expect(String(clear.dispute_note)).toMatch(/^enc:v1:/)
+
+        const alexKeys = await giveSpecKeys(tx, alex.id)
+        // Sam has no key pair yet: no key for the link.
+        await asSpecRequest(tx, alexKeys, () => alex.owed.summary(NOW))
+        expect((await dump(tx)).copies).toEqual([])
+
+        const samKeys = await giveSpecKeys(tx, sam.id)
+        await asSpecRequest(tx, alexKeys, () => alex.owed.summary(NOW))
+        let [row] = (await dump(tx)).claims
+        // Alex moved his title; Sam's word waits for Sam.
+        expect(String(row.title)).toMatch(/^sk:v1:/)
+        expect(String(row.dispute_note)).toMatch(/^enc:v1:/)
+        expect((await samView(f, samKeys)).shared).toMatchObject({
+          title: 'Restaurants',
+          disputeNote: 'Déjà payé',
+        })
+        ;[row] = (await dump(tx)).claims
+        expect(String(row.dispute_note)).toMatch(/^sk:v1:/)
+
+        // Sam's keys made anew (a reset without the recovery key): Alex
+        // seals the link's key to the new ones, the texts stay readable.
+        await asTableOwner(tx, () =>
+          tx.delete(userKeysTable).where(eq(userKeysTable.userId, sam.id)),
+        )
+        const newSamKeys = await giveSpecKeys(tx, sam.id)
+        expect((await samView(f, newSamKeys)).shared).toMatchObject({
+          title: LOCKED_TEXT,
+        })
+        await asSpecRequest(tx, alexKeys, () => alex.owed.summary(NOW))
+        expect((await samView(f, newSamKeys)).shared).toMatchObject({
+          title: 'Restaurants',
+          disputeNote: 'Déjà payé',
+        })
+      })
+    })
+
+    it('refuses clear text once keyed, a key for someone else, and a forged value', async () => {
+      await withFixture(async (f) => {
+        const { tx, alex, sam, samContact, alexRow, link } = f
+        const alexKeys = await giveSpecKeys(tx, alex.id)
+        const samKeys = await giveSpecKeys(tx, sam.id)
+        const dinner = await alexRow(-9_000)
+        await alex.act()
+        await alex.owed.createShares({
+          transactionId: dinner,
+          shares: [{ contactId: samContact, amountCents: 4_500 }],
+        })
+        await link()
+        await asSpecRequest(tx, alexKeys, () => alex.owed.summary(NOW))
+        const [claim] = await tx
+          .select({
+            id: sharedClaimsTable.id,
+            linkId: sharedClaimsTable.linkId,
+          })
+          .from(sharedClaimsTable)
+        await refused(tx, '23514', (t) =>
+          t.execute(
+            sql`update shared_claims set title = 'En clair' where id = ${claim.id}`,
+          ),
+        )
+        await refused(tx, '23514', (t) =>
+          t.execute(
+            sql`update shared_claims set title = ${`sk:v1:${randomUUID()}:AAAA:AAAA`} where id = ${claim.id}`,
+          ),
+        )
+        // Typed text that looks like a sealed value never passes as one.
+        await expect(
+          asSpecRequest(tx, alexKeys, () =>
+            alex.linked.setTitle(
+              claim.id,
+              `sk:v1:${claim.linkId}:AAAAAAAAAAAAAAAA:AAAAAAAAAAAAAAAAAAAAAAAA`,
+            ),
+          ),
+        ).rejects.toThrow()
+        // A copy goes to a member only, sealed to their current key.
+        const [third] = await tx
+          .insert(usersTable)
+          .values({
+            ...acceptedTerms(),
+            email: 'tiers-cle@capi.test',
+            name: 'Tiers',
+          })
+          .returning({ id: usersTable.id })
+        const thirdKeys = await giveSpecKeys(tx, third.id)
+        await setOwner(tx, alex.id)
+        await refused(tx, '23514', (t) =>
+          t.insert(sharedObjectKeysTable).values({
+            linkId: claim.linkId,
+            memberUserId: third.id,
+            publicKey: thirdKeys.publicKey,
+            wrappedKey: 'sw:v1:x',
+          }),
+        )
+        await refused(tx, '23514', (t) =>
+          t
+            .update(sharedObjectKeysTable)
+            .set({ publicKey: thirdKeys.publicKey })
+            .where(eq(sharedObjectKeysTable.memberUserId, sam.id)),
+        )
+        expect(samKeys.publicKey).not.toBe(thirdKeys.publicKey)
       })
     })
   })

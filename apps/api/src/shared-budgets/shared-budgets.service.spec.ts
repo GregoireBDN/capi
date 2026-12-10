@@ -21,7 +21,9 @@ import {
   transactionsTable,
   usersTable,
 } from '#/database/schema'
-import { asSpecOwner } from '#/database/testing/spec-owner'
+import { asSpecOwner, asTableOwner } from '#/database/testing/spec-owner'
+import { asSpecRequest, giveSpecKeys } from '#/database/testing/spec-keys'
+import { setUserTextEncryption } from '#/common/encryption/user-text'
 import { LinkedService } from '#/owed/linked/linked.service'
 import { SharedBudgetsService } from './shared-budgets.service'
 import { acceptedTerms } from '#/user/user.schema'
@@ -495,6 +497,81 @@ describe.skipIf(!process.env.DATABASE_URL)(
           ConflictException,
         )
       })
+    })
+
+    it('keeps line names and shared labels under the budget’s own key (#750)', async () => {
+      setUserTextEncryption(true)
+      try {
+        await withUsers(async (f) => {
+          const { alex, sam, tx } = f
+          const alexKeys = await giveSpecKeys(tx, alex.id)
+          const samKeys = await giveSpecKeys(tx, sam.id)
+          // Made before the key: « Courses » is clear until a request moves it.
+          const { budgetId, lineId } = await started(f)
+          const samFood = await sam.category('Alimentation')
+          const samRow = await sam.bank(`${MONTH}-30`)
+          await samRow(`${MONTH}-12`, -5000, samFood, 'CB EPICERIE FICTIVE')
+          await asSpecRequest(tx, samKeys, async () => {
+            await sam.shared.mapLine({
+              lineId,
+              categoryIds: [samFood],
+              shareDetail: true,
+            })
+            await sam.shared.month(budgetId, MONTH)
+          })
+          const read = await asSpecRequest(tx, alexKeys, async () => ({
+            month: await alex.shared.month(budgetId, MONTH),
+            detail: await alex.shared.lineDetail(lineId, MONTH),
+          }))
+          expect(read.month.lines[0].name).toBe('Courses')
+          expect(read.detail.partner).toEqual([
+            {
+              bookedOn: `${MONTH}-12`,
+              label: 'CB EPICERIE FICTIVE',
+              amountCents: 5000,
+            },
+          ])
+          const dump = () =>
+            asTableOwner(tx, async () => ({
+              lines: [
+                ...(await tx.execute<{ name: string }>(
+                  sql`select name from shared_budget_lines`,
+                )),
+              ],
+              spending: [
+                ...(await tx.execute<{ label: string }>(
+                  sql`select label from shared_budget_spending`,
+                )),
+              ],
+              copies: [
+                ...(await tx.execute<{ member_user_id: string }>(
+                  sql`select member_user_id from shared_object_keys where budget_id is not null`,
+                )),
+              ],
+            }))
+          const raw = await dump()
+          expect(raw.lines[0].name).toMatch(/^sk:v1:/)
+          expect(raw.spending[0].label).toMatch(/^sk:v1:/)
+          expect(JSON.stringify(raw)).not.toMatch(/Courses|EPICERIE/)
+          expect(raw.copies).toHaveLength(2)
+
+          // Leaving destroys the leaver's copy; the other keeps the budget.
+          await asSpecRequest(tx, samKeys, () => sam.shared.leave(budgetId))
+          expect((await dump()).copies).toEqual([{ member_user_id: alex.id }])
+          const alone = await asSpecRequest(tx, alexKeys, () =>
+            alex.shared.month(budgetId, MONTH),
+          )
+          expect(alone.lines[0].name).toBe('Courses')
+          // Clear text is refused once the budget has a key.
+          await refused(tx, '23514', (t) =>
+            t.execute(
+              sql`update shared_budget_lines set name = 'Sorties' where id = ${lineId}`,
+            ),
+          )
+        })
+      } finally {
+        setUserTextEncryption(undefined)
+      }
     })
 
     it('leaves the history with whoever remains, and goes with the last one', async () => {

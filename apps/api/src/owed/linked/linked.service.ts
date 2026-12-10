@@ -8,6 +8,8 @@ import { and, eq, gte, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { randomUUID } from 'node:crypto'
 import { DatabaseService } from '#/database/database.service'
+import { sealShared } from '#/common/encryption/shared-text'
+import { encryptedColumnName } from '#/database/schema/encrypted'
 import { labelColumns, withShownLabel } from '#/transactions/shown-label'
 import * as schema from '#/database/schema'
 import {
@@ -44,6 +46,10 @@ export const SHARED_FORGIVE_MESSAGE =
 /** Answered (409) when unlinking what the other side settled. */
 export const MIRRORED_PAYMENT_MESSAGE =
   'This repayment comes from the other person: they unlink it on their side'
+
+/** The claims' columns under their link's key (#750). */
+const TITLE = encryptedColumnName('shared_claims', 'title')
+const DISPUTE_NOTE = encryptedColumnName('shared_claims', 'dispute_note')
 
 /** Default title of a claim, when its expense has no category. */
 const DEFAULT_TITLE = 'Dépense'
@@ -525,9 +531,19 @@ export class LinkedService {
     }
     await this.db.transaction(async (tx) => {
       await this.pendingClaim(tx, claimId, true)
+      const [claim] = await tx
+        .select({ linkId: sharedClaimsTable.linkId })
+        .from(sharedClaimsTable)
+        .where(eq(sharedClaimsTable.id, claimId))
+      const note = set.disputeNote?.trim()
       await tx
         .update(sharedClaimsTable)
-        .set({ ...set, disputeNote: set.disputeNote?.trim() ?? null })
+        .set({
+          ...set,
+          disputeNote: note
+            ? sealShared(claim.linkId, DISPUTE_NOTE, note)
+            : null,
+        })
         .where(eq(sharedClaimsTable.id, claimId))
     })
   }
@@ -548,28 +564,39 @@ export class LinkedService {
   async setTitle(receivableId: string, title: string): Promise<void> {
     const text = title.trim()
     if (text === '') throw new BadRequestException('title is empty')
-    const updated = await this.db
-      .update(sharedClaimsTable)
-      .set({ title: text })
+    const [claim] = await this.db
+      .select({ id: sharedClaimsTable.id, linkId: sharedClaimsTable.linkId })
+      .from(sharedClaimsTable)
       .where(notedByMeOn(receivableId))
-      .returning({ id: sharedClaimsTable.id })
-    if (updated.length === 0) {
+    if (!claim) {
       throw new NotFoundException('This share is not shared with anyone')
     }
+    await this.db
+      .update(sharedClaimsTable)
+      .set({ title: sealShared(claim.linkId, TITLE, text) })
+      .where(eq(sharedClaimsTable.id, claim.id))
   }
 
   private async answer(
     receivableId: string,
     set: Pick<typeof sharedClaimsTable.$inferInsert, 'state' | 'disputeNote'>,
   ): Promise<void> {
-    const updated = await this.db
-      .update(sharedClaimsTable)
-      .set(set)
+    const [claim] = await this.db
+      .select({ id: sharedClaimsTable.id, linkId: sharedClaimsTable.linkId })
+      .from(sharedClaimsTable)
       .where(answeredByMeOn(receivableId))
-      .returning({ id: sharedClaimsTable.id })
-    if (updated.length === 0) {
+    if (!claim) {
       throw new NotFoundException('Nobody noted this share for you')
     }
+    await this.db
+      .update(sharedClaimsTable)
+      .set({
+        ...set,
+        disputeNote: set.disputeNote
+          ? sealShared(claim.linkId, DISPUTE_NOTE, set.disputeNote)
+          : null,
+      })
+      .where(eq(sharedClaimsTable.id, claim.id))
   }
 
   /**
@@ -709,7 +736,11 @@ export class LinkedService {
         fromUserId: link.otherId,
         toUserId: me,
         toReceivableId: row.id,
-        title: row.categoryName ?? DEFAULT_TITLE,
+        title: sealShared(
+          link.linkId,
+          TITLE,
+          row.categoryName ?? DEFAULT_TITLE,
+        ),
         bookedOn: row.bookingDate,
         amountCents: row.amountCents,
       })),
@@ -764,7 +795,11 @@ export class LinkedService {
         linkId: link.linkId,
         toUserId: link.otherId,
         fromReceivableId: row.id,
-        title: row.categoryName ?? DEFAULT_TITLE,
+        title: sealShared(
+          link.linkId,
+          TITLE,
+          row.categoryName ?? DEFAULT_TITLE,
+        ),
         bookedOn: row.bookingDate,
         amountCents: row.amountCents,
       })),

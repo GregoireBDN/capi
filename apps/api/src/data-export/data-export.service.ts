@@ -4,9 +4,11 @@ import { sql } from 'drizzle-orm'
 import { DatabaseService } from '#/database/database.service'
 import { decryptField } from '#/common/encryption/field-encryption'
 import { readText } from '#/common/encryption/user-text'
+import { readSharedText } from '#/common/encryption/shared-text'
 import {
   ENCRYPTED_COLUMNS,
   encryptedColumnName,
+  SHARED_TEXT_COLUMNS,
   USER_TEXT_COLUMNS,
 } from '#/database/schema/encrypted'
 import { extraFiles, NOT_EXPORTED } from './account-and-shared'
@@ -70,6 +72,12 @@ function documentPaths(documents: ExportedDocument[]): ZipEntry[] {
 function readable(table: string, column: string, value: string | null) {
   if (value === null) return value
   const name = encryptedColumnName(table, column)
+  // A shared object's text (#750): its key, opened by the request.
+  if (
+    SHARED_TEXT_COLUMNS.some((c) => c.table === table && c.column === column)
+  ) {
+    return readSharedText(name, value)
+  }
   const own = USER_TEXT_COLUMNS.find(
     (c) => c.table === table && c.column === column,
   )

@@ -14,4 +14,5 @@ export const SHARED_TABLES = [
   'shared_budget_targets',
   'shared_budgets',
   'shared_claims',
+  'shared_object_keys',
 ] as const
