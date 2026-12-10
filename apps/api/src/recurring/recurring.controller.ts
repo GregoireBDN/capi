@@ -181,7 +181,7 @@ export class RecurringController {
   @ApiOkResponse({ type: RecurringItemDto })
   @ApiBadRequestResponse({
     description:
-      'Invalid body, unknown category, an account that is not an open bank account fed by imports, or `startsOn` more than 7 days back or a year ahead.',
+      'Invalid body, unknown category, an account that is not an open bank account fed by imports, or `startsOn` more than a year back or ahead.',
   })
   @ApiNotFoundResponse({ description: 'Unknown account.' })
   @ApiConflictResponse({
@@ -204,7 +204,7 @@ export class RecurringController {
   @ApiOkResponse({ type: RecurringItemDto })
   @ApiBadRequestResponse({
     description:
-      'Invalid body, a credit (money in), or `startsOn` more than 7 days back or a year ahead.',
+      'Invalid body, a credit (money in), or `startsOn` more than a year back or ahead.',
   })
   @ApiNotFoundResponse({ description: 'Unknown item.' })
   changePlan(

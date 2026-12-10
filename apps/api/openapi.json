@@ -3768,7 +3768,7 @@
             }
           },
           "400": {
-            "description": "Invalid body, unknown category, an account that is not an open bank account fed by imports, or `startsOn` more than 7 days back or a year ahead."
+            "description": "Invalid body, unknown category, an account that is not an open bank account fed by imports, or `startsOn` more than a year back or ahead."
           },
           "401": {
             "description": ""
@@ -4037,7 +4037,7 @@
             }
           },
           "400": {
-            "description": "Invalid body, a credit (money in), or `startsOn` more than 7 days back or a year ahead."
+            "description": "Invalid body, a credit (money in), or `startsOn` more than a year back or ahead."
           },
           "401": {
             "description": ""
@@ -18738,7 +18738,7 @@
             "type": "string",
             "format": "date",
             "example": "2026-11-06",
-            "description": "Its first charge (today or later, or up to a period back): the next ones follow at the cadence."
+            "description": "Its first charge, within a year back or ahead: the next ones follow at the cadence. Charges more than 7 days back are on the statement already: the credit they used is taken off."
           },
           "creditCents": {
             "type": "integer",
@@ -18780,7 +18780,7 @@
             "type": "string",
             "format": "date",
             "example": "2026-11-06",
-            "description": "The new plan’s first charge."
+            "description": "The new plan’s first charge, within a year back or ahead (a change dated back to its real day: the credit the charges more than 7 days back used is taken off)."
           },
           "creditCents": {
             "type": "integer",

@@ -20,15 +20,20 @@ export interface PlanCharge {
   creditCents: number
   /** The contact's part of it (#359), 0 when not shared. */
   shareCents: number
+  /** Before today: already charged (a plan dated back). */
+  past: boolean
 }
 
-/** Charges shown in the strip. */
+/** Charges to come shown in the strip. */
 export const PLAN_CHARGES_SHOWN = 3
+/** Past charges shown before them, a plan dated back (#914). */
+export const PLAN_PAST_SHOWN = 2
 
 /**
- * The next charges of a plan from its first one (#914), like the API: each
+ * The charges of a plan from its first one (#914), like the API: each
  * lowered by the credit left (`applyCredit`), the contact's part a rate of
- * what is charged or a fixed amount capped at it.
+ * what is charged or a fixed amount capped at it. A plan dated back shows
+ * its last `PLAN_PAST_SHOWN` past charges (`past`), then `count` to come.
  */
 export function planCharges({
   amountCents,
@@ -36,6 +41,7 @@ export function planCharges({
   cadence,
   startsOn,
   share,
+  today = startsOn,
   count = PLAN_CHARGES_SHOWN,
 }: {
   amountCents: number
@@ -43,11 +49,14 @@ export function planCharges({
   cadence: PlanCadence
   startsOn: string
   share: { bps: number | null; amountCents: number | null } | null
+  today?: string
   count?: number
 }): PlanCharge[] {
   let credit = Math.max(creditCents, 0)
   const charges: PlanCharge[] = []
-  for (let i = 0; i < count; i++) {
+  let coming = 0
+  // Bounded: a plan starts at most a year back (weekly: 53 charges).
+  for (let i = 0; coming < count && i < 60 + count; i++) {
     const date =
       cadence === 'weekly' ? addDays(startsOn, 7 * i) : addMonths(startsOn, i)
     const used = Math.min(credit, Math.max(amountCents, 0))
@@ -58,9 +67,15 @@ export function planCharges({
       : share.bps !== null
         ? Math.round((chargedCents * share.bps) / 10_000)
         : Math.min(share.amountCents ?? 0, chargedCents)
-    charges.push({ date, chargedCents, creditCents: used, shareCents })
+    const past = date < today
+    if (!past) coming++
+    charges.push({ date, chargedCents, creditCents: used, shareCents, past })
   }
-  return charges
+  const past = charges.filter((charge) => charge.past)
+  return [
+    ...past.slice(-PLAN_PAST_SHOWN),
+    ...charges.filter((charge) => !charge.past),
+  ]
 }
 
 /**
@@ -91,7 +106,10 @@ export function ChargesStrip({
         {charges.map((charge) => (
           <li
             key={charge.date}
-            className="flex min-w-0 flex-1 flex-col items-center gap-1"
+            className={cn(
+              'flex min-w-0 flex-1 flex-col items-center gap-1',
+              charge.past && 'opacity-55',
+            )}
             aria-label={`${formatDayMonth(charge.date, today)} : ${formatCents(charge.chargedCents)}`}
           >
             <span className="text-sm font-semibold whitespace-nowrap tabular-nums">

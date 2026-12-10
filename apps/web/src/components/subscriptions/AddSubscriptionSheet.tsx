@@ -47,8 +47,8 @@ import { ChargesStrip, planCharges } from './ChargesStrip'
 import type { PlanCadence } from './ChargesStrip'
 
 const NAME_MAX = 255
-/** A first charge may be up to this many days back (its charge is still made). */
-const CATCH_UP_DAYS = 7
+/** A first charge may be up to a year back: a plan change dated back. */
+const DAYS_BACK = 366
 
 type ShareHow = 'half' | 'amount'
 
@@ -151,6 +151,7 @@ export function AddSubscriptionSheet({
     cadence,
     startsOn: startsOn || today,
     share,
+    today,
   })
 
   const nameError = name.trim() === ''
@@ -304,7 +305,7 @@ export function AddSubscriptionSheet({
               id={`${id}-start`}
               value={startsOn}
               onChange={setStartsOn}
-              min={addDays(today, -CATCH_UP_DAYS)}
+              min={addDays(today, -DAYS_BACK)}
               max={addDays(today, 366)}
               today={today}
               title="1er prélèvement"

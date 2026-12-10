@@ -207,6 +207,23 @@ describe.skipIf(!process.env.DATABASE_URL)(
       })
     })
 
+    it('dates a plan change back: the past month paid by the credit, the rest left', async () => {
+      await withFixture(async (f) => {
+        const created = await add(f, {
+          startsOn: '2026-11-14',
+          creditCents: 15_442,
+        })
+        // 154,42 € paid the 14/11 charge (108 €): 46,42 € left for 14/12.
+        expect(created).toMatchObject({
+          startsOn: DAY,
+          nextExpectedDate: DAY,
+          creditCents: 4_642,
+        })
+        expect(await f.recurring.createExpectedCharges(DAY)).toBe(1)
+        expect((await f.expected())[0].amountCents).toBe(-6_158)
+      })
+    })
+
     it('skips a charge the credit covers whole and expects the next one', async () => {
       await withFixture(async (f) => {
         const created = await add(f, { amountCents: 1_000, creditCents: 1_500 })
@@ -253,7 +270,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
 
     it('refuses a start too far back or ahead, a second item of the name, an account not imported', async () => {
       await withFixture(async (f) => {
-        await expect(add(f, { startsOn: '2026-12-01' })).rejects.toMatchObject({
+        await expect(add(f, { startsOn: '2025-12-01' })).rejects.toMatchObject({
           status: 400,
         })
         await expect(add(f, { startsOn: '2028-01-01' })).rejects.toMatchObject({

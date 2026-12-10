@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { expectedOccurrences } from '#/forecast/project'
-import { applyCredit, planPending } from './plan'
+import { applyCredit, planPending, settlePastCharges } from './plan'
 
 describe('planPending (#914)', () => {
   it('is pending until a charge is booked from the first one on', () => {
@@ -73,5 +73,28 @@ describe('expectedOccurrences with a credit (#914)', () => {
       null,
     )
     expect(credits[0].amountCents).toBe(1_000)
+  })
+})
+
+describe('settlePastCharges (#914)', () => {
+  it('takes off the credit used before the floor and keeps the next charge', () => {
+    expect(
+      settlePastCharges({
+        startsOn: '2026-11-14',
+        cadence: 'monthly',
+        amountCents: 10_800,
+        creditCents: 15_442,
+        floor: '2026-12-03',
+      }),
+    ).toEqual({ startsOn: '2026-12-14', creditCents: 4_642 })
+    expect(
+      settlePastCharges({
+        startsOn: '2026-12-14',
+        cadence: 'monthly',
+        amountCents: 10_800,
+        creditCents: 4_642,
+        floor: '2026-12-03',
+      }),
+    ).toEqual({ startsOn: '2026-12-14', creditCents: 4_642 })
   })
 })

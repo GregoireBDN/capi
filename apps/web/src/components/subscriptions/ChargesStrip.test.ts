@@ -17,18 +17,21 @@ describe('planCharges (#914)', () => {
         chargedCents: 6_158,
         creditCents: 4_642,
         shareCents: 1_000,
+        past: false,
       },
       {
         date: '2027-01-14',
         chargedCents: 10_800,
         creditCents: 0,
         shareCents: 1_000,
+        past: false,
       },
       {
         date: '2027-02-14',
         chargedCents: 10_800,
         creditCents: 0,
         shareCents: 1_000,
+        past: false,
       },
     ])
   })
@@ -45,6 +48,23 @@ describe('planCharges (#914)', () => {
       ['2026-12-01', 0, 0],
       ['2026-12-08', 500, 250],
       ['2026-12-15', 1_000, 500],
+    ])
+  })
+
+  it('shows a plan dated back: the past month paid by the credit first', () => {
+    const charges = planCharges({
+      amountCents: 10_800,
+      creditCents: 15_442,
+      cadence: 'monthly',
+      startsOn: '2026-11-14',
+      share: null,
+      today: '2026-12-10',
+    })
+    expect(charges.map((c) => [c.date, c.chargedCents, c.past])).toEqual([
+      ['2026-11-14', 0, true],
+      ['2026-12-14', 6_158, false],
+      ['2027-01-14', 10_800, false],
+      ['2027-02-14', 10_800, false],
     ])
   })
 })

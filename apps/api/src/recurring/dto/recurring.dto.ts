@@ -287,7 +287,7 @@ export class CreateRecurringItemDto {
   @ApiProperty({
     ...DATE_DOC,
     description:
-      'Its first charge (today or later, or up to a period back): the next ones follow at the cadence.',
+      'Its first charge, within a year back or ahead: the next ones follow at the cadence. Charges more than 7 days back are on the statement already: the credit they used is taken off.',
   })
   @Matches(DAY_PATTERN, { message: 'startsOn must be a YYYY-MM-DD date' })
   @IsISO8601({ strict: true })
@@ -331,7 +331,8 @@ export class ChangePlanDto {
 
   @ApiProperty({
     ...DATE_DOC,
-    description: 'The new plan’s first charge.',
+    description:
+      'The new plan’s first charge, within a year back or ahead (a change dated back to its real day: the credit the charges more than 7 days back used is taken off).',
   })
   @Matches(DAY_PATTERN, { message: 'startsOn must be a YYYY-MM-DD date' })
   @IsISO8601({ strict: true })

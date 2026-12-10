@@ -1,6 +1,6 @@
 import type { RecurringCadence } from '#/database/schema/domain-enums'
-import { addDays } from '#/common/calendar'
-import { CADENCE_SPECS } from './detect'
+import { addDays, dayOfMonth, isLastDayOfMonth } from '#/common/calendar'
+import { CADENCE_SPECS, nextExpectedDate } from './detect'
 
 /**
  * A subscription's plan (#914): added by hand before its first charge, or
@@ -38,4 +38,35 @@ export function applyCredit(
     chargedCents: amountCents - used,
     creditLeftCents: Math.max(creditCents, 0) - used,
   }
+}
+
+/**
+ * A plan started in the past (#914, a plan change dated back to its real
+ * day): the credit already used by the charges before `floor` (the first
+ * day an expected charge is still created) is taken off, and the plan's
+ * first charge moves to the first one from `floor` on. Those older charges
+ * are on the statement already, at their price less the credit.
+ */
+export function settlePastCharges({
+  startsOn,
+  cadence,
+  amountCents,
+  creditCents,
+  floor,
+}: {
+  startsOn: string
+  cadence: RecurringCadence
+  amountCents: number
+  creditCents: number
+  floor: string
+}): { startsOn: string; creditCents: number } {
+  const anchor = isLastDayOfMonth(startsOn) ? 31 : dayOfMonth(startsOn)
+  let on = startsOn
+  let credit = creditCents
+  // Bounded: a plan starts at most a year back (weekly: 53 charges).
+  for (let guard = 0; on < floor && guard < 60; guard++) {
+    credit = applyCredit(amountCents, credit).creditLeftCents
+    on = nextExpectedDate(on, cadence, anchor)
+  }
+  return { startsOn: on, creditCents: credit }
 }

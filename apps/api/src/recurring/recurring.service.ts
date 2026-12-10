@@ -32,13 +32,16 @@ import {
   type SelectRecurringItem,
   transactionsTable,
 } from '#/database/schema'
-import type { RecurringStatus } from '#/database/schema/domain-enums'
+import type {
+  RecurringCadence,
+  RecurringStatus,
+} from '#/database/schema/domain-enums'
 import { normalizeLabel } from '#/imports/normalize/label'
 import { applyRecurringShares } from '#/owed/recurring-shares'
 import { recurringShareOf } from '#/owed/shares'
 import { manualDedupeHash } from '#/transactions/manual-transactions.service'
 import { dueExpectedCharges } from './expected-charges'
-import { applyCredit, planPending } from './plan'
+import { applyCredit, planPending, settlePastCharges } from './plan'
 import { EXPECTED_CATCH_UP_DAYS } from './expected-charges'
 import { BANK_ACCOUNT_TYPES } from '#/database/schema/domain-enums'
 import {
@@ -1140,7 +1143,7 @@ export class RecurringService {
     dto: CreateRecurringItemDto,
     today: string = parisToday(),
   ): Promise<RecurringItemDto> {
-    checkPlanStart(dto.startsOn, today)
+    const plan = planStart(dto, today)
     const id = await this.db.transaction(async (tx) => {
       const [account] = await tx
         .select({
@@ -1206,10 +1209,10 @@ export class RecurringService {
           typicalAmountCents: dto.amountCents,
           amountCents: dto.amountCents,
           confidence: 1,
-          lastSeenDate: dto.startsOn,
-          nextExpectedDate: dto.startsOn,
-          startsOn: dto.startsOn,
-          creditCents: dto.creditCents ?? null,
+          lastSeenDate: plan.startsOn,
+          nextExpectedDate: plan.startsOn,
+          startsOn: plan.startsOn,
+          creditCents: plan.creditCents,
           awaitingBankRow: true,
         })
         .returning({ id: recurringItemsTable.id })
@@ -1238,7 +1241,7 @@ export class RecurringService {
     dto: ChangePlanDto,
     today: string = parisToday(),
   ): Promise<RecurringItemDto> {
-    checkPlanStart(dto.startsOn, today)
+    const plan = planStart(dto, today)
     await this.db.transaction(async (tx) => {
       const [item] = await tx
         .select()
@@ -1265,9 +1268,9 @@ export class RecurringService {
           renewalKeptOn: null,
           cadenceOverride: dto.cadence === item.cadence ? null : dto.cadence,
           amountCents: dto.amountCents,
-          startsOn: dto.startsOn,
-          nextExpectedDate: dto.startsOn,
-          creditCents: dto.creditCents ?? null,
+          startsOn: plan.startsOn,
+          nextExpectedDate: plan.startsOn,
+          creditCents: plan.creditCents,
         })
         .where(eq(recurringItemsTable.id, id))
       await this.createExpectedCharges(today, tx)
@@ -2043,21 +2046,42 @@ export function amountRuns(
   return runs.reverse().slice(0, RECURRING_AMOUNT_RUNS_SHOWN)
 }
 
+/** Days back a plan's first charge may be (#914): a plan change dated back. */
+export const PLAN_START_MAX_DAYS_BACK = 366
 /** Days ahead a plan's first charge may be (#914). */
 export const PLAN_START_MAX_DAYS_AHEAD = 366
 
 /**
- * A plan's first charge (#914): at most `EXPECTED_CATCH_UP_DAYS` back (its
- * charge is still created) and `PLAN_START_MAX_DAYS_AHEAD` ahead. 400
- * otherwise.
+ * A plan's first charge (#914): at most `PLAN_START_MAX_DAYS_BACK` back
+ * and `PLAN_START_MAX_DAYS_AHEAD` ahead (400 otherwise). One older than
+ * `EXPECTED_CATCH_UP_DAYS` is on the statement already: the credit those
+ * charges used is taken off and the first charge to come is kept
+ * (`settlePastCharges`).
  */
-function checkPlanStart(startsOn: string, today: string): void {
+function planStart(
+  dto: {
+    startsOn: string
+    cadence: RecurringCadence
+    amountCents: number
+    creditCents?: number | null
+  },
+  today: string,
+): { startsOn: string; creditCents: number | null } {
   if (
-    startsOn < addDays(today, -EXPECTED_CATCH_UP_DAYS) ||
-    startsOn > addDays(today, PLAN_START_MAX_DAYS_AHEAD)
+    dto.startsOn < addDays(today, -PLAN_START_MAX_DAYS_BACK) ||
+    dto.startsOn > addDays(today, PLAN_START_MAX_DAYS_AHEAD)
   ) {
-    throw new BadRequestException(
-      `startsOn must be between ${EXPECTED_CATCH_UP_DAYS} days ago and a year ahead`,
-    )
+    throw new BadRequestException('startsOn must be within a year of today')
+  }
+  const settled = settlePastCharges({
+    startsOn: dto.startsOn,
+    cadence: dto.cadence,
+    amountCents: dto.amountCents,
+    creditCents: dto.creditCents ?? 0,
+    floor: addDays(today, -EXPECTED_CATCH_UP_DAYS),
+  })
+  return {
+    startsOn: settled.startsOn,
+    creditCents: settled.creditCents > 0 ? settled.creditCents : null,
   }
 }
