@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Outlet, createFileRoute, redirect } from '@tanstack/react-router'
-import { SidebarInset, SidebarProvider } from '@capi/ui'
+import { SidebarInset, SidebarProvider, cn } from '@capi/ui'
 import { loadDiscreet, useDiscreet } from '@capi/ui/lib/discreet'
 import { AddFromLink } from '#/components/app-shell/AddFromLink'
 import { AppSidebar } from '#/components/app-shell/AppSidebar'
@@ -9,6 +9,8 @@ import { AppHeader } from '#/components/app-shell/AppHeader'
 import { AppTabBar } from '#/components/app-shell/AppTabBar'
 import { MonthBarSlot } from '#/components/app-shell/MonthBarSlot'
 import { APP_SCROLL_ID } from '#/components/app-shell/app-scroll'
+import { environmentBanner } from '#/components/app-shell/EnvironmentBadge'
+import { useAppEnvironment } from '#/lib/app-environment'
 import { PageActionsSlotProvider } from '#/components/app-shell/page-actions'
 import { useAuth } from '#/lib/auth-context'
 import { isAdminAccount, isAdminPage } from '#/lib/admin-account'
@@ -58,18 +60,21 @@ function AppLayout() {
     // held sideways) so the page keeps room; 16rem from ~1100px up.
     <SidebarProvider
       defaultOpen={sidebarOpen}
-      // The header across the whole width, then the sidebar and the page.
-      // The shell is as tall as the window and only the page's area scrolls
-      // (#418): the header never moves and the scrollbar starts under it
+      // From md up (#932, the owner's « B · Logo dans la colonne »): the
+      // column with the logo from the top, then the page as a rounded panel
+      // with its header at its top, set into one chrome surface. On phones
+      // the header across the width, the page, the tab bar. The shell is as
+      // tall as the window and only the page's area scrolls (#418): the
+      // header never moves and the scrollbar starts under it
       // (`body:has([data-app-shell])` in `globals.css`).
-      className="min-h-0 flex-1 flex-col"
+      className="relative min-h-0 flex-1"
       // `--app-header` lives in `globals.css`.
       data-app-shell
       style={
         {
           // 34vw: « Dépenses partagées » whole on a small tablet (#409).
           '--sidebar-width': 'min(16rem, 34vw)',
-          // Folded to its icons: a column centred under the header's logo
+          // Folded to its icons: a column centred under the logo's mark
           // (0.75rem of padding + 0.25rem + half its 1.5rem), with 44px
           // square buttons around 1.1rem icons (`AppSidebar`, #386).
           '--sidebar-width-icon': '3.5rem',
@@ -82,43 +87,42 @@ function AppLayout() {
       {/* Redrawn whole when « Mode discret » changes (#888): every amount is
           formatted again, hidden or in clear (`@capi/ui/lib/discreet`). */}
       <PageActionsSlotProvider key={discreet ? 'discreet' : 'clear'}>
-        <AppHeader user={currentUser} />
-        <div className="flex min-h-0 min-w-0 flex-1">
-          <AppSidebar />
-          {/* Positioned: the phone's tab bar floats at its bottom (#709). */}
-          <SidebarInset className="relative min-h-0 min-w-0">
-            {/* The one area that scrolls (#418): sticky elements inside it
+        <ChromeSurface />
+        <AppSidebar />
+        {/* Positioned: the phone's tab bar floats at its bottom (#709). */}
+        <SidebarInset className="relative min-h-0 min-w-0">
+          <AppHeader user={currentUser} />
+          {/* The one area that scrolls (#418): sticky elements inside it
                 stick to its top (`top-0`), sticky bottom bars to the
                 window's bottom. `relative`: what a page positions absolutely
                 is clipped and scrolled with it, never left to stretch the
                 body. Its id lets the router restore its scroll
                 and reset it on a new page (`router.tsx`). */}
-            <div
-              id={APP_SCROLL_ID}
-              data-scroll-restoration-id={APP_SCROLL_ID}
-              className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain"
-            >
-              {/* A month page's toolbar, the first thing of the page, above
+          <div
+            id={APP_SCROLL_ID}
+            data-scroll-restoration-id={APP_SCROLL_ID}
+            className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain"
+          >
+            {/* A month page's toolbar, the first thing of the page, above
                   its title, scrolling with it (the owner, #505). */}
-              <MonthBarSlot />
-              {/* The skip link's target (`AppHeader`): focused, the keys
+            <MonthBarSlot />
+            {/* The skip link's target (`AppHeader`): focused, the keys
                   scroll this area. The same space above the page's title on
                   every page and width (#418); the end clears the home
                   indicator, and on phones the tab bar (#709), the body no
                   longer padding it. */}
-              <div
-                id="main-content"
-                tabIndex={-1}
-                className="mx-auto w-full max-w-5xl px-4 pt-5 pb-[calc(2.5rem+var(--page-safe-bottom))] outline-none sm:px-6"
-              >
-                <Outlet />
-              </div>
+            <div
+              id="main-content"
+              tabIndex={-1}
+              className="mx-auto w-full max-w-5xl px-4 pt-5 pb-[calc(2.5rem+var(--page-safe-bottom))] outline-none sm:px-6"
+            >
+              <Outlet />
             </div>
-            {/* The phone's navigation, a capsule floating over the end of
+          </div>
+          {/* The phone's navigation, a capsule floating over the end of
                 the page, which scrolls under it (#709). */}
-            <AppTabBar />
-          </SidebarInset>
-        </div>
+          <AppTabBar />
+        </SidebarInset>
       </PageActionsSlotProvider>
       {/* « Ajouter une dépense » from a link, e.g. the evening reminder
           (#723); the admin account holds no money (#704). */}
@@ -133,6 +137,26 @@ function AppLayout() {
         <RecoveryKeyPrompt email={currentUser.email} />
       )}
     </SidebarProvider>
+  )
+}
+
+/**
+ * The chrome surface from md up (#932): one flat layer, in the environment's
+ * colour (#454, #581), under the column and around the page's panel, so
+ * column and frame are the same surface with nothing where they meet. Under
+ * the column and the panel, which come after it.
+ */
+function ChromeSurface() {
+  const environment = useAppEnvironment()
+  return (
+    <div
+      aria-hidden
+      data-chrome-surface
+      className={cn(
+        'bg-glass-chrome pointer-events-none absolute inset-0 hidden md:block',
+        environmentBanner(environment),
+      )}
+    />
   )
 }
 

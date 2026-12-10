@@ -47,6 +47,29 @@ export function CapiWordmark({
   )
 }
 
+const MARK: BrandImage = {
+  light: '/brand/capi-mark.svg',
+  dark: '/brand/capi-mark-clair.svg',
+  width: 416,
+  height: 416,
+}
+
+/**
+ * The mark alone, the « C » of the wordmark: heads the folded column (#932).
+ * Same colours and name as `CapiWordmark`.
+ */
+export function CapiMark({ className, onBanner = false }: CapiWordmarkProps) {
+  return (
+    <span
+      role="img"
+      aria-label="Capi"
+      className={cn('inline-flex shrink-0', className)}
+    >
+      <Themed image={MARK} onBanner={onBanner} />
+    </span>
+  )
+}
+
 /** `image` in blue, and in its light variant in dark mode unless on a banner. */
 function Themed({ image, onBanner }: { image: BrandImage; onBanner: boolean }) {
   return (

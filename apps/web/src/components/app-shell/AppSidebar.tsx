@@ -3,7 +3,11 @@ import { QueryClientContext, useQuery } from '@tanstack/react-query'
 import { useContext } from 'react'
 import { owedSummaryQuery } from '#/components/owed/queries'
 import { formatCents, formatWholeEuros } from '#/lib/money'
-import { ChevronsLeftIcon, ChevronsRightIcon, SettingsIcon } from 'lucide-react'
+import {
+  PanelLeftCloseIcon,
+  PanelLeftOpenIcon,
+  SettingsIcon,
+} from 'lucide-react'
 import {
   COUNT_PILL,
   NotificationDot,
@@ -13,6 +17,7 @@ import {
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
+  SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -24,7 +29,14 @@ import { REVIEW_SEARCH } from '#/components/transactions/search'
 import { plural } from '#/lib/plural'
 import { useReviewCount } from '#/lib/review-count'
 import { ROUTES } from '#/lib/routes'
-import { isAdminAccount } from '#/lib/admin-account'
+import { homeFor, isAdminAccount } from '#/lib/admin-account'
+import { useAppEnvironment } from '#/lib/app-environment'
+import { CapiMark, CapiWordmark } from '#/components/brand/CapiWordmark'
+import {
+  EnvironmentBadge,
+  environmentBanner,
+  onEnvironmentBanner,
+} from './EnvironmentBadge'
 import { useAuth } from '#/lib/auth-context'
 import {
   ADMIN_NAV_GROUPS,
@@ -86,6 +98,7 @@ export function AppSidebar() {
   const { user } = useAuth()
   const admin = user ? isAdminAccount(user) : false
   const groups = admin ? ADMIN_NAV_GROUPS : NAV_GROUPS
+  const environment = useAppEnvironment()
   const onSettings =
     isSettingsPage(pathname) &&
     !(admin && isNavItemActive(pathname, ROUTES.settingsUsers))
@@ -162,12 +175,39 @@ export function AppSidebar() {
 
   return (
     <TooltipProvider delayDuration={300}>
-      {/* From md up the column starts under the header (`AppHeader`),
-          which already keeps clear of the notch. */}
+      {/* Inset (#932): the column and the frame around the page are one
+          chrome surface (`routes/_app.tsx`), the page a panel set into it. */}
       <Sidebar
         collapsible="icon"
-        className="md:top-[calc(env(safe-area-inset-top)+var(--app-header))] md:pt-0"
+        variant="inset"
+        // The environment's text colours on its colour (#454, #581); the
+        // colour itself is the surface's, behind (`ChromeSurface`).
+        className={cn(
+          environmentBanner(environment),
+          'bg-transparent! bg-none!',
+        )}
       >
+        {/* The logo heads the column (#932), back to the dashboard: the
+            wordmark, folded the mark alone, centred over the icons. */}
+        <SidebarHeader className="h-12 shrink-0 flex-row items-center gap-2 px-3 py-0 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+          <Link
+            to={user ? homeFor(user) : ROUTES.dashboard}
+            className="flex h-11 shrink-0 items-center gap-2 rounded-lg px-1 no-underline group-data-[collapsible=icon]:px-0"
+          >
+            <CapiWordmark
+              className="h-8 translate-y-[9%] group-data-[collapsible=icon]:hidden"
+              onBanner={onEnvironmentBanner(environment)}
+            />
+            <CapiMark
+              className="hidden size-8 group-data-[collapsible=icon]:inline-flex"
+              onBanner={onEnvironmentBanner(environment)}
+            />
+            <EnvironmentBadge
+              environment={environment}
+              className="group-data-[collapsible=icon]:hidden"
+            />
+          </Link>
+        </SidebarHeader>
         <SidebarContent>
           <nav aria-label="Navigation principale" className="contents">
             {groups.map((group, index) => (
@@ -203,13 +243,13 @@ export function AppSidebar() {
           </nav>
         </SidebarContent>
 
-        {/* At the foot (#386, after Azure DevOps, the owner's choice):
-            « Réglages », the one way to the settings pages, and from md up
-            the button that folds the column, beside it (under it once
-            folded). */}
+        {/* At the foot: « Réglages », the one way to the settings pages,
+            then the row that folds the column, a row of its own (#932, after
+            the owner's photos of a GitLab-style app): icon and « Réduire le
+            menu », folded the icon alone. */}
         <SidebarFooter>
-          <SidebarMenu className="flex-row items-center gap-1 group-data-[collapsible=icon]:flex-col">
-            <SidebarMenuItem className="min-w-0 flex-1 group-data-[collapsible=icon]:flex-none">
+          <SidebarMenu className="gap-0.5">
+            <SidebarMenuItem>
               <SidebarMenuButton
                 asChild
                 isActive={onSettings}
@@ -228,18 +268,15 @@ export function AppSidebar() {
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
-            <SidebarMenuItem className="shrink-0">
+            <SidebarMenuItem>
               <SidebarMenuButton
                 tooltip="Agrandir le menu"
-                aria-label={open ? 'Réduire le menu' : 'Agrandir le menu'}
                 aria-expanded={open}
                 onClick={toggleSidebar}
-                className={cn(
-                  RAIL_BUTTON,
-                  'text-muted-foreground size-8 justify-center p-0',
-                )}
+                className={cn(RAIL_BUTTON, 'text-muted-foreground')}
               >
-                {open ? <ChevronsLeftIcon /> : <ChevronsRightIcon />}
+                {open ? <PanelLeftCloseIcon /> : <PanelLeftOpenIcon />}
+                <span>{open ? 'Réduire le menu' : 'Agrandir le menu'}</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>

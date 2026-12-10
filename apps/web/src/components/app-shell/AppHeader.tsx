@@ -10,18 +10,21 @@ import { useSetPageActionsSlot, useSetPageBackSlot } from './page-actions'
 import { CapiWordmark } from '#/components/brand/CapiWordmark'
 import {
   EnvironmentBadge,
-  environmentBanner,
   onEnvironmentBanner,
+  phoneEnvironmentBanner,
 } from './EnvironmentBadge'
 
 /**
- * Header of the authenticated layout, on every width (#386, the owner's
- * direction « A », after Azure DevOps), above the sidebar:
+ * Header of the authenticated layout (#386, the owner's direction « A »,
+ * after Azure DevOps): across the top on phones; from md up the top of the
+ * page's panel, beside the column that holds the logo (#932, the owner's
+ * « B · Logo dans la colonne »):
  *
  * - No ☰ (#709): on phones the navigation is the tab bar at the bottom
  *   (`AppTabBar`); from `md` up the sidebar is on screen and folds from its
  *   own foot (`AppSidebar`).
- * - The logo, back to the dashboard; a sub-page's way back (`PageBack`,
+ * - On phones the logo, back to the dashboard (from md up it heads the
+ *   column, `AppSidebar`); a sub-page's way back (`PageBack`,
  *   #404) follows it from `md` up as a breadcrumb « Comptes › Compte
  *   courant », and takes its place on phones as « ‹ Comptes ».
  * - The page's actions behind one « ⋮ » (`PageHeader`), on every width,
@@ -40,13 +43,14 @@ import {
  * scrolling area (#418): the page scrolls under it in its own area, so a
  * page's sticky elements stick to that area's top (`top-0`).
  *
- * Glass (#505): one block with the month bar and the sidebar, a soft
- * shadow below instead of a line, round glass buttons.
+ * Glass on phones (#505): a soft shadow below instead of a line, round glass
+ * buttons. From md up it has the page's colour and no shadow (#932).
  *
- * Its colour and the mark beside the name tell the environment (#454, #581,
- * `APP_ENVIRONMENT`, the owner's « C · Chantier »): violet and hatched on a
- * local server, yellow on staging, the usual glass and the name alone on
- * production (`EnvironmentBadge`).
+ * On phones its colour and the mark beside the name tell the environment
+ * (#454, #581, `APP_ENVIRONMENT`, the owner's « C · Chantier »): violet and
+ * hatched on a local server, yellow on staging, the usual glass and the name
+ * alone on production (`EnvironmentBadge`); from md up the chrome surface
+ * around the page does (`routes/_app.tsx`).
  */
 export function AppHeader({ user }: { user: UserDto }) {
   const setActionsSlot = useSetPageActionsSlot()
@@ -60,10 +64,11 @@ export function AppHeader({ user }: { user: UserDto }) {
     <header
       data-app-header
       className={cn(
-        // Glass chrome (#505): no line below, a soft shadow instead; on a
-        // month page the bar's shadow ends the block (`globals.css`).
-        'glass-chrome group/header relative z-20 flex h-12 shrink-0 items-center gap-1 px-2 md:gap-2 md:px-3',
-        environmentBanner(environment),
+        // Phones: glass chrome (#505), no line below, a soft shadow
+        // instead. From md up the top of the page's panel (#932): the
+        // page's own colour, nothing between it and the page.
+        'group/header relative z-20 flex h-12 shrink-0 items-center gap-1 px-2 max-md:glass-chrome md:gap-2 md:px-3',
+        phoneEnvironmentBanner(environment),
       )}
     >
       <a
@@ -75,7 +80,8 @@ export function AppHeader({ user }: { user: UserDto }) {
       </a>
       <Link
         to={homeFor(user)}
-        className="flex h-11 shrink-0 items-center gap-2 rounded-lg px-1 no-underline group-has-[[data-page-back]:not(:empty)]/header:max-md:hidden"
+        // From md up the logo heads the column instead (`AppSidebar`, #932).
+        className="flex h-11 shrink-0 items-center gap-2 rounded-lg px-1 no-underline group-has-[[data-page-back]:not(:empty)]/header:max-md:hidden md:hidden"
       >
         {/* 44px like the buttons, moved down by half the « p »'s descender
             so « Ca » sits on the header's middle line (#434). */}
@@ -88,7 +94,7 @@ export function AppHeader({ user }: { user: UserDto }) {
       <div
         ref={setBackSlot}
         data-page-back
-        className="flex min-w-0 items-center empty:hidden md:ml-1"
+        className="flex min-w-0 items-center empty:hidden"
       />
       <div className="ml-auto flex shrink-0 items-center gap-2">
         {/* « Mode discret » (#888); the admin account holds no money. */}

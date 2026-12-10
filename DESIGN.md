@@ -229,7 +229,7 @@ The palette is small: neutrals that carry the brand's warmth, one blue for actio
 - **Glass:** `glass-chrome` (the background at 90 %), `glass-panel` (the card at 94 %), `glass-lens` (the card at 60 %, the phone's tab bar), `glass-fill` (foreground at 6 %, the hollow of fields, secondary and icon buttons), `glass-overlay` (the veil behind a sheet), `month-band` (primary at 9 %, the month's folder tab and band).
 - **Status:** `success`, `warning`, `destructive`, `info`, each with a dark `-foreground` for text on it. Money owed to the owner is green, money the owner owes is orange.
 - **Charts:** eight categorical colours assigned in a fixed order (a 9th series folds into « Autres », `chart-other`), and finance meanings that never change: `chart-income` (aqua), `chart-expense` (orange), `chart-savings` (blue), `chart-target` (grey). Budget meters use `chart-warning` and `chart-over` with an icon and a label; KPI deltas `chart-delta-good` / `chart-delta-bad`.
-- **Environment:** `env-banner` (staging yellow) and `env-banner-local` (local violet), header and phone menu only.
+- **Environment:** `env-banner` (staging yellow) and `env-banner-local` (local violet): the phone's header, and from `md` up the chrome surface around the page (#932).
 
 Every text token is at least 4.5:1 on the page, cards and panels in both themes; a focus edge or a field's edge at least 3:1.
 
@@ -263,7 +263,7 @@ spacing:
 - **Phone first.** Nothing scrolls sideways down to 320px; tabular data scrolls inside its card. Cards in a row keep their own height (`items-start`).
 - **Space, not lines.** Rows in a list or a card are separated by space (`space-y-*`); a day or group heading is small muted text, not a grey band.
 - **One hand.** Primary actions sit in a sticky bar at the bottom on a phone; detail opens in a sheet from the bottom; safe areas (`env(safe-area-inset-*)`) are respected.
-- **The frame.** A glass header on every page (logo or « ‹ back », the page's actions behind one « ⋮ »); on a phone a frosted capsule floating at the bottom (Accueil, Mouvements, +, Budget, Menu; #709), the sidebar from `md` up; a month page starts with its toolbar (« Résumé · Opérations » and ‹ month ›), stacked on a phone, side by side on a computer.
+- **The frame.** A glass header on every page (logo or « ‹ back », the page's actions behind one « ⋮ »); on a phone a frosted capsule floating at the bottom (Accueil, Mouvements, +, Budget, Menu; #709), from `md` up one chrome surface, the sidebar with the logo at its top and the page as a rounded panel set into it, its header at the panel's top, « Réduire le menu » a row of its own at the column's foot (#932); a month page starts with its toolbar (« Résumé · Opérations » and ‹ month ›), stacked on a phone, side by side on a computer.
 
 ## Elevation & Depth
 
@@ -271,7 +271,7 @@ Depth replaces every divider. There are four levels, from the page up:
 
 1. **Hollow:** fields when empty, the month toolbar's bars, a segmented track: `glass-fill` with a faint inner shadow (`glass-field`, `glass-bar`).
 2. **Raised:** cards, a filled field, the segmented thumb: opaque `card`, a 1px white sheen on the top edge (`--glass-edge`) and a soft shadow (`glass-card`, `glass-well`, `glass-field-filled`). No blur.
-3. **Chrome:** the header, the month bar, the sidebar: `glass-chrome`, 16px blur, one shadow below that ends the block (`glass-chrome`). No sheen, so two chrome blocks meet without a line.
+3. **Chrome:** the phone's header, the month bar, the computer's column and frame: `glass-chrome`, 16px blur, one shadow below that ends the block (`glass-chrome`). No sheen, so two chrome blocks meet without a line; on a computer the column and the frame are one flat layer, the page's panel the one edge (#932).
 4. **Floating:** sheets, dialogs, popovers, menus, toasts, floating action bars: `glass-panel`, blur, sheen and the large shadow, over `glass-overlay` (a light veil, 2px blur).
 
 Only one layer blurs at a time: nothing inside a panel blurs again, and cards, fields and buttons never blur. Solid buttons and keys cast a soft shadow **of their own colour** (`glass-solid`, `glass-key`). Without `backdrop-filter`, or with `prefers-reduced-transparency`, chrome and panels turn opaque in the same colours.

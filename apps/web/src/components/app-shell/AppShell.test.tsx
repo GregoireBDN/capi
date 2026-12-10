@@ -80,16 +80,14 @@ async function renderShell(
   const rootRoute = createRootRoute({
     component: () => (
       <AppEnvironmentProvider value={environment}>
-        <SidebarProvider defaultOpen={defaultOpen} className="flex-col">
+        <SidebarProvider defaultOpen={defaultOpen}>
           <PageActionsSlotProvider>
-            <AppHeader user={user} />
-            <div className="flex">
-              <AppSidebar />
-              <SidebarInset id="main-content">
-                <MonthBarSlot />
-                <Outlet />
-              </SidebarInset>
-            </div>
+            <AppSidebar />
+            <SidebarInset id="main-content">
+              <AppHeader user={user} />
+              <MonthBarSlot />
+              <Outlet />
+            </SidebarInset>
             <AppTabBar />
           </PageActionsSlotProvider>
         </SidebarProvider>
@@ -149,6 +147,11 @@ function sidebar() {
   return element
 }
 
+/** The column's box, which carries the environment's colours (#932). */
+function column() {
+  return sidebar().querySelector('[data-slot=sidebar-container]')
+}
+
 function header() {
   const element = document.querySelector('[data-app-header]')
   if (!element) throw new Error('No header')
@@ -206,8 +209,14 @@ describe('App shell sidebar (≥ md)', () => {
 
   it('is yellow with « Staging » on staging (#454)', async () => {
     await renderShell(true, [], 'staging')
-    expect(header()).toHaveClass('env-banner')
-    expect(header()).not.toHaveClass('env-banner-local')
+    // The header on phones; from md up the column (and the surface around
+    // the page, `routes/_app.tsx`, #932).
+    expect(header()).toHaveClass('max-md:env-banner')
+    expect(header()).not.toHaveClass('max-md:env-banner-local')
+    expect(column()).toHaveClass('env-banner')
+    expect(
+      within(sidebar() as HTMLElement).getByTestId('environment-badge'),
+    ).toHaveAttribute('data-environment', 'staging')
     const badge = within(header()).getByTestId('environment-badge')
     expect(badge).toHaveAttribute('data-environment', 'staging')
     expect(badge).toHaveTextContent('Staging')
@@ -217,7 +226,8 @@ describe('App shell sidebar (≥ md)', () => {
 
   it('is violet and hatched with « Local » on a local server (#581)', async () => {
     await renderShell(true, [], 'local')
-    expect(header()).toHaveClass('env-banner', 'env-banner-local')
+    expect(header()).toHaveClass('max-md:env-banner', 'max-md:env-banner-local')
+    expect(column()).toHaveClass('env-banner', 'env-banner-local')
     const badge = within(header()).getByTestId('environment-badge')
     expect(badge).toHaveAttribute('data-environment', 'local')
     expect(badge).toHaveTextContent('Local')
@@ -226,7 +236,8 @@ describe('App shell sidebar (≥ md)', () => {
 
   it('looks as it always did on production: the name alone (#454, #581)', async () => {
     await renderShell(true)
-    expect(header()).not.toHaveClass('env-banner')
+    expect(header()).not.toHaveClass('max-md:env-banner')
+    expect(column()).not.toHaveClass('env-banner')
     expect(screen.queryByTestId('environment-badge')).not.toBeInTheDocument()
     // The light wordmark for dark mode (#464).
     expect(lightWordmark(header())).not.toBeNull()
@@ -255,7 +266,19 @@ describe('App shell sidebar (≥ md)', () => {
     )
   })
 
-  it('puts Réglages and the fold button at the sidebar’s foot (#386)', async () => {
+  it('heads the column with the logo, the mark alone once folded (#932)', async () => {
+    await renderShell(true)
+    const top = within(sidebar() as HTMLElement).getAllByRole('link')[0]
+    expect(top).toHaveAttribute('href', '/dashboard')
+    expect(
+      within(top).getAllByRole('img', { name: 'Capi' }),
+    ).toHaveLength(2)
+    // From md up the header's own logo gives way to it.
+    const headerLogo = within(header()).getByRole('img', { name: 'Capi' })
+    expect(headerLogo.closest('a')).toHaveClass('md:hidden')
+  })
+
+  it('puts Réglages, then the fold row on its own, at the sidebar’s foot (#386, #932)', async () => {
     await renderShell(true)
 
     const settings = within(sidebar() as HTMLElement).getByRole('link', {
@@ -269,11 +292,16 @@ describe('App shell sidebar (≥ md)', () => {
         .compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
     expect(document.querySelectorAll('a[href="/settings"]')).toHaveLength(1)
+    const fold = screen.getByRole('button', { name: 'Réduire le menu' })
     expect(
-      settings.compareDocumentPosition(
-        screen.getByRole('button', { name: 'Réduire le menu' }),
-      ) & Node.DOCUMENT_POSITION_FOLLOWING,
+      settings.compareDocumentPosition(fold) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
+    // A row of its own, last, with its words (#932).
+    const settingsRow = settings.closest('li')
+    const foldRow = fold.closest('li')
+    expect(foldRow).not.toBe(settingsRow)
+    expect(foldRow?.nextElementSibling).toBeNull()
+    expect(fold).toHaveTextContent('Réduire le menu')
   })
 
   it('folds down to its icons and back from the sidebar’s foot', async () => {
