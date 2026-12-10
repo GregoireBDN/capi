@@ -183,7 +183,7 @@ Reuses the `deploy` user and its GHCR login (steps 1 and 2 of the [deploy runboo
 | Turn merges off         | delete `GITHUB_TOKEN` from `github.env`: the cards keep « Corriger » only                                                 |
 | Why a merge was refused | `journalctl -u capi-previews-apply -n 20` (as `ops`): `pr-<n>: merge <outcome>`                                           |
 
-Sizing: each preview is capped at 384 MB for `api` and for `web`, plus its Postgres; three previews fit next to production and staging on the 8 GB server. `MAX_PREVIEWS`, `MAX_AGE_DAYS` and `PREVIEW_MEM_LIMIT` can be set in the service (`Environment=`) if that changes.
+Sizing: each preview is capped at 384 MB for `api` and for `web`, and 256 MB for its Postgres (`PREVIEW_DB_MEM_LIMIT`, #924); three previews fit next to production and staging on the 8 GB server. `MAX_PREVIEWS`, `MAX_AGE_DAYS`, `PREVIEW_MEM_LIMIT` and `PREVIEW_DB_MEM_LIMIT` can be set in the service (`Environment=`) if that changes.
 
 ## Tests
 
