@@ -23,7 +23,7 @@ The rules are in [`CLAUDE.md`](../../../CLAUDE.md) › Workflow conventions, in 
 
 - Run what the change touches: `pnpm lint`, `pnpm check-types`, and the specs of the touched files (`pnpm vitest run <file>` in the app). Run the whole suite only when the change is wide.
 - API DTO or controller changed: `pnpm generate` and commit the regenerated client.
-- A rule or a feature changed: update its `docs/domain/` file in the same PR (not `CLAUDE.md`, which keeps one line and a link).
+- A rule or a feature changed: update its `docs/domain/` file in the same PR (not `CLAUDE.md`, which keeps one line and a link). What is stored, kept or sent out changed: `docs/gdpr/` and the `/confidentialite` page too. A skill or a budget changed: `pnpm ai:inventory`.
 
 ## 4. The pull request
 
@@ -42,8 +42,23 @@ Follow [`.github/pull_request_template.md`](../../../.github/pull_request_templa
 2. **No label**: enable auto-merge (squash) with the session's own GitHub access, never `GITHUB_TOKEN`. The four required checks gate it.
 3. **`visuel`** (web, UI, Storybook): the owner tests it on the phone from the preview `capi-pr-<n>.gbodin.cloud`. Ask with a decision card « Fusionner · Corriger », with the preview link and the « À tester » steps.
 4. **`à-valider`** (migrations, auth, workflows, deploy, compose): the owner reads it. Same card, saying what to read.
-5. Follow the checks. A red check is fixed on the branch; a flaky one is reported, never skipped or disabled.
+5. Follow the checks. A red check is fixed on the branch; a flaky one is reported, never skipped or disabled. A cloud session cannot re-run a job (403): merge `main` into the branch, or ask the owner. Known causes: `pnpm lint` fails on a stale `docs/ai/README.md` (`pnpm ai:inventory`) or CLAUDE.md over budget; API specs « timed out » when web tests run beside them (#877); `mobile-layout` is a real phone-layout failure, never added to the known list.
 6. When it merges: remove `en-cours` from the issue, and add `prêt` to the issues it was blocking if it was their last open blocker (`issues/<n>/dependencies/blocking`).
+
+## Main moved
+
+Many threads run at once. Merge `main` into the branch; on a conflict in a generated file, take `main`'s and regenerate, never merge it by hand: `routeTree.gen.ts` (web build or dev), the OpenAPI client (`pnpm generate`), `docs/ai/README.md` (`pnpm ai:inventory`), DESIGN.md tokens (`node scripts/design-md.mjs --write`). A migration number taken meanwhile: the `capi-migration` skill, step 0.
+
+## After the merge
+
+- Prototype stories of the PR's issue are gone from `apps/ui-docs/src/prototypes/` (the `capi-design` skill; an abandoned thread deletes its own too).
+- On the owner's Mac: the PR's worktree, ports and `finances_demo_<pr>` database removed (the `capi-verif` skill).
+- Scratch files of the thread removed from `/mnt/project-files/` (keep what the owner was given).
+- The issue's project-memory note cut to what a later thread needs, or deleted.
+
+## Dependabot
+
+One PR at a time: update its branch, wait for the four checks, squash. Read every `package.json` in the diff: it can move other apps' dependencies (vite, vitest under Storybook) and forget root `pnpm.overrides` pins. No release while a series is half merged.
 
 ## Server
 
