@@ -428,10 +428,11 @@ export class OwedLinksController {
   }
 
   @Put('recurring/:id/share')
+  @TokenAccess('write')
   @ApiOperation({
     summary: 'Share a recurring item',
     description:
-      'Each charge of a confirmed recurring debit booked from `from` on gets the contact’s share (a rate or an amount), unless it has its own; changing the share changes later charges only. Session only.',
+      'Each charge of a confirmed recurring debit booked from `from` on gets the contact’s share (a rate or an amount), unless it has its own; changing the share changes later charges only. Open to write tokens (MCP `review_subscriptions`, #930); stopping it stays session-only.',
   })
   @ApiParam(ID_PARAM)
   @ApiBody({ type: SetRecurringShareDto })

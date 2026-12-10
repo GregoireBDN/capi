@@ -3,7 +3,11 @@
 // cancelling is never possible here, a read token gets « lecture seule ».
 // Synthetic data only.
 import { describe, expect, it } from 'vitest'
-import type { RecurringItemDto, RecurringSummaryDto } from '../api/types.js'
+import type {
+  ContactDto,
+  RecurringItemDto,
+  RecurringSummaryDto,
+} from '../api/types.js'
 import { streamflix } from '../test/fixtures.js'
 import { connect, jsonError } from '../test/mock-api.js'
 import { expectPreviewGate } from '../test/preview-gate.js'
@@ -64,8 +68,48 @@ function recurringApi(status?: number) {
     [`PATCH /api/recurring/${gym.id}`]: patch(gym.id),
     [`PATCH /api/recurring/${insurance.id}`]: patch(insurance.id),
     [`PATCH /api/recurring/${streamflix.id}`]: patch(streamflix.id),
+    'GET /api/contacts': [partner],
+    [`POST /api/recurring/${streamflix.id}/plan`]: (
+      _url: URL,
+      body: { amountCents: number; startsOn: string; creditCents: number },
+    ) => {
+      const item = items[0] as RecurringItemDto
+      Object.assign(item, {
+        typicalAmountCents: body.amountCents,
+        startsOn: body.startsOn,
+        creditCents: body.creditCents,
+      })
+      return item
+    },
+    [`PUT /api/recurring/${gym.id}/share`]: (
+      _url: URL,
+      body: { contactId: string; bps: number },
+    ) => {
+      const item = items[1] as RecurringItemDto
+      item.share = {
+        contactId: body.contactId,
+        contactName: partner.name,
+        bps: body.bps,
+        amountCents: null,
+        from: '2026-11-01',
+      }
+      return item.share
+    },
+    [`PUT /api/recurring/${streamflix.id}/share`]: (
+      _url: URL,
+      body: Record<string, unknown>,
+    ) => body,
   }
 }
+
+const partner: ContactDto = {
+  id: '00000000-0000-4000-8000-0000000000c1',
+  name: 'Camille Fictive',
+  matchLabels: [],
+  repaymentDay: null,
+  archivedAt: null,
+  owedToMeCents: 0,
+} as unknown as ContactDto
 
 const REVIEW = {
   items: [
@@ -179,6 +223,140 @@ describe('review_subscriptions (#527)', () => {
       expect(writes()).toHaveLength(0)
     }
     for (const c of calls) expect(c.body ?? {}).not.toHaveProperty('endedOn')
+  })
+
+  it('confirms and shares a detection in one previewed call (#930)', async () => {
+    const { call, writes } = await connect(recurringApi())
+    const args = {
+      items: [
+        {
+          subscription: 'salle fictive',
+          action: 'confirm',
+          share: { contact: 'camille', percent: '50' },
+        },
+      ],
+    }
+    const preview = await call('review_subscriptions', args)
+    expect(preview.text).toContain(
+      'détecté → confirmé · partagé avec « Camille Fictive » : 50 % de chaque prélèvement (15,00 €) dès ce mois-ci',
+    )
+    expect(writes()).toHaveLength(0)
+    const done = await call('review_subscriptions', { ...args, confirm: true })
+    expect(done.text).toContain('Fait (1)')
+    expect(writes().map((c) => [c.method, c.url.pathname, c.body])).toEqual([
+      ['PATCH', `/api/recurring/${gym.id}`, { status: 'confirmed' }],
+      [
+        'PUT',
+        `/api/recurring/${gym.id}/share`,
+        { contactId: partner.id, bps: 5000 },
+      ],
+    ])
+    const again = await call('review_subscriptions', { ...args, confirm: true })
+    expect(again.text).toContain('Rien à modifier')
+    expect(writes()).toHaveLength(2)
+  })
+
+  it('shares a fixed amount with a new contact from a month', async () => {
+    const { call, writes } = await connect(recurringApi())
+    const args = {
+      items: [
+        {
+          subscription: 'Streamflix',
+          action: 'confirm',
+          share: { contact: 'Dominique', amount: '5,50', from: '2026-12' },
+        },
+      ],
+    }
+    const preview = await call('review_subscriptions', args)
+    expect(preview.text).toContain(
+      'partagé avec « Dominique » (nouveau contact) : 5,50 € par prélèvement dès 12/2026',
+    )
+    await call('review_subscriptions', { ...args, confirm: true })
+    expect(writes().map((c) => c.body)).toEqual([
+      { contactName: 'Dominique', amountCents: 550, from: '2026-12-01' },
+    ])
+  })
+
+  it('changes plan, with the credit left (#930)', async () => {
+    const { call, writes } = await connect(recurringApi())
+    const args = {
+      items: [
+        {
+          subscription: 'Streamflix',
+          action: 'confirm',
+          plan: {
+            amount: '108',
+            cadence: 'monthly',
+            starts_on: '2026-11-14',
+            credit: '154,42',
+          },
+        },
+      ],
+    }
+    const preview = await call('review_subscriptions', args)
+    expect(preview.text).toContain(
+      'nouvelle offre : 108,00 € par mois dès le 14/11/2026, crédit 154,42 €',
+    )
+    expect(writes()).toHaveLength(0)
+    await expectPreviewGate(
+      await connect(recurringApi()),
+      'review_subscriptions',
+      args,
+      {
+        items: [
+          { ...args.items[0], plan: { ...args.items[0]!.plan, credit: '1' } },
+        ],
+      },
+    )
+    await call('review_subscriptions', { ...args, confirm: true })
+    expect(writes().map((c) => [c.method, c.url.pathname, c.body])).toEqual([
+      [
+        'POST',
+        `/api/recurring/${streamflix.id}/plan`,
+        {
+          amountCents: 10800,
+          cadence: 'monthly',
+          startsOn: '2026-11-14',
+          creditCents: 15442,
+        },
+      ],
+    ])
+    const again = await call('review_subscriptions', { ...args, confirm: true })
+    expect(again.text).toContain('Rien à modifier')
+  })
+
+  it('refuses a share or plan on a dismissal, a prepaid item or a bad rate', async () => {
+    const { call, writes } = await connect(recurringApi())
+    for (const item of [
+      {
+        subscription: 'salle fictive',
+        action: 'dismiss',
+        share: { contact: 'Camille', percent: '50' },
+      },
+      {
+        subscription: 'Streamflix',
+        action: 'confirm',
+        share: { contact: 'Camille', percent: '50', amount: '5' },
+      },
+      {
+        subscription: 'Streamflix',
+        action: 'confirm',
+        share: { contact: 'Camille', percent: '150' },
+      },
+      {
+        subscription: 'Streamflix',
+        action: 'confirm',
+        plan: { amount: '-3', cadence: 'monthly', starts_on: '2026-12-01' },
+      },
+    ]) {
+      const { isError, text } = await call('review_subscriptions', {
+        items: [item],
+        confirm: true,
+      })
+      expect(isError, JSON.stringify(item)).toBe(true)
+      expect(text).toContain("Rien n'a été modifié")
+    }
+    expect(writes()).toHaveLength(0)
   })
 
   it('explains that a read token cannot review', async () => {

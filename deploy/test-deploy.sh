@@ -28,6 +28,10 @@ mkdir -p "$work/bin"
 # it (and the stack, when it is the running one); starting one while another
 # project's runs is recorded as CONFLICT and fails. `docker volume inspect`
 # succeeds for the volumes listed in $FAKE_STATE/volumes.
+#
+# Compose policy (#918): `config --format json` (not recorded) prints a
+# privileged service when the installed files say `privileged: true`, else no
+# service; check-compose-policy.sh itself is tested by test-compose-policy.sh.
 cat >"$work/bin/docker" <<'SHIM'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -79,6 +83,13 @@ services() {
 shopt -s extglob
 [[ ${args[0]:-} != run ]] || echo "${args[3]}" >>"$FAKE_STATE/run_services"
 case "${args[*]}" in
+  "--profile * config --format json")
+    if files | grep -q 'privileged: true'; then
+      echo '{"services":{"api":{"privileged":true,"cap_drop":["ALL"],"security_opt":["no-new-privileges:true"]}}}'
+    else
+      echo '{"services":{}}'
+    fi
+    exit 0 ;;
   "config --services") services | tr ' ' '\n'; exit 0 ;;
   config)
     [[ -f docker-compose.prod.yml ]] || { echo "no configuration file provided" >&2; exit 1; }
@@ -125,6 +136,7 @@ exit "$rc"
 SHIM
 chmod +x "$work/bin/docker"
 
+host_path=$PATH
 export PATH="$work/bin:$PATH" CAPI_DIR=$srv FAKE_STATE=$state
 export HEALTH_RETRIES=3 HEALTH_INTERVAL=0
 
@@ -641,6 +653,31 @@ check ".env stays private" eq "$(stat -c %a "$srv/.env")" 600
 check "key never logged" eq "$(grep -cF -- "${keys#*:}" "$work/out" || true)" 0
 deploy v1.2.0 "$work/new-compose.yml"
 check "key kept" eq "$(sed -n 's/^DATA_ENCRYPTION_KEYS=//p' "$srv/.env")" "$keys"
+
+test_case "refuses a compose file the policy refuses, before any pull (#918)"
+setup v1.0.0
+printf '  api:\n    privileged: true\n' >>"$work/new-compose.yml"
+deploy v1.1.0 "$work/new-compose.yml"
+check "exit 1" eq "$rc" 1
+check "steps" eq "$(calls)" "config @v1.1.0"
+check "says why" has "$work/out" "compose policy: refused, service api: privileged"
+check ".env version restored" eq "$(env_version)" v1.0.0
+check "running untouched" eq "$(running)" v1.0.0
+check "compose restored" eq "$(cat "$srv/docker-compose.prod.yml")" "# compose old"
+
+test_case "staging: refuses an override the policy refuses (#918)"
+setup_staging $S1
+printf '  api:\n    privileged: true\n' >>"$release/docker-compose.staging.yml"
+deploy --staging $S2 "$release/docker-compose.prod.yml"
+check "exit 1" eq "$rc" 1
+check "steps" eq "$(calls)" "config @$S2"
+check "says why" has "$work/out" "compose policy: refused, service api: privileged"
+check "running untouched" eq "$(running)" $S1
+check "both compose files restored" eq "$(staging_files)" "# compose old|# staging old|"
+
+# check-compose-policy.sh itself, with the host's docker (when there is one).
+echo "- check-compose-policy.sh"
+PATH=$host_path bash "$here/test-compose-policy.sh" >"$work/out" 2>&1 || fail "check-compose-policy.sh tests"
 
 if ((failures > 0)); then
   echo "$failures check(s) failed"

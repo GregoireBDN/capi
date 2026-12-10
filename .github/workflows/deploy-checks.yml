@@ -1,13 +1,15 @@
 # Checks for the deploy tooling: shellcheck, the deploy.sh and preview.sh tests
-# (fake docker, no server) and actionlint on the workflows. Only runs when they change.
+# (fake docker, no server), the compose policy on the compose files (#918) and
+# actionlint on the workflows. Only runs when they change (`pnpm lint` in CI
+# runs the compose policy on every pull request).
 name: Deploy checks
 
 on:
   push:
     branches: [main]
-    paths: ['deploy/**', '.github/workflows/**', 'docker-compose.preview.yml']
+    paths: ['deploy/**', '.github/workflows/**', 'docker-compose.*.yml']
   pull_request:
-    paths: ['deploy/**', '.github/workflows/**', 'docker-compose.preview.yml']
+    paths: ['deploy/**', '.github/workflows/**', 'docker-compose.*.yml']
 
 permissions:
   contents: read
@@ -27,6 +29,9 @@ jobs:
 
       - name: Test deploy.sh
         run: bash deploy/test-deploy.sh
+
+      - name: Compose policy (#918)
+        run: bash deploy/test-compose-policy.sh
 
       - name: Test preview.sh
         run: bash deploy/test-preview.sh

@@ -22,7 +22,9 @@ mkdir -p "$work/bin"
 # $FAKE_STATE/local: `compose pull` adds the preview's, `image ls REPO`
 # lists those of REPO, `image rm` removes one (refused when it is listed in
 # $FAKE_STATE/in-use, like an image a container uses) and is recorded in
-# $FAKE_STATE/image-calls.
+# $FAKE_STATE/image-calls. `config --format json` (the compose policy, #918)
+# prints $FAKE_STATE/policy.json, or no service, and records
+# `<project> policy` in $FAKE_STATE/policy-calls.
 cat >"$work/bin/docker" <<'SHIM'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -56,17 +58,24 @@ while (($#)); do
   case $1 in
     -p) project=$2; shift 2 ;;
     -f) files+=("$2"); shift 2 ;;
+    --env-file) shift 2 ;;
     *) args+=("$1"); shift ;;
   esac
 done
 cmd=${args[0]}
-# Like compose: the files require CAPI_VERSION, from the environment or .env.
-if ((${#files[@]})); then
+# Like compose: the files require CAPI_VERSION, from the environment or .env
+# (the settings panel's do not).
+if ((${#files[@]})) && [[ $project != capi-previews-panel ]]; then
   version=${CAPI_VERSION:-$(sed -n 's/^CAPI_VERSION=//p' .env 2>/dev/null | tail -n 1)}
   if [[ -z $version ]]; then
     echo "required variable CAPI_VERSION is missing a value" >&2
     exit 1
   fi
+fi
+if [[ " ${args[*]} " == *" --format json "* ]]; then
+  echo "$project policy" >>"$FAKE_STATE/policy-calls"
+  cat "$FAKE_STATE/policy.json" 2>/dev/null || echo '{"services":{}}'
+  exit 0
 fi
 if [[ $cmd == config ]]; then
   n=$(sed -n 's/^PREVIEW_NUMBER=//p' .env)
@@ -544,6 +553,33 @@ service_of() {
   awk -v key="$1:" '/^  [a-z][a-z0-9_-]*:$/ { s = $1 } $1 == key { sub(":", "", s); print s }' "$here/../docker-compose.preview.yml"
 }
 check "DEMO_AUTO_SIGN_IN is set on the api service only" '[[ "$(service_of DEMO_AUTO_SIGN_IN)" == api ]]'
+
+echo "# the compose policy refuses a preview's configuration before any pull (#918)"
+reset
+pulls 12:5
+image 12
+privileged='{"services":{"api":{"privileged":true,"cap_drop":["ALL"],"security_opt":["no-new-privileges:true"]}}}'
+echo "$privileged" >"$state/policy.json"
+run sync || true
+check "checked as capi-pr-12" 'grep -qx "capi-pr-12 policy" "$state/policy-calls"'
+check "nothing pulled or started" '! grep -Eq "capi-pr-12 (pull|run|up)" "$state/calls"'
+check "says why" 'grep -q "compose policy: refused, service api: privileged" "$work/out" && grep -q "pr-12: refused by the compose policy (#918)" "$work/out"'
+
+echo "# the settings panel starts only with a configuration the policy accepts (#918)"
+reset
+pulls
+mkdir -p "$srv/preview-panel"
+cp "$here/preview-panel/compose.yml" "$here/preview-panel/server.mjs" "$here/preview-panel/panel.css" "$srv/preview-panel/"
+printf 'PANEL_UID=1000\nPANEL_GID=1000\n' >"$srv/panel.env"
+run sync || true
+check "panel checked and started" 'grep -qx "capi-previews-panel policy" "$state/policy-calls" && grep -qx "capi-previews-panel up" "$state/calls"'
+: >"$state/calls"
+echo '{"services":{"panel":{"cap_drop":["ALL"],"security_opt":["no-new-privileges:true"],"volumes":[{"type":"bind","source":"/srv/capi/.env","target":"/e"}]}}}' >"$state/policy.json"
+run sync || true
+check "panel with another bind mount not started" '! grep -q "capi-previews-panel up" "$state/calls" && grep -q "panel: refused by the compose policy (#918)" "$work/out"'
+echo '{"services":{"panel":{"cap_drop":["ALL"],"security_opt":["no-new-privileges:true"],"volumes":[{"type":"bind","source":"'"$srv"'/preview-panel/server.mjs","target":"/app/server.mjs"},{"type":"bind","source":"'"$srv"'/requests","target":"/data/requests"}]}}}' >"$state/policy.json"
+run sync || true
+check "panel with its own files started" 'grep -qx "capi-previews-panel up" "$state/calls"'
 
 if ((fails)); then
   cat "$work/all"

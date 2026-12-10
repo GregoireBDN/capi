@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
@@ -1240,6 +1241,7 @@ export class RecurringService {
     id: string,
     dto: ChangePlanDto,
     today: string = parisToday(),
+    byToken = false,
   ): Promise<RecurringItemDto> {
     const plan = planStart(dto, today)
     await this.db.transaction(async (tx) => {
@@ -1251,6 +1253,14 @@ export class RecurringService {
       if (!item) throw new NotFoundException('Recurring item not found')
       if (item.direction !== 'debit') {
         throw new BadRequestException('Only a debit has a plan')
+      }
+      // An access token (MCP review_subscriptions, #930) changes the plan of
+      // a live subscription only: reactivating one and ending a prepaid term
+      // stay the owner's, in the app, as on PATCH.
+      if (byToken && (item.endedOn !== null || item.termMonths !== null)) {
+        throw new ForbiddenException(
+          'Changing the plan of a cancelled or prepaid item needs a session',
+        )
       }
       if (item.termMonths !== null) {
         await tx
