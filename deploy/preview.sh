@@ -94,6 +94,7 @@ DOMAIN=${PREVIEW_DOMAIN:-gbodin.cloud}
 MAX_PREVIEWS=${MAX_PREVIEWS:-3}
 MAX_AGE_DAYS=${MAX_AGE_DAYS:-7}
 MEM_LIMIT=${PREVIEW_MEM_LIMIT:-384m}
+DB_MEM_LIMIT=${PREVIEW_DB_MEM_LIMIT:-256m}
 HEALTH_RETRIES=${HEALTH_RETRIES:-36}
 HEALTH_INTERVAL=${HEALTH_INTERVAL:-5}
 HEALTH_URL=http://localhost:3000/api/health
@@ -388,6 +389,7 @@ WEBAUTHN_ORIGIN=
 TRUSTED_PROXIES=loopback,uniquelocal
 WEB_TRUSTED_PROXIES=caddy
 APP_MEM_LIMIT=$MEM_LIMIT
+DB_MEM_LIMIT=$DB_MEM_LIMIT
 COMPOSE_PROFILES=
 PREVIEW_APP_ENVIRONMENT=$DEFAULT_LOOK
 PREVIEW_AUTO_SIGN_IN=true
@@ -399,6 +401,10 @@ EOF
   # The API's database role (#557), for a preview made before it.
   if ! grep -q '^APP_DB_PASSWORD=' "$tmp"; then
     printf 'APP_DB_PASSWORD=%s\n' "$(openssl rand -hex 32)" >>"$tmp"
+  fi
+  # The database's memory limit (#924), for a preview made before it.
+  if ! grep -q '^DB_MEM_LIMIT=' "$tmp"; then
+    printf 'DB_MEM_LIMIT=%s\n' "$DB_MEM_LIMIT" >>"$tmp"
   fi
   printf 'CAPI_VERSION=%s\nFINANCES_VERSION=%s\n' "$version" "$version" >>"$tmp"
   mv -f "$tmp" "$env"
