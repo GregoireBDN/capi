@@ -6,7 +6,7 @@ How a version reaches the server, how to set the pipeline up once, and how to ro
 
 Moved word for word from `CLAUDE.md` by #626, which keeps a one-line summary of each and links here.
 
-- Releases are git tags `vX.Y.Z` on `main`. Pushing one runs `.github/workflows/release.yml`: CI (`ci.yml` as a reusable workflow), then the API, web and MCP adapter images are scanned with Trivy and pushed to GHCR (`ghcr.io/gregoirebdn/capi-{api,web,mcp}`, tags `vX.Y.Z` and `sha-<short>`) and, once the owner approves the `production` environment (required reviewer, `v*` tags and `main` only), deployed over Tailscale with `deploy/deploy.sh` (pull, migrate, seed, `up -d`, health check, automatic rollback to the previous version). Running the workflow manually with an existing tag redeploys it without rebuilding (rollback). Setup, releasing and rollback: [`docs/runbooks/deploy.md`](). `deploy/test-deploy.sh` tests `deploy.sh` with a fake `docker` (run by the `Deploy checks` workflow, with shellcheck and actionlint).
+- Releases are git tags `vX.Y.Z` on `main`, numbered by the [version rule](#version-numbers) and created by the owner or, after his « Oui » on a card, by a Claude session with the `capi-release` skill (#906); the deploy still waits for his `production` approval. Pushing one runs `.github/workflows/release.yml`: CI (`ci.yml` as a reusable workflow), then the API, web and MCP adapter images are scanned with Trivy and pushed to GHCR (`ghcr.io/gregoirebdn/capi-{api,web,mcp}`, tags `vX.Y.Z` and `sha-<short>`) and, once the owner approves the `production` environment (required reviewer, `v*` tags and `main` only), deployed over Tailscale with `deploy/deploy.sh` (pull, migrate, seed, `up -d`, health check, automatic rollback to the previous version). Running the workflow manually with an existing tag redeploys it without rebuilding (rollback). Setup, releasing and rollback: [`docs/runbooks/deploy.md`](). `deploy/test-deploy.sh` tests `deploy.sh` with a fake `docker` (run by the `Deploy checks` workflow, with shellcheck and actionlint).
 
 ## How it works
 
@@ -118,6 +118,23 @@ The deploy job runs in the GitHub environment **`production`**. The repository i
 Fork pull requests from outside contributors need approval before their workflows run (Settings › Actions › "Require approval for all external contributors"); `pull_request` runs from forks never see secrets.
 
 The workflow reads `secrets.TS_OAUTH_*` the same way in every case: environment secrets win over repository secrets when both exist.
+
+## Version numbers
+
+Written once here (#906); the `capi-release` skill and the Thursday review link to it.
+
+- **`0.x.y` until the public go-live** of [ADR 0010](../adr/0010-public-internet.md); that go-live's release is **`v1.0.0`**.
+- **Minor** (`0.5.1` → `0.6.0`): the release has at least one migration (`apps/api/drizzle/*.sql`) or one new feature (a `feat` commit since the last tag).
+- **Patch** (`0.6.0` → `0.6.1`): fixes, docs, CI, dependencies only.
+- **Major, after 1.0 only**: when the owner must act by hand for the release to work (the server or its `.env`, a changed export format, an MCP tool removed or renamed).
+- **One release a week**, proposed by the Thursday review ([routines](routines.md#weekly-review-and-artifacts-weekly-thursday)); a fix needed in production sooner gets its own patch release, on the same card.
+
+## Who creates a release
+
+A release is created only with the owner's « Oui », and deployed only with his `production` approval: two validations.
+
+- **The owner**: as below (`git tag` + `git push`, or GitHub › Releases › Draft a new release). The `release tags` ruleset lets only admins and deploy keys create, move or delete `v*` tags; the one deploy key with write access is the VPS's `release` user's.
+- **A Claude session** (`/capi-release` or the Thursday review, [`.claude/skills/capi-release`](../../.claude/skills/capi-release/SKILL.md)): it prepares the notes, asks « Mettre en prod vX.Y.Z ? » on a decision card, and only after « Oui » creates the tag. A cloud session cannot create tags or releases (its GitHub proxy refuses both, checked 2026-12-10), so the tag is pushed through a Remote Control session: first from the VPS's `release` user (always on, a write deploy key of this repository only; « Deploy keys » are on the `release tags` ruleset's bypass list since 2026-12-10), else from the owner's Mac with his own access; when neither is reachable, the session hands him the `releases/new?tag=vX.Y.Z&target=<sha>` link with the notes instead. Either way it never approves `production`.
 
 ## Releasing
 

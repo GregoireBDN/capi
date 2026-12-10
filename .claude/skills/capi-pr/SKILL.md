@@ -52,5 +52,5 @@ What needs the server, Caddy, backups or Tailscale belongs to the separate « Se
 ## Pitfalls
 
 - Files under `.github/workflows/` cannot be pushed from a cloud session: hand the owner the file or patch.
-- Releases are the owner's: never create a `v*` tag.
+- Never create a `v*` tag from a PR thread: releases go through `/capi-release` and the owner's « Oui » (#906).
 - No real financial data in the PR body, screenshots or commits.

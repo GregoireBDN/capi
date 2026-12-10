@@ -10,9 +10,9 @@ What a session working on the repository loads (CLAUDE.md) or reads when the tas
 
 | File                                  | Size     | Budget                                        | Role                                                                                      |
 | ------------------------------------- | -------- | --------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| [`CLAUDE.md`](../../CLAUDE.md)        | 22.4 KB  | 25.0 KB (90 %, `scripts/check-claude-md.mjs`) | Product, domain rules, workflow, commands, architecture in short; loaded by every session |
-| [`DESIGN.md`](../../DESIGN.md)        | 19.8 KB  | none                                          | Design tokens and do's and don'ts (#693), read before any screen                          |
-| [`docs/domain/`](../domain/README.md) | 455.1 KB | none                                          | 34 files, one per domain, read only for the feature being changed                         |
+| [`CLAUDE.md`](../../CLAUDE.md)        | 22.6 KB  | 25.0 KB (90 %, `scripts/check-claude-md.mjs`) | Product, domain rules, workflow, commands, architecture in short; loaded by every session |
+| [`DESIGN.md`](../../DESIGN.md)        | 20.3 KB  | none                                          | Design tokens and do's and don'ts (#693), read before any screen                          |
+| [`docs/domain/`](../domain/README.md) | 463.0 KB | none                                          | 34 files, one per domain, read only for the feature being changed                         |
 
 ## Claude Code skills (repository)
 
@@ -23,6 +23,7 @@ In `.claude/skills/`, loaded by Claude Code sessions on this repository when the
 | [`capi-design`](../../.claude/skills/capi-design/SKILL.md)       | 3.5 KB | How to design and build a Capi screen or component the owner will like, from mockups to the merged pull request. Use before any new page, redesign, component in @capi/ui, or visual change to apps/web, even a small one.                                                                                                  |
 | [`capi-migration`](../../.claude/skills/capi-migration/SKILL.md) | 3.8 KB | How to change Capi's database schema safely, from the Drizzle schema to the constraint specs. Use whenever a change adds or alters a table, a column, an enum, a constraint, a trigger or a row-level security policy in apps/api.                                                                                          |
 | [`capi-pr`](../../.claude/skills/capi-pr/SKILL.md)               | 4.0 KB | Branches, commits and pull requests on Capi, from the first commit to the merge. Use when committing, opening or updating a pull request, writing its « Aperçu » and « À tester » sections, or deciding whether it auto-merges or waits for the owner.                                                                      |
+| [`capi-release`](../../.claude/skills/capi-release/SKILL.md)     | 4.8 KB | Proposing and creating a Capi production release (vX.Y.Z tag) after the owner's « Oui » on a decision card, then following the deploy. Run only by /capi-release or the Thursday review.                                                                                                                                    |
 | [`capi-securite`](../../.claude/skills/capi-securite/SKILL.md)   | 3.3 KB | How to fix a security finding on Capi (pentest, fuzzing, audit issue) and prove it, by re-running its check on the production-like stack, also from a cloud session. Use when a ticket comes from docs/security/ or a pentest, or a change touches auth, sessions, limits, CSP, logging of private data or the MCP adapter. |
 | [`capi-verif`](../../.claude/skills/capi-verif/SKILL.md)         | 3.2 KB | How to check a Capi change really works before calling it done, on a throwaway database with demo data, with phone and desktop screenshots and the owner's test steps. Use before saying a change is ready, before opening a pull request that changes the app, or when asked to run, screenshot or test Capi.              |
 
