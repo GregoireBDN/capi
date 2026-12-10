@@ -179,6 +179,24 @@ export const recurringItemsTable = pgTable(
      * made again. Reset when the item is shared with someone new.
      */
     shareAppliedAt: timestamp('share_applied_at', { withTimezone: true }),
+    /**
+     * The first charge of the current plan (#914), the owner's: an item added
+     * by hand before its first charge, or a plan change from that day. Its
+     * next charge is this day as long as none is booked from it on.
+     */
+    startsOn: date('starts_on', { mode: 'string' }),
+    /**
+     * Credit left with the provider (#914), positive integer cents: used up
+     * by the next charges, each one lowered by what is left (an expected
+     * charge consumes it when Capi creates it). Null when none.
+     */
+    creditCents: bigint('credit_cents', { mode: 'number' }),
+    /**
+     * Added by hand (#914) and no bank row seen yet: its merchant key comes
+     * from its name, so its expected charge also matches a bank row of its
+     * exact amount, whose series key the item then takes.
+     */
+    awaitingBankRow: boolean('awaiting_bank_row').notNull().default(false),
   },
   (t) => [
     // One item per account, merchant and direction: by the merchant's keyed
@@ -234,6 +252,22 @@ export const recurringItemsTable = pgTable(
     check(
       'recurring_items_share_range',
       sql`(${t.shareBps} is null or (${t.shareBps} >= 1 and ${t.shareBps} <= 10000)) and (${t.shareAmountCents} is null or ${t.shareAmountCents} > 0)`,
+    ),
+    // A credit left lowers charges to come (#914): a positive amount, on a
+    // debit charged every period (a prepaid item's price is its payment).
+    check(
+      'recurring_items_credit_positive',
+      sql`${t.creditCents} is null or (${t.creditCents} > 0 and ${t.direction} = 'debit' and ${t.termMonths} is null)`,
+    ),
+    // A plan's first charge (#914) belongs to an item charged every period.
+    check(
+      'recurring_items_starts_on_not_prepaid',
+      sql`${t.startsOn} is null or ${t.termMonths} is null`,
+    ),
+    // Only a debit is added by hand (#914).
+    check(
+      'recurring_items_awaiting_only_debit',
+      sql`not ${t.awaitingBankRow} or ${t.direction} = 'debit'`,
     ),
     check(
       'recurring_items_confidence_range',

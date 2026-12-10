@@ -48,6 +48,7 @@ export async function loadManualExpenses(
       expectedItemId: recurringItemsTable.id,
       expectedMerchantKey: recurringItemsTable.merchantKey,
       expectedName: recurringItemsTable.name,
+      expectedByAmount: recurringItemsTable.awaitingBankRow,
     })
     .from(t)
     .leftJoin(categoriesTable, eq(categoriesTable.id, t.categoryId))
@@ -65,7 +66,14 @@ export async function loadManualExpenses(
     .orderBy(asc(t.bookingDate), asc(t.id))
   const rows = await (lock ? query.for('update', { of: t }) : query)
   return rows.map(
-    ({ expectedOn, expectedItemId, expectedMerchantKey, expectedName, ...row }) => ({
+    ({
+      expectedOn,
+      expectedItemId,
+      expectedMerchantKey,
+      expectedName,
+      expectedByAmount,
+      ...row
+    }) => ({
       ...row,
       expected:
         expectedItemId !== null &&
@@ -76,6 +84,7 @@ export async function loadManualExpenses(
               on: expectedOn,
               merchantKey: expectedMerchantKey,
               name: expectedName ?? '',
+              byAmount: expectedByAmount ?? false,
             }
           : null,
     }),

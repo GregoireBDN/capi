@@ -163,6 +163,7 @@ export class ForecastService {
             nextExpectedDate: item.nextExpectedDate,
             endedOn: item.endedOn,
             termMonths: item.termMonths,
+            creditCents: item.creditCents,
             bookedDates: item.occurrences.map((o) => o.date),
             categoryName: item.categoryName,
             categoryColor: item.categoryColor,

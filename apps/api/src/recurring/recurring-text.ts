@@ -1,4 +1,6 @@
-import { eq, or, type SQL } from 'drizzle-orm'
+import { and, eq, ne, or, type SQL } from 'drizzle-orm'
+import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
+import type * as schema from '#/database/schema'
 import {
   currentTextKeys,
   encryptUserText,
@@ -7,7 +9,10 @@ import {
   userTextEncryptionOn,
 } from '#/common/encryption/user-text'
 import { encryptedColumnName } from '#/database/schema/encrypted'
+import { seriesMerchantKey } from './detect'
 import { recurringItemsTable } from './recurring.schema'
+
+type PgDatabaseLike = PostgresJsDatabase<typeof schema>
 
 /**
  * A subscription's merchant and name under the user's key (#839). The
@@ -75,4 +80,50 @@ export function byName<T extends { name: string; id: string }>(
   b: T,
 ): number {
   return a.name.localeCompare(b.name, 'fr') || a.id.localeCompare(b.id)
+}
+
+/**
+ * A subscription added by hand (#914) takes the merchant of its first bank
+ * row: the row's series key, so its next rows belong to it. Left awaiting
+ * (still matched by amount) when the label has no merchant, or when another
+ * item of the account already holds that key. Returns whether it took it.
+ */
+export async function adoptBankRowKey(
+  executor: {
+    select: PgDatabaseLike['select']
+    update: PgDatabaseLike['update']
+  },
+  itemId: string,
+  rawLabel: string,
+  amountCents: number,
+): Promise<boolean> {
+  const key = seriesMerchantKey(rawLabel, amountCents)?.slice(0, 255)
+  if (!key) return false
+  const [item] = await executor
+    .select({ accountId: recurringItemsTable.accountId })
+    .from(recurringItemsTable)
+    .where(
+      and(
+        eq(recurringItemsTable.id, itemId),
+        eq(recurringItemsTable.awaitingBankRow, true),
+      ),
+    )
+  if (!item) return false
+  const [clash] = await executor
+    .select({ id: recurringItemsTable.id })
+    .from(recurringItemsTable)
+    .where(
+      and(
+        eq(recurringItemsTable.accountId, item.accountId),
+        merchantKeyIs(key),
+        eq(recurringItemsTable.direction, 'debit'),
+        ne(recurringItemsTable.id, itemId),
+      ),
+    )
+  if (clash) return false
+  await executor
+    .update(recurringItemsTable)
+    .set({ ...merchantKeyColumns(key), awaitingBankRow: false })
+    .where(eq(recurringItemsTable.id, itemId))
+  return true
 }

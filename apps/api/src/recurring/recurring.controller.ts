@@ -33,7 +33,9 @@ import { TokenAccess } from '#/auth/access-tokens/token-access.decorator'
 import '#/auth/request-user'
 import { JwtGuard } from '#/auth/guards/jwt.guard'
 import {
+  ChangePlanDto,
   ConfirmRecurringItemsDto,
+  CreateRecurringItemDto,
   DeclarePrepaidDto,
   FollowTransactionDto,
   FollowTransactionResultDto,
@@ -166,6 +168,50 @@ export class RecurringController {
     @Body() dto: FollowTransactionDto,
   ): Promise<FollowTransactionResultDto> {
     return this.recurringService.followTransaction(dto)
+  }
+
+  @Post()
+  @HttpCode(201)
+  @ApiOperation({
+    summary: 'Add a subscription by hand',
+    description:
+      "A confirmed monthly or weekly debit before its first charge (#914): named and priced by the owner, charged to a bank account from `startsOn`, lowered by `creditCents` (credit left with the provider) until it is used up. Its charges are created ahead like any confirmed item's; the import recognises its first bank row by amount and the item then takes that row's merchant. Share it with `PUT /recurring/:id/share`. Session only.",
+  })
+  @ApiBody({ type: CreateRecurringItemDto })
+  @ApiOkResponse({ type: RecurringItemDto })
+  @ApiBadRequestResponse({
+    description:
+      'Invalid body, unknown category, an account that is not an open bank account fed by imports, or `startsOn` more than a year back or ahead.',
+  })
+  @ApiNotFoundResponse({ description: 'Unknown account.' })
+  @ApiConflictResponse({
+    description:
+      'The account already has an item of that merchant: change its plan instead.',
+  })
+  create(@Body() dto: CreateRecurringItemDto): Promise<RecurringItemDto> {
+    return this.recurringService.create(dto)
+  }
+
+  @Post(':id/plan')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Change plan',
+    description:
+      "« Changer d'offre » (#914): the subscription takes a new price and cadence from `startsOn`, with the credit carried over from the old plan, used up by the first charges. Confirmed and reactivated; a prepaid item stops being prepaid. Its account, merchant, share and history are kept. Session only.",
+  })
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiBody({ type: ChangePlanDto })
+  @ApiOkResponse({ type: RecurringItemDto })
+  @ApiBadRequestResponse({
+    description:
+      'Invalid body, a credit (money in), or `startsOn` more than a year back or ahead.',
+  })
+  @ApiNotFoundResponse({ description: 'Unknown item.' })
+  changePlan(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ChangePlanDto,
+  ): Promise<RecurringItemDto> {
+    return this.recurringService.changePlan(id, dto)
   }
 
   @Delete(':id')

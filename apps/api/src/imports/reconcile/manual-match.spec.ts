@@ -214,6 +214,25 @@ describe('expected charges (#661)', () => {
     ).toEqual([null])
   })
 
+  it('added by hand (#914): also matches another merchant at the very same amount', () => {
+    const byHand = (amountCents: number): ManualExpense => {
+      const charge = expected('e1', '2026-12-14', amountCents, 'FAKEAI MAX')
+      return { ...charge, expected: { ...charge.expected!, byAmount: true } }
+    }
+    expect(
+      matchManualExpenses(
+        [bank('2026-12-15', -6158, 'FAKEAI')],
+        [byHand(-6158)],
+      ),
+    ).toEqual(['e1'])
+    expect(
+      matchManualExpenses(
+        [bank('2026-12-15', -6100, 'FAKEAI')],
+        [byHand(-6158)],
+      ),
+    ).toEqual([null])
+  })
+
   it('stays within the window around its day', () => {
     expect(
       matchManualExpenses(
