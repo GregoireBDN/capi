@@ -9,7 +9,20 @@ import { cn } from '../lib/utils'
  * TYPES
  * ========================================================================= */
 
-type SliderProps = React.ComponentProps<typeof SliderPrimitive.Root>
+type SliderProps = React.ComponentProps<typeof SliderPrimitive.Root> & {
+  /**
+   * `large` (#910): a thick track and a 28px knob for a value chosen with
+   * the thumb on a phone (44px to the touch).
+   */
+  size?: 'default' | 'large'
+  /** The filled part's colour, a `bg-*` class (default `bg-primary`). */
+  rangeClassName?: string
+  /** Each thumb's accessible text, e.g. « 80 % ». */
+  thumbProps?: Omit<
+    React.ComponentProps<typeof SliderPrimitive.Thumb>,
+    'className'
+  >
+}
 
 /* ============================================================================
  * COMPONENT
@@ -26,8 +39,12 @@ function Slider({
   value,
   min = 0,
   max = 100,
+  size = 'default',
+  rangeClassName,
+  thumbProps,
   ...props
 }: SliderProps) {
+  const large = size === 'large'
   // Calculate number of thumbs needed based on value/defaultValue
   const _values = React.useMemo(
     () =>
@@ -79,7 +96,9 @@ function Slider({
             'overflow-hidden rounded-full glass-field',
 
             // Horizontal Orientation
-            'data-[orientation=horizontal]:h-1',
+            large
+              ? 'data-[orientation=horizontal]:h-3'
+              : 'data-[orientation=horizontal]:h-1',
             'data-[orientation=horizontal]:w-full',
 
             // Vertical Orientation
@@ -96,7 +115,8 @@ function Slider({
               'absolute',
 
               // Styling
-              'bg-primary',
+              rangeClassName ?? 'bg-primary',
+              large && 'rounded-full',
 
               // Interactivity
               'select-none',
@@ -114,11 +134,12 @@ function Slider({
         <SliderPrimitive.Thumb
           data-slot="slider-thumb"
           key={index}
+          {...thumbProps}
           className={cn(
             [
               // Layout
               'relative block shrink-0',
-              'size-3',
+              large ? 'size-7' : 'size-3',
 
               // Styling: a white glass knob (#507)
               'rounded-full bg-white',
@@ -131,7 +152,9 @@ function Slider({
               'select-none',
 
               // Expanded clickable area
-              'after:absolute after:-inset-2',
+              large
+                ? 'after:absolute after:top-1/2 after:left-1/2 after:size-11 after:-translate-1/2'
+                : 'after:absolute after:-inset-2',
 
               // Hover, Focus & Active States: the fields' glow
               'hover:shadow-(--glass-focus)',

@@ -1,15 +1,21 @@
 import {
-  Input,
   SegmentedControl,
   SegmentedControlItem,
   Sheet,
   SheetBar,
   SheetContent,
   Switch,
+  TimeWheel,
   useIsMobile,
 } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
-import { LockIcon, MinusIcon, PlusIcon } from 'lucide-react'
+import {
+  CheckIcon,
+  ChevronRightIcon,
+  LockIcon,
+  MinusIcon,
+  PlusIcon,
+} from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type {
   NotificationKindSettingDto,
@@ -17,19 +23,17 @@ import type {
 } from '#/api/types.gen'
 import { SettingsIcon } from '#/components/settings/SettingsList'
 import {
-  DAY_LETTERS,
   DAY_NAMES,
   dayOfMonthLabel,
   FAMILIES,
   kindCopy,
   LAST_DAY_OF_MONTH,
-  minuteOf,
-  timeValue,
+  repeatLabel,
 } from './kinds'
+import { ChannelChoice } from './ChannelChoice'
+import { DelayChoice } from './DelayChoice'
 import { KindOptions } from './KindOptions'
 import { NotificationPreview } from './NotificationPreview'
-
-type Channel = NotificationKindSettingDto['channel']
 
 /**
  * One notification's sheet (#722): on or off, where it goes (Téléphone,
@@ -90,9 +94,8 @@ function Detail({
 }) {
   const copy = kindCopy(setting.kind)
   const family = FAMILIES[setting.family]
-  const [time, setTime] = useState(
-    setting.remindAtMinute === null ? '' : timeValue(setting.remindAtMinute),
-  )
+  // Kept here so the wheel does not jump back while the save is on its way.
+  const [time, setTime] = useState(setting.remindAtMinute ?? 0)
   if (!copy) return null
 
   return (
@@ -122,35 +125,23 @@ function Detail({
 
         <div>
           <Label>Où</Label>
-          <SegmentedControl<Channel>
-            aria-label="Où"
-            fullWidth
+          <ChannelChoice
             value={setting.channel}
-            onValueChange={(channel) => onChange({ channel })}
-          >
-            <SegmentedControlItem value="push" disabled={setting.locked}>
-              Téléphone
-            </SegmentedControlItem>
-            <SegmentedControlItem value="email">Email</SegmentedControlItem>
-            <SegmentedControlItem value="both">Les deux</SegmentedControlItem>
-          </SegmentedControl>
+            pushLocked={setting.locked}
+            onChange={(channel) => onChange({ channel })}
+          />
         </div>
 
         {setting.reminder && setting.remindDays !== null && (
           <div>
             <Label>Quand</Label>
-            <Input
-              type="time"
-              aria-label="Heure"
+            <TimeWheel
+              label="Heure"
               value={time}
-              onChange={(event) => setTime(event.target.value)}
-              onBlur={() => {
-                const minute = minuteOf(time)
-                if (minute !== null && minute !== setting.remindAtMinute) {
-                  onChange({ remindAtMinute: minute })
-                }
+              onChange={(minute) => {
+                setTime(minute)
+                onChange({ remindAtMinute: minute })
               }}
-              className="h-14 text-center text-3xl font-semibold tabular-nums"
             />
             {setting.remindDayOfMonth === null ? (
               <DayPicker setting={setting} onChange={onChange} />
@@ -177,27 +168,17 @@ function Detail({
         )}
 
         {setting.staleAfterDays !== null && (
-          <div>
-            <Label>Quand le dernier relevé a plus de</Label>
-            <SegmentedControl<string>
-              aria-label="Délai"
-              fullWidth
-              value={String(setting.staleAfterDays)}
-              onValueChange={(value) =>
-                onChange({
-                  staleAfterDays: STALE_AFTER_DAYS.find(
-                    (days) => String(days) === value,
-                  ),
-                })
-              }
-            >
-              {STALE_AFTER_DAYS.map((days) => (
-                <SegmentedControlItem key={days} value={String(days)}>
-                  {`${days} jours`}
-                </SegmentedControlItem>
-              ))}
-            </SegmentedControl>
-          </div>
+          <DelayChoice
+            label="Après"
+            choices={STALE_AFTER_DAYS}
+            value={setting.staleAfterDays}
+            onChange={(staleAfterDays) =>
+              onChange({
+                staleAfterDays:
+                  staleAfterDays as UpdateNotificationKindDto['staleAfterDays'],
+              })
+            }
+          />
         )}
 
         {setting.minCount !== null && (
@@ -206,6 +187,7 @@ function Detail({
             <SegmentedControl<string>
               aria-label="À partir de"
               fullWidth
+              unit="opérations"
               value={String(setting.minCount)}
               onValueChange={(value) =>
                 onChange({
@@ -214,8 +196,15 @@ function Detail({
               }
             >
               {MIN_COUNTS.map((count) => (
-                <SegmentedControlItem key={count} value={String(count)}>
-                  {count === 1 ? '1 opération' : `${count} opérations`}
+                <SegmentedControlItem
+                  key={count}
+                  value={String(count)}
+                  aria-label={
+                    count === 1 ? '1 opération' : `${count} opérations`
+                  }
+                  figure
+                >
+                  {count}
                 </SegmentedControlItem>
               ))}
             </SegmentedControl>
@@ -234,10 +223,15 @@ function Detail({
 }
 
 /** « Relevé à importer »'s delays and « Opérations à revoir »'s thresholds (#724). */
-const STALE_AFTER_DAYS = [7, 14, 30] as const
+const STALE_AFTER_DAYS = [7, 14, 21, 30, 60] as const
 const MIN_COUNTS = [1, 10] as const
 
-/** A weekly reminder's days, at least one. */
+/**
+ * A weekly reminder's days, at least one (#908, the owner's « B · Comme le
+ * Réveil »): one row « Répéter · En semaine › » that opens, under it, the
+ * seven days with a check, like the iPhone's Réveil. Nothing crowds at
+ * 320px and the row reads in one word.
+ */
 function DayPicker({
   setting,
   onChange,
@@ -245,36 +239,55 @@ function DayPicker({
   setting: NotificationKindSettingDto
   onChange: (next: Partial<UpdateNotificationKindDto>) => void
 }) {
+  const [open, setOpen] = useState(false)
+  const days = setting.remindDays!
   return (
-    <div
-      role="group"
-      aria-label="Jours"
-      className="mt-3 grid grid-cols-7 gap-1.5"
-    >
-      {DAY_LETTERS.map((letter, i) => {
-        const bit = 1 << i
-        const on = (setting.remindDays! & bit) !== 0
-        // At least one day: the last one cannot be turned off.
-        const last = on && setting.remindDays === bit
-        return (
-          <button
-            key={DAY_NAMES[i]}
-            type="button"
-            aria-label={DAY_NAMES[i]}
-            aria-pressed={on}
-            disabled={last}
-            onClick={() => onChange({ remindDays: setting.remindDays! ^ bit })}
-            className={cn(
-              'focus-visible:ring-ring/50 mx-auto flex size-[44px] items-center justify-center rounded-full text-sm font-semibold outline-none focus-visible:ring-[3px]',
-              on
-                ? 'bg-primary text-primary-foreground'
-                : 'bg-muted text-foreground',
-            )}
-          >
-            <span className="cap-trim">{letter}</span>
-          </button>
-        )
-      })}
+    <div className="glass-card rounded-card mt-3 py-1">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="reminder-days"
+        onClick={() => setOpen(!open)}
+        className="focus-visible:ring-ring/50 flex min-h-11 w-full items-center gap-3 rounded-[inherit] pr-3 pl-4 text-left outline-none focus-visible:ring-[3px]"
+      >
+        <span className="flex-1 text-sm">Répéter</span>
+        <span className="text-muted-foreground truncate text-sm">
+          {repeatLabel(days)}
+        </span>
+        <ChevronRightIcon
+          aria-hidden
+          className={cn(
+            'text-muted-foreground size-5 shrink-0 transition-transform duration-200',
+            open && 'rotate-90',
+          )}
+        />
+      </button>
+      {open && (
+        <div id="reminder-days" role="group" aria-label="Jours">
+          {DAY_NAMES.map((name, i) => {
+            const bit = 1 << i
+            const on = (days & bit) !== 0
+            // At least one day: the last one cannot be turned off.
+            const last = on && days === bit
+            return (
+              <button
+                key={name}
+                type="button"
+                aria-label={name}
+                aria-pressed={on}
+                disabled={last}
+                onClick={() => onChange({ remindDays: days ^ bit })}
+                className="focus-visible:ring-ring/50 flex min-h-11 w-full items-center gap-3 pr-3 pl-4 text-left text-sm outline-none focus-visible:ring-[3px]"
+              >
+                <span className="flex-1 first-letter:uppercase">{name}</span>
+                {on && (
+                  <CheckIcon aria-hidden className="text-primary size-5" />
+                )}
+              </button>
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 }

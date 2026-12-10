@@ -6,6 +6,7 @@ import type {
 } from '#/database/schema/domain-enums'
 import { CADENCE_SPECS, nextExpectedDate } from '#/recurring/detect'
 import { PREPAID_RENEWAL_WINDOW_DAYS } from '#/recurring/prepaid'
+import { applyCredit } from '#/recurring/plan'
 import {
   addDays,
   addMonths,
@@ -43,6 +44,11 @@ export interface ForecastRecurringItem {
    * (`nextExpectedDate`), then one every term. Null or absent otherwise.
    */
   termMonths?: number | null
+  /**
+   * Credit left with the provider (#914): the next charges are lowered by
+   * it, in order, until it is used up. Null or absent when none.
+   */
+  creditCents?: number | null
   /** Dates of the latest booked occurrences of the series. */
   bookedDates: readonly string[]
   categoryName: string | null
@@ -130,6 +136,7 @@ export function expectedOccurrences(
     ? 31
     : dayOfMonth(item.nextExpectedDate)
   const sign = item.direction === 'debit' ? -1 : 1
+  let credit = item.direction === 'debit' ? (item.creditCents ?? 0) : 0
   const result: ExpectedItem[] = []
   for (
     let expected = item.nextExpectedDate;
@@ -145,13 +152,21 @@ export function expectedOccurrences(
       (date) => Math.abs(daysBetween(date, expected)) <= toleranceDays,
     )
     if (missed || booked) continue
+    // The credit left lowers this charge first (#914); a charge it covers
+    // whole costs nothing.
+    const { chargedCents, creditLeftCents } = applyCredit(
+      item.typicalAmountCents,
+      credit,
+    )
+    credit = creditLeftCents
+    if (chargedCents === 0) continue
     result.push({
       recurringItemId: item.id,
       accountId: item.accountId,
       name: item.name,
       date: maxDate(expected, start),
       expectedDate: expected,
-      amountCents: sign * item.typicalAmountCents,
+      amountCents: sign * chargedCents,
       direction: item.direction,
       amountType: item.amountType,
       isFixedCost: item.isFixedCost,

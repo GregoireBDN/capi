@@ -1,4 +1,4 @@
-import { SegmentedControl, SegmentedControlItem } from '@capi/ui'
+import { Slider } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
@@ -14,18 +14,21 @@ import {
   thresholdToInput,
 } from '#/components/forecast/threshold'
 import { budgetMonthQuery } from '#/components/budget/queries'
+import { DelayChoice } from './DelayChoice'
 import { accountsQuery, categoriesQuery, isBankAccount } from '#/lib/queries'
 
-/** « Budget presque atteint »'s thresholds, in percent (#725). */
-const THRESHOLD_PERCENTS = [70, 80, 90] as const
-/** The delays each kind offers, in days (#725). */
+/** « Budget presque atteint »'s threshold, in percent (#725, #910). */
+const PERCENT_MIN = 50
+const PERCENT_MAX = 95
+const PERCENT_STEP = 5
+/** The delays each kind offers, in days (#725, #909). */
 const DELAY_DAYS: Partial<Record<string, readonly number[]>> = {
-  envelope_due: [7, 15, 30],
-  expected_not_arrived: [3, 5, 10],
+  envelope_due: [3, 7, 15, 30, 60],
+  expected_not_arrived: [1, 3, 5, 7, 10],
 }
 const DELAY_LABEL: Record<string, string> = {
-  envelope_due: 'Combien de jours avant',
-  expected_not_arrived: 'Après combien de jours de relevé',
+  envelope_due: 'Avant',
+  expected_not_arrived: 'Après',
 }
 
 function Label({ children }: { children: string }) {
@@ -53,27 +56,15 @@ export function KindOptions({
   return (
     <>
       {setting.thresholdPercent !== null && (
-        <div>
-          <Label>À partir de</Label>
-          <SegmentedControl<string>
-            aria-label="À partir de"
-            fullWidth
-            value={String(setting.thresholdPercent)}
-            onValueChange={(value) =>
-              onChange({
-                thresholdPercent: THRESHOLD_PERCENTS.find(
-                  (percent) => String(percent) === value,
-                ),
-              })
-            }
-          >
-            {THRESHOLD_PERCENTS.map((percent) => (
-              <SegmentedControlItem key={percent} value={String(percent)}>
-                {`${percent} %`}
-              </SegmentedControlItem>
-            ))}
-          </SegmentedControl>
-        </div>
+        <PercentSlider
+          percent={setting.thresholdPercent}
+          onChange={(thresholdPercent) =>
+            onChange({
+              thresholdPercent:
+                thresholdPercent as UpdateNotificationKindDto['thresholdPercent'],
+            })
+          }
+        />
       )}
 
       {setting.thresholdCents !== null && (
@@ -84,27 +75,16 @@ export function KindOptions({
       )}
 
       {setting.delayDays !== null && delays && (
-        <div>
-          <Label>{DELAY_LABEL[setting.kind] ?? 'Délai'}</Label>
-          <SegmentedControl<string>
-            aria-label="Délai"
-            fullWidth
-            value={String(setting.delayDays)}
-            onValueChange={(value) =>
-              onChange({
-                delayDays: delays.find((days) => String(days) === value) as
-                  | UpdateNotificationKindDto['delayDays']
-                  | undefined,
-              })
-            }
-          >
-            {delays.map((days) => (
-              <SegmentedControlItem key={days} value={String(days)}>
-                {`${days} jours`}
-              </SegmentedControlItem>
-            ))}
-          </SegmentedControl>
-        </div>
+        <DelayChoice
+          label={DELAY_LABEL[setting.kind] ?? 'Délai'}
+          choices={delays}
+          value={setting.delayDays}
+          onChange={(delayDays) =>
+            onChange({
+              delayDays: delayDays as UpdateNotificationKindDto['delayDays'],
+            })
+          }
+        />
       )}
 
       {setting.scope !== null && (
@@ -115,6 +95,53 @@ export function KindOptions({
         />
       )}
     </>
+  )
+}
+
+/**
+ * « Budget presque atteint »'s threshold (#910, « 3 · Épais ambre », no
+ * words: the owner wanted no label nor bounds): a thick amber slider, 50 to
+ * 95 % by 5, the figure big on its right. Shown while dragging, saved once
+ * let go.
+ */
+function PercentSlider({
+  percent,
+  onChange,
+}: {
+  percent: number
+  onChange: (percent: number) => void
+}) {
+  const [shown, setShown] = useState(percent)
+  useEffect(() => setShown(percent), [percent])
+  return (
+    <div className="flex h-11 items-center gap-4 pl-3.5">
+      <Slider
+        className="min-w-0 flex-1"
+        size="large"
+        rangeClassName="bg-chart-4"
+        min={PERCENT_MIN}
+        max={PERCENT_MAX}
+        step={PERCENT_STEP}
+        value={[shown]}
+        onValueChange={([next]) => setShown(next)}
+        onValueCommit={([next]) => {
+          if (next !== percent) onChange(next)
+        }}
+        thumbProps={{
+          'aria-label': 'Prévenir à',
+          'aria-valuetext': `${shown} %`,
+        }}
+      />
+      <span
+        aria-hidden
+        className="shrink-0 text-2xl leading-none font-semibold tabular-nums"
+      >
+        {shown}
+        <span className="text-muted-foreground ml-1 text-base font-medium">
+          %
+        </span>
+      </span>
+    </div>
   )
 }
 

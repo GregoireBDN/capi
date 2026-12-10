@@ -45,6 +45,11 @@ export interface ExpectedLink {
   merchantKey: string
   /** The subscription's name, for the preview. */
   name: string
+  /**
+   * Added by hand, no bank row seen yet (#914): its merchant key comes from
+   * its name, so a row of the same amount matches it too.
+   */
+  byAmount?: boolean
 }
 
 export interface MatchableRow {
@@ -125,7 +130,9 @@ export function matchManualExpenses(
 /**
  * Pairs the expected charges (#661) with rows of their subscription's
  * merchant key, of the same sign, whose day is at most `toleranceDays` from
- * the occurrence's, whatever the amount (a new price is still the charge):
+ * the occurrence's, whatever the amount (a new price is still the charge),
+ * or, for a subscription added by hand still awaiting its bank row (#914),
+ * of the very same amount whatever the merchant:
  * closest day first, then the same amount, then a row booked on or after the
  * day, then file order. One to one; fills `result` and `used`.
  */
@@ -138,11 +145,14 @@ function matchExpected(
 ): void {
   const candidates: (Candidate & { sameAmount: boolean })[] = []
   rows.forEach((row, i) => {
-    if (!row?.merchantKey) return
+    if (!row) return
     const rowDay = toEpochDay(row.bookingDate)
     manual.forEach((m, j) => {
       const expected = m.expected
-      if (!expected || expected.merchantKey !== row.merchantKey) return
+      if (!expected) return
+      const sameKey = expected.merchantKey === row.merchantKey
+      const sameAmount = m.amountCents === row.amountCents
+      if (!sameKey && !(expected.byAmount && sameAmount)) return
       if (Math.sign(m.amountCents) !== Math.sign(row.amountCents)) return
       const delta = rowDay - toEpochDay(expected.on)
       const dayDiff = Math.abs(delta)
@@ -153,7 +163,7 @@ function matchExpected(
         dayDiff,
         early: delta < 0,
         similarity: 0,
-        sameAmount: m.amountCents === row.amountCents,
+        sameAmount,
       })
     })
   })

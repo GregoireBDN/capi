@@ -24,6 +24,12 @@ type SegmentedControlProps<T extends string> = Omit<
   fullWidth?: boolean
   /** Disables every segment. */
   disabled?: boolean
+  /**
+   * A unit said once, after the track (« jours », « % »), for segments that
+   * show a figure alone (#899): « plus de [7 | 14 | 30] jours ». Each
+   * segment still names its unit in its `aria-label`.
+   */
+  unit?: React.ReactNode
 }
 
 type SegmentedControlItemProps = Omit<
@@ -31,6 +37,11 @@ type SegmentedControlItemProps = Omit<
   'value'
 > & {
   value: string
+  /**
+   * A figure alone (7, 80…), bigger and bold so it reads at a glance; its
+   * unit goes once after the track (`unit`, #899).
+   */
+  figure?: boolean
 }
 
 interface SegmentedControlContextValue {
@@ -74,6 +85,7 @@ function SegmentedControl<T extends string>({
   onValueChange,
   fullWidth = false,
   disabled,
+  unit,
   className,
   children,
   onKeyDown,
@@ -91,7 +103,7 @@ function SegmentedControl<T extends string>({
     [value, onValueChange],
   )
 
-  return (
+  const track = (
     <ToggleGroupPrimitive.Root
       type="single"
       role="radiogroup"
@@ -127,7 +139,7 @@ function SegmentedControl<T extends string>({
           'overflow-x-auto overscroll-x-contain',
           '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
         ].join(' '),
-        className,
+        unit ? 'min-w-0 flex-1' : className,
       )}
       {...props}
     >
@@ -135,6 +147,29 @@ function SegmentedControl<T extends string>({
         {children}
       </SegmentedControlContext.Provider>
     </ToggleGroupPrimitive.Root>
+  )
+
+  if (unit === undefined || unit === null) return track
+
+  // The unit after the track, on its row: the caller's class (a margin…)
+  // goes on the row, the track takes what the unit leaves.
+  return (
+    <div
+      data-slot="segmented-control-row"
+      className={cn(
+        'flex items-center gap-2',
+        fullWidth ? 'w-full' : 'w-fit max-w-full',
+        className,
+      )}
+    >
+      {track}
+      <span
+        aria-hidden
+        className="text-muted-foreground shrink-0 text-sm whitespace-nowrap"
+      >
+        {unit}
+      </span>
+    </div>
   )
 }
 
@@ -146,6 +181,7 @@ function SegmentedControl<T extends string>({
 function SegmentedControlItem({
   className,
   value,
+  figure = false,
   onFocus,
   children,
   ...props
@@ -158,6 +194,7 @@ function SegmentedControlItem({
   return (
     <ToggleGroupPrimitive.Item
       data-slot="segmented-control-item"
+      data-figure={figure || undefined}
       value={value}
       onFocus={(event) => {
         // Selection follows the focus moved by an arrow key (radio group).
@@ -187,6 +224,8 @@ function SegmentedControlItem({
 
           // Typography
           'text-muted-foreground text-sm font-medium whitespace-nowrap',
+          // A figure alone: bigger and bold, digits of equal width (#899)
+          'data-[figure]:text-base data-[figure]:font-semibold data-[figure]:tabular-nums',
 
           // Transitions
           'transition-[color,background-color,box-shadow] outline-none',
@@ -207,8 +246,10 @@ function SegmentedControlItem({
           'disabled:pointer-events-none disabled:opacity-50',
 
           // Icons
+          // Icons: 20px, so an icon-only segment (named by its `aria-label`,
+          // #899) reads as well as a word
           '[&_svg]:pointer-events-none [&_svg]:shrink-0',
-          "[&_svg:not([class*='size-'])]:size-4",
+          "[&_svg:not([class*='size-'])]:size-5",
         ].join(' '),
         className,
       )}

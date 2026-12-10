@@ -32,12 +32,18 @@ import {
   type SelectRecurringItem,
   transactionsTable,
 } from '#/database/schema'
-import type { RecurringStatus } from '#/database/schema/domain-enums'
+import type {
+  RecurringCadence,
+  RecurringStatus,
+} from '#/database/schema/domain-enums'
 import { normalizeLabel } from '#/imports/normalize/label'
 import { applyRecurringShares } from '#/owed/recurring-shares'
 import { recurringShareOf } from '#/owed/shares'
 import { manualDedupeHash } from '#/transactions/manual-transactions.service'
 import { dueExpectedCharges } from './expected-charges'
+import { applyCredit, planPending, settlePastCharges } from './plan'
+import { EXPECTED_CATCH_UP_DAYS } from './expected-charges'
+import { BANK_ACCOUNT_TYPES } from '#/database/schema/domain-enums'
 import {
   byName,
   merchantKeyColumns,
@@ -70,6 +76,8 @@ import {
   type RecurringItemDto,
   type RecurringSummaryDto,
   type RecurringTotalDto,
+  type ChangePlanDto,
+  type CreateRecurringItemDto,
   type DeclarePrepaidDto,
   type FollowTransactionDto,
   type FollowTransactionResultDto,
@@ -86,7 +94,13 @@ import {
   renewalDate,
   renewalReminderDue,
 } from './prepaid'
-import { addDays, daysBetween, maxDate, parisToday } from '#/common/calendar'
+import {
+  addDays,
+  dayOfMonth,
+  daysBetween,
+  maxDate,
+  parisToday,
+} from '#/common/calendar'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -150,12 +164,51 @@ const transactionColumns = {
   kind: transactionsTable.kind,
   categoryId: transactionsTable.categoryId,
   isOneOff: transactionsTable.isOneOff,
-  // An expected charge (#661) is an occurrence of its subscription's series.
-  expectedMerchantKey: sql<
-    string | null
-  >`(select r.merchant_key from recurring_items r where r.id = ${transactionsTable.expectedRecurringItemId})`.as(
-    'expected_merchant_key',
-  ),
+  // An expected charge (#661) is an occurrence of its subscription's series:
+  // its merchant key is read with the item (`seriesTransactions`), under
+  // the user's key (#839), never in SQL.
+  expectedRecurringItemId: transactionsTable.expectedRecurringItemId,
+}
+
+/**
+ * The transactions matching `where`, each expected charge (#661) carrying
+ * its subscription's merchant key, read through Drizzle so a key under the
+ * user's key (#839) is compared in clear, never as stored.
+ */
+async function seriesTransactions(
+  executor: Executor,
+  where: SQL | undefined,
+): Promise<RecurringTransaction[]> {
+  const rows = await executor
+    .select(transactionColumns)
+    .from(transactionsTable)
+    .where(where)
+  const ids = [
+    ...new Set(
+      rows.flatMap((row) =>
+        row.expectedRecurringItemId ? [row.expectedRecurringItemId] : [],
+      ),
+    ),
+  ]
+  const keys = new Map(
+    ids.length === 0
+      ? []
+      : (
+          await executor
+            .select({
+              id: recurringItemsTable.id,
+              merchantKey: recurringItemsTable.merchantKey,
+            })
+            .from(recurringItemsTable)
+            .where(inArray(recurringItemsTable.id, ids))
+        ).map((item) => [item.id, item.merchantKey]),
+  )
+  return rows.map(({ expectedRecurringItemId, ...row }) => ({
+    ...row,
+    expectedMerchantKey: expectedRecurringItemId
+      ? (keys.get(expectedRecurringItemId) ?? null)
+      : null,
+  }))
 }
 
 /** A payment linked to a prepaid item (#314). */
@@ -225,7 +278,7 @@ export class RecurringService {
         sql`select pg_advisory_xact_lock(hashtext('recurring_items_detect'))`,
       )
       const [transactions, existing, categories] = await Promise.all([
-        tx.select(transactionColumns).from(transactionsTable).where(hasAccount),
+        seriesTransactions(tx, hasAccount),
         tx.select().from(recurringItemsTable),
         tx
           .select({ id: categoriesTable.id, slug: categoriesTable.slug })
@@ -445,29 +498,50 @@ export class RecurringService {
           today,
         )
         if (due.length === 0) continue
-        const inserted = await tx
-          .insert(transactionsTable)
-          .values(
-            due.map((on) => ({
-              accountId: item.accountId,
-              bookingDate: on,
-              // The owner's amount when set (#767), else the latest charge.
-              amountCents: -(
-                item.amountOverrideCents ?? item.latestAmountCents
-              ),
-              ...text,
-              kind: 'expense' as const,
-              categoryId: item.categoryId,
-              needsReview: item.categoryId === null,
-              manual: true,
-              dedupeHash: manualDedupeHash(),
-              expectedRecurringItemId: item.id,
-              expectedOn: on,
-            })),
-          )
-          .onConflictDoNothing()
-          .returning({ id: transactionsTable.id })
+        // The owner's amount when set (#767), else the latest charge,
+        // lowered by the credit left (#914): a charge it covers whole is
+        // not created, the plan's first charge moves past it.
+        const price = item.amountOverrideCents ?? item.latestAmountCents
+        let credit = item.creditCents ?? 0
+        let coveredThrough: string | null = null
+        const charges: { on: string; cents: number }[] = []
+        for (const on of due) {
+          const { chargedCents, creditLeftCents } = applyCredit(price, credit)
+          credit = creditLeftCents
+          if (chargedCents === 0) coveredThrough = on
+          else charges.push({ on, cents: chargedCents })
+        }
+        const inserted =
+          charges.length === 0
+            ? []
+            : await tx
+                .insert(transactionsTable)
+                .values(
+                  charges.map(({ on, cents }) => ({
+                    accountId: item.accountId,
+                    bookingDate: on,
+                    amountCents: -cents,
+                    ...text,
+                    kind: 'expense' as const,
+                    categoryId: item.categoryId,
+                    needsReview: item.categoryId === null,
+                    manual: true,
+                    dedupeHash: manualDedupeHash(),
+                    expectedRecurringItemId: item.id,
+                    expectedOn: on,
+                  })),
+                )
+                .onConflictDoNothing()
+                .returning({ id: transactionsTable.id })
         created += inserted.length
+        const next =
+          coveredThrough === null
+            ? null
+            : nextExpectedDate(
+                coveredThrough,
+                item.cadence,
+                dayOfMonth(item.startsOn ?? coveredThrough),
+              )
         await tx
           .update(recurringItemsTable)
           .set({
@@ -475,6 +549,12 @@ export class RecurringService {
               (latest, on) => maxDate(latest, on),
               row.expectedThrough ?? due[0],
             ),
+            ...(item.creditCents !== null
+              ? { creditCents: credit > 0 ? credit : null }
+              : {}),
+            ...(next !== null
+              ? { startsOn: next, nextExpectedDate: next }
+              : {}),
           })
           .where(eq(recurringItemsTable.id, item.id))
       }
@@ -662,7 +742,26 @@ export class RecurringService {
       }
       changes.amountCents = dto.amountCents
     }
-    if (prepaid !== null) changes.amountCents = null
+    // A credit left (#914) lowers the next charges of a debit charged every
+    // period.
+    if (dto.creditCents !== undefined) {
+      if (
+        dto.creditCents !== null &&
+        (item.direction !== 'debit' || prepaid !== null)
+      ) {
+        throw new BadRequestException(
+          'Only a debit charged every period has a credit',
+        )
+      }
+      changes.creditCents = dto.creditCents
+    }
+    // Becoming prepaid clears what belongs to a price per charge (#767,
+    // #914).
+    if (prepaid !== null) {
+      changes.amountCents = null
+      changes.startsOn = null
+      changes.creditCents = null
+    }
     const cadence = dto.cadence ?? item.cadenceOverride ?? item.cadence
     // A debit series charged every quarter or year becomes prepaid once
     // confirmed (#439), unless the owner says otherwise in the same request.
@@ -801,6 +900,9 @@ export class RecurringService {
           .set({
             status: 'confirmed',
             termMonths: dto.termMonths,
+            // A prepaid price is its payment (#767, #914).
+            startsOn: null,
+            creditCents: null,
             renewalKeptOn:
               existing.termMonths === dto.termMonths
                 ? existing.renewalKeptOn
@@ -1028,6 +1130,161 @@ export class RecurringService {
   }
 
   /**
+   * Adds a subscription by hand before its first charge (#914): a confirmed
+   * monthly or weekly debit on a bank account, priced by the owner, whose
+   * first charge is `startsOn` (at most `EXPECTED_CATCH_UP_DAYS` back, at
+   * most a year ahead) and lowered by `creditCents` if any. Its merchant key
+   * comes from its name until its first bank row (`awaitingBankRow`), which
+   * the import recognises by amount. Its charges are created ahead from
+   * `startsOn` like any confirmed item's. 409 when its account already has
+   * an item of that name's merchant (change that one's plan instead).
+   */
+  async create(
+    dto: CreateRecurringItemDto,
+    today: string = parisToday(),
+  ): Promise<RecurringItemDto> {
+    const plan = planStart(dto, today)
+    const id = await this.db.transaction(async (tx) => {
+      const [account] = await tx
+        .select({
+          type: accountsTable.type,
+          balanceOnly: accountsTable.balanceOnly,
+          archivedAt: accountsTable.archivedAt,
+        })
+        .from(accountsTable)
+        .where(eq(accountsTable.id, dto.accountId))
+      if (!account) throw new NotFoundException('Account not found')
+      if (
+        !(BANK_ACCOUNT_TYPES as readonly string[]).includes(account.type) ||
+        account.balanceOnly ||
+        account.archivedAt !== null
+      ) {
+        throw new BadRequestException(
+          'A subscription is charged to an open bank account',
+        )
+      }
+      if (dto.categoryId) {
+        const [category] = await tx
+          .select({ id: categoriesTable.id })
+          .from(categoriesTable)
+          .where(eq(categoriesTable.id, dto.categoryId))
+        if (!category) {
+          throw new BadRequestException(
+            'categoryId does not match any category',
+          )
+        }
+      }
+      const merchantKey = (
+        seriesMerchantKey(dto.name, -dto.amountCents) ?? dto.name.toUpperCase()
+      ).slice(0, 255)
+      const [existing] = await tx
+        .select({ id: recurringItemsTable.id })
+        .from(recurringItemsTable)
+        .where(
+          and(
+            eq(recurringItemsTable.accountId, dto.accountId),
+            merchantKeyIs(merchantKey),
+            eq(recurringItemsTable.direction, 'debit'),
+          ),
+        )
+      if (existing) {
+        throw new ConflictException(
+          'This account already follows this subscription: change its plan instead',
+        )
+      }
+      const [inserted] = await tx
+        .insert(recurringItemsTable)
+        .values({
+          accountId: dto.accountId,
+          ...merchantKeyColumns(merchantKey),
+          direction: 'debit',
+          ...nameColumns(dto.name),
+          categoryId: dto.categoryId ?? null,
+          status: 'confirmed',
+          isFixedCost: true,
+          // Added from « Abonnements »: shown there unless said otherwise.
+          isSubscription: dto.isSubscription ?? true,
+          cadence: dto.cadence,
+          amountType: 'fixed',
+          typicalAmountCents: dto.amountCents,
+          amountCents: dto.amountCents,
+          confidence: 1,
+          lastSeenDate: plan.startsOn,
+          nextExpectedDate: plan.startsOn,
+          startsOn: plan.startsOn,
+          creditCents: plan.creditCents,
+          awaitingBankRow: true,
+        })
+        .returning({ id: recurringItemsTable.id })
+      await this.createExpectedCharges(today, tx)
+      await applyRecurringShares(tx)
+      return inserted.id
+    })
+    const [item] = await this.items(
+      eq(recurringItemsTable.id, id),
+      this.db,
+      today,
+    )
+    return item
+  }
+
+  /**
+   * « Changer d'offre » (#914): the same subscription (its account and
+   * merchant, so the bank rows still match it) takes a new price and
+   * cadence from `startsOn`, with the credit carried over from the old plan.
+   * The item is confirmed again and reactivated; a prepaid one stops being
+   * prepaid (its payments are unlinked, they stay in their month). Its
+   * share, category and history are kept. 400 on a credit.
+   */
+  async changePlan(
+    id: string,
+    dto: ChangePlanDto,
+    today: string = parisToday(),
+  ): Promise<RecurringItemDto> {
+    const plan = planStart(dto, today)
+    await this.db.transaction(async (tx) => {
+      const [item] = await tx
+        .select()
+        .from(recurringItemsTable)
+        .where(eq(recurringItemsTable.id, id))
+        .for('update')
+      if (!item) throw new NotFoundException('Recurring item not found')
+      if (item.direction !== 'debit') {
+        throw new BadRequestException('Only a debit has a plan')
+      }
+      if (item.termMonths !== null) {
+        await tx
+          .update(transactionsTable)
+          .set({ prepaidItemId: null })
+          .where(eq(transactionsTable.prepaidItemId, id))
+      }
+      await tx
+        .update(recurringItemsTable)
+        .set({
+          ...(dto.name !== undefined ? nameColumns(dto.name) : {}),
+          status: 'confirmed',
+          endedOn: null,
+          termMonths: null,
+          renewalKeptOn: null,
+          cadenceOverride: dto.cadence === item.cadence ? null : dto.cadence,
+          amountCents: dto.amountCents,
+          startsOn: plan.startsOn,
+          nextExpectedDate: plan.startsOn,
+          creditCents: plan.creditCents,
+        })
+        .where(eq(recurringItemsTable.id, id))
+      await this.createExpectedCharges(today, tx)
+      await applyRecurringShares(tx)
+    })
+    const [item] = await this.items(
+      eq(recurringItemsTable.id, id),
+      this.db,
+      today,
+    )
+    return item
+  }
+
+  /**
    * Expenses filed under « Abonnements » in the last
    * `UNFOLLOWED_WINDOW_DAYS` whose series has no item at all (#784): the
    * latest charge of each, newest first. A suggested item is already in
@@ -1166,7 +1423,13 @@ export class RecurringService {
     await executor
       .update(recurringItemsTable)
       // A prepaid item's price is its payment (#767).
-      .set({ termMonths, renewalKeptOn: null, amountCents: null })
+      .set({
+        termMonths,
+        renewalKeptOn: null,
+        amountCents: null,
+        startsOn: null,
+        creditCents: null,
+      })
       .where(eq(recurringItemsTable.id, item.id))
     await this.linkSeries(executor, item, today)
     await this.attachRenewals(executor, { ...item, termMonths })
@@ -1212,15 +1475,13 @@ export class RecurringService {
     >,
     today: string,
   ): Promise<void> {
-    const transactions = await executor
-      .select(transactionColumns)
-      .from(transactionsTable)
-      .where(
-        and(
-          eq(transactionsTable.accountId, item.accountId),
-          isNull(transactionsTable.prepaidItemId),
-        ),
-      )
+    const transactions = await seriesTransactions(
+      executor,
+      and(
+        eq(transactionsTable.accountId, item.accountId),
+        isNull(transactionsTable.prepaidItemId),
+      ),
+    )
     const group = groupTransactions(transactions).get(
       seriesKey(item.accountId, item.merchantKey, item.direction),
     )
@@ -1330,15 +1591,13 @@ export class RecurringService {
       .where(eq(transactionsTable.prepaidItemId, item.id))
       .limit(1)
     if (linked) return
-    const transactions = await executor
-      .select(transactionColumns)
-      .from(transactionsTable)
-      .where(
-        and(
-          eq(transactionsTable.accountId, item.accountId),
-          isNull(transactionsTable.prepaidItemId),
-        ),
-      )
+    const transactions = await seriesTransactions(
+      executor,
+      and(
+        eq(transactionsTable.accountId, item.accountId),
+        isNull(transactionsTable.prepaidItemId),
+      ),
+    )
     const group = groupTransactions(transactions).get(
       seriesKey(item.accountId, item.merchantKey, item.direction),
     )
@@ -1427,10 +1686,10 @@ export class RecurringService {
     rows.sort((a, b) => byName(a.item, b.item))
 
     const accountIds = [...new Set(rows.map((row) => row.item.accountId))]
-    const transactions: RecurringTransaction[] = await executor
-      .select(transactionColumns)
-      .from(transactionsTable)
-      .where(inArray(transactionsTable.accountId, accountIds))
+    const transactions: RecurringTransaction[] = await seriesTransactions(
+      executor,
+      inArray(transactionsTable.accountId, accountIds),
+    )
     const groups = groupTransactions(transactions)
     const horizons = accountHorizons(transactions, today)
     const payments = await this.prepaidPayments(
@@ -1571,6 +1830,9 @@ export class RecurringService {
     const lastSeenDate = stats?.lastDate ?? item.lastSeenDate
     const yearly = yearlyCostCents(typicalAmountCents, cadence)
     const { endedOn } = item
+    // A plan whose first charge is still to come (#914): added by hand, or
+    // changed from a day. Its next charge is that day.
+    const pending = planPending(item.startsOn, cadence, lastSeenDate)
     return {
       id: item.id,
       accountId: item.accountId,
@@ -1612,12 +1874,15 @@ export class RecurringService {
       priceChangedOn: stats?.priceChangedOn ?? null,
       confidence: stats?.confidence ?? item.confidence,
       active:
-        stats?.active ??
-        daysBetween(lastSeenDate, asOf) <=
-          STALE_PERIODS * CADENCE_SPECS[cadence].days,
+        pending ||
+        (stats?.active ??
+          daysBetween(lastSeenDate, asOf) <=
+            STALE_PERIODS * CADENCE_SPECS[cadence].days),
       firstSeenDate: stats?.firstDate ?? lastSeenDate,
       lastSeenDate,
-      nextExpectedDate: stats?.nextExpectedDate ?? item.nextExpectedDate,
+      nextExpectedDate: pending
+        ? item.startsOn
+        : (stats?.nextExpectedDate ?? item.nextExpectedDate),
       occurrenceCount: stats?.occurrences.length ?? 0,
       occurrences: (stats?.occurrences ?? [])
         .slice(-RECURRING_OCCURRENCES_SHOWN)
@@ -1634,6 +1899,9 @@ export class RecurringService {
       chargedAfterEnd:
         endedOn === null ? null : chargedAfterEnd(endedOn, stats, lastSeenDate),
       createsExpected: item.createsExpected,
+      startsOn: item.startsOn,
+      creditCents: item.creditCents,
+      awaitingBankRow: item.awaitingBankRow,
       termMonths: null,
       renewalDate: null,
       renewalReminder: false,
@@ -1720,6 +1988,9 @@ export class RecurringService {
           ? null
           : chargedAfterEnd(endedOn, { occurrences: payments }, lastSeenDate),
       createsExpected: item.createsExpected,
+      startsOn: null,
+      creditCents: null,
+      awaitingBankRow: false,
       termMonths,
       renewalDate: renewalOn,
       renewalReminder:
@@ -1773,4 +2044,44 @@ export function amountRuns(
     }
   }
   return runs.reverse().slice(0, RECURRING_AMOUNT_RUNS_SHOWN)
+}
+
+/** Days back a plan's first charge may be (#914): a plan change dated back. */
+export const PLAN_START_MAX_DAYS_BACK = 366
+/** Days ahead a plan's first charge may be (#914). */
+export const PLAN_START_MAX_DAYS_AHEAD = 366
+
+/**
+ * A plan's first charge (#914): at most `PLAN_START_MAX_DAYS_BACK` back
+ * and `PLAN_START_MAX_DAYS_AHEAD` ahead (400 otherwise). One older than
+ * `EXPECTED_CATCH_UP_DAYS` is on the statement already: the credit those
+ * charges used is taken off and the first charge to come is kept
+ * (`settlePastCharges`).
+ */
+function planStart(
+  dto: {
+    startsOn: string
+    cadence: RecurringCadence
+    amountCents: number
+    creditCents?: number | null
+  },
+  today: string,
+): { startsOn: string; creditCents: number | null } {
+  if (
+    dto.startsOn < addDays(today, -PLAN_START_MAX_DAYS_BACK) ||
+    dto.startsOn > addDays(today, PLAN_START_MAX_DAYS_AHEAD)
+  ) {
+    throw new BadRequestException('startsOn must be within a year of today')
+  }
+  const settled = settlePastCharges({
+    startsOn: dto.startsOn,
+    cadence: dto.cadence,
+    amountCents: dto.amountCents,
+    creditCents: dto.creditCents ?? 0,
+    floor: addDays(today, -EXPECTED_CATCH_UP_DAYS),
+  })
+  return {
+    startsOn: settled.startsOn,
+    creditCents: settled.creditCents > 0 ? settled.creditCents : null,
+  }
 }

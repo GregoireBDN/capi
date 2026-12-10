@@ -1,5 +1,5 @@
 {
-  "id": "20a179d9-f7c5-4e1b-90d6-e7d4014740b8",
+  "id": "df66f868-6b89-43ac-bbf3-ae00fdb9b5cc",
   "prevId": "799a87d0-8114-44da-bcae-d6774e853bd8",
   "version": "7",
   "dialect": "postgresql",
@@ -1323,104 +1323,6 @@
         "totp_factors_used_once_confirmed": {
           "name": "totp_factors_used_once_confirmed",
           "value": "\"totp_factors\".\"last_used_step\" is null or (\"totp_factors\".\"confirmed_at\" is not null and \"totp_factors\".\"last_used_step\" >= 0)"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.user_identities": {
-      "name": "user_identities",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "provider": {
-          "name": "provider",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "subject_key": {
-          "name": "subject_key",
-          "type": "varchar(64)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "last_used_at": {
-          "name": "last_used_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "user_identities_user_id_users_id_fk": {
-          "name": "user_identities_user_id_users_id_fk",
-          "tableFrom": "user_identities",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "user_identities_provider_subject_unique": {
-          "name": "user_identities_provider_subject_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "provider",
-            "subject_key"
-          ]
-        },
-        "user_identities_user_provider_unique": {
-          "name": "user_identities_user_provider_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "user_id",
-            "provider"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "user_identities_provider_known": {
-          "name": "user_identities_provider_known",
-          "value": "\"user_identities\".\"provider\" in ('google')"
-        },
-        "user_identities_subject_hashed": {
-          "name": "user_identities_subject_hashed",
-          "value": "\"user_identities\".\"subject_key\" ~ '^[0-9a-f]{64}$'"
         }
       },
       "isRLSEnabled": false
@@ -4460,6 +4362,25 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "starts_on": {
+          "name": "starts_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "credit_cents": {
+          "name": "credit_cents",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "awaiting_bank_row": {
+          "name": "awaiting_bank_row",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         }
       },
       "indexes": {
@@ -4603,6 +4524,18 @@
         "recurring_items_share_range": {
           "name": "recurring_items_share_range",
           "value": "(\"recurring_items\".\"share_bps\" is null or (\"recurring_items\".\"share_bps\" >= 1 and \"recurring_items\".\"share_bps\" <= 10000)) and (\"recurring_items\".\"share_amount_cents\" is null or \"recurring_items\".\"share_amount_cents\" > 0)"
+        },
+        "recurring_items_credit_positive": {
+          "name": "recurring_items_credit_positive",
+          "value": "\"recurring_items\".\"credit_cents\" is null or (\"recurring_items\".\"credit_cents\" > 0 and \"recurring_items\".\"direction\" = 'debit' and \"recurring_items\".\"term_months\" is null)"
+        },
+        "recurring_items_starts_on_not_prepaid": {
+          "name": "recurring_items_starts_on_not_prepaid",
+          "value": "\"recurring_items\".\"starts_on\" is null or \"recurring_items\".\"term_months\" is null"
+        },
+        "recurring_items_awaiting_only_debit": {
+          "name": "recurring_items_awaiting_only_debit",
+          "value": "not \"recurring_items\".\"awaiting_bank_row\" or \"recurring_items\".\"direction\" = 'debit'"
         },
         "recurring_items_confidence_range": {
           "name": "recurring_items_confidence_range",

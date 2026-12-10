@@ -8,8 +8,9 @@ import type {
   NotificationKindSettingDto,
   NotificationSettingsDto,
 } from '#/api/types.gen'
+import { delayLabel } from './DelayChoice'
 import { NotificationsPage } from './NotificationsPage'
-import { daysLabel, hourLabel, kindLine, KINDS, minuteOf } from './kinds'
+import { daysLabel, hourLabel, kindLine, KINDS, repeatLabel } from './kinds'
 
 const api = vi.hoisted(() => ({
   notificationsControllerReadSettings: vi.fn(),
@@ -126,6 +127,12 @@ function renderPage() {
 }
 
 beforeEach(() => {
+  // Radix Slider measures its thumb (#910).
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
   vi.clearAllMocks()
   api.notificationsControllerReadSettings.mockImplementation(() =>
     ok(structuredClone(SETTINGS)),
@@ -174,7 +181,7 @@ describe('Réglages › Notifications (#722)', () => {
     ).toBeDisabled()
   })
 
-  it('opens a reminder’s sheet: channel, days, preview', async () => {
+  it('opens a reminder’s sheet: channel, time, days, preview', async () => {
     renderPage()
     await userEvent.click(
       await screen.findByRole('button', { name: /Noter ma journée/ }),
@@ -192,10 +199,25 @@ describe('Réglages › Notifications (#722)', () => {
         body: { kind: 'note_my_day', enabled: true, channel: 'email' },
       }),
     )
+    // The days behind one « Répéter » row, like the iPhone's Réveil (#908).
+    const repeat = within(sheet).getByRole('button', { name: /Répéter/ })
+    expect(repeat).toHaveTextContent('Tous les jours')
+    expect(within(sheet).queryByRole('button', { name: 'samedi' })).toBeNull()
+    await userEvent.click(repeat)
     await userEvent.click(within(sheet).getByRole('button', { name: 'samedi' }))
     expect(api.notificationsControllerUpdateKind).toHaveBeenLastCalledWith(
       expect.objectContaining({
         body: expect.objectContaining({ remindDays: 127 ^ (1 << 5) }),
+      }),
+    )
+    // The time on a wheel, 24 h, never the native AM/PM field (#908).
+    const hours = within(sheet).getByRole('spinbutton', { name: 'Heures' })
+    expect(hours).toHaveAttribute('aria-valuenow', '21')
+    hours.focus()
+    await userEvent.keyboard('{ArrowDown}')
+    expect(api.notificationsControllerUpdateKind).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        body: expect.objectContaining({ remindAtMinute: 22 * 60 }),
       }),
     )
     // « Seulement si je n’ai rien noté aujourd’hui » (#723).
@@ -240,8 +262,10 @@ describe('Réglages › Notifications (#722)', () => {
       screen.getByRole('button', { name: /Relevé à importer/ }),
     )
     let sheet = await screen.findByRole('dialog')
+    // One row with the delay in words, opening the choices (#909).
+    await userEvent.click(within(sheet).getByRole('button', { name: /Après/ }))
     await userEvent.click(
-      within(sheet).getByRole('radio', { name: '14 jours' }),
+      within(sheet).getByRole('radio', { name: '2 semaines' }),
     )
     expect(api.notificationsControllerUpdateKind).toHaveBeenLastCalledWith(
       expect.objectContaining({
@@ -271,12 +295,16 @@ describe('Réglages › Notifications (#722)', () => {
       await screen.findByRole('button', { name: /Budget presque atteint/ }),
     )
     const sheet = await screen.findByRole('dialog')
-    await userEvent.click(within(sheet).getByRole('radio', { name: '90 %' }))
+    // A slider from 50 to 95 % by 5 (#910), saved once let go.
+    const slider = within(sheet).getByRole('slider', { name: 'Prévenir à' })
+    expect(slider).toHaveAttribute('aria-valuetext', '80 %')
+    slider.focus()
+    await userEvent.keyboard('{ArrowRight}')
     expect(api.notificationsControllerUpdateKind).toHaveBeenLastCalledWith(
       expect.objectContaining({
         body: expect.objectContaining({
           kind: 'budget_almost_reached',
-          thresholdPercent: 90,
+          thresholdPercent: 85,
         }),
       }),
     )
@@ -311,10 +339,10 @@ describe('notification labels', () => {
     expect(hourLabel(21 * 60)).toBe('21 h')
     expect(hourLabel(8 * 60 + 5)).toBe('8 h 05')
     expect(daysLabel(127)).toBe('tous les jours')
+    expect(repeatLabel(0b0011111)).toBe('En semaine')
+    expect(repeatLabel(0b0010101)).toBe('Lu Me Ve')
     expect(daysLabel(1 << 5)).toBe('le samedi')
     expect(daysLabel(0b11)).toBe('2 jours')
-    expect(minuteOf('20:30')).toBe(20 * 60 + 30)
-    expect(minuteOf('')).toBeNull()
     expect(
       kindLine(
         kind({ kind: 'budget_over', family: 'budget', live: true }),
@@ -345,5 +373,16 @@ describe('notification labels', () => {
     )
     expect(listed).toHaveLength(29)
     expect(Object.keys(KINDS).sort()).toEqual(listed.sort())
+  })
+})
+
+describe('delayLabel (#909)', () => {
+  it('says a delay in words', () => {
+    expect(delayLabel(1)).toBe('1 jour')
+    expect(delayLabel(7)).toBe('1 semaine')
+    expect(delayLabel(14)).toBe('2 semaines')
+    expect(delayLabel(15)).toBe('15 jours')
+    expect(delayLabel(30)).toBe('1 mois')
+    expect(delayLabel(60)).toBe('2 mois')
   })
 })

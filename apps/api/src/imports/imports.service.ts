@@ -1,3 +1,4 @@
+import { adoptBankRowKey } from '#/recurring/recurring-text'
 import {
   BadRequestException,
   ConflictException,
@@ -405,6 +406,16 @@ export class ImportsService {
             .update(envelopeMovementsTable)
             .set({ transactionId: row.id })
             .where(eq(envelopeMovementsTable.transactionId, manualId))
+          // A subscription added by hand takes its first bank row's
+          // merchant (#914), so its next rows are its charges.
+          if (absorbed.expected?.byAmount && bank) {
+            await adoptBankRowKey(
+              tx,
+              absorbed.expected.recurringItemId,
+              bank.rawLabel,
+              bank.amountCents,
+            )
+          }
         }
       }
 

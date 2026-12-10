@@ -13,6 +13,7 @@ import { Link } from '@tanstack/react-router'
 import {
   CalendarClockIcon,
   FileUpIcon,
+  PlusIcon,
   RepeatIcon,
   ScanSearchIcon,
 } from 'lucide-react'
@@ -32,6 +33,7 @@ import {
   recurringListQuery,
 } from './queries'
 import { AddPrepaidSheet } from './AddPrepaidSheet'
+import { AddSubscriptionSheet } from './AddSubscriptionSheet'
 import { CollapsedSection, EndedSection } from './EndedSection'
 import { RecurringAvatar } from './RecurringAvatar'
 import { EndRecurringSheet } from './EndRecurringSheet'
@@ -67,6 +69,10 @@ export function SubscriptionsPage() {
   const [editing, setEditing] = useState<RecurringItemDto | null>(null)
   const [ending, setEnding] = useState<RecurringItemDto | null>(null)
   const [addingPrepaid, setAddingPrepaid] = useState(false)
+  const [adding, setAdding] = useState(false)
+  const [changingPlan, setChangingPlan] = useState<RecurringItemDto | null>(
+    null,
+  )
 
   const detect = useMutation({
     // `automatic`: run on its own when the page has nothing to show.
@@ -140,6 +146,11 @@ export function SubscriptionsPage() {
         title="Budget"
         description="Ce qui revient."
         actions={[
+          {
+            label: 'Ajouter un abonnement',
+            icon: <PlusIcon />,
+            onSelect: () => setAdding(true),
+          },
           ...(empty ? [] : [relaunch]),
           {
             label: 'Ajouter un abonnement prépayé',
@@ -298,6 +309,21 @@ export function SubscriptionsPage() {
           setEditing(null)
           setEnding(item)
         }}
+        onChangePlan={(item) => {
+          setEditing(null)
+          setChangingPlan(item)
+        }}
+      />
+      <AddSubscriptionSheet
+        open={adding || changingPlan !== null}
+        onOpenChange={(open) => {
+          if (open) return
+          setAdding(false)
+          setChangingPlan(null)
+        }}
+        today={today}
+        categories={categories.data ?? []}
+        item={changingPlan}
       />
       <AddPrepaidSheet
         open={addingPrepaid}

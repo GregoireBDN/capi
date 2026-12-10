@@ -1,13 +1,12 @@
-import { Input, Sheet, SheetBar, SheetContent, useIsMobile } from '@capi/ui'
+import { Sheet, SheetBar, SheetContent, TimeWheel, useIsMobile } from '@capi/ui'
 import { useEffect, useState } from 'react'
 import type { NotificationPreferencesDto } from '#/api/types.gen'
-import { minuteOf, timeValue } from './kinds'
 
 export type PreferenceSheetKind = 'quiet' | 'digest'
 
 /**
  * The times of « Ne pas déranger » (from, to) and « Résumé du jour » (#722),
- * saved when a field is left. Europe/Paris, as the server counts them.
+ * on a wheel each (#908), saved once it stops. Europe/Paris, as the server counts them.
  */
 export function PreferenceSheet({
   kind,
@@ -39,7 +38,7 @@ export function PreferenceSheet({
         />
         <div className="flex flex-col gap-5 px-4 pt-2 pb-5">
           {shown === 'quiet' && (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="flex flex-col gap-5">
               <TimeField
                 label="De"
                 minute={preferences.quietStartMinute}
@@ -79,24 +78,27 @@ function TimeField({
   refuse?: number
   onChange: (minute: number) => void
 }) {
-  const [value, setValue] = useState(timeValue(minute))
-  useEffect(() => setValue(timeValue(minute)), [minute])
+  // Kept here so the wheel does not jump back while the save is on its way;
+  // a refused time goes back to the saved one.
+  const [value, setValue] = useState(minute)
+  useEffect(() => setValue(minute), [minute])
   return (
-    <label className="block">
+    <div>
       <span className="text-muted-foreground mx-1 mb-2 block text-xs font-semibold">
         {label}
       </span>
-      <Input
-        type="time"
+      <TimeWheel
+        label={label}
         value={value}
-        onChange={(event) => setValue(event.target.value)}
-        onBlur={() => {
-          const next = minuteOf(value)
-          if (next === null || next === refuse) setValue(timeValue(minute))
-          else if (next !== minute) onChange(next)
+        onChange={(next) => {
+          if (next === refuse) {
+            setValue(minute)
+            return
+          }
+          setValue(next)
+          onChange(next)
         }}
-        className="h-14 text-center text-2xl font-semibold tabular-nums"
       />
-    </label>
+    </div>
   )
 }
