@@ -17,7 +17,7 @@ import {
   SHARED_CLAIM_STATES,
 } from '#/database/schema/domain-enums'
 import { usersTable } from '#/user/user.schema'
-import { encryptedText } from '#/database/schema/encrypted'
+import { sharedText } from '#/database/schema/encrypted'
 
 /** Longest title of a shared claim, what the other person reads. */
 export const SHARED_TITLE_MAX = 80
@@ -118,13 +118,20 @@ export const sharedClaimsTable = pgTable(
     toReceivableId: uuid('to_receivable_id'),
     /** Who noted it (#705); the other answers it. */
     notedBy: sharedClaimNoterEnum('noted_by').notNull().default('creditor'),
-    title: varchar('title', { length: SHARED_TITLE_MAX }).notNull(),
+    /** Under the link's key once it has one (#750). */
+    title: sharedText('shared_claims', 'title', {
+      objectColumn: 'link_id',
+      maxLength: SHARED_TITLE_MAX,
+    }).notNull(),
     bookedOn: date('booked_on', { mode: 'string' }).notNull(),
     /** Positive integer cents, the same on both sides. */
     amountCents: bigint('amount_cents', { mode: 'number' }).notNull(),
     state: sharedClaimStateEnum('state').notNull().default('new'),
     /** « Contester »: the word for the other, set iff disputed. */
-    disputeNote: encryptedText('shared_claims', 'dispute_note'),
+    disputeNote: sharedText('shared_claims', 'dispute_note', {
+      objectColumn: 'link_id',
+      serverKey: true,
+    }),
     /** Repaid on `from`'s side by their own repayments (not mirrored). */
     fromRepaidCents: bigint('from_repaid_cents', { mode: 'number' })
       .notNull()
@@ -145,6 +152,10 @@ export const sharedClaimsTable = pgTable(
     index().on(t.fromUserId),
     index().on(t.toUserId),
     check('shared_claims_amount_positive', sql`${t.amountCents} > 0`),
+    check(
+      'shared_claims_title_length',
+      sql`${t.title} like 'sk:v1:%' or char_length(${t.title}) <= ${sql.raw(String(SHARED_TITLE_MAX))}`,
+    ),
     check('shared_claims_two_people', sql`${t.toUserId} <> ${t.fromUserId}`),
     check(
       'shared_claims_settled_within_amount',

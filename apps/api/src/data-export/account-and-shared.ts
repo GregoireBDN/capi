@@ -278,6 +278,8 @@ export const NOT_EXPORTED: Record<string, string> = {
   oauth_authorization_codes: 'one-time code hashes, valid minutes',
   oauth_tokens: 'token hashes; the grant is in compte/claude.csv',
   user_keys: 'the data key pair, only wrapped: unreadable outside Capi (#745)',
+  shared_object_keys:
+    'shared objects’ keys, only sealed to each member: unreadable outside Capi (#750)',
   user_key_wrappers:
     'the data key wrapped by the password, passkeys and recovery key (#745)',
   password_sign_in_attempts:

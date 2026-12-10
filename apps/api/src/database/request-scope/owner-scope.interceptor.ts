@@ -14,6 +14,7 @@ import { DatabaseService } from '#/database/database.service'
 import { ownedTableOf } from './owned-params'
 import { recordSecuritySignal } from '#/monitoring/security-signals'
 import { withTextKeys } from '#/common/encryption/user-text'
+import { ensureSharedKeys, loadSharedKeys } from '#/database/shared-keys'
 import {
   loadTextKeys,
   sweepUserText,
@@ -72,6 +73,9 @@ export class OwnerScopeInterceptor implements NestInterceptor {
           if (textSweepDue(keys)) await sweepUserText(this.database.db, keys)
           // What jobs wrote for the user while away (#749).
           if (resealDue(keys)) await resealUserText(this.database.db, keys)
+          // The keys of their shared objects, made or handed on (#750).
+          const copies = await loadSharedKeys(this.database.db, keys)
+          await ensureSharedKeys(this.database.db, keys, copies)
           return withTextKeys(keys, () =>
             lastValueFrom(next.handle(), { defaultValue: undefined }),
           )

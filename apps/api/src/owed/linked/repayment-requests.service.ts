@@ -5,8 +5,9 @@ import {
   Injectable,
   type OnModuleInit,
 } from '@nestjs/common'
-import { and, asc, desc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, isNull, ne, or, sql } from 'drizzle-orm'
 import { DatabaseService } from '#/database/database.service'
+import { claimsOf } from './claim-titles'
 import { TextLockedError } from '#/common/encryption/user-text'
 import {
   contactLinksTable,
@@ -142,14 +143,7 @@ export class RepaymentRequestsService implements OnModuleInit {
             throw error
           },
         )
-      const claims = await this.db
-        .select({
-          title: sharedClaimsTable.title,
-          bookedOn: sharedClaimsTable.bookedOn,
-        })
-        .from(sharedClaimsTable)
-        .where(inArray(sharedClaimsTable.id, row.claimIds))
-        .orderBy(asc(sharedClaimsTable.bookedOn), asc(sharedClaimsTable.id))
+      const claims = await claimsOf(this.db, row.claimIds)
       await this.notifications.notify(
         'repayment_requested',
         repaymentMessage(name, row.contactId, claims),
@@ -234,6 +228,7 @@ export function repaymentMessage(
     .map((claim) => {
       const day = SHORT_DATE.format(new Date(`${claim.bookedOn}T00:00:00Z`))
       const text = claim.title.trim()
+      if (text === '') return day
       const short =
         text.length > MAX_LINE ? `${text.slice(0, MAX_LINE - 1)}…` : text
       return `${short} · ${day}`

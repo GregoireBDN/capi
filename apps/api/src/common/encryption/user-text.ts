@@ -42,7 +42,7 @@ import {
  * columns, and what it writes for a moved user is sealed to their public
  * key (`us:v1:`, `sealed-text.ts`), made `ut:v1:` by their next request.
  * Access tokens carry their own copy of the key (B4, #748); shared objects
- * (B6) follow in their own issue. The switch {@link userTextEncryptionOn}
+ * have a key of their own, sealed to each member (B6, #750, `shared-text.ts`). The switch {@link userTextEncryptionOn}
  * stays off in production until it is turned on there.
  *
  * Never log a value, a key or an input: errors here say what failed only.
@@ -79,6 +79,13 @@ export interface TextKeys {
   privateKey?: Buffer | null
   /** When a job last sealed a text for the user (`user_keys.sealed_text_at`). */
   sealedAt?: Date | null
+  /**
+   * The text keys of the shared objects whose key the request opened (#750,
+   * `shared-text.ts`), by object id (a contact link or a shared budget).
+   */
+  sharedKeys?: Map<string, Buffer>
+  /** Every shared object of the user's that has a key, opened or not. */
+  keyedObjects?: Set<string>
 }
 
 /**
