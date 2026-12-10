@@ -256,9 +256,13 @@ jobs:
       - name: Upload the release files
         run: |
           # shellcheck disable=SC2029
-          tar -cf - deploy/deploy.sh docker-compose.prod.yml |
+          # deploy.sh runs the compose policy shipped next to it (#918), unless
+          # the server has its root-owned copy.
+          tar -cf - deploy/deploy.sh deploy/check-compose-policy.sh docker-compose.prod.yml |
             ssh "$DEPLOY_HOST" "rm -rf '$RELEASE_DIR' && mkdir -p '$RELEASE_DIR' && tar -xf - -C '$RELEASE_DIR' &&
-              cp '$RELEASE_DIR/deploy/deploy.sh' /srv/capi/deploy.sh.new && mv -f /srv/capi/deploy.sh.new /srv/capi/deploy.sh"
+              cp '$RELEASE_DIR/deploy/deploy.sh' /srv/capi/deploy.sh.new && mv -f /srv/capi/deploy.sh.new /srv/capi/deploy.sh &&
+              cp '$RELEASE_DIR/deploy/check-compose-policy.sh' /srv/capi/check-compose-policy.sh.new &&
+              mv -f /srv/capi/check-compose-policy.sh.new /srv/capi/check-compose-policy.sh"
 
       - name: Deploy ${{ needs.version.outputs.version }}
         run: |
