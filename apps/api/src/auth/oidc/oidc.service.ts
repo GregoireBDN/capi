@@ -66,14 +66,17 @@ export type OidcIntent = 'sign_in' | 'link' | 'drive'
 export type CallbackOutcome =
   | { kind: 'sign_in'; userId: string; stepToken: string }
   | { kind: 'linked' }
-  /** A Google account linked to no Capi account: nothing said about emails. */
+  /** An outside account linked to no Capi account: nothing said about emails. */
   | { kind: 'unknown' }
-  /** Linking a Google account another Capi account already has. */
+  /** Linking an outside account another Capi account already has. */
   | { kind: 'taken' }
   /** Drive opened to the files the person picks, for about an hour (#898). */
   | { kind: 'drive'; back: string }
   /** Cancelled at the provider, expired, replayed or refused. */
   | { kind: 'failed'; intent: OidcIntent; back?: string }
+
+/** An outcome, and the provider the browser comes back from (its landing). */
+export type CallbackResult = CallbackOutcome & { provider: OidcProvider }
 
 export interface LinkedIdentity {
   provider: OidcProvider
@@ -181,10 +184,14 @@ export class OidcService {
       redirect_uri: this.redirectUri(provider.id),
       response_type: 'code',
       state: claims.state,
-      code_challenge: createHash('sha256')
-        .update(claims.verifier)
-        .digest('base64url'),
-      code_challenge_method: 'S256',
+      ...(provider.pkce
+        ? {
+            code_challenge: createHash('sha256')
+              .update(claims.verifier)
+              .digest('base64url'),
+            code_challenge_method: 'S256',
+          }
+        : {}),
       ...(drive
         ? {
             // Drive (#898): only the files the person picks, asked apart
@@ -194,10 +201,9 @@ export class OidcService {
             access_type: 'online',
           }
         : {
-            scope: 'openid',
+            ...(provider.scope ? { scope: provider.scope } : {}),
             nonce: claims.nonce,
-            // Always the account chooser: a shared computer never signs in silently.
-            prompt: 'select_account',
+            ...provider.authorizationParams,
           }),
     }).toString()
     const flow = this.jwt.sign(claims, {
@@ -217,8 +223,19 @@ export class OidcService {
     id: string,
     query: { code?: string; state?: string; error?: string },
     flowCookie: string | undefined,
-  ): Promise<CallbackOutcome> {
+  ): Promise<CallbackResult> {
     const provider = this.provider(id)
+    return {
+      ...(await this.outcome(provider, query, flowCookie)),
+      provider: provider.id,
+    }
+  }
+
+  private async outcome(
+    provider: OidcProviderConfig,
+    query: { code?: string; state?: string; error?: string },
+    flowCookie: string | undefined,
+  ): Promise<CallbackOutcome> {
     const flow = this.readFlow(flowCookie)
     if (!flow || flow.provider !== provider.id)
       return this.failed('flow', 'sign_in')
@@ -321,7 +338,7 @@ export class OidcService {
     this.spend(`step:${jti}`, OIDC_STEP_TTL_SECONDS)
   }
 
-  /** The admin account signs in on the tailnet, never with Google (ADR 0012). */
+  /** The admin account signs in on the tailnet, never with an outside account (ADR 0012). */
   async refuseAdmin(userId: string): Promise<void> {
     const [user] = await this.db.db
       .select({ role: usersTable.role })
@@ -365,7 +382,10 @@ export class OidcService {
       )
       .returning({ id: userIdentitiesTable.id })
     if (removed.length === 0) throw new NotFoundException()
-    this.security?.emit(userId, { kind: 'google_unlinked' })
+    this.security?.emit(userId, {
+      kind: 'identity_unlinked',
+      provider: provider.id,
+    })
   }
 
   private async link(
@@ -377,7 +397,7 @@ export class OidcService {
       await this.db.db
         .insert(userIdentitiesTable)
         .values({ userId, provider, subjectKey })
-        // Linked again (another Google account, or the same): the new one wins.
+        // Linked again (another outside account, or the same): the new one wins.
         .onConflictDoUpdate({
           target: [userIdentitiesTable.userId, userIdentitiesTable.provider],
           set: { subjectKey, lastUsedAt: null, createdAt: new Date() },
@@ -387,7 +407,7 @@ export class OidcService {
       // The database refuses an admin (ADR 0012) or an unfinished invitation.
       return this.failed('link refused', 'link')
     }
-    this.security?.emit(userId, { kind: 'google_linked' })
+    this.security?.emit(userId, { kind: 'identity_linked', provider })
     return { kind: 'linked' }
   }
 
@@ -440,8 +460,8 @@ export class OidcService {
         code,
         redirect_uri: this.redirectUri(provider.id),
         client_id: provider.clientId,
-        client_secret: provider.clientSecret,
-        code_verifier: verifier,
+        client_secret: provider.clientSecret(),
+        ...(provider.pkce ? { code_verifier: verifier } : {}),
       }).toString(),
       signal: AbortSignal.timeout(10_000),
     })

@@ -68,8 +68,10 @@ export type SessionSignInMethod =
   | 'passkey'
   | 'sign_up'
   | 'demo'
-  // Google, then the password (#896, ADR 0012).
+  // An outside account, then the password (#896, #897, ADR 0012).
   | 'google'
+  | 'apple'
+  | 'microsoft'
 
 /** What a sign-in records about its session (#217). */
 export interface SessionSignIn {

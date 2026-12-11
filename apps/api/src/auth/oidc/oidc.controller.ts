@@ -55,9 +55,10 @@ import {
 import {
   OIDC_FLOW_TTL_SECONDS,
   OIDC_STEP_TTL_SECONDS,
-  type CallbackOutcome,
+  type CallbackResult,
   OidcService,
 } from './oidc.service'
+import { OIDC_PROVIDERS } from './oidc.schema'
 import { DRIVE_PICKER_CONFIG, type DrivePickerConfig } from './providers'
 
 /** The browser's cookies for the trip to the provider and the step after it. */
@@ -94,31 +95,36 @@ function driveLanding(back: string, state: 'ouvert' | 'erreur'): string {
   return `${path}${url.search}`
 }
 
-/** The web page each outcome lands on (relative: the web origin). */
-export function landingOf(outcome: CallbackOutcome): string {
+/**
+ * The web page each outcome lands on (relative: the web origin). Each
+ * provider has its own search key (`?google=lie`, `?apple=inconnu`,
+ * `?etape=apple`): the pages name the provider in their message.
+ */
+export function landingOf(outcome: CallbackResult): string {
+  const provider = outcome.provider
   switch (outcome.kind) {
     case 'drive':
       return driveLanding(outcome.back, 'ouvert')
     case 'sign_in':
-      return '/auth?etape=google'
+      return `/auth?etape=${provider}`
     case 'unknown':
-      return '/auth?google=inconnu'
+      return `/auth?${provider}=inconnu`
     case 'linked':
-      return '/settings/security?google=lie'
+      return `/settings/security?${provider}=lie`
     case 'taken':
-      return '/settings/security?google=pris'
+      return `/settings/security?${provider}=pris`
     case 'failed':
       if (outcome.intent === 'drive' && outcome.back)
         return driveLanding(outcome.back, 'erreur')
       return outcome.intent === 'link'
-        ? '/settings/security?google=erreur'
-        : '/auth?google=erreur'
+        ? `/settings/security?${provider}=erreur`
+        : `/auth?${provider}=erreur`
   }
 }
 
 /**
- * Sign in with an outside account (#896, ADR 0012). Google proves who is
- * there; the session opens only once Face ID (a passkey sign-in, its own
+ * Sign in with an outside account (#896, #897, ADR 0012). Google, Apple
+ * (or Microsoft) prove who is there; the session opens only once Face ID (a passkey sign-in, its own
  * routes) or the password opens the data key. Linking and unlinking need a
  * fresh session; nothing here is open to access tokens.
  */
@@ -162,7 +168,7 @@ export class OidcController {
   @HttpCode(200)
   @UseGuards(JwtGuard, FreshAuthGuard)
   @ApiCookieAuth('token')
-  @ApiParam({ name: 'provider', enum: ['google'] })
+  @ApiParam({ name: 'provider', enum: OIDC_PROVIDERS })
   @ApiOperation({
     summary: 'Start linking an outside account to this account',
     description:
@@ -296,7 +302,7 @@ export class OidcController {
     setSessionCookies(
       reply,
       await this.auth.createSession(user.id, {
-        method: 'google',
+        method: step.provider,
         userAgent,
         edge,
         dataKey: user.dataKey,
@@ -322,7 +328,7 @@ export class OidcController {
   @HttpCode(204)
   @UseGuards(JwtGuard, FreshAuthGuard)
   @ApiCookieAuth('token')
-  @ApiParam({ name: 'provider', enum: ['google'] })
+  @ApiParam({ name: 'provider', enum: OIDC_PROVIDERS })
   @ApiOperation({
     summary: 'Unlink an outside account',
     description: 'Needs a fresh session. The password and passkeys stay.',

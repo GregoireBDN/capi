@@ -3,27 +3,40 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { ReauthSheet } from '#/components/auth/ReauthSheet'
-import { GoogleIcon } from '#/components/auth/GoogleIcon'
+import { OIDC_BRANDS } from '#/components/auth/oidc-brands'
+import type { OidcProvider } from '#/api/types.gen'
 import { ApiRequestError } from '#/lib/queries'
 import { needsReauth } from '#/lib/reauth'
-import { identitiesQuery, identityKeys, startLink, unlinkProvider } from './queries'
+import {
+  identitiesQuery,
+  identityKeys,
+  startLink,
+  unlinkProvider,
+} from './queries'
 
 const ERROR = 'Une erreur est survenue. Réessayez.'
 
 /**
- * Réglages › Sécurité › Google (#896): link a Google account (off to Google
- * and back here) or unlink it. Both need a recent sign-in. The password and
- * Face ID stay: Google never opens the data alone (ADR 0012).
+ * Réglages › Sécurité › Google or Apple (#896, #897): link the account (off
+ * to the provider and back here) or unlink it. Both need a recent sign-in.
+ * The password and Face ID stay: an outside account never opens the data
+ * alone (ADR 0012).
  */
-export function GoogleCard({ email }: { email: string }) {
+export function OidcCard({
+  provider,
+  email,
+}: {
+  provider: OidcProvider
+  email: string
+}) {
+  const { name, Icon } = OIDC_BRANDS[provider]
   const queryClient = useQueryClient()
   const identities = useQuery(identitiesQuery)
-  // Google is the only provider so far (#897 adds Apple).
-  const linked = (identities.data?.length ?? 0) > 0
+  const linked = !!identities.data?.some((row) => row.provider === provider)
   const [reauth, setReauth] = useState<'link' | 'unlink' | null>(null)
 
   const link = useMutation({
-    mutationFn: () => startLink('google'),
+    mutationFn: () => startLink(provider),
     onSuccess: ({ url }) => {
       window.location.assign(url)
     },
@@ -34,9 +47,9 @@ export function GoogleCard({ email }: { email: string }) {
   })
 
   const unlink = useMutation({
-    mutationFn: () => unlinkProvider('google'),
+    mutationFn: () => unlinkProvider(provider),
     onSuccess: async () => {
-      toast.success('Google délié')
+      toast.success(`${name} délié`)
       await queryClient.invalidateQueries({ queryKey: identityKeys.all })
     },
     onError: async (error) => {
@@ -51,7 +64,7 @@ export function GoogleCard({ email }: { email: string }) {
     <>
       <div className="flex flex-col items-center gap-4 py-2">
         <span className="glass-bar grid size-16 place-items-center rounded-full [&_svg]:size-8">
-          <GoogleIcon />
+          <Icon />
         </span>
         {identities.isPending ? null : linked ? (
           <Button
@@ -71,7 +84,7 @@ export function GoogleCard({ email }: { email: string }) {
             loading={link.isPending}
             onClick={() => link.mutate()}
           >
-            Lier mon compte Google
+            Lier mon compte {name}
           </Button>
         )}
       </div>
@@ -81,8 +94,10 @@ export function GoogleCard({ email }: { email: string }) {
           if (!open) setReauth(null)
         }}
         email={email}
-        purpose={reauth === 'unlink' ? 'délier Google' : 'lier Google'}
-        continueLabel={reauth === 'unlink' ? 'Délier' : 'Continuer avec Google'}
+        purpose={reauth === 'unlink' ? `délier ${name}` : `lier ${name}`}
+        continueLabel={
+          reauth === 'unlink' ? 'Délier' : `Continuer avec ${name}`
+        }
         continueVariant={reauth === 'unlink' ? 'danger' : 'primary'}
         onContinue={() => {
           const action = reauth

@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { GoogleStep } from './GoogleStep'
+import { OidcStep } from './OidcStep'
 
 const { openWithPassword, navigate, refresh } = vi.hoisted(() => ({
   openWithPassword: vi.fn(),
@@ -24,7 +24,7 @@ vi.mock('#/lib/proof-of-work', () => ({
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
 vi.mock('#/lib/auth-context', () => ({ useAuth: () => ({ refresh }) }))
 
-describe('GoogleStep (#896)', () => {
+describe('OidcStep (#896)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     refresh.mockResolvedValue(undefined)
@@ -35,7 +35,7 @@ describe('GoogleStep (#896)', () => {
   it('opens with Face ID first', async () => {
     passkeys.signInWithPasskey.mockResolvedValue({ status: 'ok' })
     const user = userEvent.setup()
-    render(<GoogleStep onRestart={vi.fn()} />)
+    render(<OidcStep onRestart={vi.fn()} />)
     expect(screen.getByText('Ouvrir mes données')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Face ID' }))
     await waitFor(() =>
@@ -46,12 +46,15 @@ describe('GoogleStep (#896)', () => {
   it('opens with the password, no code asked', async () => {
     openWithPassword.mockResolvedValue({ error: undefined })
     const user = userEvent.setup()
-    render(<GoogleStep onRestart={vi.fn()} />)
+    render(<OidcStep onRestart={vi.fn()} />)
     await user.click(screen.getByRole('button', { name: 'Mot de passe' }))
     await user.type(screen.getByLabelText('Mot de passe'), 'secret-password')
     await user.click(screen.getByRole('button', { name: 'Ouvrir' }))
     await waitFor(() =>
-      expect(openWithPassword).toHaveBeenCalledWith('secret-password', undefined),
+      expect(openWithPassword).toHaveBeenCalledWith(
+        'secret-password',
+        undefined,
+      ),
     )
     expect(navigate).toHaveBeenCalledWith({ to: '/dashboard' })
   })
@@ -63,7 +66,7 @@ describe('GoogleStep (#896)', () => {
     })
     const onRestart = vi.fn()
     const user = userEvent.setup()
-    render(<GoogleStep onRestart={onRestart} />)
+    render(<OidcStep onRestart={onRestart} />)
     await user.click(screen.getByRole('button', { name: 'Mot de passe' }))
     await user.type(screen.getByLabelText('Mot de passe'), 'x')
     await user.click(screen.getByRole('button', { name: 'Ouvrir' }))

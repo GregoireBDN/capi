@@ -1,17 +1,14 @@
-import {
-  pgTable,
-  timestamp,
-  unique,
-  uuid,
-  varchar,
-} from 'drizzle-orm/pg-core'
+import { pgTable, timestamp, unique, uuid, varchar } from 'drizzle-orm/pg-core'
 import { sql } from 'drizzle-orm'
 import { check } from 'drizzle-orm/pg-core'
 import { coreColumns } from '#/database/schema/core.schema'
 import { usersTable } from '#/user/user.schema'
 
-/** The OpenID Connect providers Capi signs in with (#896; Apple next, #897). */
-export const OIDC_PROVIDERS = ['google'] as const
+/**
+ * The OpenID Connect providers Capi can sign in with (#896, #897); each is
+ * on only when its env is set (`providers.ts`).
+ */
+export const OIDC_PROVIDERS = ['google', 'apple', 'microsoft'] as const
 export type OidcProvider = (typeof OIDC_PROVIDERS)[number]
 
 /**
@@ -27,7 +24,9 @@ export const userIdentitiesTable = pgTable(
     userId: uuid('user_id')
       .notNull()
       .references(() => usersTable.id, { onDelete: 'cascade' }),
-    provider: varchar('provider', { length: 16 }).$type<OidcProvider>().notNull(),
+    provider: varchar('provider', { length: 16 })
+      .$type<OidcProvider>()
+      .notNull(),
     /** HMAC-SHA256 of `<provider>:<sub>` under a key derived from `JWT_SECRET`. */
     subjectKey: varchar('subject_key', { length: 64 }).notNull(),
     lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
@@ -45,7 +44,7 @@ export const userIdentitiesTable = pgTable(
     ),
     check(
       'user_identities_provider_known',
-      sql`${table.provider} in ('google')`,
+      sql`${table.provider} in ('google', 'apple', 'microsoft')`,
     ),
     // A keyed hash, never the provider's id in clear.
     check(

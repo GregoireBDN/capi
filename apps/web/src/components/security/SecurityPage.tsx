@@ -15,8 +15,13 @@ import type { ComponentType, ReactNode } from 'react'
 import { useState } from 'react'
 import { PageHeader } from '#/components/app-shell/PageHeader'
 import { FaceIdIcon } from '#/components/auth/FaceIdIcon'
-import { GoogleIcon } from '#/components/auth/GoogleIcon'
-import { GoogleCard } from '#/components/oidc/GoogleCard'
+import type { OidcProvider } from '#/api/types.gen'
+import {
+  OIDC_BRANDS,
+  isOidcProvider,
+  orderedProviders,
+} from '#/components/auth/oidc-brands'
+import { OidcCard } from '#/components/oidc/OidcCard'
 import { identitiesQuery } from '#/components/oidc/queries'
 import { dataKeyQuery } from '#/components/data-key/queries'
 import { RecoveryKeySheet } from '#/components/data-key/RecoveryKeySheet'
@@ -40,7 +45,7 @@ type Sheet =
   | 'unlock'
   | 'password'
   | 'faceid'
-  | 'google'
+  | OidcProvider
   | 'second'
   | 'key'
   | 'devices'
@@ -64,6 +69,14 @@ const SHEETS: Record<Sheet, { title: string; description: string }> = {
     title: 'Google',
     description: 'Google, puis Face ID ou le mot de passe.',
   },
+  apple: {
+    title: 'Apple',
+    description: 'Apple, puis Face ID ou le mot de passe.',
+  },
+  microsoft: {
+    title: 'Microsoft',
+    description: 'Microsoft, puis Face ID ou le mot de passe.',
+  },
   second: {
     title: 'Deuxième étape',
     description: 'Un code après le mot de passe.',
@@ -86,11 +99,11 @@ const SHEETS: Record<Sheet, { title: string; description: string }> = {
  */
 export function SecurityPage({
   email,
-  google = false,
+  providers = [],
 }: {
   email: string
-  /** Sign in with Google is set up on this server (#896). */
-  google?: boolean
+  /** The outside accounts this server signs in with (#896, #897). */
+  providers?: readonly OidcProvider[]
 }) {
   const [open, setOpen] = useState<Sheet | null>(null)
   // Kept while the sheet animates out, so its title doesn't change.
@@ -100,9 +113,11 @@ export function SecurityPage({
   const passkeys = useQuery(passkeysQuery).data
   const secondFactor = useQuery(secondFactorQuery).data
   const sessions = useQuery(sessionsQuery).data
-  const identities = useQuery({ ...identitiesQuery, enabled: google }).data
-  // Google is the only provider so far (#897 adds Apple).
-  const googleLinked = (identities?.length ?? 0) > 0
+  const outside = orderedProviders(providers)
+  const identities = useQuery({
+    ...identitiesQuery,
+    enabled: outside.length > 0,
+  }).data
 
   const show = (sheet: Sheet) => {
     setShown(sheet)
@@ -149,20 +164,21 @@ export function SecurityPage({
           }
           onClick={() => show('faceid')}
         />
-        {google && (
+        {outside.map((provider) => (
           <Row
-            icon={GoogleIcon}
-            title="Google"
+            key={provider}
+            icon={OIDC_BRANDS[provider].Icon}
+            title={OIDC_BRANDS[provider].name}
             state={
               identities === undefined
                 ? undefined
-                : googleLinked
+                : identities.some((row) => row.provider === provider)
                   ? { kind: 'on', label: 'Lié' }
                   : { kind: 'add', label: 'Lier' }
             }
-            onClick={() => show('google')}
+            onClick={() => show(provider)}
           />
-        )}
+        ))}
         <Row
           icon={RectangleEllipsisIcon}
           title="Deuxième étape"
@@ -213,7 +229,9 @@ export function SecurityPage({
           <ChangePasswordCard email={email} onDone={close} />
         )}
         {shown === 'faceid' && <PasskeysCard email={email} />}
-        {shown === 'google' && <GoogleCard email={email} />}
+        {isOidcProvider(shown) && (
+          <OidcCard key={shown} provider={shown} email={email} />
+        )}
         {shown === 'second' && <SecondStepCard email={email} />}
         {shown === 'key' && (
           <KeyPanel

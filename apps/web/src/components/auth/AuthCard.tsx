@@ -4,9 +4,10 @@ import { LegalLinks } from '#/components/legal/LegalLinks'
 import { AuthFooter, AuthFrame, AuthPanel } from './AuthFrame'
 import type { OidcProvider } from '#/api/types.gen'
 import { DemoSignIn } from './DemoSignIn'
-import { GoogleStep } from './GoogleStep'
+import { OidcStep } from './OidcStep'
 import { ForgotForm } from './ForgotForm'
 import { LoginForm } from './LoginForm'
+import type { OidcError } from './LoginForm'
 import { PasskeyOffer } from './PasskeyOffer'
 import { RegisterForm } from './RegisterForm'
 
@@ -16,8 +17,8 @@ export type AuthMode =
   | 'register'
   | 'forgot'
   | 'passkey-offer'
-  // Back from Google: Face ID or the password opens the data (#896).
-  | 'google-step'
+  // Back from Google or Apple: Face ID or the password opens the data (#896).
+  | 'oidc-step'
 
 interface AuthCardProps {
   /**
@@ -30,8 +31,8 @@ interface AuthCardProps {
   initialMode?: AuthMode
   /** Outside accounts this server signs in with (#896). */
   providers?: OidcProvider[]
-  /** Back from Google with nothing to open. */
-  googleError?: 'inconnu' | 'erreur'
+  /** Back from an outside account with nothing to open. */
+  oidcError?: OidcError
 }
 
 /**
@@ -49,7 +50,7 @@ export function AuthCard({
   demoSignIn = false,
   initialMode = 'login',
   providers = [],
-  googleError,
+  oidcError,
 }: AuthCardProps) {
   const [mode, setMode] = useState<AuthMode>(
     initialMode === 'register' && !registrationOpen ? 'login' : initialMode,
@@ -64,11 +65,11 @@ export function AuthCard({
     )
   }
 
-  if (mode === 'google-step') {
+  if (mode === 'oidc-step') {
     return (
       <AuthFrame brand={false}>
         <AuthPanel>
-          <GoogleStep onRestart={() => setMode('login')} />
+          <OidcStep onRestart={() => setMode('login')} />
         </AuthPanel>
       </AuthFrame>
     )
@@ -83,7 +84,7 @@ export function AuthCard({
             onSwitchToForgot={() => setMode('forgot')}
             onPasskeyOffer={() => setMode('passkey-offer')}
             providers={providers}
-            googleError={googleError}
+            oidcError={oidcError}
           />
         )}
         {mode === 'register' && <RegisterForm />}

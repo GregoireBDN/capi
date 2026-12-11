@@ -73,7 +73,7 @@ export const PRIVACY_POLICY: readonly LegalSection[] = [
           'Resend envoie les e-mails de Capi (invitation, vérification, rappels). C’est une société américaine : l’adresse e-mail et le texte du message transitent par les États-Unis, encadrés par le Data Privacy Framework UE–États-Unis et des clauses contractuelles types. Les e-mails ne contiennent jamais de montant ni de libellé.',
           'Le service de notifications de votre téléphone ou navigateur (Apple, Google, Mozilla) transmet un message chiffré qu’il ne peut pas lire.',
           'Les cours des cryptos sont demandés à CoinGecko sans rien qui vous concerne : ni quantité, ni montant.',
-          'Si vous liez votre compte Google (Réglages › Sécurité), Google sait que vous vous connectez à Capi. Capi ne reçoit de Google qu’un identifiant, gardé sous forme d’empreinte : ni votre nom, ni vos e-mails, ni vos fichiers.',
+          'Si vous liez votre compte Google ou Apple (Réglages › Sécurité), Google ou Apple sait que vous vous connectez à Capi. Capi n’en reçoit qu’un identifiant, gardé sous forme d’empreinte : ni votre nom, ni votre adresse e-mail, ni vos fichiers.',
           'Si vous choisissez un fichier dans Google Drive, Capi ne peut lire que les fichiers que vous choisissez, le temps de les importer ; l’accès est oublié au bout d’une heure au plus et n’est jamais enregistré.',
         ],
       },

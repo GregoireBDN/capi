@@ -29,11 +29,11 @@ import { useHydrated } from '#/lib/use-hydrated'
 import { FaceIdIcon } from './FaceIdIcon'
 
 /**
- * Back from Google (#896, ADR 0012, the owner's choice): Google said who is
+ * Back from Google or Apple (#896, #897, ADR 0012, the owner's choice): it said who is
  * there, Face ID or the password now opens the data key and the session.
  * The password stands for the second step (no code asked).
  */
-export function GoogleStep({ onRestart }: { onRestart: () => void }) {
+export function OidcStep({ onRestart }: { onRestart: () => void }) {
   const [view, setView] = useState<'passkey' | 'password'>('passkey')
   const [password, setPassword] = useState('')
   const [pending, setPending] = useState(false)
@@ -88,7 +88,9 @@ export function GoogleStep({ onRestart }: { onRestart: () => void }) {
     else {
       const warning = rateLimitWarning(res.response)
       setError(
-        warning ? `Mot de passe incorrect. ${warning}` : 'Mot de passe incorrect',
+        warning
+          ? `Mot de passe incorrect. ${warning}`
+          : 'Mot de passe incorrect',
       )
     }
   }
@@ -160,9 +162,9 @@ export function GoogleStep({ onRestart }: { onRestart: () => void }) {
           onSubmit={(event) => void onPassword(event)}
         >
           <Field>
-            <FieldLabel htmlFor="google-step-password">Mot de passe</FieldLabel>
+            <FieldLabel htmlFor="oidc-step-password">Mot de passe</FieldLabel>
             <PasswordInput
-              id="google-step-password"
+              id="oidc-step-password"
               autoComplete="current-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}

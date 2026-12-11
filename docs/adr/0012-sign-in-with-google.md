@@ -27,3 +27,7 @@ An OpenID Connect sign-in brings no secret Capi could use: Google says « this i
 - Rotating `JWT_SECRET` unlinks every Google account (the keyed hashes no longer match): each user links again.
 - An invitation cannot be finished with Google yet (#546 asks for Face ID or a password, which opens the data key anyway).
 - Previews have no Google client: the owner tests on production.
+
+## Apple and others (#897)
+
+Sign in with Apple follows this decision unchanged: Apple signs in, Face ID or the password opens the data key, existing or invited accounts only, linked by a keyed hash of Apple's `sub`, never the admin. What differs is only how Apple is spoken to (no scope, `response_mode=query`, no PKCE, a client secret Capi signs with the Apple key): [auth and sessions](../domain/auth-and-sessions.md#sign-in-with-google-or-apple-896-897-adr-0012). Microsoft is wired the same way and stays off until the owner asks.

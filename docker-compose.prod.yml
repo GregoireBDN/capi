@@ -178,6 +178,11 @@ services:
       # A file from Google Drive (#898): « Drive » shows only when both are set too.
       GOOGLE_PICKER_API_KEY: ${GOOGLE_PICKER_API_KEY:-}
       GOOGLE_PROJECT_NUMBER: ${GOOGLE_PROJECT_NUMBER:-}
+      # Sign in with Apple (#897): the button shows only when all four are set.
+      APPLE_CLIENT_ID: ${APPLE_CLIENT_ID:-}
+      APPLE_TEAM_ID: ${APPLE_TEAM_ID:-}
+      APPLE_KEY_ID: ${APPLE_KEY_ID:-}
+      APPLE_PRIVATE_KEY: ${APPLE_PRIVATE_KEY:-}
       EMAIL_FROM: ${EMAIL_FROM:-noreply@capi.app}
       EMAIL_REPLY_TO: ${EMAIL_REPLY_TO:-}
       # Security alerts to the owner's phone (#570): an ntfy topic URL and

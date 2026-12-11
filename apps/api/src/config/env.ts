@@ -287,6 +287,58 @@ const envSchema = z.object({
       .regex(/^\d{1,20}$/)
       .optional(),
   ),
+  /**
+   * Sign in with Apple (#897): the Services ID (its return URL
+   * `<APP_URL>/api/auth/oidc/apple/callback`), the team id, and the « Sign in
+   * with Apple » key's id and private key (the `.p8` file: its PEM with `\n`
+   * for line breaks, or the whole file in base64). All four set turn it on;
+   * Capi signs its own short client secret with the key, never stored.
+   */
+  APPLE_CLIENT_ID: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.string().min(1).optional(),
+  ),
+  APPLE_TEAM_ID: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z
+      .string()
+      .regex(/^[A-Z0-9]{10}$/)
+      .optional(),
+  ),
+  APPLE_KEY_ID: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z
+      .string()
+      .regex(/^[A-Z0-9]{10}$/)
+      .optional(),
+  ),
+  APPLE_PRIVATE_KEY: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.string().min(1).optional(),
+  ),
+  /**
+   * Sign in with Microsoft (#897), off unless asked: the app registration's
+   * client id and secret (return URL `<APP_URL>/api/auth/oidc/microsoft/callback`)
+   * and its tenant, `consumers` (personal accounts, the default) or a
+   * directory's id.
+   */
+  MICROSOFT_CLIENT_ID: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.string().min(1).optional(),
+  ),
+  MICROSOFT_CLIENT_SECRET: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.string().min(1).optional(),
+  ),
+  MICROSOFT_TENANT: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z
+      .string()
+      .regex(
+        /^(consumers|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/,
+      )
+      .optional(),
+  ),
   /** The staging or preview database the demo seed may write (#421). */
   DEMO_STAGING_DATABASE: z.preprocess(
     (value) => (value === '' ? undefined : value),

@@ -1,5 +1,6 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
 import { eq } from 'drizzle-orm'
+import type { OidcProvider } from '#/auth/oidc/oidc.schema'
 import { type SecurityEvent, SecurityEvents } from '#/auth/security-events'
 import { DatabaseService, outsideOwnerScope } from '#/database/database.service'
 import { usersTable } from '#/user/user.schema'
@@ -9,6 +10,13 @@ import { NotificationsService } from './notifications.service'
 
 const SECURITY_URL = '/settings/security'
 const ACCESS_URL = '/settings/access'
+/** The outside accounts' names, as their notifications say them. */
+const PROVIDER_NAMES: Record<OidcProvider, string> = {
+  google: 'Google',
+  apple: 'Apple',
+  microsoft: 'Microsoft',
+}
+
 /** What to do when it was not the owner. */
 const NOT_YOU = 'Pas toi ? Réglages › Sécurité'
 
@@ -19,8 +27,8 @@ export const SECURITY_NOTIFICATION_KIND: Record<SecurityEvent['kind'], string> =
     passkey_added: 'security_sign_in_changed',
     passkey_removed: 'security_sign_in_changed',
     password_changed: 'security_sign_in_changed',
-    google_linked: 'security_sign_in_changed',
-    google_unlinked: 'security_sign_in_changed',
+    identity_linked: 'security_sign_in_changed',
+    identity_unlinked: 'security_sign_in_changed',
     totp_added: 'security_sign_in_changed',
     totp_removed: 'security_sign_in_changed',
     recovery_codes_renewed: 'security_sign_in_changed',
@@ -85,15 +93,15 @@ export function securityMessage(event: SecurityEvent): NotificationMessage {
         body: NOT_YOU,
         url: SECURITY_URL,
       }
-    case 'google_linked':
+    case 'identity_linked':
       return {
-        title: 'Un compte Google a été lié',
+        title: `Un compte ${PROVIDER_NAMES[event.provider]} a été lié`,
         body: NOT_YOU,
         url: SECURITY_URL,
       }
-    case 'google_unlinked':
+    case 'identity_unlinked':
       return {
-        title: 'Le compte Google a été délié',
+        title: `Le compte ${PROVIDER_NAMES[event.provider]} a été délié`,
         body: NOT_YOU,
         url: SECURITY_URL,
       }

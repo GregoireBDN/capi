@@ -6,13 +6,10 @@ import { useForm } from 'react-hook-form'
 import { KeyRoundIcon, X } from 'lucide-react'
 import { FaceIdIcon } from './FaceIdIcon'
 import { SecondFactorStep } from './SecondFactorStep'
-import type {
-  OidcProvider,
-  SecondFactorChallengeDto,
-} from '#/api/types.gen'
+import type { OidcProvider, SecondFactorChallengeDto } from '#/api/types.gen'
 import { oidcStartUrl } from '#/lib/oidc'
-import { GoogleIcon } from './GoogleIcon'
-import { GoogleButton } from './GoogleButton'
+import { OidcButton } from './OidcButton'
+import { OIDC_BRANDS, orderedProviders } from './oidc-brands'
 import {
   isRateLimited,
   rateLimitMessage,
@@ -50,24 +47,33 @@ interface LoginFormProps {
   onPasskeyOffer?: () => void
   /** Outside accounts this server signs in with (#896). */
   providers?: OidcProvider[]
-  /** Back from Google with nothing to open (`inconnu`, `erreur`). */
-  googleError?: 'inconnu' | 'erreur'
+  /** Back from an outside account with nothing to open. */
+  oidcError?: OidcError
 }
 
-const GOOGLE_ERRORS = {
-  inconnu: 'Ce compte Google n’est lié à aucun compte Capi',
-  erreur: 'Connexion Google interrompue. Réessayez.',
-} as const
+/** Back from Google or Apple with nothing to open (`?google=inconnu`…). */
+export interface OidcError {
+  provider: OidcProvider
+  kind: 'inconnu' | 'erreur'
+}
+
+function oidcErrorMessage({ provider, kind }: OidcError): string {
+  const name = OIDC_BRANDS[provider].name
+  return kind === 'inconnu'
+    ? `Ce compte ${name} n’est lié à aucun compte Capi`
+    : `Connexion ${name} interrompue. Réessayez.`
+}
 
 export function LoginForm({
   onSwitchToForgot,
   onPasskeyOffer,
   providers = [],
-  googleError,
+  oidcError,
 }: LoginFormProps) {
   const [error, setError] = useState<string | null>(
-    googleError ? GOOGLE_ERRORS[googleError] : null,
+    oidcError ? oidcErrorMessage(oidcError) : null,
   )
+  const outside = orderedProviders(providers)
   /**
    * `passkey`: Face ID first, the password one tap away (#543). The server
    * renders this view, the password form inside it hidden (still a POST form
@@ -236,9 +242,13 @@ export function LoginForm({
             Se connecter
           </Button>
           {errorAlert}
-          {providers.includes('google') && (
-            <GoogleButton disabled={passkeyPending} />
-          )}
+          {outside.map((provider) => (
+            <OidcButton
+              key={provider}
+              provider={provider}
+              disabled={passkeyPending}
+            />
+          ))}
           <Button
             type="button"
             variant="secondary"
@@ -320,14 +330,23 @@ export function LoginForm({
               Face ID
             </Button>
           )}
-          {providers.includes('google') && (
-            <Button asChild variant="secondary" ghost size="sm">
-              <a href={oidcStartUrl('google')}>
-                <GoogleIcon />
-                Google
-              </a>
-            </Button>
-          )}
+          {outside.map((provider) => {
+            const { name, Icon } = OIDC_BRANDS[provider]
+            return (
+              <Button
+                key={provider}
+                asChild
+                variant="secondary"
+                ghost
+                size="sm"
+              >
+                <a href={oidcStartUrl(provider)}>
+                  <Icon />
+                  {name}
+                </a>
+              </Button>
+            )
+          })}
           <Button
             type="button"
             variant="secondary"

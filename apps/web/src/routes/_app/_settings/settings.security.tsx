@@ -1,25 +1,33 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { toast } from 'sonner'
+import type { OidcProvider } from '#/api/types.gen'
+import { OIDC_BRANDS } from '#/components/auth/oidc-brands'
 import { SecurityPage } from '#/components/security/SecurityPage'
 import { getOidcProviders } from '#/lib/auth'
 import { useAuth } from '#/lib/auth-context'
 
-type GoogleOutcome = 'lie' | 'pris' | 'erreur'
+type LinkOutcome = 'lie' | 'pris' | 'erreur'
+type SecuritySearch = Partial<Record<OidcProvider, LinkOutcome>>
 
-/** Back from Google after « Lier » (#896): one short toast. */
-const GOOGLE_TOASTS: Record<GoogleOutcome, () => void> = {
-  lie: () => toast.success('Google lié'),
-  pris: () => toast.error('Ce compte Google est déjà lié à un autre compte'),
-  erreur: () => toast.error('Google n’a pas été lié. Réessayez.'),
+/** Back from Google or Apple after « Lier » (#896, #897): one short toast. */
+function linkToast(provider: OidcProvider, outcome: LinkOutcome): void {
+  const name = OIDC_BRANDS[provider].name
+  if (outcome === 'lie') toast.success(`${name} lié`)
+  else if (outcome === 'pris')
+    toast.error(`Ce compte ${name} est déjà lié à un autre compte`)
+  else toast.error(`${name} n’a pas été lié. Réessayez.`)
 }
 
 export const Route = createFileRoute('/_app/_settings/settings/security')({
-  validateSearch: (search: Record<string, unknown>): { google?: GoogleOutcome } => {
-    const google = search['google']
-    return google === 'lie' || google === 'pris' || google === 'erreur'
-      ? { google }
-      : {}
+  validateSearch: (search: Record<string, unknown>): SecuritySearch => {
+    const found: SecuritySearch = {}
+    for (const provider of Object.keys(OIDC_BRANDS) as OidcProvider[]) {
+      const outcome = search[provider]
+      if (outcome === 'lie' || outcome === 'pris' || outcome === 'erreur')
+        found[provider] = outcome
+    }
+    return found
   },
   loader: async () => ({ providers: await getOidcProviders() }),
   head: () => ({ meta: [{ title: 'Sécurité · Capi' }] }),
@@ -34,19 +42,21 @@ function SecurityRoute() {
   const { user: guardUser } = Route.useRouteContext()
   const { user } = useAuth()
   const { providers } = Route.useLoaderData()
-  const { google } = Route.useSearch()
+  const search = Route.useSearch()
   const navigate = Route.useNavigate()
   const current = user ?? guardUser
+  const back = (Object.keys(search) as OidcProvider[]).find((id) => search[id])
+  const outcome = back ? search[back] : undefined
   useEffect(() => {
-    if (!google) return
-    GOOGLE_TOASTS[google]()
+    if (!back || !outcome) return
+    linkToast(back, outcome)
     void navigate({ search: {}, replace: true })
-  }, [google, navigate])
+  }, [back, outcome, navigate])
   return (
     <SecurityPage
       email={current.email}
-      // The admin account never signs in with Google (ADR 0012).
-      google={providers.includes('google') && current.role !== 'admin'}
+      // The admin account never signs in with an outside account (ADR 0012).
+      providers={current.role === 'admin' ? [] : providers}
     />
   )
 }

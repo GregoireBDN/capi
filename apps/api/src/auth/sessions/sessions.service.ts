@@ -64,7 +64,15 @@ export class SessionsService {
       createdAt: Date
       expiresAt: Date
       authenticatedAt: Date | null
-      signInMethod: 'password' | 'passkey' | 'sign_up' | 'demo' | 'google' | null
+      signInMethod:
+        | 'password'
+        | 'passkey'
+        | 'sign_up'
+        | 'demo'
+        | 'google'
+        | 'apple'
+        | 'microsoft'
+        | null
       device: string | null
     }[],
     currentRefreshToken: string | undefined,
@@ -143,7 +151,14 @@ export class SessionsService {
           refreshTokensTable.revokedAt,
         ),
         signInMethod: sql<
-          'password' | 'passkey' | 'sign_up' | 'demo' | 'google' | null
+          | 'password'
+          | 'passkey'
+          | 'sign_up'
+          | 'demo'
+          | 'google'
+          | 'apple'
+          | 'microsoft'
+          | null
         >`max(${refreshTokensTable.signInMethod})`,
         device: sql<string | null>`max(${refreshTokensTable.device})`,
       })

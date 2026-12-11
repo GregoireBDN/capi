@@ -278,11 +278,50 @@ describe('LoginForm', () => {
         <LoginForm
           onSwitchToForgot={vi.fn()}
           providers={['google']}
-          googleError="inconnu"
+          oidcError={{ provider: 'google', kind: 'inconnu' }}
         />,
       )
       expect(
         screen.getByText('Ce compte Google n’est lié à aucun compte Capi'),
+      ).toBeInTheDocument()
+    })
+  })
+
+  describe('Apple (#897)', () => {
+    it('offers Google then Apple, whatever order the server says', () => {
+      render(
+        <LoginForm
+          onSwitchToForgot={vi.fn()}
+          providers={['apple', 'google']}
+        />,
+      )
+      const links = screen
+        .getAllByRole('link', { name: /^Continuer avec/ })
+        .map((link) => link.getAttribute('href'))
+      expect(links).toEqual([
+        '/api/auth/oidc/google/start',
+        '/api/auth/oidc/apple/start',
+      ])
+    })
+
+    it('offers Apple alone when Google is off', () => {
+      render(<LoginForm onSwitchToForgot={vi.fn()} providers={['apple']} />)
+      expect(
+        screen.getByRole('link', { name: 'Continuer avec Apple' }),
+      ).toHaveAttribute('href', '/api/auth/oidc/apple/start')
+      expect(screen.queryByRole('link', { name: /Google/ })).toBeNull()
+    })
+
+    it('says an Apple sign-in was cut short', () => {
+      render(
+        <LoginForm
+          onSwitchToForgot={vi.fn()}
+          providers={['apple']}
+          oidcError={{ provider: 'apple', kind: 'erreur' }}
+        />,
+      )
+      expect(
+        screen.getByText('Connexion Apple interrompue. Réessayez.'),
       ).toBeInTheDocument()
     })
   })

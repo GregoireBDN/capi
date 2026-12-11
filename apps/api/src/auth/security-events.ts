@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common'
+import type { OidcProvider } from '#/auth/oidc/oidc.schema'
 import { recordSecuritySignal } from '#/monitoring/security-signals'
 
 /**
@@ -18,9 +19,9 @@ export type SecurityEvent =
   | { kind: 'recovery_codes_renewed' }
   | { kind: 'recovery_code_used' }
   | { kind: 'password_changed' }
-  // #896: a Google account linked or unlinked.
-  | { kind: 'google_linked' }
-  | { kind: 'google_unlinked' }
+  // #896, #897: an outside account (Google, Apple…) linked or unlinked.
+  | { kind: 'identity_linked'; provider: OidcProvider }
+  | { kind: 'identity_unlinked'; provider: OidcProvider }
   | { kind: 'access_token_created' }
   | { kind: 'connection_approved' }
 

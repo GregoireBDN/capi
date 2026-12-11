@@ -60,11 +60,14 @@ const CSV =
 const PROVIDER: OidcProviderConfig = {
   id: 'google',
   clientId: 'client.test',
-  clientSecret: 'secret.test',
+  clientSecret: () => 'secret.test',
   authorizationEndpoint: 'https://idp.test/auth',
   tokenEndpoint: 'https://idp.test/token',
   jwksUri: 'https://idp.test/certs',
   issuers: ['https://accounts.google.com'],
+  scope: 'openid',
+  pkce: true,
+  authorizationParams: { prompt: 'select_account' },
 }
 
 /** What the fake Google token endpoint answers, and what Drive serves. */

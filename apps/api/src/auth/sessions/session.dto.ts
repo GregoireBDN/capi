@@ -6,6 +6,8 @@ export const SESSION_SIGN_IN_METHODS = [
   'sign_up',
   'demo',
   'google',
+  'apple',
+  'microsoft',
   'unknown',
 ] as const
 
