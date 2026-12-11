@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1242, "lines": 232794 },
+  "sources": { "files": 1247, "lines": 233622 },
   "api": {
     "domains": 40,
     "mutualPairs": [
@@ -61,7 +61,7 @@
       "accounts": { "in": 17, "out": 9 },
       "admin": { "in": 3, "out": 7 },
       "auth": { "in": 34, "out": 11 },
-      "budgets": { "in": 5, "out": 7 },
+      "budgets": { "in": 5, "out": 9 },
       "categories": { "in": 16, "out": 4 },
       "common": { "in": 29, "out": 3 },
       "config": { "in": 9, "out": 3 },
@@ -74,7 +74,7 @@
       "drive": { "in": 0, "out": 4 },
       "email": { "in": 3, "out": 6 },
       "envelopes": { "in": 7, "out": 8 },
-      "forecast": { "in": 2, "out": 8 },
+      "forecast": { "in": 3, "out": 8 },
       "fuzz": { "in": 0, "out": 1 },
       "health": { "in": 0, "out": 2 },
       "imports": { "in": 11, "out": 13 },
@@ -87,7 +87,7 @@
       "monitoring": { "in": 4, "out": 1 },
       "month-close": { "in": 2, "out": 13 },
       "notifications": { "in": 6, "out": 16 },
-      "owed": { "in": 10, "out": 8 },
+      "owed": { "in": 11, "out": 8 },
       "payslips": { "in": 2, "out": 6 },
       "positions": { "in": 3, "out": 5 },
       "recurring": { "in": 12, "out": 10 },
@@ -340,7 +340,7 @@
   },
   "functions": {
     "long": {
-      "count": 155,
+      "count": 154,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           177
@@ -601,9 +601,6 @@
         ],
         "apps/web/src/components/auth/use-reauthentication.ts useReauthentication": [
           87
-        ],
-        "apps/web/src/components/budget/BudgetList.tsx BudgetList › map callback": [
-          85
         ],
         "apps/web/src/components/crypto/AddCryptoSheet.tsx AddCryptoSheet": [
           948
@@ -1067,7 +1064,7 @@
       }
     },
     "complex": {
-      "count": 177,
+      "count": 176,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1396,9 +1393,6 @@
         "apps/web/src/components/transactions/row-flags.tsx RowFlags": [22],
         "apps/web/src/lib/pwa/install-decision.ts decideInstallPrompt": [18],
         "packages/ui/src/components/calendar.tsx CalendarDayButton": [17],
-        "packages/ui/src/components/chart/progress-meter.tsx ProgressMeter": [
-          17
-        ],
         "packages/ui/src/components/date-field.tsx DateFieldPanel": [16],
         "packages/ui/src/components/item-list.tsx ItemListRow": [18],
         "packages/ui/src/components/sheet-steps.tsx SheetSteps › map callback": [
@@ -1622,7 +1616,7 @@
       ]
     },
     "exports": {
-      "count": 542,
+      "count": 541,
       "list": [
         "apps/api/src/accounts/account-activity.service.ts: BALANCE_HISTORY_MONTHS",
         "apps/api/src/accounts/accounts.schema.ts: accountTypeEnum",
@@ -1674,7 +1668,6 @@
         "apps/api/src/budgets/dto/budget.dto.ts: BUDGET_HISTORY_MONTHS_MAX",
         "apps/api/src/budgets/dto/budget.dto.ts: BUDGET_NOTE_MAX",
         "apps/api/src/budgets/dto/budget.dto.ts: BUDGET_STATUSES",
-        "apps/api/src/budgets/dto/budget.dto.ts: BUDGET_SUGGEST_MONTHS_MAX",
         "apps/api/src/budgets/dto/budget.dto.ts: BUDGET_TARGET_MAX_CENTS",
         "apps/api/src/categories/categories.schema.ts: insertCategorizationRuleSchema",
         "apps/api/src/categories/categories.schema.ts: ruleMatchTypeEnum",
@@ -2866,5 +2859,5 @@
     }
   },
   "updatedOn": "2026-12-11",
-  "updatedAt": "68e1e34"
+  "updatedAt": "aa71f0e"
 }
