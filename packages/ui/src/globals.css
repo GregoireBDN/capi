@@ -275,6 +275,16 @@
   }
 }
 
+/* A flat tint of `--fill` (set inline): the dashboard's tracked budgets
+   since the owner's « B · Teinte plate » (2026-12-11, « plus flat »), one
+   pale colour, no sheen, no shadow, on a `bg-secondary` row. */
+@utility flat-fill {
+  background-color: color-mix(in oklab, var(--fill) 22%, var(--card));
+  @variant dark {
+    background-color: color-mix(in oklab, var(--fill) 28%, var(--card));
+  }
+}
+
 /* A field (#507, the owner's « B · Creusé »): a faint hollow, no border. On
    focus it turns the card's colour with a 1.5px primary edge (≥ 3:1) and a
    soft glow; invalid, a red tint, a 2px destructive edge and glow (beside an

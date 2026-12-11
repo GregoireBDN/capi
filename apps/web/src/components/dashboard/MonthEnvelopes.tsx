@@ -188,9 +188,9 @@ function EnvelopeList({
 
 /**
  * One tracked budget as a card of its own, one a row (owner, 2026-12-05,
- * « C · Remplie », in glass « C · Pilule »): a hollow card (`glass-bar`)
- * holding a domed glass pill (`glass-pill`) of its category's colour as long
- * as what's left (amber from 80 % spent, red and full once over); on it the category icon, the name on
+ * « C · Remplie », flat since « B · Teinte plate », 2026-12-11): a plain
+ * `bg-secondary` row filled from the left with a flat pale tint of its
+ * category's colour (`flat-fill`) as far as what's left (amber from 80 % spent, red and full once over); on it the category icon, the name on
  * one line, what's left (« −12 € » once over, in the warning tone when ahead
  * of the pace) and a filled « + » on the right. The whole row is the button that notes an expense in it
  * (owner's « Appuyer = ajouter », #495).
@@ -223,7 +223,7 @@ function EnvelopeRow({
         type="button"
         aria-label={`Ajouter une dépense ${item.name}`}
         onClick={onAdd}
-        className="glass-bar focus-visible:ring-ring/50 relative isolate flex min-h-11 w-full min-w-0 items-center gap-2 rounded-2xl py-3 pr-2 pl-2 text-left outline-none focus-visible:ring-[3px]"
+        className="bg-secondary focus-visible:ring-ring/50 relative isolate flex min-h-11 w-full min-w-0 items-center gap-2 rounded-2xl py-3 pr-2 pl-2 text-left outline-none focus-visible:ring-[3px]"
       >
         <span
           role="meter"
@@ -235,11 +235,11 @@ function EnvelopeRow({
           className="absolute inset-0 overflow-hidden rounded-2xl"
         >
           <span
-            className="glass-pill absolute inset-1 block rounded-[calc(var(--radius-2xl)-4px)] transition-[width]"
+            className="flat-fill absolute inset-y-0 left-0 block rounded-2xl transition-[width]"
             style={{
               // At least the icon's width, so a nearly spent budget still
               // shows a round end.
-              width: `max(calc(${(over ? 1 : left) * 100}% - 8px), 2.2rem)`,
+              width: `max(${(over ? 1 : left) * 100}%, 2.6rem)`,
               ['--fill' as string]: barColor,
             }}
           />
@@ -267,7 +267,7 @@ function EnvelopeRow({
         </span>
         <span
           aria-hidden
-          className="bg-primary text-primary-foreground relative ml-0.5 grid size-[22px] shrink-0 place-items-center rounded-full shadow-sm"
+          className="bg-primary text-primary-foreground relative ml-0.5 grid size-[22px] shrink-0 place-items-center rounded-full"
         >
           <PlusIcon className="size-[13px]" strokeWidth={3} />
         </span>
