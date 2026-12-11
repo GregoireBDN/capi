@@ -1,0 +1,165 @@
+import type {
+  ContactOwedDto,
+  ExpectedRepaymentDto,
+  PendingClaimDto,
+  ReceivableDto,
+} from '#/api/types.gen'
+
+/**
+ * Every flow between the owner and one person, signed from his side (the
+ * owner's « D · Les comptes », 2026-12-11): + what they owe him (an expense
+ * shared with them, a transfer he sent them), − what he owes them (an
+ * expense they paid for him or an income received for them, a transfer
+ * they sent him, a part let go). Offsets move no money: the two expenses
+ * they settled stay, marked, and cancel out in the sum, so the sum of the
+ * counted entries is what is left to settle.
+ */
+export type LedgerEntry =
+  | {
+      kind: 'expense'
+      key: string
+      on: string
+      cents: number
+      item: ReceivableDto
+      /** How it was settled, null while open. */
+      settled: 'paid' | 'offset' | 'forgiven' | null
+    }
+  | { kind: 'transfer'; key: string; on: string; cents: number }
+  | { kind: 'forgiven'; key: string; on: string; cents: number }
+  | {
+      kind: 'pending'
+      key: string
+      on: string
+      cents: number
+      claim: PendingClaimDto
+    }
+  | {
+      kind: 'expected'
+      key: string
+      on: string
+      /** Still to come, shown pale and left out of the sum. */
+      cents: number
+      expected: ExpectedRepaymentDto
+    }
+
+type LedgerMonth = {
+  /** `YYYY-MM` */
+  month: string
+  /** Sum of the month's counted entries. */
+  cents: number
+  entries: LedgerEntry[]
+}
+
+const ORDER: Record<LedgerEntry['kind'], number> = {
+  expected: 0,
+  pending: 1,
+  transfer: 2,
+  forgiven: 3,
+  expense: 4,
+}
+
+function settledBy(item: ReceivableDto): 'paid' | 'offset' | 'forgiven' | null {
+  if (item.state === 'open') return null
+  if (item.state === 'forgiven') return 'forgiven'
+  return item.payments.length > 0 &&
+    item.payments.every((payment) => payment.offsetId !== null)
+    ? 'offset'
+    : 'paid'
+}
+
+function counted(entry: LedgerEntry): boolean {
+  return entry.kind !== 'expected'
+}
+
+/** The flows, newest first, by month. */
+export function ledgerEntries(data: ContactOwedDto): LedgerEntry[] {
+  const items = [...data.owedToMe.open, ...data.owedToMe.history].concat(
+    data.iOwe.open,
+    data.iOwe.history,
+  )
+  const entries: LedgerEntry[] = []
+  // One transfer can repay several expenses: one entry per transfer.
+  const transfers = new Map<string, { on: string; cents: number }>()
+  for (const item of items) {
+    const sign = item.direction === 'owed_to_me' ? 1 : -1
+    entries.push({
+      kind: 'expense',
+      key: `expense:${item.id}`,
+      on: item.bookingDate,
+      cents: sign * item.amountCents,
+      item,
+      settled: settledBy(item),
+    })
+    for (const payment of item.payments) {
+      if (payment.offsetId !== null) continue
+      const key = `transfer:${payment.transactionId ?? payment.id}`
+      const known = transfers.get(key)
+      transfers.set(key, {
+        on: known && known.on > payment.paidOn ? known.on : payment.paidOn,
+        cents: (known?.cents ?? 0) - sign * payment.amountCents,
+      })
+    }
+    if (item.forgivenCents > 0) {
+      entries.push({
+        kind: 'forgiven',
+        key: `forgiven:${item.id}`,
+        on: item.forgivenAt?.slice(0, 10) ?? item.bookingDate,
+        cents: -sign * item.forgivenCents,
+      })
+    }
+  }
+  for (const [key, transfer] of transfers) {
+    entries.push({ kind: 'transfer', key, ...transfer })
+  }
+  for (const claim of data.pendingClaims) {
+    entries.push({
+      kind: 'pending',
+      key: `pending:${claim.claimId}`,
+      on: claim.bookedOn,
+      cents: claim.amountCents,
+      claim,
+    })
+  }
+  for (const expected of data.expected) {
+    // A booked charge is already an expense above.
+    if (expected.receivableId !== null || expected.status === 'received') {
+      continue
+    }
+    entries.push({
+      kind: 'expected',
+      key: `expected:${expected.recurringItemId}:${expected.date}`,
+      on: expected.date,
+      cents: expected.expectedCents - expected.receivedCents,
+      expected,
+    })
+  }
+  return entries.sort(
+    (a, b) =>
+      b.on.localeCompare(a.on) ||
+      ORDER[a.kind] - ORDER[b.kind] ||
+      a.key.localeCompare(b.key),
+  )
+}
+
+export function ledgerMonths(entries: LedgerEntry[]): LedgerMonth[] {
+  const months: LedgerMonth[] = []
+  for (const entry of entries) {
+    const month = entry.on.slice(0, 7)
+    let last = months.at(-1)
+    if (!last || last.month !== month) {
+      last = { month, cents: 0, entries: [] }
+      months.push(last)
+    }
+    last.entries.push(entry)
+    if (counted(entry)) last.cents += entry.cents
+  }
+  return months
+}
+
+/** What is left to settle: the sum of every counted flow. */
+export function ledgerTotal(entries: LedgerEntry[]): number {
+  return entries.reduce(
+    (sum, entry) => (counted(entry) ? sum + entry.cents : sum),
+    0,
+  )
+}

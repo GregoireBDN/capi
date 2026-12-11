@@ -1,0 +1,161 @@
+import { describe, expect, it } from 'vitest'
+import type { ContactOwedDto, ReceivableDto } from '#/api/types.gen'
+import { ledgerEntries, ledgerMonths, ledgerTotal } from './ledger'
+
+let n = 0
+function id() {
+  n += 1
+  return `a0000000-0000-4000-8000-${String(n).padStart(12, '0')}`
+}
+
+function receivable(
+  over: Partial<ReceivableDto> & Pick<ReceivableDto, 'amountCents'>,
+): ReceivableDto {
+  const repaid = (over.payments ?? []).reduce((s, p) => s + p.amountCents, 0)
+  const left = over.amountCents - repaid - (over.forgivenCents ?? 0)
+  return {
+    id: id(),
+    direction: 'owed_to_me',
+    contactId: 'c',
+    contactName: 'Sam',
+    transactionId: id(),
+    splitId: null,
+    bookingDate: '2026-11-05',
+    label: 'Dépense fictive',
+    category: null,
+    expenseCents: over.amountCents * 2,
+    billCents: null,
+    repaidCents: repaid,
+    leftCents: left,
+    state: left === 0 ? (over.forgivenCents ? 'forgiven' : 'repaid') : 'open',
+    forgivenCents: 0,
+    forgivenAt: null,
+    forgivenNote: null,
+    note: null,
+    origin: 'manual',
+    recurringItemId: null,
+    income: false,
+    shared: null,
+    payments: [],
+    ...over,
+  }
+}
+
+function payment(
+  amountCents: number,
+  paidOn: string,
+  over: Partial<ReceivableDto['payments'][number]> = {},
+): ReceivableDto['payments'][number] {
+  return {
+    id: id(),
+    receivableId: 'r',
+    transactionId: id(),
+    amountCents,
+    paidOn,
+    note: null,
+    label: null,
+    offsetId: null,
+    mirrored: false,
+    ...over,
+  }
+}
+
+function owed(items: ReceivableDto[]): ContactOwedDto {
+  const side = (d: ReceivableDto['direction']) => {
+    const mine = items.filter((item) => item.direction === d)
+    return {
+      totals: {
+        totalCents: 0,
+        repaidCents: 0,
+        forgivenCents: 0,
+        openCents: mine.reduce((s, i) => s + i.leftCents, 0),
+      },
+      open: mine.filter((i) => i.state === 'open'),
+      history: mine.filter((i) => i.state !== 'open'),
+    }
+  }
+  return {
+    owedToMe: side('owed_to_me'),
+    iOwe: side('i_owe'),
+    pendingClaims: [],
+    expected: [],
+    offsets: [],
+    sharedItems: [],
+  } as unknown as ContactOwedDto
+}
+
+describe('ledger (« Les comptes »)', () => {
+  it('signs every flow and sums to what is left, offsets cancelling out', () => {
+    const transfer = id()
+    const data = owed([
+      // 325 € rent for them, settled: 132,50 offset + 192,50 by transfer.
+      receivable({
+        amountCents: 32500,
+        bookingDate: '2026-11-01',
+        payments: [
+          payment(13250, '2026-11-06', { offsetId: 'o' }),
+          payment(19250, '2026-11-30', { transactionId: transfer }),
+        ],
+      }),
+      // 132,50 € received for them, settled by the offset.
+      receivable({
+        direction: 'i_owe',
+        amountCents: 13250,
+        bookingDate: '2026-11-05',
+        payments: [payment(13250, '2026-11-06', { offsetId: 'o' })],
+      }),
+      // 30 € dinner, half repaid by the same transfer, 5 € let go.
+      receivable({
+        amountCents: 3000,
+        bookingDate: '2026-11-20',
+        forgivenCents: 500,
+        forgivenAt: '2026-12-02T10:00:00Z',
+        payments: [payment(1000, '2026-11-30', { transactionId: transfer })],
+      }),
+      // 42,30 € still open.
+      receivable({ amountCents: 4230, bookingDate: '2026-12-03' }),
+    ])
+    const entries = ledgerEntries(data)
+    expect(entries.map((e) => [e.kind, e.on, e.cents])).toEqual([
+      ['expense', '2026-12-03', 4230],
+      ['forgiven', '2026-12-02', -500],
+      ['transfer', '2026-11-30', -20250],
+      ['expense', '2026-11-20', 3000],
+      ['expense', '2026-11-05', -13250],
+      ['expense', '2026-11-01', 32500],
+    ])
+    const settled = entries.flatMap((e) =>
+      e.kind === 'expense' ? [e.settled] : [],
+    )
+    expect(settled).toEqual([null, null, 'offset', 'paid'])
+    const left = data.owedToMe.totals.openCents - data.iOwe.totals.openCents
+    expect(ledgerTotal(entries)).toBe(left)
+    expect(ledgerTotal(entries)).toBe(4230 + 1500)
+    expect(ledgerMonths(entries).map((m) => [m.month, m.cents])).toEqual([
+      ['2026-12', 3730],
+      ['2026-11', 2000],
+    ])
+  })
+
+  it('shows an unbooked expected charge without counting it', () => {
+    const data = owed([receivable({ amountCents: 1000 })])
+    data.expected = [
+      {
+        recurringItemId: 'r1',
+        name: 'Fibre',
+        contactId: 'c',
+        contactName: 'Sam',
+        accountId: 'a',
+        expectedCents: 1500,
+        receivedCents: 0,
+        date: '2026-12-12',
+        status: 'expected',
+        receivableId: null,
+      },
+    ]
+    const entries = ledgerEntries(data)
+    expect(entries[0]).toMatchObject({ kind: 'expected', cents: 1500 })
+    expect(ledgerTotal(entries)).toBe(1000)
+    expect(ledgerMonths(entries)[0]).toMatchObject({ cents: 0 })
+  })
+})
