@@ -73,11 +73,13 @@ export function MonthEnvelopes({
           {/* Its own box a full 44px tall on a touch screen, padding and
               negative margin so nothing moves: the 44px ::after alone left
               the audit's probes 1px inside it, and the run at 320px caught
-              it short (#684). */}
+              it short (#684). That box reaches the first budget's row (or
+              its loading skeleton), drawn after it and so on top: `z-[1]`
+              keeps the link's lower edge its own (#953). */}
           <SeeLink
             label="Budget"
             to={ROUTES.budget}
-            className="pointer-coarse:-my-2 pointer-coarse:py-2"
+            className="pointer-coarse:z-[1] pointer-coarse:-my-2 pointer-coarse:py-2"
           />
         </div>
         {data ? (
