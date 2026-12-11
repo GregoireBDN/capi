@@ -1,12 +1,7 @@
 import { Button, Card, CardContent, EmptyState, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import {
-  ArrowDownUpIcon,
-  DropletIcon,
-  MailPlusIcon,
-  ShieldIcon,
-} from 'lucide-react'
+import { ArrowDownUpIcon, MailPlusIcon, ShieldIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { ReservesDto } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell/PageHeader'
@@ -19,7 +14,7 @@ import { ROUTES } from '#/lib/routes'
 import { AllocationCard } from './AllocationCard'
 import { cushionMonths, cushionSpan } from './format'
 import { HistoryCard } from './HistoryCard'
-import { ThisMonthCard } from './ThisMonthCard'
+import { ThisMonthHead } from './ThisMonthHead'
 import { envelopeColor } from '#/components/envelopes/format'
 import { CushionSheet } from './CushionSheet'
 import { Tubes } from './Tubes'
@@ -112,22 +107,9 @@ export function ReservesPage() {
 
       {data && data.reserves.length > 0 && (
         <>
-          <ThisMonthCard plan={data} />
           <Card>
-            <CardContent className="space-y-1">
-              <div className="flex justify-center">
-                <button
-                  type="button"
-                  onClick={() => setMonthly(true)}
-                  className="bg-accent text-accent-foreground focus-visible:ring-ring touch-hitbox relative inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-lg font-semibold tabular-nums outline-none focus-visible:ring-2"
-                  aria-label="Mis de côté chaque mois, changer"
-                >
-                  <DropletIcon aria-hidden className="text-primary size-5" />
-                  {data.monthlyCents !== null && data.monthlyCents > 0
-                    ? `${formatWholeEuros(data.monthlyCents)} / mois`
-                    : 'Combien par mois ?'}
-                </button>
-              </div>
+            <CardContent className="space-y-4">
+              <ThisMonthHead plan={data} onMonthly={() => setMonthly(true)} />
               <Tubes
                 reserves={data.reserves}
                 currentMonth={data.currentMonth}

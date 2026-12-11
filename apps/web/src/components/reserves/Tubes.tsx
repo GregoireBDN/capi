@@ -13,7 +13,7 @@ import { fillRatio, fullText } from './format'
 /**
  * The tubes (#996, the owner's « B · Tubes », after jars broke past three
  * envelopes): one row per reserve in the plan's order, its rank on a disc
- * in its colour along a dashed line (the money flowing down), the tube
+ * in its colour (the order they fill in), the tube
  * filled flat in its colour as far as it holds, with an edge where it
  * stops; the name inside, the month it will be full on the right. Hatched
  * without a target. A tap opens the envelope. Any number of reserves.
@@ -26,12 +26,8 @@ export function Tubes({
   currentMonth: string
 }) {
   return (
-    <div className="relative">
-      <span
-        aria-hidden="true"
-        className="border-muted-foreground/40 absolute -top-3 bottom-6 left-[0.68rem] border-l-2 border-dashed"
-      />
-      <ol className="relative space-y-2" aria-label="Réserves">
+    <div>
+      <ol className="space-y-2" aria-label="Réserves">
         {reserves.map((reserve) => (
           <li key={reserve.envelopeId}>
             <Tube reserve={reserve} currentMonth={currentMonth} />
