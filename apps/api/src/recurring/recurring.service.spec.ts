@@ -27,7 +27,8 @@ import {
   transactionLinesView,
   transactionsTable,
 } from '#/database/schema'
-import { amountRuns, RecurringService } from './recurring.service'
+import { amountRuns } from './item-dto'
+import { RecurringService } from './recurring.service'
 import { bankRows } from '#/transactions/testing/bank-rows'
 import { addMonths } from '#/common/calendar'
 
