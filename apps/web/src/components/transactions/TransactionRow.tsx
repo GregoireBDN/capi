@@ -20,7 +20,7 @@ import {
   secondaryLabel,
 } from './labels'
 import {
-  PrepaidSuggestionButton,
+  PrepaidSuggestionButtonIfOn,
   prepaidSuggestionText,
 } from '#/components/subscriptions'
 import type { TransactionEditActions } from './edit-options'
@@ -414,7 +414,7 @@ export function TransactionRow({
       {onValidate && (
         <span className="flex shrink-0 justify-end gap-2 @xl:gap-1">
           {item.needsReview && (
-            <PrepaidSuggestionButton
+            <PrepaidSuggestionButtonIfOn
               item={item}
               name={name}
               className="size-[36px] @xl:size-8"

@@ -16,12 +16,13 @@ import {
   UsersIcon,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
+import { useModuleQuery } from '#/lib/modules'
 import { currentMonth } from '#/lib/calendar'
 import { categoriesQuery } from '#/lib/queries'
 import { BudgetEditor } from './BudgetEditor'
 import type { EditedBudget } from './BudgetEditor'
 import { BudgetHistory } from './BudgetHistory'
-import { EnvelopeMonthLines } from '#/components/envelopes'
+import { EnvelopeMonthLinesIfOn } from '#/components/envelopes'
 import { BudgetList } from './BudgetList'
 import { BudgetSummary } from './BudgetSummary'
 import { MonthNavigator, MonthToolbar } from '#/components/month'
@@ -107,7 +108,7 @@ export function BudgetPage({
   const budget = useQuery(budgetMonthQuery(month))
   // Budgets shared with a linked user (#562, « A · Section »): a section
   // each under the user's lines, counted in the big figure.
-  const shared = useQuery(sharedBudgetsQuery)
+  const shared = useModuleQuery('shared-budget', sharedBudgetsQuery)
   const sharedBudgets = sharedBudgetsShown(shared.data)
   const sharedMonths = useQueries({
     queries: sharedBudgets.map((b) => sharedMonthQuery(b.id, month)),
@@ -121,7 +122,7 @@ export function BudgetPage({
   const [startOpen, setStartOpen] = useState(false)
   const history = useQuery(budgetHistoryQuery(month))
   const categories = useQuery(categoriesQuery)
-  const fixed = useQuery(budgetFixedChargesQuery(month))
+  const fixed = useModuleQuery('subscriptions', budgetFixedChargesQuery(month))
   const [editor, setEditor] = useState<EditorState>({ open: false })
   const [suggestOpen, setSuggestOpen] = useState(false)
   const ready = budget.isSuccess && categories.isSuccess
@@ -283,7 +284,7 @@ export function BudgetPage({
             Dépenses prévues
           </h2>
           {/* What envelopes paid this month (#430): a line each. */}
-          <EnvelopeMonthLines month={month} />
+          <EnvelopeMonthLinesIfOn month={month} />
           <BudgetList
             month={month}
             items={budget.data.items.filter(

@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query'
 import { Sheet, SheetContent, useIsMobile } from '@capi/ui'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -12,6 +11,7 @@ import {
   editorSide,
   FORM_SHEET_SCREEN,
 } from '#/components/sheets'
+import { useModuleQuery } from '#/lib/modules'
 import { unwrap } from '#/lib/queries'
 import { driveBackPath, isDriveMessage, withoutDriveMarks } from './protocol'
 import type { DriveAccept } from './protocol'
@@ -23,6 +23,11 @@ export const driveAvailableQuery = {
     (await unwrap(driveControllerPicker({ throwOnError: false }))).available,
   staleTime: Infinity,
   retry: false,
+}
+
+/** Whether Drive can be used: never while the documents module is off (#982). */
+function useDriveAvailable(): boolean {
+  return useModuleQuery('documents', driveAvailableQuery).data === true
 }
 
 /** The return already claimed by a sheet: one reopens, never two. */
@@ -96,7 +101,7 @@ export function useDrivePicker({
   error: string | null
   sheet: ReactNode
 } {
-  const available = useQuery(driveAvailableQuery).data === true
+  const available = useDriveAvailable()
   const [opened, setOpened] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)

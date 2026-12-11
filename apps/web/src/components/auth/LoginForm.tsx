@@ -6,10 +6,7 @@ import { useForm } from 'react-hook-form'
 import { KeyRoundIcon, X } from 'lucide-react'
 import { FaceIdIcon } from './FaceIdIcon'
 import { SecondFactorStep } from './SecondFactorStep'
-import type {
-  OidcProvider,
-  SecondFactorChallengeDto,
-} from '#/api/types.gen'
+import type { OidcProvider, SecondFactorChallengeDto } from '#/api/types.gen'
 import { oidcStartUrl } from '#/lib/oidc'
 import { GoogleIcon } from './GoogleIcon'
 import { GoogleButton } from './GoogleButton'

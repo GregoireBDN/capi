@@ -197,6 +197,26 @@ describe('remote MCP adapter', () => {
     expect(logs).toContain('[capi-mcp] POST mcp 200')
   })
 
+  it('lists no tool of a module the owner switched off, and refuses it (#982)', async () => {
+    const { base } = await start({
+      'GET /api/modules': { modules: [], mcpToolsOff: ['year_review'] },
+      'GET /api/year-review': jsonError(404),
+    })
+    const client = await connectClient(base, OAUTH_TOKEN)
+    const names = (await client.listTools()).tools.map((t) => t.name)
+    expect(names).toContain('list_categories')
+    expect(names).not.toContain('year_review')
+    const result = await client.callTool({
+      name: 'year_review',
+      arguments: {},
+    })
+    expect(result.isError).toBe(true)
+    expect((result.content as { text: string }[])[0]!.text).toContain(
+      'module coupé',
+    )
+    await client.close()
+  })
+
   it('takes a preview id across connections, from the same token (#834)', async () => {
     const tx = {
       ...transaction,

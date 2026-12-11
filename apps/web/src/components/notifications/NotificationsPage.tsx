@@ -24,7 +24,15 @@ import {
   SettingsSwitchDetailRow,
 } from '#/components/settings'
 import { readPushState, turnPushOff } from '#/lib/pwa/push'
-import { FAMILIES, KINDS, hourLabel, kindCopy, kindLine } from './kinds'
+import { useModules } from '#/lib/modules'
+import {
+  FAMILIES,
+  KINDS,
+  hourLabel,
+  isKindShown,
+  kindCopy,
+  kindLine,
+} from './kinds'
 import type { NotificationFamily } from './kinds'
 import { NotificationSheet } from './NotificationSheet'
 import { PreferenceSheet } from './PreferenceSheet'
@@ -113,12 +121,17 @@ export function NotificationsPage() {
       ...next,
     })
 
+  const isOn = useModules()
   const families = data
     ? (Object.keys(FAMILIES) as NotificationFamily[])
         .map((family) => ({
           family,
           kinds: data.kinds.filter(
-            (k) => k.family === family && kindCopy(k.kind) !== undefined,
+            (k) =>
+              k.family === family &&
+              kindCopy(k.kind) !== undefined &&
+              // Never a kind of a switched-off module (#982).
+              isKindShown(k.kind, isOn),
           ),
         }))
         .filter(({ kinds }) => kinds.length > 0)

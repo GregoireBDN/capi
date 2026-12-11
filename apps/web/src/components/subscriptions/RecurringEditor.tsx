@@ -55,7 +55,7 @@ import {
   formatPrepaid,
   formatPriceChange,
 } from './format'
-import { RecurringShareSection } from '#/components/owed'
+import { RecurringShareSectionIfOn } from '#/components/owed'
 import { PrepaidTermControl } from './PrepaidTermControl'
 import {
   afterRecurringChanged,
@@ -65,7 +65,7 @@ import {
   updateRecurringItem,
 } from './queries'
 import { RecurringHistory } from './RecurringHistory'
-import { KEY, ProofKey, useProofId } from './CancellationProof'
+import { KEY, ProofKeyIfOn, useProofId } from './CancellationProof'
 import { SectionTiles, sectionOf } from './SectionTiles'
 import type { RecurringSection } from './SectionTiles'
 import { editorSide, FORM_SHEET_SCREEN, SheetScroll } from '#/components/sheets'
@@ -380,7 +380,7 @@ export function RecurringEditor({
                         <RotateCcwIcon aria-hidden />
                       )}
                     </button>
-                    <ProofKey
+                    <ProofKeyIfOn
                       item={item}
                       proofId={proofId}
                       disabled={pending}
@@ -545,7 +545,7 @@ export function RecurringEditor({
                     </div>
                   )}
                 {item.status === 'confirmed' && (
-                  <RecurringShareSection key={item.id} item={item} />
+                  <RecurringShareSectionIfOn key={item.id} item={item} />
                 )}
                 <Field>
                   <FieldLabel htmlFor={`${id}-notes`}>Notes</FieldLabel>

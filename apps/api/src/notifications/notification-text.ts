@@ -1,3 +1,5 @@
+import type { NotificationMessage } from './notification-kinds'
+
 /**
  * What a notification's text may never show (#721, `docs/domain/privacy.md`):
  * a euro sign, a figure with cents (`312,40`, `12.50`) or a run of five
@@ -16,4 +18,15 @@ export function isSafeNotificationText(text: string): boolean {
 /** Whether `url` is a path of the app (never another site). */
 export function isAppPath(url: string): boolean {
   return /^\/([^/\\]|$)/.test(url) && url.length <= 200
+}
+
+/** Refuses a text a locked screen must never show (a programming error). */
+export function assertSafeMessage(message: NotificationMessage): void {
+  const texts = [message.title, message.body ?? '']
+  if (!texts.every(isSafeNotificationText)) {
+    throw new Error('A notification never shows an amount or a number')
+  }
+  if (!isAppPath(message.url)) {
+    throw new Error('A notification opens a page of the app')
+  }
 }

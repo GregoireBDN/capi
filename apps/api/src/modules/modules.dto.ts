@@ -18,6 +18,13 @@ export class ModulesDto {
     description: 'Empty for an admin account, which has no modules.',
   })
   modules!: ModuleStateDto[]
+
+  @ApiProperty({
+    type: [String],
+    description:
+      'The MCP tools of the modules that are off: the MCP server hides and refuses them (#982).',
+  })
+  mcpToolsOff!: string[]
 }
 
 /** Switch one module on or off. */

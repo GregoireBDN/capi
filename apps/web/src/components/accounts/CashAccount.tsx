@@ -37,7 +37,7 @@ import {
 import { importsQuery } from '#/components/import'
 import {
   formatAmountPerPeriod,
-  recurringListQuery,
+  useRecurringList,
 } from '#/components/subscriptions'
 import {
   transactionListQuery,
@@ -51,7 +51,7 @@ import { formatCents } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { plural } from '#/lib/plural'
 import { categoriesQuery, isBankAccount } from '#/lib/queries'
-import { AccountEnvelopesCard } from '#/components/envelopes'
+import { AccountEnvelopesCardIfOn } from '#/components/envelopes'
 import { ROUTES } from '#/lib/routes'
 import { AccountDetails } from './AccountDetails'
 import type { AccountDetail } from './AccountDetails'
@@ -116,7 +116,7 @@ export function CashAccount({
       />
       {/* Envelopes (#430): what the balance holds for each goal. */}
       {isBankAccount(account) && (
-        <AccountEnvelopesCard accountId={account.id} writable={writable} />
+        <AccountEnvelopesCardIfOn accountId={account.id} writable={writable} />
       )}
       {history.data && <BalanceChart history={history.data} today={today} />}
       <LatestTransactions
@@ -699,7 +699,7 @@ function useImportsDetail({
  * « Plus d’informations » (#447), absent while there is none.
  */
 function useRecurringDebitsDetail(accountId: string): AccountDetail | null {
-  const recurring = useQuery(recurringListQuery)
+  const recurring = useRecurringList()
   const items = (recurring.data ?? [])
     .filter(
       (item: RecurringItemDto) =>

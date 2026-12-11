@@ -11,6 +11,7 @@ import {
   notificationQueueTable,
   notificationSettingsTable,
   pushSubscriptionsTable,
+  userModulesTable,
   usersTable,
   webPushKeysTable,
 } from '#/database/schema'
@@ -61,6 +62,13 @@ const KINDS: Record<string, NotificationKindDefinition> = {
     ...BASE,
     urgent: true,
     defaultEnabled: false,
+    defaultChannel: 'push',
+  },
+  // A kind of the « Prévision » module (`@capi/shared/modules`).
+  month_end_below_threshold: {
+    ...BASE,
+    urgent: true,
+    defaultEnabled: true,
     defaultChannel: 'push',
   },
   evening: {
@@ -377,6 +385,35 @@ describe.skipIf(!process.env.DATABASE_URL)('NotificationsService', () => {
       )
       expect(pushes).toEqual([])
       expect(await service.pending()).toEqual([])
+    })
+  })
+
+  it('sends nothing of a module the user switched off, and sends it again once on (#982)', async () => {
+    await inRollback(async ({ tx, service, pushes }) => {
+      await tx.insert(pushSubscriptionsTable).values(device('iphone'))
+      const message = { title: 'Fin de mois sous le seuil', url: '/forecast' }
+      await tx
+        .insert(userModulesTable)
+        .values({ module: 'forecast', enabled: false })
+      expect(
+        await service.notify('month_end_below_threshold', message, at('10:00')),
+      ).toBe('off')
+      // A core kind is never held back by a module.
+      expect(
+        await service.notify(
+          'budget_over',
+          { title: 'Budget Courses dépassé', url: '/budget' },
+          at('10:00'),
+        ),
+      ).toBe('sent')
+      await tx
+        .update(userModulesTable)
+        .set({ enabled: true })
+        .where(eq(userModulesTable.module, 'forecast'))
+      expect(
+        await service.notify('month_end_below_threshold', message, at('10:01')),
+      ).toBe('sent')
+      expect(pushes).toHaveLength(2)
     })
   })
 

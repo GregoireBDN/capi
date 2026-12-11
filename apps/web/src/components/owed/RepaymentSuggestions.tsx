@@ -4,6 +4,7 @@ import { CheckCheckIcon, FlagIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type { RepaymentSuggestionDto } from '#/api/types.gen'
+import { withModule } from '#/lib/modules'
 import { formatCalendarDate, formatCents } from '#/lib/money'
 import { OffsetOfferCard } from './OffsetOffer'
 import {
@@ -139,3 +140,9 @@ function SuggestionCard({
     </Card>
   )
 }
+
+/** `RepaymentSuggestions` while the shared-expenses module is on (#982), for the core screens. */
+export const RepaymentSuggestionsIfOn = withModule(
+  'shared-expenses',
+  RepaymentSuggestions,
+)

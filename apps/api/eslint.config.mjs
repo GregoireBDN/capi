@@ -21,13 +21,15 @@ export default tseslint.config(
   },
   // ADR 0013 § 1 (#980): a switch hides, never recomputes. The modules'
   // switches are read at the edges only (`src/modules/`, the request scope,
-  // the data export); a service that computes a figure never reads them.
+  // the data export, the notifications' sender); a service that computes a figure never reads them.
   {
     files: ['src/**/*.ts'],
     ignores: [
       'src/modules/**',
       'src/database/**',
       'src/data-export/**',
+      // An edge too (#982): a kind of a switched-off module is not sent.
+      'src/notifications/notifications.service.ts',
       'src/**/*.spec.ts',
     ],
     rules: {

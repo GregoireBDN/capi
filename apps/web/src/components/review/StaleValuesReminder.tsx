@@ -5,7 +5,6 @@ import {
   CardHeader,
   CardTitle,
 } from '@capi/ui'
-import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
   valueAgeText,
@@ -14,6 +13,7 @@ import {
   UpdateValueButton,
   accountLinkSearch,
 } from '#/components/accounts'
+import { useModuleQuery } from '#/lib/modules'
 import { ROUTES } from '#/lib/routes'
 
 /**
@@ -22,7 +22,7 @@ import { ROUTES } from '#/lib/routes'
  * every value is recent (or the summary is loading or failed).
  */
 export function StaleValuesReminder() {
-  const summary = useQuery(investmentsSummaryQuery)
+  const summary = useModuleQuery('investments', investmentsSummaryQuery)
   const due =
     summary.data?.accounts.filter(
       (account) => account.stale && isValuedByHand(account.type),

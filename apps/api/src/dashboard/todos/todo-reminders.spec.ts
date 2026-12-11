@@ -9,6 +9,7 @@ import {
   notificationSettingsTable,
   pushSubscriptionsTable,
 } from '#/database/schema'
+import { switchEveryModuleOn } from '#/database/request-scope/module-switches'
 import { asSpecOwner } from '#/database/testing/spec-owner'
 import type { EmailService } from '#/email/email.service'
 import { NotificationSettingsService } from '#/notifications/notification-settings.service'
@@ -240,6 +241,8 @@ describe.skipIf(!process.env.DATABASE_URL)('TodoReminders', () => {
     await db
       .transaction(async (tx) => {
         await asSpecOwner(tx)
+        // Fresh users start with month close and sharing off (#980).
+        await switchEveryModuleOn(tx)
         const database = DatabaseService.within(tx)
         const pushes: Context['pushes'] = []
         const sender: PushSender = async (_subscription, payload) => {

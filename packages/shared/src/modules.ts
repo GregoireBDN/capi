@@ -290,3 +290,18 @@ export function moduleOfPath(path: string): ModuleId | undefined {
     ),
   )
 }
+
+/** The module a dashboard card (`DashboardWidgetType`) belongs to, if any. */
+export function moduleOfDashboardCard(type: string): ModuleId | undefined {
+  return MODULE_IDS.find((id) => MODULES[id].dashboardCards.includes(type))
+}
+
+/** The module a notification kind belongs to, if any. */
+export function moduleOfNotificationKind(kind: string): ModuleId | undefined {
+  return MODULE_IDS.find((id) => MODULES[id].notificationKinds.includes(kind))
+}
+
+/** The module an MCP tool belongs to, if any. */
+export function moduleOfMcpTool(tool: string): ModuleId | undefined {
+  return MODULE_IDS.find((id) => MODULES[id].mcpTools.includes(tool))
+}

@@ -14,7 +14,7 @@ import {
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { CategoryAvatar, categoryIconComponent } from '#/components/categories'
-import { envelopeColor, envelopesQuery } from '#/components/envelopes'
+import { envelopeColor, useEnvelopes } from '#/components/envelopes'
 import type {
   DashboardAccountDto,
   DashboardOverviewDto,
@@ -194,7 +194,7 @@ export function BalancesElement({
   year: string
   onEdit?: () => void
 }) {
-  const envelopes = useQuery(envelopesQuery())
+  const envelopes = useEnvelopes()
   const held = envelopeAmounts(envelopes.data)
   const picked = pickAccounts(overview.accounts, widget.accountIds)
   // « Décroissant » / « Croissant »: by balance, an unknown one last.
@@ -895,7 +895,7 @@ const ENVELOPE_JARS = 6
  * Money set aside, never a balance.
  */
 export function EnvelopesElement({ widget }: { widget: DashboardWidgetDto }) {
-  const { data } = useQuery(envelopesQuery())
+  const { data } = useEnvelopes()
   if (!data) {
     return (
       <ElementCard title="Enveloppes" to={ROUTES.reserves}>

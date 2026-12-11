@@ -2,6 +2,7 @@ import { Button, Card, CardContent, CardHeader, CardTitle } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import type { EnvelopeOfferDto } from '#/api/types.gen'
+import { withModule } from '#/lib/modules'
 import { accountsQuery } from '#/lib/queries'
 import { OfferItem } from './OfferItem'
 import type { OfferKind } from './OfferItem'
@@ -77,3 +78,6 @@ export function OffersCard() {
     </Card>
   )
 }
+
+/** `OffersCard` while the envelopes module is on (#982), for the core screens. */
+export const OffersCardIfOn = withModule('envelopes', OffersCard)

@@ -1,3 +1,4 @@
+import { useModuleQuery } from '#/lib/modules'
 import { queryOptions } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import {
@@ -69,6 +70,11 @@ export const owedSummaryQuery = queryOptions({
   queryKey: owedKeys.summary,
   queryFn: () => unwrap(owedControllerSummary({ throwOnError: false })),
 })
+
+/** The people a new item can be shared with: none while off (#982). */
+export function useShareContacts(enabled: boolean) {
+  return useModuleQuery('shared-expenses', { ...contactsQuery(), enabled })
+}
 
 export function contactsQuery(archived = false) {
   return queryOptions({

@@ -1,5 +1,7 @@
 import { asSpecOwner, asTableOwner } from '#/database/testing/spec-owner'
 import '#/load-env'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { NotFoundException } from '@nestjs/common'
 import { sql } from 'drizzle-orm'
 import { drizzle, PostgresJsDatabase } from 'drizzle-orm/postgres-js'
@@ -78,6 +80,25 @@ describe('the module registry (@capi/shared/modules)', () => {
       expect(new Set(all).size, key).toBe(all.length)
     }
   })
+
+  it('names only tools the MCP server has (#982)', () => {
+    const folder = join(__dirname, '../../../mcp/src/tools')
+    const names = new Set(
+      readdirSync(folder)
+        .filter((file) => file.endsWith('.ts') && !file.endsWith('.test.ts'))
+        .flatMap((file) =>
+          [
+            ...readFileSync(join(folder, file), 'utf8').matchAll(
+              /defineTool\(\{\s*name: '([a-z_]+)'/g,
+            ),
+          ].map((match) => match[1]),
+        ),
+    )
+    expect(names.size).toBeGreaterThan(40)
+    for (const id of MODULE_IDS) {
+      for (const tool of MODULES[id].mcpTools) expect(names, id).toContain(tool)
+    }
+  })
 })
 
 describe.skipIf(!process.env.DATABASE_URL)('ModulesService (#980)', () => {
@@ -146,10 +167,13 @@ describe.skipIf(!process.env.DATABASE_URL)('ModulesService (#980)', () => {
 
   it('gives a new user the defaults', async () => {
     await inRollback(async (modules, tx, owner) => {
-      const { modules: list } = await modules.list(owner)
+      const { modules: list, mcpToolsOff } = await modules.list(owner)
       expect(list).toEqual(
         MODULE_IDS.map((id) => ({ id, enabled: MODULES[id].defaultOn })),
       )
+      // The MCP hides the tools of the modules off (#982).
+      expect(mcpToolsOff).toContain('create_envelope')
+      expect(mcpToolsOff).not.toContain('subscriptions')
       expect(await moduleIsOn(tx, owner, 'subscriptions')).toBe(true)
       expect(await moduleIsOn(tx, owner, 'envelopes')).toBe(false)
     })
@@ -166,6 +190,8 @@ describe.skipIf(!process.env.DATABASE_URL)('ModulesService (#980)', () => {
       expect(await modules.switch(owner, 'envelopes', false)).toMatchObject({
         changed: [],
       })
+      const back = await modules.switch(owner, 'envelopes', true)
+      expect(back.mcpToolsOff).not.toContain('create_envelope')
     })
   })
 
@@ -216,7 +242,10 @@ describe.skipIf(!process.env.DATABASE_URL)('ModulesService (#980)', () => {
           .returning({ id: usersTable.id })
         return made.id
       })
-      expect(await modules.list(admin)).toEqual({ modules: [] })
+      expect(await modules.list(admin)).toEqual({
+        modules: [],
+        mcpToolsOff: MODULE_IDS.flatMap((id) => MODULES[id].mcpTools),
+      })
       expect(await moduleIsOn(tx, admin, 'subscriptions')).toBe(false)
       await expect(modules.switch(admin, 'envelopes', true)).rejects.toThrow(
         NotFoundException,

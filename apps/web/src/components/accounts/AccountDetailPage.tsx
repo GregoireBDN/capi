@@ -74,8 +74,7 @@ import {
   useStatementsDetail,
   PeaFacts,
   CashSheet,
-  PriceSheet,
-  positionsQuery,
+  PriceSheet, usePositions 
 } from '#/components/positions'
 import { ValueChart } from './ValueChart'
 import { valueHistoryDetail } from './ValueHistory'
@@ -187,10 +186,7 @@ export function AccountDetailPage({
   const pea = account.data?.type === 'brokerage'
   const securities = account.data?.type === 'securities'
   const withPositions = pea || securities
-  const positions = useQuery({
-    ...positionsQuery(accountId),
-    enabled: withPositions,
-  })
+  const positions = usePositions(accountId, withPositions)
   const navigate = useNavigate()
   const today = todayInParis()
   const walletRefresh = useWalletRefresh(accountId)

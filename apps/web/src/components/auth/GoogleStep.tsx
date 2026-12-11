@@ -88,7 +88,9 @@ export function GoogleStep({ onRestart }: { onRestart: () => void }) {
     else {
       const warning = rateLimitWarning(res.response)
       setError(
-        warning ? `Mot de passe incorrect. ${warning}` : 'Mot de passe incorrect',
+        warning
+          ? `Mot de passe incorrect. ${warning}`
+          : 'Mot de passe incorrect',
       )
     }
   }

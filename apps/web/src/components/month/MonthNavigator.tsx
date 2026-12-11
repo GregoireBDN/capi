@@ -25,6 +25,7 @@ import {
 } from '#/lib/calendar'
 import { useInShell, usePageMonthSlot } from '#/components/app-shell'
 import { closedMonthsQuery } from '#/components/month-close'
+import { useModuleQuery } from '#/lib/modules'
 import { monthState } from '#/lib/month-state'
 import { coverageQuery } from './coverage'
 import { isMonthKey } from './month-keys'
@@ -230,7 +231,7 @@ export function MonthNavigator({
   const current = currentMonth()
   const max = maxProp ?? current
   const coverage = useQuery(coverageQuery)
-  const closedMonths = useQuery(closedMonthsQuery)
+  const closedMonths = useModuleQuery('month-close', closedMonthsQuery)
   const [open, setOpen] = useState(false)
   const free = label === undefined
   const canGoBack = free

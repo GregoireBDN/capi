@@ -11,6 +11,7 @@
  */
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { ApiClient } from './api/client.js'
+import { toolsOff } from './api/modules.js'
 import { ConfigError, loadConfig } from './config.js'
 import { loadHttpConfig } from './http/config.js'
 import { startHttpServer } from './http/server.js'
@@ -22,7 +23,11 @@ const httpMode =
 async function startStdio(): Promise<void> {
   const config = loadConfig()
   const api = new ApiClient({ baseUrl: config.apiUrl, token: config.token })
-  const server = createServer({ api, now: () => new Date() })
+  // The tools of the modules switched off (#982), as the server starts.
+  const server = createServer(
+    { api, now: () => new Date() },
+    await toolsOff(api),
+  )
   await server.connect(new StdioServerTransport())
   console.error(`[capi-mcp] ready (API ${new URL(config.apiUrl).origin})`)
 }

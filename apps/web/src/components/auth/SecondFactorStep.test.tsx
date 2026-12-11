@@ -1,6 +1,14 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
 
 import { SecondFactorStep } from './SecondFactorStep'
 
@@ -72,7 +80,9 @@ describe('SecondFactorStep (#566)', () => {
     setup({ token: 't', passkey: false, totp: false })
     await screen.findByRole('button', { name: /Code par email/ })
     expect(screen.queryByRole('button', { name: /Face ID/ })).toBeNull()
-    expect(screen.queryByRole('button', { name: /Authentificateur/ })).toBeNull()
+    expect(
+      screen.queryByRole('button', { name: /Authentificateur/ }),
+    ).toBeNull()
   })
 
   it('sends the email once chosen, signs in with six digits, and « Autre méthode » goes back', async () => {
@@ -92,9 +102,7 @@ describe('SecondFactorStep (#566)', () => {
     expect(screen.getByText('123456')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Autre méthode' }))
-    expect(
-      screen.getByRole('list', { name: 'Méthodes' }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Méthodes' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /Authentificateur/ }))
     await user.type(screen.getByLabelText('Code de l’app'), '042917')

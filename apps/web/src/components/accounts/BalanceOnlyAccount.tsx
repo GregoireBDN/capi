@@ -3,7 +3,7 @@ import type { ChartConfig } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { ClockAlertIcon, PencilLineIcon } from 'lucide-react'
 import type { AccountDto, SnapshotDto } from '#/api/types.gen'
-import { AccountEnvelopesCard } from '#/components/envelopes'
+import { AccountEnvelopesCardIfOn } from '#/components/envelopes'
 import { formatCalendarDate, formatCents } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { AccountDetails } from './AccountDetails'
@@ -118,7 +118,7 @@ export function BalanceOnlyAccount({
           )}
         </CardContent>
       </Card>
-      <AccountEnvelopesCard accountId={account.id} writable={writable} />
+      <AccountEnvelopesCardIfOn accountId={account.id} writable={writable} />
       <AccountDetails items={details ?? []} />
     </>
   )

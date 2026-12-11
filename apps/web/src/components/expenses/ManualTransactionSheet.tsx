@@ -21,7 +21,7 @@ import type { CategoryHabit } from '#/components/categories'
 import {
   myPartCents,
   afterOwedChanged,
-  contactsQuery,
+  useShareContacts,
   owedErrorMessage,
   EMPTY_SHARE,
   shareValid,
@@ -79,6 +79,7 @@ import {
   manualSuggestionsQuery,
   voucherDayQuery,
 } from './queries'
+import { useShareable } from './shareable'
 import { amountKeyOf, pressAmountKey } from './amount-entry'
 import type { AmountKey } from './amount-entry'
 import { VoucherDayGauge } from './manual-fields'
@@ -275,10 +276,7 @@ export function ManualTransactionSheet({
   const lastTap = useRef<{ target: Element; at: number } | null>(null)
   const today = currentDay()
   // Adding an expense: the people it can be shared with, or who paid it.
-  const contacts = useQuery({
-    ...contactsQuery(),
-    enabled: open && !editing,
-  })
+  const contacts = useShareContacts(open && !editing)
   const suggestions = useQuery({
     ...manualSuggestionsQuery(kind),
     enabled: open,
@@ -493,7 +491,7 @@ export function ManualTransactionSheet({
   const voucherLeft = Math.max(0, MEAL_VOUCHER_DAILY_CAP_CENTS - voucherPaid)
   const typedCents = parseEurosToCents(amount) ?? 0
   // Sharing while adding (#398): only an expense paid out.
-  const canShare = !editing && kind === 'expense' && direction === 'out'
+  const canShare = useShareable(editing, kind, direction)
   const paidByOther = canShare && payer !== null
   const sharing = canShare && !paidByOther && share.people.length > 0
   const myPart = myPartCents(typedCents, partPeople, partTyped)

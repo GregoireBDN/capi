@@ -9,12 +9,14 @@ export {
 } from './format'
 export {
   PrepaidSuggestionButton,
+  PrepaidSuggestionButtonIfOn,
   prepaidSuggestionText,
 } from './PrepaidSuggestionButton'
 export {
   afterPrepaidChanged,
   recurringErrorMessage,
   recurringListQuery,
+  useRecurringList,
 } from './queries'
 export { RecurringCategoryIcon } from './RecurringCategoryIcon'
 export { SECTION_COLORS } from './SectionTiles'

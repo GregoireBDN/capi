@@ -25,9 +25,9 @@ import {
 import { useEffect, useMemo, useState } from 'react'
 import { PageHeader } from '#/components/app-shell'
 import { ManualTransactionSheet } from '#/components/expenses'
-import { RepaymentSuggestions } from '#/components/owed'
+import { RepaymentSuggestionsIfOn } from '#/components/owed'
 import { StaleValuesReminder } from '#/components/review'
-import { OffersCard } from '#/components/envelopes'
+import { OffersCardIfOn } from '#/components/envelopes'
 import { currentMonth, formatMonth } from '#/lib/calendar'
 import { accountsQuery, categoriesQuery, isTransactional } from '#/lib/queries'
 import { useKnownReviewCount } from '#/lib/review-count'
@@ -390,7 +390,7 @@ export function TransactionsPage({
       ) : null}
 
       {/* Transfers that look like someone's repayment (#359), first. */}
-      {reviewing && <RepaymentSuggestions />}
+      {reviewing && <RepaymentSuggestionsIfOn />}
 
       {/* The list in a card (#327): its header (count, selection, sort),
           the days, « Charger plus » at its end; empty, loading and error
@@ -588,7 +588,7 @@ export function TransactionsPage({
       {/* The investment values to update, as the review queue had them. */}
       {reviewing && <StaleValuesReminder />}
       {/* What the imports brought for the envelopes (#430). */}
-      {reviewing && <OffersCard />}
+      {reviewing && <OffersCardIfOn />}
 
       {actions.offer && (
         <RuleFromCorrectionDialog
