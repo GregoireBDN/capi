@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Outlet, createFileRoute, redirect } from '@tanstack/react-router'
-import { SidebarInset, SidebarProvider, cn } from '@capi/ui'
+import { SidebarInset, SidebarProvider } from '@capi/ui'
 import { loadDiscreet, useDiscreet } from '@capi/ui/lib/discreet'
 import { AddFromLink } from '#/components/app-shell/AddFromLink'
 import { AppSidebar } from '#/components/app-shell/AppSidebar'
@@ -9,7 +9,7 @@ import { AppHeader } from '#/components/app-shell/AppHeader'
 import { AppTabBar } from '#/components/app-shell/AppTabBar'
 import { MonthBarSlot } from '#/components/app-shell/MonthBarSlot'
 import { APP_SCROLL_ID } from '#/components/app-shell/app-scroll'
-import { environmentBanner } from '#/components/app-shell/EnvironmentBadge'
+import { EnvironmentStrip } from '#/components/app-shell/EnvironmentBadge'
 import { useAppEnvironment } from '#/lib/app-environment'
 import { PageActionsSlotProvider } from '#/components/app-shell/page-actions'
 import { useAuth } from '#/lib/auth-context'
@@ -54,6 +54,7 @@ function AppLayout() {
   const { user } = useAuth()
   const currentUser = user ?? guardUser
   const discreet = useDiscreetShell()
+  const environment = useAppEnvironment()
 
   return (
     // Narrower fixed sidebar on small landscape screens (≥ md, e.g. a phone
@@ -74,6 +75,9 @@ function AppLayout() {
         {
           // 34vw: « Dépenses partagées » whole on a small tablet (#409).
           '--sidebar-width': 'min(16rem, 34vw)',
+          // The environment's strip above the header (#932), none on
+          // production (`EnvironmentStrip`).
+          '--env-strip': environment === 'production' ? '0px' : '1.5rem',
           // Folded to its icons: a column centred under the header's logo
           // (0.75rem of padding + 0.25rem + half its 1.5rem), with 44px
           // square buttons around 1.1rem icons (`AppSidebar`, #386).
@@ -88,6 +92,7 @@ function AppLayout() {
           formatted again, hidden or in clear (`@capi/ui/lib/discreet`). */}
       <PageActionsSlotProvider key={discreet ? 'discreet' : 'clear'}>
         <ChromeSurface />
+        <EnvironmentStrip environment={environment} />
         <AppHeader user={currentUser} />
         <div className="flex min-h-0 min-w-0 flex-1">
           <AppSidebar />
@@ -143,23 +148,17 @@ function AppLayout() {
 }
 
 /**
- * The chrome surface from md up (#932): one flat layer, in the environment's
- * colour (#454, #581), under the header, the column and around the page's
- * panel, so they are one surface with nothing where header and column meet.
+ * The chrome surface from md up (#932): one flat layer under the header,
+ * the column and around the page's panel, so they are one surface with nothing where header and column meet.
  * Under them all, which come after it.
  */
 function ChromeSurface() {
-  const environment = useAppEnvironment()
   return (
     <div
       aria-hidden
       data-chrome-surface
-      className={cn(
-        'pointer-events-none absolute inset-0 hidden md:block',
-        // A shade apart from the page (#932, « 2 · Moyen »), or the
-        // environment's colour.
-        environmentBanner(environment) || 'bg-(--chrome-surface)',
-      )}
+      // A shade apart from the page (#932, the owner's « 2 · Moyen »).
+      className="pointer-events-none absolute inset-0 hidden bg-(--chrome-surface) md:block"
     />
   )
 }

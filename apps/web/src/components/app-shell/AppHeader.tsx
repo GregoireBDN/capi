@@ -8,11 +8,7 @@ import { AccountMenu } from './AccountMenu'
 import { DiscreetToggle } from './DiscreetToggle'
 import { useSetPageActionsSlot, useSetPageBackSlot } from './page-actions'
 import { CapiWordmark } from '#/components/brand/CapiWordmark'
-import {
-  EnvironmentBadge,
-  environmentBanner,
-  onEnvironmentBanner,
-} from './EnvironmentBadge'
+import { EnvironmentBadge } from './EnvironmentBadge'
 
 /**
  * Header of the authenticated layout, on every width (#386, the owner's
@@ -46,11 +42,9 @@ import {
  * buttons. From md up no fill or shadow of its own: the chrome surface
  * behind it and the column (`routes/_app.tsx`, #932).
  *
- * Its colour and the mark beside the name tell the environment (#454, #581,
- * `APP_ENVIRONMENT`, the owner's « C · Chantier »): violet and hatched on a
- * local server, yellow on staging, the usual glass and the name alone on
- * production (`EnvironmentBadge`); from md up the colour is the chrome
- * surface's, under header, column and the frame around the page.
+ * The coloured mark beside the name tells the environment (#454, #581,
+ * `APP_ENVIRONMENT`, `EnvironmentBadge`), with the strip above the header
+ * (`EnvironmentStrip`, #932); production shows the name alone.
  */
 export function AppHeader({ user }: { user: UserDto }) {
   const setActionsSlot = useSetPageActionsSlot()
@@ -68,8 +62,6 @@ export function AppHeader({ user }: { user: UserDto }) {
         // instead. From md up no fill of its own (#932): the chrome surface
         // behind it shows through, one surface with the column.
         'group/header relative z-20 flex h-12 shrink-0 items-center gap-1 px-2 max-md:glass-chrome md:gap-2 md:px-3',
-        environmentBanner(environment),
-        'md:bg-transparent! md:bg-none!',
       )}
     >
       <a
@@ -85,10 +77,7 @@ export function AppHeader({ user }: { user: UserDto }) {
       >
         {/* 44px like the buttons, moved down by half the « p »'s descender
             so « Ca » sits on the header's middle line (#434). */}
-        <CapiWordmark
-          className="h-8 translate-y-[9%]"
-          onBanner={onEnvironmentBanner(environment)}
-        />
+        <CapiWordmark className="h-8 translate-y-[9%]" />
         <EnvironmentBadge environment={environment} />
       </Link>
       <div

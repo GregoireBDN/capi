@@ -29,8 +29,6 @@ import { plural } from '#/lib/plural'
 import { useReviewCount } from '#/lib/review-count'
 import { ROUTES } from '#/lib/routes'
 import { isAdminAccount } from '#/lib/admin-account'
-import { useAppEnvironment } from '#/lib/app-environment'
-import { environmentBanner } from './EnvironmentBadge'
 import { useAuth } from '#/lib/auth-context'
 import {
   ADMIN_NAV_GROUPS,
@@ -92,7 +90,6 @@ export function AppSidebar() {
   const { user } = useAuth()
   const admin = user ? isAdminAccount(user) : false
   const groups = admin ? ADMIN_NAV_GROUPS : NAV_GROUPS
-  const environment = useAppEnvironment()
   const onSettings =
     isSettingsPage(pathname) &&
     !(admin && isNavItemActive(pathname, ROUTES.settingsUsers))
@@ -177,12 +174,8 @@ export function AppSidebar() {
       <Sidebar
         collapsible="icon"
         variant="inset"
-        // The environment's text colours on its colour (#454, #581); the
-        // colour itself is the surface's, behind (`ChromeSurface`).
-        className={cn(
-          environmentBanner(environment),
-          'bg-transparent! bg-none! md:top-[calc(env(safe-area-inset-top)+var(--app-header))] md:pt-0',
-        )}
+        // Under the environment's strip, if any, and the header.
+        className="md:top-[calc(env(safe-area-inset-top)+var(--env-strip)+var(--app-header))] md:pt-0"
       >
         <SidebarContent>
           <nav aria-label="Navigation principale" className="contents">

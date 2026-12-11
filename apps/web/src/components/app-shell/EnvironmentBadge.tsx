@@ -4,20 +4,31 @@ import { useEffect, useState } from 'react'
 import type { AppEnvironment } from '#/lib/app-environment'
 
 /**
- * The classes of a bar painted in its environment's colour (#454, #581, the
- * owner's « C · Chantier »): staging yellow (`env-banner`), local violet and
- * hatched (`env-banner-local`), production none. Used by the app header, the
- * top of the phone sheet and the sidebar's top.
+ * The thin strip across the top of the app naming the environment (the
+ * owner, 2026-12-11, #932: rather than painting the whole header and column):
+ * « Développement » in hatched violet on a local server (`env-banner-local`,
+ * #581), « Staging » in yellow (`env-banner`, #454), nothing on production.
+ * The coloured mark stays beside the name (`EnvironmentBadge`). Its height
+ * is `--env-strip` (`routes/_app.tsx`), which the fixed column reads.
  */
-export function environmentBanner(environment: AppEnvironment): string {
-  if (environment === 'staging') return 'env-banner'
-  if (environment === 'local') return 'env-banner env-banner-local'
-  return ''
-}
-
-/** Whether the wordmark sits on a coloured bar (`CapiWordmark` `onBanner`). */
-export function onEnvironmentBanner(environment: AppEnvironment): boolean {
-  return environment !== 'production'
+export function EnvironmentStrip({
+  environment,
+}: {
+  environment: AppEnvironment
+}) {
+  if (environment === 'production') return null
+  return (
+    <div
+      data-env-strip
+      data-environment={environment}
+      className={cn(
+        'env-banner relative z-30 flex h-(--env-strip) shrink-0 items-center justify-center text-xs font-semibold tracking-wide select-none',
+        environment === 'local' && 'env-banner-local',
+      )}
+    >
+      {environment === 'local' ? 'Développement' : 'Staging'}
+    </div>
+  )
 }
 
 const DISC =

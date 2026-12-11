@@ -24,6 +24,7 @@ import { parseSidebarOpen } from '#/lib/sidebar-state'
 
 import { AppSidebar } from './AppSidebar'
 import { AppHeader } from './AppHeader'
+import { EnvironmentStrip } from './EnvironmentBadge'
 import { AppTabBar } from './AppTabBar'
 import { MonthBarSlot } from './MonthBarSlot'
 import { PageHeader } from './PageHeader'
@@ -82,6 +83,7 @@ async function renderShell(
       <AppEnvironmentProvider value={environment}>
         <SidebarProvider defaultOpen={defaultOpen} className="flex-col">
           <PageActionsSlotProvider>
+            <EnvironmentStrip environment={environment} />
             <AppHeader user={user} />
             <div className="flex">
               <AppSidebar />
@@ -154,6 +156,12 @@ function column() {
   return sidebar().querySelector('[data-slot=sidebar-container]')
 }
 
+function stripOf() {
+  const element = document.querySelector('[data-env-strip]')
+  if (!element) throw new Error('No environment strip')
+  return element
+}
+
 function header() {
   const element = document.querySelector('[data-app-header]')
   if (!element) throw new Error('No header')
@@ -209,34 +217,35 @@ describe('App shell sidebar (≥ md)', () => {
     expect(account.parentElement).toHaveClass('max-md:hidden')
   })
 
-  it('is yellow with « Staging » on staging (#454)', async () => {
+  it('names staging in a yellow strip, the mark beside the name (#454, #932)', async () => {
     await renderShell(true, [], 'staging')
-    // The header and the column, from md up over one surface in that
-    // colour (`routes/_app.tsx`, #932).
-    expect(header()).toHaveClass('env-banner')
-    expect(header()).not.toHaveClass('env-banner-local')
-    expect(column()).toHaveClass('env-banner')
+    const strip = stripOf()
+    expect(strip).toHaveTextContent('Staging')
+    expect(strip).toHaveClass('env-banner')
+    expect(strip).not.toHaveClass('env-banner-local')
+    // Header and column keep their usual look (#932).
+    expect(header()).not.toHaveClass('env-banner')
+    expect(column()).not.toHaveClass('env-banner')
     const badge = within(header()).getByTestId('environment-badge')
     expect(badge).toHaveAttribute('data-environment', 'staging')
     expect(badge).toHaveTextContent('Staging')
-    // The blue wordmark in dark mode too: the light one vanishes on yellow.
-    expect(lightWordmark(header())).toBeNull()
+    expect(lightWordmark(header())).not.toBeNull()
   })
 
-  it('is violet and hatched with « Local » on a local server (#581)', async () => {
+  it('names a local server in a hatched violet strip (#581, #932)', async () => {
     await renderShell(true, [], 'local')
-    expect(header()).toHaveClass('env-banner', 'env-banner-local')
-    expect(column()).toHaveClass('env-banner', 'env-banner-local')
+    const strip = stripOf()
+    expect(strip).toHaveTextContent('Développement')
+    expect(strip).toHaveClass('env-banner', 'env-banner-local')
+    expect(header()).not.toHaveClass('env-banner')
     const badge = within(header()).getByTestId('environment-badge')
     expect(badge).toHaveAttribute('data-environment', 'local')
     expect(badge).toHaveTextContent('Local')
-    expect(lightWordmark(header())).toBeNull()
   })
 
   it('looks as it always did on production: the name alone (#454, #581)', async () => {
     await renderShell(true)
-    expect(header()).not.toHaveClass('env-banner')
-    expect(column()).not.toHaveClass('env-banner')
+    expect(document.querySelector('[data-env-strip]')).toBeNull()
     expect(screen.queryByTestId('environment-badge')).not.toBeInTheDocument()
     // The light wordmark for dark mode (#464).
     expect(lightWordmark(header())).not.toBeNull()

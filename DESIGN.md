@@ -219,7 +219,7 @@ Capi is one person's money, read mostly on a phone, a few seconds at a time. The
 
 The look is **« Verre », recipe « A · Givré »** (#503): Apple-like frosted glass for what floats (the header, the month bar, the sidebar, sheets, menus), opaque cards with a soft sheen and shadow for what sits on the page. Surfaces are told apart by **depth, never by lines**. Light mode is warm cream with royal blue; dark mode is deep indigo with sky blue and warm cream text: both should feel calm, soft and integrated, as if each screen were one block.
 
-It is a PWA installed on the home screen, designed phone first (320px wide and up) and opened on a computer too. Production shows only « Capi »; staging wears a yellow header, a local server a hatched violet one, so an environment is never mistaken for another.
+It is a PWA installed on the home screen, designed phone first (320px wide and up) and opened on a computer too. Production shows only « Capi »; staging wears a thin yellow « Staging » strip above the header, a local server a hatched violet « Développement » one, each with its coloured mark beside the name, so an environment is never mistaken for another.
 
 ## Colors
 
@@ -231,7 +231,7 @@ The palette is small: neutrals that carry the brand's warmth, one blue for actio
 - **Glass:** `glass-chrome` (the background at 90 %), `glass-panel` (the card at 94 %), `glass-lens` (the card at 60 %, the phone's tab bar), `glass-fill` (foreground at 6 %, the hollow of fields, secondary and icon buttons), `glass-overlay` (the veil behind a sheet), `month-band` (primary at 9 %, the month's folder tab and band).
 - **Status:** `success`, `warning`, `destructive`, `info`, each with a dark `-foreground` for text on it. Money owed to the owner is green, money the owner owes is orange.
 - **Charts:** eight categorical colours assigned in a fixed order (a 9th series folds into « Autres », `chart-other`), and finance meanings that never change: `chart-income` (aqua), `chart-expense` (orange), `chart-savings` (blue), `chart-target` (grey). Budget meters use `chart-warning` and `chart-over` with an icon and a label; KPI deltas `chart-delta-good` / `chart-delta-bad`.
-- **Environment:** `env-banner` (staging yellow) and `env-banner-local` (local violet): the phone's header, and from `md` up the chrome surface around the page (#932).
+- **Environment:** `env-banner` (staging yellow) and `env-banner-local` (local violet): only the thin strip above the header naming the environment (#932), never the header or the column.
 
 Every text token is at least 4.5:1 on the page, cards and panels in both themes; a focus edge or a field's edge at least 3:1.
 
