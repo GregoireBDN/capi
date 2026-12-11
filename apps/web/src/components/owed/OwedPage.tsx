@@ -1,7 +1,5 @@
 import {
   Button,
-  Card,
-  CardContent,
   EmptyState,
   SegmentedControl,
   SegmentedControlItem,
@@ -26,8 +24,6 @@ import type {
   OwedListDto,
 } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell'
-import { DashboardCardHeader } from '#/components/dashboard'
-import { formatMonth } from '#/lib/calendar'
 import { formatCents } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
 import { ROW_BUTTON, ROW_LIST } from '#/lib/row-list'
@@ -443,72 +439,5 @@ function PersonRow({
         </span>
       </Link>
     </li>
-  )
-}
-
-/**
- * This month's repayments expected from shared recurring items, on a
- * person's page: one row per charge (name, amount, a bar of what came
- * back, its day), no sentence (owner, 2026-12-05).
- */
-export function ExpectedCard({
-  month,
-  expected,
-}: {
-  month: string
-  expected: ExpectedRepaymentDto[]
-}) {
-  return (
-    <Card size="sm">
-      <DashboardCardHeader
-        title={`Prévu en ${formatMonth(month).split(' ')[0].toLowerCase()}`}
-      />
-      <CardContent>
-        <ul className="space-y-3">
-          {expected.map((item) => {
-            const done = item.receivedCents >= item.expectedCents
-            return (
-              <li
-                key={`${item.recurringItemId}:${item.receivableId ?? ''}`}
-                className="space-y-1"
-              >
-                <span className="flex items-baseline gap-2">
-                  <span className="min-w-0 flex-1 truncate font-medium">
-                    {item.name}
-                  </span>
-                  <span className="text-chart-income shrink-0 font-semibold whitespace-nowrap tabular-nums">
-                    {formatCents(item.expectedCents)}
-                  </span>
-                </span>
-                <span
-                  className="bg-chart-income/25 block h-1.5 overflow-hidden rounded-full"
-                  role="img"
-                  aria-label={`${formatCents(item.receivedCents)} reçus sur ${formatCents(item.expectedCents)}`}
-                >
-                  <span
-                    className="bg-chart-income block h-full rounded-full"
-                    style={{
-                      width: `${item.expectedCents > 0 ? Math.min(100, (item.receivedCents / item.expectedCents) * 100) : 0}%`,
-                    }}
-                  />
-                </span>
-                <span className="text-muted-foreground flex items-center gap-1 text-xs [&_svg]:size-3.5">
-                  {done ? (
-                    <>
-                      <CheckIcon aria-hidden="true" /> Reçu
-                    </>
-                  ) : (
-                    <>
-                      <CalendarClockIcon aria-hidden="true" />
-                      {shortDay(item.date)}
-                    </>
-                  )}
-                </span>
-              </li>
-            )
-          })}
-        </ul>
-      </CardContent>
-    </Card>
   )
 }

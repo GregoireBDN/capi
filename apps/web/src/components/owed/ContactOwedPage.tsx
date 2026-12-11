@@ -1,64 +1,28 @@
-import {
-  Badge,
-  Button,
-  Card,
-  CardContent,
-  CategoryIcon,
-  ItemList,
-  ItemListGroup,
-  ItemListRow,
-  SettingSwitchRow,
-  Skeleton,
-  cn,
-} from '@capi/ui'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  ArrowLeftRightIcon,
-  CheckIcon,
-  Link2Icon,
-  ReceiptTextIcon,
-  RotateCcwIcon,
-} from 'lucide-react'
+import { Card, CardContent, Skeleton } from '@capi/ui'
+import { useQuery } from '@tanstack/react-query'
+import { Link2Icon, ReceiptTextIcon } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
-import type {
-  ContactDto,
-  ContactOwedDto,
-  OffsetDto,
-  ReceivableDto,
-} from '#/api/types.gen'
+import type { ContactDto, ContactOwedDto, ReceivableDto } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell'
-import { DashboardCardHeader } from '#/components/dashboard'
-import { currentMonth } from '#/lib/calendar'
-import { formatCalendarDate, formatCents } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
-import { DebtArrows, OWED_TONE, shortCents } from './DebtArrows'
-import { stateText } from './format'
+import { AlwaysOffsetCard } from './AlwaysOffsetCard'
+import { DebtArrow, DebtArrows } from './DebtArrows'
 import type { OwedSide } from './format'
-import { OffsetOfferCard } from './OffsetOffer'
-import { ExpectedCard } from './OwedPage'
-import { PaidForMeSheet } from './PaidForMeSheet'
-import {
-  afterOwedChanged,
-  contactOwedQuery,
-  owedErrorMessage,
-  undoOffset,
-  updateContact,
-} from './queries'
-import { isNewForMe, SharedState } from './LinkedClaim'
+import { LedgerCard } from './LedgerCard'
 import { AskLinkSheet, LinkStatus } from './LinkSheets'
-import { PendingClaimRow, PendingClaimSheet } from './PendingClaim'
+import { OffsetOfferCard } from './OffsetOffer'
+import { PaidForMeSheet } from './PaidForMeSheet'
+import { PendingClaimSheet } from './PendingClaim'
+import { contactOwedQuery, owedErrorMessage } from './queries'
 import { ReceivableSheet } from './ReceivableSheet'
 import { RepaymentRequest } from './RepaymentRequest'
 import { SharedMonthlyCard } from './SharedMonthlyCard'
 
 /**
- * A person's page (#359, owner's « A. Une feuille par dépense »): what they
- * owe now and what the owner owes them (two groups) with the net position
- * once both are open, the offset to propose and « Toujours compenser », the
- * offsets made (#484), the totals since the start, this month's expected
- * repayments, then the open items oldest first, each opening its sheet,
- * and the history.
+ * A person's page (#359; structure: the owner's « A · À régler d'abord » with his « D · Les comptes »,
+ * 2026-12-11): where they stand (the arrows, « Compenser » or « Demander »),
+ * then « Les comptes », every flow between them signed by month whose sum is
+ * what is left, what is shared each month, and « Toujours compenser ».
  */
 export function ContactOwedPage({
   contactId,
@@ -109,23 +73,6 @@ export function ContactOwedPage({
     ].find((item) => item.id === open.id)
   const pendingClaim =
     data.pendingClaims.find((claim) => claim.claimId === pendingOpen) ?? null
-  const sections = [
-    {
-      key: 'owed' as const,
-      title: 'Il vous doit',
-      data: data.owedToMe,
-      // Noted by the linked person, not linked to an expense yet (#705).
-      pending: data.pendingClaims,
-    },
-    {
-      key: 'owe' as const,
-      title: 'Vous lui devez',
-      data: data.iOwe,
-      pending: [],
-    },
-  ]
-  if (side === 'owe') sections.reverse()
-
   return (
     <div className="@container space-y-6">
       <PageHeader
@@ -150,75 +97,30 @@ export function ContactOwedPage({
       />
       <LinkStatus contact={contact} />
       {/* The two directions as arrows, with « Compenser » when both are
-          open (#950, the owner's « B · Les flèches seules »). */}
+          open (#950, the owner's « B · Les flèches seules »); one arrow
+          alone when only one way is left, « Demander » under it. */}
       {data.offer ? (
-        <OffsetOfferCard offer={data.offer} />
+        <>
+          <OffsetOfferCard offer={data.offer} />
+          <RepaymentRequest contact={contact} />
+        </>
       ) : (
         <Card size="sm">
-          <CardContent>
-            <DebtArrows
-              name={contact.name}
-              owedToMeCents={contact.owedToMeCents}
-              iOweCents={contact.iOweCents}
-            />
+          <CardContent className="space-y-4">
+            <Balance contact={contact} />
+            <RepaymentRequest contact={contact} />
           </CardContent>
         </Card>
       )}
-      <RepaymentRequest contact={contact} />
-      <OffsetsCard
-        contact={contact}
-        offsets={data.offsets}
-        both={
-          data.owedToMe.totals.totalCents > 0 && data.iOwe.totals.totalCents > 0
-        }
+      <LedgerCard
+        data={data}
+        onOpen={setOpen}
+        onOpenPending={(claim) => setPendingOpen(claim.claimId)}
       />
-
-      {data.expected.length > 0 && (
-        <ExpectedCard month={currentMonth()} expected={data.expected} />
-      )}
-
-      {sections.map((section) =>
-        section.data.open.length +
-          section.data.history.length +
-          section.pending.length ===
-        0 ? null : (
-          <Card key={section.key} size="sm">
-            <DashboardCardHeader title={section.title} />
-            <CardContent>
-              <ItemList>
-                {section.data.open.length + section.pending.length > 0 && (
-                  <ItemListGroup
-                    title="À rembourser"
-                    total={formatCents(section.data.totals.openCents)}
-                  >
-                    {section.pending.map((claim) => (
-                      <PendingClaimRow
-                        key={claim.claimId}
-                        claim={claim}
-                        onOpen={(c) => setPendingOpen(c.claimId)}
-                      />
-                    ))}
-                    {section.data.open.map((item) => (
-                      <ItemRow key={item.id} item={item} onOpen={setOpen} />
-                    ))}
-                  </ItemListGroup>
-                )}
-                {section.data.history.length > 0 && (
-                  <ItemListGroup title="Historique">
-                    {section.data.history.map((item) => (
-                      <ItemRow key={item.id} item={item} onOpen={setOpen} />
-                    ))}
-                  </ItemListGroup>
-                )}
-              </ItemList>
-            </CardContent>
-          </Card>
-        ),
-      )}
-
       {data.sharedItems.length > 0 && (
-        <SharedMonthlyCard items={data.sharedItems} />
+        <SharedMonthlyCard name={contact.name} items={data.sharedItems} />
       )}
+      <AlwaysOffsetCard data={data} />
 
       <PendingClaimSheet
         claim={pendingClaim}
@@ -248,156 +150,22 @@ export function ContactOwedPage({
 }
 
 /**
- * « Toujours compenser » and the offsets made with someone (#484), each with
- * « Annuler » (both sides together). Shown once they were owed both ways.
+ * Where they stand: one arrow when only one way is open (or none), both
+ * when the two are (an offset then is offered above instead).
  */
-function OffsetsCard({
-  contact,
-  offsets,
-  both,
-}: {
-  contact: ContactDto
-  offsets: OffsetDto[]
-  both: boolean
-}) {
-  const queryClient = useQueryClient()
-  const always = useMutation({
-    mutationFn: (alwaysOffset: boolean) =>
-      updateContact(contact.id, { alwaysOffset }),
-    onSuccess: async (_, alwaysOffset) => {
-      await afterOwedChanged(queryClient)
-      toast.success(
-        alwaysOffset
-          ? `Compensé automatiquement avec ${contact.name}`
-          : `Plus de compensation automatique avec ${contact.name}`,
-      )
-    },
-    onError: (error) => toast.error(owedErrorMessage(error)),
-  })
-  const undo = useMutation({
-    mutationFn: (id: string) => undoOffset(id),
-    onSuccess: async () => {
-      await afterOwedChanged(queryClient)
-      toast.success('Compensation annulée')
-    },
-    onError: (error) => toast.error(owedErrorMessage(error)),
-  })
-  if (!both && !contact.alwaysOffset && offsets.length === 0) return null
+function Balance({ contact }: { contact: ContactDto }) {
+  const { name, owedToMeCents, iOweCents } = contact
+  if (owedToMeCents > 0 && iOweCents === 0) {
+    return <DebtArrow name={name} direction="in" cents={owedToMeCents} />
+  }
+  if (iOweCents > 0 && owedToMeCents === 0) {
+    return <DebtArrow name={name} direction="out" cents={iOweCents} />
+  }
   return (
-    <Card size="sm">
-      <DashboardCardHeader title="Compensations" />
-      <CardContent className="space-y-2">
-        <SettingSwitchRow
-          icon={ArrowLeftRightIcon}
-          label="Toujours compenser"
-          checked={always.isPending ? always.variables : contact.alwaysOffset}
-          onCheckedChange={(checked) => always.mutate(checked)}
-        />
-
-        {offsets.length > 0 && (
-          <ul className="space-y-1 text-sm">
-            {offsets.map((offset) => (
-              <li key={offset.id} className="flex min-h-11 items-center gap-2">
-                <CheckIcon
-                  aria-hidden
-                  className={cn('size-4 shrink-0', OWED_TONE)}
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="tabular-nums">
-                    {shortCents(offset.amountCents)} compensés
-                  </p>
-                  <p className="text-muted-foreground text-xs">
-                    {formatCalendarDate(offset.offsetOn)}
-                    {offset.automatic ? ' · auto' : ''}
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  ghost
-                  variant="secondary"
-                  iconOnly
-                  aria-label="Annuler la compensation"
-                  title="Annuler la compensation"
-                  iconStart={<RotateCcwIcon />}
-                  loading={undo.isPending && undo.variables === offset.id}
-                  onClick={() => undo.mutate(offset.id)}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
-      </CardContent>
-    </Card>
-  )
-}
-
-function ItemRow({
-  item,
-  onOpen,
-}: {
-  item: ReceivableDto
-  onOpen: (item: ReceivableDto) => void
-}) {
-  const open = item.state === 'open'
-  return (
-    <ItemListRow
-      asChild
-      compactWhenNarrow
-      icon={
-        item.category ? (
-          <CategoryIcon
-            icon={item.category.icon ?? undefined}
-            color={item.category.color}
-          />
-        ) : undefined
-      }
-      iconClassName="bg-transparent"
-      title={
-        isNewForMe(item) ? (
-          <span className="flex min-w-0 items-center gap-2">
-            <span className="min-w-0 truncate">{item.label}</span>
-            <Badge className="shrink-0">Nouveau</Badge>
-          </span>
-        ) : (
-          item.label
-        )
-      }
-      subtitle={
-        <>
-          {formatCalendarDate(item.bookingDate)}
-          {item.shared?.notedBy === 'them' ? ` · ${item.shared.otherName}` : ''}
-          {open ? '' : ` · ${stateText(item)}`}
-          {item.shared && (
-            <SharedState shared={item.shared} className="ml-2 align-middle" />
-          )}
-        </>
-      }
-      value={
-        <span
-          className={cn(item.state === 'forgiven' && 'text-muted-foreground')}
-        >
-          {formatCents(open ? item.leftCents : item.amountCents)}
-        </span>
-      }
-      detail={
-        open && item.repaidCents + item.forgivenCents > 0 ? (
-          <span className="text-muted-foreground">
-            sur {formatCents(item.amountCents)}
-          </span>
-        ) : undefined
-      }
-      compactDetail={
-        <span className="text-muted-foreground">
-          {open ? formatCalendarDate(item.bookingDate) : stateText(item)}
-        </span>
-      }
-    >
-      <button
-        type="button"
-        className="w-full text-left"
-        onClick={() => onOpen(item)}
-      />
-    </ItemListRow>
+    <DebtArrows
+      name={name}
+      owedToMeCents={owedToMeCents}
+      iOweCents={iOweCents}
+    />
   )
 }
