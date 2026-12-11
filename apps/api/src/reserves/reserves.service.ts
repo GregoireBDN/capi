@@ -6,12 +6,18 @@ import { appSettingsTable, envelopesTable } from '#/database/schema'
 import { EnvelopesService } from '#/envelopes/envelopes.service'
 import { SavingsService } from '#/savings/savings.service'
 import type { ReservesDto } from './dto/reserves.dto'
-import { orderReserves, waterfall } from './reserves-math'
+import { orderReserves, savingStreak, waterfall } from './reserves-math'
 
 /** `app_settings` key of the order (array of envelope ids). */
 export const RESERVES_ORDER_KEY = 'reserves.order'
 /** `app_settings` key of the cushion (an envelope id). */
 export const RESERVES_CUSHION_KEY = 'reserves.cushion'
+/** `app_settings` key of the reserves' own shares ({ envelopeId: cents }). */
+export const RESERVES_ALLOCATION_KEY = 'reserves.allocation'
+/** Months of history shown (« Historique »), the current one included. */
+const HISTORY_MONTHS = 12
+/** The average whose savings rate is shown, in full months. */
+const RATE_WINDOW = 6
 
 /**
  * Réserves (#996): the savings plan. The monthly amount (the savings target,
@@ -33,13 +39,17 @@ export class ReservesService {
 
   async plan(now = new Date()): Promise<ReservesDto> {
     const currentMonth = parisMonth(now)
-    const [envelopes, target, averages, order, cushion] = await Promise.all([
-      this.envelopes.list({}, { now }),
-      this.savings.readTarget(),
-      this.savings.projectionAverages(now),
-      this.readSetting(RESERVES_ORDER_KEY),
-      this.readSetting(RESERVES_CUSHION_KEY),
-    ])
+    const [envelopes, overview, averages, order, cushion, allocation] =
+      await Promise.all([
+        this.envelopes.list({}, { now }),
+        this.savings.overview(HISTORY_MONTHS, { now }),
+        this.savings.projectionAverages(now),
+        this.readSetting(RESERVES_ORDER_KEY),
+        this.readSetting(RESERVES_CUSHION_KEY),
+        this.readSetting(RESERVES_ALLOCATION_KEY),
+      ])
+    const target = overview.monthlyTargetCents
+    const shares = sharesOf(allocation)
     const savedOrder = Array.isArray(order)
       ? order.filter((id): id is string => typeof id === 'string')
       : []
@@ -50,15 +60,50 @@ export class ReservesService {
     // The cushion comes first until the owner orders the reserves himself.
     const firstOrder =
       savedOrder.length === 0 && cushionId ? [cushionId] : savedOrder
-    const ordered = orderReserves(envelopes, firstOrder)
+    const ordered = orderReserves(envelopes, firstOrder).map((envelope) => ({
+      ...envelope,
+      monthlyCents: shares.get(envelope.id) ?? null,
+    }))
 
     const averageSavings = averages.netExcludingOneOffsCents
     const monthlyCents = target ?? averageSavings
     const fills = waterfall(ordered, monthlyCents, currentMonth)
 
+    const history = overview.months.map((m) => ({
+      month: m.month,
+      savedCents: m.netCents,
+      complete: m.complete,
+    }))
+
+    const lastComplete = history.filter((m) => m.complete).at(-1)
+
     return {
       currentMonth,
       monthlyCents,
+      averageSavingsRate:
+        overview.averages.find((a) => a.months === RATE_WINDOW)?.savingsRate ??
+        null,
+      allocatedCents: ordered.reduce(
+        (sum, r) => sum + (r.monthlyCents ?? 0),
+        0,
+      ),
+      // The last complete month: a partial one (statements come by hand)
+      // would read as a failure on its first days.
+      thisMonth: lastComplete
+        ? {
+            month: lastComplete.month,
+            savedCents: lastComplete.savedCents,
+            status: 'complete' as const,
+            throughDay: null,
+          }
+        : {
+            month: overview.period.month,
+            savedCents: overview.current.netCents,
+            status: overview.period.status,
+            throughDay: overview.period.throughDay,
+          },
+      streak: savingStreak(history, monthlyCents),
+      history,
       monthlyIsTarget: target !== null,
       averageSavingsCents: averageSavings,
       averageExpenseCents:
@@ -74,6 +119,7 @@ export class ReservesService {
           color: envelope.color,
           rank: index + 1,
           totalCents: envelope.totalCents,
+          monthlyCents: envelope.monthlyCents,
           targetCents: envelope.targetCents,
           dueDate: envelope.dueDate,
           remainingCents: fill.remainingCents,
@@ -117,6 +163,19 @@ export class ReservesService {
     return this.plan()
   }
 
+  /** Gives a reserve its own share of each month, or takes it away. */
+  async setAllocation(
+    envelopeId: string,
+    monthlyCents: number | null,
+  ): Promise<ReservesDto> {
+    await this.assertActive([envelopeId])
+    const shares = sharesOf(await this.readSetting(RESERVES_ALLOCATION_KEY))
+    if (monthlyCents === null || monthlyCents === 0) shares.delete(envelopeId)
+    else shares.set(envelopeId, monthlyCents)
+    await this.writeSetting(RESERVES_ALLOCATION_KEY, Object.fromEntries(shares))
+    return this.plan()
+  }
+
   /** 404 for an id that is not one of the user's active envelopes. */
   private async assertActive(ids: string[]) {
     if (ids.length === 0) return
@@ -148,4 +207,18 @@ export class ReservesService {
         set: { value, updatedAt: new Date() },
       })
   }
+}
+
+/** The saved shares, positive whole cents only (anything else dropped). */
+function sharesOf(value: unknown): Map<string, number> {
+  const shares = new Map<string, number>()
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return shares
+  }
+  for (const [id, cents] of Object.entries(value)) {
+    if (typeof cents === 'number' && Number.isSafeInteger(cents) && cents > 0) {
+      shares.set(id, cents)
+    }
+  }
+  return shares
 }

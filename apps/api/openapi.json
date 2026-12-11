@@ -13936,6 +13936,53 @@
         ]
       }
     },
+    "/api/reserves/allocation": {
+      "put": {
+        "description": "Paid every month before the waterfall, at most what the reserve still misses; null or 0 takes it away.",
+        "operationId": "ReservesController_setAllocation",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetReserveAllocationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid id or amount."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "The envelope is unknown or archived."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Give a reserve its own share of each month, or take it away",
+        "tags": [
+          "Reserves"
+        ]
+      }
+    },
     "/api/payslips": {
       "get": {
         "description": "Information only, never income: the salary counts through its bank row. Each unlinked payslip comes with the bank row of its net paid within 5 days, proposed.",
@@ -31889,6 +31936,58 @@
           "monthlyTargetCents"
         ]
       },
+      "ReservesMonthDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-12"
+          },
+          "savedCents": {
+            "type": "integer",
+            "description": "Income − expenses of the month (transfers between own accounts excluded), as far as the data goes."
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PeriodStatus"
+              }
+            ]
+          },
+          "throughDay": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Last known day when the month is partial."
+          }
+        },
+        "required": [
+          "month",
+          "savedCents",
+          "status",
+          "throughDay"
+        ]
+      },
+      "ReservesHistoryMonthDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-11"
+          },
+          "savedCents": {
+            "type": "integer"
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "The data covers the month."
+          }
+        },
+        "required": [
+          "month",
+          "savedCents",
+          "complete"
+        ]
+      },
       "ReserveDto": {
         "type": "object",
         "properties": {
@@ -31914,6 +32013,11 @@
           "totalCents": {
             "type": "integer",
             "description": "What it holds now."
+          },
+          "monthlyCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Its own share of each month (« Répartition »), paid before the waterfall; null = none."
           },
           "targetCents": {
             "type": "integer",
@@ -31952,6 +32056,7 @@
           "color",
           "rank",
           "totalCents",
+          "monthlyCents",
           "targetCents",
           "dueDate",
           "remainingCents",
@@ -31986,10 +32091,38 @@
             "nullable": true,
             "description": "Average expenses of the last full months, positive (what a month of cushion is)."
           },
+          "averageSavingsRate": {
+            "type": "number",
+            "nullable": true,
+            "description": "Share of income saved over the last full months (0.18 = 18 %)."
+          },
+          "allocatedCents": {
+            "type": "integer",
+            "description": "Sum of the reserves’ own shares (« Répartition »)."
+          },
           "cushionEnvelopeId": {
             "type": "string",
             "format": "uuid",
             "nullable": true
+          },
+          "thisMonth": {
+            "description": "The month shown (« Ce mois »): the last complete one, else the month the data stops in.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReservesMonthDto"
+              }
+            ]
+          },
+          "streak": {
+            "type": "integer",
+            "description": "Complete months in a row, back from the last one, that saved at least the monthly amount."
+          },
+          "history": {
+            "description": "The last 12 months, the current one last.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReservesHistoryMonthDto"
+            }
           },
           "reserves": {
             "type": "array",
@@ -32004,7 +32137,12 @@
           "monthlyIsTarget",
           "averageSavingsCents",
           "averageExpenseCents",
+          "averageSavingsRate",
+          "allocatedCents",
           "cushionEnvelopeId",
+          "thisMonth",
+          "streak",
+          "history",
           "reserves"
         ]
       },
@@ -32037,6 +32175,26 @@
         },
         "required": [
           "envelopeId"
+        ]
+      },
+      "SetReserveAllocationDto": {
+        "type": "object",
+        "properties": {
+          "envelopeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "monthlyCents": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 1000000000,
+            "description": "What this reserve gets each month before the waterfall, in cents; null or 0 takes its share away."
+          }
+        },
+        "required": [
+          "envelopeId",
+          "monthlyCents"
         ]
       },
       "SalaryDto": {

@@ -2,6 +2,7 @@ import { queryOptions } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import {
   reservesControllerPlan,
+  reservesControllerSetAllocation,
   reservesControllerSetCushion,
   reservesControllerSetOrder,
 } from '#/api'
@@ -29,6 +30,18 @@ export function setReservesOrder(envelopeIds: string[]) {
 export function setReservesCushion(envelopeId: string | null) {
   return unwrap(
     reservesControllerSetCushion({ body: { envelopeId }, throwOnError: false }),
+  )
+}
+
+export function setReserveAllocation(
+  envelopeId: string,
+  monthlyCents: number | null,
+) {
+  return unwrap(
+    reservesControllerSetAllocation({
+      body: { envelopeId, monthlyCents },
+      throwOnError: false,
+    }),
   )
 }
 

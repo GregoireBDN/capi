@@ -7,6 +7,8 @@ export interface ReserveInput {
   id: string
   totalCents: number
   targetCents: number | null
+  /** What the owner gives it each month (#996 « Répartition »); null = none. */
+  monthlyCents?: number | null
 }
 
 export interface ReserveFill {
@@ -20,67 +22,90 @@ export interface ReserveFill {
 }
 
 /**
- * The plan's waterfall (#996): each month the monthly amount fills the first
- * reserve not full yet, what is left over flows to the next, in the owner's
- * order. A reserve without a target is never full. Pure: a plan only, no
- * money moves.
+ * The plan month by month (#996): each month the monthly amount first pays
+ * every reserve its own share (« Répartition »), in order while it lasts,
+ * each at most what it still misses; what is left over flows into the
+ * first reserve not full, then the next (the waterfall). A reserve without
+ * a target is never full. Pure: a plan only, no money moves.
  *
- * Reserve i is full after ceil(cumulative remaining / monthly) months; a
- * reserve already full is so now. Month k is the end of the k-th month after
- * `currentMonth` (conservative: the current month's savings are not
- * counted, it is often partial).
+ * Month k is the end of the k-th month after `currentMonth` (conservative:
+ * the current month's savings are not counted, it is often partial).
  */
 export function waterfall(
   reserves: readonly ReserveInput[],
   monthlyCents: number | null,
   currentMonth: string,
 ): ReserveFill[] {
-  let cumulative = 0
-  let blocked = false
-  return reserves.map((reserve) => {
-    if (reserve.targetCents === null) {
-      blocked = true
-      return {
-        id: reserve.id,
-        remainingCents: null,
-        monthsToFull: null,
-        fullMonth: null,
-      }
+  const remaining = reserves.map((r) =>
+    r.targetCents === null ? null : Math.max(0, r.targetCents - r.totalCents),
+  )
+  const months: (number | null)[] = remaining.map((left) =>
+    left === 0 ? 0 : null,
+  )
+  const left = remaining.map((r) => r ?? 0)
+  const open = () => remaining.some((r, i) => r !== null && months[i] === null)
+
+  if (monthlyCents !== null && monthlyCents > 0) {
+    for (let k = 1; k <= RESERVES_HORIZON_MONTHS && open(); k++) {
+      let pool = monthlyCents
+      // Each reserve's own share first, in order.
+      reserves.forEach((reserve, i) => {
+        const share = Math.max(0, reserve.monthlyCents ?? 0)
+        if (share === 0 || pool === 0 || months[i] !== null) return
+        const give =
+          remaining[i] === null
+            ? Math.min(share, pool)
+            : Math.min(share, pool, left[i])
+        pool -= give
+        if (remaining[i] !== null) left[i] -= give
+      })
+      // The rest down the waterfall.
+      reserves.forEach((_, i) => {
+        if (pool === 0 || remaining[i] === null || months[i] !== null) return
+        const give = Math.min(pool, left[i])
+        pool -= give
+        left[i] -= give
+      })
+      reserves.forEach((_, i) => {
+        if (remaining[i] !== null && months[i] === null && left[i] === 0) {
+          months[i] = k
+        }
+      })
     }
-    const remainingCents = Math.max(0, reserve.targetCents - reserve.totalCents)
-    if (remainingCents === 0) {
-      return {
-        id: reserve.id,
-        remainingCents,
-        monthsToFull: 0,
-        fullMonth: currentMonth,
-      }
-    }
-    cumulative += remainingCents
-    if (blocked || monthlyCents === null || monthlyCents <= 0) {
-      return {
-        id: reserve.id,
-        remainingCents,
-        monthsToFull: null,
-        fullMonth: null,
-      }
-    }
-    const months = Math.ceil(cumulative / monthlyCents)
-    if (months > RESERVES_HORIZON_MONTHS) {
-      return {
-        id: reserve.id,
-        remainingCents,
-        monthsToFull: null,
-        fullMonth: null,
-      }
-    }
-    return {
-      id: reserve.id,
-      remainingCents,
-      monthsToFull: months,
-      fullMonth: shiftMonth(currentMonth, months),
-    }
-  })
+  }
+
+  return reserves.map((reserve, i) => ({
+    id: reserve.id,
+    remainingCents: remaining[i],
+    monthsToFull: months[i],
+    fullMonth: months[i] === null ? null : shiftMonth(currentMonth, months[i]!),
+  }))
+}
+
+/** One past month of savings against the plan's monthly amount. */
+export interface MonthSaved {
+  month: string
+  savedCents: number
+  complete: boolean
+}
+
+/**
+ * Months in a row the plan's amount was saved (#996 « Ce mois »): counted
+ * back from the last complete month, a partial month left out (statements
+ * come by hand); none without a positive amount.
+ */
+export function savingStreak(
+  months: readonly MonthSaved[],
+  monthlyCents: number | null,
+): number {
+  if (monthlyCents === null || monthlyCents <= 0) return 0
+  const complete = months.filter((m) => m.complete)
+  let streak = 0
+  for (let i = complete.length - 1; i >= 0; i--) {
+    if (complete[i].savedCents < monthlyCents) break
+    streak++
+  }
+  return streak
 }
 
 /**

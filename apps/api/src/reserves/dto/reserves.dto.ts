@@ -1,5 +1,15 @@
 import { ApiProperty } from '@nestjs/swagger'
-import { ArrayMaxSize, IsArray, IsUUID, ValidateIf } from 'class-validator'
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsInt,
+  IsUUID,
+  Max,
+  Min,
+  ValidateIf,
+} from 'class-validator'
+import { PERIOD_STATUSES, type PeriodStatus } from '#/coverage/period'
+import { MAX_AMOUNT_CENTS } from '#/savings/dto/savings.dto'
 
 /** At most this many ids in a saved order. */
 export const RESERVES_ORDER_MAX = 200
@@ -34,6 +44,26 @@ export class SetReservesCushionDto {
   envelopeId!: string | null
 }
 
+export class SetReserveAllocationDto {
+  @ApiProperty({ type: String, format: 'uuid' })
+  @IsUUID()
+  envelopeId!: string
+
+  @ApiProperty({
+    type: 'integer',
+    nullable: true,
+    minimum: 0,
+    maximum: MAX_AMOUNT_CENTS,
+    description:
+      'What this reserve gets each month before the waterfall, in cents; null or 0 takes its share away.',
+  })
+  @ValidateIf((_, value) => value !== null)
+  @IsInt()
+  @Min(0)
+  @Max(MAX_AMOUNT_CENTS)
+  monthlyCents!: number | null
+}
+
 /* ============================================================================
  * RESPONSES
  * ========================================================================= */
@@ -56,6 +86,14 @@ export class ReserveDto {
 
   @ApiProperty({ type: 'integer', description: 'What it holds now.' })
   totalCents!: number
+
+  @ApiProperty({
+    type: 'integer',
+    nullable: true,
+    description:
+      'Its own share of each month (« Répartition »), paid before the waterfall; null = none.',
+  })
+  monthlyCents!: number | null
 
   @ApiProperty({ type: 'integer', nullable: true })
   targetCents!: number | null
@@ -93,6 +131,39 @@ export class ReserveDto {
   late!: boolean
 }
 
+export class ReservesMonthDto {
+  @ApiProperty({ type: String, example: '2026-12' })
+  month!: string
+
+  @ApiProperty({
+    type: 'integer',
+    description:
+      'Income − expenses of the month (transfers between own accounts excluded), as far as the data goes.',
+  })
+  savedCents!: number
+
+  @ApiProperty({ enum: PERIOD_STATUSES, enumName: 'PeriodStatus' })
+  status!: PeriodStatus
+
+  @ApiProperty({
+    type: 'integer',
+    nullable: true,
+    description: 'Last known day when the month is partial.',
+  })
+  throughDay!: number | null
+}
+
+export class ReservesHistoryMonthDto {
+  @ApiProperty({ type: String, example: '2026-11' })
+  month!: string
+
+  @ApiProperty({ type: 'integer' })
+  savedCents!: number
+
+  @ApiProperty({ type: Boolean, description: 'The data covers the month.' })
+  complete!: boolean
+}
+
 export class ReservesDto {
   @ApiProperty({ type: String, example: '2026-12' })
   currentMonth!: string
@@ -126,8 +197,42 @@ export class ReservesDto {
   })
   averageExpenseCents!: number | null
 
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description:
+      'Share of income saved over the last full months (0.18 = 18 %).',
+  })
+  averageSavingsRate!: number | null
+
+  @ApiProperty({
+    type: 'integer',
+    description: 'Sum of the reserves’ own shares (« Répartition »).',
+  })
+  allocatedCents!: number
+
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   cushionEnvelopeId!: string | null
+
+  @ApiProperty({
+    type: ReservesMonthDto,
+    description:
+      'The month shown (« Ce mois »): the last complete one, else the month the data stops in.',
+  })
+  thisMonth!: ReservesMonthDto
+
+  @ApiProperty({
+    type: 'integer',
+    description:
+      'Complete months in a row, back from the last one, that saved at least the monthly amount.',
+  })
+  streak!: number
+
+  @ApiProperty({
+    type: [ReservesHistoryMonthDto],
+    description: 'The last 12 months, the current one last.',
+  })
+  history!: ReservesHistoryMonthDto[]
 
   @ApiProperty({ type: [ReserveDto] })
   reserves!: ReserveDto[]

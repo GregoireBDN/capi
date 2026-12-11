@@ -16,7 +16,11 @@ import { EnvelopeAvatar } from '#/components/envelopes/EnvelopeAvatar'
 import { OffersCard } from '#/components/envelopes/OffersCard'
 import { formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
-import { cushionMonths } from './format'
+import { AllocationCard } from './AllocationCard'
+import { cushionMonths, cushionSpan } from './format'
+import { HistoryCard } from './HistoryCard'
+import { ThisMonthCard } from './ThisMonthCard'
+import { envelopeColor } from '#/components/envelopes/format'
 import { CushionSheet } from './CushionSheet'
 import { Jars } from './Jars'
 import { MonthlySheet } from './MonthlySheet'
@@ -108,6 +112,7 @@ export function ReservesPage() {
 
       {data && data.reserves.length > 0 && (
         <>
+          <ThisMonthCard plan={data} />
           <Card>
             <CardContent className="space-y-1">
               <div className="flex justify-center">
@@ -126,7 +131,9 @@ export function ReservesPage() {
               <Jars reserves={data.reserves} currentMonth={data.currentMonth} />
             </CardContent>
           </Card>
+          <AllocationCard plan={data} onMonthly={() => setMonthly(true)} />
           <CushionCard plan={data} onOpen={() => setCushion(true)} />
+          <HistoryCard plan={data} />
         </>
       )}
 
@@ -156,7 +163,10 @@ export function ReservesPage() {
   )
 }
 
-/** The cushion's row: its months of expenses and what it holds. */
+/**
+ * « Matelas » (#996, block 6): how many months of expenses it covers, one
+ * segment a month up to what it aims at, « 1,4 · mois sur 3 ».
+ */
 function CushionCard({
   plan,
   onOpen,
@@ -174,6 +184,11 @@ function CushionCard({
       </div>
     )
   }
+  const span = cushionSpan(
+    cushion.totalCents,
+    cushion.targetCents,
+    plan.averageExpenseCents,
+  )
   const months = cushionMonths(cushion.totalCents, plan.averageExpenseCents)
   return (
     <Link
@@ -182,17 +197,42 @@ function CushionCard({
       className="glass-card focus-visible:ring-ring flex items-center gap-3 rounded-2xl p-4 outline-none focus-visible:ring-2"
     >
       <EnvelopeAvatar envelope={cushion} />
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0 flex-1 space-y-1.5">
         <span className="block truncate font-semibold">{cushion.name}</span>
-        {months !== null && (
+        {span ? (
+          <span aria-hidden="true" className="flex gap-1">
+            {Array.from({ length: span.aimed }, (_, i) => {
+              const fill = Math.min(Math.max(span.covered - i, 0), 1)
+              return (
+                <span
+                  key={i}
+                  className="bg-muted h-2.5 flex-1 overflow-hidden rounded-full"
+                >
+                  <span
+                    className="block h-full rounded-full"
+                    style={{
+                      width: `${fill * 100}%`,
+                      background: envelopeColor(cushion),
+                    }}
+                  />
+                </span>
+              )
+            })}
+          </span>
+        ) : (
           <span className="text-muted-foreground block text-sm tabular-nums">
-            {months} mois
+            {formatWholeEuros(cushion.totalCents)}
           </span>
         )}
       </span>
-      <span className="font-semibold whitespace-nowrap tabular-nums">
-        {formatWholeEuros(cushion.totalCents)}
-      </span>
+      {span && months !== null && (
+        <span className="shrink-0 text-right">
+          <span className="block text-xl font-bold tabular-nums">{months}</span>
+          <span className="text-muted-foreground block text-xs whitespace-nowrap">
+            mois sur {span.aimed}
+          </span>
+        </span>
+      )}
     </Link>
   )
 }

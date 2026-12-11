@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   orderReserves,
   RESERVES_HORIZON_MONTHS,
+  savingStreak,
   waterfall,
 } from './reserves-math'
 
@@ -54,14 +55,44 @@ describe('waterfall (#996)', () => {
     expect(fills[1]).toMatchObject({ monthsToFull: 2, fullMonth: '2027-02' })
   })
 
-  it('never fills a reserve without a target, nor anything after it', () => {
+  it('never fills a reserve without a target; its share is spent all the same', () => {
     const fills = waterfall(
-      [r('open', 50_00, null), r('after', 0, 100_00)],
+      [
+        { ...r('open', 50_00, null), monthlyCents: 50_00 },
+        r('after', 0, 100_00),
+      ],
       100_00,
       '2026-12',
     )
     expect(fills[0]).toMatchObject({ remainingCents: null, fullMonth: null })
-    expect(fills[1]).toMatchObject({ remainingCents: 100_00, fullMonth: null })
+    // 50 a month left for it: 2 months.
+    expect(fills[1]).toMatchObject({ remainingCents: 100_00, monthsToFull: 2 })
+  })
+
+  it('pays each reserve its own share first, the rest down the waterfall', () => {
+    const fills = waterfall(
+      [
+        r('cushion', 0, 1_000_00),
+        { ...r('trip', 0, 300_00), monthlyCents: 100_00 },
+      ],
+      300_00,
+      '2026-12',
+    )
+    // Trip 100 a month: full after 3 months; cushion 200, then 300 once
+    // the trip is full: 600 after 3, + 300 a month → 5 months (1 200 ≥ 1 000).
+    expect(fills.map((f) => f.monthsToFull)).toEqual([5, 3])
+  })
+
+  it('pays the shares in order while the monthly amount lasts', () => {
+    const fills = waterfall(
+      [
+        { ...r('a', 0, 100_00), monthlyCents: 100_00 },
+        { ...r('b', 0, 100_00), monthlyCents: 100_00 },
+      ],
+      100_00,
+      '2026-12',
+    )
+    expect(fills.map((f) => f.monthsToFull)).toEqual([1, 2])
   })
 
   it('gives no date without a positive monthly amount', () => {
@@ -106,5 +137,33 @@ describe('orderReserves', () => {
       'd',
       'b',
     ])
+  })
+})
+
+describe('savingStreak', () => {
+  const m = (month: string, savedCents: number, complete = true) => ({
+    month,
+    savedCents,
+    complete,
+  })
+
+  it('counts the complete months in a row at the plan amount, back from the last', () => {
+    expect(
+      savingStreak(
+        [
+          m('2026-08', 700_00),
+          m('2026-09', 100_00),
+          m('2026-10', 600_00),
+          m('2026-11', 650_00),
+          m('2026-12', 50_00, false),
+        ],
+        600_00,
+      ),
+    ).toBe(2)
+  })
+
+  it('is none without a positive amount', () => {
+    expect(savingStreak([m('2026-11', 900_00)], null)).toBe(0)
+    expect(savingStreak([m('2026-11', 900_00)], 0)).toBe(0)
   })
 })

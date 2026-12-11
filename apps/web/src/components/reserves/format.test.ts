@@ -9,6 +9,7 @@ const reserve = (over: Partial<ReserveDto>): ReserveDto => ({
   color: null,
   rank: 1,
   totalCents: 0,
+  monthlyCents: null,
   targetCents: 1_000_00,
   dueDate: null,
   remainingCents: 1_000_00,

@@ -98,6 +98,36 @@ describe.skipIf(!process.env.DATABASE_URL)('ReservesService (database)', () => {
     })
   })
 
+  it('pays a reserve its own share before the waterfall, and takes it away', async () => {
+    await inRollback(async ({ reserves, envelopes, savings }) => {
+      const first = await envelopes.create({
+        name: 'Premier test',
+        targetCents: 900_00,
+      })
+      const second = await envelopes.create({
+        name: 'Second test',
+        targetCents: 300_00,
+      })
+      await savings.setTarget(300_00)
+      await reserves.setOrder([first.id, second.id])
+
+      let plan = await reserves.setAllocation(second.id, 100_00)
+      expect(plan.allocatedCents).toBe(100_00)
+      expect(
+        plan.reserves.map((r) => [r.monthlyCents, r.monthsToFull]),
+      ).toEqual([
+        [null, 4],
+        [100_00, 3],
+      ])
+      expect(plan.history).toHaveLength(12)
+      expect(plan.streak).toBe(0)
+
+      plan = await reserves.setAllocation(second.id, null)
+      expect(plan.allocatedCents).toBe(0)
+      expect(plan.reserves.map((r) => r.monthsToFull)).toEqual([3, 4])
+    })
+  })
+
   it('refuses an archived or unknown envelope with a 404', async () => {
     await inRollback(async ({ reserves, envelopes }) => {
       const old = await envelopes.create({ name: 'Ancienne test' })
@@ -107,6 +137,9 @@ describe.skipIf(!process.env.DATABASE_URL)('ReservesService (database)', () => {
       )
       await expect(
         reserves.setOrder([crypto.randomUUID()]),
+      ).rejects.toBeInstanceOf(NotFoundException)
+      await expect(
+        reserves.setAllocation(old.id, 100_00),
       ).rejects.toBeInstanceOf(NotFoundException)
     })
   })

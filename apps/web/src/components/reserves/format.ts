@@ -47,3 +47,42 @@ export function cushionTarget(
   if (averageExpenseCents === null || averageExpenseCents <= 0) return null
   return Math.ceil((averageExpenseCents * CUSHION_MONTHS) / 100_00) * 100_00
 }
+
+const monthLong = new Intl.DateTimeFormat('fr-FR', {
+  month: 'long',
+  timeZone: 'UTC',
+})
+
+/** `2026-12` → « Décembre ». */
+export function monthName(month: string): string {
+  const [year, number] = month.split('-').map(Number)
+  const text = monthLong.format(new Date(Date.UTC(year, number - 1, 1)))
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+/** `2026-12` → « d », the letter under a bar of the history. */
+export function monthInitial(month: string): string {
+  return monthName(month).charAt(0).toLowerCase()
+}
+
+/** A share as « 18 % ». */
+export function formatRate(rate: number): string {
+  return `${Math.round(rate * 100)} %`
+}
+
+/**
+ * The cushion in months (#996 « Matelas »): how many it covers, and how
+ * many it aims at (its target in months of expenses, else three).
+ */
+export function cushionSpan(
+  totalCents: number,
+  targetCents: number | null,
+  averageExpenseCents: number | null,
+): { covered: number; aimed: number } | null {
+  if (averageExpenseCents === null || averageExpenseCents <= 0) return null
+  const aimed =
+    targetCents !== null && targetCents > 0
+      ? Math.max(1, Math.round(targetCents / averageExpenseCents))
+      : CUSHION_MONTHS
+  return { covered: Math.max(0, totalCents / averageExpenseCents), aimed }
+}

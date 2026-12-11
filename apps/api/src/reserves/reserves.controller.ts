@@ -12,6 +12,7 @@ import {
 import { JwtGuard } from '#/auth/guards/jwt.guard'
 import {
   ReservesDto,
+  SetReserveAllocationDto,
   SetReservesCushionDto,
   SetReservesOrderDto,
 } from './dto/reserves.dto'
@@ -54,5 +55,19 @@ export class ReservesController {
   @ApiNotFoundResponse({ description: 'The envelope is unknown or archived.' })
   setCushion(@Body() dto: SetReservesCushionDto): Promise<ReservesDto> {
     return this.reserves.setCushion(dto.envelopeId)
+  }
+
+  @Put('allocation')
+  @ApiOperation({
+    summary: 'Give a reserve its own share of each month, or take it away',
+    description:
+      'Paid every month before the waterfall, at most what the reserve still misses; null or 0 takes it away.',
+  })
+  @ApiBody({ type: SetReserveAllocationDto })
+  @ApiOkResponse({ type: ReservesDto })
+  @ApiBadRequestResponse({ description: 'Invalid id or amount.' })
+  @ApiNotFoundResponse({ description: 'The envelope is unknown or archived.' })
+  setAllocation(@Body() dto: SetReserveAllocationDto): Promise<ReservesDto> {
+    return this.reserves.setAllocation(dto.envelopeId, dto.monthlyCents)
   }
 }
