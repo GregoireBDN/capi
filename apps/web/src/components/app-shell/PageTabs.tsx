@@ -14,7 +14,7 @@ export interface PageTab<TKey extends string> {
  * A page's two tabs on the month's toolbar (#498, then #505: pills on the
  * white bar, before the month on a computer, a bar of their own above it
  * on a phone, the current one a key in the primary colour): Mouvements
- * « Résumé · Opérations », Budget « Budget · Abonnements » (#711). Each tab
+ * « Résumé · Opérations », Bilans « Mois · Année » (#712). Each tab
  * is its own URL, one tap between them both ways. Rendered by
  * `MonthBarSlot` on the routes that declare `staticData.pageTabs`.
  */
@@ -41,7 +41,7 @@ export function PageTabs<TKey extends string>({
       // the other flat in the text's colour, tinted on hover.
       className="grid grid-cols-[repeat(2,minmax(min-content,1fr))] gap-1"
     >
-      {/* A smaller label on the narrowest phones (320px): « Abonnements »
+      {/* A smaller label on the narrowest phones (320px): a long label
           keeps room around it in its half (#711). */}
       {tabs.map((tab) => {
         const active = tab.key === current
