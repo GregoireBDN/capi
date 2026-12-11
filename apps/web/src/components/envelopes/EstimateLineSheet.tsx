@@ -8,7 +8,18 @@ import { centsToInput, parseEurosToCents } from '#/components/budget/amount'
 import { IconPicker } from '#/components/categories/IconPicker'
 import { FormSheetMoreActions } from '#/components/sheets/form-sheet'
 import { EnvelopeSheet } from './EnvelopeSheet'
-import { draftOf, lineColor, useSaveEstimate } from './EstimateCard'
+import { MinusIcon, PlusIcon } from 'lucide-react'
+import { formatWholeEuros } from '#/lib/money'
+import {
+  draftOf,
+  LINE_STEP_CENTS,
+  lineColor,
+  MARGIN_MAX_BP,
+  MARGIN_STEP_BP,
+  marginCents,
+  RoundKey,
+  useSaveEstimate,
+} from './EstimateCard'
 
 const LABEL_MAX = 60
 
@@ -107,13 +118,41 @@ export function EstimateLineSheet({
       </Field>
       <Field data-invalid={tried && !!amountError}>
         <FieldLabel htmlFor={`${id}-amount`}>Montant</FieldLabel>
-        <AmountField
-          id={`${id}-amount`}
-          maxCents={LARGE_AMOUNT_CENTS}
-          placeholder="0"
-          value={amount}
-          onValueChange={(typed) => setAmount(typed)}
-        />
+        <div className="flex items-center gap-2">
+          <RoundKey
+            label="− 10 €"
+            tone="light"
+            color={lineColor(position)}
+            disabled={(cents ?? 0) <= LINE_STEP_CENTS}
+            onClick={() =>
+              setAmount(
+                centsToInput(
+                  Math.max(LINE_STEP_CENTS, (cents ?? 0) - LINE_STEP_CENTS),
+                ),
+              )
+            }
+          >
+            <MinusIcon />
+          </RoundKey>
+          <AmountField
+            id={`${id}-amount`}
+            groupClassName="flex-1"
+            maxCents={LARGE_AMOUNT_CENTS}
+            placeholder="0"
+            value={amount}
+            onValueChange={(typed) => setAmount(typed)}
+          />
+          <RoundKey
+            label="+ 10 €"
+            tone="filled"
+            color={lineColor(position)}
+            onClick={() =>
+              setAmount(centsToInput((cents ?? 0) + LINE_STEP_CENTS))
+            }
+          >
+            <PlusIcon />
+          </RoundKey>
+        </div>
         {tried && amountError && <FieldError>{amountError}</FieldError>}
       </Field>
       <IconPicker
@@ -135,6 +174,76 @@ export function EstimateLineSheet({
           </Button>
         </FormSheetMoreActions>
       )}
+    </EnvelopeSheet>
+  )
+}
+
+/**
+ * « Marge » (#940): − / + by 5 %, up to 50 %, with what it adds and the
+ * target it makes; 0 % = no margin.
+ */
+export function EstimateMarginSheet({
+  open,
+  onClose,
+  envelope,
+}: {
+  open: boolean
+  onClose: () => void
+  envelope: EnvelopeDetailDto
+}) {
+  const save = useSaveEstimate(envelope)
+  const draft = draftOf(envelope.estimate)
+  const [bp, setBp] = useState(0)
+  useEffect(() => {
+    if (open) setBp(envelope.estimate?.marginBp ?? 0)
+  }, [open, envelope.estimate])
+  const next = { ...draft, marginBp: bp === 0 ? null : bp }
+  const sum = draft.lines.reduce((s, l) => s + l.amountCents, 0)
+  const margin = marginCents(next)
+  const color = 'var(--muted-foreground)'
+
+  return (
+    <EnvelopeSheet
+      open={open}
+      onOpenChange={(value) => !value && onClose()}
+      title="Marge"
+      actionLabel="Enregistrer"
+      loading={save.isPending}
+      onSubmit={() =>
+        save.mutate(next, {
+          onSuccess: () => {
+            toast.success('Marge enregistrée')
+            onClose()
+          },
+        })
+      }
+    >
+      <div className="flex items-center justify-center gap-6 py-2">
+        <RoundKey
+          label="− 5 %"
+          tone="light"
+          color={color}
+          disabled={bp <= 0}
+          onClick={() => setBp(Math.max(0, bp - MARGIN_STEP_BP))}
+        >
+          <MinusIcon />
+        </RoundKey>
+        <span className="w-24 text-center text-3xl font-semibold tabular-nums">
+          {bp / 100} %
+        </span>
+        <RoundKey
+          label="+ 5 %"
+          tone="filled"
+          color="var(--primary)"
+          disabled={bp >= MARGIN_MAX_BP}
+          onClick={() => setBp(Math.min(MARGIN_MAX_BP, bp + MARGIN_STEP_BP))}
+        >
+          <PlusIcon />
+        </RoundKey>
+      </div>
+      <p className="text-muted-foreground text-center text-sm tabular-nums">
+        + {formatWholeEuros(margin)} · objectif {formatWholeEuros(sum + margin)}
+      </p>
     </EnvelopeSheet>
   )
 }

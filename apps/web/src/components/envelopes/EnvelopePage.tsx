@@ -25,7 +25,7 @@ import { ROUTES } from '#/lib/routes'
 import { EnvelopeAvatar, Gauge, SplitBar } from './EnvelopeAvatar'
 import { EnvelopeEditor } from './EnvelopeEditor'
 import { EstimateCard } from './EstimateCard'
-import { EstimateLineSheet } from './EstimateLineSheet'
+import { EstimateLineSheet, EstimateMarginSheet } from './EstimateLineSheet'
 import { dueText, envelopeColor, planText } from './format'
 import { AddWithdrawSheet } from './AddWithdrawSheet'
 import type { AddOrWithdraw } from './AddWithdrawSheet'
@@ -55,6 +55,7 @@ export function EnvelopePage({ envelopeId }: { envelopeId: string }) {
   const [editing, setEditing] = useState(false)
   /** The estimate line being edited: an index, 'new', or none (#940). */
   const [line, setLine] = useState<number | 'new' | null>(null)
+  const [editingMargin, setEditingMargin] = useState(false)
 
   if (detail.isPending) {
     return (
@@ -189,6 +190,7 @@ export function EnvelopePage({ envelopeId }: { envelopeId: string }) {
           <EstimateCard
             envelope={{ ...envelope, estimate: envelope.estimate }}
             onEditLine={(index) => setLine(index ?? 'new')}
+            onEditMargin={() => setEditingMargin(true)}
           />
         )}
 
@@ -251,6 +253,11 @@ export function EnvelopePage({ envelopeId }: { envelopeId: string }) {
         open={line !== null}
         index={typeof line === 'number' ? line : null}
         onClose={() => setLine(null)}
+        envelope={envelope}
+      />
+      <EstimateMarginSheet
+        open={editingMargin}
+        onClose={() => setEditingMargin(false)}
         envelope={envelope}
       />
       <EnvelopeEditor
