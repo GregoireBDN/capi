@@ -525,95 +525,30 @@ describe('DashboardPage', () => {
     localStorage.clear()
   })
 
-  it('has nothing to do when everything is up to date', async () => {
-    renderPage()
-    await screen.findByTestId('left-to-spend')
-    expect(
-      screen.queryByRole('region', { name: 'À faire' }),
-    ).not.toBeInTheDocument()
-  })
-
-  it('lists what is waiting, most pressing first, three then the rest', async () => {
+  it('stays calm: no task nor warning, even when the data is old (#949)', async () => {
     api.coverageControllerCoverage.mockImplementation(() =>
       ok({ ...coverage, dataUntil: '2026-11-11' }),
     )
-    // As `GET /dashboard/todos` computes them (#532, `todos.spec.ts`).
     api.todosControllerTodos.mockImplementation(() =>
       ok({
         today: '2026-11-21',
         todos: [
           { kind: 'import', dataUntil: '2026-11-11', ageDays: 10 },
           { kind: 'close', month: '2026-10', missing: 1 },
-          { kind: 'review', count: 7 },
-          {
-            kind: 'repayment',
-            count: 1,
-            contactName: 'Camille',
-            amountCents: 2_400,
-          },
-          {
-            kind: 'renewal',
-            id: '30000000-0000-4000-8000-000000000002',
-            name: 'Antivirus test',
-            renewalDate: '2026-12-02',
-          },
-          { kind: 'subscriptions', count: 1 },
-          { kind: 'values', count: 1 },
         ],
       }),
     )
     renderPage()
-
-    const todos = await screen.findByRole('region', { name: 'À faire' })
-    const links = () => within(todos).getAllByRole('link')
-    await vi.waitFor(() => expect(links()).toHaveLength(3))
-    expect(links()[0]).toHaveAttribute('href', '/import')
-    expect(links()[0]).toHaveTextContent('Importer un relevé')
-    expect(links()[0]).toHaveTextContent('Dernier relevé au 11 nov.')
-    expect(links()[1]).toHaveAttribute('href', '/month-review?month=2026-10')
-    expect(links()[1]).toHaveTextContent('Clôturer octobre')
-    expect(links()[2]).toHaveTextContent('7 opérations à revoir')
-    expect(links()[2]).toHaveAttribute(
-      'href',
-      '/transactions?review=true&month=all',
-    )
-
-    await userEvent.click(
-      within(todos).getByRole('button', { name: /4 autres/ }),
-    )
-    expect(links().map((link) => link.textContent.replace(/\s/g, ' '))).toEqual(
-      [
-        expect.stringContaining('Importer un relevé'),
-        expect.stringContaining('Clôturer octobre'),
-        expect.stringContaining('7 opérations à revoir'),
-        expect.stringContaining(`Camille t’a versé ${euros(2_400)}`),
-        expect.stringContaining('Antivirus test'),
-        expect.stringContaining('Un abonnement détecté'),
-        expect.stringContaining('Un placement à mettre à jour'),
-      ],
-    )
-    expect(links()[5]).toHaveAttribute('href', '/subscriptions')
-    expect(links()[6]).toHaveAttribute('href', '/accounts')
-    // The figures say how old they are.
-    expect(screen.getByTestId('data-until')).toHaveTextContent(
-      'Chiffres au 11 nov.',
-    )
-  })
-
-  it('asks for the month’s budget once last month is closed', async () => {
-    api.todosControllerTodos.mockImplementation(() =>
-      ok({
-        today: '2026-11-21',
-        todos: [{ kind: 'budget', month: '2026-11' }],
-      }),
-    )
-    renderPage()
-    const todos = await screen.findByRole('region', { name: 'À faire' })
+    await screen.findByTestId('left-to-spend')
     expect(
-      await within(todos).findByRole('link', {
-        name: /Préparer le budget de novembre/,
-      }),
-    ).toHaveAttribute('href', '/budget')
+      screen.queryByRole('region', { name: 'À faire' }),
+    ).not.toBeInTheDocument()
+    expect(screen.queryByText(/Importer un relevé/)).not.toBeInTheDocument()
+    expect(api.todosControllerTodos).not.toHaveBeenCalled()
+    // How far the figures go, in grey: no warning chip.
+    const until = screen.getByTestId('data-until')
+    expect(until).toHaveTextContent('Chiffres au 11 nov.')
+    expect(until.className).not.toMatch(/warning/)
   })
 
   it('shows skeletons while loading', () => {
