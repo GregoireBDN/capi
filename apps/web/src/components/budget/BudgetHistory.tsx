@@ -105,15 +105,15 @@ function monthWord(month: string): string {
 function OpenMonth({ name, cell }: { name: string; cell: Cell }) {
   return (
     <>
-      <span className="flex min-w-0 flex-1 flex-col leading-tight">
-        <span className="truncate text-lg font-medium text-[color:var(--ink)]">
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-lg leading-tight font-medium text-[color:var(--ink)]">
           {name}
         </span>
-        <span className="text-[13px] text-[color:var(--ink-soft)]">
+        <span className="text-[13px] leading-none text-[color:var(--ink-soft)]">
           {monthWord(cell.month)}
         </span>
       </span>
-      <span className="shrink-0 pr-2 text-base whitespace-nowrap tabular-nums">
+      <span className="shrink-0 text-sm whitespace-nowrap tabular-nums">
         <span className="font-semibold text-[color:var(--ink)]">
           {formatBudgetAmount(cell.spentCents)}
         </span>
@@ -162,7 +162,7 @@ function DotRow({
     <li
       data-open={cell ? 'true' : undefined}
       className={cn(
-        '-mx-2 grid items-center justify-items-center gap-x-1 rounded-2xl px-2 py-1',
+        'grid items-center justify-items-center gap-x-1 rounded-2xl px-2 py-1',
         cell && 'flat-fill',
       )}
       style={
@@ -240,7 +240,7 @@ export function BudgetHistory({ history }: { history: BudgetHistoryDto }) {
       <CardContent className="@container space-y-3.5">
         <div
           aria-hidden
-          className="text-muted-foreground grid justify-items-center gap-x-1 text-xs"
+          className="text-muted-foreground grid justify-items-center gap-x-1 px-2 text-xs"
           style={{ gridTemplateColumns: columns(history.months.length) }}
         >
           <span className="w-7 @[672px]:w-56" />
