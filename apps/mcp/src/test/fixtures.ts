@@ -201,6 +201,7 @@ export const streamflix: RecurringItemDto = {
   endedOn: null,
   ended: false,
   chargedAfterEnd: null,
+  cancellationProofId: null,
   termMonths: null,
   renewalDate: null,
   renewalReminder: false,

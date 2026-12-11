@@ -26,6 +26,7 @@ import {
 import { DocumentStorage } from './document-storage'
 import { sniffMediaType } from './media-type'
 import {
+  PHOTO_DOCUMENT_KINDS,
   DOCUMENT_MAX_BYTES,
   DOCUMENTS_QUOTA_BYTES,
   type DocumentKind,
@@ -38,6 +39,7 @@ import { locked, type SessionKeys, VAULT_ERRORS } from './vault.service'
 export const DOCUMENT_ERRORS = {
   NOT_PDF: 'Not a PDF',
   NOT_RECEIPT_FILE: 'Not a PDF or a photo',
+  NOT_CANCELLATION: 'Only a cancellation proof names a subscription',
   TOO_LARGE: 'The document exceeds 10 MB',
   QUOTA: 'Vault full',
   EMPTY_TITLE: 'Title required',
@@ -50,6 +52,8 @@ export interface DocumentFields {
   importId?: string | null
   /** A receipt's operation (#889). */
   transactionId?: string | null
+  /** A cancellation proof's subscription (#948). */
+  recurringItemId?: string | null
   periodStart?: string | null
   periodEnd?: string | null
 }
@@ -62,6 +66,7 @@ export interface DocumentView {
   accountId: string | null
   importId: string | null
   transactionId: string | null
+  recurringItemId: string | null
   mediaType: DocumentMediaType
   periodStart: string | null
   periodEnd: string | null
@@ -85,6 +90,26 @@ function constraintOf(error: unknown): string | undefined {
     e?.constraint ??
     e?.cause?.constraint
   )
+}
+
+/** What a document is attached to: a receipt's operation, a proof's subscription. */
+interface DocumentLink {
+  column: 'transactionId' | 'recurringItemId'
+  id: string
+}
+
+/** The kind each link belongs to (#889, #948). */
+const LINK_KINDS = {
+  transactionId: 'receipt',
+  recurringItemId: 'cancellation',
+} as const satisfies Record<DocumentLink['column'], DocumentKind>
+
+function linkOf(fields: DocumentFields): DocumentLink | null {
+  if (fields.transactionId)
+    return { column: 'transactionId', id: fields.transactionId }
+  if (fields.recurringItemId)
+    return { column: 'recurringItemId', id: fields.recurringItemId }
+  return null
 }
 
 /**
@@ -117,18 +142,25 @@ export class DocumentsService {
     if (content.length > DOCUMENT_MAX_BYTES) {
       throw new PayloadTooLargeException(DOCUMENT_ERRORS.TOO_LARGE)
     }
-    // A photo only as a receipt (#889), read from its bytes.
+    // A photo only as a receipt (#889) or a cancellation proof (#948),
+    // read from its bytes.
     const receipt = fields.kind === 'receipt'
+    const photoKind = (
+      PHOTO_DOCUMENT_KINDS as readonly DocumentKind[]
+    ).includes(fields.kind)
     const mediaType = sniffMediaType(content)
-    if (!mediaType || (!receipt && mediaType !== 'application/pdf')) {
+    if (!mediaType || (!photoKind && mediaType !== 'application/pdf')) {
       throw new BadRequestException(
-        receipt ? DOCUMENT_ERRORS.NOT_RECEIPT_FILE : DOCUMENT_ERRORS.NOT_PDF,
+        photoKind ? DOCUMENT_ERRORS.NOT_RECEIPT_FILE : DOCUMENT_ERRORS.NOT_PDF,
       )
     }
     if (fields.transactionId && !receipt) {
       throw new BadRequestException('Only a receipt names an operation')
     }
-    const transactionId = fields.transactionId ?? null
+    if (fields.recurringItemId && fields.kind !== 'cancellation') {
+      throw new BadRequestException(DOCUMENT_ERRORS.NOT_CANCELLATION)
+    }
+    const link = linkOf(fields)
     const title = fields.title.trim()
     if (!title) throw new BadRequestException(DOCUMENT_ERRORS.EMPTY_TITLE)
     if (!keys.dataKey && !keys.publicKey) {
@@ -138,7 +170,7 @@ export class DocumentsService {
     const hash = keys.dataKey ? contentHash(keys.dataKey, content) : null
     if (hash) {
       const existing = await this.byHash(hash)
-      if (existing) return this.duplicate(existing, transactionId)
+      if (existing) return this.duplicate(existing, link)
     }
 
     const id = randomUUID()
@@ -151,13 +183,14 @@ export class DocumentsService {
     try {
       // Its own savepoint: a refusal must not abort the request (#557).
       await this.db.db.transaction(async (tx) => {
-        // One receipt per operation (#889): the one it had stays in the
-        // vault, unlinked.
-        if (transactionId) await this.unlink(tx, transactionId)
+        // One receipt per operation (#889), one proof per subscription
+        // (#948): the one it had stays in the vault, unlinked.
+        if (link) await this.unlink(tx, link)
         await tx.insert(documentsTable).values({
           id,
           kind: fields.kind,
-          transactionId,
+          transactionId: link?.column === 'transactionId' ? link.id : null,
+          recurringItemId: link?.column === 'recurringItemId' ? link.id : null,
           mediaType,
           title: encryptTitle(fileKey, title, userId, id),
           accountId: fields.accountId ?? null,
@@ -179,10 +212,13 @@ export class DocumentsService {
       }
       if (constraint === 'documents_user_id_content_hash_unique' && hash) {
         const existing = await this.byHash(hash)
-        if (existing) return this.duplicate(existing, transactionId)
+        if (existing) return this.duplicate(existing, link)
       }
       if (constraint === 'documents_transaction_id_owner_fk') {
         throw new BadRequestException('Unknown transaction')
+      }
+      if (constraint === 'documents_recurring_item_id_owner_fk') {
+        throw new BadRequestException('Unknown subscription')
       }
       if (constraint === 'documents_period') {
         throw new BadRequestException('Invalid period')
@@ -211,24 +247,28 @@ export class DocumentsService {
 
   /**
    * The same file already kept: a receipt filed again for an operation is
-   * attached to it (#889); any other document stays as it is.
+   * attached to it (#889), a cancellation proof filed again for a
+   * subscription too (#948); any other document stays as it is.
    */
   private async duplicate(
     existing: { id: string; kind: DocumentKind },
-    transactionId: string | null,
+    link: DocumentLink | null,
   ): Promise<{ id: string; duplicate: true }> {
-    if (transactionId && existing.kind === 'receipt') {
+    if (link && existing.kind === LINK_KINDS[link.column]) {
       try {
         await this.db.db.transaction(async (tx) => {
-          await this.unlink(tx, transactionId)
+          await this.unlink(tx, link)
           await tx
             .update(documentsTable)
-            .set({ transactionId })
+            .set({ [link.column]: link.id })
             .where(eq(documentsTable.id, existing.id))
         })
       } catch (error) {
         if (constraintOf(error) === 'documents_transaction_id_owner_fk') {
           throw new BadRequestException('Unknown transaction')
+        }
+        if (constraintOf(error) === 'documents_recurring_item_id_owner_fk') {
+          throw new BadRequestException('Unknown subscription')
         }
         throw error
       }
@@ -236,15 +276,31 @@ export class DocumentsService {
     return { id: existing.id, duplicate: true }
   }
 
-  /** Takes the receipt off an operation; it stays in the vault (#889). */
+  /**
+   * Takes the receipt off an operation (#889), or the proof off a
+   * subscription (#948); it stays in the vault.
+   */
   private unlink(
     tx: Pick<DatabaseService['db'], 'update'>,
-    transactionId: string,
+    link: DocumentLink,
   ) {
     return tx
       .update(documentsTable)
-      .set({ transactionId: null })
-      .where(eq(documentsTable.transactionId, transactionId))
+      .set({ [link.column]: null })
+      .where(eq(documentsTable[link.column], link.id))
+  }
+
+  /**
+   * Takes a cancellation proof off its subscription (#948); it stays in
+   * the vault.
+   */
+  async unlinkDocument(id: string): Promise<void> {
+    const updated = await this.db.db
+      .update(documentsTable)
+      .set({ recurringItemId: null })
+      .where(eq(documentsTable.id, id))
+      .returning({ id: documentsTable.id })
+    if (updated.length === 0) throw new NotFoundException()
   }
 
   /** Bytes used and allowed, and how many documents (no key needed). */
@@ -308,6 +364,7 @@ export class DocumentsService {
       accountId: row.accountId,
       importId: row.importId,
       transactionId: row.transactionId,
+      recurringItemId: row.recurringItemId,
       mediaType: row.mediaType,
       periodStart: row.periodStart,
       periodEnd: row.periodEnd,
@@ -380,10 +437,12 @@ export class DocumentsService {
       if (constraintOf(error) === 'documents_account_id_owner_fk') {
         throw new BadRequestException('Unknown account')
       }
-      // #889: a photo, or a document on an operation, stays a receipt.
+      // #889, #948: a photo, or a document on an operation or a
+      // subscription, keeps its kind.
       if (
-        constraintOf(error) === 'documents_image_is_receipt' ||
-        constraintOf(error) === 'documents_transaction_is_receipt'
+        constraintOf(error) === 'documents_image_kind' ||
+        constraintOf(error) === 'documents_transaction_is_receipt' ||
+        constraintOf(error) === 'documents_recurring_item_is_cancellation'
       ) {
         throw new BadRequestException('A receipt stays a receipt')
       }
@@ -422,7 +481,7 @@ export class DocumentsService {
         )
         const hash = contentHash(keys.dataKey, content)
         const existing = await this.db.db
-          .select({ id: documentsTable.id })
+          .select({ id: documentsTable.id, kind: documentsTable.kind })
           .from(documentsTable)
           .where(
             and(
@@ -432,6 +491,14 @@ export class DocumentsService {
           )
         if (existing.length > 0) {
           await this.remove(row.id, userId)
+          // A proof filed by Claude for a subscription (#948) moves its
+          // link to the same file already kept.
+          if (row.recurringItemId && existing[0]!.kind === 'cancellation') {
+            await this.duplicate(existing[0]!, {
+              column: 'recurringItemId',
+              id: row.recurringItemId,
+            })
+          }
         } else {
           await this.db.db
             .update(documentsTable)

@@ -733,8 +733,15 @@
     {
       "idx": 104,
       "version": "7",
-      "when": 1796982177809,
-      "tag": "0104_income_shares",
+      "when": 1796980657622,
+      "tag": "0104_cancellation_proof",
+      "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1796983156229,
+      "tag": "0105_income_shares",
       "breakpoints": true
     }
   ]

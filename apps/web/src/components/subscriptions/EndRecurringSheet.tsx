@@ -14,12 +14,25 @@ import {
   useIsMobile,
 } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { PaperclipIcon, XIcon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { CHIP_CLASS, CHIP_ON } from '#/components/expenses/manual-fields'
 import { addDays, formatDayMonth } from './format'
 import {
+  afterVaultChanged,
+  documentErrorMessage,
+} from '#/components/documents/queries'
+import { PILL, RECEIPT_ACCEPT } from '#/components/documents/Receipt'
+import { formatSize } from '#/components/documents/document-groups'
+import {
+  fileCancellationProof,
+  pickedFile,
+  PROOF_TITLE,
+} from './CancellationProof'
+import {
+  afterRecurringChanged,
   recurringErrorMessage,
   undoableRecurringToast,
   updateRecurringItem,
@@ -83,6 +96,8 @@ export function EndRecurringSheet({
   const [endedOn, setEndedOn] = useState('')
   const [notes, setNotes] = useState('')
   const [submitted, setSubmitted] = useState(false)
+  /** The provider's letter, filed once the date is saved (#948). */
+  const [proof, setProof] = useState<File | null>(null)
 
   const afterNext = item ? afterNextCharge(item, today) : null
 
@@ -92,6 +107,7 @@ export function EndRecurringSheet({
     setEndedOn(item.endedOn ?? afterNextCharge(item, today) ?? today)
     setNotes(item.notes ?? '')
     setSubmitted(false)
+    setProof(null)
   }, [item, today])
 
   const save = useMutation({
@@ -100,6 +116,17 @@ export function EndRecurringSheet({
     onSuccess: async (saved) => {
       const previous = { endedOn: item!.endedOn, notes: item!.notes }
       onOpenChange(false)
+      if (proof) {
+        // Its own request: the cancellation stands even if the file fails.
+        fileCancellationProof(saved, proof)
+          .then(() =>
+            Promise.all([
+              afterRecurringChanged(queryClient),
+              afterVaultChanged(queryClient),
+            ]),
+          )
+          .catch((error: unknown) => toast.error(documentErrorMessage(error)))
+      }
       undoableRecurringToast(
         queryClient,
         `${saved.name} résilié · fin le ${formatDayMonth(saved.endedOn!, today)}`,
@@ -217,6 +244,46 @@ export function EndRecurringSheet({
                   />
                   <FieldDescription>Facultative.</FieldDescription>
                 </Field>
+                {/* #948: the provider's letter, now or later from the editor. */}
+                {!item.cancellationProofId &&
+                  (proof ? (
+                    <div className="flex items-center justify-center gap-2 text-sm">
+                      <PaperclipIcon
+                        className="text-primary size-4"
+                        aria-hidden
+                      />
+                      <span className="font-medium">{PROOF_TITLE}</span>
+                      <span className="text-muted-foreground">
+                        {formatSize(proof.size)}
+                      </span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        iconOnly
+                        ghost
+                        variant="secondary"
+                        aria-label={`Retirer la ${PROOF_TITLE.toLowerCase()}`}
+                        iconStart={<XIcon />}
+                        onClick={() => setProof(null)}
+                      />
+                    </div>
+                  ) : (
+                    <div className="flex justify-center">
+                      <label className={PILL}>
+                        <PaperclipIcon
+                          className="text-primary size-[0.8rem]"
+                          aria-hidden
+                        />
+                        {PROOF_TITLE}
+                        <input
+                          type="file"
+                          accept={RECEIPT_ACCEPT}
+                          className="sr-only"
+                          onChange={(event) => setProof(pickedFile(event))}
+                        />
+                      </label>
+                    </div>
+                  ))}
                 <div className="grid gap-2 pt-2">
                   <Button
                     type="submit"

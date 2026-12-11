@@ -1,7 +1,5 @@
 import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
+  Spinner,
   Button,
   cn,
   Field,
@@ -24,7 +22,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowRightLeftIcon,
   BanIcon,
-  CalendarIcon,
+  PencilIcon,
   CheckIcon,
   RotateCcwIcon,
   TrendingDownIcon,
@@ -67,6 +65,7 @@ import {
   updateRecurringItem,
 } from './queries'
 import { RecurringHistory } from './RecurringHistory'
+import { KEY, ProofKey, useProofId } from './CancellationProof'
 import { SectionTiles, sectionOf } from './SectionTiles'
 import type { RecurringSection } from './SectionTiles'
 import {
@@ -194,6 +193,7 @@ export function RecurringEditor({
     onError: (error) => toast.error(recurringErrorMessage(error)),
   })
   const pending = save.isPending || reactivate.isPending
+  const [proofId, setProofId] = useProofId(item)
 
   const nameError = name.trim() === '' ? 'Indiquez un nom.' : null
   const amountCents = amount.trim() === '' ? null : parseEurosToCents(amount)
@@ -322,44 +322,75 @@ export function RecurringEditor({
                 onSubmit={submit}
                 className="space-y-4 px-4 pb-6"
               >
+                {/* « Y · Une ligne » (#948, the owner, 2026-12-11): ⊘, the
+                    end day, then ✎ (the date), ↺ and the proof. */}
                 {end && item.status === 'confirmed' && (
-                  <Alert variant={chargedAfterEnd ? 'warning' : undefined}>
-                    {chargedAfterEnd ? <TriangleAlertIcon /> : <BanIcon />}
-                    <AlertTitle>{end}</AlertTitle>
-                    <AlertDescription className="text-pretty [&_p:not(:last-child)]:mb-1">
-                      <p>
-                        {chargedAfterEnd ? `${chargedAfterEnd}. ` : ''}
-                        {item.ended
-                          ? 'Hors de la prévision et des totaux.'
-                          : 'Compté jusque-là, puis hors de la prévision et des totaux.'}
-                      </p>
-                      <div className="flex flex-wrap gap-2 pt-1">
-                        <Button
-                          type="button"
-                          size="sm"
-                          outline
-                          variant="secondary"
-                          iconStart={<RotateCcwIcon />}
-                          loading={reactivate.isPending}
-                          disabled={pending}
-                          onClick={() => reactivate.mutate()}
-                        >
-                          Réactiver
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          outline
-                          variant="secondary"
-                          iconStart={<CalendarIcon />}
-                          disabled={pending}
-                          onClick={() => onEnd(item)}
-                        >
-                          Modifier la date
-                        </Button>
-                      </div>
-                    </AlertDescription>
-                  </Alert>
+                  <div className="bg-card flex items-center gap-2 rounded-3xl py-2 pr-3 pl-2.5 shadow-md">
+                    <span
+                      aria-hidden
+                      className={cn(
+                        // Below 360 px the day needs its room (#948).
+                        'grid size-8 shrink-0 place-items-center rounded-full max-[359px]:hidden [&_svg]:size-4',
+                        chargedAfterEnd
+                          ? 'bg-warning/20 text-warning-foreground dark:text-warning'
+                          : 'bg-destructive/15 text-destructive',
+                      )}
+                    >
+                      {chargedAfterEnd ? <TriangleAlertIcon /> : <BanIcon />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="sr-only">{end}. </span>
+                      <span
+                        aria-hidden
+                        className="block text-lg leading-tight font-semibold whitespace-nowrap"
+                      >
+                        {formatDayMonth(item.endedOn!, today)}
+                      </span>
+                      <span
+                        className={cn(
+                          'block truncate text-xs',
+                          chargedAfterEnd
+                            ? 'text-warning-foreground dark:text-warning'
+                            : 'text-muted-foreground',
+                        )}
+                      >
+                        {chargedAfterEnd
+                          ? `Prélevé le ${formatDayMonth(item.chargedAfterEnd!, today)}`
+                          : item.ended
+                            ? 'Résilié'
+                            : 'Fin prévue'}
+                      </span>
+                    </span>
+                    {/* ✎ changes the end date (the owner, 2026-12-11). */}
+                    <button
+                      type="button"
+                      aria-label="Modifier la date"
+                      disabled={pending}
+                      className={cn(KEY, 'bg-muted text-foreground')}
+                      onClick={() => onEnd(item)}
+                    >
+                      <PencilIcon aria-hidden />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Réactiver"
+                      disabled={pending}
+                      className={cn(KEY, 'bg-muted text-foreground')}
+                      onClick={() => reactivate.mutate()}
+                    >
+                      {reactivate.isPending ? (
+                        <Spinner />
+                      ) : (
+                        <RotateCcwIcon aria-hidden />
+                      )}
+                    </button>
+                    <ProofKey
+                      item={item}
+                      proofId={proofId}
+                      disabled={pending}
+                      onChange={setProofId}
+                    />
+                  </div>
                 )}
                 {item.direction === 'debit' && (
                   <SectionTiles value={section} onValueChange={setSection} />

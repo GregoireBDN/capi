@@ -6,6 +6,7 @@ import {
   documentsControllerList,
   documentsControllerLock,
   documentsControllerRemove,
+  documentsControllerUnlink,
   documentsControllerUnlock,
   documentsControllerUpdate,
 } from '#/api/sdk.gen'
@@ -43,6 +44,10 @@ export const updateDocument = (id: string, body: UpdateDocumentDto) =>
 
 export const removeDocument = (id: string) =>
   unwrap(documentsControllerRemove({ path: { id }, throwOnError: false }))
+
+/** Takes a cancellation proof off its subscription; it stays in the vault (#948). */
+export const unlinkDocument = (id: string) =>
+  unwrap(documentsControllerUnlink({ path: { id }, throwOnError: false }))
 
 /** The PDF, opened by the browser (same origin: the session cookie goes). */
 export const documentFileUrl = (id: string) => `/api/documents/${id}/file`

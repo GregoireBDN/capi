@@ -2653,6 +2653,46 @@
         ]
       }
     },
+    "/api/documents/{id}/link": {
+      "delete": {
+        "description": "A cancellation proof leaves its subscription and stays in the vault. The vault need not be open: nothing is read.",
+        "operationId": "DocumentsController_unlink",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Take a document off its subscription (#948)",
+        "tags": [
+          "Documents"
+        ]
+      }
+    },
     "/api/transparency/database-accesses": {
       "get": {
         "description": "Every sign-in to the database that is not the app's, the deploys' or the nightly backup's, over the last 12 months: when and what kind, nothing else. The same for every user.",
@@ -15648,7 +15688,8 @@
           "bank_statement",
           "payslip",
           "other",
-          "receipt"
+          "receipt",
+          "cancellation"
         ]
       },
       "DocumentMediaType": {
@@ -15660,7 +15701,7 @@
           "image/webp",
           "image/heic"
         ],
-        "description": "A PDF, or a photo (a receipt only, #889)."
+        "description": "A PDF, or a photo (a receipt, #889, or a cancellation proof, #948)."
       },
       "DocumentDto": {
         "type": "object",
@@ -15696,8 +15737,14 @@
             "nullable": true,
             "description": "A receipt’s operation (#889)."
           },
+          "recurringItemId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "A cancellation proof’s subscription (#948)."
+          },
           "mediaType": {
-            "description": "A PDF, or a photo (a receipt only, #889).",
+            "description": "A PDF, or a photo (a receipt, #889, or a cancellation proof, #948).",
             "allOf": [
               {
                 "$ref": "#/components/schemas/DocumentMediaType"
@@ -15729,6 +15776,7 @@
           "accountId",
           "importId",
           "transactionId",
+          "recurringItemId",
           "mediaType",
           "periodStart",
           "periodEnd",
@@ -15763,6 +15811,11 @@
             "format": "uuid",
             "description": "A receipt’s operation (#889): its receipt before, if any, stays in the vault, unlinked."
           },
+          "recurringItemId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A cancellation proof’s subscription (#948): its proof before, if any, stays in the vault, unlinked."
+          },
           "periodStart": {
             "type": "string",
             "format": "date"
@@ -15774,7 +15827,7 @@
           "file": {
             "type": "string",
             "format": "binary",
-            "description": "The PDF, 10 MB at most; a receipt may be a JPEG, PNG, WebP or HEIC photo (#889)."
+            "description": "The PDF, 10 MB at most; a receipt (#889) or a cancellation proof (#948) may be a JPEG, PNG, WebP or HEIC photo."
           }
         },
         "required": [
@@ -18871,6 +18924,12 @@
             "nullable": true,
             "description": "Latest occurrence booked on or after `endedOn` (a cancellation that did not go through); null otherwise."
           },
+          "cancellationProofId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Its cancellation proof in the vault (#948): the link is in clear, the file is not."
+          },
           "createsExpected": {
             "type": "boolean",
             "description": "« Créer l'opération à l'avance » (#661): the owner's switch, on by default. Charges are created only for a confirmed monthly or weekly debit that is not prepaid (`createsExpectedCharges`)."
@@ -18972,6 +19031,7 @@
           "endedOn",
           "ended",
           "chargedAfterEnd",
+          "cancellationProofId",
           "createsExpected",
           "startsOn",
           "creditCents",
@@ -32600,6 +32660,12 @@
           "amountCents": {
             "type": "integer",
             "description": "Positive cents."
+          },
+          "cancellationProofId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Its cancellation proof in the vault (#948), if any."
           }
         },
         "required": [
@@ -32607,7 +32673,8 @@
           "name",
           "endedOn",
           "chargedOn",
-          "amountCents"
+          "amountCents",
+          "cancellationProofId"
         ]
       },
       "CloseRecurringDto": {

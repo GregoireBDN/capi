@@ -673,6 +673,15 @@ export class RecurringItemDto {
   chargedAfterEnd!: string | null
 
   @ApiProperty({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description:
+      'Its cancellation proof in the vault (#948): the link is in clear, the file is not.',
+  })
+  cancellationProofId!: string | null
+
+  @ApiProperty({
     type: Boolean,
     description:
       "« Créer l'opération à l'avance » (#661): the owner's switch, on by default. Charges are created only for a confirmed monthly or weekly debit that is not prepaid (`createsExpectedCharges`).",

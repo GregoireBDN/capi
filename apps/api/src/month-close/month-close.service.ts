@@ -244,6 +244,7 @@ export class MonthCloseService {
               endedOn,
               chargedOn: charge.date,
               amountCents: charge.amountCents,
+              cancellationProofId: item.cancellationProofId,
             },
           ]
         : []

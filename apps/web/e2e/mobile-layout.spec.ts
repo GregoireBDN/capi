@@ -655,11 +655,20 @@ test.describe('mobile layout', () => {
             )
               el.style.display = 'none'
         })
-        const result = await page.evaluate(auditPage, {
-          target: MIN_TARGET,
-          font: MIN_INPUT_FONT,
-          width: info.project.use.viewport?.width ?? 0,
-        })
+        const audit = () =>
+          page.evaluate(auditPage, {
+            target: MIN_TARGET,
+            font: MIN_INPUT_FONT,
+            width: info.project.use.viewport?.width ?? 0,
+          })
+        let result = await audit()
+        // A cold first load can still be settling (a card moving over a
+        // link's probe points, #953): a small target counts only if it is
+        // still there a moment later.
+        if (result.smallTargets.length > 0) {
+          await page.waitForTimeout(1_500)
+          result = await audit()
+        }
         const dir = path.join(OUT, info.project.name, scheme)
         mkdirSync(dir, { recursive: true })
         await page.screenshot({

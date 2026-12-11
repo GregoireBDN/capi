@@ -26,7 +26,7 @@ export function documentYears(docs: readonly DocumentDto[]): number[] {
   ].sort((a, b) => b - a)
 }
 
-/** A part of the Documents page's year (#889): an account's statements, the payslips, the receipts or the rest. */
+/** A part of the Documents page's year (#889): an account's statements, the payslips, the receipts, the cancellation proofs (#948) or the rest. */
 export interface DocumentSection {
   key: string
   kind: DocumentKind
@@ -39,6 +39,7 @@ const KIND_ORDER: DocumentKind[] = [
   'bank_statement',
   'payslip',
   'receipt',
+  'cancellation',
   'other',
 ]
 

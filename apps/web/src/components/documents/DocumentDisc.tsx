@@ -1,5 +1,6 @@
 import { cn } from '@capi/ui'
 import {
+  BanIcon,
   FileTextIcon,
   LandmarkIcon,
   PaperclipIcon,
@@ -36,6 +37,13 @@ export const KIND_LOOK: Record<
     tone: 'var(--chart-7)',
     one: 'Justificatif',
     many: 'Justificatifs',
+  },
+  // #948: a subscription's cancellation proof, ⊘ as in « Résiliés ».
+  cancellation: {
+    icon: BanIcon,
+    tone: 'var(--chart-5)',
+    one: 'Résiliation',
+    many: 'Résiliations',
   },
 }
 

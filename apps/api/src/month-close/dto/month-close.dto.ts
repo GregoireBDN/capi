@@ -427,6 +427,14 @@ export class CloseChargedAfterEndDto {
 
   @ApiProperty({ type: 'integer', description: 'Positive cents.' })
   amountCents!: number
+
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description: 'Its cancellation proof in the vault (#948), if any.',
+  })
+  cancellationProofId!: string | null
 }
 
 export class CloseRecurringDto {

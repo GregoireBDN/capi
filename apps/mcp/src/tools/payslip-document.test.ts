@@ -11,7 +11,7 @@ import type {
   PayslipInputDto,
   PayslipPreviewDto,
 } from '../api/types.js'
-import { checking, livret } from '../test/fixtures.js'
+import { checking, livret, streamflix } from '../test/fixtures.js'
 import { connect, jsonError } from '../test/mock-api.js'
 import { expectPreviewGate } from '../test/preview-gate.js'
 
@@ -214,6 +214,37 @@ describe('file_document', () => {
     const file = form.get('file') as Blob
     expect(Buffer.from(await file.arrayBuffer()).equals(PDF)).toBe(true)
     expect(text).toMatch(/rangé dans le coffre-fort/)
+  })
+
+  it('files a cancellation proof on its subscription (#948)', async () => {
+    const ended = { ...streamflix, endedOn: '2026-11-30', ended: true }
+    const { call, calls } = await connect({
+      ...routes(),
+      'GET /api/recurring': [ended],
+    })
+    const args = {
+      kind: 'cancellation',
+      title: 'Résiliation Streamflix',
+      subscription: 'streamflix',
+      contentBase64: PDF.toString('base64'),
+    }
+    const shown = await call('file_document', args)
+    expect(shown.isError).toBe(false)
+    expect(shown.text).toContain('résilié le')
+    const filed = await call('file_document', { ...args, confirm: true })
+    expect(filed.isError).toBe(false)
+    const form = calls.find((c) => c.method === 'POST')?.body as FormData
+    expect(form.get('kind')).toBe('cancellation')
+    expect(form.get('recurringItemId')).toBe(streamflix.id)
+
+    // A proof needs its subscription, and only a proof names one.
+    const without = await call('file_document', {
+      ...args,
+      subscription: undefined,
+    })
+    expect(without.isError).toBe(true)
+    const wrong = await call('file_document', { ...args, kind: 'other' })
+    expect(wrong.isError).toBe(true)
   })
 
   it('refuses what is not a PDF and both sources at once', async () => {

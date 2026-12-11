@@ -628,7 +628,7 @@ export const listImportsTool = defineTool({
   name: 'list_imports',
   title: 'Imports de relevés',
   description:
-    'When each checking or savings account was last imported and up to which day its statements go, plus previews waiting for commit_bank_import. Helps find what is missing before importing. Read only.',
+    'When each checking or savings account was last imported and up to which day its statements go, plus previews waiting for commit_bank_import. Read only.',
   inputSchema: {
     account: z
       .string()
