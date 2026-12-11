@@ -1,3 +1,4 @@
+import { RequiresModule } from '#/modules/requires-module.decorator'
 import {
   BadRequestException,
   Body,
@@ -70,6 +71,7 @@ const ISIN_PARAM = {
 @ApiCookieAuth('token')
 @ApiUnauthorizedResponse()
 @UseGuards(JwtGuard)
+@RequiresModule('investments')
 @Controller('accounts/:id/positions')
 export class PositionsController {
   constructor(
@@ -215,6 +217,7 @@ export class PositionsController {
 @ApiCookieAuth('token')
 @ApiUnauthorizedResponse()
 @UseGuards(JwtGuard)
+@RequiresModule('investments')
 @Controller('securities')
 export class SecuritiesController {
   constructor(

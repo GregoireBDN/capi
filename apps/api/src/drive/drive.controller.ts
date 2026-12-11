@@ -1,3 +1,4 @@
+import { RequiresModule } from '#/modules/requires-module.decorator'
 import {
   Controller,
   Delete,
@@ -48,6 +49,7 @@ const FILE_ID = /^[A-Za-z0-9_-]{10,200}$/
 @ApiForbiddenResponse({ description: 'Called with an access token.' })
 @UseGuards(JwtGuard)
 @TokenAccess('none')
+@RequiresModule('documents')
 @Controller('drive')
 export class DriveController {
   constructor(@Inject(DriveService) private readonly drive: DriveService) {}

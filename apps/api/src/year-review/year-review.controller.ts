@@ -1,3 +1,4 @@
+import { RequiresModule } from '#/modules/requires-module.decorator'
 import { Controller, Get, Query, UseGuards } from '@nestjs/common'
 import {
   ApiBadRequestResponse,
@@ -16,6 +17,7 @@ import { YearReviewService } from './year-review.service'
 @ApiCookieAuth('token')
 @ApiUnauthorizedResponse()
 @UseGuards(JwtGuard)
+@RequiresModule('year-review')
 @Controller('year-review')
 export class YearReviewController {
   constructor(private readonly yearReview: YearReviewService) {}

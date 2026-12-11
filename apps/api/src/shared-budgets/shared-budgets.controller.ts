@@ -1,3 +1,4 @@
+import { RequiresModule } from '#/modules/requires-module.decorator'
 import {
   Body,
   Controller,
@@ -49,6 +50,7 @@ import { SharedBudgetsService } from './shared-budgets.service'
 @ApiCookieAuth('token')
 @ApiUnauthorizedResponse()
 @UseGuards(JwtGuard)
+@RequiresModule('shared-budget')
 @Controller('shared-budgets')
 export class SharedBudgetsController {
   constructor(private readonly shared: SharedBudgetsService) {}

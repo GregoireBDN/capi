@@ -1,3 +1,4 @@
+import { RequiresModule } from '#/modules/requires-module.decorator'
 import {
   Body,
   Controller,
@@ -48,6 +49,7 @@ const MONTH_PARAM = {
 @ApiCookieAuth('token')
 @ApiUnauthorizedResponse()
 @UseGuards(JwtGuard)
+@RequiresModule('month-close')
 @Controller('month-close')
 export class MonthCloseController {
   constructor(private readonly monthClose: MonthCloseService) {}

@@ -15,6 +15,7 @@ import { PageActionsSlotProvider } from '#/components/app-shell/page-actions'
 import { useAuth } from '#/lib/auth-context'
 import { isAdminAccount, isAdminPage } from '#/lib/admin-account'
 import { requireUser } from '#/lib/auth-guard'
+import { requireModuleOf } from '#/lib/module-guard'
 import { ROUTES } from '#/lib/routes'
 import { readSidebarOpen } from '#/lib/sidebar-state'
 import { InstallPrompt } from '#/components/pwa/InstallPrompt'
@@ -37,6 +38,8 @@ export const Route = createFileRoute('/_app')({
     if (isAdminAccount(user) && !isAdminPage(location.pathname)) {
       throw redirect({ to: ROUTES.settingsUsers })
     }
+    // A page of a module the user switched off (ADR 0013, #980).
+    await requireModuleOf(location.pathname)
     return {
       user,
       // Shown or hidden fixed sidebar (≥ md), remembered in a cookie and

@@ -11004,6 +11004,82 @@
         ]
       }
     },
+    "/api/modules": {
+      "get": {
+        "description": "Every module, on or off for the signed-in user: what they switched, else the module’s default.",
+        "operationId": "ModulesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModulesDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Which modules are on",
+        "tags": [
+          "Modules"
+        ]
+      },
+      "patch": {
+        "description": "On also switches on what it depends on; off also switches off what depends on it. Hides or shows, never deletes or recomputes anything.",
+        "operationId": "ModulesController_switch",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwitchModuleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwitchedModulesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An unknown module."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "An admin account (no modules)."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Switch a module on or off",
+        "tags": [
+          "Modules"
+        ]
+      }
+    },
     "/api/accounts/{id}/snapshots": {
       "get": {
         "description": "Oldest first. Any account type.",
@@ -27946,6 +28022,99 @@
           "netWorth",
           "recurring",
           "envelopes"
+        ]
+      },
+      "ModuleId": {
+        "type": "string",
+        "enum": [
+          "subscriptions",
+          "shared-expenses",
+          "shared-budget",
+          "envelopes",
+          "investments",
+          "crypto",
+          "documents",
+          "salary",
+          "forecast",
+          "month-close",
+          "year-review"
+        ]
+      },
+      "ModuleStateDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ModuleId"
+              }
+            ]
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "On for this user."
+          }
+        },
+        "required": [
+          "id",
+          "enabled"
+        ]
+      },
+      "ModulesDto": {
+        "type": "object",
+        "properties": {
+          "modules": {
+            "description": "Empty for an admin account, which has no modules.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModuleStateDto"
+            }
+          }
+        },
+        "required": [
+          "modules"
+        ]
+      },
+      "SwitchModuleDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ModuleId"
+              }
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "enabled"
+        ]
+      },
+      "SwitchedModulesDto": {
+        "type": "object",
+        "properties": {
+          "modules": {
+            "description": "Empty for an admin account, which has no modules.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModuleStateDto"
+            }
+          },
+          "changed": {
+            "type": "array",
+            "description": "The modules whose state changed: the one switched, plus what it depends on (switched on) or what depends on it (switched off).",
+            "items": {
+              "$ref": "#/components/schemas/ModuleId"
+            }
+          }
+        },
+        "required": [
+          "modules",
+          "changed"
         ]
       },
       "SnapshotSource": {

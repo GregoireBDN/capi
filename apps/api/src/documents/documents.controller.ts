@@ -1,3 +1,4 @@
+import { RequiresModule } from '#/modules/requires-module.decorator'
 import {
   BadRequestException,
   Body,
@@ -93,6 +94,7 @@ function contentDisposition(title: string, extension: string): string {
 @ApiForbiddenResponse({ description: 'Called with an access token.' })
 @UseGuards(JwtGuard)
 @TokenAccess('none')
+@RequiresModule('documents')
 @Controller()
 export class DocumentsController {
   constructor(

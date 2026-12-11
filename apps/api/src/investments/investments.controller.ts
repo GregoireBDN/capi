@@ -1,3 +1,4 @@
+import { RequiresModule } from '#/modules/requires-module.decorator'
 import {
   Body,
   Controller,
@@ -43,6 +44,7 @@ export const INVESTMENT_FLOWS_MONTHS_DEFAULT = 12
 @ApiCookieAuth('token')
 @ApiUnauthorizedResponse()
 @UseGuards(JwtGuard)
+@RequiresModule('investments')
 @Controller('investments')
 export class InvestmentsController {
   constructor(
@@ -117,6 +119,7 @@ export class InvestmentsController {
 @ApiCookieAuth('token')
 @ApiUnauthorizedResponse()
 @UseGuards(JwtGuard)
+@RequiresModule('crypto')
 @Controller('crypto-movements')
 export class CryptoMovementsController {
   constructor(private readonly movements: MovementsService) {}

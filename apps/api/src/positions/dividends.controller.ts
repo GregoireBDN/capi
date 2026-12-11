@@ -1,3 +1,4 @@
+import { RequiresModule } from '#/modules/requires-module.decorator'
 import {
   Body,
   Controller,
@@ -38,6 +39,7 @@ const DIVIDEND_PARAM = {
 @ApiCookieAuth('token')
 @ApiUnauthorizedResponse()
 @UseGuards(JwtGuard)
+@RequiresModule('investments')
 @Controller('accounts/:id/dividends')
 export class DividendsController {
   constructor(

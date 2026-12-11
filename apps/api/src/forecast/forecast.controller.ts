@@ -1,3 +1,4 @@
+import { RequiresModule } from '#/modules/requires-module.decorator'
 import { Controller, Get, Query, UseGuards } from '@nestjs/common'
 import {
   ApiBadRequestResponse,
@@ -16,6 +17,7 @@ import { ForecastService } from './forecast.service'
 @ApiCookieAuth('token')
 @ApiUnauthorizedResponse()
 @UseGuards(JwtGuard)
+@RequiresModule('forecast')
 @Controller('forecast')
 export class ForecastController {
   constructor(private readonly forecastService: ForecastService) {}

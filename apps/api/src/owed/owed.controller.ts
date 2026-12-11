@@ -1,3 +1,4 @@
+import { RequiresModule } from '#/modules/requires-module.decorator'
 import {
   Body,
   Controller,
@@ -62,6 +63,7 @@ const ID_PARAM = { name: 'id', type: String, format: 'uuid' } as const
 @ApiCookieAuth('token')
 @ApiUnauthorizedResponse()
 @UseGuards(JwtGuard)
+@RequiresModule('shared-expenses')
 @Controller('contacts')
 export class ContactsController {
   constructor(private readonly owed: OwedService) {}
@@ -176,6 +178,7 @@ export class ContactsController {
 @ApiCookieAuth('token')
 @ApiUnauthorizedResponse()
 @UseGuards(JwtGuard)
+@RequiresModule('shared-expenses')
 @Controller('owed')
 export class OwedController {
   constructor(private readonly owed: OwedService) {}
@@ -196,6 +199,7 @@ export class OwedController {
 @ApiCookieAuth('token')
 @ApiUnauthorizedResponse()
 @UseGuards(JwtGuard)
+@RequiresModule('shared-expenses')
 @Controller('receivables')
 export class ReceivablesController {
   constructor(private readonly owed: OwedService) {}
@@ -401,6 +405,7 @@ export class ReceivablesController {
 @ApiCookieAuth('token')
 @ApiUnauthorizedResponse()
 @UseGuards(JwtGuard)
+@RequiresModule('shared-expenses')
 @Controller()
 export class OwedLinksController {
   constructor(private readonly owed: OwedService) {}

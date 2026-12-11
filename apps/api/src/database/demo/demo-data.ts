@@ -1,3 +1,4 @@
+import { switchEveryModuleOn } from '#/modules/module-switches'
 import { setOwner } from '#/database/owner-scope'
 import { createHash, randomBytes } from 'node:crypto'
 import * as bcrypt from 'bcryptjs'
@@ -929,6 +930,8 @@ export async function generateDemoData(
   // Every row below is the demo owner's (ADR 0009).
   await setOwner(db, owner.id)
   await seedDefaultCategories(db, owner.id)
+  // The demo shows every page (ADR 0013 § 3).
+  await switchEveryModuleOn(db)
 
   const categories = await db.select().from(categoriesTable)
   const bySlug = new Map(categories.map((c) => [c.slug, c]))

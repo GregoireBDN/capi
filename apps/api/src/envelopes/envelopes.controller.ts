@@ -1,3 +1,4 @@
+import { RequiresModule } from '#/modules/requires-module.decorator'
 import {
   Body,
   Controller,
@@ -67,6 +68,7 @@ const TRANSACTION_PARAM = {
 @ApiCookieAuth('token')
 @ApiUnauthorizedResponse()
 @UseGuards(JwtGuard)
+@RequiresModule('envelopes')
 @Controller()
 export class EnvelopesController {
   constructor(private readonly envelopes: EnvelopesService) {}

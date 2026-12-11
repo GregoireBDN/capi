@@ -1,4 +1,5 @@
 import fastifyCookie from '@fastify/cookie'
+import { switchEveryModuleOn } from '#/modules/module-switches'
 import { ValidationPipe } from '@nestjs/common'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 import { Test } from '@nestjs/testing'
@@ -167,6 +168,8 @@ describe.skipIf(!process.env.DATABASE_URL)('User text key (HTTP)', () => {
         await tx.execute(
           sql`select set_config('app.user_id', ${owner.id}, true)`,
         )
+        // Contacts and envelopes are modules (#980): every one on.
+        await switchEveryModuleOn(tx)
         const [account] = await tx
           .insert(schema.accountsTable)
           .values({ name: 'Compte test', type: 'checking' })

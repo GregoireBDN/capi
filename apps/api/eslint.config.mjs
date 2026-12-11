@@ -19,4 +19,41 @@ export default tseslint.config(
       ],
     },
   },
+  // ADR 0013 § 1 (#980): a switch hides, never recomputes. The modules'
+  // switches are read at the edges only (`src/modules/`, the request scope,
+  // the data export); a service that computes a figure never reads them.
+  {
+    files: ['src/**/*.ts'],
+    ignores: [
+      'src/modules/**',
+      'src/database/**',
+      'src/data-export/**',
+      'src/**/*.spec.ts',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '#/modules/user-modules.schema',
+                '#/modules/module-switches',
+              ],
+              message:
+                'Switches are read at the edges only (ADR 0013 § 1): use `@RequiresModule`.',
+            },
+          ],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "Identifier[name='userModulesTable']",
+          message:
+            'Switches are read at the edges only (ADR 0013 § 1): use `@RequiresModule`.',
+        },
+      ],
+    },
+  },
 )

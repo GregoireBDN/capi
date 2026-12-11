@@ -1,0 +1,292 @@
+/**
+ * The modules a user switches on and off (ADR 0013, #980): one manifest per
+ * module, read by everything else (the API's switches and `@RequiresModule`,
+ * the web app's route guard and, from #981, its settings, navigation and
+ * dashboard; the MCP's tool list from #982). Adding a module touches its
+ * folder and its manifest only.
+ *
+ * A switch hides, it never recomputes: nothing here is read by a service
+ * that computes a figure (ADR 0013 § 1).
+ *
+ * Plain TypeScript with no dependency: the API requires the compiled copy
+ * (`dist/modules.js`, built on install), the web app imports this file.
+ */
+
+/** Every module, in the order Réglages › Modules lists them. */
+export const MODULE_IDS = [
+  'subscriptions',
+  'shared-expenses',
+  'shared-budget',
+  'envelopes',
+  'investments',
+  'crypto',
+  'documents',
+  'salary',
+  'forecast',
+  'month-close',
+  'year-review',
+] as const
+
+export type ModuleId = (typeof MODULE_IDS)[number]
+
+/** What one module is, and what of the app it brings. */
+export interface ModuleManifest {
+  readonly id: ModuleId
+  /** Its name in Réglages › Modules. */
+  readonly label: string
+  /** What it is, in one sentence, under its name. */
+  readonly explainer: string
+  /**
+   * The modules it cannot work without: switching it on switches them on,
+   * switching one of them off switches it off (ADR 0013 § 4).
+   */
+  readonly dependsOn: readonly ModuleId[]
+  /** Its state for a user who never switched it (a new user). */
+  readonly defaultOn: boolean
+  /**
+   * Its pages (web paths): their nav entries leave the menus and the pages
+   * redirect to the settings while it is off. A path covers its sub-pages.
+   */
+  readonly pages: readonly string[]
+  /** Its dashboard cards (`DashboardWidgetType`). */
+  readonly dashboardCards: readonly string[]
+  /** Its notification kinds (`NOTIFICATION_KINDS`). */
+  readonly notificationKinds: readonly string[]
+  /** Its tools in the MCP server. */
+  readonly mcpTools: readonly string[]
+}
+
+/** A manifest, checked against `ModuleManifest`. */
+export function defineModule<const M extends ModuleManifest>(manifest: M): M {
+  return manifest
+}
+
+const subscriptions = defineModule({
+  id: 'subscriptions',
+  label: 'Abonnements',
+  explainer:
+    'Les prélèvements qui reviennent, ce qui est payé d’avance et ce qui est prévu.',
+  dependsOn: [],
+  defaultOn: true,
+  pages: ['/subscriptions'],
+  dashboardCards: ['upcoming_debits'],
+  notificationKinds: [
+    'debit_tomorrow',
+    'expected_not_arrived',
+    'price_changed',
+    'subscription_detected',
+    'prepaid_renewal',
+  ],
+  mcpTools: ['subscriptions', 'review_subscriptions', 'cancel_subscription'],
+})
+
+const sharedExpenses = defineModule({
+  id: 'shared-expenses',
+  label: 'Dépenses partagées',
+  explainer: 'Qui te doit quoi, ce que tu dois, et les remboursements.',
+  dependsOn: [],
+  defaultOn: false,
+  pages: ['/owed', '/settings/contacts'],
+  dashboardCards: ['owed'],
+  notificationKinds: [
+    'repayments_to_link',
+    'friend_repaid',
+    'repayment_requested',
+    'shared_expense_added',
+  ],
+  mcpTools: ['owed_to_me', 'share_expense', 'link_repayment', 'forgive_debt'],
+})
+
+const sharedBudget = defineModule({
+  id: 'shared-budget',
+  label: 'Budget partagé',
+  explainer: 'Un budget tenu à deux avec une personne liée.',
+  dependsOn: ['shared-expenses'],
+  defaultOn: false,
+  pages: [],
+  dashboardCards: [],
+  notificationKinds: [],
+  mcpTools: [],
+})
+
+const envelopes = defineModule({
+  id: 'envelopes',
+  label: 'Enveloppes',
+  explainer: 'De l’argent mis de côté pour un projet.',
+  dependsOn: [],
+  defaultOn: false,
+  pages: ['/envelopes'],
+  dashboardCards: ['envelopes'],
+  notificationKinds: ['envelope_filled', 'envelope_due'],
+  mcpTools: ['create_envelope', 'add_to_envelope'],
+})
+
+const investments = defineModule({
+  id: 'investments',
+  label: 'Placements',
+  explainer:
+    'PEA, compte-titres, assurance vie et épargne salariale, ligne par ligne.',
+  dependsOn: [],
+  defaultOn: false,
+  pages: [],
+  dashboardCards: ['investments'],
+  notificationKinds: ['investment_values'],
+  mcpTools: [
+    'list_investment_accounts',
+    'create_investment_account',
+    'add_investment_snapshots',
+    'set_invested_amount',
+    'sync_security_positions',
+  ],
+})
+
+const crypto = defineModule({
+  id: 'crypto',
+  label: 'Crypto',
+  explainer: 'Tes portefeuilles et tes plateformes, à leur cours du jour.',
+  dependsOn: [],
+  defaultOn: false,
+  pages: ['/crypto'],
+  dashboardCards: [],
+  notificationKinds: [],
+  mcpTools: ['sync_crypto_holdings'],
+})
+
+const documents = defineModule({
+  id: 'documents',
+  label: 'Documents',
+  explainer: 'Un coffre chiffré pour tes relevés, fiches de paie et tickets.',
+  dependsOn: [],
+  defaultOn: false,
+  pages: ['/documents'],
+  dashboardCards: [],
+  notificationKinds: [],
+  mcpTools: ['file_document'],
+})
+
+const salary = defineModule({
+  id: 'salary',
+  label: 'Salaire',
+  explainer: 'Tes fiches de paie lues ligne par ligne.',
+  dependsOn: [],
+  defaultOn: false,
+  pages: ['/salary'],
+  dashboardCards: [],
+  notificationKinds: [],
+  mcpTools: ['add_payslip'],
+})
+
+const forecast = defineModule({
+  id: 'forecast',
+  label: 'Prévision',
+  explainer: 'Où tu en seras à la fin du mois.',
+  dependsOn: [],
+  defaultOn: true,
+  pages: ['/forecast'],
+  dashboardCards: ['forecast'],
+  notificationKinds: ['month_end_below_threshold'],
+  mcpTools: ['month_end_forecast'],
+})
+
+const monthClose = defineModule({
+  id: 'month-close',
+  label: 'Clôture du mois',
+  explainer: 'Le bilan de chaque mois, figé une fois clôturé.',
+  dependsOn: [],
+  defaultOn: false,
+  pages: ['/month-review'],
+  dashboardCards: [],
+  notificationKinds: ['close_month'],
+  mcpTools: ['month_close_status', 'close_months', 'update_month_review'],
+})
+
+const yearReview = defineModule({
+  id: 'year-review',
+  label: 'Bilan de l’année',
+  explainer: 'Ton année en un coup d’œil.',
+  dependsOn: [],
+  defaultOn: true,
+  pages: ['/year-review'],
+  dashboardCards: [],
+  notificationKinds: [],
+  mcpTools: ['year_review'],
+})
+
+/** Every module's manifest, by id. */
+export const MODULES: { readonly [Id in ModuleId]: ModuleManifest } = {
+  subscriptions,
+  'shared-expenses': sharedExpenses,
+  'shared-budget': sharedBudget,
+  envelopes,
+  investments,
+  crypto,
+  documents,
+  salary,
+  forecast,
+  'month-close': monthClose,
+  'year-review': yearReview,
+}
+
+/** Whether `id` names a module. */
+export function isModuleId(id: string): id is ModuleId {
+  return (MODULE_IDS as readonly string[]).includes(id)
+}
+
+/** On or off, for every module. */
+export type ModuleStates = { readonly [Id in ModuleId]: boolean }
+
+/**
+ * Every module's state from what the user saved: a module never switched
+ * is at its default (ADR 0013 § 3).
+ */
+export function moduleStates(
+  saved: Partial<Record<string, boolean>>,
+): ModuleStates {
+  const states = {} as Record<ModuleId, boolean>
+  for (const id of MODULE_IDS) states[id] = saved[id] ?? MODULES[id].defaultOn
+  return states
+}
+
+/** What `id` depends on, directly or through another module. */
+export function dependenciesOf(id: ModuleId): ModuleId[] {
+  const found = new Set<ModuleId>()
+  const visit = (current: ModuleId) => {
+    for (const parent of MODULES[current].dependsOn) {
+      if (found.has(parent)) continue
+      found.add(parent)
+      visit(parent)
+    }
+  }
+  visit(id)
+  return [...found]
+}
+
+/** What depends on `id`, directly or through another module. */
+export function dependentsOf(id: ModuleId): ModuleId[] {
+  return MODULE_IDS.filter((other) => dependenciesOf(other).includes(id))
+}
+
+/**
+ * The states after switching `id` on or off: on switches on what it
+ * depends on, off switches off what depends on it (ADR 0013 § 4), so a
+ * module is never on with a dependency off.
+ */
+export function switchModule(
+  states: ModuleStates,
+  id: ModuleId,
+  on: boolean,
+): ModuleStates {
+  const next: Record<ModuleId, boolean> = { ...states, [id]: on }
+  const carried = on ? dependenciesOf(id) : dependentsOf(id)
+  for (const other of carried) next[other] = on
+  return next
+}
+
+/** The module whose page `path` is, if any. */
+export function moduleOfPath(path: string): ModuleId | undefined {
+  return MODULE_IDS.find((id) =>
+    MODULES[id].pages.some(
+      (page) => path === page || path.startsWith(`${page}/`),
+    ),
+  )
+}

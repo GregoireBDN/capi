@@ -1,3 +1,4 @@
+import { RequiresModule } from '#/modules/requires-module.decorator'
 import {
   BadRequestException,
   Body,
@@ -64,6 +65,7 @@ const ID_PARAM = { name: 'id', type: String, format: 'uuid' } as const
 @ApiCookieAuth('token')
 @ApiUnauthorizedResponse()
 @UseGuards(JwtGuard)
+@RequiresModule('salary')
 @Controller('payslips')
 export class PayslipsController {
   constructor(private readonly payslips: PayslipsService) {}
