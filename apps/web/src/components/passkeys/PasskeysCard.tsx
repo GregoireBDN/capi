@@ -11,9 +11,8 @@ import { CloudIcon, PlusIcon, XIcon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { PasskeyDto } from '#/api/types.gen'
-import { FaceIdIcon } from '#/components/auth/FaceIdIcon'
-import { ReauthSheet } from '#/components/auth/ReauthSheet'
-import { DataKeyPasskeys } from '#/components/data-key/DataKeyPasskeys'
+import { FaceIdIcon, ReauthSheet } from '#/components/auth'
+import { DataKeyPasskeys } from '#/components/data-key'
 import {
   addPasskey,
   defaultPasskeyName,

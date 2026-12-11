@@ -13,12 +13,12 @@ import { TriangleAlertIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { AccountDeletionPreviewDto, AccountDto } from '#/api/types.gen'
-import { ReauthSheet } from '#/components/auth/ReauthSheet'
+import { ReauthSheet } from '#/components/auth'
 import {
   FORM_SHEET_FORM,
   FormSheetBody,
   FormSheetMoreActions,
-} from '#/components/sheets/form-sheet'
+} from '#/components/sheets'
 import { useAuth } from '#/lib/auth-context'
 import { needsReauth } from '#/lib/reauth'
 import { accountErrorMessage } from './errors'

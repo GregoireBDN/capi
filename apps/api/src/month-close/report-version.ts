@@ -1,4 +1,4 @@
-import type { CategoryIcon } from '#/categories/category-icons'
+import type { CategoryIcon } from '#/categories'
 import type { MonthReportDto, ReportCategoryDto } from './dto/month-close.dto'
 
 /**

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ChevronDownIcon } from 'lucide-react'
-import { AuthFrame } from '#/components/auth/AuthFrame'
+import { AuthFrame } from '#/components/auth'
 import { ROUTES } from '#/lib/routes'
 import { LEGAL_UPDATED_ON } from './controller'
 import type { LegalBlock, LegalSection } from './legal-text'

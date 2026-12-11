@@ -1,4 +1,4 @@
-import { endOfDayBalance } from '#/imports/dedupe/continuity'
+import { endOfDayBalance } from '#/imports'
 
 /** A stored transaction of one account, as needed by the check. */
 export interface StoredRow {

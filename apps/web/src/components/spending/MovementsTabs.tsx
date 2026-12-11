@@ -1,5 +1,5 @@
 import { CountPill } from '@capi/ui'
-import { PageTabs } from '#/components/app-shell/PageTabs'
+import { PageTabs } from '#/components/app-shell'
 import { plural } from '#/lib/plural'
 import { useKnownReviewCount } from '#/lib/review-count'
 import { ROUTES } from '#/lib/routes'

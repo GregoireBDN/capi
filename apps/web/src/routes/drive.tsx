@@ -6,8 +6,8 @@ import {
   DRIVE_MESSAGE_SOURCE,
   DRIVE_MIME_TYPES,
   isDriveAccept,
-} from '#/components/drive/protocol'
-import type { DriveAccept, DriveMessage } from '#/components/drive/protocol'
+} from '#/components/drive'
+import type { DriveAccept, DriveMessage } from '#/components/drive'
 import { unwrap } from '#/lib/queries'
 
 /**

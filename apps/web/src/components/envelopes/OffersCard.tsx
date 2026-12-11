@@ -3,8 +3,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import type { EnvelopeOfferDto } from '#/api/types.gen'
 import { accountsQuery } from '#/lib/queries'
-import { OfferItem  } from './OfferItem'
-import type {OfferKind} from './OfferItem';
+import { OfferItem } from './OfferItem'
+import type { OfferKind } from './OfferItem'
 import { envelopeOffersQuery, envelopesQuery } from './queries'
 
 /** Offers shown before « Voir les … autres »: the screen stays light. */

@@ -14,18 +14,14 @@ import {
   formatSummary,
   parseCliArgs,
   USAGE,
-} from '#/imports/history/cli'
-import {
   decodeUtf8,
   parseHistoryBalancesCsv,
   parseHistoryTransactionsCsv,
-} from '#/imports/history/history-csv.parser'
-import { runHistoryImport } from '#/imports/history/history-import'
-import { RecurringService } from '#/recurring/recurring.service'
-import {
+  runHistoryImport,
   parseAccountMapping,
   parseCategoryOverrides,
-} from '#/imports/history/mapping'
+} from '#/imports'
+import { RecurringService } from '#/recurring'
 import { usersTable } from '#/user/user.schema'
 import * as schema from './schema'
 

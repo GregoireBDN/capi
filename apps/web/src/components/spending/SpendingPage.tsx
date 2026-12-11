@@ -26,10 +26,10 @@ import {
   ReceiptEuroIcon,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { NearestMonthButton } from '#/components/month/NearestMonthButton'
+import { NearestMonthButton } from '#/components/month'
 import { useMemo, useState } from 'react'
-import { ManualTransactionSheet } from '#/components/expenses/ManualTransactionSheet'
-import { PageHeader } from '#/components/app-shell/PageHeader'
+import { ManualTransactionSheet } from '#/components/expenses'
+import { PageHeader, scrollAppTo } from '#/components/app-shell'
 import { currentMonth, formatMonth } from '#/lib/calendar'
 import { accountsQuery, isTransactional } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
@@ -62,7 +62,6 @@ import { MonthFlow, PANEL_ID, tabId } from './MonthFlow'
 import type { MonthParts } from './MonthFlow'
 import { SpendingTrend } from './SpendingTrend'
 import type { TrendChip } from './SpendingTrend'
-import { scrollAppTo } from '#/components/app-shell/app-scroll'
 
 /**
  * Comparison segments: both labels fit a 320px phone, sized on the row

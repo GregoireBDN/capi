@@ -11,7 +11,7 @@ import {
   EditorHeader,
   editorSide,
   FORM_SHEET_SCREEN,
-} from '#/components/sheets/form-sheet'
+} from '#/components/sheets'
 import { unwrap } from '#/lib/queries'
 import { driveBackPath, isDriveMessage, withoutDriveMarks } from './protocol'
 import type { DriveAccept } from './protocol'

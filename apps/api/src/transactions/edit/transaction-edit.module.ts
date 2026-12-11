@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common'
-import { AuthModule } from '#/auth/auth.module'
+import { AuthModule } from '#/auth'
 import { TransactionEditController } from './transaction-edit.controller'
 import { TransactionEditService } from './transaction-edit.service'
 

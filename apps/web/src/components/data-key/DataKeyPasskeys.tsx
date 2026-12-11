@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { LockKeyholeOpenIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { StateDisc } from '#/components/security/StateDisc'
+import { StateDisc } from '#/components/security'
 import { protectDataWithPasskey } from '#/lib/passkeys'
 import { dataKeyKeys, dataKeyQuery } from './queries'
 

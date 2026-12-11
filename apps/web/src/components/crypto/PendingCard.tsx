@@ -26,16 +26,15 @@ import type {
   CryptoAnsweredItemDto,
   CryptoPendingItemDto,
 } from '#/api/types.gen'
-import { parseAmountToCents } from '#/components/accounts/amount'
-import { AmountField } from '#/components/amount/AmountField'
-import { LARGE_AMOUNT_CENTS } from '#/components/amount/signed-amount'
-import { DashboardCardHeader } from '#/components/dashboard/DashboardCardHeader'
+import { parseAmountToCents } from '#/components/accounts'
+import { AmountField, LARGE_AMOUNT_CENTS } from '#/components/amount'
+import { DashboardCardHeader } from '#/components/dashboard'
 import {
   FORM_SHEET_FORM,
   FORM_SHEET_SIDE,
   FormSheetBody,
   editorSide,
-} from '#/components/sheets/form-sheet'
+} from '#/components/sheets'
 import { plural } from '#/lib/plural'
 import { ApiRequestError } from '#/lib/queries'
 import {

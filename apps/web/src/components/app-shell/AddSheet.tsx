@@ -18,7 +18,7 @@ import {
 } from '@capi/ui'
 import type { NavTileTone } from '@capi/ui'
 import type { TransactionKind } from '#/api/types.gen'
-import { ManualTransactionSheet } from '#/components/expenses/ManualTransactionSheet'
+import { ManualTransactionSheet } from '#/components/expenses'
 import { ROUTES } from '#/lib/routes'
 
 /** What the « + » adds: a kind of operation, or someone paid for. */

@@ -12,9 +12,8 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { MonthPeriodDto } from '#/api/types.gen'
 import { PeriodNote } from '#/components/PeriodNote'
-import { PageTitleEnd } from '#/components/app-shell/PageTitleEnd'
-import { useInShell } from '#/components/app-shell/page-actions'
-import { FORM_SHEET_SCREEN, SheetScroll } from '#/components/sheets/form-sheet'
+import { PageTitleEnd, useInShell } from '#/components/app-shell'
+import { FORM_SHEET_SCREEN, SheetScroll } from '#/components/sheets'
 
 export type MonthToolbarFiltersLayout = 'inline' | 'sheet'
 

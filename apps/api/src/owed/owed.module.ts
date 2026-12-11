@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common'
-import { AuthModule } from '#/auth/auth.module'
+import { AuthModule } from '#/auth'
 import { NotificationsModule } from '#/notifications/notifications.module'
-import { RecurringModule } from '#/recurring/recurring.module'
-import { TransactionsModule } from '#/transactions/transactions.module'
+import { RecurringModule } from '#/recurring'
+import { TransactionsModule } from '#/transactions'
 import {
   ContactsController,
   OwedController,

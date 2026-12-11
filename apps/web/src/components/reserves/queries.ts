@@ -6,8 +6,8 @@ import {
   reservesControllerSetCushion,
   reservesControllerSetOrder,
 } from '#/api'
-import { afterEnvelopesChanged } from '#/components/envelopes/queries'
-import { afterSavingsChanged } from '#/components/savings/queries'
+import { afterEnvelopesChanged } from '#/components/envelopes'
+import { afterSavingsChanged } from '#/components/savings'
 import { unwrap } from '#/lib/queries'
 
 /**

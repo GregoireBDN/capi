@@ -12,11 +12,7 @@ import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { MonthCloseDto, MonthCloseStep } from '#/api/types.gen'
-import {
-  EditorHeader,
-  editorSide,
-  SheetScroll,
-} from '#/components/sheets/form-sheet'
+import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
 import {
   ImportsStep,
   InvestmentsStep,

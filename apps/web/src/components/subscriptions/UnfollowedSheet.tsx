@@ -7,7 +7,7 @@ import {
   FORM_SHEET_SCREEN,
   FORM_SHEET_SIDE,
   FormSheetBody,
-} from '#/components/sheets/form-sheet'
+} from '#/components/sheets'
 import { formatCents } from '#/lib/money'
 import { formatDayMonth } from './format'
 import {

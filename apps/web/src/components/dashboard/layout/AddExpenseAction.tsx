@@ -1,7 +1,7 @@
 import { ReceiptEuroIcon } from 'lucide-react'
 import { useState } from 'react'
-import { useRegisterPageAction } from '#/components/app-shell/page-actions'
-import { ManualTransactionSheet } from '#/components/expenses/ManualTransactionSheet'
+import { useRegisterPageAction } from '#/components/app-shell'
+import { ManualTransactionSheet } from '#/components/expenses'
 
 /**
  * « Ajouter une dépense » in the page's « ⋮ » when « Budgets suivis », which

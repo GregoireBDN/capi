@@ -12,14 +12,13 @@ import {
   sql,
 } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
-import { AccountsService, isImportedAccount } from '#/accounts/accounts.service'
-import { dataUntilByAccount } from '#/coverage/coverage'
+import { AccountsService, isImportedAccount } from '#/accounts'
+import { dataUntilByAccount } from '#/coverage'
 import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
 import { transactionLinesView, transactionsTable } from '#/database/schema'
-import { seriesKey, seriesMerchantKey } from '#/recurring/detect'
+import { seriesKey, seriesMerchantKey, RecurringService } from '#/recurring'
 import { OwedService } from '#/owed/owed.service'
-import { RecurringService } from '#/recurring/recurring.service'
 import {
   ESTIMATE_MONTHS,
   FORECAST_STALE_AFTER_DAYS,

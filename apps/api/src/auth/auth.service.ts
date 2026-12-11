@@ -36,13 +36,13 @@ import {
   SignInLockout,
 } from '#/auth/sign-in-lockout'
 import { env } from '#/config/env'
-import { recordSecuritySignal } from '#/monitoring/security-signals'
+import { recordSecuritySignal } from '#/monitoring'
 import {
   acceptedTerms,
   adminAddress,
   publicUserColumns,
   usersTable,
-} from '#/user/user.schema'
+} from '#/database/schema'
 import {
   ACCESS_TOKEN_TTL_SECONDS,
   AUTH_ERRORS,

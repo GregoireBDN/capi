@@ -16,8 +16,8 @@ import type {
   CategoryDto,
   TransactionKind,
 } from '#/api/types.gen'
-import { PageHeader } from '#/components/app-shell/PageHeader'
-import { TRANSACTION_KINDS } from '#/components/transactions/labels'
+import { PageHeader } from '#/components/app-shell'
+import { TRANSACTION_KINDS } from '#/components/transactions'
 import { plural } from '#/lib/plural'
 import { accountsQuery, categoriesQuery } from '#/lib/queries'
 import { ruleErrorMessage } from './errors'

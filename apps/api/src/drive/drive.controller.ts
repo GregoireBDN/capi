@@ -26,10 +26,8 @@ import {
   ApiUnsupportedMediaTypeResponse,
 } from '@nestjs/swagger'
 import type { FastifyReply } from 'fastify'
-import { TokenAccess } from '#/auth/access-tokens/token-access.decorator'
-import { CurrentUser } from '#/auth/decorators/current-user.decorator'
-import { JwtGuard } from '#/auth/guards/jwt.guard'
-import type { RequestUser } from '#/auth/request-user'
+import { TokenAccess, CurrentUser, JwtGuard } from '#/auth'
+import type { RequestUser } from '#/auth'
 import { ThrottlePerAccount } from '#/common/throttle/throttle-per-account.decorator'
 import { ACCOUNT_LIMITS } from '#/throttle.config'
 import { DrivePickerDto } from './drive.dto'

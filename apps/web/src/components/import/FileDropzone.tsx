@@ -2,9 +2,8 @@ import { cn, Spinner } from '@capi/ui'
 import { FileUpIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
-import { DriveLogo } from '#/components/drive/DriveLogo'
-import { useDrivePicker } from '#/components/drive/DrivePicker'
-import type { DriveAccept } from '#/components/drive/protocol'
+import { DriveLogo, useDrivePicker } from '#/components/drive'
+import type { DriveAccept } from '#/components/drive'
 
 interface FileDropzoneProps {
   onFile?: (file: File) => void

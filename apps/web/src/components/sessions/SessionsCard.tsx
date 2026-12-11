@@ -4,7 +4,7 @@ import { LaptopIcon, SmartphoneIcon, TabletIcon, XIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type { SessionDto } from '#/api/types.gen'
-import { ReauthSheet } from '#/components/auth/ReauthSheet'
+import { ReauthSheet } from '#/components/auth'
 import { ApiRequestError } from '#/lib/queries'
 import { needsReauth } from '#/lib/reauth'
 import {

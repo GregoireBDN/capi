@@ -3,13 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { MinusIcon, PlusIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import type { ReserveDto, ReservesDto } from '#/api/types.gen'
-import {
-  EnvelopeAvatar,
-  FreeAvatar,
-  HATCHED,
-} from '#/components/envelopes/EnvelopeAvatar'
-import { envelopeColor } from '#/components/envelopes/format'
-import { envelopeErrorMessage } from '#/components/envelopes/queries'
+import { EnvelopeAvatar, FreeAvatar, HATCHED, envelopeColor , envelopeErrorMessage  } from '#/components/envelopes'
 import { formatWholeEuros } from '#/lib/money'
 import { reservesKey, setReserveAllocation } from './queries'
 

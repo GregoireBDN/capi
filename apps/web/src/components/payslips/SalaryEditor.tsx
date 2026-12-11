@@ -2,14 +2,14 @@ import { Field, FieldError, FieldLabel, Input } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
-import { AmountField } from '#/components/amount/AmountField'
-import { centsToInput, parseEurosToCents } from '#/components/budget/amount'
+import { AmountField } from '#/components/amount'
+import { centsToInput, parseEurosToCents } from '#/components/budget'
 import {
   afterBudgetsChanged,
   removeBudget,
   saveBudget,
 } from '#/components/budget/queries'
-import { EnvelopeSheet } from '#/components/envelopes/EnvelopeSheet'
+import { EnvelopeSheet } from '#/components/envelopes'
 import { currentMonth } from '#/lib/calendar'
 import { afterPayslipsChanged } from './queries'
 

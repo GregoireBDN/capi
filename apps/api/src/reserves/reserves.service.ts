@@ -3,8 +3,8 @@ import { and, eq, inArray, isNull } from 'drizzle-orm'
 import { parisMonth } from '#/common/calendar'
 import { DatabaseService } from '#/database/database.service'
 import { appSettingsTable, envelopesTable } from '#/database/schema'
-import { EnvelopesService } from '#/envelopes/envelopes.service'
-import { SavingsService } from '#/savings/savings.service'
+import { EnvelopesService } from '#/envelopes'
+import { SavingsService } from '#/savings'
 import type {
   ReservesDto,
   ReservesHistoryMonthDto,

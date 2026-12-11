@@ -13,8 +13,8 @@ import {
   transactionSplitsTable,
   transactionsTable,
 } from '#/database/schema'
-import { documentsTable } from '#/documents/documents.schema'
-import { MANUAL_MATCH_TOLERANCE_DAYS } from '#/imports/reconcile/manual-match'
+import { documentsTable } from '#/database/schema'
+import { MANUAL_MATCH_TOLERANCE_DAYS } from '#/imports'
 import { manualDedupeHash } from '#/transactions/manual-transactions.service'
 import type { RecurringItemDto } from './dto/recurring.dto'
 import type {

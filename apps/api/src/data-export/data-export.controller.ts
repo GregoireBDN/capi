@@ -18,14 +18,13 @@ import {
 } from '@nestjs/swagger'
 import { Throttle } from '@nestjs/throttler'
 import type { FastifyReply, FastifyRequest } from 'fastify'
-import { TokenAccess } from '#/auth/access-tokens/token-access.decorator'
-import { FreshAuthGuard } from '#/auth/guards/fresh-auth.guard'
-import { JwtGuard } from '#/auth/guards/jwt.guard'
-import { CurrentUser } from '#/auth/decorators/current-user.decorator'
-import type { RequestUser } from '#/auth/request-user'
-import { DocumentsService } from '#/documents/documents.service'
-import { MEDIA_TYPE_EXTENSIONS } from '#/documents/media-type'
-import { VaultService } from '#/documents/vault.service'
+import { TokenAccess, FreshAuthGuard, JwtGuard, CurrentUser } from '#/auth'
+import type { RequestUser } from '#/auth'
+import {
+  DocumentsService,
+  MEDIA_TYPE_EXTENSIONS,
+  VaultService,
+} from '#/documents'
 import {
   THROTTLE_LIMITS,
   THROTTLE_TTL,

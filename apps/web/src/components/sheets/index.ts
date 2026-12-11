@@ -1,0 +1,13 @@
+// Public surface of components/sheets: what the rest of the app uses.
+// Import it through this file only; its other files are internal (#971).
+export {
+  EDITOR_STEADY_HEIGHT,
+  EditorHeader,
+  editorSide,
+  FORM_SHEET_FORM,
+  FORM_SHEET_SCREEN,
+  FORM_SHEET_SIDE,
+  FormSheetBody,
+  FormSheetMoreActions,
+  SheetScroll,
+} from './form-sheet'

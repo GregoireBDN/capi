@@ -25,7 +25,7 @@ import {
   editorSide,
   FORM_SHEET_SCREEN,
   SheetScroll,
-} from '#/components/sheets/form-sheet'
+} from '#/components/sheets'
 
 interface PasteHistorySheetProps {
   open: boolean

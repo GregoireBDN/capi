@@ -12,13 +12,13 @@ import { CheckIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { importsControllerFixLine } from '#/api'
 import type { ImportDetailDto } from '#/api'
-import { AmountField } from '#/components/amount/AmountField'
 import {
+  AmountField,
   LARGE_AMOUNT_CENTS,
   signedCents,
   splitSignedCents,
-} from '#/components/amount/signed-amount'
-import type { AmountSign } from '#/components/amount/signed-amount'
+} from '#/components/amount'
+import type { AmountSign } from '#/components/amount'
 import { importKeys, unwrap } from './api'
 import { fixLineErrorMessage } from './errors'
 import type { FileValues, FixField } from './format'

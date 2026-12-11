@@ -8,8 +8,8 @@ import {
   Min,
   ValidateIf,
 } from 'class-validator'
-import { PERIOD_STATUSES, type PeriodStatus } from '#/coverage/period'
-import { MAX_AMOUNT_CENTS } from '#/savings/dto/savings.dto'
+import { PERIOD_STATUSES, type PeriodStatus } from '#/coverage'
+import { MAX_AMOUNT_CENTS } from '#/savings'
 
 /** At most this many ids in a saved order. */
 export const RESERVES_ORDER_MAX = 200

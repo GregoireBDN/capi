@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common'
-import { AccountsModule } from '#/accounts/accounts.module'
-import { AuthModule } from '#/auth/auth.module'
+import { AccountsModule } from '#/accounts'
+import { AuthModule } from '#/auth'
 import { OwedModule } from '#/owed/owed.module'
-import { RecurringModule } from '#/recurring/recurring.module'
+import { RecurringModule } from '#/recurring'
 import { ForecastController } from './forecast.controller'
 import { ForecastService } from './forecast.service'
 

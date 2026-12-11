@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useId } from 'react'
-import { PageHeader } from '#/components/app-shell/PageHeader'
-import { ThemeTiles } from '#/components/settings/ThemeTiles'
+import { PageHeader } from '#/components/app-shell'
+import { ThemeTiles } from '#/components/settings'
 
 export const Route = createFileRoute('/_app/_settings/settings/appearance')({
   head: () => ({ meta: [{ title: 'Apparence · Capi' }] }),

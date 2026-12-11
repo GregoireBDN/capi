@@ -3,7 +3,7 @@ import type {
   MoneyFlowPartDto,
   MoneyFlowSourceKey,
 } from '#/api/types.gen'
-import { SECTION_COLORS } from '#/components/subscriptions/SectionTiles'
+import { SECTION_COLORS } from '#/components/subscriptions'
 
 /** How each place of the flow is named and coloured (#998). */
 export interface FlowLook {

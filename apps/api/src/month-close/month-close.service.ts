@@ -16,13 +16,13 @@ import {
   sql,
 } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
-import { AccountsService, isImportedAccount } from '#/accounts/accounts.service'
-import { BudgetsService } from '#/budgets/budgets.service'
-import type { BudgetMonthDto } from '#/budgets/dto/budget.dto'
-import { dataUntilByAccount } from '#/coverage/coverage'
-import { DashboardService } from '#/dashboard/dashboard.service'
+import { AccountsService, isImportedAccount } from '#/accounts'
+import { BudgetsService } from '#/budgets'
+import type { BudgetMonthDto } from '#/budgets'
+import { dataUntilByAccount } from '#/coverage'
+import { DashboardService } from '#/dashboard'
 import { DatabaseService } from '#/database/database.service'
-import { labelColumns, withShownLabel } from '#/transactions/shown-label'
+import { labelColumns, withShownLabel } from '#/transactions'
 import * as schema from '#/database/schema'
 import {
   bankAmountCents,
@@ -32,9 +32,9 @@ import {
   transactionLinesView,
   transactionsTable,
 } from '#/database/schema'
-import { RecurringService } from '#/recurring/recurring.service'
-import { EnvelopesService } from '#/envelopes/envelopes.service'
-import { SavingsService } from '#/savings/savings.service'
+import { RecurringService } from '#/recurring'
+import { EnvelopesService } from '#/envelopes'
+import { SavingsService } from '#/savings'
 import {
   ACKNOWLEDGEABLE_STEPS,
   type CloseImportAccountDto,

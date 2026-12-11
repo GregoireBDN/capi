@@ -28,7 +28,7 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { NotificationKindSettingDto } from '#/api/types.gen'
-import type { SettingsTone } from '#/components/settings/SettingsList'
+import type { SettingsTone } from '#/components/settings'
 
 export type NotificationFamily = NotificationKindSettingDto['family']
 

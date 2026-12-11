@@ -10,7 +10,7 @@ import {
 import { and, asc, eq, inArray, isNull, lt, notInArray, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { createHash } from 'node:crypto'
-import { AccountsService } from '#/accounts/accounts.service'
+import { AccountsService } from '#/accounts'
 import { CryptoCostBasisService } from '#/crypto/cost-basis.service'
 import { CryptoPricesService } from '#/crypto/crypto-prices.service'
 import { CryptoService } from '#/crypto/crypto.service'

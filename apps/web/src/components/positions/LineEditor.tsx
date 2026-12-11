@@ -20,7 +20,7 @@ import {
   decimalToInput,
   parsePriceInput,
   parseQuantityInput,
-} from '#/components/crypto/format'
+} from '#/components/crypto'
 import {
   editorSide,
   FORM_SHEET_FORM,
@@ -28,7 +28,7 @@ import {
   FORM_SHEET_SIDE,
   FormSheetBody,
   FormSheetMoreActions,
-} from '#/components/sheets/form-sheet'
+} from '#/components/sheets'
 import { isValidIsin, normalizeIsin } from '#/lib/isin'
 import { ApiRequestError } from '#/lib/queries'
 import {

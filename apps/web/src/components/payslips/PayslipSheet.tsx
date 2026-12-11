@@ -20,9 +20,9 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { toast } from 'sonner'
 import type { PayslipDto, PayslipLineDto } from '#/api/types.gen'
-import { ReauthSheet } from '#/components/auth/ReauthSheet'
-import { PdfViewer } from '#/components/documents/PdfViewer'
+import { ReauthSheet } from '#/components/auth'
 import {
+  PdfViewer,
   afterVaultChanged,
   documentErrorMessage,
   documentFileUrl,
@@ -31,7 +31,7 @@ import {
   unlockVault,
   vaultLockedReason,
   vaultQuery,
-} from '#/components/documents/queries'
+} from '#/components/documents'
 import { useAuth } from '#/lib/auth-context'
 import { needsReauth } from '#/lib/reauth'
 import {
@@ -39,7 +39,7 @@ import {
   editorSide,
   FORM_SHEET_SCREEN,
   SheetScroll,
-} from '#/components/sheets/form-sheet'
+} from '#/components/sheets'
 import { formatCents, formatWholeEuros } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { cascadeOf, formatRate } from './payslip-cascade'

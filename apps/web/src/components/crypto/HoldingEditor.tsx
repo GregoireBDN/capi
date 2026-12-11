@@ -30,7 +30,7 @@ import {
 import { useEffect, useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { CryptoAssetDto, ValuedHoldingDto } from '#/api/types.gen'
-import { centsToInput, parseAmountToCents } from '#/components/accounts/amount'
+import { centsToInput, parseAmountToCents } from '#/components/accounts'
 import {
   FORM_SHEET_FORM,
   FORM_SHEET_SIDE,
@@ -38,7 +38,7 @@ import {
   FormSheetMoreActions,
   editorSide,
   FORM_SHEET_SCREEN,
-} from '#/components/sheets/form-sheet'
+} from '#/components/sheets'
 import { AssetBadge } from './AssetBadge'
 import { holdingErrorMessage } from './errors'
 import {

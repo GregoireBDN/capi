@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common'
-import { AuthModule } from '#/auth/auth.module'
-import { EnvelopesModule } from '#/envelopes/envelopes.module'
-import { SavingsModule } from '#/savings/savings.module'
+import { AuthModule } from '#/auth'
+import { EnvelopesModule } from '#/envelopes'
+import { SavingsModule } from '#/savings'
 import { ReservesController } from './reserves.controller'
 import { ReservesService } from './reserves.service'
 

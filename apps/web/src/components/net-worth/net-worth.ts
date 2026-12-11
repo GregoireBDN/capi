@@ -10,7 +10,7 @@ import type {
   DashboardAccountDto,
   HistoryMonthDto,
 } from '#/api/types.gen'
-import { ACCOUNT_TYPE_LABELS } from '#/components/dashboard/labels'
+import { ACCOUNT_TYPE_LABELS } from '#/components/dashboard'
 import { shiftMonth } from '#/lib/calendar'
 
 /** Months of history fetched by the page: the API maximum (five years). */

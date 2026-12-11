@@ -2,8 +2,8 @@ import { Button, CategoryIcon, Checkbox, cn, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import type { RepaymentOptionsDto, TransactionDto } from '#/api/types.gen'
-import { AmountField } from '#/components/amount/AmountField'
-import { centsToInput, parseEurosToCents } from '#/components/budget/amount'
+import { AmountField } from '#/components/amount'
+import { centsToInput, parseEurosToCents } from '#/components/budget'
 import { CHIP_CLASS, CHIP_ON } from '#/components/expenses/manual-fields'
 import type {
   RepaymentDraft,

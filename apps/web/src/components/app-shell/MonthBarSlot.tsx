@@ -1,8 +1,8 @@
 import { cn } from '@capi/ui'
 import { useMatches } from '@tanstack/react-router'
 import { useSetPageMonthSlot } from './page-actions'
-import { ReviewTabs } from '#/components/month-close/ReviewTabs'
-import { MovementsTabs } from '#/components/spending/MovementsTabs'
+import { ReviewTabs } from '#/components/month-close'
+import { MovementsTabs } from '#/components/spending'
 
 /**
  * Where a month page's month goes (#401, the owner's « B. Barre du mois »,

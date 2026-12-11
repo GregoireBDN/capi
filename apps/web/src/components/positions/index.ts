@@ -1,0 +1,8 @@
+// Public surface of components/positions: what the rest of the app uses.
+// Import it through this file only; its other files are internal (#971).
+export { DividendSheet, SecuritiesFacts, useDividendsDetail } from './Dividends'
+export { LineEditor } from './LineEditor'
+export { LinesCard, useStatementsDetail } from './LinesCard'
+export { PeaFacts } from './PeaFacts'
+export { CashSheet, PriceSheet } from './PriceAndCashSheets'
+export { positionsQuery } from './queries'

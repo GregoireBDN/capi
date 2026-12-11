@@ -17,15 +17,13 @@ import {
   ValidateNested,
 } from 'class-validator'
 import { IsOmittable } from '#/common/omittable'
-import { LINKS_MAX, LinkItemDto, ReplaceSharesDto } from '#/owed/dto/owed.dto'
+import { LINKS_MAX, LinkItemDto, ReplaceSharesDto } from '#/owed'
 import {
   PREPAID_TERM_MAX_MONTHS,
   PREPAID_TERM_MIN_MONTHS,
-} from '#/recurring/prepaid'
-import {
   FOLLOW_CADENCES,
   type FollowCadence,
-} from '#/recurring/dto/recurring.dto'
+} from '#/recurring'
 import { UpdateManualTransactionDto } from '../dto/manual-transaction.dto'
 import {
   SplitTransactionDto,

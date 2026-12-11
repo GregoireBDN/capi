@@ -9,7 +9,7 @@ import {
 import { KeyRoundIcon } from 'lucide-react'
 import { useEffect, useId } from 'react'
 import { SecondFactorStep } from '#/components/auth/SecondFactorStep'
-import { PasskeySheet } from '#/components/passkeys/PasskeySheet'
+import { PasskeySheet } from '#/components/passkeys'
 import { useReauthentication } from './use-reauthentication'
 
 /**

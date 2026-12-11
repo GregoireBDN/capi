@@ -4,13 +4,7 @@ import { PlusIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import type { ReservesDto } from '#/api/types.gen'
-import { ChoiceList } from '#/components/envelopes/ChoiceList'
-import { EnvelopeAvatar } from '#/components/envelopes/EnvelopeAvatar'
-import { EnvelopeSheet } from '#/components/envelopes/EnvelopeSheet'
-import {
-  createEnvelope,
-  envelopeErrorMessage,
-} from '#/components/envelopes/queries'
+import { ChoiceList, EnvelopeAvatar , EnvelopeSheet , createEnvelope, envelopeErrorMessage  } from '#/components/envelopes'
 import { formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
 import { CUSHION_MONTHS, cushionTarget } from './format'

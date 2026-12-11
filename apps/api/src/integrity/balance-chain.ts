@@ -1,4 +1,4 @@
-import { endOfDayBalance } from '#/imports/dedupe/continuity'
+import { endOfDayBalance } from '#/imports'
 
 /** A bank row of one account, with the bank's values (#74). */
 export interface ChainRow {

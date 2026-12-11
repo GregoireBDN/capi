@@ -17,9 +17,9 @@ import type {
   CryptoImportDto,
   CryptoImportHoldingDto,
 } from '#/api/types.gen'
-import { accountKeys } from '#/components/accounts/queries'
-import { useDriveReturn } from '#/components/drive/DrivePicker'
-import { FileDropzone } from '#/components/import/FileDropzone'
+import { accountKeys } from '#/components/accounts'
+import { useDriveReturn } from '#/components/drive'
+import { FileDropzone } from '#/components/import'
 import { formatCents } from '#/lib/money'
 import {
   commitExport,
@@ -42,7 +42,7 @@ import {
   editorSide,
   FORM_SHEET_SCREEN,
   SheetScroll,
-} from '#/components/sheets/form-sheet'
+} from '#/components/sheets'
 
 /** Lines of the file listed in the preview, at most. */
 const SHOWN_ROWS = 100

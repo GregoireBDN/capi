@@ -17,14 +17,14 @@ import { FileTextIcon, Trash2Icon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { DocumentDto, DocumentKind } from '#/api/types.gen'
-import { CHIP_CLASS, CHIP_ON } from '#/components/expenses/manual-fields'
+import { CHIP_CLASS, CHIP_ON } from '#/components/expenses'
 import {
   EditorHeader,
   editorSide,
   FORM_SHEET_SCREEN,
   FormSheetMoreActions,
   SheetScroll,
-} from '#/components/sheets/form-sheet'
+} from '#/components/sheets'
 import { accountsQuery } from '#/lib/queries'
 import { documentMonth, monthPeriod } from './document-groups'
 import { KIND_LOOK } from './DocumentDisc'

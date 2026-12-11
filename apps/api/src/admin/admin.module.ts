@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common'
-import { AuthModule } from '#/auth/auth.module'
-import { DocumentsModule } from '#/documents/documents.module'
+import { AuthModule } from '#/auth'
+import { DocumentsModule } from '#/documents'
 import { AdminUsersController } from './admin-users.controller'
 import { AdminUsersService } from './admin-users.service'
 import { ExpiredInvitationsJob } from './expired-invitations.job'

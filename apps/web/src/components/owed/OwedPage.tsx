@@ -23,7 +23,7 @@ import type {
   OwedContactRowDto,
   OwedListDto,
 } from '#/api/types.gen'
-import { PageHeader } from '#/components/app-shell/PageHeader'
+import { PageHeader } from '#/components/app-shell'
 import { formatCents } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
 import { ROW_BUTTON, ROW_LIST } from '#/lib/row-list'
