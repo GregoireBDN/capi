@@ -55,7 +55,7 @@ import {
   matchRecurringPlans,
   type StoredPurchase,
 } from './purchase-costs'
-import { assertImportLineCap } from '#/imports/upload/line-cap'
+import { assertImportLineCap } from '#/imports'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]

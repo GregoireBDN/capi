@@ -1,4 +1,4 @@
-import { headerKey } from '#/imports/crypto/parsers/common'
+import { headerKey } from '#/common/files/read-csv'
 import type { CsvEncoding, CsvProfile, StoredCsvProfile } from './profile.types'
 import { decodeCsv, tableOf } from './read-table'
 import { standardProfileFor } from './standard-format'
@@ -34,7 +34,7 @@ export function sameHeader(a: string[], b: string[]): boolean {
  * file of 5 MB of line breaks read in full once per saved profile took the
  * API down (#859).
  */
-class HeaderReader {
+export class HeaderReader {
   private readonly decoded = new Map<
     CsvEncoding | null,
     { text: string; encoding: CsvEncoding } | null
@@ -69,6 +69,30 @@ class HeaderReader {
   }
 }
 
+/** The saved profile whose header is exactly the file's, if any. */
+export function savedProfileOf(
+  header: HeaderReader,
+  profiles: StoredCsvProfile[],
+): StoredCsvProfile | null {
+  for (const profile of profiles) {
+    const keys = header.keys(profile)
+    if (keys && sameHeader(keys, profile.headers)) return profile
+  }
+  return null
+}
+
+/** Whether the header is the CIC export's (`;`, `Débit` and `Crédit`). */
+export function isCicHeader(header: HeaderReader): boolean {
+  const keys = header.keys({ encoding: null, delimiter: ';' })
+  return keys !== null && CIC_KEYS.every((key) => keys.includes(key))
+}
+
+/** The standard format the header is in, or null. */
+export function standardProfileOf(header: HeaderReader): CsvProfile | null {
+  const keys = header.keys({ encoding: null, delimiter: null })
+  return keys ? standardProfileFor(keys) : null
+}
+
 /**
  * The format of `bytes`, or null when none is recognised. A saved profile is
  * looked for first, so a header the owner mapped by hand keeps its mapping;
@@ -78,19 +102,11 @@ export function detectFormat(
   bytes: Buffer,
   profiles: StoredCsvProfile[],
 ): DetectedFormat | null {
-  const reader = new HeaderReader(bytes)
-  for (const profile of profiles) {
-    const keys = reader.keys(profile)
-    if (keys && sameHeader(keys, profile.headers)) {
-      return { source: 'csv_profile', profile }
-    }
-  }
-  const semicolon = reader.keys({ encoding: null, delimiter: ';' })
-  if (semicolon && CIC_KEYS.every((key) => semicolon.includes(key))) {
-    return { source: 'cic_csv' }
-  }
-  const keys = reader.keys({ encoding: null, delimiter: null })
-  const standard = keys ? standardProfileFor(keys) : null
+  const header = new HeaderReader(bytes)
+  const profile = savedProfileOf(header, profiles)
+  if (profile) return { source: 'csv_profile', profile }
+  if (isCicHeader(header)) return { source: 'cic_csv' }
+  const standard = standardProfileOf(header)
   return standard ? { source: 'standard_csv', profile: standard } : null
 }
 
