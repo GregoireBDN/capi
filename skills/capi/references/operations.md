@@ -53,6 +53,7 @@ Read the rules first: `list_rules` (with `category` to narrow it) gives each rul
 ## Cancelling a subscription
 
 1. **Recap**: `subscriptions` lists what is paid every month or year, the renewals and the cancelled ones. Point out what looks unused or has gone up, and ask; never decide for the owner.
+   Its « Catégorie Abonnements, pas suivis » lists charges filed under Abonnements that Capi does not follow, with their full bank label. One that « ressemble à » a followed subscription is usually that subscription with a label cut by the bank (« PAIEMENT CB … 7,99 EUR »): tell the owner to open it on Abonnements and tap « C'est … », or « Suivre » / « Pas un abonnement »; there is no tool for it.
 2. **The date**: when the owner says they cancelled, or shows a cancellation email or document (read with the client's own mail or Drive connector), take the first day with no charge from it, e.g. the end of the paid period. If none is given, ask.
 3. **Cancel**: `cancel_subscription` with the name and that date, only when the owner asked for it in this conversation, never on your own or as a step of a review. Show the preview, wait for their yes; the client then asks them to approve the call itself.
 4. A charge after that date is flagged by `subscriptions`: tell the owner, the cancellation may not have gone through. Reactivating is done in the app (« Réactiver »).

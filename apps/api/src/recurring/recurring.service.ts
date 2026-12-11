@@ -39,6 +39,9 @@ import type {
   RecurringStatus,
 } from '#/database/schema/domain-enums'
 import { normalizeLabel } from '#/imports/normalize/label'
+import { joinSeries, leaveSeries, removeFollowed } from './series-charges'
+import { unfollowedCharges } from './unfollowed'
+import { type Executor, seriesTransactions } from './series-transactions'
 import { applyRecurringShares } from '#/owed/recurring-shares'
 import { recurringShareOf } from '#/owed/shares'
 import { manualDedupeHash } from '#/transactions/manual-transactions.service'
@@ -83,10 +86,15 @@ import {
   type DeclarePrepaidDto,
   type FollowTransactionDto,
   type FollowTransactionResultDto,
-  type UnfollowedExpenseDto,
   type PrepaidDeclarationDto,
   type UpdateRecurringItemDto,
 } from './dto/recurring.dto'
+import {
+  type AttachChargesDto,
+  type AttachChargesResultDto,
+  type DetachChargesDto,
+  type UnfollowedExpenseDto,
+} from './dto/series-charges.dto'
 import {
   cadenceTermMonths,
   matchRenewals,
@@ -105,9 +113,6 @@ import {
 } from '#/common/calendar'
 
 type Db = PostgresJsDatabase<typeof schema>
-type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
-/** The database or an open transaction. */
-type Executor = Db | Tx
 
 /** Categories whose debits count as fixed costs by default. */
 export const FIXED_COST_CATEGORY_SLUGS: ReadonlySet<string> = new Set([
@@ -118,12 +123,6 @@ export const FIXED_COST_CATEGORY_SLUGS: ReadonlySet<string> = new Set([
   'subscriptions',
 ])
 export const SUBSCRIPTIONS_SLUG = 'subscriptions'
-/**
- * How recent the latest charge of an « Abonnements » expense not followed
- * must be to be offered (#784): a monthly series still running, not one
- * stopped (1.5 months, `STALE_PERIODS`).
- */
-export const UNFOLLOWED_WINDOW_DAYS = 45
 
 const itemColumns = {
   item: recurringItemsTable,
@@ -156,67 +155,13 @@ type BaseItemDto = Omit<
   'share' | 'ownMonthlyEquivalentCents' | 'ownYearlyCostCents'
 >
 
+/** Its item: an expected charge's (#661), or a row's joined by hand (#938). */
+const ownItem = sql<
+  string | null
+>`coalesce(${transactionsTable.expectedRecurringItemId}, ${transactionsTable.seriesItemId})`
+
 /** Rows booked on one of the owner's accounts (#359). */
 const hasAccount = isNotNull(transactionsTable.accountId)
-
-const transactionColumns = {
-  id: transactionsTable.id,
-  // Read with `hasAccount`: an expense paid by a contact (#359) has none and
-  // is never part of a series.
-  accountId: sql<string>`${transactionsTable.accountId}`.as('account_id'),
-  bookingDate: transactionsTable.bookingDate,
-  amountCents: transactionsTable.amountCents,
-  rawLabel: transactionsTable.rawLabel,
-  merchant: transactionsTable.merchant,
-  kind: transactionsTable.kind,
-  categoryId: transactionsTable.categoryId,
-  isOneOff: transactionsTable.isOneOff,
-  // An expected charge (#661) is an occurrence of its subscription's series:
-  // its merchant key is read with the item (`seriesTransactions`), under
-  // the user's key (#839), never in SQL.
-  expectedRecurringItemId: transactionsTable.expectedRecurringItemId,
-}
-
-/**
- * The transactions matching `where`, each expected charge (#661) carrying
- * its subscription's merchant key, read through Drizzle so a key under the
- * user's key (#839) is compared in clear, never as stored.
- */
-async function seriesTransactions(
-  executor: Executor,
-  where: SQL | undefined,
-): Promise<RecurringTransaction[]> {
-  const rows = await executor
-    .select(transactionColumns)
-    .from(transactionsTable)
-    .where(where)
-  const ids = [
-    ...new Set(
-      rows.flatMap((row) =>
-        row.expectedRecurringItemId ? [row.expectedRecurringItemId] : [],
-      ),
-    ),
-  ]
-  const keys = new Map(
-    ids.length === 0
-      ? []
-      : (
-          await executor
-            .select({
-              id: recurringItemsTable.id,
-              merchantKey: recurringItemsTable.merchantKey,
-            })
-            .from(recurringItemsTable)
-            .where(inArray(recurringItemsTable.id, ids))
-        ).map((item) => [item.id, item.merchantKey]),
-  )
-  return rows.map(({ expectedRecurringItemId, ...row }) => ({
-    ...row,
-    expectedMerchantKey: expectedRecurringItemId
-      ? (keys.get(expectedRecurringItemId) ?? null)
-      : null,
-  }))
-}
 
 /** A payment linked to a prepaid item (#314). */
 interface PrepaidPayment {
@@ -1003,7 +948,8 @@ export class RecurringService {
           kind: transactionsTable.kind,
           categoryId: transactionsTable.categoryId,
           prepaidItemId: transactionsTable.prepaidItemId,
-          expectedRecurringItemId: transactionsTable.expectedRecurringItemId,
+          // An expected charge, or a row joined by hand (#938), is its item's.
+          ownItemId: ownItem,
         })
         .from(transactionsTable)
         .where(eq(transactionsTable.id, dto.transactionId))
@@ -1023,13 +969,11 @@ export class RecurringService {
         )
       }
       const accountId = transaction.accountId
-      const [expected] = transaction.expectedRecurringItemId
+      const [expected] = transaction.ownItemId
         ? await tx
             .select({ merchantKey: recurringItemsTable.merchantKey })
             .from(recurringItemsTable)
-            .where(
-              eq(recurringItemsTable.id, transaction.expectedRecurringItemId),
-            )
+            .where(eq(recurringItemsTable.id, transaction.ownItemId))
         : []
       const merchantKey = (
         expected?.merchantKey ??
@@ -1301,95 +1245,59 @@ export class RecurringService {
     return item
   }
 
-  /**
-   * Expenses filed under « Abonnements » in the last
-   * `UNFOLLOWED_WINDOW_DAYS` whose series has no item at all (#784): the
-   * latest charge of each, newest first. A suggested item is already in
-   * « nouveaux », a dismissed one was refused.
-   */
-  async unfollowed(
-    today: string = parisToday(),
-  ): Promise<UnfollowedExpenseDto[]> {
-    const t = transactionsTable
-    const [rows, items] = await Promise.all([
-      this.db
-        .select({
-          id: t.id,
-          accountId: sql<string>`${t.accountId}`,
-          bookingDate: t.bookingDate,
-          amountCents: t.amountCents,
-          rawLabel: t.rawLabel,
-          merchant: t.merchant,
-          expectedRecurringItemId: t.expectedRecurringItemId,
-        })
-        .from(t)
-        .innerJoin(categoriesTable, eq(categoriesTable.id, t.categoryId))
-        .where(
-          and(
-            eq(categoriesTable.slug, SUBSCRIPTIONS_SLUG),
-            eq(t.kind, 'expense'),
-            lt(t.amountCents, 0),
-            isNotNull(t.accountId),
-            isNull(t.prepaidItemId),
-            eq(t.isOneOff, false),
-            gt(t.bookingDate, addDays(today, -UNFOLLOWED_WINDOW_DAYS)),
-          ),
-        )
-        .orderBy(sql`${t.bookingDate} desc`, sql`${t.id} desc`),
-      this.db
-        .select({
-          accountId: recurringItemsTable.accountId,
-          merchantKey: recurringItemsTable.merchantKey,
-        })
-        .from(recurringItemsTable)
-        .where(eq(recurringItemsTable.direction, 'debit')),
-    ])
-    const known = new Set(
-      items.map((i) => seriesKey(i.accountId, i.merchantKey, 'debit')),
+  /** « Catégorie Abonnements, pas suivis » (#784, #938): `unfollowedCharges`. */
+  unfollowed(today: string = parisToday()): Promise<UnfollowedExpenseDto[]> {
+    return unfollowedCharges(this.db, today, (where) =>
+      this.items(where, this.db, today),
     )
-    const found = new Map<string, UnfollowedExpenseDto>()
-    for (const row of rows) {
-      // An expected charge belongs to its item already.
-      if (row.expectedRecurringItemId !== null) continue
-      const merchantKey = seriesMerchantKey(row.rawLabel, row.amountCents)
-      if (!merchantKey) continue
-      const key = seriesKey(row.accountId, merchantKey, 'debit')
-      if (known.has(key)) continue
-      if (found.has(key)) continue
-      const amountCents = -row.amountCents
-      found.set(key, {
-        transactionId: row.id,
-        name: intermediaryName(
-          row.merchant ??
-            normalizeLabel(row.rawLabel, row.amountCents).merchant ??
-            merchantKey,
-          merchantKey,
-          amountCents,
-        ),
-        amountCents,
-        bookingDate: row.bookingDate,
-      })
-    }
-    return [...found.values()]
+  }
+
+  /** « C'est Musicly » (#938): `joinSeries`, then the item as it is now. */
+  async attachCharges(
+    id: string,
+    dto: AttachChargesDto,
+    today: string = parisToday(),
+  ): Promise<AttachChargesResultDto> {
+    const absorbed = await this.db.transaction((tx) => joinSeries(tx, id, dto))
+    const [item] = await this.items(
+      eq(recurringItemsTable.id, id),
+      this.db,
+      today,
+    )
+    return { item, absorbed }
+  }
+
+  /** The undo of `attachCharges` (`leaveSeries`). */
+  async detachCharges(
+    id: string,
+    dto: DetachChargesDto,
+    today: string = parisToday(),
+  ): Promise<RecurringItemDto> {
+    await this.db.transaction((tx) => leaveSeries(tx, id, dto))
+    const [item] = await this.items(
+      eq(recurringItemsTable.id, id),
+      this.db,
+      today,
+    )
+    return item
   }
 
   /**
-   * Removes a prepaid item (the undo of a declaration that created it): its
-   * payments are unlinked. 400 for an item that is not prepaid.
+   * Removes an item, the undo of what created it: a prepaid declaration (its
+   * payments are unlinked), or a follow by hand (#938, `removeFollowed`).
    */
   async remove(id: string): Promise<void> {
-    const [item] = await this.db
-      .select({ termMonths: recurringItemsTable.termMonths })
-      .from(recurringItemsTable)
-      .where(eq(recurringItemsTable.id, id))
-    if (!item) throw new NotFoundException('Recurring item not found')
-    if (item.termMonths === null) {
-      throw new BadRequestException('Only a prepaid item can be removed')
-    }
-    // `transactions.prepaid_item_id` is set null by its foreign key.
-    await this.db
-      .delete(recurringItemsTable)
-      .where(eq(recurringItemsTable.id, id))
+    await this.db.transaction(async (tx) => {
+      const [item] = await tx
+        .select({ termMonths: recurringItemsTable.termMonths })
+        .from(recurringItemsTable)
+        .where(eq(recurringItemsTable.id, id))
+        .for('update')
+      if (!item) throw new NotFoundException('Recurring item not found')
+      if (item.termMonths === null) await removeFollowed(tx, id)
+      // `prepaid_item_id` and `series_item_id` are set null by their keys.
+      await tx.delete(recurringItemsTable).where(eq(recurringItemsTable.id, id))
+    })
   }
 
   /**
