@@ -17,9 +17,12 @@ import type { DatabaseService } from '#/database/database.service'
 import { setOwner } from '#/database/owner-scope'
 import * as schema from '#/database/schema'
 import { acceptedTerms, usersTable } from '#/user/user.schema'
-import { moduleIsOn, switchEveryModuleOn } from './module-switches'
+import {
+  moduleIsOn,
+  switchEveryModuleOn,
+} from '#/database/request-scope/module-switches'
 import { ModulesService } from './modules.service'
-import { userModulesTable } from './user-modules.schema'
+import { userModulesTable } from '#/database/schema/user-modules.schema'
 
 /**
  * The modules' registry and switches (ADR 0013, #980) against the test

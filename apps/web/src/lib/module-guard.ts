@@ -14,7 +14,7 @@ import {
 import { forwardedFor } from '#/lib/server-session'
 
 /** The signed-in user's modules during SSR, or null when the API can't say. */
-export const getModules = createServerFn().handler(
+const getModules = createServerFn().handler(
   async (): Promise<ModuleStateDto[] | null> => {
     const res = await modulesControllerList({
       client: createClient({
@@ -31,7 +31,7 @@ export const getModules = createServerFn().handler(
 )
 
 /** The signed-in user's modules, or null when the API can't say. */
-export const fetchModules = createIsomorphicFn()
+const fetchModules = createIsomorphicFn()
   .server(() => getModules())
   .client(
     async (): Promise<ModuleStateDto[] | null> =>

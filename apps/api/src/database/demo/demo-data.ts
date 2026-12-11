@@ -1,4 +1,3 @@
-import { switchEveryModuleOn } from '#/modules/module-switches'
 import { setOwner } from '#/database/owner-scope'
 import { createHash, randomBytes } from 'node:crypto'
 import * as bcrypt from 'bcryptjs'
@@ -6,7 +5,7 @@ import { and, asc, desc, eq, inArray, isNull, lt, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { BCRYPT_SALT_ROUNDS } from '#/auth/auth.constants'
 import { categorize } from '#/categories/rules/categorize'
-import { seedDefaultCategories } from '#/categories/seed-default-categories'
+import { seedDemoUserSettings } from './demo-user-settings'
 import { asPriceFeed } from '#/database/price-feed'
 import {
   dayRange,
@@ -929,9 +928,7 @@ export async function generateDemoData(
   }
   // Every row below is the demo owner's (ADR 0009).
   await setOwner(db, owner.id)
-  await seedDefaultCategories(db, owner.id)
-  // The demo shows every page (ADR 0013 § 3).
-  await switchEveryModuleOn(db)
+  await seedDemoUserSettings(db, owner.id)
 
   const categories = await db.select().from(categoriesTable)
   const bySlug = new Map(categories.map((c) => [c.slug, c]))

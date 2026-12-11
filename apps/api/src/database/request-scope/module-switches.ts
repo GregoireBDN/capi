@@ -2,7 +2,7 @@ import { and, eq, type SQL, sql } from 'drizzle-orm'
 import { MODULES, type ModuleId } from '@capi/shared/modules'
 import type { DatabaseTransaction } from '#/database/database.service'
 import { usersTable } from '#/user/user.schema'
-import { userModulesTable } from './user-modules.schema'
+import { userModulesTable } from '#/database/schema/user-modules.schema'
 
 type Db = Pick<DatabaseTransaction, 'select'>
 

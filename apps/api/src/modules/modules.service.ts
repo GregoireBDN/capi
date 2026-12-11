@@ -10,7 +10,7 @@ import {
 import { DatabaseService } from '#/database/database.service'
 import { usersTable } from '#/user/user.schema'
 import type { ModulesDto, SwitchedModulesDto } from './modules.dto'
-import { userModulesTable } from './user-modules.schema'
+import { userModulesTable } from '#/database/schema/user-modules.schema'
 
 /**
  * The signed-in user's modules (ADR 0013, #980). Switching one hides or

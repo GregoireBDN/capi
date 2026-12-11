@@ -30,5 +30,3 @@ export const userModulesTable = pgTable(
     ),
   ],
 )
-
-export type UserModuleRow = typeof userModulesTable.$inferSelect

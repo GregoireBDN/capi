@@ -24,8 +24,8 @@ import {
 } from '#/database/text-sweep'
 import '#/auth/request-user'
 import type { ModuleId } from '@capi/shared/modules'
-import { moduleIsOn } from '#/modules/module-switches'
-import { REQUIRES_MODULE } from '#/modules/requires-module.decorator'
+import { moduleIsOn } from '#/database/request-scope/module-switches'
+import { REQUIRES_MODULE } from '#/database/request-scope/requires-module.decorator'
 
 export const WITHOUT_OWNER_SCOPE = 'withoutOwnerScope'
 

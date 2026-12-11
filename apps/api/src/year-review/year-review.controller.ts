@@ -1,4 +1,4 @@
-import { RequiresModule } from '#/modules/requires-module.decorator'
+import { RequiresModule } from '#/database/request-scope/requires-module.decorator'
 import { Controller, Get, Query, UseGuards } from '@nestjs/common'
 import {
   ApiBadRequestResponse,

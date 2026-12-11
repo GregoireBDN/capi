@@ -37,8 +37,8 @@ export default tseslint.config(
           patterns: [
             {
               group: [
-                '#/modules/user-modules.schema',
-                '#/modules/module-switches',
+                '#/database/schema/user-modules.schema',
+                '#/database/request-scope/module-switches',
               ],
               message:
                 'Switches are read at the edges only (ADR 0013 § 1): use `@RequiresModule`.',

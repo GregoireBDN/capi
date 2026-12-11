@@ -1,5 +1,5 @@
 import fastifyCookie from '@fastify/cookie'
-import { switchEveryModuleOn } from '#/modules/module-switches'
+import { switchEveryModuleOn } from '#/database/request-scope/module-switches'
 import { ValidationPipe } from '@nestjs/common'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 import { Test } from '@nestjs/testing'

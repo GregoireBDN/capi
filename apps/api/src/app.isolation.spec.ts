@@ -18,7 +18,7 @@ import * as schema from './database/schema'
 import { APP_ROLE } from './database/app-role'
 import { registerMultipart } from './imports/upload/multipart'
 import { acceptedTerms, usersTable } from './user/user.schema'
-import { switchEveryModuleOn } from '#/modules/module-switches'
+import { switchEveryModuleOn } from '#/database/request-scope/module-switches'
 import { walletKeyHash } from '#/crypto/wallet-keys/wallet-keys.repository'
 
 /**
