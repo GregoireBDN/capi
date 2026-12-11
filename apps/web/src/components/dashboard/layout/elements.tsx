@@ -7,6 +7,7 @@ import {
   ArrowUpRightIcon,
   CheckIcon,
   ChevronRightIcon,
+  ClockIcon,
   PiggyBankIcon,
   Settings2Icon,
 } from 'lucide-react'
@@ -28,7 +29,6 @@ import { AccountTypeBadge } from '#/components/transactions'
 import { formatSignedWholeEuros, formatWholeEuros } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { ROUTES } from '#/lib/routes'
-import { ForecastPath } from '../ForecastCard'
 import { dashboardHistoryQuery } from '../queries'
 
 /**
@@ -483,27 +483,6 @@ export function NetWorthElement({
         )}
       </div>
     </ElementCard>
-  )
-}
-
-export function ForecastElement({
-  widget,
-  onEdit,
-}: {
-  widget: DashboardWidgetDto
-  onEdit?: () => void
-}) {
-  if (widget.accountIds !== null && widget.accountIds.length === 0) {
-    return (
-      <ElementCard title="Fin de mois" to={ROUTES.forecast}>
-        <NoAccountLeft onEdit={onEdit} />
-      </ElementCard>
-    )
-  }
-  return (
-    <Card className="min-w-0 px-2 py-1.5 empty:hidden">
-      <ForecastPath accountIds={widget.accountIds} />
-    </Card>
   )
 }
 
@@ -1084,17 +1063,23 @@ export function InvestmentsElement({
             key={account.id}
             badge={<AccountTypeBadge type={account.type} />}
             title={account.name}
-            detail={
-              account.stale ? (
-                <span className="text-warning-foreground dark:text-warning font-medium">
-                  Valeur ancienne
-                </span>
-              ) : undefined
-            }
             value={
-              account.valueCents === null
-                ? '—'
-                : formatWholeEuros(account.valueCents)
+              // An old value: a small clock before it, no words (the
+              // owner's « P1 · Petite horloge », 2026-12-11).
+              <span className="inline-flex items-center gap-1.5">
+                {account.stale && (
+                  <span
+                    role="img"
+                    aria-label="Valeur ancienne"
+                    className="bg-warning/20 text-warning-foreground dark:text-warning grid size-5 place-items-center rounded-full"
+                  >
+                    <ClockIcon aria-hidden className="size-3" />
+                  </span>
+                )}
+                {account.valueCents === null
+                  ? '—'
+                  : formatWholeEuros(account.valueCents)}
+              </span>
             }
             link={{ to: ROUTES.account, params: { accountId: account.id } }}
           />

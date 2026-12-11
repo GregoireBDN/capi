@@ -88,10 +88,8 @@ describe.skipIf(!process.env.DATABASE_URL)('DashboardLayoutService', () => {
         widgets: DEFAULT_DASHBOARD_LAYOUT,
       })
       expect(DEFAULT_DASHBOARD_LAYOUT.map((w) => w.type)).toEqual([
-        'left_to_spend',
-        'forecast',
-        'net_worth',
         'tracked_budgets',
+        'net_worth',
       ])
     })
   })

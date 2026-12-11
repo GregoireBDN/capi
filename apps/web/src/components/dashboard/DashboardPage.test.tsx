@@ -381,98 +381,23 @@ describe('DashboardPage', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('shows what is left to spend against the pace of the days known', async () => {
+  it('draws neither « Reste à dépenser » nor « Fin de mois », even from an old layout', async () => {
+    // The owner's « A · Budgets seuls » (2026-12-11): the budgets say what
+    // is left, the forecast read wrong on late statements.
     renderPage()
-    const card = await screen.findByRole('region', {
-      name: 'Reste à dépenser',
-    })
-    const link = within(card).getByRole('link', { name: /Reste · novembre/ })
-    expect(link).toHaveAttribute('href', '/budget')
-    expect(screen.getByTestId('left-to-spend')).toHaveTextContent(
-      euros(100_000),
-    )
-    // Read to the 19th, the day the data goes to: 11 days left, 1 000 € / 11.
-    expect(screen.getByTestId('per-day')).toHaveTextContent(
-      `${euros(9_000)}par jour · 11 j`,
-    )
-    // The month read to the 19th against the budget spent: two bars.
-    expect(within(card).getByRole('meter', { name: 'Mois' })).toHaveAttribute(
-      'aria-valuenow',
-      '63',
-    )
-    expect(within(card).getByRole('meter', { name: 'Budget' })).toHaveAttribute(
-      'aria-valuenow',
-      '50',
-    )
-    expect(card).not.toHaveTextContent('hors budget')
-    expect(screen.getByTestId('data-until')).toHaveTextContent('au 19 nov.')
-  })
-
-  it('says when the budget is spent past its target', async () => {
-    mockReviews({
-      ...current,
-      budget: {
-        ...current.budget,
-        spentCents: 212_000,
-        remainingCents: -12_000,
-      },
-    })
-    renderPage()
-    const amount = await screen.findByTestId('left-to-spend')
-    expect(amount).toHaveTextContent(euros(12_000))
-    expect(screen.getByText('Dépassé · novembre')).toBeInTheDocument()
-    expect(screen.getByRole('meter', { name: 'Budget' })).toHaveAttribute(
-      'aria-valuenow',
-      '106',
-    )
-    expect(screen.queryByTestId('per-day')).not.toBeInTheDocument()
-  })
-
-  it('offers to set a budget when the month has none', async () => {
-    mockReviews({
-      ...current,
-      budget: { ...current.budget, budgetCount: 0, targetCents: 0 },
-    })
-    renderPage()
+    await screen.findByTestId('net-worth-gain')
     expect(
-      await screen.findByText('Pas de budget pour novembre.'),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByRole('link', { name: /Fixer un budget/ }),
-    ).toHaveAttribute('href', '/budget')
-  })
-
-  it('sums up the end of the month and opens the forecast', async () => {
-    renderPage()
-    const row = await screen.findByRole(
-      'link',
-      { name: /Fin de mois/ },
-      { timeout: 3_000 },
-    )
-    expect(row).toHaveAttribute('href', '/forecast')
-    expect(row).toHaveTextContent(euros(267_000))
-    // « B. Trajet »: the start, the low point and the end as three stops.
-    expect(within(row).getByTestId('forecast-low')).toHaveTextContent(
-      `${euros(18_000)}Point bas · 29 nov.`,
-    )
-    expect(within(row).getByTestId('forecast-end')).toHaveTextContent(
-      `${euros(267_000)}Fin · 30 nov.`,
-    )
-  })
-
-  it('warns when the balance goes under the threshold', async () => {
-    api.forecastControllerForecast.mockImplementation(() =>
-      ok(
-        forecast({
-          thresholdCents: 50_000,
-          belowThreshold: { date: '2026-11-29', balanceCents: 18_000 },
-        }),
+      [...document.querySelectorAll('[data-element]')].map((element) =>
+        element.getAttribute('data-element'),
       ),
-    )
-    renderPage()
+    ).toEqual(['net_worth', 'tracked_budgets'])
     expect(
-      await screen.findByText(`Sous ${euros(50_000)} le 29 nov.`),
-    ).toBeInTheDocument()
+      screen.queryByRole('region', { name: 'Reste à dépenser' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('link', { name: /Fin de mois/ }),
+    ).not.toBeInTheDocument()
+    expect(api.forecastControllerForecast).not.toHaveBeenCalled()
   })
 
   it('shows today’s net worth, its change this month and its curve, opening the accounts', async () => {
@@ -539,16 +464,12 @@ describe('DashboardPage', () => {
       }),
     )
     renderPage()
-    await screen.findByTestId('left-to-spend')
+    await screen.findByTestId('net-worth-gain')
     expect(
       screen.queryByRole('region', { name: 'À faire' }),
     ).not.toBeInTheDocument()
     expect(screen.queryByText(/Importer un relevé/)).not.toBeInTheDocument()
     expect(api.todosControllerTodos).not.toHaveBeenCalled()
-    // How far the figures go, in grey: no warning chip.
-    const until = screen.getByTestId('data-until')
-    expect(until).toHaveTextContent('Chiffres au 11 nov.')
-    expect(until.className).not.toMatch(/warning/)
   })
 
   it('shows skeletons while loading', () => {
@@ -585,7 +506,7 @@ describe('DashboardPage', () => {
     expect(screen.getByText('Bannière de test')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }))
-    expect(await screen.findByTestId('left-to-spend')).toBeInTheDocument()
+    expect(await screen.findByTestId('net-worth-gain')).toBeInTheDocument()
   })
 
   it('draws the saved layout: its elements, in order, on their accounts', async () => {
