@@ -1,5 +1,4 @@
 import {
-  Button,
   Card,
   CardContent,
   CardHeader,
@@ -19,7 +18,6 @@ import {
   HandHeartIcon,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { useState } from 'react'
 import type {
   ContactOwedDto,
   PendingClaimDto,
@@ -28,7 +26,7 @@ import type {
 import { formatMonth } from '#/lib/calendar'
 import { formatCents } from '#/lib/money'
 import { OWE_TONE, OWED_TONE, shortCents } from './DebtArrows'
-import { ledgerEntries, ledgerMonths, ledgerTotal } from './ledger'
+import { ledgerEntries, ledgerMonths, ledgerTotal, sinceEven } from './ledger'
 import type { LedgerEntry } from './ledger'
 import { isNewForMe } from './LinkedClaim'
 
@@ -45,9 +43,6 @@ function shortDay(date: string): string {
   }).format(new Date(Date.UTC(year, month - 1, day)))
 }
 
-/** Months shown before « Plus ancien ». */
-const RECENT_MONTHS = 3
-
 /** « +12,50 € », « −56,00 € »: the sign always written. */
 function signedCents(cents: number): string {
   return `${cents < 0 ? '−' : '+'}${shortCents(Math.abs(cents))}`
@@ -55,9 +50,10 @@ function signedCents(cents: number): string {
 
 /**
  * « Les comptes » on a person's page (the owner's « D · Les comptes »,
- * 2026-12-11): every flow between them, signed, by month with each month's
- * sum, newest first; the sum of everything in the title is what is left to
- * settle (green they owe, orange he owes). Settled expenses stay, marked ✓
+ * 2026-12-11): every flow between them since they were last even (his ask:
+ * once all is repaid the list starts again), signed, by month with each
+ * month's sum, newest first; the sum in the title is what is left to settle
+ * (green they owe, orange he owes). Settled expenses stay, marked ✓
  * (repaid) or ⇆ (offset). This month's shared charges not booked yet are
  * pale and not counted. An expense opens its sheet, a claim they noted its
  * own.
@@ -71,11 +67,9 @@ export function LedgerCard({
   onOpen: (item: ReceivableDto) => void
   onOpenPending: (claim: PendingClaimDto) => void
 }) {
-  const [all, setAll] = useState(false)
-  const entries = ledgerEntries(data)
+  const entries = sinceEven(ledgerEntries(data))
   if (entries.length === 0) return null
   const months = ledgerMonths(entries)
-  const shown = all ? months : months.slice(0, RECENT_MONTHS)
   const total = ledgerTotal(entries)
   const name = data.contact.name
   return (
@@ -104,7 +98,7 @@ export function LedgerCard({
       </CardHeader>
       <CardContent className="space-y-2">
         <ItemList>
-          {shown.map((month) => (
+          {months.map((month) => (
             <ItemListGroup
               key={month.month}
               // No chevron spacer: the rows have none.
@@ -128,17 +122,6 @@ export function LedgerCard({
             </ItemListGroup>
           ))}
         </ItemList>
-        {!all && months.length > RECENT_MONTHS && (
-          <Button
-            type="button"
-            variant="primary"
-            ghost
-            className="w-full"
-            onClick={() => setAll(true)}
-          >
-            Plus ancien
-          </Button>
-        )}
       </CardContent>
     </Card>
   )

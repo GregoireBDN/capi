@@ -141,6 +141,27 @@ export function ledgerEntries(data: ContactOwedDto): LedgerEntry[] {
   )
 }
 
+/**
+ * What is still being settled (the owner's ask, 2026-12-11): only the flows
+ * after the last day the two were even (the running sum back to 0), so a
+ * repayment that settles everything clears the list and the next expense
+ * starts it again. Newest first, as given.
+ */
+export function sinceEven(entries: LedgerEntry[]): LedgerEntry[] {
+  const days = new Map<string, number>()
+  for (const entry of entries) {
+    if (counted(entry))
+      days.set(entry.on, (days.get(entry.on) ?? 0) + entry.cents)
+  }
+  let running = 0
+  let even = ''
+  for (const day of [...days.keys()].sort()) {
+    running += days.get(day) ?? 0
+    if (running === 0) even = day
+  }
+  return entries.filter((entry) => entry.on > even)
+}
+
 export function ledgerMonths(entries: LedgerEntry[]): LedgerMonth[] {
   const months: LedgerMonth[] = []
   for (const entry of entries) {

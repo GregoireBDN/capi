@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ContactOwedDto, ReceivableDto } from '#/api/types.gen'
-import { ledgerEntries, ledgerMonths, ledgerTotal } from './ledger'
+import { ledgerEntries, ledgerMonths, ledgerTotal, sinceEven } from './ledger'
 
 let n = 0
 function id() {
@@ -157,5 +157,38 @@ describe('ledger (« Les comptes »)', () => {
     expect(entries[0]).toMatchObject({ kind: 'expected', cents: 1500 })
     expect(ledgerTotal(entries)).toBe(1000)
     expect(ledgerMonths(entries)[0]).toMatchObject({ cents: 0 })
+  })
+
+  it('keeps only what came after the last day they were even', () => {
+    const data = owed([
+      // Settled in full on 10 Nov: everything up to then is cleared.
+      receivable({
+        amountCents: 5000,
+        bookingDate: '2026-11-01',
+        payments: [payment(5000, '2026-11-10')],
+      }),
+      // Then a new expense, partly repaid: both rows stay.
+      receivable({
+        amountCents: 3000,
+        bookingDate: '2026-11-20',
+        payments: [payment(1000, '2026-12-01')],
+      }),
+    ])
+    const kept = sinceEven(ledgerEntries(data))
+    expect(kept.map((e) => [e.kind, e.on, e.cents])).toEqual([
+      ['transfer', '2026-12-01', -1000],
+      ['expense', '2026-11-20', 3000],
+    ])
+    expect(ledgerTotal(kept)).toBe(2000)
+  })
+
+  it('shows nothing once all is settled', () => {
+    const data = owed([
+      receivable({
+        amountCents: 5000,
+        payments: [payment(5000, '2026-11-10')],
+      }),
+    ])
+    expect(sinceEven(ledgerEntries(data))).toEqual([])
   })
 })
