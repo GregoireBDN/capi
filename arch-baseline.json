@@ -1,7 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "measuredOn": "2026-12-11",
-  "commit": "8a1ddae",
+  "commit": "609ea1d",
   "sources": { "files": 1204, "lines": 229602 },
   "api": {
     "domains": 38,
@@ -96,7 +96,11 @@
       "transparency": { "in": 1, "out": 2 },
       "user": { "in": 7, "out": 4 },
       "year-review": { "in": 0, "out": 8 }
-    }
+    },
+    "fileCycles": [
+      "apps/api/src/auth/auth.service.ts → apps/api/src/auth/keys/user-keys.service.ts → apps/api/src/auth/session-cookies.ts → apps/api/src/auth/auth.service.ts",
+      "apps/api/src/database/database.service.ts → apps/api/src/database/owner-scope.ts → apps/api/src/database/database.service.ts"
+    ]
   },
   "web": {
     "domains": 50,
@@ -188,728 +192,1221 @@
       "todos": { "in": 2, "out": 3 },
       "transactions": { "in": 12, "out": 11 },
       "year-review": { "in": 1, "out": 3 }
-    }
+    },
+    "fileCycles": [
+      "apps/web/src/components/admin-users/UserSheet.tsx → apps/web/src/components/admin-users/UsersAdminPage.tsx → apps/web/src/components/admin-users/UserSheet.tsx"
+    ]
   },
   "files": {
     "over400": 132,
     "over600": 67,
     "over800": 35,
-    "list": [
-      "apps/api/src/database/demo/demo-data.ts (2644)",
-      "apps/api/src/recurring/recurring.service.ts (2107)",
-      "apps/web/src/components/expenses/ManualTransactionSheet.tsx (1984)",
-      "packages/ui/src/components/sidebar.tsx (1542)",
-      "apps/api/src/imports/imports.service.ts (1411)",
-      "apps/api/src/owed/linked/linked.service.ts (1367)",
-      "apps/api/src/envelopes/envelopes.service.ts (1292)",
-      "apps/web/src/components/crypto/AddCryptoSheet.tsx (1267)",
-      "apps/web/src/components/crypto/WalletAccount.tsx (1249)",
-      "apps/api/src/transactions/transactions.service.ts (1169)",
-      "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts (1111)",
-      "apps/api/src/auth/auth.service.ts (1110)",
-      "apps/web/src/components/dashboard/layout/elements.tsx (1109)",
-      "apps/api/src/owed/dto/owed.dto.ts (1101)",
-      "apps/api/src/auth/oauth/oauth.service.ts (1074)",
-      "apps/api/src/budgets/budgets.service.ts (1055)",
-      "apps/api/src/crypto/crypto.service.ts (1017)",
-      "apps/api/src/owed/owed.service.ts (993)",
-      "apps/api/src/shared-budgets/shared-budgets.service.ts (960)",
-      "apps/api/src/imports/crypto/crypto-imports.service.ts (940)",
-      "packages/ui/src/components/sheet.tsx (940)",
-      "apps/api/src/budgets/dto/budget.dto.ts (911)",
-      "apps/api/src/recurring/dto/recurring.dto.ts (908)",
-      "apps/web/src/components/crypto/CryptoPage.tsx (889)",
-      "apps/api/src/categories/categorization-rules.service.ts (886)",
-      "apps/web/src/components/crypto/CryptoSourceCard.tsx (882)",
-      "apps/mcp/src/tools/investment-writes.ts (873)",
-      "apps/web/src/components/dashboard/layout/DashboardEditor.tsx (860)",
-      "apps/api/src/envelopes/dto/envelope.dto.ts (851)",
-      "apps/api/src/crypto/dto/crypto.dto.ts (847)",
-      "apps/web/src/components/accounts/AccountEditor.tsx (842)",
-      "apps/api/src/investments/investments.service.ts (834)",
-      "apps/api/src/crypto/cost-basis.ts (820)",
-      "apps/api/src/transactions/dto/transaction.dto.ts (810)",
-      "apps/web/src/components/rules/RuleEditorSheet.tsx (806)",
-      "apps/api/src/imports/dto/import.dto.ts (799)",
-      "apps/web/src/components/accounts/CashAccount.tsx (770)",
-      "apps/api/src/spending/spending.service.ts (747)",
-      "apps/api/src/positions/positions.service.ts (743)",
-      "apps/web/src/components/owed/PaidForMeSheet.tsx (736)",
-      "apps/web/src/components/accounts/AccountDetailPage.tsx (731)",
-      "apps/api/src/accounts/accounts.service.ts (722)",
-      "apps/web/src/components/owed/ReceivableSheet.tsx (722)",
-      "apps/api/src/month-close/month-close.service.ts (706)",
-      "apps/mcp/src/tools/import-writes.ts (705)",
-      "apps/mcp/src/tools/transaction-writes.ts (698)",
-      "apps/web/src/components/payslips/PayslipSheet.tsx (694)",
-      "apps/web/src/components/spending/SpendingTrend.tsx (683)",
-      "apps/api/src/auth/keys/user-keys.service.ts (672)",
-      "apps/api/src/recurring/detect.ts (669)",
-      "packages/ui/src/components/chart/chart-container.tsx (661)",
-      "apps/api/src/month-close/dto/month-close.dto.ts (659)",
-      "packages/ui/src/components/chart/cartesian.tsx (657)",
-      "apps/api/src/transactions/manual-transactions.service.ts (650)",
-      "apps/web/src/components/envelopes/CreateEnvelopeSheet.tsx (649)",
-      "apps/api/src/categories/dto/categorization-rule.dto.ts (648)",
-      "apps/web/src/components/subscriptions/RecurringEditor.tsx (642)",
-      "packages/ui/src/components/dropdown-menu.tsx (642)",
-      "apps/api/src/payslips/payslips.service.ts (635)",
-      "apps/api/src/imports/history/history-import.ts (632)",
-      "apps/web/src/components/import/ImportHistory.tsx (617)",
-      "apps/api/src/investments/dto/snapshot.dto.ts (613)",
-      "apps/api/src/crypto/cost-basis.service.ts (610)",
-      "apps/web/src/components/transactions/TransactionsPage.tsx (607)",
-      "apps/web/src/components/shared-budget/SharedLineSheet.tsx (604)",
-      "apps/web/src/components/crypto/HoldingEditor.tsx (603)",
-      "apps/api/src/crypto/daily-close/crypto-daily-close.service.ts (601)",
-      "apps/web/src/components/crypto/HoldingsPanel.tsx (582)",
-      "apps/web/src/components/year-review/YearReviewPage.tsx (572)",
-      "apps/web/src/components/net-worth/NetWorthPage.tsx (569)",
-      "apps/web/src/components/positions/LinesCard.tsx (567)",
-      "apps/api/src/auth/second-factor/second-factor.service.ts (548)",
-      "apps/api/src/payslips/dto/payslip.dto.ts (546)",
-      "apps/api/src/integrity/integrity.service.ts (545)",
-      "apps/web/src/components/subscriptions/AddSubscriptionSheet.tsx (536)",
-      "apps/api/src/documents/documents.service.ts (533)",
-      "apps/web/src/components/transactions/TransactionFilters.tsx (526)",
-      "apps/web/src/components/payslips/PayslipEditor.tsx (524)",
-      "apps/web/src/components/categories/CategoryPicker.tsx (521)",
-      "apps/web/src/components/owed/OwedPage.tsx (514)",
-      "apps/web/src/components/crypto/CryptoSourceFields.tsx (509)",
-      "apps/mcp/src/tools/envelope-writes.ts (507)",
-      "apps/web/src/components/documents/DocumentsPage.tsx (507)",
-      "apps/api/src/payslips/pdf/payslip-pdf.parser.ts (505)",
-      "apps/web/src/components/spending/SpendingPage.tsx (505)",
-      "apps/web/src/components/crypto/ExchangeImportSheet.tsx (501)",
-      "apps/api/src/auth/oidc/oidc.service.ts (497)",
-      "packages/ui/src/components/chart/line-chart.tsx (497)",
-      "apps/web/src/components/transactions/edit-options.tsx (495)",
-      "apps/api/src/owed/repayments.service.ts (494)",
-      "apps/api/src/spending/dto/spending.dto.ts (494)",
-      "apps/web/src/components/subscriptions/format.ts (489)",
-      "apps/api/src/data-export/data-export.service.ts (484)",
-      "apps/web/src/components/savings/MonthCard.tsx (478)",
-      "apps/web/src/components/pwa/InstallPrompt.tsx (477)",
-      "apps/api/src/auth/passkeys/passkeys.service.ts (475)",
-      "apps/api/src/imports/history/history-csv.parser.ts (470)",
-      "apps/api/src/auth/invitations/invitations.service.ts (468)",
-      "apps/api/src/owed/owed.controller.ts (465)",
-      "apps/web/src/components/import/ProfileMappingForm.tsx (465)",
-      "apps/web/src/components/payslips/SalaryPage.tsx (464)",
-      "apps/mcp/src/http/server.ts (463)",
-      "apps/web/src/components/import/PreviewRows.tsx (463)",
-      "apps/api/src/imports/profiles/parse-with-profile.ts (461)",
-      "apps/web/src/components/transactions/edit-draft.ts (461)",
-      "apps/web/src/components/crypto/PendingCard.tsx (460)",
-      "apps/web/src/components/transactions/TransactionRow.tsx (459)",
-      "packages/ui/src/components/field.tsx (454)",
-      "apps/api/src/config/env.ts (447)",
-      "apps/api/src/notifications/notifications.dto.ts (447)",
-      "apps/api/src/imports/dedupe/dedupe.ts (446)",
-      "apps/api/src/notifications/notifications.service.ts (443)",
-      "apps/api/src/dashboard/dashboard.service.ts (442)",
-      "apps/web/src/lib/server-session.ts (439)",
-      "apps/api/src/positions/dto/positions.dto.ts (438)",
-      "apps/web/src/components/accounts/AddInvestmentSheet.tsx (438)",
-      "apps/web/src/components/transactions/use-transaction-actions.ts (437)",
-      "packages/ui/src/components/button.tsx (436)",
-      "apps/mcp/src/tools/investments.ts (428)",
-      "apps/api/src/owed/owed-store.ts (425)",
-      "apps/web/src/components/subscriptions/AddPrepaidSheet.tsx (423)",
-      "apps/api/src/auth/auth.controller.ts (422)",
-      "apps/api/src/imports/normalize/label.ts (422)",
-      "apps/web/src/components/month-close/MonthReport.tsx (420)",
-      "apps/web/src/components/owed/ContactOwedPage.tsx (419)",
-      "apps/api/src/accounts/dto/account.dto.ts (416)",
-      "apps/web/src/components/positions/Dividends.tsx (415)",
-      "apps/web/src/components/second-factor/SecondStepCard.tsx (414)",
-      "apps/web/src/components/dates/DayStrip.tsx (412)",
-      "apps/mcp/src/tools/subscription-writes.ts (407)",
-      "apps/web/src/lib/passkeys.ts (406)",
-      "apps/api/src/forecast/forecast.service.ts (405)"
-    ]
+    "lines": {
+      "apps/api/src/database/demo/demo-data.ts": 2644,
+      "apps/api/src/recurring/recurring.service.ts": 2107,
+      "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 1984,
+      "packages/ui/src/components/sidebar.tsx": 1542,
+      "apps/api/src/imports/imports.service.ts": 1411,
+      "apps/api/src/owed/linked/linked.service.ts": 1367,
+      "apps/api/src/envelopes/envelopes.service.ts": 1292,
+      "apps/web/src/components/crypto/AddCryptoSheet.tsx": 1267,
+      "apps/web/src/components/crypto/WalletAccount.tsx": 1249,
+      "apps/api/src/transactions/transactions.service.ts": 1169,
+      "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts": 1111,
+      "apps/api/src/auth/auth.service.ts": 1110,
+      "apps/web/src/components/dashboard/layout/elements.tsx": 1109,
+      "apps/api/src/owed/dto/owed.dto.ts": 1101,
+      "apps/api/src/auth/oauth/oauth.service.ts": 1074,
+      "apps/api/src/budgets/budgets.service.ts": 1055,
+      "apps/api/src/crypto/crypto.service.ts": 1017,
+      "apps/api/src/owed/owed.service.ts": 993,
+      "apps/api/src/shared-budgets/shared-budgets.service.ts": 960,
+      "apps/api/src/imports/crypto/crypto-imports.service.ts": 940,
+      "packages/ui/src/components/sheet.tsx": 940,
+      "apps/api/src/budgets/dto/budget.dto.ts": 911,
+      "apps/api/src/recurring/dto/recurring.dto.ts": 908,
+      "apps/web/src/components/crypto/CryptoPage.tsx": 889,
+      "apps/api/src/categories/categorization-rules.service.ts": 886,
+      "apps/web/src/components/crypto/CryptoSourceCard.tsx": 882,
+      "apps/mcp/src/tools/investment-writes.ts": 873,
+      "apps/web/src/components/dashboard/layout/DashboardEditor.tsx": 860,
+      "apps/api/src/envelopes/dto/envelope.dto.ts": 851,
+      "apps/api/src/crypto/dto/crypto.dto.ts": 847,
+      "apps/web/src/components/accounts/AccountEditor.tsx": 842,
+      "apps/api/src/investments/investments.service.ts": 834,
+      "apps/api/src/crypto/cost-basis.ts": 820,
+      "apps/api/src/transactions/dto/transaction.dto.ts": 810,
+      "apps/web/src/components/rules/RuleEditorSheet.tsx": 806,
+      "apps/api/src/imports/dto/import.dto.ts": 799,
+      "apps/web/src/components/accounts/CashAccount.tsx": 770,
+      "apps/api/src/spending/spending.service.ts": 747,
+      "apps/api/src/positions/positions.service.ts": 743,
+      "apps/web/src/components/owed/PaidForMeSheet.tsx": 736,
+      "apps/web/src/components/accounts/AccountDetailPage.tsx": 731,
+      "apps/api/src/accounts/accounts.service.ts": 722,
+      "apps/web/src/components/owed/ReceivableSheet.tsx": 722,
+      "apps/api/src/month-close/month-close.service.ts": 706,
+      "apps/mcp/src/tools/import-writes.ts": 705,
+      "apps/mcp/src/tools/transaction-writes.ts": 698,
+      "apps/web/src/components/payslips/PayslipSheet.tsx": 694,
+      "apps/web/src/components/spending/SpendingTrend.tsx": 683,
+      "apps/api/src/auth/keys/user-keys.service.ts": 672,
+      "apps/api/src/recurring/detect.ts": 669,
+      "packages/ui/src/components/chart/chart-container.tsx": 661,
+      "apps/api/src/month-close/dto/month-close.dto.ts": 659,
+      "packages/ui/src/components/chart/cartesian.tsx": 657,
+      "apps/api/src/transactions/manual-transactions.service.ts": 650,
+      "apps/web/src/components/envelopes/CreateEnvelopeSheet.tsx": 649,
+      "apps/api/src/categories/dto/categorization-rule.dto.ts": 648,
+      "apps/web/src/components/subscriptions/RecurringEditor.tsx": 642,
+      "packages/ui/src/components/dropdown-menu.tsx": 642,
+      "apps/api/src/payslips/payslips.service.ts": 635,
+      "apps/api/src/imports/history/history-import.ts": 632,
+      "apps/web/src/components/import/ImportHistory.tsx": 617,
+      "apps/api/src/investments/dto/snapshot.dto.ts": 613,
+      "apps/api/src/crypto/cost-basis.service.ts": 610,
+      "apps/web/src/components/transactions/TransactionsPage.tsx": 607,
+      "apps/web/src/components/shared-budget/SharedLineSheet.tsx": 604,
+      "apps/web/src/components/crypto/HoldingEditor.tsx": 603,
+      "apps/api/src/crypto/daily-close/crypto-daily-close.service.ts": 601,
+      "apps/web/src/components/crypto/HoldingsPanel.tsx": 582,
+      "apps/web/src/components/year-review/YearReviewPage.tsx": 572,
+      "apps/web/src/components/net-worth/NetWorthPage.tsx": 569,
+      "apps/web/src/components/positions/LinesCard.tsx": 567,
+      "apps/api/src/auth/second-factor/second-factor.service.ts": 548,
+      "apps/api/src/payslips/dto/payslip.dto.ts": 546,
+      "apps/api/src/integrity/integrity.service.ts": 545,
+      "apps/web/src/components/subscriptions/AddSubscriptionSheet.tsx": 536,
+      "apps/api/src/documents/documents.service.ts": 533,
+      "apps/web/src/components/transactions/TransactionFilters.tsx": 526,
+      "apps/web/src/components/payslips/PayslipEditor.tsx": 524,
+      "apps/web/src/components/categories/CategoryPicker.tsx": 521,
+      "apps/web/src/components/owed/OwedPage.tsx": 514,
+      "apps/web/src/components/crypto/CryptoSourceFields.tsx": 509,
+      "apps/mcp/src/tools/envelope-writes.ts": 507,
+      "apps/web/src/components/documents/DocumentsPage.tsx": 507,
+      "apps/api/src/payslips/pdf/payslip-pdf.parser.ts": 505,
+      "apps/web/src/components/spending/SpendingPage.tsx": 505,
+      "apps/web/src/components/crypto/ExchangeImportSheet.tsx": 501,
+      "apps/api/src/auth/oidc/oidc.service.ts": 497,
+      "packages/ui/src/components/chart/line-chart.tsx": 497,
+      "apps/web/src/components/transactions/edit-options.tsx": 495,
+      "apps/api/src/owed/repayments.service.ts": 494,
+      "apps/api/src/spending/dto/spending.dto.ts": 494,
+      "apps/web/src/components/subscriptions/format.ts": 489,
+      "apps/api/src/data-export/data-export.service.ts": 484,
+      "apps/web/src/components/savings/MonthCard.tsx": 478,
+      "apps/web/src/components/pwa/InstallPrompt.tsx": 477,
+      "apps/api/src/auth/passkeys/passkeys.service.ts": 475,
+      "apps/api/src/imports/history/history-csv.parser.ts": 470,
+      "apps/api/src/auth/invitations/invitations.service.ts": 468,
+      "apps/api/src/owed/owed.controller.ts": 465,
+      "apps/web/src/components/import/ProfileMappingForm.tsx": 465,
+      "apps/web/src/components/payslips/SalaryPage.tsx": 464,
+      "apps/mcp/src/http/server.ts": 463,
+      "apps/web/src/components/import/PreviewRows.tsx": 463,
+      "apps/api/src/imports/profiles/parse-with-profile.ts": 461,
+      "apps/web/src/components/transactions/edit-draft.ts": 461,
+      "apps/web/src/components/crypto/PendingCard.tsx": 460,
+      "apps/web/src/components/transactions/TransactionRow.tsx": 459,
+      "packages/ui/src/components/field.tsx": 454,
+      "apps/api/src/config/env.ts": 447,
+      "apps/api/src/notifications/notifications.dto.ts": 447,
+      "apps/api/src/imports/dedupe/dedupe.ts": 446,
+      "apps/api/src/notifications/notifications.service.ts": 443,
+      "apps/api/src/dashboard/dashboard.service.ts": 442,
+      "apps/web/src/lib/server-session.ts": 439,
+      "apps/api/src/positions/dto/positions.dto.ts": 438,
+      "apps/web/src/components/accounts/AddInvestmentSheet.tsx": 438,
+      "apps/web/src/components/transactions/use-transaction-actions.ts": 437,
+      "packages/ui/src/components/button.tsx": 436,
+      "apps/mcp/src/tools/investments.ts": 428,
+      "apps/api/src/owed/owed-store.ts": 425,
+      "apps/web/src/components/subscriptions/AddPrepaidSheet.tsx": 423,
+      "apps/api/src/auth/auth.controller.ts": 422,
+      "apps/api/src/imports/normalize/label.ts": 422,
+      "apps/web/src/components/month-close/MonthReport.tsx": 420,
+      "apps/web/src/components/owed/ContactOwedPage.tsx": 419,
+      "apps/api/src/accounts/dto/account.dto.ts": 416,
+      "apps/web/src/components/positions/Dividends.tsx": 415,
+      "apps/web/src/components/second-factor/SecondStepCard.tsx": 414,
+      "apps/web/src/components/dates/DayStrip.tsx": 412,
+      "apps/mcp/src/tools/subscription-writes.ts": 407,
+      "apps/web/src/lib/passkeys.ts": 406,
+      "apps/api/src/forecast/forecast.service.ts": 405
+    }
   },
   "functions": {
-    "over80": 374,
-    "list": [
-      "apps/web/src/components/expenses/ManualTransactionSheet.tsx:285 ManualTransactionSheet (1700)",
-      "apps/api/src/database/demo/demo-data.ts:886 generateDemoData (1055)",
-      "apps/web/src/components/crypto/AddCryptoSheet.tsx:320 AddCryptoSheet (948)",
-      "apps/web/src/components/rules/RuleEditorSheet.tsx:198 RuleEditorSheet (609)",
-      "apps/web/src/components/accounts/AccountEditor.tsx:255 AccountEditor (529)",
-      "apps/web/src/components/envelopes/CreateEnvelopeSheet.tsx:98 CreateEnvelopeSheet (521)",
-      "apps/web/src/components/subscriptions/RecurringEditor.tsx:124 RecurringEditor (519)",
-      "apps/web/src/components/accounts/AccountDetailPage.tsx:159 AccountDetailPage (514)",
-      "apps/api/src/crypto/cost-basis.ts:303 replayCosts (489)",
-      "apps/web/src/components/payslips/PayslipEditor.tsx:79 PayslipEditor (418)",
-      "apps/web/src/components/crypto/HoldingEditor.tsx:199 HoldingEditor (405)",
-      "apps/web/src/components/owed/PaidForMeSheet.tsx:167 PaidForMeForm (393)",
-      "apps/web/src/components/transactions/TransactionsPage.tsx:229 TransactionsPage (379)",
-      "apps/web/src/components/owed/ReceivableSheet.tsx:89 ReceivableContent (375)",
-      "apps/api/src/database/demo/demo-data.ts:474 checkingMonth (374)",
-      "apps/web/src/components/import/ProfileMappingForm.tsx:114 ProfileMappingForm (352)",
-      "apps/web/src/components/subscriptions/AddSubscriptionSheet.tsx:65 AddSubscriptionSheet (341)",
-      "apps/web/src/components/spending/SpendingPage.tsx:170 SpendingPage (336)",
-      "apps/web/src/components/transactions/use-transaction-actions.ts:112 useTransactionActions (326)",
-      "apps/web/src/components/shared-budget/SharedLineSheet.tsx:282 LineContent (323)",
-      "apps/web/src/components/owed/RepaymentScreen.tsx:79 RepaymentForm (321)",
-      "apps/web/src/components/subscriptions/AddPrepaidSheet.tsx:110 AddPrepaidSheet (314)",
-      "apps/web/src/components/transactions/TransactionRow.tsx:148 TransactionRow (312)",
-      "apps/mcp/src/http/server.ts:151 createHttpHandler (295)",
-      "apps/web/src/components/budget/BudgetPage.tsx:85 BudgetPage (294)",
-      "apps/web/src/components/dates/DayStrip.tsx:124 DayStrip (289)",
-      "apps/web/src/components/auth/LoginForm.tsx:62 LoginForm (283)",
-      "apps/web/src/components/accounts/InvestedSheet.tsx:60 InvestedSheet (279)",
-      "apps/web/src/components/subscriptions/SubscriptionsPage.tsx:64 SubscriptionsPage (278)",
-      "apps/web/src/components/transactions/TransactionFilters.tsx:252 TransactionFilters (275)",
-      "apps/web/src/components/accounts/SnapshotEditor.tsx:98 SnapshotEditor (268)",
-      "apps/web/src/components/documents/DocumentSheet.tsx:65 DocumentSheet (265)",
-      "apps/web/src/components/accounts/AddInvestmentSheet.tsx:136 AddInvestmentSheet (258)",
-      "apps/web/src/components/data-key/RecoveryKeySheet.tsx:49 RecoveryKeySheet (252)",
-      "apps/web/src/components/auth/InvitationSignUp.tsx:145 SignUpCard (237)",
-      "apps/web/src/components/crypto/CryptoPage.tsx:333 AssetRow (233)",
-      "apps/web/src/components/import/ImportHistory.tsx:124 ImportHistory (231)",
-      "apps/api/src/data-export/account-and-shared.ts:29 extraFiles (228)",
-      "apps/web/src/components/import/ImportPreview.tsx:63 ImportPreview (228)",
-      "apps/mcp/src/tools/budget-writes.ts:83 run (226)",
-      "apps/web/src/components/budget/BudgetEditor.tsx:71 BudgetEditor (226)",
-      "apps/web/src/components/envelopes/AccountEnvelopesCard.tsx:38 AccountEnvelopesCard (226)",
-      "apps/web/src/components/positions/LineEditor.tsx:77 LineEditor (226)",
-      "apps/web/src/components/categories/CategoryPicker.tsx:145 CategoryPicker (221)",
-      "packages/ui/src/components/sheet.tsx:353 SheetContent (221)",
-      "apps/web/src/components/month-close/MonthClosePage.tsx:83 MonthClosePage (220)",
-      "apps/web/src/components/profile/DeleteAccountSteps.tsx:90 DeleteAccountSteps (220)",
-      "apps/api/src/crypto/cost-basis.ts:553 applyGroup (218)",
-      "apps/web/src/components/envelopes/EnvelopePage.tsx:52 EnvelopePage (218)",
-      "apps/web/src/components/subscriptions/EndRecurringSheet.tsx:88 EndRecurringSheet (217)",
-      "apps/web/src/routes/reset-password.tsx:47 ResetPasswordPage (214)",
-      "packages/ui/src/components/sidebar.tsx:354 Sidebar (211)",
-      "apps/mcp/src/tools/investment-writes.ts:480 run (210)",
-      "apps/web/src/components/admin-users/UserSheet.tsx:91 UserDetail (210)",
-      "apps/web/src/components/crypto/HoldingsPanel.tsx:374 HoldingsPanel (209)",
-      "apps/web/src/components/transactions/edit-options.tsx:100 EditOptionRows (209)",
-      "apps/web/src/components/envelopes/EnvelopeEditor.tsx:43 EnvelopeEditor (208)",
-      "apps/web/src/components/rules/RulesPage.tsx:92 RulesPage (207)",
-      "apps/api/src/imports/imports.service.ts:266 commit (201)",
-      "apps/web/src/components/owed/ContactOwedPage.tsx:64 ContactOwedPage (201)",
-      "apps/web/src/components/spending/SpendingTrend.tsx:93 SpendingTrend (200)",
-      "apps/api/src/imports/imports.service.ts:267 <anonymous> (196)",
-      "apps/web/src/routes/verify-email.tsx:32 VerifyEmailPage (195)",
-      "apps/web/src/components/dashboard/layout/DashboardEditor.tsx:111 Editor (194)",
-      "apps/api/src/month-close/month-close.service.ts:157 get (193)",
-      "apps/web/src/components/transactions/RuleFromCorrectionDialog.tsx:72 RuleFromCorrectionDialog (192)",
-      "apps/web/src/components/categories/CategoryRow.tsx:44 CategoryRow (191)",
-      "apps/web/src/components/documents/DocumentsPage.tsx:296 VaultOpen (186)",
-      "apps/web/src/components/import/LineFixForm.tsx:87 LineFixForm (186)",
-      "apps/web/src/components/crypto/CryptoSourceCard.tsx:190 AddWalletTokenSheet (185)",
-      "apps/api/src/shared-budgets/shared-budgets.service.ts:640 read (183)",
-      "apps/web/src/components/envelopes/MoveSheet.tsx:26 MoveSheet (182)",
-      "apps/api/src/recurring/recurring.service.ts:654 update (180)",
-      "apps/web/src/components/pwa/InstallPrompt.tsx:162 InstallSheet (180)",
-      "apps/web/src/components/app-shell/AppSidebar.tsx:83 AppSidebar (179)",
-      "apps/web/src/components/positions/Dividends.tsx:237 DividendSheet (179)",
-      "apps/web/src/components/budget/SuggestionsSheet.tsx:66 SuggestionsSheet (178)",
-      "apps/api/src/accounts/accounts.service.ts:545 loadBalances (177)",
-      "apps/web/src/components/crypto/ExchangeImportSheet.tsx:139 Preview (177)",
-      "apps/web/src/components/accounts/AccountsPage.tsx:70 AccountsPage (176)",
-      "apps/api/src/imports/history/history-import.ts:169 importHistory (175)",
-      "apps/web/src/components/access/ConnectSheet.tsx:63 ConnectSheet (174)",
-      "apps/web/src/components/month/MonthNavigator.tsx:224 MonthNavigator (174)",
-      "apps/web/src/components/profile/ChangePasswordCard.tsx:47 ChangePasswordCard (173)",
-      "apps/web/src/components/accounts/InvestmentSummary.tsx:218 InvestmentSummary (172)",
-      "apps/web/src/components/crypto/WalletAccount.tsx:955 useWalletKeysDetail (172)",
-      "apps/web/src/components/budget/IncomePlanCard.tsx:123 IncomePlanCard (171)",
-      "apps/api/src/spending/spending.service.ts:294 trend (169)",
-      "apps/web/src/components/budget/IncomeSuggestionsSheet.tsx:74 IncomeSuggestionsSheet (169)",
-      "apps/web/src/components/crypto/PendingCard.tsx:292 AnswerSheet (169)",
-      "apps/web/src/components/dashboard/layout/sortable.ts:73 useSortable (169)",
-      "apps/web/src/components/import/UploadCard.tsx:73 UploadCard (169)",
-      "apps/api/src/forecast/forecast.service.ts:96 forecast (167)",
-      "apps/api/src/positions/positions.service.ts:130 preview (167)",
-      "apps/web/src/components/positions/LinesCard.tsx:91 LineRow (167)",
-      "apps/api/src/envelopes/envelopes.service.ts:285 offers (166)",
-      "apps/web/src/components/auth/GoogleStep.tsx:36 GoogleStep (165)",
-      "apps/web/src/components/crypto/WalletAccount.tsx:782 WalletKeySheet (165)",
-      "apps/web/src/components/notifications/NotificationsPage.tsx:50 NotificationsPage (165)",
-      "apps/web/src/components/payslips/PayslipSheet.tsx:528 PayslipPdf (164)",
-      "apps/web/src/components/auth/SecondFactorStep.tsx:60 SecondFactorStep (162)",
-      "apps/web/src/components/transactions/SplitEditor.tsx:45 SplitEditor (162)",
-      "packages/ui/src/components/calendar.tsx:94 Calendar (162)",
-      "packages/ui/src/components/chart/donut-chart.tsx:178 DonutChart (162)",
-      "apps/web/src/components/oauth/ConsentCard.tsx:38 ConsentCard (161)",
-      "apps/web/src/components/auth/ReauthSheet.tsx:27 ReauthSheet (160)",
-      "apps/web/src/components/owed/PaidForMeSheet.tsx:568 MyPartFields (158)",
-      "apps/web/src/components/crypto/ExchangeImportSheet.tsx:345 ExchangeImportSheet (157)",
-      "packages/ui/src/components/chart/bar-chart.tsx:107 BarChart (156)",
-      "apps/web/src/components/dashboard/ForecastCard.tsx:36 ForecastPath (155)",
-      "apps/web/src/components/access/AccessDetailSheet.tsx:142 MainScreen (153)",
-      "apps/web/src/components/import/FileDropzone.tsx:41 FileDropzone (153)",
-      "apps/web/src/components/owed/ShareScreen.tsx:91 ShareFields (153)",
-      "apps/web/src/components/security/SecurityPage.tsx:87 SecurityPage (152)",
-      "apps/api/src/spending/spending.service.ts:143 byCategory (150)",
-      "apps/mcp/src/tools/transaction-writes.ts:135 editManualTransaction (150)",
-      "apps/web/src/components/crypto/WalletAccount.tsx:332 AssetRow (150)",
-      "apps/web/src/components/envelopes/EstimateLineSheet.tsx:31 EstimateLineSheet (149)",
-      "apps/api/src/recurring/recurring.service.ts:991 followTransaction (148)",
-      "apps/web/src/components/accounts/DeleteAccountScreen.tsx:75 DeleteAccountScreen (148)",
-      "apps/web/src/components/crypto/CryptoSourceFields.tsx:362 CryptoSourceFields (148)",
-      "apps/mcp/src/tools/subscription-writes.ts:261 run (146)",
-      "apps/web/src/components/rules/EvaluationOrder.tsx:23 EvaluationOrder (146)",
-      "apps/api/src/main.ts:30 bootstrap (145)",
-      "apps/api/src/recurring/recurring.service.ts:430 createExpectedCharges (145)",
-      "apps/web/src/components/accounts/MealVoucherAccount.tsx:48 MealVoucherAccount (144)",
-      "apps/web/src/components/crypto/CryptoPage.tsx:746 CryptoPage (144)",
-      "apps/web/src/components/accounts/CashAccount.tsx:561 useImportsDetail (143)",
-      "apps/web/src/components/subscriptions/SuggestionsSection.tsx:41 SuggestionsSection (143)",
-      "apps/web/src/components/drive/DrivePicker.tsx:87 useDrivePicker (142)",
-      "apps/web/src/components/month-close/MonthReport.tsx:48 MonthReport (141)",
-      "apps/web/src/components/owed/ContactsSettings.tsx:178 ContactForm (141)",
-      "apps/api/src/recurring/recurring.service.ts:843 declarePrepaid (140)",
-      "apps/mcp/src/tools/import-writes.ts:240 describePreview (140)",
-      "packages/ui/src/components/chart/progress-meter.tsx:124 ProgressMeter (140)",
-      "apps/api/src/imports/parsers/cic-pdf.parser.ts:97 parseCicPdfStatements (139)",
-      "apps/api/src/recurring/recurring.service.ts:434 run (139)",
-      "packages/ui/src/components/slider.tsx:36 Slider (139)",
-      "apps/web/src/components/envelopes/AddWithdrawSheet.tsx:33 AddWithdrawSheet (138)",
-      "apps/api/src/recurring/recurring.service.ts:282 detect (137)",
-      "apps/api/src/recurring/recurring.service.ts:995 <anonymous> (137)",
-      "apps/api/src/owed/linked/linked.service.ts:1053 syncOwed (136)",
-      "apps/web/src/components/notifications/NotificationSheet.tsx:88 Detail (136)",
-      "apps/api/src/recurring/recurring.service.ts:283 <anonymous> (135)",
-      "apps/web/src/components/positions/LinesCard.tsx:433 LinesCard (135)",
-      "apps/api/src/budgets/budgets.service.ts:196 month (134)",
-      "apps/api/src/imports/history/history-import.ts:345 importAccountRows (134)",
-      "apps/mcp/src/tools/owed-writes.ts:241 run (134)",
-      "apps/web/src/components/envelopes/SplitKeySheet.tsx:28 SplitKeySheet (134)",
-      "apps/web/src/components/passkeys/PasskeysCard.tsx:161 PasskeysCard (134)",
-      "apps/web/src/components/crypto/PendingCard.tsx:137 PendingCard (133)",
-      "apps/web/src/components/forecast/ForecastSettings.tsx:30 ForecastSettings (133)",
-      "apps/web/src/components/import/ImportPage.tsx:44 ImportPage (133)",
-      "apps/web/src/components/owed/RecurringShareSection.tsx:28 RecurringShareSection (133)",
-      "apps/mcp/src/tools/month-close-writes.ts:109 run (132)",
-      "apps/web/src/components/owed/PendingClaim.tsx:144 PendingClaimContent (132)",
-      "apps/api/src/imports/crypto/crypto-imports.service.ts:366 commit (131)",
-      "apps/web/src/components/access/ConnectSheet.tsx:241 Setup (131)",
-      "packages/ui/src/components/date-field.tsx:188 DateField (131)",
-      "apps/api/src/year-review/year-review.service.ts:79 review (130)",
-      "apps/mcp/src/tools/owed.ts:154 run (130)",
-      "packages/ui/src/components/chart/stat-card.tsx:139 StatCard (130)",
-      "apps/api/src/recurring/recurring.service.ts:847 <anonymous> (129)",
-      "apps/mcp/src/tools/split-writes.ts:164 run (129)",
-      "apps/mcp/src/tools/transaction-writes.ts:477 run (128)",
-      "apps/web/src/components/crypto/ChangeCryptoSourceSheet.tsx:79 ChangeCryptoSourceSheet (128)",
-      "apps/web/src/components/second-factor/SecondStepCard.tsx:67 SecondStepCard (128)",
-      "apps/web/src/components/settings/SettingsPage.tsx:31 SettingsPage (128)",
-      "packages/ui/src/components/filter-controls.tsx:104 FilterControl (128)",
-      "apps/api/src/dashboard/dashboard.service.ts:254 review (127)",
-      "apps/api/src/imports/imports.service.ts:1131 transactionValues (127)",
-      "apps/api/src/database/demo/demo-data.ts:1949 seedMoneyOwed (125)",
-      "apps/web/src/components/rules/RulePreview.tsx:78 RulePreview (125)",
-      "packages/ui/src/components/item-list.tsx:110 ItemListRow (125)",
-      "apps/api/src/crypto/crypto.service.ts:646 valuate (124)",
-      "apps/api/src/database/demo/demo-data.ts:2197 seedPositions (124)",
-      "apps/web/src/components/accounts/PasteHistorySheet.tsx:91 PasteHistoryForm (124)",
-      "apps/web/src/components/owed/OwedPage.tsx:324 PersonRow (124)",
-      "packages/ui/src/components/chart/line-chart.tsx:368 AreaChart (124)",
-      "packages/ui/src/components/sheet.tsx:217 useKeyboardInset (124)",
-      "apps/api/src/database/demo/demo-data.ts:2369 seedDemoLink (123)",
-      "apps/api/src/imports/crypto/crypto-imports.service.ts:371 <anonymous> (123)",
-      "apps/web/src/components/rules/use-rule-actions.ts:31 useRuleActions (123)",
-      "apps/web/src/components/transactions/filter-options.tsx:215 FilterOptionsList (123)",
-      "packages/ui/src/components/chart/line-chart.tsx:235 LineChart (123)",
-      "apps/api/src/transactions/edit/transaction-edit.service.ts:78 apply (122)",
-      "apps/web/src/components/crypto/WalletAccount.tsx:498 WalletHoldings (122)",
-      "apps/api/src/budgets/budgets.service.ts:428 history (121)",
-      "apps/web/src/components/categories/AddCategorySheet.tsx:41 AddCategorySheet (120)",
-      "apps/web/src/components/crypto/WalletKeyFields.tsx:197 WalletKeyFields (120)",
-      "apps/web/src/components/envelopes/ReduceSheet.tsx:24 ReduceSheet (120)",
-      "apps/web/src/components/month-close/MonthAnswer.tsx:120 MonthAnswer (120)",
-      "apps/web/src/components/rules/RuleMatches.tsx:36 RuleMatches (120)",
-      "apps/web/src/components/rules/use-drag-order.ts:44 useDragOrder (120)",
-      "apps/api/src/investments/investments.service.ts:506 summary (119)",
-      "apps/mcp/src/tools/investment-writes.ts:185 run (119)",
-      "apps/web/src/components/dashboard/DashboardPage.tsx:209 DashboardElements (119)",
-      "apps/web/src/components/transactions/edit-draft.ts:205 editBody (119)",
-      "packages/ui/src/components/sheet.tsx:221 <anonymous> (119)",
-      "apps/api/src/crypto/daily-close/crypto-daily-close.service.ts:260 plan (118)",
-      "apps/api/src/envelopes/envelopes.service.ts:734 attach (118)",
-      "apps/mcp/src/tools/rules.ts:257 run (118)",
-      "apps/web/src/components/transactions/edit-options.tsx:378 EditDetourScreen (118)",
-      "packages/ui/src/components/sheet.tsx:612 SheetBar (118)",
-      "apps/api/src/crypto/portfolio.ts:245 aggregatePortfolio (117)",
-      "apps/api/src/investments/movements.service.ts:98 list (117)",
-      "apps/web/src/components/envelopes/OffersCard.tsx:85 OfferRow (117)",
-      "apps/web/src/components/accounts/BalancesSheet.tsx:48 BalancesSheet (116)",
-      "apps/web/src/components/crypto/CryptoSourceCard.tsx:376 WalletTokenList (116)",
-      "apps/web/src/components/access/ClaudeAccessPage.tsx:41 ClaudeAccessPage (115)",
-      "apps/web/src/components/budget/BudgetSummary.tsx:41 BudgetSummary (115)",
-      "apps/web/src/components/categories/DeleteCategoryDialog.tsx:63 DeleteCategoryDialog (115)",
-      "apps/web/src/components/dashboard/layout/elements.tsx:545 OwedElement (115)",
-      "apps/web/src/components/import/ImportHistory.tsx:503 ImportsBody (115)",
-      "apps/web/src/components/savings/StockCard.tsx:39 StockCard (115)",
-      "apps/api/src/shared-budgets/shared-budgets.service.ts:525 sync (114)",
-      "apps/web/src/components/crypto/CryptoSourceFields.tsx:200 NewWalletKeys (114)",
-      "apps/api/src/envelopes/envelopes.service.ts:738 <anonymous> (112)",
-      "apps/api/src/owed/repayments.service.ts:93 linkRepayment (112)",
-      "apps/web/src/components/accounts/CashAccount.tsx:431 LatestTransactions (112)",
-      "apps/web/src/components/crypto/WalletAccount.tsx:1138 WalletAccount (112)",
-      "apps/web/src/components/envelopes/EnvelopeMonthLines.tsx:84 EnvelopeMonthSheet (112)",
-      "apps/web/src/components/shared-budget/SharedBudgetSection.tsx:166 SharedBudgetSection (112)",
-      "apps/web/src/components/dashboard/layout/DashboardEditor.tsx:456 ElementSettings (111)",
-      "apps/web/src/components/net-worth/NetWorthPage.tsx:341 HistoryCard (111)",
-      "apps/web/src/components/transactions/edit-draft.ts:351 undoBody (111)",
-      "apps/api/src/integrity/integrity.service.ts:183 balances (110)",
-      "apps/web/src/components/savings/MonthCard.tsx:308 MonthRow (110)",
-      "apps/web/src/components/settings/AccountSettings.tsx:34 AccountSettings (110)",
-      "apps/web/src/components/transactions/BulkActionsBar.tsx:26 BulkActionsBar (110)",
-      "apps/web/src/components/owed/LinkedClaim.tsx:72 SharedPanel (109)",
-      "apps/api/src/owed/recurring-shares.ts:31 applyRecurringShares (108)",
-      "apps/api/src/transactions/manual-transactions.service.ts:158 update (108)",
-      "apps/mcp/src/tools/rule-writes.ts:87 run (108)",
-      "apps/web/src/components/crypto/CryptoPage.tsx:181 PortfolioSummary (108)",
-      "apps/web/src/components/dashboard/GlanceCard.tsx:36 GlanceCard (108)",
-      "apps/web/src/components/positions/PriceAndCashSheets.tsx:38 PriceSheet (108)",
-      "apps/web/src/components/savings/SavingsPage.tsx:73 SavingsPage (108)",
-      "apps/api/src/envelopes/envelopes.service.ts:1112 toDtos (107)",
-      "apps/api/src/owed/owed-store.ts:148 toReceivables (107)",
-      "apps/api/src/owed/owed.service.ts:611 contactOwed (107)",
-      "apps/mcp/src/tools/investments.ts:297 run (107)",
-      "apps/web/src/components/spending/SpendingTrend.tsx:511 MonthDetail (106)",
-      "apps/api/src/savings/savings.service.ts:90 overview (105)",
-      "apps/mcp/src/tools/document-writes.ts:134 run (105)",
-      "apps/web/src/components/envelopes/EnvelopesSection.tsx:28 EnvelopesSection (105)",
-      "apps/api/src/imports/preview/build-preview.ts:53 buildPreview (104)",
-      "apps/api/src/month-close/month-close.service.ts:474 report (104)",
-      "apps/mcp/src/tools/month-close-writes.ts:272 run (104)",
-      "apps/web/src/components/auth/PasskeyOffer.tsx:22 PasskeyOffer (104)",
-      "apps/web/src/components/dashboard/DashboardPage.tsx:83 DashboardPage (104)",
-      "packages/ui/src/components/chart/chart-container.tsx:338 ChartTooltipContent (104)",
-      "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts:597 readChains (103)",
-      "apps/api/src/database/seed-demo.ts:45 main (103)",
-      "apps/mcp/src/tools/owed-writes.ts:95 run (103)",
-      "apps/mcp/src/tools/transaction-writes.ts:348 run (103)",
-      "apps/web/src/components/owed/PeoplePicker.tsx:45 PeoplePicker (103)",
-      "apps/web/src/components/spending/MonthFlow.tsx:110 KeptAnswer (103)",
-      "apps/api/src/integrity/integrity.service.ts:436 totals (102)",
-      "apps/mcp/src/tools/position-writes.ts:168 run (102)",
-      "apps/web/src/components/app-shell/PageHeader.tsx:58 PageHeader (102)",
-      "apps/web/src/components/auth/RegisterForm.tsx:32 RegisterForm (102)",
-      "apps/web/src/components/positions/PeaFacts.tsx:84 PeaFacts (102)",
-      "apps/web/src/components/year-review/YearNavigator.tsx:31 YearNavigator (102)",
-      "packages/ui/src/components/chart/chart-container.tsx:170 ChartContainer (102)",
-      "packages/ui/src/components/time-wheel.tsx:122 Wheel (102)",
-      "apps/api/src/owed/repayments.service.ts:102 <anonymous> (101)",
-      "apps/api/src/transactions/manual-transactions.service.ts:163 <anonymous> (101)",
-      "apps/web/src/components/categories/CategoryPicker.tsx:421 CategoryField (101)",
-      "apps/web/src/components/dashboard/layout/elements.tsx:391 NetWorthElement (101)",
-      "apps/api/src/auth/oauth/oauth.service.ts:660 refresh (100)",
-      "apps/api/src/documents/documents.service.ts:137 file (100)",
-      "apps/api/src/imports/history/csv.ts:40 readCsv (100)",
-      "apps/api/src/recurring/recurring.service.ts:1829 toDto (100)",
-      "apps/web/src/components/payslips/SalaryPage.tsx:66 SalaryPage (100)",
-      "apps/web/src/components/transactions/row-flags.tsx:106 RowFlags (100)",
-      "apps/web/src/components/access/StepDialog.tsx:23 StepDialog (99)",
-      "apps/web/src/components/spending/CategoryRanking.tsx:122 Row (99)",
-      "apps/web/src/routes/_app.tsx:50 AppLayout (99)",
-      "packages/ui/src/components/sheet-steps.tsx:43 SheetSteps (99)",
-      "packages/ui/src/components/sidebar.tsx:248 SidebarProvider (99)",
-      "apps/web/src/components/app-shell/AppTabBar.tsx:29 AppTabBar (98)",
-      "apps/web/src/components/payslips/PayslipSheet.tsx:139 Body (98)",
-      "apps/api/src/categories/categorization-rules.service.ts:454 preview (97)",
-      "apps/web/src/components/import/AccountSetupForm.tsx:42 AccountSetupForm (97)",
-      "apps/web/src/components/subscriptions/RecurringList.tsx:177 RecurringList (97)",
-      "apps/web/src/components/subscriptions/UnfollowedSection.tsx:24 UnfollowedSection (97)",
-      "apps/api/src/notifications/notification-settings.service.ts:96 updateKind (96)",
-      "apps/web/src/components/accounts/BalanceOnlyAccount.tsx:30 BalanceOnlyAccount (96)",
-      "apps/web/src/components/admin-users/InviteSheet.tsx:46 InviteSheet (96)",
-      "apps/web/src/components/documents/Receipt.tsx:168 ReceiptField (96)",
-      "apps/web/src/components/month-close/FixDetails.tsx:164 RecurringStep (96)",
-      "apps/api/src/auth/invitations/invitations.service.ts:263 accept (95)",
-      "apps/api/src/auth/oauth/oauth.service.ts:564 exchangeCode (95)",
-      "apps/web/src/components/dashboard/MonthEnvelopes.tsx:28 MonthEnvelopes (95)",
-      "apps/web/src/components/owed/OwedPage.tsx:212 SideList (95)",
-      "apps/web/src/components/todos/TodoList.tsx:55 view (95)",
-      "apps/web/src/lib/pwa/service-worker-registration.ts:106 registerServiceWorker (95)",
-      "apps/api/src/owed/repayments.service.ts:237 repaymentOptions (94)",
-      "apps/web/src/components/envelopes/EnvelopeScreen.tsx:21 EnvelopeScreen (94)",
-      "apps/api/src/categories/categorization-rules.service.ts:457 <anonymous> (93)",
-      "apps/api/src/imports/crypto/holdings.ts:141 applyGroup (93)",
-      "apps/api/src/payslips/pdf/payslip-pdf.parser.ts:352 payLinesOf (93)",
-      "apps/api/src/transactions/manual-transactions.service.ts:275 suggestions (93)",
-      "apps/web/src/components/crypto/WalletAccount.tsx:175 WalletStatusLines (93)",
-      "apps/web/src/components/positions/PeaFacts.tsx:187 OpeningDateSheet (93)",
-      "apps/web/src/components/second-factor/SecondStepCard.tsx:256 TotpSheet (93)",
-      "apps/web/src/components/settings/PushSettings.tsx:29 PushSettings (93)",
-      "packages/ui/src/components/date-field.tsx:81 DateFieldPanel (93)",
-      "apps/api/src/imports/crypto/crypto-imports.service.ts:134 preview (92)",
-      "apps/web/src/components/crypto/CryptoSourceCard.tsx:498 AddWalletKeySheet (92)",
-      "apps/web/src/components/dashboard/layout/DashboardEditor.tsx:769 Choice (92)",
-      "apps/web/src/components/dashboard/layout/elements.tsx:726 UpcomingElement (92)",
-      "apps/web/src/components/net-worth/NetWorthPage.tsx:478 NetWorthPage (92)",
-      "packages/ui/src/components/segmented-control.tsx:83 SegmentedControl (92)",
-      "apps/api/src/imports/crypto/parsers/ledger-live.parser.ts:176 parseLedgerLiveCsv (91)",
-      "apps/api/src/imports/history/cli.ts:184 formatSummary (91)",
-      "apps/web/src/components/budget/BudgetList.tsx:22 BudgetList (91)",
-      "apps/web/src/components/notifications/ChannelChoice.tsx:43 ChannelChoice (91)",
-      "apps/web/src/components/transactions/TransactionList.tsx:35 TransactionList (91)",
-      "apps/api/src/imports/profiles/parse-with-profile.ts:364 movement (90)",
-      "apps/api/src/recurring/recurring.service.ts:1936 toPrepaidDto (90)",
-      "apps/web/src/components/admin-users/EmailsSheet.tsx:32 EmailsSheet (90)",
-      "apps/web/src/components/subscriptions/CancellationProof.tsx:66 ProofKey (90)",
-      "apps/api/src/investments/investments.service.ts:631 flows (89)",
-      "apps/api/src/recurring/prepaid-suggestions.ts:44 prepaidSuggestions (89)",
-      "apps/web/src/components/accounts/AccountDetails.tsx:50 AccountDetails (89)",
-      "apps/web/src/components/accounts/Movements.tsx:54 MovementRow (89)",
-      "apps/web/src/components/subscriptions/RenewalReminders.tsx:22 RenewalReminders (89)",
-      "packages/ui/src/components/switch.tsx:27 Switch (89)",
-      "apps/api/src/owed/linked/linked.service.ts:934 syncCredited (88)",
-      "apps/api/src/recurring/recurring.service.ts:1150 create (88)",
-      "apps/web/src/components/crypto/HoldingEditor.tsx:93 AssetPicker (88)",
-      "apps/web/src/components/month/MonthNavigator.tsx:98 MonthGrid (88)",
-      "apps/web/src/components/subscriptions/ChargesStrip.tsx:87 ChargesStrip (88)",
-      "apps/api/src/notifications/friend-notices.service.ts:248 noticeMessage (87)",
-      "apps/web/src/components/auth/use-reauthentication.ts:16 useReauthentication (87)",
-      "apps/web/src/components/categories/CategoriesPage.tsx:121 CategoriesPage (87)",
-      "apps/web/src/components/payslips/SalaryEditor.tsx:21 SalaryEditor (87)",
-      "apps/web/src/components/sessions/SessionsCard.tsx:93 SessionsCard (87)",
-      "apps/api/src/payslips/payslips.service.ts:182 salary (86)",
-      "apps/mcp/src/tools/envelope-writes.ts:340 attach (86)",
-      "apps/web/src/components/data-export/DataExportPanel.tsx:104 DataExportPanel (86)",
-      "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts:470 sync (85)",
-      "apps/api/src/imports/history/bootstrap-rules.ts:76 proposeRules (85)",
-      "apps/web/src/components/budget/BudgetList.tsx:25 <anonymous> (85)",
-      "apps/web/src/components/envelopes/EstimateCard.tsx:87 EstimateCard (85)",
-      "apps/api/src/crypto/cost-basis.service.ts:192 observe (84)",
-      "apps/api/src/transactions/transactions.service.ts:965 filters (84)",
-      "apps/mcp/src/tools/accounts.ts:126 run (84)",
-      "apps/web/src/components/accounts/CashAccount.tsx:146 BalanceCard (84)",
-      "apps/web/src/components/app-shell/MonthBarSlot.tsx:22 MonthBarSlot (84)",
-      "apps/web/src/components/notifications/KindOptions.tsx:201 ScopePicker (84)",
-      "apps/web/src/components/rules/EvaluationOrder.tsx:67 <anonymous> (84)",
-      "packages/ui/src/components/chart/sparkline.tsx:46 Sparkline (84)",
-      "packages/ui/src/components/choice-tiles.tsx:57 ChoiceTiles (84)",
-      "apps/api/src/budgets/budgets.service.ts:340 envelopes (83)",
-      "apps/api/src/crypto/pending/crypto-pending.service.ts:49 answer (83)",
-      "apps/api/src/notifications/notifications.service.ts:205 runReminders (83)",
-      "apps/web/src/components/dashboard/layout/sortable.ts:93 start (83)",
-      "apps/web/src/components/import/ExpectedChargesPanel.tsx:53 ExpectedChargesPanel (83)",
-      "apps/web/src/components/import/preview-parts.tsx:222 ConflictChoice (83)",
-      "apps/web/src/components/transactions/TransactionFilters.tsx:150 SheetFilters (83)",
-      "apps/web/src/components/admin-users/UsersAdminPage.tsx:31 UsersAdminPage (82)",
-      "apps/web/src/components/crypto/WalletAccount.tsx:639 CryptoHistory (82)",
-      "apps/web/src/components/owed/PaidForMeSheet.tsx:261 onSuccess (82)",
-      "apps/web/src/components/owed/RepaymentSuggestions.tsx:60 SuggestionCard (82)",
-      "apps/web/src/components/savings/TargetForm.tsx:19 TargetForm (82)",
-      "packages/ui/src/components/segmented-control.tsx:181 SegmentedControlItem (82)",
-      "apps/api/src/database/import-history.ts:40 main (81)",
-      "apps/api/src/notifications/security-notices.service.ts:33 securityMessage (81)",
-      "apps/api/src/transactions/transactions.schema.ts:160 <anonymous> (81)",
-      "apps/web/src/components/budget/BudgetHistory.tsx:69 BudgetHistory (81)",
-      "apps/web/src/components/owed/RepaymentRequest.tsx:98 RepaymentRequestSheet (81)"
-    ],
-    "manyParams": 200,
-    "manyParamsList": [
-      "apps/api/src/database/demo/demo-data.ts:2596 line (7)",
-      "apps/api/src/investments/investments.service.ts:364 figures (7)",
-      "apps/api/src/crypto/cost-basis.service.ts:192 observe (6)",
-      "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts:872 scan (6)",
-      "apps/api/src/investments/performance.ts:279 computePerformance (6)",
-      "apps/api/src/owed/owed.service.ts:905 list (6)",
-      "apps/api/src/positions/positions.service.ts:572 writeStatement (6)",
-      "apps/api/src/positions/positions.service.ts:658 toPositionsDto (6)",
-      "apps/api/src/auth/oauth/oauth.service.ts:498 approve (5)",
-      "apps/api/src/auth/oidc/oidc.controller.ts:259 password (5)",
-      "apps/api/src/auth/passkeys/passkeys.controller.ts:96 authenticate (5)",
-      "apps/api/src/auth/second-factor/second-factor.controller.ts:78 verify (5)",
-      "apps/api/src/budgets/budgets.service.ts:986 incomeLines (5)",
-      "apps/api/src/common/encryption/sealed-text.ts:99 openSealed (5)",
-      "apps/api/src/common/encryption/sealed-text.ts:164 openSealedUserText (5)",
-      "apps/api/src/common/encryption/shared-text.ts:70 openObjectKey (5)",
-      "apps/api/src/crypto/cost-basis.service.ts:539 writeLink (5)",
-      "apps/api/src/crypto/daily-close/crypto-daily-close.service.ts:380 write (5)",
-      "apps/api/src/crypto/pending/crypto-pending.service.ts:178 resolve (5)",
-      "apps/api/src/crypto/wallet-sync/bitcoin-derivation.ts:80 derive (5)",
-      "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts:705 readChain (5)",
-      "apps/api/src/database/demo/demo-data.ts:457 card (5)",
-      "apps/api/src/database/demo/demo-data.ts:1363 move (5)",
-      "apps/api/src/database/shared-keys.ts:266 addCopy (5)",
-      "apps/api/src/imports/crypto/crypto-imports.service.ts:573 commitCosts (5)",
-      "apps/api/src/imports/dedupe/dedupe.repository.ts:36 loadExistingForRange (5)",
-      "apps/api/src/imports/history/history-csv.parser.ts:263 matchColumns (5)",
-      "apps/api/src/imports/history/history-import.ts:524 upsertSnapshots (5)",
-      "apps/api/src/imports/imports.service.ts:1044 settleManualExpenses (5)",
-      "apps/api/src/imports/imports.service.ts:1131 transactionValues (5)",
-      "apps/api/src/imports/reconcile/manual-match.repository.ts:26 loadManualExpenses (5)",
-      "apps/api/src/imports/reconcile/manual-match.ts:139 matchExpected (5)",
-      "apps/api/src/imports/reconcile/manual-match.ts:200 unmatchedInPeriod (5)",
-      "apps/api/src/imports/reconcile/manual-match.ts:224 missingExpected (5)",
-      "apps/api/src/investments/investments.service.ts:322 investedRule (5)",
-      "apps/api/src/investments/investments.service.ts:799 investedFigures (5)",
-      "apps/api/src/owed/auto-offset.ts:42 writeOffset (5)",
-      "apps/api/src/owed/linked/linked.service.ts:1024 unlinkShare (5)",
-      "apps/api/src/owed/linked/linked.service.ts:1053 syncOwed (5)",
-      "apps/api/src/owed/linked/linked.service.ts:1210 setMirrored (5)",
-      "apps/api/src/positions/positions.service.ts:304 putStatement (5)",
-      "apps/api/src/recurring/recurring.service.ts:1829 toDto (5)",
-      "apps/api/src/recurring/recurring.service.ts:1936 toPrepaidDto (5)",
-      "apps/api/src/spending/spending.service.ts:495 monthly (5)",
-      "apps/api/src/transactions/transactions.service.ts:159 toDto (5)",
-      "apps/mcp/src/tools/envelope-writes.ts:340 attach (5)",
-      "apps/mcp/src/tools/lookup.ts:16 pick (5)",
-      "apps/mcp/src/tools/preview-id.ts:79 checkPreviewId (5)",
-      "apps/web/src/components/accounts/SnapshotEditor.tsx:72 validate (5)",
-      "apps/web/src/components/budget/queries.ts:78 saveBudget (5)",
-      "apps/web/src/components/transactions/filter-options.tsx:153 filterValue (5)",
-      "packages/ui/src/components/chart/line-chart.tsx:184 selectionElements (5)",
-      "apps/api/src/accounts/balance-history.ts:42 balanceHistory (4)",
-      "apps/api/src/admin/admin-audit.ts:9 recordAdminAction (4)",
-      "apps/api/src/auth/access-tokens/access-token-audit.hook.ts:17 recordAccessTokenUse (4)",
-      "apps/api/src/auth/access-tokens/access-tokens.service.ts:103 create (4)",
-      "apps/api/src/auth/access-tokens/access-tokens.service.ts:160 rename (4)",
-      "apps/api/src/auth/auth.controller.ts:157 login (4)",
-      "apps/api/src/auth/auth.service.ts:993 changePassword (4)",
-      "apps/api/src/auth/guards/jwt.guard.ts:125 refuseUnusableAccount (4)",
-      "apps/api/src/auth/keys/user-keys.controller.ts:104 unlock (4)",
-      "apps/api/src/auth/keys/user-keys.service.ts:195 openForPasskeySignIn (4)",
-      "apps/api/src/auth/keys/user-keys.service.ts:295 openGrant (4)",
-      "apps/api/src/auth/keys/user-keys.service.ts:427 protectWithPasskey (4)",
-      "apps/api/src/auth/keys/user-keys.service.ts:468 changePassword (4)",
-      "apps/api/src/auth/keys/user-keys.service.ts:629 putWrapper (4)",
-      "apps/api/src/auth/oauth/oauth-audit.hook.ts:13 recordOAuthUse (4)",
-      "apps/api/src/auth/oauth/oauth.service.ts:766 issueTokens (4)",
-      "apps/api/src/auth/oidc/id-token.ts:54 verify (4)",
-      "apps/api/src/auth/oidc/oidc.controller.ts:190 drive (4)",
-      "apps/api/src/auth/oidc/oidc.controller.ts:227 callback (4)",
-      "apps/api/src/auth/oidc/oidc.service.ts:160 start (4)",
-      "apps/api/src/auth/passkeys/passkeys.service.ts:130 storeChallenge (4)",
-      "apps/api/src/auth/passkeys/passkeys.service.ts:155 consumeChallenge (4)",
-      "apps/api/src/auth/passkeys/passkeys.service.ts:242 register (4)",
-      "apps/api/src/auth/passkeys/passkeys.service.ts:307 storeCredential (4)",
-      "apps/api/src/auth/second-factor/totp.ts:64 totpCode (4)",
-      "apps/api/src/auth/second-factor/totp.ts:87 matchTotp (4)",
-      "apps/api/src/budgets/budgets.service.ts:340 envelopes (4)",
-      "apps/api/src/budgets/income.ts:94 expectedByNow (4)",
-      "apps/api/src/budgets/income.ts:129 incomeLineStatus (4)",
-      "apps/api/src/common/encryption/sealed-text.ts:47 sealingKey (4)",
-      "apps/api/src/common/encryption/sealed-text.ts:64 sealTo (4)",
-      "apps/api/src/common/encryption/sealed-text.ts:150 sealUserText (4)",
-      "apps/api/src/common/encryption/shared-text.ts:60 wrapObjectKey (4)",
-      "apps/api/src/common/encryption/shared-text.ts:99 encryptSharedText (4)",
-      "apps/api/src/common/encryption/shared-text.ts:160 sealShared (4)",
-      "apps/api/src/common/encryption/user-keys.ts:96 wrap (4)",
-      "apps/api/src/common/encryption/user-keys.ts:115 unwrap (4)",
-      "apps/api/src/common/encryption/user-text.ts:196 encryptUserText (4)",
-      "apps/api/src/common/encryption/user-text.ts:216 decryptUserText (4)",
-      "apps/api/src/common/encryption/user-text.ts:289 storeText (4)",
-      "apps/api/src/common/encryption/user-text.ts:314 readText (4)",
-      "apps/api/src/common/http/no-store.ts:17 <anonymous> (4)",
-      "apps/api/src/common/http/permissions-policy.ts:36 <anonymous> (4)",
-      "apps/api/src/config/swagger.ts:53 <anonymous> (4)",
-      "apps/api/src/crypto/cost-basis.service.ts:371 reconcileObserved (4)",
-      "apps/api/src/crypto/crypto-prices.service.ts:199 isDue (4)",
-      "apps/api/src/crypto/crypto.controller.ts:166 update (4)",
-      "apps/api/src/crypto/crypto.service.ts:279 update (4)",
-      "apps/api/src/crypto/daily-close/crypto-price-history.service.ts:165 save (4)",
-      "apps/api/src/crypto/valuation.ts:70 valuateHoldings (4)",
-      "apps/api/src/crypto/wallet-sync/bitcoin-scan.ts:59 pendingIndices (4)",
-      "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts:597 readChains (4)",
-      "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts:737 chainFailed (4)",
-      "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts:773 readBitcoinKey (4)",
-      "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts:805 detectAddressTypes (4)",
-      "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts:938 addressesAt (4)",
-      "apps/api/src/dashboard/layout/dashboard-layout.service.ts:240 checkExists (4)",
-      "apps/api/src/dashboard/todos/todo-reminders.ts:109 grown (4)",
-      "apps/api/src/database/database.service.ts:116 within (4)",
-      "apps/api/src/database/demo/demo-data.ts:474 checkingMonth (4)",
-      "apps/api/src/database/text-sweep.ts:188 sweepColumn (4)",
-      "apps/api/src/documents/document-crypto.ts:70 open (4)",
-      "apps/api/src/documents/document-crypto.ts:96 encryptContent (4)",
-      "apps/api/src/documents/document-crypto.ts:110 decryptContent (4)",
-      "apps/api/src/documents/document-crypto.ts:130 encryptTitle (4)",
-      "apps/api/src/documents/document-crypto.ts:144 decryptTitle (4)",
-      "apps/api/src/documents/document-crypto.ts:214 openSealed (4)",
-      "apps/api/src/documents/documents.controller.ts:219 read (4)",
-      "apps/api/src/documents/documents.controller.ts:265 update (4)",
-      "apps/api/src/documents/documents.service.ts:401 update (4)",
-      "apps/api/src/envelopes/envelopes.service.ts:1259 envelopePlan (4)",
-      "apps/api/src/forecast/forecast.service.ts:361 manualSpending (4)",
-      "apps/api/src/forecast/project.ts:230 spreadEstimate (4)",
-      "apps/api/src/imports/crypto/crypto-imports.service.ts:233 previewCosts (4)",
-      "apps/api/src/imports/crypto/movement-links.ts:31 linkNewCryptoTransfers (4)",
-      "apps/api/src/imports/crypto/parsers/ledger-live.parser.ts:143 classify (4)",
-      "apps/api/src/imports/crypto/purchase-costs.ts:73 fillOf (4)",
-      "apps/api/src/imports/dedupe/dedupe.ts:260 classifyRows (4)",
-      "apps/api/src/imports/history/bootstrap-rules.ts:76 proposeRules (4)",
-      "apps/api/src/imports/imports.service.ts:615 classify (4)",
-      "apps/api/src/imports/imports.service.ts:955 parse (4)",
-      "apps/api/src/imports/normalize/label.ts:198 result (4)",
-      "apps/api/src/imports/profiles/parse-with-profile.ts:314 debitCredit (4)",
-      "apps/api/src/imports/profiles/read-table.ts:134 tableOf (4)",
-      "apps/api/src/investments/investments.service.ts:142 upsert (4)",
-      "apps/api/src/investments/performance.ts:111 investedAt (4)",
-      "apps/api/src/notifications/alerts/alerts.service.ts:160 remember (4)",
-      "apps/api/src/notifications/alerts/budget-alerts.ts:55 almostLines (4)",
-      "apps/api/src/notifications/alerts/budget-alerts.ts:77 namedOrCount (4)",
-      "apps/api/src/notifications/alerts/subscription-alerts.ts:131 namedOrCount (4)",
-      "apps/api/src/notifications/friend-notices.service.ts:254 message (4)",
-      "apps/api/src/notifications/notification-settings.service.ts:314 toDto (4)",
-      "apps/api/src/notifications/notifications.service.ts:132 notify (4)",
-      "apps/api/src/notifications/notifications.service.ts:289 send (4)",
-      "apps/api/src/owed/linked/linked.service.ts:509 linkShare (4)",
-      "apps/api/src/owed/linked/linked.service.ts:813 syncNoted (4)",
-      "apps/api/src/owed/linked/linked.service.ts:886 syncNotedDebt (4)",
-      "apps/api/src/owed/linked/linked.service.ts:934 syncCredited (4)",
-      "apps/api/src/owed/linked/linked.service.ts:1190 setForgiven (4)",
-      "apps/api/src/owed/owed-store.ts:257 lockLine (4)",
-      "apps/api/src/payslips/payslips.service.ts:574 proposal (4)",
-      "apps/api/src/positions/dividends.service.ts:73 update (4)",
-      "apps/api/src/positions/dividends.service.ts:122 writable (4)",
-      "apps/api/src/positions/positions.repository.ts:179 revalue (4)",
-      "apps/api/src/positions/positions.repository.ts:256 nameSecurity (4)",
-      "apps/api/src/positions/positions.service.ts:130 preview (4)",
-      "apps/api/src/positions/positions.service.ts:335 upsertLine (4)",
-      "apps/api/src/positions/positions.service.ts:434 setPrice (4)",
-      "apps/api/src/positions/positions.service.ts:477 editToday (4)",
-      "apps/api/src/positions/valuation.ts:110 valuationDays (4)",
-      "apps/api/src/recurring/detect.ts:310 drift (4)",
-      "apps/api/src/recurring/recurring-text.ts:91 adoptBankRowKey (4)",
-      "apps/api/src/recurring/recurring.service.ts:1247 changePlan (4)",
-      "apps/api/src/savings/savings-math.ts:48 averageOver (4)",
-      "apps/api/src/shared-budgets/shared-budget-math.ts:57 lineStatus (4)",
-      "apps/api/src/shared-budgets/shared-budget-math.ts:76 lineFigures (4)",
-      "apps/api/src/shared-budgets/shared-budgets.service.ts:901 setTarget (4)",
-      "apps/api/src/spending/expected.ts:45 expectedByCategory (4)",
-      "apps/api/src/spending/spending.service.ts:564 monthlySavings (4)",
-      "apps/api/src/transactions/edit/transaction-edit.service.ts:78 apply (4)",
-      "apps/api/src/transactions/transactions.service.ts:873 assertCounterpart (4)",
-      "apps/mcp/src/api/client.ts:75 send (4)",
-      "apps/mcp/src/api/client.ts:92 request (4)",
-      "apps/mcp/src/http/server.ts:93 send (4)",
-      "apps/mcp/src/http/server.ts:187 upstream (4)",
-      "apps/mcp/src/http/server.ts:307 serveMcp (4)",
-      "apps/mcp/src/http/server.ts:355 route (4)",
-      "apps/mcp/src/test/preview-gate.ts:22 expectPreviewGate (4)",
-      "apps/mcp/src/tools/envelope-writes.ts:259 setEstimate (4)",
-      "apps/mcp/src/tools/investment-writes.ts:70 parseCents (4)",
-      "apps/mcp/src/tools/preview-id.ts:53 mac (4)",
-      "apps/mcp/src/tools/preview-id.ts:66 makePreviewId (4)",
-      "apps/mcp/src/tools/savings.ts:143 line (4)",
-      "apps/web/src/components/import/format.ts:187 withValue (4)",
-      "apps/web/src/components/savings/MonthCard.tsx:43 monthStatus (4)",
-      "apps/web/src/components/spending/CategoryRanking.tsx:94 operationsSearch (4)",
-      "apps/web/src/components/subscriptions/queries.ts:166 undoableRecurringToast (4)",
-      "apps/web/src/components/transactions/changes.ts:19 applyChanges (4)",
-      "apps/web/src/components/transactions/use-transaction-actions.ts:61 describeChange (4)",
-      "apps/web/src/components/transactions/use-transaction-actions.ts:197 edit (4)",
-      "apps/web/src/lib/api-proxy.ts:239 proxyToApi (4)",
-      "apps/web/src/lib/session-errors.ts:30 retryDelayMs (4)",
-      "packages/ui/src/components/button.tsx:298 getIconPaddingClasses (4)",
-      "packages/ui/src/components/chart/cartesian.tsx:252 categoryTickIndices (4)",
-      "packages/ui/src/components/chart/cartesian.tsx:447 niceTicks (4)",
-      "packages/ui/src/components/chart/cartesian.tsx:550 referenceLabelSide (4)",
-      "packages/ui/src/components/chart/progress-meter.tsx:60 getProgressMeterState (4)",
-      "packages/ui/src/components/chart/progress-meter.tsx:80 getStatusText (4)"
-    ]
+    "long": {
+      "count": 156,
+      "items": {
+        "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
+          177
+        ],
+        "apps/api/src/auth/invitations/invitations.service.ts InvitationsService.accept": [
+          95
+        ],
+        "apps/api/src/auth/oauth/oauth.service.ts OAuthService.exchangeCode": [
+          95
+        ],
+        "apps/api/src/auth/oauth/oauth.service.ts OAuthService.refresh": [100],
+        "apps/api/src/budgets/budgets.service.ts BudgetsService.envelopes": [
+          83
+        ],
+        "apps/api/src/budgets/budgets.service.ts BudgetsService.history": [121],
+        "apps/api/src/budgets/budgets.service.ts BudgetsService.month": [134],
+        "apps/api/src/categories/categorization-rules.service.ts CategorizationRulesService.preview": [
+          97
+        ],
+        "apps/api/src/categories/categorization-rules.service.ts CategorizationRulesService.preview › transaction callback": [
+          93
+        ],
+        "apps/api/src/crypto/cost-basis.service.ts CryptoCostBasisService.observe": [
+          84
+        ],
+        "apps/api/src/crypto/cost-basis.ts applyGroup": [218],
+        "apps/api/src/crypto/cost-basis.ts replayCosts": [489],
+        "apps/api/src/crypto/crypto.service.ts CryptoService.valuate": [124],
+        "apps/api/src/crypto/daily-close/crypto-daily-close.service.ts CryptoDailyCloseService.plan": [
+          118
+        ],
+        "apps/api/src/crypto/pending/crypto-pending.service.ts CryptoPendingService.answer": [
+          83
+        ],
+        "apps/api/src/crypto/portfolio.ts aggregatePortfolio": [117],
+        "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts WalletSyncService.readChains": [
+          103
+        ],
+        "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts WalletSyncService.sync": [
+          85
+        ],
+        "apps/api/src/dashboard/dashboard.service.ts DashboardService.review": [
+          127
+        ],
+        "apps/api/src/data-export/account-and-shared.ts extraFiles": [228],
+        "apps/api/src/database/demo/demo-data.ts checkingMonth": [374],
+        "apps/api/src/database/demo/demo-data.ts generateDemoData": [1055],
+        "apps/api/src/database/demo/demo-data.ts seedDemoLink": [123],
+        "apps/api/src/database/demo/demo-data.ts seedMoneyOwed": [125],
+        "apps/api/src/database/demo/demo-data.ts seedPositions": [124],
+        "apps/api/src/database/import-history.ts main": [81],
+        "apps/api/src/database/seed-demo.ts main": [103],
+        "apps/api/src/documents/documents.service.ts DocumentsService.file": [
+          100
+        ],
+        "apps/api/src/envelopes/envelopes.service.ts EnvelopesService.attach": [
+          118
+        ],
+        "apps/api/src/envelopes/envelopes.service.ts EnvelopesService.attach › transaction callback": [
+          112
+        ],
+        "apps/api/src/envelopes/envelopes.service.ts EnvelopesService.offers": [
+          166
+        ],
+        "apps/api/src/envelopes/envelopes.service.ts EnvelopesService.toDtos": [
+          107
+        ],
+        "apps/api/src/forecast/forecast.service.ts ForecastService.forecast": [
+          167
+        ],
+        "apps/api/src/imports/crypto/crypto-imports.service.ts CryptoImportsService.commit": [
+          131
+        ],
+        "apps/api/src/imports/crypto/crypto-imports.service.ts CryptoImportsService.commit › transaction callback": [
+          123
+        ],
+        "apps/api/src/imports/crypto/crypto-imports.service.ts CryptoImportsService.preview": [
+          92
+        ],
+        "apps/api/src/imports/crypto/holdings.ts applyGroup": [93],
+        "apps/api/src/imports/crypto/parsers/ledger-live.parser.ts parseLedgerLiveCsv": [
+          91
+        ],
+        "apps/api/src/imports/history/bootstrap-rules.ts proposeRules": [85],
+        "apps/api/src/imports/history/cli.ts formatSummary": [91],
+        "apps/api/src/imports/history/csv.ts readCsv": [100],
+        "apps/api/src/imports/history/history-import.ts importAccountRows": [
+          134
+        ],
+        "apps/api/src/imports/history/history-import.ts importHistory": [175],
+        "apps/api/src/imports/imports.service.ts ImportsService.commit": [201],
+        "apps/api/src/imports/imports.service.ts ImportsService.commit › transaction callback": [
+          196
+        ],
+        "apps/api/src/imports/imports.service.ts ImportsService.transactionValues": [
+          127
+        ],
+        "apps/api/src/imports/parsers/cic-pdf.parser.ts parseCicPdfStatements": [
+          139
+        ],
+        "apps/api/src/imports/preview/build-preview.ts buildPreview": [104],
+        "apps/api/src/imports/profiles/parse-with-profile.ts movement": [90],
+        "apps/api/src/integrity/integrity.service.ts IntegrityService.balances": [
+          110
+        ],
+        "apps/api/src/integrity/integrity.service.ts IntegrityService.totals": [
+          102
+        ],
+        "apps/api/src/investments/investments.service.ts InvestmentsService.flows": [
+          89
+        ],
+        "apps/api/src/investments/investments.service.ts InvestmentsService.summary": [
+          119
+        ],
+        "apps/api/src/investments/movements.service.ts MovementsService.list": [
+          117
+        ],
+        "apps/api/src/main.ts bootstrap": [145],
+        "apps/api/src/month-close/month-close.service.ts MonthCloseService.get": [
+          193
+        ],
+        "apps/api/src/month-close/month-close.service.ts MonthCloseService.report": [
+          104
+        ],
+        "apps/api/src/notifications/friend-notices.service.ts noticeMessage": [
+          87
+        ],
+        "apps/api/src/notifications/notification-settings.service.ts NotificationSettingsService.updateKind": [
+          96
+        ],
+        "apps/api/src/notifications/notifications.service.ts NotificationsService.runReminders": [
+          83
+        ],
+        "apps/api/src/notifications/security-notices.service.ts securityMessage": [
+          81
+        ],
+        "apps/api/src/owed/linked/linked.service.ts LinkedService.syncCredited": [
+          88
+        ],
+        "apps/api/src/owed/linked/linked.service.ts LinkedService.syncOwed": [
+          136
+        ],
+        "apps/api/src/owed/owed-store.ts toReceivables": [107],
+        "apps/api/src/owed/owed.service.ts OwedService.contactOwed": [107],
+        "apps/api/src/owed/recurring-shares.ts applyRecurringShares": [108],
+        "apps/api/src/owed/repayments.service.ts RepaymentsService.linkRepayment": [
+          112
+        ],
+        "apps/api/src/owed/repayments.service.ts RepaymentsService.linkRepayment › write callback": [
+          101
+        ],
+        "apps/api/src/owed/repayments.service.ts RepaymentsService.repaymentOptions": [
+          94
+        ],
+        "apps/api/src/payslips/payslips.service.ts PayslipsService.salary": [
+          86
+        ],
+        "apps/api/src/payslips/pdf/payslip-pdf.parser.ts payLinesOf": [93],
+        "apps/api/src/positions/positions.service.ts PositionsService.preview": [
+          167
+        ],
+        "apps/api/src/recurring/prepaid-suggestions.ts prepaidSuggestions": [
+          89
+        ],
+        "apps/api/src/recurring/recurring.service.ts RecurringService.create": [
+          88
+        ],
+        "apps/api/src/recurring/recurring.service.ts RecurringService.createExpectedCharges": [
+          145
+        ],
+        "apps/api/src/recurring/recurring.service.ts RecurringService.declarePrepaid": [
+          140
+        ],
+        "apps/api/src/recurring/recurring.service.ts RecurringService.declarePrepaid › transaction callback": [
+          129
+        ],
+        "apps/api/src/recurring/recurring.service.ts RecurringService.detect": [
+          137
+        ],
+        "apps/api/src/recurring/recurring.service.ts RecurringService.detect › transaction callback": [
+          135
+        ],
+        "apps/api/src/recurring/recurring.service.ts RecurringService.followTransaction": [
+          148
+        ],
+        "apps/api/src/recurring/recurring.service.ts RecurringService.followTransaction › transaction callback": [
+          137
+        ],
+        "apps/api/src/recurring/recurring.service.ts RecurringService.toDto": [
+          100
+        ],
+        "apps/api/src/recurring/recurring.service.ts RecurringService.toPrepaidDto": [
+          90
+        ],
+        "apps/api/src/recurring/recurring.service.ts RecurringService.update": [
+          180
+        ],
+        "apps/api/src/recurring/recurring.service.ts run": [139],
+        "apps/api/src/savings/savings.service.ts SavingsService.overview": [
+          105
+        ],
+        "apps/api/src/shared-budgets/shared-budgets.service.ts SharedBudgetsService.read": [
+          183
+        ],
+        "apps/api/src/shared-budgets/shared-budgets.service.ts SharedBudgetsService.sync": [
+          114
+        ],
+        "apps/api/src/spending/spending.service.ts SpendingService.byCategory": [
+          150
+        ],
+        "apps/api/src/spending/spending.service.ts SpendingService.trend": [
+          169
+        ],
+        "apps/api/src/transactions/edit/transaction-edit.service.ts TransactionEditService.apply": [
+          122
+        ],
+        "apps/api/src/transactions/manual-transactions.service.ts ManualTransactionsService.suggestions": [
+          93
+        ],
+        "apps/api/src/transactions/manual-transactions.service.ts ManualTransactionsService.update": [
+          108
+        ],
+        "apps/api/src/transactions/manual-transactions.service.ts ManualTransactionsService.update › transaction callback": [
+          101
+        ],
+        "apps/api/src/transactions/transactions.schema.ts pgTable callback": [
+          81
+        ],
+        "apps/api/src/transactions/transactions.service.ts TransactionsService.filters": [
+          84
+        ],
+        "apps/api/src/year-review/year-review.service.ts YearReviewService.review": [
+          130
+        ],
+        "apps/mcp/src/http/server.ts createHttpHandler": [295],
+        "apps/mcp/src/tools/accounts.ts run": [84],
+        "apps/mcp/src/tools/budget-writes.ts run": [226],
+        "apps/mcp/src/tools/document-writes.ts run": [105],
+        "apps/mcp/src/tools/envelope-writes.ts attach": [86],
+        "apps/mcp/src/tools/import-writes.ts describePreview": [140],
+        "apps/mcp/src/tools/investment-writes.ts run": [210, 119],
+        "apps/mcp/src/tools/investments.ts run": [107],
+        "apps/mcp/src/tools/month-close-writes.ts run": [132, 104],
+        "apps/mcp/src/tools/owed-writes.ts run": [134, 103],
+        "apps/mcp/src/tools/owed.ts run": [130],
+        "apps/mcp/src/tools/position-writes.ts run": [102],
+        "apps/mcp/src/tools/rule-writes.ts run": [108],
+        "apps/mcp/src/tools/rules.ts run": [118],
+        "apps/mcp/src/tools/split-writes.ts run": [129],
+        "apps/mcp/src/tools/subscription-writes.ts run": [146],
+        "apps/mcp/src/tools/transaction-writes.ts editManualTransaction": [150],
+        "apps/mcp/src/tools/transaction-writes.ts run": [128, 103],
+        "apps/web/src/components/accounts/AccountDetailPage.tsx AccountDetailPage": [
+          514
+        ],
+        "apps/web/src/components/accounts/AccountEditor.tsx AccountEditor": [
+          529
+        ],
+        "apps/web/src/components/accounts/CashAccount.tsx useImportsDetail": [
+          143
+        ],
+        "apps/web/src/components/auth/use-reauthentication.ts useReauthentication": [
+          87
+        ],
+        "apps/web/src/components/budget/BudgetList.tsx BudgetList › map callback": [
+          85
+        ],
+        "apps/web/src/components/crypto/AddCryptoSheet.tsx AddCryptoSheet": [
+          948
+        ],
+        "apps/web/src/components/crypto/HoldingEditor.tsx HoldingEditor": [405],
+        "apps/web/src/components/crypto/WalletAccount.tsx useWalletKeysDetail": [
+          172
+        ],
+        "apps/web/src/components/dashboard/layout/sortable.ts start": [83],
+        "apps/web/src/components/dashboard/layout/sortable.ts useSortable": [
+          169
+        ],
+        "apps/web/src/components/drive/DrivePicker.tsx useDrivePicker": [142],
+        "apps/web/src/components/envelopes/CreateEnvelopeSheet.tsx CreateEnvelopeSheet": [
+          521
+        ],
+        "apps/web/src/components/expenses/ManualTransactionSheet.tsx ManualTransactionSheet": [
+          1700
+        ],
+        "apps/web/src/components/import/ProfileMappingForm.tsx ProfileMappingForm": [
+          352
+        ],
+        "apps/web/src/components/owed/PaidForMeSheet.tsx PaidForMeForm": [393],
+        "apps/web/src/components/owed/PaidForMeSheet.tsx onSuccess": [82],
+        "apps/web/src/components/owed/ReceivableSheet.tsx ReceivableContent": [
+          375
+        ],
+        "apps/web/src/components/owed/RepaymentScreen.tsx RepaymentForm": [321],
+        "apps/web/src/components/payslips/PayslipEditor.tsx PayslipEditor": [
+          418
+        ],
+        "apps/web/src/components/rules/EvaluationOrder.tsx EvaluationOrder › map callback": [
+          84
+        ],
+        "apps/web/src/components/rules/RuleEditorSheet.tsx RuleEditorSheet": [
+          609
+        ],
+        "apps/web/src/components/rules/use-drag-order.ts useDragOrder": [120],
+        "apps/web/src/components/rules/use-rule-actions.ts useRuleActions": [
+          123
+        ],
+        "apps/web/src/components/shared-budget/SharedLineSheet.tsx LineContent": [
+          323
+        ],
+        "apps/web/src/components/spending/SpendingPage.tsx SpendingPage": [336],
+        "apps/web/src/components/subscriptions/AddPrepaidSheet.tsx AddPrepaidSheet": [
+          314
+        ],
+        "apps/web/src/components/subscriptions/AddSubscriptionSheet.tsx AddSubscriptionSheet": [
+          341
+        ],
+        "apps/web/src/components/subscriptions/RecurringEditor.tsx RecurringEditor": [
+          519
+        ],
+        "apps/web/src/components/todos/TodoList.tsx view": [95],
+        "apps/web/src/components/transactions/TransactionRow.tsx TransactionRow": [
+          312
+        ],
+        "apps/web/src/components/transactions/TransactionsPage.tsx TransactionsPage": [
+          379
+        ],
+        "apps/web/src/components/transactions/edit-draft.ts editBody": [119],
+        "apps/web/src/components/transactions/edit-draft.ts undoBody": [111],
+        "apps/web/src/components/transactions/use-transaction-actions.ts useTransactionActions": [
+          326
+        ],
+        "apps/web/src/lib/pwa/service-worker-registration.ts registerServiceWorker": [
+          95
+        ],
+        "packages/ui/src/components/sheet.tsx useKeyboardInset": [124],
+        "packages/ui/src/components/sheet.tsx useKeyboardInset › useEffect callback": [
+          119
+        ]
+      }
+    },
+    "manyParams": {
+      "count": 200,
+      "items": {
+        "apps/api/src/accounts/balance-history.ts balanceHistory": [4],
+        "apps/api/src/admin/admin-audit.ts recordAdminAction": [4],
+        "apps/api/src/auth/access-tokens/access-token-audit.hook.ts recordAccessTokenUse": [
+          4
+        ],
+        "apps/api/src/auth/access-tokens/access-tokens.service.ts AccessTokensService.create": [
+          4
+        ],
+        "apps/api/src/auth/access-tokens/access-tokens.service.ts AccessTokensService.rename": [
+          4
+        ],
+        "apps/api/src/auth/auth.controller.ts AuthController.login": [4],
+        "apps/api/src/auth/auth.service.ts AuthService.changePassword": [4],
+        "apps/api/src/auth/guards/jwt.guard.ts JwtGuard.refuseUnusableAccount": [
+          4
+        ],
+        "apps/api/src/auth/keys/user-keys.controller.ts UserKeysController.unlock": [
+          4
+        ],
+        "apps/api/src/auth/keys/user-keys.service.ts UserKeysService.changePassword": [
+          4
+        ],
+        "apps/api/src/auth/keys/user-keys.service.ts UserKeysService.openForPasskeySignIn": [
+          4
+        ],
+        "apps/api/src/auth/keys/user-keys.service.ts UserKeysService.openGrant": [
+          4
+        ],
+        "apps/api/src/auth/keys/user-keys.service.ts UserKeysService.protectWithPasskey": [
+          4
+        ],
+        "apps/api/src/auth/keys/user-keys.service.ts UserKeysService.putWrapper": [
+          4
+        ],
+        "apps/api/src/auth/oauth/oauth-audit.hook.ts recordOAuthUse": [4],
+        "apps/api/src/auth/oauth/oauth.service.ts OAuthService.approve": [5],
+        "apps/api/src/auth/oauth/oauth.service.ts OAuthService.issueTokens": [
+          4
+        ],
+        "apps/api/src/auth/oidc/id-token.ts IdTokenVerifier.verify": [4],
+        "apps/api/src/auth/oidc/oidc.controller.ts OidcController.callback": [
+          4
+        ],
+        "apps/api/src/auth/oidc/oidc.controller.ts OidcController.drive": [4],
+        "apps/api/src/auth/oidc/oidc.controller.ts OidcController.password": [
+          5
+        ],
+        "apps/api/src/auth/oidc/oidc.service.ts OidcService.start": [4],
+        "apps/api/src/auth/passkeys/passkeys.controller.ts PasskeysController.authenticate": [
+          5
+        ],
+        "apps/api/src/auth/passkeys/passkeys.service.ts PasskeysService.consumeChallenge": [
+          4
+        ],
+        "apps/api/src/auth/passkeys/passkeys.service.ts PasskeysService.register": [
+          4
+        ],
+        "apps/api/src/auth/passkeys/passkeys.service.ts PasskeysService.storeChallenge": [
+          4
+        ],
+        "apps/api/src/auth/passkeys/passkeys.service.ts PasskeysService.storeCredential": [
+          4
+        ],
+        "apps/api/src/auth/second-factor/second-factor.controller.ts SecondFactorController.verify": [
+          5
+        ],
+        "apps/api/src/auth/second-factor/totp.ts matchTotp": [4],
+        "apps/api/src/auth/second-factor/totp.ts totpCode": [4],
+        "apps/api/src/budgets/budgets.service.ts BudgetsService.envelopes": [4],
+        "apps/api/src/budgets/budgets.service.ts incomeLines": [5],
+        "apps/api/src/budgets/income.ts expectedByNow": [4],
+        "apps/api/src/budgets/income.ts incomeLineStatus": [4],
+        "apps/api/src/common/encryption/sealed-text.ts openSealed": [5],
+        "apps/api/src/common/encryption/sealed-text.ts openSealedUserText": [5],
+        "apps/api/src/common/encryption/sealed-text.ts sealTo": [4],
+        "apps/api/src/common/encryption/sealed-text.ts sealUserText": [4],
+        "apps/api/src/common/encryption/sealed-text.ts sealingKey": [4],
+        "apps/api/src/common/encryption/shared-text.ts encryptSharedText": [4],
+        "apps/api/src/common/encryption/shared-text.ts openObjectKey": [5],
+        "apps/api/src/common/encryption/shared-text.ts sealShared": [4],
+        "apps/api/src/common/encryption/shared-text.ts wrapObjectKey": [4],
+        "apps/api/src/common/encryption/user-keys.ts unwrap": [4],
+        "apps/api/src/common/encryption/user-keys.ts wrap": [4],
+        "apps/api/src/common/encryption/user-text.ts decryptUserText": [4],
+        "apps/api/src/common/encryption/user-text.ts encryptUserText": [4],
+        "apps/api/src/common/encryption/user-text.ts readText": [4],
+        "apps/api/src/common/encryption/user-text.ts storeText": [4],
+        "apps/api/src/common/http/no-store.ts registerNoStoreHeaders › addHook callback": [
+          4
+        ],
+        "apps/api/src/common/http/permissions-policy.ts registerPermissionsPolicy › addHook callback": [
+          4
+        ],
+        "apps/api/src/config/swagger.ts setupSwagger › addHook callback": [4],
+        "apps/api/src/crypto/cost-basis.service.ts CryptoCostBasisService.observe": [
+          6
+        ],
+        "apps/api/src/crypto/cost-basis.service.ts CryptoCostBasisService.reconcileObserved": [
+          4
+        ],
+        "apps/api/src/crypto/cost-basis.service.ts CryptoCostBasisService.writeLink": [
+          5
+        ],
+        "apps/api/src/crypto/crypto-prices.service.ts CryptoPricesService.isDue": [
+          4
+        ],
+        "apps/api/src/crypto/crypto.controller.ts AccountHoldingsController.update": [
+          4
+        ],
+        "apps/api/src/crypto/crypto.service.ts CryptoService.update": [4],
+        "apps/api/src/crypto/daily-close/crypto-daily-close.service.ts CryptoDailyCloseService.write": [
+          5
+        ],
+        "apps/api/src/crypto/daily-close/crypto-price-history.service.ts CryptoPriceHistoryService.save": [
+          4
+        ],
+        "apps/api/src/crypto/pending/crypto-pending.service.ts CryptoPendingService.resolve": [
+          5
+        ],
+        "apps/api/src/crypto/valuation.ts valuateHoldings": [4],
+        "apps/api/src/crypto/wallet-sync/bitcoin-derivation.ts BitcoinAddressDeriver.derive": [
+          5
+        ],
+        "apps/api/src/crypto/wallet-sync/bitcoin-scan.ts pendingIndices": [4],
+        "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts WalletSyncService.addressesAt": [
+          4
+        ],
+        "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts WalletSyncService.chainFailed": [
+          4
+        ],
+        "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts WalletSyncService.detectAddressTypes": [
+          4
+        ],
+        "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts WalletSyncService.readBitcoinKey": [
+          4
+        ],
+        "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts WalletSyncService.readChain": [
+          5
+        ],
+        "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts WalletSyncService.readChains": [
+          4
+        ],
+        "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts WalletSyncService.scan": [
+          6
+        ],
+        "apps/api/src/dashboard/layout/dashboard-layout.service.ts checkExists": [
+          4
+        ],
+        "apps/api/src/dashboard/todos/todo-reminders.ts grown": [4],
+        "apps/api/src/database/database.service.ts within": [4],
+        "apps/api/src/database/demo/demo-data.ts card": [5],
+        "apps/api/src/database/demo/demo-data.ts checkingMonth": [4],
+        "apps/api/src/database/demo/demo-data.ts line": [7],
+        "apps/api/src/database/demo/demo-data.ts move": [5],
+        "apps/api/src/database/shared-keys.ts addCopy": [5],
+        "apps/api/src/database/text-sweep.ts sweepColumn": [4],
+        "apps/api/src/documents/document-crypto.ts decryptContent": [4],
+        "apps/api/src/documents/document-crypto.ts decryptTitle": [4],
+        "apps/api/src/documents/document-crypto.ts encryptContent": [4],
+        "apps/api/src/documents/document-crypto.ts encryptTitle": [4],
+        "apps/api/src/documents/document-crypto.ts open": [4],
+        "apps/api/src/documents/document-crypto.ts openSealed": [4],
+        "apps/api/src/documents/documents.controller.ts DocumentsController.read": [
+          4
+        ],
+        "apps/api/src/documents/documents.controller.ts DocumentsController.update": [
+          4
+        ],
+        "apps/api/src/documents/documents.service.ts DocumentsService.update": [
+          4
+        ],
+        "apps/api/src/envelopes/envelopes.service.ts envelopePlan": [4],
+        "apps/api/src/forecast/forecast.service.ts ForecastService.manualSpending": [
+          4
+        ],
+        "apps/api/src/forecast/project.ts spreadEstimate": [4],
+        "apps/api/src/imports/crypto/crypto-imports.service.ts CryptoImportsService.commitCosts": [
+          5
+        ],
+        "apps/api/src/imports/crypto/crypto-imports.service.ts CryptoImportsService.previewCosts": [
+          4
+        ],
+        "apps/api/src/imports/crypto/movement-links.ts linkNewCryptoTransfers": [
+          4
+        ],
+        "apps/api/src/imports/crypto/parsers/ledger-live.parser.ts classify": [
+          4
+        ],
+        "apps/api/src/imports/crypto/purchase-costs.ts fillOf": [4],
+        "apps/api/src/imports/dedupe/dedupe.repository.ts loadExistingForRange": [
+          5
+        ],
+        "apps/api/src/imports/dedupe/dedupe.ts classifyRows": [4],
+        "apps/api/src/imports/history/bootstrap-rules.ts proposeRules": [4],
+        "apps/api/src/imports/history/history-csv.parser.ts matchColumns": [5],
+        "apps/api/src/imports/history/history-import.ts upsertSnapshots": [5],
+        "apps/api/src/imports/imports.service.ts ImportsService.classify": [4],
+        "apps/api/src/imports/imports.service.ts ImportsService.parse": [4],
+        "apps/api/src/imports/imports.service.ts ImportsService.settleManualExpenses": [
+          5
+        ],
+        "apps/api/src/imports/imports.service.ts ImportsService.transactionValues": [
+          5
+        ],
+        "apps/api/src/imports/normalize/label.ts result": [4],
+        "apps/api/src/imports/profiles/parse-with-profile.ts debitCredit": [4],
+        "apps/api/src/imports/profiles/read-table.ts tableOf": [4],
+        "apps/api/src/imports/reconcile/manual-match.repository.ts loadManualExpenses": [
+          5
+        ],
+        "apps/api/src/imports/reconcile/manual-match.ts matchExpected": [5],
+        "apps/api/src/imports/reconcile/manual-match.ts missingExpected": [5],
+        "apps/api/src/imports/reconcile/manual-match.ts unmatchedInPeriod": [5],
+        "apps/api/src/investments/investments.service.ts InvestmentsService.figures": [
+          7
+        ],
+        "apps/api/src/investments/investments.service.ts InvestmentsService.investedRule": [
+          5
+        ],
+        "apps/api/src/investments/investments.service.ts InvestmentsService.upsert": [
+          4
+        ],
+        "apps/api/src/investments/investments.service.ts investedFigures": [5],
+        "apps/api/src/investments/performance.ts computePerformance": [6],
+        "apps/api/src/investments/performance.ts investedAt": [4],
+        "apps/api/src/notifications/alerts/alerts.service.ts AlertsService.remember": [
+          4
+        ],
+        "apps/api/src/notifications/alerts/budget-alerts.ts almostLines": [4],
+        "apps/api/src/notifications/alerts/budget-alerts.ts namedOrCount": [4],
+        "apps/api/src/notifications/alerts/subscription-alerts.ts namedOrCount": [
+          4
+        ],
+        "apps/api/src/notifications/friend-notices.service.ts message": [4],
+        "apps/api/src/notifications/notification-settings.service.ts toDto": [
+          4
+        ],
+        "apps/api/src/notifications/notifications.service.ts NotificationsService.notify": [
+          4
+        ],
+        "apps/api/src/notifications/notifications.service.ts NotificationsService.send": [
+          4
+        ],
+        "apps/api/src/owed/auto-offset.ts writeOffset": [5],
+        "apps/api/src/owed/linked/linked.service.ts LinkedService.linkShare": [
+          4
+        ],
+        "apps/api/src/owed/linked/linked.service.ts LinkedService.setForgiven": [
+          4
+        ],
+        "apps/api/src/owed/linked/linked.service.ts LinkedService.setMirrored": [
+          5
+        ],
+        "apps/api/src/owed/linked/linked.service.ts LinkedService.syncCredited": [
+          4
+        ],
+        "apps/api/src/owed/linked/linked.service.ts LinkedService.syncNoted": [
+          4
+        ],
+        "apps/api/src/owed/linked/linked.service.ts LinkedService.syncNotedDebt": [
+          4
+        ],
+        "apps/api/src/owed/linked/linked.service.ts LinkedService.syncOwed": [
+          5
+        ],
+        "apps/api/src/owed/linked/linked.service.ts LinkedService.unlinkShare": [
+          5
+        ],
+        "apps/api/src/owed/owed-store.ts lockLine": [4],
+        "apps/api/src/owed/owed.service.ts OwedService.list": [6],
+        "apps/api/src/payslips/payslips.service.ts PayslipsService.proposal": [
+          4
+        ],
+        "apps/api/src/positions/dividends.service.ts DividendsService.update": [
+          4
+        ],
+        "apps/api/src/positions/dividends.service.ts DividendsService.writable": [
+          4
+        ],
+        "apps/api/src/positions/positions.repository.ts nameSecurity": [4],
+        "apps/api/src/positions/positions.repository.ts revalue": [4],
+        "apps/api/src/positions/positions.service.ts PositionsService.editToday": [
+          4
+        ],
+        "apps/api/src/positions/positions.service.ts PositionsService.preview": [
+          4
+        ],
+        "apps/api/src/positions/positions.service.ts PositionsService.putStatement": [
+          5
+        ],
+        "apps/api/src/positions/positions.service.ts PositionsService.setPrice": [
+          4
+        ],
+        "apps/api/src/positions/positions.service.ts PositionsService.upsertLine": [
+          4
+        ],
+        "apps/api/src/positions/positions.service.ts PositionsService.writeStatement": [
+          6
+        ],
+        "apps/api/src/positions/positions.service.ts toPositionsDto": [6],
+        "apps/api/src/positions/valuation.ts valuationDays": [4],
+        "apps/api/src/recurring/detect.ts drift": [4],
+        "apps/api/src/recurring/recurring-text.ts adoptBankRowKey": [4],
+        "apps/api/src/recurring/recurring.service.ts RecurringService.changePlan": [
+          4
+        ],
+        "apps/api/src/recurring/recurring.service.ts RecurringService.toDto": [
+          5
+        ],
+        "apps/api/src/recurring/recurring.service.ts RecurringService.toPrepaidDto": [
+          5
+        ],
+        "apps/api/src/savings/savings-math.ts averageOver": [4],
+        "apps/api/src/shared-budgets/shared-budget-math.ts lineFigures": [4],
+        "apps/api/src/shared-budgets/shared-budget-math.ts lineStatus": [4],
+        "apps/api/src/shared-budgets/shared-budgets.service.ts setTarget": [4],
+        "apps/api/src/spending/expected.ts expectedByCategory": [4],
+        "apps/api/src/spending/spending.service.ts SpendingService.monthly": [
+          5
+        ],
+        "apps/api/src/spending/spending.service.ts SpendingService.monthlySavings": [
+          4
+        ],
+        "apps/api/src/transactions/edit/transaction-edit.service.ts TransactionEditService.apply": [
+          4
+        ],
+        "apps/api/src/transactions/transactions.service.ts TransactionsService.assertCounterpart": [
+          4
+        ],
+        "apps/api/src/transactions/transactions.service.ts toDto": [5],
+        "apps/mcp/src/api/client.ts ApiClient.request": [4],
+        "apps/mcp/src/api/client.ts ApiClient.send": [4],
+        "apps/mcp/src/http/server.ts route": [4],
+        "apps/mcp/src/http/server.ts send": [4],
+        "apps/mcp/src/http/server.ts serveMcp": [4],
+        "apps/mcp/src/http/server.ts upstream": [4],
+        "apps/mcp/src/test/preview-gate.ts expectPreviewGate": [4],
+        "apps/mcp/src/tools/envelope-writes.ts attach": [5],
+        "apps/mcp/src/tools/envelope-writes.ts setEstimate": [4],
+        "apps/mcp/src/tools/investment-writes.ts parseCents": [4],
+        "apps/mcp/src/tools/lookup.ts pick": [5],
+        "apps/mcp/src/tools/preview-id.ts checkPreviewId": [5],
+        "apps/mcp/src/tools/preview-id.ts mac": [4],
+        "apps/mcp/src/tools/preview-id.ts makePreviewId": [4],
+        "apps/mcp/src/tools/savings.ts line": [4],
+        "apps/web/src/components/accounts/SnapshotEditor.tsx validate": [5],
+        "apps/web/src/components/budget/queries.ts saveBudget": [5],
+        "apps/web/src/components/import/format.ts withValue": [4],
+        "apps/web/src/components/savings/MonthCard.tsx monthStatus": [4],
+        "apps/web/src/components/spending/CategoryRanking.tsx operationsSearch": [
+          4
+        ],
+        "apps/web/src/components/subscriptions/queries.ts undoableRecurringToast": [
+          4
+        ],
+        "apps/web/src/components/transactions/changes.ts applyChanges": [4],
+        "apps/web/src/components/transactions/filter-options.tsx filterValue": [
+          5
+        ],
+        "apps/web/src/components/transactions/use-transaction-actions.ts describeChange": [
+          4
+        ],
+        "apps/web/src/components/transactions/use-transaction-actions.ts edit": [
+          4
+        ],
+        "apps/web/src/lib/api-proxy.ts proxyToApi": [4],
+        "apps/web/src/lib/session-errors.ts retryDelayMs": [4],
+        "packages/ui/src/components/button.tsx getIconPaddingClasses": [4],
+        "packages/ui/src/components/chart/cartesian.tsx categoryTickIndices": [
+          4
+        ],
+        "packages/ui/src/components/chart/cartesian.tsx niceTicks": [4],
+        "packages/ui/src/components/chart/cartesian.tsx referenceLabelSide": [
+          4
+        ],
+        "packages/ui/src/components/chart/line-chart.tsx selectionElements": [
+          5
+        ],
+        "packages/ui/src/components/chart/progress-meter.tsx getProgressMeterState": [
+          4
+        ],
+        "packages/ui/src/components/chart/progress-meter.tsx getStatusText": [4]
+      }
+    },
+    "complex": {
+      "count": 177,
+      "items": {
+        "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
+          23
+        ],
+        "apps/api/src/accounts/accounts.service.ts AccountsService.update › transaction callback": [
+          20
+        ],
+        "apps/api/src/auth/oidc/id-token.ts IdTokenVerifier.verify": [23],
+        "apps/api/src/categories/categorization-rules.service.ts CategorizationRulesService.preview › transaction callback": [
+          23
+        ],
+        "apps/api/src/categories/categorization-rules.service.ts CategorizationRulesService.recategorize": [
+          18
+        ],
+        "apps/api/src/crypto/cost-basis.service.ts CryptoCostBasisService.observe": [
+          20
+        ],
+        "apps/api/src/crypto/cost-basis.ts applyGroup": [64],
+        "apps/api/src/crypto/cost-basis.ts replayCosts": [43],
+        "apps/api/src/crypto/crypto.service.ts CryptoService.valuate": [19],
+        "apps/api/src/crypto/daily-close/crypto-price-history.service.ts CryptoPriceHistoryService.dayPrices": [
+          19
+        ],
+        "apps/api/src/crypto/pending/crypto-pending.service.ts CryptoPendingService.answer › transaction callback": [
+          21
+        ],
+        "apps/api/src/crypto/pending/pending.ts pendingOf": [19],
+        "apps/api/src/crypto/portfolio.ts aggregatePortfolio › map callback": [
+          18
+        ],
+        "apps/api/src/dashboard/layout/dashboard-layout.service.ts validate": [
+          17
+        ],
+        "apps/api/src/database/demo/demo-data.ts checkingMonth": [33],
+        "apps/api/src/database/demo/demo-data.ts generateDemoData": [67],
+        "apps/api/src/database/demo/demo-data.ts generateDemoData › map callback": [
+          16
+        ],
+        "apps/api/src/documents/documents.service.ts DocumentsService.file": [
+          26
+        ],
+        "apps/api/src/envelopes/envelopes.service.ts EnvelopesService.attach › transaction callback": [
+          22
+        ],
+        "apps/api/src/forecast/project.ts expectedOccurrences": [17],
+        "apps/api/src/imports/crypto/holdings.ts applyGroup": [34],
+        "apps/api/src/imports/crypto/parsers/coinbase.parser.ts parseCoinbaseCsv": [
+          21
+        ],
+        "apps/api/src/imports/crypto/parsers/ledger-live.parser.ts parseLedgerLiveCsv": [
+          24
+        ],
+        "apps/api/src/imports/history/bootstrap-rules.ts proposeRules": [17],
+        "apps/api/src/imports/history/cli.ts formatSummary": [22],
+        "apps/api/src/imports/history/csv.ts readCsv": [29],
+        "apps/api/src/imports/history/history-import.ts importHistory": [26],
+        "apps/api/src/imports/history/mapping.ts mapCategory": [22],
+        "apps/api/src/imports/imports.service.ts ImportsService.commit › transaction callback": [
+          20
+        ],
+        "apps/api/src/imports/normalize/label.ts normalizeLabel": [22],
+        "apps/api/src/imports/parsers/cic-csv.parser.ts parseRow": [20],
+        "apps/api/src/imports/parsers/cic-pdf.parser.ts parseCicPdfStatements": [
+          35
+        ],
+        "apps/api/src/imports/profiles/parse-with-profile.ts cashRow": [18],
+        "apps/api/src/imports/profiles/parse-with-profile.ts debitCredit": [16],
+        "apps/api/src/imports/profiles/parse-with-profile.ts movement": [33],
+        "apps/api/src/imports/profiles/values.ts parseAmountToCents": [16],
+        "apps/api/src/integrity/balance-chain.ts balanceChainGaps": [19],
+        "apps/api/src/investments/performance.ts computePerformance": [18],
+        "apps/api/src/notifications/friend-notices.service.ts noticeMessage": [
+          16
+        ],
+        "apps/api/src/notifications/notification-settings.service.ts NotificationSettingsService.updateKind": [
+          41
+        ],
+        "apps/api/src/notifications/notification-settings.service.ts toDto": [
+          23
+        ],
+        "apps/api/src/notifications/notifications.service.ts NotificationsService.runReminders": [
+          28
+        ],
+        "apps/api/src/notifications/security-notices.service.ts securityMessage": [
+          16
+        ],
+        "apps/api/src/owed/expected.ts expectedRepayments": [16],
+        "apps/api/src/owed/linked/linked.service.ts LinkedService.syncCredited": [
+          17
+        ],
+        "apps/api/src/owed/owed.service.ts OwedService.list": [16],
+        "apps/api/src/owed/repayments.service.ts RepaymentsService.linkRepayment › write callback": [
+          16
+        ],
+        "apps/api/src/payslips/payslips.service.ts PayslipsService.checkAmounts": [
+          17
+        ],
+        "apps/api/src/payslips/payslips.service.ts PayslipsService.update": [
+          19
+        ],
+        "apps/api/src/payslips/pdf/payslip-pdf.parser.ts payLinesOf": [25],
+        "apps/api/src/positions/positions.service.ts PositionsService.preview": [
+          38
+        ],
+        "apps/api/src/recurring/recurring.service.ts RecurringService.declarePrepaid › transaction callback": [
+          20
+        ],
+        "apps/api/src/recurring/recurring.service.ts RecurringService.detect › transaction callback": [
+          22
+        ],
+        "apps/api/src/recurring/recurring.service.ts RecurringService.followTransaction › transaction callback": [
+          23
+        ],
+        "apps/api/src/recurring/recurring.service.ts RecurringService.toDto": [
+          28
+        ],
+        "apps/api/src/recurring/recurring.service.ts RecurringService.update": [
+          53
+        ],
+        "apps/api/src/recurring/recurring.service.ts run": [23],
+        "apps/api/src/spending/spending.service.ts SpendingService.byCategory": [
+          24
+        ],
+        "apps/api/src/spending/spending.service.ts SpendingService.byCategory › map callback": [
+          22
+        ],
+        "apps/api/src/spending/spending.service.ts SpendingService.trend": [21],
+        "apps/api/src/transactions/edit/transaction-edit.service.ts TransactionEditService.apply": [
+          39
+        ],
+        "apps/api/src/transactions/manual-transactions.service.ts ManualTransactionsService.update › transaction callback": [
+          47
+        ],
+        "apps/api/src/transactions/transactions.service.ts TransactionsService.filters": [
+          23
+        ],
+        "apps/api/src/transactions/transactions.service.ts TransactionsService.resolveChanges": [
+          21
+        ],
+        "apps/api/src/transactions/transfer-links/match-transfers.ts matchTransfers": [
+          16
+        ],
+        "apps/api/src/year-review/year-review.service.ts YearReviewService.review": [
+          23
+        ],
+        "apps/mcp/src/api/client.ts ApiClient.request": [18],
+        "apps/mcp/src/api/client.ts errorMessage": [18],
+        "apps/mcp/src/http/client-ip.ts TrustedProxies.constructor": [19],
+        "apps/mcp/src/http/server.ts route": [16],
+        "apps/mcp/src/tools/budget-writes.ts run": [42],
+        "apps/mcp/src/tools/document-writes.ts run": [31],
+        "apps/mcp/src/tools/envelope-writes.ts attach": [28],
+        "apps/mcp/src/tools/envelope-writes.ts run": [25],
+        "apps/mcp/src/tools/import-writes.ts describePreview": [26],
+        "apps/mcp/src/tools/integrity.ts findingLine": [16],
+        "apps/mcp/src/tools/investment-writes.ts run": [32],
+        "apps/mcp/src/tools/month-close-writes.ts run": [33, 29],
+        "apps/mcp/src/tools/owed-writes.ts run": [21],
+        "apps/mcp/src/tools/owed.ts run": [18],
+        "apps/mcp/src/tools/rule-writes.ts run": [16],
+        "apps/mcp/src/tools/split-writes.ts run": [16],
+        "apps/mcp/src/tools/subscription-writes.ts run": [33],
+        "apps/mcp/src/tools/subscription-writes.ts shareChange": [25],
+        "apps/mcp/src/tools/todos.ts todoLine": [18],
+        "apps/mcp/src/tools/transaction-writes.ts editManualTransaction": [40],
+        "apps/mcp/src/tools/transaction-writes.ts run": [31, 28],
+        "apps/mcp/src/tools/transactions.ts run": [25],
+        "apps/web/src/components/accounts/AccountDetailPage.tsx AccountDetailPage": [
+          89
+        ],
+        "apps/web/src/components/accounts/AccountEditor.tsx AccountEditor": [
+          46
+        ],
+        "apps/web/src/components/accounts/AccountEditor.tsx validate": [24],
+        "apps/web/src/components/accounts/AccountsPage.tsx AccountsPage": [16],
+        "apps/web/src/components/accounts/BalanceOnlyAccount.tsx BalanceOnlyAccount": [
+          18
+        ],
+        "apps/web/src/components/accounts/CashAccount.tsx useImportsDetail": [
+          21
+        ],
+        "apps/web/src/components/accounts/InvestedSheet.tsx InvestedSheet": [
+          34
+        ],
+        "apps/web/src/components/accounts/InvestmentSummary.tsx InvestmentSummary": [
+          32
+        ],
+        "apps/web/src/components/accounts/InvestmentsHeader.tsx InvestmentsHeader": [
+          16
+        ],
+        "apps/web/src/components/accounts/MealVoucherAccount.tsx MealVoucherAccount": [
+          16
+        ],
+        "apps/web/src/components/accounts/SnapshotEditor.tsx SnapshotEditor": [
+          27
+        ],
+        "apps/web/src/components/admin-users/UserSheet.tsx UserDetail": [16],
+        "apps/web/src/components/app-shell/PageHeader.tsx PageHeader": [17],
+        "apps/web/src/components/budget/BudgetEditor.tsx BudgetEditor": [23],
+        "apps/web/src/components/budget/BudgetPage.tsx BudgetPage": [32],
+        "apps/web/src/components/categories/CategoryPicker.tsx CategoryPicker": [
+          19
+        ],
+        "apps/web/src/components/crypto/AddCryptoSheet.tsx AddCryptoSheet": [
+          73
+        ],
+        "apps/web/src/components/crypto/CryptoPage.tsx AssetRow": [26],
+        "apps/web/src/components/crypto/CryptoPage.tsx CryptoPage": [17],
+        "apps/web/src/components/crypto/CryptoSourceFields.tsx CryptoSourceFields": [
+          17
+        ],
+        "apps/web/src/components/crypto/HoldingEditor.tsx HoldingEditor": [32],
+        "apps/web/src/components/crypto/HoldingsPanel.tsx HoldingsPanel": [29],
+        "apps/web/src/components/crypto/WalletAccount.tsx WalletStatusLines": [
+          21
+        ],
+        "apps/web/src/components/crypto/WalletAccount.tsx useWalletKeysDetail": [
+          17
+        ],
+        "apps/web/src/components/crypto/exchange-import.ts exchangeImportErrorMessage": [
+          17
+        ],
+        "apps/web/src/components/dashboard/DashboardPage.tsx render": [17],
+        "apps/web/src/components/dashboard/ForecastCard.tsx ForecastPath": [21],
+        "apps/web/src/components/dates/DayStrip.tsx DayStrip": [16],
+        "apps/web/src/components/documents/DocumentSheet.tsx DocumentSheet": [
+          23
+        ],
+        "apps/web/src/components/documents/DocumentsPage.tsx VaultOpen": [18],
+        "apps/web/src/components/documents/Receipt.tsx ReceiptViewer": [17],
+        "apps/web/src/components/envelopes/AccountEnvelopesCard.tsx AccountEnvelopesCard": [
+          19
+        ],
+        "apps/web/src/components/envelopes/AddWithdrawSheet.tsx AddWithdrawSheet": [
+          16
+        ],
+        "apps/web/src/components/envelopes/CreateEnvelopeSheet.tsx CreateEnvelopeSheet": [
+          61
+        ],
+        "apps/web/src/components/envelopes/EnvelopeEditor.tsx EnvelopeEditor": [
+          17
+        ],
+        "apps/web/src/components/envelopes/EnvelopePage.tsx EnvelopePage": [16],
+        "apps/web/src/components/envelopes/EstimateLineSheet.tsx EstimateLineSheet": [
+          16
+        ],
+        "apps/web/src/components/envelopes/MoveSheet.tsx MoveSheet": [25],
+        "apps/web/src/components/expenses/ManualTransactionSheet.tsx ManualTransactionSheet": [
+          251
+        ],
+        "apps/web/src/components/expenses/ManualTransactionSheet.tsx submit": [
+          26
+        ],
+        "apps/web/src/components/import/FileDropzone.tsx FileDropzone": [19],
+        "apps/web/src/components/import/ImportPage.tsx ImportPage": [19],
+        "apps/web/src/components/import/ImportPreview.tsx ImportPreview": [16],
+        "apps/web/src/components/import/ProfileMappingForm.tsx ProfileMappingForm": [
+          31
+        ],
+        "apps/web/src/components/import/errors.ts uploadErrorMessage": [29],
+        "apps/web/src/components/month-close/MonthClosePage.tsx MonthClosePage": [
+          21
+        ],
+        "apps/web/src/components/month/MonthNavigator.tsx MonthNavigator": [18],
+        "apps/web/src/components/owed/OwedPage.tsx PersonRow": [16],
+        "apps/web/src/components/owed/PaidForMeSheet.tsx PaidForMeForm": [41],
+        "apps/web/src/components/owed/ReceivableSheet.tsx ForgiveForm": [17],
+        "apps/web/src/components/owed/ReceivableSheet.tsx ReceivableContent": [
+          34
+        ],
+        "apps/web/src/components/owed/RecurringShareSection.tsx RecurringShareSection": [
+          19
+        ],
+        "apps/web/src/components/owed/RepaymentScreen.tsx RepaymentForm": [19],
+        "apps/web/src/components/owed/queries.ts owedErrorMessage": [25],
+        "apps/web/src/components/payslips/PayslipEditor.tsx PayslipEditor": [
+          44
+        ],
+        "apps/web/src/components/positions/LineEditor.tsx LineEditor": [17],
+        "apps/web/src/components/positions/LinesCard.tsx LineRow": [24],
+        "apps/web/src/components/rules/RuleEditorSheet.tsx RuleEditorSheet": [
+          56
+        ],
+        "apps/web/src/components/rules/RulesPage.tsx RulesPage": [16],
+        "apps/web/src/components/rules/rule-form.ts amountFieldsOf": [20],
+        "apps/web/src/components/savings/MonthCard.tsx MonthCard": [17],
+        "apps/web/src/components/savings/MonthCard.tsx MonthFigures": [18],
+        "apps/web/src/components/savings/MonthCard.tsx MonthRow": [25],
+        "apps/web/src/components/security/SecurityPage.tsx SecurityPage": [30],
+        "apps/web/src/components/spending/Delta.tsx Delta": [17],
+        "apps/web/src/components/spending/MonthFlow.tsx KeptAnswer": [21],
+        "apps/web/src/components/spending/SpendingPage.tsx SpendingPage": [30],
+        "apps/web/src/components/spending/SpendingTrend.tsx SpendingTrend": [
+          19
+        ],
+        "apps/web/src/components/subscriptions/AddPrepaidSheet.tsx AddPrepaidSheet": [
+          19
+        ],
+        "apps/web/src/components/subscriptions/AddSubscriptionSheet.tsx AddSubscriptionSheet": [
+          35
+        ],
+        "apps/web/src/components/subscriptions/EndRecurringSheet.tsx EndRecurringSheet": [
+          21
+        ],
+        "apps/web/src/components/subscriptions/RecurringEditor.tsx RecurringEditor": [
+          64
+        ],
+        "apps/web/src/components/subscriptions/SubscriptionsPage.tsx SubscriptionsPage": [
+          25
+        ],
+        "apps/web/src/components/transactions/TransactionFilters.tsx TransactionFilters": [
+          20
+        ],
+        "apps/web/src/components/transactions/TransactionRow.tsx TransactionRow": [
+          45
+        ],
+        "apps/web/src/components/transactions/TransactionsPage.tsx TransactionsPage": [
+          50
+        ],
+        "apps/web/src/components/transactions/changes.ts applyChanges": [19],
+        "apps/web/src/components/transactions/edit-draft.ts editBody": [42],
+        "apps/web/src/components/transactions/edit-draft.ts undoBody": [43],
+        "apps/web/src/components/transactions/edit-options.tsx EditOptionRows": [
+          56
+        ],
+        "apps/web/src/components/transactions/row-flags.tsx RowFlags": [22],
+        "apps/web/src/lib/pwa/install-decision.ts decideInstallPrompt": [18],
+        "packages/ui/src/components/calendar.tsx CalendarDayButton": [17],
+        "packages/ui/src/components/chart/progress-meter.tsx ProgressMeter": [
+          17
+        ],
+        "packages/ui/src/components/date-field.tsx DateFieldPanel": [16],
+        "packages/ui/src/components/item-list.tsx ItemListRow": [18],
+        "packages/ui/src/components/sheet-steps.tsx SheetSteps › map callback": [
+          20
+        ]
+      }
+    }
   },
   "duplication": {
     "clones": 197,
