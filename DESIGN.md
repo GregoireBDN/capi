@@ -61,6 +61,7 @@ colors:
     glass-panel: '#fbfefff0'
     glass-lens: '#fbfeff99'
     glass-shadow: '#0f172a59'
+    chrome-surface: '#e8ecf4'
     glass-fill: '#24180f0f'
     glass-overlay: '#0f172a2e'
     month-band: '#2f63e117'
@@ -127,6 +128,7 @@ colors:
     glass-panel: '#131726f0'
     glass-lens: '#13172699'
     glass-shadow: '#00000099'
+    chrome-surface: '#131728'
     glass-fill: '#f1eade0f'
     glass-overlay: '#00000066'
     month-band: '#00bce017'
@@ -271,7 +273,7 @@ Depth replaces every divider. There are four levels, from the page up:
 
 1. **Hollow:** fields when empty, the month toolbar's bars, a segmented track: `glass-fill` with a faint inner shadow (`glass-field`, `glass-bar`).
 2. **Raised:** cards, a filled field, the segmented thumb: opaque `card`, a 1px white sheen on the top edge (`--glass-edge`) and a soft shadow (`glass-card`, `glass-well`, `glass-field-filled`). No blur.
-3. **Chrome:** the phone's header, the month bar, the computer's header, column and frame: `glass-chrome`, 16px blur, one shadow below that ends the block (`glass-chrome`). No sheen, so two chrome blocks meet without a line; on a computer header, column and frame are one flat layer, the page's rounded panel the one edge (#932).
+3. **Chrome:** the phone's header, the month bar, the computer's header, column and frame: `glass-chrome`, 16px blur, one shadow below that ends the block (`glass-chrome`). No sheen, so two chrome blocks meet without a line; on a computer header, column and frame are one flat layer in front (`chrome-surface`, a shade apart from the page), the page's panel below it with a soft shadow falling in from their edge (#932).
 4. **Floating:** sheets, dialogs, popovers, menus, toasts, floating action bars: `glass-panel`, blur, sheen and the large shadow, over `glass-overlay` (a light veil, 2px blur).
 
 Only one layer blurs at a time: nothing inside a panel blurs again, and cards, fields and buttons never blur. Solid buttons and keys cast a soft shadow **of their own colour** (`glass-solid`, `glass-key`). Without `backdrop-filter`, or with `prefers-reduced-transparency`, chrome and panels turn opaque in the same colours.

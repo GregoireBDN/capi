@@ -155,8 +155,10 @@ function ChromeSurface() {
       aria-hidden
       data-chrome-surface
       className={cn(
-        'bg-glass-chrome pointer-events-none absolute inset-0 hidden md:block',
-        environmentBanner(environment),
+        'pointer-events-none absolute inset-0 hidden md:block',
+        // A shade apart from the page (#932, « 2 · Moyen »), or the
+        // environment's colour.
+        environmentBanner(environment) || 'bg-(--chrome-surface)',
       )}
     />
   )
