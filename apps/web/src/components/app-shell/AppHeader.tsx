@@ -6,7 +6,7 @@ import { useAppEnvironment } from '#/lib/app-environment'
 import { useReviewCount } from '#/lib/review-count'
 import { AccountMenu } from './AccountMenu'
 import { DiscreetToggle } from './DiscreetToggle'
-import { useSetPageActionsSlot, useSetPageBackSlot } from './page-actions'
+import { useSetPageActionsSlot } from './page-actions'
 import { CapiWordmark } from '#/components/brand/CapiWordmark'
 import { EnvironmentBadge } from './EnvironmentBadge'
 
@@ -19,9 +19,9 @@ import { EnvironmentBadge } from './EnvironmentBadge'
  * - No ☰ (#709): on phones the navigation is the tab bar at the bottom
  *   (`AppTabBar`); from `md` up the sidebar is on screen and folds from its
  *   own foot (`AppSidebar`).
- * - The logo, back to the dashboard; a sub-page's way back (`PageBack`,
- *   #404) follows it from `md` up as a breadcrumb « Comptes › Compte
- *   courant », and takes its place on phones as « ‹ Comptes ».
+ * - The logo, back to the dashboard, on every page and width. Nothing of
+ *   the page shown sits beside it: a sub-page's way back is in the page,
+ *   above its title (`PageBack`, #957).
  * - The page's actions behind one « ⋮ » (`PageHeader`), on every width,
  *   only on a page that has some: the same header everywhere (the owner's
  *   choice on #386, after trying them as icons, beside the title, and a
@@ -48,7 +48,6 @@ import { EnvironmentBadge } from './EnvironmentBadge'
  */
 export function AppHeader({ user }: { user: UserDto }) {
   const setActionsSlot = useSetPageActionsSlot()
-  const setBackSlot = useSetPageBackSlot()
   // Loads the « À revoir » count on every width: Mouvements' « ⋮ » and
   // Opérations' chip read it (`useKnownReviewCount`).
   useReviewCount()
@@ -73,18 +72,13 @@ export function AppHeader({ user }: { user: UserDto }) {
       </a>
       <Link
         to={homeFor(user)}
-        className="flex h-11 shrink-0 items-center gap-2 rounded-lg px-1 no-underline group-has-[[data-page-back]:not(:empty)]/header:max-md:hidden"
+        className="flex h-11 shrink-0 items-center gap-2 rounded-lg px-1 no-underline"
       >
         {/* 44px like the buttons, moved down by half the « p »'s descender
             so « Ca » sits on the header's middle line (#434). */}
         <CapiWordmark className="h-8 translate-y-[9%]" />
         <EnvironmentBadge environment={environment} />
       </Link>
-      <div
-        ref={setBackSlot}
-        data-page-back
-        className="flex min-w-0 items-center empty:hidden md:ml-1"
-      />
       <div className="ml-auto flex shrink-0 items-center gap-2">
         {/* « Mode discret » (#888); the admin account holds no money. */}
         {!isAdminAccount(user) && <DiscreetToggle />}

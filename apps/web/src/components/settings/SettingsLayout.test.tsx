@@ -44,11 +44,10 @@ describe('settings layout', () => {
   it('goes back to Réglages from its screens, with the one back link (#324)', () => {
     location.pathname = '/settings/security'
     render(<Layout />)
-    // Given to the screen's `PageHeader` (#404); outside the shell's
-    // header, in the page (`PageBack`).
-    expect(screen.getByRole('link', { name: 'Réglages' })).toHaveAttribute(
-      'href',
-      '/settings',
-    )
+    // Given to the screen's `PageHeader` (#404), above its title
+    // (`PageBack`, #957).
+    expect(
+      screen.getByRole('link', { name: 'Retour à Réglages' }),
+    ).toHaveAttribute('href', '/settings')
   })
 })

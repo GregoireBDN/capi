@@ -34,18 +34,11 @@ interface PageHeaderProps {
    */
   actions?: readonly PageAction[]
   /**
-   * The page a sub-page goes back to (an account → « Épargne »): the
-   * header's breadcrumb « Épargne › Compte courant », « ‹ Épargne » on
-   * phones (`PageBack`, #404). The settings screens get « Réglages » from
-   * their layout (`DefaultPageBack`).
+   * The page a sub-page goes back to (an account → « Épargne »): « ‹ Épargne »
+   * a round « ‹ » before the title (`PageBack`, #957). The settings screens get
+   * « Réglages » from their layout (`DefaultPageBack`).
    */
   back?: PageBackLink
-  /**
-   * The breadcrumb's last step when the title is a name of the owner's own
-   * (an account: its type, « Comptes › Assurance vie », #404); the title
-   * by default.
-   */
-  crumb?: string
   /**
    * A name of the owner's own, as long as he typed it (an account): `text-xl`
    * on every width, two lines at most, the rest cut with … (#404).
@@ -68,7 +61,6 @@ export function PageHeader({
   titleAddon,
   actions = [],
   back: ownBack,
-  crumb,
   compactTitle = false,
 }: PageHeaderProps) {
   const defaultBack = useDefaultPageBack()
@@ -85,36 +77,58 @@ export function PageHeader({
 
   return (
     <header>
-      {back && <PageBack {...back} current={crumb ?? title} />}
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-        <div className="min-w-[min(100%,14rem)] flex-1 space-y-1">
-          {/* 44px high, so what a section puts at its end (#401) moves
-              nothing when it arrives. */}
-          <div className="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1">
-            <h1
-              title={compactTitle ? title : undefined}
+        <div
+          className={cn(
+            'min-w-[min(100%,14rem)] flex-1',
+            back ? 'flex items-center gap-2' : 'space-y-1',
+          )}
+        >
+          {/* « ‹ » before the title, centred on the title and its subtitle
+              together (#957, the owner's « D · Pastille »). */}
+          {back && <PageBack back={back} />}
+          <div className={cn(back && 'min-w-0 flex-1')}>
+            {/* 44px high, so what a section puts at its end (#401) moves
+                nothing when it arrives. */}
+            <div
               className={cn(
-                'min-w-0 text-xl font-semibold tracking-tight break-words',
-                compactTitle ? 'line-clamp-2' : 'md:text-2xl',
+                'flex items-center gap-x-2 gap-y-1',
+                back ? 'flex-nowrap' : 'min-h-8 flex-wrap',
               )}
             >
-              {title}
-            </h1>
-            {titleAddon}
-            {/* The month's status, « Filtres » on phones (`MonthToolbar`,
-                `MonthReview`): at the end of the row, below the title when
-                both don't fit. */}
-            <div
-              ref={setTitleEndSlot}
-              data-page-title-end
-              className="ml-auto flex shrink-0 items-center gap-2 empty:hidden"
-            />
+              <h1
+                title={compactTitle || back ? title : undefined}
+                className={cn(
+                  'min-w-0 text-xl font-semibold tracking-tight',
+                  // Beside the « ‹ »: one line, cut with … (the full name
+                  // is in the page's settings), the subtitle right under.
+                  back ? 'truncate leading-tight' : 'break-words',
+                  compactTitle ? !back && 'line-clamp-2' : 'md:text-2xl',
+                )}
+              >
+                {title}
+              </h1>
+              {titleAddon}
+              {/* The month's status, « Filtres » on phones (`MonthToolbar`,
+                  `MonthReview`): at the end of the row, below the title
+                  when both don't fit. */}
+              <div
+                ref={setTitleEndSlot}
+                data-page-title-end
+                className="ml-auto flex shrink-0 items-center gap-2 empty:hidden"
+              />
+            </div>
+            {description && (
+              <p
+                className={cn(
+                  'text-muted-foreground text-xs md:text-sm',
+                  back && 'truncate leading-snug',
+                )}
+              >
+                {description}
+              </p>
+            )}
           </div>
-          {description && (
-            <p className="text-muted-foreground text-xs md:text-sm">
-              {description}
-            </p>
-          )}
         </div>
         {inShell
           ? // They need JavaScript anyway: the menu appears once the header

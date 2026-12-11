@@ -9,7 +9,6 @@ import {
   PageActionsSlotProvider,
   useRegisterPageAction,
   useSetPageActionsSlot,
-  useSetPageBackSlot,
 } from './page-actions'
 import type { PageAction } from './page-actions'
 
@@ -50,10 +49,8 @@ function emulatePhone(phone = true) {
 /** The authenticated shell's header slots, as `AppHeader` registers them. */
 function TopBarSlot() {
   const setSlot = useSetPageActionsSlot()
-  const setBackSlot = useSetPageBackSlot()
   return (
     <header aria-label="En-tête">
-      <nav aria-label="Retour" ref={setBackSlot} />
       <div data-testid="top-bar-actions" ref={setSlot} />
     </header>
   )
@@ -69,7 +66,6 @@ function renderInShell(children: ReactNode) {
 }
 
 const topBar = () => screen.getByTestId('top-bar-actions')
-const topBarBack = () => screen.getByRole('navigation', { name: 'Retour' })
 const page = () => screen.getByRole('main')
 
 function actions(onAdd = vi.fn(), onEdit = vi.fn()): PageAction[] {
@@ -207,31 +203,33 @@ describe('PageHeader', () => {
     ).toBeInTheDocument()
   })
 
-  it('puts the way back in the header as a breadcrumb (#386, #404)', () => {
+  it('puts the way back above the title, never in the header (#957)', () => {
     const back = { label: 'Épargne', to: '/savings' } as const
     for (const phone of [false, true]) {
       emulatePhone(phone)
       const { unmount } = renderInShell(
         <PageHeader title="Compte courant" back={back} />,
       )
-      // One trail, the parent a link, the page as text: from `md` up
-      // « Épargne › Compte courant », « ‹ Épargne » on phones (CSS only).
-      const trail = within(topBarBack()).getByRole('navigation', {
-        name: 'Fil d’Ariane',
-      })
+      // The header holds no page content (#932).
       expect(
-        within(trail).getByRole('link', { name: 'Épargne' }),
-      ).toHaveAttribute('href', '/savings')
-      expect(within(trail).getByText('Compte courant')).toHaveAttribute(
-        'aria-current',
-        'page',
-      )
-      expect(within(trail).getAllByRole('listitem')).toHaveLength(2)
-      // The title stays the page's own.
+        within(screen.getByRole('banner', { name: 'En-tête' })).queryByRole(
+          'link',
+        ),
+      ).toBeNull()
+      const link = within(page()).getByRole('link', {
+        name: 'Retour à Épargne',
+      })
+      expect(link).toHaveAttribute('href', '/savings')
+      // Once, before the title; the title on one line, cut with … (#957).
+      expect(within(page()).getAllByRole('link')).toHaveLength(1)
       expect(
         within(page()).getByRole('heading', { name: 'Compte courant' }),
-      ).toBeInTheDocument()
-      expect(within(page()).queryByRole('link')).toBeNull()
+      ).toHaveClass('truncate')
+      expect(
+        link.compareDocumentPosition(
+          within(page()).getByRole('heading', { name: 'Compte courant' }),
+        ) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
       unmount()
     }
   })
@@ -242,40 +240,9 @@ describe('PageHeader', () => {
         <PageHeader title="Sécurité" />
       </DefaultPageBack>,
     )
-    const trail = within(topBarBack()).getByRole('navigation', {
-      name: 'Fil d’Ariane',
-    })
     expect(
-      within(trail).getByRole('link', { name: 'Réglages' }),
+      within(page()).getByRole('link', { name: 'Retour à Réglages' }),
     ).toHaveAttribute('href', '/settings')
-    expect(within(trail).getByText('Sécurité')).toHaveAttribute(
-      'aria-current',
-      'page',
-    )
-  })
-
-  it('names an account by its type in the breadcrumb (#404)', () => {
-    const name = 'Assurance vie Linxea Spirit 2 — contrat principal'
-    renderInShell(
-      <PageHeader
-        title={name}
-        crumb="Assurance vie"
-        compactTitle
-        back={{ label: 'Comptes', to: '/accounts' }}
-      />,
-    )
-    const trail = within(topBarBack()).getByRole('navigation', {
-      name: 'Fil d’Ariane',
-    })
-    expect(within(trail).getByText('Assurance vie')).toHaveAttribute(
-      'aria-current',
-      'page',
-    )
-    expect(within(trail).queryByText(name)).toBeNull()
-    // The name stays the page's title, smaller, two lines at most.
-    const title = within(page()).getByRole('heading', { name })
-    expect(title).toHaveClass('line-clamp-2')
-    expect(title).not.toHaveClass('md:text-2xl')
   })
 
   it('keeps the way back in the page outside the shell', () => {
@@ -285,7 +252,7 @@ describe('PageHeader', () => {
         back={{ label: 'Épargne', to: '/savings' }}
       />,
     )
-    const link = screen.getByRole('link', { name: 'Épargne' })
+    const link = screen.getByRole('link', { name: 'Retour à Épargne' })
     expect(link).toHaveAttribute('href', '/savings')
     // Before the title.
     expect(

@@ -53,8 +53,6 @@ interface RegisteredAction {
 const PageActionsSlotContext = createContext<{
   slot: Slot
   setSlot: (slot: Slot) => void
-  backSlot: Slot
-  setBackSlot: (slot: Slot) => void
   monthSlot: Slot
   setMonthSlot: (slot: Slot) => void
   titleEndSlot: Slot
@@ -65,14 +63,13 @@ const PageActionsSlotContext = createContext<{
 } | null>(null)
 
 /**
- * Lets `AppHeader` host the way back of the page shown and its actions,
+ * Lets `AppHeader` host the actions of the page shown,
  * `MonthBarSlot` its month (`MonthNavigator`, #401) and `PageHeader` the
  * end of the title's row: they register their slot elements, the page's
  * pieces render into them through portals.
  */
 export function PageActionsSlotProvider({ children }: { children: ReactNode }) {
   const [slot, setSlot] = useState<Slot>(null)
-  const [backSlot, setBackSlot] = useState<Slot>(null)
   const [monthSlot, setMonthSlot] = useState<Slot>(null)
   const [titleEndSlot, setTitleEndSlot] = useState<Slot>(null)
   const [registered, setRegistered] = useState<readonly RegisteredAction[]>([])
@@ -92,8 +89,6 @@ export function PageActionsSlotProvider({ children }: { children: ReactNode }) {
       value={{
         slot,
         setSlot,
-        backSlot,
-        setBackSlot,
         monthSlot,
         setMonthSlot,
         titleEndSlot,
@@ -121,16 +116,6 @@ export function useInShell(): boolean {
 /** Ref callback for the element that hosts the page actions. */
 export function useSetPageActionsSlot(): ((slot: Slot) => void) | undefined {
   return useContext(PageActionsSlotContext)?.setSlot
-}
-
-/** The header's back slot (left side), null outside the shell. */
-export function usePageBackSlot(): Slot {
-  return useContext(PageActionsSlotContext)?.backSlot ?? null
-}
-
-/** Ref callback for the element that hosts a page's back button. */
-export function useSetPageBackSlot(): ((slot: Slot) => void) | undefined {
-  return useContext(PageActionsSlotContext)?.setBackSlot
 }
 
 /**

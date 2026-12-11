@@ -345,17 +345,17 @@ describe('AccountDetailPage', () => {
     expect(
       await screen.findByRole('heading', { name: 'PEA test' }),
     ).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Épargne' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Retour à Épargne' })).toHaveAttribute(
       'href',
       '/savings?month=2026-10',
     )
-    expect(screen.queryByRole('link', { name: 'Comptes' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Retour à Comptes' })).toBeNull()
   })
 
   it('shows the way back while the account loads', () => {
     renderPage({ from: 'crypto' })
     // The back link is there before the account is loaded.
-    expect(screen.getByRole('link', { name: 'Crypto' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Retour à Crypto' })).toHaveAttribute(
       'href',
       '/crypto',
     )
@@ -368,7 +368,7 @@ describe('AccountDetailPage', () => {
       await screen.findByRole('heading', { name: 'PEA test' }),
     ).toBeInTheDocument()
     expect(screen.getByText('Banque test')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Comptes' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Retour à Comptes' })).toHaveAttribute(
       'href',
       '/accounts',
     )
