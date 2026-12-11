@@ -64,6 +64,7 @@ Always on, never listed in Réglages › Modules:
 
 - A **dependency** means the module cannot work without the other: shared budget and fuel need linked contacts and shares, which are shared expenses'. It is declared once, in the module's manifest (`dependsOn`, #980).
 - Switching a module **on** switches on what it depends on; switching it **off** switches off what depends on it, after a confirmation that names them. Never a module on with a dependency off: the database refuses it (a trigger on `user_modules`, its list checked against the registry by a spec, #980, ADR 0005 R3).
+- **The settings show the hierarchy** (the owner, 2026-12-11): in Réglages › Modules a module that depends on another sits **under it**, as its child, greyed and unreachable while its parent is off, so the tree is read before any switch is touched. The screen is designed in #981.
 - **Using another module when it is on is not a dependency**: subscriptions show the cancellation proof only when documents is on, the forecast lists « Prévu » controls only when subscriptions is on, the month close takes a module's report section only when it is on. Off, that part is hidden and its figure, if any, stays (rule 1).
 
 ### 5. What a switched-off module hides
