@@ -27,6 +27,22 @@ export interface OfferEnvelope {
   color: string | null
 }
 
+/** Discs shown before « +N »: two rows of four. */
+const SHOWN_DISCS = 7
+
+/**
+ * Money out comes from one envelope: the first that holds it all, else the
+ * one that holds the most (the owner can change it).
+ */
+function outOf(offer: EnvelopeOfferDto, amount: number): Map<string, number> {
+  const choices = offer.envelopes
+  if (choices.length === 0) return new Map()
+  const best =
+    choices.find((e) => e.amountCents >= amount) ??
+    choices.reduce((a, b) => (b.amountCents > a.amountCents ? b : a))
+  return new Map([[best.envelopeId, Math.min(best.amountCents, amount)]])
+}
+
 /** « 28 nov. »: the calendar day, never shifted. */
 const DAY_MONTH = new Intl.DateTimeFormat('fr-FR', {
   day: 'numeric',
@@ -47,7 +63,9 @@ function centsText(cents: number) {
  * A », one bar split in the envelopes' colours (hatched = stays free),
  * the envelopes as discs with their amount under the chosen ones. Money in
  * is split among any active envelopes (the account's key first); money out
- * came from one envelope (an operation is attached to one only). A tap on
+ * came from one envelope (an operation is attached to one only), the
+ * likeliest preselected. Discs wrap four to a row, never scroll sideways
+ * (his ask), « +N » past two rows. A tap on
  * a disc chooses it, on its amount opens the field; « Ranger » saves, ✕
  * dismisses.
  */
@@ -78,15 +96,13 @@ export function OfferItem({
   const [parts, setParts] = useState<Map<string, number>>(() =>
     incoming
       ? new Map(offer.envelopes.map((e) => [e.envelopeId, e.amountCents]))
-      : offer.envelopes.length === 1
-        ? new Map([
-            [
-              offer.envelopes[0].envelopeId,
-              Math.min(offer.envelopes[0].amountCents, amount),
-            ],
-          ])
-        : new Map(),
+      : outOf(offer, amount),
   )
+  const [all, setAll] = useState(false)
+  const shown =
+    all || choices.length <= SHOWN_DISCS + 1
+      ? choices
+      : choices.slice(0, SHOWN_DISCS)
   const [editing, setEditing] = useState<string | null>(null)
   const [text, setText] = useState('')
   const total = [...parts.values()].reduce((s, c) => s + c, 0)
@@ -185,8 +201,8 @@ export function OfferItem({
           />
         ))}
       </div>
-      <ul className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pt-1 pb-1">
-        {choices.map((id) => {
+      <ul className="grid grid-cols-4 justify-items-center gap-y-2 pt-1">
+        {shown.map((id) => {
           const e = look(id)
           const on = parts.has(id)
           return (
@@ -230,6 +246,18 @@ export function OfferItem({
             </li>
           )
         })}
+        {shown.length < choices.length && (
+          <li className="flex w-11 flex-col items-center">
+            <button
+              type="button"
+              onClick={() => setAll(true)}
+              aria-label={`Voir les ${choices.length - shown.length} autres`}
+              className="glass-bar text-muted-foreground focus-visible:ring-ring touch-hitbox relative grid size-9 place-items-center rounded-full text-xs font-bold tabular-nums outline-none focus-visible:ring-2"
+            >
+              +{choices.length - shown.length}
+            </button>
+          </li>
+        )}
       </ul>
       {editing !== null && (
         <div className="flex items-center gap-2">
