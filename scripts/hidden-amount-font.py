@@ -103,6 +103,14 @@ def build(variant, out, ppems=(20, 32, 48, 72, 112)):
     x0, x1, y0, y1 = 120, round(ADV * UPM) - 120, 140, 540
     empty.moveTo((x0 + r, y1)); empty.lineTo((x1 - r, y1)); empty.qCurveTo((x1, y1), (x1, y0 + r)); empty.qCurveTo((x1, y0), (x1 - r, y0))
     empty.lineTo((x0 + r, y0)); empty.qCurveTo((x0, y0), (x0, y0 + r)); empty.qCurveTo((x0, y1), (x0 + r, y1)); empty.closePath()
+    # Safari and Chrome place an sbix picture at the lower-left corner of the
+    # glyph's own box (its outline's bounds), offset by originOffset, and draw
+    # it only inside that box: two flat, invisible contours at the picture's
+    # corners make the box the whole picture (offset 0), or the blur is cut
+    # flat (2026-12-11).
+    top, bot, right = round(TOP * UPM), round(BOT * UPM), round(ADV * UPM)
+    for x, y in ((0, bot), (right, top)):
+        empty.moveTo((x, y)); empty.lineTo((x, y)); empty.lineTo((x, y)); empty.closePath()
     fb = FontBuilder(UPM, isTTF=True)
     fb.setupGlyphOrder(order)
     fb.setupCharacterMap({0xE000: 'uniE000'})
@@ -121,7 +129,7 @@ def build(variant, out, ppems=(20, 32, 48, 72, 112)):
     for P in ppems:
         st = sbixStrike.Strike(ppem=P, resolution=72)
         st.glyphs['uniE000'] = sbixGlyph.Glyph(glyphName='uniE000', graphicType='png ', imageData=render(variant, P),
-                                               originOffsetX=0, originOffsetY=round(BOT * P))
+                                               originOffsetX=0, originOffsetY=0)
         t.strikes[P] = st
     fb.font['sbix'] = t
     fb.font.flavor = 'woff2'
