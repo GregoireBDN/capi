@@ -1,5 +1,9 @@
 import { z } from 'zod'
-import type { RecurringItemDto, RecurringSummaryDto } from '../api/types.js'
+import type {
+  RecurringItemDto,
+  RecurringSummaryDto,
+  UnfollowedExpenseDto,
+} from '../api/types.js'
 import {
   addDays,
   euros,
@@ -71,6 +75,17 @@ function itemLine(item: RecurringItemDto): string {
   return `- ${thirdParty(item.name)} : ${parts.join(' · ')}${priceChange}${suggested}${ending}${reminder}`
 }
 
+/**
+ * An « Abonnements » charge Capi does not follow (#784), with the followed
+ * subscription it probably is (#938: its bank label lost the merchant).
+ */
+function unfollowedLine(expense: UnfollowedExpenseDto): string {
+  const hint = expense.looksLike
+    ? ` · ressemble à ${thirdParty(expense.looksLike.name)} (même montant, prélevé vers le ${expense.looksLike.day} du mois) : « C'est ${expense.looksLike.name} » dans l'application, sur Abonnements`
+    : ''
+  return `- ${frenchDate(expense.bookingDate)} · ${thirdParty(expense.name)} · ${euros(expense.amountCents)} · ${expense.accountName} · libellé ${thirdParty(expense.rawLabel)}${hint}`
+}
+
 /** A cancelled item (`ended`): its end date and any charge after it. */
 function endedLine(item: RecurringItemDto): string {
   const charged = item.chargedAfterEnd
@@ -83,7 +98,7 @@ export const subscriptionsTool = defineTool({
   name: 'subscriptions',
   title: 'Abonnements et prélèvements à venir',
   description:
-    'Recurring debits (subscriptions, fixed costs): monthly and yearly cost; recurring income; debits due soon. Prepaid: term, monthly equivalent, renewal. Unconfirmed detections flagged. Cancelled ones apart, with end date (flagged if charged after).',
+    'Recurring debits (subscriptions, fixed costs) and income: monthly and yearly cost; debits due soon. Prepaid: term, renewal. Unconfirmed ones flagged. Cancelled apart (end date, late charges flagged). Unfollowed « Abonnements » charges, likely match.',
   inputSchema: {
     upcoming_days: z
       .number()
@@ -96,9 +111,10 @@ export const subscriptionsTool = defineTool({
       ),
   },
   async run({ api, now }, args) {
-    const [summary, items] = await Promise.all([
+    const [summary, items, unfollowed] = await Promise.all([
       api.get<RecurringSummaryDto>('/api/recurring/summary'),
       api.get<RecurringItemDto[]>('/api/recurring'),
+      api.get<UnfollowedExpenseDto[]>('/api/recurring/unfollowed'),
     ])
     const live = items.filter(
       (i) => i.active && i.status !== 'dismissed' && !i.ended,
@@ -158,6 +174,12 @@ export const subscriptionsTool = defineTool({
         '',
         'Abonnements résiliés (hors totaux) :',
         ...ended.map(endedLine),
+      )
+    if (unfollowed.length > 0)
+      lines.push(
+        '',
+        'Catégorie Abonnements, pas suivis (le propriétaire choisit dans l’application) :',
+        ...unfollowed.map(unfollowedLine),
       )
     lines.push('', THIRD_PARTY_NOTE)
     return lines.join('\n')

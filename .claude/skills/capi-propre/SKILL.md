@@ -1,0 +1,63 @@
+---
+name: capi-propre
+description: Capi's clean code rules and their CI ratchet (pnpm arch:check), the 8 design patterns and when to use them, and how to split a long file or break a cycle safely. Use before a refactor, when a file passes 400 lines, when arch:check fails, or when code reaches into another domain.
+---
+
+# Clean code on Capi
+
+The « Code propre » epic (#968) brings Capi to every clean code principle before friends and the public come in. `pnpm arch:check` (in `pnpm lint`) keeps today's exceptions from growing; this is the method. Figures and tools: [`docs/architecture/codebase.md`](../../../docs/architecture/codebase.md#code-health-report-969).
+
+## The rules
+
+1. **A file**: 400 lines warns, 600 is refused. A file in `arch-baseline.json` may only shrink.
+2. **A function**: 80 lines; a React component (PascalCase function in a `.tsx`) 300.
+3. **Complexity** 15 per function (if, ternary, case, loop, catch, `&&`, `||`, `??`), nested functions apart.
+4. **Parameters**: 3 at most (constructors aside); more go in one object.
+5. **No new cycle**: no API domain or web component folder importing one that imports it back, no file cycle.
+6. A function in the baseline may only shrink (lines, parameters, complexity). It is found by `file name` (`Class.method`, `Outer › map callback`), never by line number.
+7. Duplication (jscpd), unused code (knip) and loose numbers only warn for now (C9); don't add any.
+8. **Boy scout**: leave a file you touch a little smaller or simpler. When a figure goes down, `pnpm arch:check` fails until `pnpm arch:check --update` lowers the baseline in the same PR.
+
+## The ratchet
+
+- `pnpm arch:check` (after `pnpm generate`, about 15 s) prints `::error::` for each regression and lists what went down. `--update` only lowers figures, never adds an exception.
+- `pnpm arch:report` prints every figure beside the baseline. `pnpm arch:report --baseline` resets everything: only with the owner's go-ahead.
+- The Claude Code hook (`.claude/hooks/file-size.mjs`) warns after an edit that leaves a file over 400 lines or above its baseline.
+- `arch-baseline.json` conflicts when two PRs lower it: take `main`'s, then `pnpm arch:check --update`.
+
+## The 8 patterns, only for the problem they solve
+
+| Pattern                           | Use it when                                                                             |
+| --------------------------------- | --------------------------------------------------------------------------------------- |
+| Module registry (`defineModule`)  | Menus, dashboard, MCP or settings list features by hand                                 |
+| Module switch (guard)             | A user must be able to turn a feature off (ADR 0013): API 404, data kept                |
+| Extension points (multi-provider) | A core screen or service calls optional domains by name (the transaction editor)        |
+| Providers for aggregating views   | Dashboard, month close, notifications or forecast import many domains                   |
+| In-transaction domain events      | A write must trigger other domains (import → recurring detection), still all or nothing |
+| Facade `index.ts` per domain      | Other domains import its inner files (`owed/settled`, `recurring/detect`)               |
+| Import adapters                   | A new file format: one reader per format, registered by its module                      |
+| Pure core, imperative shell       | Business rules mixed with queries: pure `*.rules.ts` tested without a database          |
+
+No pattern for its own sake: if the problem isn't there, don't add it.
+
+## Splitting a long file
+
+1. Green first: the file's specs pass, `pnpm arch:check` shows only this file.
+2. Pick seams that change for one reason: pure rules, queries, mapping to DTOs, one sub-component or hook per part of a screen.
+3. Move code without changing it: one commit that moves, then one that improves, so the diff can be read.
+4. New files sit beside the old one (`recurring/detect.rules.ts`), are named after what they do, and stay under 400 lines.
+5. Callers import the facade or the new file directly; no re-export chain left behind.
+6. Specs of the moved code follow it; run them, then `pnpm check-types` and `pnpm arch:check --update`.
+7. One file per PR when it is large: the owner reviews moves faster than rewrites.
+
+## Breaking a cycle
+
+- Find who needs whom: `pnpm arch:report` lists the pairs, `arch-report.json` the files.
+- Move what both sides use (types, a pure helper) to the lower side or a shared folder (`common/`, `@capi/shared`).
+- When the core calls an optional domain, invert it: an extension point or a domain event, never a direct import.
+- A type-only import still counts.
+
+## Pitfalls
+
+- Renaming a function or moving it to another file changes its key: the old one counts as gone, the new one as new. A function over a limit can't be renamed or moved without being brought under it.
+- The baseline is never raised to get a PR through. A real need for an exception is a question for the owner.
