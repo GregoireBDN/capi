@@ -1,6 +1,6 @@
 import type { BudgetPreparedDto } from '#/api/types.gen'
 import { formatWholeEuros } from '#/lib/money'
-import { FixedChargeDots } from './FixedChargeDots'
+import { FixedChargeList } from './FixedChargeList'
 
 /** Diagonal stripes, as on the budget lines' charges still to come. */
 const HATCH =
@@ -45,12 +45,12 @@ export function PreparedLine({ item }: { item: BudgetPreparedDto }) {
           />
         )}
       </span>
-      <span className="flex items-center gap-2">
-        <FixedChargeDots charges={item.charges} color={item.color} />
-        <span className="text-muted-foreground ml-auto text-xs tabular-nums">
+      <FixedChargeList charges={item.charges} color={item.color} />
+      {words.length > 0 && (
+        <span className="text-muted-foreground block text-right text-xs tabular-nums">
           {words.join(' · ')}
         </span>
-      </span>
+      )}
     </div>
   )
 }

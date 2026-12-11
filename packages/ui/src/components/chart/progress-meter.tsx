@@ -42,6 +42,11 @@ type ProgressMeterProps = Omit<React.ComponentProps<'div'>, 'children'> & {
   warningThreshold?: number
   /** Hides the status line under the bar (remaining / overspent / reached). */
   hideStatus?: boolean
+  /**
+   * Hides the label and amounts above the bar, for a card that shows them
+   * its own way (the label is still read by screen readers).
+   */
+  hideHeader?: boolean
   /** Control at the end of the header (e.g. an edit button). */
   action?: React.ReactNode
   /**
@@ -204,6 +209,7 @@ function ProgressMeter({
   valueFormatter = formatEuros,
   warningThreshold = 0.9,
   hideStatus = false,
+  hideHeader = false,
   action,
   marker,
   coming = 0,
@@ -244,25 +250,27 @@ function ProgressMeter({
       className={cn('grid min-w-0 gap-1.5', className)}
       {...props}
     >
-      <div className="flex items-start gap-2">
-        {/* Wraps on a phone rather than cutting the label. */}
-        <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 text-sm">
-          <span className="min-w-0 flex-auto font-medium break-words text-foreground">
-            {label}
-          </span>
-          {/* Amounts never break inside; on a narrow card the target goes
-              under the value rather than overflowing. */}
-          <span className="ml-auto max-w-full text-right text-muted-foreground tabular-nums">
-            <span className="font-medium whitespace-nowrap text-foreground">
-              {valueFormatter(shown)}
-            </span>{' '}
-            <span className="whitespace-nowrap">
-              / {valueFormatter(budget)}
+      {hideHeader ? null : (
+        <div className="flex items-start gap-2">
+          {/* Wraps on a phone rather than cutting the label. */}
+          <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 text-sm">
+            <span className="min-w-0 flex-auto font-medium break-words text-foreground">
+              {label}
             </span>
-          </span>
+            {/* Amounts never break inside; on a narrow card the target goes
+              under the value rather than overflowing. */}
+            <span className="ml-auto max-w-full text-right text-muted-foreground tabular-nums">
+              <span className="font-medium whitespace-nowrap text-foreground">
+                {valueFormatter(shown)}
+              </span>{' '}
+              <span className="whitespace-nowrap">
+                / {valueFormatter(budget)}
+              </span>
+            </span>
+          </div>
+          {action}
         </div>
-        {action}
-      </div>
+      )}
 
       <div className="relative">
         <div

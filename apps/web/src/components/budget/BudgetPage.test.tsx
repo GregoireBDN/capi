@@ -441,10 +441,11 @@ describe('BudgetPage', () => {
     // API order: highest share used first.
     expect(rows[0]).toHaveAttribute('data-status', 'over')
     expect(within(rows[0]).getByText('Loisirs')).toBeInTheDocument()
-    expect(text(rows[0].textContent)).toContain('Dépassement de 50 €')
+    // One figure per card (#999): what is left, or what went over.
+    expect(text(rows[0].textContent)).toContain('+50 € dépassés')
     expect(text(rows[0].textContent)).toContain('dont exceptionnel 100,00 €')
     expect(rows[1]).toHaveAttribute('data-status', 'ok')
-    expect(text(rows[1].textContent)).toContain('Reste 200 €')
+    expect(text(rows[1].textContent)).toContain('200 € restants')
     // Each budget heads its row with its category icon (#287).
     expect(glyph(rows[0])).toContain('lucide-ticket')
     expect(glyph(rows[1])).toContain('lucide-tag')
