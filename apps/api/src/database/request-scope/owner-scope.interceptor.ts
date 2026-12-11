@@ -23,6 +23,9 @@ import {
   textSweepDue,
 } from '#/database/text-sweep'
 import '#/auth/request-user'
+import type { ModuleId } from '@capi/shared/modules'
+import { moduleIsOn } from '#/database/request-scope/module-switches'
+import { REQUIRES_MODULE } from '#/database/request-scope/requires-module.decorator'
 
 export const WITHOUT_OWNER_SCOPE = 'withoutOwnerScope'
 
@@ -67,6 +70,7 @@ export class OwnerScopeInterceptor implements NestInterceptor {
       this.database.asOwner(
         owner,
         async () => {
+          await this.assertModuleOn(context, owner)
           await this.assertOwnsPathRows(request, owner)
           // The user's own key for their labels, notes and names (#746).
           const keys = await loadTextKeys(this.database.db, owner, request)
@@ -83,6 +87,21 @@ export class OwnerScopeInterceptor implements NestInterceptor {
         { requestKeys: true },
       ),
     )
+  }
+
+  /**
+   * A route of a module the user switched off answers 404 (ADR 0013 § 5,
+   * `@RequiresModule`, #980), like a row of someone else.
+   */
+  private async assertModuleOn(context: ExecutionContext, owner: string) {
+    const module = this.reflector.getAllAndOverride<ModuleId | undefined>(
+      REQUIRES_MODULE,
+      [context.getHandler(), context.getClass()],
+    )
+    if (!module) return
+    if (!(await moduleIsOn(this.database.db, owner, module))) {
+      throw new NotFoundException()
+    }
   }
 
   /**

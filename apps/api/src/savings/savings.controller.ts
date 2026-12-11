@@ -1,11 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Put,
-  Query,
-  UseGuards,
-} from '@nestjs/common'
+import { Body, Controller, Get, Put, Query, UseGuards } from '@nestjs/common'
 import {
   ApiBadRequestResponse,
   ApiBody,
@@ -26,7 +19,6 @@ import {
   SavingsTargetResultDto,
 } from './dto/savings.dto'
 import { SavingsService } from './savings.service'
-
 
 @ApiTags('Savings')
 @ApiCookieAuth('token')

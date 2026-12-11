@@ -18,6 +18,7 @@ import * as schema from './database/schema'
 import { APP_ROLE } from './database/app-role'
 import { registerMultipart } from './imports/upload/multipart'
 import { acceptedTerms, usersTable } from './user/user.schema'
+import { switchEveryModuleOn } from '#/database/request-scope/module-switches'
 import { walletKeyHash } from '#/crypto/wallet-keys/wallet-keys.repository'
 
 /**
@@ -279,6 +280,11 @@ describe.skipIf(!process.env.DATABASE_URL).each([
         })
         .returning({ id: usersTable.id })
       userA = a.id
+      // Every module on, so each route reaches its ownership check rather
+      // than answering 404 for a module switched off (#980).
+      await setOwner(tx, userA)
+      await switchEveryModuleOn(tx)
+      await setOwner(tx, userB)
       tokenA = (await tokens.create(userA, { name: 'A', scope: 'write' })).token
       cookieA = `token=${app.get(JwtService, { strict: false }).sign({
         sub: userA,
@@ -767,6 +773,37 @@ describe.skipIf(!process.env.DATABASE_URL).each([
         expect([...secretsB].filter((secret) => ofA.includes(secret))).toEqual(
           [],
         )
+      },
+    )
+
+    it.skipIf(lock === 'services')(
+      'refuses a switched-off module’s routes to its user only (#980)',
+      async () => {
+        const envelopes = (cookie: string) =>
+          send('GET', '/api/envelopes', { cookie })
+        const switchTo = (cookie: string, enabled: boolean) =>
+          send(
+            'PATCH',
+            '/api/modules',
+            { cookie },
+            { id: 'envelopes', enabled },
+          )
+        expect((await switchTo(cookieA, false)).statusCode).toBe(200)
+        expect((await envelopes(cookieA)).statusCode).toBe(404)
+        expect((await envelopes(cookieB)).statusCode).toBe(200)
+        // An access token cannot switch: session only.
+        expect(
+          (
+            await send(
+              'PATCH',
+              '/api/modules',
+              { bearer: tokenA },
+              { id: 'envelopes', enabled: true },
+            )
+          ).statusCode,
+        ).toBe(403)
+        expect((await switchTo(cookieA, true)).statusCode).toBe(200)
+        expect((await envelopes(cookieA)).statusCode).toBe(200)
       },
     )
   }

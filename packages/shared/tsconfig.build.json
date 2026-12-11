@@ -1,0 +1,12 @@
+{
+  "extends": "@capi/config-typescript/base",
+  "compilerOptions": {
+    "module": "node16",
+    "moduleResolution": "node16",
+    "rootDir": "src",
+    "outDir": "dist",
+    "declaration": false,
+    "noEmit": false
+  },
+  "files": ["src/modules.ts"]
+}
