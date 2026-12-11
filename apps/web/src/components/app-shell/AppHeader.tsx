@@ -38,9 +38,11 @@ import { EnvironmentBadge } from './EnvironmentBadge'
  * scrolling area (#418): the page scrolls under it in its own area, so a
  * page's sticky elements stick to that area's top (`top-0`).
  *
- * Glass on phones (#505): a soft shadow below instead of a line, round glass
- * buttons. From md up no fill or shadow of its own: the chrome surface
- * behind it and the column (`routes/_app.tsx`, #932).
+ * No glass of its own on any width: the page does not scroll under it, and
+ * the owner wants the blur on the phone's tab bar only (2026-12-11). On
+ * phones it lies flat on the page's background, no fill, blur or shadow,
+ * with round glass buttons; from md up the chrome surface behind it and the
+ * column (`routes/_app.tsx`, #932).
  *
  * The coloured mark beside the name tells the environment (#454, #581,
  * `APP_ENVIRONMENT`, `EnvironmentBadge`), with the strip above the header
@@ -57,10 +59,10 @@ export function AppHeader({ user }: { user: UserDto }) {
     <header
       data-app-header
       className={cn(
-        // Phones: glass chrome (#505), no line below, a soft shadow
-        // instead. From md up no fill of its own (#932): the chrome surface
-        // behind it shows through, one surface with the column.
-        'group/header relative z-20 flex h-12 shrink-0 items-center gap-1 px-2 max-md:glass-chrome md:gap-2 md:px-3',
+        // No fill of its own: on phones the page's background (no blur or
+        // shadow, the owner, 2026-12-11), from md up the chrome surface
+        // behind it, one surface with the column (#932).
+        'group/header relative z-20 flex h-12 shrink-0 items-center gap-1 px-2 md:gap-2 md:px-3',
       )}
     >
       <a

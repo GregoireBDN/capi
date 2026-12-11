@@ -274,7 +274,12 @@ function DashboardElements({
         // Calm (#949): what is waiting is signalled outside the dashboard.
         return null
       case 'tracked_budgets':
-        return <MonthEnvelopes categoryIds={widget.categoryIds ?? null} />
+        return (
+          <MonthEnvelopes
+            categoryIds={widget.categoryIds ?? null}
+            onEdit={edit}
+          />
+        )
       case 'forecast':
         return <ForecastElement widget={widget} onEdit={edit} />
       case 'net_worth':

@@ -4,9 +4,11 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common'
-import { and, desc, eq, inArray } from 'drizzle-orm'
+import { and, desc, eq, inArray, sql } from 'drizzle-orm'
 import { randomUUID } from 'node:crypto'
 import { DatabaseService } from '#/database/database.service'
+import { monthlyEquivalentCents } from '#/recurring/detect'
+import { prepaidMonthlyCents } from '#/recurring/prepaid'
 import { byName } from '#/recurring/recurring-text'
 import {
   categoriesTable,
@@ -16,7 +18,10 @@ import {
   recurringItemsTable,
   transactionsTable,
 } from '#/database/schema'
-import type { ReceivableDirection } from '#/database/schema/domain-enums'
+import type {
+  ReceivableDirection,
+  RecurringCadence,
+} from '#/database/schema/domain-enums'
 import { daysBetween, parisToday } from '#/common/calendar'
 import { RecurringService } from '#/recurring/recurring.service'
 import type { TransactionDto } from '#/transactions/dto/transaction.dto'
@@ -81,6 +86,7 @@ import {
   writeOwed,
 } from './owed-store'
 import { applyRecurringShares } from './recurring-shares'
+import { recurringShareOf } from './shares'
 import { RepaymentsService } from './repayments.service'
 import { SETTLED_SHARE_MESSAGE } from './settled'
 import { leftCents } from './state'
@@ -655,8 +661,21 @@ export class OwedService {
         bps: recurringItemsTable.shareBps,
         amountCents: recurringItemsTable.shareAmountCents,
         from: recurringItemsTable.shareFrom,
+        direction: recurringItemsTable.direction,
+        chargeCents:
+          sql<number>`coalesce(${recurringItemsTable.amountCents}, ${recurringItemsTable.typicalAmountCents})`.mapWith(
+            Number,
+          ),
+        cadence: recurringItemsTable.cadence,
+        cadenceOverride: recurringItemsTable.cadenceOverride,
+        termMonths: recurringItemsTable.termMonths,
+        categoryColor: categoriesTable.color,
       })
       .from(recurringItemsTable)
+      .leftJoin(
+        categoriesTable,
+        eq(categoriesTable.id, recurringItemsTable.categoryId),
+      )
       .where(eq(recurringItemsTable.shareContactId, id))
     // Names are under the user's key (#839): sorted here, not in SQL.
     shared.sort(byName)
@@ -705,6 +724,9 @@ export class OwedService {
       sharedItems: shared.map((item) => ({
         recurringItemId: item.id,
         name: item.name,
+        direction: item.direction,
+        categoryColor: item.categoryColor,
+        monthlyCents: sharedMonthlyCents(item),
         share: {
           contactId: id,
           contactName: contact.name,
@@ -990,4 +1012,23 @@ export class OwedService {
     }
     return result
   }
+}
+
+/**
+ * The contact's part of a shared recurring item, as a monthly figure: its
+ * share of one charge (the owner's amount, else the typical one), spread
+ * over the item's cadence or prepaid term.
+ */
+function sharedMonthlyCents(item: {
+  bps: number | null
+  amountCents: number | null
+  chargeCents: number
+  cadence: RecurringCadence
+  cadenceOverride: RecurringCadence | null
+  termMonths: number | null
+}): number {
+  const part = recurringShareOf(item.chargeCents, item)
+  return item.termMonths !== null
+    ? prepaidMonthlyCents(part, item.termMonths)
+    : monthlyEquivalentCents(part, item.cadenceOverride ?? item.cadence)
 }

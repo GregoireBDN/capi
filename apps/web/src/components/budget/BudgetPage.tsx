@@ -15,7 +15,7 @@ import {
   TargetIcon,
   UsersIcon,
 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { currentMonth } from '#/lib/calendar'
 import { categoriesQuery } from '#/lib/queries'
 import { BudgetEditor } from './BudgetEditor'
@@ -46,6 +46,13 @@ interface BudgetPageProps {
   /** The shared budget whose sheet is open (#562), from the URL. */
   sharedId?: string
   onSharedChange?: (budgetId: string | undefined) => void
+  /**
+   * Opens « Ajouter un budget » with « Suivre pendant le mois » ticked, once
+   * the month is loaded: the dashboard's « Budgets suivis » sends here when
+   * there is no budget to choose yet (owner, 2026-12-11).
+   */
+  addTracked?: boolean
+  onAddTrackedDone?: () => void
 }
 
 type EditorState =
@@ -55,6 +62,7 @@ type EditorState =
       kind: 'expense' | 'income'
       budget?: EditedBudget
       categoryId?: string
+      tracked?: boolean
     }
 
 function PageSkeleton() {
@@ -85,12 +93,14 @@ export function BudgetPage({
   onMonthChange,
   sharedId,
   onSharedChange = () => {},
+  addTracked = false,
+  onAddTrackedDone = () => {},
 }: BudgetPageProps) {
   const today = currentMonth()
-  // Without a month in the URL, the API picks it (the current month when it
-  // has data, else the month the data stops in); the history follows it.
-  const budget = useQuery(budgetMonthQuery(monthParam))
-  const month = monthParam ?? budget.data?.month ?? today
+  // Without a month in the URL, always the current month, even when the data
+  // stops in an earlier one (owner, 2026-12-11): Budget is about this month.
+  const month = monthParam ?? today
+  const budget = useQuery(budgetMonthQuery(month))
   // Budgets shared with a linked user (#562, « A · Section »): a section
   // each under the user's lines, counted in the big figure.
   const shared = useQuery(sharedBudgetsQuery)
@@ -105,13 +115,16 @@ export function BudgetPage({
     sharedMonths.flatMap((data) => data.lines.flatMap((l) => l.categoryIds)),
   )
   const [startOpen, setStartOpen] = useState(false)
-  const history = useQuery({
-    ...budgetHistoryQuery(month),
-    enabled: monthParam !== undefined || budget.isSuccess,
-  })
+  const history = useQuery(budgetHistoryQuery(month))
   const categories = useQuery(categoriesQuery)
   const [editor, setEditor] = useState<EditorState>({ open: false })
   const [suggestOpen, setSuggestOpen] = useState(false)
+  const ready = budget.isSuccess && categories.isSuccess
+  useEffect(() => {
+    if (!addTracked || !ready) return
+    setEditor({ open: true, kind: 'expense', tracked: true })
+    onAddTrackedDone()
+  }, [addTracked, ready, onAddTrackedDone])
   const [prepareOpen, setPrepareOpen] = useState(false)
 
   const available = useMemo(() => {
@@ -160,13 +173,9 @@ export function BudgetPage({
         }
       : null,
   )
-  // The default month stays out of the URL.
+  // The current month stays out of the URL.
   const go = (target: string) =>
-    onMonthChange(
-      target === (budget.data?.period.defaultMonth ?? today)
-        ? undefined
-        : target,
-    )
+    onMonthChange(target === today ? undefined : target)
 
   return (
     <div className="@container space-y-6">
@@ -354,6 +363,7 @@ export function BudgetPage({
         month={month}
         budget={editor.open ? editor.budget : undefined}
         initialCategoryId={editor.open ? editor.categoryId : undefined}
+        initialTracked={editor.open && editor.tracked === true}
         kind={editor.open ? editor.kind : 'expense'}
         available={
           editor.open && editor.kind === 'income'

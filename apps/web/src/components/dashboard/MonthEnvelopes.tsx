@@ -1,6 +1,6 @@
 import { maskAmount } from '@capi/ui/lib/discreet'
 import { useRegisterPageAction } from '#/components/app-shell'
-import { Button, Card, CategoryIcon, cn, Skeleton, EmptyState } from '@capi/ui'
+import { Button, CategoryIcon, cn, Skeleton, EmptyState } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { PlusIcon, ReceiptEuroIcon, WalletCardsIcon } from 'lucide-react'
@@ -26,12 +26,18 @@ const WARNING_THRESHOLD = 0.8
  */
 export function MonthEnvelopes({
   categoryIds = null,
+  onEdit,
 }: {
   /**
    * The budgets chosen in the element's settings, in their order (#495);
    * null = the lines flagged « suivre pendant le mois ».
    */
   categoryIds?: string[] | null
+  /**
+   * Opens this element's settings, where the budgets shown are chosen: what
+   * « Choisir » does when none is shown (owner, 2026-12-11).
+   */
+  onEdit?: () => void
 } = {}) {
   const query = useQuery(
     envelopesQuery(undefined, { all: categoryIds !== null }),
@@ -56,7 +62,9 @@ export function MonthEnvelopes({
 
   return (
     <section aria-labelledby="month-envelopes-title" className="min-w-0">
-      <Card className="min-w-0 gap-1 px-2 pt-3 pb-2">
+      {/* No card around: each budget is a white card of its own (owner,
+          2026-12-11, « des vraies cards… pas de gris »). */}
+      <div className="flex min-w-0 flex-col gap-1">
         <div className="flex items-baseline justify-between gap-3 px-2">
           <h2 id="month-envelopes-title" className="text-sm font-semibold">
             Budgets suivis
@@ -74,6 +82,7 @@ export function MonthEnvelopes({
         {data ? (
           <EnvelopeList
             data={data}
+            onChoose={onEdit}
             onAdd={(categoryId) => setSheet({ open: true, categoryId })}
           />
         ) : envelopes.isError ? (
@@ -109,7 +118,7 @@ export function MonthEnvelopes({
             </Button>
           </div>
         )}
-      </Card>
+      </div>
       <ManualTransactionSheet
         open={sheet.open}
         onOpenChange={(open) => setSheet((state) => ({ ...state, open }))}
@@ -130,33 +139,46 @@ export function pickLines<T extends { categoryId: string }>(
 
 function EnvelopeList({
   data,
+  onChoose,
   onAdd,
 }: {
   data: EnvelopesDto
+  onChoose?: () => void
   onAdd: (categoryId: string) => void
 }) {
   if (data.items.length === 0) {
     return (
-      <EmptyState
-        variant="inline"
-        icon={<WalletCardsIcon />}
-        tone="var(--chart-4)"
-        title="Aucun budget suivi"
-        actions={
-          <Button asChild>
-            <Link to={ROUTES.budget}>
-              <PlusIcon aria-hidden />
-              Choisir
-            </Link>
-          </Button>
-        }
-      />
+      <div className="glass-card rounded-2xl py-2">
+        <EmptyState
+          variant="inline"
+          icon={<WalletCardsIcon />}
+          tone="var(--chart-4)"
+          title="Aucun budget suivi"
+          actions={
+            onChoose ? (
+              <Button onClick={onChoose}>
+                <PlusIcon aria-hidden />
+                Choisir
+              </Button>
+            ) : (
+              <Button asChild>
+                <Link to={ROUTES.budget} search={{ ajouter: 'suivi' }}>
+                  <PlusIcon aria-hidden />
+                  Choisir
+                </Link>
+              </Button>
+            )
+          }
+        />
+      </div>
     )
   }
   return (
     // One card a row per budget (owner, 2026-12-05): three tiles a row
-    // hyphenated long names over three lines on a phone.
-    <ul className="space-y-2 px-1 pt-1" aria-label="Budgets suivis du mois">
+    // hyphenated long names over three lines on a phone. `pt-2`: the
+    // « Budget › » link's 44px box stops above the first card, which as a
+    // positioned box would otherwise take its lower edge (#684).
+    <ul className="space-y-2 pt-2" aria-label="Budgets suivis du mois">
       {data.items.map((item) => (
         <EnvelopeRow
           key={item.categoryId}
@@ -171,9 +193,9 @@ function EnvelopeList({
 
 /**
  * One tracked budget as a card of its own, one a row (owner, 2026-12-05,
- * « C · Remplie », in glass « C · Pilule »): a hollow card (`glass-bar`)
- * holding a domed glass pill (`glass-pill`) of its category's colour as long
- * as what's left (amber from 80 % spent, red and full once over); on it the category icon, the name on
+ * « C · Remplie », flat since « B · Teinte plate », 2026-12-11): a white
+ * card of its own (`glass-card`, its shadow, no grey anywhere) filled from the left with a flat pale tint of its
+ * category's colour (`flat-fill`) as far as what's left (amber from 80 % spent, red and full once over); on it the category icon, the name on
  * one line, what's left (« −12 € » once over, in the warning tone when ahead
  * of the pace) and a filled « + » on the right. The whole row is the button that notes an expense in it
  * (owner's « Appuyer = ajouter », #495).
@@ -206,7 +228,7 @@ function EnvelopeRow({
         type="button"
         aria-label={`Ajouter une dépense ${item.name}`}
         onClick={onAdd}
-        className="glass-bar focus-visible:ring-ring/50 relative isolate flex min-h-11 w-full min-w-0 items-center gap-2 rounded-2xl py-3 pr-2 pl-2 text-left outline-none focus-visible:ring-[3px]"
+        className="glass-card focus-visible:ring-ring/50 relative isolate flex min-h-11 w-full min-w-0 items-center gap-2 rounded-2xl py-3 pr-2 pl-2 text-left outline-none focus-visible:ring-[3px]"
       >
         <span
           role="meter"
@@ -218,11 +240,11 @@ function EnvelopeRow({
           className="absolute inset-0 overflow-hidden rounded-2xl"
         >
           <span
-            className="glass-pill absolute inset-1 block rounded-[calc(var(--radius-2xl)-4px)] transition-[width]"
+            className="flat-fill absolute inset-y-0 left-0 block rounded-2xl transition-[width]"
             style={{
               // At least the icon's width, so a nearly spent budget still
               // shows a round end.
-              width: `max(calc(${(over ? 1 : left) * 100}% - 8px), 2.2rem)`,
+              width: `max(${(over ? 1 : left) * 100}%, 2.6rem)`,
               ['--fill' as string]: barColor,
             }}
           />
@@ -250,7 +272,7 @@ function EnvelopeRow({
         </span>
         <span
           aria-hidden
-          className="bg-primary text-primary-foreground relative ml-0.5 grid size-[22px] shrink-0 place-items-center rounded-full shadow-sm"
+          className="bg-primary text-primary-foreground relative ml-0.5 grid size-[22px] shrink-0 place-items-center rounded-full"
         >
           <PlusIcon className="size-[13px]" strokeWidth={3} />
         </span>

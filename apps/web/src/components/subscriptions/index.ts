@@ -16,4 +16,5 @@ export {
   recurringErrorMessage,
   recurringListQuery,
 } from './queries'
+export { Monogram } from './RecurringAvatar'
 export { RecurringCategoryIcon } from './RecurringCategoryIcon'
