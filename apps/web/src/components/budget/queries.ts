@@ -1,11 +1,12 @@
 import { queryOptions } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import {
+  budgetsControllerFixedCharges,
   budgetsControllerHistory,
   budgetsControllerIncomeSuggestions,
   budgetsControllerMonth,
+  budgetsControllerPrepare,
   budgetsControllerRemove,
-  budgetsControllerSuggest,
   budgetsControllerUpsert,
 } from '#/api'
 import { envelopeKeys } from '#/components/expenses/queries'
@@ -22,6 +23,7 @@ export const budgetKeys = {
     ['budgets', 'month', month ?? 'default'] as const,
   history: (month: string, months: number) =>
     ['budgets', 'history', month, months] as const,
+  fixedCharges: (month: string) => ['budgets', 'fixed-charges', month] as const,
 }
 
 /** Targets vs spending of `month`; without it, the month the API picks. */
@@ -54,10 +56,34 @@ export function budgetHistoryQuery(month: string, months = HISTORY_MONTHS) {
   })
 }
 
-/** Suggested targets for `month` (nothing is saved). */
+/**
+ * The subscriptions and fixed charges of each category in `month` (#999),
+ * by category id.
+ */
+export function budgetFixedChargesQuery(month: string, enabled = true) {
+  return queryOptions({
+    queryKey: budgetKeys.fixedCharges(month),
+    enabled,
+    queryFn: () =>
+      unwrap(
+        budgetsControllerFixedCharges({
+          query: { month },
+          throwOnError: false,
+        }),
+      ),
+    select: (data) =>
+      new Map(data.items.map((item) => [item.categoryId, item])),
+    staleTime: 0,
+  })
+}
+
+/**
+ * « Préparer le budget » (#999): targets for `month` from its fixed charges
+ * plus the average of the rest (nothing is saved).
+ */
 export function fetchSuggestions(month: string, months = SUGGEST_MONTHS) {
   return unwrap(
-    budgetsControllerSuggest({ query: { month, months }, throwOnError: false }),
+    budgetsControllerPrepare({ query: { month, months }, throwOnError: false }),
   )
 }
 

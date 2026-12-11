@@ -27,7 +27,11 @@ import { BudgetList } from './BudgetList'
 import { BudgetSummary } from './BudgetSummary'
 import { MonthNavigator } from '#/components/month/MonthNavigator'
 import { MonthToolbar } from '#/components/month/MonthToolbar'
-import { budgetHistoryQuery, budgetMonthQuery } from './queries'
+import {
+  budgetFixedChargesQuery,
+  budgetHistoryQuery,
+  budgetMonthQuery,
+} from './queries'
 import { IncomePlanCard } from './IncomePlanCard'
 import { IncomeSuggestionsSheet } from './IncomeSuggestionsSheet'
 import { SuggestionsSheet } from './SuggestionsSheet'
@@ -107,11 +111,14 @@ export function BudgetPage({
     sharedMonths.flatMap((data) => data.lines.flatMap((l) => l.categoryIds)),
   )
   const [startOpen, setStartOpen] = useState(false)
+  // The month is known: from the URL, or once the API picked it.
+  const monthKnown = monthParam !== undefined || budget.isSuccess
   const history = useQuery({
     ...budgetHistoryQuery(month),
-    enabled: monthParam !== undefined || budget.isSuccess,
+    enabled: monthKnown,
   })
   const categories = useQuery(categoriesQuery)
+  const fixed = useQuery(budgetFixedChargesQuery(month, monthKnown))
   const [editor, setEditor] = useState<EditorState>({ open: false })
   const [suggestOpen, setSuggestOpen] = useState(false)
   const [prepareOpen, setPrepareOpen] = useState(false)
@@ -187,7 +194,7 @@ export function BudgetPage({
                 iconStart={<SparklesIcon />}
                 onClick={() => setSuggestOpen(true)}
               >
-                Proposer
+                Préparer
               </Button>
               {!inMenu && (
                 <Button
@@ -240,7 +247,7 @@ export function BudgetPage({
                 iconStart={<SparklesIcon />}
                 onClick={() => setSuggestOpen(true)}
               >
-                Proposer mes budgets
+                Préparer mon budget
               </Button>
               <Button
                 ghost
@@ -277,6 +284,7 @@ export function BudgetPage({
             items={budget.data.items.filter(
               (item) => !sharedCategoryIds.has(item.categoryId),
             )}
+            fixed={fixed.data}
             onEdit={(item) =>
               setEditor({
                 open: true,

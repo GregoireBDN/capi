@@ -8,7 +8,8 @@ import type {
   BudgetHistoryDto,
   BudgetLineDto,
   BudgetMonthDto,
-  BudgetSuggestionsDto,
+  BudgetFixedChargesDto,
+  BudgetPrepareDto,
   CategoryDto,
   IncomeSuggestionsDto,
 } from '#/api/types.gen'
@@ -18,7 +19,8 @@ const api = vi.hoisted(() => ({
   categoriesControllerList: vi.fn(),
   budgetsControllerMonth: vi.fn(),
   budgetsControllerHistory: vi.fn(),
-  budgetsControllerSuggest: vi.fn(),
+  budgetsControllerPrepare: vi.fn(),
+  budgetsControllerFixedCharges: vi.fn(),
   budgetsControllerIncomeSuggestions: vi.fn(),
   budgetsControllerUpsert: vi.fn(),
   budgetsControllerRemove: vi.fn(),
@@ -297,7 +299,35 @@ const incomeSuggestions: IncomeSuggestionsDto = {
   ],
 }
 
-const suggestions: BudgetSuggestionsDto = {
+/** Groceries: one charge in, one to come (#999). Synthetic names. */
+const fixedCharges: BudgetFixedChargesDto = {
+  month: '2026-10',
+  items: [
+    {
+      categoryId: groceries.id,
+      charges: [
+        {
+          recurringItemId: 'r1',
+          name: 'Panier bio',
+          amountCents: 2_000,
+          charged: true,
+          on: '2026-10-02',
+        },
+        {
+          recurringItemId: 'r2',
+          name: 'Livraison',
+          amountCents: 1_500,
+          charged: false,
+          on: '2026-10-20',
+        },
+      ],
+      fixedCents: 3_500,
+      toComeCents: 1_500,
+    },
+  ],
+}
+
+const suggestions: BudgetPrepareDto = {
   month: '2026-10',
   months: ['2026-07', '2026-08', '2026-09'],
   monthsWithData: 3,
@@ -311,6 +341,12 @@ const suggestions: BudgetSuggestionsDto = {
       averageCents: 31_183,
       suggestedCents: 31_200,
       currentTargetCents: null,
+      fixedCents: 3_500,
+      restCents: 27_683,
+      charges: fixedCharges.items[0].charges.map((c) => ({
+        ...c,
+        charged: false,
+      })),
     },
     {
       categoryId: leisure.id,
@@ -321,6 +357,9 @@ const suggestions: BudgetSuggestionsDto = {
       averageCents: 9_950,
       suggestedCents: 10_000,
       currentTargetCents: 12_000,
+      fixedCents: 0,
+      restCents: 9_950,
+      charges: [],
     },
   ],
 }
@@ -368,7 +407,8 @@ describe('BudgetPage', () => {
       ok({ month: '2026-10', paidCents: 0, envelopes: [] }),
     )
     api.budgetsControllerHistory.mockImplementation(() => ok(history))
-    api.budgetsControllerSuggest.mockImplementation(() => ok(suggestions))
+    api.budgetsControllerPrepare.mockImplementation(() => ok(suggestions))
+    api.budgetsControllerFixedCharges.mockImplementation(() => ok(fixedCharges))
     api.budgetsControllerIncomeSuggestions.mockImplementation(() =>
       ok(incomeSuggestions),
     )
@@ -733,6 +773,28 @@ describe('BudgetPage', () => {
     )
   })
 
+  it('shows each line’s subscriptions, charged or to come (#999)', async () => {
+    renderPage()
+
+    const list = await screen.findByRole('list', {
+      name: 'Budgets par catégorie',
+    })
+    const charges = await within(list).findByRole('list', {
+      name: 'Abonnements et charges fixes',
+    })
+    const [paid, toCome] = within(charges).getAllByRole('listitem')
+    expect(paid).toHaveAccessibleName('Panier bio, payé le 2')
+    expect(paid).toHaveAttribute('data-charged', 'true')
+    expect(toCome).toHaveAccessibleName('Livraison, prévu le 20')
+    expect(toCome).toHaveAttribute('data-charged', 'false')
+    expect(api.budgetsControllerFixedCharges).toHaveBeenCalledWith(
+      expect.objectContaining({ query: { month: '2026-10' } }),
+    )
+    // The meter says what is still to come.
+    const meter = within(list).getByRole('meter', { name: 'Courses' })
+    expect(meter.getAttribute('aria-valuetext')).toContain('à venir')
+  })
+
   it('offers suggestions when there is no budget yet', async () => {
     api.budgetsControllerMonth.mockImplementation(() => ok(emptyMonth))
     api.budgetsControllerHistory.mockImplementation(() =>
@@ -743,14 +805,21 @@ describe('BudgetPage', () => {
 
     expect(await screen.findByText('Pas encore de budget')).toBeInTheDocument()
     await user.click(
-      screen.getByRole('button', { name: 'Proposer mes budgets' }),
+      screen.getByRole('button', { name: 'Préparer mon budget' }),
     )
 
     const sheet = await screen.findByRole('dialog', {
-      name: 'Proposer des budgets',
+      name: 'Préparer octobre 2026',
     })
     await within(sheet).findByText('Courses')
-    expect(api.budgetsControllerSuggest).toHaveBeenCalledWith(
+    // Its subscriptions, then the average of the rest (#999).
+    expect(
+      within(sheet).getByRole('listitem', { name: 'Livraison, prévu le 20' }),
+    ).toBeInTheDocument()
+    expect(
+      within(sheet).getByText('35 € fixes · 277 € en moyenne'),
+    ).toBeInTheDocument()
+    expect(api.budgetsControllerPrepare).toHaveBeenCalledWith(
       expect.objectContaining({ query: { month: '2026-10', months: 3 } }),
     )
     // Pre-ticked only where there is no target yet.

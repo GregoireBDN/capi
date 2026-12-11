@@ -72,6 +72,18 @@ export const PaceMarker: Story = {
   },
 }
 
+/**
+ * Subscriptions still to come this month (#999): hatched after what was
+ * spent, so the month's fixed charges show before they are charged.
+ */
+export const ComingCharges: Story = {
+  args: { label: 'Abonnements', value: 2600, target: 4500, coming: 1300 },
+  play: async ({ canvas }) => {
+    const meter = canvas.getByRole('meter', { name: 'Abonnements' })
+    await expect(meter.getAttribute('aria-valuetext')).toContain('à venir')
+  },
+}
+
 export const NoBudget: Story = {
   args: { label: 'Cadeaux', value: 2100, target: 0 },
 }

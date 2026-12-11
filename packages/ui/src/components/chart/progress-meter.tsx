@@ -51,6 +51,12 @@ type ProgressMeterProps = Omit<React.ComponentProps<'div'>, 'children'> & {
    * amounts (e.g. `rythme du mois : 130 €`).
    */
   marker?: { value: number; label: string }
+  /**
+   * Amount still to come, in integer **cents** (e.g. subscriptions not yet
+   * charged this month): drawn hatched after the fill, read by screen
+   * readers after the amounts as `… à venir`.
+   */
+  coming?: number
 }
 
 /* ============================================================================
@@ -68,6 +74,10 @@ function getProgressMeterState(
   if (target > 0 && value / target >= warningThreshold) return 'warning'
   return 'under'
 }
+
+/** Diagonal stripes in the fill's colour, for what is still to come. */
+const HATCH =
+  'repeating-linear-gradient(135deg, currentColor 0 2px, transparent 2px 5px)'
 
 const FILL_COLOR: Record<ProgressMeterState, string> = {
   under: 'var(--chart-1)',
@@ -110,6 +120,71 @@ const STATUS_ICON: Partial<
  * ========================================================================= */
 
 /**
+ * The bar's parts: what is within the target, what went past it (beyond a
+ * 2px gap marking the target), then what is still to come, hatched.
+ */
+function MeterSegments({
+  filled,
+  budget,
+  coming,
+  scale,
+  fill,
+}: {
+  filled: number
+  budget: number
+  coming: number
+  scale: number
+  fill: string
+}) {
+  const within = (Math.min(filled, budget) / scale) * 100
+  const overflow = filled > budget ? ((filled - budget) / scale) * 100 : 0
+  const hatched = (coming / scale) * 100
+  return (
+    <>
+      {within > 0 ? (
+        <div
+          data-slot="progress-meter-fill"
+          className={cn(
+            'absolute inset-y-0 left-0 rounded-full transition-[width]',
+            (overflow > 0 || hatched > 0) && 'rounded-r-none',
+          )}
+          style={{ width: `${within}%`, backgroundColor: fill }}
+        />
+      ) : null}
+      {overflow > 0 ? (
+        <div
+          data-slot="progress-meter-overflow"
+          className={cn(
+            'absolute inset-y-0',
+            hatched > 0 ? 'rounded-none' : 'rounded-r-full',
+          )}
+          style={{
+            left: `calc(${(budget / scale) * 100}% + 2px)`,
+            width: `calc(${overflow}% - 2px)`,
+            backgroundColor: fill,
+          }}
+        />
+      ) : null}
+      {hatched > 0 ? (
+        <div
+          data-slot="progress-meter-coming"
+          className={cn(
+            'absolute inset-y-0 rounded-r-full opacity-70',
+            within === 0 && overflow === 0 && 'rounded-l-full',
+          )}
+          style={{
+            left: `${(filled / scale) * 100}%`,
+            width: `${hatched}%`,
+            color: fill,
+            backgroundImage: HATCH,
+          }}
+        />
+      ) : null}
+    </>
+  )
+}
+
+/**
  * ProgressMeter
  * Actual vs target. With `goal="limit"` (budgets, default) the fill carries
  * the state (on track → warning → over target); with `goal="reach"`
@@ -131,6 +206,7 @@ function ProgressMeter({
   hideStatus = false,
   action,
   marker,
+  coming = 0,
   className,
   ...props
 }: ProgressMeterProps) {
@@ -141,18 +217,20 @@ function ProgressMeter({
   // is, only the bar stops at zero. A budget never shows negative spending.
   const shown = reach ? value : filled
   const state = getProgressMeterState(shown, budget, warningThreshold, goal)
-  const scale = Math.max(filled, budget, 1)
-  const within = (Math.min(filled, budget) / scale) * 100
-  const overflow = filled > budget ? ((filled - budget) / scale) * 100 : 0
+  const ahead = Math.max(0, coming)
+  const scale = Math.max(filled + ahead, budget, 1)
   const fill = FILL_COLOR[state]
 
   const share = budget > 0 ? formatPercent(shown / budget) : undefined
   const statusText = getStatusText(state, shown, budget, valueFormatter)
-  const valueText = `${valueFormatter(shown)} sur ${valueFormatter(budget)}${
-    share ? ` (${share})` : ''
-  }, ${statusText.charAt(0).toLowerCase()}${statusText.slice(1)}${
-    marker ? `, ${marker.label}` : ''
-  }`
+  const valueText = [
+    `${valueFormatter(shown)} sur ${valueFormatter(budget)}${share ? ` (${share})` : ''}`,
+    `${statusText.charAt(0).toLowerCase()}${statusText.slice(1)}`,
+    ahead > 0 && `${valueFormatter(ahead)} à venir`,
+    marker?.label,
+  ]
+    .filter(Boolean)
+    .join(', ')
   const markerAt = marker
     ? (Math.min(Math.max(0, marker.value), scale) / scale) * 100
     : null
@@ -199,26 +277,13 @@ function ProgressMeter({
             backgroundColor: `color-mix(in oklab, ${fill} 18%, transparent)`,
           }}
         >
-          {within > 0 ? (
-            <div
-              data-slot="progress-meter-fill"
-              className={cn(
-                'absolute inset-y-0 left-0 rounded-full transition-[width]',
-                overflow > 0 && 'rounded-r-none',
-              )}
-              style={{ width: `${within}%`, backgroundColor: fill }}
-            />
-          ) : null}
-          {overflow > 0 ? (
-            <div
-              data-slot="progress-meter-overflow"
-              className="absolute inset-y-0 right-0 rounded-r-full"
-              style={{
-                width: `calc(${overflow}% - 2px)`,
-                backgroundColor: fill,
-              }}
-            />
-          ) : null}
+          <MeterSegments
+            filled={filled}
+            budget={budget}
+            coming={ahead}
+            scale={scale}
+            fill={fill}
+          />
         </div>
         {markerAt === null ? null : (
           <div
