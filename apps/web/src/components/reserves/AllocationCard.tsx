@@ -19,7 +19,7 @@ export const ALLOCATION_STEP_CENTS = 50_00
 /**
  * « Répartition » (#996, block 4): how the month's amount is split, one
  * bar, then a row per reserve with − / + by 50 €; what no reserve takes
- * (« Le reste ») goes down the jars in order. Each tap is saved.
+ * (« Le reste ») goes down the tubes in order. Each tap is saved.
  */
 export function AllocationCard({
   plan,

@@ -1,10 +1,11 @@
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowRightIcon, PiggyBankIcon, ReceiptIcon, XIcon } from 'lucide-react'
+import { cn } from '@capi/ui/lib/utils'
+import { ArrowLeftIcon, ArrowRightIcon, XIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type { EnvelopeOfferDto } from '#/api/types.gen'
-import { formatCalendarDate, formatCents } from '#/lib/money'
+import { formatCalendarDate, formatWholeEuros } from '#/lib/money'
 import { accountsQuery } from '#/lib/queries'
 import { EnvelopeAvatar } from './EnvelopeAvatar'
 import {
@@ -23,10 +24,12 @@ const SHOWN = 2
 type OfferKind = 'saving' | 'transfer' | 'expense'
 
 /**
- * « À ranger » (#428, proposal 1): savings to split by the account's key,
- * transfers out that can carry an envelope's money, expenses an envelope
- * can pay. Nothing is attached without the owner: a tap on an envelope, or
- * « Non ». Hidden when there is nothing to offer.
+ * « À ranger » (#428, proposal 1; drawn « X · En flèches », #996): money
+ * that came in (+400 € → the envelopes by the account's key, « Ranger »)
+ * or went out (−1 000 € ← tap the envelope it came from: transfers out
+ * that can carry an envelope's money, expenses an envelope can pay).
+ * Nothing is attached without the owner: a tap, or ✕. Hidden when there is
+ * nothing to offer.
  */
 export function OffersCard() {
   const offers = useQuery(envelopeOffersQuery)
@@ -52,10 +55,15 @@ export function OffersCard() {
   return (
     <Card aria-labelledby="envelope-offers">
       <CardHeader>
-        <CardTitle id="envelope-offers">À ranger</CardTitle>
+        <CardTitle id="envelope-offers" className="flex items-center gap-2">
+          À ranger
+          <span className="bg-chart-4/15 text-chart-4 rounded-full px-2 text-sm font-bold tabular-nums">
+            {items.length}
+          </span>
+        </CardTitle>
       </CardHeader>
       <CardContent>
-        <ul className="space-y-1" aria-label="À ranger">
+        <ul className="space-y-5" aria-label="À ranger">
           {(all ? items : items.slice(0, SHOWN)).map(({ kind, offer }) => (
             <OfferRow
               key={`${kind}-${offer.transaction.transactionId}`}
@@ -118,84 +126,106 @@ function OfferRow({
     onError: done.onError,
   })
   const busy = split.isPending || attach.isPending || dismiss.isPending
-  const Icon =
-    kind === 'saving'
-      ? PiggyBankIcon
-      : kind === 'transfer'
-        ? ArrowRightIcon
-        : ReceiptIcon
+  const incoming = kind === 'saving'
+  const where =
+    kind === 'transfer'
+      ? `${accountName(t.accountId)} → ${accountName(t.counterpartAccountId)}`
+      : kind === 'saving'
+        ? accountName(t.accountId)
+        : t.label
 
   return (
-    <li className="space-y-2 py-3 first:pt-0 last:pb-0">
-      <div className="flex items-start gap-2.5">
-        <span className="bg-muted text-muted-foreground grid size-7 shrink-0 place-items-center rounded-full">
-          <Icon aria-hidden className="size-[0.8rem]" />
-        </span>
-        {/* The amount goes under the label when both don't fit (320px,
-            #684): « Livret A → Compte courant » keeps its words. */}
-        <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-2.5">
-          <p className="min-w-[7rem] flex-1 text-sm">
-            <span className="block font-medium break-normal">
-              {kind === 'transfer'
-                ? `${accountName(t.accountId)} → ${accountName(t.counterpartAccountId)}`
-                : kind === 'saving'
-                  ? `Épargne sur ${accountName(t.accountId)}`
-                  : t.label}
-            </span>
-            <span className="text-muted-foreground block text-xs">
-              {formatCalendarDate(t.bookingDate)}
-            </span>
-          </p>
-          <span className="ml-auto text-sm font-semibold whitespace-nowrap tabular-nums">
-            {formatCents(amount)}
+    <li className="space-y-2.5">
+      <div className="flex items-start gap-2">
+        <p className="min-w-0 flex-1">
+          <span className="block text-xl font-bold whitespace-nowrap tabular-nums">
+            {incoming ? '+' : '−'}
+            {formatWholeEuros(amount)}
           </span>
-        </div>
-      </div>
-      <div className="flex flex-wrap gap-2 pl-9">
-        {kind === 'saving' ? (
-          <Button
-            size="sm"
-            loading={split.isPending}
-            disabled={busy}
-            onClick={() => split.mutate()}
-          >
-            {offer.envelopes
-              .map((e) => `${e.name} ${formatCents(e.amountCents)}`)
-              .join(' · ')}
-          </Button>
-        ) : (
-          offer.envelopes.map((e) => (
-            <Button
-              key={e.envelopeId}
-              size="sm"
-              variant="secondary"
-              outline
-              disabled={busy}
-              loading={attach.isPending && attach.variables === e.envelopeId}
-              iconStart={
-                <EnvelopeAvatar
-                  envelope={look(e.envelopeId)}
-                  size="sm"
-                  className="-ml-1 size-5"
-                />
-              }
-              onClick={() => attach.mutate(e.envelopeId)}
-            >
-              {e.name} {formatCents(Math.min(e.amountCents, amount))}
-            </Button>
-          ))
-        )}
-        <Button
-          size="sm"
-          variant="secondary"
-          ghost
-          iconStart={<XIcon />}
+          <span className="text-muted-foreground block truncate text-xs">
+            {formatCalendarDate(t.bookingDate)} · {where}
+          </span>
+        </p>
+        <button
+          type="button"
+          aria-label="Non, laisser"
           disabled={busy}
           onClick={() => dismiss.mutate()}
+          className="glass-bar text-muted-foreground focus-visible:ring-ring touch-hitbox relative grid size-9 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 disabled:opacity-50"
         >
-          Non
-        </Button>
+          <XIcon aria-hidden className="size-4" />
+        </button>
       </div>
+      <div className="flex items-start gap-2">
+        {incoming ? (
+          <ArrowRightIcon
+            aria-label="vers"
+            className="text-primary/60 mt-2 size-5 shrink-0"
+          />
+        ) : (
+          <ArrowLeftIcon
+            aria-label="pris dans"
+            className="text-primary/60 mt-2 size-5 shrink-0"
+          />
+        )}
+        <ul className="flex min-w-0 flex-1 flex-wrap gap-x-1 gap-y-2">
+          {offer.envelopes.map((e) => {
+            const cents = incoming
+              ? e.amountCents
+              : Math.min(e.amountCents, amount)
+            const chip = (
+              <>
+                <EnvelopeAvatar
+                  envelope={look(e.envelopeId)}
+                  size="md"
+                  className="max-[352px]:size-7"
+                />
+                <span className="text-[0.68rem] font-bold whitespace-nowrap tabular-nums">
+                  {formatWholeEuros(cents)}
+                </span>
+              </>
+            )
+            return (
+              <li key={e.envelopeId}>
+                {incoming ? (
+                  <span
+                    className="flex min-w-11 flex-col items-center gap-0.5"
+                    title={e.name}
+                  >
+                    {chip}
+                    <span className="sr-only">{e.name}</span>
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    aria-label={`De ${e.name}, ${formatWholeEuros(cents)}`}
+                    onClick={() => attach.mutate(e.envelopeId)}
+                    className={cn(
+                      'focus-visible:ring-ring flex min-w-11 flex-col items-center gap-0.5 rounded-xl outline-none focus-visible:ring-2 disabled:opacity-50',
+                      attach.isPending &&
+                        attach.variables === e.envelopeId &&
+                        'animate-pulse',
+                    )}
+                  >
+                    {chip}
+                  </button>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+      {incoming && (
+        <Button
+          className="w-full"
+          loading={split.isPending}
+          disabled={busy}
+          onClick={() => split.mutate()}
+        >
+          Ranger
+        </Button>
+      )}
     </li>
   )
 }

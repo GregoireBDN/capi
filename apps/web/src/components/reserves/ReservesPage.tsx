@@ -22,16 +22,16 @@ import { HistoryCard } from './HistoryCard'
 import { ThisMonthCard } from './ThisMonthCard'
 import { envelopeColor } from '#/components/envelopes/format'
 import { CushionSheet } from './CushionSheet'
-import { Jars } from './Jars'
+import { Tubes } from './Tubes'
 import { MonthlySheet } from './MonthlySheet'
 import { OrderSheet } from './OrderSheet'
 import { reservesQuery } from './queries'
 
 /**
  * Réserves (#996, the owner's « B · Réserves »): the savings plan, out of
- * Patrimoine. What is put aside each month flows into the jars in his
+ * Patrimoine. What is put aside each month flows into the tubes in his
  * order, the cushion first; each says when it will be full. Few words: the
- * monthly pill, the jars, the cushion's months, « À ranger ».
+ * monthly pill, the tubes, the cushion's months, « À ranger ».
  */
 export function ReservesPage() {
   const plan = useQuery(reservesQuery)
@@ -128,7 +128,10 @@ export function ReservesPage() {
                     : 'Combien par mois ?'}
                 </button>
               </div>
-              <Jars reserves={data.reserves} currentMonth={data.currentMonth} />
+              <Tubes
+                reserves={data.reserves}
+                currentMonth={data.currentMonth}
+              />
             </CardContent>
           </Card>
           <AllocationCard plan={data} onMonthly={() => setMonthly(true)} />
