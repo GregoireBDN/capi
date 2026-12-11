@@ -17,6 +17,8 @@ import {
   table,
 } from '../format.js'
 import { ACCOUNT_TYPE_LABELS } from './labels.js'
+import type { ApiClient } from '../api/client.js'
+import { getUnlessOff } from '../api/modules.js'
 import { defineTool } from './tool.js'
 
 /** Bank accounts (`BANK_ACCOUNT_TYPES`): the « libre » total is theirs. */
@@ -48,6 +50,14 @@ function monthEndDate(month: string): string {
   const [year, m] = month.split('-').map(Number)
   const day = new Date(Date.UTC(year!, m!, 0)).getUTCDate()
   return `${month}-${String(day).padStart(2, '0')}`
+}
+
+/** Every envelope, archived too; none while their module is off (#982). */
+function envelopesOf(api: ApiClient): Promise<EnvelopeSummaryDto[]> {
+  return getUnlessOff(api, '/api/envelopes', {
+    fallback: [],
+    query: { includeArchived: true },
+  })
 }
 
 /**
@@ -132,9 +142,7 @@ export const accountsOverviewTool = defineTool({
           } satisfies DashboardControllerHistoryData['query'])
     const [overview, envelopes, history] = await Promise.all([
       api.get<DashboardOverviewDto>('/api/dashboard/overview'),
-      api.get<EnvelopeSummaryDto[]>('/api/envelopes', {
-        includeArchived: true,
-      }),
+      envelopesOf(api),
       historyQuery === undefined
         ? undefined
         : api.get<DashboardHistoryDto>('/api/dashboard/history', historyQuery),

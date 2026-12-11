@@ -3,6 +3,7 @@ import { useMatches } from '@tanstack/react-router'
 import { useSetPageMonthSlot } from './page-actions'
 import { ReviewTabs } from '#/components/month-close'
 import { MovementsTabs } from '#/components/spending'
+import { useModules } from '#/lib/modules'
 
 /**
  * Where a month page's month goes (#401, the owner's « B. Barre du mois »,
@@ -24,7 +25,7 @@ export function MonthBarSlot() {
   })
   // The page's two tabs above its month (#498, #711), with the month in
   // the URL.
-  const tabs = useMatches({
+  const found = useMatches({
     select: (matches) => {
       const match = matches.find((m) => m.staticData.pageTabs)
       if (!match?.staticData.pageTabs) return null
@@ -37,6 +38,13 @@ export function MonthBarSlot() {
       }
     },
   })
+  // Bilans' « Mois · Année » only while both modules are on (#982): one
+  // tab alone is no choice.
+  const isOn = useModules()
+  const tabs =
+    found?.page === 'reviews' && !(isOn('month-close') && isOn('year-review'))
+      ? null
+      : found
   return (
     <div
       data-month-bar={monthPage || undefined}

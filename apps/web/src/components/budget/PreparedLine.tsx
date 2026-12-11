@@ -1,5 +1,6 @@
 import type { BudgetPreparedDto } from '#/api/types.gen'
 import { formatWholeEuros } from '#/lib/money'
+import { useModuleOn } from '#/lib/modules'
 import { FixedChargeList } from './FixedChargeList'
 
 /** Diagonal stripes, as on the budget lines' charges still to come. */
@@ -16,6 +17,7 @@ const NO_COLOR = 'var(--muted-foreground)'
  */
 export function PreparedLine({ item }: { item: BudgetPreparedDto }) {
   const color = item.color ?? NO_COLOR
+  const subscriptionsOn = useModuleOn('subscriptions')
   const words = [
     item.fixedCents > 0 && `${formatWholeEuros(item.fixedCents)} fixes`,
     // Without fixed charges the amount is the average: nothing to add.
@@ -45,7 +47,10 @@ export function PreparedLine({ item }: { item: BudgetPreparedDto }) {
           />
         )}
       </span>
-      <FixedChargeList charges={item.charges} color={item.color} />
+      {/* The subscriptions' monograms, with their module (#982). */}
+      {subscriptionsOn && (
+        <FixedChargeList charges={item.charges} color={item.color} />
+      )}
       {words.length > 0 && (
         <span className="text-muted-foreground block text-right text-xs tabular-nums">
           {words.join(' · ')}

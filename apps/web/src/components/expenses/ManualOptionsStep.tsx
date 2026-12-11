@@ -17,7 +17,7 @@ import {
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { TransactionDto } from '#/api/types.gen'
-import { ReceiptField } from '#/components/documents'
+import { ReceiptFieldIfOn } from '#/components/documents'
 import { FormSheetMoreActions } from '#/components/sheets'
 import { formatCalendarDate, formatCents } from '#/lib/money'
 import { LABEL_MAX, NOTE_MAX } from './manual-steps'
@@ -259,7 +259,7 @@ export function ManualOptionsStep(props: ManualOptionsStepProps) {
           Montant et jour de la banque : ils ne se modifient pas.
         </p>
       )}
-      {props.receipt && <ReceiptField {...props.receipt} />}
+      {props.receipt && <ReceiptFieldIfOn {...props.receipt} />}
       <LabelField {...props.label} />
       {props.restore && <RestoreBank {...props.restore} />}
       {/* Adding an expense (#398): who shares it, or my part of what

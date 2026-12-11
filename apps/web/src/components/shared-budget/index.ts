@@ -9,4 +9,9 @@ export {
   SharedInvitations,
   StartSharedBudgetSheet,
 } from './SharedBudgetSection'
-export { SharedBudgetsCard, SharedBudgetsGlance } from './SharedBudgetsGlance'
+export {
+  SharedBudgetsCard,
+  SharedBudgetsCardIfOn,
+  SharedBudgetsGlance,
+  SharedBudgetsGlanceIfOn,
+} from './SharedBudgetsGlance'

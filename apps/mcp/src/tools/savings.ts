@@ -26,6 +26,8 @@ import {
 } from '../format.js'
 import { ACCOUNT_TYPE_LABELS } from './labels.js'
 import { listAccounts } from './lookup.js'
+import type { ApiClient } from '../api/client.js'
+import { getUnlessOff } from '../api/modules.js'
 import { defineTool } from './tool.js'
 
 export function flowLine(flow: MonthFlowDto): string {
@@ -186,6 +188,47 @@ export function estimateText(estimate: EnvelopeEstimateDto): string {
   return `${lines.join(', ')} (total ${euros(estimate.totalCents)})`
 }
 
+/**
+ * What the investments and envelopes modules add (#982): each part null
+ * while its module is off, then left out.
+ */
+function moduleParts(api: ApiClient, months: number | undefined) {
+  return Promise.all([
+    getUnlessOff<InvestmentFlowsDto | null>(api, '/api/investments/flows', {
+      fallback: null,
+      query: { months },
+    }),
+    getUnlessOff<InvestmentMovementsDto | null>(
+      api,
+      '/api/investments/movements',
+      { fallback: null, query: { months } },
+    ),
+    getUnlessOff<EnvelopeSummaryDto[] | null>(api, '/api/envelopes', {
+      fallback: null,
+    }),
+    getUnlessOff<EnvelopeOffersDto | null>(api, '/api/envelopes/offers', {
+      fallback: null,
+    }),
+  ])
+}
+
+/** The envelopes and where to fill them from; nothing while off (#982). */
+function envelopeSection(
+  envelopes: EnvelopeSummaryDto[] | null,
+  offers: EnvelopeOffersDto | null,
+  accounts: AccountDto[],
+): string[] {
+  if (!envelopes) return []
+  return [
+    '',
+    envelopes.length === 0
+      ? 'Enveloppes : aucune.'
+      : `Enveloppes (argent mis de côté, déjà compté dans les soldes) : ${euros(envelopes.reduce((sum, e) => sum + e.totalCents, 0))}.`,
+    ...envelopes.map(envelopeLine),
+    ...(envelopes.length === 0 || !offers ? [] : offerLines(offers, accounts)),
+  ]
+}
+
 /** What an estimate gives, as the API will count it. */
 export function estimatePreview(body: SetEstimateDto): string {
   if (body.lines.length === 0) {
@@ -268,19 +311,12 @@ export const savingsTool = defineTool({
       ),
   },
   async run({ api }, args) {
-    const [overview, flows, movements, envelopes, offers, accounts] =
+    const [overview, [flows, movements, envelopes, offers], accounts] =
       await Promise.all([
         api.get<SavingsOverviewDto>('/api/savings/overview', {
           months: args.months,
         }),
-        api.get<InvestmentFlowsDto>('/api/investments/flows', {
-          months: args.months,
-        }),
-        api.get<InvestmentMovementsDto>('/api/investments/movements', {
-          months: args.months,
-        }),
-        api.get<EnvelopeSummaryDto[]>('/api/envelopes'),
-        api.get<EnvelopeOffersDto>('/api/envelopes/offers'),
+        moduleParts(api, args.months),
         listAccounts(api),
       ])
     const { stock, averages } = overview
@@ -322,8 +358,8 @@ export const savingsTool = defineTool({
       `Placements : ${euros(stock.investments.totals.valueCents)}, investi ${eurosOrUnknown(stock.investments.totals.contributionsCents)}, résultat ${eurosOrUnknown(stock.investments.totals.gainCents)} (${percent(stock.investments.totals.returnRate)})`,
       ...stock.investments.accounts.map(investmentLine),
       '',
-      ...investmentFlowLines(flows),
-      ...cryptoMovementLines(movements),
+      ...(flows ? investmentFlowLines(flows) : []),
+      ...(movements ? cryptoMovementLines(movements) : []),
       '',
       table(
         ['Mois', 'Revenus', 'Dépenses', 'Épargné', 'Taux', 'Mis de côté'],
@@ -337,14 +373,7 @@ export const savingsTool = defineTool({
         ]),
       ),
     )
-    lines.push(
-      '',
-      envelopes.length === 0
-        ? 'Enveloppes : aucune.'
-        : `Enveloppes (argent mis de côté, déjà compté dans les soldes) : ${euros(envelopes.reduce((sum, e) => sum + e.totalCents, 0))}.`,
-      ...envelopes.map(envelopeLine),
-      ...(envelopes.length === 0 ? [] : offerLines(offers, accounts)),
-    )
+    lines.push(...envelopeSection(envelopes, offers, accounts))
     return lines.join('\n')
   },
 })

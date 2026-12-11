@@ -2,6 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js'
 import type { z } from 'zod'
 import { ApiError } from './api/client.js'
+import { toolsOff } from './api/modules.js'
 import {
   investmentsImportPrompt,
   investmentsImportPromptArgs,
@@ -29,6 +30,7 @@ const INSTRUCTIONS = `Access to the owner's personal finances (single user, EUR,
 Amounts are euros; negative = money out. Internal transfers between the owner's accounts are never income or expenses.
 Statements are imported by hand, so the current month is often partial: tools say how far the data goes and compare partial months like for like.
 Start with accounts_overview or list_categories to learn the names that filters accept.
+The owner switches parts of Capi off in Réglages › Modules: their tools are not listed, or answer that their module is off; say so, never work around it.
 Write tools (add_transaction, categorize_transactions, mark_one_off, set_transaction_note, create_rule, update_rule, set_budget_targets, add_investment_snapshots, sync_crypto_holdings, sync_security_positions, set_invested_amount, close_months, split_transaction, share_expense, link_repayment, cancel_subscription, forgive_debt, add_payslip, file_document) never change anything without confirm: true. Call them without confirm first, show the owner the preview, and only call again with confirm: true and the previewId the preview gave (as is, never made up) after the owner explicitly agrees; without it, or with other arguments, they only preview again. They need a write token; nothing can be deleted or reopened through them. cancel_subscription and forgive_debt only when the owner asked for it in this conversation.
 Bank statements are imported in two steps: preview_bank_import uploads the file (the CIC CSV export as is, a CSV of a format saved in the app, or any other statement converted into the app's standard format: date;amount;label;balance) and writes nothing; commit_bank_import with confirm: true writes the new rows, only after the owner agreed to the preview. list_imports tells what was imported up to when.
 A PDF the owner gives you (a statement, a payslip): convert a statement to the standard format for preview_bank_import, enter a payslip with add_payslip, and keep the original with file_document. The vault is write-only for you: file_document seals the PDF to the owner, and no tool lists or reads a vault document. Never repeat an account number, an IBAN or a social security number from a document in the conversation.
@@ -38,6 +40,10 @@ Methods (month-end review, importing a statement, updating investments, shared e
 
 const NO_PREVIEW_ID =
   "confirm: true sans le previewId d'un aperçu de ces arguments (absent, expiré ou arguments changés) : rien n'a été modifié. Voici l'aperçu."
+
+/** A tool of a module the owner switched off (#982). */
+export const MODULE_OFF =
+  'Cet outil fait partie d’un module coupé dans Capi (Réglages › Modules) : rien n’a été lu ni modifié. Le propriétaire peut le rallumer dans l’application.'
 
 /**
  * Runs a tool and turns failures into an error result the model can read. Only
@@ -82,7 +88,11 @@ export async function runTool<Shape extends z.ZodRawShape>(
     if (error instanceof ToolInputError) {
       message = error.message
     } else if (error instanceof ApiError) {
-      message = error.message
+      // A switched-off module's routes answer 404 (#982): say so.
+      message =
+        error.status === 404 && (await toolsOff(context.api)).has(tool.name)
+          ? MODULE_OFF
+          : error.message
       console.error(
         `[capi-mcp] ${tool.name}: API error ${error.status || 'unreachable'}`,
       )
@@ -96,10 +106,37 @@ export async function runTool<Shape extends z.ZodRawShape>(
   }
 }
 
+/**
+ * The server for one request of the remote adapter (#982): listing the
+ * tools leaves out those of the modules switched off, at one more API
+ * call per list only.
+ */
+export async function serverFor(
+  message: unknown,
+  context: ToolContext,
+): Promise<McpServer> {
+  const listing =
+    typeof message === 'object' &&
+    message !== null &&
+    'method' in message &&
+    message.method === 'tools/list'
+  return createServer(
+    context,
+    listing ? await toolsOff(context.api) : undefined,
+  )
+}
+
 const REMOTE_INSTRUCTIONS = `
 This is the remote connection: the server does not run on the owner's machine, so preview_bank_import takes the CSV text (content), never a filePath. Write tools need the connection to have been approved with "Autoriser les modifications".`
 
-export function createServer(context: ToolContext): McpServer {
+/**
+ * The server and its tools, but for `hidden` (#982): the tools of the
+ * modules the owner switched off, when the caller knows them.
+ */
+export function createServer(
+  context: ToolContext,
+  hidden: ReadonlySet<string> = new Set(),
+): McpServer {
   const server = new McpServer(
     { name: SERVER_NAME, version: SERVER_VERSION },
     {
@@ -109,6 +146,7 @@ export function createServer(context: ToolContext): McpServer {
     },
   )
   for (const tool of tools as ToolDefinition<z.ZodRawShape>[]) {
+    if (hidden.has(tool.name)) continue
     server.registerTool(
       tool.name,
       {

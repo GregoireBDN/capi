@@ -23,8 +23,28 @@ import {
   thirdParty,
   writtenBy,
 } from '../format.js'
+import type { ApiClient } from '../api/client.js'
+import { unlessModuleOff } from '../api/modules.js'
 import { normalize } from './lookup.js'
 import { defineTool, ToolInputError } from './tool.js'
+
+/**
+ * The contacts to share a subscription with (#930), every one when
+ * `sharing`; refused while the shared expenses module is off (#982).
+ */
+export async function sharingContacts(
+  api: ApiClient,
+  sharing: boolean,
+): Promise<ContactDto[]> {
+  if (!sharing) return []
+  const contacts = await api
+    .get<ContactDto[]>('/api/contacts', { archived: 'true' })
+    .catch(unlessModuleOff(null))
+  if (contacts) return contacts
+  throw new ToolInputError(
+    'Le module Dépenses partagées est coupé dans Capi (Réglages › Modules) : rien ne se partage. Rien n’a été modifié.',
+  )
+}
 
 /** The person `input` names among the contacts (exact, then partial). */
 export function pickContact(

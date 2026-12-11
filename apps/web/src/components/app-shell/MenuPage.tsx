@@ -5,10 +5,11 @@ import { CountPill, NavTile, NavTiles } from '@capi/ui'
 import type { UserDto } from '#/api/types.gen'
 import { owedSummaryQuery } from '#/components/owed'
 import { useTodos } from '#/components/todos'
+import { useModuleOn, useModules } from '#/lib/modules'
 import { ROUTES } from '#/lib/routes'
 import { Avatar } from './AccountMenu'
 import { PageHeader } from './PageHeader'
-import { MENU_ITEMS } from './nav-items'
+import { MENU_ITEMS, shownNavGroups } from './nav-items'
 import type { NavItem } from './nav-items'
 
 /**
@@ -21,7 +22,16 @@ import type { NavItem } from './nav-items'
  */
 export function MenuPage({ user }: { user: UserDto }) {
   // What people owe the owner (#359), under « Dépenses partagées ».
-  const owed = useQuery(owedSummaryQuery).data?.owedToMe.totalCents ?? 0
+  const owed =
+    useQuery({
+      ...owedSummaryQuery,
+      enabled: useModuleOn('shared-expenses'),
+    }).data?.owedToMe.totalCents ?? 0
+  // The tiles of the modules that are on (#982).
+  const tiles = shownNavGroups(
+    [{ label: '', items: MENU_ITEMS }],
+    useModules(),
+  ).flatMap((group) => group.items)
   const todos = useTodos()
   return (
     <div className="@container space-y-6">
@@ -72,7 +82,7 @@ export function MenuPage({ user }: { user: UserDto }) {
 
       <nav aria-label="Toutes les pages">
         <NavTiles>
-          {MENU_ITEMS.map((item) => (
+          {tiles.map((item) => (
             <MenuTile key={item.to} item={item} owedCents={owed} />
           ))}
         </NavTiles>

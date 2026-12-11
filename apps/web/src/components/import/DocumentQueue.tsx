@@ -31,6 +31,7 @@ import { isPdfFile, queueLabel } from './document-queue'
 import type { QueueItem } from './document-queue'
 import { uploadErrorMessage } from './errors'
 import { accountLabel } from './UploadCard'
+import { useModuleOn } from '#/lib/modules'
 
 const ICONS: Record<QueueItem['kind'], ReactNode> = {
   statement: <LandmarkIcon />,
@@ -214,6 +215,10 @@ export function PayslipStep({
   onDone: () => void
 }) {
   const [open, setOpen] = useState(true)
+  // Without the salary module (#982), a payslip is a PDF like any.
+  if (!useModuleOn('salary')) {
+    return <UnknownStep item={{ ...item, kind: 'unknown' }} onNext={onDone} />
+  }
   return (
     <>
       <StepCard item={item} next={onDone}>
@@ -244,6 +249,8 @@ export function UnknownStep({
   item: Extract<QueueItem, { kind: 'unknown' | 'error' }>
   onNext: () => void
 }) {
+  // The vault, with the documents module (#982).
+  const documentsOn = useModuleOn('documents')
   const keep = useMutation({
     mutationFn: () =>
       fileDocument({
@@ -272,7 +279,7 @@ export function UnknownStep({
       extra={
         <>
           <ClaudeSteps />
-          {isPdfFile(item.file) && (
+          {isPdfFile(item.file) && documentsOn && (
             <Button
               variant="secondary"
               outline

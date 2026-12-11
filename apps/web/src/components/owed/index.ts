@@ -17,9 +17,16 @@ export {
   removeReceivable,
   replaceShares,
   setRecurringShare,
+  useShareContacts,
 } from './queries'
-export { RecurringShareSection } from './RecurringShareSection'
-export { RepaymentSuggestions } from './RepaymentSuggestions'
+export {
+  RecurringShareSection,
+  RecurringShareSectionIfOn,
+} from './RecurringShareSection'
+export {
+  RepaymentSuggestions,
+  RepaymentSuggestionsIfOn,
+} from './RepaymentSuggestions'
 export { othersPartCents } from './shares'
 export {
   draftOf,

@@ -34,11 +34,14 @@ export function EnvironmentStrip({
       data-env-strip
       data-environment={environment}
       className={cn(
-        'relative z-30 flex h-(--env-strip) shrink-0 items-center justify-center gap-1.5 text-[0.62rem] font-bold tracking-[0.08em] text-white uppercase select-none',
+        // Sticky and opaque at the top: iOS 26's installed app then paints
+        // its status bar in this colour instead of blurring the strip
+        // (`AppHeader`, docs/domain/web-glass.md).
+        'sticky top-0 z-30 flex h-(--env-strip) shrink-0 items-center justify-center gap-1.5 text-[0.62rem] font-bold tracking-[0.08em] text-white uppercase select-none',
         'shadow-[inset_0_1px_0_rgb(255_255_255/30%),0_4px_12px_-6px_var(--strip-shadow)]',
         staging
-          ? 'bg-[linear-gradient(90deg,#047857,#0f766e)] [--strip-shadow:rgb(13_148_136/45%)]'
-          : 'bg-[linear-gradient(90deg,#7c3aed,#5b21b6)] [--strip-shadow:rgb(109_40_217/45%)]',
+          ? 'bg-[#047857] bg-[linear-gradient(90deg,#047857,#0f766e)] [--strip-shadow:rgb(13_148_136/45%)]'
+          : 'bg-[#7c3aed] bg-[linear-gradient(90deg,#7c3aed,#5b21b6)] [--strip-shadow:rgb(109_40_217/45%)]',
       )}
     >
       <Icon aria-hidden className="size-3" strokeWidth={2.4} />

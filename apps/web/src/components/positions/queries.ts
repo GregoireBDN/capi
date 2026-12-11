@@ -1,3 +1,4 @@
+import { useModuleQuery } from '#/lib/modules'
 import { queryOptions } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import {
@@ -153,4 +154,12 @@ export function removeDividend(accountId: string, dividendId: string) {
       throwOnError: false,
     }),
   )
+}
+
+/** A PEA's or a compte-titres' lines, with the investments module (#982). */
+export function usePositions(accountId: string, enabled: boolean) {
+  return useModuleQuery('investments', {
+    ...positionsQuery(accountId),
+    enabled,
+  })
 }

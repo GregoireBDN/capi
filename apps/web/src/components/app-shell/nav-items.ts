@@ -14,6 +14,8 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { NavTileTone } from '@capi/ui'
+import { moduleOfPath } from '@capi/shared/modules'
+import type { ModuleId } from '@capi/shared/modules'
 import { isMonth } from '#/lib/calendar'
 import { ROUTES } from '#/lib/routes'
 
@@ -25,6 +27,7 @@ export interface NavItem {
     | 'budget'
     | 'subscriptions'
     | 'monthReview'
+    | 'yearReview'
     | 'owed'
     | 'salary'
     | 'accounts'
@@ -59,6 +62,11 @@ export interface NavItem {
   }
   /** The hue of its tile on the phone's Menu screen (#709). */
   tone?: NavTileTone
+  /**
+   * Where the entry leads while the module of its own page is off (#982):
+   * « Bilans » opens the year when the month close is off.
+   */
+  fallbackTo?: NavItem['to']
 }
 
 /**
@@ -150,6 +158,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         to: ROUTES.monthReview,
         icon: NotebookPenIcon,
         alsoActiveOn: [ROUTES.yearReview],
+        fallbackTo: ROUTES.yearReview,
         tone: 'violet',
       },
     ],
@@ -219,6 +228,33 @@ export const ADMIN_NAV_GROUPS: readonly NavGroup[] = [
     ],
   },
 ]
+
+/**
+ * The navigation with what switched-off modules bring left out (ADR 0013,
+ * #982): an entry whose page is off leads to its `fallbackTo` when that
+ * one is on, else leaves; a group left empty leaves too.
+ */
+export function shownNavGroups(
+  groups: readonly NavGroup[],
+  isOn: (id: ModuleId) => boolean,
+): NavGroup[] {
+  const shown = (to: string) => {
+    const module = moduleOfPath(to)
+    return module === undefined || isOn(module)
+  }
+  return groups
+    .map((group) => ({
+      ...group,
+      items: group.items.flatMap((item): NavItem[] => {
+        if (shown(item.to)) return [item]
+        if (item.fallbackTo && shown(item.fallbackTo)) {
+          return [{ ...item, to: item.fallbackTo }]
+        }
+        return []
+      }),
+    }))
+    .filter((group) => group.items.length > 0)
+}
 
 /** Every page of the navigation, in display order. */
 export const NAV_ITEMS: readonly NavItem[] = NAV_GROUPS.flatMap(

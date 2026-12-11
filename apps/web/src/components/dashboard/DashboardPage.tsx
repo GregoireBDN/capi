@@ -31,7 +31,8 @@ import {
 } from './layout/elements'
 import { AddExpenseAction } from './layout/AddExpenseAction'
 import { DashboardEditor } from './layout/DashboardEditor'
-import { RETIRED } from './layout/catalogue'
+import { useModules } from '#/lib/modules'
+import { isElementShown, RETIRED } from './layout/catalogue'
 import { dashboardLayoutQuery } from './layout/queries'
 import { DayCalendar } from './DayCalendar'
 import { MonthEnvelopes } from './MonthEnvelopes'
@@ -219,8 +220,13 @@ function DashboardElements({
   today: string
   onEdit?: (widget: DashboardWidgetDto) => void
 }) {
+  // The elements of switched-off modules stay saved, unseen (#982).
+  const isOn = useModules()
   const shown = widgets.filter(
-    (widget) => !widget.hidden && !RETIRED.has(widget.type),
+    (widget) =>
+      !widget.hidden &&
+      !RETIRED.has(widget.type) &&
+      isElementShown(widget.type, isOn),
   )
   const year = today.slice(0, 4)
   const tracked = shown.some((widget) => widget.type === 'tracked_budgets')

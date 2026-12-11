@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CalendarClockIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import type { TransactionDto } from '#/api/types.gen'
+import { withModule } from '#/lib/modules'
 import { formatCalendarDate } from '#/lib/money'
 import {
   declarePrepaid,
@@ -64,3 +65,9 @@ export function PrepaidSuggestionButton({
     />
   )
 }
+
+/** `PrepaidSuggestionButton` while the subscriptions module is on (#982), for the core screens. */
+export const PrepaidSuggestionButtonIfOn = withModule(
+  'subscriptions',
+  PrepaidSuggestionButton,
+)
