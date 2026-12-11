@@ -568,6 +568,11 @@
     0 0 0 1px rgb(15 23 42 / 6%), 0 4px 12px -8px rgb(15 23 42 / 25%);
   --glass-shadow-md:
     0 1px 2px rgb(15 23 42 / 4%), 0 10px 24px -14px rgb(15 23 42 / 30%);
+  /* The computer's chrome surface (#932, the owner's « 2 · Moyen »): header,
+     column and frame a shade apart from the page, which sits below them,
+     a soft shadow falling into it from their edge. */
+  --chrome-surface: oklch(0.943 0.011 260);
+  --chrome-inset-shadow: inset 2px 2px 9px rgb(15 23 42 / 13%);
   --glass-shadow-lg: 0 16px 40px -12px rgb(15 23 42 / 30%);
   --glass-shadow-primary: 0 6px 14px -8px oklch(from var(--primary) l c h / 70%);
   --glass-fill: oklch(from var(--foreground) l c h / 6%);
@@ -701,6 +706,8 @@
   --glass-shadow: rgb(0 0 0 / 60%);
   --glass-shadow-sm: 0 0 0 1px rgb(255 255 255 / 7%);
   --glass-shadow-md: 0 10px 24px -12px rgb(0 0 0 / 60%);
+  --chrome-surface: oklch(0.21 0.034 272);
+  --chrome-inset-shadow: inset 2px 2px 9px rgb(0 0 0 / 55%);
   --glass-shadow-lg:
     0 0 0 1px rgb(255 255 255 / 8%), 0 16px 40px -12px rgb(0 0 0 / 70%);
   --glass-field-inset: inset 0 1px 2px rgb(0 0 0 / 45%);
@@ -803,6 +810,8 @@
     --glass-shadow: rgb(0 0 0 / 60%);
     --glass-shadow-sm: 0 0 0 1px rgb(255 255 255 / 7%);
     --glass-shadow-md: 0 10px 24px -12px rgb(0 0 0 / 60%);
+    --chrome-surface: oklch(0.21 0.034 272);
+    --chrome-inset-shadow: inset 2px 2px 9px rgb(0 0 0 / 55%);
     --glass-shadow-lg:
       0 0 0 1px rgb(255 255 255 / 8%), 0 16px 40px -12px rgb(0 0 0 / 70%);
     --glass-field-inset: inset 0 1px 2px rgb(0 0 0 / 45%);
