@@ -55,10 +55,20 @@ services:
       # Never offers to install the app (#539): a preview is not kept.
       # `/installer` still shows it in that tab, to test it here.
       INSTALL_PROMPT: 'off'
-    networks:
+    # Its own network, never production's `proxy` (#923): unreviewed code
+    # must not reach production's web or MCP adapter without Caddy. Caddy
+    # (infra repo) joins this network too and finds the preview by its alias.
+    # `!override` drops the `proxy` network and production's aliases, which a
+    # merge would keep (Caddy would then send production traffic here).
+    networks: !override
       default: {}
-      proxy:
-        # Replaces production's aliases (a plain list would be merged with
-        # them and Caddy would send production traffic here).
-        aliases: !override
+      previews:
+        aliases:
           - capi-pr-${PREVIEW_NUMBER}-web
+
+networks:
+  # Shared by the previews and Caddy only, created on the server (Serveur
+  # project); its name comes from preview.sh (PREVIEW_NETWORK in `.env`).
+  previews:
+    external: true
+    name: ${PREVIEW_NETWORK:-previews}

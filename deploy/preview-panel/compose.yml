@@ -30,18 +30,22 @@ services:
       PANEL_ORIGIN: https://capi-previews.gbodin.cloud
       PANEL_PORT: '8080'
       # X-Forwarded-For (the device's tailnet address, for a merge, #630) is
-      # believed only on connections from this host: the proxy.
+      # believed only on connections from this host: the proxy (on the
+      # previews' network too).
       PANEL_TRUSTED_PROXY: caddy
     volumes:
       - ./server.mjs:/app/server.mjs:ro
       - ./panel.css:/app/panel.css:ro
       - ../public:/data/public:ro
       - ../requests:/data/requests
+    # The previews' network (#923), not production's `proxy`: only Caddy
+    # and the previews share it. Its name comes from preview.sh.
     networks:
-      proxy:
+      previews:
         aliases:
           - capi-previews-panel
 
 networks:
-  proxy:
+  previews:
     external: true
+    name: ${PREVIEW_NETWORK:-previews}

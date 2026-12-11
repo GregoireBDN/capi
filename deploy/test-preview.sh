@@ -298,6 +298,25 @@ sed -i 's/- capi-pr-${PREVIEW_NUMBER}-web/- capi-web/' "$srv/docker-compose.prev
 run sync && rc=0 || rc=$?
 check "refused before any pull" '[[ $rc -ne 0 ]] && ! grep -q pull "$state/calls" && grep -q "web would answer as capi-web" "$work/out"'
 
+echo "# a preview never joins production's network (#923)"
+reset
+pulls 51:5
+image 51
+run sync
+check "on its own network, named in .env" 'grep -qx PREVIEW_NETWORK=previews "$srv/pr-51/.env" && grep -q "pr-51 up" "$state/calls"'
+reset
+pulls 52:5
+image 52
+sed -i 's/name: ${PREVIEW_NETWORK:-previews}/name: proxy/' "$srv/docker-compose.preview.yml"
+run sync && rc=0 || rc=$?
+check "refused before any pull when it names proxy" '[[ $rc -ne 0 ]] && ! grep -q pull "$state/calls" && grep -q "it would join the proxy network" "$work/out"'
+reset
+pulls 53:5
+image 53
+printf '  proxy:\n    external: true\n' >>"$srv/docker-compose.preview.yml"
+run sync && rc=0 || rc=$?
+check "refused when it declares proxy" '[[ $rc -ne 0 ]] && ! grep -q pull "$state/calls" && grep -q "it would join the proxy network" "$work/out"'
+
 echo "# pull requests labelled visuel take the slots first"
 reset
 pulls 71:5 72:40:::visuel 73:10 74:20
