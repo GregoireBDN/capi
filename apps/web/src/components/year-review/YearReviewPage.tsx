@@ -557,7 +557,7 @@ function Tiles({ data }: { data: YearReviewDto }) {
         label="Enveloppes"
         value={`${envelopes.reachedCount} sur ${envelopes.withTargetCount}`}
         note="atteintes"
-        to={ROUTES.savings}
+        to={ROUTES.reserves}
       />,
     )
   }

@@ -1320,9 +1320,10 @@ describe('SpendingPage', () => {
         ),
       ).toBeInTheDocument()
       expect(within(list).getByText('Placement')).toBeInTheDocument()
-      expect(
-        screen.getByRole('link', { name: 'Ce que vous avez : Épargne' }),
-      ).toHaveAttribute('href', '/savings')
+      expect(screen.getByRole('link', { name: 'Réserves' })).toHaveAttribute(
+        'href',
+        '/reserves',
+      )
       expect(
         screen.getAllByRole('button', { name: /^Ajouter/ })[0],
       ).toHaveAccessibleName('Ajouter un virement')

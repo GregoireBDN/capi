@@ -1,0 +1,207 @@
+import { Button, Card, CardContent, EmptyState, Skeleton } from '@capi/ui'
+import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
+import {
+  ArrowDownUpIcon,
+  DropletIcon,
+  MailPlusIcon,
+  ShieldIcon,
+} from 'lucide-react'
+import { useState } from 'react'
+import type { ReservesDto } from '#/api/types.gen'
+import { PageHeader } from '#/components/app-shell/PageHeader'
+import { useRegisterPageAction } from '#/components/app-shell/page-actions'
+import { CreateEnvelopeSheet } from '#/components/envelopes/CreateEnvelopeSheet'
+import { EnvelopeAvatar } from '#/components/envelopes/EnvelopeAvatar'
+import { OffersCard } from '#/components/envelopes/OffersCard'
+import { formatWholeEuros } from '#/lib/money'
+import { ROUTES } from '#/lib/routes'
+import { cushionMonths } from './format'
+import { CushionSheet } from './CushionSheet'
+import { Jars } from './Jars'
+import { MonthlySheet } from './MonthlySheet'
+import { OrderSheet } from './OrderSheet'
+import { reservesQuery } from './queries'
+
+/**
+ * Réserves (#996, the owner's « B · Réserves »): the savings plan, out of
+ * Patrimoine. What is put aside each month flows into the jars in his
+ * order, the cushion first; each says when it will be full. Few words: the
+ * monthly pill, the jars, the cushion's months, « À ranger ».
+ */
+export function ReservesPage() {
+  const plan = useQuery(reservesQuery)
+  const [creating, setCreating] = useState(false)
+  const [ordering, setOrdering] = useState(false)
+  const [monthly, setMonthly] = useState(false)
+  const [cushion, setCushion] = useState(false)
+  const data = plan.data
+
+  useRegisterPageAction({
+    label: 'Nouvelle réserve',
+    icon: <MailPlusIcon />,
+    onSelect: () => setCreating(true),
+  })
+
+  return (
+    <div className="space-y-4">
+      <PageHeader
+        title="Réserves"
+        actions={
+          data && data.reserves.length > 0
+            ? [
+                {
+                  label: 'Matelas',
+                  icon: <ShieldIcon />,
+                  onSelect: () => setCushion(true),
+                },
+                ...(data.reserves.length > 1
+                  ? [
+                      {
+                        label: 'Ordre',
+                        icon: <ArrowDownUpIcon />,
+                        onSelect: () => setOrdering(true),
+                      },
+                    ]
+                  : []),
+              ]
+            : []
+        }
+      />
+
+      {plan.isPending && <Skeleton className="h-80 rounded-2xl" />}
+      {plan.isError && !data && (
+        <Card>
+          <CardContent className="flex items-center justify-between gap-3">
+            <span>Impossible de charger les réserves.</span>
+            <Button
+              outline
+              variant="secondary"
+              size="sm"
+              onClick={() => void plan.refetch()}
+            >
+              Réessayer
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {data && data.reserves.length === 0 && (
+        <EmptyState
+          icon={<ShieldIcon />}
+          title="Rien de côté pour l’instant"
+          actions={
+            <>
+              <CushionButton onOpen={() => setCushion(true)} />
+              <Button
+                variant="secondary"
+                outline
+                iconStart={<MailPlusIcon />}
+                onClick={() => setCreating(true)}
+              >
+                Nouvelle réserve
+              </Button>
+            </>
+          }
+        />
+      )}
+
+      {data && data.reserves.length > 0 && (
+        <>
+          <Card>
+            <CardContent className="space-y-1">
+              <div className="flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setMonthly(true)}
+                  className="bg-accent text-accent-foreground focus-visible:ring-ring touch-hitbox relative inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-lg font-semibold tabular-nums outline-none focus-visible:ring-2"
+                  aria-label="Mis de côté chaque mois, changer"
+                >
+                  <DropletIcon aria-hidden className="text-primary size-5" />
+                  {data.monthlyCents !== null && data.monthlyCents > 0
+                    ? `${formatWholeEuros(data.monthlyCents)} / mois`
+                    : 'Combien par mois ?'}
+                </button>
+              </div>
+              <Jars reserves={data.reserves} currentMonth={data.currentMonth} />
+            </CardContent>
+          </Card>
+          <CushionCard plan={data} onOpen={() => setCushion(true)} />
+        </>
+      )}
+
+      <OffersCard />
+
+      <CreateEnvelopeSheet open={creating} onOpenChange={setCreating} />
+      {data && (
+        <>
+          <MonthlySheet
+            open={monthly}
+            onClose={() => setMonthly(false)}
+            plan={data}
+          />
+          <CushionSheet
+            open={cushion}
+            onClose={() => setCushion(false)}
+            plan={data}
+          />
+          <OrderSheet
+            open={ordering}
+            onClose={() => setOrdering(false)}
+            reserves={data.reserves}
+          />
+        </>
+      )}
+    </div>
+  )
+}
+
+/** The cushion's row: its months of expenses and what it holds. */
+function CushionCard({
+  plan,
+  onOpen,
+}: {
+  plan: ReservesDto
+  onOpen: () => void
+}) {
+  const cushion = plan.reserves.find(
+    (r) => r.envelopeId === plan.cushionEnvelopeId,
+  )
+  if (!cushion) {
+    return (
+      <div className="flex justify-center">
+        <CushionButton onOpen={onOpen} />
+      </div>
+    )
+  }
+  const months = cushionMonths(cushion.totalCents, plan.averageExpenseCents)
+  return (
+    <Link
+      to={ROUTES.envelope}
+      params={{ envelopeId: cushion.envelopeId }}
+      className="glass-card focus-visible:ring-ring flex items-center gap-3 rounded-2xl p-4 outline-none focus-visible:ring-2"
+    >
+      <EnvelopeAvatar envelope={cushion} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-semibold">{cushion.name}</span>
+        {months !== null && (
+          <span className="text-muted-foreground block text-sm tabular-nums">
+            {months} mois
+          </span>
+        )}
+      </span>
+      <span className="font-semibold whitespace-nowrap tabular-nums">
+        {formatWholeEuros(cushion.totalCents)}
+      </span>
+    </Link>
+  )
+}
+
+/** « Mon matelas »: opens the cushion's sheet (an envelope, or a new one). */
+function CushionButton({ onOpen }: { onOpen: () => void }) {
+  return (
+    <Button iconStart={<ShieldIcon />} onClick={onOpen}>
+      Mon matelas
+    </Button>
+  )
+}

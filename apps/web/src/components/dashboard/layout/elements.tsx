@@ -937,7 +937,7 @@ export function EnvelopesElement({ widget }: { widget: DashboardWidgetDto }) {
   const { data } = useQuery(envelopesQuery())
   if (!data) {
     return (
-      <ElementCard title="Enveloppes" to={ROUTES.savings}>
+      <ElementCard title="Enveloppes" to={ROUTES.reserves}>
         <Loading />
       </ElementCard>
     )
@@ -949,7 +949,7 @@ export function EnvelopesElement({ widget }: { widget: DashboardWidgetDto }) {
       !envelope.archived && (chosen === null || chosen.has(envelope.id)),
   )
   return (
-    <ElementCard title="Enveloppes" to={ROUTES.savings}>
+    <ElementCard title="Enveloppes" to={ROUTES.reserves}>
       {envelopes.length === 0 ? (
         <Quiet>Aucune enveloppe</Quiet>
       ) : (
@@ -1039,7 +1039,7 @@ export function InvestmentsElement({
   const { data } = useQuery(investmentsSummaryQuery)
   if (!data) {
     return (
-      <ElementCard title="Placements" to={ROUTES.savings}>
+      <ElementCard title="Placements" to={ROUTES.accounts}>
         <Loading />
       </ElementCard>
     )
@@ -1047,7 +1047,7 @@ export function InvestmentsElement({
   const accounts = pickAccounts(data.accounts, widget.accountIds)
   if (accounts.length === 0) {
     return (
-      <ElementCard title="Placements" to={ROUTES.savings}>
+      <ElementCard title="Placements" to={ROUTES.accounts}>
         {widget.accountIds === null ? (
           <Quiet>Aucun placement</Quiet>
         ) : (
@@ -1066,7 +1066,7 @@ export function InvestmentsElement({
       ? gains.reduce((sum, account) => sum + account.gainCents!, 0)
       : null
   return (
-    <ElementCard title="Placements" to={ROUTES.savings}>
+    <ElementCard title="Placements" to={ROUTES.accounts}>
       <p className="flex flex-wrap items-baseline justify-between gap-x-3 px-2 pb-1">
         <span className="text-[1.45rem] font-semibold tracking-tight whitespace-nowrap tabular-nums">
           {formatWholeEuros(total)}

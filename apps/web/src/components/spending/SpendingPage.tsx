@@ -395,11 +395,11 @@ export function SpendingPage({ search, onSearchChange }: SpendingPageProps) {
                 {partNotes(data)}
               </p>
               {kind === 'savings' && (
-                // What is held and how it grew: the Épargne page (#407).
+                // Where the savings go: the Réserves plan (#996).
                 <Button asChild variant="secondary" ghost size="sm">
-                  <Link to={ROUTES.savings}>
+                  <Link to={ROUTES.reserves}>
                     <PiggyBankIcon aria-hidden />
-                    Ce que vous avez : Épargne
+                    Réserves
                     <ChevronRightIcon aria-hidden />
                   </Link>
                 </Button>

@@ -31,7 +31,7 @@ import { AddWithdrawSheet } from './AddWithdrawSheet'
 import type { AddOrWithdraw } from './AddWithdrawSheet'
 import { envelopeErrorMessage, envelopeQuery } from './queries'
 
-const BACK = { label: 'Épargne', to: ROUTES.savings } as const
+const BACK = { label: 'Réserves', to: ROUTES.reserves } as const
 
 /** Account colours, in the order the envelope lists them. */
 const ACCOUNT_COLORS = [

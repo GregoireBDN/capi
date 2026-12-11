@@ -10,7 +10,6 @@ import { ROUTES } from '#/lib/routes'
  */
 export const ACCOUNT_ORIGINS = [
   'accounts',
-  'savings',
   'crypto',
   'net-worth',
   'dashboard',
@@ -37,7 +36,6 @@ const ORIGINS: Record<
   }
 > = {
   accounts: { label: 'Comptes', to: ROUTES.accounts, hasMonth: false },
-  savings: { label: 'Épargne', to: ROUTES.savings, hasMonth: true },
   crypto: { label: 'Crypto', to: ROUTES.crypto, hasMonth: false },
   'net-worth': { label: 'Patrimoine', to: ROUTES.netWorth, hasMonth: false },
   dashboard: {
@@ -65,7 +63,7 @@ const searchSchema = z.object({
 })
 
 /**
- * `?from=savings&month=2026-10` (both optional): an unknown origin is
+ * `?from=month-review&month=2026-10` (both optional): an unknown origin is
  * dropped, and so is a month the origin page doesn't take.
  */
 export function validateAccountSearch(

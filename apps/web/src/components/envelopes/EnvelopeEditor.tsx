@@ -117,7 +117,7 @@ export function EnvelopeEditor({
     onSuccess: async () => {
       setConfirmOpen(false)
       onOpenChange(false)
-      void navigate({ to: ROUTES.savings })
+      void navigate({ to: ROUTES.reserves })
       await afterEnvelopesChanged(queryClient)
       toast.success('Enveloppe supprimée')
     },

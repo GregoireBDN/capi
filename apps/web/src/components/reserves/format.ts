@@ -1,0 +1,49 @@
+import type { ReserveDto } from '#/api/types.gen'
+
+const monthOnly = new Intl.DateTimeFormat('fr-FR', {
+  month: 'short',
+  timeZone: 'UTC',
+})
+
+/**
+ * When a jar is full, in as few letters as fit under it (#996): « mars »
+ * this year, « mars 28 » a later one, « Plein » when it is, « — » never.
+ */
+export function fullText(reserve: ReserveDto, currentMonth: string): string {
+  if (reserve.monthsToFull === 0) return 'Plein'
+  if (reserve.fullMonth === null) return '—'
+  const [year, month] = reserve.fullMonth.split('-').map(Number)
+  const text = monthOnly
+    .format(new Date(Date.UTC(year, month - 1, 1)))
+    .replace(/\.$/, '')
+  return year === Number(currentMonth.slice(0, 4))
+    ? text
+    : `${text} ${String(year).slice(2)}`
+}
+
+/** How far a jar is filled, 0 to 1 (empty without a target). */
+export function fillRatio(reserve: ReserveDto): number {
+  if (reserve.targetCents === null || reserve.targetCents <= 0) return 0
+  return Math.min(Math.max(reserve.totalCents / reserve.targetCents, 0), 1)
+}
+
+/** Months of expenses a cushion holds, « 2,2 », or null when unknown. */
+export function cushionMonths(
+  totalCents: number,
+  averageExpenseCents: number | null,
+): string | null {
+  if (averageExpenseCents === null || averageExpenseCents <= 0) return null
+  return (
+    Math.floor((totalCents / averageExpenseCents) * 10) / 10
+  ).toLocaleString('fr-FR', { maximumFractionDigits: 1 })
+}
+
+/** The cushion's first target: three months of expenses, in whole hundreds. */
+export const CUSHION_MONTHS = 3
+
+export function cushionTarget(
+  averageExpenseCents: number | null,
+): number | null {
+  if (averageExpenseCents === null || averageExpenseCents <= 0) return null
+  return Math.ceil((averageExpenseCents * CUSHION_MONTHS) / 100_00) * 100_00
+}

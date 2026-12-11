@@ -13813,6 +13813,129 @@
         ]
       }
     },
+    "/api/reserves": {
+      "get": {
+        "description": "Active envelopes in the owner’s order (the cushion first by default, no target last). The monthly amount (the savings target, else the average savings of the last full months) fills the first reserve not full, the rest flowing to the next: each gets the month it will be full by. A plan only: no money moves.",
+        "operationId": "ReservesController_plan",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservesDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "The savings plan: reserves in order and when each is full",
+        "tags": [
+          "Reserves"
+        ]
+      }
+    },
+    "/api/reserves/order": {
+      "put": {
+        "operationId": "ReservesController_setOrder",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetReservesOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid ids."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "An envelope is unknown or archived."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Set the order the plan fills the reserves in",
+        "tags": [
+          "Reserves"
+        ]
+      }
+    },
+    "/api/reserves/cushion": {
+      "put": {
+        "operationId": "ReservesController_setCushion",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetReservesCushionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid id."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "The envelope is unknown or archived."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Name the safety cushion envelope, or none",
+        "tags": [
+          "Reserves"
+        ]
+      }
+    },
     "/api/payslips": {
       "get": {
         "description": "Information only, never income: the salary counts through its bank row. Each unlinked payslip comes with the bank row of its net paid within 5 days, proposed.",
@@ -31764,6 +31887,156 @@
         },
         "required": [
           "monthlyTargetCents"
+        ]
+      },
+      "ReserveDto": {
+        "type": "object",
+        "properties": {
+          "envelopeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string",
+            "nullable": true
+          },
+          "color": {
+            "type": "string",
+            "nullable": true
+          },
+          "rank": {
+            "type": "integer",
+            "description": "Its rank, 1 = filled first."
+          },
+          "totalCents": {
+            "type": "integer",
+            "description": "What it holds now."
+          },
+          "targetCents": {
+            "type": "integer",
+            "nullable": true
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "remainingCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Still missing to its target; null without a target."
+          },
+          "monthsToFull": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Months of the plan until it is full (0 = full now); null = never at this pace (no target, no monthly amount, or past 10 years)."
+          },
+          "fullMonth": {
+            "type": "string",
+            "nullable": true,
+            "example": "2027-03",
+            "description": "Month it will be full by (`YYYY-MM`), null = never."
+          },
+          "late": {
+            "type": "boolean",
+            "description": "It will be full after its due date (or never, with one)."
+          }
+        },
+        "required": [
+          "envelopeId",
+          "name",
+          "icon",
+          "color",
+          "rank",
+          "totalCents",
+          "targetCents",
+          "dueDate",
+          "remainingCents",
+          "monthsToFull",
+          "fullMonth",
+          "late"
+        ]
+      },
+      "ReservesDto": {
+        "type": "object",
+        "properties": {
+          "currentMonth": {
+            "type": "string",
+            "example": "2026-12"
+          },
+          "monthlyCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "What the plan puts aside each month: the monthly savings target, else the average savings (one-offs excluded) of the last full months; null when neither is known."
+          },
+          "monthlyIsTarget": {
+            "type": "boolean",
+            "description": "The monthly amount is the target the owner set."
+          },
+          "averageSavingsCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Average savings of the last full months, one-offs excluded."
+          },
+          "averageExpenseCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Average expenses of the last full months, positive (what a month of cushion is)."
+          },
+          "cushionEnvelopeId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "reserves": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReserveDto"
+            }
+          }
+        },
+        "required": [
+          "currentMonth",
+          "monthlyCents",
+          "monthlyIsTarget",
+          "averageSavingsCents",
+          "averageExpenseCents",
+          "cushionEnvelopeId",
+          "reserves"
+        ]
+      },
+      "SetReservesOrderDto": {
+        "type": "object",
+        "properties": {
+          "envelopeIds": {
+            "maxItems": 200,
+            "description": "Active envelopes in the order the plan fills them (first = filled first). Envelopes left out come after, by due date.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "envelopeIds"
+        ]
+      },
+      "SetReservesCushionDto": {
+        "type": "object",
+        "properties": {
+          "envelopeId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The envelope that is the safety cushion, null for none."
+          }
+        },
+        "required": [
+          "envelopeId"
         ]
       },
       "SalaryDto": {
