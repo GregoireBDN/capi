@@ -23,9 +23,8 @@ import type {
   AccountPerformanceDto,
   InvestedBaseDto,
 } from '#/api/types.gen'
-import { AmountField } from '#/components/amount/AmountField'
-import { LARGE_AMOUNT_CENTS } from '#/components/amount/signed-amount'
-import { afterHoldingsChanged } from '#/components/crypto/queries'
+import { AmountField, LARGE_AMOUNT_CENTS } from '#/components/amount'
+import { afterHoldingsChanged } from '#/components/crypto'
 import {
   FORM_SHEET_FORM,
   FORM_SHEET_SIDE,
@@ -33,7 +32,7 @@ import {
   FormSheetMoreActions,
   editorSide,
   FORM_SHEET_SCREEN,
-} from '#/components/sheets/form-sheet'
+} from '#/components/sheets'
 import { formatCalendarDate, formatCents } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { centsToInput, parseAmountToCents } from './amount'

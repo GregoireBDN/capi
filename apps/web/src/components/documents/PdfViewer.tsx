@@ -3,11 +3,7 @@ import { cn } from '@capi/ui/lib/utils'
 import type * as PdfjsModule from 'pdfjs-dist'
 import { ZoomInIcon, ZoomOutIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import {
-  EditorHeader,
-  editorSide,
-  SheetScroll,
-} from '#/components/sheets/form-sheet'
+import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
 
 /*
  * A PDF of the vault shown inside Capi (#842, the owner's ask): its pages

@@ -6,13 +6,13 @@ import type {
   NotificationKindSettingDto,
   UpdateNotificationKindDto,
 } from '#/api/types.gen'
-import { AmountField } from '#/components/amount/AmountField'
-import type { AmountSign } from '#/components/amount/signed-amount'
+import { AmountField } from '#/components/amount'
+import type { AmountSign } from '#/components/amount'
 import {
   parseThreshold,
   THRESHOLD_LIMIT,
   thresholdToInput,
-} from '#/components/forecast/threshold'
+} from '#/components/forecast'
 import { budgetMonthQuery } from '#/components/budget/queries'
 import { DelayChoice } from './DelayChoice'
 import { accountsQuery, categoriesQuery, isBankAccount } from '#/lib/queries'

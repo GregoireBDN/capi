@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { LegalPage } from '#/components/legal/LegalPage'
-import { PRIVACY_POLICY } from '#/components/legal/privacy-policy'
-import { PrivacyFactRows } from '#/components/privacy/PrivacyNotice'
+import { PRIVACY_POLICY } from '#/components/legal'
+import { PrivacyFactRows } from '#/components/privacy'
 
 /**
  * `/confidentialite` (#571): the privacy policy, public, read before sign-up.

@@ -12,8 +12,7 @@ import {
   transactionSplitsTable,
   transactionsTable,
 } from '#/database/schema'
-import { manualDedupeHash } from '#/transactions/manual-transactions.service'
-import { TRANSFER_MATCH_TOLERANCE_DAYS } from '#/transactions/transfer-links/match-transfers'
+import { manualDedupeHash, TRANSFER_MATCH_TOLERANCE_DAYS } from '#/transactions'
 
 /**
  * What undoing a committed import costs the owner (#371, ADR 0005 R5).

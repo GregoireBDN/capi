@@ -1,4 +1,4 @@
-import { PageTabs } from '#/components/app-shell/PageTabs'
+import { PageTabs } from '#/components/app-shell'
 import { currentMonth, shiftMonth } from '#/lib/calendar'
 import { ROUTES } from '#/lib/routes'
 

@@ -5,7 +5,7 @@ import type {
   MonthPeriodDto,
   SharedBudgetMonthDto,
 } from '#/api/types.gen'
-import { MemberPair } from '#/components/shared-budget/DuoBar'
+import { MemberPair } from '#/components/shared-budget'
 import { currentMonth } from '#/lib/calendar'
 import { formatWholeEuros } from '#/lib/money'
 import { describePeriod, formatShortDay } from '#/lib/period'

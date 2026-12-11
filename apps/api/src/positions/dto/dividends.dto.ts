@@ -10,7 +10,7 @@ import {
   ValidatorConstraint,
   type ValidatorConstraintInterface,
 } from 'class-validator'
-import { CalendarDate } from '#/investments/calendar-date'
+import { CalendarDate } from '#/investments'
 import { isValidIsin, normalizeIsin } from '../isin'
 
 @ValidatorConstraint({ name: 'dividendIsin' })

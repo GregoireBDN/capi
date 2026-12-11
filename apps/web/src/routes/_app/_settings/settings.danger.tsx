@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { PageHeader } from '#/components/app-shell/PageHeader'
-import { DeleteAccountSteps } from '#/components/profile/DeleteAccountSteps'
+import { PageHeader } from '#/components/app-shell'
+import { DeleteAccountSteps } from '#/components/profile'
 import { useAuth } from '#/lib/auth-context'
 import { ROUTES } from '#/lib/routes'
 

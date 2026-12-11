@@ -26,16 +26,18 @@ import {
 } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { AmountField } from '#/components/amount/AmountField'
-import { centsToInput, parseEurosToCents } from '#/components/budget/amount'
-import { DEFAULT_CATEGORY_ICON } from '#/components/categories/category-icons'
-import { CategoryPicker } from '#/components/categories/CategoryPicker'
-import { categoryErrorMessage } from '#/components/categories/errors'
-import { DEFAULT_CATEGORY_COLOR } from '#/components/categories/palette'
-import { createCategory } from '#/components/categories/queries'
+import { AmountField } from '#/components/amount'
+import { centsToInput, parseEurosToCents } from '#/components/budget'
+import {
+  DEFAULT_CATEGORY_ICON,
+  CategoryPicker,
+  categoryErrorMessage,
+  DEFAULT_CATEGORY_COLOR,
+  createCategory,
+} from '#/components/categories'
 import { typedAmount } from '#/components/expenses/amount-entry'
 import { CHIP_CLASS, CHIP_ON } from '#/components/expenses/manual-fields'
-import { DayStrip } from '#/components/dates/DayStrip'
+import { DayStrip } from '#/components/dates'
 import {
   EDITOR_STEADY_HEIGHT,
   editorSide,
@@ -43,7 +45,7 @@ import {
   FORM_SHEET_SCREEN,
   FORM_SHEET_SIDE,
   FormSheetBody,
-} from '#/components/sheets/form-sheet'
+} from '#/components/sheets'
 import { currentDay } from '#/lib/calendar'
 import { formatCalendarDate, formatCents } from '#/lib/money'
 import { categoriesQuery } from '#/lib/queries'
@@ -62,7 +64,7 @@ import {
   UNDO_TOAST_MS,
   undoOffset,
 } from './queries'
-import { myPartOf } from './shares'
+import { myPartCents } from './shares'
 
 /** What the sheet opens with (from the quick entry or a person's page). */
 export interface PaidForMeDraft {
@@ -722,15 +724,4 @@ export function MyPartFields({
       </div>
     </>
   )
-}
-
-/** My part in cents: an equal share of the bill, or the amount typed. */
-export function myPartCents(
-  billCents: number,
-  people: number | null,
-  typed: string,
-): number {
-  return people === null
-    ? (parseEurosToCents(typed) ?? 0)
-    : (myPartOf('equal', billCents, people) ?? 0)
 }

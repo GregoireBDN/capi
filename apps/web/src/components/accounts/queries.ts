@@ -24,8 +24,8 @@ import type {
   UpdateAccountDto,
   UpsertSnapshotDto,
 } from '#/api/types.gen'
-import { dashboardKeys } from '#/components/dashboard/queries'
-import { savingsKeys } from '#/components/savings/queries'
+import { dashboardKeys } from '#/components/dashboard'
+import { savingsKeys } from '#/components/savings'
 import { referenceKeys, unwrap } from '#/lib/queries'
 
 export const accountKeys = {

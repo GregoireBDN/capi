@@ -9,9 +9,8 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
-import { CurrentUser } from '#/auth/decorators/current-user.decorator'
-import { JwtGuard } from '#/auth/guards/jwt.guard'
-import type { RequestUser } from '#/auth/request-user'
+import { CurrentUser, JwtGuard } from '#/auth'
+import type { RequestUser } from '#/auth'
 import { ModulesDto, SwitchedModulesDto, SwitchModuleDto } from './modules.dto'
 import { ModulesService } from './modules.service'
 

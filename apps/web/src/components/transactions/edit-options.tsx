@@ -28,14 +28,10 @@ import {
   RepaymentScreen,
   repaymentTitle,
 } from '#/components/owed/RepaymentScreen'
-import { contactsQuery, owedSummaryQuery } from '#/components/owed/queries'
-import { ShareFields } from '#/components/owed/ShareScreen'
+import { contactsQuery, owedSummaryQuery, ShareFields } from '#/components/owed'
 import { EnvelopeScreen } from '#/components/envelopes/EnvelopeScreen'
 import { envelopesQuery } from '#/components/envelopes/queries'
-import {
-  FollowScreen,
-  followLabel,
-} from '#/components/subscriptions/FollowScreen'
+import { FollowScreen, followLabel } from '#/components/subscriptions'
 import { formatCents } from '#/lib/money'
 import { accountsQuery, categoriesQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'

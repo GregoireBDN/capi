@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common'
-import { recordSecuritySignal } from '#/monitoring/security-signals'
+import { recordSecuritySignal } from '#/monitoring'
 
 /**
  * What changed about how someone gets into their account (#726): a sign-in

@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { ForecastPage } from '#/components/forecast/ForecastPage'
+import { ForecastPage } from '#/components/forecast'
 
 export const Route = createFileRoute('/_app/forecast')({
   head: () => ({ meta: [{ title: 'Prévision fin de mois · Capi' }] }),

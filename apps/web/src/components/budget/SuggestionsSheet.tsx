@@ -11,7 +11,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { AmountField } from '#/components/amount/AmountField'
+import { AmountField } from '#/components/amount'
 import type { BudgetPreparedDto } from '#/api/types.gen'
 import { formatMonth, ofMonth } from '#/lib/calendar'
 import { plural } from '#/lib/plural'
@@ -29,7 +29,7 @@ import {
   editorSide,
   FORM_SHEET_SCREEN,
   SheetScroll,
-} from '#/components/sheets/form-sheet'
+} from '#/components/sheets'
 
 interface SuggestionsSheetProps {
   open: boolean

@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { InvitationSignUp } from '#/components/auth/InvitationSignUp'
+import { InvitationSignUp } from '#/components/auth'
 import { redirectIfAuthenticated } from '#/lib/auth-guard'
 
 /**

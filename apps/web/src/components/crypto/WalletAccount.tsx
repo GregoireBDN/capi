@@ -1,4 +1,4 @@
-import { useRegisterPageAction } from '#/components/app-shell/page-actions'
+import { useRegisterPageAction } from '#/components/app-shell'
 import {
   AreaChart,
   Badge,
@@ -46,13 +46,15 @@ import type {
   ValuedHoldingDto,
   WalletKeyDto,
 } from '#/api/types.gen'
-import { InvestmentSummary } from '#/components/accounts/InvestmentSummary'
-import { AccountDetails } from '#/components/accounts/AccountDetails'
-import type { AccountDetail } from '#/components/accounts/AccountDetails'
-import { useMovementsDetail } from '#/components/accounts/Movements'
-import { accountKeys } from '#/components/accounts/queries'
-import { historyPoints } from '#/components/accounts/history'
-import { DashboardCardHeader } from '#/components/dashboard/DashboardCardHeader'
+import {
+  InvestmentSummary,
+  AccountDetails,
+  useMovementsDetail,
+  accountKeys,
+  historyPoints,
+} from '#/components/accounts'
+import type { AccountDetail } from '#/components/accounts'
+import { DashboardCardHeader } from '#/components/dashboard'
 import { formatCalendarDate, formatCents } from '#/lib/money'
 import { plural } from '#/lib/plural'
 import {
@@ -79,7 +81,6 @@ import {
   walletTokensQuery,
 } from './queries'
 import {
-  CRYPTO_CHAIN_LABELS,
   DERIVED_ORIGIN_LABELS,
   maskPublicKey,
   walletKeyTypeLabel,
@@ -103,7 +104,8 @@ import {
   editorSide,
   FORM_SHEET_SCREEN,
   SheetScroll,
-} from '#/components/sheets/form-sheet'
+} from '#/components/sheets'
+import { keyChains, keySubtitle, keyTitle } from './wallet-key-labels'
 
 /**
  * « Actualiser » of a wallet account (#269): reads the chains (when the
@@ -722,28 +724,6 @@ export function CryptoHistory({
 /* ---------------------------------------------------------------------------
  * Keys and tokens: one screen each
  * ------------------------------------------------------------------------- */
-
-/** « Bitcoin », « Adresse EVM », or the key's own label. */
-function keyTitle(key: WalletKeyDto): string {
-  return key.label ?? (key.family === 'bitcoin' ? 'Bitcoin' : 'Adresse EVM')
-}
-
-/** The chains a key is read on: « Ethereum, Arbitrum ». */
-function keyChains(key: WalletKeyDto): string {
-  return key.chains.map((chain) => CRYPTO_CHAIN_LABELS[chain]).join(', ')
-}
-
-/**
- * « zpub6rFR…GutZYs · 4 adresses utilisées »: what its last scan found, the
- * chains of an EVM address, else its address type (never « Bitcoin ·
- * Bitcoin »).
- */
-function keySubtitle(key: WalletKeyDto): string {
-  const found =
-    keyScanText(key)?.text ??
-    (key.family === 'evm' ? keyChains(key) : walletKeyTypeLabel(key))
-  return [maskPublicKey(key.publicKey), found].filter(Boolean).join(' · ')
-}
 
 const sheetClass = (isMobile: boolean) =>
   isMobile ? FORM_SHEET_SCREEN : 'overflow-y-auto'

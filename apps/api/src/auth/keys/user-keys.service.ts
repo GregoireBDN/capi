@@ -35,7 +35,7 @@ import {
   wrap,
 } from '#/common/encryption/user-keys'
 import { DatabaseService } from '#/database/database.service'
-import { usersTable } from '#/user/user.schema'
+import { usersTable } from '#/database/schema'
 import {
   type UserKeyWrapper,
   type UserKeyWrapperKind,

@@ -1,7 +1,7 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
 import { and, isNull, sql } from 'drizzle-orm'
 import { DatabaseService } from '#/database/database.service'
-import { transactionsTable } from '#/transactions/transactions.schema'
+import { transactionsTable } from '#/database/schema'
 import type { NotificationMessage } from '../notification-kinds'
 import {
   NotificationsService,

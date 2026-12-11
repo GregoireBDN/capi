@@ -5,7 +5,7 @@ import {
   type OnModuleDestroy,
 } from '@nestjs/common'
 import { asc, eq } from 'drizzle-orm'
-import { msUntilNextClose } from '#/crypto/daily-close/daily-values'
+import { msUntilNextClose } from '#/crypto'
 import { DatabaseService, outsideOwnerScope } from '#/database/database.service'
 import { usersTable } from '#/database/schema'
 import { RecurringService } from './recurring.service'

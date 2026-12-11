@@ -1,0 +1,29 @@
+// Public surface of the recurring domain: what other domains use.
+// Import it through this file only; its other files are internal (#971).
+export {
+  CADENCE_SPECS,
+  nextExpectedDate,
+  seriesKey,
+  seriesMerchantKey,
+} from './detect'
+export {
+  FOLLOW_CADENCES,
+  type FollowCadence,
+  RecurringItemDto,
+} from './dto/recurring.dto'
+export { ExpectedChargesJob } from './expected-charges.job'
+export { applyCredit } from './plan'
+export { prepaidSuggestions } from './prepaid-suggestions'
+export {
+  PREPAID_RENEWAL_WINDOW_DAYS,
+  PREPAID_SUGGESTION_MIN_CENTS,
+  PREPAID_TERM_MAX_MONTHS,
+  PREPAID_TERM_MIN_MONTHS,
+} from './prepaid'
+export { adoptBankRowKey } from './recurring-text'
+export { RecurringModule } from './recurring.module'
+export { RecurringService } from './recurring.service'
+export {
+  FIXED_COST_CATEGORY_SLUGS,
+  SUBSCRIPTIONS_SLUG,
+} from './recurring.service'

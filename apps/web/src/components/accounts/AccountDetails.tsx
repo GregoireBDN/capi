@@ -20,7 +20,7 @@ import {
   FORM_SHEET_SCREEN,
   FORM_SHEET_SIDE,
   SheetScroll,
-} from '#/components/sheets/form-sheet'
+} from '#/components/sheets'
 
 /** One panel of an account that is read now and then (#447). */
 export interface AccountDetail {

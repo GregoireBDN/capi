@@ -15,7 +15,7 @@ import { SecurityEvents } from '#/auth/security-events'
 import { env } from '#/config/env'
 import { DatabaseService } from '#/database/database.service'
 import { EmailService } from '#/email/email.service'
-import { usersTable } from '#/user/user.schema'
+import { usersTable } from '#/database/schema'
 import { DEMO_DOMAIN, onDemoDatabase, secondFactorsOf } from './factors'
 import {
   RECOVERY_CODE_ALPHABET,
@@ -34,7 +34,7 @@ import {
   totpFactorsTable,
 } from './second-factor.schema'
 import { matchTotp, newTotpSecret, otpauthUri } from './totp'
-import { recordSecuritySignal } from '#/monitoring/security-signals'
+import { recordSecuritySignal } from '#/monitoring'
 
 type Db = DatabaseService['db']
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -252,10 +252,7 @@ export class SecondFactorService {
         sub?: unknown
         purpose?: unknown
         dk?: unknown
-      }>(
-        token,
-        { secret: this.challengeSecret() },
-      )
+      }>(token, { secret: this.challengeSecret() })
       if (
         payload.purpose !== CHALLENGE_PURPOSE ||
         typeof payload.sub !== 'string'

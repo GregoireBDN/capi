@@ -24,11 +24,8 @@ import type { ReactNode } from 'react'
 import { toast } from 'sonner'
 import { importsControllerPreview } from '#/api'
 import type { AccountDto, ImportDetailDto } from '#/api'
-import {
-  documentErrorMessage,
-  fileDocument,
-} from '#/components/documents/queries'
-import { PayslipEditor } from '#/components/payslips/PayslipEditor'
+import { documentErrorMessage, fileDocument } from '#/components/documents'
+import { PayslipEditor } from '#/components/payslips'
 import { unwrap } from './api'
 import { isPdfFile, queueLabel } from './document-queue'
 import type { QueueItem } from './document-queue'

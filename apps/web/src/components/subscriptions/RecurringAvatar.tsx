@@ -1,5 +1,5 @@
 import type { RecurringItemDto } from '#/api/types.gen'
-import { Monogram, NO_CATEGORY } from '#/components/categories/Monogram'
+import { Monogram, NO_CATEGORY } from '#/components/categories'
 import { daysBetween } from './format'
 
 export { Monogram }

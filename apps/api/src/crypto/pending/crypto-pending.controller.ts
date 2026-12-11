@@ -21,8 +21,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
-import { TokenAccess } from '#/auth/access-tokens/token-access.decorator'
-import { JwtGuard } from '#/auth/guards/jwt.guard'
+import { TokenAccess, JwtGuard } from '#/auth'
 import { AnswerCryptoMovementDto, CryptoPendingDto } from './crypto-pending.dto'
 import { CryptoPendingService } from './crypto-pending.service'
 

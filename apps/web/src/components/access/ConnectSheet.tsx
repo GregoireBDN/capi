@@ -18,8 +18,8 @@ import {
   accessTokenErrorMessage,
   accessTokenKeys,
   createAccessToken,
-} from '#/components/access-tokens/queries'
-import { ReauthSheet } from '#/components/auth/ReauthSheet'
+} from '#/components/access-tokens'
+import { ReauthSheet } from '#/components/auth'
 import { needsReauth } from '#/lib/reauth'
 import { SCOPE_DESCRIPTIONS, SCOPE_LABELS } from './access-labels'
 import { CopyBlock } from './CopyBlock'

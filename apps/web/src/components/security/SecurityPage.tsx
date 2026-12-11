@@ -13,26 +13,20 @@ import {
 } from 'lucide-react'
 import type { ComponentType, ReactNode } from 'react'
 import { useState } from 'react'
-import { PageHeader } from '#/components/app-shell/PageHeader'
-import { FaceIdIcon } from '#/components/auth/FaceIdIcon'
-import { GoogleIcon } from '#/components/auth/GoogleIcon'
-import { GoogleCard } from '#/components/oidc/GoogleCard'
-import { identitiesQuery } from '#/components/oidc/queries'
-import { dataKeyQuery } from '#/components/data-key/queries'
-import { RecoveryKeySheet } from '#/components/data-key/RecoveryKeySheet'
-import { UnlockForm } from '#/components/data-key/UnlockForm'
-import { PasskeySheet } from '#/components/passkeys/PasskeySheet'
-import { PasskeysCard } from '#/components/passkeys/PasskeysCard'
-import { passkeysQuery } from '#/components/passkeys/queries'
-import { ChangePasswordCard } from '#/components/profile/ChangePasswordCard'
-import { SecondStepCard } from '#/components/second-factor/SecondStepCard'
-import { secondFactorQuery } from '#/components/second-factor/queries'
-import { SessionsCard } from '#/components/sessions/SessionsCard'
-import { sessionsQuery } from '#/components/sessions/queries'
+import { PageHeader } from '#/components/app-shell'
+import { FaceIdIcon, GoogleIcon } from '#/components/auth'
+import { GoogleCard, identitiesQuery } from '#/components/oidc'
 import {
-  SettingsIcon,
-  SettingsSection,
-} from '#/components/settings/SettingsList'
+  dataKeyQuery,
+  RecoveryKeySheet,
+  UnlockForm,
+} from '#/components/data-key'
+import { PasskeySheet, passkeysQuery } from '#/components/passkeys'
+import { PasskeysCard } from '#/components/passkeys/PasskeysCard'
+import { ChangePasswordCard } from '#/components/profile'
+import { SecondStepCard, secondFactorQuery } from '#/components/second-factor'
+import { SessionsCard, sessionsQuery } from '#/components/sessions'
+import { SettingsIcon, SettingsSection } from '#/components/settings'
 import { StateDisc } from './StateDisc'
 import type { DiscState } from './StateDisc'
 

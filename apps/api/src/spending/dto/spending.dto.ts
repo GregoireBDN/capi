@@ -1,6 +1,5 @@
 import { applyDecorators } from '@nestjs/common'
-import { MonthPeriodDto } from '#/coverage/dto/period.dto'
-import { PERIOD_STATUSES, type PeriodStatus } from '#/coverage/period'
+import { MonthPeriodDto, PERIOD_STATUSES, type PeriodStatus } from '#/coverage'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Transform, Type } from 'class-transformer'
 import {
@@ -13,8 +12,8 @@ import {
   Max,
   Min,
 } from 'class-validator'
-import { CATEGORY_ICON_DOC } from '#/categories/category-icons'
-import type { CategoryIcon } from '#/categories/category-icons'
+import { CATEGORY_ICON_DOC } from '#/categories'
+import type { CategoryIcon } from '#/categories'
 import { ACCOUNT_TYPES, type AccountType } from '#/database/schema'
 import { MONTH_PATTERN } from '#/common/calendar'
 

@@ -5,6 +5,7 @@ import { describe, it } from 'node:test'
 import {
   cycleName,
   domainGraph,
+  facadeBypasses,
   isSourceFile,
   measureSource,
 } from './measure.mjs'
@@ -22,6 +23,7 @@ function measureWith(patch = {}) {
       mutualPairs: [],
       kernelPairs: [],
       fileCycles: [],
+      facadeBypasses: [],
       fan: {},
     },
     web: {
@@ -29,6 +31,7 @@ function measureWith(patch = {}) {
       mutualPairs: [],
       kernelPairs: [],
       fileCycles: [],
+      facadeBypasses: [],
       fan: {},
     },
     files: { over400: 0, over600: 0, over800: 0, lines: {} },
@@ -127,6 +130,33 @@ describe('dependencies', () => {
     assert.deepEqual(graph.mutualPairs, ['a ↔ b'])
   })
 
+  it('finds imports past a facade (#971)', () => {
+    const p = 'apps/api/src/'
+    const found = facadeBypasses(
+      [
+        // Through the facade, or inside the domain: fine.
+        [`${p}a/a.service.ts`, `${p}b/index.ts`],
+        [`${p}b/index.ts`, `${p}b/b.service.ts`],
+        // A library is open; tables meet in schema files and libraries.
+        [`${p}a/a.service.ts`, `${p}common/csv.ts`],
+        [`${p}a/a.schema.ts`, `${p}b/b.schema.ts`],
+        [`${p}database/schema/index.ts`, `${p}b/b.schema.ts`],
+        // Past the facade: from a domain, from the root, to a table.
+        [`${p}a/a.service.ts`, `${p}b/b.service.ts`],
+        [`${p}app.module.ts`, `${p}b/b.module.ts`],
+        [`${p}a/a.service.ts`, `${p}b/b.schema.ts`],
+        [`${p}a/a.service.ts`, `${p}b/b.service.ts`],
+      ],
+      p,
+      ['common', 'database'],
+    )
+    assert.deepEqual(found, [
+      `${p}a/a.service.ts → ${p}b/b.schema.ts`,
+      `${p}a/a.service.ts → ${p}b/b.service.ts`,
+      `${p}app.module.ts → ${p}b/b.module.ts`,
+    ])
+  })
+
   it('leaves tests and generated files out', () => {
     assert.equal(isSourceFile('apps/api/src/a/a.service.ts'), true)
     assert.equal(isSourceFile('apps/api/src/a/a.service.spec.ts'), false)
@@ -135,12 +165,13 @@ describe('dependencies', () => {
 })
 
 describe('ratchet', () => {
-  it('refuses a new mutual import and a new file cycle', () => {
+  it('refuses a new mutual import, facade bypass and file cycle', () => {
     const then = measureWith()
     const now = measureWith()
     now.api.mutualPairs = ['accounts ↔ owed']
+    now.web.facadeBypasses = ['x/A.tsx → y/B.tsx']
     now.web.fileCycles = ['a.tsx → b.tsx → a.tsx']
-    assert.equal(compare(then, now).problems.length, 2)
+    assert.equal(compare(then, now).problems.length, 3)
   })
 
   it('warns at 401 lines and refuses 601 for a file not in the baseline', () => {

@@ -1,4 +1,4 @@
-import { useInShell } from '#/components/app-shell/page-actions'
+import { useInShell, PageHeader } from '#/components/app-shell'
 import {
   Alert,
   AlertDescription,
@@ -36,18 +36,20 @@ import type {
   PortfolioAccountDto,
   PortfolioAssetDto,
 } from '#/api/types.gen'
-import { PageHeader } from '#/components/app-shell/PageHeader'
-import { DashboardCardHeader } from '#/components/dashboard/DashboardCardHeader'
-import { InvestedBar, Tile } from '#/components/accounts/InvestmentSummary'
-import { todayInParis } from '#/components/accounts/dates'
+import { DashboardCardHeader } from '#/components/dashboard'
+import {
+  InvestedBar,
+  Tile,
+  todayInParis,
+  accountLinkSearch,
+} from '#/components/accounts'
 import { formatCents } from '#/lib/money'
 import { plural } from '#/lib/plural'
 import { ROUTES } from '#/lib/routes'
-import { accountLinkSearch } from '#/components/accounts/account-origin'
 import { AddCryptoSheet } from './AddCryptoSheet'
 import { AssetBadge } from './AssetBadge'
 import { assetColor } from './asset-colors'
-import { coins } from './pending-text'
+import { coins, withoutCostText } from './pending-text'
 import { holdingErrorMessage } from './errors'
 import { pricesSettling, staleShown, useLiveRefresh } from './live-refresh'
 import { formatPrice, formatPriceAge, formatQuantity } from './format'
@@ -87,16 +89,6 @@ function SignedCents({ cents }: { cents: number }) {
       {formatCents(cents)}
     </span>
   )
-}
-
-/** « hors 0,1 BTC sans coût connu » (#373), or the number of assets. */
-function withoutCostText(
-  unknown: readonly { symbol: string; quantity: string }[],
-): string | null {
-  if (unknown.length === 0) return null
-  return unknown.length <= 2
-    ? `hors ${unknown.map(coins).join(' et ')} sans coût connu`
-    : `hors ${plural(unknown.length, 'actif')} au coût inconnu`
 }
 
 /**

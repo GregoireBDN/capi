@@ -18,7 +18,7 @@ import type {
   TransactionKind,
 } from '#/api/types.gen'
 import { ACCOUNT_TYPE_ICONS } from '#/components/accounts/labels'
-import { KIND_TILES } from '#/components/categories/CategoryPicker'
+import { KIND_TILES } from '#/components/categories'
 import { KIND_GROUP_LABELS, TRANSACTION_KINDS } from './labels'
 import { UNCATEGORIZED } from './search'
 

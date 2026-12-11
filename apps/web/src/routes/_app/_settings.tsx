@@ -1,5 +1,5 @@
 import { Outlet, createFileRoute, useRouterState } from '@tanstack/react-router'
-import { DefaultPageBack } from '#/components/app-shell/PageBack'
+import { DefaultPageBack } from '#/components/app-shell'
 import { ROUTES } from '#/lib/routes'
 
 /**

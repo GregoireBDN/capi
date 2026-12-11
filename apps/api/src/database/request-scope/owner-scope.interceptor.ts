@@ -12,7 +12,7 @@ import type { FastifyRequest } from 'fastify'
 import { from, lastValueFrom, type Observable } from 'rxjs'
 import { DatabaseService } from '#/database/database.service'
 import { ownedTableOf } from './owned-params'
-import { recordSecuritySignal } from '#/monitoring/security-signals'
+import { recordSecuritySignal } from '#/monitoring'
 import { withTextKeys } from '#/common/encryption/user-text'
 import { ensureSharedKeys, loadSharedKeys } from '#/database/shared-keys'
 import {

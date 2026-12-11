@@ -13,10 +13,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { CategoryIcon, TransactionKind } from '#/api/types.gen'
-import {
-  KIND_GROUP_LABELS,
-  TRANSACTION_KINDS,
-} from '#/components/transactions/labels'
+import { KIND_GROUP_LABELS, TRANSACTION_KINDS } from '#/components/transactions'
 import { DEFAULT_CATEGORY_ICON } from './category-icons'
 import { ColorPalette } from './ColorPalette'
 import { IconPicker } from './IconPicker'
@@ -28,7 +25,7 @@ import {
   editorSide,
   FORM_SHEET_SCREEN,
   SheetScroll,
-} from '#/components/sheets/form-sheet'
+} from '#/components/sheets'
 
 const NAME_MAX = 100
 

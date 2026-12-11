@@ -5,7 +5,7 @@
  * `parseEurosToCents`: never through a float.
  */
 
-import { centsToInput, parseEurosToCents } from '#/components/budget/amount'
+import { centsToInput, parseEurosToCents } from '#/components/budget'
 import {
   MAX_AMOUNT_CENTS,
   typedAmount,

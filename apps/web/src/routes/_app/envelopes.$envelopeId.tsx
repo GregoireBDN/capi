@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { EnvelopePage } from '#/components/envelopes/EnvelopePage'
+import { EnvelopePage } from '#/components/envelopes'
 
 export const Route = createFileRoute('/_app/envelopes/$envelopeId')({
   head: () => ({ meta: [{ title: 'Enveloppe · Capi' }] }),

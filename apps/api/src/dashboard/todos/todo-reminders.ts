@@ -1,10 +1,10 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
-import type { NotificationMessage } from '#/notifications/notification-kinds'
+import type { NotificationMessage } from '#/notifications'
 import {
   NotificationsService,
   type ReminderContext,
   type ReminderOutcome,
-} from '#/notifications/notifications.service'
+} from '#/notifications'
 import type { Todo, TodoKind } from './todos'
 import { TodosService } from './todos.service'
 

@@ -10,7 +10,7 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { AccountDto, AccountType } from '#/api/types.gen'
-import { ACCOUNT_TYPE_LABELS } from '#/components/dashboard/labels'
+import { ACCOUNT_TYPE_LABELS } from '#/components/dashboard'
 import { formatCalendarDate } from '#/lib/money'
 
 /**
@@ -108,4 +108,26 @@ export function accountKindLabel(
     return CRYPTO_KIND_LABELS[account.cryptoSource]
   }
   return ACCOUNT_TYPE_LABELS[account.type]
+}
+
+/** The investment types valued by hand, in the order of the picker. */
+export const INVESTMENT_TYPES = [
+  { type: 'brokerage', label: 'PEA', defaultName: 'PEA' },
+  { type: 'securities', label: 'Compte-titres', defaultName: 'Compte-titres' },
+  {
+    type: 'life_insurance',
+    label: 'Assurance vie',
+    defaultName: 'Assurance vie',
+  },
+  {
+    type: 'employee_savings',
+    label: 'Épargne salariale',
+    defaultName: 'Épargne salariale',
+  },
+] as const
+
+export type InvestmentType = (typeof INVESTMENT_TYPES)[number]['type']
+
+export function defaultNameOf(type: InvestmentType): string {
+  return INVESTMENT_TYPES.find((option) => option.type === type)!.defaultName
 }

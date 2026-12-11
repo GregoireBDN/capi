@@ -56,3 +56,17 @@ const utcMidnight = (date: string) => {
 export function daysBetween(from: string, to: string): number {
   return Math.round((utcMidnight(to) - utcMidnight(from)) / DAY_MS)
 }
+
+/** Last day of the month before `today`'s (`2026-11-19` → `2026-10-31`). */
+export function previousMonthEnd(today: string): string {
+  const [year, month] = today.split('-').map(Number)
+  return new Date(Date.UTC(year, month - 1, 0)).toISOString().slice(0, 10)
+}
+
+/**
+ * Whether the bank data stops before the end of the previous month, as the
+ * dashboard review flags an account to update (#262).
+ */
+export function isOutOfDate(dataUntil: string | null, today: string): boolean {
+  return dataUntil === null || dataUntil < previousMonthEnd(today)
+}

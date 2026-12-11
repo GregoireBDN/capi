@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { PageHeader } from '#/components/app-shell/PageHeader'
-import { ContactsSettings } from '#/components/owed/ContactsSettings'
+import { PageHeader } from '#/components/app-shell'
+import { ContactsSettings } from '#/components/owed'
 
 export const Route = createFileRoute('/_app/_settings/settings/contacts')({
   head: () => ({ meta: [{ title: 'Contacts · Capi' }] }),

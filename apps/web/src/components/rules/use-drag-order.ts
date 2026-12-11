@@ -4,7 +4,7 @@ import {
   appScrollTop,
   appViewportEdges,
   scrollAppBy,
-} from '#/components/app-shell/app-scroll'
+} from '#/components/app-shell'
 
 /** Distance from the page area's edge (px) that scrolls it while dragging. */
 const EDGE = 96

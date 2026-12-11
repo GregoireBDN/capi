@@ -15,10 +15,12 @@ import type { ComponentType, SVGProps } from 'react'
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
 import { profileControllerRemove } from '#/api'
-import { FaceIdIcon } from '#/components/auth/FaceIdIcon'
-import { SecondFactorStep } from '#/components/auth/SecondFactorStep'
-import { useReauthentication } from '#/components/auth/use-reauthentication'
-import { BACKUP_RETENTION_MONTHS } from '#/components/privacy/privacy-facts'
+import {
+  FaceIdIcon,
+  SecondFactorStep,
+  useReauthentication,
+} from '#/components/auth'
+import { BACKUP_RETENTION_MONTHS } from '#/components/privacy'
 import { ApiRequestError, unwrap } from '#/lib/queries'
 import { needsReauth } from '#/lib/reauth'
 import { ROUTES } from '#/lib/routes'

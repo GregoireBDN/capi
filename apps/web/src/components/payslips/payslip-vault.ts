@@ -1,5 +1,5 @@
 import type { DocumentDto } from '#/api/types.gen'
-import { fileDocument } from '#/components/documents/queries'
+import { fileDocument } from '#/components/documents'
 
 const monthYear = new Intl.DateTimeFormat('fr-FR', {
   month: 'long',

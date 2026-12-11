@@ -7,13 +7,13 @@ import {
   PayloadTooLargeException,
   UnsupportedMediaTypeException,
 } from '@nestjs/common'
-import { DriveGrants } from '#/auth/oidc/drive-grants'
 import {
+  DriveGrants,
   DRIVE_PICKER_CONFIG,
   type DrivePickerConfig,
-} from '#/auth/oidc/providers'
-import { DOCUMENT_MAX_BYTES } from '#/documents/documents.schema'
-import { sniffMediaType } from '#/documents/media-type'
+} from '#/auth'
+import { DOCUMENT_MAX_BYTES } from '#/database/schema'
+import { sniffMediaType } from '#/documents'
 
 /** Injection token: the `fetch` Drive calls go through (specs swap it). */
 export const DRIVE_FETCH = Symbol('DRIVE_FETCH')

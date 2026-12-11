@@ -9,7 +9,7 @@ import { newProof } from '#/lib/proof-of-work'
 import { useSignOut } from '#/lib/use-sign-out'
 import { ROUTES } from '#/lib/routes'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { AuthFooter, AuthFrame, AuthPanel } from '#/components/auth/AuthFrame'
+import { AuthFooter, AuthFrame, AuthPanel } from '#/components/auth'
 import { Button, Spinner, cn } from '@capi/ui'
 import {
   CheckCircle2Icon,

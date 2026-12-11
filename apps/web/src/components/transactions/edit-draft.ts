@@ -8,14 +8,14 @@ import type {
   UpdateManualTransactionDto,
   UpdateTransactionDto,
 } from '#/api/types.gen'
-import { centsToInput, parseEurosToCents } from '#/components/budget/amount'
+import { centsToInput, parseEurosToCents } from '#/components/budget'
 import {
   draftOf as shareDraftOf,
   shareDirectionOf,
   partsOf,
   sharesOf,
-} from '#/components/owed/ShareScreen'
-import type { ShareDraft } from '#/components/owed/ShareScreen'
+} from '#/components/owed'
+import type { ShareDraft } from '#/components/owed'
 import { manualBody } from '#/components/expenses/queries'
 import { splitError, splitParts } from './edits'
 

@@ -10,10 +10,7 @@ import {
   Max,
   Min,
 } from 'class-validator'
-import {
-  CATEGORY_ICON_DOC,
-  type CategoryIcon,
-} from '#/categories/category-icons'
+import { CATEGORY_ICON_DOC, type CategoryIcon } from '#/categories'
 import {
   ACCOUNT_TYPES,
   type AccountType,

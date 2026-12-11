@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common'
-import { AuthModule } from '#/auth/auth.module'
+import { AuthModule } from '#/auth'
 import { TransparencyController } from './transparency.controller'
 import { TransparencyService } from './transparency.service'
 
