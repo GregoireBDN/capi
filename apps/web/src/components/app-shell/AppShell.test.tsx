@@ -217,12 +217,11 @@ describe('App shell sidebar (≥ md)', () => {
     expect(account.parentElement).toHaveClass('max-md:hidden')
   })
 
-  it('names staging in a yellow strip, the mark beside the name (#454, #932)', async () => {
+  it('names staging in an emerald strip, the mark beside the name (#454, #932)', async () => {
     await renderShell(true, [], 'staging')
     const strip = stripOf()
     expect(strip).toHaveTextContent('Staging')
-    expect(strip).toHaveClass('env-banner')
-    expect(strip).not.toHaveClass('env-banner-local')
+    expect(strip).toHaveAttribute('data-environment', 'staging')
     // Header and column keep their usual look (#932).
     expect(header()).not.toHaveClass('env-banner')
     expect(column()).not.toHaveClass('env-banner')
@@ -232,11 +231,11 @@ describe('App shell sidebar (≥ md)', () => {
     expect(lightWordmark(header())).not.toBeNull()
   })
 
-  it('names a local server in a hatched violet strip (#581, #932)', async () => {
+  it('names a local server in a violet strip (#581, #932)', async () => {
     await renderShell(true, [], 'local')
     const strip = stripOf()
     expect(strip).toHaveTextContent('Développement')
-    expect(strip).toHaveClass('env-banner', 'env-banner-local')
+    expect(strip).toHaveAttribute('data-environment', 'local')
     expect(header()).not.toHaveClass('env-banner')
     const badge = within(header()).getByTestId('environment-badge')
     expect(badge).toHaveAttribute('data-environment', 'local')
