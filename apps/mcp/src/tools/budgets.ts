@@ -177,7 +177,7 @@ export const budgetHistoryTool = defineTool({
   name: 'budget_history',
   title: 'Historique du budget',
   description:
-    'Spent vs target per budgeted expense category over the last N months (ending with `month`), then planned income per income category ("received / planned") and the savings the plan left. Cells "spent / target"; a lone amount: no target that month.',
+    'Spent vs target per budgeted expense category over the last N months (ending with `month`), then planned income ("received / planned") and the savings left. Cells "spent / target"; a lone amount: no target.',
   inputSchema: {
     month: z
       .string()

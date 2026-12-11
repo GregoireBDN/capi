@@ -88,7 +88,8 @@ export function EnvelopeEditor({
         name: name.trim(),
         icon,
         color: color.startsWith('#') ? color : null,
-        targetCents,
+        // With an estimate, the target is its lines (#940).
+        ...(envelope.estimate ? {} : { targetCents }),
         dueDate: dueDate || null,
         categoryIds,
       }),
@@ -140,7 +141,7 @@ export function EnvelopeEditor({
         disabled={busy}
         onSubmit={() => {
           setTried(true)
-          if (!nameError && !targetError) save.mutate()
+          if (!nameError && (envelope.estimate || !targetError)) save.mutate()
         }}
       >
         <div className="flex items-center gap-3">
@@ -164,17 +165,19 @@ export function EnvelopeEditor({
           onChange={setIcon}
         />
         <ColorPalette label="Couleur" value={color} onChange={setColor} />
-        <Field data-invalid={tried && !!targetError}>
-          <FieldLabel htmlFor={`${id}-target`}>Montant visé</FieldLabel>
-          <AmountField
-            id={`${id}-target`}
-            maxCents={LARGE_AMOUNT_CENTS}
-            placeholder="Sans objectif"
-            value={target}
-            onValueChange={(typed) => setTarget(typed)}
-          />
-          {tried && targetError && <FieldError>{targetError}</FieldError>}
-        </Field>
+        {!envelope.estimate && (
+          <Field data-invalid={tried && !!targetError}>
+            <FieldLabel htmlFor={`${id}-target`}>Montant visé</FieldLabel>
+            <AmountField
+              id={`${id}-target`}
+              maxCents={LARGE_AMOUNT_CENTS}
+              placeholder="Sans objectif"
+              value={target}
+              onValueChange={(typed) => setTarget(typed)}
+            />
+            {tried && targetError && <FieldError>{targetError}</FieldError>}
+          </Field>
+        )}
         <Field>
           <FieldLabel htmlFor={`${id}-date`}>Pour le</FieldLabel>
           <DateField

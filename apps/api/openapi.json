@@ -7099,6 +7099,63 @@
         ]
       }
     },
+    "/api/envelopes/{id}/estimate": {
+      "put": {
+        "description": "Replaces its lines (in order) and its margin (#940). While it has lines, its target is their sum plus the margin; with none, the target stays as it was. Open to `write` tokens (the MCP’s `set_envelope_estimate`): it changes a plan, never money.",
+        "operationId": "EnvelopesController_setEstimate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetEstimateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Set an envelope’s estimate, line by line",
+        "tags": [
+          "Envelopes"
+        ]
+      }
+    },
     "/api/envelopes/moves": {
       "post": {
         "description": "The balance does not change. Never more than the envelope (or « libre ») holds there.",
@@ -21756,6 +21813,62 @@
           "requiredMonthlyCents"
         ]
       },
+      "EstimateLineDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string",
+            "nullable": true
+          },
+          "amountCents": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "icon",
+          "amountCents"
+        ]
+      },
+      "EnvelopeEstimateDto": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "description": "In order.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EstimateLineDto"
+            }
+          },
+          "marginBp": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Basis points; null = none."
+          },
+          "marginCents": {
+            "type": "integer",
+            "description": "The margin in cents (rounded)."
+          },
+          "totalCents": {
+            "type": "integer",
+            "description": "Lines + margin: the envelope’s target."
+          }
+        },
+        "required": [
+          "lines",
+          "marginBp",
+          "marginCents",
+          "totalCents"
+        ]
+      },
       "EnvelopeSummaryDto": {
         "type": "object",
         "properties": {
@@ -21814,6 +21927,16 @@
           },
           "plan": {
             "$ref": "#/components/schemas/EnvelopePlanDto"
+          },
+          "estimate": {
+            "nullable": true,
+            "description": "Its estimate line by line (#940); null = a single target.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EnvelopeEstimateDto"
+              }
+            ]
           }
         },
         "required": [
@@ -21829,7 +21952,8 @@
           "paidCents",
           "putAsideCents",
           "accounts",
-          "plan"
+          "plan",
+          "estimate"
         ]
       },
       "EnvelopeOfferTransactionDto": {
@@ -22196,6 +22320,16 @@
           "plan": {
             "$ref": "#/components/schemas/EnvelopePlanDto"
           },
+          "estimate": {
+            "nullable": true,
+            "description": "Its estimate line by line (#940); null = a single target.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EnvelopeEstimateDto"
+              }
+            ]
+          },
           "history": {
             "description": "The last 12 month ends (Europe/Paris), oldest first (« Évolution »).",
             "type": "array",
@@ -22225,6 +22359,7 @@
           "putAsideCents",
           "accounts",
           "plan",
+          "estimate",
           "history",
           "movements"
         ]
@@ -22246,6 +22381,55 @@
         "required": [
           "accountId",
           "amountCents"
+        ]
+      },
+      "EstimateLineInputDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "example": "Refuges"
+          },
+          "icon": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 40,
+            "description": "Icon name of the web app (`tent`, `car-front`…)."
+          },
+          "amountCents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000
+          }
+        },
+        "required": [
+          "label",
+          "amountCents"
+        ]
+      },
+      "SetEstimateDto": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "maxItems": 30,
+            "description": "Every line, in order; they replace the old ones. Empty: no estimate any more (the target stays as it was).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EstimateLineInputDto"
+            }
+          },
+          "marginBp": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 10000,
+            "description": "Margin added to the lines, in basis points (1 000 = 10 %); null = none."
+          }
+        },
+        "required": [
+          "lines"
         ]
       },
       "CreateEnvelopeDto": {
@@ -22296,6 +22480,14 @@
             "items": {
               "$ref": "#/components/schemas/EnvelopeStartDto"
             }
+          },
+          "estimate": {
+            "description": "Its estimate line by line (#940); the target is then their sum plus the margin.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SetEstimateDto"
+              }
+            ]
           }
         },
         "required": [
