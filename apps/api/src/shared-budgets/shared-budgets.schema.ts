@@ -15,6 +15,7 @@ import {
 } from 'drizzle-orm/pg-core'
 import { coreColumns } from '#/database/schema/core.schema'
 import { ownerColumn } from '#/database/schema/owner'
+import { sharedText } from '#/database/schema/encrypted'
 import { usersTable } from '#/user/user.schema'
 
 /** Longest name of a shared budget line (« Courses », « Sorties »). */
@@ -74,7 +75,11 @@ export const sharedBudgetLinesTable = pgTable(
     budgetId: uuid('budget_id')
       .notNull()
       .references(() => sharedBudgetsTable.id, { onDelete: 'cascade' }),
-    name: varchar('name', { length: SHARED_LINE_NAME_MAX }).notNull(),
+    /** Under the budget's key once it has one (#750). */
+    name: sharedText('shared_budget_lines', 'name', {
+      objectColumn: 'budget_id',
+      maxLength: SHARED_LINE_NAME_MAX,
+    }).notNull(),
     icon: varchar('icon', { length: 40 }),
     color: varchar('color', { length: 16 }),
     position: integer('position').notNull().default(0),
@@ -85,6 +90,10 @@ export const sharedBudgetLinesTable = pgTable(
     check(
       'shared_budget_lines_name_not_blank',
       sql`length(trim(${t.name})) > 0`,
+    ),
+    check(
+      'shared_budget_lines_name_length',
+      sql`${t.name} like 'sk:v1:%' or char_length(${t.name}) <= ${sql.raw(String(SHARED_LINE_NAME_MAX))}`,
     ),
   ],
 )
@@ -208,9 +217,19 @@ export const sharedBudgetSpendingTable = pgTable(
     bookedOn: date('booked_on', { mode: 'string' }).notNull(),
     amountCents: bigint('amount_cents', { mode: 'number' }).notNull(),
     /** Set only for an operation whose detail the member shares. */
-    label: varchar('label', { length: SHARED_LABEL_MAX }),
+    label: sharedText('shared_budget_spending', 'label', {
+      objectColumn: 'budget_id',
+      maxLength: SHARED_LABEL_MAX,
+    }),
   },
-  (t) => [index().on(t.monthId), index().on(t.lineId)],
+  (t) => [
+    index().on(t.monthId),
+    index().on(t.lineId),
+    check(
+      'shared_budget_spending_label_length',
+      sql`${t.label} is null or ${t.label} like 'sk:v1:%' or char_length(${t.label}) <= ${sql.raw(String(SHARED_LABEL_MAX))}`,
+    ),
+  ],
 )
 
 export type SelectSharedBudget = typeof sharedBudgetsTable.$inferSelect

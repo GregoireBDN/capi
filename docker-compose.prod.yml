@@ -3,7 +3,9 @@
 # Deployed in /srv/capi with a root-only `.env` next to this file (template:
 # .env.production.example). No service publishes a port: Caddy (infra repo)
 # reaches `web` on the external `proxy` network as `capi-web:3000`, and
-# `api`/`db` stay on this project's internal network. The remote MCP adapter
+# `api`/`db` stay on this project's networks. `db` is only on `backend`, an
+# internal network with no way out to the internet (#924), which only `api`
+# and `migrate` join. The remote MCP adapter
 # (`capi-mcp`, ADR 0003, #328) only runs with the `remote-mcp` profile
 # (COMPOSE_PROFILES=remote-mcp in .env); Caddy reaches it as capi-mcp:4100.
 # Until #464's cleanup (docs/runbooks/rename.md, step D), both services also
@@ -105,7 +107,17 @@ services:
       - SETUID
     security_opt:
       - no-new-privileges:true
+    # Bounded memory (#924): a runaway query hits this limit, not the other
+    # apps of the server. No swap beyond it, as for the app containers.
+    # Postgres' defaults (128 MB shared buffers, 100 connections of 4 MB
+    # work_mem) stay well below 768m; staging and the previews set less.
+    mem_limit: ${DB_MEM_LIMIT:-768m}
+    memswap_limit: ${DB_MEM_LIMIT:-768m}
     pids_limit: 512
+    # `backend` only: reached by `api` and `migrate`, never by `web`, the MCP
+    # adapter or the internet, and no outbound connection of its own (#924).
+    networks:
+      - backend
     healthcheck:
       # pg_isready signs in: under the name `capi-healthcheck`, which the
       # database access log (#743) skips, or every check would show to users
@@ -149,7 +161,8 @@ services:
       # the tailnet.
       EDGE_HEADER_REQUIRED: ${EDGE_HEADER_REQUIRED:-false}
       # Peers allowed to set the client IP (X-Forwarded-For): `web`, on this
-      # project's network, which only `web` and `db` join (#49).
+      # project's `default` network, which only `web`, `api` and the MCP
+      # adapter join (#49, #924).
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-loopback,uniquelocal}
       # SMTP is required (#567: accounts are verified by email); the API
       # refuses to start without SMTP_HOST unless SMTP_OPTIONAL=true (staging,
@@ -192,6 +205,11 @@ services:
     # Backed up with the database (the Serveur project).
     volumes:
       - documents:/data/documents
+    # `default` for `web`, the MCP adapter and the outbound calls (prices,
+    # SMTP, Esplora, Google); `backend` for the database (#924).
+    networks:
+      - default
+      - backend
     depends_on:
       db:
         condition: service_healthy
@@ -224,6 +242,9 @@ services:
       <<: *api-environment
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-finances}
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env (deploy.sh writes one)}
+    # The database only: migrations and seeds call nothing outside (#924).
+    networks:
+      - backend
     depends_on:
       db:
         condition: service_healthy
@@ -324,6 +345,11 @@ networks:
   # Shared with the server's Caddy; created by the infra bootstrap.
   proxy:
     external: true
+  # The database's network (#924): `internal`, so Docker gives it no route
+  # out; `docker compose up` creates it (capi_backend, capi-staging_backend,
+  # capi-pr-<n>_backend).
+  backend:
+    internal: true
 
 volumes:
   # capi_documents in production, capi-pr-<n>_documents on a preview.

@@ -9,6 +9,10 @@ import {
   type Keyring,
 } from '#/common/encryption/field-encryption'
 import { isUserText, USER_TEXT_PREFIX } from '#/common/encryption/user-text'
+import {
+  isSharedText,
+  SHARED_TEXT_PREFIX,
+} from '#/common/encryption/shared-text'
 import '#/database/schema'
 import {
   ENCRYPTED_COLUMNS,
@@ -58,7 +62,8 @@ export async function sweepIn(
       select id, ${tx(entry.column)} as value from ${tx(entry.table)}
        where ${tx(entry.column)} is not null
          and left(${tx(entry.column)}, ${current.length}) <> ${current}
-         and left(${tx(entry.column)}, ${USER_TEXT_PREFIX.length}) <> ${USER_TEXT_PREFIX}`
+         and left(${tx(entry.column)}, ${USER_TEXT_PREFIX.length}) <> ${USER_TEXT_PREFIX}
+         and left(${tx(entry.column)}, ${SHARED_TEXT_PREFIX.length}) <> ${SHARED_TEXT_PREFIX}`
     for (const row of rows) {
       let clear: string
       if (isEncrypted(row.value)) {
@@ -97,8 +102,13 @@ export async function encryptionKeyUse(
        where ${client(entry.column)} is not null`
     const counts: Record<string, number> = {}
     for (const { value } of rows) {
-      // A value under its user's key (#746) is not the server's to read.
-      const id = isUserText(value) ? 'utilisateur' : (keyIdOf(value) ?? 'clair')
+      // A value under its user's key (#746), or its shared object's
+      // (#750), is not the server's to read.
+      const id = isUserText(value)
+        ? 'utilisateur'
+        : isSharedText(value)
+          ? 'partagé'
+          : (keyIdOf(value) ?? 'clair')
       counts[id] = (counts[id] ?? 0) + 1
     }
     use[encryptedColumnName(entry.table, entry.column)] = counts

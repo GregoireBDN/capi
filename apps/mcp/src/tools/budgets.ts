@@ -70,7 +70,7 @@ export const budgetStatusTool = defineTool({
   name: 'budget_status',
   title: 'Budget du mois',
   description:
-    "Budget of one month: planned income per category vs received (transfers never; a partial month vs what was due by the data's last day), what the plan leaves to save, spent vs target per budgeted expense category (refunds deducted), totals, biggest unbudgeted spending. No planned income: income to plan (confirmed recurring credits). Current month: tracked envelopes, even pace. Shared budgets too.",
+    'Budget of one month: planned income vs received per category (transfers never; a partial month like for like), what the plan leaves to save, spent vs target per budgeted expense category (refunds deducted), totals, biggest unbudgeted spending, income to plan when none. Current month: envelopes, pace. Shared budgets too.',
   inputSchema: {
     month: z
       .string()
@@ -177,7 +177,7 @@ export const budgetHistoryTool = defineTool({
   name: 'budget_history',
   title: 'Historique du budget',
   description:
-    'Spent vs target per budgeted expense category, month by month over the last N months (ending with `month`): how targets held over time, then the planned income per income category ("received / planned") and the savings the plan left (planned income − targets). Cells read "spent / target"; a lone amount means no target that month.',
+    'Spent vs target per budgeted expense category over the last N months (ending with `month`), then planned income per income category ("received / planned") and the savings the plan left. Cells "spent / target"; a lone amount: no target that month.',
   inputSchema: {
     month: z
       .string()

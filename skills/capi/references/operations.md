@@ -39,10 +39,15 @@ Read the rules first: `list_rules` (with `category` to narrow it) gives each rul
 ## Shared expenses
 
 - **I paid for someone**: `share_expense` (half, equal parts or an amount each). The owner's spending then counts only their part; each share shows in `owed_to_me` until it is repaid. A new name becomes a contact.
+- **A shared subscription**: `review_subscriptions` with `share` on the confirmed debit (contact, `percent` or `amount` per charge, optional `from` month): each charge from then on gets their part, in `owed_to_me`. Works in the same call that confirms a detection. Stopping a share is done in the app.
 - **Someone repays me / I repay someone**: `link_repayment` on the transfer. The linked part is neither income nor an expense; the rest of the transfer keeps its category.
 - **Where things stand**: `owed_to_me` (with a contact for the detail and the ids). Offsetting (« Compenser »: the same amount settled on each side without a transfer) is done in the app.
 - **Letting a debt go**: `forgive_debt` on an item id, all or part of what is left, only when the owner asks for it in this conversation (« laisse tomber les 10 € de Camille »), never on your own or as a step of a review. Show the preview, wait for their yes; the client then asks them to approve the call itself. Claiming it again is done in the app (« Réclamer à nouveau »).
 - What others owe never counts in net worth: it is shown beside it.
+
+## Changing a subscription's plan
+
+« Changer d'offre » (moving to a higher or lower plan): `review_subscriptions` with `plan` (new `amount` per charge, `cadence`, `starts_on` = the new plan's first charge, optional `credit` left from the old plan, all from the invoice or what the owner says). Account, merchant, share and history stay. A prepaid or cancelled subscription changes plan in the app. Adding a subscription by hand before its first charge is done in the app.
 
 ## Cancelling a subscription
 

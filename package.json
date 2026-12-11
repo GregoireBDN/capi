@@ -4,7 +4,7 @@
   "scripts": {
     "dev": "turbo dev",
     "build": "turbo build",
-    "lint": "node scripts/check-claude-md.mjs && node scripts/design-md.mjs --check && node scripts/ai-inventory.mjs --check && turbo lint",
+    "lint": "node scripts/check-claude-md.mjs && node scripts/check-licenses.mjs && node scripts/check-compose-policy.mjs && node scripts/design-md.mjs --check && node scripts/ai-inventory.mjs --check && turbo lint",
     "format": "turbo format",
     "test": "turbo test",
     "check-types": "turbo check-types",
@@ -40,24 +40,34 @@
       "@nestjs/core"
     ],
     "overrides": {
-      "@hono/node-server": "2.1.5",
+      "@hono/node-server": "2.1.11",
+      "brace-expansion@1": "1.1.22",
+      "brace-expansion@2": "2.1.8",
       "brace-expansion@5": "5.0.12",
       "browserslist": "4.28.7",
       "cross-spawn@7": "7.1.1",
       "encodeurl": "2.0.1",
+      "esbuild@0.28": "0.28.2",
       "express-rate-limit": "8.7.2",
+      "fast-copy@4": "4.3.4",
       "fast-uri@3": "3.1.9",
       "fastify": "5.12.6",
       "find-my-way@9": "9.7.0",
-      "hono": "4.13.14",
+      "hono": "4.13.23",
       "ip-address": "10.7.5",
       "jose": "6.2.14",
       "js-yaml@4": "4.3.2",
+      "js-yaml@5": "5.4.3",
+      "launch-editor": "2.14.2",
       "nanoid@3": "3.3.18",
+      "postcss-selector-parser@6": "6.1.6",
       "postcss@8": "8.5.23",
       "seroval": "1.6.12",
       "seroval-plugins": "1.6.12",
-      "source-map-js@1": "1.2.2"
+      "shell-quote@1": "1.12.0",
+      "source-map-js@1": "1.2.2",
+      "terser@5": "5.51.4",
+      "undici@7": "7.30.3"
     }
   }
 }

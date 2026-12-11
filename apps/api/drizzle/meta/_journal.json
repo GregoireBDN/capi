@@ -715,6 +715,13 @@
       "when": 1796883570114,
       "tag": "0101_user_identities",
       "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1796901098960,
+      "tag": "0102_shared_object_keys",
+      "breakpoints": true
     }
   ]
 }

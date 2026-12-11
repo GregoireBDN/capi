@@ -4252,7 +4252,7 @@
     },
     "/api/recurring/{id}/plan": {
       "post": {
-        "description": "« Changer d'offre » (#914): the subscription takes a new price and cadence from `startsOn`, with the credit carried over from the old plan, used up by the first charges. Confirmed and reactivated; a prepaid item stops being prepaid. Its account, merchant, share and history are kept. Session only.",
+        "description": "« Changer d'offre » (#914): the subscription takes a new price and cadence from `startsOn`, with the credit carried over from the old plan, used up by the first charges. Confirmed and reactivated; a prepaid item stops being prepaid. Its account, merchant, share and history are kept. Open to write tokens (MCP `review_subscriptions`, #930) for an item neither cancelled nor prepaid.",
         "operationId": "RecurringController_changePlan",
         "parameters": [
           {
@@ -4291,6 +4291,9 @@
           },
           "401": {
             "description": ""
+          },
+          "403": {
+            "description": "Access token on a cancelled or prepaid item: reactivating it and ending its term stay in the app."
           },
           "404": {
             "description": "Unknown item."
@@ -5376,7 +5379,7 @@
     },
     "/api/recurring/{id}/share": {
       "put": {
-        "description": "Each charge of a confirmed recurring debit booked from `from` on gets the contact’s share (a rate or an amount), unless it has its own; changing the share changes later charges only. Session only.",
+        "description": "Each charge of a confirmed recurring debit booked from `from` on gets the contact’s share (a rate or an amount), unless it has its own; changing the share changes later charges only. Open to write tokens (MCP `review_subscriptions`, #930); stopping it stays session-only.",
         "operationId": "OwedLinksController_setRecurringShare",
         "parameters": [
           {
