@@ -39,10 +39,15 @@ function item(
   }
 }
 
+function text(element: HTMLElement) {
+  return element.textContent.replace(/\s/g, ' ')
+}
+
 describe('SharedMonthlyCard', () => {
-  it('shows one row per shared charge and both monthly totals', () => {
+  it('shows the net per month, then each side apart with its sum', () => {
     render(
       <SharedMonthlyCard
+        name="Camille"
         items={[
           item('Loyer', 'debit', 47_500),
           item('Netflix', 'debit', 750),
@@ -51,13 +56,26 @@ describe('SharedMonthlyCard', () => {
       />,
     )
     expect(screen.getAllByRole('link')).toHaveLength(3)
-    expect(screen.getByText('+482,50 €')).toBeTruthy()
-    expect(screen.getByText('−123 €')).toBeTruthy()
+    expect(text(screen.getByText('Chaque mois').parentElement!)).toContain(
+      '+359,50 €',
+    )
+    expect(
+      text(screen.getByRole('heading', { name: /Camille vous doit/ })),
+    ).toContain('+482,50 €')
+    expect(
+      text(screen.getByRole('heading', { name: /Vous lui devez/ })),
+    ).toContain('−123 €')
     expect(screen.getByRole('link', { name: /Loyer.*475/ })).toBeTruthy()
   })
 
-  it('leaves out an empty direction total', () => {
-    render(<SharedMonthlyCard items={[item('Netflix', 'debit', 750)]} />)
-    expect(screen.queryByText(/^−/)).toBeNull()
+  it('does not split one way only', () => {
+    render(
+      <SharedMonthlyCard
+        name="Camille"
+        items={[item('Netflix', 'debit', 750)]}
+      />,
+    )
+    expect(screen.queryByRole('heading', { name: /vous doit/ })).toBeNull()
+    expect(screen.queryByText(/−/)).toBeNull()
   })
 })

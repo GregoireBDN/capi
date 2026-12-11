@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1254, "lines": 234244 },
+  "sources": { "files": 1257, "lines": 234536 },
   "api": {
     "domains": 41,
     "mutualPairs": [
@@ -130,7 +130,6 @@
       "budget ↔ transactions",
       "categories ↔ expenses",
       "categories ↔ transactions",
-      "dashboard ↔ owed",
       "dashboard ↔ todos",
       "data-key ↔ security",
       "documents ↔ expenses",
@@ -154,7 +153,7 @@
       "budget": { "in": 12, "out": 9 },
       "categories": { "in": 12, "out": 4 },
       "crypto": { "in": 3, "out": 7 },
-      "dashboard": { "in": 6, "out": 14 },
+      "dashboard": { "in": 5, "out": 14 },
       "data-export": { "in": 0, "out": 2 },
       "data-key": { "in": 3, "out": 2 },
       "dates": { "in": 2, "out": 0 },
@@ -173,7 +172,7 @@
       "notifications": { "in": 0, "out": 4 },
       "oauth": { "in": 1, "out": 1 },
       "oidc": { "in": 1, "out": 1 },
-      "owed": { "in": 5, "out": 9 },
+      "owed": { "in": 5, "out": 8 },
       "passkeys": { "in": 3, "out": 3 },
       "payslips": { "in": 1, "out": 7 },
       "positions": { "in": 1, "out": 6 },
@@ -201,7 +200,7 @@
     ]
   },
   "files": {
-    "over400": 131,
+    "over400": 130,
     "over600": 67,
     "over800": 35,
     "lines": {
@@ -284,7 +283,7 @@
       "apps/web/src/components/transactions/TransactionFilters.tsx": 526,
       "apps/web/src/components/payslips/PayslipEditor.tsx": 524,
       "apps/web/src/components/categories/CategoryPicker.tsx": 521,
-      "apps/web/src/components/owed/OwedPage.tsx": 514,
+      "apps/web/src/components/owed/OwedPage.tsx": 443,
       "apps/web/src/components/crypto/CryptoSourceFields.tsx": 509,
       "apps/mcp/src/tools/envelope-writes.ts": 507,
       "apps/web/src/components/documents/DocumentsPage.tsx": 507,
@@ -327,7 +326,6 @@
       "apps/api/src/auth/auth.controller.ts": 422,
       "apps/api/src/imports/normalize/label.ts": 422,
       "apps/web/src/components/month-close/MonthReport.tsx": 420,
-      "apps/web/src/components/owed/ContactOwedPage.tsx": 403,
       "apps/api/src/accounts/dto/account.dto.ts": 416,
       "apps/web/src/components/positions/Dividends.tsx": 415,
       "apps/web/src/components/second-factor/SecondStepCard.tsx": 414,
@@ -1611,7 +1609,7 @@
       ]
     },
     "exports": {
-      "count": 540,
+      "count": 541,
       "list": [
         "apps/api/src/accounts/account-activity.service.ts: BALANCE_HISTORY_MONTHS",
         "apps/api/src/accounts/accounts.schema.ts: accountTypeEnum",
@@ -1908,10 +1906,7 @@
         "apps/api/src/recurring/recurring.service.ts: PLAN_START_MAX_DAYS_AHEAD",
         "apps/api/src/recurring/recurring.service.ts: PLAN_START_MAX_DAYS_BACK",
         "apps/api/src/recurring/recurring.service.ts: chargedAfterEnd",
-        "apps/api/src/reserves/dto/reserves.dto.ts: RESERVES_ORDER_MAX",
-        "apps/api/src/reserves/reserves.service.ts: RESERVES_ALLOCATION_KEY",
-        "apps/api/src/reserves/reserves.service.ts: RESERVES_CUSHION_KEY",
-        "apps/api/src/reserves/reserves.service.ts: RESERVES_ORDER_KEY",
+        "apps/api/src/savings/dto/savings.dto.ts: MAX_AMOUNT_CENTS",
         "apps/api/src/savings/dto/savings.dto.ts: SAVINGS_MONTHS_MAX",
         "apps/api/src/shared-budgets/shared-budget-math.ts: SHARED_WARNING_THRESHOLD",
         "apps/api/src/shared-budgets/shared-budgets.dto.ts: SHARED_BUDGET_STATES",
@@ -2079,13 +2074,17 @@
         "apps/web/src/components/privacy/DatabaseAccesses.tsx: ACCESS_KINDS",
         "apps/web/src/components/privacy/DatabaseAccesses.tsx: databaseAccessesQuery",
         "apps/web/src/components/profile/DeleteAccountSteps.tsx: DELETE_WORD",
-        "apps/web/src/components/reserves/AllocationCard.tsx: ALLOCATION_STEP_CENTS",
         "apps/web/src/components/rules/RulePreview.tsx: previewSummary",
         "apps/web/src/components/rules/describe.ts: categoryProblem",
         "apps/web/src/components/rules/describe.ts: describeAccount",
         "apps/web/src/components/rules/use-drag-order.ts: moveId",
+        "apps/web/src/components/savings/CashFlowChart.tsx: CashFlowChart",
+        "apps/web/src/components/savings/CashFlowChart.tsx: ChartCardSkeleton",
+        "apps/web/src/components/savings/MonthCard.tsx: monthStatus",
+        "apps/web/src/components/savings/StockCard.tsx: STOCK_ACCOUNTS_SHOWN",
+        "apps/web/src/components/savings/figures.tsx: Stat",
         "apps/web/src/components/savings/queries.ts: SAVINGS_MONTHS",
-        "apps/web/src/components/savings/queries.ts: savingsOverviewQuery",
+        "apps/web/src/components/savings/use-wide-layout.ts: WIDE_LAYOUT_REM",
         "apps/web/src/components/sessions/SessionsCard.tsx: deviceName",
         "apps/web/src/components/shared-budget/queries.ts: sharedBudgetKeys",
         "apps/web/src/components/spending/ComparisonBars.tsx: comparisonLabels",
@@ -2853,5 +2852,5 @@
     }
   },
   "updatedOn": "2026-12-11",
-  "updatedAt": "27eae17"
+  "updatedAt": "0e4f83f"
 }
