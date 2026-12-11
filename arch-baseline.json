@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1252, "lines": 234247 },
+  "sources": { "files": 1256, "lines": 234631 },
   "api": {
     "domains": 40,
     "mutualPairs": [
@@ -131,7 +131,6 @@
       "budget ↔ transactions",
       "categories ↔ expenses",
       "categories ↔ transactions",
-      "dashboard ↔ owed",
       "dashboard ↔ todos",
       "data-key ↔ security",
       "documents ↔ expenses",
@@ -155,7 +154,7 @@
       "budget": { "in": 12, "out": 9 },
       "categories": { "in": 11, "out": 4 },
       "crypto": { "in": 3, "out": 7 },
-      "dashboard": { "in": 7, "out": 14 },
+      "dashboard": { "in": 6, "out": 14 },
       "data-export": { "in": 0, "out": 2 },
       "data-key": { "in": 3, "out": 2 },
       "dates": { "in": 2, "out": 0 },
@@ -174,7 +173,7 @@
       "notifications": { "in": 0, "out": 4 },
       "oauth": { "in": 1, "out": 1 },
       "oidc": { "in": 1, "out": 1 },
-      "owed": { "in": 5, "out": 9 },
+      "owed": { "in": 5, "out": 8 },
       "passkeys": { "in": 3, "out": 3 },
       "payslips": { "in": 1, "out": 7 },
       "positions": { "in": 1, "out": 6 },
@@ -201,7 +200,7 @@
     ]
   },
   "files": {
-    "over400": 132,
+    "over400": 131,
     "over600": 66,
     "over800": 35,
     "lines": {
@@ -284,7 +283,7 @@
       "apps/web/src/components/transactions/TransactionFilters.tsx": 526,
       "apps/web/src/components/payslips/PayslipEditor.tsx": 524,
       "apps/web/src/components/categories/CategoryPicker.tsx": 521,
-      "apps/web/src/components/owed/OwedPage.tsx": 514,
+      "apps/web/src/components/owed/OwedPage.tsx": 443,
       "apps/web/src/components/crypto/CryptoSourceFields.tsx": 509,
       "apps/mcp/src/tools/envelope-writes.ts": 507,
       "apps/web/src/components/documents/DocumentsPage.tsx": 507,
@@ -328,7 +327,6 @@
       "apps/api/src/auth/auth.controller.ts": 422,
       "apps/api/src/imports/normalize/label.ts": 422,
       "apps/web/src/components/month-close/MonthReport.tsx": 420,
-      "apps/web/src/components/owed/ContactOwedPage.tsx": 403,
       "apps/api/src/accounts/dto/account.dto.ts": 416,
       "apps/web/src/components/positions/Dividends.tsx": 415,
       "apps/web/src/components/second-factor/SecondStepCard.tsx": 414,
@@ -668,7 +666,7 @@
           326
         ],
         "apps/web/src/lib/pwa/service-worker-registration.ts registerServiceWorker": [
-          95
+          88
         ],
         "packages/ui/src/components/sheet.tsx useKeyboardInset": [124],
         "packages/ui/src/components/sheet.tsx useKeyboardInset › useEffect callback": [
@@ -2859,5 +2857,5 @@
     }
   },
   "updatedOn": "2026-12-11",
-  "updatedAt": "6f29dcf"
+  "updatedAt": "5c91cb3"
 }
