@@ -7,6 +7,7 @@ import { isApiPath, withCacheHeaders, withHeaders } from '#/lib/cache-policy'
 import type { CspNonceContext } from '#/lib/csp-nonce'
 import {
   createCspNonce,
+  DRIVE_PICKER_PATH,
   keepsOpener,
   pageSecurityHeaders,
 } from '#/lib/security-headers'
@@ -42,6 +43,7 @@ export const securityHeadersMiddleware = createMiddleware().server(
     const headers = await pageSecurityHeaders(cspNonce, {
       dev: import.meta.env.DEV,
       keepOpener: keepsOpener(new URL(request.url)),
+      drivePicker: pathname === DRIVE_PICKER_PATH,
     })
     return { ...result, response: withHeaders(result.response, headers) }
   },

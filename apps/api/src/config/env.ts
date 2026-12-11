@@ -269,6 +269,24 @@ const envSchema = z.object({
     (value) => (value === '' ? undefined : value),
     z.string().min(1).optional(),
   ),
+  /**
+   * Picking a file in Google Drive (#898): Google Picker's API key (restrict
+   * it to the Picker API and the app's address) and the Cloud project's
+   * number (the Picker's app id, so `drive.file` reaches what is picked).
+   * With the Google client above, both turn on « Drive »; otherwise the
+   * import screens show the phone's own picker only.
+   */
+  GOOGLE_PICKER_API_KEY: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.string().min(1).optional(),
+  ),
+  GOOGLE_PROJECT_NUMBER: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z
+      .string()
+      .regex(/^\d{1,20}$/)
+      .optional(),
+  ),
   /** The staging or preview database the demo seed may write (#421). */
   DEMO_STAGING_DATABASE: z.preprocess(
     (value) => (value === '' ? undefined : value),

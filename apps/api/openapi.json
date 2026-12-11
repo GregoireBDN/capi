@@ -1940,6 +1940,65 @@
         ]
       }
     },
+    "/api/auth/oidc/{provider}/drive": {
+      "post": {
+        "description": "Answers Google’s page to open (scope `drive.file`, asked apart from the sign-in); back from it, the API holds the access for about an hour, in memory only, and the browser lands on `back` with `drive=ouvert` (or `drive=erreur`). 404 when Drive is not set up.",
+        "operationId": "OidcController_drive",
+        "parameters": [
+          {
+            "name": "provider",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "google"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DriveStartDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OidcStartDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "The admin account, or called with an access token."
+          },
+          "404": {
+            "description": "Drive not set up."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Ask Google for the files the person will pick in Drive (#898)",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/api/auth/oidc/password": {
       "post": {
         "description": "The password opens the data key (ADR 0012) and stands for the second step: no code is asked. Counted by the account’s lockout (#565). A passkey sign-in works instead.",
@@ -7713,6 +7772,150 @@
         "summary": "Download every data of the signed-in user as a zip",
         "tags": [
           "Data export"
+        ]
+      }
+    },
+    "/api/drive/picker": {
+      "get": {
+        "description": "`available: false` when Drive is not set up (staging, previews, local runs); `accessToken: null` until Google said yes, then for about an hour.",
+        "operationId": "DriveController_picker",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrivePickerDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "What Google Picker needs",
+        "tags": [
+          "Drive"
+        ]
+      },
+      "delete": {
+        "operationId": "DriveController_forget",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Forget the Drive access now (Google drops the token)",
+        "tags": [
+          "Drive"
+        ]
+      }
+    },
+    "/api/drive/files/{fileId}": {
+      "get": {
+        "description": "Its type is read from its bytes (PDF, photo, else text for a CSV), at most 10 MB; the page then sends it to the import preview or the vault like a file from the phone. Its Drive name is in `X-File-Name` (URL-encoded). Never cached, never logged.",
+        "operationId": "DriveController_file",
+        "parameters": [
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/heic": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": "No Drive access (ask Google again), or not a file picked through Capi."
+          },
+          "413": {
+            "description": ""
+          },
+          "415": {
+            "description": ""
+          },
+          "502": {
+            "description": "Drive unreachable."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "A file picked in Drive, for the import or the vault",
+        "tags": [
+          "Drive"
         ]
       }
     },
@@ -15213,6 +15416,19 @@
           "url"
         ]
       },
+      "DriveStartDto": {
+        "type": "object",
+        "properties": {
+          "back": {
+            "type": "string",
+            "example": "/import",
+            "description": "A path of the app (starts with one `/`), at most 512 characters."
+          }
+        },
+        "required": [
+          "back"
+        ]
+      },
       "OidcPasswordDto": {
         "type": "object",
         "properties": {
@@ -22660,6 +22876,42 @@
           "envelopes",
           "receivables",
           "investments"
+        ]
+      },
+      "DrivePickerDto": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "description": "Drive is set up on this server."
+          },
+          "accessToken": {
+            "type": "string",
+            "nullable": true,
+            "description": "Google’s access to the files the person picks (`drive.file`), while it lasts; null: ask Google first."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "apiKey": {
+            "type": "string",
+            "nullable": true,
+            "description": "Picker’s API key."
+          },
+          "appId": {
+            "type": "string",
+            "nullable": true,
+            "description": "The Cloud project’s number."
+          }
+        },
+        "required": [
+          "available",
+          "accessToken",
+          "expiresAt",
+          "apiKey",
+          "appId"
         ]
       },
       "AuthorizationDetailsDto": {

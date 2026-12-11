@@ -18,6 +18,7 @@ import type {
   CryptoImportHoldingDto,
 } from '#/api/types.gen'
 import { accountKeys } from '#/components/accounts/queries'
+import { useDriveReturn } from '#/components/drive/DrivePicker'
 import { FileDropzone } from '#/components/import/FileDropzone'
 import { formatCents } from '#/lib/money'
 import {
@@ -359,6 +360,13 @@ export function ExchangeImportSheet({
   const [choices, setChoices] = useState<Record<string, Asset>>({})
   const [error, setError] = useState<string>()
 
+  // Back from Google's Drive consent (#898): the sheet opens again.
+  const driveKey = `crypto-${source}-${accountId}`
+  const driveReturn = useDriveReturn(driveKey)
+  useEffect(() => {
+    if (driveReturn) onOpenChange(true)
+  }, [driveReturn])
+
   useEffect(() => {
     if (!open) return
     setDetail(undefined)
@@ -483,6 +491,7 @@ export function ExchangeImportSheet({
               onFile={send}
               busy={upload.isPending}
               hint={wording.hint}
+              drive={{ key: driveKey, accept: 'csv' }}
             />
           )}
         </SheetScroll>

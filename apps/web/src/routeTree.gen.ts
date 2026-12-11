@@ -14,6 +14,7 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ConditionsRouteImport } from './routes/conditions'
 import { Route as ConfidentialiteRouteImport } from './routes/confidentialite'
+import { Route as DriveRouteImport } from './routes/drive'
 import { Route as InscriptionRouteImport } from './routes/inscription'
 import { Route as InstallerRouteImport } from './routes/installer'
 import { Route as NePlusRecevoirRouteImport } from './routes/ne-plus-recevoir'
@@ -83,6 +84,11 @@ const ConditionsRoute = ConditionsRouteImport.update({
 const ConfidentialiteRoute = ConfidentialiteRouteImport.update({
   id: '/confidentialite',
   path: '/confidentialite',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DriveRoute = DriveRouteImport.update({
+  id: '/drive',
+  path: '/drive',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InscriptionRoute = InscriptionRouteImport.update({
@@ -331,6 +337,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/conditions': typeof ConditionsRoute
   '/confidentialite': typeof ConfidentialiteRoute
+  '/drive': typeof DriveRoute
   '/inscription': typeof InscriptionRoute
   '/installer': typeof InstallerRoute
   '/ne-plus-recevoir': typeof NePlusRecevoirRoute
@@ -382,6 +389,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/conditions': typeof ConditionsRoute
   '/confidentialite': typeof ConfidentialiteRoute
+  '/drive': typeof DriveRoute
   '/inscription': typeof InscriptionRoute
   '/installer': typeof InstallerRoute
   '/ne-plus-recevoir': typeof NePlusRecevoirRoute
@@ -435,6 +443,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/conditions': typeof ConditionsRoute
   '/confidentialite': typeof ConfidentialiteRoute
+  '/drive': typeof DriveRoute
   '/inscription': typeof InscriptionRoute
   '/installer': typeof InstallerRoute
   '/ne-plus-recevoir': typeof NePlusRecevoirRoute
@@ -489,6 +498,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/conditions'
     | '/confidentialite'
+    | '/drive'
     | '/inscription'
     | '/installer'
     | '/ne-plus-recevoir'
@@ -540,6 +550,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/conditions'
     | '/confidentialite'
+    | '/drive'
     | '/inscription'
     | '/installer'
     | '/ne-plus-recevoir'
@@ -592,6 +603,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/conditions'
     | '/confidentialite'
+    | '/drive'
     | '/inscription'
     | '/installer'
     | '/ne-plus-recevoir'
@@ -646,6 +658,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ConditionsRoute: typeof ConditionsRoute
   ConfidentialiteRoute: typeof ConfidentialiteRoute
+  DriveRoute: typeof DriveRoute
   InscriptionRoute: typeof InscriptionRoute
   InstallerRoute: typeof InstallerRoute
   NePlusRecevoirRoute: typeof NePlusRecevoirRoute
@@ -691,6 +704,13 @@ declare module '@tanstack/react-router' {
       path: '/confidentialite'
       fullPath: '/confidentialite'
       preLoaderRoute: typeof ConfidentialiteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/drive': {
+      id: '/drive'
+      path: '/drive'
+      fullPath: '/drive'
+      preLoaderRoute: typeof DriveRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/inscription': {
@@ -1118,6 +1138,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ConditionsRoute: ConditionsRoute,
   ConfidentialiteRoute: ConfidentialiteRoute,
+  DriveRoute: DriveRoute,
   InscriptionRoute: InscriptionRoute,
   InstallerRoute: InstallerRoute,
   NePlusRecevoirRoute: NePlusRecevoirRoute,

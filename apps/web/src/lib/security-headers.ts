@@ -32,6 +32,19 @@ import { OAUTH_AUTHORIZE_PATH, safeReturnPath } from './post-login'
  */
 export type CspDirectives = Readonly<Record<string, readonly string[]>>
 
+/**
+ * Google Drive's file chooser (#898) runs in this one page only, framed by
+ * the app's own import screens: no other page loads anything from Google.
+ */
+export const DRIVE_PICKER_PATH = '/drive'
+
+/** Google Picker's script and frames, on `/drive` only. */
+const DRIVE_PICKER_SCRIPTS = ['https://apis.google.com']
+const DRIVE_PICKER_FRAMES = [
+  'https://docs.google.com',
+  'https://drive.google.com',
+]
+
 export interface PageCspOptions {
   /** Per-response nonce for TanStack's inline scripts. */
   nonce: string
@@ -39,16 +52,28 @@ export interface PageCspOptions {
   scriptHashes: readonly string[]
   /** `vite dev`: Vite's HMR websocket. */
   dev?: boolean
+  /**
+   * `/drive` (#898): Google's Picker script and frames, framed by the app
+   * itself, and no Trusted Types (Google's loader writes plain script URLs).
+   */
+  drivePicker?: boolean
 }
 
 export function pageCspDirectives({
   nonce,
   scriptHashes,
   dev = false,
+  drivePicker = false,
 }: PageCspOptions): CspDirectives {
   return {
     'default-src': ["'self'"],
-    'script-src': ["'self'", `'nonce-${nonce}'`, ...scriptHashes],
+    'script-src': [
+      "'self'",
+      `'nonce-${nonce}'`,
+      ...scriptHashes,
+      ...(drivePicker ? DRIVE_PICKER_SCRIPTS : []),
+    ],
+    ...(drivePicker ? { 'frame-src': ["'self'", ...DRIVE_PICKER_FRAMES] } : {}),
     'style-src': ["'self'", "'unsafe-inline'"],
     'font-src': ["'self'"],
     'img-src': ["'self'", 'data:'],
@@ -59,11 +84,13 @@ export function pageCspDirectives({
     'object-src': ["'none'"],
     'base-uri': ["'none'"],
     'form-action': ["'self'"],
-    'frame-ancestors': ["'none'"],
+    // `/drive` is framed by the app's own pages, nothing else ever.
+    'frame-ancestors': [drivePicker ? "'self'" : "'none'"],
     // Trusted Types (#846): script sinks take only what the app's own `capi`
     // policy lets through (`lib/trusted-types.ts`). Not in dev: the TanStack
-    // devtools (Solid) build their DOM through `innerHTML`.
-    ...(dev
+    // devtools (Solid) build their DOM through `innerHTML`. Not on `/drive`
+    // (#898): Google's loader is not Trusted Types–aware.
+    ...(dev || drivePicker
       ? {}
       : {
           'require-trusted-types-for': ["'script'"],
@@ -175,17 +202,19 @@ export async function pageSecurityHeaders(
   {
     dev = false,
     keepOpener = false,
-  }: { dev?: boolean; keepOpener?: boolean } = {},
+    drivePicker = false,
+  }: { dev?: boolean; keepOpener?: boolean; drivePicker?: boolean } = {},
 ): Promise<Record<string, string>> {
   const directives = pageCspDirectives({
     nonce,
     scriptHashes: await pageInlineScriptHashes(),
     dev,
+    drivePicker,
   })
   return {
     'content-security-policy': serializeCsp(directives),
     // `frame-ancestors` for browsers without CSP level 2.
-    'x-frame-options': 'DENY',
+    'x-frame-options': drivePicker ? 'SAMEORIGIN' : 'DENY',
     ...crossOriginHeaders({ keepOpener }),
   }
 }
