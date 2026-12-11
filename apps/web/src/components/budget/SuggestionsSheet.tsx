@@ -12,10 +12,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { AmountField } from '#/components/amount'
-import type { BudgetSuggestionDto } from '#/api/types.gen'
+import type { BudgetPreparedDto } from '#/api/types.gen'
 import { formatMonth } from '#/lib/calendar'
-import { formatCents } from '#/lib/money'
 import { plural } from '#/lib/plural'
+import { PreparedLine } from './PreparedLine'
 import { centsToInput, parseEurosToCents, targetError } from './amount'
 import { budgetErrorMessage } from './errors'
 import {
@@ -44,7 +44,7 @@ interface Draft {
 }
 
 /** Unchanged suggestions are pre-ticked only where there is no target yet. */
-function initialDrafts(items: readonly BudgetSuggestionDto[]) {
+function initialDrafts(items: readonly BudgetPreparedDto[]) {
   return Object.fromEntries(
     items.map((item) => [
       item.categoryId,
@@ -59,9 +59,10 @@ function initialDrafts(items: readonly BudgetSuggestionDto[]) {
 const UNTICKED: Draft = { accepted: false, amount: '' }
 
 /**
- * "Proposer des budgets": targets from the average spending of the last
- * full months (one-offs excluded), to review, adjust and accept one by one.
- * Only the ticked categories are saved.
+ * « Préparer le budget » (#999): each category's target is the month's
+ * subscriptions and fixed charges (hatched) plus the average of the rest
+ * over the last full months (one-offs excluded), to review, adjust and
+ * accept one by one. Only the ticked categories are saved.
  */
 export function SuggestionsSheet({
   open,
@@ -136,13 +137,11 @@ export function SuggestionsSheet({
       >
         <EditorHeader
           className="pb-0"
-          title="Proposer des budgets"
+          title={`Préparer ${formatMonth(month).toLowerCase()}`}
           description={
             <>
-              Moyenne mensuelle de vos dépenses
-              {period && ` (${period})`}, hors dépenses exceptionnelles,
-              arrondie à l’euro. Cochez celles à garder, à partir de{' '}
-              {formatMonth(month).toLowerCase()}.
+              Abonnements du mois + moyenne du reste
+              {period && ` (${period})`}.
             </>
           }
           action={
@@ -223,11 +222,7 @@ export function SuggestionsSheet({
                         }
                       />
                     </div>
-                    <p className="text-muted-foreground pl-8 text-xs">
-                      Moyenne {formatCents(item.averageCents)}
-                      {item.currentTargetCents !== null &&
-                        ` · objectif actuel ${formatCents(item.currentTargetCents)}`}
-                    </p>
+                    <PreparedLine item={item} />
                     {error && (
                       <p className="text-destructive pl-8 text-xs">{error}</p>
                     )}

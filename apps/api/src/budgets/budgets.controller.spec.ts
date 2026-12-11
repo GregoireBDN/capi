@@ -19,6 +19,7 @@ import {
 import { JWT_GUARD_TEST_PROVIDERS } from '#/auth/guards/jwt-guard.testing'
 import { BudgetsController } from './budgets.controller'
 import { BudgetsService } from './budgets.service'
+import { BudgetFixedChargesService } from './fixed-charges.service'
 
 /**
  * The HTTP boundary: query and body validation, defaults (current month in
@@ -39,6 +40,7 @@ describe('BudgetsController (HTTP)', () => {
     upsert: vi.fn(),
     remove: vi.fn(),
   }
+  const fixedCharges = { month: vi.fn(), prepare: vi.fn() }
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
@@ -47,6 +49,7 @@ describe('BudgetsController (HTTP)', () => {
       providers: [
         ...JWT_GUARD_TEST_PROVIDERS,
         { provide: BudgetsService, useValue: service },
+        { provide: BudgetFixedChargesService, useValue: fixedCharges },
       ],
     }).compile()
     app = moduleRef.createNestApplication<NestFastifyApplication>(
@@ -71,6 +74,9 @@ describe('BudgetsController (HTTP)', () => {
 
   beforeEach(() => {
     for (const fn of Object.values(service)) fn.mockReset()
+    for (const fn of Object.values(fixedCharges)) fn.mockReset()
+    fixedCharges.month.mockResolvedValue({ items: [] })
+    fixedCharges.prepare.mockResolvedValue({ items: [] })
     service.month.mockResolvedValue({ month: 'x' })
     service.envelopes.mockResolvedValue({ items: [] })
     service.history.mockResolvedValue({ months: [] })
@@ -178,6 +184,51 @@ describe('BudgetsController (HTTP)', () => {
         const response = await request('GET', `/budgets/history?${query}`)
         expect(response.statusCode).toBe(400)
         expect(service.history).not.toHaveBeenCalled()
+      },
+    )
+  })
+
+  describe('GET /budgets/fixed-charges (#999)', () => {
+    it('defaults to the current Paris month', async () => {
+      const response = await request('GET', '/budgets/fixed-charges')
+      expect(response.statusCode).toBe(200)
+      expect(fixedCharges.month).toHaveBeenCalledWith('2026-11')
+    })
+
+    it.each([['month=2026-13'], ['month=0000-01'], ['x=1']])(
+      'rejects %s',
+      async (query) => {
+        const response = await request('GET', `/budgets/fixed-charges?${query}`)
+        expect(response.statusCode).toBe(400)
+        expect(fixedCharges.month).not.toHaveBeenCalled()
+      },
+    )
+
+    it('requires authentication', async () => {
+      const response = await request(
+        'GET',
+        '/budgets/fixed-charges',
+        undefined,
+        {},
+      )
+      expect(response.statusCode).toBe(401)
+    })
+  })
+
+  describe('GET /budgets/prepare (#999)', () => {
+    it('reads the month and the months averaged', async () => {
+      await request('GET', '/budgets/prepare')
+      expect(fixedCharges.prepare).toHaveBeenCalledWith('2026-11', 3)
+      await request('GET', '/budgets/prepare?month=2027-01&months=6')
+      expect(fixedCharges.prepare).toHaveBeenCalledWith('2027-01', 6)
+    })
+
+    it.each([['months=0'], ['months=13'], ['month=2026-1']])(
+      'rejects %s',
+      async (query) => {
+        const response = await request('GET', `/budgets/prepare?${query}`)
+        expect(response.statusCode).toBe(400)
+        expect(fixedCharges.prepare).not.toHaveBeenCalled()
       },
     )
   })
