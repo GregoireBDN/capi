@@ -8,15 +8,13 @@ import { AccountMenu } from './AccountMenu'
 import { DiscreetToggle } from './DiscreetToggle'
 import { useSetPageActionsSlot, useSetPageBackSlot } from './page-actions'
 import { CapiWordmark } from '#/components/brand/CapiWordmark'
-import {
-  EnvironmentBadge,
-  environmentBanner,
-  onEnvironmentBanner,
-} from './EnvironmentBadge'
+import { EnvironmentBadge } from './EnvironmentBadge'
 
 /**
  * Header of the authenticated layout, on every width (#386, the owner's
- * direction « A », after Azure DevOps), above the sidebar:
+ * direction « A », after Azure DevOps), above the sidebar; from md up one
+ * surface with it, the page a rounded panel below (#932, after the owner's
+ * GitLab capture):
  *
  * - No ☰ (#709): on phones the navigation is the tab bar at the bottom
  *   (`AppTabBar`); from `md` up the sidebar is on screen and folds from its
@@ -40,13 +38,13 @@ import {
  * scrolling area (#418): the page scrolls under it in its own area, so a
  * page's sticky elements stick to that area's top (`top-0`).
  *
- * Glass (#505): one block with the month bar and the sidebar, a soft
- * shadow below instead of a line, round glass buttons.
+ * Glass on phones (#505): a soft shadow below instead of a line, round glass
+ * buttons. From md up no fill or shadow of its own: the chrome surface
+ * behind it and the column (`routes/_app.tsx`, #932).
  *
- * Its colour and the mark beside the name tell the environment (#454, #581,
- * `APP_ENVIRONMENT`, the owner's « C · Chantier »): violet and hatched on a
- * local server, yellow on staging, the usual glass and the name alone on
- * production (`EnvironmentBadge`).
+ * The coloured mark beside the name tells the environment (#454, #581,
+ * `APP_ENVIRONMENT`, `EnvironmentBadge`), with the strip above the header
+ * (`EnvironmentStrip`, #932); production shows the name alone.
  */
 export function AppHeader({ user }: { user: UserDto }) {
   const setActionsSlot = useSetPageActionsSlot()
@@ -60,10 +58,10 @@ export function AppHeader({ user }: { user: UserDto }) {
     <header
       data-app-header
       className={cn(
-        // Glass chrome (#505): no line below, a soft shadow instead; on a
-        // month page the bar's shadow ends the block (`globals.css`).
-        'glass-chrome group/header relative z-20 flex h-12 shrink-0 items-center gap-1 px-2 md:gap-2 md:px-3',
-        environmentBanner(environment),
+        // Phones: glass chrome (#505), no line below, a soft shadow
+        // instead. From md up no fill of its own (#932): the chrome surface
+        // behind it shows through, one surface with the column.
+        'group/header relative z-20 flex h-12 shrink-0 items-center gap-1 px-2 max-md:glass-chrome md:gap-2 md:px-3',
       )}
     >
       <a
@@ -79,10 +77,7 @@ export function AppHeader({ user }: { user: UserDto }) {
       >
         {/* 44px like the buttons, moved down by half the « p »'s descender
             so « Ca » sits on the header's middle line (#434). */}
-        <CapiWordmark
-          className="h-8 translate-y-[9%]"
-          onBanner={onEnvironmentBanner(environment)}
-        />
+        <CapiWordmark className="h-8 translate-y-[9%]" />
         <EnvironmentBadge environment={environment} />
       </Link>
       <div

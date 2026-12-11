@@ -4,20 +4,38 @@ import { useEffect, useState } from 'react'
 import type { AppEnvironment } from '#/lib/app-environment'
 
 /**
- * The classes of a bar painted in its environment's colour (#454, #581, the
- * owner's « C · Chantier »): staging yellow (`env-banner`), local violet and
- * hatched (`env-banner-local`), production none. Used by the app header, the
- * top of the phone sheet and the sidebar's top.
+ * The thin strip across the top of the app naming the environment (the
+ * owner, 2026-12-11, #932, « A · Ruban dégradé »: rather than painting the
+ * whole header and column): the colours and icon of the mark beside the name
+ * (`EnvironmentBadge`), a shade darker so the white words read (≥ 4.5:1),
+ * « STAGING » in emerald, « DÉVELOPPEMENT » in violet; nothing on
+ * production. Its height is `--env-strip` (`routes/_app.tsx`), which the
+ * fixed column reads.
  */
-export function environmentBanner(environment: AppEnvironment): string {
-  if (environment === 'staging') return 'env-banner'
-  if (environment === 'local') return 'env-banner env-banner-local'
-  return ''
-}
-
-/** Whether the wordmark sits on a coloured bar (`CapiWordmark` `onBanner`). */
-export function onEnvironmentBanner(environment: AppEnvironment): boolean {
-  return environment !== 'production'
+export function EnvironmentStrip({
+  environment,
+}: {
+  environment: AppEnvironment
+}) {
+  if (environment === 'production') return null
+  const staging = environment === 'staging'
+  const Icon = staging ? FlaskConicalIcon : LaptopIcon
+  return (
+    <div
+      data-env-strip
+      data-environment={environment}
+      className={cn(
+        'relative z-30 flex h-(--env-strip) shrink-0 items-center justify-center gap-1.5 text-[0.62rem] font-bold tracking-[0.08em] text-white uppercase select-none',
+        'shadow-[inset_0_1px_0_rgb(255_255_255/30%),0_4px_12px_-6px_var(--strip-shadow)]',
+        staging
+          ? 'bg-[linear-gradient(90deg,#047857,#0f766e)] [--strip-shadow:rgb(13_148_136/45%)]'
+          : 'bg-[linear-gradient(90deg,#7c3aed,#5b21b6)] [--strip-shadow:rgb(109_40_217/45%)]',
+      )}
+    >
+      <Icon aria-hidden className="size-3" strokeWidth={2.4} />
+      {staging ? 'Staging' : 'Développement'}
+    </div>
+  )
 }
 
 const DISC =
