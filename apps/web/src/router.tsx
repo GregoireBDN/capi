@@ -53,13 +53,12 @@ declare module '@tanstack/react-router' {
     monthBar?: boolean
     /**
      * One of a page's two tabs, on the month's toolbar: Mouvements'
-     * « Résumé · Opérations » (#498), Budget's « Budget · Abonnements »
-     * (#711), Bilans' « Mois · Année » (#712), Patrimoine's « Comptes ·
-     * Épargne » (#713).
+     * « Résumé · Opérations » (#498), Bilans' « Mois · Année » (#712),
+     * Patrimoine's « Comptes · Épargne » (#713). Budget's « Budget ·
+     * Abonnements » (#711) went in #942: Abonnements is a Menu tile.
      */
     pageTabs?:
       | { page: 'movements'; tab: 'summary' | 'operations' }
-      | { page: 'budget'; tab: 'budget' | 'subscriptions' }
       | { page: 'reviews'; tab: 'month' | 'year' }
       | { page: 'patrimoine'; tab: 'accounts' | 'savings' }
   }
