@@ -1,5 +1,5 @@
 {
-  "id": "6d8df696-4f35-4ac5-99a2-70a09df9be04",
+  "id": "ff3393c6-313a-4ed4-8029-20f4f146ca31",
   "prevId": "2edb1d69-d46e-44b9-8fc3-349ff74a70e9",
   "version": "7",
   "dialect": "postgresql",
@@ -3893,6 +3893,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "series_item_id": {
+          "name": "series_item_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "paid_by_contact_id": {
           "name": "paid_by_contact_id",
           "type": "uuid",
@@ -4031,6 +4037,21 @@
           "columns": [
             {
               "expression": "prepaid_item_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "transactions_series_item_id_index": {
+          "name": "transactions_series_item_id_index",
+          "columns": [
+            {
+              "expression": "series_item_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -4200,6 +4221,19 @@
           "onDelete": "set null",
           "onUpdate": "no action"
         },
+        "transactions_series_item_id_recurring_items_id_fk": {
+          "name": "transactions_series_item_id_recurring_items_id_fk",
+          "tableFrom": "transactions",
+          "tableTo": "recurring_items",
+          "columnsFrom": [
+            "series_item_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
         "transactions_paid_by_contact_id_contacts_id_fk": {
           "name": "transactions_paid_by_contact_id_contacts_id_fk",
           "tableFrom": "transactions",
@@ -4275,6 +4309,10 @@
         "transactions_expected_only_manual": {
           "name": "transactions_expected_only_manual",
           "value": "\"transactions\".\"expected_recurring_item_id\" is null or \"transactions\".\"manual\""
+        },
+        "transactions_series_item_only_on_bank_rows": {
+          "name": "transactions_series_item_only_on_bank_rows",
+          "value": "\"transactions\".\"series_item_id\" is null or not \"transactions\".\"manual\""
         },
         "transactions_account_or_paid_by": {
           "name": "transactions_account_or_paid_by",
@@ -12496,87 +12534,6 @@
         "documents_hash_once_wrapped": {
           "name": "documents_hash_once_wrapped",
           "value": "(\"documents\".\"content_hash\" is null) = (\"documents\".\"file_key\" like 'pk:v1:%') and (\"documents\".\"content_hash\" is null or \"documents\".\"content_hash\" ~ '^[0-9a-f]{64}$')"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.user_modules": {
-      "name": "user_modules",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "app_user_id()"
-        },
-        "module": {
-          "name": "module",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "enabled": {
-          "name": "enabled",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "user_modules_user_id_users_id_fk": {
-          "name": "user_modules_user_id_users_id_fk",
-          "tableFrom": "user_modules",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "user_modules_user_id_module_unique": {
-          "name": "user_modules_user_id_module_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "user_id",
-            "module"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "user_modules_module_format": {
-          "name": "user_modules_module_format",
-          "value": "\"user_modules\".\"module\" ~ '^[a-z][a-z-]{0,39}$'"
         }
       },
       "isRLSEnabled": false

@@ -4350,9 +4350,126 @@
         ]
       }
     },
+    "/api/recurring/{id}/charges": {
+      "post": {
+        "description": "« C'est … » (#938): bank expenses of the item's account whose label lost its merchant become charges of its series; an expected charge (« Prévu ») of the item within 5 days of one is replaced by it. Confirmed, not prepaid items only. Session only.",
+        "operationId": "RecurringController_attachCharges",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttachChargesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttachChargesResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, an item not followed each period, or a row that is not a bank expense of its account."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown item or transaction."
+          },
+          "409": {
+            "description": "A row already has a subscription."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Join charges to a subscription",
+        "tags": [
+          "Recurring"
+        ]
+      }
+    },
+    "/api/recurring/{id}/charges/detach": {
+      "post": {
+        "description": "Undoes `POST :id/charges`: the rows leave the series and the expected charges they replaced (`restore`) are created again. Session only.",
+        "operationId": "RecurringController_detachCharges",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DetachChargesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringItemDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown item, or a row not joined to it."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Take charges out of a subscription",
+        "tags": [
+          "Recurring"
+        ]
+      }
+    },
     "/api/recurring/{id}": {
       "delete": {
-        "description": "Undoes a declaration that created the item: its payments are unlinked. Prepaid items only. Session only.",
+        "description": "Undoes what created the item: a prepaid declaration (its payments are unlinked) or a follow by hand (#938: its expected charges go with it). Session only.",
         "operationId": "RecurringController_remove",
         "parameters": [
           {
@@ -4369,14 +4486,14 @@
           "204": {
             "description": ""
           },
-          "400": {
-            "description": "The item is not prepaid."
-          },
           "401": {
             "description": ""
           },
           "404": {
             "description": "Unknown item."
+          },
+          "409": {
+            "description": "An item shared, noted, given a credit or a cancellation proof since, or whose expected charges carry what is owed, an envelope movement or a note."
           }
         },
         "security": [
@@ -4384,7 +4501,7 @@
             "token": []
           }
         ],
-        "summary": "Remove a prepaid item",
+        "summary": "Remove an item (undo)",
         "tags": [
           "Recurring"
         ]
@@ -19229,6 +19346,37 @@
           "endedCount"
         ]
       },
+      "UnfollowedLookAlikeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "amountCents": {
+            "type": "integer",
+            "description": "Its price, positive cents."
+          },
+          "day": {
+            "type": "integer",
+            "description": "Day of the month it is usually charged."
+          },
+          "categoryColor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "amountCents",
+          "day",
+          "categoryColor"
+        ]
+      },
       "UnfollowedExpenseDto": {
         "type": "object",
         "properties": {
@@ -19248,13 +19396,46 @@
           "bookingDate": {
             "type": "string",
             "format": "date"
+          },
+          "rawLabel": {
+            "type": "string",
+            "description": "The bank label, in full."
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountName": {
+            "type": "string"
+          },
+          "looksLike": {
+            "nullable": true,
+            "description": "The followed subscription it probably is (#938): same account, same amount, charged within 5 days of its usual day.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UnfollowedLookAlikeDto"
+              }
+            ]
+          },
+          "occurrences": {
+            "description": "The charges of its own series (this one included), newest first, at most 6.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecurringOccurrenceDto"
+            }
           }
         },
         "required": [
           "transactionId",
           "name",
           "amountCents",
-          "bookingDate"
+          "bookingDate",
+          "rawLabel",
+          "accountId",
+          "accountName",
+          "looksLike",
+          "occurrences"
         ]
       },
       "ConfirmRecurringItemsDto": {
@@ -19487,6 +19668,89 @@
           "amountCents",
           "cadence",
           "startsOn"
+        ]
+      },
+      "AttachChargesDto": {
+        "type": "object",
+        "properties": {
+          "transactionIds": {
+            "minItems": 1,
+            "maxItems": 24,
+            "description": "Bank rows (expenses) of the item’s account whose label lost its merchant.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "transactionIds"
+        ]
+      },
+      "SeriesChargeDto": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-11-06",
+            "description": "The occurrence it stood for."
+          },
+          "amountCents": {
+            "type": "integer",
+            "description": "Positive cents."
+          }
+        },
+        "required": [
+          "on",
+          "amountCents"
+        ]
+      },
+      "AttachChargesResultDto": {
+        "type": "object",
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/RecurringItemDto"
+          },
+          "absorbed": {
+            "description": "Its expected charges (« Prévu ») the rows replaced, for an undo.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SeriesChargeDto"
+            }
+          }
+        },
+        "required": [
+          "item",
+          "absorbed"
+        ]
+      },
+      "DetachChargesDto": {
+        "type": "object",
+        "properties": {
+          "transactionIds": {
+            "minItems": 1,
+            "maxItems": 24,
+            "description": "Bank rows (expenses) of the item’s account whose label lost its merchant.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "restore": {
+            "maxItems": 24,
+            "description": "Expected charges the attach absorbed (`absorbed` of its answer), put back.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SeriesChargeDto"
+            }
+          }
+        },
+        "required": [
+          "transactionIds",
+          "restore"
         ]
       },
       "UpdateRecurringItemDto": {

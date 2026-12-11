@@ -1135,6 +1135,7 @@ describe('subscriptions', () => {
 
   it('lists upcoming debits within the window from today in Paris', async () => {
     const { call } = await connect({
+      '/api/recurring/unfollowed': [],
       '/api/recurring/summary': summaryDto,
       '/api/recurring': [
         item,
@@ -1162,6 +1163,7 @@ describe('subscriptions', () => {
 
   it('lists cancelled subscriptions apart, with their end date', async () => {
     const { call } = await connect({
+      '/api/recurring/unfollowed': [],
       '/api/recurring/summary': summaryDto,
       '/api/recurring': [
         // Cancelled from after its next charge: still upcoming.
@@ -1192,6 +1194,7 @@ describe('subscriptions', () => {
   })
   it('shows a prepaid plan’s term, monthly equivalent and renewal (#314)', async () => {
     const { call } = await connect({
+      '/api/recurring/unfollowed': [],
       '/api/recurring/summary': summaryDto,
       '/api/recurring': [
         {
@@ -1218,6 +1221,37 @@ describe('subscriptions', () => {
     expect(text).toContain('[renouvellement à décider')
     expect(text).toContain(
       '- 07/12/2026 · « Hébergeur VPS » · 180,00 € (renouvellement pour 24 mois) · Compte courant',
+    )
+  })
+
+  it('lists unfollowed « Abonnements » charges with the subscription each looks like (#938)', async () => {
+    const { call } = await connect({
+      '/api/recurring/summary': summaryDto,
+      '/api/recurring': [item],
+      '/api/recurring/unfollowed': [
+        {
+          transactionId: 't1',
+          name: 'Eur',
+          amountCents: 1399,
+          bookingDate: '2026-11-06',
+          rawLabel: 'PAIEMENT CB 0611 PARIS 13,99 EUR',
+          accountId: checking.id,
+          accountName: checking.name,
+          looksLike: {
+            id: 'r1',
+            name: 'Streamflix',
+            amountCents: 1399,
+            day: 5,
+            categoryColor: null,
+          },
+          occurrences: [],
+        },
+      ],
+    })
+    const { text } = await call('subscriptions', { upcoming_days: 30 })
+    expect(text).toContain('Catégorie Abonnements, pas suivis')
+    expect(text).toContain(
+      '- 06/11/2026 · « Eur » · 13,99 € · Compte courant · libellé « PAIEMENT CB 0611 PARIS 13,99 EUR » · ressemble à « Streamflix » (même montant, prélevé vers le 5 du mois)',
     )
   })
 })
