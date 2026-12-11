@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1211, "lines": 230651 },
+  "sources": { "files": 1213, "lines": 230663 },
   "api": {
     "domains": 38,
     "mutualPairs": [
@@ -215,11 +215,11 @@
       "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts": 1111,
       "apps/api/src/auth/auth.service.ts": 1110,
       "apps/web/src/components/dashboard/layout/elements.tsx": 1109,
-      "apps/api/src/owed/dto/owed.dto.ts": 1101,
+      "apps/api/src/owed/dto/owed.dto.ts": 1076,
       "apps/api/src/auth/oauth/oauth.service.ts": 1074,
       "apps/api/src/budgets/budgets.service.ts": 1055,
       "apps/api/src/crypto/crypto.service.ts": 1017,
-      "apps/api/src/owed/owed.service.ts": 993,
+      "apps/api/src/owed/owed.service.ts": 971,
       "apps/api/src/shared-budgets/shared-budgets.service.ts": 960,
       "apps/api/src/imports/crypto/crypto-imports.service.ts": 940,
       "packages/ui/src/components/sheet.tsx": 940,
@@ -326,7 +326,7 @@
       "apps/api/src/auth/auth.controller.ts": 422,
       "apps/api/src/imports/normalize/label.ts": 422,
       "apps/web/src/components/month-close/MonthReport.tsx": 420,
-      "apps/web/src/components/owed/ContactOwedPage.tsx": 419,
+      "apps/web/src/components/owed/ContactOwedPage.tsx": 403,
       "apps/api/src/accounts/dto/account.dto.ts": 416,
       "apps/web/src/components/positions/Dividends.tsx": 415,
       "apps/web/src/components/second-factor/SecondStepCard.tsx": 414,
@@ -482,7 +482,7 @@
           136
         ],
         "apps/api/src/owed/owed-store.ts toReceivables": [107],
-        "apps/api/src/owed/owed.service.ts OwedService.contactOwed": [107],
+        "apps/api/src/owed/owed.service.ts OwedService.contactOwed": [85],
         "apps/api/src/owed/recurring-shares.ts applyRecurringShares": [108],
         "apps/api/src/owed/repayments.service.ts RepaymentsService.linkRepayment": [
           112
@@ -2866,5 +2866,5 @@
     }
   },
   "updatedOn": "2026-12-11",
-  "updatedAt": "43fb989"
+  "updatedAt": "b461ada"
 }
