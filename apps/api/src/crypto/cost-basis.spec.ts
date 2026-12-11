@@ -8,10 +8,10 @@ import {
   type CostLink,
   type CostMovement,
   replayCosts,
-  stepBefore,
   toUnits,
   withinFee,
 } from './cost-basis'
+import { stepBefore } from './invested-step'
 
 /** Synthetic accounts and movements only. */
 

@@ -3,8 +3,8 @@ import {
   parseFrenchAmountToCents,
   parseFrenchDate,
 } from '#/imports/parsers/cic-csv.parser'
-import type { ParseIssue } from '#/imports/parsers/parsed-row'
-import { type CsvRecord, isBlankRecord, readCsv } from './csv'
+import type { ParseIssue } from '#/common/files/parse-issue'
+import { type CsvRecord, isBlankRecord, readCsv } from '#/common/files/read-csv'
 import { toEpochDay } from '#/common/calendar'
 
 /**

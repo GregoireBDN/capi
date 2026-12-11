@@ -1,6 +1,6 @@
 import { appendFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { parseCryptoExport } from '#/imports/crypto/parsers/detect'
+import { parseCryptoExport } from '#/crypto/imports/parsers/detect'
 import { computeDedupeHashes } from '#/imports/dedupe/dedupe'
 import {
   parseHistoryBalancesCsv,
@@ -16,7 +16,7 @@ import { IMPORT_FILE_MAX_BYTES } from '#/imports/upload/multipart'
 import {
   BINANCE_FR_HEADER,
   LEDGER_LIVE_HEADER,
-} from '#/imports/crypto/testing/crypto-fixtures'
+} from '#/crypto/imports/testing/crypto-fixtures'
 import { CIC_HEADER, cicCsv } from '#/imports/testing/cic-csv-fixture'
 import { BIG_BODIES } from './big-bodies'
 import { timed } from './fuzz'

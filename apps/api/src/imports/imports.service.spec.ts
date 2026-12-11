@@ -43,7 +43,9 @@ import {
   type FixtureAccount,
 } from '#/imports/testing/cic-pdf-fixture'
 import { makePdf } from '#/imports/testing/make-pdf'
+import { payslipReader } from '#/payslips/pdf/payslip.reader'
 import { makePayslipPdf } from '#/payslips/testing/payslip-pdf-fixture'
+import { DocumentReaders } from './readers/document-readers'
 
 /**
  * Integration checks of the import pipeline against the migrated database
@@ -58,6 +60,10 @@ type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 
 const ROLLBACK = Symbol('rollback')
+
+/** The payslips module registers its reader so in the app (#974). */
+const documents = new DocumentReaders()
+documents.register(payslipReader)
 
 const SALARY = 'VIR SEPA SALAIRE SOCIETE FICTIVE OCT'
 const COFFEE = 'PAIEMENT CB 0210 VILLE-EXEMPLE CAFE DE LA GARE CARTE 1234 ABCD'
@@ -156,6 +162,8 @@ describe.skipIf(!process.env.DATABASE_URL)('ImportsService (database)', () => {
           new CategorizationRulesService(database),
           new ImportProfilesService(database),
           { detectInBackground } as never,
+          undefined,
+          documents,
         )
         await fn({
           tx,
