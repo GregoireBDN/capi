@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1346, "lines": 234308 },
+  "sources": { "files": 1359, "lines": 234866 },
   "api": {
     "domains": 40,
     "mutualPairs": [
@@ -199,7 +199,6 @@
       "apps/api/src/payslips/payslips.service.ts → apps/api/src/transactions/shown-label.ts",
       "apps/api/src/positions/positions.service.ts → apps/api/src/accounts/accounts.service.ts",
       "apps/api/src/recurring/dto/recurring.dto.ts → apps/api/src/categories/category-icons.ts",
-      "apps/api/src/recurring/recurring.service.ts → apps/api/src/categories/category-icons.ts",
       "apps/api/src/recurring/recurring.service.ts → apps/api/src/transactions/manual-transactions.service.ts",
       "apps/api/src/recurring/series-charges.ts → apps/api/src/transactions/manual-transactions.service.ts",
       "apps/api/src/savings/dto/savings.dto.ts → apps/api/src/coverage/dto/period.dto.ts",
@@ -375,11 +374,11 @@
   },
   "files": {
     "over400": 130,
-    "over600": 65,
-    "over800": 35,
+    "over600": 64,
+    "over800": 34,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2641,
-      "apps/api/src/recurring/recurring.service.ts": 2014,
+      "apps/api/src/recurring/recurring.service.ts": 463,
       "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 1984,
       "packages/ui/src/components/sidebar.tsx": 1542,
       "apps/api/src/imports/imports.service.ts": 1407,
@@ -511,7 +510,7 @@
   },
   "functions": {
     "long": {
-      "count": 154,
+      "count": 142,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           177
@@ -676,40 +675,6 @@
         "apps/api/src/recurring/prepaid-suggestions.ts prepaidSuggestions": [
           89
         ],
-        "apps/api/src/recurring/recurring.service.ts RecurringService.create": [
-          88
-        ],
-        "apps/api/src/recurring/recurring.service.ts RecurringService.createExpectedCharges": [
-          145
-        ],
-        "apps/api/src/recurring/recurring.service.ts RecurringService.declarePrepaid": [
-          140
-        ],
-        "apps/api/src/recurring/recurring.service.ts RecurringService.declarePrepaid › transaction callback": [
-          129
-        ],
-        "apps/api/src/recurring/recurring.service.ts RecurringService.detect": [
-          137
-        ],
-        "apps/api/src/recurring/recurring.service.ts RecurringService.detect › transaction callback": [
-          135
-        ],
-        "apps/api/src/recurring/recurring.service.ts RecurringService.followTransaction": [
-          147
-        ],
-        "apps/api/src/recurring/recurring.service.ts RecurringService.followTransaction › transaction callback": [
-          136
-        ],
-        "apps/api/src/recurring/recurring.service.ts RecurringService.toDto": [
-          100
-        ],
-        "apps/api/src/recurring/recurring.service.ts RecurringService.toPrepaidDto": [
-          90
-        ],
-        "apps/api/src/recurring/recurring.service.ts RecurringService.update": [
-          180
-        ],
-        "apps/api/src/recurring/recurring.service.ts run": [139],
         "apps/api/src/savings/savings.service.ts SavingsService.overview": [
           105
         ],
@@ -848,7 +813,7 @@
       }
     },
     "manyParams": {
-      "count": 199,
+      "count": 197,
       "items": {
         "apps/api/src/accounts/balance-history.ts balanceHistory": [4],
         "apps/api/src/admin/admin-audit.ts recordAdminAction": [4],
@@ -1155,12 +1120,6 @@
         "apps/api/src/recurring/recurring.service.ts RecurringService.changePlan": [
           4
         ],
-        "apps/api/src/recurring/recurring.service.ts RecurringService.toDto": [
-          5
-        ],
-        "apps/api/src/recurring/recurring.service.ts RecurringService.toPrepaidDto": [
-          5
-        ],
         "apps/api/src/savings/savings-math.ts averageOver": [4],
         "apps/api/src/shared-budgets/shared-budget-math.ts lineFigures": [4],
         "apps/api/src/shared-budgets/shared-budget-math.ts lineStatus": [4],
@@ -1234,7 +1193,7 @@
       }
     },
     "complex": {
-      "count": 174,
+      "count": 168,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1339,22 +1298,6 @@
         "apps/api/src/positions/positions.service.ts PositionsService.preview": [
           38
         ],
-        "apps/api/src/recurring/recurring.service.ts RecurringService.declarePrepaid › transaction callback": [
-          20
-        ],
-        "apps/api/src/recurring/recurring.service.ts RecurringService.detect › transaction callback": [
-          22
-        ],
-        "apps/api/src/recurring/recurring.service.ts RecurringService.followTransaction › transaction callback": [
-          23
-        ],
-        "apps/api/src/recurring/recurring.service.ts RecurringService.toDto": [
-          28
-        ],
-        "apps/api/src/recurring/recurring.service.ts RecurringService.update": [
-          53
-        ],
-        "apps/api/src/recurring/recurring.service.ts run": [23],
         "apps/api/src/spending/spending.service.ts SpendingService.byCategory": [
           24
         ],
@@ -3027,5 +2970,5 @@
     }
   },
   "updatedOn": "2026-12-11",
-  "updatedAt": "7114acf"
+  "updatedAt": "a78f938"
 }
