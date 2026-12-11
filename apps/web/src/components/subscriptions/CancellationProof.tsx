@@ -55,10 +55,7 @@ export function pickedFile(
 
 /** A round key with its one-word caption (« A · Trois touches », #948). */
 export const KEY =
-  'focus-visible:ring-ring/50 grid size-13 place-items-center rounded-full outline-none focus-visible:ring-[3px] active:scale-[0.97] disabled:opacity-50 [&_svg]:size-5'
-export const KEY_CAPTION = 'text-muted-foreground text-xs'
-/** Where a key sits: as tall as the proof's tile, so the captions line up. */
-export const KEY_SLOT = 'grid h-14 place-items-center'
+  'focus-visible:ring-ring/50 grid size-8 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-[3px] active:scale-[0.97] disabled:opacity-50 [&_svg]:size-4'
 
 /**
  * « Preuve » of a cancelled subscription (#948), the third key of its
@@ -102,66 +99,58 @@ export function ProofKey({
     onError: (error) => toast.error(documentErrorMessage(error)),
   })
   return (
-    <div className="flex flex-col items-center gap-1.5">
-      <span className={KEY_SLOT}>
-        {proofId === null ? (
-          <>
-            <button
-              type="button"
-              aria-label="Preuve"
-              disabled={disabled || upload.isPending}
-              className={cn(
-                KEY,
-                'bg-primary text-primary-foreground shadow-md',
-              )}
-              onClick={() => input.current?.click()}
-            >
-              {upload.isPending ? <Spinner /> : <PaperclipIcon aria-hidden />}
-            </button>
-            <input
-              ref={input}
-              type="file"
-              accept={RECEIPT_ACCEPT}
-              className="sr-only"
-              tabIndex={-1}
-              aria-label={PROOF_TITLE}
-              onChange={(event) => {
-                const file = pickedFile(event)
-                if (file) upload.mutate(file)
-              }}
-            />
-          </>
-        ) : (
-          <span className="relative">
-            <button
-              type="button"
-              aria-label={`Voir la ${PROOF_TITLE.toLowerCase()}`}
-              className="focus-visible:ring-ring/50 block rounded-lg outline-none focus-visible:ring-[3px]"
-              onClick={() => setViewing(proofId)}
-            >
-              <ReceiptThumb locked letter />
-            </button>
-            <button
-              type="button"
-              aria-label={`Retirer la ${PROOF_TITLE.toLowerCase()}`}
-              disabled={unlink.isPending}
-              className="bg-muted touch-hitbox absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full shadow"
-              onClick={() => unlink.mutate(proofId)}
-            >
-              <XIcon className="size-3" aria-hidden />
-            </button>
-          </span>
-        )}
-      </span>
-      <span aria-hidden className={KEY_CAPTION}>
-        Preuve
-      </span>
+    <span className="shrink-0">
+      {proofId === null ? (
+        <>
+          <button
+            type="button"
+            aria-label="Preuve"
+            disabled={disabled || upload.isPending}
+            className={cn(KEY, 'bg-primary text-primary-foreground shadow-md')}
+            onClick={() => input.current?.click()}
+          >
+            {upload.isPending ? <Spinner /> : <PaperclipIcon aria-hidden />}
+          </button>
+          <input
+            ref={input}
+            type="file"
+            accept={RECEIPT_ACCEPT}
+            className="sr-only"
+            tabIndex={-1}
+            aria-label={PROOF_TITLE}
+            onChange={(event) => {
+              const file = pickedFile(event)
+              if (file) upload.mutate(file)
+            }}
+          />
+        </>
+      ) : (
+        <span className="relative">
+          <button
+            type="button"
+            aria-label={`Voir la ${PROOF_TITLE.toLowerCase()}`}
+            className="focus-visible:ring-ring/50 block rounded-lg outline-none focus-visible:ring-[3px]"
+            onClick={() => setViewing(proofId)}
+          >
+            <ReceiptThumb locked letter small />
+          </button>
+          <button
+            type="button"
+            aria-label={`Retirer la ${PROOF_TITLE.toLowerCase()}`}
+            disabled={unlink.isPending}
+            className="bg-muted touch-hitbox absolute -top-1 -right-1 grid size-4 place-items-center rounded-full shadow"
+            onClick={() => unlink.mutate(proofId)}
+          >
+            <XIcon className="size-2.5" aria-hidden />
+          </button>
+        </span>
+      )}
       <ReceiptViewer
         id={viewing}
         title={PROOF_TITLE}
         onOpenChange={(open) => !open && setViewing(null)}
       />
-    </div>
+    </span>
   )
 }
 

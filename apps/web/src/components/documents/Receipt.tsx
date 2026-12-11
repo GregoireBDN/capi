@@ -90,15 +90,23 @@ export function ReceiptThumb({
   preview,
   locked,
   letter = false,
+  small = false,
 }: {
   /** A photo just chosen, as a `data:` URL (the CSP allows no `blob:`). */
   preview?: string | null
   locked?: boolean
   /** A letter (a cancellation proof, #948) rather than a ticket. */
   letter?: boolean
+  /** A row's size (the cancelled card, #948). */
+  small?: boolean
 }) {
   return (
-    <span className="relative block size-14 shrink-0 overflow-hidden rounded-lg bg-[#d8d3c6] shadow-md">
+    <span
+      className={cn(
+        'relative block shrink-0 overflow-hidden rounded-lg bg-[#d8d3c6] shadow-md',
+        small ? 'h-10 w-8' : 'size-14',
+      )}
+    >
       {preview ? (
         <img
           src={preview}
@@ -113,8 +121,13 @@ export function ReceiptThumb({
             <TicketDrawing className="size-full scale-105 blur-[1.5px]" />
           )}
           <span className="absolute inset-0 grid place-items-center">
-            <span className="bg-background/85 text-foreground grid size-6 place-items-center rounded-full shadow">
-              <LockIcon className="size-3" aria-hidden />
+            <span
+              className={cn(
+                'bg-background/85 text-foreground grid place-items-center rounded-full shadow',
+                small ? 'size-4' : 'size-6',
+              )}
+            >
+              <LockIcon className={small ? 'size-2.5' : 'size-3'} aria-hidden />
             </span>
           </span>
         </>

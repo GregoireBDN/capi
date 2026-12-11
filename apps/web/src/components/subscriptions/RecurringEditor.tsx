@@ -65,13 +65,7 @@ import {
   updateRecurringItem,
 } from './queries'
 import { RecurringHistory } from './RecurringHistory'
-import {
-  KEY,
-  KEY_CAPTION,
-  KEY_SLOT,
-  ProofKey,
-  useProofId,
-} from './CancellationProof'
+import { KEY, ProofKey, useProofId } from './CancellationProof'
 import { SectionTiles, sectionOf } from './SectionTiles'
 import type { RecurringSection } from './SectionTiles'
 import {
@@ -328,82 +322,74 @@ export function RecurringEditor({
                 onSubmit={submit}
                 className="space-y-4 px-4 pb-6"
               >
-                {/* « A · Trois touches » (#948): the end day in big, then
-                    Réactiver · Date · Preuve as round keys. */}
+                {/* « Y · Une ligne » (#948, the owner, 2026-12-11): ⊘, the
+                    end day, then ✎ (the date), ↺ and the proof. */}
                 {end && item.status === 'confirmed' && (
-                  <div className="bg-card space-y-4 rounded-3xl p-4 shadow-md">
-                    <div className="flex items-center gap-3">
+                  <div className="bg-card flex items-center gap-2 rounded-3xl py-2 pr-3 pl-2.5 shadow-md">
+                    <span
+                      aria-hidden
+                      className={cn(
+                        // Below 360 px the day needs its room (#948).
+                        'grid size-8 shrink-0 place-items-center rounded-full max-[359px]:hidden [&_svg]:size-4',
+                        chargedAfterEnd
+                          ? 'bg-warning/20 text-warning-foreground dark:text-warning'
+                          : 'bg-destructive/15 text-destructive',
+                      )}
+                    >
+                      {chargedAfterEnd ? <TriangleAlertIcon /> : <BanIcon />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="sr-only">{end}. </span>
                       <span
                         aria-hidden
+                        className="block text-lg leading-tight font-semibold whitespace-nowrap"
+                      >
+                        {formatDayMonth(item.endedOn!, today)}
+                      </span>
+                      <span
                         className={cn(
-                          'grid size-13 shrink-0 place-items-center rounded-full [&_svg]:size-6',
+                          'block truncate text-xs',
                           chargedAfterEnd
-                            ? 'bg-warning/20 text-warning-foreground dark:text-warning'
-                            : 'bg-destructive/15 text-destructive',
+                            ? 'text-warning-foreground dark:text-warning'
+                            : 'text-muted-foreground',
                         )}
                       >
-                        {chargedAfterEnd ? <TriangleAlertIcon /> : <BanIcon />}
+                        {chargedAfterEnd
+                          ? `Prélevé le ${formatDayMonth(item.chargedAfterEnd!, today)}`
+                          : item.ended
+                            ? 'Résilié'
+                            : 'Fin prévue'}
                       </span>
-                      {/* The day itself changes the date (the owner,
-                          2026-12-11: no « Date » key). */}
-                      <button
-                        type="button"
-                        aria-label={`${end} · modifier la date`}
-                        disabled={pending}
-                        onClick={() => onEnd(item)}
-                        className="focus-visible:ring-ring/50 -m-1 min-w-0 rounded-xl p-1 text-left outline-none focus-visible:ring-[3px]"
-                      >
-                        <span
-                          aria-hidden
-                          className="flex items-center gap-1.5 text-xl font-semibold"
-                        >
-                          {formatDayMonth(item.endedOn!, today)}
-                          <PencilIcon className="text-muted-foreground size-4" />
-                        </span>
-                        <span
-                          className={cn(
-                            'block text-sm',
-                            chargedAfterEnd
-                              ? 'text-warning-foreground dark:text-warning'
-                              : 'text-muted-foreground',
-                          )}
-                        >
-                          {chargedAfterEnd
-                            ? `Prélevé le ${formatDayMonth(item.chargedAfterEnd!, today)}`
-                            : item.ended
-                              ? 'Résilié'
-                              : 'Fin prévue'}
-                        </span>
-                      </button>
-                    </div>
-                    <div className="flex items-start justify-center gap-12">
-                      <div className="flex flex-col items-center gap-1.5">
-                        <span className={KEY_SLOT}>
-                          <button
-                            type="button"
-                            aria-label="Réactiver"
-                            disabled={pending}
-                            className={cn(KEY, 'bg-muted text-foreground')}
-                            onClick={() => reactivate.mutate()}
-                          >
-                            {reactivate.isPending ? (
-                              <Spinner />
-                            ) : (
-                              <RotateCcwIcon aria-hidden />
-                            )}
-                          </button>
-                        </span>
-                        <span aria-hidden className={KEY_CAPTION}>
-                          Réactiver
-                        </span>
-                      </div>
-                      <ProofKey
-                        item={item}
-                        proofId={proofId}
-                        disabled={pending}
-                        onChange={setProofId}
-                      />
-                    </div>
+                    </span>
+                    {/* ✎ changes the end date (the owner, 2026-12-11). */}
+                    <button
+                      type="button"
+                      aria-label="Modifier la date"
+                      disabled={pending}
+                      className={cn(KEY, 'bg-muted text-foreground')}
+                      onClick={() => onEnd(item)}
+                    >
+                      <PencilIcon aria-hidden />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Réactiver"
+                      disabled={pending}
+                      className={cn(KEY, 'bg-muted text-foreground')}
+                      onClick={() => reactivate.mutate()}
+                    >
+                      {reactivate.isPending ? (
+                        <Spinner />
+                      ) : (
+                        <RotateCcwIcon aria-hidden />
+                      )}
+                    </button>
+                    <ProofKey
+                      item={item}
+                      proofId={proofId}
+                      disabled={pending}
+                      onChange={setProofId}
+                    />
                   </div>
                 )}
                 {item.direction === 'debit' && (
