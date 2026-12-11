@@ -2,9 +2,9 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1346, "lines": 234526 },
+  "sources": { "files": 1354, "lines": 235048 },
   "api": {
-    "domains": 40,
+    "domains": 41,
     "mutualPairs": [
       "accounts ↔ crypto",
       "accounts ↔ imports",
@@ -60,20 +60,20 @@
     "fan": {
       "accounts": { "in": 16, "out": 9 },
       "admin": { "in": 3, "out": 6 },
-      "auth": { "in": 34, "out": 11 },
+      "auth": { "in": 35, "out": 11 },
       "budgets": { "in": 5, "out": 9 },
       "categories": { "in": 16, "out": 4 },
-      "common": { "in": 29, "out": 3 },
+      "common": { "in": 30, "out": 3 },
       "config": { "in": 9, "out": 3 },
-      "coverage": { "in": 12, "out": 3 },
+      "coverage": { "in": 13, "out": 3 },
       "crypto": { "in": 7, "out": 7 },
       "dashboard": { "in": 3, "out": 13 },
       "data-export": { "in": 0, "out": 4 },
-      "database": { "in": 33, "out": 24 },
+      "database": { "in": 34, "out": 24 },
       "documents": { "in": 5, "out": 5 },
       "drive": { "in": 0, "out": 4 },
       "email": { "in": 3, "out": 5 },
-      "envelopes": { "in": 7, "out": 8 },
+      "envelopes": { "in": 8, "out": 8 },
       "forecast": { "in": 3, "out": 8 },
       "fuzz": { "in": 0, "out": 1 },
       "health": { "in": 0, "out": 2 },
@@ -91,7 +91,8 @@
       "payslips": { "in": 2, "out": 6 },
       "positions": { "in": 3, "out": 5 },
       "recurring": { "in": 12, "out": 9 },
-      "savings": { "in": 5, "out": 8 },
+      "reserves": { "in": 0, "out": 6 },
+      "savings": { "in": 6, "out": 8 },
       "shared-budgets": { "in": 4, "out": 7 },
       "spending": { "in": 0, "out": 9 },
       "transactions": { "in": 12, "out": 9 },
@@ -235,16 +236,14 @@
     ]
   },
   "web": {
-    "domains": 51,
+    "domains": 52,
     "mutualPairs": [
-      "accounts ↔ app-shell",
       "accounts ↔ crypto",
       "accounts ↔ dashboard",
       "accounts ↔ envelopes",
       "accounts ↔ expenses",
       "accounts ↔ import",
       "accounts ↔ positions",
-      "accounts ↔ savings",
       "accounts ↔ transactions",
       "amount ↔ budget",
       "app-shell ↔ month-close",
@@ -274,16 +273,16 @@
     "fan": {
       "access": { "in": 0, "out": 5 },
       "access-tokens": { "in": 2, "out": 0 },
-      "accounts": { "in": 12, "out": 14 },
+      "accounts": { "in": 10, "out": 14 },
       "admin-users": { "in": 0, "out": 4 },
       "amount": { "in": 15, "out": 2 },
-      "app-shell": { "in": 27, "out": 9 },
+      "app-shell": { "in": 27, "out": 8 },
       "auth": { "in": 15, "out": 4 },
       "brand": { "in": 2, "out": 0 },
       "budget": { "in": 12, "out": 9 },
-      "categories": { "in": 11, "out": 4 },
+      "categories": { "in": 12, "out": 4 },
       "crypto": { "in": 3, "out": 7 },
-      "dashboard": { "in": 6, "out": 11 },
+      "dashboard": { "in": 5, "out": 11 },
       "data-export": { "in": 0, "out": 2 },
       "data-key": { "in": 3, "out": 2 },
       "dates": { "in": 2, "out": 0 },
@@ -296,7 +295,7 @@
       "invitations": { "in": 1, "out": 0 },
       "legal": { "in": 1, "out": 2 },
       "money-flow": { "in": 1, "out": 3 },
-      "month": { "in": 7, "out": 3 },
+      "month": { "in": 6, "out": 3 },
       "month-close": { "in": 2, "out": 8 },
       "net-worth": { "in": 0, "out": 3 },
       "notifications": { "in": 0, "out": 4 },
@@ -309,15 +308,16 @@
       "privacy": { "in": 3, "out": 1 },
       "profile": { "in": 1, "out": 3 },
       "pwa": { "in": 0, "out": 0 },
+      "reserves": { "in": 0, "out": 7 },
       "review": { "in": 1, "out": 1 },
       "rules": { "in": 0, "out": 6 },
-      "savings": { "in": 1, "out": 7 },
+      "savings": { "in": 2, "out": 0 },
       "second-factor": { "in": 1, "out": 3 },
       "security": { "in": 2, "out": 9 },
       "sessions": { "in": 1, "out": 1 },
       "settings": { "in": 6, "out": 1 },
       "shared-budget": { "in": 3, "out": 6 },
-      "sheets": { "in": 20, "out": 0 },
+      "sheets": { "in": 21, "out": 0 },
       "spending": { "in": 2, "out": 4 },
       "subscriptions": { "in": 6, "out": 9 },
       "todos": { "in": 1, "out": 3 },
@@ -346,7 +346,6 @@
       "apps/web/src/components/owed/RepaymentScreen.tsx → apps/web/src/components/transactions/edit-draft.ts",
       "apps/web/src/components/payslips/PayslipEditor.tsx → apps/web/src/components/budget/queries.ts",
       "apps/web/src/components/payslips/SalaryEditor.tsx → apps/web/src/components/budget/queries.ts",
-      "apps/web/src/components/savings/StockCard.tsx → apps/web/src/components/accounts/AccountList.tsx",
       "apps/web/src/components/security/SecurityPage.tsx → apps/web/src/components/passkeys/PasskeysCard.tsx",
       "apps/web/src/components/transactions/edit-draft.ts → apps/web/src/components/expenses/queries.ts",
       "apps/web/src/components/transactions/edit-options.tsx → apps/web/src/components/envelopes/EnvelopeScreen.tsx",
@@ -373,7 +372,6 @@
       "apps/web/src/routes/_app/menu.tsx → apps/web/src/components/app-shell/MenuPage.tsx",
       "apps/web/src/routes/_app/month-review.tsx → apps/web/src/components/month-close/MonthClosePage.tsx",
       "apps/web/src/routes/_app/owed.$contactId.tsx → apps/web/src/components/owed/ContactOwedPage.tsx",
-      "apps/web/src/routes/_app/savings.tsx → apps/web/src/components/savings/SavingsPage.tsx",
       "apps/web/src/routes/_app/subscriptions.tsx → apps/web/src/components/subscriptions/SubscriptionsPage.tsx",
       "apps/web/src/routes/_app/transactions.tsx → apps/web/src/components/transactions/TransactionsPage.tsx",
       "apps/web/src/routes/conditions.tsx → apps/web/src/components/legal/LegalPage.tsx",
@@ -381,7 +379,7 @@
     ]
   },
   "files": {
-    "over400": 130,
+    "over400": 129,
     "over600": 65,
     "over800": 34,
     "lines": {
@@ -478,7 +476,6 @@
       "apps/api/src/spending/dto/spending.dto.ts": 493,
       "apps/web/src/components/subscriptions/format.ts": 489,
       "apps/api/src/data-export/data-export.service.ts": 484,
-      "apps/web/src/components/savings/MonthCard.tsx": 478,
       "apps/web/src/components/pwa/InstallPrompt.tsx": 477,
       "apps/api/src/auth/passkeys/passkeys.service.ts": 475,
       "apps/api/src/imports/history/history-csv.parser.ts": 470,
@@ -821,7 +818,7 @@
       }
     },
     "manyParams": {
-      "count": 198,
+      "count": 197,
       "items": {
         "apps/api/src/accounts/balance-history.ts balanceHistory": [4],
         "apps/api/src/admin/admin-audit.ts recordAdminAction": [4],
@@ -1165,7 +1162,6 @@
         "apps/web/src/components/accounts/SnapshotEditor.tsx validate": [5],
         "apps/web/src/components/budget/queries.ts saveBudget": [5],
         "apps/web/src/components/import/format.ts withValue": [4],
-        "apps/web/src/components/savings/MonthCard.tsx monthStatus": [4],
         "apps/web/src/components/spending/CategoryRanking.tsx operationsSearch": [
           4
         ],
@@ -1202,7 +1198,7 @@
       }
     },
     "complex": {
-      "count": 168,
+      "count": 165,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1470,9 +1466,6 @@
         ],
         "apps/web/src/components/rules/RulesPage.tsx RulesPage": [16],
         "apps/web/src/components/rules/rule-form.ts amountFieldsOf": [20],
-        "apps/web/src/components/savings/MonthCard.tsx MonthCard": [17],
-        "apps/web/src/components/savings/MonthCard.tsx MonthFigures": [18],
-        "apps/web/src/components/savings/MonthCard.tsx MonthRow": [25],
         "apps/web/src/components/security/SecurityPage.tsx SecurityPage": [30],
         "apps/web/src/components/spending/Delta.tsx Delta": [17],
         "apps/web/src/components/spending/MonthFlow.tsx KeptAnswer": [21],
@@ -1727,10 +1720,9 @@
   },
   "unused": {
     "files": {
-      "count": 4,
+      "count": 3,
       "list": [
         "apps/web/src/components/app-shell/PlaceholderPage.tsx",
-        "apps/web/src/components/savings/format.ts",
         "apps/web/src/hooks/use-mobile.ts",
         "apps/web/src/lib/utils.ts"
       ]
@@ -2979,5 +2971,5 @@
     }
   },
   "updatedOn": "2026-12-11",
-  "updatedAt": "5f3f522"
+  "updatedAt": "ca40ed6"
 }
