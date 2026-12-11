@@ -10,7 +10,6 @@ export {
 } from './daily-close/daily-values'
 export {
   AccountHoldingsDto,
-  ASSET_ID_PATTERN,
   RealisedGainsDto,
   UnknownCostDto,
 } from './dto/crypto.dto'

@@ -1,6 +1,6 @@
 import type { TransactionKind } from '#/database/schema/domain-enums'
 import type { ContinuityReport } from '#/imports/dedupe/continuity'
-import type { ParseIssue } from '#/imports/parsers/parsed-row'
+import type { ParseIssue } from '#/common/files/parse-issue'
 
 /**
  * Shape of `imports.preview` (jsonb): everything the commit needs, so the

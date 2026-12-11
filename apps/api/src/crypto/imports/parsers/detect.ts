@@ -1,7 +1,9 @@
+import type { CryptoImportFormat } from '#/database/schema/domain-enums'
+import { type FileReader, FileReaders } from '#/common/files/file-reader'
+import { type CsvRecord, readCsv } from '#/common/files/read-csv'
 import type { CryptoParseResult } from '../crypto-import.types'
 import { findBinanceHeader, parseBinanceCsv } from './binance.parser'
 import { findCoinbaseHeader, parseCoinbaseCsv } from './coinbase.parser'
-import { readCsv } from '#/imports'
 import { HEADER_SEARCH_LINES } from './common'
 import { findLedgerLiveHeader, parseLedgerLiveCsv } from './ledger-live.parser'
 import {
@@ -19,31 +21,99 @@ export class UnsupportedCryptoExportError extends Error {
 }
 
 /**
- * Decodes a crypto export (UTF-8, BOM dropped) and parses it with the
- * parser whose header it carries: Binance, Coinbase (#128) or Ledger Live
- * (#426). Pure: no I/O, no logging.
+ * A crypto export as its readers see it: the text (UTF-8, BOM dropped) and
+ * its first records, where the header is looked for. The whole file is read
+ * once, by the reader that accepts it (#859).
+ */
+export interface CryptoFile {
+  text: string
+  records: CsvRecord[]
+}
+
+export function cryptoFileOf(buffer: Buffer): CryptoFile {
+  const text = new TextDecoder('utf-8').decode(buffer)
+  const { records } = readCsv(text, ',', { maxRecords: HEADER_SEARCH_LINES })
+  return { text, records }
+}
+
+type CryptoExportReader = FileReader<
+  CryptoFile,
+  CryptoParseResult,
+  CryptoImportFormat
+>
+
+type PurchaseHistoryReader = FileReader<
+  CryptoFile,
+  PurchaseHistory | null,
+  PurchaseHistory['format']
+>
+
+/** A Ledger Live operations history, on a wallet account (#426). */
+const ledgerLiveReader: CryptoExportReader = {
+  format: 'ledger_live_csv',
+  accepts: (file) => findLedgerLiveHeader(file.records) !== null,
+  read: (file) => parseLedgerLiveCsv(file.text),
+}
+
+/** Binance's « Transactions » export, French or English. */
+const binanceReader: CryptoExportReader = {
+  format: 'binance_csv',
+  accepts: (file) => findBinanceHeader(file.records) !== null,
+  read: (file) => parseBinanceCsv(file.text),
+}
+
+/** Coinbase's transactions export, its preamble skipped unread (#128). */
+const coinbaseReader: CryptoExportReader = {
+  format: 'coinbase_csv',
+  accepts: (file) => findCoinbaseHeader(file.records) !== null,
+  read: (file) => parseCoinbaseCsv(file.text),
+}
+
+/** Binance « Achats avec carte » (#904). */
+const binanceCardReader: PurchaseHistoryReader = {
+  format: 'binance_card',
+  accepts: (file) => findCardHeader(file.records) !== null,
+  read: (file) => parsePurchaseHistory(file.text),
+}
+
+/** Binance « Achats récurrents » (#904). */
+const binanceRecurringReader: PurchaseHistoryReader = {
+  format: 'binance_recurring',
+  accepts: (file) => findRecurringHeader(file.records) !== null,
+  read: (file) => parsePurchaseHistory(file.text),
+}
+
+/** The movement exports, in the order a file is recognised (#974). */
+export const CRYPTO_EXPORT_READERS = new FileReaders([
+  ledgerLiveReader,
+  binanceReader,
+  coinbaseReader,
+])
+
+/** The purchase histories that fill the costs of an export (#904). */
+export const PURCHASE_HISTORY_READERS = new FileReaders([
+  binanceCardReader,
+  binanceRecurringReader,
+])
+
+/**
+ * Parses a crypto export with the reader whose header it carries: Binance,
+ * Coinbase (#128) or Ledger Live (#426). Pure: no I/O, no logging.
  */
 export function parseCryptoExport(buffer: Buffer): CryptoParseResult {
-  const text = new TextDecoder('utf-8').decode(buffer)
-  // The header is among the first records: only those are read here, and
-  // the whole file once, by the parser (#859).
-  const { records } = readCsv(text, ',', { maxRecords: HEADER_SEARCH_LINES })
-  if (findLedgerLiveHeader(records)) return parseLedgerLiveCsv(text)
-  if (findBinanceHeader(records)) return parseBinanceCsv(text)
-  if (findCoinbaseHeader(records)) return parseCoinbaseCsv(text)
-  throw new UnsupportedCryptoExportError()
+  const file = cryptoFileOf(buffer)
+  const reader = CRYPTO_EXPORT_READERS.find(file)
+  if (!reader) throw new UnsupportedCryptoExportError()
+  return reader.read(file)
 }
 
 /**
  * A Binance purchase history (« Achats avec carte » or « Achats récurrents »,
- * #904), or null when the file is not one. Like `parseCryptoExport`, only
- * the first records are read to find the header.
+ * #904), or null when the file is not one.
  */
 export function parsePurchaseHistoryExport(
   buffer: Buffer,
 ): PurchaseHistory | null {
-  const text = new TextDecoder('utf-8').decode(buffer)
-  const { records } = readCsv(text, ',', { maxRecords: HEADER_SEARCH_LINES })
-  if (!findCardHeader(records) && !findRecurringHeader(records)) return null
-  return parsePurchaseHistory(text)
+  const file = cryptoFileOf(buffer)
+  return PURCHASE_HISTORY_READERS.find(file)?.read(file) ?? null
 }
