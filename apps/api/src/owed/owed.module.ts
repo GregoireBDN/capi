@@ -6,9 +6,9 @@ import { TransactionsModule } from '#/transactions/transactions.module'
 import {
   ContactsController,
   OwedController,
-  OwedLinksController,
   ReceivablesController,
 } from './owed.controller'
+import { OwedLinksController } from './owed-links.controller'
 import { LinkedController } from './linked/linked.controller'
 import { LinkedService } from './linked/linked.service'
 import { RepaymentRequestsService } from './linked/repayment-requests.service'
