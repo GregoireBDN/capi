@@ -30,6 +30,10 @@ These rules are non-negotiable. Code, tests and reviews must enforce them. Each 
 
 Details: [`docs/domain/several-users.md`](docs/domain/several-users.md).
 
+### Modules (ADR 0013, #980)
+
+A user switches modules on and off; **a switch hides, it never recomputes**: no service that computes a figure reads `user_modules` (lint), a module's rows keep counting, its routes answer 404 (`@RequiresModule`). One registry, `@capi/shared/modules`; a new module also replaces `module_registry()` in its migration. Details: [`docs/domain/modules.md`](docs/domain/modules.md).
+
 ### Money and dates
 
 - Money is stored as **integer cents** (`bigint` / `integer` columns), never as floats. Currency is **EUR**.

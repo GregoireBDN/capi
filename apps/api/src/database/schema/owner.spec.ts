@@ -156,7 +156,7 @@ describe.skipIf(!process.env.DATABASE_URL)('row owners (ADR 0009)', () => {
     // identity table goes in WITHOUT_OWNER with its reason (ADR 0009 §1).
     expect(unowned).toEqual([])
     expect(tables.filter((t) => !WITHOUT_OWNER.has(t.table_name))).toHaveLength(
-      52,
+      53,
     )
   })
 

@@ -311,9 +311,9 @@ describe.skipIf(!process.env.DATABASE_URL)('Income shares (#950)', () => {
         .from(receivablesTable)
         .where(eq(receivablesTable.transactionId, november))
       expect(made).toMatchObject({ direction: 'i_owe', origin: 'recurring' })
-      expect(
-        (await f.owed.contactOwed(contact.id, NOW)).contact,
-      ).toMatchObject({ owedToMeCents: 7_700, iOweCents: 0 })
+      expect((await f.owed.contactOwed(contact.id, NOW)).contact).toMatchObject(
+        { owedToMeCents: 7_700, iOweCents: 0 },
+      )
 
       // The recurring income totals count the owner's part.
       const summary = await f.recurring.summary('2026-10-31')
