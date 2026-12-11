@@ -34,8 +34,14 @@ export function shouldRegisterServiceWorker(env: {
   return env.production && env.secureContext && env.supported
 }
 
-/** Re-check for a new version at most this often when the app is reopened. */
-const UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000
+/**
+ * An installed app is rarely reloaded: brought back to the front, it looks
+ * for a new version each time, at most this often (#1006; it was hourly, so
+ * a deploy went unseen for up to an hour).
+ */
+export const MIN_CHECK_GAP_MS = 30 * 1000
+/** And this often while it stays in front. */
+export const CHECK_EVERY_MS = 5 * 60 * 1000
 /** A worker that has not answered by then is treated as unknown. */
 const VERSION_TIMEOUT_MS = 2000
 /** After "Recharger", reload anyway if the worker has not taken over. */
@@ -74,6 +80,15 @@ export function shouldReloadOnControllerChange(input: {
   if (!input.hadController) return false
   // Another tab activated a version: reload unless this page already runs it.
   return input.workerBuild !== input.pageBuild
+}
+
+export function shouldCheckForUpdate(input: {
+  visible: boolean
+  now: number
+  /** When the last check started (ms). */
+  lastCheck: number
+}): boolean {
+  return input.visible && input.now - input.lastCheck >= MIN_CHECK_GAP_MS
 }
 
 /** Asks a worker its build id; null if it does not answer in time. */
@@ -189,12 +204,36 @@ export async function registerServiceWorker({
     })
   })
 
-  // An installed PWA can stay open for days without a full navigation.
+  watchForUpdates(registration, () => handleWaiting(registration.waiting))
+}
+
+/**
+ * An installed PWA can stay open for days without a full navigation: look for
+ * a new version whenever it comes back to the front (and every few minutes
+ * while it stays there), and offer again a version still waiting whose toast
+ * was swiped away.
+ */
+function watchForUpdates(
+  registration: ServiceWorkerRegistration,
+  offerWaiting: () => Promise<void>,
+): void {
+  // `register()` has just checked.
   let lastCheck = Date.now()
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible') return
-    if (Date.now() - lastCheck < UPDATE_CHECK_INTERVAL_MS) return
+  const check = () => {
+    const visible = document.visibilityState === 'visible'
+    if (!shouldCheckForUpdate({ visible, now: Date.now(), lastCheck })) return
     lastCheck = Date.now()
     registration.update().catch(() => {})
-  })
+  }
+  const onReturn = () => {
+    if (document.visibilityState !== 'visible') return
+    void offerWaiting()
+    check()
+  }
+  document.addEventListener('visibilitychange', onReturn)
+  // Safari can restore the app from its page cache, and a phone that was
+  // offline at the last check finds the deploy when it is back.
+  window.addEventListener('pageshow', onReturn)
+  window.addEventListener('online', check)
+  window.setInterval(check, CHECK_EVERY_MS)
 }
