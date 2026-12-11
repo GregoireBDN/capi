@@ -5,8 +5,17 @@ import { DatabaseService } from '#/database/database.service'
 import { appSettingsTable, envelopesTable } from '#/database/schema'
 import { EnvelopesService } from '#/envelopes/envelopes.service'
 import { SavingsService } from '#/savings/savings.service'
-import type { ReservesDto } from './dto/reserves.dto'
-import { orderReserves, savingStreak, waterfall } from './reserves-math'
+import type {
+  ReservesDto,
+  ReservesHistoryMonthDto,
+  ReservesMonthDto,
+} from './dto/reserves.dto'
+import {
+  orderReserves,
+  type ReserveFill,
+  savingStreak,
+  waterfall,
+} from './reserves-math'
 
 /** `app_settings` key of the order (array of envelope ids). */
 export const RESERVES_ORDER_KEY = 'reserves.order'
@@ -75,8 +84,6 @@ export class ReservesService {
       complete: m.complete,
     }))
 
-    const lastComplete = history.filter((m) => m.complete).at(-1)
-
     return {
       currentMonth,
       monthlyCents,
@@ -87,21 +94,7 @@ export class ReservesService {
         (sum, r) => sum + (r.monthlyCents ?? 0),
         0,
       ),
-      // The last complete month: a partial one (statements come by hand)
-      // would read as a failure on its first days.
-      thisMonth: lastComplete
-        ? {
-            month: lastComplete.month,
-            savedCents: lastComplete.savedCents,
-            status: 'complete' as const,
-            throughDay: null,
-          }
-        : {
-            month: overview.period.month,
-            savedCents: overview.current.netCents,
-            status: overview.period.status,
-            throughDay: overview.period.throughDay,
-          },
+      thisMonth: thisMonthOf(history, overview),
       streak: savingStreak(history, monthlyCents),
       history,
       monthlyIsTarget: target !== null,
@@ -111,7 +104,6 @@ export class ReservesService {
       cushionEnvelopeId: cushionId,
       reserves: ordered.map((envelope, index) => {
         const fill = fills[index]
-        const dueMonth = envelope.dueDate?.slice(0, 7) ?? null
         return {
           envelopeId: envelope.id,
           name: envelope.name,
@@ -125,10 +117,7 @@ export class ReservesService {
           remainingCents: fill.remainingCents,
           monthsToFull: fill.monthsToFull,
           fullMonth: fill.fullMonth,
-          late:
-            dueMonth !== null &&
-            fill.remainingCents !== 0 &&
-            (fill.fullMonth === null || fill.fullMonth > dueMonth),
+          late: isLate(envelope.dueDate, fill),
         }
       }),
     }
@@ -221,4 +210,39 @@ function sharesOf(value: unknown): Map<string, number> {
     }
   }
   return shares
+}
+
+/**
+ * The last complete month: a partial one (statements come by hand) would
+ * read as a failure on its first days. The period month when none is.
+ */
+function thisMonthOf(
+  history: ReservesHistoryMonthDto[],
+  overview: Awaited<ReturnType<SavingsService['overview']>>,
+): ReservesMonthDto {
+  const last = history.filter((m) => m.complete).at(-1)
+  if (last) {
+    return {
+      month: last.month,
+      savedCents: last.savedCents,
+      status: 'complete',
+      throughDay: null,
+    }
+  }
+  return {
+    month: overview.period.month,
+    savedCents: overview.current.netCents,
+    status: overview.period.status,
+    throughDay: overview.period.throughDay,
+  }
+}
+
+/** Full after its due month, or never full, while something is missing. */
+function isLate(dueDate: string | null, fill: ReserveFill): boolean {
+  const dueMonth = dueDate?.slice(0, 7) ?? null
+  return (
+    dueMonth !== null &&
+    fill.remainingCents !== 0 &&
+    (fill.fullMonth === null || fill.fullMonth > dueMonth)
+  )
 }
