@@ -783,9 +783,9 @@ describe('BudgetPage', () => {
       name: 'Abonnements et charges fixes',
     })
     const [paid, toCome] = within(charges).getAllByRole('listitem')
-    expect(paid).toHaveAccessibleName('Panier bio, payé le 2')
+    expect(paid).toHaveAccessibleName(/^Panier bio, 20\s€, payé le 2$/)
     expect(paid).toHaveAttribute('data-charged', 'true')
-    expect(toCome).toHaveAccessibleName('Livraison, prévu le 20')
+    expect(toCome).toHaveAccessibleName(/^Livraison, 15\s€, prévu le 20$/)
     expect(toCome).toHaveAttribute('data-charged', 'false')
     expect(api.budgetsControllerFixedCharges).toHaveBeenCalledWith(
       expect.objectContaining({ query: { month: '2026-10' } }),
@@ -814,7 +814,9 @@ describe('BudgetPage', () => {
     await within(sheet).findByText('Courses')
     // Its subscriptions, then the average of the rest (#999).
     expect(
-      within(sheet).getByRole('listitem', { name: 'Livraison, prévu le 20' }),
+      within(sheet).getByRole('listitem', {
+        name: /^Livraison, 15\s€, prévu le 20$/,
+      }),
     ).toBeInTheDocument()
     expect(
       within(sheet).getByText('35 € fixes · 277 € en moyenne'),
