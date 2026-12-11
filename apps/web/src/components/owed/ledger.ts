@@ -71,43 +71,65 @@ function counted(entry: LedgerEntry): boolean {
   return entry.kind !== 'expected'
 }
 
-/** The flows, newest first, by month. */
-export function ledgerEntries(data: ContactOwedDto): LedgerEntry[] {
-  const items = [...data.owedToMe.open, ...data.owedToMe.history].concat(
-    data.iOwe.open,
-    data.iOwe.history,
-  )
-  const entries: LedgerEntry[] = []
-  // One transfer can repay several expenses: one entry per transfer.
-  const transfers = new Map<string, { on: string; cents: number }>()
-  for (const item of items) {
-    const sign = item.direction === 'owed_to_me' ? 1 : -1
-    entries.push({
+type Transfers = Map<string, { on: string; cents: number }>
+
+/** One expense, its part let go; its transfers added to `transfers`. */
+function itemEntries(item: ReceivableDto, transfers: Transfers): LedgerEntry[] {
+  const sign = item.direction === 'owed_to_me' ? 1 : -1
+  const entries: LedgerEntry[] = [
+    {
       kind: 'expense',
       key: `expense:${item.id}`,
       on: item.bookingDate,
       cents: sign * item.amountCents,
       item,
       settled: settledBy(item),
+    },
+  ]
+  for (const payment of item.payments) {
+    if (payment.offsetId !== null) continue
+    // One transfer can repay several expenses: one entry per transfer.
+    const key = `transfer:${payment.transactionId ?? payment.id}`
+    const known = transfers.get(key)
+    transfers.set(key, {
+      on: known && known.on > payment.paidOn ? known.on : payment.paidOn,
+      cents: (known?.cents ?? 0) - sign * payment.amountCents,
     })
-    for (const payment of item.payments) {
-      if (payment.offsetId !== null) continue
-      const key = `transfer:${payment.transactionId ?? payment.id}`
-      const known = transfers.get(key)
-      transfers.set(key, {
-        on: known && known.on > payment.paidOn ? known.on : payment.paidOn,
-        cents: (known?.cents ?? 0) - sign * payment.amountCents,
-      })
-    }
-    if (item.forgivenCents > 0) {
-      entries.push({
-        kind: 'forgiven',
-        key: `forgiven:${item.id}`,
-        on: item.forgivenAt?.slice(0, 10) ?? item.bookingDate,
-        cents: -sign * item.forgivenCents,
-      })
-    }
   }
+  if (item.forgivenCents > 0) {
+    entries.push({
+      kind: 'forgiven',
+      key: `forgiven:${item.id}`,
+      on: item.forgivenAt?.slice(0, 10) ?? item.bookingDate,
+      cents: -sign * item.forgivenCents,
+    })
+  }
+  return entries
+}
+
+/** This month's shared charges not booked yet (a booked one is an expense). */
+function expectedEntries(data: ContactOwedDto): LedgerEntry[] {
+  return data.expected
+    .filter((item) => item.receivableId === null && item.status !== 'received')
+    .map((expected) => ({
+      kind: 'expected',
+      key: `expected:${expected.recurringItemId}:${expected.date}`,
+      on: expected.date,
+      cents: expected.expectedCents - expected.receivedCents,
+      expected,
+    }))
+}
+
+/** The flows, newest first. */
+export function ledgerEntries(data: ContactOwedDto): LedgerEntry[] {
+  const items = [
+    ...data.owedToMe.open,
+    ...data.owedToMe.history,
+    ...data.iOwe.open,
+    ...data.iOwe.history,
+  ]
+  const transfers: Transfers = new Map()
+  const entries = items.flatMap((item) => itemEntries(item, transfers))
   for (const [key, transfer] of transfers) {
     entries.push({ kind: 'transfer', key, ...transfer })
   }
@@ -120,19 +142,7 @@ export function ledgerEntries(data: ContactOwedDto): LedgerEntry[] {
       claim,
     })
   }
-  for (const expected of data.expected) {
-    // A booked charge is already an expense above.
-    if (expected.receivableId !== null || expected.status === 'received') {
-      continue
-    }
-    entries.push({
-      kind: 'expected',
-      key: `expected:${expected.recurringItemId}:${expected.date}`,
-      on: expected.date,
-      cents: expected.expectedCents - expected.receivedCents,
-      expected,
-    })
-  }
+  entries.push(...expectedEntries(data))
   return entries.sort(
     (a, b) =>
       b.on.localeCompare(a.on) ||
