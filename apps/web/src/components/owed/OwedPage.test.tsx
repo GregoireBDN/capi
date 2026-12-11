@@ -105,7 +105,7 @@ describe('OwedPage (#359, « B. Deux listes »)', () => {
     )
   })
 
-  it('merges this month’s shared charges not booked yet into the person’s row (« A · Une ligne par personne »)', async () => {
+  it('shows this month’s shared charges not booked yet beside what is owed, never in it (as on the person’s page)', async () => {
     const CAMILLE = 'a0000000-0000-4000-8000-000000000003'
     api.owedControllerSummary.mockResolvedValue(
       ok({
@@ -141,11 +141,17 @@ describe('OwedPage (#359, « B. Deux listes »)', () => {
     )
     renderWithClient(<OwedPage side="owed" onSideChange={vi.fn()} />)
     const camille = await screen.findByRole('link', { name: /Camille/ })
-    expect(text(camille)).toContain('450,00 €')
-    expect(text(camille)).toContain('prévus le 30 nov.')
+    // Camille owes nothing yet: 0 €, the 450 € to come beside it.
+    expect(text(camille)).toContain('0,00 €')
+    expect(text(camille)).toContain('+450,00 € prévus le 30 nov.')
     expect(text(screen.getByRole('link', { name: /Sam/ }))).toContain('75,00 €')
-    // The total: 75 € owed now + 450 € to come.
-    expect(screen.getByText('525,00 €')).toBeInTheDocument()
+    // The total is what is owed now; the 450 € to come apart.
+    expect(
+      screen.getByText('75,00 €', { selector: 'span.text-2xl' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('+450,00 €', { selector: 'span.flex' }),
+    ).toBeInTheDocument()
     expect(
       screen.queryByText('Personne ne vous doit rien'),
     ).not.toBeInTheDocument()
