@@ -1,5 +1,5 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
-import { REVIEW_SEARCH } from '#/components/transactions/search'
+import { REVIEW_SEARCH } from '#/components/transactions'
 import { ROUTES } from '#/lib/routes'
 
 /**

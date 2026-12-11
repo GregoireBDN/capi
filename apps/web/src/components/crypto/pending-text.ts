@@ -5,9 +5,10 @@ import type {
   CryptoPendingCandidateDto,
   CryptoPendingItemDto,
 } from '#/api/types.gen'
-import { todayInParis } from '#/components/accounts/dates'
+import { todayInParis } from '#/components/accounts'
 import { formatCents } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
+import { plural } from '#/lib/plural'
 
 /*
  * Words of « À préciser » (#373): one question per movement the app could
@@ -105,4 +106,14 @@ export function costLines(cost: AssetCostDto): string[] {
         ]
       : []),
   ]
+}
+
+/** « hors 0,1 BTC sans coût connu » (#373), or the number of assets. */
+export function withoutCostText(
+  unknown: readonly { symbol: string; quantity: string }[],
+): string | null {
+  if (unknown.length === 0) return null
+  return unknown.length <= 2
+    ? `hors ${unknown.map(coins).join(' et ')} sans coût connu`
+    : `hors ${plural(unknown.length, 'actif')} au coût inconnu`
 }

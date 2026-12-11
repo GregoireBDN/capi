@@ -5,22 +5,17 @@
  * much of a file at once, this process dies of it, as the API did. Prints
  * one JSON line: the cases read and the cases refused. Synthetic data only.
  */
-import { parseCryptoExport } from '#/imports/crypto/parsers/detect'
+import { parseCryptoExport, computeDedupeHashes } from '#/imports'
+import { normalizeLabel, parseCicCsv, detectFormat } from '#/imports'
+import { inspectCsv, parseCashCsv, standardProfileFor } from '#/imports'
+import { exceedsLineCap, IMPORT_MAX_LINES } from '#/imports'
+import { IMPORT_FILE_MAX_BYTES } from '#/imports'
 import {
   BINANCE_FR_HEADER,
   LEDGER_LIVE_HEADER,
 } from '#/imports/crypto/testing/crypto-fixtures'
-import { computeDedupeHashes } from '#/imports/dedupe/dedupe'
-import { normalizeLabel } from '#/imports/normalize/label'
-import type { ParsedRow } from '#/imports/parsers/parsed-row'
-import { parseCicCsv } from '#/imports/parsers/cic-csv.parser'
-import { detectFormat } from '#/imports/profiles/detect-format'
-import { inspectCsv } from '#/imports/profiles/inspect'
-import { parseCashCsv } from '#/imports/profiles/parse-with-profile'
-import { standardProfileFor } from '#/imports/profiles/standard-format'
+import type { ParsedRow } from '#/imports'
 import { CIC_HEADER, cicCsv } from '#/imports/testing/cic-csv-fixture'
-import { exceedsLineCap, IMPORT_MAX_LINES } from '#/imports/upload/line-cap'
-import { IMPORT_FILE_MAX_BYTES } from '#/imports/upload/multipart'
 import { BIG_BODIES } from './big-bodies'
 
 const SIZE = IMPORT_FILE_MAX_BYTES - 1024

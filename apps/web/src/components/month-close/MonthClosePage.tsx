@@ -1,4 +1,4 @@
-import { SharedBudgetsCard } from '#/components/shared-budget/SharedBudgetsGlance'
+import { SharedBudgetsCard } from '#/components/shared-budget'
 import {
   Alert,
   AlertDescription,
@@ -26,14 +26,9 @@ import type {
   MonthCloseDto,
   UpdateMonthCloseDto,
 } from '#/api/types.gen'
-import { PageHeader } from '#/components/app-shell/PageHeader'
-import { MonthNavigator } from '#/components/month/MonthNavigator'
-import { MonthToolbar } from '#/components/month/MonthToolbar'
-import {
-  EditorHeader,
-  editorSide,
-  SheetScroll,
-} from '#/components/sheets/form-sheet'
+import { PageHeader } from '#/components/app-shell'
+import { MonthNavigator, MonthToolbar } from '#/components/month'
+import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
 import { formatMonth } from '#/lib/calendar'
 import { MonthAnswer, TopCategories } from './MonthAnswer'
 import { fixesLeft, MonthFixes } from './MonthFixes'

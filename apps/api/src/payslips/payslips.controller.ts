@@ -32,12 +32,8 @@ import {
   ApiUnsupportedMediaTypeResponse,
 } from '@nestjs/swagger'
 import type { FastifyRequest } from 'fastify'
-import { TokenAccess } from '#/auth/access-tokens/token-access.decorator'
-import { JwtGuard } from '#/auth/guards/jwt.guard'
-import {
-  IMPORT_FILE_FIELD,
-  readMultipartUpload,
-} from '#/imports/upload/multipart'
+import { TokenAccess, JwtGuard } from '#/auth'
+import { IMPORT_FILE_FIELD, readMultipartUpload } from '#/imports'
 import {
   CreatePayslipDto,
   ListPayslipsQueryDto,

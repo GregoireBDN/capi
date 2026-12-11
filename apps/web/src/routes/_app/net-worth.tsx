@@ -3,8 +3,8 @@ import { z } from 'zod'
 import {
   DEFAULT_NET_WORTH_PERIOD,
   NET_WORTH_PERIODS,
-} from '#/components/net-worth/net-worth'
-import { NetWorthPage } from '#/components/net-worth/NetWorthPage'
+  NetWorthPage,
+} from '#/components/net-worth'
 
 /** `?period=6m|all` (absent = 12 months); invalid values are dropped. */
 const searchSchema = z.object({

@@ -14,10 +14,7 @@ import {
   resolvePeriod,
 } from '#/coverage/coverage'
 import { DatabaseService } from '#/database/database.service'
-import {
-  BALANCE_ONLY_STALE_AFTER_DAYS,
-  STALE_AFTER_DAYS,
-} from '#/investments/performance'
+import { BALANCE_ONLY_STALE_AFTER_DAYS, STALE_AFTER_DAYS } from '#/investments'
 import * as schema from '#/database/schema'
 import { transactionLinesView } from '#/database/schema'
 import {

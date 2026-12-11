@@ -16,9 +16,9 @@ import {
   manualBody,
   manualExpenseErrorMessage,
   updateManualExpense,
-} from '#/components/expenses/queries'
-import { afterOwedChanged } from '#/components/owed/queries'
-import { afterPrepaidChanged } from '#/components/subscriptions/queries'
+} from '#/components/expenses'
+import { afterOwedChanged } from '#/components/owed'
+import { afterPrepaidChanged } from '#/components/subscriptions'
 import { plural } from '#/lib/plural'
 import { accountsQuery } from '#/lib/queries'
 import {

@@ -16,10 +16,12 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { AmountField } from '#/components/amount/AmountField'
-import { LARGE_AMOUNT_CENTS } from '#/components/amount/signed-amount'
+import {
+  AmountField,
+  LARGE_AMOUNT_CENTS,
+  useSignedText,
+} from '#/components/amount'
 import { ChevronDownIcon } from 'lucide-react'
-import { useSignedText } from '#/components/amount/use-signed-text'
 import type { SnapshotDto } from '#/api/types.gen'
 import {
   editorSide,
@@ -28,7 +30,7 @@ import {
   FORM_SHEET_SIDE,
   FormSheetBody,
   FormSheetMoreActions,
-} from '#/components/sheets/form-sheet'
+} from '#/components/sheets'
 import { formatCalendarDate, formatCents } from '#/lib/money'
 import { centsToInput, parseAmountToCents } from './amount'
 import { snapshotErrorMessage } from './errors'

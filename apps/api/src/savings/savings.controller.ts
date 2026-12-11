@@ -1,11 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Put,
-  Query,
-  UseGuards,
-} from '@nestjs/common'
+import { Body, Controller, Get, Put, Query, UseGuards } from '@nestjs/common'
 import {
   ApiBadRequestResponse,
   ApiBody,
@@ -16,8 +9,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
-import { TokenAccess } from '#/auth/access-tokens/token-access.decorator'
-import { JwtGuard } from '#/auth/guards/jwt.guard'
+import { TokenAccess, JwtGuard } from '#/auth'
 import {
   SAVINGS_MONTHS_DEFAULT,
   SavingsOverviewDto,
@@ -26,7 +18,6 @@ import {
   SavingsTargetResultDto,
 } from './dto/savings.dto'
 import { SavingsService } from './savings.service'
-
 
 @ApiTags('Savings')
 @ApiCookieAuth('token')

@@ -2,12 +2,12 @@ import { Button, Field, FieldError, FieldLabel } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
-import { AmountField } from '#/components/amount/AmountField'
+import { AmountField } from '#/components/amount'
 import {
   centsToInput,
   parseEurosToCents,
   targetError,
-} from '#/components/budget/amount'
+} from '#/components/budget'
 import { formatCents } from '#/lib/money'
 import { savingsErrorMessage } from './errors'
 import { afterSavingsChanged, saveTarget } from './queries'

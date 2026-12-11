@@ -21,9 +21,8 @@ import type {
   MonthReviewDto,
 } from '#/api/types.gen'
 import { NewAccountButton } from '#/components/accounts/AccountEditor'
-import { PageHeader } from '#/components/app-shell/PageHeader'
-import { useRegisterPageAction } from '#/components/app-shell/page-actions'
-import { coverageQuery } from '#/components/month/coverage'
+import { PageHeader, useRegisterPageAction } from '#/components/app-shell'
+import { coverageQuery } from '#/components/month'
 import { currentDay, currentMonth } from '#/lib/calendar'
 import { ROUTES } from '#/lib/routes'
 import { GlanceCard } from './GlanceCard'

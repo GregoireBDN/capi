@@ -10,7 +10,7 @@ import {
 } from 'drizzle-orm/pg-core'
 import { createInsertSchema, createSelectSchema } from 'drizzle-zod'
 import { coreColumns } from '#/database/schema/core.schema'
-import { TERMS_VERSION } from '#/legal/terms-version'
+import { TERMS_VERSION } from '#/legal'
 
 export const themeEnum = pgEnum('theme', ['light', 'dark', 'auto'])
 

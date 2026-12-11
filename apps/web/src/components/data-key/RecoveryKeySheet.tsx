@@ -21,7 +21,7 @@ import {
 } from 'lucide-react'
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
-import { ReauthSheet } from '#/components/auth/ReauthSheet'
+import { ReauthSheet } from '#/components/auth'
 import { ApiRequestError } from '#/lib/queries'
 import { needsReauth } from '#/lib/reauth'
 import {

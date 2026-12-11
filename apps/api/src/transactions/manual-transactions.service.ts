@@ -28,7 +28,7 @@ import {
   transactionsTable,
 } from '#/database/schema'
 import type { TransactionKind } from '#/database/schema/domain-enums'
-import { assertNoSettledShare } from '#/owed/settled'
+import { assertNoSettledShare } from '#/owed'
 import {
   type CreateManualTransactionDto,
   MANUAL_CATEGORIES_MAX,

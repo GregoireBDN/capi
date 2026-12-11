@@ -1,4 +1,4 @@
-import { useRegisterPageAction } from '#/components/app-shell/page-actions'
+import { useRegisterPageAction, PageHeader } from '#/components/app-shell'
 import {
   Alert,
   AlertDescription,
@@ -16,17 +16,15 @@ import {
   UsersIcon,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { PageHeader } from '#/components/app-shell/PageHeader'
 import { currentMonth } from '#/lib/calendar'
 import { categoriesQuery } from '#/lib/queries'
 import { BudgetEditor } from './BudgetEditor'
 import type { EditedBudget } from './BudgetEditor'
 import { BudgetHistory } from './BudgetHistory'
-import { EnvelopeMonthLines } from '#/components/envelopes/EnvelopeMonthLines'
+import { EnvelopeMonthLines } from '#/components/envelopes'
 import { BudgetList } from './BudgetList'
 import { BudgetSummary } from './BudgetSummary'
-import { MonthNavigator } from '#/components/month/MonthNavigator'
-import { MonthToolbar } from '#/components/month/MonthToolbar'
+import { MonthNavigator, MonthToolbar } from '#/components/month'
 import { budgetHistoryQuery, budgetMonthQuery } from './queries'
 import { IncomePlanCard } from './IncomePlanCard'
 import { IncomeSuggestionsSheet } from './IncomeSuggestionsSheet'
@@ -38,8 +36,8 @@ import {
   SharedInvitations,
   sharedBudgetsQuery,
   StartSharedBudgetSheet,
-} from '#/components/shared-budget/SharedBudgetSection'
-import { sharedMonthQuery } from '#/components/shared-budget/queries'
+  sharedMonthQuery,
+} from '#/components/shared-budget'
 
 interface BudgetPageProps {
   /** Month from the URL; the current month when absent. */

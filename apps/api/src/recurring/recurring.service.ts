@@ -23,7 +23,7 @@ import {
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import type { CategoryIcon } from '#/categories/category-icons'
 import { DatabaseService } from '#/database/database.service'
-import { documentsTable } from '#/documents/documents.schema'
+import { documentsTable } from '#/database/schema'
 import { currentTextKeys } from '#/common/encryption/user-text'
 import * as schema from '#/database/schema'
 import {
@@ -38,9 +38,8 @@ import type {
   RecurringCadence,
   RecurringStatus,
 } from '#/database/schema/domain-enums'
-import { normalizeLabel } from '#/imports/normalize/label'
-import { applyRecurringShares } from '#/owed/recurring-shares'
-import { recurringShareOf } from '#/owed/shares'
+import { normalizeLabel } from '#/imports'
+import { applyRecurringShares, recurringShareOf } from '#/owed'
 import { manualDedupeHash } from '#/transactions/manual-transactions.service'
 import { dueExpectedCharges } from './expected-charges'
 import { applyCredit, planPending, settlePastCharges } from './plan'

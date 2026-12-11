@@ -8,7 +8,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
-import { JwtGuard } from '#/auth/guards/jwt.guard'
+import { JwtGuard } from '#/auth'
 import { YearReviewDto, YearReviewQueryDto } from './dto/year-review.dto'
 import { YearReviewService } from './year-review.service'
 

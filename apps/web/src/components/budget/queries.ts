@@ -8,7 +8,7 @@ import {
   budgetsControllerSuggest,
   budgetsControllerUpsert,
 } from '#/api'
-import { envelopeKeys } from '#/components/expenses/queries'
+import { envelopeKeys } from '#/components/expenses'
 import { unwrap } from '#/lib/queries'
 
 /** Months of the "Réel vs cible" table. */

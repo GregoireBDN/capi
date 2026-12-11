@@ -15,15 +15,14 @@ import type { AccountDto, DocumentDto, VaultStatusDto } from '#/api/types.gen'
 import {
   usePageActionsSlot,
   usePageTitleEndSlot,
-} from '#/components/app-shell/page-actions'
-import { PageHeader } from '#/components/app-shell/PageHeader'
-import { DriveLogo } from '#/components/drive/DriveLogo'
-import { useDrivePicker } from '#/components/drive/DrivePicker'
-import { dataKeyKeys, dataKeyQuery } from '#/components/data-key/queries'
+  PageHeader,
+} from '#/components/app-shell'
+import { DriveLogo, useDrivePicker } from '#/components/drive'
+import { dataKeyKeys, dataKeyQuery } from '#/components/data-key'
 import { passkeysSupported, protectDataWithPasskey } from '#/lib/passkeys'
 import { accountsQuery } from '#/lib/queries'
 import { ROW_BUTTON, ROW_LIST } from '#/lib/row-list'
-import { YearNavigator } from '#/components/year-review/YearNavigator'
+import { YearNavigator } from '#/components/year-review'
 import {
   documentMonth,
   documentYears,

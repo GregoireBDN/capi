@@ -18,10 +18,10 @@ import type { ReactNode } from 'react'
 import {
   accessTokenErrorMessage,
   accessTokensQuery,
-} from '#/components/access-tokens/queries'
-import { grantsQuery } from '#/components/oauth/queries'
-import { SETTINGS_TONES } from '#/components/settings/SettingsList'
-import type { SettingsTone } from '#/components/settings/SettingsList'
+} from '#/components/access-tokens'
+import { grantsQuery } from '#/components/oauth'
+import { SETTINGS_TONES } from '#/components/settings'
+import type { SettingsTone } from '#/components/settings'
 import { AccessDetailSheet } from './AccessDetailSheet'
 import { endLabel, lastUseLabel, SCOPE_LABELS } from './access-labels'
 import { mergeAccesses } from './accesses'

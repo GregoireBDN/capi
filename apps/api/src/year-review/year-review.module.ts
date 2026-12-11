@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common'
-import { AccountsModule } from '#/accounts/accounts.module'
-import { AuthModule } from '#/auth/auth.module'
-import { EnvelopesModule } from '#/envelopes/envelopes.module'
-import { RecurringModule } from '#/recurring/recurring.module'
+import { AccountsModule } from '#/accounts'
+import { AuthModule } from '#/auth'
+import { EnvelopesModule } from '#/envelopes'
+import { RecurringModule } from '#/recurring'
 import { YearReviewController } from './year-review.controller'
 import { YearReviewService } from './year-review.service'
 

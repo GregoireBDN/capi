@@ -15,7 +15,7 @@ import {
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import type { AdminUserDto } from '#/api/types.gen'
-import { initials } from '#/components/app-shell/initials'
+import { initials } from '#/components/app-shell'
 import { EmailsSheet } from './EmailsSheet'
 import { InviteSheet } from './InviteSheet'
 import { UserSheet } from './UserSheet'

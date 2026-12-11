@@ -10,8 +10,8 @@ import type { ForecastDto, ForecastItemDto } from '#/api/types.gen'
 import {
   formatRelativeDay,
   formatShortDay,
-} from '#/components/subscriptions/format'
-import { RecurringCategoryIcon } from '#/components/subscriptions/RecurringCategoryIcon'
+  RecurringCategoryIcon,
+} from '#/components/subscriptions'
 import { formatCents } from '#/lib/money'
 import { plural } from '#/lib/plural'
 

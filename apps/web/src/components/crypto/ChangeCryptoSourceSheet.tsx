@@ -10,10 +10,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { AccountDto, ChangeCryptoSourceDto } from '#/api/types.gen'
-import {
-  afterAccountsChanged,
-  updateAccount,
-} from '#/components/accounts/queries'
+import { afterAccountsChanged, updateAccount } from '#/components/accounts'
 import { ApiRequestError } from '#/lib/queries'
 import {
   CRYPTO_PROVIDERS,
@@ -40,7 +37,7 @@ import {
   editorSide,
   FORM_SHEET_SCREEN,
   SheetScroll,
-} from '#/components/sheets/form-sheet'
+} from '#/components/sheets'
 
 const KINDS: readonly CryptoKind[] = ['wallet', 'exchange']
 

@@ -4,8 +4,8 @@ import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { Toaster } from '@capi/ui'
 import NotFound from '../components/NotFound'
-import { NavigationProgress } from '../components/app-shell/NavigationProgress'
-import { ServiceWorkerUpdates } from '../components/pwa/ServiceWorkerUpdates'
+import { NavigationProgress } from '#/components/app-shell'
+import { ServiceWorkerUpdates } from '#/components/pwa'
 import {
   AppEnvironmentProvider,
   readAppEnvironment,

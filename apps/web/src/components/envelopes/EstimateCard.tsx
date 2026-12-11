@@ -8,7 +8,7 @@ import type {
   EnvelopeEstimateDto,
   EstimateLineInputDto,
 } from '#/api/types.gen'
-import { categoryIconComponent } from '#/components/categories/category-icons'
+import { categoryIconComponent } from '#/components/categories'
 import { formatWholeEuros } from '#/lib/money'
 import { HATCHED } from './EnvelopeAvatar'
 import {

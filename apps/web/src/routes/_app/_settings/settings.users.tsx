@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
-import { PageHeader } from '#/components/app-shell/PageHeader'
-import { UsersAdminPage } from '#/components/admin-users/UsersAdminPage'
+import { PageHeader } from '#/components/app-shell'
+import { UsersAdminPage } from '#/components/admin-users'
 import { ROUTES } from '#/lib/routes'
 
 export const Route = createFileRoute('/_app/_settings/settings/users')({

@@ -29,9 +29,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
 import type { FastifyRequest } from 'fastify'
-import { TokenAccess } from '#/auth/access-tokens/token-access.decorator'
-import '#/auth/request-user'
-import { JwtGuard } from '#/auth/guards/jwt.guard'
+import { TokenAccess, JwtGuard } from '#/auth'
 import {
   ChangePlanDto,
   ConfirmRecurringItemsDto,

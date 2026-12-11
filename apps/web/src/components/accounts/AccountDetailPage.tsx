@@ -34,20 +34,18 @@ import type {
   SnapshotDto,
   TransactionKind,
 } from '#/api/types.gen'
-import { PageBack } from '#/components/app-shell/PageBack'
-import type { PageBackLink } from '#/components/app-shell/PageBack'
-import { PageHeader } from '#/components/app-shell/PageHeader'
-import type { PageAction } from '#/components/app-shell/page-actions'
-import { cryptoSourceDetail } from '#/components/crypto/CryptoSourceCard'
-import { ExchangeImportSheet } from '#/components/crypto/ExchangeImportSheet'
-import { HoldingsPanel } from '#/components/crypto/HoldingsPanel'
-import { PendingCard } from '#/components/crypto/PendingCard'
+import { PageBack, PageHeader } from '#/components/app-shell'
+import type { PageBackLink, PageAction } from '#/components/app-shell'
 import {
+  cryptoSourceDetail,
+  ExchangeImportSheet,
+  HoldingsPanel,
+  PendingCard,
   CryptoHistory,
   useWalletRefresh,
   WalletAccount,
-} from '#/components/crypto/WalletAccount'
-import { ManualTransactionSheet } from '#/components/expenses/ManualTransactionSheet'
+} from '#/components/crypto'
+import { ManualTransactionSheet } from '#/components/expenses'
 import { formatShortDay } from '#/lib/period'
 import { ApiRequestError } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
@@ -71,18 +69,14 @@ import {
   DividendSheet,
   SecuritiesFacts,
   useDividendsDetail,
-} from '#/components/positions/Dividends'
-import { LineEditor } from '#/components/positions/LineEditor'
-import {
+  LineEditor,
   LinesCard,
   useStatementsDetail,
-} from '#/components/positions/LinesCard'
-import { PeaFacts } from '#/components/positions/PeaFacts'
-import {
+  PeaFacts,
   CashSheet,
   PriceSheet,
-} from '#/components/positions/PriceAndCashSheets'
-import { positionsQuery } from '#/components/positions/queries'
+  positionsQuery,
+} from '#/components/positions'
 import { ValueChart } from './ValueChart'
 import { valueHistoryDetail } from './ValueHistory'
 import { AccountDetails } from './AccountDetails'

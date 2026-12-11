@@ -23,7 +23,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
-import { JwtGuard } from '#/auth/guards/jwt.guard'
+import { JwtGuard } from '#/auth'
 import { AddWalletTokenDto, WalletTokenDto } from './wallet-tokens.dto'
 import { WalletTokensService } from './wallet-tokens.service'
 

@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common'
-import { AccountsModule } from '#/accounts/accounts.module'
-import { AuthModule } from '#/auth/auth.module'
+import { AccountsModule } from '#/accounts'
+import { AuthModule } from '#/auth'
 import { CryptoModule } from '#/crypto/crypto.module'
 import {
   AccountCryptoImportsController,

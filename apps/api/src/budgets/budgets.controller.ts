@@ -24,8 +24,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
-import { TokenAccess } from '#/auth/access-tokens/token-access.decorator'
-import { JwtGuard } from '#/auth/guards/jwt.guard'
+import { TokenAccess, JwtGuard } from '#/auth'
 import { BudgetsService } from './budgets.service'
 import {
   BUDGET_HISTORY_MONTHS_DEFAULT,

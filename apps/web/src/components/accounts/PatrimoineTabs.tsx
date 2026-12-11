@@ -1,4 +1,4 @@
-import { PageTabs } from '#/components/app-shell/PageTabs'
+import { PageTabs } from '#/components/app-shell'
 import { ROUTES } from '#/lib/routes'
 
 export type PatrimoineTab = 'accounts' | 'savings'

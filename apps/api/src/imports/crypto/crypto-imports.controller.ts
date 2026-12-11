@@ -28,7 +28,7 @@ import {
   ApiUnsupportedMediaTypeResponse,
 } from '@nestjs/swagger'
 import type { FastifyRequest } from 'fastify'
-import { JwtGuard } from '#/auth/guards/jwt.guard'
+import { JwtGuard } from '#/auth'
 import {
   IMPORT_FILE_FIELD,
   readMultipartUpload,

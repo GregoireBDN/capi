@@ -29,8 +29,8 @@ import type {
   OffsetDto,
   ReceivableDto,
 } from '#/api/types.gen'
-import { PageHeader } from '#/components/app-shell/PageHeader'
-import { DashboardCardHeader } from '#/components/dashboard/DashboardCardHeader'
+import { PageHeader } from '#/components/app-shell'
+import { DashboardCardHeader } from '#/components/dashboard'
 import { currentMonth } from '#/lib/calendar'
 import { formatCalendarDate, formatCents } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'

@@ -24,15 +24,15 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { transactionsControllerList } from '#/api'
 import type { ReceivableDto, TransactionDto } from '#/api/types.gen'
-import { AmountField } from '#/components/amount/AmountField'
-import { centsToInput, parseEurosToCents } from '#/components/budget/amount'
-import { displayLabel } from '#/components/transactions/labels'
+import { AmountField } from '#/components/amount'
+import { centsToInput, parseEurosToCents } from '#/components/budget'
+import { displayLabel } from '#/components/transactions'
 import {
   editorSide,
   FORM_SHEET_SCREEN,
   FORM_SHEET_SIDE,
   FormSheetBody,
-} from '#/components/sheets/form-sheet'
+} from '#/components/sheets'
 import { currentDay } from '#/lib/calendar'
 import { formatCalendarDate, formatCents } from '#/lib/money'
 import { unwrap } from '#/lib/queries'

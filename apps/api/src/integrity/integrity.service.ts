@@ -14,12 +14,9 @@ import {
 } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
-import {
-  AccountsService,
-  isImportedAccount,
-  isTransactionalAccount,
-} from '#/accounts/accounts.service'
-import { dataUntilByAccount } from '#/coverage/coverage'
+import { AccountsService, isImportedAccount } from '#/accounts'
+import { isTransactionalAccount } from '#/accounts'
+import { dataUntilByAccount } from '#/coverage'
 import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
 import {
@@ -32,10 +29,10 @@ import {
   transactionLinesView,
   transactionsTable,
 } from '#/database/schema'
-import { parseQuantity, formatQuantity } from '#/imports/crypto/quantity'
-import { MANUAL_MATCH_TOLERANCE_DAYS } from '#/imports/reconcile/manual-match'
+import { parseQuantity, formatQuantity } from '#/imports'
+import { MANUAL_MATCH_TOLERANCE_DAYS } from '#/imports'
 import { OwedService } from '#/owed/owed.service'
-import { TransactionsService } from '#/transactions/transactions.service'
+import { TransactionsService } from '#/transactions'
 import { balanceChainGaps, type ChainRow } from './balance-chain'
 import type {
   IntegrityCheck,

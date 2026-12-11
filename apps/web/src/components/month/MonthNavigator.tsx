@@ -23,11 +23,8 @@ import {
   formatShortMonth,
   shiftMonth,
 } from '#/lib/calendar'
-import {
-  useInShell,
-  usePageMonthSlot,
-} from '#/components/app-shell/page-actions'
-import { closedMonthsQuery } from '#/components/month-close/queries'
+import { useInShell, usePageMonthSlot } from '#/components/app-shell'
+import { closedMonthsQuery } from '#/components/month-close'
 import { monthState } from '#/lib/month-state'
 import { coverageQuery } from './coverage'
 import { isMonthKey } from './month-keys'

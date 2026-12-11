@@ -13,7 +13,7 @@ import {
   NOTICE_NOTIFICATION_KIND,
   noticeMessage,
   type NoticeFacts,
-} from '#/notifications/friend-notices.service'
+} from '#/notifications'
 import { InvitationEmail } from './templates/invitation'
 import { NotificationEmail } from './templates/notification'
 import { ResetPasswordEmail } from './templates/reset-password'

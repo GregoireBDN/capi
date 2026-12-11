@@ -7,7 +7,7 @@ import {
   ShieldCheckIcon,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import type { SettingsTone } from '#/components/settings/SettingsList'
+import type { SettingsTone } from '#/components/settings'
 
 /**
  * How long the nightly backups keep a copy (ADR 0001 § 7: 7 daily, 4

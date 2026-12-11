@@ -25,8 +25,8 @@ import type {
   OwedContactRowDto,
   OwedListDto,
 } from '#/api/types.gen'
-import { PageHeader } from '#/components/app-shell/PageHeader'
-import { DashboardCardHeader } from '#/components/dashboard/DashboardCardHeader'
+import { PageHeader } from '#/components/app-shell'
+import { DashboardCardHeader } from '#/components/dashboard'
 import { formatMonth } from '#/lib/calendar'
 import { formatCents } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'

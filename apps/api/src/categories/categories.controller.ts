@@ -26,7 +26,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
-import { JwtGuard } from '#/auth/guards/jwt.guard'
+import { JwtGuard } from '#/auth'
 import { CategoriesService } from './categories.service'
 import {
   CategoryDto,

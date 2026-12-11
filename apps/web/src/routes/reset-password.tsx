@@ -9,9 +9,13 @@ import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { authControllerResetPassword } from '#/api'
-import { newPasswordField } from '#/components/auth/auth.schemas'
+import {
+  newPasswordField,
+  AuthFooter,
+  AuthFrame,
+  AuthPanel,
+} from '#/components/auth'
 import { ROUTES } from '#/lib/routes'
-import { AuthFooter, AuthFrame, AuthPanel } from '#/components/auth/AuthFrame'
 import {
   Button,
   Checkbox,

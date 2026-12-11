@@ -38,7 +38,7 @@ import type {
   WalletKeyDto,
   WalletTokenDto,
 } from '#/api/types.gen'
-import type { AccountDetail } from '#/components/accounts/AccountDetails'
+import type { AccountDetail } from '#/components/accounts'
 import { ApiRequestError } from '#/lib/queries'
 import { ChangeCryptoSourceSheet } from './ChangeCryptoSourceSheet'
 import { holdingErrorMessage } from './errors'
@@ -77,7 +77,7 @@ import {
   editorSide,
   FORM_SHEET_SCREEN,
   SheetScroll,
-} from '#/components/sheets/form-sheet'
+} from '#/components/sheets'
 
 const syncedAtFormat = new Intl.DateTimeFormat('fr-FR', {
   timeZone: 'Europe/Paris',

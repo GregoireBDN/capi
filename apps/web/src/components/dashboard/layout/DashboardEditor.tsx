@@ -33,11 +33,11 @@ import type {
   DashboardWidgetDto,
   DashboardWidgetType,
 } from '#/api/types.gen'
-import { SheetScroll, editorSide } from '#/components/sheets/form-sheet'
-import { AccountTypeBadge } from '#/components/transactions/filter-options'
-import { envelopesQuery } from '#/components/envelopes/queries'
-import { envelopesQuery as budgetLinesQuery } from '#/components/expenses/queries'
-import { CategoryAvatar } from '#/components/categories/category-icons'
+import { SheetScroll, editorSide } from '#/components/sheets'
+import { AccountTypeBadge } from '#/components/transactions'
+import { envelopesQuery } from '#/components/envelopes'
+import { envelopesQuery as budgetLinesQuery } from '#/components/expenses'
+import { CategoryAvatar } from '#/components/categories'
 import { accountsQuery } from '#/lib/queries'
 import { CATALOGUE_ORDER, ELEMENTS, newElement } from './catalogue'
 import { resetDashboardLayout, saveDashboardLayout } from './queries'

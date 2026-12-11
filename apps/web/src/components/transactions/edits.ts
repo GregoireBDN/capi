@@ -10,8 +10,8 @@ import type {
   TransactionKind,
 } from '#/api/types.gen'
 import { manualExpenseErrorMessage } from '#/components/expenses/queries'
-import { owedErrorMessage } from '#/components/owed/queries'
-import { recurringErrorMessage } from '#/components/subscriptions/queries'
+import { owedErrorMessage } from '#/components/owed'
+import { recurringErrorMessage } from '#/components/subscriptions'
 import { ApiRequestError, unwrap } from '#/lib/queries'
 
 /**

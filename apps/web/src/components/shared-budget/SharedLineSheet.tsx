@@ -33,20 +33,20 @@ import type {
   SharedLineDto,
   SharedOperationDto,
 } from '#/api/types.gen'
-import { AmountField } from '#/components/amount/AmountField'
+import { AmountField } from '#/components/amount'
 import {
   centsToInput,
   parseEurosToCents,
   targetError,
-} from '#/components/budget/amount'
-import { IconPicker } from '#/components/categories/IconPicker'
+} from '#/components/budget'
+import { IconPicker } from '#/components/categories'
 import {
   editorSide,
   FORM_SHEET_SCREEN,
   FORM_SHEET_SIDE,
   FormSheetBody,
   FormSheetMoreActions,
-} from '#/components/sheets/form-sheet'
+} from '#/components/sheets'
 import { formatMonth } from '#/lib/calendar'
 import { formatCalendarDate, formatCents, formatWholeEuros } from '#/lib/money'
 import { DuoBar, MEMBER_COLOR } from './DuoBar'

@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
-import { SalaryPage } from '#/components/payslips/SalaryPage'
+import { SalaryPage } from '#/components/payslips'
 
 /** `?year=YYYY` (absent = the latest year with a payslip, else this one). */
 const searchSchema = z.object({

@@ -9,13 +9,11 @@ import {
   RECEIPT_MAX_BYTES,
   ReceiptThumb,
   ReceiptViewer,
-} from '#/components/documents/Receipt'
-import {
   afterVaultChanged,
   documentErrorMessage,
   fileDocument,
   unlinkDocument,
-} from '#/components/documents/queries'
+} from '#/components/documents'
 import { afterRecurringChanged } from './queries'
 
 export const PROOF_TITLE = 'Preuve de résiliation'

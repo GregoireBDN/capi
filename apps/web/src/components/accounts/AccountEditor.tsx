@@ -1,4 +1,4 @@
-import { useRegisterPageAction } from '#/components/app-shell/page-actions'
+import { useRegisterPageAction } from '#/components/app-shell'
 import {
   Button,
   ChoiceTiles,
@@ -24,9 +24,11 @@ import { FileTextIcon, PencilLineIcon, PlusIcon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import { toast } from 'sonner'
-import { AmountField } from '#/components/amount/AmountField'
-import { LARGE_AMOUNT_CENTS } from '#/components/amount/signed-amount'
-import { useSignedText } from '#/components/amount/use-signed-text'
+import {
+  AmountField,
+  LARGE_AMOUNT_CENTS,
+  useSignedText,
+} from '#/components/amount'
 import type { AccountDto, AccountType } from '#/api/types.gen'
 import {
   CryptoSourceFields,
@@ -34,26 +36,23 @@ import {
   cryptoSourceBody,
   EMPTY_CRYPTO_SOURCE,
   validateCryptoSource,
-} from '#/components/crypto/CryptoSourceFields'
-import type { CryptoSourceValues } from '#/components/crypto/CryptoSourceFields'
-import type { WalletKeyErrors } from '#/components/crypto/WalletKeyFields'
+  CRYPTO_SOURCE_LABELS,
+  walletKeyErrorMessage,
+} from '#/components/crypto'
+import type { CryptoSourceValues, WalletKeyErrors } from '#/components/crypto'
 import {
   editorSide,
   FORM_SHEET_SCREEN,
   FORM_SHEET_FORM,
   FORM_SHEET_SIDE,
   FormSheetBody,
-} from '#/components/sheets/form-sheet'
-import {
-  CRYPTO_SOURCE_LABELS,
-  walletKeyErrorMessage,
-} from '#/components/crypto/sources'
-import { ACCOUNT_TYPE_LABELS } from '#/components/dashboard/labels'
+} from '#/components/sheets'
+import { ACCOUNT_TYPE_LABELS } from '#/components/dashboard'
 import { ROUTES } from '#/lib/routes'
 import { accountLinkSearch } from './account-origin'
 import type { AccountOrigin } from './account-origin'
 import { parseAmountToCents } from './amount'
-import { previousDay } from '#/components/expenses/manual-fields'
+import { previousDay } from '#/components/expenses'
 import { todayInParis } from './dates'
 import { DeleteAccountScreen } from './DeleteAccountScreen'
 import { accountErrorMessage } from './errors'

@@ -5,11 +5,11 @@ import {
   type OnModuleDestroy,
 } from '@nestjs/common'
 import { and, eq, inArray, sql } from 'drizzle-orm'
-import { INVITATION_REMOVED_AFTER_DAYS } from '#/auth/auth.constants'
-import { invitationsTable } from '#/auth/invitations/invitations.schema'
-import { msUntilNextClose } from '#/crypto/daily-close/daily-values'
+import { INVITATION_REMOVED_AFTER_DAYS } from '#/auth'
+import { invitationsTable } from '#/database/schema'
+import { msUntilNextClose } from '#/crypto'
 import { DatabaseService, outsideOwnerScope } from '#/database/database.service'
-import { usersTable } from '#/user/user.schema'
+import { usersTable } from '#/database/schema'
 import { adminAuditTable } from './admin-audit.schema'
 
 /** The run starts this many minutes after midnight, Europe/Paris. */

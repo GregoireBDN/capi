@@ -1,4 +1,4 @@
-import { RecurringShareInfoDto } from '#/owed/dto/owed.dto'
+import { RecurringShareInfoDto } from '#/owed'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Transform } from 'class-transformer'
 import {

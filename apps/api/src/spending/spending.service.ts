@@ -5,9 +5,8 @@ import {
 } from '@nestjs/common'
 import { and, eq, gte, inArray, lt, lte, min, type SQL, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
-import { targetsInEffect } from '#/budgets/budget-math'
-import { dataUntilByAccount, resolvePeriod } from '#/coverage/coverage'
-import { monthPeriod } from '#/coverage/period'
+import { targetsInEffect } from '#/budgets'
+import { dataUntilByAccount, resolvePeriod, monthPeriod } from '#/coverage'
 import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
 import {
@@ -18,8 +17,8 @@ import {
   transactionLinesView,
   transactionsTable,
 } from '#/database/schema'
-import { RecurringService } from '#/recurring/recurring.service'
-import { MOVED_CATEGORIES, savingsAccountsHaveRows } from '#/savings/moved'
+import { RecurringService } from '#/recurring'
+import { MOVED_CATEGORIES, savingsAccountsHaveRows } from '#/savings'
 import {
   AVERAGE_MONTHS_DEFAULT,
   type CategorySpendingDto,
@@ -35,7 +34,7 @@ import {
   TREND_TOP_CATEGORIES,
 } from './dto/spending.dto'
 import { expectedByCategory } from './expected'
-import type { CategoryIcon } from '#/categories/category-icons'
+import type { CategoryIcon } from '#/categories'
 import {
   monthStart,
   monthsBetween,

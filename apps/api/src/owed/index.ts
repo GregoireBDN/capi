@@ -1,0 +1,15 @@
+// Public surface of the owed domain: what other domains use. Import
+// owed through this file only; its other files are internal (#971).
+export {
+  LinkItemDto,
+  LINKS_MAX,
+  RecurringShareInfoDto,
+  ReplaceSharesDto,
+  ShareInputDto,
+} from './dto/owed.dto'
+export { claimsOf } from './linked/claim-titles'
+export { LinkedService } from './linked/linked.service'
+export { applyRecurringShares } from './recurring-shares'
+export { assertNoSettledShare, deletePaymentsOfShares } from './settled'
+export { recurringShareOf } from './shares'
+export { receivableState } from './state'
