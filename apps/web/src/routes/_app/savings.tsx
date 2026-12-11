@@ -1,39 +1,23 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
-import { SavingsPage } from '#/components/savings/SavingsPage'
 import { isMonth } from '#/lib/calendar'
+import { ROUTES } from '#/lib/routes'
 
-/** `?month=YYYY-MM` (absent = the month the API picks); invalid values are dropped. */
+/** `?month=` of old links, accepted and dropped. */
 const searchSchema = z.object({
   month: z.string().refine(isMonth).optional().catch(undefined),
 })
 
+/**
+ * Épargne left Patrimoine as Réserves (#996): old links and bookmarks to
+ * `/savings` land on the plan.
+ */
 export const Route = createFileRoute('/_app/savings')({
-  // Its month is in the app header (#401), after Patrimoine's tabs (#713).
-  staticData: {
-    monthBar: true,
-    pageTabs: { page: 'patrimoine', tab: 'savings' },
-  },
   validateSearch: (search: Record<string, unknown>) => {
     const { month } = searchSchema.parse(search)
     return month ? { month } : {}
   },
-  head: () => ({ meta: [{ title: 'Épargne · Capi' }] }),
-  component: SavingsRoute,
+  beforeLoad: () => {
+    throw redirect({ to: ROUTES.reserves, replace: true })
+  },
 })
-
-function SavingsRoute() {
-  const { month } = Route.useSearch()
-  const navigate = Route.useNavigate()
-  return (
-    <SavingsPage
-      month={month}
-      onMonthChange={(next) =>
-        void navigate({
-          search: next ? { month: next } : {},
-          resetScroll: false,
-        })
-      }
-    />
-  )
-}
