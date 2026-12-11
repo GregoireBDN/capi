@@ -34,9 +34,26 @@ function describe(cell: Cell): string {
   return `${formatMonthLong(cell.month)} : ${formatCents(cell.spentCents)}${target}${over}`
 }
 
-/** A dot's size and the grid's columns (bigger from 672px of card). */
+/** A dot's size (bigger from 672px of card). */
 const DOT = 'size-[26px] @[672px]:size-8'
-const columns = (count: number) => `auto repeat(${count}, minmax(0, 1fr))`
+/**
+ * The rows' grid: the icon, then one 44px-wide column at least per month,
+ * so that each dot keeps its whole touch target (#668). A narrow card shows
+ * the last 4 months, then 5, then 6 as it widens (icon + n × 44 + padding).
+ */
+const GRID = {
+  gridTemplateColumns: 'minmax(44px, auto)',
+  gridAutoColumns: 'minmax(44px, 1fr)',
+  gridAutoFlow: 'column',
+} satisfies CSSProperties
+/** Hides the oldest months on a narrow card; `fromEnd` 0 is the last month. */
+function olderMonth(fromEnd: number, display: 'grid' | 'block'): string {
+  if (fromEnd === 4)
+    return display === 'grid' ? 'hidden @[286px]:grid' : 'hidden @[286px]:block'
+  if (fromEnd >= 5)
+    return display === 'grid' ? 'hidden @[330px]:grid' : 'hidden @[330px]:block'
+  return ''
+}
 
 /**
  * One month's dot (the owner's « C · Pastilles », 2026-12-11: « plus
@@ -48,10 +65,12 @@ function MonthDot({
   cell,
   color,
   onOpen,
+  className,
 }: {
   cell: Cell
   color: string
   onOpen: () => void
+  className?: string
 }) {
   const over = cell.status === 'over'
   const share =
@@ -71,6 +90,7 @@ function MonthDot({
         over
           ? 'bg-chart-over text-xs leading-none font-bold text-white'
           : 'bg-[color-mix(in_oklab,var(--dot)_16%,var(--card))]',
+        className,
       )}
       style={{ '--dot': color } as CSSProperties}
     >
@@ -162,12 +182,12 @@ function DotRow({
     <li
       data-open={cell ? 'true' : undefined}
       className={cn(
-        'grid items-center justify-items-center gap-x-1 rounded-2xl px-2 py-1',
-        cell && 'flat-fill',
+        'items-center rounded-2xl px-2 py-1',
+        cell ? 'flat-fill flex' : 'grid justify-items-center',
       )}
       style={
         {
-          gridTemplateColumns: columns(cells.length),
+          ...(cell ? {} : GRID),
           '--fill': cell?.status === 'over' ? 'var(--chart-over)' : dot,
           // The open row's inks, from its own colour.
           '--ink': 'color-mix(in oklab, var(--fill) 55%, var(--foreground))',
@@ -193,8 +213,7 @@ function DotRow({
           type="button"
           onClick={close}
           aria-label={`${name}, ${describe(cell)} : revoir les mois`}
-          className="flex w-full min-w-0 items-center gap-3 justify-self-stretch pl-2 text-left outline-none"
-          style={{ gridColumn: '2 / -1' }}
+          className="flex min-w-0 flex-1 items-center gap-3 pl-2 text-left outline-none"
         >
           <OpenMonth name={name} cell={cell} />
         </button>
@@ -205,6 +224,7 @@ function DotRow({
             cell={c}
             color={dot}
             onOpen={() => setShown(i)}
+            className={olderMonth(cells.length - 1 - i, 'grid')}
           />
         ))
       )}
@@ -240,8 +260,8 @@ export function BudgetHistory({ history }: { history: BudgetHistoryDto }) {
       <CardContent className="@container space-y-3.5">
         <div
           aria-hidden
-          className="text-muted-foreground grid justify-items-center gap-x-1 px-2 text-xs"
-          style={{ gridTemplateColumns: columns(history.months.length) }}
+          className="text-muted-foreground grid justify-items-center px-2 text-xs"
+          style={GRID}
         >
           <span className="w-7 @[672px]:w-56" />
           {history.months.map((month, i) => {
@@ -249,7 +269,10 @@ export function BudgetHistory({ history }: { history: BudgetHistoryDto }) {
             return (
               <span
                 key={month}
-                className={cn(i === last && 'text-foreground font-semibold')}
+                className={cn(
+                  i === last && 'text-foreground font-semibold',
+                  olderMonth(last - i, 'block'),
+                )}
               >
                 <span className="@[672px]:hidden">
                   {short.charAt(0).toUpperCase()}
