@@ -32,7 +32,6 @@ import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
 import {
   accountsTable,
-  type AccountType,
   categoriesTable,
   importProfilesTable,
   categorizationRulesTable,
@@ -50,26 +49,17 @@ import {
   loadExistingForRange,
   loadPreviousBalance,
 } from '#/imports/dedupe/dedupe.repository'
-import {
-  CicCsvFormatError,
-  parseCicCsv,
-} from '#/imports/parsers/cic-csv.parser'
-import type {
-  ParseIssue,
-  ParseResult,
-  ParsedRow,
-} from '#/imports/parsers/parsed-row'
+import { CicCsvFormatError } from '#/imports/parsers/cic-csv.parser'
+import type { ParsedRow } from '#/imports/parsers/parsed-row'
+import type { ParseIssue } from '#/common/files/parse-issue'
 import {
   CicPdfFormatError,
-  isCicPdfStatement,
-  parseCicPdf,
   parseCicPdfStatements,
 } from '#/imports/parsers/cic-pdf.parser'
 import {
   statementNumberHash,
   statementNumberHashes,
 } from '#/imports/identify/statement-number'
-import { isClarifiedPayslip } from '#/payslips'
 import {
   isPdf,
   pdfReadHttpError,
@@ -77,10 +67,16 @@ import {
   readPdfText,
   type PdfPage,
 } from '#/imports/pdf/pdf-text'
-import { detectFormat } from '#/imports/profiles/detect-format'
+import { HeaderReader } from '#/imports/profiles/detect-format'
 import { ImportProfilesService } from '#/imports/profiles/import-profiles.service'
-import { parseCashCsv } from '#/imports/profiles/parse-with-profile'
 import type { CsvProfile } from '#/imports/profiles/profile.types'
+import type {
+  BankFile,
+  BankReader,
+  BankReading,
+} from '#/imports/readers/bank-file'
+import { bankReaders } from '#/imports/readers/bank-readers'
+import { DocumentReaders } from '#/imports/readers/document-readers'
 import { assertImportLineCap } from '#/imports/upload/line-cap'
 import {
   CsvFormatError,
@@ -150,15 +146,14 @@ export const UNRECOGNISED_FORMAT_MESSAGE = 'Unrecognised CSV format'
 /** Start of the 400 message for a PDF no reader recognises (#790). */
 export const UNRECOGNISED_PDF_MESSAGE = 'Unrecognised PDF format'
 
-/** The reader a file goes through. */
-type Reader =
-  | { source: 'cic_csv' }
-  | { source: 'cic_pdf'; pages: PdfPage[] }
-  | { source: 'standard_csv'; profile: CsvProfile }
-  | {
-      source: 'csv_profile'
-      profile: CsvProfile & { id: string; name: string }
-    }
+/** The reader a file goes through, and the file as it sees it. */
+interface Reading {
+  reader: BankReader
+  file: BankFile
+}
+
+/** Every bank format, in the order a file is recognised (#974). */
+const BANK_READERS = bankReaders()
 
 /** Import row without the (large) preview column. */
 type ImportRecord = Omit<SelectImport, 'preview'>
@@ -181,6 +176,8 @@ export class ImportsService {
     // Optional so the service can be built without it (tests, scripts).
     @Optional() private readonly recurringService?: RecurringService,
     @Optional() private readonly sharedBudgets?: SharedBudgetsService,
+    // Documents other domains read (a payslip): `identify` asks them.
+    @Optional() private readonly documents?: DocumentReaders,
   ) {}
 
   private get db(): Db {
@@ -193,16 +190,14 @@ export class ImportsService {
    */
   async preview(input: PreviewImportInput): Promise<ImportDetailDto> {
     const account = await this.findAccountForImport(input.accountId)
-    const reader = await this.readerFor(input)
-    const source = reader.source
-    const profileId = reader.source === 'csv_profile' ? reader.profile.id : null
-
-    const parsed = this.parse(
-      reader,
-      input.buffer,
-      account.type,
-      input.statement,
-    )
+    const { reader, file } = await this.readerFor(input)
+    const source = reader.format
+    const parsed = this.parse(reader, {
+      ...file,
+      accountType: account.type,
+      statement: input.statement,
+    })
+    const profileId = parsed.profileId ?? null
     const fileHash = createHash('sha256').update(input.buffer).digest('hex')
     const { periodStart, periodEnd } = periodOf(parsed.rows)
 
@@ -755,24 +750,13 @@ export class ImportsService {
     if (!isPdf(buffer)) {
       throw new BadRequestException('Not a PDF')
     }
-    let pages: PdfPage[]
-    try {
-      pages = await readPdfText(buffer)
-    } catch (error) {
-      // A scan, a locked or broken file: Claude may read it, never guessed.
-      // Too large or the reader busy: an error, like the preview's.
-      if (
-        error instanceof PdfReadError &&
-        error.code !== 'too_large' &&
-        error.code !== 'busy'
-      ) {
-        return { kind: 'unknown', statements: [] }
-      }
-      if (error instanceof PdfReadError) throw pdfReadHttpError(error)
-      throw error
+    const pages = await this.pagesToIdentify(buffer)
+    if (!pages) return { kind: 'unknown', statements: [] }
+    const document = this.documents?.find({ pages })
+    if (document) return { kind: document.format, statements: [] }
+    if (!BANK_READERS.get('cic_pdf')?.accepts({ bytes: buffer, pages })) {
+      return { kind: 'unknown', statements: [] }
     }
-    if (isClarifiedPayslip(pages)) return { kind: 'payslip', statements: [] }
-    if (!isCicPdfStatement(pages)) return { kind: 'unknown', statements: [] }
 
     let statements
     try {
@@ -832,6 +816,23 @@ export class ImportsService {
   }
 
   /**
+   * A PDF's text for `identify`, or null when it cannot be read: a scan, a
+   * locked or broken file (Claude may read it, never guessed). Too large or
+   * the reader busy: an error, like the preview's.
+   */
+  private async pagesToIdentify(buffer: Buffer): Promise<PdfPage[] | null> {
+    try {
+      return await readPdfText(buffer)
+    } catch (error) {
+      if (!(error instanceof PdfReadError)) throw error
+      if (error.code === 'too_large' || error.code === 'busy') {
+        throw pdfReadHttpError(error)
+      }
+      return null
+    }
+  }
+
+  /**
    * The account now owns the statement number (#793): taken from any other
    * account of the user first (an account closed and its number moved, or a
    * first PDF filed in the wrong account and undone).
@@ -861,17 +862,18 @@ export class ImportsService {
    * the format recognised from the header (a saved profile first, then the
    * CIC export, then the standard format).
    */
-  private async readerFor(input: PreviewImportInput): Promise<Reader> {
+  private async readerFor(input: PreviewImportInput): Promise<Reading> {
+    const bytes = input.buffer
     if (
       input.source === 'cic_pdf' ||
       (input.source === undefined &&
         input.profileId === undefined &&
-        isPdf(input.buffer))
+        isPdf(bytes))
     ) {
-      return this.pdfReader(input.buffer)
+      return this.pdfReader(bytes)
     }
     // Every CSV reader holds the file's lines in memory: cap them first.
-    assertImportLineCap(input.buffer)
+    assertImportLineCap(bytes)
     if (input.profileId !== undefined) {
       if (input.source !== undefined && input.source !== 'csv_profile') {
         throw new BadRequestException(
@@ -879,37 +881,50 @@ export class ImportsService {
         )
       }
       const profile = await this.profilesService.findStored(input.profileId)
-      return { source: 'csv_profile', profile }
+      return this.reading('csv_profile', { bytes, profile })
     }
     switch (input.source) {
       case 'cic_csv':
-        return { source: 'cic_csv' }
+        return this.reading('cic_csv', { bytes })
       case 'csv_profile':
         throw new BadRequestException(
           'The csv_profile source needs a profileId',
         )
       case 'standard_csv': {
-        const profile = this.standardProfile(input.buffer)
+        const profile = this.standardProfile(bytes)
         if (!profile) {
           throw new BadRequestException(
             'Not the standard format: the header needs date, amount and label columns',
           )
         }
-        return { source: 'standard_csv', profile }
+        return this.reading('standard_csv', { bytes, profile })
       }
-      case undefined: {
-        const detected = detectFormat(
-          input.buffer,
-          await this.profilesService.loadAll(),
-        )
-        if (!detected) {
-          throw new BadRequestException(
-            `${UNRECOGNISED_FORMAT_MESSAGE}: neither a CIC export, the standard format nor a saved profile`,
-          )
-        }
-        return detected
-      }
+      case undefined:
+        return this.detected(bytes)
     }
+  }
+
+  /** The reader of a format asked for by name. */
+  private reading(format: UploadSource, file: BankFile): Reading {
+    const reader = BANK_READERS.get(format)
+    if (!reader) throw new Error(`No reader registered for ${format}`)
+    return { reader, file }
+  }
+
+  /** The first bank reader that recognises the file's header. */
+  private async detected(bytes: Buffer): Promise<Reading> {
+    const file: BankFile = {
+      bytes,
+      header: new HeaderReader(bytes),
+      profiles: await this.profilesService.loadAll(),
+    }
+    const reader = BANK_READERS.find(file)
+    if (!reader) {
+      throw new BadRequestException(
+        `${UNRECOGNISED_FORMAT_MESSAGE}: neither a CIC export, the standard format nor a saved profile`,
+      )
+    }
+    return { reader, file }
   }
 
   /**
@@ -917,21 +932,23 @@ export class ImportsService {
    * statement reader when the layout is CIC's; any other PDF is a 400 that
    * points to the Claude route (#790).
    */
-  private async pdfReader(buffer: Buffer): Promise<Reader> {
+  private async pdfReader(bytes: Buffer): Promise<Reading> {
     let pages: PdfPage[]
     try {
-      pages = await readPdfText(buffer)
+      pages = await readPdfText(bytes)
     } catch (error) {
       // The messages name the reason only, never the file's text.
       if (error instanceof PdfReadError) throw pdfReadHttpError(error)
       throw error
     }
-    if (!isCicPdfStatement(pages)) {
+    const file: BankFile = { bytes, pages }
+    const reader = BANK_READERS.find(file)
+    if (!reader) {
       throw new BadRequestException(
         `${UNRECOGNISED_PDF_MESSAGE}: only CIC statements are read; convert other documents to the standard format with Claude`,
       )
     }
-    return { source: 'cic_pdf', pages }
+    return { reader, file }
   }
 
   private standardProfile(buffer: Buffer): CsvProfile | null {
@@ -948,28 +965,10 @@ export class ImportsService {
     }
   }
 
-  /** Parses with the reader; format errors become 400s naming columns only. */
-  private parse(
-    reader: Reader,
-    buffer: Buffer,
-    accountType: AccountType,
-    statement?: number,
-  ): ParseResult & { number?: string } {
+  /** Reads with the reader; format errors become 400s naming columns only. */
+  private parse(reader: BankReader, file: BankFile): BankReading {
     try {
-      if (reader.source === 'cic_csv') return parseCicCsv(buffer)
-      if (reader.source === 'cic_pdf') {
-        return parseCicPdf(
-          reader.pages,
-          accountType === 'savings' ? 'savings' : 'checking',
-          statement,
-        )
-      }
-      if (reader.profile.target !== 'cash') {
-        throw new BadRequestException(
-          'This file holds investment movements: it cannot be imported into a bank account',
-        )
-      }
-      return parseCashCsv(buffer, reader.profile)
+      return reader.read(file)
     } catch (error) {
       // The messages name columns only, never file contents.
       if (

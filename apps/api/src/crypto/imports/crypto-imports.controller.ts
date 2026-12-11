@@ -30,10 +30,7 @@ import {
 } from '@nestjs/swagger'
 import type { FastifyRequest } from 'fastify'
 import { JwtGuard } from '#/auth'
-import {
-  IMPORT_FILE_FIELD,
-  readMultipartUpload,
-} from '#/imports/upload/multipart'
+import { IMPORT_FILE_FIELD, readMultipartUpload } from '#/imports'
 import { CryptoImportsService } from './crypto-imports.service'
 import {
   CommitCryptoImportDto,

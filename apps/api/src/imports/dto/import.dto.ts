@@ -20,7 +20,7 @@ import {
   TRANSACTION_KINDS,
   type TransactionKind,
 } from '#/database/schema/domain-enums'
-import type { IssueCellField } from '#/imports/parsers/parsed-row'
+import type { IssueCellField } from '#/common/files/parse-issue'
 import type { PreviewRowStatus } from '#/imports/preview/preview.types'
 
 const ISSUE_CELL_FIELDS = [

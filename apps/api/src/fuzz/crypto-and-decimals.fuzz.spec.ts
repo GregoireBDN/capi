@@ -14,17 +14,17 @@ import {
   signedDecimalFromJsonNumber,
   valueInCents,
 } from '#/common/decimal'
-import type { CryptoParseResult } from '#/imports/crypto/crypto-import.types'
+import type { CryptoParseResult } from '#/crypto/imports/crypto-import.types'
 import {
   parseCryptoExport,
   UnsupportedCryptoExportError,
-} from '#/imports/crypto/parsers/detect'
+} from '#/crypto/imports/parsers/detect'
 import {
   formatQuantity,
   parseMoneyCents,
   parseQuantity,
   quantityToCents,
-} from '#/imports/crypto/quantity'
+} from '#/crypto/imports/quantity'
 import {
   BINANCE_EARLY,
   BINANCE_EN_HEADER,
@@ -39,7 +39,7 @@ import {
   LEDGER_LIVE_LINES,
   LEDGER_XPUB_PLACEHOLDER,
   ledgerLiveCsv,
-} from '#/imports/crypto/testing/crypto-fixtures'
+} from '#/crypto/imports/testing/crypto-fixtures'
 import {
   parseAmountToCents,
   parseDateWithFormat,

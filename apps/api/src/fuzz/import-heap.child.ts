@@ -5,7 +5,8 @@
  * much of a file at once, this process dies of it, as the API did. Prints
  * one JSON line: the cases read and the cases refused. Synthetic data only.
  */
-import { parseCryptoExport, computeDedupeHashes } from '#/imports'
+import { computeDedupeHashes } from '#/imports'
+import { parseCryptoExport } from '#/crypto'
 import { normalizeLabel, parseCicCsv, detectFormat } from '#/imports'
 import { inspectCsv, parseCashCsv, standardProfileFor } from '#/imports'
 import { exceedsLineCap, IMPORT_MAX_LINES } from '#/imports'
@@ -13,7 +14,7 @@ import { IMPORT_FILE_MAX_BYTES } from '#/imports'
 import {
   BINANCE_FR_HEADER,
   LEDGER_LIVE_HEADER,
-} from '#/imports/crypto/testing/crypto-fixtures'
+} from '#/crypto/imports/testing/crypto-fixtures'
 import type { ParsedRow } from '#/imports'
 import { CIC_HEADER, cicCsv } from '#/imports/testing/cic-csv-fixture'
 import { BIG_BODIES } from './big-bodies'
