@@ -125,7 +125,7 @@ function BudgetLineRow({
         className="rounded-card absolute inset-0 outline-none"
       />
       <span className="pointer-events-none flex items-center gap-2.5">
-        <CategoryIcon icon={item.icon} color={item.color} size="sm" />
+        <CategoryIcon icon={item.icon} color={item.color} />
         <span className="min-w-0 flex-1 truncate font-medium">{item.name}</span>
         <Button
           variant="primary"
