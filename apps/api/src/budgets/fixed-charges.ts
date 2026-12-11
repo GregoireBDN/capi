@@ -91,7 +91,7 @@ export function fixedChargesByCategory(
     if (item.categoryId === null) continue
     const charges = [
       ...booked(item, start, end),
-      ...(item.active ? toCome(item, start, end, horizons) : []),
+      ...(item.active ? toCome(item, { start, end }, horizons) : []),
     ]
     if (charges.length === 0) continue
     const line = byCategory.get(item.categoryId) ?? {
@@ -147,8 +147,7 @@ function booked(
 
 function toCome(
   item: FixedChargeSeries,
-  start: string,
-  end: string,
+  { start, end }: { start: string; end: string },
   horizons: ReadonlyMap<string, string>,
 ): FixedCharge[] {
   const expected = expectedOccurrences(
