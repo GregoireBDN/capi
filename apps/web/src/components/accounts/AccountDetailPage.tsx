@@ -204,7 +204,7 @@ export function AccountDetailPage({
   if (account.isPending || performance.isPending) {
     return (
       <div>
-        <PageBack back={back} className="mb-1" />
+        <PageBack back={back} className="mb-3" />
         <PageSkeleton />
       </div>
     )
@@ -218,7 +218,7 @@ export function AccountDetailPage({
       (error.status === 404 || error.status === 400)
     return (
       <div>
-        <PageBack back={back} className="mb-1" />
+        <PageBack back={back} className="mb-3" />
         {notFound ? (
           <EmptyState icon={<SearchXIcon />} title="Compte introuvable" />
         ) : (

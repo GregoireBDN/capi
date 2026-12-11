@@ -35,7 +35,7 @@ interface PageHeaderProps {
   actions?: readonly PageAction[]
   /**
    * The page a sub-page goes back to (an account → « Épargne »): « ‹ Épargne »
-   * right above the title (`PageBack`, #957). The settings screens get
+   * a round « ‹ » before the title (`PageBack`, #957). The settings screens get
    * « Réglages » from their layout (`DefaultPageBack`).
    */
   back?: PageBackLink
@@ -77,16 +77,41 @@ export function PageHeader({
 
   return (
     <header>
-      {back && <PageBack back={back} className="mb-1" />}
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-        <div className="min-w-[min(100%,14rem)] flex-1 space-y-1">
+        <div
+          className={cn(
+            'min-w-[min(100%,14rem)] flex-1',
+            back
+              ? 'grid grid-cols-[auto_1fr] items-center gap-x-2'
+              : 'space-y-1',
+          )}
+        >
+          {/* « ‹ » before the title, the subtitle under the title (#957). */}
+          {/* Out of the flow on its row: centred on the title alone, the
+              title's lines setting the row's height, so no gap above the
+              subtitle. */}
+          {back && (
+            <div className="relative h-full w-9">
+              <PageBack
+                back={back}
+                className="absolute top-1/2 left-0 -translate-y-1/2"
+              />
+            </div>
+          )}
           {/* 44px high, so what a section puts at its end (#401) moves
               nothing when it arrives. */}
-          <div className="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1">
+          <div
+            className={cn(
+              'flex flex-wrap items-center gap-x-2 gap-y-1',
+              !back && 'min-h-8',
+            )}
+          >
             <h1
               title={compactTitle ? title : undefined}
               className={cn(
                 'min-w-0 text-xl font-semibold tracking-tight break-words',
+                // Beside the « ‹ »: tight lines, the subtitle right under.
+                back && 'leading-tight',
                 compactTitle ? 'line-clamp-2' : 'md:text-2xl',
               )}
             >
@@ -103,7 +128,12 @@ export function PageHeader({
             />
           </div>
           {description && (
-            <p className="text-muted-foreground text-xs md:text-sm">
+            <p
+              className={cn(
+                'text-muted-foreground text-xs md:text-sm',
+                back && 'col-start-2 leading-snug',
+              )}
+            >
               {description}
             </p>
           )}

@@ -216,7 +216,9 @@ describe('PageHeader', () => {
           'link',
         ),
       ).toBeNull()
-      const link = within(page()).getByRole('link', { name: 'Épargne' })
+      const link = within(page()).getByRole('link', {
+        name: 'Retour à Épargne',
+      })
       expect(link).toHaveAttribute('href', '/savings')
       // Once, before the title.
       expect(within(page()).getAllByRole('link')).toHaveLength(1)
@@ -236,7 +238,7 @@ describe('PageHeader', () => {
       </DefaultPageBack>,
     )
     expect(
-      within(page()).getByRole('link', { name: 'Réglages' }),
+      within(page()).getByRole('link', { name: 'Retour à Réglages' }),
     ).toHaveAttribute('href', '/settings')
   })
 
@@ -247,7 +249,7 @@ describe('PageHeader', () => {
         back={{ label: 'Épargne', to: '/savings' }}
       />,
     )
-    const link = screen.getByRole('link', { name: 'Épargne' })
+    const link = screen.getByRole('link', { name: 'Retour à Épargne' })
     expect(link).toHaveAttribute('href', '/savings')
     // Before the title.
     expect(

@@ -46,9 +46,8 @@ describe('settings layout', () => {
     render(<Layout />)
     // Given to the screen's `PageHeader` (#404), above its title
     // (`PageBack`, #957).
-    expect(screen.getByRole('link', { name: 'Réglages' })).toHaveAttribute(
-      'href',
-      '/settings',
-    )
+    expect(
+      screen.getByRole('link', { name: 'Retour à Réglages' }),
+    ).toHaveAttribute('href', '/settings')
   })
 })

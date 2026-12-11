@@ -46,11 +46,12 @@ function linkProps(back: PageBackLink) {
 
 /**
  * The way back from a sub-page, the one back link of the app (#293, #324):
- * a small « ‹ Comptes » in the primary colour right above the page's title,
- * on every width, like iOS's large titles (#957, the owner's « A · Lien
- * au-dessus »). It is the page's, never the header's: the header holds no
- * page content (#932). On an iPhone the thumb also has the edge swipe of
- * the installed app, the browser's history. A 44px target (`touch-hitbox`).
+ * a round grey key « ‹ » right before the page's title, the subtitle
+ * aligned under the title (#957, the owner's « D · Pastille »): the same
+ * round key as the header's eye and « ⋮ », named « Retour à Comptes ». It
+ * is the page's, never the header's: the header holds no page content
+ * (#932). On an iPhone the thumb also has the edge swipe of the installed
+ * app, the browser's history. A 44px target (`touch-hitbox`).
  */
 export function PageBack({
   back,
@@ -62,13 +63,14 @@ export function PageBack({
   return (
     <Link
       {...linkProps(back)}
+      aria-label={`Retour à ${back.label}`}
+      title={back.label}
       className={cn(
-        'text-primary touch-hitbox relative -ml-1 inline-flex items-center gap-0.5 rounded-lg pr-1 text-sm font-medium no-underline',
+        'bg-glass-fill hover:bg-foreground/10 text-primary touch-hitbox relative flex size-9 shrink-0 items-center justify-center rounded-full no-underline',
         className,
       )}
     >
-      <ChevronLeftIcon aria-hidden className="size-[1.15em]" />
-      {back.label}
+      <ChevronLeftIcon aria-hidden className="size-6" />
     </Link>
   )
 }

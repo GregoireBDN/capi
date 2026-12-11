@@ -265,7 +265,7 @@ spacing:
 - **Phone first.** Nothing scrolls sideways down to 320px; tabular data scrolls inside its card. Cards in a row keep their own height (`items-start`).
 - **Space, not lines.** Rows in a list or a card are separated by space (`space-y-*`); a day or group heading is small muted text, not a grey band.
 - **One hand.** Primary actions sit in a sticky bar at the bottom on a phone; detail opens in a sheet from the bottom; safe areas (`env(safe-area-inset-*)`) are respected.
-- **The frame.** A glass header on every page (logo or « ‹ back », the page's actions behind one « ⋮ »); on a phone a frosted capsule floating at the bottom (Accueil, Mouvements, +, Budget, Menu; #709), from `md` up the header and the sidebar one chrome surface, the page a rounded panel set into it, « Réduire le menu » a row of its own at the column's foot (#932); a month page starts with its toolbar (« Résumé · Opérations » and ‹ month ›), stacked on a phone, side by side on a computer.
+- **The frame.** A glass header on every page (the logo, the page's actions behind one « ⋮ », nothing else of the page: a sub-page's way back is a round grey « ‹ » before its title, #957); on a phone a frosted capsule floating at the bottom (Accueil, Mouvements, +, Budget, Menu; #709), from `md` up the header and the sidebar one chrome surface, the page a rounded panel set into it, « Réduire le menu » a row of its own at the column's foot (#932); a month page starts with its toolbar (« Résumé · Opérations » and ‹ month ›), stacked on a phone, side by side on a computer.
 
 ## Elevation & Depth
 
