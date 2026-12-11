@@ -1,158 +1,126 @@
-"""Builds the font of « Mode discret » (#888): one colour glyph, U+E000, that
-stands for a hidden amount (`HIDDEN_AMOUNT`, `packages/ui/src/lib/discreet.ts`).
+"""Builds the font of « Mode discret » (#888): one glyph, U+E000, that stands
+for a hidden amount (`HIDDEN_AMOUNT`, `packages/ui/src/lib/discreet.ts`).
 
-A COLR v0 glyph (read by Chrome, Safari and Firefox). « Brume » (the owner's
-choice, 2026-12-11): a pill whose edges melt into the card, drawn as stacked
-layers of one faint grey, each a little larger and almost transparent, so the
-middle is denser than the edges, like frosted glass. The CPAL palette holds
-the light theme's grey; the dark theme's is printed for
-`@font-palette-values --capi-hidden-amount-dark` in `globals.css`.
+« Chiffres flous » (the owner's choice, 2026-12-11, after stacked-layer
+pills looked banded and cheap): figures « 888 » in Instrument Sans under a
+real Gaussian blur, like a bank app's hidden balance. A blur cannot be drawn
+with outlines, so the glyph is a picture: PNG strikes in an `sbix` table
+(Safari and Chrome draw them; the outline pill under it is for a browser
+that does not). One neutral translucent grey reads on the light and the dark
+cards alike, so no palette is needed.
 
-    pip install fonttools brotli
-    python3 scripts/hidden-amount-font.py packages/ui/src/fonts/capi-hidden-amount.woff2 [brume|flou|contour]
+    pip install fonttools brotli pillow
+    python3 scripts/hidden-amount-font.py packages/ui/src/fonts/capi-hidden-amount.woff2 [flou|brume|givre]
 
-then paste the printed colours into `override-colors`. « Flou » (blurred
-figures) and « Contour » (an outline in the text's colour) were the other
-mockups.
+« Brume » (a blurred pill) and « Givre » (figures in a frosted pill, grain)
+were the other mockups.
 
 Safari (CoreText) refuses a font whose name table has no full name and no
 PostScript name: it then draws a missing-glyph box « □ » instead (the bug of
 2026-12-11). Keep every name below.
 """
 
-import math
+import io
+import os
+import random
 import sys
+import tempfile
 
-from fontTools.colorLib.builder import buildCOLR, buildCPAL
 from fontTools.fontBuilder import FontBuilder
-from fontTools.pens.reverseContourPen import ReverseContourPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
+from fontTools.ttLib import TTFont, newTable
+from fontTools.ttLib.tables import sbixGlyph, sbixStrike
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+# The figures are drawn with the app's own font, decompressed once.
+_ttf = TTFont(os.path.join(HERE, '../packages/ui/src/fonts/instrument-sans-latin.woff2'))
+_ttf.flavor = None
+FIGURES_FONT = os.path.join(tempfile.mkdtemp(), 'instrument-sans.ttf')
+_ttf.save(FIGURES_FONT)
 
 UPM = 1000
-# 2026-12-11 00:00 UTC in seconds since 1904-01-01 (the `head` table's epoch).
-EPOCH = 3848256000
+ADV = 1.9  # em, the glyph's width
+TOP, BOT = 1.05, -0.35  # em above / below the baseline the picture covers
+GREY = (150, 152, 162)  # translucent: light grey on white, mid grey on dark
 
-def rrect(pen, x0, y0, x1, y1, r):
-    r = max(0, min(r, (x1 - x0) / 2, (y1 - y0) / 2))
-    pen.moveTo((x0 + r, y1))
-    pen.lineTo((x1 - r, y1))
-    quarter(pen, (x1 - r, y1), (x1, y1), (x1, y1 - r))
-    pen.lineTo((x1, y0 + r))
-    quarter(pen, (x1, y0 + r), (x1, y0), (x1 - r, y0))
-    pen.lineTo((x0 + r, y0))
-    quarter(pen, (x0 + r, y0), (x0, y0), (x0, y0 + r))
-    pen.lineTo((x0, y1 - r))
-    quarter(pen, (x0, y1 - r), (x0, y1), (x0 + r, y1))
-    pen.closePath()
+def render(variant, P):
+    """The PNG of the glyph at P pixels per em, drawn 4× larger then reduced."""
+    S = 4  # supersample
+    W, H = round(ADV * P * S), round((TOP - BOT) * P * S)
+    y_of = lambda em: (TOP - em) * P * S   # em above baseline -> px from top
+    def blurred(mask, sigma_em):
+        return mask.filter(ImageFilter.GaussianBlur(max(sigma_em * P, 1.8 if sigma_em > 0.09 else 1.2) * S))
+    def pill(y0, y1, x0=0.12, x1=ADV - 0.12):
+        m = Image.new('L', (W, H), 0)
+        d = ImageDraw.Draw(m)
+        r = (y1 - y0) / 2 * P * S
+        d.rounded_rectangle([x0 * P * S, y_of(y1), x1 * P * S, y_of(y0)], r, fill=255)
+        return m
+    def digits(text='888', size=0.95, weight=560):
+        m = Image.new('L', (W, H), 0)
+        f = ImageFont.truetype(FIGURES_FONT, round(size * P * S))
+        try: f.set_variation_by_axes([weight])
+        except Exception: pass
+        d = ImageDraw.Draw(m)
+        bbox = d.textbbox((0, 0), text, font=f, anchor='ls')
+        tw = bbox[2] - bbox[0]
+        room = W - 2 * 0.2 * P * S
+        if tw > room:
+            f = ImageFont.truetype(FIGURES_FONT, round(size * P * S * room / tw))
+            try: f.set_variation_by_axes([weight])
+            except Exception: pass
+            bbox = d.textbbox((0, 0), text, font=f, anchor='ls'); tw = bbox[2] - bbox[0]
+        d.text(((W - tw) / 2 - bbox[0], y_of(0)), text, font=f, fill=255, anchor='ls')
+        return m
+    if variant == 'flou':          # Revolut-like: real figures, blurred
+        a = blurred(digits(), 0.11).point(lambda v: round(min(255, v * 0.95)))
+    elif variant == 'brume':       # soft pill, real gaussian edge
+        a = blurred(pill(0.10, 0.62), 0.075).point(lambda v: round(v * 0.42))
+    else:                          # 'givre': frosted pill + figures melting in it, fine grain
+        p = blurred(pill(0.0, 0.72, 0.2, ADV - 0.2), 0.07).point(lambda v: round(v * 0.24))
+        g = blurred(digits(size=0.85), 0.1).point(lambda v: round(min(255, v * 0.65)))
+        a = ImageChops.lighter(p, g)
+        rnd = random.Random(7)
+        noise = Image.frombytes('L', (W, H), bytes(rnd.randrange(0, 256) for _ in range(W * H)))
+        noise = noise.point(lambda v: 255 if v > 200 else 0).filter(ImageFilter.GaussianBlur(0.6 * S))
+        a = ImageChops.subtract(a, noise.point(lambda v: round(v * 0.25)))
+    a = a.resize((W // S, H // S), Image.LANCZOS)
+    img = Image.new('RGBA', a.size, GREY + (0,))
+    img.putalpha(a)
+    buf = io.BytesIO(); img.save(buf, 'PNG', optimize=True)
+    return buf.getvalue()
 
-def quarter(pen, p0, c, p1):
-    """A quarter circle from p0 to p1 around corner c, in two quadratics."""
-    cx, cy = p0[0] + p1[0] - c[0], p0[1] + p1[1] - c[1]
-    r = abs(p0[0] - p1[0]) or abs(p0[1] - p1[1])
-    if r:
-        mx, my = (p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2
-        dx, dy = mx - cx, my - cy
-        d = math.hypot(dx, dy)
-        m = (cx + dx / d * r, cy + dy / d * r)
-        c1 = ((p0[0] + c[0]) / 2 + (c[0] - p0[0]) * 0.1, (p0[1] + c[1]) / 2 + (c[1] - p0[1]) * 0.1)
-        c2 = ((p1[0] + c[0]) / 2 + (c[0] - p1[0]) * 0.1, (p1[1] + c[1]) / 2 + (c[1] - p1[1]) * 0.1)
-        pen.qCurveTo(c1, m)
-        pen.qCurveTo(c2, p1)
-    else:
-        pen.lineTo(p1)
-
-def feather(boxes, radius, layers, spread, inner):
-    """The layers of a soft edge: every box grown by d, d from +spread down
-    to -inner. Drawn one over the other, the middle gets every layer and the
-    rim only the largest ones."""
-    pens = []
-    for i in range(layers):
-        d = spread - (spread + inner) * i / (layers - 1)
-        pen = TTGlyphPen(None)
-        for (x0, y0, x1, y1) in boxes:
-            rrect(pen, x0 - d, y0 - d, x1 + d, y1 + d, radius + d)
-        pens.append(pen)
-    return pens
-
-def alpha_per_layer(core, n):
-    """The opacity of each of n layers so that all n make `core`."""
-    return 1 - (1 - core) ** (1 / n)
-
-def build(variant, out):
-    """Writes the font of `variant` to `out`, prints the dark colours."""
-    pal, dark = [], []
-    def color(light, darkc):
-        pal.append(light); dark.append(darkc); return len(pal) - 1
-    layers = []  # (pen, paletteIndex)
-    if variant == 'flou':
-        # blurred figures « 8 888 »: four soft digit blobs
-        ADV = 1900
-        xs, x = [], 150
-        for i, w in enumerate((250, 330, 330, 330)):
-            xs.append((x, 90, x + w, 610))
-            x += w + (170 if i == 0 else 60)
-        n = 16
-        a = alpha_per_layer(0.34, n)
-        idx = color((0.06, 0.09, 0.16, a), (1, 1, 1, a * 1.05))
-        for p in feather(xs, 150, n, 150, 110):
-            layers.append((p, idx))
-        base = TTGlyphPen(None)
-        for b in xs:
-            rrect(base, *b, 120)
-    elif variant == 'brume':
-        # one soft frosted pill, edges melting into the card
-        ADV = 1900
-        box = [(110, 120, 1790, 580)]
-        n = 16
-        a = alpha_per_layer(0.26, n)
-        idx = color((0.06, 0.09, 0.16, a), (1, 1, 1, a))
-        for p in feather(box, 230, n, 100, 120):
-            layers.append((p, idx))
-        base = TTGlyphPen(None); rrect(base, *box[0], 230)
-    else:  # 'contour': thin capsule outline in the text's own colour
-        ADV = 1900
-        x0, y0, x1, y1, w = 70, 150, 1830, 560, 46
-        pen = TTGlyphPen(None)
-        r = (y1 - y0) / 2
-        rrect(pen, x0, y0, x1, y1, r)
-        rrect(ReverseContourPen(pen), x0 + w, y0 + w, x1 - w, y1 - w, r - w)
-        idx = 0xFFFF
-        layers.append((pen, idx))
-        # faint fill inside, same grey as before
-        fill = TTGlyphPen(None); rrect(fill, x0 + w, y0 + w, x1 - w, y1 - w, r - w)
-        fi = color((0.06, 0.09, 0.16, 0.05), (1, 1, 1, 0.06))
-        layers.insert(0, (fill, fi))
-        base = TTGlyphPen(None); rrect(base, x0, y0, x1, y1, r)
-    if not pal:
-        color((0, 0, 0, 0), (0, 0, 0, 0))
-    names = [f'l{i}' for i in range(len(layers))]
-    order = ['.notdef', 'uniE000'] + names
+def build(variant, out, ppems=(20, 32, 48, 72, 112)):
+    """Writes the font: the outline pill plus one PNG strike per size."""
+    order = ['.notdef', 'uniE000']
     nd = TTGlyphPen(None); nd.moveTo((0, 0)); nd.lineTo((0, 1)); nd.lineTo((1, 1)); nd.closePath()
-    glyf = {'.notdef': nd.glyph(), 'uniE000': base.glyph()}
-    for nme, (p, _) in zip(names, layers):
-        glyf[nme] = p.glyph()
+    empty = TTGlyphPen(None)
+    r = 250
+    x0, x1, y0, y1 = 120, round(ADV * UPM) - 120, 120, 620
+    empty.moveTo((x0 + r, y1)); empty.lineTo((x1 - r, y1)); empty.qCurveTo((x1, y1), (x1, y0 + r)); empty.qCurveTo((x1, y0), (x1 - r, y0))
+    empty.lineTo((x0 + r, y0)); empty.qCurveTo((x0, y0), (x0, y0 + r)); empty.qCurveTo((x0, y1), (x0 + r, y1)); empty.closePath()
     fb = FontBuilder(UPM, isTTF=True)
     fb.setupGlyphOrder(order)
     fb.setupCharacterMap({0xE000: 'uniE000'})
-    fb.setupGlyf(glyf)
-    fb.setupHorizontalMetrics({g: (500 if g == '.notdef' else ADV, 0) for g in order})
+    fb.setupGlyf({'.notdef': nd.glyph(), 'uniE000': empty.glyph()})
+    fb.setupHorizontalMetrics({'.notdef': (500, 0), 'uniE000': (round(ADV * UPM), 0)})
     fb.setupHorizontalHeader(ascent=900, descent=-250)
-    fb.setupNameTable({
-        'familyName': 'Capi Hidden Amount', 'styleName': 'Regular',
-        'uniqueFontIdentifier': 'Capi Hidden Amount Regular 1.000',
-        'fullName': 'Capi Hidden Amount Regular', 'psName': 'CapiHiddenAmount-Regular',
-        'version': 'Version 1.000',
-    })
-    fb.setupOS2(sTypoAscender=900, sTypoDescender=-250, sTypoLineGap=0,
-                usWinAscent=900, usWinDescent=250, fsSelection=0x40, achVendID='CAPI')
+    fb.setupNameTable({'familyName': 'Capi Hidden Amount', 'styleName': 'Regular',
+        'uniqueFontIdentifier': 'Capi Hidden Amount Regular 2.000', 'fullName': 'Capi Hidden Amount Regular',
+        'psName': 'CapiHiddenAmount-Regular', 'version': 'Version 2.000'})
+    fb.setupOS2(sTypoAscender=950, sTypoDescender=-250, sTypoLineGap=0, usWinAscent=950, usWinDescent=250, fsSelection=0x40, achVendID='CAPI')
     fb.setupPost()
-    # Fixed dates, so the file is the same at every build.
-    fb.setupHead(fontRevision=1.0, created=EPOCH, modified=EPOCH)
-    fb.font['COLR'] = buildCOLR({'uniE000': [(nm, c) for nm, (_, c) in zip(names, layers)]}, version=0)
-    fb.font['CPAL'] = buildCPAL([pal])
+    fb.setupHead(fontRevision=2.0, created=3848256000, modified=3848256000)
+    t = newTable('sbix'); t.version = 1; t.flags = 1; t.strikes = {}
+    for P in ppems:
+        st = sbixStrike.Strike(ppem=P, resolution=72)
+        st.glyphs['uniE000'] = sbixGlyph.Glyph(glyphName='uniE000', graphicType='png ', imageData=render(variant, P),
+                                               originOffsetX=0, originOffsetY=round(BOT * P))
+        t.strikes[P] = st
+    fb.font['sbix'] = t
     fb.font.flavor = 'woff2'
     fb.save(out)
-    print(', '.join(f'{i} rgb({round(r*255)} {round(g*255)} {round(b*255)} / {round(a,3)})' for i, (r, g, b, a) in enumerate(dark)))
 
 if __name__ == '__main__':
-    build(*(sys.argv[2:3] or ['brume']), sys.argv[1])
+    build(*(sys.argv[2:3] or ['flou']), sys.argv[1])

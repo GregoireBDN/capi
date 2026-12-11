@@ -8,13 +8,12 @@
  * update them, download the same files again; the line metrics `cap-trim`
  * relies on (#563) come from them.
  */
-/* « Mode discret » (#888): the frosted pill « Brume » that stands for a
- * hidden amount, in the Private Use Area only (`HIDDEN_AMOUNT`,
- * `lib/discreet.ts`): a colour glyph (COLR) of stacked faint grey layers,
- * its edges melting into the card, at the text's size anywhere an amount is
- * written. Its descriptors are
- * those of the regular faces, or the browser never joins it to them. Built by
- * `scripts/hidden-amount-font.py`. */
+/* « Mode discret » (#888): « Chiffres flous », blurred figures that stand
+ * for a hidden amount, in the Private Use Area only (`HIDDEN_AMOUNT`,
+ * `lib/discreet.ts`): a picture glyph (sbix) in one translucent grey that
+ * reads in both themes, at the text's size anywhere an amount is written.
+ * Its descriptors are those of the regular faces, or the browser never joins
+ * it to them. Built by `scripts/hidden-amount-font.py`. */
 @font-face {
   font-family: 'Instrument Sans';
   font-style: normal;
@@ -23,11 +22,6 @@
   font-display: block;
   src: url('./fonts/capi-hidden-amount.woff2') format('woff2');
   unicode-range: U+E000-E00F;
-}
-/* Its grey in the dark theme, printed by the script. */
-@font-palette-values --capi-hidden-amount-dark {
-  font-family: 'Instrument Sans';
-  override-colors: 0 rgb(255 255 255 / 0.019);
 }
 @font-face {
   font-family: 'Instrument Sans';
@@ -929,10 +923,4 @@
   [data-slot='sheet-overlay']:has(+ [data-slot='sidebar'][data-mobile='true']) {
     animation: none !important;
   }
-}
-
-/* « Mode discret » (#888): the hidden amounts' grey in the dark theme
- * (`@font-palette-values --capi-hidden-amount-dark`, above). */
-html.dark {
-  font-palette: --capi-hidden-amount-dark;
 }
