@@ -217,7 +217,13 @@ describe.skipIf(!process.env.DATABASE_URL)('Contacts (database)', () => {
         const page = await owed.contactOwed(camille, NOW)
         expect(page.contact.name).toBe('Camila Fictive')
         expect(page.sharedItems).toMatchObject([
-          { recurringItemId: item, share: { contactName: 'Camila Fictive' } },
+          {
+            recurringItemId: item,
+            direction: 'debit',
+            // Half of the 800 € monthly rent.
+            monthlyCents: 40_000,
+            share: { contactName: 'Camila Fictive' },
+          },
         ])
         expect(page.expected).toMatchObject([{ contactName: 'Camila Fictive' }])
         expect((await owed.contactOwed(sam, NOW)).contact.name).toBe(
