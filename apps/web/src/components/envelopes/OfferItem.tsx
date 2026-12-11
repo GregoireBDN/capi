@@ -1,14 +1,15 @@
 import { Button } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowDownIcon, ArrowUpIcon, PencilIcon, XIcon } from 'lucide-react'
+import { XIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type { EnvelopeOfferDto } from '#/api/types.gen'
 import { AmountField } from '#/components/amount/AmountField'
 import { parseEurosToCents } from '#/components/budget/amount'
-import { formatCalendarDate, formatWholeEuros } from '#/lib/money'
-import { EnvelopeAvatar } from './EnvelopeAvatar'
+import { formatWholeEuros } from '#/lib/money'
+import { EnvelopeAvatar, HATCHED } from './EnvelopeAvatar'
+import { envelopeColor } from './format'
 import {
   afterEnvelopesChanged,
   applySplit,
@@ -26,6 +27,13 @@ export interface OfferEnvelope {
   color: string | null
 }
 
+/** « 28 nov. »: the calendar day, never shifted. */
+const DAY_MONTH = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+})
+
 /** Cents as the amount field shows them (« 120 », « 12,5 »). */
 function centsText(cents: number) {
   return cents % 100 === 0
@@ -35,11 +43,13 @@ function centsText(cents: number) {
 
 /**
  * One « À ranger » item (#996, the owner's « Z · Choisir, ajuster,
- * Ranger »): the signed amount, then the envelopes as discs. Money in is
- * split: every active envelope can take a part (the account's key first),
- * « libre » says what stays free. Money out came from one envelope (an
- * operation is attached to one only): tap it. A tap on an amount opens its
- * field; « Ranger » saves, ✕ dismisses.
+ * Ranger », few words: his ask): the signed amount with « 28 nov. · Livret
+ * A », one bar split in the envelopes' colours (hatched = stays free),
+ * the envelopes as discs with their amount under the chosen ones. Money in
+ * is split among any active envelopes (the account's key first); money out
+ * came from one envelope (an operation is attached to one only). A tap on
+ * a disc chooses it, on its amount opens the field; « Ranger » saves, ✕
+ * dismisses.
  */
 export function OfferItem({
   kind,
@@ -80,7 +90,6 @@ export function OfferItem({
   const [editing, setEditing] = useState<string | null>(null)
   const [text, setText] = useState('')
   const total = [...parts.values()].reduce((s, c) => s + c, 0)
-  const free = amount - total
   const look = (id: string) =>
     envelopes.find((e) => e.id === id) ?? {
       id,
@@ -145,95 +154,78 @@ export function OfferItem({
     setParts(new Map(parts).set(editing, Math.min(cents, limit(editing))))
   }
 
+  const segments = [...parts].filter(([, c]) => c > 0)
   return (
-    <li className="space-y-2.5">
-      <div className="flex items-start gap-2">
-        <p className="min-w-0 flex-1">
-          <span className="flex flex-wrap items-baseline gap-x-2">
-            <span className="text-xl font-bold whitespace-nowrap tabular-nums">
-              {incoming ? '+' : '−'}
-              {formatWholeEuros(amount)}
-            </span>
-            <span
-              className={cn(
-                'text-sm font-semibold whitespace-nowrap',
-                incoming ? 'text-chart-delta-good' : 'text-chart-4',
-              )}
-            >
-              {incoming ? 'arrivés' : 'sortis'}
-            </span>
-          </span>
-          <span className="text-muted-foreground block truncate text-xs">
-            {formatCalendarDate(t.bookingDate)} · {where}
-          </span>
-        </p>
-        <button
-          type="button"
-          aria-label="Non, laisser"
-          disabled={busy}
-          onClick={() => dismiss.mutate()}
-          className="glass-bar text-muted-foreground focus-visible:ring-ring touch-hitbox relative grid size-9 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 disabled:opacity-50"
-        >
-          <XIcon aria-hidden className="size-4" />
-        </button>
-      </div>
-      <p className="text-muted-foreground flex items-center gap-1 text-xs">
-        {incoming ? (
-          <ArrowDownIcon aria-hidden className="size-3.5" />
-        ) : (
-          <ArrowUpIcon aria-hidden className="size-3.5" />
-        )}
-        {incoming ? 'dans' : 'pris dans'}
-        {incoming && free > 0 && (
-          <span className="ml-auto tabular-nums">
-            libre {formatWholeEuros(free)}
-          </span>
-        )}
+    <li className="space-y-3">
+      <p className="flex flex-wrap items-baseline gap-x-2">
+        <span className="text-xl font-bold whitespace-nowrap tabular-nums">
+          {incoming ? '+' : '−'}
+          {formatWholeEuros(amount)}
+        </span>
+        <span className="text-muted-foreground text-xs">
+          {DAY_MONTH.format(new Date(`${t.bookingDate}T00:00:00Z`))} · {where}
+        </span>
       </p>
-      <ul className="-mx-1 flex gap-1 overflow-x-auto px-1 pt-1 pb-1">
+      <div
+        role="img"
+        aria-label={segments
+          .map(([id, c]) => `${look(id).name} ${formatWholeEuros(c)}`)
+          .join(', ')}
+        className="flex h-2.5 gap-0.5 overflow-hidden rounded-full"
+        style={{ backgroundImage: HATCHED }}
+      >
+        {segments.map(([id, c]) => (
+          <span
+            key={id}
+            className="h-full first:rounded-l-full transition-[width]"
+            style={{
+              width: `${(c / amount) * 100}%`,
+              backgroundColor: envelopeColor(look(id)),
+            }}
+          />
+        ))}
+      </div>
+      <ul className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pt-1 pb-1">
         {choices.map((id) => {
           const e = look(id)
           const on = parts.has(id)
           return (
             <li
               key={id}
-              className="flex w-[3.4rem] shrink-0 flex-col items-center gap-1"
+              className="flex w-11 shrink-0 flex-col items-center gap-1"
             >
               <button
                 type="button"
                 aria-pressed={on}
                 aria-label={e.name}
+                title={e.name}
                 disabled={busy}
                 onClick={() => toggle(id)}
                 className={cn(
                   'focus-visible:ring-ring touch-hitbox relative rounded-full outline-none focus-visible:ring-2',
-                  !on && 'opacity-45',
+                  !on && 'opacity-40',
                 )}
               >
                 <EnvelopeAvatar
                   envelope={e}
                   size="md"
                   className={cn(
-                    on && 'ring-2 ring-current ring-offset-2 ring-offset-card',
+                    on && 'ring-offset-card ring-2 ring-current ring-offset-2',
                   )}
                 />
               </button>
-              <span className="line-clamp-2 flex h-[2.5em] items-start justify-center text-center text-[0.6rem] leading-tight break-normal">
-                {e.name}
-              </span>
               <button
                 type="button"
-                disabled={busy}
+                disabled={busy || !on}
                 onClick={() => edit(id)}
                 aria-label={`Montant pour ${e.name}`}
                 className={cn(
-                  'bg-accent/60 focus-visible:ring-ring flex items-center gap-0.5 rounded-lg px-1.5 py-0.5 text-[0.62rem] font-bold whitespace-nowrap tabular-nums outline-none focus-visible:ring-2',
-                  editing === id && 'ring-primary ring-2',
+                  'focus-visible:ring-ring rounded-md px-0.5 text-[0.62rem] font-bold whitespace-nowrap tabular-nums underline decoration-dotted underline-offset-2 outline-none focus-visible:ring-2',
+                  editing === id && 'text-primary',
                   !on && 'invisible',
                 )}
               >
                 {formatWholeEuros(parts.get(id) ?? 0)}
-                <PencilIcon aria-hidden className="size-2.5 opacity-60" />
               </button>
             </li>
           )
@@ -254,14 +246,25 @@ export function OfferItem({
           />
         </div>
       )}
-      <Button
-        className="w-full"
-        loading={save.isPending}
-        disabled={busy || total === 0}
-        onClick={() => save.mutate()}
-      >
-        {total > 0 ? `Ranger ${formatWholeEuros(total)}` : 'Ranger'}
-      </Button>
+      <div className="flex gap-2">
+        <Button
+          className="flex-1"
+          loading={save.isPending}
+          disabled={busy || total === 0}
+          onClick={() => save.mutate()}
+        >
+          {total > 0 ? `Ranger ${formatWholeEuros(total)}` : 'Ranger'}
+        </Button>
+        <button
+          type="button"
+          aria-label="Non, laisser"
+          disabled={busy}
+          onClick={() => dismiss.mutate()}
+          className="glass-bar text-muted-foreground focus-visible:ring-ring touch-hitbox relative grid size-11 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 disabled:opacity-50"
+        >
+          <XIcon aria-hidden className="size-4" />
+        </button>
+      </div>
     </li>
   )
 }
