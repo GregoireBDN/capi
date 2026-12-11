@@ -44,20 +44,29 @@ const columns = (count: number) => `auto repeat(${count}, minmax(0, 1fr))`
  * as far as the target is used; full amber with a « ! » once over (#959:
  * no red). No target: the pale disc alone.
  */
-function MonthDot({ cell, color }: { cell: Cell; color: string }) {
+function MonthDot({
+  cell,
+  color,
+  onOpen,
+}: {
+  cell: Cell
+  color: string
+  onOpen: () => void
+}) {
   const over = cell.status === 'over'
   const share =
     cell.targetCents === null || cell.targetCents <= 0
       ? 0
       : Math.min(cell.spentCents / cell.targetCents, 1)
   return (
-    <span
-      role="img"
+    <button
+      type="button"
       aria-label={describe(cell)}
       title={describe(cell)}
       data-status={cell.status ?? 'none'}
+      onClick={onOpen}
       className={cn(
-        'grid place-items-center rounded-full',
+        'touch-hitbox focus-visible:ring-ring/50 relative grid place-items-center rounded-full outline-none focus-visible:ring-[3px]',
         DOT,
         over
           ? 'bg-chart-over text-xs leading-none font-bold text-white'
@@ -77,11 +86,11 @@ function MonthDot({ cell, color }: { cell: Cell; color: string }) {
           />
         )
       )}
-    </span>
+    </button>
   )
 }
 
-/** « 540 € / 450 € » for the page's month, amber when over. */
+/** « 540 € / 450 € » for one month, amber when over. */
 function MonthFigure({ cell }: { cell: Cell | undefined }) {
   if (!cell) return null
   return (
@@ -107,9 +116,11 @@ function MonthFigure({ cell }: { cell: Cell | undefined }) {
 /**
  * A row: the category's icon, then a dot per month. On the phone the icon
  * stands alone (owner, 2026-12-11: names beside the dots squeezed
- * everything, and a bubble looked poor): a tap turns the row into the
- * name in big and the page's month figure, another tap brings the dots
- * back. A wide card writes the name beside the icon.
+ * everything, and a bubble looked poor). A tap on a dot (or on the icon,
+ * for the page's month) turns the whole row into that month: tinted with
+ * the category's colour (amber when over), the name in big, the month and
+ * « spent / target »; another tap brings the dots back. A wide card writes
+ * the name beside the icon.
  */
 function DotRow({
   name,
@@ -117,25 +128,40 @@ function DotRow({
   color,
   fallback,
   cells,
+  shown,
+  setShown,
 }: {
   name: string
   icon: string | null
   color: string | null
   fallback?: LucideIcon
   cells: readonly Cell[]
+  /** The month shown instead of the dots, or null. */
+  shown: number | null
+  setShown: (month: number | null) => void
 }) {
-  const [open, setOpen] = useState(false)
-  const toggle = () => setOpen((o) => !o)
+  const dot = color ?? 'var(--chart-other)'
+  const cell = shown === null ? undefined : cells[shown]
+  const close = () => setShown(null)
   return (
     <li
-      className="grid items-center justify-items-center gap-x-1"
-      style={{ gridTemplateColumns: columns(cells.length) }}
+      data-open={cell ? 'true' : undefined}
+      className={cn(
+        '-mx-2 grid items-center justify-items-center gap-x-1 rounded-2xl px-2 py-1',
+        cell && 'flat-fill',
+      )}
+      style={
+        {
+          gridTemplateColumns: columns(cells.length),
+          '--fill': cell?.status === 'over' ? 'var(--chart-over)' : dot,
+        } as CSSProperties
+      }
     >
       <button
         type="button"
         aria-label={name}
-        aria-expanded={open}
-        onClick={toggle}
+        aria-expanded={cell !== undefined}
+        onClick={() => setShown(cell ? null : cells.length - 1)}
         className="touch-hitbox focus-visible:ring-ring/50 relative flex max-w-56 min-w-0 items-center gap-2 justify-self-start rounded-lg text-left outline-none focus-visible:ring-[3px] @[672px]:w-56"
       >
         <CategoryIcon icon={icon} color={color} fallback={fallback} />
@@ -143,25 +169,31 @@ function DotRow({
           {name}
         </span>
       </button>
-      {open ? (
+      {cell ? (
         <button
           type="button"
-          onClick={toggle}
-          aria-label={`${name} : revoir les mois`}
+          onClick={close}
+          aria-label={`${name}, ${describe(cell)} : revoir les mois`}
           className="flex w-full min-w-0 items-center gap-3 justify-self-stretch pl-2 text-left outline-none"
           style={{ gridColumn: '2 / -1' }}
         >
           <span className="min-w-0 flex-1 truncate text-lg font-semibold">
             {name}
           </span>
-          <MonthFigure cell={cells.at(-1)} />
+          <span className="flex shrink-0 flex-col items-end">
+            <span className="text-muted-foreground text-xs">
+              {formatMonthLong(cell.month)}
+            </span>
+            <MonthFigure cell={cell} />
+          </span>
         </button>
       ) : (
-        cells.map((cell) => (
+        cells.map((c, i) => (
           <MonthDot
-            key={cell.month}
-            cell={cell}
-            color={color ?? 'var(--chart-other)'}
+            key={c.month}
+            cell={c}
+            color={dot}
+            onOpen={() => setShown(i)}
           />
         ))
       )}
@@ -173,11 +205,18 @@ function DotRow({
  * « Réel vs cible »: each category's last months as a row of dots (the
  * owner's « C · Pastilles », 2026-12-11, for the phone: the old table was
  * cut), amber where it went over; the amounts are each dot's name, the
- * category is its icon (a tap opens its name). The total closes the list.
+ * category is its icon; a tap opens the row on a month. The total closes the list.
  */
 export function BudgetHistory({ history }: { history: BudgetHistoryDto }) {
+  // One row open at a time, on one month.
+  const [open, setOpen] = useState<{ row: string; month: number } | null>(null)
   if (history.categories.length === 0) return null
   const last = history.months.length - 1
+  const showFor = (row: string) => ({
+    shown: open?.row === row ? open.month : null,
+    setShown: (month: number | null) =>
+      setOpen(month === null ? null : { row, month }),
+  })
   const totals: Cell[] = history.totals.map((total) => ({
     ...total,
     targetCents: total.targetCents === 0 ? null : total.targetCents,
@@ -217,6 +256,7 @@ export function BudgetHistory({ history }: { history: BudgetHistoryDto }) {
               icon={category.icon}
               color={category.color}
               cells={category.months}
+              {...showFor(category.categoryId)}
             />
           ))}
           <DotRow
@@ -225,6 +265,7 @@ export function BudgetHistory({ history }: { history: BudgetHistoryDto }) {
             color="var(--primary)"
             fallback={SigmaIcon}
             cells={totals}
+            {...showFor('total')}
           />
         </ul>
       </CardContent>

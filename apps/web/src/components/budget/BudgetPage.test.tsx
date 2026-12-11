@@ -892,27 +892,33 @@ describe('BudgetPage', () => {
     expect(
       within(loisirs).getByRole('button', { name: 'Loisirs' }),
     ).toBeInTheDocument()
-    const bars = within(loisirs).getAllByRole('img')
-    expect(bars).toHaveLength(2)
-    expect(bars[0]).toHaveAttribute('data-status', 'warning')
-    expect(bars[1]).toHaveAttribute('data-status', 'over')
-    expect(bars[1]).toHaveAccessibleName(
+    const dots = within(loisirs).getAllByRole('button', { name: /2026/ })
+    expect(dots).toHaveLength(2)
+    expect(dots[0]).toHaveAttribute('data-status', 'warning')
+    expect(dots[1]).toHaveAttribute('data-status', 'over')
+    expect(dots[1]).toHaveAccessibleName(
       /^octobre 2026 : 150,00\s€ sur 100,00\s€, dépassé$/i,
     )
-    expect(
-      within(total).getByRole('button', { name: 'Total' }),
-    ).toBeInTheDocument()
-
-    // A tap on the icon turns the row into its name and the month's figure,
-    // another brings the dots back.
+    // The category is its icon; a tap opens the row on the page's month.
     const user = userEvent.setup()
     const key = within(loisirs).getByRole('button', { name: 'Loisirs' })
     await user.click(key)
     expect(key).toHaveAttribute('aria-expanded', 'true')
-    expect(within(loisirs).queryAllByRole('img')).toHaveLength(0)
-    expect(text(loisirs.textContent)).toContain('150 € / 100 €')
-    await user.click(key)
-    expect(within(loisirs).getAllByRole('img')).toHaveLength(2)
-    expect(within(total).getAllByRole('img')).toHaveLength(2)
+    expect(loisirs).toHaveAttribute('data-open', 'true')
+    expect(text(loisirs.textContent)).toMatch(/octobre 2026150 € \/ 100 €/i)
+    // Another tap brings the dots back; a dot opens its own month.
+    await user.click(
+      within(loisirs).getByRole('button', { name: /revoir les mois/ }),
+    )
+    await user.click(
+      within(loisirs).getAllByRole('button', { name: /2026/ })[0],
+    )
+    expect(text(loisirs.textContent)).toMatch(/septembre 202690 € \/ 100 €/i)
+    expect(
+      within(total).getByRole('button', { name: 'Total' }),
+    ).toBeInTheDocument()
+    expect(within(total).getAllByRole('button', { name: /2026/ })).toHaveLength(
+      2,
+    )
   })
 })
