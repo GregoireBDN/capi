@@ -1,10 +1,5 @@
-import {
-  issueCells,
-  type IssueDraft,
-  type ParseIssue,
-  type ParseResult,
-  type ParsedRow,
-} from './parsed-row'
+import { issueCells, type ParseResult, type ParsedRow } from './parsed-row'
+import type { IssueDraft, ParseIssue } from '#/common/files/parse-issue'
 import { decodeWindows1252 } from './windows-1252'
 import { daysInMonth } from '#/common/calendar'
 

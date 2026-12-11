@@ -47,14 +47,13 @@ import {
   cryptoInvestedOn,
 } from '#/crypto/cost-basis.service'
 import { invitationsTable } from '#/auth/invitations/invitations.schema'
+import { computeDedupeHashes, normalizeLabel } from '#/imports'
 import {
   knownAsset,
   computeHoldings,
   formatQuantity,
   parseQuantity,
-  computeDedupeHashes,
-  normalizeLabel,
-} from '#/imports'
+} from '#/crypto'
 import {
   addDays,
   addMonths,

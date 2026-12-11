@@ -2,7 +2,7 @@ import type {
   CryptoMovementKind,
   CryptoMovementResolution,
 } from '#/database/schema/domain-enums'
-import { formatQuantity } from '#/imports'
+import { formatQuantity } from '#/crypto/imports/quantity'
 import { isOpening, withinFee } from '../cost-basis'
 import type { LoadedCostBasis, LoadedMovement } from '../cost-basis.service'
 

@@ -2,14 +2,13 @@ import {
   INVESTMENT_MOVEMENT_KINDS,
   type InvestmentMovementKind,
 } from '#/database/schema/domain-enums'
-import { headerKey } from '#/imports/crypto/parsers/common'
+import { headerKey } from '#/common/files/read-csv'
 import {
   issueCells,
-  type IssueDraft,
-  type ParseIssue,
   type ParseResult,
   type ParsedRow,
 } from '#/imports/parsers/parsed-row'
+import type { IssueDraft, ParseIssue } from '#/common/files/parse-issue'
 import { isValidIsin, normalizeIsin } from '#/positions/isin'
 import type { CsvProfile } from './profile.types'
 import {

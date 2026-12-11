@@ -1,5 +1,5 @@
 import type { CryptoPriceSource } from '#/database/schema/domain-enums'
-import { FIAT_TICKERS } from '#/imports'
+import { FIAT_TICKERS } from '#/crypto/imports/assets'
 import { isContractAssetId } from './contract-assets'
 import {
   divideHalfEven,

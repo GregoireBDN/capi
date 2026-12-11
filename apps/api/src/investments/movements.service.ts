@@ -31,7 +31,7 @@ import {
   transactionsTable,
 } from '#/database/schema'
 import type { AccountType } from '#/database/schema/domain-enums'
-import { FIAT_TICKERS, CRYPTO_TRANSFER_KINDS } from '#/imports'
+import { FIAT_TICKERS, CRYPTO_TRANSFER_KINDS } from '#/crypto'
 import type {
   InvestmentMovementDto,
   InvestmentMovementsDto,

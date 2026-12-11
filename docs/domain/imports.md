@@ -31,6 +31,16 @@ Details (undoing an import, reconciliation with manual transactions, the one-sho
 
 A bank file is read by a saved import profile, the CIC export's parser or the app's standard format, recognised from its header; an unknown file is mapped once on the Relevés page and saved as a profile (#431, [ADR 0007](../adr/0007-import-profiles.md)). A CIC statement PDF is read on the server (#790, [details](import-formats.md#cic-statement-pdf-790)). The formats, the profiles and their rules: [`import-formats.md`](import-formats.md).
 
+### Readers are adapters (#974)
+
+Every format is one adapter of the `FileReader` port (`common/files/file-reader.ts`): `format` (the id stored with the import), `accepts(file)` (the header or the first page only, never throws) and `read(file)` (the whole file). A registry (`FileReaders`) tries them in order and the first that accepts reads the file; a format asked for by name is `get(format)`. Each domain registers its own formats:
+
+- **Bank** (`imports/readers/bank-readers.ts`): saved profile, CIC CSV, standard format, CIC statement PDF, in that order (`BankFile`: the bytes, a CSV's `HeaderReader` decoded once, a PDF's pages, the saved profiles).
+- **Crypto** (`crypto/imports/parsers/detect.ts`): Ledger Live, Binance, Coinbase; the Binance purchase histories (card, recurring) in a second registry.
+- **Documents** (`imports/readers/document-readers.ts`, a Nest provider of `FileReadersModule`): what `POST /api/imports/identify` asks before the CIC statement check. The payslips module registers its payslip reader there when it starts, so `imports` never imports `payslips`.
+
+Adding a format touches its domain and its registry only. Every registry runs the shared contract (`imports/testing/file-reader-contract.ts`): a sample per format, recognised as its own format, read without an error, and no reader taking (or throwing on) a file of no format. `readCsv`, `headerKey` and `ParseIssue` live in `common/files/` so the crypto readers share them without importing `imports`.
+
 ## Size limits (#859)
 
 Every CSV reader runs in the API's one process, so a file's size is bounded twice before any row is read:

@@ -17,6 +17,16 @@ export interface CsvReadResult {
   unterminatedLines: number[]
 }
 
+/** `Durée` → `duree`, `UTC_Time` → `utc time`, trims and collapses spaces. */
+export function headerKey(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .replace(/[_\s]+/g, ' ')
+    .trim()
+}
+
 const DEFAULT_SEPARATOR = ','
 
 export interface ReadCsvOptions {
