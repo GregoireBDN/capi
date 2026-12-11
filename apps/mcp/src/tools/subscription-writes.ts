@@ -2,8 +2,8 @@
  * `review_subscriptions` (#527): the month review's « Abonnements » step
  * through Claude. Detected series (`suggested`) are confirmed or dismissed,
  * optionally renamed or flagged as a fixed cost (`PATCH /api/recurring/:id`).
- * A confirmed debit can also be shared with a contact
- * (`PUT /api/recurring/:id/share`) and change plan
+ * A confirmed debit, or credit (#950, the housing benefit for two), can
+ * also be shared with a contact (`PUT /api/recurring/:id/share`) and change plan
  * (`POST /api/recurring/:id/plan`, « Changer d'offre ») (#930). Cancelling
  * (`endedOn`) is not here: it is `cancel_subscription`, re-approved each time
  * (#597); stopping a share, reactivating and adding one by hand stay in the app.
@@ -151,10 +151,13 @@ function shareChange(
   const who = known
     ? thirdParty(known.name)
     : `« ${input.contact.trim()} » (nouveau contact)`
+  // A recurring income shared (#950): their part of each credit is owed
+  // to them.
+  const each = item.direction === 'credit' ? 'versement' : 'prélèvement'
   const part =
     bps !== undefined
-      ? `${bps / 100} % de chaque prélèvement (${euros(Math.round((item.typicalAmountCents * bps) / 10_000))})`
-      : `${euros(amountCents ?? 0)} par prélèvement`
+      ? `${bps / 100} % de chaque ${each} (${euros(Math.round((item.typicalAmountCents * bps) / 10_000))})`
+      : `${euros(amountCents ?? 0)} par ${each}`
   const since = input.from
     ? ` dès ${input.from.slice(5)}/${input.from.slice(0, 4)}`
     : ' dès ce mois-ci'
@@ -218,7 +221,7 @@ export const reviewSubscriptionsTool = defineTool({
   name: 'review_subscriptions',
   title: 'Confirmer ou écarter des abonnements détectés',
   description:
-    'Confirm or dismiss detected recurring items (name, fixed cost); a quarterly or yearly debit confirmed becomes prepaid. A confirmed debit can be shared (percent or euros) or change plan. Cancelling: cancel_subscription.',
+    'Confirm or dismiss detected recurring items (name, fixed cost); a quarterly or yearly debit confirmed becomes prepaid. Confirmed items can be shared (% or euros); debits change plan. Cancelling: cancel_subscription.',
 
   write: { idempotent: true },
   inputSchema: {
@@ -283,10 +286,11 @@ export const reviewSubscriptionsTool = defineTool({
       }
       if (
         (input.share || input.plan) &&
-        (input.action !== 'confirm' || item.direction !== 'debit')
+        (input.action !== 'confirm' ||
+          (input.plan !== undefined && item.direction !== 'debit'))
       ) {
         throw new ToolInputError(
-          `${thirdParty(item.name)} : seul un prélèvement confirmé se partage ou change d'offre. Rien n'a été modifié.`,
+          `${thirdParty(item.name)} : seul un élément confirmé se partage, seul un prélèvement change d'offre. Rien n'a été modifié.`,
         )
       }
       const plan = input.plan ? planChange(item, input.plan) : null

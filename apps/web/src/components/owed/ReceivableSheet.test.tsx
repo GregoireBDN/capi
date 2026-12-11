@@ -38,6 +38,7 @@ const item: ReceivableDto = {
   note: null,
   origin: 'manual',
   recurringItemId: null,
+  income: false,
   shared: null,
   payments: [
     {
@@ -67,9 +68,7 @@ describe('ReceivableSheet, letting part go (#437)', () => {
   it('asks how much, everything left by default, and lets 20 € go', async () => {
     const user = userEvent.setup()
     renderWithClient(<ReceivableSheet item={item} onOpenChange={vi.fn()} />)
-    await user.click(
-      screen.getByRole('button', { name: 'Je ne me fais pas rembourser' }),
-    )
+    await user.click(screen.getByRole('button', { name: 'Je lui laisse' }))
     const field = screen.getByLabelText('Montant abandonné')
     expect(field).toHaveValue('40')
     expect(screen.getByRole('button', { name: 'Tout' })).toHaveAttribute(
@@ -92,9 +91,7 @@ describe('ReceivableSheet, letting part go (#437)', () => {
   it('refuses more than what is left', async () => {
     const user = userEvent.setup()
     renderWithClient(<ReceivableSheet item={item} onOpenChange={vi.fn()} />)
-    await user.click(
-      screen.getByRole('button', { name: 'Je ne me fais pas rembourser' }),
-    )
+    await user.click(screen.getByRole('button', { name: 'Je lui laisse' }))
     const field = screen.getByLabelText('Montant abandonné')
     await user.clear(field)
     await user.type(field, '41')
@@ -127,7 +124,7 @@ describe('ReceivableSheet, letting part go (#437)', () => {
     expect(text(history)).toContain('20,00 € abandonnés')
     expect(screen.getByRole('button', { name: 'Réclamer' })).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: 'Lier un remboursement' }),
+      screen.getByRole('button', { name: 'Virement reçu' }),
     ).toBeInTheDocument()
   })
 })

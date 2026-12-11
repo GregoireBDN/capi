@@ -548,7 +548,7 @@ export function RecurringEditor({
                       </div>
                     </div>
                   )}
-                {item.status === 'confirmed' && item.direction === 'debit' && (
+                {item.status === 'confirmed' && (
                   <RecurringShareSection key={item.id} item={item} />
                 )}
                 <Field>

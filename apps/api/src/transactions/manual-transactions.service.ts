@@ -244,8 +244,8 @@ export class ManualTransactionsService {
         await this.updatePaidForMe(tx, id, set)
       } else if (
         set.kind !== undefined &&
-        set.kind !== 'expense' &&
-        current.kind === 'expense'
+        set.kind !== current.kind &&
+        (current.kind === 'expense' || current.kind === 'income')
       ) {
         await this.assertNotShared(tx, id)
       }
@@ -445,21 +445,19 @@ export class ManualTransactionsService {
       .where(eq(receivablesTable.id, receivable.id))
   }
 
-  /** A shared expense stays an expense (#359). */
+  /**
+   * A shared expense stays an expense (#359), a shared income an income
+   * (#950).
+   */
   private async assertNotShared(tx: Tx, id: string) {
     const [shared] = await tx
       .select({ id: receivablesTable.id })
       .from(receivablesTable)
-      .where(
-        and(
-          eq(receivablesTable.transactionId, id),
-          eq(receivablesTable.direction, 'owed_to_me'),
-        ),
-      )
+      .where(eq(receivablesTable.transactionId, id))
       .limit(1)
     if (shared) {
       throw new BadRequestException(
-        'The expense is shared or paid by a contact: it stays an expense',
+        'The transaction is shared: it keeps its kind',
       )
     }
   }

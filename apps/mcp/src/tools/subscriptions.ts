@@ -50,7 +50,7 @@ function itemLine(item: RecurringItemDto): string {
     item.accountName,
     // Shared with a contact (#359): their share and the owner's part.
     item.share
-      ? `partagé avec ${thirdParty(item.share.contactName)} (${item.share.bps !== null ? `${item.share.bps / 100} %` : `${euros(item.share.amountCents ?? 0)} par prélèvement`}), ma part ${euros(item.ownMonthlyEquivalentCents)} / mois`
+      ? `partagé avec ${thirdParty(item.share.contactName)} (${item.share.bps !== null ? `${item.share.bps / 100} %` : `${euros(item.share.amountCents ?? 0)} par ${item.direction === 'credit' ? 'versement' : 'prélèvement'}`}), ma part ${euros(item.ownMonthlyEquivalentCents)} / mois`
       : null,
   ].filter(Boolean)
   const priceChange =

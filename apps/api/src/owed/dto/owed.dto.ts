@@ -648,6 +648,13 @@ export class ReceivableDto {
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   recurringItemId!: string | null
 
+  @ApiProperty({
+    type: Boolean,
+    description:
+      "`i_owe` on an income the owner shares (#950, « Partager ce revenu »): the contact's part of money he received, not a bill they paid.",
+  })
+  income!: boolean
+
   @ApiProperty({ type: [ReceivablePaymentDto] })
   payments!: ReceivablePaymentDto[]
 

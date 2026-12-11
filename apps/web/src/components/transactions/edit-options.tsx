@@ -77,7 +77,7 @@ export function detourTitle(detour: EditDetour, item: TransactionDto): string {
     case 'counterpart':
       return counterpartLabel(item)
     case 'share':
-      return 'J’ai payé pour quelqu’un'
+      return shareLabel(item)
     case 'repayment':
       return repaymentTitle(item)
     case 'split':
@@ -87,6 +87,13 @@ export function detourTitle(detour: EditDetour, item: TransactionDto): string {
     case 'envelope':
       return 'Enveloppe'
   }
+}
+
+/** « J’ai payé pour quelqu’un » on money out, « Partager ce revenu » in. */
+function shareLabel(item: TransactionDto): string {
+  return item.amountCents < 0
+    ? 'J’ai payé pour quelqu’un'
+    : 'Partager ce revenu'
 }
 
 /** The rows of an edit's « Options » that open a detour. */
@@ -115,8 +122,16 @@ export function EditOptionRows({
   const onAccount = item.accountId !== null
   const out = item.amountCents < 0
   // Money owed (#359): who owes what on it, what it repays.
-  const debt = saved.shares.find((s) => s.direction === 'i_owe')
-  const shareable = onAccount && item.kind === 'expense' && out && !split
+  // What the owner owes on an expense paid for him (not his part of an
+  // income he shares, #950).
+  const debt = onAccount
+    ? undefined
+    : saved.shares.find((s) => s.direction === 'i_owe')
+  // An expense he paid, or an income partly someone else's (#950).
+  const shareable =
+    onAccount &&
+    !split &&
+    ((item.kind === 'expense' && out) || (item.kind === 'income' && !out))
   const repaidNames = [
     ...new Set([
       ...saved.repayments
@@ -168,7 +183,7 @@ export function EditOptionRows({
       <SettingRow
         key="share"
         icon={HandCoinsIcon}
-        label="J’ai payé pour quelqu’un"
+        label={shareLabel(item)}
         // No « Non »: beside the long label it would be cut (#409).
         value={
           draft.share.people.length > 0
@@ -410,7 +425,7 @@ export function EditDetourScreen({
       }
       return (
         <ShareFields
-          totalCents={-item.amountCents}
+          totalCents={Math.abs(item.amountCents)}
           draft={draft.share}
           onChange={(share) => onDraftChange({ ...draft, share })}
           contacts={contacts.data ?? []}

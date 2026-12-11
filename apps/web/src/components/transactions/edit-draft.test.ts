@@ -207,6 +207,38 @@ describe('editBody (#435)', () => {
     ).toEqual({ shares: { shares: [] } })
   })
 
+  it('shares an income: her half of the housing benefit (#950)', () => {
+    const benefit: TransactionDto = {
+      ...base,
+      amountCents: 37_300,
+      kind: 'income',
+      rawLabel: 'VIR CAF FICTIVE',
+      shares: [
+        {
+          id: 'r2',
+          direction: 'i_owe',
+          contactId: ALEX,
+          contactName: 'Alex',
+          splitId: null,
+          amountCents: 18_650,
+          repaidCents: 0,
+          forgivenCents: 0,
+          billCents: null,
+          state: 'open',
+        },
+      ],
+    }
+    const draft = editDraftOf(benefit)
+    expect(draft.share).toMatchObject({
+      people: [{ contactId: ALEX, name: 'Alex' }],
+      mode: 'half',
+    })
+    expect(bodyOf(benefit)).toEqual({})
+    expect(
+      bodyOf(benefit, {}, { share: { people: [], mode: 'equal', texts: [] } }),
+    ).toEqual({ shares: { shares: [] } })
+  })
+
   it('sends the repayments to unlink and to link', () => {
     expect(
       bodyOf(

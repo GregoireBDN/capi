@@ -203,9 +203,14 @@ export class TransactionEditService {
     current: TransactionDto,
     shares: NonNullable<SaveTransactionEditDto['shares']>,
   ) {
+    // Money out carries what others owe, money in what the owner owes on
+    // it (#950).
+    const part = current.splits.find((p) => p.id === shares.splitId)
+    const amount = part?.amountCents ?? current.amountCents
+    const direction = amount < 0 ? 'owed_to_me' : 'i_owe'
     return current.shares.filter(
       (s) =>
-        s.direction === 'owed_to_me' && s.splitId === (shares.splitId ?? null),
+        s.direction === direction && s.splitId === (shares.splitId ?? null),
     )
   }
 

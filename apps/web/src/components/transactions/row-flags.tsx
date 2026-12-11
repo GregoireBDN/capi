@@ -62,11 +62,27 @@ function useEnvelope(id: string | null) {
 }
 
 /**
- * « Partagée : ma part 31,66 € (Alex remboursé) », or « Payé par Sam » for
- * what the owner owes.
+ * « Partagée : ma part 31,66 € (Alex remboursé) », « Payé par Sam » for
+ * what the owner owes, « Partagé : ma part 186,50 € (Maëlle 186,50 €) » for
+ * an income he shares (#950).
  */
 export function owedLabel(item: TransactionDto): string {
   const debt = item.shares.find((s) => s.direction === 'i_owe')
+  if (debt && item.accountId !== null) {
+    // An income partly someone else's (#950): « Partagé : ma part … ».
+    const owing = item.shares.filter((s) => s.direction === 'i_owe')
+    const theirs = owing.reduce(
+      (sum, s) => sum + s.amountCents - s.forgivenCents,
+      0,
+    )
+    const states = owing
+      .map(
+        (s) =>
+          `${s.contactName} ${s.state === 'repaid' ? 'réglé' : s.state === 'forgiven' ? 'abandonné' : formatCents(s.amountCents)}`,
+      )
+      .join(', ')
+    return `Partagé : ma part ${formatCents(item.amountCents - theirs)} (${states})`
+  }
   if (debt) {
     return `Payé par ${debt.contactName}, je dois ${formatCents(debt.amountCents)}${debt.state === 'repaid' ? ' (remboursé)' : debt.state === 'forgiven' ? ' (abandonné)' : ''}`
   }

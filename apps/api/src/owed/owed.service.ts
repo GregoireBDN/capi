@@ -69,6 +69,7 @@ import {
   type Db,
   type Executor,
   expenseLine,
+  shareLine,
   receivableRows,
   type ReceivableRow,
   requireContact,
@@ -199,13 +200,13 @@ export class OwedService {
   // --- Owed to me: shares of an expense -------------------------------------
 
   /**
-   * Adds what each person owes on an expense the owner paid (`owed_to_me`).
-   * 409 when one of them already has a share of it; 400 when the shares
+   * Adds what each person owes on an expense the owner paid (`owed_to_me`),
+   * or their part of an income he received (`i_owe`, #950). 409 when one of them already has a share of it; 400 when the shares
    * would exceed the expense.
    */
   async createShares(dto: CreateSharesDto): Promise<TransactionDto> {
     await this.write(async (tx) => {
-      const line = await expenseLine(tx, dto.transactionId, dto.splitId)
+      const line = await shareLine(tx, dto.transactionId, dto.splitId)
       const contacts = await this.resolveShareContacts(tx, dto.shares)
       const existing = await this.sharesOn(tx, line.transactionId)
       for (const { contactId } of contacts) {
@@ -222,7 +223,7 @@ export class OwedService {
       }
       await tx.insert(receivablesTable).values(
         contacts.map((share) => ({
-          direction: 'owed_to_me' as const,
+          direction: line.direction,
           transactionId: line.transactionId,
           splitId: line.splitId,
           contactId: share.contactId,
@@ -277,7 +278,9 @@ export class OwedService {
   }
 
   /**
-   * Sets everyone an expense is shared with (« J’ai payé pour quelqu’un »): listed people
+   * Sets everyone an expense is shared with (« J’ai payé pour quelqu’un »),
+   * or an income (« Partager ce revenu », #950, what the owner owes them on
+   * it): listed people
    * get or keep a share of that amount, the others lose theirs. A share
    * cannot go below what was repaid on it, and one partly repaid or let go
    * cannot be removed (409).
@@ -287,13 +290,13 @@ export class OwedService {
     dto: ReplaceSharesDto,
   ): Promise<TransactionDto> {
     await this.write(async (tx) => {
-      const line = await expenseLine(tx, transactionId, dto.splitId)
+      const line = await shareLine(tx, transactionId, dto.splitId)
       const contacts = await this.resolveShareContacts(tx, dto.shares)
       const existing = await receivableRows(
         tx,
         and(
           eq(receivablesTable.transactionId, transactionId),
-          eq(receivablesTable.direction, 'owed_to_me'),
+          eq(receivablesTable.direction, line.direction),
         ),
       )
       const wanted = new Map(contacts.map((c) => [c.contactId, c.amountCents]))
@@ -338,7 +341,7 @@ export class OwedService {
       if (added.length > 0) {
         await tx.insert(receivablesTable).values(
           added.map((share) => ({
-            direction: 'owed_to_me' as const,
+            direction: line.direction,
             transactionId,
             splitId: line.splitId,
             contactId: share.contactId,
@@ -440,7 +443,7 @@ export class OwedService {
             'A share cannot be less than what was repaid and let go on it',
           )
         }
-        if (row.direction === 'i_owe') {
+        if (row.direction === 'i_owe' && !row.income) {
           if (row.billCents !== null && dto.amountCents > row.billCents) {
             throw new BadRequestException('partCents cannot exceed billCents')
           }
@@ -450,7 +453,7 @@ export class OwedService {
             .set({ amountCents: -dto.amountCents })
             .where(eq(transactionsTable.id, row.transactionId))
         } else {
-          const line = await expenseLine(
+          const line = await shareLine(
             tx,
             row.transactionId,
             row.splitId ?? undefined,
@@ -477,7 +480,8 @@ export class OwedService {
 
   /**
    * Removes an item. What the owner owes goes with its expense « Payé pour
-   * moi »; a share of an expense the owner paid leaves the expense as it is.
+   * moi » (his part of an income he shares, #950, leaves the income as it
+   * is); a share of an expense the owner paid leaves the expense as it is.
    * One repaid, even partly, or let go is refused (409, #438): its
    * repayments would silently count as income (or spending).
    */
@@ -493,7 +497,7 @@ export class OwedService {
       if (await this.linked.owesNotedClaimOn(tx, [id])) {
         throw new ConflictException(SHARED_SHARE_MESSAGE)
       }
-      if (row.direction === 'i_owe') {
+      if (row.direction === 'i_owe' && !row.income) {
         await tx
           .delete(transactionsTable)
           .where(eq(transactionsTable.id, row.transactionId))
@@ -814,7 +818,8 @@ export class OwedService {
   /**
    * Shares a confirmed recurring debit with a contact (the partner case):
    * each charge booked from `from` on gets their receivable, unless it has
-   * a share of its own. Changing the share changes later charges only.
+   * a share of its own. A recurring credit too (#950): each income gets
+   * what the owner owes them on it. Changing the share changes later charges only.
    */
   async setRecurringShare(
     itemId: string,
@@ -828,9 +833,9 @@ export class OwedService {
         .where(eq(recurringItemsTable.id, itemId))
         .for('update')
       if (!item) throw new NotFoundException('Recurring item not found')
-      if (item.status !== 'confirmed' || item.direction !== 'debit') {
+      if (item.status !== 'confirmed') {
         throw new BadRequestException(
-          'Only a confirmed recurring debit can be shared',
+          'Only a confirmed recurring item can be shared',
         )
       }
       if (dto.bps !== undefined && dto.amountCents !== undefined) {

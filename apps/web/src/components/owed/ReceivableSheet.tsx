@@ -17,6 +17,7 @@ import {
   BanknoteIcon,
   HandHeartIcon,
   HandshakeIcon,
+  RepeatIcon,
   Undo2Icon,
 } from 'lucide-react'
 import { useState } from 'react'
@@ -35,7 +36,7 @@ import {
 import { currentDay } from '#/lib/calendar'
 import { formatCalendarDate, formatCents } from '#/lib/money'
 import { unwrap } from '#/lib/queries'
-import { stateText } from './format'
+import { DebtArrow } from './DebtArrows'
 import { DisputeForm, SharedPanel } from './LinkedClaim'
 import {
   afterOwedChanged,
@@ -96,16 +97,11 @@ function ReceivableContent({
   const [screen, setScreen] = useState<Screen>('main')
   const owedToMe = item.direction === 'owed_to_me'
   const who = item.contactName
-  const share = (cents: number) =>
-    item.amountCents > 0 ? Math.min(100, (cents / item.amountCents) * 100) : 0
-  const repaidPercent = share(item.repaidCents)
-  const forgivenPercent = Math.min(
-    100 - repaidPercent,
-    share(item.forgivenCents),
-  )
   const forgiveLabel = owedToMe
-    ? 'Je ne me fais pas rembourser'
-    : `${who} ne veut pas être remboursé`
+    ? 'Je lui laisse'
+    : item.income
+      ? `${who} me laisse sa part`
+      : `${who} me l’offre`
   // Shared with a linked person (#561, #705): only the creditor lets go.
   const onlyTheyLetGo = !owedToMe && !!item.shared
 
@@ -145,7 +141,9 @@ function ReceivableContent({
       undoToast(
         owedToMe
           ? `${formatCents(amountCents)} abandonnés : ils reviennent dans vos dépenses`
-          : `${who} ne veut pas être remboursé de ${formatCents(amountCents)} : ils sortent de vos dépenses`,
+          : item.income
+            ? `${who} vous laisse ${formatCents(amountCents)} : ils reviennent dans vos revenus`
+            : `${who} ne veut pas être remboursé de ${formatCents(amountCents)} : ils sortent de vos dépenses`,
         restoreForgiven,
       )
     },
@@ -215,7 +213,8 @@ function ReceivableContent({
   const header = (
     <SheetBar
       title={title}
-      description={owedText}
+      // The ring says it on the main screen (#950).
+      description={screen === 'main' ? undefined : owedText}
       onBack={screen !== 'main' ? () => setScreen('main') : undefined}
     />
   )
@@ -290,57 +289,30 @@ function ReceivableContent({
     <>
       {header}
       <FormSheetBody>
-        <div className="flex items-start gap-3">
+        <DebtArrow
+          name={who}
+          direction={owedToMe ? 'in' : 'out'}
+          cents={item.leftCents}
+        />
+        <p className="text-muted-foreground flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-center text-sm">
           {item.category && (
             <CategoryIcon
               icon={item.category.icon ?? undefined}
               color={item.category.color}
+              className="size-6"
             />
           )}
-          <div className="min-w-0 flex-1 text-sm">
-            <p className="break-normal">
-              {owedToMe
-                ? `Payé ${formatCents(item.expenseCents)} le ${formatCalendarDate(item.bookingDate)}`
-                : `Payé par ${who} le ${formatCalendarDate(item.bookingDate)}${item.billCents !== null ? ` (addition ${formatCents(item.billCents)})` : ''}`}
-            </p>
-            <p className="text-muted-foreground text-xs">
-              {owedToMe ? `Part de ${who}` : 'Votre part'} :{' '}
-              {formatCents(item.amountCents)}
-              {item.origin === 'recurring' ? ' · partagé chaque mois' : ''}
-            </p>
-          </div>
-        </div>
-        <div className="space-y-1">
-          <div
-            className="bg-muted flex h-2 overflow-hidden rounded-full"
-            role="img"
-            aria-label={`${formatCents(item.repaidCents)} reçus${item.forgivenCents > 0 ? `, ${formatCents(item.forgivenCents)} abandonnés` : ''} sur ${formatCents(item.amountCents)}`}
-          >
-            <div
-              className="bg-chart-delta-good h-full"
-              style={{ width: `${repaidPercent}%` }}
+          <span className="min-w-0">{contextText(item)}</span>
+          <span className="whitespace-nowrap">
+            {formatCalendarDate(item.bookingDate)}
+          </span>
+          {item.origin === 'recurring' && (
+            <RepeatIcon
+              className="size-[0.6rem] shrink-0"
+              aria-label="Chaque mois"
             />
-            <div
-              className="bg-muted-foreground/40 h-full"
-              style={{ width: `${forgivenPercent}%` }}
-            />
-          </div>
-          <p className="flex flex-wrap justify-between gap-x-3 text-xs tabular-nums">
-            <span>
-              {formatCents(item.repaidCents)} {owedToMe ? 'reçus' : 'rendus'}
-              {item.forgivenCents > 0 &&
-                ` · ${formatCents(item.forgivenCents)} abandonnés`}{' '}
-              sur {formatCents(item.amountCents)}
-            </span>
-            {item.state === 'open' ? (
-              <span className="text-warning-foreground dark:text-warning">
-                reste {formatCents(item.leftCents)}
-              </span>
-            ) : (
-              <span className="text-muted-foreground">{stateText(item)}</span>
-            )}
-          </p>
-        </div>
+          )}
+        </p>
         {item.note && (
           <p className="text-muted-foreground text-xs">« {item.note} »</p>
         )}
@@ -361,7 +333,7 @@ function ReceivableContent({
               iconStart={<HandshakeIcon />}
               onClick={() => setScreen('link')}
             >
-              Lier un remboursement
+              {owedToMe ? 'Virement reçu' : 'Virement fait'}
             </Button>
             <Button
               type="button"
@@ -377,7 +349,7 @@ function ReceivableContent({
                 type="button"
                 ghost
                 variant="secondary"
-                className="w-full"
+                className="w-full text-sm whitespace-nowrap"
                 iconStart={<HandHeartIcon />}
                 onClick={() => setScreen('forgive')}
               >
@@ -493,12 +465,15 @@ function ReceivableContent({
 /** What is still free on a transfer: not linked, not shared. */
 function freeOn(transaction: TransactionDto): number {
   const linked = transaction.repayments.reduce((s, r) => s + r.amountCents, 0)
+  // Shares take room on their own side: owed on money out, owed by the
+  // owner on money in (#950).
+  const side = transaction.amountCents < 0 ? 'owed_to_me' : 'i_owe'
   const shared =
-    transaction.amountCents < 0
-      ? transaction.shares
-          .filter((s) => s.direction === 'owed_to_me')
+    transaction.accountId === null
+      ? 0
+      : transaction.shares
+          .filter((s) => s.direction === side)
           .reduce((s, r) => s + r.amountCents, 0)
-      : 0
   return Math.abs(transaction.amountCents) - linked - shared
 }
 
@@ -643,7 +618,9 @@ function ForgiveForm({
           <FieldDescription>
             {owedToMe
               ? `${formatCents(ok ? cents : 0)} reviennent dans vos dépenses du mois de la dépense${rest > 0 && ok ? ` ; ${item.contactName} vous doit encore ${formatCents(rest)}` : ''}. « Réclamer à nouveau » annule.`
-              : `${formatCents(ok ? cents : 0)} sortent de vos dépenses : c’était un cadeau${rest > 0 && ok ? ` ; vous lui devez encore ${formatCents(rest)}` : ''}.`}
+              : item.income
+                ? `${formatCents(ok ? cents : 0)} reviennent dans vos revenus${rest > 0 && ok ? ` ; vous lui devez encore ${formatCents(rest)}` : ''}.`
+                : `${formatCents(ok ? cents : 0)} sortent de vos dépenses : c’était un cadeau${rest > 0 && ok ? ` ; vous lui devez encore ${formatCents(rest)}` : ''}.`}
           </FieldDescription>
         )}
       </Field>
@@ -731,4 +708,15 @@ function SettledOtherwise({
       </Button>
     </form>
   )
+}
+
+/**
+ * What the item is, in a few words (#950: the sheet's one line of context):
+ * « Sa part de CAF », « Payé pour vous : Concert ».
+ */
+function contextText(item: ReceivableDto): string {
+  if (item.direction === 'i_owe' && !item.income) {
+    return `Payé pour vous : ${item.label}`
+  }
+  return `Sa part de ${item.label}`
 }

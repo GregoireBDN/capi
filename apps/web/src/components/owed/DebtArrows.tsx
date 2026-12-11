@@ -1,6 +1,5 @@
 import { cn } from '@capi/ui'
 import { CheckIcon, UserIcon } from 'lucide-react'
-import { useId } from 'react'
 import type { ReactNode } from 'react'
 import { formatCents, formatWholeEuros } from '#/lib/money'
 import { ContactAvatar } from './ContactAvatar'
@@ -15,12 +14,14 @@ export const OWED_TONE = 'text-emerald-700 dark:text-emerald-400'
 export const OWE_TONE = 'text-orange-700 dark:text-orange-400'
 
 /**
- * The owner and someone face to face (#484, the owner's « B. Les flèches »):
- * two curved arrows between them, green on top towards the owner (« Sam vous
- * doit »), orange below towards them (« vous lui devez »), each as thick as
- * its share of the two and with its amount in a pill on the curve. An empty
- * direction stays as a thin grey line with « ✓ 0 € », so after an offset one
- * arrow is left.
+ * The owner and someone face to face (#484, the owner's « B. Les flèches »,
+ * straightened by #950's « B · Les flèches seules »): two straight lines
+ * between them of the same length, green on top ending in a head at the
+ * owner (they owe him), orange below ending in a head at them (he owes
+ * them), each amount written in the middle of its line in the line's colour.
+ * An empty direction stays as a thin grey line with « ✓ 0 € » and no head,
+ * so after an offset one arrow is left. Where the arrows would be short (a
+ * phone), the two people sit above them and the arrows take the full width.
  * Screen readers get one sentence instead.
  */
 export function DebtArrows({
@@ -32,144 +33,191 @@ export function DebtArrows({
   owedToMeCents: number
   iOweCents: number
 }) {
-  const id = useId()
-  const max = Math.max(owedToMeCents, iOweCents, 1)
-  const width = (cents: number) => (cents === 0 ? 1.5 : 4 + (5 * cents) / max)
   return (
-    <div className="flex items-center gap-1">
-      <span className="sr-only">
-        {name} vous doit {formatCents(owedToMeCents)}, vous lui devez{' '}
-        {formatCents(iOweCents)}.
-      </span>
-      <Person label="Vous">
-        <span className="bg-primary text-primary-foreground inline-flex size-10 items-center justify-center rounded-full">
-          <UserIcon className="size-5" />
-        </span>
-      </Person>
-      <div aria-hidden className="relative min-w-0 flex-1 py-3">
-        <svg
-          viewBox="0 0 200 130"
-          className="block h-auto w-full overflow-visible"
+    <Faces
+      name={name}
+      sentence={`${name} vous doit ${formatCents(owedToMeCents)}, vous lui devez ${formatCents(iOweCents)}.`}
+    >
+      <Line direction="in" cents={owedToMeCents} />
+      <Line direction="out" cents={iOweCents} />
+    </Faces>
+  )
+}
+
+/**
+ * One direction alone (#950, an item's sheet): the owner, the line towards
+ * whoever the money goes to, them; what is left on the line.
+ */
+export function DebtArrow({
+  name,
+  direction,
+  cents,
+}: {
+  name: string
+  direction: 'in' | 'out'
+  cents: number
+}) {
+  return (
+    <Faces
+      name={name}
+      sentence={
+        direction === 'in'
+          ? `${name} vous doit ${formatCents(cents)}`
+          : `Vous devez ${formatCents(cents)} à ${name}`
+      }
+    >
+      <Line direction={direction} cents={cents} />
+    </Faces>
+  )
+}
+
+/**
+ * The owner on the left, them on the right, the lines between them from
+ * 28rem of width; narrower, the two people on one row and the lines under
+ * them across the whole width (the owner's ask on #950).
+ */
+function Faces({
+  name,
+  sentence,
+  children,
+}: {
+  name: string
+  sentence: string
+  children: ReactNode
+}) {
+  return (
+    <div className="@container mx-auto w-full max-w-lg">
+      <span className="sr-only">{sentence}</span>
+      <div className="grid grid-cols-2 items-center gap-x-10 gap-y-2 @md:grid-cols-[auto_1fr_auto] @md:gap-x-2 @md:gap-y-1">
+        <Person
+          label="Vous"
+          className="col-start-1 row-start-1 justify-self-end @md:justify-self-auto"
         >
-          <defs>
-            {(['in', 'out'] as const).map((direction) => (
-              <marker
-                key={direction}
-                id={`${id}-${direction}`}
-                viewBox="0 0 10 10"
-                refX="3"
-                refY="5"
-                markerWidth="3"
-                markerHeight="3"
-                markerUnits="strokeWidth"
-                orient="auto"
-              >
-                <path
-                  d="M1 1 L9 5 L1 9 Q3 5 1 1 Z"
-                  className={direction === 'in' ? IN_FILL : OUT_FILL}
-                />
-              </marker>
-            ))}
-          </defs>
-          <path
-            d="M192 58 Q100 -6 10 58"
-            fill="none"
-            strokeLinecap="round"
-            strokeWidth={width(owedToMeCents)}
-            markerEnd={owedToMeCents === 0 ? undefined : `url(#${id}-in)`}
-            className={owedToMeCents === 0 ? SETTLED_STROKE : IN_STROKE}
-          />
-          <path
-            d="M8 72 Q100 136 186 76"
-            fill="none"
-            strokeLinecap="round"
-            strokeWidth={width(iOweCents)}
-            markerEnd={iOweCents === 0 ? undefined : `url(#${id}-out)`}
-            className={iOweCents === 0 ? SETTLED_STROKE : OUT_STROKE}
-          />
-        </svg>
-        <Pill
-          direction="in"
-          cents={owedToMeCents}
-          label={`${name} vous doit`}
-          className="top-[20%]"
-        />
-        <Pill
-          direction="out"
-          cents={iOweCents}
-          label="vous lui devez"
-          className="top-[80%]"
-        />
+          <span className="bg-primary text-primary-foreground inline-flex size-10 items-center justify-center rounded-full">
+            <UserIcon className="size-5" />
+          </span>
+        </Person>
+        <div
+          aria-hidden
+          className="col-span-2 row-start-2 flex min-w-0 flex-col gap-1 @md:col-span-1 @md:col-start-2 @md:row-start-1 @md:pb-5"
+        >
+          {children}
+        </div>
+        <Person
+          label={name}
+          className="col-start-2 row-start-1 justify-self-start @md:col-start-3 @md:justify-self-auto"
+        >
+          <ContactAvatar name={name} className="size-10 text-sm" />
+        </Person>
       </div>
-      <Person label={name}>
-        <ContactAvatar name={name} className="size-10 text-sm" />
-      </Person>
     </div>
   )
 }
 
-const IN_STROKE = 'stroke-emerald-500'
-const OUT_STROKE = 'stroke-orange-500'
-const IN_FILL = 'fill-emerald-500'
-const OUT_FILL = 'fill-orange-500'
-/** A direction with nothing left: a thin grey line, no head. */
-const SETTLED_STROKE = 'stroke-border'
-
-function Person({ label, children }: { label: string; children: ReactNode }) {
+function Person({
+  label,
+  className,
+  children,
+}: {
+  label: string
+  className?: string
+  children: ReactNode
+}) {
   return (
     <span
       aria-hidden
-      className="flex w-12 shrink-0 flex-col items-center gap-1"
+      className={cn('flex w-12 flex-col items-center gap-1', className)}
     >
       {children}
-      <span className="text-muted-foreground max-w-full truncate text-xs">
+      <span className="text-muted-foreground w-20 truncate text-center text-xs">
         {label}
       </span>
     </span>
   )
 }
 
-/** The amount on its curve, its few words on the outer side. */
-function Pill({
+/**
+ * One direction: a line as thick as the other, its head at the end it goes
+ * to (the owner on the left for `in`, them on the right for `out`), the
+ * amount in a pill on it.
+ */
+function Line({
   direction,
   cents,
-  label,
-  className,
 }: {
   direction: 'in' | 'out'
   cents: number
-  label: string
-  className: string
 }) {
+  const settled = cents === 0
+  const tone = settled
+    ? 'text-border'
+    : direction === 'in'
+      ? 'text-emerald-500'
+      : 'text-orange-500'
+  // Every row spans the same width, a head's tip where a flat end would be,
+  // so the lines are the same length whichever way they go (#950); each half
+  // keeps a short stub however narrow the card.
+  const segment = cn(
+    'min-w-2 flex-1 rounded-full bg-current',
+    settled ? 'h-0.5' : 'h-1.5',
+  )
+  return (
+    <div className={cn('flex h-7 items-center', tone)}>
+      {!settled && direction === 'in' ? (
+        <Head flip />
+      ) : (
+        <End thin={settled} flip />
+      )}
+      <span className={segment} />
+      <span
+        className={cn(
+          'inline-flex shrink-0 items-center gap-0.5 px-1 text-sm font-semibold whitespace-nowrap tabular-nums',
+          settled
+            ? 'text-muted-foreground'
+            : direction === 'in'
+              ? 'text-emerald-600 dark:text-emerald-400'
+              : 'text-orange-600 dark:text-orange-400',
+        )}
+      >
+        {settled && <CheckIcon className="size-3.5" />}
+        {shortCents(cents)}
+      </span>
+      <span className={segment} />
+      {!settled && direction === 'out' ? <Head /> : <End thin={settled} />}
+    </div>
+  )
+}
+
+/**
+ * The arrowhead, its tip at the very end of the row so a line with a head
+ * reaches as far as one ending flat (the owner's eye on #950).
+ */
+function Head({ flip }: { flip?: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 10 12"
+      className={cn(
+        'h-3.5 w-3 shrink-0 fill-current',
+        flip ? '-mr-1 rotate-180' : '-ml-1',
+      )}
+    >
+      <path d="M0 0 L10 6 L0 12 Q2.5 6 0 0 Z" />
+    </svg>
+  )
+}
+
+/**
+ * A flat end as wide as a head, so the amount sits in the middle of the row
+ * whichever side has the head.
+ */
+function End({ thin, flip }: { thin: boolean; flip?: boolean }) {
   return (
     <span
       className={cn(
-        'absolute left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-0.5',
-        direction === 'in' ? 'flex-col-reverse' : 'flex-col',
-        className,
+        'w-3 shrink-0 bg-current',
+        thin ? 'h-0.5' : 'h-1.5',
+        flip ? '-mr-1 rounded-l-full' : '-ml-1 rounded-r-full',
       )}
-    >
-      <span
-        className={cn(
-          'ring-card rounded-full px-2 py-px text-sm font-semibold whitespace-nowrap tabular-nums ring-4',
-          cents === 0
-            ? 'bg-muted text-muted-foreground inline-flex items-center gap-0.5'
-            : direction === 'in'
-              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-              : 'bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300',
-        )}
-      >
-        {cents === 0 && <CheckIcon className="size-3.5" />}
-        {shortCents(cents)}
-      </span>
-      <span
-        className={cn(
-          'text-muted-foreground absolute text-[0.6rem] leading-none whitespace-nowrap',
-          direction === 'in' ? 'bottom-full mb-1' : 'top-full mt-1',
-        )}
-      >
-        {label}
-      </span>
-    </span>
+    />
   )
 }

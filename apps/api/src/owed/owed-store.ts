@@ -60,6 +60,8 @@ export type ReceivableRow = {
   forgivenNote: string | null
   repaidCents: number
   bookingDate: string
+  /** What the owner owes on an income he shares (#950), not on a bill. */
+  income: boolean
 }
 
 /** Paid so far on each receivable. */
@@ -135,6 +137,7 @@ export async function receivableRows(
       forgivenNote: r.forgivenNote,
       repaidCents: sql<number>`coalesce(${paid.paidCents}, 0)`.mapWith(Number),
       bookingDate: transactionsTable.bookingDate,
+      income: sql<boolean>`(${r.direction} = 'i_owe' and ${transactionsTable.accountId} is not null)`,
     })
     .from(r)
     .innerJoin(transactionsTable, eq(transactionsTable.id, r.transactionId))
@@ -243,6 +246,7 @@ export async function toReceivables(
       note: row.note,
       origin: row.origin,
       recurringItemId: row.recurringItemId,
+      income: row.income,
       payments: paymentsBy.get(row.id) ?? [],
       shared: claims.get(row.id) ?? null,
     }
@@ -323,8 +327,37 @@ export async function expenseLine(
 }
 
 /**
- * What a line already carries: the shares on it (money out) and the
- * repayments taken from it. Both together never exceed the line.
+ * A line the owner shares with someone (#950): money out on an expense he
+ * paid (`owed_to_me`, « J’ai payé pour quelqu’un »), or money in on an
+ * income that is partly someone else's (`i_owe`, « Partager ce revenu »:
+ * the housing benefit for two). Both from one of his accounts.
+ */
+export async function shareLine(
+  tx: Tx,
+  transactionId: string,
+  splitId: string | undefined,
+): Promise<Line & { direction: ReceivableDirection }> {
+  const line = await lockLine(tx, transactionId, splitId)
+  if (line.accountId === null) {
+    throw new BadRequestException(
+      'An expense paid by a contact is not shared: it is what the owner owes',
+    )
+  }
+  if (line.kind === 'expense' && line.amountCents < 0) {
+    return { ...line, direction: 'owed_to_me' }
+  }
+  if (line.kind === 'income' && line.amountCents > 0) {
+    return { ...line, direction: 'i_owe' }
+  }
+  throw new BadRequestException(
+    'Only money out on an expense or money in on an income is shared',
+  )
+}
+
+/**
+ * What a line already carries: the shares on it (what a contact owes on
+ * money out, what the owner owes on money in, #950) and the repayments
+ * taken from it. Both together never exceed the line.
  */
 export async function usedOnLine(
   executor: Executor,
@@ -334,7 +367,9 @@ export async function usedOnLine(
   const splitMatch = (column: typeof receivablesTable.splitId) =>
     line.splitId === null ? isNull(column) : eq(column, line.splitId)
   const linked = await linkedFromLine(executor, line)
-  if (!sharesToo || line.amountCents > 0) return linked
+  if (!sharesToo) return linked
+  const direction = line.amountCents < 0 ? 'owed_to_me' : 'i_owe'
+  if (direction === 'i_owe' && line.accountId === null) return linked
   const [{ shares }] = await executor
     .select({
       shares:
@@ -346,7 +381,7 @@ export async function usedOnLine(
     .where(
       and(
         eq(receivablesTable.transactionId, line.transactionId),
-        eq(receivablesTable.direction, 'owed_to_me'),
+        eq(receivablesTable.direction, direction),
         splitMatch(receivablesTable.splitId),
       ),
     )

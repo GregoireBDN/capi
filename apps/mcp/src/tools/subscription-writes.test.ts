@@ -37,6 +37,19 @@ const insurance: RecurringItemDto = {
   yearlyCostCents: 24000,
 }
 
+/** A housing benefit for two, confirmed (#950). */
+const benefit: RecurringItemDto = {
+  ...streamflix,
+  id: '00000000-0000-4000-8000-0000000000r4',
+  merchantKey: 'aide fictive',
+  name: 'Aide logement fictive',
+  direction: 'credit',
+  isSubscription: false,
+  typicalAmountCents: 30000,
+  monthlyEquivalentCents: 30000,
+  yearlyCostCents: 360000,
+}
+
 const summary: RecurringSummaryDto = {
   debits: {
     monthlyCents: 1399,
@@ -54,7 +67,7 @@ const summary: RecurringSummaryDto = {
 
 /** A fake recurring API whose items change on PATCH. */
 function recurringApi(status?: number) {
-  const items = [streamflix, gym, insurance].map((i) => ({ ...i }))
+  const items = [streamflix, gym, insurance, benefit].map((i) => ({ ...i }))
   const patch =
     (id: string) => (_url: URL, body: Partial<RecurringItemDto>) => {
       if (status) return jsonError(status, { message: 'Refusé' })
@@ -96,6 +109,10 @@ function recurringApi(status?: number) {
       return item.share
     },
     [`PUT /api/recurring/${streamflix.id}/share`]: (
+      _url: URL,
+      body: Record<string, unknown>,
+    ) => body,
+    [`PUT /api/recurring/${benefit.id}/share`]: (
       _url: URL,
       body: Record<string, unknown>,
     ) => body,
@@ -323,6 +340,39 @@ describe('review_subscriptions (#527)', () => {
     ])
     const again = await call('review_subscriptions', { ...args, confirm: true })
     expect(again.text).toContain('Rien à modifier')
+  })
+
+  it('shares a recurring income, never changes its plan (#950)', async () => {
+    const { call, writes } = await connect(recurringApi())
+    const args = {
+      items: [
+        {
+          subscription: 'Aide logement fictive',
+          action: 'confirm',
+          share: { contact: 'camille', percent: '50' },
+        },
+      ],
+    }
+    const preview = await call('review_subscriptions', args)
+    expect(preview.text).toContain(
+      'partagé avec « Camille Fictive » : 50 % de chaque versement (150,00 €)',
+    )
+    await call('review_subscriptions', { ...args, confirm: true })
+    expect(writes().map((c) => [c.method, c.url.pathname])).toEqual([
+      ['PUT', `/api/recurring/${benefit.id}/share`],
+    ])
+    const plan = await call('review_subscriptions', {
+      items: [
+        {
+          subscription: 'Aide logement fictive',
+          action: 'confirm',
+          plan: { amount: '300', cadence: 'monthly', starts_on: '2026-12-01' },
+        },
+      ],
+      confirm: true,
+    })
+    expect(plan.isError).toBe(true)
+    expect(writes()).toHaveLength(1)
   })
 
   it('refuses a share or plan on a dismissal, a prepaid item or a bad rate', async () => {
