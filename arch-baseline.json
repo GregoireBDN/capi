@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1250, "lines": 233914 },
+  "sources": { "files": 1251, "lines": 234006 },
   "api": {
     "domains": 40,
     "mutualPairs": [
@@ -666,7 +666,7 @@
           326
         ],
         "apps/web/src/lib/pwa/service-worker-registration.ts registerServiceWorker": [
-          95
+          88
         ],
         "packages/ui/src/components/sheet.tsx useKeyboardInset": [124],
         "packages/ui/src/components/sheet.tsx useKeyboardInset › useEffect callback": [
@@ -2857,5 +2857,5 @@
     }
   },
   "updatedOn": "2026-12-11",
-  "updatedAt": "04651ed"
+  "updatedAt": "24354e3"
 }

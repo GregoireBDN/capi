@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  CHECK_EVERY_MS,
+  MIN_CHECK_GAP_MS,
+  shouldCheckForUpdate,
   shouldRegisterServiceWorker,
   shouldReloadOnControllerChange,
   waitingWorkerAction,
@@ -107,5 +110,39 @@ describe('shouldReloadOnControllerChange', () => {
     expect(shouldReloadOnControllerChange({ ...base, workerBuild: null })).toBe(
       true,
     )
+  })
+})
+
+describe('shouldCheckForUpdate', () => {
+  const lastCheck = 1_000_000
+
+  it('checks on each return to the app, not only once an hour', () => {
+    expect(
+      shouldCheckForUpdate({
+        visible: true,
+        now: lastCheck + MIN_CHECK_GAP_MS,
+        lastCheck,
+      }),
+    ).toBe(true)
+  })
+
+  it('does not check twice within a few seconds', () => {
+    expect(
+      shouldCheckForUpdate({
+        visible: true,
+        now: lastCheck + MIN_CHECK_GAP_MS - 1,
+        lastCheck,
+      }),
+    ).toBe(false)
+  })
+
+  it('does not check while the app is in the background', () => {
+    expect(
+      shouldCheckForUpdate({
+        visible: false,
+        now: lastCheck + CHECK_EVERY_MS,
+        lastCheck,
+      }),
+    ).toBe(false)
   })
 })
