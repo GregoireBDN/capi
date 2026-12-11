@@ -6,6 +6,7 @@ import {
   date,
   index,
   integer,
+  type PgColumn,
   pgTable,
   pgView,
   unique,
@@ -25,6 +26,40 @@ import { importsTable } from '#/imports/imports.schema'
 import { recurringItemsTable } from '#/recurring/recurring.schema'
 import { contactsTable } from '#/owed/contacts.schema'
 import { userJson, userText, userTextOf } from '#/database/schema/encrypted'
+
+/** Columns tying a row to a subscription (#661, #938). */
+interface RecurringLinkColumns {
+  userId: PgColumn
+  manual: PgColumn
+  expectedRecurringItemId: PgColumn
+  expectedOn: PgColumn
+  seriesItemId: PgColumn
+}
+
+/** Rules of the rows tied to a subscription: expected charges, joined rows. */
+function recurringLinkRules(t: RecurringLinkColumns) {
+  return [
+    // One expected charge per occurrence of a subscription (#661).
+    unique('transactions_expected_occurrence_unique').on(
+      t.userId,
+      t.expectedRecurringItemId,
+      t.expectedOn,
+    ),
+    check(
+      'transactions_expected_link_complete',
+      sql`(${t.expectedRecurringItemId} is null) = (${t.expectedOn} is null)`,
+    ),
+    check(
+      'transactions_expected_only_manual',
+      sql`${t.expectedRecurringItemId} is null or ${t.manual}`,
+    ),
+    // Joined to a series by hand (#938): bank rows only.
+    check(
+      'transactions_series_item_only_on_bank_rows',
+      sql`${t.seriesItemId} is null or not ${t.manual}`,
+    ),
+  ]
+}
 
 export const transactionsTable = pgTable(
   'transactions',
@@ -226,25 +261,7 @@ export const transactionsTable = pgTable(
       sql`${t.absorbedManual} is null or not ${t.manual}`,
     ),
     index().on(t.paidByContactId),
-    // One expected charge per occurrence of a subscription (#661).
-    unique('transactions_expected_occurrence_unique').on(
-      t.userId,
-      t.expectedRecurringItemId,
-      t.expectedOn,
-    ),
-    check(
-      'transactions_expected_link_complete',
-      sql`(${t.expectedRecurringItemId} is null) = (${t.expectedOn} is null)`,
-    ),
-    check(
-      'transactions_expected_only_manual',
-      sql`${t.expectedRecurringItemId} is null or ${t.manual}`,
-    ),
-    // Joined to a series by hand (#938): bank rows only.
-    check(
-      'transactions_series_item_only_on_bank_rows',
-      sql`${t.seriesItemId} is null or not ${t.manual}`,
-    ),
+    ...recurringLinkRules(t),
     // An account, or else a contact who paid it (« Quelqu’un a payé pour moi »).
     check(
       'transactions_account_or_paid_by',

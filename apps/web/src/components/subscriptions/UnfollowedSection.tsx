@@ -8,6 +8,7 @@ import { formatDayMonth } from './format'
 import { unfollowedQuery } from './queries'
 import { Monogram } from './RecurringAvatar'
 import { SECTION_COLORS } from './SectionTiles'
+import { lookAlikeTint } from './look-alike'
 import { UnfollowedSheet } from './UnfollowedSheet'
 
 /**
@@ -101,9 +102,4 @@ export function UnfollowedSection({ today }: { today: string }) {
       />
     </section>
   )
-}
-
-/** The look-alike's category colour, pale, behind its name. */
-export function lookAlikeTint(item: { categoryColor: string | null }) {
-  return `color-mix(in oklch, ${item.categoryColor ?? SECTION_COLORS.subscription} 16%, var(--card))`
 }

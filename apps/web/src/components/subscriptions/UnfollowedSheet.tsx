@@ -21,7 +21,7 @@ import {
   updateRecurringItem,
 } from './queries'
 import { Monogram } from './RecurringAvatar'
-import { lookAlikeTint } from './UnfollowedSection'
+import { lookAlikeTint } from './look-alike'
 
 /**
  * An unfollowed « Abonnements » charge, opened (#938, the owner's « A · La

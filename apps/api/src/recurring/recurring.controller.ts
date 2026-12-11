@@ -33,13 +33,10 @@ import { TokenAccess } from '#/auth/access-tokens/token-access.decorator'
 import '#/auth/request-user'
 import { JwtGuard } from '#/auth/guards/jwt.guard'
 import {
-  AttachChargesDto,
-  AttachChargesResultDto,
   ChangePlanDto,
   ConfirmRecurringItemsDto,
   CreateRecurringItemDto,
   DeclarePrepaidDto,
-  DetachChargesDto,
   FollowTransactionDto,
   FollowTransactionResultDto,
   PrepaidDeclarationDto,
@@ -48,9 +45,14 @@ import {
   RecurringItemDto,
   RecurringListQueryDto,
   RecurringSummaryDto,
-  UnfollowedExpenseDto,
   UpdateRecurringItemDto,
 } from './dto/recurring.dto'
+import {
+  AttachChargesDto,
+  AttachChargesResultDto,
+  DetachChargesDto,
+  UnfollowedExpenseDto,
+} from './dto/series-charges.dto'
 import { RecurringService } from './recurring.service'
 
 @ApiTags('Recurring')
