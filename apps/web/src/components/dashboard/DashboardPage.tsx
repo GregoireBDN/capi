@@ -15,21 +15,14 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import type {
-  DashboardOverviewDto,
-  DashboardWidgetDto,
-  MonthReviewDto,
-} from '#/api/types.gen'
+import type { DashboardOverviewDto, DashboardWidgetDto } from '#/api/types.gen'
 import { NewAccountButton } from '#/components/accounts/AccountEditor'
 import { PageHeader, useRegisterPageAction } from '#/components/app-shell'
-import { coverageQuery } from '#/components/month'
-import { currentDay, currentMonth } from '#/lib/calendar'
+import { currentDay } from '#/lib/calendar'
 import { ROUTES } from '#/lib/routes'
-import { GlanceCard } from './GlanceCard'
 import {
   BalancesElement,
   EnvelopesElement,
-  ForecastElement,
   InvestmentsElement,
   MonthFlowsElement,
   NetWorthElement,
@@ -38,11 +31,11 @@ import {
 } from './layout/elements'
 import { AddExpenseAction } from './layout/AddExpenseAction'
 import { DashboardEditor } from './layout/DashboardEditor'
-import { groupWidgets } from './layout/group'
-import type { Block } from './layout/group'
+import { RETIRED } from './layout/catalogue'
 import { dashboardLayoutQuery } from './layout/queries'
+import { DayCalendar } from './DayCalendar'
 import { MonthEnvelopes } from './MonthEnvelopes'
-import { dashboardOverviewQuery, dashboardReviewQuery } from './queries'
+import { dashboardOverviewQuery } from './queries'
 
 const longDay = new Intl.DateTimeFormat('fr-FR', {
   weekday: 'long',
@@ -50,6 +43,18 @@ const longDay = new Intl.DateTimeFormat('fr-FR', {
   month: 'long',
   timeZone: 'UTC',
 })
+
+const weekday = new Intl.DateTimeFormat('fr-FR', {
+  weekday: 'long',
+  timeZone: 'UTC',
+})
+
+/** `2026-11-21` → « Samedi ». */
+function formatWeekday(day: string): string {
+  const [year, month, date] = day.split('-').map(Number)
+  const text = weekday.format(new Date(Date.UTC(year, month - 1, date)))
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
 
 /** `2026-11-21` → « Samedi 21 novembre ». */
 export function formatToday(day: string): string {
@@ -72,19 +77,15 @@ function DashboardSkeleton() {
  * owner's direction « A. À faire, puis un chiffre »). It follows today, not
  * a month (past months are read in « Bilan du mois »). Calm since #949 (the
  * owner, 2026-12-11): no task and no warning here, what is waiting is
- * counted outside it (`useTodos`, the « À faire » screen); first one card with what
- * is left to spend this month against the pace, the end of the month and
- * today's net worth (`GlanceCard`), then the envelopes, where an expense is
- * noted in one tap. Everything else is one tap away on its page: the
+ * counted outside it (`useTodos`, the « À faire » screen); first the tracked
+ * budgets, where an expense is noted in one tap (« Reste à dépenser » and
+ * « Fin de mois » left it, the owner's « A · Budgets seuls », 2026-12-11). Everything else is one tap away on its page: the
  * accounts on Comptes, the month's figures on Bilan du mois, the year's
  * income and expenses on Épargne.
  */
 export function DashboardPage({ banner }: { banner?: ReactNode }) {
   const today = currentDay()
-  const month = currentMonth()
   const overview = useQuery(dashboardOverviewQuery())
-  const review = useQuery(dashboardReviewQuery(month))
-  const coverage = useQuery(coverageQuery)
   const layout = useQuery(dashboardLayoutQuery)
   const [editor, setEditor] = useState<{
     open: boolean
@@ -103,13 +104,25 @@ export function DashboardPage({ banner }: { banner?: ReactNode }) {
 
   const data = overview.data
   const isEmpty = data !== undefined && data.accounts.length === 0
-  const dataUntil = coverage.data?.dataUntil ?? null
 
   return (
     <div className="@container space-y-3">
       {/* No « Importer » nor « À faire » here (#949): what is waiting is
           signalled outside the dashboard. */}
-      <PageHeader title="Tableau de bord" description={formatToday(today)} />
+      {/* Today as a calendar page, the weekday under the title (the
+          owner's « D1 · Calendrier »); the full date for screen readers. */}
+      <PageHeader
+        title="Tableau de bord"
+        leading={<DayCalendar day={today} />}
+        description={
+          <>
+            <span className="text-primary text-sm font-semibold">
+              {formatWeekday(today)}
+            </span>
+            <span className="sr-only"> {formatToday(today)}</span>
+          </>
+        }
+      />
 
       {banner}
 
@@ -160,11 +173,7 @@ export function DashboardPage({ banner }: { banner?: ReactNode }) {
           // A layout that fails to load leaves today's dashboard.
           widgets={layout.data?.widgets ?? DEFAULT_WIDGETS}
           overview={data}
-          review={review.data}
-          reviewFailed={review.isError}
-          onRetryReview={() => void review.refetch()}
           today={today}
-          dataUntil={dataUntil}
           onEdit={
             layout.data
               ? (widget) => setEditor({ open: true, type: widget.type })
@@ -186,15 +195,9 @@ export function DashboardPage({ banner }: { banner?: ReactNode }) {
 
 /** Today's dashboard, while the saved layout cannot be read. */
 const DEFAULT_WIDGETS: DashboardWidgetDto[] = (
-  [
-    ['left_to_spend', 'large'],
-    ['forecast', 'small'],
-    ['net_worth', 'small'],
-    ['tracked_budgets', 'large'],
-  ] as const
-).map(([type, size]) => ({
+  ['tracked_budgets', 'net_worth'] as const
+).map((type) => ({
   type,
-  size,
   hidden: false,
   accountIds: null,
   envelopeIds: null,
@@ -202,77 +205,29 @@ const DEFAULT_WIDGETS: DashboardWidgetDto[] = (
 }))
 
 /**
- * The owner's elements in their order (#495): one column on a phone; on a
- * wide page two, a « large » element taking the whole row.
+ * The owner's elements in their order (#495), one column on every screen.
+ * A retired type from an old layout (`RETIRED`) is not drawn.
  */
 function DashboardElements({
   widgets,
   overview,
-  review,
-  reviewFailed,
-  onRetryReview,
   today,
-  dataUntil,
   onEdit,
 }: {
   widgets: DashboardWidgetDto[]
   overview: DashboardOverviewDto
-  review: MonthReviewDto | undefined
-  reviewFailed: boolean
-  onRetryReview: () => void
   today: string
-  dataUntil: string | null
   onEdit?: (widget: DashboardWidgetDto) => void
 }) {
-  const blocks = groupWidgets(widgets)
-  const year = today.slice(0, 4)
-  const tracked = blocks.some(
-    (block) => block.widget.type === 'tracked_budgets',
+  const shown = widgets.filter(
+    (widget) => !widget.hidden && !RETIRED.has(widget.type),
   )
+  const year = today.slice(0, 4)
+  const tracked = shown.some((widget) => widget.type === 'tracked_budgets')
 
-  function render(block: Block): ReactNode {
-    const { widget } = block
+  function render(widget: DashboardWidgetDto): ReactNode {
     const edit = onEdit ? () => onEdit(widget) : undefined
-    if (block.kind === 'glance') {
-      if (review) {
-        return (
-          <GlanceCard
-            review={review}
-            today={today}
-            dataUntil={dataUntil}
-            rows={block.rows}
-          />
-        )
-      }
-      if (reviewFailed) {
-        return (
-          <Alert>
-            <AlertTitle>Le mois en cours est indisponible.</AlertTitle>
-            <AlertDescription>
-              <Button
-                outline
-                variant="secondary"
-                size="sm"
-                onClick={onRetryReview}
-              >
-                Réessayer
-              </Button>
-            </AlertDescription>
-          </Alert>
-        )
-      }
-      return (
-        <Skeleton
-          className="h-64 rounded-xl"
-          aria-busy="true"
-          aria-label="Chargement du mois"
-        />
-      )
-    }
     switch (widget.type) {
-      case 'todo':
-        // Calm (#949): what is waiting is signalled outside the dashboard.
-        return null
       case 'tracked_budgets':
         return (
           <MonthEnvelopes
@@ -280,8 +235,6 @@ function DashboardElements({
             onEdit={edit}
           />
         )
-      case 'forecast':
-        return <ForecastElement widget={widget} onEdit={edit} />
       case 'net_worth':
         return (
           <NetWorthElement overview={overview} widget={widget} onEdit={edit} />
@@ -305,7 +258,7 @@ function DashboardElements({
         return <EnvelopesElement widget={widget} />
       case 'investments':
         return <InvestmentsElement widget={widget} onEdit={edit} />
-      case 'left_to_spend':
+      default:
         return null
     }
   }
@@ -314,13 +267,13 @@ function DashboardElements({
     <>
       {/* One column on every screen: each element takes the whole row. */}
       <div className="grid grid-cols-1 gap-3">
-        {blocks.map((block) => (
+        {shown.map((widget) => (
           <div
-            key={block.widget.type}
-            data-element={block.widget.type}
+            key={widget.type}
+            data-element={widget.type}
             className="min-w-0 empty:hidden"
           >
-            {render(block)}
+            {render(widget)}
           </div>
         ))}
       </div>
