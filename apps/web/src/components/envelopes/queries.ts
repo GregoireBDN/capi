@@ -8,6 +8,7 @@ import {
   envelopesControllerDetail,
   envelopesControllerDismiss,
   envelopesControllerForAccount,
+  envelopesControllerLinkPayment,
   envelopesControllerList,
   envelopesControllerMonth,
   envelopesControllerMove,
@@ -15,6 +16,7 @@ import {
   envelopesControllerRemove,
   envelopesControllerSetEstimate,
   envelopesControllerSetSplitKey,
+  envelopesControllerUnlinkPayment,
   envelopesControllerUpdate,
 } from '#/api'
 import type {
@@ -105,6 +107,31 @@ export function updateEnvelope(id: string, body: UpdateEnvelopeDto) {
 export function setEnvelopeEstimate(id: string, body: SetEstimateDto) {
   return unwrap(
     envelopesControllerSetEstimate({ path: { id }, body, throwOnError: false }),
+  )
+}
+
+/** Marks an expense as paid for an estimate line (it moves from another). */
+export function linkLinePayment(
+  id: string,
+  lineId: string,
+  transactionId: string,
+) {
+  return unwrap(
+    envelopesControllerLinkPayment({
+      path: { id },
+      body: { lineId, transactionId },
+      throwOnError: false,
+    }),
+  )
+}
+
+/** Unmarks it; the expense stays as it is. */
+export function unlinkLinePayment(id: string, transactionId: string) {
+  return unwrap(
+    envelopesControllerUnlinkPayment({
+      path: { id, transactionId },
+      throwOnError: false,
+    }),
   )
 }
 

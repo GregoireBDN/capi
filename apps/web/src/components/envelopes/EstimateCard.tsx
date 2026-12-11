@@ -1,4 +1,3 @@
-import { Card, CardContent, CardHeader, CardTitle } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ChevronRightIcon, PlusIcon } from 'lucide-react'
@@ -44,7 +43,8 @@ export interface EstimateDraft {
 
 export function draftOf(estimate: EnvelopeEstimateDto | null): EstimateDraft {
   return {
-    lines: (estimate?.lines ?? []).map(({ label, icon, amountCents }) => ({
+    lines: (estimate?.lines ?? []).map(({ id, label, icon, amountCents }) => ({
+      id,
       label,
       icon,
       amountCents,
@@ -76,13 +76,22 @@ export function useSaveEstimate(envelope: EnvelopeDetailDto) {
   })
 }
 
+/** Lines from the largest amount down, each keeping its colour (#940). */
+export function linesByAmount(estimate: EnvelopeEstimateDto) {
+  return estimate.lines
+    .map((line, index) => ({ line, index }))
+    .sort(
+      (a, b) => b.line.amountCents - a.line.amountCents || a.index - b.index,
+    )
+}
+
 /**
- * « Estimation » (#940, the owner's « A · Lignes à barres »): a row per cost
- * line (its icon, name, amount and a bar against the largest), the margin
- * hatched last and « + Une ligne ». Each row shows a chevron and opens its
- * sheet (the owner, 11 Dec: « on ne voit pas qu'on peut cliquer »): name,
- * amount with − / +, icon; the margin's sheet steps by 5 %. The target is the
- * lines plus the margin (the database keeps it so).
+ * « Estimation » (the owner's « B · Cartes teintées », after #940): each line
+ * its own white card, largest first, tinted from the left as far as what is
+ * already paid for it, with no extra line (the owner wants every card the
+ * same height; the amount paid is in its sheet); the margin hatched last,
+ * then « + Une ligne ». A card opens its sheet (name, amount, icon, what was paid).
+ * The bars against the largest line read as nothing (the owner, 11 Dec).
  */
 export function EstimateCard({
   envelope,
@@ -90,156 +99,140 @@ export function EstimateCard({
   onEditMargin,
 }: {
   envelope: EnvelopeDetailDto & { estimate: EnvelopeEstimateDto }
-  /** Opens the line's sheet; null = a new line. */
+  /** Opens the line's sheet by its stored index; null = a new line. */
   onEditLine: (index: number | null) => void
   onEditMargin: () => void
 }) {
   const { estimate } = envelope
-  const max = Math.max(1, ...estimate.lines.map((l) => l.amountCents))
   const marginPercent = (estimate.marginBp ?? 0) / 100
 
   return (
-    <Card className="@3xl:col-span-2">
-      <CardHeader>
-        <CardTitle>Estimation</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-1">
-        <ul className="space-y-1">
-          {estimate.lines.map((line, index) => {
-            const color = lineColor(index)
-            const Icon = categoryIconComponent(line.icon)
-            return (
-              <li key={line.id}>
-                <Row
-                  label={`${line.label}, ${formatWholeEuros(line.amountCents)} : modifier`}
-                  onClick={() => onEditLine(index)}
-                  disc={
-                    <span
-                      aria-hidden
-                      className="grid size-9 shrink-0 place-items-center rounded-full [&_svg]:size-4"
-                      style={{
-                        color,
-                        backgroundColor: `color-mix(in srgb, ${color} 16%, transparent)`,
-                      }}
-                    >
-                      <Icon />
-                    </span>
-                  }
-                  name={
-                    <span className="truncate font-medium">{line.label}</span>
-                  }
-                  amount={line.amountCents}
-                  bar={<Bar ratio={line.amountCents / max} color={color} />}
-                />
-              </li>
-            )
-          })}
-          <li>
-            <Row
-              label={`Marge, ${formatWholeEuros(estimate.marginCents)} : modifier`}
-              onClick={onEditMargin}
-              disc={
-                <span
-                  aria-hidden
-                  className="size-9 shrink-0 rounded-full"
-                  style={{ background: HATCHED }}
-                />
-              }
-              name={
-                <span className="text-muted-foreground">
-                  {marginPercent > 0 ? `Marge ${marginPercent} %` : 'Marge'}
-                </span>
-              }
-              amount={estimate.marginCents}
-              bar={<Bar ratio={estimate.marginCents / max} hatched />}
-            />
-          </li>
-        </ul>
-        <button
-          type="button"
-          onClick={() => onEditLine(null)}
-          className="text-primary focus-visible:ring-ring flex min-h-11 items-center gap-3 rounded-xl px-2 text-sm font-medium outline-none focus-visible:ring-2"
-        >
-          <span className="bg-primary/10 grid size-9 place-items-center rounded-full">
-            <PlusIcon className="size-4" />
-          </span>
-          Une ligne
-        </button>
-      </CardContent>
-    </Card>
+    <section
+      aria-labelledby="estimate-title"
+      className="min-w-0 @3xl:col-span-2"
+    >
+      <h2 id="estimate-title" className="mb-2 px-1 text-lg font-semibold">
+        Estimation
+      </h2>
+      <ul className="space-y-2.5">
+        {linesByAmount(estimate).map(({ line, index }) => {
+          const color = lineColor(index)
+          const Icon = categoryIconComponent(line.icon)
+          const paid = Math.min(
+            Math.max(line.paidCents / line.amountCents, 0),
+            1,
+          )
+          return (
+            <li key={line.id}>
+              <LineCard
+                label={`${line.label}, ${formatWholeEuros(line.amountCents)}${line.paidCents > 0 ? `, ${formatWholeEuros(line.paidCents)} payés` : ''} : ouvrir`}
+                onClick={() => onEditLine(index)}
+                fill={paid > 0 ? { ratio: paid, color } : null}
+                disc={
+                  <span
+                    aria-hidden
+                    className="relative grid size-9 shrink-0 place-items-center rounded-full [&_svg]:size-4"
+                    style={{
+                      color,
+                      backgroundColor: `color-mix(in srgb, ${color} 16%, transparent)`,
+                    }}
+                  >
+                    <Icon />
+                  </span>
+                }
+                name={
+                  <span className="truncate font-medium">{line.label}</span>
+                }
+                amount={line.amountCents}
+              />
+            </li>
+          )
+        })}
+        <li>
+          <LineCard
+            label={`Marge, ${formatWholeEuros(estimate.marginCents)} : modifier`}
+            onClick={onEditMargin}
+            fill={null}
+            disc={
+              <span
+                aria-hidden
+                className="relative size-9 shrink-0 rounded-full"
+                style={{ background: HATCHED }}
+              />
+            }
+            name={
+              <span className="text-muted-foreground truncate">
+                {marginPercent > 0 ? `Marge ${marginPercent} %` : 'Marge'}
+              </span>
+            }
+            amount={estimate.marginCents}
+          />
+        </li>
+      </ul>
+      <button
+        type="button"
+        onClick={() => onEditLine(null)}
+        className="text-primary focus-visible:ring-ring mt-1 flex min-h-11 items-center gap-3 rounded-xl px-2 text-sm font-medium outline-none focus-visible:ring-2"
+      >
+        <span className="bg-primary/10 grid size-9 place-items-center rounded-full">
+          <PlusIcon className="size-4" />
+        </span>
+        Une ligne
+      </button>
+    </section>
   )
 }
 
-/** A tappable estimate row: its disc, name, amount, bar and a chevron. */
-function Row({
+/**
+ * A line as a white card (`glass-card`), tinted flat from the left as far as
+ * what is paid: its disc, name, amount and a chevron.
+ */
+function LineCard({
   label,
   onClick,
+  fill,
   disc,
   name,
   amount,
-  bar,
 }: {
   label: string
   onClick: () => void
+  fill: { ratio: number; color: string } | null
   disc: React.ReactNode
   name: React.ReactNode
   amount: number
-  bar: React.ReactNode
 }) {
   return (
     <button
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="focus-visible:ring-ring hover:bg-muted/60 active:bg-muted flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left outline-none focus-visible:ring-2"
+      className="glass-card focus-visible:ring-ring/50 relative isolate flex min-h-14 w-full items-center gap-3 overflow-hidden rounded-2xl px-3 py-2.5 text-left outline-none focus-visible:ring-[3px]"
     >
+      {fill && (
+        <span
+          aria-hidden
+          className="flat-fill absolute inset-y-0 left-0 block"
+          style={{
+            width: `${fill.ratio * 100}%`,
+            ['--fill' as string]: fill.color,
+          }}
+        />
+      )}
       {disc}
-      <span className="min-w-0 flex-1 space-y-1.5">
+      <span className="relative min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-2">
           {name}
           <span className="font-semibold whitespace-nowrap tabular-nums">
             {formatWholeEuros(amount)}
           </span>
         </span>
-        {bar}
       </span>
       <ChevronRightIcon
         aria-hidden
-        className="text-muted-foreground size-4 shrink-0"
+        className="text-muted-foreground relative size-4 shrink-0"
       />
     </button>
-  )
-}
-
-function Bar({
-  ratio,
-  color,
-  hatched = false,
-}: {
-  ratio: number
-  color?: string
-  hatched?: boolean
-}) {
-  const width = `${Math.min(Math.max(ratio, 0), 1) * 100}%`
-  if (hatched) {
-    return (
-      <span
-        aria-hidden
-        className="block h-1.5 rounded-full"
-        style={{ width, background: HATCHED }}
-      />
-    )
-  }
-  return (
-    <span
-      aria-hidden
-      className="bg-muted block h-1.5 overflow-hidden rounded-full"
-    >
-      <span
-        className="block h-full rounded-full"
-        style={{ width, background: color }}
-      />
-    </span>
   )
 }
 
