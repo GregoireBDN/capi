@@ -26,8 +26,10 @@ import {
 import {
   RECEIVABLE_DIRECTIONS,
   RECEIVABLE_ORIGINS,
+  RECURRING_DIRECTIONS,
   type ReceivableDirection,
   type ReceivableOrigin,
+  type RecurringDirection,
 } from '#/database/schema/domain-enums'
 import { CONTACT_NAME_MAX } from '../contacts.schema'
 import {
@@ -930,6 +932,24 @@ export class ContactSharedItemDto {
 
   @ApiProperty({ type: String })
   name!: string
+
+  @ApiProperty({
+    enum: RECURRING_DIRECTIONS,
+    enumName: 'RecurringDirection',
+    description:
+      '`debit`: they pay the owner back their part; `credit` (#950): the owner passes their part on.',
+  })
+  direction!: RecurringDirection
+
+  @ApiProperty({ type: String, nullable: true })
+  categoryColor!: string | null
+
+  @ApiProperty({
+    type: 'integer',
+    description:
+      'Their part as a monthly figure, in cents (one charge spread over the cadence or prepaid term).',
+  })
+  monthlyCents!: number
 
   @ApiProperty({ type: RecurringShareInfoDto })
   share!: RecurringShareInfoDto

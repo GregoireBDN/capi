@@ -20519,6 +20519,22 @@
           "name": {
             "type": "string"
           },
+          "direction": {
+            "description": "`debit`: they pay the owner back their part; `credit` (#950): the owner passes their part on.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RecurringDirection"
+              }
+            ]
+          },
+          "categoryColor": {
+            "type": "string",
+            "nullable": true
+          },
+          "monthlyCents": {
+            "type": "integer",
+            "description": "Their part as a monthly figure, in cents (one charge spread over the cadence or prepaid term)."
+          },
           "share": {
             "$ref": "#/components/schemas/RecurringShareInfoDto"
           }
@@ -20526,6 +20542,9 @@
         "required": [
           "recurringItemId",
           "name",
+          "direction",
+          "categoryColor",
+          "monthlyCents",
           "share"
         ]
       },
