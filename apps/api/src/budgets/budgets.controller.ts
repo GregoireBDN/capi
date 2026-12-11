@@ -27,6 +27,13 @@ import {
 import { TokenAccess } from '#/auth/access-tokens/token-access.decorator'
 import { JwtGuard } from '#/auth/guards/jwt.guard'
 import { BudgetsService } from './budgets.service'
+import { BudgetFixedChargesService } from './fixed-charges.service'
+import {
+  BudgetFixedChargesDto,
+  BudgetFixedChargesQueryDto,
+  BudgetPrepareDto,
+  BudgetPrepareQueryDto,
+} from './dto/fixed-charges.dto'
 import {
   BUDGET_HISTORY_MONTHS_DEFAULT,
   BUDGET_SUGGEST_MONTHS_DEFAULT,
@@ -58,7 +65,10 @@ const CATEGORY_PARAM = {
 @UseGuards(JwtGuard)
 @Controller('budgets')
 export class BudgetsController {
-  constructor(private readonly budgetsService: BudgetsService) {}
+  constructor(
+    private readonly budgetsService: BudgetsService,
+    private readonly fixedChargesService: BudgetFixedChargesService,
+  ) {}
 
   @Get()
   @ApiOperation({
@@ -121,6 +131,37 @@ export class BudgetsController {
     @Query() query: BudgetSuggestQueryDto,
   ): Promise<BudgetSuggestionsDto> {
     return this.budgetsService.suggest(
+      query.month ?? parisMonth(),
+      query.months ?? BUDGET_SUGGEST_MONTHS_DEFAULT,
+    )
+  }
+
+  @Get('fixed-charges')
+  @ApiOperation({
+    summary: 'Subscriptions and fixed charges of each budget line',
+    description:
+      'Per expense category, the confirmed recurring debits of `month` (default: the current month in Europe/Paris): each charge booked in the month (bank row or expected charge « Prévu ») and each still expected, by the forecast’s rules (never one already booked, missed, after its end date or covered by a credit). Transfers never count.',
+  })
+  @ApiQuery({ type: BudgetFixedChargesQueryDto })
+  @ApiOkResponse({ type: BudgetFixedChargesDto })
+  @ApiBadRequestResponse({ description: 'Invalid month.' })
+  fixedCharges(
+    @Query() query: BudgetFixedChargesQueryDto,
+  ): Promise<BudgetFixedChargesDto> {
+    return this.fixedChargesService.month(query.month ?? parisMonth())
+  }
+
+  @Get('prepare')
+  @ApiOperation({
+    summary: 'Prepare a month’s targets from subscriptions and past spending',
+    description:
+      'Per expense category with spending or fixed charges: the month’s fixed charges (`charges`, `fixedCents`) plus the average of the rest over the full months before `month` (`restCents`: the average less the monthly part of the recurring items it counts, never below zero), rounded to the euro (`suggestedCents`). Nothing is saved.',
+  })
+  @ApiQuery({ type: BudgetPrepareQueryDto })
+  @ApiOkResponse({ type: BudgetPrepareDto })
+  @ApiBadRequestResponse({ description: 'Invalid months or month.' })
+  prepare(@Query() query: BudgetPrepareQueryDto): Promise<BudgetPrepareDto> {
+    return this.fixedChargesService.prepare(
       query.month ?? parisMonth(),
       query.months ?? BUDGET_SUGGEST_MONTHS_DEFAULT,
     )
