@@ -21,7 +21,7 @@ import {
   type SelectAccount,
   type SelectCryptoHolding,
 } from '#/database/schema'
-import { formatQuantity } from '#/imports'
+import { formatQuantity } from '#/crypto/imports/quantity'
 import { toUnits } from './cost-basis'
 import {
   CryptoCostBasisService,

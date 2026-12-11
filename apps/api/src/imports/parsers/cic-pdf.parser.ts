@@ -1,7 +1,8 @@
 import type { PdfLine, PdfPage, PdfTextItem } from '#/imports/pdf/pdf-text'
 
 import { parseFrenchAmountToCents, parseFrenchDate } from './cic-csv.parser'
-import type { ParseIssue, ParseResult, ParsedRow } from './parsed-row'
+import type { ParseResult, ParsedRow } from './parsed-row'
+import type { ParseIssue } from '#/common/files/parse-issue'
 
 /**
  * Reads a CIC « Relevé et informations bancaires » PDF (#790): one statement

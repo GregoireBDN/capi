@@ -49,11 +49,8 @@ import {
   type UpdatePayslipDto,
 } from './dto/payslip.dto'
 
-import {
-  isClarifiedPayslip,
-  parsePayslipPdf,
-  PayslipPdfFormatError,
-} from './pdf/payslip-pdf.parser'
+import { PayslipPdfFormatError } from './pdf/payslip-pdf.parser'
+import { payslipReader } from './pdf/payslip.reader'
 import { PAYSLIP_EMPLOYER_MAX } from './payslips.schema'
 import { parisMonth } from '#/common/calendar'
 import { labelColumns, withShownLabel } from '#/transactions/shown-label'
@@ -309,13 +306,13 @@ export class PayslipsService {
     if (!isPdf(buffer)) throw new BadRequestException('Not a PDF')
     let reading
     try {
-      const pages = await readPdfText(buffer)
-      if (!isClarifiedPayslip(pages)) {
+      const pdf = { pages: await readPdfText(buffer) }
+      if (!payslipReader.accepts(pdf)) {
         throw new BadRequestException(
           `${UNRECOGNISED_PAYSLIP_MESSAGE}: this payslip's layout is not read yet; give it to Claude, who fills the payslip in`,
         )
       }
-      reading = parsePayslipPdf(pages)
+      reading = payslipReader.read(pdf)
     } catch (error) {
       // The messages name the reason or the field only, never the text.
       if (error instanceof PdfReadError) throw pdfReadHttpError(error)

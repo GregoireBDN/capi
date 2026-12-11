@@ -4,6 +4,7 @@ description: How to add or fix a file format Capi imports (bank CSV or PDF, impo
 paths:
   - apps/api/src/imports/**
   - apps/api/src/payslips/**
+  - apps/api/src/crypto/imports/**
 ---
 
 # A file format on Capi
@@ -12,12 +13,13 @@ Rules: [`CLAUDE.md`](../../../CLAUDE.md) › Imports, Money and dates, Crypto an
 
 ## 1. Start from a synthetic file
 
-- Never the owner's file in the repository, a test, an issue or a log. Rebuild its **shape** by hand: same header, separator, encoding, date and decimal layout, line endings, and invented labels and amounts. Bank files go under `apps/api/src/imports/parsers/fixtures/` (or a builder in `imports/testing/`), coins in `imports/crypto/testing/crypto-fixtures.ts`.
+- Never the owner's file in the repository, a test, an issue or a log. Rebuild its **shape** by hand: same header, separator, encoding, date and decimal layout, line endings, and invented labels and amounts. Bank files go under `apps/api/src/imports/parsers/fixtures/` (or a builder in `imports/testing/`), coins in `crypto/imports/testing/crypto-fixtures.ts`.
 - Add the lines that broke or may break: a blank line, a quoted `;`, a debit and a credit on one line, a 29 February, a header with a BOM, a total or footer line, two identical rows on the same day.
 
 ## 2. Read it into the common row
 
-- One reader per format, yielding the same `ParsedRow` (`parsers/parsed-row.ts`) or the crypto movement type, so dedupe, continuity and the preview stay unchanged. Order: saved import profile, CIC parser, standard format (ADR 0007).
+- One reader per format, an adapter of the `FileReader` port (`common/files/file-reader.ts`: `format`, `accepts` from the header or first page, `read`), registered by its own domain: bank formats in `imports/readers/bank-readers.ts` (order: saved import profile, CIC CSV, standard format, CIC PDF; ADR 0007), coins in `crypto/imports/parsers/detect.ts`, a document another domain reads (the payslip) in `DocumentReaders` from its module's `onModuleInit` (#974). It yields the same `ParsedRow` (`parsers/parsed-row.ts`) or the crypto movement type, so dedupe, continuity and the preview stay unchanged.
+- Give the new format a sample in its registry's contract spec (`imports/testing/file-reader-contract.ts`): the spec fails until every registered format has one.
 - Amounts from text straight to integer cents, never `parseFloat`; coin quantities and prices as exact decimal strings (`common/decimal.ts`). Dates stay calendar dates, never through a time zone.
 - Decode explicitly (`parsers/windows-1252.ts` for CIC); detect from the header only, read once.
 - Unknown columns go to `ignoredColumns`, bad lines to `issues`: listed in the preview, never dropped or imported silently.

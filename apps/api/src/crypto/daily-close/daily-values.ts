@@ -1,5 +1,8 @@
-import type { AssetMapping } from '#/imports'
-import { computeHoldings, type HoldingMovement } from '#/imports'
+import type { AssetMapping } from '#/crypto/imports/crypto-import.types'
+import {
+  computeHoldings,
+  type HoldingMovement,
+} from '#/crypto/imports/holdings'
 import type { PricePoint } from '../price-provider'
 import { valuateHoldings } from '../valuation'
 import { addDays, parisToday } from '#/common/calendar'

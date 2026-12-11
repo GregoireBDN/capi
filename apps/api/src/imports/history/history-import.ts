@@ -21,7 +21,7 @@ import {
   loadExistingForRange,
 } from '#/imports/dedupe/dedupe.repository'
 import { normalizeLabel } from '#/imports/normalize/label'
-import type { ParseIssue } from '#/imports/parsers/parsed-row'
+import type { ParseIssue } from '#/common/files/parse-issue'
 import { linkMatchingTransfers } from '#/transactions/transfer-links/link-transfers'
 import {
   createProposedRules,
