@@ -1,6 +1,6 @@
 import { cn } from '@capi/ui/lib/utils'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { CheckIcon, ChevronRightIcon, PlusIcon } from 'lucide-react'
+import { ChevronRightIcon, PlusIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import type {
   EnvelopeDetailDto,
@@ -88,8 +88,9 @@ export function linesByAmount(estimate: EnvelopeEstimateDto) {
 /**
  * « Estimation » (the owner's « B · Cartes teintées », after #940): each line
  * its own white card, largest first, tinted from the left as far as what is
- * already paid for it (« ✓ 141 € payés »); the margin hatched last, then
- * « + Une ligne ». A card opens its sheet (name, amount, icon, what was paid).
+ * already paid for it, with no extra line (the owner wants every card the
+ * same height; the amount paid is in its sheet); the margin hatched last,
+ * then « + Une ligne ». A card opens its sheet (name, amount, icon, what was paid).
  * The bars against the largest line read as nothing (the owner, 11 Dec).
  */
 export function EstimateCard({
@@ -143,7 +144,6 @@ export function EstimateCard({
                   <span className="truncate font-medium">{line.label}</span>
                 }
                 amount={line.amountCents}
-                paid={line.paidCents}
               />
             </li>
           )
@@ -166,7 +166,6 @@ export function EstimateCard({
               </span>
             }
             amount={estimate.marginCents}
-            paid={0}
           />
         </li>
       </ul>
@@ -186,7 +185,7 @@ export function EstimateCard({
 
 /**
  * A line as a white card (`glass-card`), tinted flat from the left as far as
- * what is paid: its disc, name, amount, « ✓ X € payés » and a chevron.
+ * what is paid: its disc, name, amount and a chevron.
  */
 function LineCard({
   label,
@@ -195,7 +194,6 @@ function LineCard({
   disc,
   name,
   amount,
-  paid,
 }: {
   label: string
   onClick: () => void
@@ -203,7 +201,6 @@ function LineCard({
   disc: React.ReactNode
   name: React.ReactNode
   amount: number
-  paid: number
 }) {
   return (
     <button
@@ -230,12 +227,6 @@ function LineCard({
             {formatWholeEuros(amount)}
           </span>
         </span>
-        {paid > 0 && (
-          <span className="text-chart-delta-good mt-0.5 flex items-center gap-1 text-xs font-semibold tabular-nums">
-            <CheckIcon aria-hidden className="size-3.5" strokeWidth={3} />
-            {formatWholeEuros(paid)} payés
-          </span>
-        )}
       </span>
       <ChevronRightIcon
         aria-hidden
