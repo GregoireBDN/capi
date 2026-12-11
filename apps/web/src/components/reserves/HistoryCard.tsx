@@ -1,0 +1,101 @@
+import { Card, CardContent } from '@capi/ui'
+import type { ReservesDto } from '#/api/types.gen'
+import { formatWholeEuros } from '#/lib/money'
+import { formatRate, monthInitial, monthName } from './format'
+
+const HEIGHT = 96
+const LETTERS = 22
+const BAR = 18
+
+/**
+ * « Historique » (#996, block 2): the last 12 months, one bar each, green
+ * when the month saved the plan's amount (the dashed line), amber when it
+ * did not, pale while the month is not complete; « 8 / 12 » the months
+ * that made it, the average and the savings rate below.
+ */
+export function HistoryCard({ plan }: { plan: ReservesDto }) {
+  const goal =
+    plan.monthlyCents !== null && plan.monthlyCents > 0
+      ? plan.monthlyCents
+      : null
+  const months = plan.history
+  const top = Math.max(goal ?? 0, ...months.map((m) => m.savedCents), 1)
+  const complete = months.filter((m) => m.complete)
+  const reached =
+    goal === null ? 0 : complete.filter((m) => m.savedCents >= goal).length
+  const width = months.length * (BAR + 10)
+  const y = (cents: number) => HEIGHT - (Math.max(cents, 0) / top) * HEIGHT
+
+  return (
+    <Card aria-labelledby="reserves-history">
+      <CardContent className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="reserves-history" className="font-semibold">
+            Historique
+          </h2>
+          {goal !== null && complete.length > 0 && (
+            <span className="bg-chart-3/15 text-chart-delta-good rounded-full px-2.5 py-0.5 text-sm font-bold tabular-nums">
+              {reached} / {complete.length}
+            </span>
+          )}
+        </div>
+        <svg
+          role="img"
+          aria-label={months
+            .map(
+              (m) => `${monthName(m.month)} ${formatWholeEuros(m.savedCents)}`,
+            )
+            .join(', ')}
+          viewBox={`0 0 ${width} ${HEIGHT + LETTERS}`}
+          className="mx-auto h-auto w-full max-w-[22rem]"
+        >
+          {months.map((m, i) => {
+            const ok = goal !== null && m.savedCents >= goal
+            const barTop = y(m.savedCents)
+            return (
+              <g key={m.month}>
+                <rect
+                  x={i * (BAR + 10) + 5}
+                  y={Math.min(barTop, HEIGHT - 3)}
+                  width={BAR}
+                  height={Math.max(HEIGHT - barTop, 3)}
+                  rx={5}
+                  className={ok ? 'fill-chart-3' : 'fill-chart-over'}
+                  opacity={m.complete ? (ok ? 1 : 0.75) : 0.35}
+                />
+                <text
+                  x={i * (BAR + 10) + 5 + BAR / 2}
+                  y={HEIGHT + LETTERS - 3}
+                  textAnchor="middle"
+                  className="fill-muted-foreground"
+                  fontSize={15}
+                >
+                  {monthInitial(m.month)}
+                </text>
+              </g>
+            )
+          })}
+          {goal !== null && (
+            <line
+              x1={0}
+              x2={width}
+              y1={y(goal)}
+              y2={y(goal)}
+              className="stroke-muted-foreground"
+              strokeDasharray="4 4"
+              strokeWidth={1}
+            />
+          )}
+        </svg>
+        <div className="text-muted-foreground flex flex-wrap justify-between gap-x-3 text-sm whitespace-nowrap tabular-nums">
+          {plan.averageSavingsCents !== null && (
+            <span>Moyenne {formatWholeEuros(plan.averageSavingsCents)}</span>
+          )}
+          {plan.averageSavingsRate !== null && (
+            <span>Taux {formatRate(plan.averageSavingsRate)}</span>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  )
+}

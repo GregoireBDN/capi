@@ -241,7 +241,7 @@ const SCENARIOS: Array<Scenario> = [
   },
   { name: 'month-review', path: '/month-review' },
   { name: 'subscriptions', path: '/subscriptions' },
-  { name: 'savings', path: '/savings' },
+  { name: 'reserves', path: '/reserves' },
   { name: 'crypto', path: '/crypto' },
   {
     name: 'crypto-holding-editor',

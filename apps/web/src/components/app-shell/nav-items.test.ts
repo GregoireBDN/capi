@@ -18,9 +18,10 @@ describe('carriedMonth', () => {
     expect(
       carriedMonth('/month-review', { month: '2026-09' }, '/transactions'),
     ).toBe('2026-09')
-    expect(carriedMonth('/budget', { month: '2026-09' }, '/savings')).toBe(
-      '2026-09',
-    )
+    // Réserves has no month (#996).
+    expect(
+      carriedMonth('/budget', { month: '2026-09' }, '/reserves'),
+    ).toBeUndefined()
   })
 
   it('carries nothing else', () => {
@@ -114,6 +115,7 @@ describe('shownNavGroups (#982)', () => {
       'Budget /budget',
       'Bilans /month-review',
       'Patrimoine /accounts',
+      'Réserves /reserves',
       'Relevés /import',
     ])
   })

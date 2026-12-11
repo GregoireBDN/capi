@@ -3,3 +3,4 @@
 export { MOVED_CATEGORIES, savingsAccountsHaveRows } from './moved'
 export { SavingsModule } from './savings.module'
 export { SavingsService } from './savings.service'
+export { MAX_AMOUNT_CENTS } from './dto/savings.dto'

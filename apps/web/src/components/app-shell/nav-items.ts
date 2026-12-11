@@ -9,6 +9,7 @@ import {
   LandmarkIcon,
   LayoutDashboardIcon,
   NotebookPenIcon,
+  PiggyBankIcon,
   UsersRoundIcon,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -30,6 +31,7 @@ export interface NavItem {
     | 'owed'
     | 'salary'
     | 'accounts'
+    | 'reserves'
     | 'import'
     | 'documents'
     | 'settingsUsers']
@@ -84,7 +86,6 @@ const MONTH_PAGES: readonly string[] = [
   ROUTES.spending,
   ROUTES.transactions,
   ROUTES.budget,
-  ROUTES.savings,
   ROUTES.monthReview,
 ]
 
@@ -165,14 +166,23 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   {
     label: 'Avoirs',
     items: [
-      // What the owner holds, « Comptes · Épargne » (#713): Épargne, its
-      // second tab, and Crypto, a row of the Comptes list, keep it current.
+      // What the owner holds (#713): Crypto, a row of the accounts list,
+      // keeps it current.
       {
         label: 'Patrimoine',
         to: ROUTES.accounts,
         icon: LandmarkIcon,
-        alsoActiveOn: [ROUTES.savings, ROUTES.crypto],
+        alsoActiveOn: [ROUTES.crypto],
         tone: 'blue',
+      },
+      // The savings plan (#996, Épargne out of Patrimoine): its envelopes'
+      // pages keep it current.
+      {
+        label: 'Réserves',
+        to: ROUTES.reserves,
+        icon: PiggyBankIcon,
+        alsoActiveOn: ['/envelopes'],
+        tone: 'green',
       },
       // The salary set by hand, its payslips and the bank row (#791).
       {

@@ -340,14 +340,14 @@ describe('AccountDetailPage', () => {
   })
 
   it('goes back to the page it was opened from, with its month (#324)', async () => {
-    renderPage({ from: 'savings', month: '2026-10' })
+    renderPage({ from: 'month-review', month: '2026-10' })
 
     expect(
       await screen.findByRole('heading', { name: 'PEA test' }),
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('link', { name: 'Retour à Épargne' }),
-    ).toHaveAttribute('href', '/savings?month=2026-10')
+      screen.getByRole('link', { name: 'Retour à Bilans' }),
+    ).toHaveAttribute('href', '/month-review?month=2026-10')
     expect(screen.queryByRole('link', { name: 'Retour à Comptes' })).toBeNull()
   })
 

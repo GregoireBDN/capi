@@ -15,11 +15,6 @@ describe('account origin (#324)', () => {
   })
 
   it('goes back to the page it was opened from, with its month', () => {
-    expect(accountBackLink({ from: 'savings', month: '2026-10' })).toEqual({
-      label: 'Épargne',
-      to: '/savings',
-      search: { month: '2026-10' },
-    })
     expect(accountBackLink({ from: 'dashboard' })).toMatchObject({
       label: 'Tableau de bord',
       to: '/dashboard',
@@ -50,16 +45,16 @@ describe('account origin (#324)', () => {
 
   it('keeps a valid origin and the month of a page that takes one', () => {
     expect(
-      validateAccountSearch({ from: 'savings', month: '2026-10' }),
-    ).toEqual({ from: 'savings', month: '2026-10' })
+      validateAccountSearch({ from: 'month-review', month: '2026-10' }),
+    ).toEqual({ from: 'month-review', month: '2026-10' })
     expect(validateAccountSearch({ from: 'crypto', month: '2026-10' })).toEqual(
       {
         from: 'crypto',
       },
     )
     expect(
-      validateAccountSearch({ from: 'savings', month: '2026-13' }),
-    ).toEqual({ from: 'savings' })
+      validateAccountSearch({ from: 'month-review', month: '2026-13' }),
+    ).toEqual({ from: 'month-review' })
     expect(
       validateAccountSearch({ from: 'elsewhere', month: '2026-10' }),
     ).toEqual({})
@@ -67,11 +62,13 @@ describe('account origin (#324)', () => {
   })
 
   it('carries the month the origin page shows to the account page', () => {
-    expect(accountLinkSearch('savings')({ month: '2026-10' })).toEqual({
-      from: 'savings',
+    expect(accountLinkSearch('month-review')({ month: '2026-10' })).toEqual({
+      from: 'month-review',
       month: '2026-10',
     })
-    expect(accountLinkSearch('savings')({})).toEqual({ from: 'savings' })
+    expect(accountLinkSearch('month-review')({})).toEqual({
+      from: 'month-review',
+    })
     expect(accountLinkSearch('net-worth')({ period: 'all' })).toEqual({
       from: 'net-worth',
     })

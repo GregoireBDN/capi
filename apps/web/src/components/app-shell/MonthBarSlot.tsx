@@ -1,7 +1,6 @@
 import { cn } from '@capi/ui'
 import { useMatches } from '@tanstack/react-router'
 import { useSetPageMonthSlot } from './page-actions'
-import { PatrimoineTabs } from '#/components/accounts'
 import { ReviewTabs } from '#/components/month-close'
 import { MovementsTabs } from '#/components/spending'
 import { useModules } from '#/lib/modules'
@@ -15,8 +14,7 @@ import { useModules } from '#/lib/modules'
  * from the first render until its month is in (`data-month-placeholder`,
  * hidden by `globals.css` then): nothing moves on load. A page with two
  * tabs (`staticData.pageTabs`: Mouvements « Résumé · Opérations », #498;
- * Bilans « Mois · Année », #712;
- * Patrimoine « Comptes · Épargne », #713) has them first: before the month
+ * Bilans « Mois · Année », #712) has them first: before the month
  * in the same bar on a computer, a bar of their own above it on a phone
  * (#505); alone on a tab without a month (Comptes).
  */
@@ -74,14 +72,12 @@ export function MonthBarSlot() {
             <div className={cn(BAR, 'md:w-[15rem] md:shrink-0')}>
               {tabs.page === 'movements' ? (
                 <MovementsTabs current={tabs.tab} month={tabs.month} />
-              ) : tabs.page === 'reviews' ? (
+              ) : (
                 <ReviewTabs
                   current={tabs.tab}
                   month={tabs.month}
                   year={tabs.year}
                 />
-              ) : (
-                <PatrimoineTabs current={tabs.tab} month={tabs.month} />
               )}
             </div>
           )}
