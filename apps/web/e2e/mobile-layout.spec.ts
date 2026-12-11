@@ -377,7 +377,14 @@ const SCENARIOS: Array<Scenario> = [
   },
 ]
 
-type Issue = { tag: string; text: string; w: number; h: number }
+type Issue = {
+  tag: string
+  text: string
+  w: number
+  h: number
+  /** What a probe that missed the target landed on (#953). */
+  under?: string
+}
 
 /** Runs in the page: overflow, small hit areas and small form fonts. */
 function auditPage(min: { target: number; font: number; width: number }) {
@@ -409,28 +416,32 @@ function auditPage(min: { target: number; font: number; width: number }) {
   }
   // Hit area: probe points half a target away from the centre in the four
   // directions (clamped to the viewport); each must land on the control.
-  const hits = (el: Element) => {
+  // Returns null when every probe lands on the control, else what the first
+  // probe that missed landed on, to tell a small box from a covered one.
+  const missed = (el: Element): string | null => {
     el.scrollIntoView({ block: 'center', inline: 'center' })
     const r = el.getBoundingClientRect()
     const cx = r.left + r.width / 2
     const cy = r.top + r.height / 2
     const d = min.target / 2 - 1
-    const probes: Array<[number, number]> = [
-      [cx - d, cy],
-      [cx + d, cy],
-      [cx, cy - d],
-      [cx, cy + d],
+    const probes: Array<[string, number, number]> = [
+      ['left', cx - d, cy],
+      ['right', cx + d, cy],
+      ['top', cx, cy - d],
+      ['bottom', cx, cy + d],
     ]
-    return probes.every(([x, y]) => {
+    for (const [side, x, y] of probes) {
       const px = Math.min(Math.max(x, 0), innerWidth - 1)
       const py = Math.min(Math.max(y, 0), innerHeight - 1)
       const at = document.elementFromPoint(px, py)
-      if (!at) return false
-      if (el === at || el.contains(at)) return true
+      if (at && (el === at || el.contains(at))) continue
       // A <label> wrapping or pointing at the control also activates it.
-      const label = at.closest('label')
-      return !!label && (label.contains(el) || label.htmlFor === el.id)
-    })
+      const label = at?.closest('label')
+      if (label && (label.contains(el) || label.htmlFor === el.id)) continue
+      const box = el.getBoundingClientRect()
+      return `${side} on ${at ? `<${at.tagName.toLowerCase()}> ${describe(at)}` : 'nothing'} at ${Math.round(px)},${Math.round(py)}, box ${Math.round(box.top)}–${Math.round(box.bottom)}, view ${innerHeight}`
+    }
+    return null
   }
   const selector = [
     'a[href]',
@@ -488,12 +499,14 @@ function auditPage(min: { target: number; font: number; width: number }) {
       )
     })
     if (under) continue
-    if (!hits(el))
+    const miss = missed(el)
+    if (miss)
       smallTargets.push({
         tag: el.tagName.toLowerCase(),
         text: describe(el),
         w: Math.round(r.width),
         h: Math.round(r.height),
+        under: miss,
       })
     if (el.matches('input,select,textarea,[contenteditable]')) {
       const size = parseFloat(getComputedStyle(el).fontSize)
@@ -687,7 +700,8 @@ test.describe('mobile layout', () => {
             : [],
           dialogOverflow: result.dialogOverflow,
           smallTargets: result.smallTargets.map(
-            (i) => `<${i.tag}> « ${i.text} » ${i.w}×${i.h}px`,
+            (i) =>
+              `<${i.tag}> « ${i.text} » ${i.w}×${i.h}px${i.under ? ` (${i.under})` : ''}`,
           ),
           overflowingText: result.overflowingText.map(
             (i) =>
