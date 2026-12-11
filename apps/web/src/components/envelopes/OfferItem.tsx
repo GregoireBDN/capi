@@ -208,7 +208,7 @@ export function OfferItem({
           return (
             <li
               key={id}
-              className="flex w-11 shrink-0 flex-col items-center gap-1"
+              className="flex w-11 shrink-0 flex-col items-center gap-1.5"
             >
               <button
                 type="button"
@@ -236,7 +236,7 @@ export function OfferItem({
                 onClick={() => edit(id)}
                 aria-label={`Montant pour ${e.name}`}
                 className={cn(
-                  'focus-visible:ring-ring rounded-md px-0.5 text-[0.62rem] font-bold whitespace-nowrap tabular-nums underline decoration-dotted underline-offset-2 outline-none focus-visible:ring-2',
+                  'focus-visible:ring-ring grid min-h-8 min-w-8 place-items-center rounded-md px-0.5 text-[0.62rem] font-bold whitespace-nowrap tabular-nums underline decoration-dotted underline-offset-2 outline-none focus-visible:ring-2',
                   editing === id && 'text-primary',
                   !on && 'invisible',
                 )}
