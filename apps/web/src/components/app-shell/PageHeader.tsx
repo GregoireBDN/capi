@@ -44,6 +44,12 @@ interface PageHeaderProps {
    * on every width, two lines at most, the rest cut with … (#404).
    */
   compactTitle?: boolean
+  /**
+   * A picture before the title, centred on the title and its subtitle like
+   * « ‹ » (the dashboard's calendar page, the owner's « D1 · Calendrier »).
+   * Not with `back`.
+   */
+  leading?: ReactNode
 }
 
 /**
@@ -62,6 +68,7 @@ export function PageHeader({
   actions = [],
   back: ownBack,
   compactTitle = false,
+  leading,
 }: PageHeaderProps) {
   const defaultBack = useDefaultPageBack()
   const back = ownBack ?? defaultBack
@@ -75,19 +82,20 @@ export function PageHeader({
       all.findIndex((other) => other.label === action.label) === index,
   )
 
+  const lead = back ? <PageBack back={back} /> : leading
   return (
     <header>
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div
           className={cn(
             'min-w-[min(100%,14rem)] flex-1',
-            back ? 'flex items-center gap-2' : 'space-y-1',
+            lead ? 'flex items-center gap-2' : 'space-y-1',
           )}
         >
           {/* « ‹ » before the title, centred on the title and its subtitle
               together (#957, the owner's « D · Pastille »). */}
-          {back && <PageBack back={back} />}
-          <div className={cn(back && 'min-w-0 flex-1')}>
+          {lead}
+          <div className={cn(lead && 'min-w-0 flex-1')}>
             {/* 44px high, so what a section puts at its end (#401) moves
                 nothing when it arrives. */}
             <div

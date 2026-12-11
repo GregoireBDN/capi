@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1339, "lines": 234620 },
+  "sources": { "files": 1338, "lines": 234171 },
   "api": {
     "domains": 40,
     "mutualPairs": [
@@ -262,7 +262,6 @@
       "budget ↔ transactions",
       "categories ↔ expenses",
       "categories ↔ transactions",
-      "dashboard ↔ todos",
       "data-key ↔ security",
       "documents ↔ expenses",
       "expenses ↔ owed",
@@ -285,7 +284,7 @@
       "budget": { "in": 12, "out": 9 },
       "categories": { "in": 11, "out": 4 },
       "crypto": { "in": 3, "out": 7 },
-      "dashboard": { "in": 6, "out": 14 },
+      "dashboard": { "in": 6, "out": 11 },
       "data-export": { "in": 0, "out": 2 },
       "data-key": { "in": 3, "out": 2 },
       "dates": { "in": 2, "out": 0 },
@@ -293,12 +292,12 @@
       "drive": { "in": 3, "out": 1 },
       "envelopes": { "in": 7, "out": 6 },
       "expenses": { "in": 13, "out": 8 },
-      "forecast": { "in": 2, "out": 4 },
+      "forecast": { "in": 1, "out": 4 },
       "import": { "in": 2, "out": 10 },
       "invitations": { "in": 1, "out": 0 },
       "legal": { "in": 1, "out": 2 },
       "money-flow": { "in": 1, "out": 3 },
-      "month": { "in": 8, "out": 3 },
+      "month": { "in": 7, "out": 3 },
       "month-close": { "in": 2, "out": 8 },
       "net-worth": { "in": 0, "out": 3 },
       "notifications": { "in": 0, "out": 4 },
@@ -322,7 +321,7 @@
       "sheets": { "in": 20, "out": 0 },
       "spending": { "in": 2, "out": 4 },
       "subscriptions": { "in": 6, "out": 9 },
-      "todos": { "in": 2, "out": 3 },
+      "todos": { "in": 1, "out": 3 },
       "transactions": { "in": 12, "out": 11 },
       "year-review": { "in": 1, "out": 3 }
     },
@@ -399,7 +398,7 @@
       "apps/api/src/transactions/transactions.service.ts": 1169,
       "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts": 1111,
       "apps/api/src/auth/auth.service.ts": 1110,
-      "apps/web/src/components/dashboard/layout/elements.tsx": 1105,
+      "apps/web/src/components/dashboard/layout/elements.tsx": 1076,
       "apps/api/src/owed/dto/owed.dto.ts": 1076,
       "apps/api/src/auth/oauth/oauth.service.ts": 1074,
       "apps/api/src/budgets/budgets.service.ts": 1055,
@@ -414,7 +413,7 @@
       "apps/api/src/categories/categorization-rules.service.ts": 886,
       "apps/web/src/components/crypto/CryptoSourceCard.tsx": 882,
       "apps/mcp/src/tools/investment-writes.ts": 873,
-      "apps/web/src/components/dashboard/layout/DashboardEditor.tsx": 857,
+      "apps/web/src/components/dashboard/layout/DashboardEditor.tsx": 855,
       "apps/api/src/envelopes/dto/envelope.dto.ts": 851,
       "apps/api/src/crypto/dto/crypto.dto.ts": 847,
       "apps/web/src/components/accounts/AccountEditor.tsx": 841,
@@ -1244,7 +1243,7 @@
       }
     },
     "complex": {
-      "count": 176,
+      "count": 174,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1467,8 +1466,6 @@
         "apps/web/src/components/crypto/exchange-import.ts exchangeImportErrorMessage": [
           17
         ],
-        "apps/web/src/components/dashboard/DashboardPage.tsx render": [17],
-        "apps/web/src/components/dashboard/ForecastCard.tsx ForecastPath": [21],
         "apps/web/src/components/dates/DayStrip.tsx DayStrip": [16],
         "apps/web/src/components/documents/DocumentSheet.tsx DocumentSheet": [
           23
@@ -3039,5 +3036,5 @@
     }
   },
   "updatedOn": "2026-12-11",
-  "updatedAt": "5de2e09"
+  "updatedAt": "88bb359"
 }

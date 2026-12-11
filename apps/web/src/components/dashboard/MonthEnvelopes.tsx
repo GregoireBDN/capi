@@ -1,6 +1,6 @@
 import { maskAmount } from '@capi/ui/lib/discreet'
 import { useRegisterPageAction } from '#/components/app-shell'
-import { Button, CategoryIcon, cn, Skeleton, EmptyState } from '@capi/ui'
+import { Button, Card, CategoryIcon, cn, Skeleton, EmptyState } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { PlusIcon, ReceiptEuroIcon, WalletCardsIcon } from 'lucide-react'
@@ -62,9 +62,10 @@ export function MonthEnvelopes({
 
   return (
     <section aria-labelledby="month-envelopes-title" className="min-w-0">
-      {/* No card around: each budget is a white card of its own (owner,
-          2026-12-11, « des vraies cards… pas de gris »). */}
-      <div className="flex min-w-0 flex-col gap-1">
+      {/* One card around, like every other element (owner, 2026-12-11:
+          « il faut que budget soit dans une card pour que tout soit
+          uniforme »), each budget still a white card of its own inside. */}
+      <Card className="flex min-w-0 flex-col gap-1 px-2 pt-2.5 pb-2">
         <div className="flex items-baseline justify-between gap-3 px-2">
           <h2 id="month-envelopes-title" className="text-sm font-semibold">
             Budgets suivis
@@ -120,7 +121,7 @@ export function MonthEnvelopes({
             </Button>
           </div>
         )}
-      </div>
+      </Card>
       <ManualTransactionSheet
         open={sheet.open}
         onOpenChange={(open) => setSheet((state) => ({ ...state, open }))}
