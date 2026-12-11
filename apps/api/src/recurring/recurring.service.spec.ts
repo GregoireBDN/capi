@@ -1013,6 +1013,192 @@ describe.skipIf(!process.env.DATABASE_URL)(
       })
     })
 
+    describe('a charge whose label lost its merchant (#938)', () => {
+      const DAY = '2026-11-16'
+      const CUT = 'PAIEMENT CB 1311 PARIS 7,99 EUR'
+
+      /** Musicly followed on the 12th, then a cut 7,99 € on the 13th. */
+      async function seed(f: Fixture) {
+        await f.insert([
+          ...monthly('2026-10-12', 4, {
+            rawLabel: 'PRLV SEPA MUSICLY',
+            amountCents: -799,
+            categoryId: f.subscriptions,
+          }),
+          {
+            rawLabel: CUT,
+            bookingDate: '2026-11-13',
+            amountCents: -799,
+            categoryId: f.subscriptions,
+          },
+        ])
+        const rows = await f.tx
+          .select({ id: transactionsTable.id, date: transactionsTable.bookingDate })
+          .from(transactionsTable)
+        const on = (date: string) => rows.find((r) => r.date === date)!.id
+        const { item } = await f.service.followTransaction(
+          { transactionId: on('2026-10-12'), cadence: 'monthly' },
+          DAY,
+        )
+        return { item, cut: on('2026-11-13') }
+      }
+
+      async function expectedCharges(f: Fixture, itemId: string) {
+        return f.tx
+          .select({
+            on: transactionsTable.expectedOn,
+            amountCents: transactionsTable.amountCents,
+          })
+          .from(transactionsTable)
+          .where(eq(transactionsTable.expectedRecurringItemId, itemId))
+      }
+
+      it('shows its label, account, series and the subscription it looks like', async () => {
+        await withFixture(async (f) => {
+          const { item, cut } = await seed(f)
+          expect(await expectedCharges(f, item.id)).toEqual([
+            { on: '2026-11-12', amountCents: -799 },
+          ])
+          expect(await f.service.unfollowed(DAY)).toEqual([
+            expect.objectContaining({
+              transactionId: cut,
+              amountCents: 799,
+              rawLabel: CUT,
+              accountId: f.checking,
+              accountName: 'Test checking',
+              looksLike: expect.objectContaining({
+                id: item.id,
+                amountCents: 799,
+                day: 12,
+              }),
+              occurrences: [
+                { transactionId: cut, date: '2026-11-13', amountCents: 799 },
+              ],
+            }),
+          ])
+        })
+      })
+
+      it('joins the series, replacing its expected charge, and undoes it', async () => {
+        await withFixture(async (f) => {
+          const { item, cut } = await seed(f)
+          const { item: after, absorbed } = await f.service.attachCharges(
+            item.id,
+            { transactionIds: [cut] },
+            DAY,
+          )
+          expect(absorbed).toEqual([{ on: '2026-11-12', amountCents: 799 }])
+          expect(await expectedCharges(f, item.id)).toEqual([])
+          expect(after.lastSeenDate).toBe('2026-11-13')
+          expect(after.occurrences[0]).toMatchObject({ transactionId: cut })
+          expect(await f.service.unfollowed(DAY)).toEqual([])
+          // A run keeps the row in its series.
+          await f.service.detect(DAY)
+          const [listed] = await f.service.list(undefined, DAY)
+          expect(listed).toMatchObject({ id: item.id, lastSeenDate: '2026-11-13' })
+
+          await f.service.detachCharges(
+            item.id,
+            { transactionIds: [cut], restore: absorbed },
+            DAY,
+          )
+          expect(await expectedCharges(f, item.id)).toEqual([
+            { on: '2026-11-12', amountCents: -799 },
+          ])
+          expect(await f.service.unfollowed(DAY)).toMatchObject([
+            { transactionId: cut },
+          ])
+        })
+      })
+
+      it('refuses a row of another account, a manual row or one joined already', async () => {
+        await withFixture(async (f) => {
+          const { item, cut } = await seed(f)
+          await f.insert([
+            {
+              accountId: f.savings,
+              rawLabel: CUT,
+              bookingDate: '2026-11-14',
+              amountCents: -799,
+            },
+          ])
+          const [other] = await f.tx
+            .select({ id: transactionsTable.id })
+            .from(transactionsTable)
+            .where(eq(transactionsTable.accountId, f.savings))
+          await expect(
+            f.service.attachCharges(item.id, { transactionIds: [other.id] }, DAY),
+          ).rejects.toBeInstanceOf(BadRequestException)
+          const [expected] = await f.tx
+            .select({ id: transactionsTable.id })
+            .from(transactionsTable)
+            .where(eq(transactionsTable.expectedRecurringItemId, item.id))
+          await expect(
+            f.service.attachCharges(
+              item.id,
+              { transactionIds: [expected.id] },
+              DAY,
+            ),
+          ).rejects.toBeInstanceOf(BadRequestException)
+          await f.service.attachCharges(item.id, { transactionIds: [cut] }, DAY)
+          await expect(
+            f.service.attachCharges(item.id, { transactionIds: [cut] }, DAY),
+          ).rejects.toBeInstanceOf(ConflictException)
+          await expect(
+            f.service.attachCharges(
+              item.id,
+              { transactionIds: [UNKNOWN_ID] },
+              DAY,
+            ),
+          ).rejects.toBeInstanceOf(NotFoundException)
+        })
+      })
+
+      it('the database refuses a manual row or a row of another account in a series', async () => {
+        await withFixture(async (f) => {
+          const { item } = await seed(f)
+          await f.insert([
+            {
+              accountId: f.savings,
+              rawLabel: CUT,
+              bookingDate: '2026-11-14',
+              amountCents: -799,
+            },
+          ])
+          const [other] = await f.tx
+            .select({ id: transactionsTable.id })
+            .from(transactionsTable)
+            .where(eq(transactionsTable.accountId, f.savings))
+          const [expected] = await f.tx
+            .select({ id: transactionsTable.id })
+            .from(transactionsTable)
+            .where(eq(transactionsTable.expectedRecurringItemId, item.id))
+          for (const id of [other.id, expected.id]) {
+            await expect(
+              f.tx.transaction((sp) =>
+                sp
+                  .update(transactionsTable)
+                  .set({ seriesItemId: item.id })
+                  .where(eq(transactionsTable.id, id)),
+              ),
+            ).rejects.toThrow()
+          }
+        })
+      })
+
+      it('removes a followed item with its expected charges (the undo of « Suivre »)', async () => {
+        await withFixture(async (f) => {
+          const { item } = await seed(f)
+          await f.service.remove(item.id)
+          expect(await expectedCharges(f, item.id)).toEqual([])
+          expect(await f.service.list(undefined, DAY)).toEqual([])
+          await expect(f.service.remove(item.id)).rejects.toBeInstanceOf(
+            NotFoundException,
+          )
+        })
+      })
+    })
+
     describe('quarterly and yearly charges as prepaid ones (#439)', () => {
       const INSURANCE = 'PRLV SEPA ASSURANCE HABITATION EXEMPLE'
       const WATER = 'PRLV SEPA EAU EXEMPLE'

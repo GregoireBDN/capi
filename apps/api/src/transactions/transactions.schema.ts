@@ -112,6 +112,18 @@ export const transactionsTable = pgTable(
     ),
     expectedOn: date('expected_on', { mode: 'string' }),
     /**
+     * Bank row joined by hand to a subscription's series (#938, « C'est
+     * Musicly »): its label lost the merchant (« PAIEMENT CB … 7,99 EUR »),
+     * so its merchant key never matches; it counts as an occurrence of this
+     * item, read with the item's key (`recurring/seriesTransactions`). Bank
+     * rows of the item's own account only (trigger); the item deleted, the
+     * row is on its own again.
+     */
+    seriesItemId: uuid('series_item_id').references(
+      () => recurringItemsTable.id,
+      { onDelete: 'set null' },
+    ),
+    /**
      * Contact who paid this expense for the owner (#359, « Quelqu’un a payé pour moi »):
      * a manual expense holding his part, without an account, with the
      * `i_owe` receivable of that part.
@@ -168,6 +180,7 @@ export const transactionsTable = pgTable(
     index().on(t.importId),
     index().on(t.counterpartAccountId),
     index().on(t.prepaidItemId),
+    index().on(t.seriesItemId),
     // Bank data of an account by day: balances, coverage, dedupe, continuity.
     index('transactions_account_bank_booking_date_idx')
       .on(t.accountId, t.bankBookingDate)
@@ -226,6 +239,11 @@ export const transactionsTable = pgTable(
     check(
       'transactions_expected_only_manual',
       sql`${t.expectedRecurringItemId} is null or ${t.manual}`,
+    ),
+    // Joined to a series by hand (#938): bank rows only.
+    check(
+      'transactions_series_item_only_on_bank_rows',
+      sql`${t.seriesItemId} is null or not ${t.manual}`,
     ),
     // An account, or else a contact who paid it (« Quelqu’un a payé pour moi »).
     check(
