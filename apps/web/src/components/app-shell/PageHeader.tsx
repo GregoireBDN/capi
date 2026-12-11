@@ -81,62 +81,54 @@ export function PageHeader({
         <div
           className={cn(
             'min-w-[min(100%,14rem)] flex-1',
-            back
-              ? 'grid grid-cols-[auto_1fr] items-center gap-x-2'
-              : 'space-y-1',
+            back ? 'flex items-center gap-2' : 'space-y-1',
           )}
         >
-          {/* « ‹ » before the title, the subtitle under the title (#957). */}
-          {/* Out of the flow on its row: centred on the title alone, the
-              title's lines setting the row's height, so no gap above the
-              subtitle. */}
-          {back && (
-            <div className="relative h-full w-9">
-              <PageBack
-                back={back}
-                className="absolute top-1/2 left-0 -translate-y-1/2"
+          {/* « ‹ » before the title, centred on the title and its subtitle
+              together (#957, the owner's « D · Pastille »). */}
+          {back && <PageBack back={back} />}
+          <div className={cn(back && 'min-w-0 flex-1')}>
+            {/* 44px high, so what a section puts at its end (#401) moves
+                nothing when it arrives. */}
+            <div
+              className={cn(
+                'flex items-center gap-x-2 gap-y-1',
+                back ? 'flex-nowrap' : 'min-h-8 flex-wrap',
+              )}
+            >
+              <h1
+                title={compactTitle || back ? title : undefined}
+                className={cn(
+                  'min-w-0 text-xl font-semibold tracking-tight',
+                  // Beside the « ‹ »: one line, cut with … (the full name
+                  // is in the page's settings), the subtitle right under.
+                  back ? 'truncate leading-tight' : 'break-words',
+                  compactTitle ? !back && 'line-clamp-2' : 'md:text-2xl',
+                )}
+              >
+                {title}
+              </h1>
+              {titleAddon}
+              {/* The month's status, « Filtres » on phones (`MonthToolbar`,
+                  `MonthReview`): at the end of the row, below the title
+                  when both don't fit. */}
+              <div
+                ref={setTitleEndSlot}
+                data-page-title-end
+                className="ml-auto flex shrink-0 items-center gap-2 empty:hidden"
               />
             </div>
-          )}
-          {/* 44px high, so what a section puts at its end (#401) moves
-              nothing when it arrives. */}
-          <div
-            className={cn(
-              'flex flex-wrap items-center gap-x-2 gap-y-1',
-              !back && 'min-h-8',
+            {description && (
+              <p
+                className={cn(
+                  'text-muted-foreground text-xs md:text-sm',
+                  back && 'truncate leading-snug',
+                )}
+              >
+                {description}
+              </p>
             )}
-          >
-            <h1
-              title={compactTitle ? title : undefined}
-              className={cn(
-                'min-w-0 text-xl font-semibold tracking-tight break-words',
-                // Beside the « ‹ »: tight lines, the subtitle right under.
-                back && 'leading-tight',
-                compactTitle ? 'line-clamp-2' : 'md:text-2xl',
-              )}
-            >
-              {title}
-            </h1>
-            {titleAddon}
-            {/* The month's status, « Filtres » on phones (`MonthToolbar`,
-                `MonthReview`): at the end of the row, below the title when
-                both don't fit. */}
-            <div
-              ref={setTitleEndSlot}
-              data-page-title-end
-              className="ml-auto flex shrink-0 items-center gap-2 empty:hidden"
-            />
           </div>
-          {description && (
-            <p
-              className={cn(
-                'text-muted-foreground text-xs md:text-sm',
-                back && 'col-start-2 leading-snug',
-              )}
-            >
-              {description}
-            </p>
-          )}
         </div>
         {inShell
           ? // They need JavaScript anyway: the menu appears once the header

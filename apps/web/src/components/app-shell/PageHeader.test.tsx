@@ -220,8 +220,11 @@ describe('PageHeader', () => {
         name: 'Retour à Épargne',
       })
       expect(link).toHaveAttribute('href', '/savings')
-      // Once, before the title.
+      // Once, before the title; the title on one line, cut with … (#957).
       expect(within(page()).getAllByRole('link')).toHaveLength(1)
+      expect(
+        within(page()).getByRole('heading', { name: 'Compte courant' }),
+      ).toHaveClass('truncate')
       expect(
         link.compareDocumentPosition(
           within(page()).getByRole('heading', { name: 'Compte courant' }),
