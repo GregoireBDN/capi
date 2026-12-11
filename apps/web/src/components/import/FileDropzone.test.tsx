@@ -22,7 +22,7 @@ const FILE_ID = '1AbCdEfGhIjKl_-0'
 
 /** What the `/drive` frame would post to the screen. */
 function fromFrame(data: unknown) {
-  const frame = screen.getByTitle('Google Drive')
+  const frame = screen.getByTitle<HTMLIFrameElement>('Google Drive')
   window.dispatchEvent(
     new MessageEvent('message', {
       data,
@@ -89,7 +89,7 @@ describe('FileDropzone with Google Drive (#898)', () => {
       />,
     )
     await userEvent.click(await screen.findByRole('button', { name: 'Drive' }))
-    const frame = screen.getByTitle('Google Drive')
+    const frame = screen.getByTitle<HTMLIFrameElement>('Google Drive')
     expect(frame.getAttribute('src')).toBe('/drive?pour=releve&plusieurs=true')
 
     fromFrame({ source: 'capi-drive', kind: 'picked', fileIds: [FILE_ID] })
