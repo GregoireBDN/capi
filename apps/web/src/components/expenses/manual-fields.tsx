@@ -1,7 +1,8 @@
 import { maskAmount } from '@capi/ui/lib/discreet'
 import { OptionRow, cn } from '@capi/ui'
+import { UserRoundIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
-import type { AccountDto } from '#/api/types.gen'
+import type { AccountDto, TransactionDto } from '#/api/types.gen'
 import { ACCOUNT_TYPE_ICONS } from '#/components/accounts/labels'
 import { formatCents } from '#/lib/money'
 
@@ -149,3 +150,51 @@ const euroFormat = new Intl.NumberFormat('fr-FR', {
   style: 'currency',
   currency: 'EUR',
 })
+
+/** One account shown, not chosen: a bank row's, or who paid. */
+export function FixedAccount({
+  paidBy,
+  item,
+  accounts,
+}: {
+  paidBy: string | null
+  item: TransactionDto | undefined
+  accounts: readonly AccountDto[]
+}) {
+  if (paidBy) {
+    return (
+      <div className="bg-muted/40 flex min-h-[52px] items-center gap-3 rounded-md px-4">
+        <span className="bg-muted text-muted-foreground flex size-[36px] shrink-0 items-center justify-center rounded-full">
+          <UserRoundIcon aria-hidden className="size-[18px]" />
+        </span>
+        <span className="min-w-0 flex-1 truncate text-[16px]">
+          Payé par {paidBy}
+        </span>
+      </div>
+    )
+  }
+  const account = accounts.find((option) => option.id === item?.accountId)
+  const icon = account ? ACCOUNT_TYPE_ICONS[account.type] : null
+  return (
+    <div className="bg-muted/40 flex min-h-[52px] items-center gap-3 rounded-md px-4 py-1.5">
+      {icon && (
+        <span
+          className={cn(
+            'flex size-[36px] shrink-0 items-center justify-center rounded-full',
+            icon.className,
+          )}
+        >
+          <icon.icon aria-hidden className="size-[18px]" />
+        </span>
+      )}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[16px]">
+          {account?.name ?? item?.accountName ?? 'Compte'}
+        </span>
+        <span className="text-muted-foreground block text-[13px]">
+          Le compte de la banque
+        </span>
+      </span>
+    </div>
+  )
+}

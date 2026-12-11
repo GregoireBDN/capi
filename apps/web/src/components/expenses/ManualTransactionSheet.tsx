@@ -1,46 +1,14 @@
 import {
-  Button,
-  CategoryIcon,
-  categoryIconComponent,
-  cn,
   ConfirmDialog,
   Dialog,
   DialogContent,
   FieldError,
-  Input,
-  OptionGroup,
-  OptionRow,
-  SETTING_GROUP_CLASS,
-  SettingRow,
-  SettingSwitchRow,
   Sheet,
   SheetBar,
-  SheetBarAction,
   SheetContent,
-  SheetSteps,
-  Textarea,
   useIsMobile,
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { transactionsControllerUpdate } from '#/api'
-import type { LucideIcon } from 'lucide-react'
-import {
-  ArrowDownLeftIcon,
-  ArrowLeftRightIcon,
-  ArrowUpRightIcon,
-  CalendarDaysIcon,
-  ChevronRightIcon,
-  EuroIcon,
-  FlagIcon,
-  HandCoinsIcon,
-  LockIcon,
-  ReceiptTextIcon,
-  SlidersHorizontalIcon,
-  SplitIcon,
-  TagIcon,
-  UserRoundIcon,
-  ZapIcon,
-} from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type {
@@ -48,26 +16,15 @@ import type {
   TransactionDto,
   TransactionKind,
 } from '#/api/types.gen'
-import { ACCOUNT_TYPE_ICONS } from '#/components/accounts/labels'
 import { parseEurosToCents } from '#/components/budget'
-import { CategoryPicker } from '#/components/categories'
 import type { CategoryHabit } from '#/components/categories'
 import {
-  ContactAvatar,
-  MyPartFields,
   myPartCents,
-  PeoplePicker,
-  personRef,
   afterOwedChanged,
   contactsQuery,
-  createDebt,
   owedErrorMessage,
-  removeReceivable,
-  replaceShares,
   EMPTY_SHARE,
-  ShareFields,
   shareValid,
-  sharesOf,
 } from '#/components/owed'
 import type { Person, ShareDraft } from '#/components/owed'
 import {
@@ -98,13 +55,11 @@ import type {
 import { splitTransaction } from '#/components/transactions/edits'
 import { transactionKeys } from '#/components/transactions/queries'
 import {
-  ReceiptField,
   ReceiptViewer,
   documentErrorMessage,
   documentKeys,
   fileDocument,
 } from '#/components/documents'
-import { FormSheetMoreActions } from '#/components/sheets'
 import { isTextEntry } from '#/lib/text-entry'
 import { currentDay } from '#/lib/calendar'
 import { pickableCategories } from '#/lib/categories'
@@ -122,105 +77,38 @@ import {
   manualBody,
   manualExpenseErrorMessage,
   manualSuggestionsQuery,
-  updateManualExpense,
   voucherDayQuery,
 } from './queries'
-import {
-  MAX_AMOUNT_CENTS,
-  amountKeyOf,
-  pressAmountKey,
-  typedAmount,
-} from './amount-entry'
+import { amountKeyOf, pressAmountKey } from './amount-entry'
 import type { AmountKey } from './amount-entry'
-import { addDays, DayStrip } from '#/components/dates'
-import { AccountRows, VoucherDayGauge } from './manual-fields'
-
-const LABEL_MAX = 255
-const NOTE_MAX = 2000
-/** How long a toast offering "Annuler" stays up. */
-const UNDO_TOAST_MS = 8000
-
-/** Error for the amount typed, or null when valid. */
-export function expenseAmountError(text: string): string | null {
-  if (text.trim() === '') return 'Indiquez un montant'
-  const cents = parseEurosToCents(text)
-  if (cents === null) return 'Montant invalide (ex. 12 ou 12,50)'
-  if (cents <= 0) return 'Le montant doit être supérieur à 0'
-  if (cents > MAX_AMOUNT_CENTS) return 'Montant trop élevé'
-  return null
-}
-
-/** Links a transfer to the owner's other account (#296). */
-async function linkCounterpart(id: string, counterpartAccountId: string) {
-  const { data } = await transactionsControllerUpdate({
-    path: { id },
-    body: { counterpartAccountId },
-    throwOnError: false,
-  })
-  if (!data) throw new Error('Le virement n’a pas pu être lié.')
-}
-
-/** Sign of the amount when the user did not choose one. */
-function defaultDirection(kind: TransactionKind): MoneyDirection {
-  return kind === 'income' ? 'in' : 'out'
-}
-
-/**
- * The steps (#398, the owner's direction): the same four whether adding or
- * editing, one decision per screen. The amount comes first, then its
- * category (the owner's request, 2026-12-05): the sum is what one has in
- * mind when paying.
- */
-const STEPS = ['amount', 'category', 'details', 'options'] as const
-type Step = (typeof STEPS)[number]
-const STEP_NAMES: Record<Step, string> = {
-  category: 'Catégorie',
-  amount: 'Montant',
-  details: 'Détails',
-  options: 'Options',
-}
-
-/** How long after a tap a blur counts as caused by it. */
-const TAP_BLUR_MS = 600
-
-/** Income category of the meal-voucher card's credits (#298). */
-const MEAL_VOUCHER_CATEGORY_SLUG = 'meal_vouchers'
-
-/** Meal vouchers pay at most 25 € a day (the legal cap, checked by the API). */
-export const MEAL_VOUCHER_DAILY_CAP_CENTS = 2_500
-
-/** Expense categories a meal-voucher card pays: « Payé avec » offers it. */
-const VOUCHER_PAID_SLUGS: ReadonlySet<string> = new Set([
-  'restaurants_cafes',
-  'groceries',
-])
-
-/** A kind's icon, as on its tile (#396). */
-const KIND_ICONS: Record<TransactionKind, LucideIcon> = {
-  expense: ArrowUpRightIcon,
-  income: ArrowDownLeftIcon,
-  transfer: ArrowLeftRightIcon,
-}
-
-const TITLES: Record<TransactionKind, [add: string, edit: string]> = {
-  expense: ['Ajouter une dépense', 'Modifier la dépense'],
-  income: ['Ajouter un revenu', 'Modifier le revenu'],
-  transfer: ['Ajouter un virement', 'Modifier le virement'],
-}
-
-/**
- * The screens adding an expense opens from its steps (#398), in the same
- * frame, ‹ back: who paid, who shares it, my part of what someone paid.
- */
-type AddDetour = 'payer' | 'share' | 'mine'
-const ADD_DETOURS: readonly string[] = ['payer', 'share', 'mine']
-const isAddDetour = (detour: string): detour is AddDetour =>
-  ADD_DETOURS.includes(detour)
-const ADD_DETOUR_TITLES: Record<AddDetour, string> = {
-  payer: 'Qui a payé ?',
-  share: 'J’ai payé pour quelqu’un',
-  mine: 'Ma part',
-}
+import { VoucherDayGauge } from './manual-fields'
+import { addManual, announceAdded, undoToast } from './manual-create'
+import type { ManualAdd } from './manual-create'
+import {
+  accountTitleOf,
+  ADD_DETOUR_TITLES,
+  dateErrorOf,
+  defaultDirection,
+  expenseAmountError,
+  isAddDetour,
+  MEAL_VOUCHER_CATEGORY_SLUG,
+  MEAL_VOUCHER_DAILY_CAP_CENTS,
+  openingStep,
+  sheetTitle,
+  signHintOf,
+  STEP_NAMES,
+  STEPS,
+  TAP_BLUR_MS,
+  voucherFitsCategory,
+  voucherWhenOf,
+} from './manual-steps'
+import type { AddDetour, Step } from './manual-steps'
+import { ManualAddDetour } from './ManualAddDetour'
+import { ManualAmountStep } from './ManualAmountStep'
+import { ManualCategoryStep } from './ManualCategoryStep'
+import { ManualDetailsStep } from './ManualDetailsStep'
+import { ManualOptionsStep } from './ManualOptionsStep'
+import { ManualRecap, ManualRecapBlock, ManualStepsBar } from './ManualSheetBar'
 
 /** The fields of the four steps, as the editor holds them. */
 type Fields = EditFields
@@ -257,6 +145,31 @@ interface ManualTransactionSheetProps {
   startSharing?: boolean
 }
 
+/**
+ * Adds a transaction, or edits one, in the same four steps (#398, the
+ * owner's direction): « Catégorie » (the kind tiles and the categories,
+ * #396), « Montant », « Détails » (the day on a strip, the account), then
+ * « Options » (the label, « Partage », one-off, the note). Adding moves on
+ * with « Suivant » and adds on the last step; an envelope starts at the
+ * amount.
+ *
+ * An edit opens on « Options », every step a tap away. Its « Options »
+ * also hold what only an existing transaction has (split, share,
+ * repayment, prepaid, its transfer's other account, « À revoir »), each on
+ * its own screen. Everything edits one draft (#435): nothing is saved until
+ * ✓ « Enregistrer » (greyed out until something changed) sends it all at
+ * once, applied all or nothing, with « Annuler » in its toast; a line under
+ * the bar says the changes are not saved, and ✕ asks before dropping them.
+ * A bank row keeps the bank's amount, day, label and account (#398; one
+ * corrected before can get them back, « Rétablir »); one entered by hand is
+ * edited in full and can be deleted. The import of the bank export
+ * replaces a manual entry with the matching bank row.
+ *
+ * On phones a page of its own (#385): the round bar on top (✕ or ‹, the
+ * steps, › then ✓), the amount typed with the phone's decimal keyboard.
+ * Elsewhere a dialog: the amount is typed in its field, Enter moves on,
+ * then saves.
+ */
 /**
  * Adds a transaction, or edits one, in the same four steps (#398, the
  * owner's direction): « Catégorie » (the kind tiles and the categories,
@@ -342,8 +255,6 @@ export function ManualTransactionSheet({
   /** « Ma part » of what someone else paid: how many we were, or typed. */
   const [partPeople, setPartPeople] = useState<number | null>(2)
   const [partTyped, setPartTyped] = useState('')
-  /** The rows a transfer just added made (its undo deletes them). */
-  const transferSides = useRef<string[]>([])
   /** Adding a transfer (#398): the account it goes to (« Vers »). */
   const [toAccountId, setToAccountId] = useState('')
   /** « J’ai payé pour quelqu’un » still to open on reaching the options. */
@@ -451,16 +362,7 @@ export function ManualTransactionSheet({
     setIsOneOff(start.isOneOff)
     setNeedsReview(start.needsReview)
     setNote(start.note)
-    // Adding opens on the amount; an edit on its options, or on its
-    // categories when it has none yet (the owner's request).
-    setStep(
-      item
-        ? startOnCategory ||
-          (item.categoryId === null && item.splits.length === 0)
-          ? 'category'
-          : 'options'
-        : 'amount',
-    )
+    setStep(openingStep(item, startOnCategory))
     setCategoryPicked(false)
     setDetour(null)
     setPayer(null)
@@ -561,14 +463,9 @@ export function ManualTransactionSheet({
     initialCategoryId && !editing ? 'details' : 'category'
 
   const chosenAccount = cashAccounts.find((option) => option.id === accountId)
-  const chosenSlug = categoryOf(categoryId)?.slug
+  const chosenCategory = categoryOf(categoryId)
   // The card only where it pays (or already chosen).
-  const voucherFits =
-    kind !== 'transfer' &&
-    chosenSlug !== undefined &&
-    (kind === 'expense'
-      ? VOUCHER_PAID_SLUGS.has(chosenSlug)
-      : chosenSlug === MEAL_VOUCHER_CATEGORY_SLUG)
+  const voucherFits = voucherFitsCategory(kind, chosenCategory?.slug)
   const accountChoices = cashAccounts.filter(
     (account) =>
       account.type !== 'meal_voucher' ||
@@ -577,12 +474,7 @@ export function ManualTransactionSheet({
   )
 
   const amountError = expenseAmountError(amount)
-  const dateError =
-    date === ''
-      ? 'Indiquez une date'
-      : date > today
-        ? 'La date ne peut pas être dans le futur'
-        : null
+  const dateError = dateErrorOf(date, today)
   // A payment with the card (#298): what it can still pay that day under
   // the 25 € cap (the day's other payments counted, this one's previous
   // version left out), shown while the amount is typed and refused over it.
@@ -599,12 +491,6 @@ export function ManualTransactionSheet({
     .filter((payment) => payment.id !== item?.id)
     .reduce((total, payment) => total + payment.cents, 0)
   const voucherLeft = Math.max(0, MEAL_VOUCHER_DAILY_CAP_CENTS - voucherPaid)
-  const voucherWhen =
-    voucherDayKey === today
-      ? 'aujourd’hui'
-      : voucherDayKey === addDays(today, -1)
-        ? 'hier'
-        : `le ${formatCalendarDate(voucherDayKey)}`
   const typedCents = parseEurosToCents(amount) ?? 0
   // Sharing while adding (#398): only an expense paid out.
   const canShare = !editing && kind === 'expense' && direction === 'out'
@@ -635,7 +521,7 @@ export function ManualTransactionSheet({
       capCents={MEAL_VOUCHER_DAILY_CAP_CENTS}
       paidCents={voucherPaid}
       amountCents={typedCents}
-      when={voucherWhen}
+      when={voucherWhenOf(voucherDayKey, today)}
     />
   )
   const labelError =
@@ -643,118 +529,39 @@ export function ManualTransactionSheet({
       ? 'Sans catégorie, indiquez un libellé'
       : null
 
-  // A bank row (#398): the bank's amount and day, never changed here.
-
-  function undoToast(message: string, undo: () => Promise<unknown>) {
-    toast.success(message, {
-      duration: UNDO_TOAST_MS,
-      action: {
-        label: 'Annuler',
-        onClick: () =>
-          void undo()
-            .then(() => afterManualExpenseChanged(queryClient))
-            .catch(() => toast.error('Impossible d’annuler la modification.')),
-      },
-    })
+  /** What « Ajouter » adds. */
+  const adding: ManualAdd = {
+    amountCents: typedCents,
+    kind,
+    direction,
+    categoryId,
+    date,
+    label,
+    accountId,
+    isOneOff,
+    note,
+    paidBy: paidByOther ? { payer, partCents: myPart } : null,
+    transferTo: transferAdd
+      ? {
+          accountId: toAccountId,
+          transactional: toAccount !== undefined && isTransactional(toAccount),
+        }
+      : null,
+    share: sharing ? share : null,
   }
 
   const create = useMutation({
-    mutationFn: async () => {
-      const amountCents = parseEurosToCents(amount)!
-      // Someone else paid (#398): the owner's part, owed to them, without
-      // an account (« Quelqu’un a payé pour moi », #359).
-      if (paidByOther) {
-        const created = await createDebt({
-          ...personRef(payer),
-          billCents: amountCents,
-          partCents: myPart,
-          categoryId,
-          bookingDate: date,
-          ...(label.trim() ? { label: label.trim() } : {}),
-          ...(note.trim() ? { note: note.trim() } : {}),
-        })
-        if (isOneOff) await updateManualExpense(created.id, { isOneOff })
-        return created
-      }
-      // A transfer (#398): out of « Depuis », linked to « Vers »; and when
-      // « Vers » is a cash account too, its own side, coming in, linked
-      // back, so both balances move (each replaced by its bank row later).
-      if (transferAdd) {
-        const common = {
-          amountCents,
-          kind,
-          categoryId: categoryId || null,
-          bookingDate: date,
-          label: label.trim() || null,
-          isOneOff,
-          note: note.trim() || null,
-        }
-        const out = await createManualExpense({
-          ...common,
-          direction: 'out',
-          accountId,
-        })
-        await linkCounterpart(out.id, toAccountId)
-        if (toAccount && isTransactional(toAccount)) {
-          const back = await createManualExpense({
-            ...common,
-            direction: 'in',
-            accountId: toAccountId,
-          })
-          await linkCounterpart(back.id, accountId)
-          transferSides.current = [out.id, back.id]
-        } else {
-          transferSides.current = [out.id]
-        }
-        return out
-      }
-      const created = await createManualExpense({
-        amountCents,
-        kind,
-        direction,
-        categoryId: categoryId || null,
-        bookingDate: date,
-        label: label.trim() || null,
-        accountId,
-        isOneOff,
-        note: note.trim() || null,
-      })
-      // Shared: who owes the owner what, on the expense just made.
-      if (sharing) {
-        await replaceShares(created.id, {
-          shares: sharesOf(share, amountCents),
-        })
-      }
-      return created
-    },
-    onSuccess: async (saved) => {
+    mutationFn: () => addManual(adding),
+    onSuccess: async (added) => {
       // The receipt on the operation just added (#889); refused, the
       // operation stays and the toast says so.
-      if (receiptFile && !transferAdd) await fileReceipt(saved.id)
+      if (receiptFile && !transferAdd) await fileReceipt(added.saved.id)
       onOpenChange(false)
-      if (transferAdd) {
-        const sides = transferSides.current
-        undoToast(
-          `Virement ajouté : ${formatCents(Math.abs(saved.amountCents))} de ${fromAccount?.name ?? '…'} vers ${toAccount?.name ?? '…'}`,
-          () => Promise.all(sides.map((side) => deleteManualExpense(side))),
-        )
-      } else if (paidByOther) {
-        const debt = saved.shares.find((s) => s.direction === 'i_owe')
-        // Removing what the owner owes removes its expense too.
-        undoToast(`Vous devez ${formatCents(myPart)} à ${payer.name}`, () =>
-          debt ? removeReceivable(debt.id) : deleteManualExpense(saved.id),
-        )
-      } else {
-        undoToast(
-          `Opération ajoutée : ${formatCents(saved.amountCents)}${
-            saved.category ? ` en ${saved.category.name}` : ''
-          }${sharing ? `, partagée avec ${sharedNames}` : ''}`,
-          async () => {
-            if (sharing) await replaceShares(saved.id, { shares: [] })
-            await deleteManualExpense(saved.id)
-          },
-        )
-      }
+      announceAdded(
+        queryClient,
+        { add: adding, added },
+        { from: fromAccount?.name, to: toAccount?.name, sharedNames },
+      )
       await afterManualExpenseChanged(queryClient)
       if (paidByOther || sharing) await afterOwedChanged(queryClient)
     },
@@ -780,7 +587,7 @@ export function ManualTransactionSheet({
     mutationFn: () => deleteManualExpense(item!.id),
     onSuccess: async () => {
       const previous = item!
-      undoToast('Opération supprimée', async () => {
+      undoToast(queryClient, 'Opération supprimée', async () => {
         // Back with a new id, and its split if it had one.
         const created = await createManualExpense(manualBody(previous))
         if (previous.splits.length > 0) {
@@ -928,30 +735,31 @@ export function ManualTransactionSheet({
     (editSplitError ? 'split' : null) ??
     (transferAdd && !toAccountId ? 'to' : null)
 
+  /** « Suivant » on a step of adding, before the last one. */
+  function nextStep() {
+    if (step === 'amount') {
+      if (amountError) setSubmitted(true)
+      else setStep(afterAmount)
+    } else if (step === 'category') {
+      if (categoryId || allowNoCategory) {
+        setCategoryPicked(true)
+        setStep('details')
+      }
+      // « Suivant » from the details to the options (the owner's request):
+      // only the last step adds.
+    } else if (dateError || (transferAdd && !toAccountId)) {
+      setSubmitted(true)
+    } else {
+      setStep('options')
+    }
+  }
+
   // "Suivant" (and Enter) moves on; the last step adds, back
   // to the first step that still lacks something. An edit saves anywhere.
   function submit(event: React.FormEvent) {
     event.preventDefault()
     if (detour) return
-    if (!editing && step === 'amount') {
-      if (amountError) setSubmitted(true)
-      else setStep(afterAmount)
-      return
-    }
-    if (!editing && step === 'category') {
-      if (categoryId || allowNoCategory) {
-        setCategoryPicked(true)
-        setStep('details')
-      }
-      return
-    }
-    // « Suivant » from the details to the options (the owner's request):
-    // only the last step adds.
-    if (!editing && step === 'details') {
-      if (dateError || (transferAdd && !toAccountId)) setSubmitted(true)
-      else setStep('options')
-      return
-    }
+    if (!editing && step !== 'options') return nextStep()
     setSubmitted(true)
     if (amountError) return setStep('amount')
     if (kind === 'expense' && !categoryId && !editing)
@@ -973,33 +781,13 @@ export function ManualTransactionSheet({
   }
 
   const showAmountError = submitted && amountError !== null
-  const showDateError = submitted && dateError !== null
-  const showLabelError = submitted && labelError !== null
   const noAccount = accounts.isSuccess && cashAccounts.length === 0
-  const [addTitle, editTitle] = TITLES[kind]
-  const title = editing ? (bank ? 'Modifier l’opération' : editTitle) : addTitle
-
   const sign = direction === 'in' ? '+' : '−'
-  const chosenCategory = categoryOf(categoryId)
   /**
    * The category is the user's (or the envelope's): adding, the default
    * one is never said before its step (the amount comes first).
    */
   const categoryKnown = editing || Boolean(initialCategoryId) || categoryPicked
-  /** What the sign means, when it is not the kind's own (or a transfer). */
-  const signHint = transferAdd
-    ? fromAccount && toAccount
-      ? `De ${fromAccount.name} vers ${toAccount.name}`
-      : 'D’un compte à l’autre : les deux se choisissent dans les détails'
-    : kind === 'transfer'
-      ? direction === 'in'
-        ? 'Entre sur le compte'
-        : 'Sort du compte'
-      : direction !== defaultDirection(kind)
-        ? kind === 'expense'
-          ? `Un remboursement : déduit de ${(categoryKnown && chosenCategory?.name) || 'ses dépenses'}`
-          : `Un revenu rendu : déduit de ${(categoryKnown && chosenCategory?.name) || 'ses revenus'}`
-        : null
   const categoryText = split
     ? [
         ...new Set(
@@ -1012,7 +800,6 @@ export function ManualTransactionSheet({
         ),
       ].join(', ')
     : (chosenCategory?.name ?? (allowNoCategory ? 'Sans catégorie' : null))
-  const shownLabel = bank ? displayLabel(item) : label.trim() || null
   const amountText = transferAdd
     ? `${amount || '0'} €`
     : `${sign} ${amount || '0'} €`
@@ -1084,7 +871,24 @@ export function ManualTransactionSheet({
     }
   }
 
-  const CategoryGlyph = categoryIconComponent(chosenCategory?.icon ?? null)
+  // A phone's decimal keyboard has no Enter: closing it (its ✓) with a
+  // valid amount moves on to the details, as Enter does on a computer. Not
+  // when the keyboard closes for a tap on a button (‹, ›, a step, ✕), nor
+  // in an edit.
+  function onAmountBlur(event: React.FocusEvent<HTMLInputElement>) {
+    if (!isMobile || editing) return
+    const tap = lastTap.current
+    const tappedControl =
+      tap !== null &&
+      tap.target !== event.currentTarget &&
+      performance.now() - tap.at < TAP_BLUR_MS &&
+      tap.target.closest(
+        'button, a, input, textarea, select, [role="button"]',
+      ) !== null
+    if (tappedControl || amountError) return
+    setStep(afterAmount)
+  }
+
   const nextDisabled =
     (step === 'category' && !categoryChosen) ||
     // Over the card's cap: the gauge says why (#298).
@@ -1097,44 +901,25 @@ export function ManualTransactionSheet({
     : (kind === 'expense' && !categoryId) ||
       voucherOver ||
       (!accountId && !paidByOther)
-  // Adding: › up to the amount, then ✓ (« Options » is never required).
   // Adding: › on every step, ✓ « Ajouter » on the last one only.
   const saves = editing || step === 'options'
 
   /** What the earlier steps chose, at the top of the later ones. */
   const recap = (withDay: boolean) => (
-    <p className="text-muted-foreground flex min-w-0 items-center justify-center gap-1.5 text-sm">
-      {chosenCategory && !split && (
-        <CategoryIcon
-          icon={chosenCategory.icon}
-          color={chosenCategory.color}
-          size="sm"
-        />
-      )}
-      <span className="truncate">
-        {[
-          categoryText,
-          shownLabel,
-          paidByOther ? `payé par ${payer.name}` : null,
-          withDay && date ? formatCalendarDate(date) : null,
-        ]
-          .filter(Boolean)
-          .join(' · ')}
-      </span>
-    </p>
+    <ManualRecap
+      category={split ? null : (chosenCategory ?? null)}
+      parts={[
+        categoryText,
+        bank ? displayLabel(item) : label.trim() || null,
+        paidByOther ? `payé par ${payer.name}` : null,
+        withDay && date ? formatCalendarDate(date) : null,
+      ]}
+    />
   )
   const recapBlock = (withDay: boolean) => (
-    <div className="text-center">
-      <p
-        className={cn(
-          'text-2xl font-semibold tabular-nums',
-          showAmountError && 'text-destructive',
-        )}
-      >
-        {amountText}
-      </p>
+    <ManualRecapBlock amountText={amountText} invalid={showAmountError}>
       {recap(withDay)}
-    </div>
+    </ManualRecapBlock>
   )
 
   /**
@@ -1145,54 +930,6 @@ export function ManualTransactionSheet({
   const legacyCorrected =
     bank &&
     (item.originalAmountCents !== null || item.originalBookingDate !== null)
-
-  const steps = (
-    <SheetSteps
-      current={step}
-      onSelect={(key) => {
-        setQuickFile(false)
-        setStep(key as Step)
-      }}
-      steps={[
-        // Once typed, the amount itself (as the category says its name).
-        {
-          key: 'amount',
-          label: amountError === null && !bank ? amountText : STEP_NAMES.amount,
-          icon: <EuroIcon aria-hidden />,
-        },
-        // Once chosen, the category's own icon in its colour; after the
-        // amount, so open once it is valid.
-        {
-          ...(split
-            ? { label: 'Répartie', icon: <SplitIcon aria-hidden /> }
-            : chosenCategory
-              ? {
-                  label: chosenCategory.name,
-                  icon: <CategoryGlyph aria-hidden />,
-                  color: chosenCategory.color,
-                }
-              : {
-                  label: STEP_NAMES.category,
-                  icon: <TagIcon aria-hidden />,
-                }),
-          key: 'category',
-          disabled: amountError !== null,
-        },
-        {
-          key: 'details',
-          label: STEP_NAMES.details,
-          icon: <CalendarDaysIcon aria-hidden />,
-          disabled: !categoryChosen || amountError !== null,
-        },
-        {
-          key: 'options',
-          label: STEP_NAMES.options,
-          icon: <SlidersHorizontalIcon aria-hidden />,
-          disabled: !categoryChosen || amountError !== null,
-        },
-      ].filter((shown) => shownSteps.includes(shown.key as Step))}
-    />
-  )
 
   /**
    * A screen of adding (who paid, who shares it, my part) or of an edit's
@@ -1213,84 +950,35 @@ export function ManualTransactionSheet({
       }
     />
   ) : (
-    <SheetBar
-      titleRef={stepRef}
-      title={title}
-      description={`Étape ${stepIndex + 1} sur ${shownSteps.length} : ${STEP_NAMES[step]}`}
-      steps={steps}
+    <ManualStepsBar
+      stepRef={stepRef}
+      title={sheetTitle(kind, { editing, bank })}
+      step={step}
+      shownSteps={shownSteps}
+      onSelect={(key) => {
+        setQuickFile(false)
+        setStep(key)
+      }}
+      amountLabel={
+        amountError === null && !bank ? amountText : STEP_NAMES.amount
+      }
+      split={split}
+      category={chosenCategory ?? null}
+      amountValid={amountError === null}
+      categoryChosen={categoryChosen}
       onBack={
         !editing && stepIndex > 0
           ? () => setStep(shownSteps[stepIndex - 1])
           : undefined
       }
-      action={
-        <SheetBarAction
-          type="submit"
-          label={saves ? (editing ? 'Enregistrer' : 'Ajouter') : 'Suivant'}
-          icon={
-            saves ? undefined : (
-              <ChevronRightIcon aria-hidden strokeWidth={2.6} />
-            )
-          }
-          loading={saves && (create.isPending || saving)}
-          disabled={saves ? saveDisabled : nextDisabled}
-        />
-      }
+      action={{
+        saves,
+        editing,
+        loading: saves && (create.isPending || saving),
+        disabled: saves ? saveDisabled : nextDisabled,
+      }}
     />
   )
-
-  /** « Payé avec », « Crédité sur » or « Compte ». */
-  const accountTitle =
-    kind === 'expense'
-      ? canShare
-        ? 'Payé par'
-        : 'Payé avec'
-      : kind === 'income'
-        ? 'Crédité sur'
-        : transferAdd
-          ? 'Depuis'
-          : 'Compte'
-  /** One account shown, not chosen: a bank row's, or who paid. */
-  function fixedAccount() {
-    if (paidBy) {
-      return (
-        <div className="bg-muted/40 flex min-h-[52px] items-center gap-3 rounded-md px-4">
-          <span className="bg-muted text-muted-foreground flex size-[36px] shrink-0 items-center justify-center rounded-full">
-            <UserRoundIcon aria-hidden className="size-[18px]" />
-          </span>
-          <span className="min-w-0 flex-1 truncate text-[16px]">
-            Payé par {paidBy}
-          </span>
-        </div>
-      )
-    }
-    const account = (accounts.data ?? []).find(
-      (option) => option.id === item?.accountId,
-    )
-    const icon = account ? ACCOUNT_TYPE_ICONS[account.type] : null
-    return (
-      <div className="bg-muted/40 flex min-h-[52px] items-center gap-3 rounded-md px-4 py-1.5">
-        {icon && (
-          <span
-            className={cn(
-              'flex size-[36px] shrink-0 items-center justify-center rounded-full',
-              icon.className,
-            )}
-          >
-            <icon.icon aria-hidden className="size-[18px]" />
-          </span>
-        )}
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-[16px]">
-            {account?.name ?? item?.accountName ?? 'Compte'}
-          </span>
-          <span className="text-muted-foreground block text-[13px]">
-            Le compte de la banque
-          </span>
-        </span>
-      </div>
-    )
-  }
 
   const form = (
     <form
@@ -1315,66 +1003,25 @@ export function ManualTransactionSheet({
       )}
 
       {addDetour && (
-        <div
-          data-sheet-scroll=""
-          className="@container min-h-0 flex-1 space-y-4 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pt-3 pb-6"
-        >
-          {detour === 'payer' && (
-            <PeoplePicker
-              single
-              label="Qui a payé ?"
-              contacts={contacts.data ?? []}
-              chosen={payer ? [payer] : []}
-              onPick={(person) => {
-                setPayer(person)
-                setDetour(null)
-              }}
-            />
-          )}
-          {detour === 'share' && (
-            <ShareFields
-              totalCents={typedCents}
-              draft={share}
-              onChange={setShare}
-              contacts={contacts.data ?? []}
-            />
-          )}
-          {detour === 'mine' && payer && (
-            <>
-              <p className="text-muted-foreground text-center text-sm">
-                Addition de {formatCents(typedCents)} payée par {payer.name}
-              </p>
-              <MyPartFields
-                billCents={typedCents}
-                people={partPeople}
-                onPeopleChange={setPartPeople}
-                typed={partTyped}
-                onTypedChange={setPartTyped}
-              />
-              <div
-                aria-live="polite"
-                className={cn(
-                  'flex min-h-11 items-center justify-between gap-3 rounded-md px-3',
-                  myPart > typedCents ? 'bg-destructive/10' : 'bg-muted/60',
-                )}
-              >
-                <span className="font-semibold break-normal">
-                  Je dois à {payer.name}
-                </span>
-                <span
-                  className={cn(
-                    'font-semibold whitespace-nowrap tabular-nums',
-                    myPart > typedCents && 'text-destructive',
-                  )}
-                >
-                  {myPart > typedCents
-                    ? 'plus que l’addition'
-                    : formatCents(myPart)}
-                </span>
-              </div>
-            </>
-          )}
-        </div>
+        <ManualAddDetour
+          detour={detour}
+          contacts={contacts.data ?? []}
+          totalCents={typedCents}
+          payer={payer}
+          onPayer={(person) => {
+            setPayer(person)
+            setDetour(null)
+          }}
+          share={share}
+          onShareChange={setShare}
+          part={{
+            people: partPeople,
+            onPeopleChange: setPartPeople,
+            typed: partTyped,
+            onTypedChange: setPartTyped,
+            cents: myPart,
+          }}
+        />
       )}
 
       {detour && !addDetour && item && preview && draft && (
@@ -1396,511 +1043,187 @@ export function ManualTransactionSheet({
         </div>
       )}
 
-      {!detour && step === 'category' && split && (
-        // A split's categories are its parts' (#74): changed on its screen.
-        <div
-          data-sheet-scroll=""
-          className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 pt-4 pb-6"
-        >
-          <p className="text-sm">
-            Répartie entre {categoryText}. Ses catégories se changent dans la
-            répartition.
-          </p>
-          <div className="bg-muted/40 overflow-hidden rounded-md">
-            <OptionRow
-              role="button"
-              leading={<SplitIcon aria-hidden className="size-[18px]" />}
-              label="Modifier la répartition"
-              onClick={() => setDetour('split')}
-            />
-          </div>
-        </div>
-      )}
-
-      {!detour && step === 'category' && !split && (
-        <CategoryPicker
+      {!detour && step === 'category' && (
+        <ManualCategoryStep
           categories={categories.data ?? []}
-          value={categoryId || null}
+          categoryId={categoryId}
           onPick={chooseCategory}
-          // The kind is chosen before adding (#398): its categories only.
-          kinds={[kind]}
           kind={kind}
-          footer={
-            editing && (
-              <OptionGroup title="Un autre type">
-                {TRANSACTION_KINDS.filter((other) => other !== kind).map(
-                  (other) => {
-                    const Icon = KIND_ICONS[other]
-                    return (
-                      <OptionRow
-                        key={other}
-                        role="button"
-                        leading={
-                          <span className="bg-muted text-muted-foreground flex size-[36px] shrink-0 items-center justify-center rounded-full">
-                            <Icon aria-hidden className="size-[18px]" />
-                          </span>
-                        }
-                        label={`Classer en ${KIND_LABELS[other].toLowerCase()}`}
-                        detail="Ses catégories, ou sans catégorie"
-                        onClick={() => changeKind(other)}
-                      />
-                    )
-                  },
-                )}
-              </OptionGroup>
-            )
+          editing={editing}
+          otherKinds={TRANSACTION_KINDS.filter((other) => other !== kind).map(
+            (other) => ({ kind: other, label: KIND_LABELS[other] }),
+          )}
+          onKindChange={changeKind}
+          split={
+            split
+              ? { names: categoryText ?? '', onOpen: () => setDetour('split') }
+              : null
           }
-          habits={editing ? [] : (suggestions.data?.items ?? [])}
+          habits={suggestions.data?.items ?? []}
           habitChosen={label}
           onPickHabit={pickSuggestion}
           preferred={suggestedCategoryIds}
-          none={
-            allowNoCategory
-              ? {
-                  label: editing
-                    ? 'Sans catégorie, à revoir'
-                    : 'Sans catégorie',
-                  detail: editing ? undefined : 'À classer plus tard',
-                  selected: categoryId === '',
-                  onPick: () => chooseCategory(''),
-                }
-              : undefined
-          }
+          allowNone={allowNoCategory}
         />
       )}
 
       {!detour && step === 'amount' && (
-        // The one focal point: the amount; at the top on a phone, above
-        // the keyboard.
-        <div className="@container flex flex-1 flex-col justify-center px-4 pt-2 pb-5 text-center group-data-[side=screen]/sheet:justify-start group-data-[side=screen]/sheet:pt-8">
-          {/* Adding, the category comes after: said once it is chosen
-              (or an envelope's), never the default one. */}
-          {categoryKnown && recap(false)}
-          <label htmlFor={`${id}-amount`} className="sr-only">
-            Montant
-          </label>
-          <div
-            className={cn(
-              'flex items-baseline justify-center gap-[0.2em] py-2 leading-tight font-semibold tabular-nums',
-              'text-[min(2.75rem,14cqi)]',
-              amount === '' && 'text-muted-foreground',
-              showAmountError && 'text-destructive',
-            )}
-          >
-            {/* The sign (#398): the kind's own, one tap for the other
-                (a refund, a returned income, a transfer in or out). */}
-            {transferAdd ? null : split ? (
-              <span aria-hidden>{sign}</span>
-            ) : (
-              <button
-                type="button"
-                aria-label={
-                  direction === 'in'
-                    ? 'Entrée d’argent, changer de signe'
-                    : 'Sortie d’argent, changer de signe'
-                }
-                title="Changer de signe"
-                onClick={() =>
-                  setDirection((current) => (current === 'in' ? 'out' : 'in'))
-                }
-                className={cn(
-                  'hover:bg-muted focus-visible:ring-ring/50 flex min-h-[44px] min-w-[44px] items-center justify-center self-center rounded-full outline-none focus-visible:ring-[3px]',
-                  direction === 'in' && 'text-chart-delta-good',
-                )}
-              >
-                {sign}
-              </button>
-            )}
-            {/* As wide as its text (a hidden copy sizes it). */}
-            <span className="grid">
-              <span
-                aria-hidden
-                className="invisible col-start-1 row-start-1 px-0.5 whitespace-pre"
-              >
-                {amount || '0'}
-              </span>
-              <input
-                ref={amountRef}
-                id={`${id}-amount`}
-                size={1}
-                autoComplete="off"
-                placeholder="0"
-                value={amount}
-                readOnly={split}
-                aria-invalid={showAmountError}
-                aria-describedby={
-                  showAmountError ? `${id}-amount-error` : undefined
-                }
-                inputMode="decimal"
-                enterKeyHint="next"
-                className="placeholder:text-muted-foreground focus:border-primary col-start-1 row-start-1 w-full min-w-0 border-b-2 border-transparent bg-transparent text-center outline-none read-only:focus:border-transparent"
-                onChange={(event) => {
-                  const next = typedAmount(event.target.value)
-                  if (next !== null) setAmount(next)
-                }}
-                // A phone's decimal keyboard has no Enter: closing it (its
-                // ✓) with a valid amount moves on to the details, as Enter
-                // does on a computer. Not when the keyboard closes for a
-                // tap on a button (‹, ›, a step, ✕), nor in an edit.
-                onBlur={(event) => {
-                  if (!isMobile || editing) return
-                  const tap = lastTap.current
-                  const tappedControl =
-                    tap !== null &&
-                    tap.target !== event.currentTarget &&
-                    performance.now() - tap.at < TAP_BLUR_MS &&
-                    tap.target.closest(
-                      'button, a, input, textarea, select, [role="button"]',
-                    ) !== null
-                  if (tappedControl || amountError) return
-                  setStep(afterAmount)
-                }}
-              />
-            </span>
-            <span aria-hidden>€</span>
-          </div>
-          {showAmountError ? (
-            <FieldError id={`${id}-amount-error`} className="text-center">
-              {amountError}
-            </FieldError>
-          ) : split ? (
-            <p className="text-muted-foreground text-xs">
-              Répartie : le montant se change après « Ne plus répartir ».
-            </p>
-          ) : (
-            <>
-              {signHint && (
-                <p className="text-muted-foreground text-xs">{signHint}</p>
-              )}
-              {paidByOther && (
-                <p className="text-muted-foreground text-xs">
-                  L’addition payée par {payer.name} : ma part se règle dans les
-                  options.
-                </p>
-              )}
-              {voucherGauge && (
-                <div className="mx-auto w-full max-w-64 pt-1">
-                  {voucherGauge}
-                </div>
-              )}
-            </>
-          )}
-        </div>
+        <ManualAmountStep
+          id={id}
+          // Adding, the category comes after: said once it is chosen (or
+          // an envelope's), never the default one.
+          recap={categoryKnown && recap(false)}
+          amount={amount}
+          onAmountChange={setAmount}
+          amountRef={amountRef}
+          direction={direction}
+          onToggleDirection={() =>
+            setDirection((current) => (current === 'in' ? 'out' : 'in'))
+          }
+          sign={sign}
+          transferAdd={transferAdd}
+          split={split}
+          showError={showAmountError}
+          error={amountError}
+          signHint={signHintOf({
+            kind,
+            direction,
+            transfer: transferAdd
+              ? { from: fromAccount?.name, to: toAccount?.name }
+              : null,
+            categoryName: categoryKnown ? (chosenCategory?.name ?? null) : null,
+          })}
+          payerName={paidByOther ? payer.name : null}
+          voucherGauge={voucherGauge}
+          onBlur={onAmountBlur}
+        />
       )}
 
       {!detour && step === 'details' && (
-        <div
-          data-sheet-scroll=""
-          className={cn(
-            'min-h-0 flex-1 space-y-5 overflow-x-hidden overscroll-contain px-4 pt-4 pb-6',
-            // The month open takes the whole step, nothing to scroll (#398).
-            pickingDay ? 'flex flex-col overflow-y-hidden' : 'overflow-y-auto',
-          )}
-        >
-          {!pickingDay && recapBlock(false)}
-          <div className={cn('space-y-1', pickingDay && 'min-h-0 flex-1')}>
-            <DayStrip
-              value={date}
-              onChange={setDate}
-              today={today}
-              invalid={showDateError}
-              onPickingChange={setPickingDay}
-            />
-            {!pickingDay && showDateError && (
-              <FieldError>{dateError}</FieldError>
-            )}
-          </div>
-          {!pickingDay && (
-            <div className="space-y-2">
-              <p
-                id={`${id}-account`}
-                className="text-muted-foreground px-1 text-xs font-semibold tracking-wide uppercase"
-              >
-                {accountTitle}
-              </p>
-              {bank || paidBy ? (
-                fixedAccount()
-              ) : (
-                <AccountRows
-                  labelId={`${id}-account`}
-                  accounts={accountChoices}
-                  // Someone else paid: none of the owner's accounts.
-                  value={paidByOther ? '' : accountId}
-                  onChange={(next) => {
-                    setAccountId(next)
-                    setPayer(null)
-                    if (next === toAccountId) setToAccountId('')
-                  }}
-                >
-                  {/* « Quelqu’un a payé pour moi » (#398): who paid, in the same frame. */}
-                  {canShare && (
-                    <OptionRow
-                      role={payer ? 'radio' : 'button'}
-                      selected={payer !== null}
-                      leading={
-                        payer ? (
-                          <ContactAvatar name={payer.name} size="sm" />
-                        ) : (
-                          <span className="bg-muted text-muted-foreground flex size-[36px] shrink-0 items-center justify-center rounded-full">
-                            <UserRoundIcon
-                              aria-hidden
-                              className="size-[18px]"
-                            />
-                          </span>
-                        )
-                      }
-                      label={payer ? payer.name : 'Quelqu’un d’autre'}
-                      detail={
-                        payer
-                          ? 'A payé · je lui dois ma part'
-                          : 'Je lui dois ma part'
-                      }
-                      onClick={() => setDetour('payer')}
-                    />
-                  )}
-                </AccountRows>
-              )}
-              {voucherGauge && <div className="px-1 pt-1">{voucherGauge}</div>}
-              {transferAdd && (
-                <div className="space-y-2 pt-3">
-                  <p
-                    id={`${id}-to`}
-                    className="text-muted-foreground px-1 text-xs font-semibold tracking-wide uppercase"
-                  >
-                    Vers
-                  </p>
-                  <AccountRows
-                    labelId={`${id}-to`}
-                    accounts={toChoices}
-                    value={toAccountId}
-                    onChange={setToAccountId}
-                  />
-                  {submitted && !toAccountId && (
-                    <FieldError>Choisissez le compte qui reçoit.</FieldError>
-                  )}
-                </div>
-              )}
-              {noAccount && (
-                <p className="text-muted-foreground text-sm">
-                  Ajoutez d’abord un compte courant pour saisir une opération.
-                </p>
-              )}
-            </div>
-          )}
-        </div>
+        <ManualDetailsStep
+          id={id}
+          recap={recapBlock(false)}
+          date={date}
+          onDateChange={setDate}
+          today={today}
+          dateError={submitted ? dateError : null}
+          pickingDay={pickingDay}
+          onPickingDayChange={setPickingDay}
+          voucherGauge={voucherGauge}
+          account={{
+            title: accountTitleOf(kind, { canShare, transferAdd }),
+            fixed: bank || paidBy ? { paidBy, item } : null,
+            accounts: accounts.data ?? [],
+            choices: accountChoices,
+            // Someone else paid: none of the owner's accounts.
+            value: paidByOther ? '' : accountId,
+            onChange: (next) => {
+              setAccountId(next)
+              setPayer(null)
+              if (next === toAccountId) setToAccountId('')
+            },
+            payer: canShare
+              ? { person: payer, onOpen: () => setDetour('payer') }
+              : null,
+            transferTo: transferAdd
+              ? {
+                  choices: toChoices,
+                  value: toAccountId,
+                  onChange: setToAccountId,
+                  showError: submitted && !toAccountId,
+                }
+              : null,
+            none: noAccount,
+          }}
+        />
       )}
 
       {!detour && step === 'options' && (
-        <div
-          data-sheet-scroll=""
-          className="min-h-0 flex-1 space-y-5 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pt-4 pb-6"
-        >
-          {recapBlock(true)}
-          {bank && !legacyCorrected && (
-            // Said once, where an imported row's edit opens (#398).
-            <p className="text-muted-foreground -mt-3 flex items-center justify-center gap-1.5 text-center text-xs">
-              <LockIcon aria-hidden className="size-[14px] shrink-0" />
-              Montant et jour de la banque : ils ne se modifient pas.
-            </p>
-          )}
-          {!transferAdd && (
-            <ReceiptField
-              savedId={item?.receiptId ?? null}
-              file={receiptFile}
-              detached={detachReceipt}
-              onPick={(file) => {
-                setReceiptFile(file)
-                setDetachReceipt(false)
-              }}
-              onRemove={() => {
-                if (receiptFile) setReceiptFile(null)
-                else setDetachReceipt(true)
-              }}
-              onOpen={setViewingReceipt}
-            />
-          )}
-
-          <div className="space-y-2">
-            <label
-              htmlFor={`${id}-label`}
-              className="text-muted-foreground block px-1 text-xs font-semibold tracking-wide uppercase"
-            >
-              {bank ? 'Libellé de la banque' : 'Libellé'}
-            </label>
-            {bank ? (
-              <p
-                id={`${id}-label`}
-                className="bg-muted/40 rounded-md px-3 py-2.5 text-[16px] break-words"
-              >
-                {item.rawLabel}
-              </p>
-            ) : (
-              <>
-                <Input
-                  id={`${id}-label`}
-                  className="h-11 text-[16px]"
-                  autoComplete="off"
-                  enterKeyHint="done"
-                  maxLength={LABEL_MAX}
-                  placeholder={categoryId ? 'Facultatif' : 'Par ex. « ciné »'}
-                  value={label}
-                  aria-invalid={showLabelError}
-                  onChange={(event) => setLabel(event.target.value)}
-                  onKeyDown={(event) => {
-                    // "OK" on a phone closes the keyboard.
-                    if (isMobile && event.key === 'Enter') {
-                      event.preventDefault()
-                      event.currentTarget.blur()
-                    }
-                  }}
-                />
-                {showLabelError && <FieldError>{labelError}</FieldError>}
-              </>
-            )}
-          </div>
-
-          {legacyCorrected && draft && (
-            <div className="bg-muted/40 space-y-2 rounded-md px-3 py-2.5">
-              <p className="text-muted-foreground text-sm">
-                {draft.restoreBank
-                  ? 'Les valeurs de la banque seront rétablies à l’enregistrement : '
-                  : 'Corrigée à la main avant : la banque dit '}
-                {formatCents(item.originalAmountCents ?? item.amountCents)} le{' '}
-                {formatCalendarDate(
-                  item.originalBookingDate ?? item.bookingDate,
-                )}
-                .
-              </p>
-              <Button
-                type="button"
-                variant="secondary"
-                outline
-                onClick={() =>
-                  setDraft({ ...draft, restoreBank: !draft.restoreBank })
+        <ManualOptionsStep
+          id={id}
+          recap={recapBlock(true)}
+          bankLocked={bank && !legacyCorrected}
+          receipt={
+            transferAdd
+              ? null
+              : {
+                  savedId: item?.receiptId ?? null,
+                  file: receiptFile,
+                  detached: detachReceipt,
+                  onPick: (file) => {
+                    setReceiptFile(file)
+                    setDetachReceipt(false)
+                  },
+                  onRemove: () => {
+                    if (receiptFile) setReceiptFile(null)
+                    else setDetachReceipt(true)
+                  },
+                  onOpen: setViewingReceipt,
                 }
-              >
-                {draft.restoreBank
-                  ? 'Garder la correction'
-                  : 'Rétablir les valeurs de la banque'}
-              </Button>
-            </div>
-          )}
-
-          {/* Adding an expense (#398): who shares it, or my part of what
-              someone else paid, kept until « Ajouter ». */}
-          {canShare && (
-            <div className="space-y-2">
-              <p className="text-muted-foreground px-1 text-xs font-semibold tracking-wide uppercase">
-                Partage
-              </p>
-              <div className={SETTING_GROUP_CLASS}>
-                {paidByOther ? (
-                  <SettingRow
-                    icon={ReceiptTextIcon}
-                    label={`Je dois à ${payer.name}`}
-                    value={formatCents(myPart)}
-                    aria-invalid={shareError || undefined}
-                    onClick={() => setDetour('mine')}
-                  />
-                ) : (
-                  <SettingRow
-                    icon={HandCoinsIcon}
-                    label="J’ai payé pour quelqu’un"
-                    // No « Non »: it would be cut beside the label (#409).
-                    value={sharing ? sharedNames : undefined}
-                    aria-invalid={shareError || undefined}
-                    onClick={() => setDetour('share')}
-                  />
+          }
+          label={{
+            id,
+            bankLabel: bank ? item.rawLabel : null,
+            label,
+            onChange: setLabel,
+            error: submitted ? labelError : null,
+            placeholder: categoryId ? 'Facultatif' : 'Par ex. « ciné »',
+          }}
+          restore={
+            legacyCorrected && draft
+              ? {
+                  item,
+                  restoreBank: draft.restoreBank,
+                  onToggle: () =>
+                    setDraft({ ...draft, restoreBank: !draft.restoreBank }),
+                }
+              : null
+          }
+          share={
+            canShare
+              ? {
+                  paidBy: paidByOther
+                    ? { name: payer.name, partCents: myPart }
+                    : null,
+                  sharedNames: sharing ? sharedNames : null,
+                  invalid: shareError,
+                  showError: submitted,
+                  onOpen: setDetour,
+                }
+              : null
+          }
+          editRows={
+            item &&
+            preview &&
+            draft && (
+              <div className="space-y-2">
+                <p className="text-muted-foreground px-1 text-xs font-semibold tracking-wide uppercase">
+                  Cette opération
+                </p>
+                <EditOptionRows
+                  item={preview}
+                  saved={item}
+                  draft={draft}
+                  onOpen={setDetour}
+                  onLeave={leave}
+                />
+                {submitted && editShareError && (
+                  <FieldError>Les parts dépassent la dépense.</FieldError>
                 )}
               </div>
-              {submitted && shareError && (
-                <FieldError>
-                  {paidByOther
-                    ? 'Ma part doit être entre 0 et l’addition.'
-                    : 'Les parts dépassent la dépense.'}
-                </FieldError>
-              )}
-            </div>
-          )}
-
-          {item && preview && draft && (
-            <div className="space-y-2">
-              <p className="text-muted-foreground px-1 text-xs font-semibold tracking-wide uppercase">
-                Cette opération
-              </p>
-              <EditOptionRows
-                item={preview}
-                saved={item}
-                draft={draft}
-                onOpen={setDetour}
-                onLeave={leave}
-              />
-              {submitted && editShareError && (
-                <FieldError>Les parts dépassent la dépense.</FieldError>
-              )}
-            </div>
-          )}
-
-          <div className="space-y-2">
-            <p className="text-muted-foreground px-1 text-xs font-semibold tracking-wide uppercase">
-              Réglages
-            </p>
-            <div className={SETTING_GROUP_CLASS}>
-              <SettingSwitchRow
-                icon={ZapIcon}
-                label="Exceptionnelle"
-                checked={isOneOff}
-                onCheckedChange={setIsOneOff}
-              />
-              {editing && (
-                <SettingSwitchRow
-                  icon={FlagIcon}
-                  label="À revoir"
-                  checked={needsReview}
-                  onCheckedChange={setNeedsReview}
-                />
-              )}
-            </div>
-            <p className="text-muted-foreground px-1 text-xs">
-              Exceptionnelle : hors des moyennes et des abonnements.
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <label
-              htmlFor={`${id}-note`}
-              className="text-muted-foreground block px-1 text-xs font-semibold tracking-wide uppercase"
-            >
-              Note
-            </label>
-            <Textarea
-              id={`${id}-note`}
-              rows={2}
-              maxLength={NOTE_MAX}
-              placeholder="Facultatif"
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-            />
-          </div>
-
-          {item?.manual && (
-            <FormSheetMoreActions>
-              <p className="text-muted-foreground text-xs">
-                Saisie à la main : l’import du relevé la remplacera par
-                l’opération de la banque, en gardant sa catégorie, sa note et sa
-                répartition.
-              </p>
-              <Button
-                type="button"
-                variant="danger"
-                outline
-                onClick={() => setConfirmOpen(true)}
-              >
-                Supprimer l’opération
-              </Button>
-            </FormSheetMoreActions>
-          )}
-        </div>
+            )
+          }
+          settings={{
+            isOneOff,
+            onOneOffChange: setIsOneOff,
+            needsReview: editing
+              ? { checked: needsReview, onChange: setNeedsReview }
+              : null,
+          }}
+          note={note}
+          onNoteChange={setNote}
+          onDelete={item?.manual ? () => setConfirmOpen(true) : null}
+        />
       )}
     </form>
   )
