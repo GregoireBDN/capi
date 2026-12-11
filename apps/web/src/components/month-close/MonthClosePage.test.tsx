@@ -438,6 +438,7 @@ describe('MonthClosePage', () => {
           endedOn: '2026-10-01',
           chargedOn: '2026-10-15',
           amountCents: 999,
+          cancellationProofId: null,
         },
       ],
     }

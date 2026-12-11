@@ -181,7 +181,16 @@ function FolderFiles({
   return (
     <div className="space-y-1.5 px-2 pt-1 pb-2">
       {section.docs.map((doc) => {
-        const filed = doc.kind === 'receipt' ? filedDay(doc) : null
+        // A cancellation proof (#948): the day the subscription ended.
+        const filed =
+          doc.kind === 'receipt'
+            ? filedDay(doc)
+            : doc.kind === 'cancellation' && doc.periodEnd
+              ? {
+                  day: String(Number(doc.periodEnd.slice(8, 10))),
+                  month: Number(doc.periodEnd.slice(5, 7)) - 1,
+                }
+              : null
         const month = filed
           ? filed.month
           : Number(documentMonth(doc).slice(5, 7)) - 1

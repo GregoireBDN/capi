@@ -335,6 +335,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
             endedOn: '2026-10-01',
             chargedOn: '2026-10-15',
             amountCents: 1_299,
+            cancellationProofId: null,
           },
         ])
         expect(doneSteps(october)).not.toContain('recurring')

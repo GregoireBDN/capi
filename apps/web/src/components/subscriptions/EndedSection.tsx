@@ -3,6 +3,7 @@ import {
   BanIcon,
   ChevronDownIcon,
   ChevronRightIcon,
+  PaperclipIcon,
   TriangleAlertIcon,
 } from 'lucide-react'
 import type { RecurringItemDto } from '#/api/types.gen'
@@ -16,7 +17,8 @@ import { RowAmount } from './RecurringList'
  * today, out of the totals and the forecast. Collapsed by default, open
  * when one was charged after its end date; hidden when there are none. Each
  * row keeps to one line under its name (#545): the amount struck through,
- * ⊘ and the end date, a warning icon when it was charged after its end; the
+ * ⊘ and the end date, a paperclip when its cancellation proof is kept
+ * (#948), a warning icon when it was charged after its end; the
  * words are in the editor (« Réactiver »).
  */
 export function EndedSection({
@@ -69,8 +71,20 @@ export function EndedSection({
                     <span aria-hidden="true" className="min-w-0 truncate">
                       {formatDayMonth(item.endedOn!, today)}
                     </span>
+                    {/* #948: its cancellation proof is kept. */}
+                    {item.cancellationProofId && (
+                      <span className="ml-auto flex shrink-0 items-center">
+                        <PaperclipIcon aria-hidden="true" />
+                        <span className="sr-only">Preuve de résiliation</span>
+                      </span>
+                    )}
                     {warning && (
-                      <span className="text-warning-foreground dark:text-warning ml-auto flex shrink-0 items-center">
+                      <span
+                        className={cn(
+                          'text-warning-foreground dark:text-warning flex shrink-0 items-center',
+                          !item.cancellationProofId && 'ml-auto',
+                        )}
+                      >
                         <TriangleAlertIcon aria-hidden="true" />
                         <span className="sr-only">{warning}</span>
                       </span>

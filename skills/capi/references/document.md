@@ -30,7 +30,7 @@ If a figure is unreadable (a scan, a cut line), say so and ask; never guess.
 
 ## 3. Keep the PDF
 
-Offer to keep the original: `file_document` with the `kind` (`bank_statement`, `payslip`, `other`), a short title without amount or number (« Fiche de paie novembre 2026 », « Relevé CIC octobre 2026 »), the `month` it covers and, for a statement, the `account`. Give `filePath` on the owner's machine, or `contentBase64` (the PDF in base64) on the remote connection. Preview first, then `confirm: true`.
+Offer to keep the original: `file_document` with the `kind` (`bank_statement`, `payslip`, `other`, or `cancellation` for a provider's cancellation letter, with `subscription`: its name or id, a confirmed one), a short title without amount or number (« Fiche de paie novembre 2026 », « Relevé CIC octobre 2026 »), the `month` it covers and, for a statement, the `account`. Give `filePath` on the owner's machine, or `contentBase64` (the PDF in base64) on the remote connection. Preview first, then `confirm: true`.
 
 The vault is **write-only for you**: the PDF is sealed to the owner's key, no tool lists, opens or deletes a document, and Capi itself cannot read it until the owner unlocks the vault in the app (« Documents », after a fresh sign-in). If the owner asks you to read a document back from Capi, say it is not possible and ask them to drop it in the conversation again.
 

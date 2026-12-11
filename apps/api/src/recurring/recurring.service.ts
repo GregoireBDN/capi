@@ -23,6 +23,7 @@ import {
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import type { CategoryIcon } from '#/categories/category-icons'
 import { DatabaseService } from '#/database/database.service'
+import { documentsTable } from '#/documents/documents.schema'
 import { currentTextKeys } from '#/common/encryption/user-text'
 import * as schema from '#/database/schema'
 import {
@@ -132,6 +133,10 @@ const itemColumns = {
   categoryName: categoriesTable.name,
   categoryColor: categoriesTable.color,
   categoryIcon: categoriesTable.icon,
+  // Its cancellation proof in the vault (#948).
+  cancellationProofId: sql<
+    string | null
+  >`(select ${documentsTable.id} from ${documentsTable} where ${documentsTable.recurringItemId} = ${recurringItemsTable.id})`,
 }
 
 interface ItemRow {
@@ -142,6 +147,7 @@ interface ItemRow {
   categoryName: string | null
   categoryColor: string | null
   categoryIcon: CategoryIcon | null
+  cancellationProofId: string | null
 }
 
 /** An item before its share (#359) is added (`withShare`). */
@@ -1763,6 +1769,7 @@ export class RecurringService {
           categoryName: null,
           categoryColor: null,
           categoryIcon: null,
+          cancellationProofId: null,
         },
         [],
         undefined,
@@ -1908,6 +1915,7 @@ export class RecurringService {
       ended: endedOn !== null && endedOn <= today,
       chargedAfterEnd:
         endedOn === null ? null : chargedAfterEnd(endedOn, stats, lastSeenDate),
+      cancellationProofId: row.cancellationProofId,
       createsExpected: item.createsExpected,
       startsOn: item.startsOn,
       creditCents: item.creditCents,
@@ -1997,6 +2005,7 @@ export class RecurringService {
         endedOn === null
           ? null
           : chargedAfterEnd(endedOn, { occurrences: payments }, lastSeenDate),
+      cancellationProofId: row.cancellationProofId,
       createsExpected: item.createsExpected,
       startsOn: null,
       creditCents: null,

@@ -125,8 +125,9 @@ export function DocumentSheet({
         })
       }
       const document = (target as { document: DocumentDto }).document
-      // A receipt (#889) keeps its kind and its operation: only its name.
-      if (document.kind === 'receipt') {
+      // A receipt (#889) keeps its kind and its operation, a cancellation
+      // proof (#948) its subscription: only its name.
+      if (document.kind === 'receipt' || document.kind === 'cancellation') {
         return updateDocument(document.id, { title: title.trim() })
       }
       return updateDocument(document.id, {
@@ -160,7 +161,11 @@ export function DocumentSheet({
     onError: (error) => toast.error(documentErrorMessage(error)),
   })
 
-  const receipt = target?.mode === 'edit' && target.document.kind === 'receipt'
+  // Attached where it was made: a receipt (#889), a cancellation proof (#948).
+  const receipt =
+    target?.mode === 'edit' &&
+    (target.document.kind === 'receipt' ||
+      target.document.kind === 'cancellation')
   const photo =
     target?.mode === 'edit' && target.document.mediaType !== 'application/pdf'
 
@@ -231,8 +236,11 @@ export function DocumentSheet({
                         }}
                       >
                         {(Object.keys(KIND_LOOK) as DocumentKind[])
-                          // A receipt is made on its operation (#889).
-                          .filter((k) => k !== 'receipt')
+                          // A receipt is made on its operation (#889), a
+                          // proof on its subscription (#948).
+                          .filter(
+                            (k) => k !== 'receipt' && k !== 'cancellation',
+                          )
                           .map((k) => (
                             <ToggleGroupItem
                               key={k}

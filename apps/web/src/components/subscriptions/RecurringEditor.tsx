@@ -67,6 +67,11 @@ import {
   updateRecurringItem,
 } from './queries'
 import { RecurringHistory } from './RecurringHistory'
+import {
+  CancellationProofButton,
+  CancellationProofTile,
+  useProofId,
+} from './CancellationProof'
 import { SectionTiles, sectionOf } from './SectionTiles'
 import type { RecurringSection } from './SectionTiles'
 import {
@@ -194,6 +199,7 @@ export function RecurringEditor({
     onError: (error) => toast.error(recurringErrorMessage(error)),
   })
   const pending = save.isPending || reactivate.isPending
+  const [proofId, setProofId] = useProofId(item)
 
   const nameError = name.trim() === '' ? 'Indiquez un nom.' : null
   const amountCents = amount.trim() === '' ? null : parseEurosToCents(amount)
@@ -357,7 +363,21 @@ export function RecurringEditor({
                         >
                           Modifier la date
                         </Button>
+                        {/* #948: the provider's letter, kept in the vault. */}
+                        {proofId === null && (
+                          <CancellationProofButton
+                            item={item}
+                            disabled={pending}
+                            onFiled={setProofId}
+                          />
+                        )}
                       </div>
+                      {proofId !== null && (
+                        <CancellationProofTile
+                          proofId={proofId}
+                          onRemoved={() => setProofId(null)}
+                        />
+                      )}
                     </AlertDescription>
                   </Alert>
                 )}

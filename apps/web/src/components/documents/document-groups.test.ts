@@ -14,6 +14,7 @@ const doc = (over: Partial<DocumentDto>): DocumentDto => ({
   accountId: 'a1',
   importId: null,
   transactionId: null,
+  recurringItemId: null,
   mediaType: 'application/pdf',
   periodStart: null,
   periodEnd: null,

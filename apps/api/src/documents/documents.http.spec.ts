@@ -33,6 +33,7 @@ import { documentsTable } from './documents.schema'
 import { accountsTable } from '#/accounts/accounts.schema'
 import { bankRows } from '#/transactions/testing/bank-rows'
 import { transactionsTable } from '#/transactions/transactions.schema'
+import { recurringItemsTable } from '#/recurring/recurring.schema'
 
 /**
  * The document vault (#789) through the real Nest + Fastify stack and the
@@ -377,7 +378,11 @@ describe.skipIf(!process.env.DATABASE_URL)('Document vault (HTTP)', () => {
         title: 'Photo',
       })
       expect(notReceipt.statusCode).toBe(400)
-      const svg = await file(s, Buffer.from('<svg xmlns="x"></svg>'.repeat(3)), receipt)
+      const svg = await file(
+        s,
+        Buffer.from('<svg xmlns="x"></svg>'.repeat(3)),
+        receipt,
+      )
       expect(svg.json<{ message: string[] }>().message).toContain(
         'Not a PDF or a photo',
       )
@@ -422,6 +427,124 @@ describe.skipIf(!process.env.DATABASE_URL)('Document vault (HTTP)', () => {
         .from(documentsTable)
         .where(eq(documentsTable.id, id))
       expect(kept.op).toBeNull()
+    })
+  })
+
+  /** One cancelled subscription of `userId` (ended 30 November). */
+  async function cancelled(tx: Db, userId: string): Promise<string> {
+    const [account] = await tx
+      .insert(accountsTable)
+      .values({ userId, name: 'Compte fictif', type: 'checking' })
+      .returning({ id: accountsTable.id })
+    const [item] = await tx
+      .insert(recurringItemsTable)
+      .values({
+        userId,
+        accountId: account.id,
+        merchantKey: 'assurance fictive',
+        direction: 'debit',
+        name: 'Assurance fictive',
+        status: 'confirmed',
+        isFixedCost: true,
+        cadence: 'monthly',
+        amountType: 'fixed',
+        typicalAmountCents: 799,
+        confidence: 0.9,
+        lastSeenDate: '2026-11-05',
+        endedOn: '2026-11-30',
+      })
+      .returning({ id: recurringItemsTable.id })
+    return item.id
+  }
+
+  it('files a cancellation proof on a subscription, one per subscription, kept when it goes (#948)', async () => {
+    await asOwner(async (owner) => {
+      const s = await login()
+      const tx = currentTx!
+      const itemId = await cancelled(tx, owner.id)
+      const proof = {
+        kind: 'cancellation',
+        title: 'Preuve de résiliation',
+        recurringItemId: itemId,
+      }
+
+      const filed = await file(s, pdf('c'), proof)
+      expect(filed.statusCode, filed.body).toBe(201)
+      const { id } = filed.json<{ id: string }>()
+      const seen = await call('GET', '/api/recurring', { cookie: s.cookie })
+      expect(
+        seen
+          .json<{ id: string; cancellationProofId: string | null }[]>()
+          .find((item) => item.id === itemId)?.cancellationProofId,
+      ).toBe(id)
+
+      // A photo is accepted; only a cancellation proof names a subscription.
+      const wrongKind = await file(s, pdf('d'), {
+        ...proof,
+        kind: 'other',
+      })
+      expect(wrongKind.statusCode).toBe(400)
+
+      // Another one for the same subscription: the first stays, unlinked.
+      const second = await file(s, photo('c'), proof)
+      expect(second.statusCode, second.body).toBe(201)
+      const secondId = second.json<{ id: string }>().id
+      const rows = await tx
+        .select({
+          id: documentsTable.id,
+          item: documentsTable.recurringItemId,
+        })
+        .from(documentsTable)
+      expect(rows).toEqual(
+        expect.arrayContaining([
+          { id, item: null },
+          { id: secondId, item: itemId },
+        ]),
+      )
+
+      // Taken off: it stays in the vault, the vault need not be open.
+      const unlinked = await call('DELETE', `/api/documents/${secondId}/link`, {
+        cookie: s.cookie,
+      })
+      expect(unlinked.statusCode, unlinked.body).toBe(204)
+      expect(await tx.$count(documentsTable)).toBe(2)
+
+      // Filed again, the same PDF is linked, not kept twice.
+      const again = await file(s, pdf('c'), proof)
+      expect(again.json()).toEqual({ id, duplicate: true })
+      // Deleting the subscription keeps the proof, unlinked.
+      await tx
+        .delete(recurringItemsTable)
+        .where(eq(recurringItemsTable.id, itemId))
+      const [kept] = await tx
+        .select({ item: documentsTable.recurringItemId })
+        .from(documentsTable)
+        .where(eq(documentsTable.id, id))
+      expect(kept.item).toBeNull()
+    })
+  })
+
+  it('never links another user’s subscription (#948)', async () => {
+    await asOwner(async () => {
+      const s = await login()
+      const tx = currentTx!
+      const [other] = await tx
+        .insert(usersTable)
+        .values({
+          ...acceptedTerms(),
+          email: 'other-proof@example.test',
+          name: 'Other',
+          passwordHash,
+        })
+        .returning({ id: usersTable.id })
+      const theirs = await cancelled(tx, other.id)
+      const res = await file(s, pdf(), {
+        kind: 'cancellation',
+        title: 'Preuve',
+        recurringItemId: theirs,
+      })
+      expect(res.statusCode).toBe(400)
+      expect(await tx.$count(documentsTable)).toBe(0)
     })
   })
 
@@ -690,9 +813,9 @@ describe.skipIf(!process.env.DATABASE_URL)('Document vault (HTTP)', () => {
         { periodStart: '2026-11-30', periodEnd: '2026-11-01' },
         'documents_period',
       )
-      // #889: a photo only as a receipt, only a receipt on an operation,
-      // and only the types a phone sends.
-      await refused({ mediaType: 'image/jpeg' }, 'documents_image_is_receipt')
+      // #889, #948: a photo only as a receipt or a cancellation proof, only
+      // a receipt on an operation, and only the types a phone sends.
+      await refused({ mediaType: 'image/jpeg' }, 'documents_image_kind')
       await refused(
         { mediaType: 'image/gif' as never, kind: 'receipt' },
         'documents_media_type',
@@ -704,6 +827,19 @@ describe.skipIf(!process.env.DATABASE_URL)('Document vault (HTTP)', () => {
       await refused(
         { kind: 'receipt', transactionId: crypto.randomUUID() },
         'documents_transaction_id_owner_fk',
+      )
+      // #948: only a cancellation proof on a subscription, of its owner.
+      await refused(
+        { recurringItemId: crypto.randomUUID() },
+        'documents_recurring_item_is_cancellation',
+      )
+      await refused(
+        { kind: 'receipt', recurringItemId: crypto.randomUUID() },
+        'documents_recurring_item_is_cancellation',
+      )
+      await refused(
+        { kind: 'cancellation', recurringItemId: crypto.randomUUID() },
+        'documents_recurring_item_id_owner_fk',
       )
       // 1 GB per user: 102 documents of 10 MB fit, the next does not.
       await tx.insert(documentsTable).values(

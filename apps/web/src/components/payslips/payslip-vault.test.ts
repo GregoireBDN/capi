@@ -13,6 +13,7 @@ const doc = (overrides: Partial<DocumentDto>): DocumentDto => ({
   accountId: null,
   importId: null,
   transactionId: null,
+  recurringItemId: null,
   mediaType: 'application/pdf',
   periodStart: '2026-11-01',
   periodEnd: '2026-11-30',
