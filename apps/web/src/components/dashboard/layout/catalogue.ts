@@ -124,13 +124,23 @@ export const ELEMENTS: Record<DashboardWidgetType, ElementInfo> = {
   },
 }
 
-/** Offered in « Personnaliser »: never « À faire », kept off the dashboard (#949). */
-export const CATALOGUE_ORDER: DashboardWidgetType[] = [
+/**
+ * Types still valid in a saved layout but never drawn nor offered: « À
+ * faire » (#949) and « Reste à dépenser » / « Fin de mois » (the owner,
+ * 2026-12-11, « A · Budgets seuls »: the budgets already say what is left,
+ * and a forecast built on late statements read wrong).
+ */
+export const RETIRED: ReadonlySet<DashboardWidgetType> = new Set([
+  'todo',
   'left_to_spend',
+  'forecast',
+])
+
+/** Offered in « Personnaliser »: never a retired type. */
+export const CATALOGUE_ORDER: DashboardWidgetType[] = [
   'tracked_budgets',
   'month_flows',
   'upcoming_debits',
-  'forecast',
   'balances',
   'net_worth',
   'owed',

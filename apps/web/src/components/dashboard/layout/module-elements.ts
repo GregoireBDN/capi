@@ -1,17 +1,17 @@
 import type { ModuleId } from '@capi/shared/modules'
 import type { DashboardWidgetDto, DashboardWidgetType } from '#/api/types.gen'
 import { useModules } from '#/lib/modules'
-import { CATALOGUE_ORDER, isElementShown } from './catalogue'
+import { CATALOGUE_ORDER, isElementShown, RETIRED } from './catalogue'
 
 /**
  * The saved layout as « Personnaliser » edits it (#982): the elements
  * shown, and those of switched-off modules, neither listed nor offered,
- * kept after the others when it saves. « À faire » left the dashboard
- * (#949): an old layout's element is neither listed nor kept.
+ * kept after the others when it saves. A retired element (« À faire »
+ * #949, « Reste à dépenser », « Fin de mois ») is neither listed nor kept.
  */
 export function useEditedLayout(widgets: readonly DashboardWidgetDto[]) {
   const isOn = useModules()
-  const kept = widgets.filter((widget) => widget.type !== 'todo')
+  const kept = widgets.filter((widget) => !RETIRED.has(widget.type))
   return {
     saved: kept.filter((widget) => isElementShown(widget.type, isOn)),
     unseen: kept.filter((widget) => !isElementShown(widget.type, isOn)),

@@ -5,8 +5,7 @@ import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { PayslipDto } from '#/api/types.gen'
 import { ReauthSheet } from '#/components/auth'
-import { PdfViewer } from '#/components/documents'
-import {
+import { PdfViewer,
   afterVaultChanged,
   documentErrorMessage,
   documentFileUrl,
@@ -14,8 +13,7 @@ import {
   documentsQuery,
   unlockVault,
   vaultLockedReason,
-  vaultQuery,
-} from '#/components/documents'
+  vaultQuery } from '#/components/documents'
 import { useAuth } from '#/lib/auth-context'
 import { withModule } from '#/lib/modules'
 import { needsReauth } from '#/lib/reauth'

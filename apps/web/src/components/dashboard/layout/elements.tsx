@@ -7,13 +7,14 @@ import {
   ArrowUpRightIcon,
   CheckIcon,
   ChevronRightIcon,
+  ClockIcon,
   PiggyBankIcon,
   Settings2Icon,
 } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { CategoryAvatar, categoryIconComponent } from '#/components/categories'
-import { envelopeColor, envelopesQuery, useEnvelopes } from '#/components/envelopes'
+import { envelopeColor, useEnvelopes } from '#/components/envelopes'
 import type {
   DashboardAccountDto,
   DashboardOverviewDto,
@@ -28,7 +29,6 @@ import { AccountTypeBadge } from '#/components/transactions'
 import { formatSignedWholeEuros, formatWholeEuros } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { ROUTES } from '#/lib/routes'
-import { ForecastPath } from '../ForecastCard'
 import { dashboardHistoryQuery } from '../queries'
 
 /**
@@ -486,27 +486,6 @@ export function NetWorthElement({
   )
 }
 
-export function ForecastElement({
-  widget,
-  onEdit,
-}: {
-  widget: DashboardWidgetDto
-  onEdit?: () => void
-}) {
-  if (widget.accountIds !== null && widget.accountIds.length === 0) {
-    return (
-      <ElementCard title="Fin de mois" to={ROUTES.forecast}>
-        <NoAccountLeft onEdit={onEdit} />
-      </ElementCard>
-    )
-  }
-  return (
-    <Card className="min-w-0 px-2 py-1.5 empty:hidden">
-      <ForecastPath accountIds={widget.accountIds} />
-    </Card>
-  )
-}
-
 /* ---------------------------------------------------------------------------
  * Argent dû
  * ------------------------------------------------------------------------- */
@@ -577,79 +556,65 @@ export function OwedElement({ widget }: { widget: DashboardWidgetDto }) {
   const settled =
     (!showToMe || data.owedToMe.totalCents === 0) &&
     (!showIOwe || data.iOwe.totalCents === 0)
+  // Nothing owed either way: no card at all, it comes back with the first
+  // amount (the owner's « O3 · Carte cachée », 2026-12-11).
+  if (settled) return null
   return (
     <ElementCard title={title} to={ROUTES.owed}>
-      {settled ? (
-        <Quiet>
-          <CheckIcon aria-hidden className="text-chart-delta-good size-4" />
-          Tout est réglé
-        </Quiet>
-      ) : (
-        <>
-          <div
-            className={cn(
-              'grid gap-2 px-2 pb-1',
-              showToMe && showIOwe && 'grid-cols-2',
-            )}
-          >
-            {showToMe && (
-              <OwedTile
-                toMe
-                cents={data.owedToMe.totalCents}
-                label="On me doit"
-              />
-            )}
-            {showIOwe && (
-              <OwedTile
-                toMe={false}
-                cents={data.iOwe.totalCents}
-                label="Je dois"
-              />
-            )}
-          </div>
-          <ul>
-            {people.map((person) => {
-              const tone =
-                person.toMe >= person.iOwe ? OWED_TONE.toMe : OWED_TONE.iOwe
-              return (
-                <ElementRow
-                  key={person.contactId}
-                  badge={
-                    <span
-                      aria-hidden
-                      className={cn(
-                        'grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold',
-                        tone.badge,
-                      )}
-                    >
-                      {person.name.charAt(0).toUpperCase()}
+      <div
+        className={cn(
+          'grid gap-2 px-2 pb-1',
+          showToMe && showIOwe && 'grid-cols-2',
+        )}
+      >
+        {showToMe && (
+          <OwedTile toMe cents={data.owedToMe.totalCents} label="On me doit" />
+        )}
+        {showIOwe && (
+          <OwedTile toMe={false} cents={data.iOwe.totalCents} label="Je dois" />
+        )}
+      </div>
+      <ul>
+        {people.map((person) => {
+          const tone =
+            person.toMe >= person.iOwe ? OWED_TONE.toMe : OWED_TONE.iOwe
+          return (
+            <ElementRow
+              key={person.contactId}
+              badge={
+                <span
+                  aria-hidden
+                  className={cn(
+                    'grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold',
+                    tone.badge,
+                  )}
+                >
+                  {person.name.charAt(0).toUpperCase()}
+                </span>
+              }
+              title={person.name}
+              value={
+                <span className="flex gap-2">
+                  {person.toMe > 0 && (
+                    <span className={OWED_TONE.toMe.text}>
+                      +{formatWholeEuros(person.toMe)}
                     </span>
-                  }
-                  title={person.name}
-                  value={
-                    <span className="flex gap-2">
-                      {person.toMe > 0 && (
-                        <span className={OWED_TONE.toMe.text}>
-                          +{formatWholeEuros(person.toMe)}
-                        </span>
-                      )}
-                      {person.iOwe > 0 && (
-                        <span className={OWED_TONE.iOwe.text}>
-                          −{formatWholeEuros(person.iOwe)}
-                        </span>
-                      )}
+                  )}
+                  {person.iOwe > 0 && (
+                    <span className={OWED_TONE.iOwe.text}>
+                      −{formatWholeEuros(person.iOwe)}
                     </span>
-                  }
-                  link={{
-                    to: ROUTES.owedContact,
-                    params: { contactId: person.contactId },
-                  }}
-                />
-              )
-            })}
-          </ul>
-        </>
-      )}
+                  )}
+                </span>
+              }
+              link={{
+                to: ROUTES.owedContact,
+                params: { contactId: person.contactId },
+              }}
+            />
+          )
+        })}
+      </ul>
     </ElementCard>
   )
 }
@@ -930,7 +895,7 @@ const ENVELOPE_JARS = 6
  * Money set aside, never a balance.
  */
 export function EnvelopesElement({ widget }: { widget: DashboardWidgetDto }) {
-  const { data } = useQuery(envelopesQuery())
+  const { data } = useEnvelopes()
   if (!data) {
     return (
       <ElementCard title="Enveloppes" to={ROUTES.savings}>
@@ -1084,17 +1049,23 @@ export function InvestmentsElement({
             key={account.id}
             badge={<AccountTypeBadge type={account.type} />}
             title={account.name}
-            detail={
-              account.stale ? (
-                <span className="text-warning-foreground dark:text-warning font-medium">
-                  Valeur ancienne
-                </span>
-              ) : undefined
-            }
             value={
-              account.valueCents === null
-                ? '—'
-                : formatWholeEuros(account.valueCents)
+              // An old value: a small clock before it, no words (the
+              // owner's « P1 · Petite horloge », 2026-12-11).
+              <span className="inline-flex items-center gap-1.5">
+                {account.stale && (
+                  <span
+                    role="img"
+                    aria-label="Valeur ancienne"
+                    className="bg-warning/20 text-warning-foreground dark:text-warning grid size-5 place-items-center rounded-full"
+                  >
+                    <ClockIcon aria-hidden className="size-3" />
+                  </span>
+                )}
+                {account.valueCents === null
+                  ? '—'
+                  : formatWholeEuros(account.valueCents)}
+              </span>
             }
             link={{ to: ROUTES.account, params: { accountId: account.id } }}
           />

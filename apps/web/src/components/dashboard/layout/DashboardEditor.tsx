@@ -122,7 +122,7 @@ function Editor({
   onClose: () => void
 }) {
   const client = useQueryClient()
-  // Without « À faire » (#949) nor a switched-off module's (#982).
+  // Without a retired element (#949) nor a switched-off module's (#982).
   const { saved, unseen, isOn } = useEditedLayout(layout.widgets)
   const [draft, setDraft] = useState(saved)
   const [reset, setReset] = useState(false)
@@ -319,9 +319,7 @@ function hasSettings(type: DashboardWidgetType): boolean {
 
 /** Today's dashboard, as « Par défaut » shows it before saving. */
 function defaultLayout(): DashboardWidgetDto[] {
-  return (
-    ['left_to_spend', 'forecast', 'net_worth', 'tracked_budgets'] as const
-  ).map(newElement)
+  return (['tracked_budgets', 'net_worth'] as const).map(newElement)
 }
 
 function ElementRow({

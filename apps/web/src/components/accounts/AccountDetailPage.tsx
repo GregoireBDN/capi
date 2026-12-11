@@ -74,9 +74,8 @@ import {
   useStatementsDetail,
   PeaFacts,
   CashSheet,
-  PriceSheet,
+  PriceSheet, usePositions 
 } from '#/components/positions'
-import { usePositions } from '#/components/positions'
 import { ValueChart } from './ValueChart'
 import { valueHistoryDetail } from './ValueHistory'
 import { AccountDetails } from './AccountDetails'
