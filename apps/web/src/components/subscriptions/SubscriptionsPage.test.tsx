@@ -19,6 +19,8 @@ const api = vi.hoisted(() => ({
   recurringControllerConfirm: vi.fn(),
   recurringControllerUnfollowed: vi.fn(),
   recurringControllerFollow: vi.fn(),
+  recurringControllerAttachCharges: vi.fn(),
+  recurringControllerDetachCharges: vi.fn(),
 }))
 const toast = vi.hoisted(() =>
   Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
@@ -389,30 +391,67 @@ describe('SubscriptionsPage', () => {
     )
   })
 
-  it('follows an « Abonnements » expense not followed yet, or drops it (#784)', async () => {
-    api.recurringControllerUnfollowed.mockImplementation(() =>
-      ok([
-        {
-          transactionId: 't1',
-          name: 'PayPal 14,99 €',
-          amountCents: 1_499,
-          bookingDate: '2026-10-17',
-        },
-      ]),
-    )
+  it('opens an « Abonnements » expense not followed yet: « C’est … », follow or drop, each undoable (#784, #938)', async () => {
+    const expense = {
+      transactionId: 't1',
+      name: 'Eur',
+      amountCents: 799,
+      bookingDate: '2026-10-12',
+      rawLabel: 'PAIEMENT CB 1210 PARIS 7,99 EUR',
+      accountId: 'a1',
+      accountName: 'Compte courant',
+      looksLike: {
+        id: 'm1',
+        name: 'Musicly',
+        amountCents: 799,
+        day: 12,
+        categoryColor: '#6250d6',
+      },
+      occurrences: [
+        { transactionId: 't1', date: '2026-10-12', amountCents: 799 },
+      ],
+    }
+    api.recurringControllerUnfollowed.mockImplementation(() => ok([expense]))
     api.recurringControllerFollow.mockImplementation(() =>
       ok({ item: items[0], previousStatus: null }),
+    )
+    api.recurringControllerAttachCharges.mockImplementation(() =>
+      ok({ item: { ...items[0], name: 'Musicly' }, absorbed: [] }),
     )
     const user = userEvent.setup()
     renderPage()
     const card = (
       await screen.findByText('Catégorie Abonnements, pas suivis')
     ).closest('section')!
-    expect(text(card.textContent)).toContain('14,99 € · 17 oct.')
+    expect(text(card.textContent)).toContain('7,99 € · 12 oct.')
+    expect(card.textContent).toContain('Musicly ?')
+    // No ✓ / ✕ on the row any more: it opens its sheet.
+    const open = () =>
+      user.click(within(card).getByRole('button', { name: /^Eur/ }))
+    await open()
+    expect(
+      await screen.findByText('PAIEMENT CB 1210 PARIS 7,99 EUR'),
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'C’est Musicly' }))
+    await waitFor(() =>
+      expect(api.recurringControllerAttachCharges).toHaveBeenCalledWith(
+        expect.objectContaining({
+          path: { id: 'm1' },
+          body: { transactionIds: ['t1'] },
+        }),
+      ),
+    )
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith(
+        'Rangé dans Musicly',
+        expect.objectContaining({
+          action: expect.objectContaining({ label: 'Annuler' }),
+        }),
+      ),
+    )
+    await open()
     await user.click(
-      within(card).getByRole('button', {
-        name: 'Suivre PayPal 14,99 € chaque mois',
-      }),
+      await screen.findByRole('button', { name: 'Suivre comme nouveau' }),
     )
     await waitFor(() =>
       expect(api.recurringControllerFollow).toHaveBeenCalledWith(
@@ -421,10 +460,9 @@ describe('SubscriptionsPage', () => {
         }),
       ),
     )
+    await open()
     await user.click(
-      within(card).getByRole('button', {
-        name: 'Ne plus proposer PayPal 14,99 €',
-      }),
+      await screen.findByRole('button', { name: 'Pas un abonnement' }),
     )
     await waitFor(() =>
       expect(api.recurringControllerFollow).toHaveBeenLastCalledWith(

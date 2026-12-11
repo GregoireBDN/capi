@@ -139,3 +139,30 @@ Production stack (`docker-compose.prod.yml`, project `capi` in `/srv/capi`, the 
 ### Environment setup (API)
 
 Copy `apps/api/.env.example` to `apps/api/.env` (`DATABASE_URL`, `JWT_SECRET`, `APP_URL`, `TRUSTED_PROXIES`, passkeys, remote MCP, SMTP, crypto prices); the web app reads `API_URL` and `TRUSTED_PROXIES` (`apps/web/.env.example`), never exposed to the browser. `JWT_SECRET` is required in production and at least 32 characters, or the API refuses to boot (#182). Every variable: [`docs/runbooks/local-setup.md`](../runbooks/local-setup.md#environment). Never put real credentials or real financial data in `.env.example`.
+
+## Code health report (#969)
+
+`pnpm arch:report` (after `pnpm generate`) measures what the « Code propre » epic (#968) brings down: it prints a summary beside the committed baseline and writes the full lists to `arch-report.json` (git-ignored); `pnpm arch:report --baseline` rewrites `arch-baseline.json` from scratch (only with the owner's go-ahead: it accepts every figure as it is). The measures live in `scripts/arch/measure.mjs`. It reads paths, names and counts only, never code. Source files are the tracked `.ts` / `.tsx` under `apps/*/src` and `packages/*/src`, minus tests, stories, `testing/` helpers, fixtures and generated files. Tools: dependency-cruiser, jscpd and knip (`knip.json`), pinned exactly as root dev dependencies. Each figure:
+
+- **API domains importing each other**: pairs of folders under `apps/api/src` where each imports the other (type imports included), a cycle a domain can't be lifted out of.
+- **API domains importing `database` and imported by it**: the same pairs with `database`, which holds every domain's schema and the demo seed, counted apart.
+- **Web component folders importing each other**: the same for the folders of `apps/web/src/components`.
+- **Fan-in / fan-out**: per domain, how many other domains import it / it imports; a high fan-in domain must stay stable, a high fan-out one is fragile.
+- **Files over 400 / 600 / 800 lines**: source files longer than each threshold (CLAUDE.md's small-file goal).
+- **File cycles**: files that import each other through a chain (dependency-cruiser), generated files aside.
+- **Functions over 80 lines (components 300)**: functions, methods and arrows whose body spans more than 80 lines; a React component (a PascalCase function in a `.tsx`) may span 300. A function is named `Class.method`, after its variable, or `Outer › map callback` / `Outer › onClick handler`.
+- **Functions with complexity over 15**: 1 plus each `if`, ternary, `case`, loop, `catch`, `&&`, `||`, `??` and logical assignment, nested functions counted apart (ESLint's `complexity`).
+- **Functions with more than 3 parameters**: constructors aside, since Nest injects its dependencies there.
+- **Duplicated blocks / lines (%)**: copies jscpd finds (its defaults: 50 tokens, 5 lines) between two source files, and their lines over all source lines.
+- **Unused files, exports, exported types, enum members, dependencies (knip)**: code and packages nothing reaches from the entry points; **used but not listed** counts packages and binaries a file uses that no `package.json` declares.
+- **Number literals outside named constants**: numbers other than 0 and 1 that are not the value of a `const` (directly or in a constant table), an enum member or a type.
+
+## Code health ratchet (#970)
+
+`pnpm arch:check`, the last step of `pnpm lint`, measures the same figures and compares them with `arch-baseline.json`, the list of today's exceptions (`scripts/arch/ratchet.mjs`, tested by `scripts/arch/arch.test.mjs`):
+
+- **Refused**: a new mutual import between API domains (or with `database`) or web component folders, a new file cycle, a file not in the baseline over 600 lines, a function not in the baseline over its limit (80 lines, component 300, 3 parameters, complexity 15), and any growth of a file or function the baseline lists. Functions are found by `file name`, not by line number.
+- **Warned**: a file not in the baseline over 400 lines, and a rise of duplication, unused code or loose numbers (they become guards with C9).
+- **Lowered**: a figure that went down fails too, until `pnpm arch:check --update` lowers the baseline in the same PR. `--update` never adds or raises an exception.
+
+The method (rules, patterns, splitting a file, breaking a cycle) is the `capi-propre` skill; a Claude Code hook (`.claude/settings.json`, `.claude/hooks/file-size.mjs`) warns after an edit leaves a source file over 400 lines or above its baseline.
