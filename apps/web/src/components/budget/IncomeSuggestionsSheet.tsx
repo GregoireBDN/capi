@@ -138,7 +138,7 @@ export function IncomeSuggestionsSheet({
       >
         <EditorHeader
           className="pb-0"
-          title="Préparer les revenus"
+          title="Proposer les revenus"
           description={
             <>
               Le plan du mois précédent, ou vos revenus réguliers confirmés

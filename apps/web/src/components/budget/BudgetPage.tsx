@@ -162,6 +162,26 @@ export function BudgetPage({
         }
       : null,
   )
+  // « Préparer » said nothing (owner, 2026-12-11): the verb says what the
+  // sheets do, and they live in the « ⋮ » with the page's other actions.
+  useRegisterPageAction(
+    budget.isSuccess && !empty
+      ? {
+          label: 'Proposer les objectifs',
+          icon: <SparklesIcon />,
+          onSelect: () => setSuggestOpen(true),
+        }
+      : null,
+  )
+  useRegisterPageAction(
+    budget.isSuccess
+      ? {
+          label: 'Proposer les revenus',
+          icon: <SparklesIcon />,
+          onSelect: () => setPrepareOpen(true),
+        }
+      : null,
+  )
   useRegisterPageAction(
     budget.isSuccess && available.income.length > 0
       ? {
@@ -186,33 +206,21 @@ export function BudgetPage({
 
   return (
     <div className="@container space-y-6">
-      <PageHeader title="Budget" description="Suis-je dans mes objectifs ?" />
+      <PageHeader title="Budget" />
 
       <MonthToolbar
         navigator={<MonthNavigator month={month} onMonthChange={go} />}
-        period={budget.data?.period}
         actions={
           budget.isSuccess &&
-          !empty && (
-            <div className="flex flex-wrap gap-2 *:grow @[672px]:*:grow-0">
-              <Button
-                outline
-                variant="secondary"
-                iconStart={<SparklesIcon />}
-                onClick={() => setSuggestOpen(true)}
-              >
-                Préparer
-              </Button>
-              {!inMenu && (
-                <Button
-                  iconStart={<PlusIcon />}
-                  disabled={available.expense.length === 0}
-                  onClick={() => setEditor({ open: true, kind: 'expense' })}
-                >
-                  Ajouter
-                </Button>
-              )}
-            </div>
+          !empty &&
+          !inMenu && (
+            <Button
+              iconStart={<PlusIcon />}
+              disabled={available.expense.length === 0}
+              onClick={() => setEditor({ open: true, kind: 'expense' })}
+            >
+              Ajouter
+            </Button>
           )
         }
       />
@@ -254,7 +262,7 @@ export function BudgetPage({
                 iconStart={<SparklesIcon />}
                 onClick={() => setSuggestOpen(true)}
               >
-                Préparer mon budget
+                Proposer mes objectifs
               </Button>
               <Button
                 ghost
@@ -274,6 +282,7 @@ export function BudgetPage({
       {budget.isSuccess && !empty && (
         <BudgetSummary
           data={budget.data}
+          period={budget.data.period}
           shared={sharedMonths}
           onOpenShared={onSharedChange}
         />

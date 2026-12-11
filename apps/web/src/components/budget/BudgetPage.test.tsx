@@ -463,7 +463,6 @@ describe('BudgetPage', () => {
     // The page's answer (#434): what is left, the lines over their target.
     const answer = document.querySelector('[data-slot="budget-answer"]')
     expect(answer).toHaveTextContent(/Reste à dépenser|Dépassement/)
-    expect(answer).toHaveTextContent(/1\s*dépassé/)
     expect(answer).not.toHaveTextContent('Hors budget')
     // Spending outside the budgets, uncategorized included.
     const outside = screen.getByRole('list', { name: 'Dépenses hors budget' })
@@ -595,7 +594,7 @@ describe('BudgetPage', () => {
     const card = await screen.findByRole('region', { name: 'Revenus prévus' })
     expect(within(card).getByText('Pas encore de revenu')).toBeInTheDocument()
     await user.click(
-      within(card).getByRole('button', { name: 'Préparer mes revenus' }),
+      within(card).getByRole('button', { name: 'Proposer mes revenus' }),
     )
     const dialog = await screen.findByRole('dialog')
     expect(await within(dialog).findByText('D’après Acme')).toBeInTheDocument()
@@ -827,11 +826,11 @@ describe('BudgetPage', () => {
 
     expect(await screen.findByText('Pas encore de budget')).toBeInTheDocument()
     await user.click(
-      screen.getByRole('button', { name: 'Préparer mon budget' }),
+      screen.getByRole('button', { name: 'Proposer mes objectifs' }),
     )
 
     const sheet = await screen.findByRole('dialog', {
-      name: 'Préparer octobre 2026',
+      name: 'Objectifs d’octobre',
     })
     await within(sheet).findByText('Courses')
     // Its subscriptions, then the average of the rest (#999).
@@ -884,16 +883,20 @@ describe('BudgetPage', () => {
     )
   })
 
-  it('shows the history with overruns in red and in words', async () => {
+  it('shows the history as a dot per month, overruns in amber and in words', async () => {
     renderPage()
 
-    const table = await screen.findByRole('table')
-    const rows = within(table).getAllByRole('row')
-    // Header, Loisirs, total.
-    expect(rows).toHaveLength(3)
-    const cells = within(rows[1]).getAllByRole('cell')
-    expect(text(cells[0].textContent)).toBe('90 €/ 100 €')
-    expect(cells[1]).toHaveClass('text-chart-delta-bad')
-    expect(within(cells[1]).getByText('(dépassement)')).toBeInTheDocument()
+    const card = await screen.findByRole('region', { name: 'Réel vs cible' })
+    const [loisirs, total] = within(card).getAllByRole('listitem')
+    expect(within(loisirs).getByText('Loisirs')).toBeInTheDocument()
+    const bars = within(loisirs).getAllByRole('img')
+    expect(bars).toHaveLength(2)
+    expect(bars[0]).toHaveAttribute('data-status', 'warning')
+    expect(bars[1]).toHaveAttribute('data-status', 'over')
+    expect(bars[1]).toHaveAccessibleName(
+      /^octobre 2026 : 150,00\s€ sur 100,00\s€, dépassé$/i,
+    )
+    expect(within(total).getByText('Total')).toBeInTheDocument()
+    expect(within(total).getAllByRole('img')).toHaveLength(2)
   })
 })

@@ -152,7 +152,7 @@ export function IncomePlanCard({
             actions={
               <>
                 <Button iconStart={<SparklesIcon />} onClick={onPrepare}>
-                  Préparer mes revenus
+                  Proposer mes revenus
                 </Button>
                 {onAdd && (
                   <Button
@@ -276,14 +276,6 @@ export function IncomePlanCard({
                   Ajouter un revenu
                 </Button>
               )}
-              <Button
-                outline
-                variant="secondary"
-                iconStart={<SparklesIcon />}
-                onClick={onPrepare}
-              >
-                Préparer les revenus
-              </Button>
             </div>
           </>
         )}
