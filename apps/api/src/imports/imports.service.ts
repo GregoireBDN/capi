@@ -1,6 +1,7 @@
 import { adoptBankRowKey, PREPAID_SUGGESTION_MIN_CENTS } from '#/recurring'
 import { prepaidSuggestions, seriesMerchantKey } from '#/recurring'
 import { RecurringService } from '#/recurring'
+import { reattach } from '#/database/reattach'
 import {
   BadRequestException,
   ConflictException,
@@ -39,10 +40,7 @@ import {
   importsTable,
   type InsertTransaction,
   type SelectImport,
-  receivablePaymentsTable,
-  receivablesTable,
   recurringItemsTable,
-  envelopeMovementsTable,
   transactionSplitsTable,
   transactionsTable,
 } from '#/database/schema'
@@ -389,20 +387,8 @@ export class ImportsService {
               .set({ transactionId: row.id })
               .where(eq(transactionSplitsTable.transactionId, manualId))
           }
-          // So do what is owed on it and the repayments linked to it (#359).
-          await tx
-            .update(receivablesTable)
-            .set({ transactionId: row.id })
-            .where(eq(receivablesTable.transactionId, manualId))
-          await tx
-            .update(receivablePaymentsTable)
-            .set({ transactionId: row.id })
-            .where(eq(receivablePaymentsTable.transactionId, manualId))
-          // And what an envelope paid of it or carried with it (ADR 0008).
-          await tx
-            .update(envelopeMovementsTable)
-            .set({ transactionId: row.id })
-            .where(eq(envelopeMovementsTable.transactionId, manualId))
+          // What hangs on it follows (owed, envelopes, estimate lines).
+          await reattach(tx, manualId, row.id)
           // A subscription added by hand takes its first bank row's
           // merchant (#914), so its next rows are its charges.
           if (absorbed.expected?.byAmount && bank) {

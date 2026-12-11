@@ -70,6 +70,7 @@ import { SharedBudgetsService } from '#/shared-budgets/shared-budgets.service'
 import { RecurringService } from '#/recurring/recurring.service'
 import { AccountsService } from '#/accounts/accounts.service'
 import { EnvelopesService } from '#/envelopes/envelopes.service'
+import { payPlaneTickets } from './demo-envelope-paid'
 import { PayslipsService } from '#/payslips/payslips.service'
 import { TransactionsService } from '#/transactions/transactions.service'
 import { MEAL_VOUCHER_DAILY_CAP_CENTS } from '#/transactions/manual-transactions.service'
@@ -1776,15 +1777,7 @@ export async function generateDemoData(
   await db
     .update(envelopesTable)
     .set({ createdAt: new Date(`${setAsideOn}T12:00:00Z`) })
-  // The plane tickets, paid by the summer envelope: its month's budget line.
-  const [tickets] = await db
-    .select({ id: transactionsTable.id })
-    .from(transactionsTable)
-    .where(sql`${transactionsTable.rawLabel} like '%AIR FRANCE%'`)
-    .limit(1)
-  if (tickets) {
-    await envelopes.attach(summer.id, { transactionId: tickets.id })
-  }
+  await payPlaneTickets(db, envelopes, summer)
   // Each saving on the Livret A offers 30 % for the summer, 20 % for « Imprévus ».
   await envelopes.setSplitKey(livret.id, {
     shares: [

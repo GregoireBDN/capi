@@ -7695,6 +7695,115 @@
         ]
       }
     },
+    "/api/envelopes/{id}/payments": {
+      "put": {
+        "description": "The line shows the owner’s part of the expense as paid, even when the envelope’s money did not pay it; an expense pays one line (it moves from another). Balances, budgets and statistics do not change.",
+        "operationId": "EnvelopesController_linkPayment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkLinePaymentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not an expense."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Mark an expense as paid for an estimate line",
+        "tags": [
+          "Envelopes"
+        ]
+      }
+    },
+    "/api/envelopes/{id}/payments/{transactionId}": {
+      "delete": {
+        "operationId": "EnvelopesController_unlinkPayment",
+        "parameters": [
+          {
+            "name": "transactionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeDetailDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Unmark an expense paid for an estimate line",
+        "tags": [
+          "Envelopes"
+        ]
+      }
+    },
     "/api/envelopes/splits/{transactionId}": {
       "post": {
         "description": "The shares given, else the account’s key (rounded down to the cent, the rest « libre »).",
@@ -22792,6 +22901,38 @@
           "requiredMonthlyCents"
         ]
       },
+      "EstimateLinePaymentDto": {
+        "type": "object",
+        "properties": {
+          "transactionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string",
+            "description": "Its merchant, else its label."
+          },
+          "bookingDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "paidCents": {
+            "type": "integer",
+            "description": "The owner’s part of the expense, positive."
+          },
+          "viaEnvelope": {
+            "type": "boolean",
+            "description": "The envelope’s money paid it too (counted once)."
+          }
+        },
+        "required": [
+          "transactionId",
+          "label",
+          "bookingDate",
+          "paidCents",
+          "viaEnvelope"
+        ]
+      },
       "EstimateLineDto": {
         "type": "object",
         "properties": {
@@ -22808,13 +22949,26 @@
           },
           "amountCents": {
             "type": "integer"
+          },
+          "paidCents": {
+            "type": "integer",
+            "description": "What its expenses paid (the owner’s part), positive."
+          },
+          "payments": {
+            "description": "Latest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EstimateLinePaymentDto"
+            }
           }
         },
         "required": [
           "id",
           "label",
           "icon",
-          "amountCents"
+          "amountCents",
+          "paidCents",
+          "payments"
         ]
       },
       "EnvelopeEstimateDto": {
@@ -22839,13 +22993,23 @@
           "totalCents": {
             "type": "integer",
             "description": "Lines + margin: the envelope’s target."
+          },
+          "paidCents": {
+            "type": "integer",
+            "description": "What the lines’ expenses paid, all lines."
+          },
+          "paidOutsideCents": {
+            "type": "integer",
+            "description": "Of `paidCents`, what the envelope’s money did not pay: it counts towards the target beside what it holds and what it paid."
           }
         },
         "required": [
           "lines",
           "marginBp",
           "marginCents",
-          "totalCents"
+          "totalCents",
+          "paidCents",
+          "paidOutsideCents"
         ]
       },
       "EnvelopeSummaryDto": {
@@ -23365,6 +23529,11 @@
       "EstimateLineInputDto": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The line it changes, keeping the expenses paid for it; without one, a line of the same name is kept, else a new line."
+          },
           "label": {
             "type": "string",
             "minLength": 1,
@@ -23710,6 +23879,23 @@
           }
         },
         "required": [
+          "transactionId"
+        ]
+      },
+      "LinkLinePaymentDto": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "transactionId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "lineId",
           "transactionId"
         ]
       },

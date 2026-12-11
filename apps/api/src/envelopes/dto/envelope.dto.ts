@@ -1,4 +1,3 @@
-import { applyDecorators } from '@nestjs/common'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Transform, Type } from 'class-transformer'
 import {
@@ -24,43 +23,27 @@ import {
 } from '#/database/schema/domain-enums'
 import { CalendarDate } from '#/investments'
 import { MONTH_PATTERN } from '#/common/calendar'
+import { EnvelopeEstimateDto, SetEstimateDto } from './estimate.dto'
+import {
+  Amount,
+  BASIS_POINTS_FULL,
+  ENVELOPE_AMOUNT_MAX_CENTS,
+  ENVELOPE_CATEGORIES_MAX,
+  ENVELOPE_HISTORY_MONTHS,
+  ENVELOPE_ICON_MAX,
+  ENVELOPE_MOVEMENTS_LIMIT,
+  ENVELOPE_NAME_MAX,
+  ENVELOPE_NOTE_MAX,
+  ENVELOPE_START_MAX,
+  HEX_COLOR,
+  ICON,
+  SPLIT_KEY_MAX,
+  trim,
+  trimToNull,
+} from './limits'
 
-export const ENVELOPE_NAME_MAX = 100
-export const ENVELOPE_ICON_MAX = 40
-export const ENVELOPE_NOTE_MAX = 500
-/** Highest amount set aside or moved at once: 10 000 000 €. */
-export const ENVELOPE_AMOUNT_MAX_CENTS = 1_000_000_000
-export const ENVELOPE_CATEGORIES_MAX = 20
-export const ENVELOPE_START_MAX = 20
-export const SPLIT_KEY_MAX = 50
-/** 10 000 basis points = 100 %. */
-export const BASIS_POINTS_FULL = 10_000
-/** Month ends in an envelope's « Évolution ». */
-export const ENVELOPE_HISTORY_MONTHS = 12
-/** Lines of an envelope's estimate (#940). */
-export const ESTIMATE_LINES_MAX = 30
-export const ESTIMATE_LABEL_MAX = 60
-/** Latest movements in an envelope's detail. */
-export const ENVELOPE_MOVEMENTS_LIMIT = 200
-
-const Amount = (minimum: number) =>
-  applyDecorators(IsInt(), Min(minimum), Max(ENVELOPE_AMOUNT_MAX_CENTS))
-
-const trim = () =>
-  Transform(({ value }: { value: unknown }) =>
-    typeof value === 'string' ? value.trim() : value,
-  )
-
-/** Trims; an empty text is no text (null). */
-const trimToNull = () =>
-  Transform(({ value }: { value: unknown }) => {
-    if (typeof value !== 'string') return value
-    const trimmed = value.trim()
-    return trimmed === '' ? null : trimmed
-  })
-
-const HEX_COLOR = /^#[0-9a-fA-F]{6}$/
-const ICON = /^[a-z0-9-]+$/
+export * from './estimate.dto'
+export * from './limits'
 
 const REASON_DOC = {
   enum: ENVELOPE_MOVEMENT_REASONS,
@@ -86,73 +69,6 @@ export class EnvelopeStartDto {
   })
   @Amount(1)
   amountCents!: number
-}
-
-export class EstimateLineInputDto {
-  @ApiProperty({
-    type: String,
-    minLength: 1,
-    maxLength: ESTIMATE_LABEL_MAX,
-    example: 'Refuges',
-  })
-  @trim()
-  @IsString()
-  @MinLength(1)
-  @MaxLength(ESTIMATE_LABEL_MAX)
-  label!: string
-
-  @ApiPropertyOptional({
-    type: String,
-    nullable: true,
-    maxLength: ENVELOPE_ICON_MAX,
-    description: 'Icon name of the web app (`tent`, `car-front`…).',
-  })
-  @IsOptional()
-  @trimToNull()
-  @IsString()
-  @MaxLength(ENVELOPE_ICON_MAX)
-  @Matches(ICON, { message: '$property must be an icon name' })
-  icon?: string | null
-
-  @ApiProperty({
-    type: 'integer',
-    minimum: 1,
-    maximum: ENVELOPE_AMOUNT_MAX_CENTS,
-  })
-  @Amount(1)
-  amountCents!: number
-}
-
-/**
- * An envelope's whole estimate (#940): its lines in order and the margin
- * added to them. While it has lines, its target is their sum plus the margin.
- */
-export class SetEstimateDto {
-  @ApiProperty({
-    type: [EstimateLineInputDto],
-    maxItems: ESTIMATE_LINES_MAX,
-    description:
-      'Every line, in order; they replace the old ones. Empty: no estimate any more (the target stays as it was).',
-  })
-  @IsArray()
-  @ArrayMaxSize(ESTIMATE_LINES_MAX)
-  @ValidateNested({ each: true })
-  @Type(() => EstimateLineInputDto)
-  lines!: EstimateLineInputDto[]
-
-  @ApiPropertyOptional({
-    type: 'integer',
-    nullable: true,
-    minimum: 1,
-    maximum: BASIS_POINTS_FULL,
-    description:
-      'Margin added to the lines, in basis points (1 000 = 10 %); null = none.',
-  })
-  @IsOptional()
-  @IsInt()
-  @Min(1)
-  @Max(BASIS_POINTS_FULL)
-  marginBp?: number | null
 }
 
 class EnvelopeFieldsDto {
@@ -483,44 +399,6 @@ export class EnvelopePlanDto {
       'What is missing spread over the month ends left (« 221 € par mois »); null without a target or a due date, or once it has passed.',
   })
   requiredMonthlyCents!: number | null
-}
-
-export class EstimateLineDto {
-  @ApiProperty({ type: String, format: 'uuid' })
-  id!: string
-
-  @ApiProperty({ type: String })
-  label!: string
-
-  @ApiProperty({ type: String, nullable: true })
-  icon!: string | null
-
-  @ApiProperty({ type: 'integer' })
-  amountCents!: number
-}
-
-export class EnvelopeEstimateDto {
-  @ApiProperty({ type: [EstimateLineDto], description: 'In order.' })
-  lines!: EstimateLineDto[]
-
-  @ApiProperty({
-    type: 'integer',
-    nullable: true,
-    description: 'Basis points; null = none.',
-  })
-  marginBp!: number | null
-
-  @ApiProperty({
-    type: 'integer',
-    description: 'The margin in cents (rounded).',
-  })
-  marginCents!: number
-
-  @ApiProperty({
-    type: 'integer',
-    description: 'Lines + margin: the envelope’s target.',
-  })
-  totalCents!: number
 }
 
 export class EnvelopeSummaryDto {

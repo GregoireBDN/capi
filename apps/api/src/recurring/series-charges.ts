@@ -1,3 +1,4 @@
+import { reattach } from '#/database/reattach'
 import {
   BadRequestException,
   ConflictException,
@@ -7,7 +8,6 @@ import { and, asc, eq, inArray } from 'drizzle-orm'
 import { absoluteDaysBetween, dayOfMonth } from '#/common/calendar'
 import {
   envelopeMovementsTable,
-  receivablePaymentsTable,
   receivablesTable,
   recurringItemsTable,
   transactionSplitsTable,
@@ -106,18 +106,8 @@ async function moveManualOnto(
       .set({ transactionId: row.id })
       .where(eq(transactionSplitsTable.transactionId, manual.id))
   }
-  await tx
-    .update(receivablesTable)
-    .set({ transactionId: row.id })
-    .where(eq(receivablesTable.transactionId, manual.id))
-  await tx
-    .update(receivablePaymentsTable)
-    .set({ transactionId: row.id })
-    .where(eq(receivablePaymentsTable.transactionId, manual.id))
-  await tx
-    .update(envelopeMovementsTable)
-    .set({ transactionId: row.id })
-    .where(eq(envelopeMovementsTable.transactionId, manual.id))
+  // What hangs on it follows (owed, envelopes, estimate lines).
+  await reattach(tx, manual.id, row.id)
   await tx.delete(transactionsTable).where(eq(transactionsTable.id, manual.id))
 }
 

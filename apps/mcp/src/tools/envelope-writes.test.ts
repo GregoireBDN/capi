@@ -94,11 +94,15 @@ function envelopesApi(list: EnvelopeSummaryDto[] = [], status?: number) {
           lines: body.lines.map((l, i) => ({
             id: `00000000-0000-4000-8000-00000000000${i}`,
             icon: null,
+            paidCents: 0,
+            payments: [],
             ...l,
           })),
           marginBp: null,
           marginCents: 0,
           totalCents: sum,
+          paidCents: 0,
+          paidOutsideCents: 0,
         },
       })
     },

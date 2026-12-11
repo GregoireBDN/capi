@@ -7,6 +7,7 @@ import { centsToInput, parseEurosToCents } from '#/components/budget'
 import { IconPicker } from '#/components/categories'
 import { FormSheetMoreActions } from '#/components/sheets'
 import { EnvelopeSheet } from './EnvelopeSheet'
+import { LinePayments } from './LinePayments'
 import { MinusIcon, PlusIcon } from 'lucide-react'
 import { formatWholeEuros } from '#/lib/money'
 import {
@@ -42,6 +43,7 @@ export function EstimateLineSheet({
   const save = useSaveEstimate(envelope)
   const draft = draftOf(envelope.estimate)
   const existing = index === null ? undefined : draft.lines[index]
+  const stored = storedLine(envelope, index)
   const position = index ?? draft.lines.length
   const [label, setLabel] = useState('')
   const [amount, setAmount] = useState('')
@@ -65,7 +67,12 @@ export function EstimateLineSheet({
   function submit() {
     setTried(true)
     if (labelError || amountError) return
-    const line = { label: label.trim(), icon, amountCents: cents! }
+    const line = {
+      id: existing?.id,
+      label: label.trim(),
+      icon,
+      amountCents: cents!,
+    }
     const lines =
       index === null
         ? [...draft.lines, line]
@@ -154,6 +161,7 @@ export function EstimateLineSheet({
         </div>
         {tried && amountError && <FieldError>{amountError}</FieldError>}
       </Field>
+      <LinePayments envelope={envelope} line={stored} />
       <IconPicker
         label="Icône"
         value={icon}
@@ -175,6 +183,11 @@ export function EstimateLineSheet({
       )}
     </EnvelopeSheet>
   )
+}
+
+/** The line as the server has it, with what was paid for it. */
+function storedLine(envelope: EnvelopeDetailDto, index: number | null) {
+  return index === null ? undefined : envelope.estimate?.lines[index]
 }
 
 /**

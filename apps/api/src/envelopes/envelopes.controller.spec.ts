@@ -19,6 +19,7 @@ import { AccessTokensService } from '#/auth/access-tokens/access-tokens.service'
 import { JwtGuard } from '#/auth/guards/jwt.guard'
 import { EnvelopesController } from './envelopes.controller'
 import { EnvelopesService } from './envelopes.service'
+import { LinePaymentsService } from './line-payments.service'
 
 /**
  * The HTTP boundary of envelopes for tokens (#518): a `write` token may
@@ -62,6 +63,7 @@ describe('EnvelopesController (HTTP, tokens)', () => {
         JwtGuard,
         { provide: AccessTokensService, useValue: accessTokens },
         { provide: EnvelopesService, useValue: service },
+        { provide: LinePaymentsService, useValue: {} },
       ],
     }).compile()
     app = moduleRef.createNestApplication<NestFastifyApplication>(

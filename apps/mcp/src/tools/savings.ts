@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type {
   EnvelopeEstimateDto,
+  SetEstimateDto,
   AccountDto,
   EnvelopeOfferDto,
   EnvelopeOffersDto,
@@ -174,7 +175,8 @@ export function offerLines(
 /** An envelope's estimate (#940): each line, then the margin. */
 export function estimateText(estimate: EnvelopeEstimateDto): string {
   const lines = estimate.lines.map(
-    (l) => `${thirdParty(l.label)} ${euros(l.amountCents)}`,
+    (l) =>
+      `${thirdParty(l.label)} ${euros(l.amountCents)}${l.paidCents > 0 ? ` (déjà payé ${euros(l.paidCents)})` : ''}`,
   )
   if (estimate.marginBp !== null) {
     lines.push(
@@ -182,6 +184,30 @@ export function estimateText(estimate: EnvelopeEstimateDto): string {
     )
   }
   return `${lines.join(', ')} (total ${euros(estimate.totalCents)})`
+}
+
+/** What an estimate gives, as the API will count it. */
+export function estimatePreview(body: SetEstimateDto): string {
+  if (body.lines.length === 0) {
+    return 'Sans estimation : l’objectif reste tel quel, à changer dans l’application.'
+  }
+  const sum = body.lines.reduce((s, l) => s + l.amountCents, 0)
+  const marginCents = Math.round((sum * (body.marginBp ?? 0)) / 10_000)
+  return `Estimation : ${estimateText({
+    lines: body.lines.map((l, i) => ({
+      id: String(i),
+      label: l.label,
+      icon: null,
+      amountCents: l.amountCents,
+      paidCents: 0,
+      payments: [],
+    })),
+    marginBp: body.marginBp ?? null,
+    marginCents,
+    totalCents: sum + marginCents,
+    paidCents: 0,
+    paidOutsideCents: 0,
+  })} = objectif`
 }
 
 /** An envelope (#429): what it holds, where, and what is still needed. */
