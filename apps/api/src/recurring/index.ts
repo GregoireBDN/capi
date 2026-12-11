@@ -23,3 +23,7 @@ export {
 export { adoptBankRowKey } from './recurring-text'
 export { RecurringModule } from './recurring.module'
 export { RecurringService } from './recurring.service'
+export {
+  FIXED_COST_CATEGORY_SLUGS,
+  SUBSCRIPTIONS_SLUG,
+} from './recurring.service'

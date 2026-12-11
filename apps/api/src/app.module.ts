@@ -34,6 +34,7 @@ import { SavingsModule } from '#/savings'
 import { EnvelopesModule } from '#/envelopes'
 import { PayslipsModule } from '#/payslips'
 import { SpendingModule } from '#/spending'
+import { MoneyFlowModule } from '#/money-flow'
 import { TransactionsModule, TransactionEditModule } from '#/transactions'
 import { TransparencyModule } from '#/transparency'
 import { UserModule } from '#/user'
@@ -79,6 +80,7 @@ import { YearReviewModule } from '#/year-review'
     DashboardModule,
     TodosModule,
     SpendingModule,
+    MoneyFlowModule,
     YearReviewModule,
     InvestmentsModule,
     PositionsModule,

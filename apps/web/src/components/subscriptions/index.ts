@@ -18,3 +18,4 @@ export {
 } from './queries'
 export { Monogram } from './RecurringAvatar'
 export { RecurringCategoryIcon } from './RecurringCategoryIcon'
+export { SECTION_COLORS } from './SectionTiles'
