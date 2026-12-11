@@ -40,9 +40,10 @@ import { EnvironmentBadge } from './EnvironmentBadge'
  *
  * No glass of its own on any width: the page does not scroll under it, and
  * the owner wants the blur on the phone's tab bar only (2026-12-11). On
- * phones it lies flat on the page's background, no fill, blur or shadow,
- * with round glass buttons; from md up the chrome surface behind it and the
- * column (`routes/_app.tsx`, #932).
+ * phones it is the page's own colour, opaque and sticky, no blur or shadow,
+ * with round glass buttons, which also keeps iOS 26's frosted status bar
+ * away from it; from md up the chrome surface behind it and the column
+ * (`routes/_app.tsx`, #932).
  *
  * The coloured mark beside the name tells the environment (#454, #581,
  * `APP_ENVIRONMENT`, `EnvironmentBadge`), with the strip above the header
@@ -59,10 +60,15 @@ export function AppHeader({ user }: { user: UserDto }) {
     <header
       data-app-header
       className={cn(
-        // No fill of its own: on phones the page's background (no blur or
-        // shadow, the owner, 2026-12-11), from md up the chrome surface
-        // behind it, one surface with the column (#932).
-        'group/header relative z-20 flex h-12 shrink-0 items-center gap-1 px-2 md:gap-2 md:px-3',
+        // On phones the page's own colour, opaque, no blur or shadow (the
+        // owner, 2026-12-11); from md up no fill of its own: the chrome
+        // surface behind it, one surface with the column (#932).
+        // Sticky (it never moves: only the page's area scrolls, #418) and
+        // opaque, so that iOS 26's installed app paints its status bar in
+        // the header's colour instead of a frosted blur over the top of the
+        // page (WebKit takes that colour from a fixed or sticky element
+        // across the top; on staging the environment strip above it).
+        'group/header sticky top-0 z-20 flex h-12 shrink-0 items-center gap-1 px-2 max-md:bg-background md:gap-2 md:px-3',
       )}
     >
       <a
