@@ -18,4 +18,4 @@ Each ADR states its **status** (Proposed, Accepted, Superseded by NNNN), the **c
 | [0010](0010-public-internet.md)                  | Capi on the public internet: one public host, admin on the tailnet | Accepted |
 | [0011](0011-hiding-data-from-the-operator.md)    | Hiding users' data from the server's operator                      | Accepted |
 | [0012](0012-sign-in-with-google.md)              | Signing in with Google, then Face ID or the password               | Accepted |
-| [0013](0013-modules.md)                          | Modules: a core everyone has, modules each user switches on        | Proposed |
+| [0013](0013-modules.md)                          | Modules: a core everyone has, modules each user switches on        | Accepted |

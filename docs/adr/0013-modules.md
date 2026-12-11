@@ -1,6 +1,6 @@
 # ADR 0013 — Modules: a core everyone has, modules each user switches on
 
-- **Status**: Proposed
+- **Status**: Accepted (by the owner, 2026-12-11)
 - **Date**: 2026-12-11
 - **Issue**: #979 (first step of the modules epic #978, milestone M21 « Modules »); plan and diagrams in the owner's page « Capi en modules »
 
