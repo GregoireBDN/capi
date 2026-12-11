@@ -19587,6 +19587,10 @@
             "format": "uuid",
             "nullable": true
           },
+          "income": {
+            "type": "boolean",
+            "description": "`i_owe` on an income the owner shares (#950, « Partager ce revenu »): the contact's part of money he received, not a bill they paid."
+          },
           "payments": {
             "type": "array",
             "items": {
@@ -19626,6 +19630,7 @@
           "note",
           "origin",
           "recurringItemId",
+          "income",
           "payments",
           "shared"
         ]

@@ -105,7 +105,9 @@ function ReceivableContent({
   )
   const forgiveLabel = owedToMe
     ? 'Je ne me fais pas rembourser'
-    : `${who} ne veut pas être remboursé`
+    : item.income
+      ? `${who} me laisse sa part`
+      : `${who} ne veut pas être remboursé`
   // Shared with a linked person (#561, #705): only the creditor lets go.
   const onlyTheyLetGo = !owedToMe && !!item.shared
 
@@ -145,7 +147,9 @@ function ReceivableContent({
       undoToast(
         owedToMe
           ? `${formatCents(amountCents)} abandonnés : ils reviennent dans vos dépenses`
-          : `${who} ne veut pas être remboursé de ${formatCents(amountCents)} : ils sortent de vos dépenses`,
+          : item.income
+            ? `${who} vous laisse ${formatCents(amountCents)} : ils reviennent dans vos revenus`
+            : `${who} ne veut pas être remboursé de ${formatCents(amountCents)} : ils sortent de vos dépenses`,
         restoreForgiven,
       )
     },
@@ -301,10 +305,12 @@ function ReceivableContent({
             <p className="break-normal">
               {owedToMe
                 ? `Payé ${formatCents(item.expenseCents)} le ${formatCalendarDate(item.bookingDate)}`
-                : `Payé par ${who} le ${formatCalendarDate(item.bookingDate)}${item.billCents !== null ? ` (addition ${formatCents(item.billCents)})` : ''}`}
+                : item.income
+                  ? `Reçu ${formatCents(item.expenseCents)} le ${formatCalendarDate(item.bookingDate)}`
+                  : `Payé par ${who} le ${formatCalendarDate(item.bookingDate)}${item.billCents !== null ? ` (addition ${formatCents(item.billCents)})` : ''}`}
             </p>
             <p className="text-muted-foreground text-xs">
-              {owedToMe ? `Part de ${who}` : 'Votre part'} :{' '}
+              {owedToMe || item.income ? `Part de ${who}` : 'Votre part'} :{' '}
               {formatCents(item.amountCents)}
               {item.origin === 'recurring' ? ' · partagé chaque mois' : ''}
             </p>
@@ -493,12 +499,15 @@ function ReceivableContent({
 /** What is still free on a transfer: not linked, not shared. */
 function freeOn(transaction: TransactionDto): number {
   const linked = transaction.repayments.reduce((s, r) => s + r.amountCents, 0)
+  // Shares take room on their own side: owed on money out, owed by the
+  // owner on money in (#950).
+  const side = transaction.amountCents < 0 ? 'owed_to_me' : 'i_owe'
   const shared =
-    transaction.amountCents < 0
-      ? transaction.shares
-          .filter((s) => s.direction === 'owed_to_me')
+    transaction.accountId === null
+      ? 0
+      : transaction.shares
+          .filter((s) => s.direction === side)
           .reduce((s, r) => s + r.amountCents, 0)
-      : 0
   return Math.abs(transaction.amountCents) - linked - shared
 }
 
@@ -643,7 +652,9 @@ function ForgiveForm({
           <FieldDescription>
             {owedToMe
               ? `${formatCents(ok ? cents : 0)} reviennent dans vos dépenses du mois de la dépense${rest > 0 && ok ? ` ; ${item.contactName} vous doit encore ${formatCents(rest)}` : ''}. « Réclamer à nouveau » annule.`
-              : `${formatCents(ok ? cents : 0)} sortent de vos dépenses : c’était un cadeau${rest > 0 && ok ? ` ; vous lui devez encore ${formatCents(rest)}` : ''}.`}
+              : item.income
+                ? `${formatCents(ok ? cents : 0)} reviennent dans vos revenus${rest > 0 && ok ? ` ; vous lui devez encore ${formatCents(rest)}` : ''}.`
+                : `${formatCents(ok ? cents : 0)} sortent de vos dépenses : c’était un cadeau${rest > 0 && ok ? ` ; vous lui devez encore ${formatCents(rest)}` : ''}.`}
           </FieldDescription>
         )}
       </Field>

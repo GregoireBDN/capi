@@ -721,6 +721,9 @@ export class LinkedService {
         and(
           eq(r.contactId, link.contactId),
           eq(r.direction, 'i_owe'),
+          // A part of an income the owner shares (#950) has no bill on
+          // their side to link: kept to himself for now.
+          isNotNull(t.paidByContactId),
           sql`not exists (select 1 from ${sharedClaimsTable} c where c.to_receivable_id = ${r.id})`,
           or(
             sql`${r.amountCents} > ${paid} + ${r.forgivenCents}`,

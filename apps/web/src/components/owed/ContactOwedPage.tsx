@@ -165,7 +165,16 @@ export function ContactOwedPage({
             label={`Vous devez à ${contact.name}`}
             value={formatCents(contact.iOweCents)}
             tone={contact.iOweCents > 0 ? 'warning' : undefined}
-            notes={[totalsNote(data.iOwe, 'payés pour vous')]}
+            notes={[
+              totalsNote(
+                data.iOwe,
+                // Their part of an income he shares (#950) was not paid
+                // for him.
+                [...data.iOwe.open, ...data.iOwe.history].some((i) => i.income)
+                  ? 'dus'
+                  : 'payés pour vous',
+              ),
+            ]}
             notesOnPhone
           />
           <RepaymentRequest contact={contact} className="@lg:col-span-2" />

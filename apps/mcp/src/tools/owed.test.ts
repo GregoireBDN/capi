@@ -118,6 +118,7 @@ const item: ReceivableDto = {
   note: null,
   origin: 'manual',
   recurringItemId: null,
+  income: false,
   payments: [],
   shared: null,
 }

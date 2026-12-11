@@ -21,7 +21,7 @@ type How = 'half' | 'amount'
 
 /**
  * « Partager avec… » of a confirmed recurring debit (#359, the partner
- * case): a person and half or a fixed amount of each charge. Each charge
+ * case), or credit (#950, the housing benefit for two): a person and half or a fixed amount of each charge. Each charge
  * booked from this month on gets their share (unless it has its own);
  * changing the share changes later charges only. Applied at once.
  */
@@ -40,6 +40,10 @@ export function RecurringShareSection({ item }: { item: RecurringItemDto }) {
     share?.amountCents != null ? centsToInput(share.amountCents) : '',
   )
   const amountCents = parseEurosToCents(amount) ?? 0
+  // A recurring income partly someone else's (#950): their part of each
+  // credit is what the owner owes them.
+  const credit = item.direction === 'credit'
+  const each = credit ? 'versement' : 'prélèvement'
   const ok = person !== null && (how === 'half' || amountCents > 0)
 
   const save = useMutation({
@@ -73,8 +77,10 @@ export function RecurringShareSection({ item }: { item: RecurringItemDto }) {
         <p className="text-sm font-medium">Partager avec quelqu’un</p>
         <p className="text-muted-foreground text-xs">
           {share
-            ? `${share.contactName} paie ${share.bps !== null ? `${share.bps / 100} %` : formatCents(share.amountCents ?? 0)} de chaque prélèvement depuis le ${share.from.split('-').reverse().join('/')} : votre part, ${formatCents(item.ownMonthlyEquivalentCents)} par mois.`
-            : 'Loyer, énergie… : la part de l’autre est attendue chaque mois, seule la vôtre compte dans vos dépenses.'}
+            ? `${credit ? `${share.contactName} a` : `${share.contactName} paie`} ${share.bps !== null ? `${share.bps / 100} %` : formatCents(share.amountCents ?? 0)} de chaque ${each} depuis le ${share.from.split('-').reverse().join('/')} : votre part, ${formatCents(item.ownMonthlyEquivalentCents)} par mois.`
+            : credit
+              ? 'Aides au logement… : sa part de chaque versement lui revient, seule la vôtre compte dans vos revenus.'
+              : 'Loyer, énergie… : la part de l’autre est attendue chaque mois, seule la vôtre compte dans vos dépenses.'}
         </p>
         <Button
           type="button"
@@ -107,9 +113,9 @@ export function RecurringShareSection({ item }: { item: RecurringItemDto }) {
       </SegmentedControl>
       {how === 'amount' && (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-sm">Sa part de chaque prélèvement</span>
+          <span className="text-sm">Sa part de chaque {each}</span>
           <AmountField
-            aria-label="Sa part de chaque prélèvement"
+            aria-label={`Sa part de chaque ${each}`}
             groupClassName="w-[8rem]"
             className="text-right"
             value={amount}

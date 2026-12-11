@@ -678,7 +678,8 @@ export class TransactionsService {
 
   /**
    * Changes refused on a transaction that money owed hangs on (#359): its
-   * kind away from an expense while it is shared or paid by a contact, and
+   * kind away from an expense while it is shared or paid by a contact, away
+   * from an income while it is shared (#950), and
    * a category for the whole of a split one whose parts carry shares or
    * repayments (the parts would go).
    */
@@ -688,10 +689,33 @@ export class TransactionsService {
     set: TransactionSet,
   ) {
     if (ids.length === 0) return
-    const kindChanges = typeof set.kind === 'string' && set.kind !== 'expense'
+    const kindChanges = typeof set.kind === 'string'
     const dropsSplits = set.categoryId !== undefined
     if (!kindChanges && !dropsSplits) return
-    if (kindChanges) {
+    if (kindChanges && set.kind !== 'income') {
+      // An income shared with someone (#950) stays an income.
+      const [shared] = await executor
+        .select({ id: receivablesTable.id })
+        .from(receivablesTable)
+        .innerJoin(
+          transactionsTable,
+          eq(transactionsTable.id, receivablesTable.transactionId),
+        )
+        .where(
+          and(
+            inArray(receivablesTable.transactionId, ids),
+            eq(receivablesTable.direction, 'i_owe'),
+            isNotNull(transactionsTable.accountId),
+          ),
+        )
+        .limit(1)
+      if (shared) {
+        throw new BadRequestException(
+          'The income is shared: it stays an income',
+        )
+      }
+    }
+    if (kindChanges && set.kind !== 'expense') {
       const [shared] = await executor
         .select({ id: transactionsTable.id })
         .from(transactionsTable)

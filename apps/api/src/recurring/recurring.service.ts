@@ -622,7 +622,8 @@ export class RecurringService {
         continue
       }
       if (item.direction === 'credit') {
-        addTo(credits, item.yearlyCostCents)
+        // The owner's part of an income shared with a contact (#950).
+        addTo(credits, item.ownYearlyCostCents)
         continue
       }
       // The owner's part of a debit shared with a contact (#359).

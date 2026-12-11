@@ -410,6 +410,7 @@ const RULES: readonly RuleSpec[] = [
   { pattern: 'RETRAIT DAB', slug: 'cash_withdrawal' },
   { pattern: 'CPAM', slug: 'refunds', merchant: 'CPAM' },
   { pattern: 'CAMILLE MARTIN', slug: 'refunds', merchant: 'Camille' },
+  { pattern: 'CAF DE PARIS', slug: 'benefits', merchant: 'CAF' },
   { pattern: 'ALEX DUPONT', slug: 'refunds', merchant: 'Alex' },
   { pattern: 'PIZZERIA', slug: 'restaurants_cafes' },
   { pattern: 'PHARMACIE', slug: 'health' },
@@ -486,6 +487,12 @@ function checkingMonth(
     bookingDate: dayIn(month, 1),
     amountCents: -95_000,
     rawLabel: 'PRLV SEPA FONCIA LOYER',
+  })
+  // The housing benefit, half of it Camille's (#950).
+  rows.push({
+    bookingDate: dayIn(month, 6),
+    amountCents: 24_600,
+    rawLabel: 'VIR CAF DE PARIS ALLOCATION LOGEMENT',
   })
   // Money owed (#359), without random draws so the rest stays the same:
   // Camille pays half the rent back on the 5th of the last four months, and
@@ -1832,6 +1839,7 @@ export async function generateDemoData(
     'salary',
     'energy',
     'meal_vouchers',
+    'benefits',
   ]
   // Through the app's confirmation: a quarterly or yearly debit becomes
   // prepaid (#439).
@@ -1893,6 +1901,7 @@ export async function generateDemoData(
   const owedCounts = await seedMoneyOwed(db, recurring, {
     rentCategoryId: category('rent').id,
     leisureCategoryId: category('leisure').id,
+    benefitsCategoryId: category('benefits').id,
     dataUntil,
   })
   const [{ count: recurringItems }] = await db
@@ -1931,7 +1940,12 @@ export async function generateDemoData(
 async function seedMoneyOwed(
   db: DemoDb,
   recurring: RecurringService,
-  ids: { rentCategoryId: string; leisureCategoryId: string; dataUntil: string },
+  ids: {
+    rentCategoryId: string
+    leisureCategoryId: string
+    benefitsCategoryId: string
+    dataUntil: string
+  },
 ): Promise<{ contacts: number; receivables: number }> {
   const owed = new OwedService(
     { db } as never,
@@ -1977,6 +1991,25 @@ async function seedMoneyOwed(
         items: options.suggestion,
       })
     }
+  }
+
+  // Her half of the housing benefit for the same months (#950): what the
+  // owner owes her, offered as « Compenser » against the rent.
+  const [benefit] = await db
+    .select({ id: recurringItemsTable.id })
+    .from(recurringItemsTable)
+    .where(
+      and(
+        eq(recurringItemsTable.categoryId, ids.benefitsCategoryId),
+        eq(recurringItemsTable.status, 'confirmed'),
+      ),
+    )
+  if (benefit && camilleTransfers.length > 0) {
+    await owed.setRecurringShare(benefit.id, {
+      contactName: 'Camille',
+      bps: 5_000,
+      from: monthStart(camilleTransfers[0].bookingDate),
+    })
   }
 
   const [dinner] = await byLabel('PIZZERIA NAPOLI')

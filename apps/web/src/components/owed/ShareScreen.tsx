@@ -37,14 +37,26 @@ export function sharesOf(draft: ShareDraft, totalCents: number) {
   }))
 }
 
+/**
+ * The side a share of a line takes: others owe the owner on money out
+ * (« J’ai payé pour quelqu’un »), he owes them their part of money in
+ * (« Partager ce revenu », #950).
+ */
+export function shareDirectionOf(amountCents: number): 'owed_to_me' | 'i_owe' {
+  return amountCents < 0 ? 'owed_to_me' : 'i_owe'
+}
+
 /** Who owes what now on `item`, as the screen edits it. */
 export function draftOf(item: TransactionDto): ShareDraft {
-  const shares = item.shares.filter((s) => s.direction === 'owed_to_me')
+  // Money out: what others owe on it; money in (#950): their part of it.
+  const shares = item.shares.filter(
+    (s) => s.direction === shareDirectionOf(item.amountCents),
+  )
   const people = shares.map((s) => ({
     contactId: s.contactId,
     name: s.contactName,
   }))
-  const total = -item.amountCents
+  const total = Math.abs(item.amountCents)
   const amounts = shares.map((s) => s.amountCents)
   const mode: ShareMode =
     people.length === 1 && amounts[0] === partOf('half', total, 1)
@@ -81,8 +93,11 @@ export function ShareFields({
   draft,
   onChange: change,
   contacts,
+  income = false,
 }: {
   totalCents: number
+  /** An income partly theirs (#950): their part is owed to them. */
+  income?: boolean
   draft: ShareDraft
   onChange: (draft: ShareDraft) => void
   contacts: readonly ContactDto[]
@@ -163,7 +178,7 @@ export function ShareFields({
                 className="flex min-h-11 items-center gap-3 py-1 pr-1 pl-3"
               >
                 <ContactAvatar name={person.name} size="sm" />
-                <span className="min-w-0 flex-1 text-sm break-normal">
+                <span className="min-w-0 flex-1 truncate text-sm">
                   {person.name}
                 </span>
                 {draft.mode === 'amount' ? (
@@ -227,8 +242,9 @@ export function ShareFields({
         </span>
       </div>
       <p className="text-muted-foreground text-xs">
-        Seule votre part compte dans vos dépenses, le jour de la dépense. Les
-        remboursements liés ne comptent ni en revenus ni en dépenses.
+        {income
+          ? 'Seule votre part compte dans vos revenus ; la leur, vous la leur devez.'
+          : 'Seule votre part compte dans vos dépenses, le jour de la dépense. Les remboursements liés ne comptent ni en revenus ni en dépenses.'}
       </p>
     </div>
   )

@@ -112,8 +112,12 @@ export function itemLine(item: ReceivableDto): string {
       : item.state === 'repaid'
         ? 'remboursé'
         : `reste ${euros(item.leftCents)}${detail}`
-  const bill =
-    item.billCents !== null ? ` · addition ${euros(item.billCents)}` : ''
+  // His part of an income he shares (#950), else the bill paid for him.
+  const bill = item.income
+    ? ` · sa part du revenu de ${euros(item.expenseCents)}`
+    : item.billCents !== null
+      ? ` · addition ${euros(item.billCents)}`
+      : ''
   return `- ${frenchDate(item.bookingDate)} · ${thirdParty(item.label)} · ${item.category?.name ?? 'sans catégorie'} · ${euros(item.amountCents)}${bill} · ${state}${sharedText(item)} · id ${item.id}`
 }
 

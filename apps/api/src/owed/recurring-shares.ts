@@ -8,15 +8,17 @@ import {
   transactionsTable,
 } from '#/database/schema'
 import { seriesMerchantKey } from '#/recurring/detect'
+import { autoOffsetContacts } from './auto-offset'
+import type { Tx } from './owed-store'
 import { recurringShareOf } from './shares'
 
 type Db = PostgresJsDatabase<typeof schema>
-type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 type Executor = Db | Tx
 
 /**
  * Gives each charge of a recurring item shared with a contact (#359) its
- * receivable (`origin = recurring`): the debits of the item's account and
+ * receivable (`origin = recurring`; for a recurring credit, #950, what the
+ * owner owes them on each income): the debits (or credits) of the item's account and
  * merchant booked from `shareFrom` on (before its cancellation date), not
  * one-off, not split, that have no share yet (a charge shared by hand keeps
  * its own). The share is the item's at the time: changing it later changes
@@ -48,16 +50,20 @@ export async function applyRecurringShares(
     .where(
       and(
         eq(r.status, 'confirmed'),
-        eq(r.direction, 'debit'),
         isNotNull(r.shareContactId),
         itemId === undefined ? undefined : eq(r.id, itemId),
       ),
     )
 
   let created = 0
+  const incomeShared: string[] = []
   const t = transactionsTable
   for (const item of items) {
     if (item.contactId === null || item.from === null) continue
+    // A debit's charges carry what the contact owes; a credit's (#950, the
+    // housing benefit for two) what the owner owes them on it.
+    const credit = item.direction === 'credit'
+    const direction = credit ? ('i_owe' as const) : ('owed_to_me' as const)
     const charges = await executor
       .select({
         id: t.id,
@@ -69,9 +75,9 @@ export async function applyRecurringShares(
         and(
           item.appliedAt === null ? undefined : gt(t.createdAt, item.appliedAt),
           eq(t.accountId, item.accountId),
-          eq(t.kind, 'expense'),
+          eq(t.kind, credit ? 'income' : 'expense'),
           eq(t.isOneOff, false),
-          sql`${t.amountCents} < 0`,
+          credit ? sql`${t.amountCents} > 0` : sql`${t.amountCents} < 0`,
           gte(t.bookingDate, item.from),
           item.endedOn === null ? undefined : lt(t.bookingDate, item.endedOn),
           notExists(
@@ -81,7 +87,7 @@ export async function applyRecurringShares(
               .where(
                 and(
                   eq(receivablesTable.transactionId, t.id),
-                  eq(receivablesTable.direction, 'owed_to_me'),
+                  eq(receivablesTable.direction, direction),
                 ),
               ),
           ),
@@ -100,10 +106,10 @@ export async function applyRecurringShares(
           item.merchantKey,
       )
       .map((charge) => ({
-        direction: 'owed_to_me' as const,
+        direction,
         transactionId: charge.id,
         contactId: item.contactId!,
-        amountCents: recurringShareOf(-charge.amountCents, {
+        amountCents: recurringShareOf(Math.abs(charge.amountCents), {
           bps: item.bps,
           amountCents: item.amountCents,
         }),
@@ -122,6 +128,11 @@ export async function applyRecurringShares(
       .onConflictDoNothing()
       .returning({ id: receivablesTable.id })
     created += inserted.length
+    if (credit && inserted.length > 0) incomeShared.push(item.contactId)
   }
+  // « Toujours compenser » settles the owner's part of a shared income at
+  // once (#950). Debits' charges don't: an expected charge (#661) offset
+  // could no longer give way to its bank row; a credit is a bank row.
+  await autoOffsetContacts(executor as Tx, incomeShared)
   return created
 }

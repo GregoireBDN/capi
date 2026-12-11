@@ -11,6 +11,7 @@ import type {
 import { centsToInput, parseEurosToCents } from '#/components/budget/amount'
 import {
   draftOf as shareDraftOf,
+  shareDirectionOf,
   partsOf,
   sharesOf,
 } from '#/components/owed/ShareScreen'
@@ -409,7 +410,11 @@ export function undoBody(
   if (edit.shares) {
     undo.shares = {
       shares: previous.shares
-        .filter((s) => s.direction === 'owed_to_me' && s.splitId === null)
+        .filter(
+          (s) =>
+            s.direction === shareDirectionOf(previous.amountCents) &&
+            s.splitId === null,
+        )
         .map((s) => ({ contactId: s.contactId, amountCents: s.amountCents })),
     }
   }
