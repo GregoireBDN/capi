@@ -375,5 +375,6 @@ components:
 - Do centre labels on their **capitals** (`cap-trim`) and icons on their ink, to half a pixel. Don't dim an icon in a button: it takes the label's colour.
 - Do pair a status colour with an **icon or a word**. Don't rely on colour alone (green owed to me, orange I owe, red over budget all carry an icon).
 - Do take colours from the **tokens**. Don't add a hex value in a component; change `globals.css`, then regenerate this file.
+- Do keep the **dashboard calm**: what is waiting is a quiet dot on the Menu tab (and the sidebar's « À faire »), opening the list. Don't put a task card, an amber chip or a ⚠ on the dashboard (#949).
 - Do show **« Capi » alone** in production. Don't add an environment badge, a beta tag or any decoration there.
 - Do propose **2–3 visual directions** as phone screenshots before building a new screen. Don't ship a new look the owner has not chosen.

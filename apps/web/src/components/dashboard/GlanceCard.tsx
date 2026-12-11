@@ -1,12 +1,12 @@
 import { Card, cn } from '@capi/ui'
 import { Link } from '@tanstack/react-router'
-import { ChevronRightIcon, TriangleAlertIcon } from 'lucide-react'
+import { ChevronRightIcon } from 'lucide-react'
 import type { MonthReviewDto } from '#/api/types.gen'
 import { formatWholeEuros } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { ROUTES } from '#/lib/routes'
 import { SeeLink } from './DashboardCardHeader'
-import { formatMonthName } from './DashboardTodos'
+import { formatMonthName } from '#/components/todos/TodoList'
 import { ForecastPath } from './ForecastCard'
 import { budgetPace, daysInMonth } from './glance'
 import type { Pace } from './glance'
@@ -29,14 +29,14 @@ export function readDay(review: MonthReviewDto, today: string): number {
  * The dashboard's main card (#405, the owner's direction « A. À faire,
  * puis un chiffre »): what is left to spend this month in large, against an
  * even pace read up to the day the data goes to, how far the data goes
- * (in the warning tone once it is stale), then the end of the month as a
+ * (a quiet grey date, even when it is old: the dashboard stays calm, #949),
+ * then the end of the month as a
  * row opening the forecast.
  */
 export function GlanceCard({
   review,
   today,
   dataUntil,
-  stale,
   rows = ['forecast'],
 }: {
   /** The current month's review. */
@@ -44,7 +44,6 @@ export function GlanceCard({
   today: string
   /** The latest bank data (`GET /coverage`). */
   dataUntil: string | null
-  stale: boolean
   /** The rows under the figure (#495): « Fin de mois » by default. */
   rows?: readonly 'forecast'[]
 }) {
@@ -90,7 +89,7 @@ export function GlanceCard({
                 {pace.over ? 'Dépassé' : 'Reste'} · {month}
               </span>
               <span className="flex items-center gap-2">
-                <DataNote dataUntil={dataUntil} stale={stale} year={year} />
+                <DataNote dataUntil={dataUntil} year={year} />
                 <ChevronRightIcon aria-hidden className="size-4 shrink-0" />
               </span>
             </span>
@@ -130,7 +129,7 @@ export function GlanceCard({
         )}
         {budget.budgetCount === 0 && (
           <span className="text-muted-foreground flex text-xs">
-            <DataNote dataUntil={dataUntil} stale={stale} year={year} />
+            <DataNote dataUntil={dataUntil} year={year} />
           </span>
         )}
       </section>
@@ -229,30 +228,21 @@ function MonthVsBudget({
 }
 
 /**
- * How far the figures go, beside the title: « au 19 nov. », or as a
- * warning chip once the data is stale.
+ * How far the figures go, beside the title: « au 19 nov. », in grey
+ * whatever its age (#949): an old statement is a quiet dot on the
+ * navigation, never an alarm on the dashboard.
  */
 function DataNote({
   dataUntil,
-  stale,
   year,
 }: {
   dataUntil: string | null
-  stale: boolean
   year: string
 }) {
   if (dataUntil === null) return null
   return (
-    <span
-      data-testid="data-until"
-      className={cn(
-        'flex items-center gap-1 whitespace-nowrap',
-        stale &&
-          'bg-warning/15 text-warning-foreground dark:text-warning rounded-full px-2 py-0.5 font-medium',
-      )}
-    >
-      {stale && <TriangleAlertIcon aria-hidden className="size-3 shrink-0" />}
-      <span className="sr-only">{stale ? 'Chiffres' : 'À jour'}</span> au{' '}
+    <span data-testid="data-until" className="whitespace-nowrap">
+      <span className="sr-only">Chiffres</span> au{' '}
       {formatShortDay(dataUntil, year)}
     </span>
   )

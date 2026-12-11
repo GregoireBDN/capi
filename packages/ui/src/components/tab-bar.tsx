@@ -21,6 +21,10 @@ type TabBarLinkProps = Omit<React.ComponentProps<'a'>, 'children'> & {
   count?: number
   /** What the count counts, for screen readers (« opérations à revoir »). */
   countLabel?: string
+  /** Something waiting, said without a number (« À faire », #949): a small dot off the icon's corner. Ignored while a count shows. */
+  dot?: boolean
+  /** What the dot means, for screen readers (« À faire »). */
+  dotLabel?: string
   /** Render the child (e.g. a router `Link`) instead of an `<a>`. */
   asChild?: boolean
   children?: React.ReactElement
@@ -175,6 +179,8 @@ function TabBarLink({
   active = false,
   count,
   countLabel,
+  dot = false,
+  dotLabel,
   asChild = false,
   className,
   children,
@@ -200,6 +206,20 @@ function TabBarLink({
             className="ring-glass-panel w-max translate-x-0 whitespace-nowrap px-[3px] ring-1"
             style={{ top: '0px', right: 'auto', left: 'calc(50% + 11px)' }}
           />
+        )}
+        {dot && !(count !== undefined && count > 0) && (
+          // A quiet dot (#949): no number, the primary colour, where a
+          // count would start, clear of the icon's strokes.
+          <span
+            data-slot="tab-bar-dot"
+            className="pointer-events-none absolute top-0 left-[calc(50%+10px)]"
+          >
+            <span
+              aria-hidden
+              className="bg-primary ring-glass-panel block size-[0.45rem] rounded-full ring-1"
+            />
+            {dotLabel && <span className="sr-only">, {dotLabel}</span>}
+          </span>
         )}
       </span>
       {/* Icons alone (the owner's ask, 2026-12-05): the name is for screen

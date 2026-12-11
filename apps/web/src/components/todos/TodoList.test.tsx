@@ -1,0 +1,85 @@
+import { render, screen, within } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { describe, expect, it, vi } from 'vitest'
+import { formatWholeEuros } from '#/lib/money'
+import type { Todo } from '#/components/dashboard/glance'
+import { TodoList } from './TodoList'
+
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({
+    to,
+    search,
+    children,
+    ...props
+  }: {
+    to: string
+    search?: Record<string, string | boolean>
+    children: ReactNode
+  }) => {
+    const query = search
+      ? new URLSearchParams(
+          Object.entries(search).map(([key, value]) => [key, String(value)]),
+        ).toString()
+      : ''
+    return (
+      <a href={query ? `${to}?${query}` : to} {...props}>
+        {children}
+      </a>
+    )
+  },
+}))
+
+/** Testing Library collapses the narrow no-break spaces `Intl` emits. */
+const euros = (cents: number) => formatWholeEuros(cents).replace(/\s/g, ' ')
+
+/** As `GET /dashboard/todos` computes them (#532), synthetic. */
+const TODOS: Todo[] = [
+  { kind: 'import', dataUntil: '2026-11-11', ageDays: 10 },
+  { kind: 'close', month: '2026-10', missing: 1 },
+  { kind: 'budget', month: '2026-11' },
+  { kind: 'review', count: 7 },
+  { kind: 'repayment', count: 1, contactName: 'Camille', amountCents: 2_400 },
+  {
+    kind: 'renewal',
+    id: '30000000-0000-4000-8000-000000000002',
+    name: 'Antivirus test',
+    renewalDate: '2026-12-02',
+  },
+  { kind: 'subscriptions', count: 1 },
+  { kind: 'values', count: 1 },
+] as Todo[]
+
+describe('TodoList (#949)', () => {
+  it('lists every task in the API’s order, one quiet row each, opening its page', () => {
+    render(<TodoList todos={TODOS} today="2026-11-21" />)
+    const list = screen.getByRole('list', { name: 'À faire' })
+    const links = within(list).getAllByRole('link')
+    expect(links.map((link) => link.textContent.replace(/\s/g, ' '))).toEqual([
+      'Importer un relevé',
+      'Clôturer octobre',
+      'Préparer le budget de novembre',
+      '7 opérations à revoir',
+      `Camille t’a versé ${euros(2_400)}`,
+      'Antivirus test2 déc.',
+      'Un abonnement détecté',
+      'Un placement à mettre à jour',
+    ])
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/import',
+      '/month-review?month=2026-10',
+      '/budget',
+      '/transactions?review=true&month=all',
+      '/transactions?review=true&month=all',
+      '/subscriptions',
+      '/subscriptions',
+      '/accounts',
+    ])
+    // The detail is a hover away, never a second line.
+    expect(links[0]).toHaveAttribute('title', 'Dernier relevé au 11 nov.')
+  })
+
+  it('shows nothing when all is done', () => {
+    const { container } = render(<TodoList todos={[]} today="2026-11-21" />)
+    expect(container).toBeEmptyDOMElement()
+  })
+})

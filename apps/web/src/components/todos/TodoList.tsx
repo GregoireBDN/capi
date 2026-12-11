@@ -1,8 +1,7 @@
-import { Card, cn } from '@capi/ui'
+import { cn } from '@capi/ui'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
-  ArrowRightIcon,
-  ChevronDownIcon,
   ChevronRightIcon,
   FileUpIcon,
   HandshakeIcon,
@@ -14,14 +13,15 @@ import {
   RepeatIcon,
   TargetIcon,
 } from 'lucide-react'
-import { cloneElement, useState } from 'react'
+import { cloneElement } from 'react'
 import type { ReactElement, ReactNode } from 'react'
 import { REVIEW_SEARCH } from '#/components/transactions/search'
 import { formatWholeEuros } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { plural } from '#/lib/plural'
 import { ROUTES } from '#/lib/routes'
-import type { Todo } from './glance'
+import { dashboardTodosQuery } from '#/components/dashboard/queries'
+import type { Todo } from '#/components/dashboard/glance'
 
 const monthName = new Intl.DateTimeFormat('fr-FR', {
   month: 'long',
@@ -46,7 +46,10 @@ interface TodoView {
   icon: ReactNode
   tone: keyof typeof TONES
   title: string
+  /** Said on hover and to screen readers, never shown: few words. */
   subtitle?: string
+  /** A short fact at the row's end (a renewal's date). */
+  aside?: string
   link: ReactNode
 }
 
@@ -117,6 +120,7 @@ function view(todo: Todo, today: string): TodoView {
         tone: 'info',
         title: todo.name,
         subtitle: `Se renouvelle le ${formatShortDay(todo.renewalDate, year)}`,
+        aside: formatShortDay(todo.renewalDate, year),
         link: <Link to={ROUTES.subscriptions} />,
       }
     case 'subscriptions':
@@ -156,137 +160,73 @@ function view(todo: Todo, today: string): TodoView {
   }
 }
 
-/** Tasks shown before « n autres »: the next one large, two rows under it. */
-export const TODOS_SHOWN = 3
-
-/** The large task's tint and badge, after its tone. */
-const HERO = {
-  warning: {
-    tint: 'from-warning/25 to-warning/5',
-    badge: 'bg-warning text-warning-foreground',
-  },
-  primary: {
-    tint: 'from-primary/15 to-primary/5',
-    badge: 'bg-primary text-primary-foreground',
-  },
-  info: {
-    tint: 'from-info/20 to-info/5',
-    badge: 'bg-info text-white',
-  },
-} as const
-
 /**
- * « À faire » (#405; #495, the owner's « B. La prochaine » with « B2.
- * Lignes »): the most pressing task large, a tap opening the page where it
- * is done; under it the next two as thin rows, then « n autres » unfolding
- * the rest. Hidden when all is done.
+ * What is waiting (#949, the owner's ask 2026-12-11): the same tasks the
+ * dashboard's « À faire » card showed (#405, #495), now kept away from the
+ * dashboard, which stays calm. One quiet row each, its icon in its tone, a
+ * tap opening the page where it is done. Nothing when all is done.
  */
-export function DashboardTodos({
+export function TodoList({
   todos,
   today,
+  className,
 }: {
   todos: Todo[]
   today: string
+  className?: string
 }) {
-  const [expanded, setExpanded] = useState(false)
   if (todos.length === 0) return null
-  const [first, ...rest] = todos.map((todo) => view(todo, today))
-  // « 1 autre » would take as much room as the row itself.
-  const capped = rest.length > TODOS_SHOWN && !expanded
-  const rows = capped ? rest.slice(0, TODOS_SHOWN - 1) : rest
-  const hidden = rest.length - rows.length
-  const hero = HERO[first.tone]
+  const rows = todos.map((todo) => view(todo, today))
   return (
-    <Card
-      role="region"
-      aria-label="À faire"
-      className="min-w-0 gap-0 overflow-hidden p-0"
-    >
-      {cloneElement(
-        first.link as ReactElement<{
-          children?: ReactNode
-          className?: string
-        }>,
-        {
-          className: cn(
-            'focus-visible:ring-ring flex min-h-[4.4rem] items-center gap-3 bg-gradient-to-br px-4 py-3 outline-none focus-visible:ring-2 focus-visible:ring-inset',
-            hero.tint,
-          ),
-        },
-        <>
-          <span
-            aria-hidden
-            className={cn(
-              'grid size-[44px] shrink-0 place-items-center rounded-2xl [&_svg]:size-[22px]',
-              hero.badge,
-            )}
-          >
-            {first.icon}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block font-semibold">{first.title}</span>
-            {first.subtitle && (
-              <span className="text-muted-foreground block text-xs">
-                {first.subtitle}
-              </span>
-            )}
-          </span>
-          <span
-            aria-hidden
-            className="bg-foreground text-background grid size-[40px] shrink-0 place-items-center rounded-full [&_svg]:size-5"
-          >
-            <ArrowRightIcon />
-          </span>
-        </>,
-      )}
-      {rest.length > 0 && (
-        <div className="px-2 pt-1 pb-1.5">
-          <ul>
-            {rows.map((row) => (
-              <li key={row.key}>
-                {cloneElement(
-                  row.link as ReactElement<{
-                    children?: ReactNode
-                    className?: string
-                  }>,
-                  {
-                    className:
-                      'hover:bg-muted/60 focus-visible:ring-ring flex min-h-[44px] items-center gap-3 rounded-lg px-2 outline-none focus-visible:ring-2',
-                  },
-                  <>
-                    <span
-                      aria-hidden
-                      className={cn(
-                        'grid size-[28px] shrink-0 place-items-center rounded-full [&_svg]:size-[15px]',
-                        TONES[row.tone],
-                      )}
-                    >
-                      {row.icon}
-                    </span>
-                    <span className="min-w-0 flex-1 truncate text-sm">
-                      {row.title}
-                    </span>
-                    <ChevronRightIcon
-                      aria-hidden
-                      className="text-muted-foreground size-4 shrink-0"
-                    />
-                  </>,
+    <ul aria-label="À faire" className={cn('space-y-1', className)}>
+      {rows.map((row) => (
+        <li key={row.key}>
+          {cloneElement(
+            row.link as ReactElement<{
+              children?: ReactNode
+              className?: string
+              title?: string
+            }>,
+            {
+              title: row.subtitle,
+              className:
+                'hover:bg-muted/60 focus-visible:ring-ring flex min-h-[44px] items-center gap-3 rounded-lg px-2 no-underline outline-none focus-visible:ring-2',
+            },
+            <>
+              <span
+                aria-hidden
+                className={cn(
+                  'grid size-[30px] shrink-0 place-items-center rounded-full [&_svg]:size-[16px]',
+                  TONES[row.tone],
                 )}
-              </li>
-            ))}
-          </ul>
-          {capped && (
-            <button
-              type="button"
-              onClick={() => setExpanded(true)}
-              className="text-muted-foreground hover:text-foreground focus-visible:ring-ring flex min-h-[44px] w-full items-center justify-center gap-1 rounded-md text-xs font-medium outline-none focus-visible:ring-2"
-            >
-              {hidden} autres
-              <ChevronDownIcon aria-hidden className="size-4" />
-            </button>
+              >
+                {row.icon}
+              </span>
+              <span className="text-foreground min-w-0 flex-1 truncate text-sm">
+                {row.title}
+              </span>
+              {row.aside && (
+                <span className="text-muted-foreground shrink-0 text-xs whitespace-nowrap">
+                  {row.aside}
+                </span>
+              )}
+              <ChevronRightIcon
+                aria-hidden
+                className="text-muted-foreground size-4 shrink-0"
+              />
+            </>,
           )}
-        </div>
-      )}
-    </Card>
+        </li>
+      ))}
+    </ul>
   )
+}
+
+/**
+ * The tasks waiting (`GET /api/todos`, as the MCP reads them), shared by
+ * every place that signals them. Off for the admin account, which holds no
+ * money (#704).
+ */
+export function useTodos(enabled = true): Todo[] {
+  return useQuery({ ...dashboardTodosQuery, enabled }).data ?? []
 }

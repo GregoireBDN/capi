@@ -1,9 +1,12 @@
 import { Link, useRouterState } from '@tanstack/react-router'
 import { QueryClientContext, useQuery } from '@tanstack/react-query'
-import { useContext } from 'react'
+import { useContext, useState } from 'react'
+import { useTodos } from '#/components/todos/TodoList'
+import { TodoSheet } from '#/components/todos/TodoSheet'
 import { owedSummaryQuery } from '#/components/owed/queries'
 import { formatCents, formatWholeEuros } from '#/lib/money'
 import {
+  ListChecksIcon,
   PanelLeftCloseIcon,
   PanelLeftOpenIcon,
   SettingsIcon,
@@ -218,6 +221,7 @@ export function AppSidebar() {
             menu », folded the icon alone. */}
         <SidebarFooter>
           <SidebarMenu className="gap-0.5">
+            {!admin && queryClient && <TodoEntry />}
             <SidebarMenuItem>
               <SidebarMenuButton
                 asChild
@@ -252,6 +256,42 @@ export function AppSidebar() {
         </SidebarFooter>
       </Sidebar>
     </TooltipProvider>
+  )
+}
+
+/**
+ * « À faire » (#949): what is waiting, kept off the dashboard. Shown only
+ * when something waits, a quiet dot beside the name (astride the icon's
+ * button when folded); it opens the list.
+ */
+function TodoEntry() {
+  const todos = useTodos()
+  const [open, setOpen] = useState(false)
+  if (todos.length === 0) return null
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        tooltip="À faire"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+        className={RAIL_BUTTON}
+      >
+        <ListChecksIcon />
+        <span>À faire</span>
+      </SidebarMenuButton>
+      <span
+        aria-hidden
+        data-testid="nav-todo-dot"
+        className="bg-primary pointer-events-none absolute top-1/2 right-3 size-[0.45rem] -translate-y-1/2 rounded-full group-data-[collapsible=icon]:hidden"
+      />
+      <NotificationDot
+        aria-hidden
+        box="var(--rail-button)"
+        radius="var(--radius-md)"
+        className="hidden group-data-[collapsible=icon]:block [&>span]:ring-sidebar"
+      />
+      <TodoSheet todos={todos} open={open} onOpenChange={setOpen} />
+    </SidebarMenuItem>
   )
 }
 
