@@ -98,30 +98,31 @@ function monthWord(month: string): string {
 
 /**
  * The open row's words, in its own colour (owner, 2026-12-11: grey on the
- * tint and plain black looked messy): the name and the spent amount in the
- * category's deep ink, the month and the target in a softer one.
+ * tint and plain black looked messy): the name with its month in small
+ * under it, the amount alone on the right; the name and the spent amount
+ * in the category's deep ink, the month and the target in a softer one.
  */
 function OpenMonth({ name, cell }: { name: string; cell: Cell }) {
   return (
     <>
-      <span className="min-w-0 flex-1 truncate text-lg font-medium text-[color:var(--ink)]">
-        {name}
-      </span>
-      <span className="flex shrink-0 flex-col items-end leading-tight tabular-nums">
-        <span className="text-xs font-medium text-[color:var(--ink-soft)]">
+      <span className="flex min-w-0 flex-1 flex-col leading-tight">
+        <span className="truncate text-lg font-medium text-[color:var(--ink)]">
+          {name}
+        </span>
+        <span className="text-[13px] text-[color:var(--ink-soft)]">
           {monthWord(cell.month)}
         </span>
-        <span className="text-sm whitespace-nowrap">
-          <span className="font-semibold text-[color:var(--ink)]">
-            {formatBudgetAmount(cell.spentCents)}
-          </span>
-          {cell.targetCents !== null && (
-            <span className="text-[color:var(--ink-soft)]">
-              {' '}
-              / {formatBudgetAmount(cell.targetCents)}
-            </span>
-          )}
+      </span>
+      <span className="shrink-0 pr-2 text-base whitespace-nowrap tabular-nums">
+        <span className="font-semibold text-[color:var(--ink)]">
+          {formatBudgetAmount(cell.spentCents)}
         </span>
+        {cell.targetCents !== null && (
+          <span className="text-[color:var(--ink-soft)]">
+            {' '}
+            / {formatBudgetAmount(cell.targetCents)}
+          </span>
+        )}
       </span>
     </>
   )
