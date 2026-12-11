@@ -1,4 +1,4 @@
-import { useRegisterPageAction } from '#/components/app-shell/page-actions'
+import { useRegisterPageAction, PageHeader } from '#/components/app-shell'
 import {
   Button,
   Card,
@@ -13,11 +13,7 @@ import { useQuery } from '@tanstack/react-query'
 import { PlusIcon, TagIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { CategoryDto, TransactionKind } from '#/api/types.gen'
-import { PageHeader } from '#/components/app-shell/PageHeader'
-import {
-  KIND_GROUP_LABELS,
-  TRANSACTION_KINDS,
-} from '#/components/transactions/labels'
+import { KIND_GROUP_LABELS, TRANSACTION_KINDS } from '#/components/transactions'
 import { categoriesQuery } from '#/lib/queries'
 import { AddCategorySheet } from './AddCategorySheet'
 import { CategoryRow } from './CategoryRow'

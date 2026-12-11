@@ -2,13 +2,9 @@ import { FilterControl } from '@capi/ui'
 import { LandmarkIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { AccountDto } from '#/api/types.gen'
-import { PageTitleEnd } from '#/components/app-shell/PageTitleEnd'
-import { MonthNavigator } from '#/components/month/MonthNavigator'
-import { MonthToolbar } from '#/components/month/MonthToolbar'
-import {
-  filterValue,
-  FilterOptionsList,
-} from '#/components/transactions/filter-options'
+import { PageTitleEnd } from '#/components/app-shell'
+import { MonthNavigator, MonthToolbar } from '#/components/month'
+import { filterValue, FilterOptionsList } from '#/components/transactions'
 import { compactSearch } from './search'
 import type { SpendingSearch } from './search'
 

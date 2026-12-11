@@ -1,10 +1,10 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
-import { isBlockKey } from '#/components/money-flow/blocks'
-import { MoneyFlowBlockPage } from '#/components/money-flow/MoneyFlowBlockPage'
 import {
+  isBlockKey,
+  MoneyFlowBlockPage,
   useFlowMonth,
   validateFlowSearch,
-} from '#/components/money-flow/search'
+} from '#/components/money-flow'
 
 export const Route = createFileRoute('/_app/money-flow/$block')({
   staticData: { monthBar: true },

@@ -10,11 +10,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import {
-  EditorHeader,
-  editorSide,
-  SheetScroll,
-} from '#/components/sheets/form-sheet'
+import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
 import { documentsControllerRead } from '#/api/sdk.gen'
 import { useAuth } from '#/lib/auth-context'
 import { ApiRequestError, unwrap } from '#/lib/queries'

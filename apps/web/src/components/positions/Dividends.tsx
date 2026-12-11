@@ -20,11 +20,13 @@ import { CoinsIcon, InfoIcon, PencilIcon, PlusIcon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { DividendDto, DividendsDto } from '#/api/types.gen'
-import type { AccountDetail } from '#/components/accounts/AccountDetails'
-import { todayInParis } from '#/components/accounts/dates'
-import { centsToInput, parseAmountToCents } from '#/components/accounts/amount'
-import { AmountField } from '#/components/amount/AmountField'
-import { LARGE_AMOUNT_CENTS } from '#/components/amount/signed-amount'
+import type { AccountDetail } from '#/components/accounts'
+import {
+  todayInParis,
+  centsToInput,
+  parseAmountToCents,
+} from '#/components/accounts'
+import { AmountField, LARGE_AMOUNT_CENTS } from '#/components/amount'
 import {
   editorSide,
   FORM_SHEET_FORM,
@@ -32,7 +34,7 @@ import {
   FORM_SHEET_SIDE,
   FormSheetBody,
   FormSheetMoreActions,
-} from '#/components/sheets/form-sheet'
+} from '#/components/sheets'
 import { formatCalendarDate, formatCents } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { DIVIDED_LIST, ROW_BUTTON } from '#/lib/row-list'
@@ -45,6 +47,7 @@ import {
   removeDividend,
   updateDividend,
 } from './queries'
+import { dividendErrors } from './dividend-errors'
 
 /**
  * A compte-titres' own facts (#414), at the end of its summary like a PEA's
@@ -209,28 +212,6 @@ function DividendDetails({ dividend }: { dividend: DividendDto }) {
       </p>
     </div>
   )
-}
-
-interface DividendErrors {
-  paidOn?: string
-  amount?: string
-}
-
-/** Field errors of the dividend editor; empty when it can be saved. */
-export function dividendErrors(
-  values: { paidOn: string; amount: string },
-  today: string,
-): DividendErrors {
-  const errors: DividendErrors = {}
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(values.paidOn))
-    errors.paidOn = 'Indiquez une date'
-  else if (values.paidOn > today)
-    errors.paidOn = 'La date ne peut pas être dans le futur'
-  const cents = parseAmountToCents(values.amount)
-  if (values.amount.trim() === '') errors.amount = 'Indiquez le montant'
-  else if (cents === null) errors.amount = 'Montant invalide (ex. 12,34)'
-  else if (cents <= 0) errors.amount = 'Le montant doit être positif'
-  return errors
 }
 
 /** A dividend typed from the broker's notice: added, corrected, deleted. */

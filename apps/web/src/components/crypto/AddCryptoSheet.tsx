@@ -51,10 +51,13 @@ import type {
   CryptoImportDto,
   PortfolioAccountDto,
 } from '#/api/types.gen'
-import { parseAmountToCents } from '#/components/accounts/amount'
-import { accountErrorMessage } from '#/components/accounts/errors'
-import { accountKeys, createAccount } from '#/components/accounts/queries'
-import { FileDropzone } from '#/components/import/FileDropzone'
+import {
+  parseAmountToCents,
+  accountErrorMessage,
+  accountKeys,
+  createAccount,
+} from '#/components/accounts'
+import { FileDropzone } from '#/components/import'
 import { formatCents } from '#/lib/money'
 import {
   CRYPTO_PROVIDERS,
@@ -90,13 +93,12 @@ import {
   setManualPrice,
 } from './queries'
 import {
-  CRYPTO_CHAIN_LABELS,
   CRYPTO_EXCHANGE_PROVIDER_LABELS,
   maskPublicKey,
-  publicKeyFormat,
   walletKeyErrorMessage,
 } from './sources'
 import type { WalletKeyValues } from './WalletKeyFields'
+import { keyRecapLabel } from './wallet-key-labels'
 
 /*
  * « Ajouter » of the Crypto section (#295): one flow in three steps, one
@@ -303,18 +305,6 @@ function Recap({ rows }: { rows: [label: string, value: ReactNode][] }) {
       ))}
     </dl>
   )
-}
-
-/** « Clé Bitcoin », « Adresse EVM · Ethereum, Base ». */
-function keyRecapLabel(key: WalletKeyValues, index: number, count: number) {
-  const format = publicKeyFormat(key.publicKey)
-  const name =
-    format.family === 'evm'
-      ? `Adresse EVM · ${key.chains.map((chain) => CRYPTO_CHAIN_LABELS[chain]).join(', ')}`
-      : format.kind === 'address'
-        ? 'Adresse Bitcoin'
-        : 'Clé Bitcoin'
-  return count > 1 ? `${index + 1}. ${name}` : name
 }
 
 export function AddCryptoSheet({

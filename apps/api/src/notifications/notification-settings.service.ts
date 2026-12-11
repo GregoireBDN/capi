@@ -5,9 +5,9 @@ import {
   Optional,
 } from '@nestjs/common'
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
-import { accountsTable } from '#/accounts/accounts.schema'
+import { accountsTable } from '#/database/schema'
 import { BANK_ACCOUNT_TYPES } from '#/database/schema/domain-enums'
-import { categoriesTable } from '#/categories/categories.schema'
+import { categoriesTable } from '#/database/schema'
 import { DatabaseService } from '#/database/database.service'
 import { DEFAULT_PREFERENCES } from './notification-clock'
 import {

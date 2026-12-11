@@ -26,14 +26,14 @@ import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { toast } from 'sonner'
 import type { CategoryDto, ContactDto, RecurringItemDto } from '#/api/types.gen'
-import { AmountField } from '#/components/amount/AmountField'
-import { centsToInput, parseEurosToCents } from '#/components/budget/amount'
-import { CategoryField } from '#/components/categories/CategoryPicker'
+import { AmountField } from '#/components/amount'
+import { centsToInput, parseEurosToCents } from '#/components/budget'
+import { CategoryField } from '#/components/categories'
 import {
   afterOwedChanged,
   useShareContacts,
   setRecurringShare,
-} from '#/components/owed/queries'
+} from '#/components/owed'
 import { useModuleOn } from '#/lib/modules'
 import { accountsQuery } from '#/lib/queries'
 import { formatCents } from '#/lib/money'

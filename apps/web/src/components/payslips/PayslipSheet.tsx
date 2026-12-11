@@ -22,7 +22,7 @@ import {
   editorSide,
   FORM_SHEET_SCREEN,
   SheetScroll,
-} from '#/components/sheets/form-sheet'
+} from '#/components/sheets'
 import { formatCents, formatWholeEuros } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { cascadeOf, formatRate } from './payslip-cascade'

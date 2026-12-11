@@ -19,14 +19,15 @@ import { PaperclipIcon, XIcon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { RecurringItemDto } from '#/api/types.gen'
-import { CHIP_CLASS, CHIP_ON } from '#/components/expenses/manual-fields'
+import { CHIP_CLASS, CHIP_ON } from '#/components/expenses'
 import { addDays, formatDayMonth } from './format'
 import {
   afterVaultChanged,
   documentErrorMessage,
-} from '#/components/documents/queries'
-import { PILL, RECEIPT_ACCEPT } from '#/components/documents/Receipt'
-import { formatSize } from '#/components/documents/document-groups'
+  PILL,
+  RECEIPT_ACCEPT,
+  formatSize,
+} from '#/components/documents'
 import {
   fileCancellationProof,
   pickedFile,
@@ -43,7 +44,7 @@ import {
   editorSide,
   FORM_SHEET_SCREEN,
   SheetScroll,
-} from '#/components/sheets/form-sheet'
+} from '#/components/sheets'
 
 const NOTES_MAX = 1000
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/

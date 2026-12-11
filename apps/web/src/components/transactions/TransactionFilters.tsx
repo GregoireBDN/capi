@@ -19,9 +19,8 @@ import {
 } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { AccountDto, CategoryDto, TransactionKind } from '#/api/types.gen'
-import { PageTitleEnd } from '#/components/app-shell/PageTitleEnd'
-import { MonthNavigator } from '#/components/month/MonthNavigator'
-import { FiltersSheet, MonthToolbar } from '#/components/month/MonthToolbar'
+import { PageTitleEnd } from '#/components/app-shell'
+import { MonthNavigator, FiltersSheet, MonthToolbar } from '#/components/month'
 import { currentMonth } from '#/lib/calendar'
 import { plural } from '#/lib/plural'
 import {

@@ -14,7 +14,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { UserDto } from '#/api/types.gen'
-import { PageHeader } from '#/components/app-shell/PageHeader'
+import { PageHeader } from '#/components/app-shell'
 import { isAdminAccount } from '#/lib/admin-account'
 import { isStandalone } from '#/lib/pwa/browser'
 import { ROUTES } from '#/lib/routes'

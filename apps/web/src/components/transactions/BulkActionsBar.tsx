@@ -7,7 +7,7 @@ import type {
   TransactionKind,
 } from '#/api/types.gen'
 import { plural } from '#/lib/plural'
-import { CategoryPickerSheet } from '#/components/categories/CategoryPicker'
+import { CategoryPickerSheet } from '#/components/categories'
 import type { BulkChanges } from './changes'
 import { KIND_LABELS, TRANSACTION_KINDS } from './labels'
 

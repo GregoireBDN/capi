@@ -3,8 +3,8 @@ import { CopyIcon, ShieldCheckIcon, TerminalIcon } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { transparencyControllerDatabaseAccesses } from '#/api'
 import type { DatabaseAccessesDto } from '#/api'
-import { SettingsIcon } from '#/components/settings/SettingsList'
-import type { SettingsTone } from '#/components/settings/SettingsList'
+import { SettingsIcon } from '#/components/settings'
+import type { SettingsTone } from '#/components/settings'
 import { unwrap } from '#/lib/queries'
 
 export const databaseAccessesQuery = queryOptions({

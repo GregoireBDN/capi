@@ -8,7 +8,7 @@ import {
   FORM_SHEET_SCREEN,
   FORM_SHEET_SIDE,
   FormSheetBody,
-} from '#/components/sheets/form-sheet'
+} from '#/components/sheets'
 
 /**
  * The frame of an envelope's panel (move, split key, edit): the whole

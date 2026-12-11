@@ -21,14 +21,14 @@ import {
   createInvitation,
   invitationErrorMessage,
   invitationKeys,
-} from '#/components/invitations/queries'
+} from '#/components/invitations'
 import {
   EditorHeader,
   editorSide,
   FORM_SHEET_FORM,
   FORM_SHEET_SCREEN,
   FormSheetBody,
-} from '#/components/sheets/form-sheet'
+} from '#/components/sheets'
 import { adminUsersKeys } from './queries'
 
 const inviteSchema = z.object({

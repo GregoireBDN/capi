@@ -1,4 +1,4 @@
-import { BACKUP_RETENTION_MONTHS } from '#/components/privacy/privacy-facts'
+import { BACKUP_RETENTION_MONTHS } from '#/components/privacy'
 import { CONTROLLER } from './controller'
 import type { LegalSection } from './legal-text'
 

@@ -19,7 +19,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
-import { JwtGuard } from '#/auth/guards/jwt.guard'
+import { JwtGuard } from '#/auth'
 import { TransactionDto } from '../dto/transaction.dto'
 import { SaveTransactionEditDto } from './transaction-edit.dto'
 import { TransactionEditService } from './transaction-edit.service'

@@ -18,7 +18,7 @@ import {
   type LoadedCostBasis,
 } from '#/crypto/cost-basis.service'
 import { CryptoService, realisedGains } from '#/crypto/crypto.service'
-import type { AccountHoldingsDto } from '#/crypto/dto/crypto.dto'
+import type { AccountHoldingsDto } from '#/crypto'
 import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
 import {

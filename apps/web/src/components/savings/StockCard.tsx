@@ -13,9 +13,8 @@ import type { ReactNode } from 'react'
 import type { SavingsStockDto } from '#/api/types.gen'
 import { AccountList } from '#/components/accounts/AccountList'
 import type { AccountListItem } from '#/components/accounts/AccountList'
-import { accountLinkSearch } from '#/components/accounts/account-origin'
-import { ACCOUNT_TYPE_ICONS } from '#/components/accounts/labels'
-import { ACCOUNT_TYPE_LABELS } from '#/components/dashboard/labels'
+import { accountLinkSearch, ACCOUNT_TYPE_ICONS } from '#/components/accounts'
+import { ACCOUNT_TYPE_LABELS } from '#/components/dashboard'
 import { ROUTES } from '#/lib/routes'
 import {
   FigureRow,

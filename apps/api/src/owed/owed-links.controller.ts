@@ -21,11 +21,9 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
-import { TokenAccess } from '#/auth/access-tokens/token-access.decorator'
-import '#/auth/request-user'
-import { JwtGuard } from '#/auth/guards/jwt.guard'
+import { TokenAccess, JwtGuard } from '#/auth'
 import { RequiresModule } from '#/database/request-scope/requires-module.decorator'
-import { TransactionDto } from '#/transactions/dto/transaction.dto'
+import { TransactionDto } from '#/transactions'
 import {
   RecurringShareInfoDto,
   ReplaceSharesDto,

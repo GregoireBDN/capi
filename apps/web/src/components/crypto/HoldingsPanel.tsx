@@ -1,5 +1,5 @@
 import { maskAmount } from '@capi/ui/lib/discreet'
-import { useRegisterPageAction } from '#/components/app-shell/page-actions'
+import { useRegisterPageAction } from '#/components/app-shell'
 import {
   Alert,
   AlertDescription,
@@ -33,7 +33,7 @@ import type {
   HoldingsTotalsDto,
   ValuedHoldingDto,
 } from '#/api/types.gen'
-import { accountKeys } from '#/components/accounts/queries'
+import { accountKeys } from '#/components/accounts'
 import { formatCents } from '#/lib/money'
 import { DIVIDED_LIST, ROW_BUTTON } from '#/lib/row-list'
 import { holdingErrorMessage } from './errors'

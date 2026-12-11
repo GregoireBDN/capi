@@ -1,4 +1,4 @@
-import { useRegisterPageAction } from '#/components/app-shell/page-actions'
+import { useRegisterPageAction } from '#/components/app-shell'
 import {
   Button,
   cn,
@@ -19,9 +19,11 @@ import { PlusIcon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import { toast } from 'sonner'
-import { AmountField } from '#/components/amount/AmountField'
-import { LARGE_AMOUNT_CENTS } from '#/components/amount/signed-amount'
-import { useSignedText } from '#/components/amount/use-signed-text'
+import {
+  AmountField,
+  LARGE_AMOUNT_CENTS,
+  useSignedText,
+} from '#/components/amount'
 import type { AccountDto } from '#/api/types.gen'
 import {
   EditorHeader,
@@ -30,7 +32,7 @@ import {
   FORM_SHEET_FORM,
   FORM_SHEET_SIDE,
   FormSheetBody,
-} from '#/components/sheets/form-sheet'
+} from '#/components/sheets'
 import { parseAmountToCents } from './amount'
 import { todayInParis } from './dates'
 import { accountErrorMessage } from './errors'
@@ -41,30 +43,10 @@ import {
   createAccount,
   saveSnapshot,
 } from './queries'
+import { defaultNameOf, INVESTMENT_TYPES } from './labels'
+import type { InvestmentType } from './labels'
 
 const NAME_MAX = 100
-
-/** The investment types valued by hand, in the order of the picker. */
-export const INVESTMENT_TYPES = [
-  { type: 'brokerage', label: 'PEA', defaultName: 'PEA' },
-  { type: 'securities', label: 'Compte-titres', defaultName: 'Compte-titres' },
-  {
-    type: 'life_insurance',
-    label: 'Assurance vie',
-    defaultName: 'Assurance vie',
-  },
-  {
-    type: 'employee_savings',
-    label: 'Épargne salariale',
-    defaultName: 'Épargne salariale',
-  },
-] as const
-
-export type InvestmentType = (typeof INVESTMENT_TYPES)[number]['type']
-
-function defaultNameOf(type: InvestmentType): string {
-  return INVESTMENT_TYPES.find((option) => option.type === type)!.defaultName
-}
 
 export interface InvestmentValues {
   type: InvestmentType

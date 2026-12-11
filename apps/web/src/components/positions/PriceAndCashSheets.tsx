@@ -15,21 +15,20 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { PositionLineDto } from '#/api/types.gen'
-import { centsToInput, parseAmountToCents } from '#/components/accounts/amount'
-import { AmountField } from '#/components/amount/AmountField'
-import { LARGE_AMOUNT_CENTS } from '#/components/amount/signed-amount'
+import { centsToInput, parseAmountToCents } from '#/components/accounts'
+import { AmountField, LARGE_AMOUNT_CENTS } from '#/components/amount'
 import {
   decimalToInput,
   formatPrice,
   parsePriceInput,
-} from '#/components/crypto/format'
+} from '#/components/crypto'
 import {
   editorSide,
   FORM_SHEET_FORM,
   FORM_SHEET_SCREEN,
   FORM_SHEET_SIDE,
   FormSheetBody,
-} from '#/components/sheets/form-sheet'
+} from '#/components/sheets'
 import { formatCalendarDate, formatCents } from '#/lib/money'
 import { shortName } from './lines'
 import { afterPositionsChanged, setCash, setPrice } from './queries'

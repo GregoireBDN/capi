@@ -33,8 +33,7 @@ import {
 import { plainToInstance } from 'class-transformer'
 import { validate } from 'class-validator'
 import type { FastifyRequest } from 'fastify'
-import { TokenAccess } from '#/auth/access-tokens/token-access.decorator'
-import { JwtGuard } from '#/auth/guards/jwt.guard'
+import { TokenAccess, JwtGuard } from '#/auth'
 import {
   CommitImportDto,
   DeleteImportResultDto,

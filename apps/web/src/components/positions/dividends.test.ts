@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dividendErrors } from './Dividends'
+import { dividendErrors } from './dividend-errors'
 
 describe('dividendErrors (#414)', () => {
   const today = '2026-11-06'

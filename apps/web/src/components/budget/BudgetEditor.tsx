@@ -16,9 +16,9 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
-import { AmountField } from '#/components/amount/AmountField'
-import { CategoryField } from '#/components/categories/CategoryPicker'
-import { TRANSACTION_KINDS } from '#/components/transactions/labels'
+import { AmountField } from '#/components/amount'
+import { CategoryField } from '#/components/categories'
+import { TRANSACTION_KINDS } from '#/components/transactions'
 import type { CategoryDto } from '#/api/types.gen'
 import { formatMonth } from '#/lib/calendar'
 import { formatCents } from '#/lib/money'
@@ -30,7 +30,7 @@ import {
   editorSide,
   FORM_SHEET_SCREEN,
   SheetScroll,
-} from '#/components/sheets/form-sheet'
+} from '#/components/sheets'
 
 const NOTE_MAX = 500
 

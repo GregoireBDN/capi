@@ -5,7 +5,7 @@ import type {
   TransactionKind,
 } from '#/database/schema/domain-enums'
 import { RECURRING_CADENCES } from '#/database/schema/domain-enums'
-import { normalizeLabel } from '#/imports/normalize/label'
+import { normalizeLabel } from '#/imports'
 import {
   addDays,
   addMonths,

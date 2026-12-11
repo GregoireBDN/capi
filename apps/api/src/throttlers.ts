@@ -1,6 +1,5 @@
 import type { ThrottlerOptions } from '@nestjs/throttler'
-import { accessTokenThrottler } from '#/auth/access-tokens/access-token.throttler'
-import { sessionUserThrottler } from '#/auth/session-user.throttler'
+import { accessTokenThrottler, sessionUserThrottler } from '#/auth'
 import { addressBucket } from '#/common/http/address-bucket'
 import { THROTTLE_LIMITS, THROTTLE_TTL } from '#/throttle.config'
 

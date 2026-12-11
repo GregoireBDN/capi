@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { ImportPage } from '#/components/import/ImportPage'
+import { ImportPage } from '#/components/import'
 
 interface ImportSearch {
   /** Account preselected in the upload form (from an account page). */

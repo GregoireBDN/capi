@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common'
-import { AuthModule } from '#/auth/auth.module'
+import { AuthModule } from '#/auth'
 import { AccountActivityService } from './account-activity.service'
 import { AccountsController } from './accounts.controller'
 import { AccountsService } from './accounts.service'

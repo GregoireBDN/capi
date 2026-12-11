@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import type { SecondFactorChallengeDto } from '#/api/types.gen'
 import { signInWithProof } from '#/lib/proof-of-work'
-import { passkeysQuery } from '#/components/passkeys/queries'
+import { passkeysQuery } from '#/components/passkeys'
 import { isRateLimited, rateLimitMessage } from '#/lib/api-errors'
 import { passkeysSupported, signInWithPasskey } from '#/lib/passkeys'
 

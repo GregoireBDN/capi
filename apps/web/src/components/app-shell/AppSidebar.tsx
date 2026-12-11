@@ -1,8 +1,8 @@
 import { Link, useRouterState } from '@tanstack/react-router'
 import { QueryClientContext, useQuery } from '@tanstack/react-query'
 import { useContext } from 'react'
-import { useTodos } from '#/components/todos/TodoList'
-import { owedSummaryQuery } from '#/components/owed/queries'
+import { useTodos } from '#/components/todos'
+import { owedSummaryQuery } from '#/components/owed'
 import { formatCents, formatWholeEuros } from '#/lib/money'
 import {
   ListChecksIcon,
@@ -26,7 +26,7 @@ import {
   cn,
   useSidebar,
 } from '@capi/ui'
-import { REVIEW_SEARCH } from '#/components/transactions/search'
+import { REVIEW_SEARCH } from '#/components/transactions'
 import { plural } from '#/lib/plural'
 import { useReviewCount } from '#/lib/review-count'
 import { ROUTES } from '#/lib/routes'

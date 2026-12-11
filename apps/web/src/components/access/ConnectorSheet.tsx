@@ -1,6 +1,6 @@
 import { Button, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
-import { connectorUrlQuery } from '#/components/oauth/queries'
+import { connectorUrlQuery } from '#/components/oauth'
 import { CopyBlock } from './CopyBlock'
 import { StepDialog } from './StepDialog'
 

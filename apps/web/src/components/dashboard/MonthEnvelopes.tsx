@@ -1,18 +1,17 @@
 import { maskAmount } from '@capi/ui/lib/discreet'
-import { useRegisterPageAction } from '#/components/app-shell/page-actions'
+import { useRegisterPageAction } from '#/components/app-shell'
 import { Button, CategoryIcon, cn, Skeleton, EmptyState } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { PlusIcon, ReceiptEuroIcon, WalletCardsIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { EnvelopeDto, EnvelopesDto } from '#/api/types.gen'
-import { formatBudgetAmount } from '#/components/budget/amount'
-import { ManualTransactionSheet } from '#/components/expenses/ManualTransactionSheet'
-import { envelopesQuery } from '#/components/expenses/queries'
+import { formatBudgetAmount } from '#/components/budget'
+import { ManualTransactionSheet, envelopesQuery } from '#/components/expenses'
 import { formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
 import { SeeLink } from './DashboardCardHeader'
-import { SharedBudgetsGlanceIfOn } from '#/components/shared-budget/SharedBudgetsGlance'
+import { SharedBudgetsGlanceIfOn } from '#/components/shared-budget'
 
 /** Same warning level as the budget page (80 % of the target). */
 const WARNING_THRESHOLD = 0.8

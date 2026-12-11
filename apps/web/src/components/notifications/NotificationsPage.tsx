@@ -17,12 +17,12 @@ import type {
   PushDeviceDto,
   UpdateNotificationKindDto,
 } from '#/api/types.gen'
-import { PushSettings } from '#/components/settings/PushSettings'
 import {
+  PushSettings,
   SettingsGroup,
   SettingsIcon,
   SettingsSwitchDetailRow,
-} from '#/components/settings/SettingsList'
+} from '#/components/settings'
 import { readPushState, turnPushOff } from '#/lib/pwa/push'
 import { useModules } from '#/lib/modules'
 import {

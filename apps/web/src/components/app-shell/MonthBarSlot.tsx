@@ -1,9 +1,9 @@
 import { cn } from '@capi/ui'
 import { useMatches } from '@tanstack/react-router'
 import { useSetPageMonthSlot } from './page-actions'
-import { PatrimoineTabs } from '#/components/accounts/PatrimoineTabs'
-import { ReviewTabs } from '#/components/month-close/ReviewTabs'
-import { MovementsTabs } from '#/components/spending/MovementsTabs'
+import { PatrimoineTabs } from '#/components/accounts'
+import { ReviewTabs } from '#/components/month-close'
+import { MovementsTabs } from '#/components/spending'
 import { useModules } from '#/lib/modules'
 
 /**

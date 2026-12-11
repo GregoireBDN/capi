@@ -32,9 +32,8 @@ import type {
   YearMonthDto,
   YearReviewDto,
 } from '#/api/types.gen'
-import { PageHeader } from '#/components/app-shell/PageHeader'
-import { SpendingCategoryIcon } from '#/components/spending/SpendingCategoryIcon'
-import { OTHER_COLOR } from '#/components/spending/labels'
+import { PageHeader } from '#/components/app-shell'
+import { SpendingCategoryIcon, OTHER_COLOR } from '#/components/spending'
 import { formatSignedWholeEuros, formatWholeEuros } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { ROUTES } from '#/lib/routes'

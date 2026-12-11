@@ -15,7 +15,7 @@ import {
   securitiesControllerSetPrice,
 } from '#/api'
 import type { SaveDividendDto, UpsertLineDto } from '#/api/types.gen'
-import { afterSnapshotsChanged } from '#/components/accounts/queries'
+import { afterSnapshotsChanged } from '#/components/accounts'
 import { referenceKeys, unwrap } from '#/lib/queries'
 
 /** A PEA's lines (ADR 0006): under the account's key, refreshed with it. */

@@ -6,15 +6,15 @@ import {
   CardTitle,
 } from '@capi/ui'
 import { Link } from '@tanstack/react-router'
-import { valueAgeText } from '#/components/accounts/labels'
-import { investmentsSummaryQuery } from '#/components/accounts/queries'
 import {
+  valueAgeText,
+  investmentsSummaryQuery,
   isValuedByHand,
   UpdateValueButton,
-} from '#/components/accounts/UpdateValueButton'
+  accountLinkSearch,
+} from '#/components/accounts'
 import { useModuleQuery } from '#/lib/modules'
 import { ROUTES } from '#/lib/routes'
-import { accountLinkSearch } from '#/components/accounts/account-origin'
 
 /**
  * PEA, life insurance and employee savings accounts whose latest value is

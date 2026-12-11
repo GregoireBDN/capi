@@ -15,7 +15,7 @@ import { ACCOUNT_TYPES, type AccountType } from '#/database/schema/domain-enums'
 import {
   InvestmentAccountSummaryDto,
   InvestmentsTotalsDto,
-} from '#/investments/dto/snapshot.dto'
+} from '#/investments'
 import { MONTH_PATTERN } from '#/common/calendar'
 
 export const SAVINGS_MONTHS_DEFAULT = 12

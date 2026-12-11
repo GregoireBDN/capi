@@ -23,11 +23,11 @@ import {
   SearchXIcon,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { PageHeader } from '#/components/app-shell/PageHeader'
-import { ManualTransactionSheet } from '#/components/expenses/ManualTransactionSheet'
-import { RepaymentSuggestionsIfOn } from '#/components/owed/RepaymentSuggestions'
-import { StaleValuesReminder } from '#/components/review/StaleValuesReminder'
-import { OffersCardIfOn } from '#/components/envelopes/OffersCard'
+import { PageHeader } from '#/components/app-shell'
+import { ManualTransactionSheet } from '#/components/expenses'
+import { RepaymentSuggestionsIfOn } from '#/components/owed'
+import { StaleValuesReminder } from '#/components/review'
+import { OffersCardIfOn } from '#/components/envelopes'
 import { currentMonth, formatMonth } from '#/lib/calendar'
 import { accountsQuery, categoriesQuery, isTransactional } from '#/lib/queries'
 import { useKnownReviewCount } from '#/lib/review-count'
@@ -45,10 +45,7 @@ import {
   SORTS,
   toFilters,
 } from './search'
-import {
-  coverageQuery,
-  nearestMonthWithData,
-} from '#/components/month/coverage'
+import { coverageQuery, nearestMonthWithData } from '#/components/month'
 import type {
   CoverageDto,
   TransactionDto,

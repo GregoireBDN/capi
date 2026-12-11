@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import { and, eq, gte, inArray, lt } from 'drizzle-orm'
-import { resolvePeriod } from '#/coverage/coverage'
+import { resolvePeriod } from '#/coverage'
 import { DatabaseService } from '#/database/database.service'
 import {
   accountsTable,
@@ -9,13 +9,13 @@ import {
   transactionLinesView,
   transactionsTable,
 } from '#/database/schema'
-import { seriesMerchantKey } from '#/recurring/detect'
 import {
+  seriesMerchantKey,
   FIXED_COST_CATEGORY_SLUGS,
   SUBSCRIPTIONS_SLUG,
-} from '#/recurring/recurring.service'
-import { SavingsService } from '#/savings/savings.service'
-import { monthBounds } from '#/transactions/transactions.service'
+} from '#/recurring'
+import { SavingsService } from '#/savings'
+import { monthBounds } from '#/transactions'
 import type { MoneyFlowDto, MoneyFlowPartDto } from './dto/money-flow.dto'
 import {
   buildFlow,

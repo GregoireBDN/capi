@@ -21,7 +21,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import type { AccountDto, InvestmentAccountSummaryDto } from '#/api/types.gen'
-import { PageHeader } from '#/components/app-shell/PageHeader'
+import { PageHeader } from '#/components/app-shell'
 import { useModuleQuery } from '#/lib/modules'
 import { accountsQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'

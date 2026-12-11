@@ -64,6 +64,8 @@ The web app talks to the API through a **generated, type-safe client** — do no
 
 Standard NestJS module structure: each domain has a `*.module.ts`, `*.controller.ts`, `*.service.ts` and `*.schema.ts` (Drizzle tables). Base modules: `Auth`, `User`, `Email`, `Database`, `Health`. Finance domains (accounts, imports, transactions, categories, budgets, snapshots, ...) follow the same layout, one module per domain.
 
+**Facades** (#971): each domain's `index.ts` is its public surface, exporting only what other domains, `app.module.ts` or `main.ts` use; import a domain as `#/owed`, never `#/owed/settled`. Tables are imported from `#/database/schema` (a `*.schema.ts` may import another for its foreign keys). `common`, `config` and `database` are shared libraries, open file by file. The same holds on the web for each folder of `src/components/` (`#/components/owed`). An import that would close a cycle through a facade stays direct and is listed in `arch-baseline.json` until #972 breaks the cycle.
+
 **Database**: `DatabaseService` exposes `db` (a Drizzle `PostgresJsDatabase`). All tables extend `coreColumns` (`database/schema/core.schema.ts`: `id` UUID, `createdAt`, `updatedAt`). **Instants are `timestamptz`**, never `timestamp` without time zone; a migration creating a table adds its `<table>_set_updated_at` trigger. **The database enforces what the services guarantee** (#367, ADR 0005 R3), one spec per constraint in `constraints.spec.ts`. Export every schema from `database/schema/index.ts` and import from there. Details (the triggers, every check constraint, `bankRows`), ER diagrams and invariants: [`docs/architecture/data-model.md`](data-model.md#database-conventions); the consolidation of #362 is [ADR 0005](../adr/0005-data-model-consolidation.md).
 
 **Seed data**: `pnpm db:seed` runs `apps/api/src/database/seed.ts` (each user's default categories, idempotent; sign-up seeds the new user's, ADR 0009); categories are referenced by `slug`, never by display name. Details: [`docs/domain/categorization.md`](../domain/categorization.md#categories-and-seed-data).
@@ -149,6 +151,7 @@ Copy `apps/api/.env.example` to `apps/api/.env` (`DATABASE_URL`, `JWT_SECRET`, `
 - **Web component folders importing each other**: the same for the folders of `apps/web/src/components`.
 - **Fan-in / fan-out**: per domain, how many other domains import it / it imports; a high fan-in domain must stay stable, a high fan-out one is fragile.
 - **Files over 400 / 600 / 800 lines**: source files longer than each threshold (CLAUDE.md's small-file goal).
+- **Imports past a facade** (#971): an import from outside an API domain or web component folder (another domain, a route, `app.module.ts`) to any of its files but `index.ts`; libraries (`common`, `config`, `database`) are open, and a `*.schema.ts` may be imported by another schema file or a library.
 - **File cycles**: files that import each other through a chain (dependency-cruiser), generated files aside.
 - **Functions over 80 lines (components 300)**: functions, methods and arrows whose body spans more than 80 lines; a React component (a PascalCase function in a `.tsx`) may span 300. A function is named `Class.method`, after its variable, or `Outer › map callback` / `Outer › onClick handler`.
 - **Functions with complexity over 15**: 1 plus each `if`, ternary, `case`, loop, `catch`, `&&`, `||`, `??` and logical assignment, nested functions counted apart (ESLint's `complexity`).
@@ -161,7 +164,7 @@ Copy `apps/api/.env.example` to `apps/api/.env` (`DATABASE_URL`, `JWT_SECRET`, `
 
 `pnpm arch:check`, the last step of `pnpm lint`, measures the same figures and compares them with `arch-baseline.json`, the list of today's exceptions (`scripts/arch/ratchet.mjs`, tested by `scripts/arch/arch.test.mjs`):
 
-- **Refused**: a new mutual import between API domains (or with `database`) or web component folders, a new file cycle, a file not in the baseline over 600 lines, a function not in the baseline over its limit (80 lines, component 300, 3 parameters, complexity 15), and any growth of a file or function the baseline lists. Functions are found by `file name`, not by line number.
+- **Refused**: a new mutual import between API domains (or with `database`) or web component folders, a new import past a facade, a new file cycle, a file not in the baseline over 600 lines, a function not in the baseline over its limit (80 lines, component 300, 3 parameters, complexity 15), and any growth of a file or function the baseline lists. Functions are found by `file name`, not by line number.
 - **Warned**: a file not in the baseline over 400 lines, and a rise of duplication, unused code or loose numbers (they become guards with C9).
 - **Lowered**: a figure that went down fails too, until `pnpm arch:check --update` lowers the baseline in the same PR. `--update` never adds or raises an exception.
 

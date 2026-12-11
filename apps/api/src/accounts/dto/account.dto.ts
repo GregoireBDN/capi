@@ -16,8 +16,8 @@ import {
   ValidateNested,
 } from 'class-validator'
 import { Type } from 'class-transformer'
-import { WalletKeyInputDto } from '#/crypto/wallet-keys/wallet-keys.dto'
-import { CalendarDate } from '#/investments/calendar-date'
+import { WalletKeyInputDto } from '#/crypto'
+import { CalendarDate } from '#/investments'
 import {
   ACCOUNT_TYPES,
   type AccountType,

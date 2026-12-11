@@ -4,8 +4,8 @@ import { FilePlusIcon, FileTextIcon, LockIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { PayslipDto } from '#/api/types.gen'
-import { ReauthSheet } from '#/components/auth/ReauthSheet'
-import { PdfViewer } from '#/components/documents/PdfViewer'
+import { ReauthSheet } from '#/components/auth'
+import { PdfViewer } from '#/components/documents'
 import {
   afterVaultChanged,
   documentErrorMessage,
@@ -15,7 +15,7 @@ import {
   unlockVault,
   vaultLockedReason,
   vaultQuery,
-} from '#/components/documents/queries'
+} from '#/components/documents'
 import { useAuth } from '#/lib/auth-context'
 import { withModule } from '#/lib/modules'
 import { needsReauth } from '#/lib/reauth'

@@ -1,4 +1,5 @@
-import { AllowUnverifiedEmail } from '#/auth/decorators/allow-unverified-email.decorator'
+import { AllowUnverifiedEmail, CurrentUser, FreshAuthGuard } from '#/auth'
+import { JwtGuard } from '#/auth'
 import {
   Body,
   Controller,
@@ -20,9 +21,6 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
-import { CurrentUser } from '#/auth/decorators/current-user.decorator'
-import { FreshAuthGuard } from '#/auth/guards/fresh-auth.guard'
-import { JwtGuard } from '#/auth/guards/jwt.guard'
 import { UpdateProfileDto, UserDto } from '#/user/user.dto'
 import { type PublicUser } from '#/user/user.schema'
 import { UserService } from '#/user/user.service'

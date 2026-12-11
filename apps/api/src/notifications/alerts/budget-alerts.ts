@@ -1,9 +1,8 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common'
-import { budgetPace } from '#/budgets/budget-math'
-import { BudgetsService } from '#/budgets/budgets.service'
+import { budgetPace, BudgetsService } from '#/budgets'
 import { daysBetween, monthEnd } from '#/common/calendar'
-import { EnvelopesService } from '#/envelopes/envelopes.service'
-import { ForecastService } from '#/forecast/forecast.service'
+import { EnvelopesService } from '#/envelopes'
+import { ForecastService } from '#/forecast'
 import type { NotificationMessage } from '../notification-kinds'
 import {
   type AlertContext,

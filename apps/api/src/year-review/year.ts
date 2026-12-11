@@ -11,7 +11,7 @@
  * Days are `YYYY-MM-DD` strings, never shifted through a time zone.
  */
 
-import { PERIOD_STATUSES, type PeriodStatus } from '#/coverage/period'
+import { PERIOD_STATUSES, type PeriodStatus } from '#/coverage'
 import { monthEnd } from '#/common/calendar'
 
 export { PERIOD_STATUSES }

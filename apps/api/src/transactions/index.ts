@@ -1,0 +1,11 @@
+// Public surface of the transactions domain: what other domains use.
+// Import it through this file only; its other files are internal (#971).
+export { TransactionDto } from './dto/transaction.dto'
+export { TransactionEditModule } from './edit/transaction-edit.module'
+export { manualDedupeHash } from './manual-transactions.service'
+export { labelColumns, withShownLabel } from './shown-label'
+export { TransactionsModule } from './transactions.module'
+export { TransactionsService } from './transactions.service'
+export { linkMatchingTransfers } from './transfer-links/link-transfers'
+export { TRANSFER_MATCH_TOLERANCE_DAYS } from './transfer-links/match-transfers'
+export { monthBounds } from './transactions.service'

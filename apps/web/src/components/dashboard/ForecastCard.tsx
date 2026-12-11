@@ -9,8 +9,7 @@ import {
   TriangleAlertIcon,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { forecastQuery } from '#/components/forecast/queries'
-import { useForecastThreshold } from '#/components/forecast/threshold'
+import { forecastQuery, useForecastThreshold } from '#/components/forecast'
 import { formatWholeEuros } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { ROUTES } from '#/lib/routes'

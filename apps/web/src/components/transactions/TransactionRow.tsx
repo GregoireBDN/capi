@@ -1,14 +1,14 @@
 import { Button, cn } from '@capi/ui'
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, TagIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { AmountField } from '#/components/amount/AmountField'
+import { AmountField } from '#/components/amount'
 import type { CategoryDto, TransactionDto } from '#/api/types.gen'
-import { centsToInput, parseEurosToCents } from '#/components/budget/amount'
-import { CategoryAvatar } from '#/components/categories/category-icons'
+import { centsToInput, parseEurosToCents } from '#/components/budget'
+import { CategoryAvatar } from '#/components/categories'
 import {
   expenseAmountError,
   ManualTransactionSheet,
-} from '#/components/expenses/ManualTransactionSheet'
+} from '#/components/expenses'
 import { formatCalendarDate } from '#/lib/money'
 import { Amount } from './Amount'
 import { CategoryMenu } from './CategoryMenu'
@@ -22,7 +22,7 @@ import {
 import {
   PrepaidSuggestionButtonIfOn,
   prepaidSuggestionText,
-} from '#/components/subscriptions/PrepaidSuggestionButton'
+} from '#/components/subscriptions'
 import type { TransactionEditActions } from './edit-options'
 import { AccountCornerBadge, RowFlags, useAccountTypes } from './row-flags'
 

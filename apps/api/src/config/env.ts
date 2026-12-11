@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { keyringFromEnv } from '#/common/encryption/field-encryption'
 import { z } from 'zod'
-import { evmRpcUrls } from '#/crypto/wallet-sync/chains'
+import { evmRpcUrls } from '#/crypto'
 import { resolveRemoteMcp } from '#/auth/oauth/remote-mcp.config'
 import {
   compileTrustedProxies,

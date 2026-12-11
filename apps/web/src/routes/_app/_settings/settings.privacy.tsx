@@ -1,7 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { PageHeader } from '#/components/app-shell/PageHeader'
-import { DatabaseAccesses } from '#/components/privacy/DatabaseAccesses'
-import { PrivacyNotice } from '#/components/privacy/PrivacyNotice'
+import { PageHeader } from '#/components/app-shell'
+import { DatabaseAccesses, PrivacyNotice } from '#/components/privacy'
 
 export const Route = createFileRoute('/_app/_settings/settings/privacy')({
   head: () => ({ meta: [{ title: 'Vos données ici · Capi' }] }),

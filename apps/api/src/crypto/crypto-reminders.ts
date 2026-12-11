@@ -7,7 +7,7 @@ import {
   NotificationsService,
   type ReminderContext,
   type ReminderOutcome,
-} from '#/notifications/notifications.service'
+} from '#/notifications'
 import { CryptoPricesService } from './crypto-prices.service'
 import type { Quote } from './valuation'
 

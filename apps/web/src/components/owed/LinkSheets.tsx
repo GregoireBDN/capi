@@ -22,7 +22,7 @@ import {
   FORM_SHEET_SCREEN,
   FORM_SHEET_SIDE,
   FormSheetBody,
-} from '#/components/sheets/form-sheet'
+} from '#/components/sheets'
 import { ContactAvatar } from './ContactAvatar'
 import { PeoplePicker, personRef } from './PeoplePicker'
 import type { Person } from './PeoplePicker'

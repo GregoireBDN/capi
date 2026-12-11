@@ -1,6 +1,6 @@
 import type { DatabaseService } from '#/database/database.service'
 import { type AdminAction, adminAuditTable } from './admin-audit.schema'
-import { recordSecuritySignal } from '#/monitoring/security-signals'
+import { recordSecuritySignal } from '#/monitoring'
 
 /**
  * Writes one line of the admin's journal (#560): who, what, to whom. Ids

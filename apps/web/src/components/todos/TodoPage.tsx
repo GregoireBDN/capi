@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { CircleCheckIcon } from 'lucide-react'
 import { EmptyState, Skeleton } from '@capi/ui'
-import { PageHeader } from '#/components/app-shell/PageHeader'
-import { dashboardTodosQuery } from '#/components/dashboard/queries'
+import { PageHeader } from '#/components/app-shell'
+import { dashboardTodosQuery } from '#/components/dashboard'
 import { currentDay } from '#/lib/calendar'
-import type { Todo } from '#/components/dashboard/glance'
+import type { Todo } from '#/components/dashboard'
 import { TodoList } from './TodoList'
 
 /**

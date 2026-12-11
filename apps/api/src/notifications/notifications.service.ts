@@ -4,10 +4,9 @@ import { env } from '#/config/env'
 import { DatabaseService } from '#/database/database.service'
 import { notificationKindIsOn } from '#/database/request-scope/module-switches'
 import type { NotificationChannel } from '#/database/schema/domain-enums'
-import { EmailService } from '#/email/email.service'
-import { NotificationEmail } from '#/email/templates/notification'
-import { transactionsTable } from '#/transactions/transactions.schema'
-import { usersTable } from '#/user/user.schema'
+import { EmailService, NotificationEmail } from '#/email'
+import { transactionsTable } from '#/database/schema'
+import { usersTable } from '#/database/schema'
 import {
   DEFAULT_PREFERENCES,
   type DeliveryPreferences,

@@ -49,28 +49,27 @@ import type {
   TransactionKind,
 } from '#/api/types.gen'
 import { ACCOUNT_TYPE_ICONS } from '#/components/accounts/labels'
-import { parseEurosToCents } from '#/components/budget/amount'
-import { CategoryPicker } from '#/components/categories/CategoryPicker'
-import type { CategoryHabit } from '#/components/categories/CategoryPicker'
-import { ContactAvatar } from '#/components/owed/ContactAvatar'
-import { MyPartFields, myPartCents } from '#/components/owed/PaidForMeSheet'
-import { PeoplePicker, personRef } from '#/components/owed/PeoplePicker'
-import type { Person } from '#/components/owed/PeoplePicker'
+import { parseEurosToCents } from '#/components/budget'
+import { CategoryPicker } from '#/components/categories'
+import type { CategoryHabit } from '#/components/categories'
 import {
+  ContactAvatar,
+  MyPartFields,
+  myPartCents,
+  PeoplePicker,
+  personRef,
   afterOwedChanged,
   createDebt,
   useShareContacts,
   owedErrorMessage,
   removeReceivable,
   replaceShares,
-} from '#/components/owed/queries'
-import {
   EMPTY_SHARE,
   ShareFields,
   shareValid,
   sharesOf,
-} from '#/components/owed/ShareScreen'
-import type { ShareDraft } from '#/components/owed/ShareScreen'
+} from '#/components/owed'
+import type { Person, ShareDraft } from '#/components/owed'
 import {
   displayLabel,
   KIND_LABELS,
@@ -98,13 +97,14 @@ import type {
 } from '#/components/transactions/edit-draft'
 import { splitTransaction } from '#/components/transactions/edits'
 import { transactionKeys } from '#/components/transactions/queries'
-import { ReceiptFieldIfOn, ReceiptViewer } from '#/components/documents/Receipt'
 import {
+  ReceiptFieldIfOn,
+  ReceiptViewer,
   documentErrorMessage,
   documentKeys,
   fileDocument,
-} from '#/components/documents/queries'
-import { FormSheetMoreActions } from '#/components/sheets/form-sheet'
+} from '#/components/documents'
+import { FormSheetMoreActions } from '#/components/sheets'
 import { useShareable } from './shareable'
 import { isTextEntry } from '#/lib/text-entry'
 import { currentDay } from '#/lib/calendar'
@@ -133,7 +133,7 @@ import {
   typedAmount,
 } from './amount-entry'
 import type { AmountKey } from './amount-entry'
-import { addDays, DayStrip } from '#/components/dates/DayStrip'
+import { addDays, DayStrip } from '#/components/dates'
 import { AccountRows, VoucherDayGauge } from './manual-fields'
 
 const LABEL_MAX = 255

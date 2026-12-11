@@ -16,7 +16,7 @@ import {
   recurringItemsTable,
   transactionsTable,
 } from '#/database/schema'
-import { normalizeLabel } from '#/imports/normalize/label'
+import { normalizeLabel } from '#/imports'
 import {
   groupTransactions,
   intermediaryName,

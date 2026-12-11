@@ -31,9 +31,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
-import { TokenAccess } from '#/auth/access-tokens/token-access.decorator'
-import '#/auth/request-user'
-import { JwtGuard } from '#/auth/guards/jwt.guard'
+import { TokenAccess, JwtGuard } from '#/auth'
 import { CryptoPricesService } from './crypto-prices.service'
 import { CryptoService, type LiveRefreshMode } from './crypto.service'
 import {

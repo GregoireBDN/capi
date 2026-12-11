@@ -32,26 +32,30 @@ import type {
 import {
   DashboardCardHeader,
   SeeLink,
-} from '#/components/dashboard/DashboardCardHeader'
-import { FigureTile } from '#/components/dashboard/FigureTile'
-import { importsQuery } from '#/components/import/api'
-import { formatAmountPerPeriod } from '#/components/subscriptions/format'
-import { useRecurringList } from '#/components/subscriptions/queries'
-import { transactionListQuery } from '#/components/transactions/queries'
-import { RuleFromCorrectionDialog } from '#/components/transactions/RuleFromCorrectionDialog'
-import { RuleOfferBanner } from '#/components/transactions/RuleOfferBanner'
-import { TransactionRow } from '#/components/transactions/TransactionRow'
-import { useTransactionActions } from '#/components/transactions/use-transaction-actions'
+  FigureTile,
+} from '#/components/dashboard'
+import { importsQuery } from '#/components/import'
+import {
+  formatAmountPerPeriod,
+  useRecurringList,
+} from '#/components/subscriptions'
+import {
+  transactionListQuery,
+  RuleFromCorrectionDialog,
+  RuleOfferBanner,
+  TransactionRow,
+  useTransactionActions,
+} from '#/components/transactions'
 import { formatMonth } from '#/lib/calendar'
 import { formatCents } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { plural } from '#/lib/plural'
 import { categoriesQuery, isBankAccount } from '#/lib/queries'
-import { AccountEnvelopesCardIfOn } from '#/components/envelopes/AccountEnvelopesCard'
+import { AccountEnvelopesCardIfOn } from '#/components/envelopes'
 import { ROUTES } from '#/lib/routes'
 import { AccountDetails } from './AccountDetails'
 import type { AccountDetail } from './AccountDetails'
-import { daysBetween, todayInParis } from './dates'
+import { daysBetween, isOutOfDate, todayInParis } from './dates'
 import { formatAge } from './labels'
 import { balanceHistoryQuery, monthFlowsQuery } from './queries'
 
@@ -59,20 +63,6 @@ import { balanceHistoryQuery, monthFlowsQuery } from './queries'
 export const LATEST_TRANSACTIONS = 8
 /** Latest imports listed on the page. */
 const LATEST_IMPORTS = 3
-
-/** Last day of the month before `today`'s (`2026-11-19` → `2026-10-31`). */
-export function previousMonthEnd(today: string): string {
-  const [year, month] = today.split('-').map(Number)
-  return new Date(Date.UTC(year, month - 1, 0)).toISOString().slice(0, 10)
-}
-
-/**
- * Whether the bank data stops before the end of the previous month, as the
- * dashboard review flags an account to update (#262).
- */
-export function isOutOfDate(dataUntil: string | null, today: string): boolean {
-  return dataUntil === null || dataUntil < previousMonthEnd(today)
-}
 
 interface CashAccountProps {
   account: AccountDto

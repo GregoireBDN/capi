@@ -89,6 +89,12 @@ export function summary(report, baseline) {
       b.web?.mutualPairs.length,
     ),
     row(
+      'Imports past a facade (API + web)',
+      report.api.facadeBypasses.length + report.web.facadeBypasses.length,
+      b.api?.facadeBypasses &&
+        b.api.facadeBypasses.length + b.web.facadeBypasses.length,
+    ),
+    row(
       'File cycles (API + web)',
       report.api.fileCycles.length + report.web.fileCycles.length,
       b.api?.fileCycles && b.api.fileCycles.length + b.web.fileCycles.length,

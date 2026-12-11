@@ -2,7 +2,7 @@ import { Button } from '@capi/ui'
 import { Link } from '@tanstack/react-router'
 import { ListIcon } from 'lucide-react'
 import type { RecurringItemDto } from '#/api/types.gen'
-import { ALL_MONTHS } from '#/components/transactions/search'
+import { ALL_MONTHS } from '#/components/transactions'
 import { formatCents } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
 import {

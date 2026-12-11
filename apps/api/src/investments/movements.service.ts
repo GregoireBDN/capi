@@ -20,7 +20,7 @@ import {
   sql,
 } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
-import type { Carried } from '#/crypto/cost-basis'
+import type { Carried } from '#/crypto'
 import { CryptoCostBasisService } from '#/crypto/cost-basis.service'
 import { DatabaseService } from '#/database/database.service'
 import {
@@ -31,8 +31,7 @@ import {
   transactionsTable,
 } from '#/database/schema'
 import type { AccountType } from '#/database/schema/domain-enums'
-import { FIAT_TICKERS } from '#/imports/crypto/assets'
-import { CRYPTO_TRANSFER_KINDS } from '#/imports/crypto/movement-links'
+import { FIAT_TICKERS, CRYPTO_TRANSFER_KINDS } from '#/imports'
 import type {
   InvestmentMovementDto,
   InvestmentMovementsDto,

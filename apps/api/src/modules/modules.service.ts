@@ -9,7 +9,7 @@ import {
   type ModuleStates,
 } from '@capi/shared/modules'
 import { DatabaseService } from '#/database/database.service'
-import { usersTable } from '#/user/user.schema'
+import { usersTable } from '#/database/schema'
 import type { ModulesDto, SwitchedModulesDto } from './modules.dto'
 import { userModulesTable } from '#/database/schema/user-modules.schema'
 

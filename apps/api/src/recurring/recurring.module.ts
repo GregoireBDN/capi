@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common'
-import { AuthModule } from '#/auth/auth.module'
+import { AuthModule } from '#/auth'
 import { RecurringController } from './recurring.controller'
 import { ExpectedChargesJob } from './expected-charges.job'
 import { RecurringService } from './recurring.service'

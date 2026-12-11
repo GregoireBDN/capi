@@ -11,10 +11,12 @@ import {
 import { InfoIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { ImportDetailDto } from '#/api'
-import { PageHeader } from '#/components/app-shell/PageHeader'
+import { PageHeader, scrollAppTo } from '#/components/app-shell'
 import { AccountSetupForm } from './AccountSetupForm'
-import { FirstImportNotice } from '#/components/privacy/FirstImportNotice'
-import { offersFirstImportNotice } from '#/components/privacy/first-import-notice'
+import {
+  FirstImportNotice,
+  offersFirstImportNotice,
+} from '#/components/privacy'
 import { useAuth } from '#/lib/auth-context'
 import { accountsQuery, importsQuery, isImportedAccount } from './api'
 import { genericErrorMessage } from './errors'
@@ -30,7 +32,6 @@ import {
   StatementStep,
   UnknownStep,
 } from './DocumentQueue'
-import { scrollAppTo } from '#/components/app-shell/app-scroll'
 
 type Step =
   | { name: 'upload' }

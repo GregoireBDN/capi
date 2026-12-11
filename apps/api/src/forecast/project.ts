@@ -1,12 +1,11 @@
-import type { CategoryIcon } from '#/categories/category-icons'
+import type { CategoryIcon } from '#/categories'
 import type {
   RecurringAmountType,
   RecurringCadence,
   RecurringDirection,
 } from '#/database/schema/domain-enums'
-import { CADENCE_SPECS, nextExpectedDate } from '#/recurring/detect'
-import { PREPAID_RENEWAL_WINDOW_DAYS } from '#/recurring/prepaid'
-import { applyCredit } from '#/recurring/plan'
+import { CADENCE_SPECS, nextExpectedDate } from '#/recurring'
+import { PREPAID_RENEWAL_WINDOW_DAYS, applyCredit } from '#/recurring'
 import {
   addDays,
   addMonths,

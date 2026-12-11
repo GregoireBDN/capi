@@ -1,4 +1,4 @@
-import { documentsTable } from '#/documents/documents.schema'
+import { documentsTable } from '#/database/schema'
 import {
   BadRequestException,
   Injectable,
@@ -24,7 +24,7 @@ import {
 import { alias } from 'drizzle-orm/pg-core'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import type { CategoryIcon } from '#/categories/category-icons'
-import { receivableState } from '#/owed/state'
+import { receivableState } from '#/owed'
 import type {
   RecurringCadence,
   TransactionKind,

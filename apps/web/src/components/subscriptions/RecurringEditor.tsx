@@ -38,10 +38,10 @@ import type {
   RecurringItemDto,
   UpdateRecurringItemDto,
 } from '#/api/types.gen'
-import { AmountField } from '#/components/amount/AmountField'
-import { centsToInput, parseEurosToCents } from '#/components/budget/amount'
-import { CategoryField } from '#/components/categories/CategoryPicker'
-import { CHIP_CLASS, CHIP_ON } from '#/components/expenses/manual-fields'
+import { AmountField } from '#/components/amount'
+import { centsToInput, parseEurosToCents } from '#/components/budget'
+import { CategoryField } from '#/components/categories'
+import { CHIP_CLASS, CHIP_ON } from '#/components/expenses'
 import { formatCents } from '#/lib/money'
 import {
   CADENCE_LABELS,
@@ -55,7 +55,7 @@ import {
   formatPrepaid,
   formatPriceChange,
 } from './format'
-import { RecurringShareSectionIfOn } from '#/components/owed/RecurringShareSection'
+import { RecurringShareSectionIfOn } from '#/components/owed'
 import { PrepaidTermControl } from './PrepaidTermControl'
 import {
   afterRecurringChanged,
@@ -68,11 +68,7 @@ import { RecurringHistory } from './RecurringHistory'
 import { KEY, ProofKeyIfOn, useProofId } from './CancellationProof'
 import { SectionTiles, sectionOf } from './SectionTiles'
 import type { RecurringSection } from './SectionTiles'
-import {
-  editorSide,
-  FORM_SHEET_SCREEN,
-  SheetScroll,
-} from '#/components/sheets/form-sheet'
+import { editorSide, FORM_SHEET_SCREEN, SheetScroll } from '#/components/sheets'
 
 const NAME_MAX = 255
 const NOTES_MAX = 1000

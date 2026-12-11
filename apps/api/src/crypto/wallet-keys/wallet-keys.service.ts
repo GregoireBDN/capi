@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common'
 import { and, asc, eq } from 'drizzle-orm'
-import { AccountsService } from '#/accounts/accounts.service'
+import { AccountsService } from '#/accounts'
 import { DatabaseService } from '#/database/database.service'
 import { cryptoWalletKeysTable } from '#/database/schema'
 import { WalletSyncService } from '../wallet-sync/wallet-sync.service'

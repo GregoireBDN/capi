@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import { HealthIndicatorResult, HealthIndicatorService } from '@nestjs/terminus'
-import { EmailService } from '#/email/email.service'
-import { smtpErrorClass } from '#/email/smtp-errors'
+import { EmailService, smtpErrorClass } from '#/email'
 
 /**
  * Verifies the SMTP connection/credentials so a broken mail pipeline shows on

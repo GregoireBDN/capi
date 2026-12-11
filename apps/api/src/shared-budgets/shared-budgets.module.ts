@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common'
-import { AuthModule } from '#/auth/auth.module'
+import { AuthModule } from '#/auth'
 import { SharedBudgetsController } from './shared-budgets.controller'
 import { SharedBudgetsService } from './shared-budgets.service'
 

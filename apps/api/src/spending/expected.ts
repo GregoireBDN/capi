@@ -1,5 +1,5 @@
-import { expectedOccurrences } from '#/forecast/project'
-import type { RecurringItemDto } from '#/recurring/dto/recurring.dto'
+import { expectedOccurrences } from '#/forecast'
+import type { RecurringItemDto } from '#/recurring'
 import { monthEnd, monthStart } from '#/common/calendar'
 
 /** The fields of a recurring item the expected costs need. */

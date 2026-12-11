@@ -5,7 +5,7 @@ import type {
   CategorizationRuleMatchesQueryDto,
   CategoryDto,
 } from '#/api/types.gen'
-import { Amount } from '#/components/transactions/Amount'
+import { Amount } from '#/components/transactions'
 import { formatCalendarDate } from '#/lib/money'
 import { plural } from '#/lib/plural'
 import { ruleErrorMessage } from './errors'

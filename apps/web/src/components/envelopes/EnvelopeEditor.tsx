@@ -14,13 +14,14 @@ import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { CategoryIcon, EnvelopeSummaryDto } from '#/api/types.gen'
-import { AmountField } from '#/components/amount/AmountField'
-import { LARGE_AMOUNT_CENTS } from '#/components/amount/signed-amount'
-import { centsToInput, parseEurosToCents } from '#/components/budget/amount'
-import { CategoryAvatar } from '#/components/categories/category-icons'
-import { ColorPalette } from '#/components/categories/ColorPalette'
-import { IconPicker } from '#/components/categories/IconPicker'
-import { FormSheetMoreActions } from '#/components/sheets/form-sheet'
+import { AmountField, LARGE_AMOUNT_CENTS } from '#/components/amount'
+import { centsToInput, parseEurosToCents } from '#/components/budget'
+import {
+  CategoryAvatar,
+  ColorPalette,
+  IconPicker,
+} from '#/components/categories'
+import { FormSheetMoreActions } from '#/components/sheets'
 import { categoriesQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
 import { EnvelopeAvatar } from './EnvelopeAvatar'

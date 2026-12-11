@@ -21,13 +21,12 @@ import {
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { PositionLineDto, PositionsDto } from '#/api/types.gen'
-import { formatPrice, formatQuantity } from '#/components/crypto/format'
-import { rowAmount } from '#/components/crypto/HoldingsPanel'
-import { DashboardCardHeader } from '#/components/dashboard/DashboardCardHeader'
+import { formatPrice, formatQuantity, rowAmount } from '#/components/crypto'
+import { DashboardCardHeader } from '#/components/dashboard'
 import { formatCalendarDate, formatCents, formatWholeEuros } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
-import type { AccountDetail } from '#/components/accounts/AccountDetails'
-import { todayInParis } from '#/components/accounts/dates'
+import type { AccountDetail } from '#/components/accounts'
+import { todayInParis } from '#/components/accounts'
 import {
   afterPositionsChanged,
   positionsQuery,

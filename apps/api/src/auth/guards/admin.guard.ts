@@ -7,7 +7,7 @@ import {
 import { and, eq } from 'drizzle-orm'
 import type { FastifyRequest } from 'fastify'
 import { DatabaseService } from '#/database/database.service'
-import { usersTable } from '#/user/user.schema'
+import { usersTable } from '#/database/schema'
 
 /**
  * Admin routes (#546, #560): after `JwtGuard`, lets through an admin only.

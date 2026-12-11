@@ -1,7 +1,7 @@
 import { Injectable, type OnModuleInit } from '@nestjs/common'
 import { and, asc, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm'
 import { DatabaseService } from '#/database/database.service'
-import { claimsOf } from '#/owed/linked/claim-titles'
+import { claimsOf } from '#/owed'
 import { TextLockedError } from '#/common/encryption/user-text'
 import {
   contactLinksTable,

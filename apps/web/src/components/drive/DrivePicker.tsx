@@ -10,7 +10,7 @@ import {
   EditorHeader,
   editorSide,
   FORM_SHEET_SCREEN,
-} from '#/components/sheets/form-sheet'
+} from '#/components/sheets'
 import { useModuleQuery } from '#/lib/modules'
 import { unwrap } from '#/lib/queries'
 import { driveBackPath, isDriveMessage, withoutDriveMarks } from './protocol'

@@ -4,12 +4,9 @@ import { Button, Card, CardContent } from '@capi/ui'
 import { CircleCheckIcon, FolderLockIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import type { ImportDetailDto } from '#/api'
-import {
-  documentErrorMessage,
-  fileDocument,
-} from '#/components/documents/queries'
+import { documentErrorMessage, fileDocument } from '#/components/documents'
 import { ROUTES } from '#/lib/routes'
-import { REVIEW_SEARCH } from '#/components/transactions/search'
+import { REVIEW_SEARCH } from '#/components/transactions'
 import { formatPeriod, plural } from './format'
 import type { CommitOutcome } from './ImportPreview'
 import { useModuleOn } from '#/lib/modules'

@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { ClaudeAccessPage } from '#/components/access/ClaudeAccessPage'
-import { PageHeader } from '#/components/app-shell/PageHeader'
+import { ClaudeAccessPage } from '#/components/access'
+import { PageHeader } from '#/components/app-shell'
 import { useAuth } from '#/lib/auth-context'
 
 export const Route = createFileRoute('/_app/_settings/settings/access')({

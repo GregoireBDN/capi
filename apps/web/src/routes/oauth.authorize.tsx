@@ -1,6 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { ConsentCard } from '#/components/oauth/ConsentCard'
-import { authorizeParams } from '#/components/oauth/queries'
+import { ConsentCard, authorizeParams } from '#/components/oauth'
 import { requireUserForConsent } from '#/lib/auth-guard'
 
 /**
