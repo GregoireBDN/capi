@@ -128,8 +128,8 @@ function BudgetLineRow({
         <CategoryIcon icon={item.icon} color={item.color} size="sm" />
         <span className="min-w-0 flex-1 truncate font-medium">{item.name}</span>
         <Button
-          variant="secondary"
-          ghost
+          variant="primary"
+          outline
           iconOnly
           size="sm"
           className="pointer-events-auto relative -my-1 -mr-1.5 shrink-0"
