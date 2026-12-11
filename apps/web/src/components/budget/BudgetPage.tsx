@@ -1,4 +1,4 @@
-import { useRegisterPageAction, PageHeader } from '#/components/app-shell'
+import { PageHeader } from '#/components/app-shell'
 import {
   Alert,
   AlertDescription,
@@ -8,13 +8,7 @@ import {
   EmptyState,
 } from '@capi/ui'
 import { useQueries, useQuery } from '@tanstack/react-query'
-import {
-  BanknoteArrowUpIcon,
-  PlusIcon,
-  SparklesIcon,
-  TargetIcon,
-  UsersIcon,
-} from 'lucide-react'
+import { PlusIcon, SparklesIcon, TargetIcon } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useModuleQuery } from '#/lib/modules'
 import { currentMonth } from '#/lib/calendar'
@@ -22,6 +16,7 @@ import { categoriesQuery } from '#/lib/queries'
 import { BudgetEditor } from './BudgetEditor'
 import type { EditedBudget } from './BudgetEditor'
 import { BudgetHistory } from './BudgetHistory'
+import { useBudgetPageActions } from './page-actions'
 import { EnvelopeMonthLinesIfOn } from '#/components/envelopes'
 import { BudgetList } from './BudgetList'
 import { BudgetSummary } from './BudgetSummary'
@@ -148,70 +143,41 @@ export function BudgetPage({
   }, [budget.data, categories.data])
 
   const empty = budget.isSuccess && budget.data.items.length === 0
-  // The page's « add » are in its « ⋮ » (#386): a budget line, a planned
-  // income.
-  const inMenu = useRegisterPageAction(
-    budget.isSuccess && !empty
-      ? {
-          label: 'Ajouter un budget',
-          icon: <TargetIcon />,
-          primary: true,
-          disabled: available.expense.length === 0,
-          onSelect: () => setEditor({ open: true, kind: 'expense' }),
-        }
-      : null,
-  )
-  useRegisterPageAction(
-    budget.isSuccess && available.income.length > 0
-      ? {
-          label: 'Ajouter un revenu',
-          icon: <BanknoteArrowUpIcon />,
-          onSelect: () => setEditor({ open: true, kind: 'income' }),
-        }
-      : null,
-  )
-  useRegisterPageAction(
-    (shared.data?.candidates.length ?? 0) > 0
-      ? {
-          label: 'Budget commun',
-          icon: <UsersIcon />,
-          onSelect: () => setStartOpen(true),
-        }
-      : null,
-  )
+  const inMenu = useBudgetPageActions({
+    ready: budget.isSuccess,
+    empty,
+    canAddExpense: available.expense.length > 0,
+    canAddIncome: available.income.length > 0,
+    canShare: (shared.data?.candidates.length ?? 0) > 0,
+    open: {
+      expense: () => setEditor({ open: true, kind: 'expense' }),
+      income: () => setEditor({ open: true, kind: 'income' }),
+      targets: () => setSuggestOpen(true),
+      plannedIncome: () => setPrepareOpen(true),
+      shared: () => setStartOpen(true),
+    },
+  })
   // The current month stays out of the URL.
   const go = (target: string) =>
     onMonthChange(target === today ? undefined : target)
 
   return (
     <div className="@container space-y-6">
-      <PageHeader title="Budget" description="Suis-je dans mes objectifs ?" />
+      <PageHeader title="Budget" />
 
       <MonthToolbar
         navigator={<MonthNavigator month={month} onMonthChange={go} />}
-        period={budget.data?.period}
         actions={
           budget.isSuccess &&
-          !empty && (
-            <div className="flex flex-wrap gap-2 *:grow @[672px]:*:grow-0">
-              <Button
-                outline
-                variant="secondary"
-                iconStart={<SparklesIcon />}
-                onClick={() => setSuggestOpen(true)}
-              >
-                Préparer
-              </Button>
-              {!inMenu && (
-                <Button
-                  iconStart={<PlusIcon />}
-                  disabled={available.expense.length === 0}
-                  onClick={() => setEditor({ open: true, kind: 'expense' })}
-                >
-                  Ajouter
-                </Button>
-              )}
-            </div>
+          !empty &&
+          !inMenu && (
+            <Button
+              iconStart={<PlusIcon />}
+              disabled={available.expense.length === 0}
+              onClick={() => setEditor({ open: true, kind: 'expense' })}
+            >
+              Ajouter
+            </Button>
           )
         }
       />
@@ -253,7 +219,7 @@ export function BudgetPage({
                 iconStart={<SparklesIcon />}
                 onClick={() => setSuggestOpen(true)}
               >
-                Préparer mon budget
+                Proposer mes objectifs
               </Button>
               <Button
                 ghost
@@ -273,6 +239,7 @@ export function BudgetPage({
       {budget.isSuccess && !empty && (
         <BudgetSummary
           data={budget.data}
+          period={budget.data.period}
           shared={sharedMonths}
           onOpenShared={onSharedChange}
         />

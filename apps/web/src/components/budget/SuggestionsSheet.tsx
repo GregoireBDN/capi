@@ -13,7 +13,7 @@ import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { AmountField } from '#/components/amount'
 import type { BudgetPreparedDto } from '#/api/types.gen'
-import { formatMonth } from '#/lib/calendar'
+import { formatMonth, ofMonth } from '#/lib/calendar'
 import { plural } from '#/lib/plural'
 import { PreparedLine } from './PreparedLine'
 import { centsToInput, parseEurosToCents, targetError } from './amount'
@@ -137,7 +137,7 @@ export function SuggestionsSheet({
       >
         <EditorHeader
           className="pb-0"
-          title={`Préparer ${formatMonth(month).toLowerCase()}`}
+          title={`Objectifs ${ofMonth(month)}`}
           description={
             <>
               Abonnements du mois + moyenne du reste
