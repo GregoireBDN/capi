@@ -1660,9 +1660,7 @@ export class RecurringService {
         }
       }
       // `prepaid_item_id` and `series_item_id` are set null by their keys.
-      await tx
-        .delete(recurringItemsTable)
-        .where(eq(recurringItemsTable.id, id))
+      await tx.delete(recurringItemsTable).where(eq(recurringItemsTable.id, id))
     })
   }
 

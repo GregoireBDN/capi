@@ -1033,7 +1033,10 @@ describe.skipIf(!process.env.DATABASE_URL)(
           },
         ])
         const rows = await f.tx
-          .select({ id: transactionsTable.id, date: transactionsTable.bookingDate })
+          .select({
+            id: transactionsTable.id,
+            date: transactionsTable.bookingDate,
+          })
           .from(transactionsTable)
         const on = (date: string) => rows.find((r) => r.date === date)!.id
         const { item } = await f.service.followTransaction(
@@ -1095,7 +1098,10 @@ describe.skipIf(!process.env.DATABASE_URL)(
           // A run keeps the row in its series.
           await f.service.detect(DAY)
           const [listed] = await f.service.list(undefined, DAY)
-          expect(listed).toMatchObject({ id: item.id, lastSeenDate: '2026-11-13' })
+          expect(listed).toMatchObject({
+            id: item.id,
+            lastSeenDate: '2026-11-13',
+          })
 
           await f.service.detachCharges(
             item.id,
@@ -1127,7 +1133,11 @@ describe.skipIf(!process.env.DATABASE_URL)(
             .from(transactionsTable)
             .where(eq(transactionsTable.accountId, f.savings))
           await expect(
-            f.service.attachCharges(item.id, { transactionIds: [other.id] }, DAY),
+            f.service.attachCharges(
+              item.id,
+              { transactionIds: [other.id] },
+              DAY,
+            ),
           ).rejects.toBeInstanceOf(BadRequestException)
           const [expected] = await f.tx
             .select({ id: transactionsTable.id })
