@@ -1,10 +1,7 @@
 import { Button, Sheet, SheetBar, SheetContent, useIsMobile } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import type {
-  RecurringStatus,
-  UnfollowedExpenseDto,
-} from '#/api/types.gen'
+import type { RecurringStatus, UnfollowedExpenseDto } from '#/api/types.gen'
 import {
   editorSide,
   FORM_SHEET_SCREEN,
@@ -118,8 +115,7 @@ function UnfollowedContent({
   })
 
   const attach = useMutation({
-    mutationFn: (id: string) =>
-      attachCharges(id, { transactionIds: charges }),
+    mutationFn: (id: string) => attachCharges(id, { transactionIds: charges }),
     onSuccess: async ({ item, absorbed }) => {
       onClose()
       await afterPrepaidChanged(queryClient)
@@ -140,8 +136,7 @@ function UnfollowedContent({
             {formatCents(expense.amountCents)}
           </p>
           <p className="text-muted-foreground text-sm">
-            {formatDayMonth(expense.bookingDate, today)} ·{' '}
-            {expense.accountName}
+            {formatDayMonth(expense.bookingDate, today)} · {expense.accountName}
           </p>
         </div>
 
@@ -157,7 +152,8 @@ function UnfollowedContent({
                   {lookAlike.name}
                 </span>
                 <span className="text-muted-foreground block text-sm tabular-nums">
-                  {formatCents(lookAlike.amountCents)} chaque {lookAlike.day}
+                  {formatCents(lookAlike.amountCents)} · le{' '}
+                  {lookAlike.day === 1 ? '1er' : lookAlike.day} du mois
                 </span>
               </span>
             </div>
@@ -227,4 +223,3 @@ function UnfollowedContent({
       : updateRecurringItem(id, { status: previous })
   }
 }
-

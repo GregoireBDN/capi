@@ -58,25 +58,30 @@ export function UnfollowedSection({ today }: { today: string }) {
                     item={{ name: expense.name, categoryColor: color }}
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">
-                      {expense.name}
+                    {/* The name gives way to the hint (« Musicly ? »). */}
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="truncate text-sm font-medium">
+                        {expense.name}
+                      </span>
+                      {expense.looksLike && (
+                        <span
+                          className="text-foreground flex max-w-[70%] shrink-0 items-center gap-1 rounded-full py-px ps-px pe-2 text-xs"
+                          style={{
+                            background: lookAlikeTint(expense.looksLike),
+                          }}
+                        >
+                          <Monogram item={expense.looksLike} size="sm" />
+                          <span className="truncate">
+                            {expense.looksLike.name} ?
+                          </span>
+                        </span>
+                      )}
                     </span>
                     <span className="text-muted-foreground block truncate text-xs tabular-nums">
                       {formatCents(expense.amountCents)} ·{' '}
                       {formatDayMonth(expense.bookingDate, today)}
                     </span>
                   </span>
-                  {expense.looksLike && (
-                    <span
-                      className="text-foreground flex max-w-[45%] min-w-0 items-center gap-1.5 rounded-full py-0.5 ps-0.5 pe-2.5 text-xs"
-                      style={{ background: lookAlikeTint(expense.looksLike) }}
-                    >
-                      <Monogram item={expense.looksLike} size="sm" />
-                      <span className="truncate">
-                        {expense.looksLike.name} ?
-                      </span>
-                    </span>
-                  )}
                   <ChevronRightIcon
                     aria-hidden
                     className="text-muted-foreground size-4 shrink-0"

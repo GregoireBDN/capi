@@ -369,7 +369,8 @@ const RULES: readonly RuleSpec[] = [
   { pattern: 'PICARD', slug: 'groceries' },
   { pattern: 'NETFLIX', slug: 'subscriptions' },
   { pattern: 'SPOTIFY', slug: 'subscriptions' },
-  { pattern: 'PARIS 14,99 EUR', slug: 'subscriptions' },
+  { pattern: 'MUSICLY', slug: 'subscriptions', merchant: 'Musicly' },
+  { pattern: 'PARIS 7,99 EUR', slug: 'subscriptions' },
   { pattern: 'VIDEOPASS', slug: 'subscriptions' },
   { pattern: 'STREAMIO', slug: 'subscriptions', merchant: 'Streamio' },
   { pattern: 'NUAGEHOST', slug: 'subscriptions', merchant: 'NuageHost VPS' },
@@ -544,17 +545,24 @@ function checkingMonth(
     bookingDate: netflixDate,
     // Price rise four months before the end, for the price-change views.
     amountCents: fromEnd >= 4 ? -1_349 : -1_499,
-    // This month the bank cut the merchant (#938): « PAIEMENT CB … 14,99
-    // EUR », filed under Abonnements, offered as « Netflix ? ».
-    rawLabel:
-      fromEnd === 0
-        ? `PAIEMENT CB ${ddmm(netflixDate)} PARIS 14,99 EUR ${CARD}`
-        : `PAIEMENT CB ${ddmm(netflixDate)} NETFLIX.COM ${CARD}`,
+    rawLabel: `PAIEMENT CB ${ddmm(netflixDate)} NETFLIX.COM ${CARD}`,
   })
   rows.push({
     bookingDate: dayIn(month, 10),
     amountCents: -3_850,
     rawLabel: 'PRLV SEPA MAIF ASSURANCE HABITATION',
+  })
+  // Music on the 1st; this month the bank cut the merchant (#938):
+  // « PAIEMENT CB … 7,99 EUR », filed under Abonnements, offered on
+  // Abonnements as « Musicly ? ».
+  const musicDate = dayIn(month, 1)
+  rows.push({
+    bookingDate: musicDate,
+    amountCents: -799,
+    rawLabel:
+      fromEnd === 0
+        ? `PAIEMENT CB ${ddmm(musicDate)} PARIS 7,99 EUR ${CARD}`
+        : `PAIEMENT CB ${ddmm(musicDate)} PARIS MUSICLY ${CARD}`,
   })
   const spotifyDate = dayIn(month, 12)
   rows.push({
