@@ -89,6 +89,21 @@ describe('securityHeadersMiddleware', () => {
     )
   })
 
+  it('opens the Google Drive page alone to Google and to the app frame (#898)', async () => {
+    const drive = await run(securityHeaders, '/drive').result
+    const policy = drive.response.headers.get('content-security-policy')
+    expect(policy).toContain('https://apis.google.com')
+    expect(policy).toContain("frame-ancestors 'self'")
+    expect(drive.response.headers.get('x-frame-options')).toBe('SAMEORIGIN')
+
+    for (const pathname of ['/drive/x', '/import', '/documents']) {
+      const other = await run(securityHeaders, pathname).result
+      const otherPolicy = other.response.headers.get('content-security-policy')
+      expect(otherPolicy).not.toContain('google')
+      expect(otherPolicy).toContain("frame-ancestors 'none'")
+    }
+  })
+
   it('uses a new nonce for every response', async () => {
     const first = await run(securityHeaders, '/dashboard').result
     const second = await run(securityHeaders, '/dashboard').result

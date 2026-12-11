@@ -53,3 +53,28 @@ export function oidcProvidersFromEnv(values: {
     )
   return config
 }
+
+/** Google Picker's settings (#898): set only with the Google client. */
+export interface DrivePickerConfig {
+  apiKey: string
+  /** The Cloud project's number: the Picker's app id. */
+  appId: string
+}
+
+/** Injection token: Drive's Picker settings, or null when Drive is off. */
+export const DRIVE_PICKER_CONFIG = Symbol('DRIVE_PICKER_CONFIG')
+
+export function drivePickerFromEnv(values: {
+  GOOGLE_CLIENT_ID?: string
+  GOOGLE_CLIENT_SECRET?: string
+  GOOGLE_PICKER_API_KEY?: string
+  GOOGLE_PROJECT_NUMBER?: string
+}): DrivePickerConfig | null {
+  if (!oidcProvidersFromEnv(values).google) return null
+  if (!values.GOOGLE_PICKER_API_KEY || !values.GOOGLE_PROJECT_NUMBER)
+    return null
+  return {
+    apiKey: values.GOOGLE_PICKER_API_KEY,
+    appId: values.GOOGLE_PROJECT_NUMBER,
+  }
+}
