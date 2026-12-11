@@ -139,3 +139,18 @@ Production stack (`docker-compose.prod.yml`, project `capi` in `/srv/capi`, the 
 ### Environment setup (API)
 
 Copy `apps/api/.env.example` to `apps/api/.env` (`DATABASE_URL`, `JWT_SECRET`, `APP_URL`, `TRUSTED_PROXIES`, passkeys, remote MCP, SMTP, crypto prices); the web app reads `API_URL` and `TRUSTED_PROXIES` (`apps/web/.env.example`), never exposed to the browser. `JWT_SECRET` is required in production and at least 32 characters, or the API refuses to boot (#182). Every variable: [`docs/runbooks/local-setup.md`](../runbooks/local-setup.md#environment). Never put real credentials or real financial data in `.env.example`.
+
+## Code health report (#969)
+
+`pnpm arch:report` (after `pnpm generate`) measures what the « Code propre » epic (#968) brings down: it prints a summary beside the committed baseline and writes the full lists to `arch-report.json` (git-ignored); `pnpm arch:report --baseline` rewrites `arch-baseline.json`, measured on 2026-12-11. It reads paths, names and counts only, never code. Source files are the tracked `.ts` / `.tsx` under `apps/*/src` and `packages/*/src`, minus tests, stories, `testing/` helpers, fixtures and generated files. Tools: dependency-cruiser, jscpd and knip (`knip.json`), pinned exactly as root dev dependencies. Each figure:
+
+- **API domains importing each other**: pairs of folders under `apps/api/src` where each imports the other (type imports included), a cycle a domain can't be lifted out of.
+- **API domains importing `database` and imported by it**: the same pairs with `database`, which holds every domain's schema and the demo seed, counted apart.
+- **Web component folders importing each other**: the same for the folders of `apps/web/src/components`.
+- **Fan-in / fan-out**: per domain, how many other domains import it / it imports; a high fan-in domain must stay stable, a high fan-out one is fragile.
+- **Files over 400 / 600 / 800 lines**: source files longer than each threshold (CLAUDE.md's small-file goal).
+- **Functions over 80 lines**: functions, methods, arrows and components whose body spans more than 80 lines.
+- **Functions with more than 3 parameters**: constructors aside, since Nest injects its dependencies there.
+- **Duplicated blocks / lines (%)**: copies jscpd finds (its defaults: 50 tokens, 5 lines) between two source files, and their lines over all source lines.
+- **Unused files, exports, exported types, enum members, dependencies (knip)**: code and packages nothing reaches from the entry points; **used but not listed** counts packages and binaries a file uses that no `package.json` declares.
+- **Number literals outside named constants**: numbers other than 0 and 1 that are not the value of a `const` (directly or in a constant table), an enum member or a type.

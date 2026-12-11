@@ -15,9 +15,13 @@
     "db:seed": "pnpm --filter @capi/api db:seed",
     "db:demo": "pnpm --filter @capi/api db:demo",
     "skill:zip": "node scripts/skill-zip.mjs",
-    "ai:inventory": "node scripts/ai-inventory.mjs"
+    "ai:inventory": "node scripts/ai-inventory.mjs",
+    "arch:report": "node scripts/arch-report.mjs"
   },
   "devDependencies": {
+    "dependency-cruiser": "18.9.0",
+    "jscpd": "5.4.3",
+    "knip": "6.50.0",
     "lint-staged": "^16.0.0",
     "prettier": "^3.8.1",
     "turbo": "^2.5.4",
