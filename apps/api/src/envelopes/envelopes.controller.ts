@@ -35,6 +35,7 @@ import {
   AttachTransactionDto,
   CreateEnvelopeDto,
   EnvelopeDetailDto,
+  LinkLinePaymentDto,
   EnvelopeSummaryDto,
   EnvelopeMonthDto,
   EnvelopeMonthQueryDto,
@@ -47,6 +48,7 @@ import {
   UpdateEnvelopeDto,
 } from './dto/envelope.dto'
 import { EnvelopesService } from './envelopes.service'
+import { LinePaymentsService } from './line-payments.service'
 
 const ID_PARAM = { name: 'id', type: String, format: 'uuid' } as const
 const TRANSACTION_PARAM = {
@@ -70,7 +72,10 @@ const TRANSACTION_PARAM = {
 @RequiresModule('envelopes')
 @Controller()
 export class EnvelopesController {
-  constructor(private readonly envelopes: EnvelopesService) {}
+  constructor(
+    private readonly envelopes: EnvelopesService,
+    private readonly payments: LinePaymentsService,
+  ) {}
 
   @Get('envelopes')
   @ApiOperation({
@@ -259,6 +264,37 @@ export class EnvelopesController {
     @Param('transactionId', ParseUUIDPipe) transactionId: string,
   ): Promise<EnvelopeDetailDto> {
     return this.envelopes.detach(id, transactionId)
+  }
+
+  @Put('envelopes/:id/payments')
+  @ApiOperation({
+    summary: 'Mark an expense as paid for an estimate line',
+    description:
+      'The line shows the owner’s part of the expense as paid, even when the envelope’s money did not pay it; an expense pays one line (it moves from another). Balances, budgets and statistics do not change.',
+  })
+  @ApiParam(ID_PARAM)
+  @ApiBody({ type: LinkLinePaymentDto })
+  @ApiOkResponse({ type: EnvelopeDetailDto })
+  @ApiBadRequestResponse({ description: 'Not an expense.' })
+  @ApiNotFoundResponse()
+  linkPayment(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: LinkLinePaymentDto,
+  ): Promise<EnvelopeDetailDto> {
+    return this.payments.link(id, dto)
+  }
+
+  @Delete('envelopes/:id/payments/:transactionId')
+  @ApiOperation({ summary: 'Unmark an expense paid for an estimate line' })
+  @ApiParam(ID_PARAM)
+  @ApiParam(TRANSACTION_PARAM)
+  @ApiOkResponse({ type: EnvelopeDetailDto })
+  @ApiNotFoundResponse()
+  unlinkPayment(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('transactionId', ParseUUIDPipe) transactionId: string,
+  ): Promise<EnvelopeDetailDto> {
+    return this.payments.unlink(id, transactionId)
   }
 
   @Post('envelopes/splits/:transactionId')

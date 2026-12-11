@@ -1,13 +1,11 @@
+import { reattach } from '#/database/reattach'
 import { and, eq, inArray, isNotNull, type SQL, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import type * as schema from '#/database/schema'
 import {
   type AbsorbedManual,
-  envelopeMovementsTable,
   type InsertTransaction,
   type SelectTransaction,
-  receivablePaymentsTable,
-  receivablesTable,
   recurringItemsTable,
   transactionSplitsTable,
   transactionsTable,
@@ -229,18 +227,8 @@ export async function restoreAbsorbedManual(
         .set({ transactionId: restored.id })
         .where(eq(transactionSplitsTable.transactionId, id))
     }
-    await tx
-      .update(receivablesTable)
-      .set({ transactionId: restored.id })
-      .where(eq(receivablesTable.transactionId, id))
-    await tx
-      .update(receivablePaymentsTable)
-      .set({ transactionId: restored.id })
-      .where(eq(receivablePaymentsTable.transactionId, id))
-    await tx
-      .update(envelopeMovementsTable)
-      .set({ transactionId: restored.id })
-      .where(eq(envelopeMovementsTable.transactionId, id))
+    // What hangs on it follows (owed, envelopes, estimate lines).
+    await reattach(tx, id, restored.id)
   }
   return rows.length
 }

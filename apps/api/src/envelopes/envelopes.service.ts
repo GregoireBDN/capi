@@ -12,7 +12,6 @@ import * as schema from '#/database/schema'
 import {
   accountsTable,
   categoriesTable,
-  envelopeBudgetLinesTable,
   envelopeCategoriesTable,
   envelopeMovementsTable,
   envelopeOfferDismissalsTable,
@@ -32,7 +31,6 @@ import {
   BASIS_POINTS_FULL,
   type CreateEnvelopeDto,
   type EnvelopeDetailDto,
-  type EnvelopeEstimateDto,
   type EnvelopeSummaryDto,
   ENVELOPE_HISTORY_MONTHS,
   ENVELOPE_MOVEMENTS_LIMIT,
@@ -47,6 +45,12 @@ import {
   type UpdateEnvelopeDto,
 } from './dto/envelope.dto'
 import { envelopePaid } from './paid'
+import {
+  estimateFor,
+  linePayments,
+  storedLines,
+  writeEstimate,
+} from './estimate'
 import { monthsUntil, parisMonth, parisToday } from '#/common/calendar'
 
 type Db = PostgresJsDatabase<typeof schema>
@@ -58,7 +62,6 @@ const OFFERS_LIMIT = 100
 
 const m = envelopeMovementsTable
 const e = envelopesTable
-const lines = envelopeBudgetLinesTable
 
 /** `${envelopeId}|${accountId}` → cents held there. */
 type Holdings = Map<string, number>
@@ -470,7 +473,7 @@ export class EnvelopesService {
         })
         .returning({ id: e.id })
       await this.setCategories(envelope.id, dto.categoryIds ?? [], tx)
-      if (dto.estimate) await this.writeEstimate(envelope.id, dto.estimate, tx)
+      if (dto.estimate) await writeEstimate(tx, envelope.id, dto.estimate)
       const start = dto.start ?? []
       const accountIds = start.map((s) => s.accountId)
       if (new Set(accountIds).size !== accountIds.length) {
@@ -543,30 +546,9 @@ export class EnvelopesService {
   ): Promise<EnvelopeDetailDto> {
     await this.db.transaction(async (tx) => {
       await this.find(id, tx)
-      await this.writeEstimate(id, dto, tx)
+      await writeEstimate(tx, id, dto)
     })
     return this.detail(id, { now })
-  }
-
-  private async writeEstimate(id: string, dto: SetEstimateDto, tx: Tx) {
-    await tx.delete(lines).where(eq(lines.envelopeId, id))
-    if (dto.lines.length > 0) {
-      await tx.insert(lines).values(
-        dto.lines.map((line, position) => ({
-          envelopeId: id,
-          label: line.label,
-          icon: line.icon ?? null,
-          amountCents: line.amountCents,
-          position,
-        })),
-      )
-    }
-    await tx
-      .update(e)
-      .set({
-        estimateMarginBp: dto.lines.length > 0 ? (dto.marginBp ?? null) : null,
-      })
-      .where(eq(e.id, id))
   }
 
   /** Deletes an envelope and its ledger: its money goes back to « libre ». */
@@ -1151,17 +1133,7 @@ export class EnvelopesService {
             position: accountsTable.position,
           })
           .from(accountsTable),
-        executor
-          .select({
-            id: lines.id,
-            envelopeId: lines.envelopeId,
-            label: lines.label,
-            icon: lines.icon,
-            amountCents: lines.amountCents,
-          })
-          .from(lines)
-          .where(inArray(lines.envelopeId, ids))
-          .orderBy(asc(lines.position), asc(lines.createdAt), asc(lines.id)),
+        storedLines(executor, ids),
       ],
     )
     const accountOrder = new Map(
@@ -1170,6 +1142,10 @@ export class EnvelopesService {
         .map((a, index) => [a.id, { name: a.name, index }]),
     )
     const paidBy = new Map(paid.map((p) => [p.envelopeId, p.cents]))
+    const payments = await linePayments(
+      executor,
+      estimateLines.map((line) => line.id),
+    )
     const today = parisToday(now)
 
     return envelopes.map((envelope) => {
@@ -1182,6 +1158,7 @@ export class EnvelopesService {
         )
       const totalCents = own.reduce((s, h) => s + h.cents, 0)
       const paidCents = paidBy.get(envelope.id) ?? 0
+      const estimate = estimateFor(envelope, estimateLines, payments)
       return {
         id: envelope.id,
         name: envelope.name,
@@ -1201,18 +1178,16 @@ export class EnvelopesService {
           accountName: accountOrder.get(h.accountId)?.name ?? '',
           amountCents: h.cents,
         })),
+        // An itemised trip counts what is already paid (#940 follow-up).
         plan: envelopePlan(
-          totalCents,
+          estimate
+            ? totalCents + paidCents + estimate.paidOutsideCents
+            : totalCents,
           envelope.targetCents,
           envelope.dueDate,
           today,
         ),
-        estimate: estimateOf(
-          estimateLines
-            .filter((line) => line.envelopeId === envelope.id)
-            .map(({ envelopeId: _, ...line }) => line),
-          envelope.estimateMarginBp,
-        ),
+        estimate,
       }
     })
   }
@@ -1234,25 +1209,6 @@ export function splitByKey(
       ),
     }))
     .filter((share) => share.amountCents > 0)
-}
-
-/**
- * An envelope's estimate (#940): its lines, the margin in cents rounded like
- * the database's `round()` (half away from zero), and their total.
- */
-export function estimateOf(
-  estimateLines: EnvelopeEstimateDto['lines'],
-  marginBp: number | null,
-): EnvelopeEstimateDto | null {
-  if (estimateLines.length === 0) return null
-  const sum = estimateLines.reduce((s, line) => s + line.amountCents, 0)
-  const marginCents = Math.round((sum * (marginBp ?? 0)) / BASIS_POINTS_FULL)
-  return {
-    lines: estimateLines,
-    marginBp,
-    marginCents,
-    totalCents: sum + marginCents,
-  }
 }
 
 /** Progress and the monthly amount needed (« 221 € par mois pendant 7 mois »). */

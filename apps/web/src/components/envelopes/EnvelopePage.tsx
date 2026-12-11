@@ -22,10 +22,11 @@ import { formatShortMonth } from '#/lib/calendar'
 import { formatCents, formatWholeEuros } from '#/lib/money'
 import { categoriesQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
-import { EnvelopeAvatar, Gauge, SplitBar } from './EnvelopeAvatar'
+import { EnvelopeAvatar, SplitBar } from './EnvelopeAvatar'
 import { EnvelopeEditor } from './EnvelopeEditor'
 import { EstimateCard } from './EstimateCard'
 import { EstimateLineSheet, EstimateMarginSheet } from './EstimateLineSheet'
+import { EnvelopeProgress, heroCents } from './EstimateProgress'
 import { dueText, envelopeColor, planText } from './format'
 import { AddWithdrawSheet } from './AddWithdrawSheet'
 import type { AddOrWithdraw } from './AddWithdrawSheet'
@@ -121,7 +122,7 @@ export function EnvelopePage({ envelopeId }: { envelopeId: string }) {
               <EnvelopeAvatar envelope={envelope} size="lg" />
               <p className="min-w-0">
                 <span className="block text-3xl font-semibold whitespace-nowrap tabular-nums">
-                  {formatWholeEuros(envelope.totalCents)}
+                  {formatWholeEuros(heroCents(envelope))}
                 </span>
                 {envelope.targetCents !== null && (
                   <span className="text-muted-foreground text-sm whitespace-nowrap">
@@ -130,23 +131,12 @@ export function EnvelopePage({ envelopeId }: { envelopeId: string }) {
                 )}
               </p>
             </div>
-            {envelope.targetCents !== null && (
-              <Gauge
-                value={envelope.totalCents}
-                max={envelope.targetCents}
-                color={color}
-              />
-            )}
+            <EnvelopeProgress envelope={envelope} color={color} />
             {plan && <p className="text-sm font-medium">{plan}</p>}
             {envelope.accounts.length === 1 && (
               <p className="text-muted-foreground flex items-center gap-1.5 text-sm">
                 <LandmarkIcon aria-hidden className="size-[0.8rem]" />
                 Sur {envelope.accounts[0].accountName}
-              </p>
-            )}
-            {envelope.paidCents !== 0 && (
-              <p className="text-muted-foreground text-sm">
-                A payé {formatWholeEuros(envelope.paidCents)}
               </p>
             )}
             {!envelope.archived && (

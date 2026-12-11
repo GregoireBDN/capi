@@ -98,6 +98,31 @@ export const envelopeBudgetLinesTable = pgTable(
   ],
 )
 
+/**
+ * An expense paid for an estimate line (« acompte des refuges »): the line
+ * shows it as paid, whether or not the envelope's money paid it. Its amount
+ * is the owner's part of the expense (`transaction_lines`), never stored. One
+ * line per expense; deleting either removes the link.
+ */
+export const envelopeLinePaymentsTable = pgTable(
+  'envelope_line_payments',
+  {
+    ...coreColumns,
+    userId: ownerColumn(),
+    lineId: uuid('line_id')
+      .notNull()
+      .references(() => envelopeBudgetLinesTable.id, { onDelete: 'cascade' }),
+    transactionId: uuid('transaction_id')
+      .notNull()
+      .references(() => transactionsTable.id, { onDelete: 'cascade' }),
+  },
+  (t) => [
+    unique('envelope_line_payments_one_line').on(t.userId, t.transactionId),
+    index().on(t.lineId),
+    index().on(t.transactionId),
+  ],
+)
+
 /** The expense categories an envelope pays for (offers only). */
 export const envelopeCategoriesTable = pgTable(
   'envelope_categories',
