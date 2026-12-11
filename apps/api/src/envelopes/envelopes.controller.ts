@@ -41,6 +41,7 @@ import {
   EnvelopeOffersDto,
   ListEnvelopesQueryDto,
   MoveEnvelopeMoneyDto,
+  SetEstimateDto,
   SetSplitKeyDto,
   TopUpEnvelopeDto,
   UpdateEnvelopeDto,
@@ -149,6 +150,25 @@ export class EnvelopesController {
     @Body() dto: UpdateEnvelopeDto,
   ): Promise<EnvelopeSummaryDto> {
     return this.envelopes.update(id, dto)
+  }
+
+  @Put('envelopes/:id/estimate')
+  @TokenAccess('write')
+  @ApiOperation({
+    summary: 'Set an envelope’s estimate, line by line',
+    description:
+      'Replaces its lines (in order) and its margin (#940). While it has lines, its target is their sum plus the margin; with none, the target stays as it was. Open to `write` tokens (the MCP’s `set_envelope_estimate`): it changes a plan, never money.',
+  })
+  @ApiParam(ID_PARAM)
+  @ApiBody({ type: SetEstimateDto })
+  @ApiOkResponse({ type: EnvelopeDetailDto })
+  @ApiBadRequestResponse()
+  @ApiNotFoundResponse()
+  setEstimate(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SetEstimateDto,
+  ): Promise<EnvelopeDetailDto> {
+    return this.envelopes.setEstimate(id, dto)
   }
 
   @Delete('envelopes/:id')

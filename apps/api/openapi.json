@@ -1940,6 +1940,65 @@
         ]
       }
     },
+    "/api/auth/oidc/{provider}/drive": {
+      "post": {
+        "description": "Answers Google’s page to open (scope `drive.file`, asked apart from the sign-in); back from it, the API holds the access for about an hour, in memory only, and the browser lands on `back` with `drive=ouvert` (or `drive=erreur`). 404 when Drive is not set up.",
+        "operationId": "OidcController_drive",
+        "parameters": [
+          {
+            "name": "provider",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "google"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DriveStartDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OidcStartDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "The admin account, or called with an access token."
+          },
+          "404": {
+            "description": "Drive not set up."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Ask Google for the files the person will pick in Drive (#898)",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/api/auth/oidc/password": {
       "post": {
         "description": "The password opens the data key (ADR 0012) and stands for the second step: no code is asked. Counted by the account’s lockout (#565). A passkey sign-in works instead.",
@@ -7139,6 +7198,63 @@
         ]
       }
     },
+    "/api/envelopes/{id}/estimate": {
+      "put": {
+        "description": "Replaces its lines (in order) and its margin (#940). While it has lines, its target is their sum plus the margin; with none, the target stays as it was. Open to `write` tokens (the MCP’s `set_envelope_estimate`): it changes a plan, never money.",
+        "operationId": "EnvelopesController_setEstimate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetEstimateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvelopeDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Set an envelope’s estimate, line by line",
+        "tags": [
+          "Envelopes"
+        ]
+      }
+    },
     "/api/envelopes/moves": {
       "post": {
         "description": "The balance does not change. Never more than the envelope (or « libre ») holds there.",
@@ -7753,6 +7869,150 @@
         "summary": "Download every data of the signed-in user as a zip",
         "tags": [
           "Data export"
+        ]
+      }
+    },
+    "/api/drive/picker": {
+      "get": {
+        "description": "`available: false` when Drive is not set up (staging, previews, local runs); `accessToken: null` until Google said yes, then for about an hour.",
+        "operationId": "DriveController_picker",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrivePickerDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "What Google Picker needs",
+        "tags": [
+          "Drive"
+        ]
+      },
+      "delete": {
+        "operationId": "DriveController_forget",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Forget the Drive access now (Google drops the token)",
+        "tags": [
+          "Drive"
+        ]
+      }
+    },
+    "/api/drive/files/{fileId}": {
+      "get": {
+        "description": "Its type is read from its bytes (PDF, photo, else text for a CSV), at most 10 MB; the page then sends it to the import preview or the vault like a file from the phone. Its Drive name is in `X-File-Name` (URL-encoded). Never cached, never logged.",
+        "operationId": "DriveController_file",
+        "parameters": [
+          {
+            "name": "fileId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/heic": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Called with an access token."
+          },
+          "404": {
+            "description": "No Drive access (ask Google again), or not a file picked through Capi."
+          },
+          "413": {
+            "description": ""
+          },
+          "415": {
+            "description": ""
+          },
+          "502": {
+            "description": "Drive unreachable."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "A file picked in Drive, for the import or the vault",
+        "tags": [
+          "Drive"
         ]
       }
     },
@@ -15253,6 +15513,19 @@
           "url"
         ]
       },
+      "DriveStartDto": {
+        "type": "object",
+        "properties": {
+          "back": {
+            "type": "string",
+            "example": "/import",
+            "description": "A path of the app (starts with one `/`), at most 512 characters."
+          }
+        },
+        "required": [
+          "back"
+        ]
+      },
       "OidcPasswordDto": {
         "type": "object",
         "properties": {
@@ -21816,6 +22089,62 @@
           "requiredMonthlyCents"
         ]
       },
+      "EstimateLineDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string",
+            "nullable": true
+          },
+          "amountCents": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "icon",
+          "amountCents"
+        ]
+      },
+      "EnvelopeEstimateDto": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "description": "In order.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EstimateLineDto"
+            }
+          },
+          "marginBp": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Basis points; null = none."
+          },
+          "marginCents": {
+            "type": "integer",
+            "description": "The margin in cents (rounded)."
+          },
+          "totalCents": {
+            "type": "integer",
+            "description": "Lines + margin: the envelope’s target."
+          }
+        },
+        "required": [
+          "lines",
+          "marginBp",
+          "marginCents",
+          "totalCents"
+        ]
+      },
       "EnvelopeSummaryDto": {
         "type": "object",
         "properties": {
@@ -21874,6 +22203,16 @@
           },
           "plan": {
             "$ref": "#/components/schemas/EnvelopePlanDto"
+          },
+          "estimate": {
+            "nullable": true,
+            "description": "Its estimate line by line (#940); null = a single target.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EnvelopeEstimateDto"
+              }
+            ]
           }
         },
         "required": [
@@ -21889,7 +22228,8 @@
           "paidCents",
           "putAsideCents",
           "accounts",
-          "plan"
+          "plan",
+          "estimate"
         ]
       },
       "EnvelopeOfferTransactionDto": {
@@ -22256,6 +22596,16 @@
           "plan": {
             "$ref": "#/components/schemas/EnvelopePlanDto"
           },
+          "estimate": {
+            "nullable": true,
+            "description": "Its estimate line by line (#940); null = a single target.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EnvelopeEstimateDto"
+              }
+            ]
+          },
           "history": {
             "description": "The last 12 month ends (Europe/Paris), oldest first (« Évolution »).",
             "type": "array",
@@ -22285,6 +22635,7 @@
           "putAsideCents",
           "accounts",
           "plan",
+          "estimate",
           "history",
           "movements"
         ]
@@ -22306,6 +22657,55 @@
         "required": [
           "accountId",
           "amountCents"
+        ]
+      },
+      "EstimateLineInputDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "example": "Refuges"
+          },
+          "icon": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 40,
+            "description": "Icon name of the web app (`tent`, `car-front`…)."
+          },
+          "amountCents": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000000
+          }
+        },
+        "required": [
+          "label",
+          "amountCents"
+        ]
+      },
+      "SetEstimateDto": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "maxItems": 30,
+            "description": "Every line, in order; they replace the old ones. Empty: no estimate any more (the target stays as it was).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EstimateLineInputDto"
+            }
+          },
+          "marginBp": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 10000,
+            "description": "Margin added to the lines, in basis points (1 000 = 10 %); null = none."
+          }
+        },
+        "required": [
+          "lines"
         ]
       },
       "CreateEnvelopeDto": {
@@ -22356,6 +22756,14 @@
             "items": {
               "$ref": "#/components/schemas/EnvelopeStartDto"
             }
+          },
+          "estimate": {
+            "description": "Its estimate line by line (#940); the target is then their sum plus the margin.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SetEstimateDto"
+              }
+            ]
           }
         },
         "required": [
@@ -22720,6 +23128,42 @@
           "envelopes",
           "receivables",
           "investments"
+        ]
+      },
+      "DrivePickerDto": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "description": "Drive is set up on this server."
+          },
+          "accessToken": {
+            "type": "string",
+            "nullable": true,
+            "description": "Google’s access to the files the person picks (`drive.file`), while it lasts; null: ask Google first."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "apiKey": {
+            "type": "string",
+            "nullable": true,
+            "description": "Picker’s API key."
+          },
+          "appId": {
+            "type": "string",
+            "nullable": true,
+            "description": "The Cloud project’s number."
+          }
+        },
+        "required": [
+          "available",
+          "accessToken",
+          "expiresAt",
+          "apiKey",
+          "appId"
         ]
       },
       "AuthorizationDetailsDto": {

@@ -17,6 +17,8 @@ import {
   usePageTitleEndSlot,
 } from '#/components/app-shell/page-actions'
 import { PageHeader } from '#/components/app-shell/PageHeader'
+import { DriveLogo } from '#/components/drive/DriveLogo'
+import { useDrivePicker } from '#/components/drive/DrivePicker'
 import { dataKeyKeys, dataKeyQuery } from '#/components/data-key/queries'
 import { passkeysSupported, protectDataWithPasskey } from '#/lib/passkeys'
 import { accountsQuery } from '#/lib/queries'
@@ -299,6 +301,19 @@ function VaultOpen({ status }: { status: VaultStatusDto }) {
   const [folderKey, setFolderKey] = useState<string | null>(null)
   const [target, setTarget] = useState<DocumentSheetTarget | null>(null)
   const input = useRef<HTMLInputElement>(null)
+  // A PDF from Google Drive too (#898), filed like one from the phone.
+  const drive = useDrivePicker({
+    driveKey: 'coffre',
+    accept: 'pdf',
+    onFiles: (files) => {
+      const file = files.at(0)
+      if (file) setTarget({ mode: 'add', file })
+    },
+  })
+
+  useEffect(() => {
+    if (drive.error) toast.error(drive.error)
+  }, [drive.error])
 
   const closed = () => {
     void afterVaultChanged(queryClient)
@@ -353,6 +368,18 @@ function VaultOpen({ status }: { status: VaultStatusDto }) {
   )
   const vaultBar = (
     <>
+      {drive.available && (
+        <Button
+          variant="secondary"
+          iconOnly
+          aria-label="Ajouter depuis Google Drive"
+          loading={drive.busy}
+          onClick={drive.open}
+          className="pointer-coarse:touch-hitbox relative size-[40px] min-h-0 rounded-full p-0 [&_svg]:size-[18px]"
+        >
+          <DriveLogo />
+        </Button>
+      )}
       <Button
         iconOnly
         aria-label="Ajouter un document"
@@ -391,6 +418,7 @@ function VaultOpen({ status }: { status: VaultStatusDto }) {
       {headerSlot ? createPortal(timerPill, headerSlot) : timerPill}
 
       <FaceIdNextTime />
+      {drive.sheet}
 
       {documents.isPending && (
         <div className="flex justify-center py-10">

@@ -77,10 +77,12 @@ const GLOBAL_ROUTES = [
 ]
 
 /**
- * Months and outside-account providers (#896) are the caller's own, never
+ * Months, outside-account providers (#896) and Drive files (#898, reached
+ * with the caller's own Google access only) are the caller's own, never
  * someone else's ids.
  */
-const OWN_MONTH_ROUTES = /\/month-close\/\{month\}|\/auth\/oidc\/\{provider\}/
+const OWN_MONTH_ROUTES =
+  /\/month-close\/\{month\}|\/auth\/oidc\/\{provider\}|\/drive\/files\/\{fileId\}/
 
 const ROLLBACK = Symbol('rollback')
 
