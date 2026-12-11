@@ -24,7 +24,7 @@ import {
   pickAccount,
   UUID_PATTERN,
 } from './lookup.js'
-import { envelopeLine, estimateText } from './savings.js'
+import { envelopeLine, estimatePreview, estimateText } from './savings.js'
 import { defineTool, ToolInputError } from './tool.js'
 import {
   confirmSchema,
@@ -130,26 +130,6 @@ function estimateBody(input: {
     marginBp = Math.round(percent * 100)
   }
   return { lines, marginBp: lines.length > 0 ? marginBp : null }
-}
-
-/** What an estimate gives, as the API will count it. */
-function estimatePreview(body: SetEstimateDto): string {
-  if (body.lines.length === 0) {
-    return 'Sans estimation : l’objectif reste tel quel, à changer dans l’application.'
-  }
-  const sum = body.lines.reduce((s, l) => s + l.amountCents, 0)
-  const marginCents = Math.round((sum * (body.marginBp ?? 0)) / 10_000)
-  return `Estimation : ${estimateText({
-    lines: body.lines.map((l, i) => ({
-      id: String(i),
-      label: l.label,
-      icon: null,
-      amountCents: l.amountCents,
-    })),
-    marginBp: body.marginBp ?? null,
-    marginCents,
-    totalCents: sum + marginCents,
-  })} = objectif`
 }
 
 export const createEnvelopeTool = defineTool({
