@@ -1,4 +1,4 @@
-import { cn } from '@capi/ui'
+import { CountPill, cn } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
@@ -18,7 +18,6 @@ import type { ReactElement, ReactNode } from 'react'
 import { REVIEW_SEARCH } from '#/components/transactions/search'
 import { formatWholeEuros } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
-import { plural } from '#/lib/plural'
 import { ROUTES } from '#/lib/routes'
 import { dashboardTodosQuery } from '#/components/dashboard/queries'
 import type { Todo } from '#/components/dashboard/glance'
@@ -46,10 +45,10 @@ interface TodoView {
   icon: ReactNode
   tone: keyof typeof TONES
   title: string
-  /** Said on hover and to screen readers, never shown: few words. */
-  subtitle?: string
-  /** A short fact at the row's end (a renewal's date). */
+  /** A date or an amount under the title: no sentence. */
   aside?: string
+  /** How many, as the app's count badge (`CountPill`) at the end. */
+  count?: number
   link: ReactNode
 }
 
@@ -62,10 +61,11 @@ function view(todo: Todo, today: string): TodoView {
         icon: <FileUpIcon />,
         tone: 'warning',
         title: 'Importer un relevé',
-        subtitle:
+        // How far the bank data goes.
+        aside:
           todo.dataUntil === null
-            ? 'Aucune donnée bancaire encore'
-            : `Dernier relevé au ${formatShortDay(todo.dataUntil, year)}`,
+            ? undefined
+            : formatShortDay(todo.dataUntil, year),
         link: <Link to={ROUTES.import} />,
       }
     case 'close':
@@ -74,10 +74,6 @@ function view(todo: Todo, today: string): TodoView {
         icon: <NotebookPenIcon />,
         tone: 'warning',
         title: `Clôturer ${formatMonthName(todo.month)}`,
-        subtitle:
-          todo.missing > 0
-            ? `${plural(todo.missing, 'compte')} à mettre à jour avant`
-            : 'Bilan et clôture du mois',
         link: <Link to={ROUTES.monthReview} search={{ month: todo.month }} />,
       }
     case 'budget':
@@ -85,7 +81,7 @@ function view(todo: Todo, today: string): TodoView {
         key: 'budget',
         icon: <TargetIcon />,
         tone: 'primary',
-        title: `Préparer le budget de ${formatMonthName(todo.month)}`,
+        title: `Budget de ${formatMonthName(todo.month)}`,
         link: <Link to={ROUTES.budget} />,
       }
     case 'review':
@@ -93,8 +89,8 @@ function view(todo: Todo, today: string): TodoView {
         key: 'review',
         icon: <InboxIcon />,
         tone: 'primary',
-        title: `${plural(todo.count, 'opération')} à revoir`,
-        subtitle: 'Catégorie à vérifier',
+        title: 'Opérations à revoir',
+        count: todo.count,
         link: <Link to={ROUTES.transactions} search={REVIEW_SEARCH} />,
       }
     case 'repayment':
@@ -104,12 +100,10 @@ function view(todo: Todo, today: string): TodoView {
         tone: 'info',
         title:
           todo.count > 1
-            ? `${plural(todo.count, 'remboursement')} à lier`
-            : `${todo.contactName} t’a versé ${formatWholeEuros(todo.amountCents)}`,
-        subtitle:
-          todo.count > 1
-            ? `Dont ${todo.contactName}, ${formatWholeEuros(todo.amountCents)}`
-            : 'Un remboursement ? À lier',
+            ? 'Remboursements à lier'
+            : `Remboursement de ${todo.contactName}`,
+        count: todo.count > 1 ? todo.count : undefined,
+        aside: todo.count > 1 ? undefined : formatWholeEuros(todo.amountCents),
         // « À revoir » opens on the repayment suggestions.
         link: <Link to={ROUTES.transactions} search={REVIEW_SEARCH} />,
       }
@@ -119,7 +113,7 @@ function view(todo: Todo, today: string): TodoView {
         icon: <RefreshCwIcon />,
         tone: 'info',
         title: todo.name,
-        subtitle: `Se renouvelle le ${formatShortDay(todo.renewalDate, year)}`,
+        // The day it renews.
         aside: formatShortDay(todo.renewalDate, year),
         link: <Link to={ROUTES.subscriptions} />,
       }
@@ -128,11 +122,8 @@ function view(todo: Todo, today: string): TodoView {
         key: 'subscriptions',
         icon: <RepeatIcon />,
         tone: 'info',
-        title:
-          todo.count > 1
-            ? `${todo.count} abonnements détectés`
-            : 'Un abonnement détecté',
-        subtitle: 'À confirmer ou écarter',
+        title: 'Abonnements détectés',
+        count: todo.count,
         link: <Link to={ROUTES.subscriptions} />,
       }
     case 'balances':
@@ -142,7 +133,7 @@ function view(todo: Todo, today: string): TodoView {
         icon: <PencilLineIcon />,
         tone: 'warning',
         title: 'Mes soldes',
-        subtitle: `${plural(todo.count, 'solde')} à mettre à jour`,
+        count: todo.count,
         link: <Link to={ROUTES.accounts} search={{ soldes: true }} />,
       }
     case 'values':
@@ -150,21 +141,20 @@ function view(todo: Todo, today: string): TodoView {
         key: 'values',
         icon: <LineChartIcon />,
         tone: 'info',
-        title:
-          todo.count > 1
-            ? `${todo.count} placements à mettre à jour`
-            : 'Un placement à mettre à jour',
-        subtitle: 'Valeur ancienne',
+        title: 'Valeur des placements',
+        count: todo.count,
         link: <Link to={ROUTES.accounts} />,
       }
   }
 }
 
 /**
- * What is waiting (#949, the owner's ask 2026-12-11): the same tasks the
- * dashboard's « À faire » card showed (#405, #495), now kept away from the
- * dashboard, which stays calm. One quiet row each, its icon in its tone, a
- * tap opening the page where it is done. Nothing when all is done.
+ * What is waiting (#949, the owner's ask 2026-12-11): the tasks the
+ * dashboard's « À faire » card showed (#405, #495), now on their own
+ * screen (`TodoPage`), the dashboard staying calm. One glass card a task,
+ * in the API's order (the most pressing first): its icon in its tone, its
+ * title, a date or an amount under it, a count as the app's badge, a tap opening the page where it is done.
+ * Nothing when all is done.
  */
 export function TodoList({
   todos,
@@ -178,41 +168,44 @@ export function TodoList({
   if (todos.length === 0) return null
   const rows = todos.map((todo) => view(todo, today))
   return (
-    <ul aria-label="À faire" className={cn('space-y-1', className)}>
+    <ul aria-label="À faire" className={cn('space-y-2.5', className)}>
       {rows.map((row) => (
         <li key={row.key}>
           {cloneElement(
             row.link as ReactElement<{
               children?: ReactNode
               className?: string
-              title?: string
             }>,
             {
-              title: row.subtitle,
               className:
-                'hover:bg-muted/60 focus-visible:ring-ring flex min-h-[44px] items-center gap-3 rounded-lg px-2 no-underline outline-none focus-visible:ring-2',
+                'glass-card rounded-card focus-visible:ring-ring/50 flex min-h-16 items-center gap-3 p-3 no-underline outline-none focus-visible:ring-3',
             },
             <>
               <span
                 aria-hidden
                 className={cn(
-                  'grid size-[30px] shrink-0 place-items-center rounded-full [&_svg]:size-[16px]',
+                  'grid size-10 shrink-0 place-items-center rounded-full [&_svg]:size-5',
                   TONES[row.tone],
                 )}
               >
                 {row.icon}
               </span>
-              <span className="text-foreground min-w-0 flex-1 truncate text-sm">
-                {row.title}
-              </span>
-              {row.aside && (
-                <span className="text-muted-foreground shrink-0 text-xs whitespace-nowrap">
-                  {row.aside}
+              <span className="flex min-w-0 flex-1 flex-col gap-1">
+                <span className="text-foreground leading-tight font-semibold hyphens-auto [overflow-wrap:normal]">
+                  {row.title}
                 </span>
+                {row.aside && (
+                  <span className="text-muted-foreground text-sm leading-none whitespace-nowrap tabular-nums">
+                    {row.aside}
+                  </span>
+                )}
+              </span>
+              {row.count !== undefined && (
+                <CountPill value={row.count} label={row.title} />
               )}
               <ChevronRightIcon
                 aria-hidden
-                className="text-muted-foreground size-4 shrink-0"
+                className="text-muted-foreground size-5 shrink-0"
               />
             </>,
           )}

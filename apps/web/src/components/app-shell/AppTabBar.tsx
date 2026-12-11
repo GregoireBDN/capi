@@ -45,8 +45,9 @@ export function AppTabBar() {
   const current = touched ?? currentPhoneTab(pathname)
   const { user } = useAuth()
   const admin = user ? isAdminAccount(user) : false
-  // Something waiting (#949): a quiet dot, never on the dashboard.
-  const waiting = useTodos(!admin).length > 0
+  // What is waiting (#949): counted on Menu like « À revoir » on
+  // Mouvements, never on the dashboard.
+  const waiting = useTodos(!admin).length
 
   // The admin account holds no money (#704): Utilisateurs and Réglages,
   // nothing to add.
@@ -111,8 +112,8 @@ export function AppTabBar() {
           asChild
           icon={<LayoutGridIcon aria-hidden />}
           label="Menu"
-          dot={waiting}
-          dotLabel="à faire"
+          count={waiting}
+          countLabel="à faire"
           active={current === ROUTES.menu}
           onPointerDown={() => setTouched(ROUTES.menu)}
         >

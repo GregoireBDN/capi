@@ -50,19 +50,19 @@ const TODOS: Todo[] = [
 ] as Todo[]
 
 describe('TodoList (#949)', () => {
-  it('lists every task in the API’s order, one quiet row each, opening its page', () => {
+  it('lists every task in the API’s order, one card each, opening its page', () => {
     render(<TodoList todos={TODOS} today="2026-11-21" />)
     const list = screen.getByRole('list', { name: 'À faire' })
     const links = within(list).getAllByRole('link')
     expect(links.map((link) => link.textContent.replace(/\s/g, ' '))).toEqual([
-      'Importer un relevé',
+      'Importer un relevé11 nov.',
       'Clôturer octobre',
-      'Préparer le budget de novembre',
-      '7 opérations à revoir',
-      `Camille t’a versé ${euros(2_400)}`,
+      'Budget de novembre',
+      'Opérations à revoir7, Opérations à revoir',
+      `Remboursement de Camille${euros(2_400)}`,
       'Antivirus test2 déc.',
-      'Un abonnement détecté',
-      'Un placement à mettre à jour',
+      'Abonnements détectés1, Abonnements détectés',
+      'Valeur des placements1, Valeur des placements',
     ])
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/import',
@@ -74,8 +74,6 @@ describe('TodoList (#949)', () => {
       '/subscriptions',
       '/accounts',
     ])
-    // The detail is a hover away, never a second line.
-    expect(links[0]).toHaveAttribute('title', 'Dernier relevé au 11 nov.')
   })
 
   it('shows nothing when all is done', () => {

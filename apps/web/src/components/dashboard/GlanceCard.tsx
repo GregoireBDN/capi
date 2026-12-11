@@ -229,7 +229,7 @@ function MonthVsBudget({
 
 /**
  * How far the figures go, beside the title: « au 19 nov. », in grey
- * whatever its age (#949): an old statement is a quiet dot on the
+ * whatever its age (#949): an old statement is counted on the
  * navigation, never an alarm on the dashboard.
  */
 function DataNote({

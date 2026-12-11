@@ -1,12 +1,10 @@
 import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronRightIcon, ListChecksIcon } from 'lucide-react'
-import { useState } from 'react'
 import { CountPill, NavTile, NavTiles } from '@capi/ui'
 import type { UserDto } from '#/api/types.gen'
 import { owedSummaryQuery } from '#/components/owed/queries'
 import { useTodos } from '#/components/todos/TodoList'
-import { TodoSheet } from '#/components/todos/TodoSheet'
 import { formatCents, formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
 import { Avatar } from './AccountMenu'
@@ -26,7 +24,6 @@ export function MenuPage({ user }: { user: UserDto }) {
   // What people owe the owner (#359), under « Dépenses partagées ».
   const owed = useQuery(owedSummaryQuery).data?.owedToMe.totalCents ?? 0
   const todos = useTodos()
-  const [todosOpen, setTodosOpen] = useState(false)
   return (
     <div className="@container space-y-6">
       <PageHeader title="Menu" />
@@ -50,34 +47,28 @@ export function MenuPage({ user }: { user: UserDto }) {
         />
       </Link>
 
+      {/* What is waiting (#949), only while something waits: its own
+          screen, the count the Menu tab carries. */}
       {todos.length > 0 && (
-        <>
-          <button
-            type="button"
-            onClick={() => setTodosOpen(true)}
-            className="glass-card rounded-card flex min-h-16 w-full items-center gap-3 p-3 text-left focus-visible:ring-ring/50 outline-none focus-visible:ring-3"
+        <Link
+          to={ROUTES.todo}
+          className="glass-card rounded-card flex min-h-16 items-center gap-3 p-3 no-underline focus-visible:ring-ring/50 outline-none focus-visible:ring-3"
+        >
+          <span
+            aria-hidden
+            className="bg-primary/10 text-primary grid size-10 shrink-0 place-items-center rounded-full [&_svg]:size-5"
           >
-            <span
-              aria-hidden
-              className="bg-primary/10 text-primary grid size-10 shrink-0 place-items-center rounded-full [&_svg]:size-5"
-            >
-              <ListChecksIcon />
-            </span>
-            <span className="text-foreground min-w-0 flex-1 font-semibold">
-              À faire
-            </span>
-            <CountPill value={todos.length} label="à faire" />
-            <ChevronRightIcon
-              aria-hidden
-              className="text-muted-foreground size-5 shrink-0"
-            />
-          </button>
-          <TodoSheet
-            todos={todos}
-            open={todosOpen}
-            onOpenChange={setTodosOpen}
+            <ListChecksIcon />
+          </span>
+          <span className="text-foreground min-w-0 flex-1 font-semibold">
+            À faire
+          </span>
+          <CountPill value={todos.length} label="à faire" />
+          <ChevronRightIcon
+            aria-hidden
+            className="text-muted-foreground size-5 shrink-0"
           />
-        </>
+        </Link>
       )}
 
       <nav aria-label="Toutes les pages">

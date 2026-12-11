@@ -1,8 +1,7 @@
 import { Link, useRouterState } from '@tanstack/react-router'
 import { QueryClientContext, useQuery } from '@tanstack/react-query'
-import { useContext, useState } from 'react'
+import { useContext } from 'react'
 import { useTodos } from '#/components/todos/TodoList'
-import { TodoSheet } from '#/components/todos/TodoSheet'
 import { owedSummaryQuery } from '#/components/owed/queries'
 import { formatCents, formatWholeEuros } from '#/lib/money'
 import {
@@ -221,7 +220,9 @@ export function AppSidebar() {
             menu », folded the icon alone. */}
         <SidebarFooter>
           <SidebarMenu className="gap-0.5">
-            {!admin && queryClient && <TodoEntry />}
+            {!admin && queryClient && (
+              <TodoEntry active={pathname === ROUTES.todo} />
+            )}
             <SidebarMenuItem>
               <SidebarMenuButton
                 asChild
@@ -260,37 +261,43 @@ export function AppSidebar() {
 }
 
 /**
- * « À faire » (#949): what is waiting, kept off the dashboard. Shown only
- * when something waits, a quiet dot beside the name (astride the icon's
- * button when folded); it opens the list.
+ * « À faire » (#949): what is waiting, on its own screen, kept off the
+ * dashboard. Shown only when something waits, with the count every badge
+ * of the column has (`COUNT_PILL`, like « À revoir » on Mouvements), the
+ * dot when folded.
  */
-function TodoEntry() {
-  const todos = useTodos()
-  const [open, setOpen] = useState(false)
-  if (todos.length === 0) return null
+function TodoEntry({ active }: { active: boolean }) {
+  const count = useTodos().length
+  if (count === 0) return null
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
+        asChild
+        isActive={active}
         tooltip="À faire"
-        aria-haspopup="dialog"
-        onClick={() => setOpen(true)}
         className={RAIL_BUTTON}
       >
-        <ListChecksIcon />
-        <span>À faire</span>
+        <Link to={ROUTES.todo} aria-current={active ? 'page' : undefined}>
+          <ListChecksIcon />
+          <span>À faire</span>
+        </Link>
       </SidebarMenuButton>
       <span
-        aria-hidden
-        data-testid="nav-todo-dot"
-        className="bg-primary pointer-events-none absolute top-1/2 right-3 size-[0.45rem] -translate-y-1/2 rounded-full group-data-[collapsible=icon]:hidden"
-      />
+        data-testid="nav-badge-todo"
+        aria-label={`${count} à faire`}
+        className={cn(
+          COUNT_PILL,
+          'pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 group-data-[collapsible=icon]:hidden',
+        )}
+      >
+        <span aria-hidden>{count > 99 ? '99+' : count}</span>
+      </span>
       <NotificationDot
         aria-hidden
         box="var(--rail-button)"
         radius="var(--radius-md)"
         className="hidden group-data-[collapsible=icon]:block [&>span]:ring-sidebar"
       />
-      <TodoSheet todos={todos} open={open} onOpenChange={setOpen} />
     </SidebarMenuItem>
   )
 }

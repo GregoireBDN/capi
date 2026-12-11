@@ -72,8 +72,8 @@ function DashboardSkeleton() {
  * The dashboard, read in a few seconds each time the app opens (#405, the
  * owner's direction « A. À faire, puis un chiffre »). It follows today, not
  * a month (past months are read in « Bilan du mois »). Calm since #949 (the
- * owner, 2026-12-11): no task and no warning here, what is waiting is a
- * quiet dot outside it (`useTodos`); first one card with what
+ * owner, 2026-12-11): no task and no warning here, what is waiting is
+ * counted outside it (`useTodos`, the « À faire » screen); first one card with what
  * is left to spend this month against the pace, the end of the month and
  * today's net worth (`GlanceCard`), then the envelopes, where an expense is
  * noted in one tap. Everything else is one tap away on its page: the
