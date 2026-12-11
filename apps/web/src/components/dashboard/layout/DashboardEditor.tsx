@@ -40,6 +40,7 @@ import { envelopesQuery as budgetLinesQuery } from '#/components/expenses/querie
 import { CategoryAvatar } from '#/components/categories/category-icons'
 import { accountsQuery } from '#/lib/queries'
 import { CATALOGUE_ORDER, ELEMENTS, newElement } from './catalogue'
+import { NoBudgetYet } from './NoBudgetYet'
 import { resetDashboardLayout, saveDashboardLayout } from './queries'
 import { reorder, useSortable } from './sortable'
 
@@ -699,11 +700,7 @@ function BudgetChoice({
   const { data } = useQuery(budgetLinesQuery(undefined, { all: true }))
   const lines = data?.items ?? []
   if (data && lines.length === 0) {
-    return (
-      <p className="text-muted-foreground px-1 text-sm">
-        Aucun budget ce mois-ci : fixe-les sur la page Budget.
-      </p>
-    )
+    return <NoBudgetYet />
   }
   const items = lines.map((line) => ({
     id: line.categoryId,

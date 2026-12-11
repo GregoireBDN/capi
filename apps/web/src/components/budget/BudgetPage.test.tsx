@@ -615,37 +615,58 @@ describe('BudgetPage', () => {
     )
   })
 
-  it('shows the month the API picks and how far its data goes', async () => {
+  it('opens on the current month, even when the data stops earlier', async () => {
     api.budgetsControllerMonth.mockImplementation(() =>
       ok({
         ...monthData,
+        month: '2026-11',
         period: {
           ...monthData.period,
+          month: '2026-11',
           dataUntil: '2026-10-28',
-          status: 'partial',
-          throughDay: 28,
-          previousUntil: '2026-09-28',
+          status: 'empty',
           defaultMonth: '2026-10',
         },
       }),
     )
-    renderPage(null)
+    const { onMonthChange } = renderPage(null)
 
-    expect(
-      await screen.findByText(
-        'Données jusqu’au 28 oct. seulement, comparées au 1–28 sept.',
-      ),
-    ).toBeInTheDocument()
-    expect(screen.getByText('Octobre 2026')).toBeInTheDocument()
+    expect(await screen.findByText('Novembre 2026')).toBeInTheDocument()
     expect(api.budgetsControllerMonth).toHaveBeenCalledWith({
+      query: { month: '2026-11' },
       throwOnError: false,
     })
     // The history follows the month shown.
     await waitFor(() =>
       expect(api.budgetsControllerHistory).toHaveBeenCalledWith(
-        expect.objectContaining({ query: { month: '2026-10', months: 6 } }),
+        expect.objectContaining({ query: { month: '2026-11', months: 6 } }),
       ),
     )
+    expect(onMonthChange).not.toHaveBeenCalled()
+  })
+
+  it('opens « Ajouter un budget » followed during the month, from the dashboard', async () => {
+    const onMonthChange = vi.fn()
+    const onAddTrackedDone = vi.fn()
+    render(
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
+      >
+        <BudgetPage
+          onMonthChange={onMonthChange}
+          addTracked
+          onAddTrackedDone={onAddTrackedDone}
+        />
+      </QueryClientProvider>,
+    )
+
+    const dialog = await screen.findByRole('dialog')
+    expect(
+      within(dialog).getByRole('switch', { name: 'Suivre pendant le mois' }),
+    ).toBeChecked()
+    expect(onAddTrackedDone).toHaveBeenCalledOnce()
   })
 
   it('moves between months, not past the current one', async () => {

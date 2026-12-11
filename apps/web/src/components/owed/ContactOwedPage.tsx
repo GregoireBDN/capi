@@ -12,13 +12,11 @@ import {
   cn,
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
 import {
   ArrowLeftRightIcon,
   CheckIcon,
   Link2Icon,
   ReceiptTextIcon,
-  RepeatIcon,
   RotateCcwIcon,
 } from 'lucide-react'
 import { useState } from 'react'
@@ -52,6 +50,7 @@ import { AskLinkSheet, LinkStatus } from './LinkSheets'
 import { PendingClaimRow, PendingClaimSheet } from './PendingClaim'
 import { ReceivableSheet } from './ReceivableSheet'
 import { RepaymentRequest } from './RepaymentRequest'
+import { SharedMonthlyCard } from './SharedMonthlyCard'
 
 /**
  * A person's page (#359, owner's « A. Une feuille par dépense »): what they
@@ -218,22 +217,7 @@ export function ContactOwedPage({
       )}
 
       {data.sharedItems.length > 0 && (
-        <p className="text-muted-foreground flex items-center gap-2 px-1 text-sm">
-          <RepeatIcon aria-hidden className="size-4 shrink-0" />
-          <span className="min-w-0 break-normal">
-            Partagé chaque mois :{' '}
-            {data.sharedItems
-              .map(
-                (shared) =>
-                  `${shared.name} (${shared.share.bps !== null ? `${shared.share.bps / 100} %` : formatCents(shared.share.amountCents ?? 0)})`,
-              )
-              .join(', ')}{' '}
-            ·{' '}
-            <Link to={ROUTES.subscriptions} className="text-primary underline">
-              Abonnements
-            </Link>
-          </span>
-        </p>
+        <SharedMonthlyCard items={data.sharedItems} />
       )}
 
       <PendingClaimSheet

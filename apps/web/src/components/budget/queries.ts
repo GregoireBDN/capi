@@ -60,10 +60,9 @@ export function budgetHistoryQuery(month: string, months = HISTORY_MONTHS) {
  * The subscriptions and fixed charges of each category in `month` (#999),
  * by category id.
  */
-export function budgetFixedChargesQuery(month: string, enabled = true) {
+export function budgetFixedChargesQuery(month: string) {
   return queryOptions({
     queryKey: budgetKeys.fixedCharges(month),
-    enabled,
     queryFn: () =>
       unwrap(
         budgetsControllerFixedCharges({
