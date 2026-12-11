@@ -66,7 +66,8 @@ function Tiles() {
           icon={<UsersRoundIcon />}
           label="Dépenses partagées"
           tone="pink"
-          detail="86 €"
+          dot
+          dotLabel="On me doit de l’argent"
         />
         <NavTile href="#" icon={<FileUpIcon />} label="Relevés" tone="muted" />
       </NavTiles>

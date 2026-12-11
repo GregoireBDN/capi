@@ -5,7 +5,6 @@ import { CountPill, NavTile, NavTiles } from '@capi/ui'
 import type { UserDto } from '#/api/types.gen'
 import { owedSummaryQuery } from '#/components/owed/queries'
 import { useTodos } from '#/components/todos/TodoList'
-import { formatCents, formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
 import { Avatar } from './AccountMenu'
 import { PageHeader } from './PageHeader'
@@ -84,20 +83,16 @@ export function MenuPage({ user }: { user: UserDto }) {
 
 function MenuTile({ item, owedCents }: { item: NavItem; owedCents: number }) {
   const Icon = item.icon
-  // Whole euros, nothing at 0.
-  const detail =
-    item.badge === 'owedTotal' && owedCents > 0 ? (
-      <span aria-label={`On me doit ${formatCents(owedCents)}`}>
-        {formatWholeEuros(owedCents)}
-      </span>
-    ) : undefined
+  // A dot, never the figure: every tile keeps the same height.
+  const owed = item.badge === 'owedTotal' && owedCents > 0
   return (
     <NavTile
       asChild
       icon={<Icon aria-hidden />}
       label={item.label}
       tone={item.tone}
-      detail={detail}
+      dot={owed}
+      dotLabel={owed ? 'On me doit de l’argent' : undefined}
     >
       <Link to={item.to} />
     </NavTile>
