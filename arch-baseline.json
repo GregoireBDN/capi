@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1339, "lines": 234642 },
+  "sources": { "files": 1339, "lines": 234620 },
   "api": {
     "domains": 40,
     "mutualPairs": [
@@ -1444,7 +1444,7 @@
         "apps/web/src/components/admin-users/UserSheet.tsx UserDetail": [16],
         "apps/web/src/components/app-shell/PageHeader.tsx PageHeader": [17],
         "apps/web/src/components/budget/BudgetEditor.tsx BudgetEditor": [23],
-        "apps/web/src/components/budget/BudgetPage.tsx BudgetPage": [32],
+        "apps/web/src/components/budget/BudgetPage.tsx BudgetPage": [27],
         "apps/web/src/components/categories/CategoryPicker.tsx CategoryPicker": [
           19
         ],
@@ -3039,5 +3039,5 @@
     }
   },
   "updatedOn": "2026-12-11",
-  "updatedAt": "73d8632"
+  "updatedAt": "5de2e09"
 }
