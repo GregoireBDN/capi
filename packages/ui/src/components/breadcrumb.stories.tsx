@@ -20,7 +20,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Where a sub-page sits (#404, the owner’s « A »): « Comptes › Compte courant », the parent a 44px link, the current page as text (`aria-current="page"`), cut with … when it doesn’t fit; the separators are hidden from screen readers. Not used by the app since #957 (its way back is a round « ‹ » before the page's title). With `backOnPhones`, below `md` only the parent shows, as « ‹ Comptes », the page’s title right below saying where you are.',
+          'Where a sub-page sits (#404, the owner’s « A »): « Comptes › Compte courant », the parent a 44px link, the current page as text (`aria-current="page"`), cut with … when it doesn’t fit; the separators are hidden from screen readers. Not used by the app since #957 (its way back is a round « ‹ » before the page’s title). With `backOnPhones`, below `md` only the parent shows, as « ‹ Comptes », the page’s title right below saying where you are.',
       },
     },
   },
