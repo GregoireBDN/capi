@@ -27,12 +27,18 @@ const WARNING_THRESHOLD = 0.8
  */
 export function MonthEnvelopes({
   categoryIds = null,
+  onEdit,
 }: {
   /**
    * The budgets chosen in the element's settings, in their order (#495);
    * null = the lines flagged « suivre pendant le mois ».
    */
   categoryIds?: string[] | null
+  /**
+   * Opens this element's settings, where the budgets shown are chosen: what
+   * « Choisir » does when none is shown (owner, 2026-12-11).
+   */
+  onEdit?: () => void
 } = {}) {
   const query = useQuery(
     envelopesQuery(undefined, { all: categoryIds !== null }),
@@ -75,6 +81,7 @@ export function MonthEnvelopes({
         {data ? (
           <EnvelopeList
             data={data}
+            onChoose={onEdit}
             onAdd={(categoryId) => setSheet({ open: true, categoryId })}
           />
         ) : envelopes.isError ? (
@@ -131,9 +138,11 @@ export function pickLines<T extends { categoryId: string }>(
 
 function EnvelopeList({
   data,
+  onChoose,
   onAdd,
 }: {
   data: EnvelopesDto
+  onChoose?: () => void
   onAdd: (categoryId: string) => void
 }) {
   if (data.items.length === 0) {
@@ -144,12 +153,19 @@ function EnvelopeList({
         tone="var(--chart-4)"
         title="Aucun budget suivi"
         actions={
-          <Button asChild>
-            <Link to={ROUTES.budget}>
+          onChoose ? (
+            <Button onClick={onChoose}>
               <PlusIcon aria-hidden />
               Choisir
-            </Link>
-          </Button>
+            </Button>
+          ) : (
+            <Button asChild>
+              <Link to={ROUTES.budget} search={{ ajouter: 'suivi' }}>
+                <PlusIcon aria-hidden />
+                Choisir
+              </Link>
+            </Button>
+          )
         }
       />
     )

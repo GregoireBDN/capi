@@ -25,6 +25,7 @@ import {
   UsersIcon,
   WalletIcon,
 } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { toast } from 'sonner'
@@ -39,6 +40,7 @@ import { envelopesQuery } from '#/components/envelopes/queries'
 import { envelopesQuery as budgetLinesQuery } from '#/components/expenses/queries'
 import { CategoryAvatar } from '#/components/categories/category-icons'
 import { accountsQuery } from '#/lib/queries'
+import { ROUTES } from '#/lib/routes'
 import { CATALOGUE_ORDER, ELEMENTS, newElement } from './catalogue'
 import { resetDashboardLayout, saveDashboardLayout } from './queries'
 import { reorder, useSortable } from './sortable'
@@ -700,9 +702,17 @@ function BudgetChoice({
   const lines = data?.items ?? []
   if (data && lines.length === 0) {
     return (
-      <p className="text-muted-foreground px-1 text-sm">
-        Aucun budget ce mois-ci : fixe-les sur la page Budget.
-      </p>
+      <div className="space-y-3 px-1">
+        <p className="text-muted-foreground text-sm">
+          Aucun budget ce mois-ci.
+        </p>
+        <Button asChild>
+          <Link to={ROUTES.budget} search={{ ajouter: 'suivi' }}>
+            <PlusIcon aria-hidden />
+            Ajouter un budget
+          </Link>
+        </Button>
+      </div>
     )
   }
   const items = lines.map((line) => ({

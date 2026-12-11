@@ -56,6 +56,8 @@ interface BudgetEditorProps {
   available: readonly CategoryDto[]
   /** Category preselected when adding. */
   initialCategoryId?: string
+  /** « Suivre pendant le mois » ticked when adding (from the dashboard). */
+  initialTracked?: boolean
   /**
    * `expense`: a spending target; `income`: a planned income (#315), with
    * no « Suivre pendant le mois ».
@@ -75,6 +77,7 @@ export function BudgetEditor({
   budget,
   available,
   initialCategoryId,
+  initialTracked = false,
   kind = 'expense',
 }: BudgetEditorProps) {
   const income = kind === 'income'
@@ -96,9 +99,9 @@ export function BudgetEditor({
     )
     setAmount(budget ? centsToInput(budget.targetCents) : '')
     setNote(budget?.note ?? '')
-    setTracked(budget?.tracked ?? false)
+    setTracked(budget?.tracked ?? initialTracked)
     setSubmitted(false)
-  }, [open, budget, initialCategoryId, available])
+  }, [open, budget, initialCategoryId, initialTracked, available])
 
   const monthText = formatMonth(month).toLowerCase()
   const amountError = targetError(amount)

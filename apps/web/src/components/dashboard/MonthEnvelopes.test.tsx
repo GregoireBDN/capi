@@ -197,13 +197,13 @@ const envelopes: EnvelopesDto = {
   ],
 }
 
-function renderCard(categoryIds: string[] | null = null) {
+function renderCard(categoryIds: string[] | null = null, onEdit?: () => void) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
   return render(
     <QueryClientProvider client={queryClient}>
-      <MonthEnvelopes categoryIds={categoryIds} />
+      <MonthEnvelopes categoryIds={categoryIds} onEdit={onEdit} />
     </QueryClientProvider>,
   )
 }
@@ -881,8 +881,20 @@ describe('MonthEnvelopes', () => {
 
     expect(
       await screen.findByRole('link', { name: 'Choisir' }),
-    ).toHaveAttribute('href', '/budget')
+    ).toHaveAttribute('href', '/budget?ajouter=suivi')
     expect(screen.queryByText(/Jour 13/)).not.toBeInTheDocument()
+  })
+
+  it("opens the element's settings from « Choisir » on the dashboard", async () => {
+    const user = userEvent.setup()
+    api.budgetsControllerEnvelopes.mockImplementation(() =>
+      ok({ ...envelopes, items: [] }),
+    )
+    const onEdit = vi.fn()
+    renderCard(null, onEdit)
+
+    await user.click(await screen.findByRole('button', { name: 'Choisir' }))
+    expect(onEdit).toHaveBeenCalledOnce()
   })
 })
 
