@@ -7,7 +7,12 @@ import {
   cn,
   formatMonthLong,
   formatMonthShort,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
 } from '@capi/ui'
+import { SigmaIcon } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
 import type { BudgetHistoryDto, BudgetStatus } from '#/api/types.gen'
 import { formatCents } from '#/lib/money'
@@ -31,8 +36,8 @@ function describe(cell: Cell): string {
 }
 
 /** A dot's size and the grid's columns (bigger from 672px of card). */
-const DOT = 'size-[22px] @[672px]:size-8'
-const columns = (count: number) => `minmax(0, 1fr) repeat(${count}, auto)`
+const DOT = 'size-[26px] @[672px]:size-8'
+const columns = (count: number) => `auto repeat(${count}, minmax(0, 1fr))`
 
 /**
  * One month's dot (the owner's « C · Pastilles », 2026-12-11: « plus
@@ -79,7 +84,46 @@ function MonthDot({ cell, color }: { cell: Cell; color: string }) {
   )
 }
 
-/** A row of the grid: its name, then a dot per month. */
+/**
+ * A row's category as its icon alone on the phone (owner, 2026-12-11:
+ * names beside the dots squeezed everything): a tap shows its name in a
+ * small bubble, and the button carries it for screen readers. A wide card
+ * has room for the name beside the icon.
+ */
+function NameKey({
+  name,
+  icon,
+  color,
+  fallback,
+}: {
+  name: string
+  icon: string | null
+  color: string | null
+  fallback?: LucideIcon
+}) {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          aria-label={name}
+          className="touch-hitbox focus-visible:ring-ring/50 relative flex max-w-56 min-w-0 items-center gap-2 justify-self-start rounded-lg text-left outline-none focus-visible:ring-[3px] @[672px]:w-56"
+        >
+          <CategoryIcon icon={icon} color={color} fallback={fallback} />
+          {/* Room for the name on a wide card (a computer). */}
+          <span aria-hidden className="hidden truncate @[672px]:inline">
+            {name}
+          </span>
+        </button>
+      </PopoverTrigger>
+      <PopoverContent side="top" align="start" className="w-auto px-3 py-2">
+        {name}
+      </PopoverContent>
+    </Popover>
+  )
+}
+
+/** A row of the grid: its icon, then a dot per month. */
 function DotRow({
   name,
   cells,
@@ -91,10 +135,10 @@ function DotRow({
 }) {
   return (
     <li
-      className="grid items-center gap-x-[5px] @[672px]:gap-x-3"
+      className="grid items-center justify-items-center gap-x-1"
       style={{ gridTemplateColumns: columns(cells.length) }}
     >
-      <span className="flex min-w-0 items-center gap-2">{name}</span>
+      {name}
       {cells.map((cell) => (
         <MonthDot key={cell.month} cell={cell} color={color} />
       ))}
@@ -105,8 +149,8 @@ function DotRow({
 /**
  * « Réel vs cible »: each category's last months as a row of dots (the
  * owner's « C · Pastilles », 2026-12-11, for the phone: the old table was
- * cut), amber where it went over; the amounts are each dot's name. The
- * total closes the list.
+ * cut), amber where it went over; the amounts are each dot's name, the
+ * category is its icon (a tap names it). The total closes the list.
  */
 export function BudgetHistory({ history }: { history: BudgetHistoryDto }) {
   if (history.categories.length === 0) return null
@@ -123,20 +167,16 @@ export function BudgetHistory({ history }: { history: BudgetHistoryDto }) {
       <CardContent className="@container space-y-3.5">
         <div
           aria-hidden
-          className="text-muted-foreground grid gap-x-[5px] text-center text-xs @[672px]:gap-x-3"
+          className="text-muted-foreground grid justify-items-center gap-x-1 text-xs"
           style={{ gridTemplateColumns: columns(history.months.length) }}
         >
-          <span />
+          <span className="w-7 @[672px]:w-56" />
           {history.months.map((month, i) => {
             const short = formatMonthShort(month)
             return (
               <span
                 key={month}
-                className={cn(
-                  DOT,
-                  'h-auto',
-                  i === last && 'text-foreground font-semibold',
-                )}
+                className={cn(i === last && 'text-foreground font-semibold')}
               >
                 <span className="@[672px]:hidden">
                   {short.charAt(0).toUpperCase()}
@@ -151,14 +191,11 @@ export function BudgetHistory({ history }: { history: BudgetHistoryDto }) {
             <DotRow
               key={category.categoryId}
               name={
-                <>
-                  <CategoryIcon
-                    icon={category.icon}
-                    color={category.color}
-                    className="@max-[300px]:hidden"
-                  />
-                  <span className="min-w-0 truncate">{category.name}</span>
-                </>
+                <NameKey
+                  name={category.name}
+                  icon={category.icon}
+                  color={category.color}
+                />
               }
               cells={category.months}
               color={category.color ?? 'var(--chart-other)'}
@@ -166,9 +203,12 @@ export function BudgetHistory({ history }: { history: BudgetHistoryDto }) {
           ))}
           <DotRow
             name={
-              <span className="pl-9 font-semibold whitespace-nowrap @max-[300px]:pl-0">
-                Total
-              </span>
+              <NameKey
+                name="Total"
+                icon={null}
+                color="var(--primary)"
+                fallback={SigmaIcon}
+              />
             }
             cells={totals}
             color="var(--primary)"

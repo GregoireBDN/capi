@@ -888,7 +888,10 @@ describe('BudgetPage', () => {
 
     const card = await screen.findByRole('region', { name: 'Réel vs cible' })
     const [loisirs, total] = within(card).getAllByRole('listitem')
-    expect(within(loisirs).getByText('Loisirs')).toBeInTheDocument()
+    // The category is its icon; a tap names it.
+    expect(
+      within(loisirs).getByRole('button', { name: 'Loisirs' }),
+    ).toBeInTheDocument()
     const bars = within(loisirs).getAllByRole('img')
     expect(bars).toHaveLength(2)
     expect(bars[0]).toHaveAttribute('data-status', 'warning')
@@ -896,7 +899,9 @@ describe('BudgetPage', () => {
     expect(bars[1]).toHaveAccessibleName(
       /^octobre 2026 : 150,00\s€ sur 100,00\s€, dépassé$/i,
     )
-    expect(within(total).getByText('Total')).toBeInTheDocument()
+    expect(
+      within(total).getByRole('button', { name: 'Total' }),
+    ).toBeInTheDocument()
     expect(within(total).getAllByRole('img')).toHaveLength(2)
   })
 })
