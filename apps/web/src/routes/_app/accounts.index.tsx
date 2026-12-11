@@ -11,9 +11,8 @@ export const Route = createFileRoute('/_app/accounts/')({
     search.soldes === 1 || search.soldes === '1' || search.soldes === true
       ? { soldes: true }
       : {},
-  // Patrimoine's first tab (#713): its tabs on the toolbar, without a month.
-  staticData: { pageTabs: { page: 'patrimoine', tab: 'accounts' } },
-  head: () => ({ meta: [{ title: 'Comptes · Capi' }] }),
+  // Patrimoine is the accounts alone since Épargne left as Réserves (#996).
+  head: () => ({ meta: [{ title: 'Patrimoine · Capi' }] }),
   component: AccountsRoute,
 })
 
