@@ -1,5 +1,5 @@
-// Public surface of the auth components: what other folders and routes use. Import
-// auth through this file only; its other files are internal (#971).
+// Public surface of components/auth: what the rest of the app uses.
+// Import it through this file only; its other files are internal (#971).
 export {
   changePasswordSchema,
   type ChangePasswordValues,

@@ -1,5 +1,5 @@
-// Public surface of the data-key components: what other folders and routes use. Import
-// data-key through this file only; its other files are internal (#971).
+// Public surface of components/data-key: what the rest of the app uses.
+// Import it through this file only; its other files are internal (#971).
 export { DataKeyPasskeys } from './DataKeyPasskeys'
 export { dataKeyKeys, dataKeyQuery } from './queries'
 export { RecoveryKeyPrompt } from './RecoveryKeyPrompt'

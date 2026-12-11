@@ -1,5 +1,5 @@
-// Public surface of the crypto domain: what other domains use. Import
-// crypto through this file only; its other files are internal (#971).
+// Public surface of the crypto domain: what other domains use.
+// Import it through this file only; its other files are internal (#971).
 export type { Carried } from './cost-basis'
 export {
   dayRange,

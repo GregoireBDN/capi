@@ -1,5 +1,5 @@
-// Public surface of the spending components: what other folders and routes use. Import
-// spending through this file only; its other files are internal (#971).
+// Public surface of components/spending: what the rest of the app uses.
+// Import it through this file only; its other files are internal (#971).
 export { OTHER_COLOR } from './labels'
 export { MovementsTabs } from './MovementsTabs'
 export { parseSpendingSearch } from './search'

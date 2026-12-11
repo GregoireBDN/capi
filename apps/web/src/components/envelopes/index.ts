@@ -1,5 +1,5 @@
-// Public surface of the envelopes components: what other folders and routes use. Import
-// envelopes through this file only; its other files are internal (#971).
+// Public surface of components/envelopes: what the rest of the app uses.
+// Import it through this file only; its other files are internal (#971).
 export { AccountEnvelopesCard } from './AccountEnvelopesCard'
 export { ChoiceList } from './ChoiceList'
 export { EnvelopeMonthLines } from './EnvelopeMonthLines'

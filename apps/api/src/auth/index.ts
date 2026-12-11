@@ -1,5 +1,5 @@
-// Public surface of the auth domain: what other domains use. Import
-// auth through this file only; its other files are internal (#971).
+// Public surface of the auth domain: what other domains use.
+// Import it through this file only; its other files are internal (#971).
 export { accessTokenThrottler } from './access-tokens/access-token.throttler'
 export { TokenAccess } from './access-tokens/token-access.decorator'
 export {

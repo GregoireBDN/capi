@@ -1,5 +1,5 @@
-// Public surface of the month components: what other folders and routes use. Import
-// month through this file only; its other files are internal (#971).
+// Public surface of components/month: what the rest of the app uses.
+// Import it through this file only; its other files are internal (#971).
 export { coverageQuery, nearestMonthWithData } from './coverage'
 export { isMonthKey } from './month-keys'
 export { MonthNavigator } from './MonthNavigator'

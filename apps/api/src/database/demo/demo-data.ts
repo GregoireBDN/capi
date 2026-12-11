@@ -76,6 +76,7 @@ import { MEAL_VOUCHER_DAILY_CAP_CENTS } from '#/transactions/manual-transactions
 import { MONTHLY_TARGET_KEY } from '#/savings/savings.service'
 import { linkMatchingTransfers } from '#/transactions/transfer-links/link-transfers'
 import { revalue } from '#/positions/positions.repository'
+import { MUSICLY_RULES, musiclyCharge } from './musicly'
 
 /**
  * Synthetic data for local manual testing (`pnpm db:demo`, #219): a verified
@@ -367,6 +368,7 @@ const RULES: readonly RuleSpec[] = [
   { pattern: 'PICARD', slug: 'groceries' },
   { pattern: 'NETFLIX', slug: 'subscriptions' },
   { pattern: 'SPOTIFY', slug: 'subscriptions' },
+  ...MUSICLY_RULES,
   { pattern: 'VIDEOPASS', slug: 'subscriptions' },
   { pattern: 'STREAMIO', slug: 'subscriptions', merchant: 'Streamio' },
   { pattern: 'NUAGEHOST', slug: 'subscriptions', merchant: 'NuageHost VPS' },
@@ -492,9 +494,8 @@ function checkingMonth(
     amountCents: 24_600,
     rawLabel: 'VIR CAF DE PARIS ALLOCATION LOGEMENT',
   })
-  // Money owed (#359), without random draws so the rest stays the same:
-  // Camille pays half the rent back on the 5th of the last four months, and
-  // last month's dinner with Alex and Sam, of which Alex paid his share.
+  // Money owed (#359), no random draws: Camille pays half the rent back on
+  // the 5th of the last 4 months; last month's dinner, Alex paid his share.
   if (fromEnd <= 3) {
     rows.push({
       bookingDate: dayIn(month, 5),
@@ -548,6 +549,7 @@ function checkingMonth(
     amountCents: -3_850,
     rawLabel: 'PRLV SEPA MAIF ASSURANCE HABITATION',
   })
+  rows.push(musiclyCharge(month, fromEnd))
   const spotifyDate = dayIn(month, 12)
   rows.push({
     bookingDate: spotifyDate,
@@ -563,8 +565,7 @@ function checkingMonth(
       rawLabel: 'PRLV SEPA STREAMIO EUROPE DEMO',
     })
   }
-  // Paid through PayPal (#773): a monthly 9,99 € plan and, some months, a
-  // purchase of another amount through the same intermediary.
+  // Through PayPal (#773): a 9,99 € plan, some months another purchase.
   rows.push({
     bookingDate: dayIn(month, 17),
     amountCents: -999,
@@ -604,8 +605,7 @@ function checkingMonth(
     })
   }
   // Yearly fees left to review (#439, « Prépayé 12 mois ? »): a club paid
-  // again three weeks later than last year (too late for the detector), and
-  // a first membership.
+  // 3 weeks later than last year (too late to detect), a first membership.
   if (fromEnd === 13) {
     rows.push({
       bookingDate: dayIn(month, 2),

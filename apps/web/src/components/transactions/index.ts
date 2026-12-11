@@ -1,5 +1,5 @@
-// Public surface of the transactions components: what other folders and routes use. Import
-// transactions through this file only; its other files are internal (#971).
+// Public surface of components/transactions: what the rest of the app uses.
+// Import it through this file only; its other files are internal (#971).
 export { Amount } from './Amount'
 export { CategoryBadge } from './CategoryBadge'
 export {

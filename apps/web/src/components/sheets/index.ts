@@ -1,5 +1,5 @@
-// Public surface of the sheets components: what other folders and routes use. Import
-// sheets through this file only; its other files are internal (#971).
+// Public surface of components/sheets: what the rest of the app uses.
+// Import it through this file only; its other files are internal (#971).
 export {
   EDITOR_STEADY_HEIGHT,
   EditorHeader,

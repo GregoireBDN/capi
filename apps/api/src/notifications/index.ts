@@ -1,5 +1,5 @@
-// Public surface of the notifications domain: what other domains use. Import
-// notifications through this file only; its other files are internal (#971).
+// Public surface of the notifications domain: what other domains use.
+// Import it through this file only; its other files are internal (#971).
 export { AlertsModule } from './alerts/alerts.module'
 export {
   NOTICE_NOTIFICATION_KIND,

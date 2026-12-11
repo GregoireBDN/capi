@@ -1,3 +1,3 @@
-// Public surface of the access components: what other folders and routes use. Import
-// access through this file only; its other files are internal (#971).
+// Public surface of components/access: what the rest of the app uses.
+// Import it through this file only; its other files are internal (#971).
 export { ClaudeAccessPage } from './ClaudeAccessPage'

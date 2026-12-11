@@ -1,5 +1,5 @@
-// Public surface of the access-tokens components: what other folders and routes use. Import
-// access-tokens through this file only; its other files are internal (#971).
+// Public surface of components/access-tokens: what the rest of the app uses.
+// Import it through this file only; its other files are internal (#971).
 export {
   accessTokenAuditQuery,
   accessTokenErrorMessage,

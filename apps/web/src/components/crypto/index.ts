@@ -1,5 +1,5 @@
-// Public surface of the crypto components: what other folders and routes use. Import
-// crypto through this file only; its other files are internal (#971).
+// Public surface of components/crypto: what the rest of the app uses.
+// Import it through this file only; its other files are internal (#971).
 export { CryptoPage } from './CryptoPage'
 export { cryptoSourceDetail } from './CryptoSourceCard'
 export {

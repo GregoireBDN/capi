@@ -1,5 +1,5 @@
-// Public surface of the app-shell components: what other folders and routes use. Import
-// app-shell through this file only; its other files are internal (#971).
+// Public surface of components/app-shell: what the rest of the app uses.
+// Import it through this file only; its other files are internal (#971).
 export {
   APP_SCROLL_ID,
   appScrollTop,

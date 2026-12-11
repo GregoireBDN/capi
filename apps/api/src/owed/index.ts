@@ -1,5 +1,5 @@
-// Public surface of the owed domain: what other domains use. Import
-// owed through this file only; its other files are internal (#971).
+// Public surface of the owed domain: what other domains use.
+// Import it through this file only; its other files are internal (#971).
 export {
   LinkItemDto,
   LINKS_MAX,

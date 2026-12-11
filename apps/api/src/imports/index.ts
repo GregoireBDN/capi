@@ -1,5 +1,5 @@
-// Public surface of the imports domain: what other domains use. Import
-// imports through this file only; its other files are internal (#971).
+// Public surface of the imports domain: what other domains use.
+// Import it through this file only; its other files are internal (#971).
 export { loadAssetMappings } from './crypto/asset-mappings'
 export { FIAT_TICKERS, knownAsset } from './crypto/assets'
 export type { AssetMapping } from './crypto/crypto-import.types'

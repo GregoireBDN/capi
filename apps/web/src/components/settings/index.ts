@@ -1,5 +1,5 @@
-// Public surface of the settings components: what other folders and routes use. Import
-// settings through this file only; its other files are internal (#971).
+// Public surface of components/settings: what the rest of the app uses.
+// Import it through this file only; its other files are internal (#971).
 export { InstallSettings } from './InstallSettings'
 export { PushSettings } from './PushSettings'
 export {

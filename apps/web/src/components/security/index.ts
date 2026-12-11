@@ -1,3 +1,3 @@
-// Public surface of the security components: what other folders and routes use. Import
-// security through this file only; its other files are internal (#971).
+// Public surface of components/security: what the rest of the app uses.
+// Import it through this file only; its other files are internal (#971).
 export { type DiscState, StateDisc } from './StateDisc'

@@ -1,5 +1,5 @@
-// Public surface of the transactions domain: what other domains use. Import
-// transactions through this file only; its other files are internal (#971).
+// Public surface of the transactions domain: what other domains use.
+// Import it through this file only; its other files are internal (#971).
 export { TransactionDto } from './dto/transaction.dto'
 export { TransactionEditModule } from './edit/transaction-edit.module'
 export { manualDedupeHash } from './manual-transactions.service'

@@ -1,3 +1,3 @@
-// Public surface of the dates components: what other folders and routes use. Import
-// dates through this file only; its other files are internal (#971).
+// Public surface of components/dates: what the rest of the app uses.
+// Import it through this file only; its other files are internal (#971).
 export { addDays, DayStrip } from './DayStrip'

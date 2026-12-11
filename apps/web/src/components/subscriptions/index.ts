@@ -1,5 +1,5 @@
-// Public surface of the subscriptions components: what other folders and routes use. Import
-// subscriptions through this file only; its other files are internal (#971).
+// Public surface of components/subscriptions: what the rest of the app uses.
+// Import it through this file only; its other files are internal (#971).
 export { followLabel, FollowScreen } from './FollowScreen'
 export {
   addMonths,

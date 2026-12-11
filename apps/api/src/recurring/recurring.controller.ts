@@ -43,9 +43,14 @@ import {
   RecurringItemDto,
   RecurringListQueryDto,
   RecurringSummaryDto,
-  UnfollowedExpenseDto,
   UpdateRecurringItemDto,
 } from './dto/recurring.dto'
+import {
+  AttachChargesDto,
+  AttachChargesResultDto,
+  DetachChargesDto,
+  UnfollowedExpenseDto,
+} from './dto/series-charges.dto'
 import { RecurringService } from './recurring.service'
 
 @ApiTags('Recurring')
@@ -223,16 +228,63 @@ export class RecurringController {
     )
   }
 
+  @Post(':id/charges')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Join charges to a subscription',
+    description:
+      "« C'est … » (#938): bank expenses of the item's account whose label lost its merchant become charges of its series; an expected charge (« Prévu ») of the item within 5 days of one is replaced by it. Confirmed, not prepaid items only. Session only.",
+  })
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiBody({ type: AttachChargesDto })
+  @ApiOkResponse({ type: AttachChargesResultDto })
+  @ApiBadRequestResponse({
+    description:
+      'Invalid body, an item not followed each period, or a row that is not a bank expense of its account.',
+  })
+  @ApiNotFoundResponse({ description: 'Unknown item or transaction.' })
+  @ApiConflictResponse({ description: 'A row already has a subscription.' })
+  attachCharges(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AttachChargesDto,
+  ): Promise<AttachChargesResultDto> {
+    return this.recurringService.attachCharges(id, dto)
+  }
+
+  @Post(':id/charges/detach')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Take charges out of a subscription',
+    description:
+      'Undoes `POST :id/charges`: the rows leave the series and the expected charges they replaced (`restore`) are created again. Session only.',
+  })
+  @ApiParam({ name: 'id', type: String, format: 'uuid' })
+  @ApiBody({ type: DetachChargesDto })
+  @ApiOkResponse({ type: RecurringItemDto })
+  @ApiBadRequestResponse({ description: 'Invalid body.' })
+  @ApiNotFoundResponse({
+    description: 'Unknown item, or a row not joined to it.',
+  })
+  detachCharges(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: DetachChargesDto,
+  ): Promise<RecurringItemDto> {
+    return this.recurringService.detachCharges(id, dto)
+  }
+
   @Delete(':id')
   @HttpCode(204)
   @ApiOperation({
-    summary: 'Remove a prepaid item',
+    summary: 'Remove an item (undo)',
     description:
-      'Undoes a declaration that created the item: its payments are unlinked. Prepaid items only. Session only.',
+      'Undoes what created the item: a prepaid declaration (its payments are unlinked) or a follow by hand (#938: its expected charges go with it). Session only.',
   })
   @ApiParam({ name: 'id', type: String, format: 'uuid' })
   @ApiNoContentResponse()
-  @ApiBadRequestResponse({ description: 'The item is not prepaid.' })
+  @ApiConflictResponse({
+    description:
+      'An item shared, noted, given a credit or a cancellation proof since, or whose expected charges carry what is owed, an envelope movement or a note.',
+  })
   @ApiNotFoundResponse({ description: 'Unknown item.' })
   async remove(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
     await this.recurringService.remove(id)

@@ -1,5 +1,5 @@
-// Public surface of the forecast components: what other folders and routes use. Import
-// forecast through this file only; its other files are internal (#971).
+// Public surface of components/forecast: what the rest of the app uses.
+// Import it through this file only; its other files are internal (#971).
 export { ForecastPage } from './ForecastPage'
 export { forecastQuery } from './queries'
 export {

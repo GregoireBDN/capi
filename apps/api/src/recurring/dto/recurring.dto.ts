@@ -781,31 +781,6 @@ export class FollowTransactionResultDto {
   previousStatus!: RecurringStatus | null
 }
 
-/**
- * An expense filed under « Abonnements » whose series Capi does not follow
- * (#784): offered on the Abonnements page with ✓ / ✕.
- */
-export class UnfollowedExpenseDto {
-  @ApiProperty({
-    type: String,
-    format: 'uuid',
-    description: 'Its latest charge.',
-  })
-  transactionId!: string
-
-  @ApiProperty({ type: String, description: 'Merchant, or the label.' })
-  name!: string
-
-  @ApiProperty({
-    type: 'integer',
-    description: 'Amount of the latest charge, positive cents.',
-  })
-  amountCents!: number
-
-  @ApiProperty({ type: String, format: 'date' })
-  bookingDate!: string
-}
-
 export class RecurringDetectResultDto {
   @ApiProperty({
     type: 'integer',

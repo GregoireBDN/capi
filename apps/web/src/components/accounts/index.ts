@@ -1,5 +1,5 @@
-// Public surface of the accounts components: what other folders and routes use. Import
-// accounts through this file only; its other files are internal (#971).
+// Public surface of components/accounts: what the rest of the app uses.
+// Import it through this file only; its other files are internal (#971).
 export { accountLinkSearch, validateAccountSearch } from './account-origin'
 export { type AccountDetail, AccountDetails } from './AccountDetails'
 export { AddInvestmentButton } from './AddInvestmentSheet'

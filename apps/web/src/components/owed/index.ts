@@ -1,5 +1,5 @@
-// Public surface of the owed components: what other folders and routes use. Import
-// owed through this file only; its other files are internal (#971).
+// Public surface of components/owed: what the rest of the app uses.
+// Import it through this file only; its other files are internal (#971).
 export { ContactAvatar } from './ContactAvatar'
 export { ContactsSettings } from './ContactsSettings'
 export { OWE_TONE, OWED_TONE } from './DebtArrows'

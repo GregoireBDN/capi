@@ -1,3 +1,3 @@
-// Public surface of the brand components: what other folders and routes use. Import
-// brand through this file only; its other files are internal (#971).
+// Public surface of components/brand: what the rest of the app uses.
+// Import it through this file only; its other files are internal (#971).
 export { CapiWordmark } from './CapiWordmark'

@@ -1,5 +1,5 @@
-// Public surface of the dashboard components: what other folders and routes use. Import
-// dashboard through this file only; its other files are internal (#971).
+// Public surface of components/dashboard: what the rest of the app uses.
+// Import it through this file only; its other files are internal (#971).
 export { DashboardCardHeader, SeeLink } from './DashboardCardHeader'
 export { FigureTile } from './FigureTile'
 export type { Todo } from './glance'
