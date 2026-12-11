@@ -690,7 +690,7 @@ export class OwedService {
       expected: (await this.expected(today.slice(0, 7), today)).filter(
         (item) => item.contactId === id,
       ),
-      sharedItems: await sharedItemsOf(this.db, contact),
+      sharedItems: await sharedItemsOf(this.db, contact, today),
     }
   }
 

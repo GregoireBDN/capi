@@ -6320,6 +6320,94 @@
         ]
       }
     },
+    "/api/contact-charges": {
+      "post": {
+        "description": "« Quelqu’un a payé pour moi » « Chaque mois » (#1027): the debt of `bookingDate` now, then the same on that day every month (the last day when it is one), written by Capi until stopped.",
+        "operationId": "ContactChargesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateContactChargeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactChargeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A part above the bill, a category that is not an expense, or a day in the future."
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Note an expense someone pays for the owner every month",
+        "tags": [
+          "Contacts"
+        ]
+      }
+    },
+    "/api/contact-charges/{id}/stop": {
+      "post": {
+        "description": "« Arrêter »: no debt after today; those already written stay.",
+        "operationId": "ContactChargesController_stop",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactChargeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown monthly charge."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Stop a monthly charge",
+        "tags": [
+          "Contacts"
+        ]
+      }
+    },
     "/api/transactions": {
       "get": {
         "description": "Filtered and paginated, newest booking date first unless `sort` says otherwise (ties broken by id). `needsReview=true` is the review queue.",
@@ -21132,13 +21220,28 @@
         "properties": {
           "recurringItemId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "nullable": true,
+            "description": "The shared recurring item; null for a monthly charge she pays."
+          },
+          "contactChargeId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The charge she pays every month (#1027), its debt written on `dayOfMonth`; null for a shared recurring item."
+          },
+          "dayOfMonth": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 31,
+            "description": "Day of the month of a charge she pays (31: the last day)."
           },
           "name": {
             "type": "string"
           },
           "direction": {
-            "description": "`debit`: they pay the owner back their part; `credit` (#950): the owner passes their part on.",
+            "description": "`debit`: they pay the owner back their part; `credit`: the owner owes them his part (a shared income, #950, or a charge she pays, #1027).",
             "allOf": [
               {
                 "$ref": "#/components/schemas/RecurringDirection"
@@ -21154,11 +21257,19 @@
             "description": "Their part as a monthly figure, in cents (one charge spread over the cadence or prepaid term)."
           },
           "share": {
-            "$ref": "#/components/schemas/RecurringShareInfoDto"
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RecurringShareInfoDto"
+              }
+            ]
           }
         },
         "required": [
           "recurringItemId",
+          "contactChargeId",
+          "dayOfMonth",
           "name",
           "direction",
           "categoryColor",
@@ -22614,6 +22725,101 @@
         "required": [
           "claimId",
           "note"
+        ]
+      },
+      "CreateContactChargeDto": {
+        "type": "object",
+        "properties": {
+          "contactId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "contactName": {
+            "type": "string",
+            "maxLength": 60,
+            "description": "Name of the contact when no id is given: an existing contact of that name (case ignored), else a new one."
+          },
+          "billCents": {
+            "type": "integer",
+            "description": "The whole bill the contact paid, positive cents."
+          },
+          "partCents": {
+            "type": "integer",
+            "description": "The owner’s part of it, positive cents, at most the bill."
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "An expense category."
+          },
+          "bookingDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-11-13",
+            "description": "Day of the expense; today (Europe/Paris) when omitted."
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "Label; the category name when omitted."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "billCents",
+          "partCents",
+          "categoryId"
+        ]
+      },
+      "ContactChargeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "contactId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "billCents": {
+            "type": "integer",
+            "description": "What she pays, positive cents."
+          },
+          "partCents": {
+            "type": "integer",
+            "description": "The owner’s part, positive cents."
+          },
+          "dayOfMonth": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 31
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "endedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "contactId",
+          "name",
+          "billCents",
+          "partCents",
+          "dayOfMonth",
+          "startsOn",
+          "endedOn"
         ]
       },
       "TransactionSort": {

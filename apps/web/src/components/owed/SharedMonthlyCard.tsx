@@ -1,18 +1,33 @@
-import { Card, CardContent, CardHeader, CardTitle, cn } from '@capi/ui'
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  ConfirmDialog,
+  cn,
+} from '@capi/ui'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { CalendarIcon } from 'lucide-react'
+import { useState } from 'react'
+import { toast } from 'sonner'
 import type { ContactSharedItemDto } from '#/api/types.gen'
 import { Monogram } from '#/components/categories'
 import { ROUTES } from '#/lib/routes'
+import { monthDayLabel, stopContactCharge } from './contact-charges'
 import { OWE_TONE, OWED_TONE, shortCents } from './DebtArrows'
+import { afterOwedChanged, owedErrorMessage } from './queries'
 
 /**
  * The recurring charges shared with someone, on their page (the owner's mix
  * of « A · Lignes » and « B · Pastilles », 2026-12-11): one full-width pill
  * per charge with its monogram, its name and their part per month, green
  * when they pay it back, orange when the owner passes it on (a shared
- * income, #950). The net per month in the title; when it goes both ways,
- * the two sides apart under it, each with its own sum (the owner's ask,
- * 2026-12-11). A tap opens Abonnements, where the share is changed.
+ * income, #950) or owes his part of a charge they pay every month (#1027,
+ * its day beside it). The net per month in the title; when it goes both
+ * ways, the two sides apart under it, each with its own sum (the owner's
+ * ask, 2026-12-11). A tap opens Abonnements, where the share is changed;
+ * on a charge they pay, it offers to stop it.
  */
 export function SharedMonthlyCard({
   name,
@@ -91,31 +106,98 @@ function Side({
 function Pills({ items }: { items: ContactSharedItemDto[] }) {
   return (
     <ul className="space-y-2">
-      {items.map((item) => {
-        const inbound = item.direction === 'debit'
-        return (
-          <li key={item.recurringItemId}>
-            <Link
-              to={ROUTES.subscriptions}
-              className="glass-bar flex min-h-11 items-center gap-3 rounded-full py-1.5 pr-4 pl-2"
-            >
-              <Monogram item={item} />
-              <span className="min-w-0 flex-1 truncate">{item.name}</span>
-              <span
-                className={cn(
-                  'shrink-0 font-semibold whitespace-nowrap tabular-nums',
-                  inbound ? OWED_TONE : OWE_TONE,
-                )}
-              >
-                <span className="sr-only">
-                  {inbound ? 'Vous doit ' : 'Vous lui devez '}
-                </span>
-                {shortCents(item.monthlyCents)}
-              </span>
+      {items.map((item) => (
+        <li key={item.recurringItemId ?? item.contactChargeId}>
+          {item.contactChargeId ? (
+            <ChargePill item={item} chargeId={item.contactChargeId} />
+          ) : (
+            <Link to={ROUTES.subscriptions} className={PILL}>
+              <PillContent item={item} />
             </Link>
-          </li>
-        )
-      })}
+          )}
+        </li>
+      ))}
     </ul>
+  )
+}
+
+const PILL =
+  'glass-bar flex min-h-11 w-full items-center gap-3 rounded-full py-1.5 pr-4 pl-2 text-left'
+
+function PillContent({
+  item,
+  badge,
+}: {
+  item: ContactSharedItemDto
+  badge?: React.ReactNode
+}) {
+  const inbound = item.direction === 'debit'
+  return (
+    <>
+      <Monogram item={item} />
+      <span className="min-w-0 flex-1 truncate">{item.name}</span>
+      {badge}
+      <span
+        className={cn(
+          'shrink-0 font-semibold whitespace-nowrap tabular-nums',
+          inbound ? OWED_TONE : OWE_TONE,
+        )}
+      >
+        <span className="sr-only">
+          {inbound ? 'Vous doit ' : 'Vous lui devez '}
+        </span>
+        {shortCents(item.monthlyCents)}
+      </span>
+    </>
+  )
+}
+
+/**
+ * A charge she pays every month (#1027): its day beside the amount, a tap
+ * offers to stop it (the debts already noted stay).
+ */
+function ChargePill({
+  item,
+  chargeId,
+}: {
+  item: ContactSharedItemDto
+  chargeId: string
+}) {
+  const queryClient = useQueryClient()
+  const [open, setOpen] = useState(false)
+  const day = item.dayOfMonth ?? 31
+  const stop = useMutation({
+    mutationFn: () => stopContactCharge(chargeId),
+    onSuccess: async () => {
+      setOpen(false)
+      await afterOwedChanged(queryClient)
+    },
+    onError: (error) => toast.error(owedErrorMessage(error)),
+  })
+  return (
+    <ConfirmDialog
+      open={open}
+      onOpenChange={setOpen}
+      trigger={
+        <button type="button" className={PILL}>
+          <PillContent
+            item={item}
+            badge={
+              <span className="text-muted-foreground flex shrink-0 items-center gap-1 text-xs tabular-nums">
+                <CalendarIcon aria-hidden className="size-3.5" />
+                <span className="sr-only">Chaque mois </span>
+                {day >= 31 ? 'fin' : day}
+              </span>
+            }
+          />
+        </button>
+      }
+      title={`Arrêter ${item.name} ?`}
+      description={`Plus de ${shortCents(item.monthlyCents)} noté ${monthDayLabel(day)} du mois. Ce qui est déjà noté reste.`}
+      confirmLabel="Arrêter"
+      variant="danger"
+      loading={stop.isPending}
+      onConfirm={() => stop.mutate()}
+    />
   )
 }

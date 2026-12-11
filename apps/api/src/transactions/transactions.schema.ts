@@ -25,6 +25,7 @@ import { coreColumns } from '#/database/schema/core.schema'
 import { importsTable } from '#/imports/imports.schema'
 import { recurringItemsTable } from '#/recurring/recurring.schema'
 import { contactsTable } from '#/owed/contacts.schema'
+import { contactChargesTable } from '#/owed/contact-charges.schema'
 import { userJson, userText, userTextOf } from '#/database/schema/encrypted'
 
 /** Columns tying a row to a subscription (#661, #938). */
@@ -34,6 +35,36 @@ interface RecurringLinkColumns {
   expectedRecurringItemId: PgColumn
   expectedOn: PgColumn
   seriesItemId: PgColumn
+}
+
+/** Columns tying a debt to a charge a contact pays monthly (#1027). */
+interface ContactChargeColumns {
+  userId: PgColumn
+  contactChargeId: PgColumn
+  contactChargeOn: PgColumn
+  paidByContactId: PgColumn
+}
+
+/**
+ * A monthly charge's debt (#1027): one per occurrence, both columns or
+ * neither, only on a « payé pour moi ».
+ */
+function contactChargeRules(t: ContactChargeColumns) {
+  return [
+    unique('transactions_contact_charge_occurrence_unique').on(
+      t.userId,
+      t.contactChargeId,
+      t.contactChargeOn,
+    ),
+    check(
+      'transactions_contact_charge_complete',
+      sql`(${t.contactChargeId} is null) = (${t.contactChargeOn} is null)`,
+    ),
+    check(
+      'transactions_contact_charge_paid_by',
+      sql`${t.contactChargeId} is null or ${t.paidByContactId} is not null`,
+    ),
+  ]
 }
 
 /** Rules of the rows tied to a subscription: expected charges, joined rows. */
@@ -168,6 +199,17 @@ export const transactionsTable = pgTable(
       { onDelete: 'restrict' },
     ),
     /**
+     * The debt of a charge a contact pays every month (#1027), written by
+     * Capi on its day: the charge and its occurrence, both or neither, one
+     * row per occurrence. The charge deleted, the row stays as an ordinary
+     * « payé pour moi » (a trigger clears the day).
+     */
+    contactChargeId: uuid('contact_charge_id').references(
+      () => contactChargesTable.id,
+      { onDelete: 'set null' },
+    ),
+    contactChargeOn: date('contact_charge_on', { mode: 'string' }),
+    /**
      * Bank values of an imported row whose amount or date was corrected by
      * hand (#74): null until then. `amountCents` / `bookingDate` hold the
      * corrected values, which statistics use; the bank's data (balances,
@@ -272,6 +314,7 @@ export const transactionsTable = pgTable(
       'transactions_paid_by_manual_expense',
       sql`${t.paidByContactId} is null or (${t.manual} and ${t.kind} = 'expense')`,
     ),
+    ...contactChargeRules(t),
   ],
 )
 

@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1389, "lines": 237637 },
+  "sources": { "files": 1401, "lines": 238962 },
   "api": {
     "domains": 41,
     "mutualPairs": [
@@ -63,7 +63,7 @@
       "common": { "in": 30, "out": 3 },
       "config": { "in": 9, "out": 3 },
       "coverage": { "in": 13, "out": 3 },
-      "crypto": { "in": 8, "out": 7 },
+      "crypto": { "in": 9, "out": 7 },
       "dashboard": { "in": 3, "out": 13 },
       "data-export": { "in": 0, "out": 4 },
       "database": { "in": 34, "out": 24 },
@@ -84,7 +84,7 @@
       "monitoring": { "in": 4, "out": 1 },
       "month-close": { "in": 2, "out": 13 },
       "notifications": { "in": 6, "out": 15 },
-      "owed": { "in": 11, "out": 8 },
+      "owed": { "in": 11, "out": 9 },
       "payslips": { "in": 1, "out": 6 },
       "positions": { "in": 3, "out": 5 },
       "recurring": { "in": 12, "out": 9 },
@@ -153,7 +153,6 @@
       "apps/api/src/database/request-scope/owner-scope.interceptor.ts → apps/api/src/auth/request-user.ts",
       "apps/api/src/database/text-sweep.ts → apps/api/src/auth/bearer.ts",
       "apps/api/src/database/text-sweep.ts → apps/api/src/auth/session-cookies.ts",
-      "apps/api/src/database/text-sweep.ts → apps/api/src/recurring/recurring-text.ts",
       "apps/api/src/envelopes/envelopes.service.ts → apps/api/src/accounts/accounts.service.ts",
       "apps/api/src/envelopes/envelopes.service.ts → apps/api/src/savings/savings-math.ts",
       "apps/api/src/envelopes/envelopes.service.ts → apps/api/src/transactions/transactions.service.ts",
@@ -196,7 +195,6 @@
       "apps/api/src/owed/recurring-shares.ts → apps/api/src/recurring/detect.ts",
       "apps/api/src/owed/shared-items.ts → apps/api/src/recurring/detect.ts",
       "apps/api/src/owed/shared-items.ts → apps/api/src/recurring/prepaid.ts",
-      "apps/api/src/owed/shared-items.ts → apps/api/src/recurring/recurring-text.ts",
       "apps/api/src/payslips/payslips.service.ts → apps/api/src/transactions/shown-label.ts",
       "apps/api/src/positions/positions.service.ts → apps/api/src/accounts/accounts.service.ts",
       "apps/api/src/recurring/dto/recurring.dto.ts → apps/api/src/categories/category-icons.ts",
@@ -374,7 +372,7 @@
     "over600": 63,
     "over800": 33,
     "lines": {
-      "apps/api/src/database/demo/demo-data.ts": 2634,
+      "apps/api/src/database/demo/demo-data.ts": 2627,
       "apps/api/src/recurring/recurring.service.ts": 463,
       "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 1305,
       "packages/ui/src/components/sidebar.tsx": 1542,
@@ -413,7 +411,7 @@
       "apps/web/src/components/accounts/CashAccount.tsx": 760,
       "apps/api/src/spending/spending.service.ts": 746,
       "apps/api/src/positions/positions.service.ts": 743,
-      "apps/web/src/components/owed/PaidForMeSheet.tsx": 727,
+      "apps/web/src/components/owed/PaidForMeSheet.tsx": 650,
       "apps/web/src/components/accounts/AccountDetailPage.tsx": 721,
       "apps/api/src/accounts/accounts.service.ts": 722,
       "apps/web/src/components/owed/ReceivableSheet.tsx": 722,
@@ -505,7 +503,7 @@
   },
   "functions": {
     "long": {
-      "count": 142,
+      "count": 141,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           177
@@ -554,7 +552,7 @@
         "apps/api/src/database/demo/demo-data.ts checkingMonth": [372],
         "apps/api/src/database/demo/demo-data.ts generateDemoData": [1047],
         "apps/api/src/database/demo/demo-data.ts seedDemoLink": [123],
-        "apps/api/src/database/demo/demo-data.ts seedMoneyOwed": [125],
+        "apps/api/src/database/demo/demo-data.ts seedMoneyOwed": [117],
         "apps/api/src/database/demo/demo-data.ts seedPositions": [124],
         "apps/api/src/database/import-history.ts main": [81],
         "apps/api/src/database/seed-demo.ts main": [103],
@@ -713,7 +711,7 @@
         "apps/mcp/src/tools/investments.ts run": [107],
         "apps/mcp/src/tools/month-close-writes.ts run": [132, 104],
         "apps/mcp/src/tools/owed-writes.ts run": [134, 103],
-        "apps/mcp/src/tools/owed.ts run": [130],
+        "apps/mcp/src/tools/owed.ts run": [123],
         "apps/mcp/src/tools/position-writes.ts run": [102],
         "apps/mcp/src/tools/rule-writes.ts run": [108],
         "apps/mcp/src/tools/rules.ts run": [118],
@@ -754,8 +752,7 @@
         "apps/web/src/components/import/ProfileMappingForm.tsx ProfileMappingForm": [
           352
         ],
-        "apps/web/src/components/owed/PaidForMeSheet.tsx PaidForMeForm": [393],
-        "apps/web/src/components/owed/PaidForMeSheet.tsx onSuccess": [82],
+        "apps/web/src/components/owed/PaidForMeSheet.tsx PaidForMeForm": [325],
         "apps/web/src/components/owed/ReceivableSheet.tsx ReceivableContent": [
           375
         ],
@@ -2953,5 +2950,5 @@
     }
   },
   "updatedOn": "2026-12-11",
-  "updatedAt": "a53caa9"
+  "updatedAt": "d7dc0c4"
 }

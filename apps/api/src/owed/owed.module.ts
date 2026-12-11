@@ -9,6 +9,9 @@ import {
   ReceivablesController,
 } from './owed.controller'
 import { OwedLinksController } from './owed-links.controller'
+import { ContactChargesController } from './contact-charges.controller'
+import { ContactChargesJob } from './contact-charges.job'
+import { ContactChargesService } from './contact-charges.service'
 import { LinkedController } from './linked/linked.controller'
 import { LinkedService } from './linked/linked.service'
 import { RepaymentRequestsService } from './linked/repayment-requests.service'
@@ -28,8 +31,15 @@ import { OwedService } from './owed.service'
     ReceivablesController,
     OwedLinksController,
     LinkedController,
+    ContactChargesController,
   ],
-  providers: [OwedService, LinkedService, RepaymentRequestsService],
-  exports: [OwedService],
+  providers: [
+    OwedService,
+    LinkedService,
+    RepaymentRequestsService,
+    ContactChargesService,
+    ContactChargesJob,
+  ],
+  exports: [OwedService, ContactChargesJob],
 })
 export class OwedModule {}

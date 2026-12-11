@@ -1,21 +1,26 @@
-import { eq, sql } from 'drizzle-orm'
-import { categoriesTable, recurringItemsTable } from '#/database/schema'
+import { and, eq, gt, isNull, or, sql } from 'drizzle-orm'
+import {
+  categoriesTable,
+  contactChargesTable,
+  recurringItemsTable,
+} from '#/database/schema'
 import type { RecurringCadence } from '#/database/schema/domain-enums'
 import { monthlyEquivalentCents } from '#/recurring/detect'
 import { prepaidMonthlyCents } from '#/recurring/prepaid'
-import { byName } from '#/recurring/recurring-text'
 import type { ContactSharedItemDto } from './dto/shared-item.dto'
 import type { Executor } from './owed-store'
 import { recurringShareOf } from './shares'
 
 /**
- * The recurring items shared with a contact, for the « Chaque mois » card of
- * their page (#987): each with its direction, category colour and their
- * part per month, sorted by name.
+ * The recurring items shared with a contact, and the charges she pays every
+ * month (#1027), for the « Chaque mois » card of their page (#987): each
+ * with its direction, category colour and their part per month, sorted by
+ * name.
  */
 export async function sharedItemsOf(
   executor: Executor,
   contact: { id: string; name: string },
+  today: string,
 ): Promise<ContactSharedItemDto[]> {
   const r = recurringItemsTable
   const shared = await executor
@@ -38,10 +43,10 @@ export async function sharedItemsOf(
     .from(r)
     .leftJoin(categoriesTable, eq(categoriesTable.id, r.categoryId))
     .where(eq(r.shareContactId, contact.id))
-  // Names are under the user's key (#839): sorted here, not in SQL.
-  shared.sort(byName)
-  return shared.map((item) => ({
+  const items: ContactSharedItemDto[] = shared.map((item) => ({
     recurringItemId: item.id,
+    contactChargeId: null,
+    dayOfMonth: null,
     name: item.name,
     direction: item.direction,
     categoryColor: item.categoryColor,
@@ -53,6 +58,52 @@ export async function sharedItemsOf(
       amountCents: item.amountCents,
       from: item.from!,
     },
+  }))
+  items.push(...(await chargesPaidBy(executor, contact.id, today)))
+  return items.sort(
+    (a, b) =>
+      a.name.localeCompare(b.name, 'fr') ||
+      (a.recurringItemId ?? a.contactChargeId ?? '').localeCompare(
+        b.recurringItemId ?? b.contactChargeId ?? '',
+      ),
+  )
+}
+
+/**
+ * The charges she pays every month that still run (#1027): what the owner
+ * owes her on each, the `credit` side of the card.
+ */
+async function chargesPaidBy(
+  executor: Executor,
+  contactId: string,
+  today: string,
+): Promise<ContactSharedItemDto[]> {
+  const c = contactChargesTable
+  const rows = await executor
+    .select({
+      id: c.id,
+      name: c.name,
+      partCents: c.partCents,
+      dayOfMonth: c.dayOfMonth,
+      categoryColor: categoriesTable.color,
+    })
+    .from(c)
+    .leftJoin(categoriesTable, eq(categoriesTable.id, c.categoryId))
+    .where(
+      and(
+        eq(c.contactId, contactId),
+        or(isNull(c.endedOn), gt(c.endedOn, today)),
+      ),
+    )
+  return rows.map((row) => ({
+    recurringItemId: null,
+    contactChargeId: row.id,
+    dayOfMonth: row.dayOfMonth,
+    name: row.name,
+    direction: 'credit' as const,
+    categoryColor: row.categoryColor,
+    monthlyCents: row.partCents,
+    share: null,
   }))
 }
 

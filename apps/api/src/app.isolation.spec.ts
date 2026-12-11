@@ -400,6 +400,7 @@ describe.skipIf(!process.env.DATABASE_URL).each([
             'import-profiles': 'import_profiles',
             recurring: 'recurring_items',
             contacts: 'contacts',
+            'contact-charges': 'contact_charges',
             'crypto-movements': 'crypto_movements',
             'crypto-imports': 'crypto_imports',
             envelopes: 'envelopes',
@@ -914,6 +915,15 @@ async function seedMissingRows(tx: Tx, userId: string) {
   await tx.insert(schema.contactLinksTable).values({
     fromContactId: contact.id,
     toEmail: `friend-of-${userId}@capi.test`,
+  })
+  // A charge the contact pays every month (#1027).
+  await tx.insert(schema.contactChargesTable).values({
+    contactId: contact.id,
+    name: 'Salle de sport',
+    billCents: 3000,
+    partCents: 1500,
+    dayOfMonth: 5,
+    startsOn: '2026-01-05',
   })
   // The offset's repayments are checked at commit, which never comes.
   await tx.insert(schema.receivableOffsetsTable).values({

@@ -16,6 +16,7 @@ import { appOrigins, registerSameOriginCheck } from './common/http/same-origin'
 import { CryptoDailyCloseService } from './crypto/daily-close/crypto-daily-close.service'
 import { ExpiredInvitationsJob } from '#/admin'
 import { ExpectedChargesJob } from '#/recurring'
+import { ContactChargesJob } from '#/owed'
 import { NotificationsJob } from '#/notifications'
 import { SecurityAlertsJob, registerSecuritySignals } from '#/monitoring'
 import { env } from './config/env'
@@ -162,8 +163,8 @@ async function bootstrap() {
   // Crypto values, one per day (#366): only the running server closes days,
   // never the specs, the spec generator or the scripts.
   if (env.CRYPTO_DAILY_CLOSE_ENABLED) app.get(CryptoDailyCloseService).start()
-  // Subscriptions' charges created on their day (#661), the server only.
-  app.get(ExpectedChargesJob).start()
+  // Charges (#661) and a contact's monthly debts (#1027) on their day.
+  for (const j of [ExpectedChargesJob, ContactChargesJob]) app.get(j).start()
   // Reminders and waiting notifications, every minute (#721).
   app.get(NotificationsJob).start()
   // Invitations never accepted, removed 30 days after they expired (#759).

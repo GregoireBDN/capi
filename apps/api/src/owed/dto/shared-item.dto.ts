@@ -22,10 +22,37 @@ export class RecurringShareInfoDto {
   from!: string
 }
 
-/** A recurring item shared with a contact, on their page (#987). */
+/**
+ * A recurring item shared with a contact, on their page (#987), or a charge
+ * she pays every month of which the owner owes his part (#1027).
+ */
 export class ContactSharedItemDto {
-  @ApiProperty({ type: String, format: 'uuid' })
-  recurringItemId!: string
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description:
+      'The shared recurring item; null for a monthly charge she pays.',
+  })
+  recurringItemId!: string | null
+
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description:
+      'The charge she pays every month (#1027), its debt written on `dayOfMonth`; null for a shared recurring item.',
+  })
+  contactChargeId!: string | null
+
+  @ApiProperty({
+    type: 'integer',
+    nullable: true,
+    minimum: 1,
+    maximum: 31,
+    description: 'Day of the month of a charge she pays (31: the last day).',
+  })
+  dayOfMonth!: number | null
 
   @ApiProperty({ type: String })
   name!: string
@@ -34,7 +61,7 @@ export class ContactSharedItemDto {
     enum: RECURRING_DIRECTIONS,
     enumName: 'RecurringDirection',
     description:
-      '`debit`: they pay the owner back their part; `credit` (#950): the owner passes their part on.',
+      '`debit`: they pay the owner back their part; `credit`: the owner owes them his part (a shared income, #950, or a charge she pays, #1027).',
   })
   direction!: RecurringDirection
 
@@ -48,6 +75,6 @@ export class ContactSharedItemDto {
   })
   monthlyCents!: number
 
-  @ApiProperty({ type: RecurringShareInfoDto })
-  share!: RecurringShareInfoDto
+  @ApiProperty({ type: RecurringShareInfoDto, nullable: true })
+  share!: RecurringShareInfoDto | null
 }

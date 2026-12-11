@@ -49,21 +49,12 @@ import {
 import { currentDay } from '#/lib/calendar'
 import { formatCalendarDate, formatCents } from '#/lib/money'
 import { categoriesQuery } from '#/lib/queries'
+import { announceDebt } from './announce-debt'
+import { owedText, saveDebt } from './contact-charges'
 import { PeoplePicker, personRef } from './PeoplePicker'
+import { RepeatChoice } from './RepeatChoice'
 import type { Person } from './PeoplePicker'
-import { offsetOutcome } from './OffsetOffer'
-import {
-  afterOwedChanged,
-  contactsQuery,
-  createDebt,
-  createOffset,
-  findReceivable,
-  offsetProposalQuery,
-  owedErrorMessage,
-  removeReceivable,
-  UNDO_TOAST_MS,
-  undoOffset,
-} from './queries'
+import { afterOwedChanged, contactsQuery, owedErrorMessage } from './queries'
 import { myPartCents } from './shares'
 
 /** What the sheet opens with (from the quick entry or a person's page). */
@@ -89,14 +80,6 @@ const STEP_NAMES: Record<PaidForMeStep, string> = {
   bill: 'Addition',
   share: 'Ma part',
 }
-
-/**
- * « On était combien ? » (the owner's « A », #394): 2 (half, the default) to
- * 5, then « 6+ », which shows − / + up to `PEOPLE_MAX`.
- */
-const PEOPLE_MORE = 6
-const PEOPLE_MAX = 20
-const PEOPLE_TILES = [2, 3, 4, 5, PEOPLE_MORE] as const
 
 /** What each step needs before the next one: who, the category, the bill. */
 export interface PaidForMeFilled {
@@ -188,6 +171,8 @@ function PaidForMeForm({
   /** How many shared the bill, me included; null once I typed my part. */
   const [people, setPeople] = useState<number | null>(2)
   const [typed, setTyped] = useState('')
+  /** « Chaque mois » (#1027): the same again on this day every month. */
+  const [monthly, setMonthly] = useState(false)
   /** The day strip's month is open: the step is all of it. */
   const [pickingDay, setPickingDay] = useState(false)
 
@@ -251,96 +236,21 @@ function PaidForMeForm({
   })
 
   const save = useMutation({
-    mutationFn: () =>
-      createDebt({
+    mutationFn: () => {
+      const body = {
         ...personRef(person!),
         billCents,
         partCents: mine,
         categoryId,
         bookingDate: date,
         ...(label.trim() ? { label: label.trim() } : {}),
-      }),
+      }
+      return saveDebt(body, monthly)
+    },
     onSuccess: async (transaction) => {
       onDone()
       await afterOwedChanged(queryClient)
-      const debt = transaction.shares.find((s) => s.direction === 'i_owe')
-      const name = person!.name
-      // « Toujours compenser » settled it at once (#484): undoing removes
-      // the offset first, then the debt.
-      const offsetId =
-        debt && debt.repaidCents > 0
-          ? await findReceivable(debt.id)
-              .then((item) => item.payments.find((p) => p.offsetId)?.offsetId)
-              .catch(() => undefined)
-          : undefined
-      let undone = false
-      const undo = () => {
-        if (undone || !debt) return
-        undone = true
-        void (offsetId ? undoOffset(offsetId) : Promise.resolve())
-          .then(() => removeReceivable(debt.id))
-          .then(() => afterOwedChanged(queryClient))
-          .catch((error: unknown) => toast.error(owedErrorMessage(error)))
-      }
-      if (offsetId) {
-        toast.success(
-          `Vous devez ${formatCents(mine)} à ${name} : compensé avec ce que ${name} vous doit`,
-          {
-            duration: UNDO_TOAST_MS,
-            action: { label: 'Annuler', onClick: undo },
-          },
-        )
-        return
-      }
-      // They owe the owner too: the offset is proposed here (#484).
-      const offer =
-        debt &&
-        (await queryClient
-          .fetchQuery({ ...offsetProposalQuery(debt.contactId), staleTime: 0 })
-          .catch(() => null))
-      if (offer && offer.amountCents > 0) {
-        toast.success(`Vous devez ${formatCents(mine)} à ${name}`, {
-          description: `${name} vous doit aussi ${formatCents(offer.owedToMeCents)}. Après compensation : ${offsetOutcome(offer)}.`,
-          duration: UNDO_TOAST_MS * 2,
-          action: {
-            label: `Compenser`,
-            onClick: () => {
-              if (undone) return
-              undone = true
-              void createOffset(offer.contactId)
-                .then(async (made) => {
-                  await afterOwedChanged(queryClient)
-                  toast.success(
-                    `${formatCents(made.amountCents)} compensés avec ${name}`,
-                    {
-                      duration: UNDO_TOAST_MS,
-                      action: {
-                        label: 'Annuler',
-                        onClick: () => {
-                          void undoOffset(made.id)
-                            .then(() => afterOwedChanged(queryClient))
-                            .catch((error: unknown) =>
-                              toast.error(owedErrorMessage(error)),
-                            )
-                        },
-                      },
-                    },
-                  )
-                })
-                .catch((error: unknown) => toast.error(owedErrorMessage(error)))
-            },
-          },
-          cancel: { label: 'Annuler', onClick: undo },
-        })
-        return
-      }
-      toast.success(
-        `Vous devez ${formatCents(mine)} à ${name}`,
-        debt && {
-          duration: UNDO_TOAST_MS,
-          action: { label: 'Annuler', onClick: undo },
-        },
-      )
+      await announceDebt({ queryClient, transaction, name, mine })
     },
     onError: (error) => toast.error(owedErrorMessage(error)),
   })
@@ -383,7 +293,7 @@ function PaidForMeForm({
           over && 'text-destructive',
         )}
       >
-        {over ? 'plus que l’addition' : formatCents(mine)}
+        {over ? 'plus que l’addition' : owedText(mine, monthly)}
       </span>
     </div>
   )
@@ -548,6 +458,11 @@ function PaidForMeForm({
               typed={typed}
               onTypedChange={setTyped}
             />
+            <RepeatChoice
+              monthly={monthly}
+              onMonthlyChange={setMonthly}
+              date={date}
+            />
           </FormSheetBody>
           {/* « Je dois à … », live: on a phone it stays at the bottom, the
               keyboard covering it while a field is typed (#385). */}
@@ -559,6 +474,14 @@ function PaidForMeForm({
     </form>
   )
 }
+
+/**
+ * « On était combien ? » (the owner's « A », #394): 2 (half, the default) to
+ * 5, then « 6+ », which shows − / + up to `PEOPLE_MAX`.
+ */
+const PEOPLE_MORE = 6
+const PEOPLE_MAX = 20
+const PEOPLE_TILES = [2, 3, 4, 5, PEOPLE_MORE] as const
 
 /**
  * « Ma part » of an expense someone else paid (#394, the owner's « A »):
