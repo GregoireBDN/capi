@@ -902,6 +902,17 @@ describe('BudgetPage', () => {
     expect(
       within(total).getByRole('button', { name: 'Total' }),
     ).toBeInTheDocument()
+
+    // A tap on the icon turns the row into its name and the month's figure,
+    // another brings the dots back.
+    const user = userEvent.setup()
+    const key = within(loisirs).getByRole('button', { name: 'Loisirs' })
+    await user.click(key)
+    expect(key).toHaveAttribute('aria-expanded', 'true')
+    expect(within(loisirs).queryAllByRole('img')).toHaveLength(0)
+    expect(text(loisirs.textContent)).toContain('150 € / 100 €')
+    await user.click(key)
+    expect(within(loisirs).getAllByRole('img')).toHaveLength(2)
     expect(within(total).getAllByRole('img')).toHaveLength(2)
   })
 })
