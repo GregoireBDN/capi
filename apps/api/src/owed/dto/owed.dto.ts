@@ -26,10 +26,8 @@ import {
 import {
   RECEIVABLE_DIRECTIONS,
   RECEIVABLE_ORIGINS,
-  RECURRING_DIRECTIONS,
   type ReceivableDirection,
   type ReceivableOrigin,
-  type RecurringDirection,
 } from '#/database/schema/domain-enums'
 import { CONTACT_NAME_MAX } from '../contacts.schema'
 import {
@@ -39,6 +37,9 @@ import {
   SharedClaimInfoDto,
 } from '../linked/linked.dto'
 import { DAY_PATTERN } from '#/common/calendar'
+import { ContactSharedItemDto } from './shared-item.dto'
+
+export { RecurringShareInfoDto } from './shared-item.dto'
 
 /** Highest amount owed on one item: 1 000 000 €. */
 export const OWED_AMOUNT_MAX_CENTS = 100_000_000
@@ -907,52 +908,6 @@ export class ContactDirectionDto {
     description: 'Repaid or let go, newest first.',
   })
   history!: ReceivableDto[]
-}
-
-export class RecurringShareInfoDto {
-  @ApiProperty({ type: String, format: 'uuid' })
-  contactId!: string
-
-  @ApiProperty({ type: String })
-  contactName!: string
-
-  @ApiProperty({ type: 'integer', nullable: true })
-  bps!: number | null
-
-  @ApiProperty({ type: 'integer', nullable: true })
-  amountCents!: number | null
-
-  @ApiProperty(DATE_DOC)
-  from!: string
-}
-
-export class ContactSharedItemDto {
-  @ApiProperty({ type: String, format: 'uuid' })
-  recurringItemId!: string
-
-  @ApiProperty({ type: String })
-  name!: string
-
-  @ApiProperty({
-    enum: RECURRING_DIRECTIONS,
-    enumName: 'RecurringDirection',
-    description:
-      '`debit`: they pay the owner back their part; `credit` (#950): the owner passes their part on.',
-  })
-  direction!: RecurringDirection
-
-  @ApiProperty({ type: String, nullable: true })
-  categoryColor!: string | null
-
-  @ApiProperty({
-    type: 'integer',
-    description:
-      'Their part as a monthly figure, in cents (one charge spread over the cadence or prepaid term).',
-  })
-  monthlyCents!: number
-
-  @ApiProperty({ type: RecurringShareInfoDto })
-  share!: RecurringShareInfoDto
 }
 
 export class ContactOwedDto {

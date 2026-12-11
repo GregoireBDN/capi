@@ -1,42 +1,13 @@
-import { cn } from '@capi/ui'
 import type { RecurringItemDto } from '#/api/types.gen'
+import { Monogram, NO_CATEGORY } from '#/components/categories'
 import { daysBetween } from './format'
+
+export { Monogram }
 
 type AvatarItem = Pick<
   RecurringItemDto,
   'name' | 'categoryColor' | 'termMonths' | 'renewalDate' | 'lastSeenDate'
 >
-
-/** Colour of an item without a category. */
-const NO_CATEGORY = 'var(--muted-foreground)'
-
-/**
- * The first letter of a recurring item's name on its category's colour
- * (#545, the owner's « A · Barres »): what tells the rows, the upcoming
- * debits and the suggestions apart at a glance, without a logo service
- * (nothing leaves the server).
- */
-export function Monogram({
-  item,
-  size = 'md',
-}: {
-  item: Pick<RecurringItemDto, 'name' | 'categoryColor'>
-  size?: 'sm' | 'md'
-}) {
-  return (
-    <span
-      aria-hidden="true"
-      data-slot="monogram"
-      className={cn(
-        'grid shrink-0 place-items-center rounded-full leading-none font-semibold text-white',
-        size === 'sm' ? 'size-5 text-[0.55rem]' : 'size-7 text-xs',
-      )}
-      style={{ backgroundColor: item.categoryColor ?? NO_CATEGORY }}
-    >
-      {item.name.trim().charAt(0).toUpperCase() || '?'}
-    </span>
-  )
-}
 
 /**
  * How far a prepaid term has run, from its last payment to its renewal
