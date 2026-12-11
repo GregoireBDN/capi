@@ -7,7 +7,12 @@
   ],
   "workspaces": {
     ".": {
-      "entry": ["scripts/*.mjs", "docs/security/pentest/**/*.{js,mjs}"],
+      "entry": [
+        "scripts/*.mjs",
+        "scripts/arch/*.test.mjs",
+        ".claude/hooks/*.mjs",
+        "docs/security/pentest/**/*.{js,mjs}"
+      ],
       "ignoreDependencies": ["dependency-cruiser", "jscpd", "k6"]
     },
     "apps/api": {
