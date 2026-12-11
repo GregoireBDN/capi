@@ -1,6 +1,6 @@
 import { maskAmount } from '@capi/ui/lib/discreet'
 import { useRegisterPageAction } from '#/components/app-shell/page-actions'
-import { Button, Card, CategoryIcon, cn, Skeleton, EmptyState } from '@capi/ui'
+import { Button, CategoryIcon, cn, Skeleton, EmptyState } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { PlusIcon, ReceiptEuroIcon, WalletCardsIcon } from 'lucide-react'
@@ -63,7 +63,9 @@ export function MonthEnvelopes({
 
   return (
     <section aria-labelledby="month-envelopes-title" className="min-w-0">
-      <Card className="min-w-0 gap-1 px-2 pt-3 pb-2">
+      {/* No card around: each budget is a white card of its own (owner,
+          2026-12-11, « des vraies cards… pas de gris »). */}
+      <div className="flex min-w-0 flex-col gap-1">
         <div className="flex items-baseline justify-between gap-3 px-2">
           <h2 id="month-envelopes-title" className="text-sm font-semibold">
             Budgets suivis
@@ -117,7 +119,7 @@ export function MonthEnvelopes({
             </Button>
           </div>
         )}
-      </Card>
+      </div>
       <ManualTransactionSheet
         open={sheet.open}
         onOpenChange={(open) => setSheet((state) => ({ ...state, open }))}
@@ -147,33 +149,35 @@ function EnvelopeList({
 }) {
   if (data.items.length === 0) {
     return (
-      <EmptyState
-        variant="inline"
-        icon={<WalletCardsIcon />}
-        tone="var(--chart-4)"
-        title="Aucun budget suivi"
-        actions={
-          onChoose ? (
-            <Button onClick={onChoose}>
-              <PlusIcon aria-hidden />
-              Choisir
-            </Button>
-          ) : (
-            <Button asChild>
-              <Link to={ROUTES.budget} search={{ ajouter: 'suivi' }}>
+      <div className="glass-card rounded-2xl py-2">
+        <EmptyState
+          variant="inline"
+          icon={<WalletCardsIcon />}
+          tone="var(--chart-4)"
+          title="Aucun budget suivi"
+          actions={
+            onChoose ? (
+              <Button onClick={onChoose}>
                 <PlusIcon aria-hidden />
                 Choisir
-              </Link>
-            </Button>
-          )
-        }
-      />
+              </Button>
+            ) : (
+              <Button asChild>
+                <Link to={ROUTES.budget} search={{ ajouter: 'suivi' }}>
+                  <PlusIcon aria-hidden />
+                  Choisir
+                </Link>
+              </Button>
+            )
+          }
+        />
+      </div>
     )
   }
   return (
     // One card a row per budget (owner, 2026-12-05): three tiles a row
     // hyphenated long names over three lines on a phone.
-    <ul className="space-y-2 px-1 pt-1" aria-label="Budgets suivis du mois">
+    <ul className="space-y-2 pt-1" aria-label="Budgets suivis du mois">
       {data.items.map((item) => (
         <EnvelopeRow
           key={item.categoryId}
@@ -188,8 +192,8 @@ function EnvelopeList({
 
 /**
  * One tracked budget as a card of its own, one a row (owner, 2026-12-05,
- * « C · Remplie », flat since « B · Teinte plate », 2026-12-11): a plain
- * `bg-secondary` row filled from the left with a flat pale tint of its
+ * « C · Remplie », flat since « B · Teinte plate », 2026-12-11): a white
+ * card of its own (`glass-card`, its shadow, no grey anywhere) filled from the left with a flat pale tint of its
  * category's colour (`flat-fill`) as far as what's left (amber from 80 % spent, red and full once over); on it the category icon, the name on
  * one line, what's left (« −12 € » once over, in the warning tone when ahead
  * of the pace) and a filled « + » on the right. The whole row is the button that notes an expense in it
@@ -223,7 +227,7 @@ function EnvelopeRow({
         type="button"
         aria-label={`Ajouter une dépense ${item.name}`}
         onClick={onAdd}
-        className="bg-secondary focus-visible:ring-ring/50 relative isolate flex min-h-11 w-full min-w-0 items-center gap-2 rounded-2xl py-3 pr-2 pl-2 text-left outline-none focus-visible:ring-[3px]"
+        className="glass-card focus-visible:ring-ring/50 relative isolate flex min-h-11 w-full min-w-0 items-center gap-2 rounded-2xl py-3 pr-2 pl-2 text-left outline-none focus-visible:ring-[3px]"
       >
         <span
           role="meter"
