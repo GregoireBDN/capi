@@ -2,11 +2,24 @@
   "name": "@capi/shared",
   "version": "0.0.1",
   "private": true,
+  "files": [
+    "src",
+    "dist"
+  ],
   "exports": {
     ".": {
       "import": "./src/index.ts",
       "require": "./src/index.ts"
+    },
+    "./modules": {
+      "types": "./src/modules.ts",
+      "import": "./src/modules.ts",
+      "require": "./dist/modules.js"
     }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepare": "tsc -p tsconfig.build.json"
   },
   "devDependencies": {
     "@capi/config-typescript": "workspace:*",

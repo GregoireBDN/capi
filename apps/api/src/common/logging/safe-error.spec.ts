@@ -77,7 +77,10 @@ function captureLogger() {
 }
 
 function expectNoValue(text: string) {
-  for (const value of SENSITIVE) expect(text).not.toContain(value)
+  // Pino's epoch-millisecond `time` can hold the amount's digits by chance
+  // (1796994242179 holds 424217): it is no value of the query.
+  const withoutTime = text.replace(/"time":\d+/g, '"time":0')
+  for (const value of SENSITIVE) expect(withoutTime).not.toContain(value)
 }
 
 function expectNoSensitiveValue(text: string) {
