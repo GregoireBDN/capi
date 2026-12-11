@@ -1,3 +1,4 @@
+import { RequiresModule } from '#/database/request-scope/requires-module.decorator'
 import {
   Body,
   Controller,
@@ -55,6 +56,7 @@ const ID_PARAM = { name: 'id', type: String, format: 'uuid' } as const
 @ApiCookieAuth('token')
 @ApiUnauthorizedResponse()
 @UseGuards(JwtGuard)
+@RequiresModule('shared-expenses')
 @Controller()
 export class LinkedController {
   constructor(

@@ -1,3 +1,4 @@
+import { RequiresModule } from '#/database/request-scope/requires-module.decorator'
 import {
   Body,
   Controller,
@@ -44,6 +45,7 @@ const KEY_PARAM = { name: 'keyId', type: String, format: 'uuid' } as const
 @ApiUnauthorizedResponse()
 @UseGuards(JwtGuard)
 @TokenAccess('none')
+@RequiresModule('crypto')
 @Controller('accounts/:id/wallet-keys')
 export class WalletKeysController {
   constructor(private readonly walletKeys: WalletKeysService) {}

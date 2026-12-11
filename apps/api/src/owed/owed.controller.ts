@@ -1,3 +1,4 @@
+import { RequiresModule } from '#/database/request-scope/requires-module.decorator'
 import {
   Body,
   Controller,
@@ -8,7 +9,6 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
-  Put,
   Query,
   UseGuards,
 } from '@nestjs/common'
@@ -43,12 +43,9 @@ import {
   OffsetProposalDto,
   OwedSummaryDto,
   ReceivableDto,
-  RecurringShareInfoDto,
   RepaymentOptionsDto,
   RepaymentOptionsQueryDto,
   RepaymentSuggestionDto,
-  ReplaceSharesDto,
-  SetRecurringShareDto,
   UpdateContactDto,
   UpdateReceivableDto,
 } from './dto/owed.dto'
@@ -60,6 +57,7 @@ const ID_PARAM = { name: 'id', type: String, format: 'uuid' } as const
 @ApiCookieAuth('token')
 @ApiUnauthorizedResponse()
 @UseGuards(JwtGuard)
+@RequiresModule('shared-expenses')
 @Controller('contacts')
 export class ContactsController {
   constructor(private readonly owed: OwedService) {}
@@ -174,6 +172,7 @@ export class ContactsController {
 @ApiCookieAuth('token')
 @ApiUnauthorizedResponse()
 @UseGuards(JwtGuard)
+@RequiresModule('shared-expenses')
 @Controller('owed')
 export class OwedController {
   constructor(private readonly owed: OwedService) {}
@@ -194,6 +193,7 @@ export class OwedController {
 @ApiCookieAuth('token')
 @ApiUnauthorizedResponse()
 @UseGuards(JwtGuard)
+@RequiresModule('shared-expenses')
 @Controller('receivables')
 export class ReceivablesController {
   constructor(private readonly owed: OwedService) {}
@@ -392,72 +392,5 @@ export class ReceivablesController {
   @ApiNotFoundResponse({ description: 'Unknown item.' })
   unforgive(@Param('id', ParseUUIDPipe) id: string): Promise<ReceivableDto> {
     return this.owed.unforgive(id)
-  }
-}
-
-@ApiTags('Owed')
-@ApiCookieAuth('token')
-@ApiUnauthorizedResponse()
-@UseGuards(JwtGuard)
-@Controller()
-export class OwedLinksController {
-  constructor(private readonly owed: OwedService) {}
-
-  @Put('transactions/:id/shares')
-  @ApiOperation({
-    summary: 'Set who an expense is shared with',
-    description:
-      '« J’ai payé pour quelqu’un »: everyone listed gets or keeps a share of that amount, the others lose theirs (refused once partly repaid or let go). An empty list stops sharing it. Session only.',
-  })
-  @ApiParam(ID_PARAM)
-  @ApiBody({ type: ReplaceSharesDto })
-  @ApiOkResponse({ type: TransactionDto })
-  @ApiBadRequestResponse({
-    description:
-      'Not an expense paid from an account, shares above the expense, or a share below what was repaid on it.',
-  })
-  @ApiConflictResponse({ description: 'Removing a share repaid or let go.' })
-  @ApiNotFoundResponse({ description: 'Unknown transaction or contact.' })
-  replaceShares(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: ReplaceSharesDto,
-  ): Promise<TransactionDto> {
-    return this.owed.replaceShares(id, dto)
-  }
-
-  @Put('recurring/:id/share')
-  @TokenAccess('write')
-  @ApiOperation({
-    summary: 'Share a recurring item',
-    description:
-      'Each charge of a confirmed recurring debit booked from `from` on gets the contact’s share (a rate or an amount), unless it has its own; changing the share changes later charges only. Open to write tokens (MCP `review_subscriptions`, #930); stopping it stays session-only.',
-  })
-  @ApiParam(ID_PARAM)
-  @ApiBody({ type: SetRecurringShareDto })
-  @ApiOkResponse({ type: RecurringShareInfoDto })
-  @ApiBadRequestResponse({
-    description: 'Not a confirmed debit, or both a rate and an amount.',
-  })
-  @ApiNotFoundResponse({ description: 'Unknown item or contact.' })
-  setRecurringShare(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: SetRecurringShareDto,
-  ): Promise<RecurringShareInfoDto> {
-    return this.owed.setRecurringShare(id, dto)
-  }
-
-  @Delete('recurring/:id/share')
-  @HttpCode(204)
-  @ApiOperation({
-    summary: 'Stop sharing a recurring item',
-    description: 'The shares already made stay. Session only.',
-  })
-  @ApiParam(ID_PARAM)
-  @ApiNoContentResponse()
-  @ApiNotFoundResponse({ description: 'Unknown item.' })
-  async clearRecurringShare(
-    @Param('id', ParseUUIDPipe) id: string,
-  ): Promise<void> {
-    await this.owed.clearRecurringShare(id)
   }
 }

@@ -2,9 +2,9 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1323, "lines": 233495 },
+  "sources": { "files": 1335, "lines": 234258 },
   "api": {
-    "domains": 39,
+    "domains": 40,
     "mutualPairs": [
       "accounts ↔ crypto",
       "accounts ↔ imports",
@@ -60,7 +60,7 @@
     "fan": {
       "accounts": { "in": 16, "out": 9 },
       "admin": { "in": 3, "out": 6 },
-      "auth": { "in": 33, "out": 11 },
+      "auth": { "in": 34, "out": 11 },
       "budgets": { "in": 5, "out": 9 },
       "categories": { "in": 16, "out": 4 },
       "common": { "in": 29, "out": 3 },
@@ -69,7 +69,7 @@
       "crypto": { "in": 7, "out": 7 },
       "dashboard": { "in": 3, "out": 13 },
       "data-export": { "in": 0, "out": 4 },
-      "database": { "in": 32, "out": 24 },
+      "database": { "in": 33, "out": 24 },
       "documents": { "in": 5, "out": 5 },
       "drive": { "in": 0, "out": 4 },
       "email": { "in": 3, "out": 5 },
@@ -82,6 +82,7 @@
       "integrity": { "in": 0, "out": 8 },
       "investments": { "in": 7, "out": 7 },
       "legal": { "in": 1, "out": 0 },
+      "modules": { "in": 0, "out": 2 },
       "money-flow": { "in": 0, "out": 8 },
       "monitoring": { "in": 4, "out": 1 },
       "month-close": { "in": 2, "out": 13 },
@@ -139,7 +140,6 @@
       "apps/api/src/database/demo/demo-data.ts → apps/api/src/accounts/accounts.service.ts",
       "apps/api/src/database/demo/demo-data.ts → apps/api/src/auth/auth.constants.ts",
       "apps/api/src/database/demo/demo-data.ts → apps/api/src/categories/rules/categorize.ts",
-      "apps/api/src/database/demo/demo-data.ts → apps/api/src/categories/seed-default-categories.ts",
       "apps/api/src/database/demo/demo-data.ts → apps/api/src/crypto/cost-basis.service.ts",
       "apps/api/src/database/demo/demo-data.ts → apps/api/src/envelopes/envelopes.service.ts",
       "apps/api/src/database/demo/demo-data.ts → apps/api/src/owed/owed.service.ts",
@@ -151,6 +151,7 @@
       "apps/api/src/database/demo/demo-data.ts → apps/api/src/transactions/manual-transactions.service.ts",
       "apps/api/src/database/demo/demo-data.ts → apps/api/src/transactions/transactions.service.ts",
       "apps/api/src/database/demo/demo-data.ts → apps/api/src/transactions/transfer-links/link-transfers.ts",
+      "apps/api/src/database/demo/demo-user-settings.ts → apps/api/src/categories/seed-default-categories.ts",
       "apps/api/src/database/request-scope/owner-scope.interceptor.ts → apps/api/src/auth/request-user.ts",
       "apps/api/src/database/text-sweep.ts → apps/api/src/auth/bearer.ts",
       "apps/api/src/database/text-sweep.ts → apps/api/src/auth/session-cookies.ts",
@@ -383,7 +384,7 @@
     ]
   },
   "files": {
-    "over400": 132,
+    "over400": 131,
     "over600": 66,
     "over800": 35,
     "lines": {
@@ -485,7 +486,6 @@
       "apps/api/src/auth/passkeys/passkeys.service.ts": 475,
       "apps/api/src/imports/history/history-csv.parser.ts": 470,
       "apps/api/src/auth/invitations/invitations.service.ts": 468,
-      "apps/api/src/owed/owed.controller.ts": 463,
       "apps/web/src/components/import/ProfileMappingForm.tsx": 465,
       "apps/web/src/components/payslips/SalaryPage.tsx": 464,
       "apps/mcp/src/http/server.ts": 463,
@@ -2452,11 +2452,9 @@
     },
     "enumMembers": { "count": 0, "list": [] },
     "dependencies": {
-      "count": 10,
+      "count": 8,
       "list": [
-        "apps/api/package.json: @capi/shared",
         "apps/ui-docs/package.json: sonner",
-        "apps/web/package.json: @capi/shared",
         "apps/web/package.json: @tanstack/router-plugin",
         "apps/web/package.json: class-variance-authority",
         "apps/web/package.json: clsx",
@@ -3041,5 +3039,5 @@
     }
   },
   "updatedOn": "2026-12-11",
-  "updatedAt": "74b6fa4"
+  "updatedAt": "673454e"
 }

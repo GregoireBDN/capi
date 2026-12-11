@@ -1,3 +1,4 @@
+import { RequiresModule } from '#/database/request-scope/requires-module.decorator'
 import {
   BadRequestException,
   Body,
@@ -75,6 +76,7 @@ const TOKEN_FORBIDDEN =
 @ApiCookieAuth('token')
 @ApiUnauthorizedResponse()
 @UseGuards(JwtGuard)
+@RequiresModule('crypto')
 @Controller('accounts/:id/holdings')
 export class AccountHoldingsController {
   constructor(private readonly crypto: CryptoService) {}
@@ -212,6 +214,7 @@ export class AccountHoldingsController {
 @ApiCookieAuth('token')
 @ApiUnauthorizedResponse()
 @UseGuards(JwtGuard)
+@RequiresModule('crypto')
 @Controller('crypto')
 export class CryptoController {
   constructor(

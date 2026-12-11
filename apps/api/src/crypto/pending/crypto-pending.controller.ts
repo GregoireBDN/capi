@@ -1,3 +1,4 @@
+import { RequiresModule } from '#/database/request-scope/requires-module.decorator'
 import {
   Body,
   Controller,
@@ -28,6 +29,7 @@ import { CryptoPendingService } from './crypto-pending.service'
 @ApiCookieAuth('token')
 @ApiUnauthorizedResponse()
 @UseGuards(JwtGuard)
+@RequiresModule('crypto')
 @Controller()
 export class CryptoPendingController {
   constructor(private readonly pending: CryptoPendingService) {}

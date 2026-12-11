@@ -1,3 +1,4 @@
+import { RequiresModule } from '#/database/request-scope/requires-module.decorator'
 import {
   BadRequestException,
   Body,
@@ -51,6 +52,7 @@ const ID_PARAM = { name: 'id', type: String, format: 'uuid' } as const
 @ApiCookieAuth('token')
 @ApiUnauthorizedResponse()
 @UseGuards(JwtGuard)
+@RequiresModule('crypto')
 @Controller('accounts/:id/crypto-imports')
 export class AccountCryptoImportsController {
   constructor(private readonly imports: CryptoImportsService) {}
@@ -97,6 +99,7 @@ export class AccountCryptoImportsController {
 @ApiCookieAuth('token')
 @ApiUnauthorizedResponse()
 @UseGuards(JwtGuard)
+@RequiresModule('crypto')
 @Controller('crypto-imports')
 export class CryptoImportsController {
   constructor(private readonly imports: CryptoImportsService) {}

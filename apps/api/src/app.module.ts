@@ -42,6 +42,7 @@ import { DataExportModule } from '#/data-export'
 import { DocumentsModule } from '#/documents'
 import { DriveModule } from '#/drive'
 import { YearReviewModule } from '#/year-review'
+import { ModulesModule } from '#/modules'
 
 @Module({
   imports: [
@@ -82,6 +83,7 @@ import { YearReviewModule } from '#/year-review'
     SpendingModule,
     MoneyFlowModule,
     YearReviewModule,
+    ModulesModule,
     InvestmentsModule,
     PositionsModule,
     RecurringModule,

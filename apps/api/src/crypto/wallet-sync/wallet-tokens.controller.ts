@@ -1,3 +1,4 @@
+import { RequiresModule } from '#/database/request-scope/requires-module.decorator'
 import {
   Body,
   Controller,
@@ -34,6 +35,7 @@ const TOKEN_PARAM = { name: 'tokenId', type: String, format: 'uuid' } as const
 @ApiCookieAuth('token')
 @ApiUnauthorizedResponse()
 @UseGuards(JwtGuard)
+@RequiresModule('crypto')
 @Controller('accounts/:id/wallet-tokens')
 export class WalletTokensController {
   constructor(private readonly tokens: WalletTokensService) {}

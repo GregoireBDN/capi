@@ -1,3 +1,4 @@
+import { RequiresModule } from '#/database/request-scope/requires-module.decorator'
 import {
   Body,
   Controller,
@@ -57,6 +58,7 @@ import { RecurringService } from './recurring.service'
 @ApiCookieAuth('token')
 @ApiUnauthorizedResponse()
 @UseGuards(JwtGuard)
+@RequiresModule('subscriptions')
 @Controller('recurring')
 export class RecurringController {
   constructor(private readonly recurringService: RecurringService) {}
