@@ -2,6 +2,7 @@ import { cn } from '@capi/ui'
 import { FlaskConicalIcon, LaptopIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { AppEnvironment } from '#/lib/app-environment'
+import { buildTime, formatBuildTime } from '#/lib/pwa/build-time'
 
 /**
  * The thin strip across the top of the app naming the environment (the
@@ -11,15 +12,23 @@ import type { AppEnvironment } from '#/lib/app-environment'
  * « STAGING » in emerald, « DÉVELOPPEMENT » in violet; nothing on
  * production. Its height is `--env-strip` (`routes/_app.tsx`), which the
  * fixed column reads.
+ *
+ * After the name, the time the running version was built (the owner,
+ * 2026-12-11): on his phone he sees at once whether it is the last deploy.
+ * Production builds only, so `pnpm dev` shows the name alone.
  */
 export function EnvironmentStrip({
   environment,
+  builtAt = buildTime(),
 }: {
   environment: AppEnvironment
+  /** The build's time (ISO); read from the build when not given. */
+  builtAt?: string | null
 }) {
   if (environment === 'production') return null
   const staging = environment === 'staging'
   const Icon = staging ? FlaskConicalIcon : LaptopIcon
+  const version = formatBuildTime(builtAt)
   return (
     <div
       data-env-strip
@@ -34,6 +43,17 @@ export function EnvironmentStrip({
     >
       <Icon aria-hidden className="size-3" strokeWidth={2.4} />
       {staging ? 'Staging' : 'Développement'}
+      {version ? (
+        <time
+          data-build-time
+          dateTime={builtAt ?? undefined}
+          className="font-semibold tabular-nums opacity-85"
+        >
+          <span aria-hidden>· </span>
+          <span className="sr-only">version du </span>
+          {version}
+        </time>
+      ) : null}
     </div>
   )
 }

@@ -13,6 +13,8 @@ const SW_FILE_NAME = 'sw.js'
 const MANIFEST_PLACEHOLDER = '__SW_MANIFEST__'
 /** Global replaced by the build id in the app and in the worker (#676). */
 const BUILD_ID_GLOBAL = '__CAPI_BUILD_ID__'
+/** Global replaced by the build's time (ISO), shown on staging and previews. */
+const BUILT_AT_GLOBAL = '__CAPI_BUILT_AT__'
 
 /**
  * One id per build (`CAPI_BUILD_ID` when set, else the time and a few random
@@ -27,15 +29,22 @@ export function createBuildId(env: NodeJS.ProcessEnv = process.env): string {
 }
 
 /**
- * Defines `__CAPI_BUILD_ID__` everywhere (dev too, so the app never meets an
- * undefined global) and emits the worker with the same id in production.
+ * Defines `__CAPI_BUILD_ID__` and `__CAPI_BUILT_AT__` everywhere (dev too, so
+ * the app never meets an undefined global) and emits the worker with the same
+ * id in production.
  */
-export function serviceWorker(buildId: string = createBuildId()): Plugin[] {
+export function serviceWorker(
+  buildId: string = createBuildId(),
+  builtAt: string = new Date().toISOString(),
+): Plugin[] {
   return [
     {
       name: 'finances:build-id',
       config: () => ({
-        define: { [BUILD_ID_GLOBAL]: JSON.stringify(buildId) },
+        define: {
+          [BUILD_ID_GLOBAL]: JSON.stringify(buildId),
+          [BUILT_AT_GLOBAL]: JSON.stringify(builtAt),
+        },
       }),
     },
     serviceWorkerBundle(buildId),
