@@ -80,7 +80,6 @@ export function EnvelopePage({ envelopeId }: { envelopeId: string }) {
         title={envelope.name}
         compactTitle
         back={BACK}
-        crumb="Enveloppe"
         titleAddon={
           envelope.archived ? <Badge variant="secondary">Archivée</Badge> : null
         }

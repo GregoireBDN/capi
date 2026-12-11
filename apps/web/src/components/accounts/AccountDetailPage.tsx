@@ -60,7 +60,7 @@ import { todayInParis } from './dates'
 import { InvestedSheet } from './InvestedSheet'
 import { InvestmentSummary } from './InvestmentSummary'
 import { historyPoints } from './history'
-import { accountKindLabel, isInvestmentType, valueAgeText } from './labels'
+import { isInvestmentType, valueAgeText } from './labels'
 import { useLinkedTransfersDetail } from './LinkedTransfers'
 import { MealVoucherAccount } from './MealVoucherAccount'
 import { useMovementsDetail } from './Movements'
@@ -117,7 +117,6 @@ function AccountHeader({
       <PageHeader
         back={back}
         title={account.name}
-        crumb={accountKindLabel(account)}
         compactTitle
         titleAddon={
           account.archivedAt && (
@@ -205,7 +204,7 @@ export function AccountDetailPage({
   if (account.isPending || performance.isPending) {
     return (
       <div>
-        <PageBack {...back} current="…" />
+        <PageBack back={back} className="mb-1" />
         <PageSkeleton />
       </div>
     )
@@ -219,10 +218,7 @@ export function AccountDetailPage({
       (error.status === 404 || error.status === 400)
     return (
       <div>
-        <PageBack
-          {...back}
-          current={notFound ? 'Compte introuvable' : 'Compte'}
-        />
+        <PageBack back={back} className="mb-1" />
         {notFound ? (
           <EmptyState icon={<SearchXIcon />} title="Compte introuvable" />
         ) : (

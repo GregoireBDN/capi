@@ -1,17 +1,9 @@
 import { Link } from '@tanstack/react-router'
 import type { LinkProps } from '@tanstack/react-router'
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from '@capi/ui'
+import { cn } from '@capi/ui'
+import { ChevronLeftIcon } from 'lucide-react'
 import { createContext, useContext } from 'react'
 import type { ReactNode } from 'react'
-import { createPortal } from 'react-dom'
-import { usePageBackSlot } from './page-actions'
 
 /** Where a sub-page goes back to (`PageHeader`'s `back`). */
 export interface PageBackLink {
@@ -48,54 +40,35 @@ export function useDefaultPageBack(): PageBackLink | undefined {
   return useContext(DefaultPageBackContext)
 }
 
+function linkProps(back: PageBackLink) {
+  return { to: back.to, params: back.params, search: back.search } as LinkProps
+}
+
 /**
- * The way back from a sub-page, the one back link of the app (#293, #324),
- * a breadcrumb since #404 (the owner's « A »): « Comptes › Compte courant »
- * in the header after the logo from `md` up, the parent a link and the page
- * as text; on phones « ‹ Comptes » in place of the logo, the page's title
- * right below saying where you are (`Breadcrumb` `backOnPhones`). The page's
- * title is unchanged. The server renders the link visually hidden (still
- * reachable without JavaScript); it moves into the header once hydrated,
- * like the page actions. Rendered first by `PageHeader`.
+ * The way back from a sub-page, the one back link of the app (#293, #324):
+ * a small « ‹ Comptes » in the primary colour right above the page's title,
+ * on every width, like iOS's large titles (#957, the owner's « A · Lien
+ * au-dessus »). It is the page's, never the header's: the header holds no
+ * page content (#932). On an iPhone the thumb also has the edge swipe of
+ * the installed app, the browser's history. A 44px target (`touch-hitbox`).
  */
 export function PageBack({
-  label,
-  to,
-  params,
-  search,
-  current,
-}: PageBackLink & {
-  /** The page shown, the breadcrumb's last step (the page's title). */
-  current: string
+  back,
+  className,
+}: {
+  back: PageBackLink
+  className?: string
 }) {
-  const slot = usePageBackSlot()
-  const link = { to, params, search } as LinkProps
-
-  if (slot !== null) {
-    return createPortal(
-      <Breadcrumb backOnPhones>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink asChild>
-              <Link {...link}>{label}</Link>
-            </BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage>{current}</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>,
-      slot,
-    )
-  }
   return (
     <Link
-      {...link}
-      className="focus:bg-background focus:text-primary sr-only focus:not-sr-only focus:mb-3 focus:inline-flex focus:rounded-lg focus:px-2 focus:py-1"
+      {...linkProps(back)}
+      className={cn(
+        'text-primary touch-hitbox relative -ml-1 inline-flex items-center gap-0.5 rounded-lg pr-1 text-sm font-medium no-underline',
+        className,
+      )}
     >
-      <span aria-hidden>‹ </span>
-      {label}
+      <ChevronLeftIcon aria-hidden className="size-[1.15em]" />
+      {back.label}
     </Link>
   )
 }

@@ -34,18 +34,11 @@ interface PageHeaderProps {
    */
   actions?: readonly PageAction[]
   /**
-   * The page a sub-page goes back to (an account → « Épargne »): the
-   * header's breadcrumb « Épargne › Compte courant », « ‹ Épargne » on
-   * phones (`PageBack`, #404). The settings screens get « Réglages » from
-   * their layout (`DefaultPageBack`).
+   * The page a sub-page goes back to (an account → « Épargne »): « ‹ Épargne »
+   * right above the title (`PageBack`, #957). The settings screens get
+   * « Réglages » from their layout (`DefaultPageBack`).
    */
   back?: PageBackLink
-  /**
-   * The breadcrumb's last step when the title is a name of the owner's own
-   * (an account: its type, « Comptes › Assurance vie », #404); the title
-   * by default.
-   */
-  crumb?: string
   /**
    * A name of the owner's own, as long as he typed it (an account): `text-xl`
    * on every width, two lines at most, the rest cut with … (#404).
@@ -68,7 +61,6 @@ export function PageHeader({
   titleAddon,
   actions = [],
   back: ownBack,
-  crumb,
   compactTitle = false,
 }: PageHeaderProps) {
   const defaultBack = useDefaultPageBack()
@@ -85,7 +77,7 @@ export function PageHeader({
 
   return (
     <header>
-      {back && <PageBack {...back} current={crumb ?? title} />}
+      {back && <PageBack back={back} className="mb-1" />}
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-[min(100%,14rem)] flex-1 space-y-1">
           {/* 44px high, so what a section puts at its end (#401) moves
