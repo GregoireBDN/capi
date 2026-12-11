@@ -1,4 +1,4 @@
-import { headerKey } from '#/imports/crypto/parsers/common'
+import { headerKey } from '#/imports/history/csv'
 import { type CsvRecord, readCsv } from '#/imports/history/csv'
 import { decodeWindows1252 } from '#/imports/parsers/windows-1252'
 import {

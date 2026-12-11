@@ -17,8 +17,10 @@ import {
 } from '#/database/schema'
 import { formatDecimal, parseDecimal } from '#/common/decimal'
 import { WalletSyncService } from '../wallet-sync/wallet-sync.service'
-import { loadAssetMappings, formatQuantity } from '#/imports'
-import type { AssetMapping, HoldingMovement } from '#/imports'
+import { loadAssetMappings } from '#/crypto/imports/asset-mappings'
+import { formatQuantity } from '#/crypto/imports/quantity'
+import type { AssetMapping } from '#/crypto/imports/crypto-import.types'
+import type { HoldingMovement } from '#/crypto/imports/holdings'
 import { PRICE_HISTORY_MAX_DAYS } from '../coingecko.provider'
 import {
   CryptoCostBasisService,

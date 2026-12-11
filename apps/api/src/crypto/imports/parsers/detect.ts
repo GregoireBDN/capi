@@ -1,7 +1,7 @@
 import type { CryptoParseResult } from '../crypto-import.types'
 import { findBinanceHeader, parseBinanceCsv } from './binance.parser'
 import { findCoinbaseHeader, parseCoinbaseCsv } from './coinbase.parser'
-import { readCsv } from '#/imports/history/csv'
+import { readCsv } from '#/imports'
 import { HEADER_SEARCH_LINES } from './common'
 import { findLedgerLiveHeader, parseLedgerLiveCsv } from './ledger-live.parser'
 import {

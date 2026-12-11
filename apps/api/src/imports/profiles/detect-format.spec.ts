@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { headerKey } from '#/imports/crypto/parsers/common'
+import { headerKey } from '#/imports/history/csv'
 import { detectFormat, isBuiltInHeader } from './detect-format'
 import { inspectCsv } from './inspect'
 import type { StoredCsvProfile } from './profile.types'

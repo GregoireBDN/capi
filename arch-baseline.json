@@ -105,7 +105,7 @@
     ],
     "facadeBypasses": [
       "apps/api/src/app.module.ts → apps/api/src/crypto/crypto.module.ts",
-      "apps/api/src/app.module.ts → apps/api/src/imports/crypto/crypto-imports.module.ts",
+      "apps/api/src/app.module.ts → apps/api/src/crypto/imports/crypto-imports.module.ts",
       "apps/api/src/app.module.ts → apps/api/src/imports/imports.module.ts",
       "apps/api/src/app.module.ts → apps/api/src/investments/investments.module.ts",
       "apps/api/src/app.module.ts → apps/api/src/month-close/month-close.module.ts",
@@ -162,11 +162,11 @@
       "apps/api/src/envelopes/envelopes.service.ts → apps/api/src/transactions/transfer-links/match-transfers.ts",
       "apps/api/src/forecast/forecast.module.ts → apps/api/src/owed/owed.module.ts",
       "apps/api/src/forecast/forecast.service.ts → apps/api/src/owed/owed.service.ts",
-      "apps/api/src/imports/crypto/crypto-imports.module.ts → apps/api/src/crypto/crypto.module.ts",
-      "apps/api/src/imports/crypto/crypto-imports.service.ts → apps/api/src/crypto/cost-basis.service.ts",
-      "apps/api/src/imports/crypto/crypto-imports.service.ts → apps/api/src/crypto/crypto-prices.service.ts",
-      "apps/api/src/imports/crypto/crypto-imports.service.ts → apps/api/src/crypto/crypto.service.ts",
-      "apps/api/src/imports/crypto/crypto-imports.service.ts → apps/api/src/crypto/daily-close/crypto-daily-close.service.ts",
+      "apps/api/src/crypto/imports/crypto-imports.module.ts → apps/api/src/crypto/crypto.module.ts",
+      "apps/api/src/crypto/imports/crypto-imports.service.ts → apps/api/src/crypto/cost-basis.service.ts",
+      "apps/api/src/crypto/imports/crypto-imports.service.ts → apps/api/src/crypto/crypto-prices.service.ts",
+      "apps/api/src/crypto/imports/crypto-imports.service.ts → apps/api/src/crypto/crypto.service.ts",
+      "apps/api/src/crypto/imports/crypto-imports.service.ts → apps/api/src/crypto/daily-close/crypto-daily-close.service.ts",
       "apps/api/src/imports/history/bootstrap-rules.ts → apps/api/src/categories/rules/categorize.ts",
       "apps/api/src/imports/history/bootstrap-rules.ts → apps/api/src/categories/rules/normalize-text.ts",
       "apps/api/src/imports/history/history-import.ts → apps/api/src/transactions/transfer-links/link-transfers.ts",
@@ -405,7 +405,7 @@
       "apps/api/src/crypto/crypto.service.ts": 1017,
       "apps/api/src/owed/owed.service.ts": 971,
       "apps/api/src/shared-budgets/shared-budgets.service.ts": 960,
-      "apps/api/src/imports/crypto/crypto-imports.service.ts": 940,
+      "apps/api/src/crypto/imports/crypto-imports.service.ts": 940,
       "packages/ui/src/components/sheet.tsx": 940,
       "apps/api/src/budgets/dto/budget.dto.ts": 911,
       "apps/api/src/recurring/dto/recurring.dto.ts": 883,
@@ -590,17 +590,17 @@
         "apps/api/src/forecast/forecast.service.ts ForecastService.forecast": [
           167
         ],
-        "apps/api/src/imports/crypto/crypto-imports.service.ts CryptoImportsService.commit": [
+        "apps/api/src/crypto/imports/crypto-imports.service.ts CryptoImportsService.commit": [
           131
         ],
-        "apps/api/src/imports/crypto/crypto-imports.service.ts CryptoImportsService.commit › transaction callback": [
+        "apps/api/src/crypto/imports/crypto-imports.service.ts CryptoImportsService.commit › transaction callback": [
           123
         ],
-        "apps/api/src/imports/crypto/crypto-imports.service.ts CryptoImportsService.preview": [
+        "apps/api/src/crypto/imports/crypto-imports.service.ts CryptoImportsService.preview": [
           92
         ],
-        "apps/api/src/imports/crypto/holdings.ts applyGroup": [93],
-        "apps/api/src/imports/crypto/parsers/ledger-live.parser.ts parseLedgerLiveCsv": [
+        "apps/api/src/crypto/imports/holdings.ts applyGroup": [93],
+        "apps/api/src/crypto/imports/parsers/ledger-live.parser.ts parseLedgerLiveCsv": [
           91
         ],
         "apps/api/src/imports/history/bootstrap-rules.ts proposeRules": [85],
@@ -1034,19 +1034,19 @@
           4
         ],
         "apps/api/src/forecast/project.ts spreadEstimate": [4],
-        "apps/api/src/imports/crypto/crypto-imports.service.ts CryptoImportsService.commitCosts": [
+        "apps/api/src/crypto/imports/crypto-imports.service.ts CryptoImportsService.commitCosts": [
           5
         ],
-        "apps/api/src/imports/crypto/crypto-imports.service.ts CryptoImportsService.previewCosts": [
+        "apps/api/src/crypto/imports/crypto-imports.service.ts CryptoImportsService.previewCosts": [
           4
         ],
-        "apps/api/src/imports/crypto/movement-links.ts linkNewCryptoTransfers": [
+        "apps/api/src/crypto/imports/movement-links.ts linkNewCryptoTransfers": [
           4
         ],
-        "apps/api/src/imports/crypto/parsers/ledger-live.parser.ts classify": [
+        "apps/api/src/crypto/imports/parsers/ledger-live.parser.ts classify": [
           4
         ],
-        "apps/api/src/imports/crypto/purchase-costs.ts fillOf": [4],
+        "apps/api/src/crypto/imports/purchase-costs.ts fillOf": [4],
         "apps/api/src/imports/dedupe/dedupe.repository.ts loadExistingForRange": [
           5
         ],
@@ -1289,11 +1289,11 @@
           22
         ],
         "apps/api/src/forecast/project.ts expectedOccurrences": [17],
-        "apps/api/src/imports/crypto/holdings.ts applyGroup": [34],
-        "apps/api/src/imports/crypto/parsers/coinbase.parser.ts parseCoinbaseCsv": [
+        "apps/api/src/crypto/imports/holdings.ts applyGroup": [34],
+        "apps/api/src/crypto/imports/parsers/coinbase.parser.ts parseCoinbaseCsv": [
           21
         ],
-        "apps/api/src/imports/crypto/parsers/ledger-live.parser.ts parseLedgerLiveCsv": [
+        "apps/api/src/crypto/imports/parsers/ledger-live.parser.ts parseLedgerLiveCsv": [
           24
         ],
         "apps/api/src/imports/history/bootstrap-rules.ts proposeRules": [17],
@@ -1608,12 +1608,12 @@
       "apps/api/src/admin/expired-invitations.job.ts:42-59 = apps/api/src/recurring/expected-charges.job.ts:34-51 (18)",
       "apps/api/src/budgets/dto/budget.dto.ts:444-461 = apps/api/src/year-review/dto/year-review.dto.ts:141-158 (18)",
       "apps/api/src/categories/dto/categorization-rule.dto.ts:170-187 = apps/api/src/categories/dto/categorization-rule.dto.ts:249-266 (18)",
-      "apps/api/src/crypto/daily-close/crypto-daily-close.service.ts:534-552 = apps/api/src/imports/crypto/crypto-imports.service.ts:720-737 (18)",
+      "apps/api/src/crypto/daily-close/crypto-daily-close.service.ts:534-552 = apps/api/src/crypto/imports/crypto-imports.service.ts:720-737 (18)",
       "apps/api/src/envelopes/dto/envelope.dto.ts:315-333 = apps/api/src/envelopes/dto/envelope.dto.ts:342-359 (18)",
       "apps/api/src/envelopes/dto/envelope.dto.ts:526-542 = apps/api/src/month-close/dto/month-close.dto.ts:463-479 (17)",
       "apps/api/src/forecast/forecast.service.ts:153-169 = apps/api/src/spending/expected.ts:57-73 (17)",
-      "apps/api/src/imports/crypto/parsers/binance.parser.ts:86-102 = apps/api/src/imports/crypto/parsers/coinbase.parser.ts:85-101 (17)",
-      "apps/api/src/imports/crypto/parsers/binance.parser.ts:86-102 = apps/api/src/imports/crypto/parsers/ledger-live.parser.ts:179-195 (17)",
+      "apps/api/src/crypto/imports/parsers/binance.parser.ts:86-102 = apps/api/src/crypto/imports/parsers/coinbase.parser.ts:85-101 (17)",
+      "apps/api/src/crypto/imports/parsers/binance.parser.ts:86-102 = apps/api/src/crypto/imports/parsers/ledger-live.parser.ts:179-195 (17)",
       "apps/api/src/owed/dto/owed.dto.ts:260-276 = apps/api/src/owed/dto/owed.dto.ts:282-298 (17)",
       "apps/web/src/components/budget/IncomeSuggestionsSheet.tsx:115-131 = apps/web/src/components/budget/SuggestionsSheet.tsx:107-123 (17)",
       "apps/web/src/components/envelopes/AddWithdrawSheet.tsx:154-170 = apps/web/src/components/envelopes/MoveSheet.tsx:191-207 (17)",
@@ -1672,7 +1672,7 @@
       "apps/api/src/dashboard/dto/dashboard.dto.ts:107-117 = apps/api/src/forecast/dto/forecast.dto.ts:111-122 (12)",
       "apps/api/src/dashboard/dto/dashboard.dto.ts:107-117 = apps/api/src/month-close/dto/month-close.dto.ts:305-316 (12)",
       "apps/api/src/dashboard/dto/review.dto.ts:88-99 = apps/api/src/month-close/dto/month-close.dto.ts:515-526 (12)",
-      "apps/api/src/imports/crypto/asset-mappings.ts:32-43 = apps/api/src/imports/crypto/crypto-imports.service.ts:773-784 (12)",
+      "apps/api/src/crypto/imports/asset-mappings.ts:32-43 = apps/api/src/crypto/imports/crypto-imports.service.ts:773-784 (12)",
       "apps/api/src/imports/dedupe/dedupe.ts:435-446 = apps/api/src/imports/normalize/label.ts:403-414 (12)",
       "apps/api/src/imports/dto/import.dto.ts:557-567 = apps/api/src/payslips/dto/payslip.dto.ts:312-323 (12)",
       "apps/api/src/owed/dto/owed.dto.ts:137-148 = apps/api/src/owed/dto/owed.dto.ts:168-179 (12)",
@@ -1706,11 +1706,11 @@
       "apps/api/src/auth/guards/admin.guard.ts:25-34 = apps/api/src/email/email-admin.service.ts:22-31 (10)",
       "apps/api/src/auth/keys/user-keys.service.ts:121-130 = apps/api/src/auth/keys/user-keys.service.ts:168-177 (10)",
       "apps/api/src/budgets/budgets.service.ts:366-374 = apps/api/src/budgets/budgets.service.ts:927-936 (10)",
-      "apps/api/src/crypto/cost-basis.ts:598-607 = apps/api/src/imports/crypto/holdings.ts:173-182 (10)",
+      "apps/api/src/crypto/cost-basis.ts:598-607 = apps/api/src/crypto/imports/holdings.ts:173-182 (10)",
       "apps/api/src/crypto/crypto-prices.service.ts:292-301 = apps/api/src/crypto/daily-close/crypto-price-history.service.ts:207-216 (10)",
-      "apps/api/src/crypto/daily-close/daily-values.ts:140-148 = apps/api/src/imports/crypto/holdings.ts:89-98 (10)",
+      "apps/api/src/crypto/daily-close/daily-values.ts:140-148 = apps/api/src/crypto/imports/holdings.ts:89-98 (10)",
       "apps/api/src/crypto/wallet-keys/wallet-keys.dto.ts:94-103 = apps/api/src/transactions/dto/transaction.dto.ts:734-743 (10)",
-      "apps/api/src/imports/crypto/parsers/binance-purchases.parser.ts:153-163 = apps/api/src/imports/crypto/parsers/binance-purchases.parser.ts:197-206 (10)",
+      "apps/api/src/crypto/imports/parsers/binance-purchases.parser.ts:153-163 = apps/api/src/crypto/imports/parsers/binance-purchases.parser.ts:197-206 (10)",
       "apps/api/src/notifications/friend-notices.service.ts:150-159 = apps/api/src/notifications/friend-notices.service.ts:164-173 (10)",
       "apps/api/src/notifications/notifications.job.ts:42-51 = apps/api/src/recurring/expected-charges.job.ts:43-52 (10)",
       "apps/api/src/owed/linked/linked.schema.ts:104-113 = apps/api/src/owed/linked/linked.schema.ts:188-197 (10)",
@@ -1731,7 +1731,7 @@
       "apps/api/src/budgets/budgets.service.ts:478-486 = apps/api/src/budgets/budgets.service.ts:505-513 (9)",
       "apps/api/src/database/text-sweep.ts:156-164 = apps/api/src/database/text-sweep.ts:253-261 (9)",
       "apps/api/src/drive/drive.service.ts:167-175 = apps/web/src/lib/api-proxy.ts:133-141 (9)",
-      "apps/api/src/imports/crypto/crypto-imports.controller.ts:80-88 = apps/api/src/payslips/payslips.controller.ts:116-124 (9)",
+      "apps/api/src/crypto/imports/crypto-imports.controller.ts:80-88 = apps/api/src/payslips/payslips.controller.ts:116-124 (9)",
       "apps/api/src/imports/reconcile/manual-match.ts:117-126 = apps/api/src/imports/reconcile/manual-match.ts:174-182 (9)",
       "apps/api/src/owed/linked/linked.service.ts:606-614 = apps/api/src/owed/linked/linked.service.ts:624-632 (9)",
       "apps/web/src/components/auth/ForgotForm.tsx:72-80 = apps/web/src/components/auth/RegisterForm.tsx:99-107 (9)",
@@ -1779,7 +1779,7 @@
       "apps/web/src/components/accounts/AccountEditor.tsx:197-202 = apps/web/src/components/accounts/AddInvestmentSheet.tsx:91-96 (6)",
       "apps/web/src/components/accounts/AccountEditor.tsx:220-225 = apps/web/src/components/accounts/AddInvestmentSheet.tsx:99-104 (6)",
       "apps/web/src/components/owed/ReceivableSheet.tsx:632-637 = apps/web/src/components/owed/ReceivableSheet.tsx:701-706 (6)",
-      "apps/api/src/crypto/crypto.schema.ts:62-67 = apps/api/src/imports/crypto/crypto-imports.schema.ts:237-240 (4)"
+      "apps/api/src/crypto/crypto.schema.ts:62-67 = apps/api/src/crypto/imports/crypto-imports.schema.ts:237-240 (4)"
     ]
   },
   "unused": {
@@ -1952,20 +1952,20 @@
         "apps/api/src/fuzz/big-bodies.ts: fill",
         "apps/api/src/fuzz/fuzz.ts: FUZZ_RUNS",
         "apps/api/src/fuzz/fuzz.ts: fuzzParameters",
-        "apps/api/src/imports/crypto/assets.ts: RENAMED_TICKERS",
-        "apps/api/src/imports/crypto/crypto-imports.schema.ts: cryptoImportFormatEnum",
-        "apps/api/src/imports/crypto/crypto-imports.schema.ts: cryptoMovementKindEnum",
-        "apps/api/src/imports/crypto/crypto-imports.schema.ts: cryptoMovementResolutionEnum",
-        "apps/api/src/imports/crypto/crypto-imports.schema.ts: cryptoTransferMatchEnum",
-        "apps/api/src/imports/crypto/crypto-imports.service.ts: MAX_ASSET_SEARCHES",
-        "apps/api/src/imports/crypto/crypto-imports.service.ts: PENDING_CRYPTO_PREVIEW_TTL_MS",
-        "apps/api/src/imports/crypto/parsers/common.ts: MAX_TICKER_LENGTH",
-        "apps/api/src/imports/crypto/parsers/common.ts: cleanText",
-        "apps/api/src/imports/crypto/purchase-costs.ts: CARD_PURCHASE_OPERATION",
-        "apps/api/src/imports/crypto/quantity.ts: QUANTITY_SCALE",
-        "apps/api/src/imports/crypto/shifted-legs.ts: SHIFTED_LEG_MS",
-        "apps/api/src/imports/crypto/testing/crypto-fixtures.ts: BINANCE_CARD_HEADER",
-        "apps/api/src/imports/crypto/testing/crypto-fixtures.ts: BINANCE_RECURRING_HEADER",
+        "apps/api/src/crypto/imports/assets.ts: RENAMED_TICKERS",
+        "apps/api/src/crypto/imports/crypto-imports.schema.ts: cryptoImportFormatEnum",
+        "apps/api/src/crypto/imports/crypto-imports.schema.ts: cryptoMovementKindEnum",
+        "apps/api/src/crypto/imports/crypto-imports.schema.ts: cryptoMovementResolutionEnum",
+        "apps/api/src/crypto/imports/crypto-imports.schema.ts: cryptoTransferMatchEnum",
+        "apps/api/src/crypto/imports/crypto-imports.service.ts: MAX_ASSET_SEARCHES",
+        "apps/api/src/crypto/imports/crypto-imports.service.ts: PENDING_CRYPTO_PREVIEW_TTL_MS",
+        "apps/api/src/crypto/imports/parsers/common.ts: MAX_TICKER_LENGTH",
+        "apps/api/src/crypto/imports/parsers/common.ts: cleanText",
+        "apps/api/src/crypto/imports/purchase-costs.ts: CARD_PURCHASE_OPERATION",
+        "apps/api/src/crypto/imports/quantity.ts: QUANTITY_SCALE",
+        "apps/api/src/crypto/imports/shifted-legs.ts: SHIFTED_LEG_MS",
+        "apps/api/src/crypto/imports/testing/crypto-fixtures.ts: BINANCE_CARD_HEADER",
+        "apps/api/src/crypto/imports/testing/crypto-fixtures.ts: BINANCE_RECURRING_HEADER",
         "apps/api/src/imports/dedupe/dedupe.ts: LABEL_SIMILARITY_THRESHOLD",
         "apps/api/src/imports/dedupe/dedupe.ts: dedupeGroupKey",
         "apps/api/src/imports/dedupe/dedupe.ts: dedupeHashOf",
@@ -2383,12 +2383,12 @@
         "apps/api/src/envelopes/envelopes.schema.ts: SelectEnvelopeBudgetLine",
         "apps/api/src/envelopes/envelopes.schema.ts: SelectEnvelopeMovement",
         "apps/api/src/forecast/project.ts: ProjectionPoint",
-        "apps/api/src/imports/crypto/crypto-import.types.ts: CryptoPreviewRowStatus",
-        "apps/api/src/imports/crypto/crypto-import.types.ts: ProjectedHoldingStatus",
-        "apps/api/src/imports/crypto/crypto-imports.schema.ts: InsertCryptoMovement",
-        "apps/api/src/imports/crypto/crypto-imports.schema.ts: SelectCryptoMovement",
-        "apps/api/src/imports/crypto/crypto-imports.schema.ts: SelectCryptoTransferLink",
-        "apps/api/src/imports/crypto/purchase-costs.ts: PurchaseCostFill",
+        "apps/api/src/crypto/imports/crypto-import.types.ts: CryptoPreviewRowStatus",
+        "apps/api/src/crypto/imports/crypto-import.types.ts: ProjectedHoldingStatus",
+        "apps/api/src/crypto/imports/crypto-imports.schema.ts: InsertCryptoMovement",
+        "apps/api/src/crypto/imports/crypto-imports.schema.ts: SelectCryptoMovement",
+        "apps/api/src/crypto/imports/crypto-imports.schema.ts: SelectCryptoTransferLink",
+        "apps/api/src/crypto/imports/purchase-costs.ts: PurchaseCostFill",
         "apps/api/src/imports/dedupe/continuity.ts: ContinuityGap",
         "apps/api/src/imports/history/history-csv.parser.ts: HistoryBalanceRow",
         "apps/api/src/imports/history/history-csv.parser.ts: HistoryBalanceValue",
@@ -2509,7 +2509,7 @@
       "apps/api/src/payslips/pdf/payslip-pdf.parser.ts": 17,
       "apps/api/src/common/encryption/user-keys.ts": 16,
       "apps/mcp/src/format.ts": 16,
-      "apps/api/src/imports/crypto/crypto-imports.schema.ts": 15,
+      "apps/api/src/crypto/imports/crypto-imports.schema.ts": 15,
       "apps/api/src/crypto/wallet-sync/evm-rpc.provider.ts": 14,
       "apps/api/src/payslips/payslips.service.ts": 14,
       "apps/mcp/src/tools/import-writes.ts": 14,
@@ -2537,7 +2537,7 @@
       "apps/api/src/auth/proof-of-work/proof-of-work.service.ts": 10,
       "apps/api/src/auth/second-factor/second-factor.constants.ts": 10,
       "apps/api/src/auth/sign-in-lockout.ts": 10,
-      "apps/api/src/imports/crypto/quantity.ts": 10,
+      "apps/api/src/crypto/imports/quantity.ts": 10,
       "apps/api/src/imports/pdf/pdf-text.ts": 10,
       "apps/api/src/notifications/notifications.dto.ts": 10,
       "apps/api/src/owed/linked/linked.controller.ts": 10,
@@ -2581,8 +2581,8 @@
       "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts": 7,
       "apps/api/src/documents/documents.schema.ts": 7,
       "apps/api/src/drive/drive.service.ts": 7,
-      "apps/api/src/imports/crypto/dto/crypto-import.dto.ts": 7,
-      "apps/api/src/imports/crypto/purchase-costs.ts": 7,
+      "apps/api/src/crypto/imports/dto/crypto-import.dto.ts": 7,
+      "apps/api/src/crypto/imports/purchase-costs.ts": 7,
       "apps/api/src/recurring/recurring.controller.ts": 7,
       "apps/api/src/shared-budgets/shared-budgets.controller.ts": 7,
       "apps/mcp/src/tools/position-writes.ts": 7,
@@ -2605,8 +2605,8 @@
       "apps/api/src/documents/document-crypto.ts": 6,
       "apps/api/src/envelopes/envelopes.controller.ts": 6,
       "apps/api/src/fuzz/import-heap.child.ts": 6,
-      "apps/api/src/imports/crypto/crypto-imports.service.ts": 6,
-      "apps/api/src/imports/crypto/parsers/common.ts": 6,
+      "apps/api/src/crypto/imports/crypto-imports.service.ts": 6,
+      "apps/api/src/crypto/imports/parsers/common.ts": 6,
       "apps/api/src/imports/history/csv.ts": 6,
       "apps/api/src/owed/owed.controller.ts": 6,
       "apps/api/src/positions/dto/positions.dto.ts": 6,
@@ -2633,7 +2633,7 @@
       "apps/api/src/crypto/wallet-sync/chain-provider.ts": 5,
       "apps/api/src/crypto/wallet-sync/wallet-tokens.dto.ts": 5,
       "apps/api/src/envelopes/envelopes.schema.ts": 5,
-      "apps/api/src/imports/crypto/parsers/binance-purchases.parser.ts": 5,
+      "apps/api/src/crypto/imports/parsers/binance-purchases.parser.ts": 5,
       "apps/api/src/imports/imports.service.ts": 5,
       "apps/api/src/imports/normalize/label.ts": 5,
       "apps/api/src/imports/parsers/cic-pdf.parser.ts": 5,
@@ -2911,7 +2911,7 @@
       "apps/api/src/forecast/forecast.service.ts": 1,
       "apps/api/src/forecast/project.ts": 1,
       "apps/api/src/generate-spec.ts": 1,
-      "apps/api/src/imports/crypto/crypto-imports.controller.ts": 1,
+      "apps/api/src/crypto/imports/crypto-imports.controller.ts": 1,
       "apps/api/src/imports/dto/import.dto.ts": 1,
       "apps/api/src/imports/history/history-import.ts": 1,
       "apps/api/src/imports/pdf/pdf-text.child.ts": 1,

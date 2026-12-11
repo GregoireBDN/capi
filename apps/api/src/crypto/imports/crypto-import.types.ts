@@ -2,7 +2,7 @@ import type {
   CryptoImportFormat,
   CryptoMovementKind,
 } from '#/database/schema/domain-enums'
-import type { ParseIssue } from '#/imports/parsers/parsed-row'
+import type { ParseIssue } from '#/imports'
 
 /**
  * One line of an exchange export (or a Ledger Live history), as the parsers

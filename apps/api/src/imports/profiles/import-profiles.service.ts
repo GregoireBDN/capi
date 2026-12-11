@@ -10,7 +10,7 @@ import {
   importProfilesTable,
   type SelectImportProfile,
 } from '#/database/schema'
-import { headerKey } from '#/imports/crypto/parsers/common'
+import { headerKey } from '#/imports/history/csv'
 import { assertImportLineCap } from '../upload/line-cap'
 import { detectFormat, isBuiltInHeader } from './detect-format'
 import type {

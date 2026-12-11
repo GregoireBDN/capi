@@ -9,7 +9,7 @@ import {
   Matches,
   ValidateNested,
 } from 'class-validator'
-import { ASSET_ID_PATTERN } from '#/crypto'
+import { ASSET_ID_PATTERN } from '#/crypto/dto/crypto.dto'
 import {
   CRYPTO_IMPORT_FORMATS,
   CRYPTO_MOVEMENT_KINDS,

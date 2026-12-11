@@ -1,6 +1,5 @@
 import type { CryptoMovementKind } from '#/database/schema/domain-enums'
-import { type CsvRecord, readCsv } from '#/imports/history/csv'
-import type { ParseIssue } from '#/imports/parsers/parsed-row'
+import { type CsvRecord, headerKey, type ParseIssue, readCsv } from '#/imports'
 
 /** Longest ticker kept (`crypto_movements.asset`). */
 export const MAX_TICKER_LENGTH = 20
@@ -9,16 +8,6 @@ const MAX_WALLET_LENGTH = 50
 const MAX_REF_LENGTH = 100
 /** Lines searched for the header row (Coinbase puts a preamble first). */
 export const HEADER_SEARCH_LINES = 15
-
-/** `Durée` → `duree`, `UTC_Time` → `utc time`, trims and collapses spaces. */
-export function headerKey(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .replace(/[_\s]+/g, ' ')
-    .trim()
-}
 
 /** Collapsed, trimmed operation type (`Transaction  Buy ` → `Transaction Buy`). */
 export function cleanText(text: string, max: number): string {

@@ -12,7 +12,7 @@ Rules: [`CLAUDE.md`](../../../CLAUDE.md) › Imports, Money and dates, Crypto an
 
 ## 1. Start from a synthetic file
 
-- Never the owner's file in the repository, a test, an issue or a log. Rebuild its **shape** by hand: same header, separator, encoding, date and decimal layout, line endings, and invented labels and amounts. Bank files go under `apps/api/src/imports/parsers/fixtures/` (or a builder in `imports/testing/`), coins in `imports/crypto/testing/crypto-fixtures.ts`.
+- Never the owner's file in the repository, a test, an issue or a log. Rebuild its **shape** by hand: same header, separator, encoding, date and decimal layout, line endings, and invented labels and amounts. Bank files go under `apps/api/src/imports/parsers/fixtures/` (or a builder in `imports/testing/`), coins in `crypto/imports/testing/crypto-fixtures.ts`.
 - Add the lines that broke or may break: a blank line, a quoted `;`, a debit and a credit on one line, a 29 February, a header with a BOM, a total or footer line, two identical rows on the same day.
 
 ## 2. Read it into the common row

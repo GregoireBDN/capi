@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { HoldingMovement } from '#/imports/crypto/holdings'
-import { knownAsset } from '#/imports/crypto/assets'
+import type { HoldingMovement } from '#/crypto/imports/holdings'
+import { knownAsset } from '#/crypto/imports/assets'
 import {
   closingPrices,
   dayRange,

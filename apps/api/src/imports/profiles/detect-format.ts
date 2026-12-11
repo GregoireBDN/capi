@@ -1,4 +1,4 @@
-import { headerKey } from '#/imports/crypto/parsers/common'
+import { headerKey } from '#/imports/history/csv'
 import type { CsvEncoding, CsvProfile, StoredCsvProfile } from './profile.types'
 import { decodeCsv, tableOf } from './read-table'
 import { standardProfileFor } from './standard-format'
