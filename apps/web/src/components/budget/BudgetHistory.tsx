@@ -90,26 +90,40 @@ function MonthDot({
   )
 }
 
-/** « 540 € / 450 € » for one month, amber when over. */
-function MonthFigure({ cell }: { cell: Cell | undefined }) {
-  if (!cell) return null
+/** « Août », the month alone (the year is the card's). */
+function monthWord(month: string): string {
+  const word = formatMonthLong(month).replace(/\s\d{4}$/, '')
+  return word.charAt(0).toUpperCase() + word.slice(1)
+}
+
+/**
+ * The open row's words, in its own colour (owner, 2026-12-11: grey on the
+ * tint and plain black looked messy): the name and the spent amount in the
+ * category's deep ink, the month and the target in a softer one.
+ */
+function OpenMonth({ name, cell }: { name: string; cell: Cell }) {
   return (
-    <span className="shrink-0 text-sm whitespace-nowrap tabular-nums">
-      <b
-        className={cn(
-          'font-semibold',
-          cell.status === 'over' && 'text-chart-warning',
-        )}
-      >
-        {formatBudgetAmount(cell.spentCents)}
-      </b>
-      {cell.targetCents !== null && (
-        <span className="text-muted-foreground">
-          {' '}
-          / {formatBudgetAmount(cell.targetCents)}
+    <>
+      <span className="min-w-0 flex-1 truncate text-lg font-medium text-[color:var(--ink)]">
+        {name}
+      </span>
+      <span className="flex shrink-0 flex-col items-end leading-tight tabular-nums">
+        <span className="text-xs font-medium text-[color:var(--ink-soft)]">
+          {monthWord(cell.month)}
         </span>
-      )}
-    </span>
+        <span className="text-sm whitespace-nowrap">
+          <span className="font-semibold text-[color:var(--ink)]">
+            {formatBudgetAmount(cell.spentCents)}
+          </span>
+          {cell.targetCents !== null && (
+            <span className="text-[color:var(--ink-soft)]">
+              {' '}
+              / {formatBudgetAmount(cell.targetCents)}
+            </span>
+          )}
+        </span>
+      </span>
+    </>
   )
 }
 
@@ -154,6 +168,10 @@ function DotRow({
         {
           gridTemplateColumns: columns(cells.length),
           '--fill': cell?.status === 'over' ? 'var(--chart-over)' : dot,
+          // The open row's inks, from its own colour.
+          '--ink': 'color-mix(in oklab, var(--fill) 55%, var(--foreground))',
+          '--ink-soft':
+            'color-mix(in oklab, color-mix(in oklab, var(--fill) 60%, var(--foreground)) 70%, transparent)',
         } as CSSProperties
       }
     >
@@ -177,15 +195,7 @@ function DotRow({
           className="flex w-full min-w-0 items-center gap-3 justify-self-stretch pl-2 text-left outline-none"
           style={{ gridColumn: '2 / -1' }}
         >
-          <span className="min-w-0 flex-1 truncate text-lg font-semibold">
-            {name}
-          </span>
-          <span className="flex shrink-0 flex-col items-end">
-            <span className="text-muted-foreground text-xs">
-              {formatMonthLong(cell.month)}
-            </span>
-            <MonthFigure cell={cell} />
-          </span>
+          <OpenMonth name={name} cell={cell} />
         </button>
       ) : (
         cells.map((c, i) => (

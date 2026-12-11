@@ -905,7 +905,7 @@ describe('BudgetPage', () => {
     await user.click(key)
     expect(key).toHaveAttribute('aria-expanded', 'true')
     expect(loisirs).toHaveAttribute('data-open', 'true')
-    expect(text(loisirs.textContent)).toMatch(/octobre 2026150 € \/ 100 €/i)
+    expect(text(loisirs.textContent)).toMatch(/Octobre150 € \/ 100 €/)
     // Another tap brings the dots back; a dot opens its own month.
     await user.click(
       within(loisirs).getByRole('button', { name: /revoir les mois/ }),
@@ -913,7 +913,7 @@ describe('BudgetPage', () => {
     await user.click(
       within(loisirs).getAllByRole('button', { name: /2026/ })[0],
     )
-    expect(text(loisirs.textContent)).toMatch(/septembre 202690 € \/ 100 €/i)
+    expect(text(loisirs.textContent)).toMatch(/Septembre90 € \/ 100 €/)
     expect(
       within(total).getByRole('button', { name: 'Total' }),
     ).toBeInTheDocument()
