@@ -22,7 +22,7 @@ function Count({
       className={cn(
         'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] font-medium',
         tone === 'bad'
-          ? 'text-chart-delta-bad bg-[color-mix(in_srgb,var(--chart-delta-bad)_14%,transparent)]'
+          ? 'text-foreground bg-[color-mix(in_srgb,var(--chart-over)_22%,transparent)]'
           : 'text-warning-foreground dark:text-warning bg-[color-mix(in_srgb,var(--warning)_22%,transparent)]',
       )}
     >

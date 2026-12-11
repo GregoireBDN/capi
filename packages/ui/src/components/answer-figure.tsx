@@ -23,7 +23,11 @@ type AnswerFigureProps = Omit<React.ComponentProps<'section'>, 'children'> & {
 
 const TONE: Record<AnswerTone, { disk: string; text: string }> = {
   good: { disk: 'bg-chart-delta-good', text: 'text-chart-delta-good' },
-  bad: { disk: 'bg-chart-delta-bad', text: 'text-chart-delta-bad' },
+  // A pale disc, never a solid red one (#959): a loss is told, not shouted.
+  bad: {
+    disk: 'bg-[color-mix(in_oklch,var(--chart-delta-bad)_16%,transparent)] !text-chart-delta-bad',
+    text: 'text-chart-delta-bad',
+  },
   warning: { disk: 'bg-warning', text: 'text-foreground' },
   neutral: { disk: 'bg-primary', text: 'text-foreground' },
 }

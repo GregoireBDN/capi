@@ -531,13 +531,16 @@
   --chart-target: #6b6f7b; /* neutral: targets, reference lines */
   --chart-other: #8a8f9c; /* "Autres" bucket, de-emphasised series */
 
-  /* Charts — status (budget meters), always paired with an icon + label */
+  /* Charts — status (budget meters), always paired with an icon + label.
+     Over budget is a deeper amber, never an alarm red (#959). */
   --chart-warning: #fab219;
-  --chart-over: #d03b3b;
+  --chart-over: #d98a2b;
 
-  /* Charts — delta text (KPI tiles), >= 4.5:1 on card and background */
+  /* Charts — delta text (KPI tiles), >= 4.5:1 on card and background.
+     A loss is written in ink with its « − », never in red (#959, « A ·
+     Encre »): a tracking app tells, it does not alarm. */
   --chart-delta-good: #006300;
-  --chart-delta-bad: #c0392b;
+  --chart-delta-bad: #5d6373;
 
   /* Surface the chart sits on (used for marker rings and gaps) */
   --chart-surface: var(--card);
@@ -687,10 +690,10 @@
   --chart-other: #7d8291;
 
   --chart-warning: #fab219;
-  --chart-over: #e66767;
+  --chart-over: #e0973a;
 
   --chart-delta-good: #3fbf6a;
-  --chart-delta-bad: #f07a7a;
+  --chart-delta-bad: #b9bfcc;
 
   --chart-surface: var(--card);
 
@@ -790,10 +793,10 @@
     --chart-other: #7d8291;
 
     --chart-warning: #fab219;
-    --chart-over: #e66767;
+    --chart-over: #e0973a;
 
     --chart-delta-good: #3fbf6a;
-    --chart-delta-bad: #f07a7a;
+    --chart-delta-bad: #b9bfcc;
 
     --chart-surface: var(--card);
 

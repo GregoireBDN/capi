@@ -1,5 +1,5 @@
 import { AnswerFigure, cn, formatWholeEuros, Skeleton } from '@capi/ui'
-import { WalletIcon } from 'lucide-react'
+import { HourglassIcon, WalletIcon } from 'lucide-react'
 import type { SpendingByCategoryDto, SpendingKind } from '#/api/types.gen'
 import { Delta } from './Delta'
 import { INCREASE_IS_GOOD, KIND_COLOR, KIND_LABEL, KINDS } from './kinds'
@@ -115,24 +115,36 @@ function KeptAnswer({ parts }: { parts: MonthParts }) {
   const { income, expense, savings } = parts
   if (expense.period.status === 'empty') return null
   const inCents = Math.max(0, moved(income))
+  const partial = expense.period.status === 'partial'
+  // Income still to come this month (#959): drawn after what arrived, pale,
+  // so a month whose income is not imported yet never reads as a loss.
+  const expectedCents = partial ? Math.max(0, income.expectedCents) : 0
   const outParts = [
     { kind: 'expense' as const, cents: Math.max(0, moved(expense)) },
     { kind: 'savings' as const, cents: Math.max(0, savings.totalCents) },
   ]
-  const scale = Math.max(1, inCents, outParts[0].cents + outParts[1].cents)
-  const partial = expense.period.status === 'partial'
+  const scale = Math.max(
+    1,
+    inCents + expectedCents,
+    outParts[0].cents + outParts[1].cents,
+  )
+  // Taken from the account only while income is still expected: the
+  // month is waiting, not in deficit.
+  const waiting = kept < 0 && expectedCents > 0
   return (
     <AnswerFigure
       data-slot="month-flow-answer"
-      icon={<WalletIcon />}
+      icon={waiting ? <HourglassIcon /> : <WalletIcon />}
       label={
-        kept >= 0
-          ? partial
-            ? 'Gardé à ce jour'
-            : 'Gardé ce mois'
-          : `Pris sur le compte courant${partial ? ' à ce jour' : ''}`
+        waiting
+          ? 'En attendant les revenus'
+          : kept >= 0
+            ? partial
+              ? 'Gardé à ce jour'
+              : 'Gardé ce mois'
+            : `Pris sur le compte courant${partial ? ' à ce jour' : ''}`
       }
-      tone={kept >= 0 ? 'good' : 'bad'}
+      tone={waiting ? 'neutral' : kept >= 0 ? 'good' : 'bad'}
       value={
         <span data-slot="month-flow-kept">
           {kept > 0 ? '+' : kept < 0 ? '−' : ''}
@@ -142,18 +154,30 @@ function KeptAnswer({ parts }: { parts: MonthParts }) {
     >
       <div
         role="img"
-        aria-label={`Reçu ${formatWholeEuros(inCents)} ; dépensé ${formatWholeEuros(outParts[0].cents)}, mis de côté ${formatWholeEuros(outParts[1].cents)}`}
+        aria-label={`Reçu ${formatWholeEuros(inCents)}${expectedCents > 0 ? `, attendu ${formatWholeEuros(expectedCents)}` : ''} ; dépensé ${formatWholeEuros(outParts[0].cents)}, mis de côté ${formatWholeEuros(outParts[1].cents)}`}
         className="space-y-1"
         data-slot="month-flow-bar"
       >
-        <div className="bg-muted h-2 overflow-hidden rounded-full">
-          <div
-            className="h-full rounded-full"
-            style={{
-              width: `${(inCents / scale) * 100}%`,
-              background: KIND_COLOR.income,
-            }}
-          />
+        <div className="bg-muted flex h-2 gap-0.5 overflow-hidden rounded-full">
+          {inCents > 0 && (
+            <div
+              className="h-full first:rounded-l-full last:rounded-r-full"
+              style={{
+                width: `${(inCents / scale) * 100}%`,
+                background: KIND_COLOR.income,
+              }}
+            />
+          )}
+          {expectedCents > 0 && (
+            <div
+              data-slot="month-flow-expected"
+              className="h-full first:rounded-l-full last:rounded-r-full"
+              style={{
+                width: `${(expectedCents / scale) * 100}%`,
+                background: `repeating-linear-gradient(135deg, color-mix(in oklch, ${KIND_COLOR.income} 45%, transparent) 0 4px, color-mix(in oklch, ${KIND_COLOR.income} 22%, transparent) 4px 8px)`,
+              }}
+            />
+          )}
         </div>
         <div className="bg-muted flex h-2 gap-0.5 overflow-hidden rounded-full">
           {outParts
@@ -170,10 +194,17 @@ function KeptAnswer({ parts }: { parts: MonthParts }) {
             ))}
         </div>
       </div>
-      {income.expectedCents > 0 && (
-        <p className="text-muted-foreground text-xs">
-          {formatWholeEuros(income.expectedCents)} de revenus attendus d’ici la
-          fin du mois.
+      {expectedCents > 0 && (
+        <p
+          data-slot="month-flow-expected-amount"
+          className="text-muted-foreground inline-flex items-center gap-1 text-sm whitespace-nowrap tabular-nums"
+        >
+          <HourglassIcon
+            aria-hidden
+            className="size-[0.85rem]"
+            style={{ color: KIND_COLOR.income }}
+          />
+          +{formatWholeEuros(expectedCents)} attendus
         </p>
       )}
     </AnswerFigure>
