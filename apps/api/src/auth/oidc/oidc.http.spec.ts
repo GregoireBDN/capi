@@ -354,6 +354,19 @@ describe.skipIf(!process.env.DATABASE_URL)('Sign in with Google (HTTP)', () => {
       })
     })
 
+    it('signs in with a token that names no email (scope openid)', async () => {
+      await withUser(async ({ id, tx }) => {
+        await linkDirectly(tx, id)
+        const { flow, url } = await startSignIn()
+        google.override = { email_verified: undefined }
+        const res = await back(
+          flow,
+          `code=good-code&state=${url.searchParams.get('state')}`,
+        )
+        expect(res.headers.location).toBe('/auth?etape=google')
+      })
+    })
+
     it.each([
       ['another nonce', { nonce: 'not-this-one' }],
       ['another audience', { aud: 'someone-else' }],
