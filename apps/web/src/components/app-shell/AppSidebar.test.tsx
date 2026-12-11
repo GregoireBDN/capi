@@ -124,6 +124,7 @@ describe('AppSidebar', () => {
       ['Tableau de bord', '/dashboard'],
       ['Mouvements', '/spending'],
       ['Budget', '/budget'],
+      ['Abonnements', '/subscriptions'],
       ['Bilans', '/month-review'],
     ])
     // Comptes, Épargne and Crypto are one « Patrimoine » entry (#713).
@@ -141,8 +142,6 @@ describe('AppSidebar', () => {
     )
     // Opérations is a sub-page of Mouvements, out of the sidebar (#393).
     expect(nav.queryByRole('link', { name: 'Opérations' })).toBeNull()
-    // Abonnements is a tab of Budget, out of the sidebar (#711).
-    expect(nav.queryByRole('link', { name: 'Abonnements' })).toBeNull()
     // The year's review is a tab of Bilans, out of the sidebar (#712).
     expect(nav.queryByRole('link', { name: 'Bilan de l’année' })).toBeNull()
     // A rule between groups, shown while folded in place of their titles.
@@ -228,12 +227,12 @@ describe('AppSidebar', () => {
     },
   )
 
-  it('highlights "Budget" alone on Abonnements, its second tab (#711)', async () => {
+  it('highlights "Abonnements" alone on its page, out of Budget (#942)', async () => {
     const nav = await renderAt('/subscriptions')
     const current = nav
       .getAllByRole('link')
       .filter((link) => link.getAttribute('aria-current') === 'page')
-    expect(current).toEqual([nav.getByRole('link', { name: 'Budget' })])
+    expect(current).toEqual([nav.getByRole('link', { name: 'Abonnements' })])
   })
 
   it.each(['/month-review', '/year-review'])(

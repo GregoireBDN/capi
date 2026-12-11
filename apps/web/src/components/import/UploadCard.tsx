@@ -210,6 +210,7 @@ export function UploadCard({
             title="Ajouter des documents"
             acceptPdf
             multiple
+            drive={{ key: 'import', accept: 'releve' }}
             disabled={!accountId}
             busy={upload.isPending || identify.isPending}
           >

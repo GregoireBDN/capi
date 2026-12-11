@@ -44,6 +44,7 @@ import { TransactionEditModule } from '#/transactions/edit/transaction-edit.modu
 import { UserModule } from '#/user/user.module'
 import { DataExportModule } from '#/data-export/data-export.module'
 import { DocumentsModule } from '#/documents/documents.module'
+import { DriveModule } from '#/drive/drive.module'
 import { YearReviewModule } from '#/year-review/year-review.module'
 
 @Module({
@@ -67,6 +68,7 @@ import { YearReviewModule } from '#/year-review/year-review.module'
     UserModule,
     DataExportModule,
     DocumentsModule,
+    DriveModule,
     AuthModule,
     // Remote MCP access (#78): no route at all unless REMOTE_MCP_ENABLED=true.
     RemoteMcpModule.register(env.remoteMcp.enabled),
