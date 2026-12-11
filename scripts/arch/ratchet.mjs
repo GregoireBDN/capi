@@ -3,7 +3,7 @@
 // (scripts/arch/measure.mjs), so they are tested without running the tools.
 //
 // Guarded (a regression fails): mutual imports between API domains and web
-// component folders, file cycles, file length, function length, parameters
+// component folders, imports past a facade (#971), file cycles, file length, function length, parameters
 // and complexity. Watched (a rise only warns, until C9 of #968 cleans them):
 // duplication, unused code, loose number literals.
 import {
@@ -36,6 +36,18 @@ const NAME_LISTS = [
     get: (m) => m.web.mutualPairs,
     set: (m, v) => (m.web.mutualPairs = v),
     hint: 'Move what both folders use to a shared folder (capi-propre › Breaking a cycle)',
+  },
+  {
+    label: 'API imports past a domain facade',
+    get: (m) => m.api.facadeBypasses,
+    set: (m, v) => (m.api.facadeBypasses = v),
+    hint: 'Import the domain through its index.ts (`#/<domain>`), adding the name there, or a table through `#/database/schema` (capi-propre › Facades)',
+  },
+  {
+    label: 'Web imports past a component folder facade',
+    get: (m) => m.web.facadeBypasses,
+    set: (m, v) => (m.web.facadeBypasses = v),
+    hint: 'Import the folder through its index.ts (`#/components/<folder>`), adding the name there (capi-propre › Facades)',
   },
   {
     label: 'API file cycles',

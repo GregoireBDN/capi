@@ -153,7 +153,7 @@ The web app talks to the API only through the **generated client** (`apps/web/sr
 
 ## API architecture (NestJS)
 
-One module per domain (`*.module.ts`, `*.controller.ts`, `*.service.ts`, `*.schema.ts`).
+One module per domain (`*.module.ts`, `*.controller.ts`, `*.service.ts`, `*.schema.ts`), imported by others only through its `index.ts` facade (`#/owed`; tables from `#/database/schema`; same per `components/` folder on the web, #971).
 
 - **Database**: `DatabaseService.db` (Drizzle). Tables extend `coreColumns`; instants are `timestamptz`; a new table gets its `<table>_set_updated_at` trigger; export every schema from `database/schema/index.ts`. Seed data (`apps/api/src/database/seed.ts`) refers to categories by `slug`. Details: [`docs/architecture/data-model.md`](docs/architecture/data-model.md#database-conventions).
 - **Auth**: password, passkeys and Google (then Face ID or the password opens the data key, ADR 0012), sign-up by invitation only. `@UseGuards(JwtGuard)` on every non-public route, `@CurrentUser()`, cookies only through `auth/session-cookies.ts`, `FreshAuthGuard` to hand over or destroy the account. The admin account is refused on the public edge (`X-Capi-Edge`, set by Caddy, #568). Access tokens are read-only and deny writes by default: a write route opens to them with `@TokenAccess('write')` (never on deletes, account or auth changes, or imports other than the bank CSV preview and commit), listed in `TOKEN_MUTATING_ROUTES` of `app.routes.spec.ts`. Details: [`docs/domain/auth-and-sessions.md`](docs/domain/auth-and-sessions.md).

@@ -3,8 +3,9 @@
 // (which generates the API clients it needs). Today's exceptions live in
 // arch-baseline.json and may only shrink:
 //
-//   - no new mutual import between API domains or web component folders, and
-//     no new file cycle;
+//   - no new mutual import between API domains or web component folders, no
+//     new import past a domain facade (`index.ts`, #971), and no new file
+//     cycle;
 //   - a file not in the baseline warns over 400 lines and fails over 600; a
 //     file in the baseline may not grow;
 //   - a function over 80 lines (React component 300), with more than 3
