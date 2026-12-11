@@ -332,8 +332,8 @@ function SidebarProvider({
             // Layout
             'flex min-h-svh w-full',
 
-            // Has Data States
-            'has-data-[variant=inset]:bg-sidebar',
+            // Inset (#932): the column and the frame around the page are one
+            // chrome surface, painted by the app behind them.
           ].join(' '),
           className,
         )}
@@ -467,7 +467,7 @@ function Sidebar({
             'group-data-[collapsible=offcanvas]:w-0',
 
             // Collapsible States (Icon)
-            variant === 'floating' || variant === 'inset'
+            variant === 'floating'
               ? 'group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4)))]'
               : 'group-data-[collapsible=icon]:w-(--sidebar-width-icon)',
 
@@ -509,17 +509,18 @@ function Sidebar({
             'data-[side=right]:right-0',
             'data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]',
 
-            // Variant: Floating/Inset
-            variant === 'floating' || variant === 'inset'
+            // Variant: Floating
+            variant === 'floating'
               ? [
                   'p-2',
                   'group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]',
                 ].join(' ')
               : [
                   'group-data-[collapsible=icon]:w-(--sidebar-width-icon)',
-                  // No edge line (#505): a soft shadow on the page's side.
-                  'group-data-[side=left]:shadow-[10px_0_24px_-16px_var(--glass-shadow)]',
-                  'group-data-[side=right]:shadow-[-10px_0_24px_-16px_var(--glass-shadow)]',
+                  // No edge line (#505): a soft shadow on the page's side;
+                  // inset, none: the page is the panel (#932).
+                  variant === 'sidebar' &&
+                    'group-data-[side=left]:shadow-[10px_0_24px_-16px_var(--glass-shadow)] group-data-[side=right]:shadow-[-10px_0_24px_-16px_var(--glass-shadow)]',
                   // Edge-to-edge (viewport-fit=cover): keep the column clear
                   // of the notch in landscape and of the home indicator. The
                   // in-flow gap is already offset by the body's safe-area
@@ -542,8 +543,10 @@ function Sidebar({
               'flex size-full flex-col',
 
               // Styling: the app chrome's glass (#505), one block with the
-              // header.
+              // header. Inset (#932): no fill of its own, the chrome surface
+              // behind it shows through, so column and frame never differ.
               'bg-glass-chrome backdrop-blur-(--glass-blur)',
+              'group-data-[variant=inset]:bg-transparent group-data-[variant=inset]:backdrop-blur-none',
 
               // Variant: Floating
               'group-data-[variant=floating]:rounded-lg',
@@ -672,14 +675,14 @@ function SidebarInset({ className, ...props }: SidebarInsetProps) {
           // Styling
           'bg-background',
 
-          // Inset Variant (Desktop)
-          'md:peer-data-[variant=inset]:m-2',
-          'md:peer-data-[variant=inset]:ml-0',
-          'md:peer-data-[variant=inset]:rounded-xl',
-          'md:peer-data-[variant=inset]:shadow-sm',
-
-          // Inset Variant (Collapsed State)
-          'md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2',
+          // Inset Variant (Desktop, #932, after the owner's GitLab capture):
+          // the page as a panel set into the chrome surface, below it: flush
+          // with the window's right and bottom, one rounded corner where the
+          // column meets the header, a soft shadow falling into it from
+          // their edge (`--chrome-inset-shadow`, the owner's « 2 · Moyen »).
+          'md:peer-data-[variant=inset]:rounded-tl-card',
+          'md:peer-data-[variant=inset]:overflow-hidden',
+          'md:peer-data-[variant=inset]:shadow-(--chrome-inset-shadow)',
         ].join(' '),
         className,
       )}
