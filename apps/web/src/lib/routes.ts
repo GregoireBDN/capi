@@ -21,6 +21,7 @@ export const ROUTES = {
   import: '/import',
   documents: '/documents',
   menu: '/menu',
+  todo: '/todo',
   settings: '/settings',
   settingsAccount: '/settings/account',
   settingsSecurity: '/settings/security',

@@ -12,6 +12,7 @@ import {
   envelopesControllerMove,
   envelopesControllerOffers,
   envelopesControllerRemove,
+  envelopesControllerSetEstimate,
   envelopesControllerSetSplitKey,
   envelopesControllerUpdate,
 } from '#/api'
@@ -19,6 +20,7 @@ import type {
   ApplySplitDto,
   CreateEnvelopeDto,
   MoveEnvelopeMoneyDto,
+  SetEstimateDto,
   SetSplitKeyDto,
   UpdateEnvelopeDto,
 } from '#/api/types.gen'
@@ -95,6 +97,13 @@ export function createEnvelope(body: CreateEnvelopeDto) {
 export function updateEnvelope(id: string, body: UpdateEnvelopeDto) {
   return unwrap(
     envelopesControllerUpdate({ path: { id }, body, throwOnError: false }),
+  )
+}
+
+/** Replaces an envelope's estimate (#940): its lines and its margin. */
+export function setEnvelopeEstimate(id: string, body: SetEstimateDto) {
+  return unwrap(
+    envelopesControllerSetEstimate({ path: { id }, body, throwOnError: false }),
   )
 }
 

@@ -120,7 +120,10 @@ function Editor({
   onClose: () => void
 }) {
   const client = useQueryClient()
-  const [draft, setDraft] = useState(layout.widgets)
+  // « À faire » left the dashboard (#949): an old layout's element is
+  // neither listed nor kept.
+  const saved = layout.widgets.filter((widget) => widget.type !== 'todo')
+  const [draft, setDraft] = useState(saved)
   const [reset, setReset] = useState(false)
   const [editing, setEditing] = useState<DashboardWidgetType | null>(
     initialType ?? null,
@@ -138,8 +141,7 @@ function Editor({
       setDraft((list) => reorder(list, from, to))
     },
   })
-  const changed =
-    reset || JSON.stringify(draft) !== JSON.stringify(layout.widgets)
+  const changed = reset || JSON.stringify(draft) !== JSON.stringify(saved)
   useEffect(() => {
     mayClose.current = () => {
       if (!changed) return true
@@ -317,13 +319,7 @@ function hasSettings(type: DashboardWidgetType): boolean {
 /** Today's dashboard, as « Par défaut » shows it before saving. */
 function defaultLayout(): DashboardWidgetDto[] {
   return (
-    [
-      'todo',
-      'left_to_spend',
-      'forecast',
-      'net_worth',
-      'tracked_budgets',
-    ] as const
+    ['left_to_spend', 'forecast', 'net_worth', 'tracked_budgets'] as const
   ).map(newElement)
 }
 

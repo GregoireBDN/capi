@@ -17,7 +17,7 @@ An OpenID Connect sign-in brings no secret Capi could use: Google says « this i
 3. **Only accounts linked beforehand.** A Google account signs in only to a Capi account that linked it in Réglages › Sécurité (fresh session), matched by the ID token's `sub`, **never by the email**. An unlinked one gets « Ce compte Google n'est lié à aucun compte Capi », the same whatever the email. No sign-up through Google (ADR 0010).
 4. **Never the admin account** (#568): the service and the database (`user_identities_not_for_admins`) refuse it.
 5. **What is kept**: `user_identities` (provider, a keyed hash of `<provider>:<sub>` under a key derived from `JWT_SECRET`, linked and last used dates). No email, name, picture or token: the scope is `openid` alone.
-6. **How**: authorization code + PKCE (S256) + `state` + `nonce`, all server-side; no Google script in the page (CSP and Trusted Types, #846, unchanged). The ID token is checked against Google's keys (RS256, issuer, audience, expiry, `nonce`, `email_verified`). `state` and the step are spent once. Off unless `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set (staging, previews and local runs have none).
+6. **How**: authorization code + PKCE (S256) + `state` + `nonce`, all server-side; no Google script in the page (CSP and Trusted Types, #846, unchanged). The ID token is checked against Google's keys (RS256, issuer, audience, expiry, `nonce`; `email_verified` only when the token names an email, which scope `openid` never does, #897). `state` and the step are spent once. Off unless `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set (staging, previews and local runs have none).
 7. **Generic**: a provider is an entry of `auth/oidc/providers.ts`; Apple (#897) adds one.
 
 ## Consequences

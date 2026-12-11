@@ -2,7 +2,6 @@ import { cn } from '@capi/ui'
 import { useMatches } from '@tanstack/react-router'
 import { useSetPageMonthSlot } from './page-actions'
 import { PatrimoineTabs } from '#/components/accounts/PatrimoineTabs'
-import { BudgetTabs } from '#/components/budget/BudgetTabs'
 import { ReviewTabs } from '#/components/month-close/ReviewTabs'
 import { MovementsTabs } from '#/components/spending/MovementsTabs'
 
@@ -15,10 +14,10 @@ import { MovementsTabs } from '#/components/spending/MovementsTabs'
  * from the first render until its month is in (`data-month-placeholder`,
  * hidden by `globals.css` then): nothing moves on load. A page with two
  * tabs (`staticData.pageTabs`: Mouvements « Résumé · Opérations », #498;
- * Budget « Budget · Abonnements », #711; Bilans « Mois · Année », #712;
+ * Bilans « Mois · Année », #712;
  * Patrimoine « Comptes · Épargne », #713) has them first: before the month
  * in the same bar on a computer, a bar of their own above it on a phone
- * (#505); alone on a tab without a month (Abonnements, Comptes).
+ * (#505); alone on a tab without a month (Comptes).
  */
 export function MonthBarSlot() {
   const setMonthSlot = useSetPageMonthSlot()
@@ -73,10 +72,8 @@ export function MonthBarSlot() {
                   month={tabs.month}
                   year={tabs.year}
                 />
-              ) : tabs.page === 'patrimoine' ? (
-                <PatrimoineTabs current={tabs.tab} month={tabs.month} />
               ) : (
-                <BudgetTabs current={tabs.tab} month={tabs.month} />
+                <PatrimoineTabs current={tabs.tab} month={tabs.month} />
               )}
             </div>
           )}
@@ -84,7 +81,7 @@ export function MonthBarSlot() {
             className={cn(
               BAR,
               'md:min-w-[12rem] md:flex-1',
-              // No empty bar beside a tab without a month (Abonnements, #711).
+              // No empty bar beside a tab without a month (Comptes, #711).
               'has-[[data-page-month]:empty]:not-has-[[data-month-placeholder]]:hidden',
             )}
           >

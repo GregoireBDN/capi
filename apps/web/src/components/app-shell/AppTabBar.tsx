@@ -11,6 +11,7 @@ import { isAdminAccount } from '#/lib/admin-account'
 import { useAuth } from '#/lib/auth-context'
 import { useReviewCount } from '#/lib/review-count'
 import { ROUTES } from '#/lib/routes'
+import { useTodos } from '#/components/todos/TodoList'
 import { AddSheet } from './AddSheet'
 import { PHONE_TABS, carriedMonth, currentPhoneTab } from './nav-items'
 import type { NavItem } from './nav-items'
@@ -43,6 +44,10 @@ export function AppTabBar() {
   }, [touched])
   const current = touched ?? currentPhoneTab(pathname)
   const { user } = useAuth()
+  const admin = user ? isAdminAccount(user) : false
+  // What is waiting (#949): counted on Menu like « À revoir » on
+  // Mouvements, never on the dashboard.
+  const waiting = useTodos(!admin).length
 
   // The admin account holds no money (#704): Utilisateurs and Réglages,
   // nothing to add.
@@ -107,6 +112,8 @@ export function AppTabBar() {
           asChild
           icon={<LayoutGridIcon aria-hidden />}
           label="Menu"
+          count={waiting}
+          countLabel="à faire"
           active={current === ROUTES.menu}
           onPointerDown={() => setTouched(ROUTES.menu)}
         >

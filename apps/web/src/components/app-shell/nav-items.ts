@@ -1,6 +1,7 @@
 import {
   ArrowRightLeftIcon,
   BanknoteIcon,
+  CalendarSyncIcon,
   ChartPieIcon,
   FileUpIcon,
   FolderLockIcon,
@@ -21,6 +22,7 @@ export interface NavItem {
     | 'dashboard'
     | 'spending'
     | 'budget'
+    | 'subscriptions'
     | 'monthReview'
     | 'owed'
     | 'salary'
@@ -38,7 +40,7 @@ export interface NavItem {
   /**
    * Sub-pages out of the sidebar whose current entry is this one (#393:
    * Opérations, Mouvements' second tab since #498, highlights « Mouvements »;
-   * Abonnements, Budget's second tab, highlights « Budget », #711; the year's
+   * the year's
    * review highlights « Bilans », #712; Épargne and Crypto highlight
    * « Patrimoine », #713).
    */
@@ -97,7 +99,7 @@ export function carriedMonth(
 /**
  * Main navigation of the authenticated app, in groups (#386, the owner's
  * direction « A »; #409): what the owner follows day to day (« Au quotidien »,
- * Abonnements inside Budget since #711), what he holds and is owed
+ * Abonnements a page of its own again since #942), what he holds and is owed
  * (« Avoirs », one « Patrimoine » entry since #713), then the tools. Navigation only: Réglages (and Catégories, Règles, Claude et
  * accès inside it) is reached from the account menu, the header's avatar.
  */
@@ -126,13 +128,19 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         alsoActiveOn: [ROUTES.transactions],
         tab: { label: 'Mouvements' },
       },
-      // Abonnements is its second tab (#711): it keeps « Budget » current.
       {
         label: 'Budget',
         to: ROUTES.budget,
         icon: ChartPieIcon,
-        alsoActiveOn: [ROUTES.subscriptions],
         tab: { label: 'Budget' },
+      },
+      // Out of Budget's tabs (#711) into a Menu tile (#942, the owner): the
+      // Budget screen keeps its room for the budget alone.
+      {
+        label: 'Abonnements',
+        to: ROUTES.subscriptions,
+        icon: CalendarSyncIcon,
+        tone: 'orange',
       },
       // The month's and the year's reviews, « Mois · Année » (#712): the
       // year (#666) keeps « Bilans » current.

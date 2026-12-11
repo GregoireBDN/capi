@@ -77,6 +77,8 @@ describe('the phone’s tab bar and Menu (#709)', () => {
     expect(currentPhoneTab('/net-worth')).toBe('/dashboard')
     expect(currentPhoneTab('/transactions')).toBe('/spending')
     expect(currentPhoneTab('/budget')).toBe('/budget')
+    // Abonnements is a Menu tile, out of Budget (#942).
+    expect(currentPhoneTab('/subscriptions')).toBe('/menu')
     // Everything else is reached from Menu.
     expect(currentPhoneTab('/menu')).toBe('/menu')
     expect(currentPhoneTab('/accounts/abc')).toBe('/menu')

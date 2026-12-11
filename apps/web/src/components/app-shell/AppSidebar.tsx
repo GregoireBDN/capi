@@ -1,9 +1,11 @@
 import { Link, useRouterState } from '@tanstack/react-router'
 import { QueryClientContext, useQuery } from '@tanstack/react-query'
 import { useContext } from 'react'
+import { useTodos } from '#/components/todos/TodoList'
 import { owedSummaryQuery } from '#/components/owed/queries'
 import { formatCents, formatWholeEuros } from '#/lib/money'
 import {
+  ListChecksIcon,
   PanelLeftCloseIcon,
   PanelLeftOpenIcon,
   SettingsIcon,
@@ -218,6 +220,9 @@ export function AppSidebar() {
             menu », folded the icon alone. */}
         <SidebarFooter>
           <SidebarMenu className="gap-0.5">
+            {!admin && queryClient && (
+              <TodoEntry active={pathname === ROUTES.todo} />
+            )}
             <SidebarMenuItem>
               <SidebarMenuButton
                 asChild
@@ -252,6 +257,48 @@ export function AppSidebar() {
         </SidebarFooter>
       </Sidebar>
     </TooltipProvider>
+  )
+}
+
+/**
+ * « À faire » (#949): what is waiting, on its own screen, kept off the
+ * dashboard. Shown only when something waits, with the count every badge
+ * of the column has (`COUNT_PILL`, like « À revoir » on Mouvements), the
+ * dot when folded.
+ */
+function TodoEntry({ active }: { active: boolean }) {
+  const count = useTodos().length
+  if (count === 0) return null
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        asChild
+        isActive={active}
+        tooltip="À faire"
+        className={RAIL_BUTTON}
+      >
+        <Link to={ROUTES.todo} aria-current={active ? 'page' : undefined}>
+          <ListChecksIcon />
+          <span>À faire</span>
+        </Link>
+      </SidebarMenuButton>
+      <span
+        data-testid="nav-badge-todo"
+        aria-label={`${count} à faire`}
+        className={cn(
+          COUNT_PILL,
+          'pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 group-data-[collapsible=icon]:hidden',
+        )}
+      >
+        <span aria-hidden>{count > 99 ? '99+' : count}</span>
+      </span>
+      <NotificationDot
+        aria-hidden
+        box="var(--rail-button)"
+        radius="var(--radius-md)"
+        className="hidden group-data-[collapsible=icon]:block [&>span]:ring-sidebar"
+      />
+    </SidebarMenuItem>
   )
 }
 
