@@ -1,9 +1,9 @@
 """Builds the font of « Mode discret » (#888): one glyph, U+E000, that stands
 for a hidden amount (`HIDDEN_AMOUNT`, `packages/ui/src/lib/discreet.ts`).
 
-« Chiffres flous » (the owner's choice, 2026-12-11, after stacked-layer
-pills looked banded and cheap): figures « 888 » in Instrument Sans under a
-real Gaussian blur, like a bank app's hidden balance. A blur cannot be drawn
+« Brume douce » (the owner's choice, 2026-12-11, after stacked-layer pills
+looked banded and blurred figures looked square): a round grey pill under a
+real Gaussian blur, its edges melting into the card. A blur cannot be drawn
 with outlines, so the glyph is a picture: PNG strikes in an `sbix` table
 (Safari and Chrome draw them; the outline pill under it is for a browser
 that does not). One neutral translucent grey reads on the light and the dark
@@ -12,8 +12,9 @@ cards alike, so no palette is needed.
     pip install fonttools brotli pillow
     python3 scripts/hidden-amount-font.py packages/ui/src/fonts/capi-hidden-amount.woff2 [flou|brume|givre]
 
-« Brume » (a blurred pill) and « Givre » (figures in a frosted pill, grain)
-were the other mockups.
+« Flou » (blurred figures « 888 ») and « Givre » (figures in a frosted
+pill, grain) were the other mockups; they were drawn for a taller picture and
+are clipped inside this one.
 
 Safari (CoreText) refuses a font whose name table has no full name and no
 PostScript name: it then draws a missing-glyph box « □ » instead (the bug of
@@ -41,7 +42,9 @@ _ttf.save(FIGURES_FONT)
 
 UPM = 1000
 ADV = 1.9  # em, the glyph's width
-TOP, BOT = 1.05, -0.35  # em above / below the baseline the picture covers
+# The picture stays inside the font's ascent and descent (900 / -250): a
+# browser may clip a glyph there, which cut the blur flat (2026-12-11).
+TOP, BOT = 0.88, -0.22  # em above / below the baseline the picture covers
 GREY = (150, 152, 162)  # translucent: light grey on white, mid grey on dark
 
 def render(variant, P):
@@ -76,7 +79,7 @@ def render(variant, P):
     if variant == 'flou':          # Revolut-like: real figures, blurred
         a = blurred(digits(), 0.11).point(lambda v: round(min(255, v * 0.95)))
     elif variant == 'brume':       # soft pill, real gaussian edge
-        a = blurred(pill(0.10, 0.62), 0.075).point(lambda v: round(v * 0.42))
+        a = blurred(pill(0.14, 0.54, 0.2, ADV - 0.2), 0.06).point(lambda v: round(v * 0.5))
     else:                          # 'givre': frosted pill + figures melting in it, fine grain
         p = blurred(pill(0.0, 0.72, 0.2, ADV - 0.2), 0.07).point(lambda v: round(v * 0.24))
         g = blurred(digits(size=0.85), 0.1).point(lambda v: round(min(255, v * 0.65)))
@@ -96,20 +99,22 @@ def build(variant, out, ppems=(20, 32, 48, 72, 112)):
     order = ['.notdef', 'uniE000']
     nd = TTGlyphPen(None); nd.moveTo((0, 0)); nd.lineTo((0, 1)); nd.lineTo((1, 1)); nd.closePath()
     empty = TTGlyphPen(None)
-    r = 250
-    x0, x1, y0, y1 = 120, round(ADV * UPM) - 120, 120, 620
+    r = 200
+    x0, x1, y0, y1 = 120, round(ADV * UPM) - 120, 140, 540
     empty.moveTo((x0 + r, y1)); empty.lineTo((x1 - r, y1)); empty.qCurveTo((x1, y1), (x1, y0 + r)); empty.qCurveTo((x1, y0), (x1 - r, y0))
     empty.lineTo((x0 + r, y0)); empty.qCurveTo((x0, y0), (x0, y0 + r)); empty.qCurveTo((x0, y1), (x0 + r, y1)); empty.closePath()
     fb = FontBuilder(UPM, isTTF=True)
     fb.setupGlyphOrder(order)
     fb.setupCharacterMap({0xE000: 'uniE000'})
+    # The font's box (`head`) covers the whole picture, never less.
+    nd.moveTo((0, round(BOT * UPM))); nd.lineTo((1, round(TOP * UPM))); nd.lineTo((0, round(TOP * UPM))); nd.closePath()
     fb.setupGlyf({'.notdef': nd.glyph(), 'uniE000': empty.glyph()})
     fb.setupHorizontalMetrics({'.notdef': (500, 0), 'uniE000': (round(ADV * UPM), 0)})
     fb.setupHorizontalHeader(ascent=900, descent=-250)
     fb.setupNameTable({'familyName': 'Capi Hidden Amount', 'styleName': 'Regular',
         'uniqueFontIdentifier': 'Capi Hidden Amount Regular 2.000', 'fullName': 'Capi Hidden Amount Regular',
         'psName': 'CapiHiddenAmount-Regular', 'version': 'Version 2.000'})
-    fb.setupOS2(sTypoAscender=950, sTypoDescender=-250, sTypoLineGap=0, usWinAscent=950, usWinDescent=250, fsSelection=0x40, achVendID='CAPI')
+    fb.setupOS2(sTypoAscender=900, sTypoDescender=-250, sTypoLineGap=0, usWinAscent=900, usWinDescent=250, fsSelection=0x40, achVendID='CAPI')
     fb.setupPost()
     fb.setupHead(fontRevision=2.0, created=3848256000, modified=3848256000)
     t = newTable('sbix'); t.version = 1; t.flags = 1; t.strikes = {}
@@ -123,4 +128,4 @@ def build(variant, out, ppems=(20, 32, 48, 72, 112)):
     fb.save(out)
 
 if __name__ == '__main__':
-    build(*(sys.argv[2:3] or ['flou']), sys.argv[1])
+    build(*(sys.argv[2:3] or ['brume']), sys.argv[1])

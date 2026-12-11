@@ -20,9 +20,9 @@ import { useSyncExternalStore } from 'react'
 export const DISCREET_STORAGE_KEY = 'capi.discreet'
 
 /**
- * What an amount reads while the mode is on: blurred figures in a translucent
- * grey (« Chiffres flous », the owner's choice 2026-12-11, like a bank app's
- * hidden balance), always the same length, without « € ». U+E000 is drawn by
+ * What an amount reads while the mode is on: a round pill under a real blur
+ * in a translucent grey (« Brume douce », the owner's choice 2026-12-11,
+ * after blurred figures looked square), always the same length, without « € ». U+E000 is drawn by
  * the picture font of `globals.css` (`fonts/capi-hidden-amount.woff2`,
  * `scripts/hidden-amount-font.py`); a screen reader says nothing for it.
  */

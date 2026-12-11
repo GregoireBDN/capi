@@ -8,8 +8,8 @@
  * update them, download the same files again; the line metrics `cap-trim`
  * relies on (#563) come from them.
  */
-/* « Mode discret » (#888): « Chiffres flous », blurred figures that stand
- * for a hidden amount, in the Private Use Area only (`HIDDEN_AMOUNT`,
+/* « Mode discret » (#888): « Brume douce », a round grey pill under a real
+ * blur that stands for a hidden amount, in the Private Use Area only (`HIDDEN_AMOUNT`,
  * `lib/discreet.ts`): a picture glyph (sbix) in one translucent grey that
  * reads in both themes, at the text's size anywhere an amount is written.
  * Its descriptors are those of the regular faces, or the browser never joins
