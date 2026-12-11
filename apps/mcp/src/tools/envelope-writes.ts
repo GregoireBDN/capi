@@ -120,7 +120,7 @@ function estimateBody(input: {
   let marginBp: number | null = null
   if (input.margin !== undefined && input.margin.trim() !== '') {
     const percent = Number(
-      input.margin.trim().replace(',', '.').replace('%', ''),
+      input.margin.trim().replace(/,/g, '.').replace(/%/g, ''),
     )
     if (!Number.isFinite(percent) || percent <= 0 || percent > 100) {
       throw new ToolInputError(
