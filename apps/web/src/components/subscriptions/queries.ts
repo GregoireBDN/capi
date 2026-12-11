@@ -2,10 +2,12 @@ import { queryOptions } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
+  recurringControllerAttachCharges,
   recurringControllerChangePlan,
   recurringControllerConfirm,
   recurringControllerCreate,
   recurringControllerDeclarePrepaid,
+  recurringControllerDetachCharges,
   recurringControllerDetect,
   recurringControllerFollow,
   recurringControllerList,
@@ -14,9 +16,11 @@ import {
   recurringControllerUpdate,
 } from '#/api'
 import type {
+  AttachChargesDto,
   ChangePlanDto,
   CreateRecurringItemDto,
   DeclarePrepaidDto,
+  DetachChargesDto,
   FollowTransactionDto,
   PrepaidDeclarationDto,
   UpdateRecurringItemDto,
@@ -47,6 +51,35 @@ export const unfollowedQuery = queryOptions({
 /** Follows an expense's series (a cadence) or dismisses it (null). */
 export function followTransaction(body: FollowTransactionDto) {
   return unwrap(recurringControllerFollow({ body, throwOnError: false }))
+}
+
+/** « C'est Musicly » (#938): charges join a followed subscription's series. */
+export function attachCharges(id: string, body: AttachChargesDto) {
+  return unwrap(
+    recurringControllerAttachCharges({
+      path: { id },
+      body,
+      throwOnError: false,
+    }),
+  )
+}
+
+/** Undo of `attachCharges`: the charges leave, its « Prévu » come back. */
+export function detachCharges(id: string, body: DetachChargesDto) {
+  return unwrap(
+    recurringControllerDetachCharges({
+      path: { id },
+      body,
+      throwOnError: false,
+    }),
+  )
+}
+
+/** Removes an item: the undo of what created it (prepaid or followed). */
+export function removeRecurringItem(id: string) {
+  return unwrap(
+    recurringControllerRemove({ path: { id }, throwOnError: false }),
+  )
 }
 
 /** Adds a subscription by hand, before its first charge (#914). */

@@ -1,53 +1,28 @@
-import { Button, Card, CardContent } from '@capi/ui'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CheckIcon, XIcon } from 'lucide-react'
-import { toast } from 'sonner'
+import { Card, CardContent, cn } from '@capi/ui'
+import { useQuery } from '@tanstack/react-query'
+import { ChevronRightIcon } from 'lucide-react'
+import { useState } from 'react'
 import type { UnfollowedExpenseDto } from '#/api/types.gen'
 import { formatCents } from '#/lib/money'
 import { formatDayMonth } from './format'
-import {
-  afterRecurringChanged,
-  followTransaction,
-  recurringErrorMessage,
-  unfollowedQuery,
-} from './queries'
+import { unfollowedQuery } from './queries'
 import { Monogram } from './RecurringAvatar'
 import { SECTION_COLORS } from './SectionTiles'
+import { UnfollowedSheet } from './UnfollowedSheet'
 
 /**
- * « Catégorie Abonnements, pas suivis » (#784, the owner's « A + B »):
- * expenses filed under Abonnements whose series Capi does not follow (one
- * charge, or a series the detector cannot see), one row each with ✓
- * (followed every month, in « Abonnements » at once) and ✕ (never offered
- * again). Hidden when there are none.
+ * « Catégorie Abonnements, pas suivis » (#784): expenses filed under
+ * Abonnements whose series Capi does not follow (one charge, or a series
+ * the detector cannot see). A row opens its sheet (#938, the owner's « A ·
+ * La réponse d'abord »): no button on the row, whose ✓ / ✕ read as « OK,
+ * vu »; the followed subscription it looks like shows as a chip
+ * (« Musicly ? »). Hidden when there are none.
  */
 export function UnfollowedSection({ today }: { today: string }) {
-  const queryClient = useQueryClient()
   const list = useQuery(unfollowedQuery)
-  const follow = useMutation({
-    mutationFn: ({
-      expense,
-      keep,
-    }: {
-      expense: UnfollowedExpenseDto
-      keep: boolean
-    }) =>
-      followTransaction({
-        transactionId: expense.transactionId,
-        cadence: keep ? 'monthly' : null,
-      }),
-    onSuccess: async ({ item }) => {
-      toast.success(
-        item.status === 'confirmed'
-          ? `${item.name} suivi chaque mois`
-          : `${item.name} ignoré`,
-      )
-      await afterRecurringChanged(queryClient)
-    },
-    onError: (error) => toast.error(recurringErrorMessage(error)),
-  })
+  const [open, setOpen] = useState<UnfollowedExpenseDto | null>(null)
   const expenses = list.data ?? []
-  if (expenses.length === 0) return null
+  if (expenses.length === 0 && open === null) return null
   const color = SECTION_COLORS.subscription
   return (
     <section aria-labelledby="unfollowed-title">
@@ -70,11 +45,15 @@ export function UnfollowedSection({ today }: { today: string }) {
           </div>
           <ul aria-label="Pas suivis" className="space-y-1">
             {expenses.map((expense) => (
-              <li
-                key={expense.transactionId}
-                className="flex min-h-11 items-center gap-2"
-              >
-                <span className="flex min-w-0 flex-1 items-center gap-3 px-1">
+              <li key={expense.transactionId}>
+                <button
+                  type="button"
+                  onClick={() => setOpen(expense)}
+                  className={cn(
+                    'hover:bg-muted/60 flex min-h-11 w-full items-center gap-3 rounded-xl px-1 py-1 text-left transition-colors',
+                    'focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]',
+                  )}
+                >
                   <Monogram
                     item={{ name: expense.name, categoryColor: color }}
                   />
@@ -87,34 +66,39 @@ export function UnfollowedSection({ today }: { today: string }) {
                       {formatDayMonth(expense.bookingDate, today)}
                     </span>
                   </span>
-                </span>
-                <Button
-                  size="default"
-                  iconOnly
-                  pill
-                  variant="secondary"
-                  outline
-                  disabled={follow.isPending}
-                  onClick={() => follow.mutate({ expense, keep: false })}
-                  aria-label={`Ne plus proposer ${expense.name}`}
-                >
-                  <XIcon />
-                </Button>
-                <Button
-                  size="default"
-                  iconOnly
-                  pill
-                  disabled={follow.isPending}
-                  onClick={() => follow.mutate({ expense, keep: true })}
-                  aria-label={`Suivre ${expense.name} chaque mois`}
-                >
-                  <CheckIcon />
-                </Button>
+                  {expense.looksLike && (
+                    <span
+                      className="text-foreground flex max-w-[45%] min-w-0 items-center gap-1.5 rounded-full py-0.5 ps-0.5 pe-2.5 text-xs"
+                      style={{ background: lookAlikeTint(expense.looksLike) }}
+                    >
+                      <Monogram item={expense.looksLike} size="sm" />
+                      <span className="truncate">
+                        {expense.looksLike.name} ?
+                      </span>
+                    </span>
+                  )}
+                  <ChevronRightIcon
+                    aria-hidden
+                    className="text-muted-foreground size-4 shrink-0"
+                  />
+                </button>
               </li>
             ))}
           </ul>
         </CardContent>
       </Card>
+      <UnfollowedSheet
+        expense={open}
+        today={today}
+        onOpenChange={(next) => {
+          if (!next) setOpen(null)
+        }}
+      />
     </section>
   )
+}
+
+/** The look-alike's category colour, pale, behind its name. */
+export function lookAlikeTint(item: { categoryColor: string | null }) {
+  return `color-mix(in oklch, ${item.categoryColor ?? SECTION_COLORS.subscription} 16%, var(--card))`
 }

@@ -369,6 +369,7 @@ const RULES: readonly RuleSpec[] = [
   { pattern: 'PICARD', slug: 'groceries' },
   { pattern: 'NETFLIX', slug: 'subscriptions' },
   { pattern: 'SPOTIFY', slug: 'subscriptions' },
+  { pattern: 'PARIS 14,99 EUR', slug: 'subscriptions' },
   { pattern: 'VIDEOPASS', slug: 'subscriptions' },
   { pattern: 'STREAMIO', slug: 'subscriptions', merchant: 'Streamio' },
   { pattern: 'NUAGEHOST', slug: 'subscriptions', merchant: 'NuageHost VPS' },
@@ -543,7 +544,12 @@ function checkingMonth(
     bookingDate: netflixDate,
     // Price rise four months before the end, for the price-change views.
     amountCents: fromEnd >= 4 ? -1_349 : -1_499,
-    rawLabel: `PAIEMENT CB ${ddmm(netflixDate)} NETFLIX.COM ${CARD}`,
+    // This month the bank cut the merchant (#938): « PAIEMENT CB … 14,99
+    // EUR », filed under Abonnements, offered as « Netflix ? ».
+    rawLabel:
+      fromEnd === 0
+        ? `PAIEMENT CB ${ddmm(netflixDate)} PARIS 14,99 EUR ${CARD}`
+        : `PAIEMENT CB ${ddmm(netflixDate)} NETFLIX.COM ${CARD}`,
   })
   rows.push({
     bookingDate: dayIn(month, 10),
