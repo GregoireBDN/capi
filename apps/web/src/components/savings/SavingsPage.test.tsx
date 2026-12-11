@@ -373,15 +373,10 @@ describe('SavingsPage', () => {
     // The rate as a ring, the gap as one coloured line, no sentence (#944).
     expect(shown).toHaveTextContent(text('+340 €vs cible'))
     expect(shown).toHaveTextContent(text('Taux d’épargne : 40 %'))
-    // The last full months as dots, then the one average.
+    // No dots of the last months (the owner, 2026-12-11).
     expect(
-      within(
-        within(shown).getByRole('list', { name: 'Derniers mois complets' }),
-      ).getAllByRole('listitem'),
-    ).toHaveLength(2)
-    expect(
-      within(shown).getByLabelText('Cible atteinte 1 mois sur 2'),
-    ).toHaveTextContent('1/2')
+      within(shown).queryByRole('list', { name: 'Derniers mois complets' }),
+    ).not.toBeInTheDocument()
     // A full month needs no period note.
     expect(screen.queryByText(/Mois complet, données/)).not.toBeInTheDocument()
   })

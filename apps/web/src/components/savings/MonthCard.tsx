@@ -21,11 +21,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import type {
-  MonthPeriodDto,
-  SavingsMonthDto,
-  SavingsOverviewDto,
-} from '#/api/types.gen'
+import type { MonthPeriodDto, SavingsOverviewDto } from '#/api/types.gen'
 import { useRegisterPageAction } from '#/components/app-shell/page-actions'
 import { NearestMonthButton } from '#/components/month/NearestMonthButton'
 import { formatMonth } from '#/lib/calendar'
@@ -33,9 +29,6 @@ import { comparisonLabel, formatShortDay } from '#/lib/period'
 import { signedWholeEuros, SplitBar, StatusChip, TONE_TEXT } from './figures'
 import type { Tone } from './figures'
 import { TargetForm } from './TargetForm'
-
-/** Months of the dots: the last full months, reached or not. */
-export const RECENT_MONTHS = 6
 
 /** « Octobre », the month alone. */
 function monthName(month: string): string {
@@ -176,16 +169,15 @@ function MonthStatusChip({ overview }: { overview: SavingsOverviewDto }) {
  * The month on a phone (#944, the owner's « C · Anneau »): the share of the
  * income kept as a ring beside the figure, and one coloured line under it,
  * the gap to the target, else to the average (else, while the month runs,
- * to the same days of the month before). With a target, the last full
- * months as dots. No tiles, no sentence.
+ * to the same days of the month before). No tiles, no dots (the owner,
+ * 2026-12-11), no sentence.
  */
 function MonthFigures({ overview }: { overview: SavingsOverviewDto }) {
-  const { period, current, previous, months } = overview
+  const { period, current, previous } = overview
   const target = overview.monthlyTargetCents
   const average = overview.projectionAverageCents
   const net = current.netCents
   const partial = period.status === 'partial'
-  const recent = months.filter((m) => m.complete).slice(-RECENT_MONTHS)
   const rate = current.savingsRate
   const reference = partial ? previous.netCents : (target ?? average)
   const referenceName = partial
@@ -247,9 +239,6 @@ function MonthFigures({ overview }: { overview: SavingsOverviewDto }) {
           )}
         </div>
       </div>
-      {target !== null && recent.length > 0 && (
-        <ReachedDots months={recent} target={target} />
-      )}
     </div>
   )
 }
@@ -324,7 +313,6 @@ function MonthRow({ overview }: { overview: SavingsOverviewDto }) {
   const partial = period.status === 'partial'
   const status = monthStatus(period, net, target, overview.currentMonth)
   const oneOff = current.oneOffIncomeCents + current.oneOffExpenseCents
-  const recent = months.filter((m) => m.complete).slice(-RECENT_MONTHS)
   const lastFull = partial
     ? months.find((m) => m.month === period.previousMonth && m.complete)
     : undefined
@@ -414,11 +402,6 @@ function MonthRow({ overview }: { overview: SavingsOverviewDto }) {
         <RowFigure
           label="Moyenne"
           value={average === null ? '—' : formatWholeEuros(average)}
-          note={
-            target !== null && recent.length > 0 ? (
-              <ReachedDots months={recent} target={target} />
-            ) : undefined
-          }
         />
       </div>
       <Gauge
@@ -491,49 +474,5 @@ function Gauge({
         {referenceLabel} {formatWholeEuros(reference)}
       </span>
     </div>
-  )
-}
-
-/** The last full months as dots, reached or not, then « 5/6 ». */
-function ReachedDots({
-  months,
-  target,
-}: {
-  months: SavingsMonthDto[]
-  target: number
-}) {
-  if (months.length === 0) return null
-  const reached = months.filter((m) => m.netCents >= target).length
-  return (
-    <span className="flex items-center gap-2">
-      <ol
-        aria-label="Derniers mois complets"
-        className="flex items-center gap-1"
-      >
-        {months.map((m) => {
-          const ok = m.netCents >= target
-          return (
-            <li
-              key={m.month}
-              title={`${formatMonth(m.month)} : ${ok ? 'atteinte' : 'non atteinte'}`}
-              className={cn(
-                'size-[10px] rounded-full',
-                ok ? 'bg-chart-delta-good' : 'bg-muted-foreground/25',
-              )}
-            >
-              <span className="sr-only">
-                {`${formatMonth(m.month)} : ${ok ? 'atteinte' : 'non atteinte'}`}
-              </span>
-            </li>
-          )
-        })}
-      </ol>
-      <span
-        className="text-foreground font-medium whitespace-nowrap tabular-nums"
-        aria-label={`Cible atteinte ${reached} mois sur ${months.length}`}
-      >
-        {reached}/{months.length}
-      </span>
-    </span>
   )
 }
