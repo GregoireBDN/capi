@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle, cn } from '@capi/ui'
 import { Link } from '@tanstack/react-router'
 import type { ContactSharedItemDto } from '#/api/types.gen'
-import { Monogram } from '#/components/subscriptions/RecurringAvatar'
+import { Monogram } from '#/components/categories/Monogram'
 import { ROUTES } from '#/lib/routes'
 import { OWE_TONE, OWED_TONE, shortCents } from './DebtArrows'
 
