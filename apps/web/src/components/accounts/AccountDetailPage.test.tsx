@@ -340,25 +340,23 @@ describe('AccountDetailPage', () => {
   })
 
   it('goes back to the page it was opened from, with its month (#324)', async () => {
-    renderPage({ from: 'savings', month: '2026-10' })
+    renderPage({ from: 'month-review', month: '2026-10' })
 
     expect(
       await screen.findByRole('heading', { name: 'PEA test' }),
     ).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Retour à Épargne' })).toHaveAttribute(
-      'href',
-      '/savings?month=2026-10',
-    )
+    expect(
+      screen.getByRole('link', { name: 'Retour à Bilans' }),
+    ).toHaveAttribute('href', '/month-review?month=2026-10')
     expect(screen.queryByRole('link', { name: 'Retour à Comptes' })).toBeNull()
   })
 
   it('shows the way back while the account loads', () => {
     renderPage({ from: 'crypto' })
     // The back link is there before the account is loaded.
-    expect(screen.getByRole('link', { name: 'Retour à Crypto' })).toHaveAttribute(
-      'href',
-      '/crypto',
-    )
+    expect(
+      screen.getByRole('link', { name: 'Retour à Crypto' }),
+    ).toHaveAttribute('href', '/crypto')
   })
 
   it('shows the value, the invested amount, the result and the changes (#360)', async () => {
@@ -368,10 +366,9 @@ describe('AccountDetailPage', () => {
       await screen.findByRole('heading', { name: 'PEA test' }),
     ).toBeInTheDocument()
     expect(screen.getByText('Banque test')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Retour à Comptes' })).toHaveAttribute(
-      'href',
-      '/accounts',
-    )
+    expect(
+      screen.getByRole('link', { name: 'Retour à Comptes' }),
+    ).toHaveAttribute('href', '/accounts')
     const summary = screen.getByRole('region', { name: 'Valeur' })
     const content = text(summary.textContent)
     expect(content).toContain(

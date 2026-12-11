@@ -67,7 +67,8 @@ async function renderAtWithRouter(path: string) {
     '/month-review',
     '/year-review',
     '/subscriptions',
-    '/savings',
+    '/reserves',
+    '/envelopes/$envelopeId',
     '/crypto',
     '/accounts',
     '/accounts/$accountId',
@@ -127,9 +128,11 @@ describe('AppSidebar', () => {
       ['Abonnements', '/subscriptions'],
       ['Bilans', '/month-review'],
     ])
-    // Comptes, Épargne and Crypto are one « Patrimoine » entry (#713).
+    // Comptes and Crypto are one « Patrimoine » entry (#713); Réserves its
+    // own since #996.
     expect(group('Avoirs')).toEqual([
       ['Patrimoine', '/accounts'],
+      ['Réserves', '/reserves'],
       ['Salaire', '/salary'],
       ['Dépenses partagées', '/owed'],
     ])
@@ -206,7 +209,6 @@ describe('AppSidebar', () => {
   it.each([
     '/accounts',
     '/accounts/00000000-0000-0000-0000-000000000002',
-    '/savings',
     '/crypto',
   ])('highlights "Patrimoine" alone on %s (#713)', async (path) => {
     const nav = await renderAt(path)
@@ -215,6 +217,17 @@ describe('AppSidebar', () => {
       .filter((link) => link.getAttribute('aria-current') === 'page')
     expect(current).toEqual([nav.getByRole('link', { name: 'Patrimoine' })])
   })
+
+  it.each(['/reserves', '/envelopes/00000000-0000-0000-0000-000000000003'])(
+    'highlights "Réserves" alone on %s (#996)',
+    async (path) => {
+      const nav = await renderAt(path)
+      const current = nav
+        .getAllByRole('link')
+        .filter((link) => link.getAttribute('aria-current') === 'page')
+      expect(current).toEqual([nav.getByRole('link', { name: 'Réserves' })])
+    },
+  )
 
   it.each(['/transactions', '/transactions/42'])(
     'highlights "Mouvements" alone on Opérations, its sub-page (%s, #393)',
