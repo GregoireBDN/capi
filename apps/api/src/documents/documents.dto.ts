@@ -81,9 +81,18 @@ export class DocumentDto {
   transactionId!: string | null
 
   @ApiProperty({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description: 'A cancellation proof’s subscription (#948).',
+  })
+  recurringItemId!: string | null
+
+  @ApiProperty({
     enum: DOCUMENT_MEDIA_TYPES,
     enumName: 'DocumentMediaType',
-    description: 'A PDF, or a photo (a receipt only, #889).',
+    description:
+      'A PDF, or a photo (a receipt, #889, or a cancellation proof, #948).',
   })
   mediaType!: DocumentMediaType
 
@@ -144,6 +153,16 @@ export class FileDocumentFieldsDto {
   transactionId?: string
 
   @IsOptional()
+  @IsUUID()
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    description:
+      'A cancellation proof’s subscription (#948): its proof before, if any, stays in the vault, unlinked.',
+  })
+  recurringItemId?: string
+
+  @IsOptional()
   @Matches(DAY_PATTERN, { message: '$property must be YYYY-MM-DD' })
   @IsDateString({ strict: true })
   @ApiPropertyOptional({ type: String, format: 'date' })
@@ -161,7 +180,7 @@ export class FileDocumentBodyDto extends FileDocumentFieldsDto {
     type: 'string',
     format: 'binary',
     description:
-      'The PDF, 10 MB at most; a receipt may be a JPEG, PNG, WebP or HEIC photo (#889).',
+      'The PDF, 10 MB at most; a receipt (#889) or a cancellation proof (#948) may be a JPEG, PNG, WebP or HEIC photo.',
   })
   file!: unknown
 }

@@ -19,9 +19,11 @@ import type {
   AccountDto,
   DocumentKind,
   FiledDocumentDto,
+  RecurringItemDto,
 } from '../api/types.js'
-import { frenchMonth } from '../format.js'
+import { frenchDate, frenchMonth, thirdParty } from '../format.js'
 import { listAccounts, MONTH_PATTERN, pickAccount } from './lookup.js'
+import { pickRecurring } from './sensitive-writes.js'
 import { defineTool, ToolInputError } from './tool.js'
 import { confirmSchema, PREVIEW_FOOTER, PREVIEW_HEADER } from './write.js'
 
@@ -35,7 +37,7 @@ export const DOCUMENT_BASE64_MAX = 7 * 1024 * 1024
 /** Same limit as the API (`DOCUMENT_TITLE_MAX`). */
 export const DOCUMENT_TITLE_MAX = 120
 
-const KINDS = ['bank_statement', 'payslip', 'other'] as const
+const KINDS = ['bank_statement', 'payslip', 'other', 'cancellation'] as const
 
 const KIND_LABEL: Record<DocumentKind, string> = {
   bank_statement: 'relevé bancaire',
@@ -43,6 +45,7 @@ const KIND_LABEL: Record<DocumentKind, string> = {
   other: 'autre document',
   // Filed from the app on an operation (#889), never by the MCP.
   receipt: 'justificatif',
+  cancellation: 'preuve de résiliation',
 }
 
 /** `%PDF-` within the first 1 KB, like the API. */
@@ -112,7 +115,7 @@ export const fileDocumentTool = defineTool({
   name: 'file_document',
   title: 'Ranger un PDF dans le coffre-fort',
   description:
-    'Keep the original PDF in Capi’s vault, sealed for the owner: no tool reads it back. Method: Capi skill, « document ».',
+    'Keep a PDF in Capi’s vault, sealed for the owner: no tool reads it. Method: Capi skill, « document ».',
   write: { idempotent: true },
   inputSchema: {
     kind: z.enum(KINDS),
@@ -122,6 +125,7 @@ export const fileDocumentTool = defineTool({
       .max(DOCUMENT_TITLE_MAX)
       .describe('e.g. "Fiche de paie novembre 2026"; no amount'),
     account: z.string().max(100).optional(),
+    subscription: z.string().max(100).optional(),
     month: z.string().regex(MONTH_PATTERN).optional().describe('Month covered'),
     filePath: z.string().max(4096).optional(),
     contentBase64: z.string().max(DOCUMENT_BASE64_MAX).optional(),
@@ -156,13 +160,29 @@ export const fileDocumentTool = defineTool({
       throw new ToolInputError('Le PDF dépasse 10 Mo. Rien n’a été rangé.')
     }
 
+    // #948: a cancellation proof goes on its subscription, and only it.
+    if ((args.kind === 'cancellation') !== (args.subscription !== undefined)) {
+      throw new ToolInputError(
+        'Une preuve de résiliation (kind cancellation) se range avec subscription, et seulement elle.',
+      )
+    }
     let account: AccountDto | null = null
     if (args.account !== undefined) {
       account = pickAccount(await listAccounts(api), args.account)
     }
+    const subscription: RecurringItemDto | null =
+      args.subscription !== undefined
+        ? pickRecurring(
+            await api.get<RecurringItemDto[]>('/api/recurring'),
+            args.subscription,
+          )
+        : null
     const where = [
       `- ${KIND_LABEL[args.kind]} · « ${title} » · ${sizeText(bytes.length)}`,
       account ? `- Compte : ${account.name}` : null,
+      subscription
+        ? `- Abonnement : ${thirdParty(subscription.name)}${subscription.endedOn ? ` (résilié le ${frenchDate(subscription.endedOn)})` : ''}${subscription.cancellationProofId ? ' · remplace sa preuve, gardée dans le coffre' : ''}`
+        : null,
       args.month !== undefined ? `- Mois : ${frenchMonth(args.month)}` : null,
     ].filter((line): line is string => line !== null)
 
@@ -180,6 +200,7 @@ export const fileDocumentTool = defineTool({
     form.append('kind', args.kind)
     form.append('title', title)
     if (account) form.append('accountId', account.id)
+    if (subscription) form.append('recurringItemId', subscription.id)
     if (periodStart && periodEnd) {
       form.append('periodStart', periodStart)
       form.append('periodEnd', periodEnd)

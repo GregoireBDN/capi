@@ -1,6 +1,7 @@
 import { Button, cn } from '@capi/ui'
 import { Link } from '@tanstack/react-router'
-import { CheckIcon, ChevronRightIcon } from 'lucide-react'
+import { CheckIcon, ChevronRightIcon, PaperclipIcon } from 'lucide-react'
+import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { AcknowledgeableStep, MonthCloseDto } from '#/api/types.gen'
 import {
@@ -8,6 +9,7 @@ import {
   UpdateValueButton,
 } from '#/components/accounts/UpdateValueButton'
 import { accountLinkSearch } from '#/components/accounts/account-origin'
+import { ReceiptViewer } from '#/components/documents/Receipt'
 import { formatCents } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { ROUTES } from '#/lib/routes'
@@ -162,6 +164,8 @@ export function ReviewQueueStep({ review }: { review: MonthCloseDto }) {
 export function RecurringStep(props: FixProps) {
   const { suggestedCount, priceChanges, chargedAfterEnd } =
     props.review.recurring
+  // #948: the provider's letter, opened from the warning.
+  const [proof, setProof] = useState<string | null>(null)
   return (
     <>
       <p className={cn(suggestedCount === 0 && 'text-muted-foreground')}>
@@ -187,12 +191,29 @@ export function RecurringStep(props: FixProps) {
                     {formatShortDay(charge.endedOn)}
                   </span>
                 </span>
-                <span className="ml-auto whitespace-nowrap tabular-nums">
+                <span className="ml-auto flex items-center gap-2 whitespace-nowrap tabular-nums">
+                  {charge.cancellationProofId && (
+                    <Button
+                      type="button"
+                      size="xs"
+                      ghost
+                      variant="secondary"
+                      iconStart={<PaperclipIcon />}
+                      onClick={() => setProof(charge.cancellationProofId)}
+                    >
+                      Preuve
+                    </Button>
+                  )}
                   {formatCents(charge.amountCents)}
                 </span>
               </li>
             ))}
           </ul>
+          <ReceiptViewer
+            id={proof}
+            title="Preuve de résiliation"
+            onOpenChange={(open) => !open && setProof(null)}
+          />
           <p className="text-muted-foreground">
             Vérifiez la résiliation auprès du fournisseur, ou réactivez
             l’abonnement s’il continue.

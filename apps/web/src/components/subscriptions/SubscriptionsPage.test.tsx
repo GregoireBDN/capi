@@ -8,6 +8,7 @@ import type { CategoryDto, RecurringItemDto } from '#/api/types.gen'
 import { SubscriptionsPage } from './SubscriptionsPage'
 import { pickDay } from '#/test/date-field'
 import { recurringItem, recurringSummary } from './test-fixtures'
+import type * as DocumentQueries from '#/components/documents/queries'
 
 const api = vi.hoisted(() => ({
   categoriesControllerList: vi.fn(),
@@ -24,6 +25,14 @@ const toast = vi.hoisted(() =>
 )
 
 vi.mock('#/api', () => api)
+const vault = vi.hoisted(() => ({
+  fileDocument: vi.fn(),
+  unlinkDocument: vi.fn(),
+}))
+vi.mock('#/components/documents/queries', async (importOriginal) => ({
+  ...(await importOriginal<typeof DocumentQueries>()),
+  ...vault,
+}))
 vi.mock('sonner', () => ({ toast }))
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
@@ -618,6 +627,81 @@ describe('SubscriptionsPage', () => {
       expect(screen.queryByText('Résiliés')).toBeNull()
     })
 
+    it('keeps the cancellation proof on the ended item (#948)', async () => {
+      const ended = {
+        endedOn: '2026-11-30',
+        ended: true,
+        chargedAfterEnd: null,
+      }
+      api.recurringControllerList.mockImplementation(() =>
+        ok(
+          items.map((item) =>
+            item.id === 'i1' ? { ...item, ...ended } : item,
+          ),
+        ),
+      )
+      vault.fileDocument.mockResolvedValue({ id: 'proof1', duplicate: false })
+      vault.unlinkDocument.mockResolvedValue(undefined)
+      const user = userEvent.setup()
+      renderPage()
+      const section = (await screen.findByText('Résiliés')).closest('details')!
+      expect(section.textContent).not.toContain('Preuve de résiliation')
+      await user.click(section.querySelector('summary')!)
+      await user.click(
+        within(section).getByRole('button', { name: 'Modifier Streamflix' }),
+      )
+      const dialog = await screen.findByRole('dialog')
+      const letter = new File(['%PDF-1.4 fictif'], 'lettre.pdf', {
+        type: 'application/pdf',
+      })
+      await user.upload(
+        within(dialog).getByLabelText('Preuve de résiliation'),
+        letter,
+      )
+      await waitFor(() =>
+        expect(vault.fileDocument).toHaveBeenCalledWith({
+          kind: 'cancellation',
+          title: 'Résiliation Streamflix',
+          recurringItemId: 'i1',
+          periodStart: '2026-11-30',
+          periodEnd: '2026-11-30',
+          file: letter,
+        }),
+      )
+      // Its tile replaces the button; ✕ takes it off, kept in the vault.
+      await user.click(
+        await within(dialog).findByRole('button', {
+          name: 'Retirer la preuve de résiliation',
+        }),
+      )
+      await waitFor(() =>
+        expect(vault.unlinkDocument).toHaveBeenCalledWith('proof1'),
+      )
+      expect(
+        await within(dialog).findByRole('button', { name: 'Preuve' }),
+      ).toBeInTheDocument()
+    })
+
+    it('shows a paperclip on an ended item with its proof (#948)', async () => {
+      api.recurringControllerList.mockImplementation(() =>
+        ok(
+          items.map((item) =>
+            item.id === 'i1'
+              ? {
+                  ...item,
+                  endedOn: '2026-11-30',
+                  ended: true,
+                  cancellationProofId: 'proof1',
+                }
+              : item,
+          ),
+        ),
+      )
+      renderPage()
+      const section = (await screen.findByText('Résiliés')).closest('details')!
+      expect(section.textContent).toContain('Preuve de résiliation')
+    })
+
     it('lists ended items apart, flags a charge after the end, reactivates', async () => {
       const ended = {
         endedOn: '2026-10-13',
@@ -654,7 +738,13 @@ describe('SubscriptionsPage', () => {
         within(section).getByRole('button', { name: 'Modifier Streamflix' }),
       )
       const dialog = await screen.findByRole('dialog')
+      // « Y · Une ligne »: ✎ changes the date; a charge after the end
+      // shows its day instead of « Résilié ».
       expect(text(dialog.textContent)).toContain('Résilié · fin le 13 oct.')
+      expect(
+        within(dialog).getByRole('button', { name: 'Modifier la date' }),
+      ).toBeInTheDocument()
+      expect(text(dialog.textContent)).toContain('Prélevé le 4 nov.')
       expect(
         within(dialog).queryByRole('button', { name: 'Résilier' }),
       ).toBeNull()

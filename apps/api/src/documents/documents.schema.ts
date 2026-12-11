@@ -19,12 +19,13 @@ export const DOCUMENT_KINDS = [
   'payslip',
   'other',
   'receipt',
+  'cancellation',
 ] as const
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number]
 
 export const documentKindEnum = pgEnum('document_kind', DOCUMENT_KINDS)
 
-/** What a document's file is: a PDF, or a photo for a receipt (#889). */
+/** What a document's file is: a PDF, or a photo for a receipt (#889) or a cancellation proof (#948). */
 export const DOCUMENT_MEDIA_TYPES = [
   'application/pdf',
   'image/jpeg',
@@ -35,6 +36,12 @@ export const DOCUMENT_MEDIA_TYPES = [
 export type DocumentMediaType = (typeof DOCUMENT_MEDIA_TYPES)[number]
 
 /** At most 10 MB per document (#789). */
+/** The kinds that may be a photo: a receipt (#889), a cancellation proof (#948). */
+export const PHOTO_DOCUMENT_KINDS = [
+  'receipt',
+  'cancellation',
+] as const satisfies readonly DocumentKind[]
+
 export const DOCUMENT_MAX_BYTES = 10 * 1024 * 1024
 /** At most 1 GB of documents per user (#789), checked by the database. */
 export const DOCUMENTS_QUOTA_BYTES = 1024 * 1024 * 1024
@@ -59,7 +66,12 @@ export const documentsTable = pgTable(
     importId: uuid('import_id'),
     /** A receipt's operation (#889); composite foreign key in the migration. */
     transactionId: uuid('transaction_id'),
-    /** What the file is: a PDF, or an image for a receipt only (#889). */
+    /**
+     * A cancellation proof's subscription (#948); composite foreign key in
+     * the migration.
+     */
+    recurringItemId: uuid('recurring_item_id'),
+    /** What the file is: a PDF, or an image for a receipt (#889) or a cancellation proof (#948). */
     mediaType: text('media_type')
       .$type<DocumentMediaType>()
       .notNull()
@@ -92,19 +104,29 @@ export const documentsTable = pgTable(
     uniqueIndex('documents_user_id_transaction_id_unique')
       .on(table.userId, table.transactionId)
       .where(sql`${table.transactionId} is not null`),
+    // #948: one cancellation proof per subscription.
+    uniqueIndex('documents_user_id_recurring_item_id_unique')
+      .on(table.userId, table.recurringItemId)
+      .where(sql`${table.recurringItemId} is not null`),
     check(
       'documents_media_type',
       sql`${table.mediaType} in (${sql.raw(DOCUMENT_MEDIA_TYPES.map((type) => `'${type}'`).join(', '))})`,
     ),
-    // #889: a photo only as a receipt, and only a receipt names an operation.
-    // (`kind::text`: the enum value is new in the same migration.)
+    // #889, #948: a photo only as a receipt or a cancellation proof, and only
+    // a receipt names an operation. (`kind::text`: the enum value is new in
+    // the same migration.)
     check(
-      'documents_image_is_receipt',
-      sql`${table.mediaType} = 'application/pdf' or ${table.kind}::text = 'receipt'`,
+      'documents_image_kind',
+      sql`${table.mediaType} = 'application/pdf' or ${table.kind}::text in ('receipt', 'cancellation')`,
     ),
     check(
       'documents_transaction_is_receipt',
       sql`${table.transactionId} is null or ${table.kind}::text = 'receipt'`,
+    ),
+    // #948: only a cancellation proof names a subscription.
+    check(
+      'documents_recurring_item_is_cancellation',
+      sql`${table.recurringItemId} is null or ${table.kind}::text = 'cancellation'`,
     ),
     check(
       'documents_size',

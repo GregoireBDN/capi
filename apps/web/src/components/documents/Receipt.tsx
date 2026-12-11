@@ -23,10 +23,10 @@ import { PdfPages } from './PdfViewer'
 import { documentFileUrl, documentsQuery, vaultQuery } from './queries'
 
 /** 10 MB, as the vault (#789). */
-const RECEIPT_MAX_BYTES = 10 * 1024 * 1024
+export const RECEIPT_MAX_BYTES = 10 * 1024 * 1024
 
 /** What « Fichier » offers: a PDF or a photo (#889). */
-const RECEIPT_ACCEPT =
+export const RECEIPT_ACCEPT =
   'application/pdf,.pdf,image/jpeg,image/png,image/webp,image/heic,.heic'
 
 /**
@@ -52,17 +52,61 @@ function TicketDrawing({ className }: { className?: string }) {
   )
 }
 
+/**
+ * A letter drawn, never its content: what a cancellation proof kept in the
+ * closed vault looks like, blurred under its lock (#948).
+ */
+function LetterDrawing({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 60 80" className={className} aria-hidden="true">
+      <rect width="60" height="80" fill="#fbfaf6" />
+      <rect x="8" y="8" width="16" height="6" rx="2" fill="#4a463e" />
+      <rect x="36" y="18" width="16" height="3" rx="1.5" fill="#9c968a" />
+      <rect x="36" y="23" width="12" height="3" rx="1.5" fill="#9c968a" />
+      {[36, 42, 48, 54].map((y, i) => (
+        <rect
+          key={y}
+          x="8"
+          y={y}
+          width={i === 3 ? 28 : 44}
+          height="3"
+          rx="1.5"
+          fill="#b8b2a4"
+        />
+      ))}
+      <path
+        d="M34 68c3-4 5 3 8-1s4 2 8-1"
+        stroke="#4a463e"
+        strokeWidth="1.6"
+        fill="none"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
 /** The receipt's tile: the photo chosen, a PDF glyph, or the locked drawing. */
-function ReceiptThumb({
+export function ReceiptThumb({
   preview,
   locked,
+  letter = false,
+  small = false,
 }: {
   /** A photo just chosen, as a `data:` URL (the CSP allows no `blob:`). */
   preview?: string | null
   locked?: boolean
+  /** A letter (a cancellation proof, #948) rather than a ticket. */
+  letter?: boolean
+  /** A row's size (the cancelled card, #948). */
+  small?: boolean
 }) {
   return (
-    <span className="relative block size-14 shrink-0 overflow-hidden rounded-lg bg-[#d8d3c6] shadow-md">
+    <span
+      className={cn(
+        'relative block shrink-0 overflow-hidden rounded-lg bg-[#d8d3c6] shadow-md',
+        small ? 'h-10 w-8' : 'size-14',
+      )}
+    >
       {preview ? (
         <img
           src={preview}
@@ -71,10 +115,19 @@ function ReceiptThumb({
         />
       ) : locked ? (
         <>
-          <TicketDrawing className="size-full scale-105 blur-[1.5px]" />
+          {letter ? (
+            <LetterDrawing className="size-full scale-105 blur-[1.5px]" />
+          ) : (
+            <TicketDrawing className="size-full scale-105 blur-[1.5px]" />
+          )}
           <span className="absolute inset-0 grid place-items-center">
-            <span className="bg-background/85 text-foreground grid size-6 place-items-center rounded-full shadow">
-              <LockIcon className="size-3" aria-hidden />
+            <span
+              className={cn(
+                'bg-background/85 text-foreground grid place-items-center rounded-full shadow',
+                small ? 'size-4' : 'size-6',
+              )}
+            >
+              <LockIcon className={small ? 'size-2.5' : 'size-3'} aria-hidden />
             </span>
           </span>
         </>
@@ -88,7 +141,7 @@ function ReceiptThumb({
 }
 
 /** A photo's `data:` URL, read once per file. */
-function usePreview(file: File | null): string | null {
+export function usePreview(file: File | null): string | null {
   const [url, setUrl] = useState<string | null>(null)
   useEffect(() => {
     setUrl(null)
@@ -102,7 +155,7 @@ function usePreview(file: File | null): string | null {
   return url
 }
 
-const PILL =
+export const PILL =
   'glass-bar focus-within:ring-ring/50 relative flex h-9 cursor-pointer items-center gap-2 rounded-full px-4 text-sm focus-within:ring-[3px] active:scale-[0.98]'
 
 /**
@@ -270,9 +323,12 @@ function ReceiptPhoto({ id, title }: { id: string; title: string }) {
 export function ReceiptViewer({
   id,
   onOpenChange,
+  title = 'Justificatif',
 }: {
   id: string | null
   onOpenChange: (open: boolean) => void
+  /** The sheet's title: « Preuve de résiliation » for a subscription (#948). */
+  title?: string
 }) {
   const isMobile = useIsMobile()
   const { user } = useAuth()
@@ -292,7 +348,7 @@ export function ReceiptViewer({
           !isMobile && 'data-[side=center]:h-[calc(100svh-2rem)]',
         )}
       >
-        <EditorHeader title="Justificatif" />
+        <EditorHeader title={title} />
         <SheetScroll className="px-2 pb-6">
           {vault.data && !open && (
             <VaultClosed status={vault.data} email={user?.email ?? ''} />
@@ -309,7 +365,7 @@ export function ReceiptViewer({
             id &&
             document &&
             document.mediaType !== 'application/pdf' && (
-              <ReceiptPhoto id={id} title={document.title} />
+              <ReceiptPhoto id={id} title={document.title || title} />
             )}
         </SheetScroll>
       </SheetContent>

@@ -222,7 +222,13 @@ export class DocumentsController {
     summary: 'The PDF (or a receipt’s photo, #889) in clear',
     description: 'Never cached (`no-store`), never logged.',
   })
-  @ApiProduces('application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/heic')
+  @ApiProduces(
+    'application/pdf',
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'image/heic',
+  )
   @ApiOkResponse({ schema: { type: 'string', format: 'binary' } })
   @ApiNotFoundResponse()
   @ApiResponse(LOCKED_RESPONSE)
@@ -271,6 +277,20 @@ export class DocumentsController {
   ): Promise<DocumentDto> {
     const keys = await this.vault.use(user.sub, req)
     return toDto(await this.documents.update(id, keys, user.sub, dto))
+  }
+
+  @Delete('documents/:id/link')
+  @ApiParam(ID_PARAM)
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Take a document off its subscription (#948)',
+    description:
+      'A cancellation proof leaves its subscription and stays in the vault. The vault need not be open: nothing is read.',
+  })
+  @ApiNoContentResponse()
+  @ApiNotFoundResponse()
+  async unlink(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
+    await this.documents.unlinkDocument(id)
   }
 
   @Delete('documents/:id')
