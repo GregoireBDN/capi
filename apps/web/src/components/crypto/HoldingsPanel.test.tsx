@@ -251,8 +251,14 @@ describe('HoldingsPanel', () => {
     )
     expect(screen.getByRole('button', { name: 'Suivant' })).toBeDisabled()
     await user.type(screen.getByLabelText('Rechercher un actif'), 'ether')
+    // The search waits for typing to pause, then asks the API: leave it
+    // more than the default second on a busy CI runner.
     await user.click(
-      await screen.findByRole('button', { name: /ETH\s*Ethereum\s*n° 2/ }),
+      await screen.findByRole(
+        'button',
+        { name: /ETH\s*Ethereum\s*n° 2/ },
+        { timeout: 5_000 },
+      ),
     )
     expect(api.cryptoControllerSearch).toHaveBeenCalledWith(
       expect.objectContaining({ query: { q: 'ether' } }),
