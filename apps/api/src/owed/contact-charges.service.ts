@@ -13,7 +13,7 @@ import {
 } from '#/common/calendar'
 import { DatabaseService } from '#/database/database.service'
 import { categoriesTable, contactChargesTable } from '#/database/schema'
-import { expectedNameCopies } from '#/recurring'
+import { expectedNameCopies } from '#/database/name-copies'
 import { debtDedupeHash, writeDueContactCharges } from './contact-charges'
 import { ContactsService } from './contacts.service'
 import type {

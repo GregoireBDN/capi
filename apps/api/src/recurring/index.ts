@@ -20,7 +20,7 @@ export {
   PREPAID_TERM_MAX_MONTHS,
   PREPAID_TERM_MIN_MONTHS,
 } from './prepaid'
-export { adoptBankRowKey, expectedNameCopies } from './recurring-text'
+export { adoptBankRowKey } from './recurring-text'
 export { RecurringModule } from './recurring.module'
 export { RecurringService } from './recurring.service'
 export { FIXED_COST_CATEGORY_SLUGS, SUBSCRIPTIONS_SLUG } from './detection'

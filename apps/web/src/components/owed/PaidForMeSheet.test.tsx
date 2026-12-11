@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CategoryDto, ContactDto, TransactionDto } from '#/api/types.gen'
@@ -18,6 +18,7 @@ const api = vi.hoisted(() => ({
   transactionsControllerManualSuggestions: vi.fn(),
   receivablesControllerCreateDebt: vi.fn(),
   receivablesControllerRemove: vi.fn(),
+  contactChargesControllerCreate: vi.fn(),
 }))
 vi.mock('#/api', () => api)
 
@@ -117,7 +118,7 @@ describe('PaidForMeSheet in four steps (#394)', () => {
     expect(owed()).toHaveTextContent('plus que l’addition')
     expect(screen.getByRole('button', { name: 'Ajouter' })).toBeDisabled()
     expect(
-      screen
+      within(screen.getByRole('radiogroup', { name: /On était combien/ }))
         .getAllByRole('radio')
         .filter((r) => r.getAttribute('aria-checked') === 'true'),
     ).toHaveLength(0)
@@ -183,6 +184,51 @@ describe('PaidForMeSheet in four steps (#394)', () => {
     expect(stepShown()).toBe('Étape 1 sur 4 : Qui a payé')
     await user.click(screen.getByRole('radio', { name: /Sam/ }))
     expect(stepShown()).toBe('Étape 2 sur 4 : Catégorie')
+  })
+
+  it('« Chaque mois » notes it again on that day every month (#1027)', async () => {
+    const user = userEvent.setup()
+    api.contactChargesControllerCreate.mockResolvedValue(ok({ id: 'c1' }))
+    renderWithClient(
+      <PaidForMeSheet
+        open
+        onOpenChange={() => {}}
+        initial={{
+          person: { contactId: SAM.id, name: SAM.name },
+          categoryId: RESTAURANTS.id,
+          billCents: 3000,
+          bookingDate: '2026-12-05',
+          label: 'Salle de sport',
+        }}
+      />,
+    )
+    expect(stepShown()).toBe('Étape 4 sur 4 : Ma part')
+    expect(screen.queryByText(/de chaque mois/)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: /Chaque mois/ }))
+    expect(screen.getByText('Puis le 5 de chaque mois')).toBeInTheDocument()
+    expect(
+      screen.getByText((text) => text.replace(/\s/g, ' ') === '15,00 € / mois'),
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Ajouter' }))
+    await waitFor(() =>
+      expect(api.contactChargesControllerCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          body: {
+            contactId: SAM.id,
+            billCents: 3000,
+            partCents: 1500,
+            categoryId: RESTAURANTS.id,
+            bookingDate: '2026-12-05',
+            label: 'Salle de sport',
+          },
+        }),
+      ),
+    )
+    expect(api.receivablesControllerCreateDebt).not.toHaveBeenCalled()
+    await waitFor(() => expect(toast.success).toHaveBeenCalled())
+    expect(String(toast.success.mock.calls[0][0]).replace(/\s/g, ' ')).toBe(
+      'Vous devez 15,00 € à Sam, chaque mois',
+    )
   })
 
   it('opens at the category from a person’s page', async () => {

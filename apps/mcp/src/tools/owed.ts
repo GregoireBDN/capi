@@ -250,14 +250,7 @@ export const owedToMeTool = defineTool({
             ]
           : []),
         ...(detail.sharedItems.length > 0
-          ? [
-              '',
-              'Partagé chaque mois :',
-              ...detail.sharedItems.map(
-                (item) =>
-                  `- ${thirdParty(item.name)} : ${item.share.bps !== null ? `${item.share.bps / 100} %` : euros(item.share.amountCents ?? 0)} depuis le ${frenchDate(item.share.from)}`,
-              ),
-            ]
+          ? ['', 'Partagé chaque mois :', ...detail.sharedItems.map(sharedLine)]
           : []),
         ...(detail.expected.length > 0
           ? ['Attendu ce mois-ci :', ...detail.expected.map(expectedLine)]
@@ -302,3 +295,20 @@ export const owedToMeTool = defineTool({
     ].join('\n')
   },
 })
+
+/**
+ * One line of « Partagé chaque mois » : a shared recurring item and its
+ * share, or a charge the contact pays every month (#1027), the owner's
+ * part on its day.
+ */
+function sharedLine(item: ContactOwedDto['sharedItems'][number]): string {
+  if (item.share === null) {
+    const day =
+      item.dayOfMonth === null || item.dayOfMonth >= 31
+        ? 'le dernier jour'
+        : `le ${item.dayOfMonth}`
+    return `- ${thirdParty(item.name)} : payé par ce contact, vous lui devez ${euros(item.monthlyCents)} ${day} de chaque mois`
+  }
+  const { bps, amountCents, from } = item.share
+  return `- ${thirdParty(item.name)} : ${bps !== null ? `${bps / 100} %` : euros(amountCents ?? 0)} depuis le ${frenchDate(from)}`
+}

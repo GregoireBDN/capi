@@ -61,6 +61,93 @@ export const debtDedupeHash = (): string => `manual:${randomUUID()}`
 /** The label and merchant a debt takes. */
 type DebtText = { rawLabel: string | SQL; merchant: string | SQL }
 
+/** What a run reads of a charge. */
+interface DueCharge extends ChargeSchedule {
+  id: string
+  contactId: string
+  categoryId: string | null
+  billCents: number
+  partCents: number
+  name: string
+  rawLabelCopy: string | null
+  merchantCopy: string | null
+}
+
+/**
+ * The label a charge's debts take: the copies made under the key (#839),
+ * else its name, which a job cannot read once the user moved (null).
+ */
+function debtText(charge: DueCharge, job: boolean): DebtText | null {
+  if (charge.rawLabelCopy && charge.merchantCopy) {
+    return {
+      rawLabel: sql`${charge.rawLabelCopy}::text`,
+      merchant: sql`${charge.merchantCopy}::text`,
+    }
+  }
+  return job ? null : { rawLabel: charge.name, merchant: charge.name }
+}
+
+/**
+ * Writes the debts of `due` for one charge and moves it on; how many were
+ * written (an occurrence already there is left alone).
+ */
+async function writeDebts(
+  tx: Executor,
+  {
+    charge,
+    due,
+    text,
+    dedupeHash,
+  }: {
+    charge: DueCharge
+    due: string[]
+    text: DebtText
+    dedupeHash: () => string
+  },
+): Promise<number> {
+  const rows = await tx
+    .insert(transactionsTable)
+    .values(
+      due.map((on) => ({
+        accountId: null,
+        paidByContactId: charge.contactId,
+        bookingDate: on,
+        amountCents: -charge.partCents,
+        ...text,
+        kind: 'expense' as const,
+        categoryId: charge.categoryId,
+        needsReview: charge.categoryId === null,
+        manual: true,
+        dedupeHash: dedupeHash(),
+        contactChargeId: charge.id,
+        contactChargeOn: on,
+      })),
+    )
+    .onConflictDoNothing()
+    .returning({ id: transactionsTable.id })
+  if (rows.length > 0) {
+    await tx.insert(receivablesTable).values(
+      rows.map((row) => ({
+        direction: 'i_owe' as const,
+        transactionId: row.id,
+        contactId: charge.contactId,
+        amountCents: charge.partCents,
+        billCents: charge.billCents,
+      })),
+    )
+  }
+  await tx
+    .update(contactChargesTable)
+    .set({
+      chargedThrough: due.reduce(
+        (latest, on) => maxDate(latest, on),
+        charge.chargedThrough ?? due[0],
+      ),
+    })
+    .where(eq(contactChargesTable.id, charge.id))
+  return rows.length
+}
+
 /**
  * Writes the debts due as of `today` of the user's charges (one, or all),
  * in `tx`: for each occurrence, the manual expense without an account
@@ -88,7 +175,7 @@ export async function writeDueContactCharges(
   // (the name reads « Verrouillé » then).
   const keys = currentTextKeys()
   const job = !!keys?.job && keys.encrypted
-  const charges = await tx
+  const charges: DueCharge[] = await tx
     .select({
       id: c.id,
       contactId: c.contactId,
@@ -110,60 +197,13 @@ export async function writeDueContactCharges(
   for (const charge of charges) {
     const due = dueChargeDays(charge, today)
     if (due.length === 0) continue
-    let text: DebtText | null = null
-    if (charge.rawLabelCopy && charge.merchantCopy) {
-      text = {
-        rawLabel: sql`${charge.rawLabelCopy}::text`,
-        merchant: sql`${charge.merchantCopy}::text`,
-      }
-    } else if (!job) {
-      text = { rawLabel: charge.name, merchant: charge.name }
-    }
+    const text = debtText(charge, job)
     // Without its name under the key the job cannot write it: left for a
     // request (or the next run once a request made the copies).
     if (text === null) continue
-    const rows = await tx
-      .insert(transactionsTable)
-      .values(
-        due.map((on) => ({
-          accountId: null,
-          paidByContactId: charge.contactId,
-          bookingDate: on,
-          amountCents: -charge.partCents,
-          ...text,
-          kind: 'expense' as const,
-          categoryId: charge.categoryId,
-          needsReview: charge.categoryId === null,
-          manual: true,
-          dedupeHash: dedupeHash(),
-          contactChargeId: charge.id,
-          contactChargeOn: on,
-        })),
-      )
-      .onConflictDoNothing()
-      .returning({ id: transactionsTable.id })
-    if (rows.length > 0) {
-      await tx.insert(receivablesTable).values(
-        rows.map((row) => ({
-          direction: 'i_owe' as const,
-          transactionId: row.id,
-          contactId: charge.contactId,
-          amountCents: charge.partCents,
-          billCents: charge.billCents,
-        })),
-      )
-      contacts.add(charge.contactId)
-    }
-    await tx
-      .update(c)
-      .set({
-        chargedThrough: due.reduce(
-          (latest, on) => maxDate(latest, on),
-          charge.chargedThrough ?? due[0],
-        ),
-      })
-      .where(eq(c.id, charge.id))
-    written += rows.length
+    const count = await writeDebts(tx, { charge, due, text, dedupeHash })
+    if (count > 0) contacts.add(charge.contactId)
+    written += count
   }
   return { written, contacts: [...contacts] }
 }

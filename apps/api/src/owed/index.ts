@@ -8,6 +8,7 @@ export {
   ShareInputDto,
 } from './dto/owed.dto'
 export { ContactChargesJob } from './contact-charges.job'
+export { ContactChargesService } from './contact-charges.service'
 export { claimsOf } from './linked/claim-titles'
 export { LinkedService } from './linked/linked.service'
 export { applyRecurringShares } from './recurring-shares'

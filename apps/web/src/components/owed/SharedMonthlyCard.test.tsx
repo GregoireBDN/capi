@@ -1,8 +1,13 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { ok, renderWithClient } from '#/components/import/test-fixtures'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { ContactSharedItemDto } from '#/api/types.gen'
 import { SharedMonthlyCard } from './SharedMonthlyCard'
+
+const api = vi.hoisted(() => ({ contactChargesControllerStop: vi.fn() }))
+vi.mock('#/api', () => api)
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
@@ -25,6 +30,8 @@ function item(
 ): ContactSharedItemDto {
   return {
     recurringItemId: `id-${name}`,
+    contactChargeId: null,
+    dayOfMonth: null,
     name,
     direction,
     categoryColor: null,
@@ -77,5 +84,34 @@ describe('SharedMonthlyCard', () => {
     )
     expect(screen.queryByRole('heading', { name: /vous doit/ })).toBeNull()
     expect(screen.queryByText(/−/)).toBeNull()
+  })
+
+  it('shows a charge she pays with its day, and stops it (#1027)', async () => {
+    const user = userEvent.setup()
+    api.contactChargesControllerStop.mockResolvedValue(ok({ id: 'charge-1' }))
+    renderWithClient(
+      <SharedMonthlyCard
+        name="Camille"
+        items={[
+          {
+            ...item('Salle de sport', 'credit', 1_500),
+            recurringItemId: null,
+            contactChargeId: 'charge-1',
+            dayOfMonth: 5,
+            share: null,
+          },
+        ]}
+      />,
+    )
+    const pill = screen.getByRole('button', { name: /Salle de sport/ })
+    expect(text(pill)).toContain('Chaque mois 5')
+    expect(text(pill)).toContain('15 €')
+    await user.click(pill)
+    await user.click(screen.getByRole('button', { name: 'Arrêter' }))
+    await waitFor(() =>
+      expect(api.contactChargesControllerStop).toHaveBeenCalledWith(
+        expect.objectContaining({ path: { id: 'charge-1' } }),
+      ),
+    )
   })
 })

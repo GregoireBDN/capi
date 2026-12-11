@@ -1,16 +1,13 @@
 import { and, eq, ne, or, type SQL } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import type * as schema from '#/database/schema'
-import {
-  currentTextKeys,
-  encryptUserText,
-  textIndexFor,
-  type TextKeys,
-  userTextEncryptionOn,
-} from '#/common/encryption/user-text'
+import { textIndexFor } from '#/common/encryption/user-text'
+import { expectedNameCopies } from '#/database/name-copies'
 import { encryptedColumnName } from '#/database/schema/encrypted'
 import { seriesMerchantKey } from './detect'
 import { recurringItemsTable } from './recurring.schema'
+
+export { expectedNameCopies }
 
 type PgDatabaseLike = PostgresJsDatabase<typeof schema>
 
@@ -41,32 +38,6 @@ export function merchantKeyIs(merchantKey: string): SQL {
   return index
     ? or(eq(recurringItemsTable.merchantKeyIndex, index), clear)!
     : clear
-}
-
-/**
- * The name as an expected charge's bank label and merchant, under the
- * user's key for those columns of `transactions`, when the name is written
- * under it (the same condition as `storeText`); else null, and the job
- * reads the clear name.
- */
-export function expectedNameCopies(
-  name: string,
-  keys: TextKeys | undefined = currentTextKeys(),
-): { expectedRawLabel: string | null; expectedMerchant: string | null } {
-  if (!keys?.textKey || !(keys.encrypted || userTextEncryptionOn())) {
-    return { expectedRawLabel: null, expectedMerchant: null }
-  }
-  const copy = (column: string) =>
-    encryptUserText(
-      keys.textKey!,
-      keys.userId,
-      encryptedColumnName('transactions', column),
-      name,
-    )
-  return {
-    expectedRawLabel: copy('raw_label'),
-    expectedMerchant: copy('merchant'),
-  }
 }
 
 /** A name to write, with its copies. */

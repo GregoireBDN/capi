@@ -77,6 +77,7 @@ import { MONTHLY_TARGET_KEY } from '#/savings/savings.service'
 import { linkMatchingTransfers } from '#/transactions/transfer-links/link-transfers'
 import { revalue } from '#/positions/positions.repository'
 import { MUSICLY_RULES, musiclyCharge } from './musicly'
+import { seedPaidBySam } from './demo-paid-by-contact'
 
 /**
  * Synthetic data for local manual testing (`pnpm db:demo`, #219): a verified
@@ -2042,16 +2043,8 @@ async function seedMoneyOwed(
     })
   }
 
-  // « Quelqu’un a payé pour moi »: Sam paid a concert for three.
-  await owed.createDebt({
-    contactName: 'Sam',
-    billCents: 9_000,
-    partCents: 3_000,
-    categoryId: ids.leisureCategoryId,
-    bookingDate: addDays(ids.dataUntil, -3),
-    label: 'Concert',
-    note: 'Billets pris par Sam',
-  })
+  // « Quelqu’un a payé pour moi »: a concert, and the gym every month.
+  await seedPaidBySam(db, owed, ids)
 
   const [{ contacts }] = await db
     .select({ contacts: sql<number>`count(*)::int` })

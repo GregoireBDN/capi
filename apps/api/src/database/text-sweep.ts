@@ -30,7 +30,7 @@ import {
   type UserTextColumn,
 } from '#/database/schema/encrypted'
 import { KEYED_HASH_PREFIX, rekeyDedupeHashes } from '#/imports'
-import { expectedNameCopies } from '#/recurring/recurring-text'
+import { expectedNameCopies } from '#/database/name-copies'
 
 type Db = DatabaseService['db']
 
