@@ -1,7 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { validateOwedSearch } from '#/components/owed/format'
-import type { OwedSide } from '#/components/owed/format'
-import { OwedPage } from '#/components/owed/OwedPage'
+import { validateOwedSearch, OwedPage } from '#/components/owed'
+import type { OwedSide } from '#/components/owed'
 import { ROUTES } from '#/lib/routes'
 
 export const Route = createFileRoute('/_app/owed/')({

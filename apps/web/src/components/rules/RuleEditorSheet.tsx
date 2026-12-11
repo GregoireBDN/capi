@@ -40,10 +40,10 @@ import type {
   CreateCategorizationRuleDto,
   RuleMatchType,
 } from '#/api/types.gen'
-import { AmountField } from '#/components/amount/AmountField'
-import type { AmountSign } from '#/components/amount/signed-amount'
+import { AmountField } from '#/components/amount'
+import type { AmountSign } from '#/components/amount'
 import { isTransactional } from '#/lib/queries'
-import { CategoryPicker } from '#/components/categories/CategoryPicker'
+import { CategoryPicker } from '#/components/categories'
 import {
   describeAmount,
   describeConditions,
@@ -55,7 +55,7 @@ import { bodyFromForm, conditionsFromForm, formFromRule } from './rule-form'
 import type { FormErrors, RuleForm } from './rule-form'
 import { RuleMatches } from './RuleMatches'
 import { PREVIEW_RULE_ID, RulePreview } from './RulePreview'
-import { editorSide } from '#/components/sheets/form-sheet'
+import { editorSide } from '#/components/sheets'
 
 export { bodyFromForm, formFromRule, type RuleForm } from './rule-form'
 

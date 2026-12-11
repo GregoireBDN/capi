@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common'
-import { AuthModule } from '#/auth/auth.module'
+import { AuthModule } from '#/auth'
 import { CategoriesController } from './categories.controller'
 import { CategoriesService } from './categories.service'
 import { CategorizationRulesController } from './categorization-rules.controller'

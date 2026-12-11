@@ -10,8 +10,10 @@ import type { ChartConfig } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import type { HistoryMonthDto } from '#/api/types.gen'
-import { dashboardHistoryQuery } from '#/components/dashboard/queries'
-import { DashboardCardHeader } from '#/components/dashboard/DashboardCardHeader'
+import {
+  dashboardHistoryQuery,
+  DashboardCardHeader,
+} from '#/components/dashboard'
 
 const CHART_HEIGHT = 240
 

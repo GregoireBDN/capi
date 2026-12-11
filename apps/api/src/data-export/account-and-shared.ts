@@ -1,5 +1,5 @@
 import { sql, type SQL } from 'drizzle-orm'
-import { SESSION_MAX_LIFETIME_MS } from '#/auth/auth.constants'
+import { SESSION_MAX_LIFETIME_MS } from '#/auth'
 
 /**
  * The archive's files beyond the private tables (#758, GDPR Art. 15): the

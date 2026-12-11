@@ -23,13 +23,13 @@ import {
   accessTokenKeys,
   renameAccessToken,
   revokeAccessToken,
-} from '#/components/access-tokens/queries'
+} from '#/components/access-tokens'
 import {
   grantErrorMessage,
   oauthAuditQuery,
   oauthKeys,
   revokeGrant,
-} from '#/components/oauth/queries'
+} from '#/components/oauth'
 import {
   callLines,
   endLabel,
@@ -44,7 +44,7 @@ import {
   editorSide,
   FORM_SHEET_SCREEN,
   SheetScroll,
-} from '#/components/sheets/form-sheet'
+} from '#/components/sheets'
 
 const NAME_MAX = 100
 

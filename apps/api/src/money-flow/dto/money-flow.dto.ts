@@ -1,9 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { IsOptional, Matches } from 'class-validator'
-import { CATEGORY_ICON_DOC } from '#/categories/category-icons'
-import type { CategoryIcon } from '#/categories/category-icons'
+import { CATEGORY_ICON_DOC } from '#/categories'
+import type { CategoryIcon } from '#/categories'
 import { MONTH_PATTERN } from '#/common/calendar'
-import { MonthPeriodDto } from '#/coverage/dto/period.dto'
+import { MonthPeriodDto } from '#/coverage'
 import {
   FLOW_BLOCKS,
   FLOW_SOURCES,

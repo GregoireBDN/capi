@@ -9,10 +9,7 @@ import {
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { PinoLogger } from 'nestjs-pino'
 import { pathWithoutQuery } from '../logging/safe-url'
-import {
-  isRowSecurityRefusal,
-  recordSecuritySignal,
-} from '#/monitoring/security-signals'
+import { isRowSecurityRefusal, recordSecuritySignal } from '#/monitoring'
 
 /**
  * Uniform error envelope returned for every unhandled exception. A single shape

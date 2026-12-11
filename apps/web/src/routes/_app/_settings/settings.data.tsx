@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { PageHeader } from '#/components/app-shell/PageHeader'
-import { DataExportPanel } from '#/components/data-export/DataExportPanel'
+import { PageHeader } from '#/components/app-shell'
+import { DataExportPanel } from '#/components/data-export'
 import { useAuth } from '#/lib/auth-context'
 
 export const Route = createFileRoute('/_app/_settings/settings/data')({

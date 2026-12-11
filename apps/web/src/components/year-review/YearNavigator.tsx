@@ -8,11 +8,8 @@ import {
 } from '@capi/ui'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import {
-  useInShell,
-  usePageMonthSlot,
-} from '#/components/app-shell/page-actions'
-import { isMonthKey } from '#/components/month/month-keys'
+import { useInShell, usePageMonthSlot } from '#/components/app-shell'
+import { isMonthKey } from '#/components/month'
 
 export interface YearNavigatorProps {
   year: number

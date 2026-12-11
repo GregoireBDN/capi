@@ -41,16 +41,16 @@ import type {
   HistoryMonthDto,
   MonthPeriodDto,
 } from '#/api/types.gen'
-import { PageHeader } from '#/components/app-shell/PageHeader'
+import { PageHeader } from '#/components/app-shell'
 import {
   dashboardHistoryQuery,
   dashboardOverviewQuery,
-} from '#/components/dashboard/queries'
+} from '#/components/dashboard'
 import { formatSignedWholeEuros as formatSignedWhole } from '#/lib/money'
 import { currentMonth } from '#/lib/calendar'
 import { formatShortDay } from '#/lib/period'
 import { ROUTES } from '#/lib/routes'
-import { accountLinkSearch } from '#/components/accounts/account-origin'
+import { accountLinkSearch } from '#/components/accounts'
 import { DIVIDED_LIST, ROW_BUTTON } from '#/lib/row-list'
 import {
   breakdownByType,

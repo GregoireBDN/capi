@@ -15,10 +15,8 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
 import { Throttle } from '@nestjs/throttler'
-import { TokenAccess } from '#/auth/access-tokens/token-access.decorator'
-import { CurrentUser } from '#/auth/decorators/current-user.decorator'
-import { JwtGuard } from '#/auth/guards/jwt.guard'
-import type { RequestUser } from '#/auth/request-user'
+import { TokenAccess, CurrentUser, JwtGuard } from '#/auth'
+import type { RequestUser } from '#/auth'
 import { WithoutOwnerScope } from '#/database/request-scope/owner-scope.interceptor'
 import { THROTTLE_LIMITS, THROTTLE_TTL } from '#/throttle.config'
 import { EmailStatusDto, EmailTestResultDto } from './email-admin.dto'

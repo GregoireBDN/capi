@@ -14,7 +14,7 @@ import {
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { ShieldCheckIcon } from 'lucide-react'
 import { useId, useState } from 'react'
-import { ReauthSheet } from '#/components/auth/ReauthSheet'
+import { ReauthSheet } from '#/components/auth'
 import { needsReauth } from '#/lib/reauth'
 import {
   approveAuthorization,

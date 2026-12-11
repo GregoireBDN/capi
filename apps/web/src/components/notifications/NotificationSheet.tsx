@@ -21,7 +21,7 @@ import type {
   NotificationKindSettingDto,
   UpdateNotificationKindDto,
 } from '#/api/types.gen'
-import { SettingsIcon } from '#/components/settings/SettingsList'
+import { SettingsIcon } from '#/components/settings'
 import {
   DAY_NAMES,
   dayOfMonthLabel,

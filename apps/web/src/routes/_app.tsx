@@ -5,22 +5,24 @@ import { SidebarInset, SidebarProvider } from '@capi/ui'
 import { loadDiscreet, useDiscreet } from '@capi/ui/lib/discreet'
 import { AddFromLink } from '#/components/app-shell/AddFromLink'
 import { AppSidebar } from '#/components/app-shell/AppSidebar'
-import { AppHeader } from '#/components/app-shell/AppHeader'
+import {
+  AppHeader,
+  APP_SCROLL_ID,
+  EnvironmentStrip,
+  PageActionsSlotProvider,
+} from '#/components/app-shell'
 import { AppTabBar } from '#/components/app-shell/AppTabBar'
 import { MonthBarSlot } from '#/components/app-shell/MonthBarSlot'
-import { APP_SCROLL_ID } from '#/components/app-shell/app-scroll'
-import { EnvironmentStrip } from '#/components/app-shell/EnvironmentBadge'
 import { useAppEnvironment } from '#/lib/app-environment'
-import { PageActionsSlotProvider } from '#/components/app-shell/page-actions'
 import { useAuth } from '#/lib/auth-context'
 import { isAdminAccount, isAdminPage } from '#/lib/admin-account'
 import { requireUser } from '#/lib/auth-guard'
 import { requireModuleOf } from '#/lib/module-guard'
 import { ROUTES } from '#/lib/routes'
 import { readSidebarOpen } from '#/lib/sidebar-state'
-import { InstallPrompt } from '#/components/pwa/InstallPrompt'
-import { TermsUpdateNotice } from '#/components/legal/TermsUpdateNotice'
-import { RecoveryKeyPrompt } from '#/components/data-key/RecoveryKeyPrompt'
+import { InstallPrompt } from '#/components/pwa'
+import { TermsUpdateNotice } from '#/components/legal'
+import { RecoveryKeyPrompt } from '#/components/data-key'
 
 /**
  * Authenticated layout (pathless): every route under `routes/_app/` requires a

@@ -1,5 +1,5 @@
-import type { RuleSet } from '#/categories/categorization-rules.service'
-import { categorize, defaultKind } from '#/categories/rules/categorize'
+import type { RuleSet } from '#/categories'
+import { categorize, defaultKind } from '#/categories'
 import { checkContinuity } from '#/imports/dedupe/continuity'
 import {
   classifyRows,

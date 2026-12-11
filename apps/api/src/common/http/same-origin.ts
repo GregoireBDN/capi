@@ -1,6 +1,6 @@
 import type { IncomingHttpHeaders } from 'node:http'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
-import { readBearerToken } from '#/auth/guards/jwt.guard'
+import { readBearerToken } from '#/auth'
 import { env } from '#/config/env'
 import type { ErrorResponse } from '../filters/all-exceptions.filter'
 

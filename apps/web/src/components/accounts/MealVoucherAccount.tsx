@@ -1,4 +1,4 @@
-import { useRegisterPageAction } from '#/components/app-shell/page-actions'
+import { useRegisterPageAction } from '#/components/app-shell'
 import {
   Button,
   Card,
@@ -22,12 +22,14 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import type { AccountDto, TransactionDto } from '#/api/types.gen'
-import { CategoryAvatar } from '#/components/categories/category-icons'
-import { ManualTransactionSheet } from '#/components/expenses/ManualTransactionSheet'
-import { Amount } from '#/components/transactions/Amount'
-import { displayLabel } from '#/components/transactions/labels'
-import { transactionListQuery } from '#/components/transactions/queries'
-import { ALL_MONTHS } from '#/components/transactions/search'
+import { CategoryAvatar } from '#/components/categories'
+import { ManualTransactionSheet } from '#/components/expenses'
+import {
+  Amount,
+  displayLabel,
+  transactionListQuery,
+  ALL_MONTHS,
+} from '#/components/transactions'
 import { formatCalendarDate } from '#/lib/money'
 import { categoriesQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'

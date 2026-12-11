@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common'
-import { AuthModule } from '#/auth/auth.module'
-import { RecurringModule } from '#/recurring/recurring.module'
+import { AuthModule } from '#/auth'
+import { RecurringModule } from '#/recurring'
 import { SpendingController } from './spending.controller'
 import { SpendingService } from './spending.service'
 

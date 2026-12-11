@@ -7,7 +7,7 @@ import { useReviewCount } from '#/lib/review-count'
 import { AccountMenu } from './AccountMenu'
 import { DiscreetToggle } from './DiscreetToggle'
 import { useSetPageActionsSlot } from './page-actions'
-import { CapiWordmark } from '#/components/brand/CapiWordmark'
+import { CapiWordmark } from '#/components/brand'
 import { EnvironmentBadge } from './EnvironmentBadge'
 
 /**

@@ -32,12 +32,7 @@ import {
   type SelectPayslip,
 } from '#/database/schema'
 import { encryptedColumnName } from '#/database/schema/encrypted'
-import {
-  isPdf,
-  pdfReadHttpError,
-  PdfReadError,
-  readPdfText,
-} from '#/imports/pdf/pdf-text'
+import { isPdf, pdfReadHttpError, PdfReadError, readPdfText } from '#/imports'
 import {
   type CreatePayslipDto,
   type PayslipBankRowDto,

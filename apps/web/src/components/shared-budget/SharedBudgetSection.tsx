@@ -24,15 +24,15 @@ import type {
   SharedBudgetSummaryDto,
   SharedLineDto,
 } from '#/api/types.gen'
-import { useRegisterPageAction } from '#/components/app-shell/page-actions'
-import { ChoiceList } from '#/components/envelopes/ChoiceList'
+import { useRegisterPageAction } from '#/components/app-shell'
+import { ChoiceList } from '#/components/envelopes'
 import {
   editorSide,
   FORM_SHEET_SCREEN,
   FORM_SHEET_SIDE,
   FormSheetBody,
   FormSheetMoreActions,
-} from '#/components/sheets/form-sheet'
+} from '#/components/sheets'
 import { formatWholeEuros } from '#/lib/money'
 import { categoriesQuery } from '#/lib/queries'
 import { MemberPair } from './DuoBar'

@@ -20,12 +20,9 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
-import { TokenAccess } from '#/auth/access-tokens/token-access.decorator'
-import { CurrentUser } from '#/auth/decorators/current-user.decorator'
-import { AdminGuard } from '#/auth/guards/admin.guard'
-import { FreshAuthGuard } from '#/auth/guards/fresh-auth.guard'
-import { JwtGuard } from '#/auth/guards/jwt.guard'
-import type { RequestUser } from '#/auth/request-user'
+import { TokenAccess, CurrentUser, AdminGuard, FreshAuthGuard } from '#/auth'
+import { JwtGuard } from '#/auth'
+import type { RequestUser } from '#/auth'
 import { WithoutOwnerScope } from '#/database/request-scope/owner-scope.interceptor'
 import { AdminUserDto } from './admin-users.dto'
 import { AdminUsersService } from './admin-users.service'

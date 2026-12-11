@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common'
 import { and, eq, inArray, isNull, lte } from 'drizzle-orm'
 import { monthStart } from '#/common/calendar'
-import { dataUntilByAccount } from '#/coverage/coverage'
+import { dataUntilByAccount } from '#/coverage'
 import { DatabaseService } from '#/database/database.service'
 import { budgetsTable, categoriesTable } from '#/database/schema'
-import { RecurringService } from '#/recurring/recurring.service'
+import { RecurringService } from '#/recurring'
 import { targetsInEffect } from './budget-math'
 import { BudgetsService } from './budgets.service'
 import type {

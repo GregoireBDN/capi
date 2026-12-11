@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common'
-import { AuthModule } from '#/auth/auth.module'
+import { AuthModule } from '#/auth'
 import { DriveController } from './drive.controller'
 import { DRIVE_FETCH, DriveService } from './drive.service'
 

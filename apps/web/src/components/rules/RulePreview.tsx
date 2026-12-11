@@ -4,9 +4,7 @@ import type {
   CategorizationRulePreviewDto,
   CategoryDto,
 } from '#/api/types.gen'
-import { Amount } from '#/components/transactions/Amount'
-import { CategoryBadge } from '#/components/transactions/CategoryBadge'
-import { displayLabel } from '#/components/transactions/labels'
+import { Amount, CategoryBadge, displayLabel } from '#/components/transactions'
 import { formatCalendarDate } from '#/lib/money'
 import { plural } from '#/lib/plural'
 import { ruleName } from './describe'

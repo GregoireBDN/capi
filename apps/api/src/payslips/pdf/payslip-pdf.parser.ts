@@ -1,5 +1,5 @@
-import type { PdfLine, PdfPage } from '#/imports/pdf/pdf-text'
-import { parseFrenchDate } from '#/imports/parsers/cic-csv.parser'
+import type { PdfLine, PdfPage } from '#/imports'
+import { parseFrenchDate } from '#/imports'
 import {
   PAYSLIP_LINE_LABEL_MAX,
   PAYSLIP_LINES_MAX,

@@ -2,7 +2,7 @@ import { Popover, PopoverContent, PopoverTrigger, cn } from '@capi/ui'
 import { LoaderCircleIcon, LogOutIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { UserDto } from '#/api/types.gen'
-import { ThemeChoice } from '#/components/settings/ThemeChoice'
+import { ThemeChoice } from '#/components/settings'
 import { useSignOut } from '#/lib/use-sign-out'
 import { initials } from './initials'
 

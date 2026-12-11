@@ -1,6 +1,6 @@
 import { and, isNull, sql } from 'drizzle-orm'
 import type { DatabaseService } from '#/database/database.service'
-import { contactLinksTable } from '#/owed/linked/linked.schema'
+import { contactLinksTable } from '#/database/schema'
 import { friendNoticesTable } from './friend-notices.schema'
 
 /**

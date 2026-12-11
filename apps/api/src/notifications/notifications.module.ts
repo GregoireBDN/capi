@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common'
-import { AuthModule } from '#/auth/auth.module'
+import { AuthModule } from '#/auth'
 import { AlertsService } from './alerts/alerts.service'
 import { FriendNoticesService } from './friend-notices.service'
 import { NotificationSettingsService } from './notification-settings.service'

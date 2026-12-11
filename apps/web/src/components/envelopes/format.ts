@@ -1,5 +1,5 @@
 import type { CategoryIcon, EnvelopeSummaryDto } from '#/api/types.gen'
-import { CATEGORY_PALETTE } from '#/components/categories/palette'
+import { CATEGORY_PALETTE } from '#/components/categories'
 import { formatCalendarDate, formatWholeEuros } from '#/lib/money'
 import { plural } from '#/lib/plural'
 

@@ -11,8 +11,8 @@ import {
 } from '@capi/ui'
 import { useEffect, useId, useState } from 'react'
 import type { AccountDto } from '#/api/types.gen'
-import { AmountField } from '#/components/amount/AmountField'
-import type { AmountSign } from '#/components/amount/signed-amount'
+import { AmountField } from '#/components/amount'
+import type { AmountSign } from '#/components/amount'
 import { parseThreshold, THRESHOLD_LIMIT, thresholdToInput } from './threshold'
 
 interface ForecastSettingsProps {

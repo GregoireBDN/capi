@@ -14,9 +14,10 @@ The « Code propre » epic (#968) brings Capi to every clean code principle befo
 3. **Complexity** 15 per function (if, ternary, case, loop, catch, `&&`, `||`, `??`), nested functions apart.
 4. **Parameters**: 3 at most (constructors aside); more go in one object.
 5. **No new cycle**: no API domain or web component folder importing one that imports it back, no file cycle.
-6. A function in the baseline may only shrink (lines, parameters, complexity). It is found by `file name` (`Class.method`, `Outer › map callback`), never by line number.
-7. Duplication (jscpd), unused code (knip) and loose numbers only warn for now (C9); don't add any.
-8. **Boy scout**: leave a file you touch a little smaller or simpler. When a figure goes down, `pnpm arch:check` fails until `pnpm arch:check --update` lowers the baseline in the same PR.
+6. **Facades**: another domain is imported through its `index.ts` only (`#/owed`, `#/components/owed`), a table through `#/database/schema`; `common`, `config` and `database` stay open.
+7. A function in the baseline may only shrink (lines, parameters, complexity). It is found by `file name` (`Class.method`, `Outer › map callback`), never by line number.
+8. Duplication (jscpd), unused code (knip) and loose numbers only warn for now (C9); don't add any.
+9. **Boy scout**: leave a file you touch a little smaller or simpler. When a figure goes down, `pnpm arch:check` fails until `pnpm arch:check --update` lowers the baseline in the same PR.
 
 ## The ratchet
 
@@ -39,6 +40,14 @@ The « Code propre » epic (#968) brings Capi to every clean code principle befo
 | Pure core, imperative shell       | Business rules mixed with queries: pure `*.rules.ts` tested without a database          |
 
 No pattern for its own sake: if the problem isn't there, don't add it.
+
+## Facades
+
+- A domain's `index.ts` exports only what others use, one `export { … } from './file'` per file, types as `export type`. Need one more name elsewhere: add it there, never import the inner file.
+- Inside a domain, files import each other directly, never through their own `index.ts`.
+- A facade must not close a cycle: if `#/b` would reach back the file importing it, the import stays direct and is listed in `arch-baseline.json` (`facadeBypasses`) until #972 breaks the cycle. `pnpm arch:check` names the cycle if you try. In Nest, such a cycle loads a guard or decorator as `undefined` (`WithoutOwnerScope is not a function`).
+- Tests (`*.spec.ts`, `*.test.tsx`) may import inner files: they test them.
+- Merging two imports from one facade can make a baseline file grow by its wrapped lines: move a small pure helper to a sibling file rather than raise the baseline.
 
 ## Splitting a long file
 

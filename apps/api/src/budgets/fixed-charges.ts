@@ -1,6 +1,6 @@
-import { expectedOccurrences } from '#/forecast/project'
-import { recurringShareOf } from '#/owed/shares'
-import type { RecurringItemDto } from '#/recurring/dto/recurring.dto'
+import { expectedOccurrences } from '#/forecast'
+import { recurringShareOf } from '#/owed'
+import type { RecurringItemDto } from '#/recurring'
 import { monthEnd, monthStart } from '#/common/calendar'
 import { roundToEuro } from './budget-math'
 

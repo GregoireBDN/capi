@@ -24,7 +24,7 @@ import type {
   PayslipYearDto,
   SalaryMonthDto,
 } from '#/api/types.gen'
-import { PageHeader } from '#/components/app-shell/PageHeader'
+import { PageHeader } from '#/components/app-shell'
 import { formatWholeEuros } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { PayBar } from './PayBar'

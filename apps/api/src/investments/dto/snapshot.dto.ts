@@ -19,7 +19,7 @@ import {
   SNAPSHOT_SOURCES,
   type SnapshotSource,
 } from '#/database/schema/domain-enums'
-import { RealisedGainsDto, UnknownCostDto } from '#/crypto/dto/crypto.dto'
+import { RealisedGainsDto, UnknownCostDto } from '#/crypto'
 import { CalendarDate } from '../calendar-date'
 
 /** Most snapshots one bulk upsert may write. */

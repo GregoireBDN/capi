@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
-import { YearReviewPage } from '#/components/year-review/YearReviewPage'
+import { YearReviewPage } from '#/components/year-review'
 
 /** `?year=YYYY` (absent = the year the API picks); invalid values are dropped. */
 const searchSchema = z.object({

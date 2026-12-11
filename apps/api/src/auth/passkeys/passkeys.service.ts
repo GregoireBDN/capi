@@ -24,7 +24,7 @@ import { env } from '#/config/env'
 import { SecurityEvents } from '#/auth/security-events'
 import { DatabaseService } from '#/database/database.service'
 import { PRF_INPUT } from '#/common/encryption/user-keys'
-import { usersTable } from '#/user/user.schema'
+import { usersTable } from '#/database/schema'
 import {
   DEFAULT_PASSKEY_NAME,
   MAX_PASSKEYS,

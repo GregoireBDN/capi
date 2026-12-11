@@ -1,0 +1,26 @@
+// Public surface of components/app-shell: what the rest of the app uses.
+// Import it through this file only; its other files are internal (#971).
+export {
+  APP_SCROLL_ID,
+  appScrollTop,
+  appViewportEdges,
+  scrollAppBy,
+  scrollAppTo,
+} from './app-scroll'
+export { AppHeader } from './AppHeader'
+export { EnvironmentBadge, EnvironmentStrip } from './EnvironmentBadge'
+export { initials } from './initials'
+export { NavigationProgress } from './NavigationProgress'
+export {
+  type PageAction,
+  PageActionsSlotProvider,
+  useInShell,
+  usePageActionsSlot,
+  usePageMonthSlot,
+  usePageTitleEndSlot,
+  useRegisterPageAction,
+} from './page-actions'
+export { DefaultPageBack, PageBack, type PageBackLink } from './PageBack'
+export { PageHeader } from './PageHeader'
+export { PageTabs } from './PageTabs'
+export { PageTitleEnd } from './PageTitleEnd'

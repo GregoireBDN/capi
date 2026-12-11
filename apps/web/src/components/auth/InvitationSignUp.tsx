@@ -19,7 +19,7 @@ import {
   cancelPasskeyCeremony,
   passkeysSupported,
 } from '#/lib/passkeys'
-import { LegalLinks } from '#/components/legal/LegalLinks'
+import { LegalLinks } from '#/components/legal'
 import { ROUTES } from '#/lib/routes'
 import { useHydrated } from '#/lib/use-hydrated'
 import {

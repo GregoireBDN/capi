@@ -6,7 +6,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common'
 import { and, asc, eq } from 'drizzle-orm'
-import { AccountsService } from '#/accounts/accounts.service'
+import { AccountsService } from '#/accounts'
 import { DatabaseService } from '#/database/database.service'
 import {
   cryptoWalletTokensTable,

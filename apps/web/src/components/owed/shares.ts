@@ -1,3 +1,5 @@
+import { parseEurosToCents } from '#/components/budget'
+
 /**
  * Share arithmetic of #359, as the API does it: integer cents, a division
  * rounded half to even, the remainder of « parts égales » on the owner.
@@ -55,4 +57,15 @@ export function othersPartCents(item: {
   return item.shares
     .filter((s) => s.direction === 'owed_to_me')
     .reduce((sum, s) => sum + s.amountCents - s.forgivenCents, 0)
+}
+
+/** My part in cents: an equal share of the bill, or the amount typed. */
+export function myPartCents(
+  billCents: number,
+  people: number | null,
+  typed: string,
+): number {
+  return people === null
+    ? (parseEurosToCents(typed) ?? 0)
+    : (myPartOf('equal', billCents, people) ?? 0)
 }

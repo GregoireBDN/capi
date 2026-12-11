@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common'
 import { and, asc, eq, gte, isNotNull, lte, max, sql } from 'drizzle-orm'
-import { dataUntil, resolvePeriod } from '#/coverage/coverage'
+import { dataUntil, resolvePeriod } from '#/coverage'
 import { DatabaseService } from '#/database/database.service'
 import {
   accountsTable,
@@ -14,7 +14,7 @@ import {
   importsTable,
   transactionsTable,
 } from '#/database/schema'
-import { storedContinuityGaps } from '#/month-close/stored-continuity'
+import { storedContinuityGaps } from '#/month-close'
 import { isTransactionalAccount } from './accounts.service'
 import { balanceHistory } from './balance-history'
 import type {

@@ -1,7 +1,7 @@
 import { AnswerFigure, cn, ProgressMeter } from '@capi/ui'
 import { ChevronRightIcon, TargetIcon } from 'lucide-react'
 import type { BudgetMonthDto, SharedBudgetMonthDto } from '#/api/types.gen'
-import { MemberPair } from '#/components/shared-budget/DuoBar'
+import { MemberPair } from '#/components/shared-budget'
 import { formatWholeEuros } from '#/lib/money'
 import { formatBudgetAmount } from './amount'
 

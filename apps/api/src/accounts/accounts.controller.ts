@@ -28,9 +28,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
-import { TokenAccess } from '#/auth/access-tokens/token-access.decorator'
-import { FreshAuthGuard } from '#/auth/guards/fresh-auth.guard'
-import { JwtGuard } from '#/auth/guards/jwt.guard'
+import { TokenAccess, FreshAuthGuard, JwtGuard } from '#/auth'
 import { AccountActivityService } from './account-activity.service'
 import { AccountsService } from './accounts.service'
 import {

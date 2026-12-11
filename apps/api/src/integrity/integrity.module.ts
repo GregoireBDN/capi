@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common'
-import { AccountsModule } from '#/accounts/accounts.module'
-import { AuthModule } from '#/auth/auth.module'
+import { AccountsModule } from '#/accounts'
+import { AuthModule } from '#/auth'
 import { OwedModule } from '#/owed/owed.module'
-import { TransactionsModule } from '#/transactions/transactions.module'
+import { TransactionsModule } from '#/transactions'
 import { IntegrityController } from './integrity.controller'
 import { IntegrityService } from './integrity.service'
 

@@ -28,7 +28,7 @@ import {
   genericErrorMessage,
   uploadErrorMessage,
 } from './errors'
-import { envelopeKeys } from '#/components/expenses/queries'
+import { envelopeKeys } from '#/components/expenses'
 import { plural } from './format'
 import {
   AlreadyImportedBanner,

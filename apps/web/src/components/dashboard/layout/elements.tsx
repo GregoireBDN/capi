@@ -12,12 +12,8 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import {
-  CategoryAvatar,
-  categoryIconComponent,
-} from '#/components/categories/category-icons'
-import { envelopeColor } from '#/components/envelopes/format'
-import { envelopesQuery } from '#/components/envelopes/queries'
+import { CategoryAvatar, categoryIconComponent } from '#/components/categories'
+import { envelopeColor, envelopesQuery } from '#/components/envelopes'
 import type {
   DashboardAccountDto,
   DashboardOverviewDto,
@@ -25,10 +21,10 @@ import type {
   EnvelopeSummaryDto,
   OwedContactRowDto,
 } from '#/api/types.gen'
-import { investmentsSummaryQuery } from '#/components/accounts/queries'
-import { owedSummaryQuery } from '#/components/owed/queries'
-import { recurringListQuery } from '#/components/subscriptions/queries'
-import { AccountTypeBadge } from '#/components/transactions/filter-options'
+import { investmentsSummaryQuery } from '#/components/accounts'
+import { owedSummaryQuery } from '#/components/owed'
+import { recurringListQuery } from '#/components/subscriptions'
+import { AccountTypeBadge } from '#/components/transactions'
 import { formatSignedWholeEuros, formatWholeEuros } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { ROUTES } from '#/lib/routes'

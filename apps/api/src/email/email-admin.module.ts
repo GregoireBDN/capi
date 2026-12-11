@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common'
-import { AuthModule } from '#/auth/auth.module'
+import { AuthModule } from '#/auth'
 import { EmailAdminController } from './email-admin.controller'
 import { EmailAdminService } from './email-admin.service'
 

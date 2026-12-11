@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common'
 import { and, eq, isNull, lt, ne, or, sql } from 'drizzle-orm'
 import { DatabaseService } from '#/database/database.service'
-import { DocumentStorage } from '#/documents/document-storage'
+import { DocumentStorage } from '#/documents'
 import {
   acceptedTerms,
   type PublicUser,

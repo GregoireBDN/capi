@@ -7,12 +7,7 @@ import { BCRYPT_SALT_ROUNDS } from '#/auth/auth.constants'
 import { categorize } from '#/categories/rules/categorize'
 import { seedDemoUserSettings } from './demo-user-settings'
 import { asPriceFeed } from '#/database/price-feed'
-import {
-  dayRange,
-  exchangeLinesByDay,
-  parisDayEnd,
-  valueDay,
-} from '#/crypto/daily-close/daily-values'
+import { dayRange, exchangeLinesByDay, parisDayEnd, valueDay } from '#/crypto'
 import type * as schema from '#/database/schema'
 import {
   accountsTable,
@@ -52,11 +47,14 @@ import {
   cryptoInvestedOn,
 } from '#/crypto/cost-basis.service'
 import { invitationsTable } from '#/auth/invitations/invitations.schema'
-import { knownAsset } from '#/imports/crypto/assets'
-import { computeHoldings } from '#/imports/crypto/holdings'
-import { formatQuantity, parseQuantity } from '#/imports/crypto/quantity'
-import { computeDedupeHashes } from '#/imports/dedupe/dedupe'
-import { normalizeLabel } from '#/imports/normalize/label'
+import {
+  knownAsset,
+  computeHoldings,
+  formatQuantity,
+  parseQuantity,
+  computeDedupeHashes,
+  normalizeLabel,
+} from '#/imports'
 import {
   addDays,
   addMonths,
@@ -65,7 +63,7 @@ import {
   parisToday,
   shiftMonth as shiftParisMonth,
 } from '#/common/calendar'
-import { LinkedService } from '#/owed/linked/linked.service'
+import { LinkedService } from '#/owed'
 import { sharedClaimsTable } from '#/owed/linked/linked.schema'
 import { OwedService } from '#/owed/owed.service'
 import { SharedBudgetsService } from '#/shared-budgets/shared-budgets.service'

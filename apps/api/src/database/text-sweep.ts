@@ -29,7 +29,7 @@ import {
   USER_TEXT_COLUMNS,
   type UserTextColumn,
 } from '#/database/schema/encrypted'
-import { KEYED_HASH_PREFIX, rekeyDedupeHashes } from '#/imports/dedupe/dedupe'
+import { KEYED_HASH_PREFIX, rekeyDedupeHashes } from '#/imports'
 import { expectedNameCopies } from '#/recurring/recurring-text'
 
 type Db = DatabaseService['db']

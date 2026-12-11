@@ -41,7 +41,7 @@ import {
 import { DatabaseService } from '#/database/database.service'
 import { WithoutOwnerScope } from '#/database/request-scope/owner-scope.interceptor'
 import { THROTTLE_LIMITS, THROTTLE_TTL } from '#/throttle.config'
-import { usersTable } from '#/user/user.schema'
+import { usersTable } from '#/database/schema'
 import {
   ProtectWithPasskeyDto,
   RecoveryKeyDto,

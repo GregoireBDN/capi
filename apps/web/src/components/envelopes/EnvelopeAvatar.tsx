@@ -1,6 +1,6 @@
 import { cn } from '@capi/ui/lib/utils'
 import { WalletIcon } from 'lucide-react'
-import { categoryIconComponent } from '#/components/categories/category-icons'
+import { categoryIconComponent } from '#/components/categories'
 import { formatWholeEuros } from '#/lib/money'
 import { envelopeColor, FREE_COLOR } from './format'
 

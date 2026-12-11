@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common'
-import { AuthModule } from '#/auth/auth.module'
+import { AuthModule } from '#/auth'
 import { PayslipsController } from './payslips.controller'
 import { PayslipsService } from './payslips.service'
 

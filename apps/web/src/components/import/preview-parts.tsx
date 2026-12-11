@@ -18,7 +18,7 @@ import type {
 } from '#/api'
 import { formatCents } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
-import { CategoryField } from '#/components/categories/CategoryPicker'
+import { CategoryField } from '#/components/categories'
 import { formatDate, monthOf } from './format'
 
 /** The four kinds of lines of a preview (#433), each with its colours. */

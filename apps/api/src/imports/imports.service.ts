@@ -1,4 +1,6 @@
-import { adoptBankRowKey } from '#/recurring/recurring-text'
+import { adoptBankRowKey, PREPAID_SUGGESTION_MIN_CENTS } from '#/recurring'
+import { prepaidSuggestions, seriesMerchantKey } from '#/recurring'
+import { RecurringService } from '#/recurring'
 import {
   BadRequestException,
   ConflictException,
@@ -24,12 +26,9 @@ import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { createHash } from 'node:crypto'
 import { currentDedupeKey } from '#/common/encryption/user-text'
 import { isKeyedDedupeHash } from '#/imports/dedupe/dedupe'
-import { isImportedAccount } from '#/accounts/accounts.service'
-import { CategorizationRulesService } from '#/categories/categorization-rules.service'
-import { defaultKind } from '#/categories/rules/categorize'
+import { isImportedAccount } from '#/accounts'
+import { CategorizationRulesService, defaultKind } from '#/categories'
 import { DatabaseService } from '#/database/database.service'
-import { PREPAID_SUGGESTION_MIN_CENTS } from '#/recurring/prepaid'
-import { prepaidSuggestions } from '#/recurring/prepaid-suggestions'
 import * as schema from '#/database/schema'
 import {
   accountsTable,
@@ -70,7 +69,7 @@ import {
   statementNumberHash,
   statementNumberHashes,
 } from '#/imports/identify/statement-number'
-import { isClarifiedPayslip } from '#/payslips/pdf/payslip-pdf.parser'
+import { isClarifiedPayslip } from '#/payslips'
 import {
   isPdf,
   pdfReadHttpError,
@@ -94,17 +93,15 @@ import {
   missingExpected,
   unmatchedInPeriod,
 } from '#/imports/reconcile/manual-match'
-import { seriesMerchantKey } from '#/recurring/detect'
 import {
   loadManualExpenses,
   noteFromManual,
   type StoredManualExpense,
 } from '#/imports/reconcile/manual-match.repository'
 import { restoreAbsorbedManual, undoImpact } from '#/imports/undo/import-undo'
-import { deletePaymentsOfShares } from '#/owed/settled'
-import { SharedBudgetsService } from '#/shared-budgets/shared-budgets.service'
-import { RecurringService } from '#/recurring/recurring.service'
-import { linkMatchingTransfers } from '#/transactions/transfer-links/link-transfers'
+import { deletePaymentsOfShares } from '#/owed'
+import { SharedBudgetsService } from '#/shared-budgets'
+import { linkMatchingTransfers } from '#/transactions'
 import { buildPreview, periodOf } from '#/imports/preview/build-preview'
 import {
   type ImportPreviewData,

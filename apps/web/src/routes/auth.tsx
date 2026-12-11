@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { AuthCard } from '#/components/auth/AuthCard'
+import { AuthCard } from '#/components/auth'
 import {
   getDemoSignInAvailable,
   getOidcProviders,

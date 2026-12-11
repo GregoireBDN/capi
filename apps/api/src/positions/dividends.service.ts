@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common'
 import { and, desc, eq, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
-import { AccountsService } from '#/accounts/accounts.service'
+import { AccountsService } from '#/accounts'
 import { DatabaseService } from '#/database/database.service'
 import type * as schema from '#/database/schema'
 import {

@@ -37,15 +37,9 @@ import {
 import { plainToInstance } from 'class-transformer'
 import { validate } from 'class-validator'
 import type { FastifyReply, FastifyRequest } from 'fastify'
-import { TokenAccess } from '#/auth/access-tokens/token-access.decorator'
-import { CurrentUser } from '#/auth/decorators/current-user.decorator'
-import { FreshAuthGuard } from '#/auth/guards/fresh-auth.guard'
-import { JwtGuard } from '#/auth/guards/jwt.guard'
-import type { RequestUser } from '#/auth/request-user'
-import {
-  IMPORT_FILE_FIELD,
-  readMultipartUpload,
-} from '#/imports/upload/multipart'
+import { TokenAccess, CurrentUser, FreshAuthGuard, JwtGuard } from '#/auth'
+import type { RequestUser } from '#/auth'
+import { IMPORT_FILE_FIELD, readMultipartUpload } from '#/imports'
 import {
   DocumentDto,
   FileDocumentBodyDto,

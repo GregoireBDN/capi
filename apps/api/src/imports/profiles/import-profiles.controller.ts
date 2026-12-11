@@ -29,7 +29,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
 import type { FastifyRequest } from 'fastify'
-import { JwtGuard } from '#/auth/guards/jwt.guard'
+import { JwtGuard } from '#/auth'
 import { IMPORT_FILE_FIELD, readMultipartUpload } from '../upload/multipart'
 import {
   CreateImportProfileDto,

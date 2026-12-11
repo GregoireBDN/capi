@@ -19,7 +19,7 @@ import {
 import { SecurityEvents } from '#/auth/security-events'
 import { env } from '#/config/env'
 import { DatabaseService } from '#/database/database.service'
-import { usersTable } from '#/user/user.schema'
+import { usersTable } from '#/database/schema'
 import { DRIVE_FILE_SCOPE, DriveGrants } from './drive-grants'
 import { IdTokenError, IdTokenVerifier } from './id-token'
 import { type OidcProvider, userIdentitiesTable } from './oidc.schema'

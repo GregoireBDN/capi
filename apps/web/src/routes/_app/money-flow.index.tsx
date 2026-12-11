@@ -1,9 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { MoneyFlowPage } from '#/components/money-flow/MoneyFlowPage'
 import {
+  MoneyFlowPage,
   useFlowMonth,
   validateFlowSearch,
-} from '#/components/money-flow/search'
+} from '#/components/money-flow'
 
 export const Route = createFileRoute('/_app/money-flow/')({
   // Its month is in the app header (#401).

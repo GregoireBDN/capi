@@ -1,12 +1,8 @@
 import { Injectable } from '@nestjs/common'
 import { and, eq, gte, lte, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
-import {
-  type AccountWithBalance,
-  AccountsService,
-} from '#/accounts/accounts.service'
-import { dataUntil } from '#/coverage/coverage'
-import { monthPeriod } from '#/coverage/period'
+import { type AccountWithBalance, AccountsService } from '#/accounts'
+import { dataUntil, monthPeriod } from '#/coverage'
 import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
 import {
@@ -14,8 +10,8 @@ import {
   transactionLinesView,
   transactionsTable,
 } from '#/database/schema'
-import { EnvelopesService } from '#/envelopes/envelopes.service'
-import { RecurringService } from '#/recurring/recurring.service'
+import { EnvelopesService } from '#/envelopes'
+import { RecurringService } from '#/recurring'
 import {
   YEAR_TOP_CATEGORIES,
   type YearCategoryDto,

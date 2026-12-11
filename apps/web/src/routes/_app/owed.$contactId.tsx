@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { ContactOwedPage } from '#/components/owed/ContactOwedPage'
-import { validateOwedSearch } from '#/components/owed/format'
+import { validateOwedSearch } from '#/components/owed'
 
 export const Route = createFileRoute('/_app/owed/$contactId')({
   validateSearch: validateOwedSearch,

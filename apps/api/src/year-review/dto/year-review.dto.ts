@@ -1,11 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import { IsInt, IsOptional, Max, Min } from 'class-validator'
-import {
-  CATEGORY_ICON_DOC,
-  type CategoryIcon,
-} from '#/categories/category-icons'
-import { PERIOD_STATUSES, type PeriodStatus } from '#/coverage/period'
+import { CATEGORY_ICON_DOC, type CategoryIcon } from '#/categories'
+import { PERIOD_STATUSES, type PeriodStatus } from '#/coverage'
 
 /** Categories listed by cost, the rest summed in `otherCents`. */
 export const YEAR_TOP_CATEGORIES = 5

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { cn } from '@capi/ui'
-import { EnvironmentBadge } from '#/components/app-shell/EnvironmentBadge'
-import { CapiWordmark } from '#/components/brand/CapiWordmark'
+import { EnvironmentBadge } from '#/components/app-shell'
+import { CapiWordmark } from '#/components/brand'
 import { useAppEnvironment } from '#/lib/app-environment'
 
 /**

@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common'
-import { AuthModule } from '#/auth/auth.module'
+import { AuthModule } from '#/auth'
 import { DocumentStorage } from './document-storage'
 import { DocumentsController } from './documents.controller'
 import { DocumentsService } from './documents.service'

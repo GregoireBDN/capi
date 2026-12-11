@@ -47,6 +47,11 @@ const TEST_HELPER = /\/testing\/|\.fixtures\.tsx?$/
  * them. Its own pairs are listed apart (`kernelPairs`).
  */
 const API_KERNEL = ['database']
+/**
+ * API folders that are shared libraries, not domains: any file may import any
+ * of their files, so they need no facade (#971).
+ */
+const API_LIBRARIES = ['common', 'config', 'database']
 
 /** Whether a repository path is a measured source file. */
 export const isSourceFile = (file) =>
@@ -130,6 +135,31 @@ export function domainGraph(edges, prefix, kernel = []) {
   }
 }
 
+/** The facade of a domain under `prefix`: the one file others may import. */
+const facadeOf = (domain, prefix) => `${prefix}${domain}/index.ts`
+
+/**
+ * Imports that reach into another domain past its facade (#971): from outside
+ * a domain (another domain, a route, `app.module.ts`) to any of its files but
+ * `index.ts`. Library folders are open; a `*.schema.ts` file may be imported by
+ * another schema file or a library (the tables all meet in
+ * `database/schema`, which is what every other file imports them from).
+ */
+export function facadeBypasses(edges, prefix, libraries = []) {
+  const found = new Set()
+  for (const [from, to] of edges) {
+    const target = domainOf(to, prefix)
+    if (!target || !isSourceFile(from) || libraries.includes(target)) continue
+    const source = domainOf(from, prefix)
+    if (source === target || to === facadeOf(target, prefix)) continue
+    const isTable = to.endsWith('.schema.ts')
+    if (isTable && (from.endsWith('.schema.ts') || libraries.includes(source)))
+      continue
+    found.add(`${from} → ${to}`)
+  }
+  return [...found].sort()
+}
+
 /**
  * One name per file cycle, whatever file it was found from: its files in
  * import order, starting with the smallest path.
@@ -171,9 +201,13 @@ function cruise(directory, tsConfig) {
   return { edges, cycles: [...cycles].sort() }
 }
 
-function dependencies(directory, tsConfig, prefix, kernel) {
+function dependencies({ directory, tsConfig, prefix, kernel, libraries }) {
   const { edges, cycles } = cruise(directory, tsConfig)
-  return { ...domainGraph(edges, prefix, kernel), fileCycles: cycles }
+  return {
+    ...domainGraph(edges, prefix, kernel),
+    fileCycles: cycles,
+    facadeBypasses: facadeBypasses(edges, prefix, libraries),
+  }
 }
 
 // ─── Files, functions, number literals ─────────────────────────────────────
@@ -520,18 +554,20 @@ export function measure() {
     measuredOn: new Date().toISOString().slice(0, 10),
     commit: head,
     sources: { files: files.length, lines: totalLines },
-    api: dependencies(
-      'apps/api/src',
-      'apps/api/tsconfig.json',
-      API_SRC,
-      API_KERNEL,
-    ),
-    web: dependencies(
-      'apps/web/src',
-      'apps/web/tsconfig.json',
-      WEB_COMPONENTS,
-      [],
-    ),
+    api: dependencies({
+      directory: 'apps/api/src',
+      tsConfig: 'apps/api/tsconfig.json',
+      prefix: API_SRC,
+      kernel: API_KERNEL,
+      libraries: API_LIBRARIES,
+    }),
+    web: dependencies({
+      directory: 'apps/web/src',
+      tsConfig: 'apps/web/tsconfig.json',
+      prefix: WEB_COMPONENTS,
+      kernel: [],
+      libraries: [],
+    }),
     files: {
       ...Object.fromEntries(
         FILE_LINES.map((limit) => [

@@ -15,10 +15,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { AccountDto } from '#/api/types.gen'
-import {
-  afterAccountsChanged,
-  updateAccount,
-} from '#/components/accounts/queries'
+import { afterAccountsChanged, updateAccount } from '#/components/accounts'
 import {
   editorSide,
   FORM_SHEET_FORM,
@@ -26,8 +23,8 @@ import {
   FORM_SHEET_SIDE,
   FormSheetBody,
   FormSheetMoreActions,
-} from '#/components/sheets/form-sheet'
-import { addMonths } from '#/components/subscriptions/format'
+} from '#/components/sheets'
+import { addMonths } from '#/components/subscriptions'
 import { formatCalendarDate, formatWholeEuros } from '#/lib/money'
 
 /** What can be paid into a PEA (its ceiling); the app says « Investi ». */

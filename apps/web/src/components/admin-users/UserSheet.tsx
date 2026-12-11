@@ -20,13 +20,13 @@ import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import type { AdminUserDto } from '#/api/types.gen'
-import { ReauthSheet } from '#/components/auth/ReauthSheet'
+import { ReauthSheet } from '#/components/auth'
 import {
   cancelInvitation,
   invitationErrorMessage,
   invitationKeys,
   resendInvitation,
-} from '#/components/invitations/queries'
+} from '#/components/invitations'
 import { useAuth } from '#/lib/auth-context'
 import { needsReauth } from '#/lib/reauth'
 import { UserAvatar } from './UsersAdminPage'

@@ -15,12 +15,12 @@ import {
 } from 'lucide-react'
 import { cloneElement } from 'react'
 import type { ReactElement, ReactNode } from 'react'
-import { REVIEW_SEARCH } from '#/components/transactions/search'
+import { REVIEW_SEARCH } from '#/components/transactions'
 import { formatWholeEuros } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { ROUTES } from '#/lib/routes'
-import { dashboardTodosQuery } from '#/components/dashboard/queries'
-import type { Todo } from '#/components/dashboard/glance'
+import { dashboardTodosQuery } from '#/components/dashboard'
+import type { Todo } from '#/components/dashboard'
 
 const monthName = new Intl.DateTimeFormat('fr-FR', {
   month: 'long',
