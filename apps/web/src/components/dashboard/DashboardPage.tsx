@@ -26,10 +26,7 @@ import { useRegisterPageAction } from '#/components/app-shell/page-actions'
 import { coverageQuery } from '#/components/month/coverage'
 import { currentDay, currentMonth } from '#/lib/calendar'
 import { ROUTES } from '#/lib/routes'
-import { DashboardTodos } from './DashboardTodos'
 import { GlanceCard } from './GlanceCard'
-import { isStale } from './glance'
-import type { Todo } from './glance'
 import {
   BalancesElement,
   EnvelopesElement,
@@ -46,11 +43,7 @@ import { groupWidgets } from './layout/group'
 import type { Block } from './layout/group'
 import { dashboardLayoutQuery } from './layout/queries'
 import { MonthEnvelopes } from './MonthEnvelopes'
-import {
-  dashboardOverviewQuery,
-  dashboardReviewQuery,
-  dashboardTodosQuery,
-} from './queries'
+import { dashboardOverviewQuery, dashboardReviewQuery } from './queries'
 
 const longDay = new Intl.DateTimeFormat('fr-FR', {
   weekday: 'long',
@@ -78,8 +71,9 @@ function DashboardSkeleton() {
 /**
  * The dashboard, read in a few seconds each time the app opens (#405, the
  * owner's direction « A. À faire, puis un chiffre »). It follows today, not
- * a month (past months are read in « Bilan du mois »): what is waiting
- * first (`DashboardTodos`, hidden when all is done), then one card with what
+ * a month (past months are read in « Bilan du mois »). Calm since #949 (the
+ * owner, 2026-12-11): no task and no warning here, what is waiting is
+ * counted outside it (`useTodos`, the « À faire » screen); first one card with what
  * is left to spend this month against the pace, the end of the month and
  * today's net worth (`GlanceCard`), then the envelopes, where an expense is
  * noted in one tap. Everything else is one tap away on its page: the
@@ -92,7 +86,6 @@ export function DashboardPage({ banner }: { banner?: ReactNode }) {
   const overview = useQuery(dashboardOverviewQuery())
   const review = useQuery(dashboardReviewQuery(month))
   const coverage = useQuery(coverageQuery)
-  const todosQuery = useQuery(dashboardTodosQuery)
   const layout = useQuery(dashboardLayoutQuery)
   const [editor, setEditor] = useState<{
     open: boolean
@@ -112,15 +105,11 @@ export function DashboardPage({ banner }: { banner?: ReactNode }) {
   const data = overview.data
   const isEmpty = data !== undefined && data.accounts.length === 0
   const dataUntil = coverage.data?.dataUntil ?? null
-  const stale = isStale(dataUntil, today)
-
-  // « À faire » is computed by the API (#532), as the MCP reads it.
-  const todos: Todo[] = todosQuery.data ?? []
 
   return (
     <div className="@container space-y-3">
-      {/* No « Importer » here: « À faire » asks for an import when the data
-          is stale, as do the navigation and the month review. */}
+      {/* No « Importer » nor « À faire » here (#949): what is waiting is
+          signalled outside the dashboard. */}
       <PageHeader title="Tableau de bord" description={formatToday(today)} />
 
       {banner}
@@ -175,10 +164,8 @@ export function DashboardPage({ banner }: { banner?: ReactNode }) {
           review={review.data}
           reviewFailed={review.isError}
           onRetryReview={() => void review.refetch()}
-          todos={todos}
           today={today}
           dataUntil={dataUntil}
-          stale={stale}
           onEdit={
             layout.data
               ? (widget) => setEditor({ open: true, type: widget.type })
@@ -201,7 +188,6 @@ export function DashboardPage({ banner }: { banner?: ReactNode }) {
 /** Today's dashboard, while the saved layout cannot be read. */
 const DEFAULT_WIDGETS: DashboardWidgetDto[] = (
   [
-    ['todo', 'large'],
     ['left_to_spend', 'large'],
     ['forecast', 'small'],
     ['net_worth', 'small'],
@@ -226,10 +212,8 @@ function DashboardElements({
   review,
   reviewFailed,
   onRetryReview,
-  todos,
   today,
   dataUntil,
-  stale,
   onEdit,
 }: {
   widgets: DashboardWidgetDto[]
@@ -237,10 +221,8 @@ function DashboardElements({
   review: MonthReviewDto | undefined
   reviewFailed: boolean
   onRetryReview: () => void
-  todos: Todo[]
   today: string
   dataUntil: string | null
-  stale: boolean
   onEdit?: (widget: DashboardWidgetDto) => void
 }) {
   const blocks = groupWidgets(widgets)
@@ -259,7 +241,6 @@ function DashboardElements({
             review={review}
             today={today}
             dataUntil={dataUntil}
-            stale={stale}
             rows={block.rows}
           />
         )
@@ -291,7 +272,8 @@ function DashboardElements({
     }
     switch (widget.type) {
       case 'todo':
-        return <DashboardTodos todos={todos} today={today} />
+        // Calm (#949): what is waiting is signalled outside the dashboard.
+        return null
       case 'tracked_budgets':
         return <MonthEnvelopes categoryIds={widget.categoryIds ?? null} />
       case 'forecast':

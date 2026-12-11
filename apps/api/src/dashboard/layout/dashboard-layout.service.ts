@@ -25,12 +25,13 @@ import type {
 type Db = PostgresJsDatabase<typeof schema>
 
 /**
- * Today's dashboard (#405), the layout while the owner has saved none: « À
- * faire », « Reste à dépenser » with « Fin de mois » and « Patrimoine » in
- * its card, then « Budgets suivis ».
+ * Today's dashboard (#405), the layout while the owner has saved none:
+ * « Reste à dépenser » with « Fin de mois » and « Patrimoine » in its card,
+ * then « Budgets suivis ». No « À faire »: the dashboard stays calm and
+ * what is waiting is signalled in the navigation (#949); the `todo` type
+ * stays valid for layouts saved before, the web app no longer draws it.
  */
 export const DEFAULT_DASHBOARD_LAYOUT: DashboardWidgetDto[] = [
-  widget('todo'),
   widget('left_to_spend'),
   widget('forecast'),
   widget('net_worth'),

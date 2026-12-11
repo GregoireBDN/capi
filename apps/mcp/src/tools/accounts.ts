@@ -113,7 +113,7 @@ export const accountsOverviewTool = defineTool({
   name: 'accounts_overview',
   title: 'Comptes et patrimoine',
   description:
-    'Net worth (total, cash, investments) and its change since the last month end, every open account with its latest balance and date (stale ones flagged) and « libre » (balance − envelopes). With `months`, the month ends of net worth. Call it first for the account names other tools accept.',
+    'Net worth (total, cash, investments) and its change since the last month end; each open account with latest balance, date (stale flagged) and « libre » (balance − envelopes). `months`: net worth month ends. Call first for the account names tools accept.',
   inputSchema: {
     months: z
       .number()

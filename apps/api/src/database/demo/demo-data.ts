@@ -1737,7 +1737,16 @@ export async function generateDemoData(
     name: 'Vacances d’été',
     icon: 'plane',
     color: '#db2777',
-    targetCents: 180_000,
+    // Its target is its estimate line by line (#940): 1 630 € + 10 %.
+    estimate: {
+      lines: [
+        { label: 'Avion', icon: 'plane', amountCents: 60_000 },
+        { label: 'Logement', icon: 'house', amountCents: 70_000 },
+        { label: 'Repas', icon: 'utensils', amountCents: 25_000 },
+        { label: 'Activités', icon: 'ticket', amountCents: 8_000 },
+      ],
+      marginBp: 1_000,
+    },
     dueDate: dayIn(addMonths(monthStart(today), 7), 1),
     categoryIds: [category('travel').id],
     start: [

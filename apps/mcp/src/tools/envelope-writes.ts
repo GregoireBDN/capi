@@ -12,6 +12,7 @@ import type {
   CreateEnvelopeDto,
   EnvelopeDetailDto,
   EnvelopeSummaryDto,
+  SetEstimateDto,
   TransactionDto,
 } from '../api/types.js'
 import type { ApiClient } from '../api/client.js'
@@ -23,7 +24,7 @@ import {
   pickAccount,
   UUID_PATTERN,
 } from './lookup.js'
-import { envelopeLine } from './savings.js'
+import { envelopeLine, estimateText } from './savings.js'
 import { defineTool, ToolInputError } from './tool.js'
 import {
   confirmSchema,
@@ -91,11 +92,71 @@ function freeLine(
   return `- ${account.name} : ${euros(amount)} mis de côté · « libre » ${euros(free)} → ${euros(free - amount)} (solde inchangé : ${euros(current.balanceCents ?? 0)})`
 }
 
+/** Lines of an estimate in one call (the API's ceiling). */
+const MAX_ESTIMATE_LINES = 30
+
+const estimateSchema = z
+  .object({
+    lines: z
+      .array(
+        z.object({ label: z.string().max(60), amount: z.string().max(20) }),
+      )
+      .max(MAX_ESTIMATE_LINES),
+    margin: z.string().max(6).optional().describe('Percent.'),
+  })
+  .optional()
+  .describe('Cost lines; target = sum + margin. Existing name: replaces.')
+
+/** The API body of an estimate typed by Claude, or why it is refused. */
+function estimateBody(input: {
+  lines: { label: string; amount: string }[]
+  margin?: string
+}): SetEstimateDto {
+  const lines = input.lines.map((l) => {
+    const label = l.label.trim()
+    if (label === '') throw new ToolInputError(`Ligne sans nom. ${NOTHING}`)
+    return { label, amountCents: cents(l.amount, `Ligne « ${label} »`) }
+  })
+  let marginBp: number | null = null
+  if (input.margin !== undefined && input.margin.trim() !== '') {
+    const percent = Number(
+      input.margin.trim().replace(/,/g, '.').replace(/%/g, ''),
+    )
+    if (!Number.isFinite(percent) || percent <= 0 || percent > 100) {
+      throw new ToolInputError(
+        `Marge « ${input.margin} » invalide : un pourcentage entre 0 et 100, par exemple 10. ${NOTHING}`,
+      )
+    }
+    marginBp = Math.round(percent * 100)
+  }
+  return { lines, marginBp: lines.length > 0 ? marginBp : null }
+}
+
+/** What an estimate gives, as the API will count it. */
+function estimatePreview(body: SetEstimateDto): string {
+  if (body.lines.length === 0) {
+    return 'Sans estimation : l’objectif reste tel quel, à changer dans l’application.'
+  }
+  const sum = body.lines.reduce((s, l) => s + l.amountCents, 0)
+  const marginCents = Math.round((sum * (body.marginBp ?? 0)) / 10_000)
+  return `Estimation : ${estimateText({
+    lines: body.lines.map((l, i) => ({
+      id: String(i),
+      label: l.label,
+      icon: null,
+      amountCents: l.amountCents,
+    })),
+    marginBp: body.marginBp ?? null,
+    marginCents,
+    totalCents: sum + marginCents,
+  })} = objectif`
+}
+
 export const createEnvelopeTool = defineTool({
   name: 'create_envelope',
   title: 'Créer une enveloppe',
   description:
-    'Create an envelope (money set aside, never a transaction), with an optional target, due date and starting amounts from accounts’ « libre ». Refused if the name exists: use add_to_envelope.',
+    'Create an envelope (money set aside, never a transaction): optional target or estimate, due date, start from accounts’ « libre ». Existing name: only estimate changes it.',
   write: { idempotent: true },
   inputSchema: {
     name: z.string().min(1).max(100),
@@ -106,6 +167,7 @@ export const createEnvelopeTool = defineTool({
       .max(MAX_START)
       .optional()
       .describe('From each account’s « libre ».'),
+    estimate: estimateSchema,
     confirm: confirmSchema,
   },
   async run({ api }, args) {
@@ -113,6 +175,13 @@ export const createEnvelopeTool = defineTool({
     if (name === '') throw new ToolInputError(`Nom vide. ${NOTHING}`)
     const targetCents =
       args.target === undefined ? undefined : cents(args.target, 'Objectif')
+    const estimate =
+      args.estimate === undefined ? undefined : estimateBody(args.estimate)
+    if (estimate && estimate.lines.length > 0 && targetCents !== undefined) {
+      throw new ToolInputError(
+        `Avec une estimation, l'objectif est la somme des lignes et de la marge : retirez target. ${NOTHING}`,
+      )
+    }
     const accounts =
       (args.start ?? []).length > 0 ? await listAccounts(api) : []
     const start = (args.start ?? []).map((s) => ({
@@ -124,6 +193,9 @@ export const createEnvelopeTool = defineTool({
     }
 
     const existing = await sameName(api, name)
+    if (existing.length === 1 && estimate !== undefined) {
+      return setEstimate(api, existing[0]!, estimate, args.confirm)
+    }
     if (existing.length > 0) {
       return [
         `Une enveloppe « ${name} » existe déjà, rien n'a été créé :`,
@@ -147,7 +219,9 @@ export const createEnvelopeTool = defineTool({
     if (args.confirm !== true) {
       return [
         PREVIEW_HEADER,
-        what,
+        estimate && estimate.lines.length > 0
+          ? `Enveloppe « ${name} »${args.dueDate ? ` · pour le ${frenchDate(args.dueDate)}` : ''}\n${estimatePreview(estimate)}`
+          : what,
         lines.length > 0 ? 'Pour commencer :' : 'Vide pour l’instant.',
         ...lines,
         '',
@@ -159,6 +233,7 @@ export const createEnvelopeTool = defineTool({
       name,
       ...(targetCents === undefined ? {} : { targetCents }),
       ...(args.dueDate ? { dueDate: args.dueDate } : {}),
+      ...(estimate && estimate.lines.length > 0 ? { estimate } : {}),
       start: start.map((s) => ({
         accountId: s.account.id,
         amountCents: s.amountCents,
@@ -176,6 +251,42 @@ export const createEnvelopeTool = defineTool({
     ].join('\n')
   },
 })
+
+/**
+ * Replaces an existing envelope's estimate (#940): a plan, never money, so
+ * no balance or « libre » changes.
+ */
+async function setEstimate(
+  api: ApiClient,
+  envelope: EnvelopeSummaryDto,
+  body: SetEstimateDto,
+  confirm: boolean | undefined,
+): Promise<string> {
+  const before = envelope.estimate
+    ? `Avant : ${estimateText(envelope.estimate)}`
+    : `Avant : objectif ${envelope.targetCents === null ? 'aucun' : euros(envelope.targetCents)}, sans estimation`
+  if (confirm !== true) {
+    return [
+      PREVIEW_HEADER,
+      `Enveloppe « ${envelope.name} » (${euros(envelope.totalCents)} de côté)`,
+      before,
+      `Après : ${estimatePreview(body)}`,
+      'Aucun solde ni « libre » ne change.',
+      '',
+      PREVIEW_FOOTER,
+    ].join('\n')
+  }
+  const after = await api.send<EnvelopeDetailDto>(
+    'PUT',
+    `/api/envelopes/${envelope.id}/estimate`,
+    body,
+  )
+  return [
+    'Estimation enregistrée (aucun solde ni statistique ne change) :',
+    envelopeLine(after),
+    IN_APP,
+  ].join('\n')
+}
 
 /** The envelope in use named so (exact, else the only one containing it). */
 function pickEnvelope(

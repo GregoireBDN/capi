@@ -104,7 +104,7 @@ export const listRulesTool = defineTool({
   name: 'list_rules',
   title: 'Règles de catégorisation',
   description:
-    'Categorization rules by category, in evaluation order (rank 1 is tried first), with their id, whether they are enabled, how many transactions of the last 12 months they match, and the conflicts between them (same transactions, other category: which rule wins). Read them before create_rule or update_rule.',
+    'Categorization rules by category in evaluation order (rank 1 first): id, enabled, matches over 12 months, conflicts (same transactions, other category: which wins). Read before create_rule or update_rule.',
   inputSchema: {
     category: z
       .string()
