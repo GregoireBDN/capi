@@ -7,6 +7,7 @@ export const ROUTES = {
   transactions: '/transactions',
   budget: '/budget',
   monthReview: '/month-review',
+  moneyFlow: '/money-flow',
   yearReview: '/year-review',
   subscriptions: '/subscriptions',
   forecast: '/forecast',

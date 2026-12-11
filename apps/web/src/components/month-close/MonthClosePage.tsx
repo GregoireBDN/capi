@@ -34,6 +34,7 @@ import {
   editorSide,
   SheetScroll,
 } from '#/components/sheets/form-sheet'
+import { MoneyFlowLink } from '#/components/money-flow/MoneyFlowLink'
 import { formatMonth } from '#/lib/calendar'
 import { MonthAnswer, TopCategories } from './MonthAnswer'
 import { fixesLeft, MonthFixes } from './MonthFixes'
@@ -196,6 +197,7 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
           )}
 
           <TopCategories report={report} onShowAll={() => setSheet('report')} />
+          <MoneyFlowLink month={month} />
           <SharedBudgetsCard month={month} />
 
           <div

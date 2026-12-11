@@ -197,6 +197,21 @@ export class SavingsService {
     }
   }
 
+  /**
+   * Net moved to savings and to investments in `month` (« Mis de côté »,
+   * negative when more was taken back), for « Où va l'argent » (#998).
+   */
+  async movedIn(
+    month: string,
+    executor: Executor = this.db,
+  ): Promise<{ savingsCents: number; investmentsCents: number }> {
+    const row = (await this.monthlyFigures([month], executor)).get(month)
+    return {
+      savingsCents: row?.movedToSavingsCents ?? 0,
+      investmentsCents: row?.movedToInvestmentsCents ?? 0,
+    }
+  }
+
   /** Average monthly savings the goal projections use (see the DTO). */
   async projectionAverage(
     now: Date,

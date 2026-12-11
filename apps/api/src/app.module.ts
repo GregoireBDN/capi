@@ -39,6 +39,7 @@ import { ReservesModule } from '#/reserves/reserves.module'
 import { EnvelopesModule } from '#/envelopes/envelopes.module'
 import { PayslipsModule } from '#/payslips/payslips.module'
 import { SpendingModule } from '#/spending/spending.module'
+import { MoneyFlowModule } from '#/money-flow/money-flow.module'
 import { TransactionsModule } from '#/transactions/transactions.module'
 import { TransparencyModule } from '#/transparency/transparency.module'
 import { TransactionEditModule } from '#/transactions/edit/transaction-edit.module'
@@ -85,6 +86,7 @@ import { YearReviewModule } from '#/year-review/year-review.module'
     DashboardModule,
     TodosModule,
     SpendingModule,
+    MoneyFlowModule,
     YearReviewModule,
     InvestmentsModule,
     PositionsModule,
