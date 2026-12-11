@@ -176,8 +176,10 @@ function EnvelopeList({
   }
   return (
     // One card a row per budget (owner, 2026-12-05): three tiles a row
-    // hyphenated long names over three lines on a phone.
-    <ul className="space-y-2 pt-1" aria-label="Budgets suivis du mois">
+    // hyphenated long names over three lines on a phone. `pt-2`: the
+    // « Budget › » link's 44px box stops above the first card, which as a
+    // positioned box would otherwise take its lower edge (#684).
+    <ul className="space-y-2 pt-2" aria-label="Budgets suivis du mois">
       {data.items.map((item) => (
         <EnvelopeRow
           key={item.categoryId}
