@@ -139,8 +139,11 @@ export function MonthAnswer({
       <div className="flex items-center gap-3">
         <span
           className={cn(
-            'grid size-12 shrink-0 place-items-center rounded-full text-white',
-            saved >= 0 ? 'bg-chart-delta-good' : 'bg-chart-delta-bad',
+            'grid size-12 shrink-0 place-items-center rounded-full',
+            // A pale disc when the month cost more than it brought (#959).
+            saved >= 0
+              ? 'bg-chart-delta-good text-white'
+              : 'text-chart-delta-bad bg-[color-mix(in_oklch,var(--chart-delta-bad)_16%,transparent)]',
           )}
         >
           <PiggyBankIcon aria-hidden className="size-[1rem]" />
@@ -190,14 +193,14 @@ export function MonthAnswer({
         label="Revenus"
         cents={flow.incomeCents}
         max={max}
-        color="var(--chart-delta-good)"
+        color="var(--chart-income)"
         mark={plannedIncomeCents}
       />
       <Bar
         label="Dépenses"
         cents={expenseCents}
         max={max}
-        color="var(--chart-delta-bad)"
+        color="var(--chart-expense)"
         extra={
           <Delta
             cents={expenseCents - previousExpenseCents}

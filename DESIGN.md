@@ -45,9 +45,9 @@ colors:
     chart-target: '#6b6f7b'
     chart-other: '#8a8f9c'
     chart-warning: '#fab219'
-    chart-over: '#d03b3b'
+    chart-over: '#d98a2b'
     chart-delta-good: '#006300'
-    chart-delta-bad: '#c0392b'
+    chart-delta-bad: '#5d6373'
     chart-surface: '#fbfeff'
     sidebar: '#f2f5fa'
     sidebar-foreground: '#24180f'
@@ -112,9 +112,9 @@ colors:
     chart-target: '#9aa0ad'
     chart-other: '#7d8291'
     chart-warning: '#fab219'
-    chart-over: '#e66767'
+    chart-over: '#e0973a'
     chart-delta-good: '#3fbf6a'
-    chart-delta-bad: '#f07a7a'
+    chart-delta-bad: '#b9bfcc'
     chart-surface: '#131726'
     sidebar: '#131726'
     sidebar-foreground: '#f1eade'
@@ -230,7 +230,7 @@ The palette is small: neutrals that carry the brand's warmth, one blue for actio
 - **Foreground:** a warm dark brown (light) and a warm cream (dark), the warmth of the whole palette. `muted-foreground` for secondary text on the page; `glass-muted-foreground` (75 % foreground) for secondary text on glass, where `muted-foreground` drops under 4.5:1.
 - **Glass:** `glass-chrome` (the background at 90 %), `glass-panel` (the card at 94 %), `glass-lens` (the card at 60 %, the phone's tab bar), `glass-fill` (foreground at 6 %, the hollow of fields, secondary and icon buttons), `glass-overlay` (the veil behind a sheet), `month-band` (primary at 9 %, the month's folder tab and band).
 - **Status:** `success`, `warning`, `destructive`, `info`, each with a dark `-foreground` for text on it. Money owed to the owner is green, money the owner owes is orange.
-- **Charts:** eight categorical colours assigned in a fixed order (a 9th series folds into « Autres », `chart-other`), and finance meanings that never change: `chart-income` (aqua), `chart-expense` (orange), `chart-savings` (blue), `chart-target` (grey). Budget meters use `chart-warning` and `chart-over` with an icon and a label; KPI deltas `chart-delta-good` / `chart-delta-bad`.
+- **Charts:** eight categorical colours assigned in a fixed order (a 9th series folds into « Autres », `chart-other`), and finance meanings that never change: `chart-income` (aqua), `chart-expense` (orange), `chart-savings` (blue), `chart-target` (grey). Budget meters use `chart-warning` and `chart-over` (a deeper amber) with an icon and a label; KPI deltas `chart-delta-good` / `chart-delta-bad`. `chart-delta-bad` is **ink**, not red (#959, the owner's « A · Encre »): a loss is told by its « − » and an arrow, a tracking app never alarms.
 - **Environment:** a thin ribbon above the header naming it in the colours of the mark beside the name (emerald staging, violet local, #932), never the header or the column; `env-banner` / `env-banner-local` give the browser's `theme-color`.
 
 Every text token is at least 4.5:1 on the page, cards and panels in both themes; a focus edge or a field's edge at least 3:1.
@@ -373,7 +373,8 @@ components:
 - Do make every target **44×44px** and fit **320px** without sideways scroll. Don't let an amount break across lines.
 - Do fix a squeezed row by **taking things out** (shorter state, the note in the sheet, a 36px key with a 44px touch area, the amount under the title). Don't trade an overflow for clutter: a title cut to two letters, keys bigger than the row, or one fact split over two lines is not a fix (#684).
 - Do centre labels on their **capitals** (`cap-trim`) and icons on their ink, to half a pixel. Don't dim an icon in a button: it takes the label's colour.
-- Do pair a status colour with an **icon or a word**. Don't rely on colour alone (green owed to me, orange I owe, red over budget all carry an icon).
+- Do pair a status colour with an **icon or a word**. Don't rely on colour alone (green owed to me, orange I owe, amber over budget all carry an icon).
+- Do write a negative amount, a loss or an overspend **calmly** (#959): ink and its « − », a pale disc, amber when over budget; a month still waiting for its income says « En attendant les revenus » and draws the expected income. Don't use red, a solid red disc or a full red bar for money: red is for errors and destructive actions only.
 - Do head a summary card with **a ring, the total and one coloured line** (`RingFigure`, « C · Anneau », #944). Don't stack « Investi … · … % » lines, an explanatory sentence, stat tiles or « 5/6 » dots under a total.
 - Do take colours from the **tokens**. Don't add a hex value in a component; change `globals.css`, then regenerate this file.
 - Do keep the **dashboard calm**: what is waiting is counted on the Menu tab (and the sidebar's « À faire ») with the same count badge as every other, and listed on the « À faire » screen. Don't put a task card, an amber chip or a ⚠ on the dashboard (#949).
