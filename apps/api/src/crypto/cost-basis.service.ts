@@ -9,7 +9,9 @@ import {
   cryptoMovementsTable,
   cryptoTransferLinksTable,
 } from '#/database/schema'
-import { loadAssetMappings, FIAT_TICKERS, formatQuantity } from '#/imports'
+import { loadAssetMappings } from '#/crypto/imports/asset-mappings'
+import { FIAT_TICKERS } from '#/crypto/imports/assets'
+import { formatQuantity } from '#/crypto/imports/quantity'
 import { parisDayEnd } from './daily-close/daily-values'
 import {
   type CostAccount,
@@ -19,9 +21,10 @@ import {
   type CostMovement,
   type InvestedStep,
   replayCosts,
-  stepBefore,
   toUnits,
 } from './cost-basis'
+import { cumulativeAt } from './cumulative'
+import { stepBefore } from './invested-step'
 import { type MatchCandidate, matchTransfers } from './transfer-matching'
 
 type Db = PostgresJsDatabase<typeof schema>
@@ -586,23 +589,4 @@ export function cryptoInvestedNow(
   now: Date,
 ): InvestedStep | null {
   return stepBefore(basis, accountId, now.getTime() + 1)
-}
-
-/** The sum of `flows` up to each of `times` (sorted), included. */
-function cumulativeAt(
-  times: readonly number[],
-  flows: readonly { at: number; units: bigint }[],
-): bigint[] {
-  const sorted = [...flows].sort((a, b) => a.at - b.at)
-  const sums: bigint[] = []
-  let sum = 0n
-  let next = 0
-  for (const time of times) {
-    while (next < sorted.length && sorted[next].at <= time) {
-      sum += sorted[next].units
-      next++
-    }
-    sums.push(sum)
-  }
-  return sums
 }

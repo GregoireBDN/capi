@@ -17,9 +17,9 @@ import {
   cryptoMovementsTable,
   transactionsTable,
 } from '#/database/schema'
-import { knownAsset } from '#/imports/crypto/assets'
-import { computeHoldings } from '#/imports/crypto/holdings'
-import { linkNewCryptoTransfers } from '#/imports/crypto/movement-links'
+import { knownAsset } from '#/crypto/imports/assets'
+import { computeHoldings } from '#/crypto/imports/holdings'
+import { linkNewCryptoTransfers } from '#/crypto/imports/movement-links'
 import { MovementsService } from '#/investments/movements.service'
 import type {
   AccountType,

@@ -17,14 +17,12 @@ import {
 } from '#/database/schema'
 import { formatDecimal, parseDecimal } from '#/common/decimal'
 import { WalletSyncService } from '../wallet-sync/wallet-sync.service'
-import { loadAssetMappings, formatQuantity } from '#/imports'
-import type { AssetMapping, HoldingMovement } from '#/imports'
+import { loadAssetMappings } from '#/crypto/imports/asset-mappings'
+import type { AssetMapping } from '#/crypto/imports/crypto-import.types'
+import type { HoldingMovement } from '#/crypto/imports/holdings'
 import { PRICE_HISTORY_MAX_DAYS } from '../coingecko.provider'
-import {
-  CryptoCostBasisService,
-  cryptoInvestedOn,
-  type LoadedCostBasis,
-} from '../cost-basis.service'
+import { observedLines } from './observed-lines'
+import { CryptoCostBasisService, cryptoInvestedOn } from '../cost-basis.service'
 import {
   CryptoPriceHistoryService,
   type DayPrices,
@@ -34,7 +32,6 @@ import {
   dayRange,
   exchangeLinesByDay,
   msUntilNextClose,
-  parisDayEnd,
   valueDay,
 } from './daily-values'
 import { addDays, parisToday } from '#/common/calendar'
@@ -555,45 +552,5 @@ export class CryptoDailyCloseService implements OnModuleDestroy {
       movements.map((row) => row.asset),
     )
     return (ticker) => mappings.get(ticker) ?? null
-  }
-}
-
-/**
- * A wallet's or manual account's quantities at the end of each day from its
- * observed movements (#373) and, on a wallet, its imported history (#426:
- * the observed ones are what it does not explain), or null when it has
- * none: the first day of its movements and the lines held at a day's end.
- */
-function observedLines(
-  basis: Pick<LoadedCostBasis, 'movements'>,
-  accountId: string,
-): { first: string; on: (day: string) => DayLine[] } | null {
-  const movements = [...basis.movements.values()]
-    .filter(
-      (movement) =>
-        movement.accountId === accountId && movement.assetId !== null,
-    )
-    .sort((a, b) => a.at - b.at)
-  if (movements.length === 0) return null
-  return {
-    first: parisToday(new Date(movements[0].at)),
-    on: (day) => {
-      const end = parisDayEnd(day).getTime()
-      const held = new Map<string, bigint>()
-      for (const movement of movements) {
-        if (movement.at >= end) break
-        held.set(
-          movement.assetId!,
-          (held.get(movement.assetId!) ?? 0n) + movement.quantity,
-        )
-      }
-      return [...held]
-        .filter(([, units]) => units > 0n)
-        .map(([assetId, units]) => ({
-          assetId,
-          quantity: formatQuantity(units),
-          investedCents: null,
-        }))
-    },
   }
 }

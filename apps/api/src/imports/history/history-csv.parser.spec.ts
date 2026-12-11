@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { readCsv } from './csv'
+import { readCsv } from '#/common/files/read-csv'
 import {
   decodeUtf8,
   HistoryCsvFormatError,
