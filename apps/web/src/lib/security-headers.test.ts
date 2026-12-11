@@ -104,6 +104,48 @@ describe('pageCspDirectives', () => {
   })
 })
 
+describe('the Google Drive page (#898)', () => {
+  const drive = pageCspDirectives({
+    nonce: 'abc',
+    scriptHashes: ["'sha256-xyz'"],
+    drivePicker: true,
+  })
+
+  it('lets in Google Picker’s script and frames, nothing else from outside', () => {
+    expect(drive['script-src']).toEqual([
+      "'self'",
+      "'nonce-abc'",
+      "'sha256-xyz'",
+      'https://apis.google.com',
+    ])
+    expect(drive['frame-src']).toEqual([
+      "'self'",
+      'https://docs.google.com',
+      'https://drive.google.com',
+    ])
+    expect(drive['connect-src']).toEqual(["'self'"])
+    expect(drive['script-src']).not.toContain("'unsafe-inline'")
+    expect(drive['script-src']).not.toContain("'unsafe-eval'")
+  })
+
+  it('is framed by the app alone, without Trusted Types', () => {
+    expect(drive['frame-ancestors']).toEqual(["'self'"])
+    expect(drive['require-trusted-types-for']).toBeUndefined()
+  })
+
+  it('changes nothing on every other page', () => {
+    const page = pageCspDirectives({ nonce: 'abc', scriptHashes: [] })
+    expect(page['frame-src']).toBeUndefined()
+    expect(JSON.stringify(page)).not.toContain('google')
+  })
+
+  it('sends SAMEORIGIN instead of DENY', async () => {
+    const headers = await pageSecurityHeaders('n0nce', { drivePicker: true })
+    expect(headers['x-frame-options']).toBe('SAMEORIGIN')
+    expect(headers['cross-origin-opener-policy']).toBe('same-origin')
+  })
+})
+
 describe('pageSecurityHeaders', () => {
   it('sends the CSP with the nonce and the theme script hash, and DENY', async () => {
     const headers = await pageSecurityHeaders('n0nce')

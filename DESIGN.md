@@ -61,6 +61,7 @@ colors:
     glass-panel: '#fbfefff0'
     glass-lens: '#fbfeff99'
     glass-shadow: '#0f172a59'
+    chrome-surface: '#e8ecf4'
     glass-fill: '#24180f0f'
     glass-overlay: '#0f172a2e'
     month-band: '#2f63e117'
@@ -127,6 +128,7 @@ colors:
     glass-panel: '#131726f0'
     glass-lens: '#13172699'
     glass-shadow: '#00000099'
+    chrome-surface: '#131728'
     glass-fill: '#f1eade0f'
     glass-overlay: '#00000066'
     month-band: '#00bce017'
@@ -217,7 +219,7 @@ Capi is one person's money, read mostly on a phone, a few seconds at a time. The
 
 The look is **« Verre », recipe « A · Givré »** (#503): Apple-like frosted glass for what floats (the header, the month bar, the sidebar, sheets, menus), opaque cards with a soft sheen and shadow for what sits on the page. Surfaces are told apart by **depth, never by lines**. Light mode is warm cream with royal blue; dark mode is deep indigo with sky blue and warm cream text: both should feel calm, soft and integrated, as if each screen were one block.
 
-It is a PWA installed on the home screen, designed phone first (320px wide and up) and opened on a computer too. Production shows only « Capi »; staging wears a yellow header, a local server a hatched violet one, so an environment is never mistaken for another.
+It is a PWA installed on the home screen, designed phone first (320px wide and up) and opened on a computer too. Production shows only « Capi »; staging wears a thin emerald « STAGING » ribbon above the header, a local server a violet « DÉVELOPPEMENT » one, in the colours of the mark beside the name, so an environment is never mistaken for another.
 
 ## Colors
 
@@ -229,7 +231,7 @@ The palette is small: neutrals that carry the brand's warmth, one blue for actio
 - **Glass:** `glass-chrome` (the background at 90 %), `glass-panel` (the card at 94 %), `glass-lens` (the card at 60 %, the phone's tab bar), `glass-fill` (foreground at 6 %, the hollow of fields, secondary and icon buttons), `glass-overlay` (the veil behind a sheet), `month-band` (primary at 9 %, the month's folder tab and band).
 - **Status:** `success`, `warning`, `destructive`, `info`, each with a dark `-foreground` for text on it. Money owed to the owner is green, money the owner owes is orange.
 - **Charts:** eight categorical colours assigned in a fixed order (a 9th series folds into « Autres », `chart-other`), and finance meanings that never change: `chart-income` (aqua), `chart-expense` (orange), `chart-savings` (blue), `chart-target` (grey). Budget meters use `chart-warning` and `chart-over` with an icon and a label; KPI deltas `chart-delta-good` / `chart-delta-bad`.
-- **Environment:** `env-banner` (staging yellow) and `env-banner-local` (local violet), header and phone menu only.
+- **Environment:** a thin ribbon above the header naming it in the colours of the mark beside the name (emerald staging, violet local, #932), never the header or the column; `env-banner` / `env-banner-local` give the browser's `theme-color`.
 
 Every text token is at least 4.5:1 on the page, cards and panels in both themes; a focus edge or a field's edge at least 3:1.
 
@@ -263,7 +265,7 @@ spacing:
 - **Phone first.** Nothing scrolls sideways down to 320px; tabular data scrolls inside its card. Cards in a row keep their own height (`items-start`).
 - **Space, not lines.** Rows in a list or a card are separated by space (`space-y-*`); a day or group heading is small muted text, not a grey band.
 - **One hand.** Primary actions sit in a sticky bar at the bottom on a phone; detail opens in a sheet from the bottom; safe areas (`env(safe-area-inset-*)`) are respected.
-- **The frame.** A glass header on every page (logo or « ‹ back », the page's actions behind one « ⋮ »); on a phone a frosted capsule floating at the bottom (Accueil, Mouvements, +, Budget, Menu; #709), the sidebar from `md` up; a month page starts with its toolbar (« Résumé · Opérations » and ‹ month ›), stacked on a phone, side by side on a computer.
+- **The frame.** A glass header on every page (logo or « ‹ back », the page's actions behind one « ⋮ »); on a phone a frosted capsule floating at the bottom (Accueil, Mouvements, +, Budget, Menu; #709), from `md` up the header and the sidebar one chrome surface, the page a rounded panel set into it, « Réduire le menu » a row of its own at the column's foot (#932); a month page starts with its toolbar (« Résumé · Opérations » and ‹ month ›), stacked on a phone, side by side on a computer.
 
 ## Elevation & Depth
 
@@ -271,7 +273,7 @@ Depth replaces every divider. There are four levels, from the page up:
 
 1. **Hollow:** fields when empty, the month toolbar's bars, a segmented track: `glass-fill` with a faint inner shadow (`glass-field`, `glass-bar`).
 2. **Raised:** cards, a filled field, the segmented thumb: opaque `card`, a 1px white sheen on the top edge (`--glass-edge`) and a soft shadow (`glass-card`, `glass-well`, `glass-field-filled`). No blur.
-3. **Chrome:** the header, the month bar, the sidebar: `glass-chrome`, 16px blur, one shadow below that ends the block (`glass-chrome`). No sheen, so two chrome blocks meet without a line.
+3. **Chrome:** the phone's header, the month bar, the computer's header, column and frame: `glass-chrome`, 16px blur, one shadow below that ends the block (`glass-chrome`). No sheen, so two chrome blocks meet without a line; on a computer header, column and frame are one flat layer in front (`chrome-surface`, a shade apart from the page), the page's panel below it with a soft shadow falling in from their edge (#932).
 4. **Floating:** sheets, dialogs, popovers, menus, toasts, floating action bars: `glass-panel`, blur, sheen and the large shadow, over `glass-overlay` (a light veil, 2px blur).
 
 Only one layer blurs at a time: nothing inside a panel blurs again, and cards, fields and buttons never blur. Solid buttons and keys cast a soft shadow **of their own colour** (`glass-solid`, `glass-key`). Without `backdrop-filter`, or with `prefers-reduced-transparency`, chrome and panels turn opaque in the same colours.

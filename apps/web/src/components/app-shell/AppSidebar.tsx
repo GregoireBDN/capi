@@ -3,7 +3,11 @@ import { QueryClientContext, useQuery } from '@tanstack/react-query'
 import { useContext } from 'react'
 import { owedSummaryQuery } from '#/components/owed/queries'
 import { formatCents, formatWholeEuros } from '#/lib/money'
-import { ChevronsLeftIcon, ChevronsRightIcon, SettingsIcon } from 'lucide-react'
+import {
+  PanelLeftCloseIcon,
+  PanelLeftOpenIcon,
+  SettingsIcon,
+} from 'lucide-react'
 import {
   COUNT_PILL,
   NotificationDot,
@@ -162,11 +166,16 @@ export function AppSidebar() {
 
   return (
     <TooltipProvider delayDuration={300}>
-      {/* From md up the column starts under the header (`AppHeader`),
-          which already keeps clear of the notch. */}
+      {/* Inset (#932, after the owner's GitLab capture): under the header,
+          the column, the header and the frame around the page are one
+          chrome surface (`routes/_app.tsx`), the page a rounded panel set
+          into it. From md up the column starts under the header, which
+          already keeps clear of the notch. */}
       <Sidebar
         collapsible="icon"
-        className="md:top-[calc(env(safe-area-inset-top)+var(--app-header))] md:pt-0"
+        variant="inset"
+        // Under the environment's strip, if any, and the header.
+        className="md:top-[calc(env(safe-area-inset-top)+var(--env-strip)+var(--app-header))] md:pt-0"
       >
         <SidebarContent>
           <nav aria-label="Navigation principale" className="contents">
@@ -203,13 +212,13 @@ export function AppSidebar() {
           </nav>
         </SidebarContent>
 
-        {/* At the foot (#386, after Azure DevOps, the owner's choice):
-            « Réglages », the one way to the settings pages, and from md up
-            the button that folds the column, beside it (under it once
-            folded). */}
+        {/* At the foot: « Réglages », the one way to the settings pages,
+            then the row that folds the column, a row of its own (#932, after
+            the owner's photos of a GitLab-style app): icon and « Réduire le
+            menu », folded the icon alone. */}
         <SidebarFooter>
-          <SidebarMenu className="flex-row items-center gap-1 group-data-[collapsible=icon]:flex-col">
-            <SidebarMenuItem className="min-w-0 flex-1 group-data-[collapsible=icon]:flex-none">
+          <SidebarMenu className="gap-0.5">
+            <SidebarMenuItem>
               <SidebarMenuButton
                 asChild
                 isActive={onSettings}
@@ -228,18 +237,15 @@ export function AppSidebar() {
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
-            <SidebarMenuItem className="shrink-0">
+            <SidebarMenuItem>
               <SidebarMenuButton
                 tooltip="Agrandir le menu"
-                aria-label={open ? 'Réduire le menu' : 'Agrandir le menu'}
                 aria-expanded={open}
                 onClick={toggleSidebar}
-                className={cn(
-                  RAIL_BUTTON,
-                  'text-muted-foreground size-8 justify-center p-0',
-                )}
+                className={cn(RAIL_BUTTON, 'text-muted-foreground')}
               >
-                {open ? <ChevronsLeftIcon /> : <ChevronsRightIcon />}
+                {open ? <PanelLeftCloseIcon /> : <PanelLeftOpenIcon />}
+                <span>{open ? 'Réduire le menu' : 'Agrandir le menu'}</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>

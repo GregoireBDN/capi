@@ -24,6 +24,7 @@ import { parseSidebarOpen } from '#/lib/sidebar-state'
 
 import { AppSidebar } from './AppSidebar'
 import { AppHeader } from './AppHeader'
+import { EnvironmentStrip } from './EnvironmentBadge'
 import { AppTabBar } from './AppTabBar'
 import { MonthBarSlot } from './MonthBarSlot'
 import { PageHeader } from './PageHeader'
@@ -82,6 +83,7 @@ async function renderShell(
       <AppEnvironmentProvider value={environment}>
         <SidebarProvider defaultOpen={defaultOpen} className="flex-col">
           <PageActionsSlotProvider>
+            <EnvironmentStrip environment={environment} />
             <AppHeader user={user} />
             <div className="flex">
               <AppSidebar />
@@ -149,6 +151,17 @@ function sidebar() {
   return element
 }
 
+/** The column's box, which carries the environment's colours (#932). */
+function column() {
+  return sidebar().querySelector('[data-slot=sidebar-container]')
+}
+
+function stripOf() {
+  const element = document.querySelector('[data-env-strip]')
+  if (!element) throw new Error('No environment strip')
+  return element
+}
+
 function header() {
   const element = document.querySelector('[data-app-header]')
   if (!element) throw new Error('No header')
@@ -204,29 +217,34 @@ describe('App shell sidebar (≥ md)', () => {
     expect(account.parentElement).toHaveClass('max-md:hidden')
   })
 
-  it('is yellow with « Staging » on staging (#454)', async () => {
+  it('names staging in an emerald strip, the mark beside the name (#454, #932)', async () => {
     await renderShell(true, [], 'staging')
-    expect(header()).toHaveClass('env-banner')
-    expect(header()).not.toHaveClass('env-banner-local')
+    const strip = stripOf()
+    expect(strip).toHaveTextContent('Staging')
+    expect(strip).toHaveAttribute('data-environment', 'staging')
+    // Header and column keep their usual look (#932).
+    expect(header()).not.toHaveClass('env-banner')
+    expect(column()).not.toHaveClass('env-banner')
     const badge = within(header()).getByTestId('environment-badge')
     expect(badge).toHaveAttribute('data-environment', 'staging')
     expect(badge).toHaveTextContent('Staging')
-    // The blue wordmark in dark mode too: the light one vanishes on yellow.
-    expect(lightWordmark(header())).toBeNull()
+    expect(lightWordmark(header())).not.toBeNull()
   })
 
-  it('is violet and hatched with « Local » on a local server (#581)', async () => {
+  it('names a local server in a violet strip (#581, #932)', async () => {
     await renderShell(true, [], 'local')
-    expect(header()).toHaveClass('env-banner', 'env-banner-local')
+    const strip = stripOf()
+    expect(strip).toHaveTextContent('Développement')
+    expect(strip).toHaveAttribute('data-environment', 'local')
+    expect(header()).not.toHaveClass('env-banner')
     const badge = within(header()).getByTestId('environment-badge')
     expect(badge).toHaveAttribute('data-environment', 'local')
     expect(badge).toHaveTextContent('Local')
-    expect(lightWordmark(header())).toBeNull()
   })
 
   it('looks as it always did on production: the name alone (#454, #581)', async () => {
     await renderShell(true)
-    expect(header()).not.toHaveClass('env-banner')
+    expect(document.querySelector('[data-env-strip]')).toBeNull()
     expect(screen.queryByTestId('environment-badge')).not.toBeInTheDocument()
     // The light wordmark for dark mode (#464).
     expect(lightWordmark(header())).not.toBeNull()
@@ -255,7 +273,7 @@ describe('App shell sidebar (≥ md)', () => {
     )
   })
 
-  it('puts Réglages and the fold button at the sidebar’s foot (#386)', async () => {
+  it('puts Réglages, then the fold row on its own, at the sidebar’s foot (#386, #932)', async () => {
     await renderShell(true)
 
     const settings = within(sidebar() as HTMLElement).getByRole('link', {
@@ -269,11 +287,16 @@ describe('App shell sidebar (≥ md)', () => {
         .compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
     expect(document.querySelectorAll('a[href="/settings"]')).toHaveLength(1)
+    const fold = screen.getByRole('button', { name: 'Réduire le menu' })
     expect(
-      settings.compareDocumentPosition(
-        screen.getByRole('button', { name: 'Réduire le menu' }),
-      ) & Node.DOCUMENT_POSITION_FOLLOWING,
+      settings.compareDocumentPosition(fold) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
+    // A row of its own, last, with its words (#932).
+    const settingsRow = settings.closest('li')
+    const foldRow = fold.closest('li')
+    expect(foldRow).not.toBe(settingsRow)
+    expect(foldRow?.nextElementSibling).toBeNull()
+    expect(fold).toHaveTextContent('Réduire le menu')
   })
 
   it('folds down to its icons and back from the sidebar’s foot', async () => {

@@ -432,9 +432,13 @@ describe.skipIf(!process.env.DATABASE_URL)(
           }),
         )
         await f.service.detect(TODAY)
-        const [item] = await f.service.list()
-        await f.service.confirm([item.id])
-        const set = await f.service.update(item.id, { amountCents: 2_999 })
+        const [item] = await f.service.list(undefined, TODAY)
+        await f.service.confirm([item.id], TODAY)
+        const set = await f.service.update(
+          item.id,
+          { amountCents: 2_999 },
+          TODAY,
+        )
         expect(set).toMatchObject({
           amountOverrideCents: 2_999,
           detectedAmountCents: 3_261,
@@ -445,18 +449,32 @@ describe.skipIf(!process.env.DATABASE_URL)(
         })
         // A detection run keeps it.
         await f.service.detect(TODAY)
-        expect((await f.service.list())[0].typicalAmountCents).toBe(2_999)
+        expect(
+          (await f.service.list(undefined, TODAY))[0].typicalAmountCents,
+        ).toBe(2_999)
         // Prepaid: priced by its payment, the owner amount goes.
         await expect(
-          f.service.update(item.id, { termMonths: 12, amountCents: 2_999 }),
+          f.service.update(
+            item.id,
+            { termMonths: 12, amountCents: 2_999 },
+            TODAY,
+          ),
         ).rejects.toBeInstanceOf(BadRequestException)
-        const cleared = await f.service.update(item.id, { amountCents: null })
+        const cleared = await f.service.update(
+          item.id,
+          { amountCents: null },
+          TODAY,
+        )
         expect(cleared).toMatchObject({
           amountOverrideCents: null,
           typicalAmountCents: 3_261,
         })
-        await f.service.update(item.id, { amountCents: 2_999 })
-        const prepaid = await f.service.update(item.id, { termMonths: 12 })
+        await f.service.update(item.id, { amountCents: 2_999 }, TODAY)
+        const prepaid = await f.service.update(
+          item.id,
+          { termMonths: 12 },
+          TODAY,
+        )
         expect(prepaid.amountOverrideCents).toBeNull()
       })
     })

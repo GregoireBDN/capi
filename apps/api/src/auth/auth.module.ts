@@ -24,8 +24,11 @@ import { PasskeysService } from '#/auth/passkeys/passkeys.service'
 import { SecondFactorController } from '#/auth/second-factor/second-factor.controller'
 import { SecondFactorService } from '#/auth/second-factor/second-factor.service'
 import { OidcController } from '#/auth/oidc/oidc.controller'
+import { DriveGrants } from '#/auth/oidc/drive-grants'
 import { OidcService } from '#/auth/oidc/oidc.service'
 import {
+  DRIVE_PICKER_CONFIG,
+  drivePickerFromEnv,
   OIDC_FETCH,
   OIDC_PROVIDERS_CONFIG,
   oidcProvidersFromEnv,
@@ -71,8 +74,14 @@ import { env } from '#/config/env'
     OAuthService,
     // Sign in with Google (#896): off unless its client is set.
     { provide: OIDC_PROVIDERS_CONFIG, useValue: oidcProvidersFromEnv(env) },
-    { provide: OIDC_FETCH, useValue: (...args: Parameters<typeof fetch>) => fetch(...args) },
+    {
+      provide: OIDC_FETCH,
+      useValue: (...args: Parameters<typeof fetch>) => fetch(...args),
+    },
     OidcService,
+    // A file from Google Drive (#898): its access lives in memory only.
+    DriveGrants,
+    { provide: DRIVE_PICKER_CONFIG, useValue: drivePickerFromEnv(env) },
   ],
   // JwtGuard is instantiated in each consuming module: export what it injects.
   exports: [
@@ -83,6 +92,8 @@ import { env } from '#/config/env'
     OAuthService,
     SecurityEvents,
     UserKeysService,
+    DriveGrants,
+    DRIVE_PICKER_CONFIG,
   ],
 })
 export class AuthModule {}
