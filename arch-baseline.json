@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1389, "lines": 237852 },
+  "sources": { "files": 1389, "lines": 237637 },
   "api": {
     "domains": 41,
     "mutualPairs": [
@@ -453,7 +453,6 @@
       "apps/web/src/components/transactions/TransactionFilters.tsx": 525,
       "apps/web/src/components/payslips/PayslipEditor.tsx": 521,
       "apps/web/src/components/categories/CategoryPicker.tsx": 518,
-      "apps/web/src/components/owed/OwedPage.tsx": 443,
       "apps/web/src/components/crypto/CryptoSourceFields.tsx": 509,
       "apps/mcp/src/tools/envelope-writes.ts": 487,
       "apps/web/src/components/documents/DocumentsPage.tsx": 506,
@@ -1188,7 +1187,7 @@
       }
     },
     "complex": {
-      "count": 164,
+      "count": 163,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1434,7 +1433,6 @@
           21
         ],
         "apps/web/src/components/month/MonthNavigator.tsx MonthNavigator": [18],
-        "apps/web/src/components/owed/OwedPage.tsx PersonRow": [16],
         "apps/web/src/components/owed/PaidForMeSheet.tsx PaidForMeForm": [41],
         "apps/web/src/components/owed/ReceivableSheet.tsx ForgiveForm": [17],
         "apps/web/src/components/owed/ReceivableSheet.tsx ReceivableContent": [
@@ -2955,5 +2953,5 @@
     }
   },
   "updatedOn": "2026-12-11",
-  "updatedAt": "56d3b6a"
+  "updatedAt": "a53caa9"
 }
