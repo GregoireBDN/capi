@@ -21,6 +21,7 @@ import { envelopeColor } from '#/components/envelopes/format'
 import { envelopesQuery } from '#/components/envelopes/queries'
 import { OWE_TONE, OWED_TONE } from '#/components/owed/DebtArrows'
 import { othersPartCents } from '#/components/owed/shares'
+import { useModuleParts, useModuleQuery } from '#/lib/modules'
 import { accountsQuery } from '#/lib/queries'
 import { formatCents } from '#/lib/money'
 
@@ -52,7 +53,7 @@ const EMPTY: ReadonlyMap<string, AccountType> = new Map()
 
 /** The envelope that paid a row, once the envelopes are loaded. */
 function useEnvelope(id: string | null) {
-  const envelopes = useQuery({
+  const envelopes = useModuleQuery('envelopes', {
     ...envelopesQuery(true),
     enabled: id !== null,
   })
@@ -182,7 +183,10 @@ export function RowFlags({
         label: 'Saisie à la main',
       },
   ]
-  const shown = flags.filter((flag): flag is Flag => flag !== false)
+  // A switched-off module's flags leave the row (#982).
+  const shown = useModuleParts(
+    flags.filter((flag): flag is Flag => flag !== false),
+  )
   if (shown.length === 0) return null
   return (
     <span className={cn('inline-flex shrink-0 gap-0.5', className)}>

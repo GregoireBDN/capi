@@ -58,8 +58,8 @@ import { PeoplePicker, personRef } from '#/components/owed/PeoplePicker'
 import type { Person } from '#/components/owed/PeoplePicker'
 import {
   afterOwedChanged,
-  contactsQuery,
   createDebt,
+  useShareContacts,
   owedErrorMessage,
   removeReceivable,
   replaceShares,
@@ -98,13 +98,14 @@ import type {
 } from '#/components/transactions/edit-draft'
 import { splitTransaction } from '#/components/transactions/edits'
 import { transactionKeys } from '#/components/transactions/queries'
-import { ReceiptField, ReceiptViewer } from '#/components/documents/Receipt'
+import { ReceiptFieldIfOn, ReceiptViewer } from '#/components/documents/Receipt'
 import {
   documentErrorMessage,
   documentKeys,
   fileDocument,
 } from '#/components/documents/queries'
 import { FormSheetMoreActions } from '#/components/sheets/form-sheet'
+import { useShareable } from './shareable'
 import { isTextEntry } from '#/lib/text-entry'
 import { currentDay } from '#/lib/calendar'
 import { pickableCategories } from '#/lib/categories'
@@ -364,10 +365,7 @@ export function ManualTransactionSheet({
   const lastTap = useRef<{ target: Element; at: number } | null>(null)
   const today = currentDay()
   // Adding an expense: the people it can be shared with, or who paid it.
-  const contacts = useQuery({
-    ...contactsQuery(),
-    enabled: open && !editing,
-  })
+  const contacts = useShareContacts(open && !editing)
   const suggestions = useQuery({
     ...manualSuggestionsQuery(kind),
     enabled: open,
@@ -607,7 +605,7 @@ export function ManualTransactionSheet({
         : `le ${formatCalendarDate(voucherDayKey)}`
   const typedCents = parseEurosToCents(amount) ?? 0
   // Sharing while adding (#398): only an expense paid out.
-  const canShare = !editing && kind === 'expense' && direction === 'out'
+  const canShare = useShareable(editing, kind, direction)
   const paidByOther = canShare && payer !== null
   const sharing = canShare && !paidByOther && share.people.length > 0
   const myPart = myPartCents(typedCents, partPeople, partTyped)
@@ -1704,7 +1702,7 @@ export function ManualTransactionSheet({
             </p>
           )}
           {!transferAdd && (
-            <ReceiptField
+            <ReceiptFieldIfOn
               savedId={item?.receiptId ?? null}
               file={receiptFile}
               detached={detachReceipt}

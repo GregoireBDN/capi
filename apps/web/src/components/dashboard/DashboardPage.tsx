@@ -39,6 +39,8 @@ import {
 } from './layout/elements'
 import { AddExpenseAction } from './layout/AddExpenseAction'
 import { DashboardEditor } from './layout/DashboardEditor'
+import { useModules } from '#/lib/modules'
+import { isElementShown } from './layout/catalogue'
 import { groupWidgets } from './layout/group'
 import type { Block } from './layout/group'
 import { dashboardLayoutQuery } from './layout/queries'
@@ -225,7 +227,11 @@ function DashboardElements({
   dataUntil: string | null
   onEdit?: (widget: DashboardWidgetDto) => void
 }) {
-  const blocks = groupWidgets(widgets)
+  // The elements of switched-off modules stay saved, unseen (#982).
+  const isOn = useModules()
+  const blocks = groupWidgets(
+    widgets.filter((widget) => isElementShown(widget.type, isOn)),
+  )
   const year = today.slice(0, 4)
   const tracked = blocks.some(
     (block) => block.widget.type === 'tracked_budgets',

@@ -1,5 +1,9 @@
 import { and, eq, type SQL, sql } from 'drizzle-orm'
-import { MODULES, type ModuleId } from '@capi/shared/modules'
+import {
+  MODULES,
+  moduleOfNotificationKind,
+  type ModuleId,
+} from '@capi/shared/modules'
 import type { DatabaseTransaction } from '#/database/database.service'
 import { usersTable } from '#/user/user.schema'
 import { userModulesTable } from '#/database/schema/user-modules.schema'
@@ -13,7 +17,7 @@ type Db = Pick<DatabaseTransaction, 'select'>
  */
 export async function moduleIsOn(
   db: Db,
-  owner: string,
+  owner: string | SQL,
   module: ModuleId,
 ): Promise<boolean> {
   const [row] = await db
@@ -29,6 +33,21 @@ export async function moduleIsOn(
     .where(eq(usersTable.id, owner))
   if (!row || row.role === 'admin') return false
   return row.enabled ?? MODULES[module].defaultOn
+}
+
+/**
+ * Whether a notification of `kind` may reach the owner of the transaction
+ * (`app.user_id`): a kind of a module they switched off never does (ADR
+ * 0013 § 5, #982); a core kind always may. Read by
+ * `NotificationsService.notify`, an edge: what it sends, never a figure.
+ */
+export async function notificationKindIsOn(
+  db: Db,
+  kind: string,
+): Promise<boolean> {
+  const module = moduleOfNotificationKind(kind)
+  if (!module) return true
+  return moduleIsOn(db, sql`current_setting('app.user_id', true)::uuid`, module)
 }
 
 /**

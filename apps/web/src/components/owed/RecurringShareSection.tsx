@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { AmountField } from '#/components/amount/AmountField'
 import { centsToInput, parseEurosToCents } from '#/components/budget/amount'
+import { withModule } from '#/lib/modules'
 import { currentDay } from '#/lib/calendar'
 import { formatCents } from '#/lib/money'
 import { PeoplePicker, personRef } from './PeoplePicker'
@@ -158,3 +159,9 @@ export function RecurringShareSection({ item }: { item: RecurringItemDto }) {
     </div>
   )
 }
+
+/** `RecurringShareSection` while the shared-expenses module is on (#982), for the core screens. */
+export const RecurringShareSectionIfOn = withModule(
+  'shared-expenses',
+  RecurringShareSection,
+)

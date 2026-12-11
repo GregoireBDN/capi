@@ -17,7 +17,7 @@ import {
   categoryIconComponent,
 } from '#/components/categories/category-icons'
 import { envelopeColor } from '#/components/envelopes/format'
-import { envelopesQuery } from '#/components/envelopes/queries'
+import { envelopesQuery, useEnvelopes } from '#/components/envelopes/queries'
 import type {
   DashboardAccountDto,
   DashboardOverviewDto,
@@ -198,7 +198,7 @@ export function BalancesElement({
   year: string
   onEdit?: () => void
 }) {
-  const envelopes = useQuery(envelopesQuery())
+  const envelopes = useEnvelopes()
   const held = envelopeAmounts(envelopes.data)
   const picked = pickAccounts(overview.accounts, widget.accountIds)
   // « Décroissant » / « Croissant »: by balance, an unknown one last.

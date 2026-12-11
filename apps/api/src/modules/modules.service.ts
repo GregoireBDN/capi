@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common'
 import { eq, sql } from 'drizzle-orm'
 import {
   MODULE_IDS,
+  MODULES,
   moduleStates,
   switchModule,
   type ModuleId,
@@ -23,7 +24,10 @@ export class ModulesService {
 
   async list(owner: string): Promise<ModulesDto> {
     const states = await this.states(owner)
-    return { modules: states ? toList(states) : [] }
+    return {
+      modules: states ? toList(states) : [],
+      mcpToolsOff: toolsOff(states),
+    }
   }
 
   /**
@@ -51,7 +55,7 @@ export class ModulesService {
           set: { enabled: sql`excluded.enabled` },
         })
     }
-    return { modules: toList(after), changed }
+    return { modules: toList(after), mcpToolsOff: toolsOff(after), changed }
   }
 
   /** Every module's state, or nothing for an admin account (#704). */
@@ -76,4 +80,14 @@ export class ModulesService {
 
 function toList(states: ModuleStates) {
   return MODULE_IDS.map((id) => ({ id, enabled: states[id] }))
+}
+
+/**
+ * The MCP tools of the modules that are off (#982): every module's for an
+ * admin account, which has none.
+ */
+function toolsOff(states: ModuleStates | null): string[] {
+  return MODULE_IDS.filter((id) => !states?.[id]).flatMap(
+    (id) => MODULES[id].mcpTools,
+  )
 }

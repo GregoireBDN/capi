@@ -21,6 +21,7 @@ import {
   transactionsTable,
   usersTable,
 } from '#/database/schema'
+import { switchEveryModuleOn } from '#/database/request-scope/module-switches'
 import { asSpecOwner } from '#/database/testing/spec-owner'
 import type { EmailService } from '#/email/email.service'
 import { EnvelopesService } from '#/envelopes/envelopes.service'
@@ -181,6 +182,8 @@ describe.skipIf(!process.env.DATABASE_URL)('AlertsService (#725)', () => {
     await db
       .transaction(async (tx) => {
         await asSpecOwner(tx)
+        // Every module on: a kind of a switched-off one is never sent (#982).
+        await switchEveryModuleOn(tx)
         const database = DatabaseService.within(tx)
         const pushes: Fixture['pushes'] = []
         const sender: PushSender = async (_subscription, payload) => {

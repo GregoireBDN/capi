@@ -1,3 +1,5 @@
+import { moduleOfNotificationKind } from '@capi/shared/modules'
+import type { ModuleId } from '@capi/shared/modules'
 import {
   BellIcon,
   BitcoinIcon,
@@ -312,4 +314,16 @@ export function kindLine(
   if (parts.length === 0) return undefined
   const line = parts.join(' · ')
   return line.charAt(0).toUpperCase() + line.slice(1)
+}
+
+/**
+ * Whether Réglages › Notifications lists `kind` (ADR 0013, #982): never a
+ * kind of a switched-off module, which is not sent either.
+ */
+export function isKindShown(
+  kind: string,
+  isOn: (id: ModuleId) => boolean,
+): boolean {
+  const module = moduleOfNotificationKind(kind)
+  return module === undefined || isOn(module)
 }

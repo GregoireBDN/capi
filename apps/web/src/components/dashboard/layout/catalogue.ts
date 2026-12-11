@@ -11,6 +11,8 @@ import {
   TargetIcon,
   WalletIcon,
 } from 'lucide-react'
+import { moduleOfDashboardCard } from '@capi/shared/modules'
+import type { ModuleId } from '@capi/shared/modules'
 import type {
   AccountType,
   DashboardWidgetDto,
@@ -135,6 +137,19 @@ export const CATALOGUE_ORDER: DashboardWidgetType[] = [
   'envelopes',
   'investments',
 ]
+
+/**
+ * Whether the element shows (ADR 0013, #982): never while its module is
+ * off. A hidden element stays in the saved layout, so it comes back in its
+ * place when the module is switched on again.
+ */
+export function isElementShown(
+  type: DashboardWidgetType,
+  isOn: (id: ModuleId) => boolean,
+): boolean {
+  const module = moduleOfDashboardCard(type)
+  return module === undefined || isOn(module)
+}
 
 /** A new element as the catalogue adds it: all accounts. */
 export function newElement(type: DashboardWidgetType): DashboardWidgetDto {

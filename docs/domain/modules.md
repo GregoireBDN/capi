@@ -19,4 +19,13 @@ The core everyone has and the modules each user switches on (decision: [ADR 0013
 ## Web
 
 - `_app.tsx` calls `requireModuleOf(pathname)` (`lib/module-guard.ts`): a page of a switched-off module redirects to Réglages (Réglages › Modules from #981). Only a module's page asks the API.
-- Navigation, dashboard cards, the transaction editor's sections, notifications and the MCP read the registry from #982; until then a core screen that calls a switched-off module's route gets its 404 (no existing user is affected: everyone there has every module on).
+- `_app.tsx` reads the user's modules once per navigation (beside the user) and gives them to every page (`lib/modules.tsx`: `ModulesProvider`, `useModules`, `useModuleOn`; unknown counts as on, so a component's test needs nothing).
+- From #982 the core hides what a switched-off module brings: the sidebar and Menu (`shownNavGroups`; « Bilans » opens the year without the month close), the dashboard's cards (`isElementShown`; a hidden card stays in the saved layout, after the others once the editor saves), Bilans' « Mois · Année » tabs, Réglages › Notifications (`isKindShown`), and each core screen's part of a module: its query gets `enabled: useModuleOn(id)` and its section or row leaves (transaction editor and row flags, Budget's subscriptions and shared budgets, account envelopes, Drive, the vault from imports and the quick-add sheet…). Never a figure: Budget keeps its prepared amounts, only the subscriptions' monograms leave.
+
+## Notifications
+
+`NotificationsService.notify` sends nothing of a kind whose module is off (`notificationKindIsOn`, `database/request-scope/module-switches.ts`; the notifications' sender is the one service outside `modules/`, `database/` and `data-export/` the lint lets read a switch).
+
+## MCP
+
+`GET /api/modules` also gives `mcpToolsOff`, the tools of the modules off, derived from the registry (the MCP server keeps no copy). The remote adapter leaves them out of `tools/list` (one more API call per list only), the stdio server at start; a tool called anyway gets the API's 404, which `runTool` turns into « module coupé ». A core tool reading a module's route takes its 404 as « nothing » (`unlessModuleOff`, `apps/mcp/src/api/modules.ts`): `accounts_overview` without envelopes, `savings_and_goals` without investments or envelopes. `modules.service.spec.ts` checks every registry tool exists in `apps/mcp/src/tools/`.

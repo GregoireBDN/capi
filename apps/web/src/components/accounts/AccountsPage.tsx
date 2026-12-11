@@ -22,6 +22,7 @@ import {
 import { useState } from 'react'
 import type { AccountDto, InvestmentAccountSummaryDto } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell/PageHeader'
+import { useModuleQuery } from '#/lib/modules'
 import { accountsQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
 import { AccountEditor } from './AccountEditor'
@@ -76,7 +77,7 @@ export function AccountsPage({
   onBalancesOpenChange?: (open: boolean) => void
 } = {}) {
   const accounts = useQuery(accountsQuery)
-  const summary = useQuery(investmentsSummaryQuery)
+  const summary = useModuleQuery('investments', investmentsSummaryQuery)
   const archived = useQuery(archivedAccountsQuery)
   const [adding, setAdding] = useState<'investment' | 'account' | null>(null)
 

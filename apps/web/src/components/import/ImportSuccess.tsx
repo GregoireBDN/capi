@@ -12,6 +12,7 @@ import { ROUTES } from '#/lib/routes'
 import { REVIEW_SEARCH } from '#/components/transactions/search'
 import { formatPeriod, plural } from './format'
 import type { CommitOutcome } from './ImportPreview'
+import { useModuleOn } from '#/lib/modules'
 
 interface ImportSuccessProps {
   outcome: CommitOutcome
@@ -29,6 +30,8 @@ export function ImportSuccess({
   onAnother,
 }: ImportSuccessProps) {
   const { detail, forReview } = outcome
+  // The vault, with the documents module (#982).
+  const documentsOn = useModuleOn('documents')
   const { counts } = detail
   const details = [
     counts.duplicates > 0 &&
@@ -81,7 +84,9 @@ export function ImportSuccess({
               </Link>
             </Button>
           )}
-          {file && isPdf(file) && <KeepPdf file={file} detail={detail} />}
+          {file && isPdf(file) && documentsOn && (
+            <KeepPdf file={file} detail={detail} />
+          )}
           <Button
             variant={anotherLabel ? 'primary' : 'secondary'}
             ghost={!anotherLabel}

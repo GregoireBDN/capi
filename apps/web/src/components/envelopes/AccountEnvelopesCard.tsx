@@ -19,6 +19,7 @@ import {
   TriangleAlertIcon,
 } from 'lucide-react'
 import { useState } from 'react'
+import { withModule } from '#/lib/modules'
 import { formatCents } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
 import { CreateEnvelopeSheet } from './CreateEnvelopeSheet'
@@ -261,3 +262,9 @@ export function AccountEnvelopesCard({
     </>
   )
 }
+
+/** `AccountEnvelopesCard` while the envelopes module is on (#982), for the core screens. */
+export const AccountEnvelopesCardIfOn = withModule(
+  'envelopes',
+  AccountEnvelopesCard,
+)

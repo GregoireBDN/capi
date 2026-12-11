@@ -1,3 +1,4 @@
+import { useModuleQuery } from '#/lib/modules'
 import { queryOptions } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -220,6 +221,16 @@ export function undoableRecurringToast(
 }
 
 /** French message for a failed request (API messages stay in logs). */
+/** Why adding or changing a subscription failed, in French. */
+export function addErrorMessage(error: unknown, changing: boolean): string {
+  const status = (error as { status?: number | null }).status
+  if (status === 409 && !changing) {
+    return 'Ce compte suit déjà cet abonnement : changez plutôt son offre.'
+  }
+  if (status === 400) return 'Vérifiez la date et les montants.'
+  return recurringErrorMessage(error)
+}
+
 export function recurringErrorMessage(error: unknown): string {
   if (!(error instanceof ApiRequestError) || error.status === null) {
     return 'Connexion impossible. Vérifiez votre réseau et réessayez.'
@@ -232,4 +243,9 @@ export function recurringErrorMessage(error: unknown): string {
   if (error.status === 429)
     return 'Trop de requêtes. Réessayez dans un instant.'
   return 'Une erreur est survenue. Réessayez.'
+}
+
+/** The subscriptions, for a core screen: none while their module is off (#982). */
+export function useRecurringList() {
+  return useModuleQuery('subscriptions', recurringListQuery)
 }

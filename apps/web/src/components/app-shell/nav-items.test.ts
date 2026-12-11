@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
   MENU_ITEMS,
+  NAV_GROUPS,
   NAV_ITEMS,
   PHONE_TABS,
   carriedMonth,
   currentPhoneTab,
   isNavEntryActive,
+  shownNavGroups,
 } from './nav-items'
 
 describe('carriedMonth', () => {
@@ -83,5 +85,44 @@ describe('the phone’s tab bar and Menu (#709)', () => {
     expect(currentPhoneTab('/menu')).toBe('/menu')
     expect(currentPhoneTab('/accounts/abc')).toBe('/menu')
     expect(currentPhoneTab('/settings/security')).toBe('/menu')
+  })
+})
+
+describe('shownNavGroups (#982)', () => {
+  const labels = (off: readonly string[]) =>
+    shownNavGroups(NAV_GROUPS, (id) => !off.includes(id)).map((group) => [
+      group.label,
+      group.items.map((item) => `${item.label} ${item.to}`),
+    ])
+
+  it('keeps every entry while every module is on', () => {
+    expect(
+      shownNavGroups(NAV_GROUPS, () => true).flatMap((g) => g.items),
+    ).toEqual(NAV_ITEMS)
+  })
+
+  it('leaves out the pages of switched-off modules, never the core', () => {
+    const shown = labels([
+      'subscriptions',
+      'salary',
+      'shared-expenses',
+      'documents',
+    ]).flatMap(([, items]) => items)
+    expect(shown).toEqual([
+      'Tableau de bord /dashboard',
+      'Mouvements /spending',
+      'Budget /budget',
+      'Bilans /month-review',
+      'Patrimoine /accounts',
+      'Relevés /import',
+    ])
+  })
+
+  it('opens Bilans on the year without the month close, and drops it without both', () => {
+    expect(labels(['month-close']).flatMap(([, items]) => items)).toContain(
+      'Bilans /year-review',
+    )
+    const neither = labels(['month-close', 'year-review'])
+    expect(neither.flatMap(([, items]) => items).join()).not.toContain('Bilans')
   })
 })

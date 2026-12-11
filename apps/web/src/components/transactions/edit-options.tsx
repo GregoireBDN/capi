@@ -37,6 +37,7 @@ import {
   followLabel,
 } from '#/components/subscriptions/FollowScreen'
 import { formatCents } from '#/lib/money'
+import { useModuleParts, useModuleQuery } from '#/lib/modules'
 import { accountsQuery, categoriesQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
 import type { TransactionChanges } from './changes'
@@ -114,7 +115,7 @@ export function EditOptionRows({
   onLeave: (go: () => void) => void
 }) {
   const navigate = useNavigate()
-  const owed = useQuery(owedSummaryQuery)
+  const owed = useModuleQuery('shared-expenses', owedSummaryQuery)
   const accounts = useQuery(accountsQuery)
   const iOweCents = owed.data?.iOwe.totalCents ?? 0
   const owedToMeCents = owed.data?.owedToMe.totalCents ?? 0
@@ -122,8 +123,7 @@ export function EditOptionRows({
   const onAccount = item.accountId !== null
   const out = item.amountCents < 0
   // Money owed (#359): who owes what on it, what it repays.
-  // What the owner owes on an expense paid for him (not his part of an
-  // income he shares, #950).
+  // What he owes on an expense paid for him (not on an income he shares, #950).
   const debt = onAccount
     ? undefined
     : saved.shares.find((s) => s.direction === 'i_owe')
@@ -152,7 +152,7 @@ export function EditOptionRows({
         (draft.counterpartAccountId === saved.counterpartAccountId
           ? saved.counterpartAccountName
           : null))
-  const envelopes = useQuery(envelopesQuery())
+  const envelopes = useModuleQuery('envelopes', envelopesQuery())
   // An expense the owner paid, or a transfer out to another account of his
   // (#430): an envelope can pay it or follow its money.
   const envelopeable =
@@ -304,7 +304,7 @@ export function EditOptionRows({
     ),
   ].filter(Boolean)
 
-  return <div className={SETTING_GROUP_CLASS}>{rows}</div>
+  return <div className={SETTING_GROUP_CLASS}>{useModuleParts(rows)}</div>
 }
 
 /**

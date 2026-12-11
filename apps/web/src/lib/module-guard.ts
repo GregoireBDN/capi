@@ -31,7 +31,7 @@ const getModules = createServerFn().handler(
 )
 
 /** The signed-in user's modules, or null when the API can't say. */
-const fetchModules = createIsomorphicFn()
+export const fetchModules = createIsomorphicFn()
   .server(() => getModules())
   .client(
     async (): Promise<ModuleStateDto[] | null> =>
@@ -55,11 +55,12 @@ export function isPageAllowed(
 /**
  * Route guard of the authenticated layout (#980): a page of a module the
  * user switched off sends them to Réglages (Réglages › Modules from #981).
- * Asks the API only on a module's page.
  */
-export async function requireModuleOf(pathname: string): Promise<void> {
-  if (!moduleOfPath(pathname)) return
-  if (!isPageAllowed(pathname, await fetchModules())) {
+export function requireModuleOf(
+  pathname: string,
+  modules: readonly ModuleStateDto[] | null,
+): void {
+  if (!isPageAllowed(pathname, modules)) {
     throw redirect({ to: ROUTES.settings })
   }
 }

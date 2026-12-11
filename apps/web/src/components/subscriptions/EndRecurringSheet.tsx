@@ -1,3 +1,4 @@
+import { ModuleGate } from '#/lib/modules'
 import {
   Button,
   cn,
@@ -245,45 +246,47 @@ export function EndRecurringSheet({
                   <FieldDescription>Facultative.</FieldDescription>
                 </Field>
                 {/* #948: the provider's letter, now or later from the editor. */}
-                {!item.cancellationProofId &&
-                  (proof ? (
-                    <div className="flex items-center justify-center gap-2 text-sm">
-                      <PaperclipIcon
-                        className="text-primary size-4"
-                        aria-hidden
-                      />
-                      <span className="font-medium">{PROOF_TITLE}</span>
-                      <span className="text-muted-foreground">
-                        {formatSize(proof.size)}
-                      </span>
-                      <Button
-                        type="button"
-                        size="sm"
-                        iconOnly
-                        ghost
-                        variant="secondary"
-                        aria-label={`Retirer la ${PROOF_TITLE.toLowerCase()}`}
-                        iconStart={<XIcon />}
-                        onClick={() => setProof(null)}
-                      />
-                    </div>
-                  ) : (
-                    <div className="flex justify-center">
-                      <label className={PILL}>
+                <ModuleGate id="documents">
+                  {!item.cancellationProofId &&
+                    (proof ? (
+                      <div className="flex items-center justify-center gap-2 text-sm">
                         <PaperclipIcon
-                          className="text-primary size-[0.8rem]"
+                          className="text-primary size-4"
                           aria-hidden
                         />
-                        {PROOF_TITLE}
-                        <input
-                          type="file"
-                          accept={RECEIPT_ACCEPT}
-                          className="sr-only"
-                          onChange={(event) => setProof(pickedFile(event))}
+                        <span className="font-medium">{PROOF_TITLE}</span>
+                        <span className="text-muted-foreground">
+                          {formatSize(proof.size)}
+                        </span>
+                        <Button
+                          type="button"
+                          size="sm"
+                          iconOnly
+                          ghost
+                          variant="secondary"
+                          aria-label={`Retirer la ${PROOF_TITLE.toLowerCase()}`}
+                          iconStart={<XIcon />}
+                          onClick={() => setProof(null)}
                         />
-                      </label>
-                    </div>
-                  ))}
+                      </div>
+                    ) : (
+                      <div className="flex justify-center">
+                        <label className={PILL}>
+                          <PaperclipIcon
+                            className="text-primary size-[0.8rem]"
+                            aria-hidden
+                          />
+                          {PROOF_TITLE}
+                          <input
+                            type="file"
+                            accept={RECEIPT_ACCEPT}
+                            className="sr-only"
+                            onChange={(event) => setProof(pickedFile(event))}
+                          />
+                        </label>
+                      </div>
+                    ))}
+                </ModuleGate>
                 <div className="grid gap-2 pt-2">
                   <Button
                     type="submit"

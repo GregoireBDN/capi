@@ -32,9 +32,11 @@ import { useReviewCount } from '#/lib/review-count'
 import { ROUTES } from '#/lib/routes'
 import { isAdminAccount } from '#/lib/admin-account'
 import { useAuth } from '#/lib/auth-context'
+import { useModules } from '#/lib/modules'
 import {
   ADMIN_NAV_GROUPS,
   NAV_GROUPS,
+  shownNavGroups,
   carriedMonth,
   isNavEntryActive,
   isNavItemActive,
@@ -91,7 +93,8 @@ export function AppSidebar() {
   // The admin account has its own short list (#704).
   const { user } = useAuth()
   const admin = user ? isAdminAccount(user) : false
-  const groups = admin ? ADMIN_NAV_GROUPS : NAV_GROUPS
+  const isOn = useModules()
+  const groups = admin ? ADMIN_NAV_GROUPS : shownNavGroups(NAV_GROUPS, isOn)
   const onSettings =
     isSettingsPage(pathname) &&
     !(admin && isNavItemActive(pathname, ROUTES.settingsUsers))

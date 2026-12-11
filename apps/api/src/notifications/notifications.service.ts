@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger, Optional } from '@nestjs/common'
 import { asc, count, eq, lte, sql } from 'drizzle-orm'
 import { env } from '#/config/env'
 import { DatabaseService } from '#/database/database.service'
+import { notificationKindIsOn } from '#/database/request-scope/module-switches'
 import type { NotificationChannel } from '#/database/schema/domain-enums'
 import { EmailService } from '#/email/email.service'
 import { NotificationEmail } from '#/email/templates/notification'
@@ -20,7 +21,7 @@ import {
   type NotificationKindDefinition,
   type NotificationMessage,
 } from './notification-kinds'
-import { isAppPath, isSafeNotificationText } from './notification-text'
+import { assertSafeMessage } from './notification-text'
 import { unsubscribeUrl } from './unsubscribe'
 import {
   notificationPreferencesTable,
@@ -138,6 +139,8 @@ export class NotificationsService {
     const definition = this.kinds[kind]
     if (!definition) throw new Error(`Unknown notification kind: ${kind}`)
     assertSafeMessage(message)
+    // Never a kind of a module the owner switched off (#982).
+    if (!(await notificationKindIsOn(this.database.db, kind))) return 'off'
     const setting = await this.setting(kind, definition)
     if (!setting.enabled) return 'off'
     const { at, digest } = deliveryTime(
@@ -407,17 +410,6 @@ export class NotificationsService {
       .select()
       .from(notificationQueueTable)
       .orderBy(asc(notificationQueueTable.deliverAfter))
-  }
-}
-
-/** Refuses a text a locked screen must never show (a programming error). */
-export function assertSafeMessage(message: NotificationMessage): void {
-  const texts = [message.title, message.body ?? '']
-  if (!texts.every(isSafeNotificationText)) {
-    throw new Error('A notification never shows an amount or a number')
-  }
-  if (!isAppPath(message.url)) {
-    throw new Error('A notification opens a page of the app')
   }
 }
 

@@ -6,7 +6,12 @@ import { ReauthSheet } from '#/components/auth/ReauthSheet'
 import { GoogleIcon } from '#/components/auth/GoogleIcon'
 import { ApiRequestError } from '#/lib/queries'
 import { needsReauth } from '#/lib/reauth'
-import { identitiesQuery, identityKeys, startLink, unlinkProvider } from './queries'
+import {
+  identitiesQuery,
+  identityKeys,
+  startLink,
+  unlinkProvider,
+} from './queries'
 
 const ERROR = 'Une erreur est survenue. Réessayez.'
 

@@ -39,7 +39,8 @@ import { envelopesQuery } from '#/components/envelopes/queries'
 import { envelopesQuery as budgetLinesQuery } from '#/components/expenses/queries'
 import { CategoryAvatar } from '#/components/categories/category-icons'
 import { accountsQuery } from '#/lib/queries'
-import { CATALOGUE_ORDER, ELEMENTS, newElement } from './catalogue'
+import { ELEMENTS, newElement } from './catalogue'
+import { missingElements, useEditedLayout } from './module-elements'
 import { NoBudgetYet } from './NoBudgetYet'
 import { resetDashboardLayout, saveDashboardLayout } from './queries'
 import { reorder, useSortable } from './sortable'
@@ -121,9 +122,8 @@ function Editor({
   onClose: () => void
 }) {
   const client = useQueryClient()
-  // « À faire » left the dashboard (#949): an old layout's element is
-  // neither listed nor kept.
-  const saved = layout.widgets.filter((widget) => widget.type !== 'todo')
+  // Without « À faire » (#949) nor a switched-off module's (#982).
+  const { saved, unseen, isOn } = useEditedLayout(layout.widgets)
   const [draft, setDraft] = useState(saved)
   const [reset, setReset] = useState(false)
   const [editing, setEditing] = useState<DashboardWidgetType | null>(
@@ -172,7 +172,7 @@ function Editor({
     try {
       await (reset
         ? resetDashboardLayout(client)
-        : saveDashboardLayout(client, draft))
+        : saveDashboardLayout(client, [...draft, ...unseen]))
       onClose()
     } catch {
       toast.error('Impossible d’enregistrer le tableau de bord.')
@@ -209,7 +209,7 @@ function Editor({
   }
 
   const placed = new Set(draft.map((widget) => widget.type))
-  const missing = CATALOGUE_ORDER.filter((type) => !placed.has(type))
+  const missing = missingElements(placed, unseen, isOn)
 
   return (
     <>

@@ -2,6 +2,7 @@ import { useQueries, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { UsersIcon } from 'lucide-react'
 import { Card, cn } from '@capi/ui'
+import { withModule } from '#/lib/modules'
 import { currentMonth } from '#/lib/calendar'
 import { formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
@@ -88,3 +89,15 @@ export function SharedBudgetsCard({ month }: { month: string }) {
     </Card>
   )
 }
+
+/** `SharedBudgetsGlance` while the shared-budget module is on (#982), for the core screens. */
+export const SharedBudgetsGlanceIfOn = withModule(
+  'shared-budget',
+  SharedBudgetsGlance,
+)
+
+/** `SharedBudgetsCard` while the shared-budget module is on (#982), for the core screens. */
+export const SharedBudgetsCardIfOn = withModule(
+  'shared-budget',
+  SharedBudgetsCard,
+)

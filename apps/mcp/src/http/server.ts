@@ -7,7 +7,7 @@ import {
   type ServerResponse,
 } from 'node:http'
 import { ApiClient } from '../api/client.js'
-import { createServer } from '../server.js'
+import { serverFor } from '../server.js'
 import { clientIp, compileTrustedProxies } from './client-ip.js'
 import type { HttpConfig } from './config.js'
 import { InFlightLimiter, RateLimiter } from './rate-limit.js'
@@ -339,7 +339,7 @@ export function createHttpHandler(options: HttpServerOptions) {
       mode: 'http',
       forwardedFor: ip,
     })
-    const server = createServer({ api, now, remote: true })
+    const server = await serverFor(message, { api, now, remote: true })
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
       enableJsonResponse: true,

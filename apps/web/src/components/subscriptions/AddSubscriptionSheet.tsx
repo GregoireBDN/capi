@@ -31,17 +31,18 @@ import { centsToInput, parseEurosToCents } from '#/components/budget/amount'
 import { CategoryField } from '#/components/categories/CategoryPicker'
 import {
   afterOwedChanged,
-  contactsQuery,
+  useShareContacts,
   setRecurringShare,
 } from '#/components/owed/queries'
+import { useModuleOn } from '#/lib/modules'
 import { accountsQuery } from '#/lib/queries'
 import { formatCents } from '#/lib/money'
 import { addDays, formatDayMonth } from './format'
 import {
+  addErrorMessage,
   afterPrepaidChanged,
   changeRecurringPlan,
   createRecurringItem,
-  recurringErrorMessage,
 } from './queries'
 import { ChargesStrip, planCharges } from './ChargesStrip'
 import type { PlanCadence } from './ChargesStrip'
@@ -82,7 +83,7 @@ export function AddSubscriptionSheet({
   const nameRef = useRef<HTMLInputElement>(null)
   const changing = item !== null
   const accounts = useQuery({ ...accountsQuery, enabled: open && !changing })
-  const contacts = useQuery({ ...contactsQuery(), enabled: open && !changing })
+  const contacts = useShareContacts(open && !changing)
 
   const bankAccounts = (accounts.data ?? []).filter(
     (account) =>
@@ -467,7 +468,10 @@ function ShareRows({
   onAmount: (amount: string) => void
   invalid: boolean
 }) {
+  // Sharing is the shared expenses module's (#982).
+  const on = useModuleOn('shared-expenses')
   const open = contacts.filter((contact) => !contact.archivedAt)
+  if (!on) return null
   return (
     <>
       <Row
@@ -524,13 +528,4 @@ function ShareRows({
       )}
     </>
   )
-}
-
-function addErrorMessage(error: unknown, changing: boolean): string {
-  const status = (error as { status?: number | null }).status
-  if (status === 409 && !changing) {
-    return 'Ce compte suit déjà cet abonnement : changez plutôt son offre.'
-  }
-  if (status === 400) return 'Vérifiez la date et les montants.'
-  return recurringErrorMessage(error)
 }

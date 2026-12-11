@@ -14,7 +14,8 @@ import { readFile, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, extname, isAbsolute, join } from 'node:path'
 import { z } from 'zod'
-import { ApiError } from '../api/client.js'
+import { ApiError, type ApiClient } from '../api/client.js'
+import { unlessModuleOff } from '../api/modules.js'
 import type {
   AccountDto,
   DocumentKind,
@@ -172,10 +173,7 @@ export const fileDocumentTool = defineTool({
     }
     const subscription: RecurringItemDto | null =
       args.subscription !== undefined
-        ? pickRecurring(
-            await api.get<RecurringItemDto[]>('/api/recurring'),
-            args.subscription,
-          )
+        ? pickRecurring(await subscriptionsOf(api), args.subscription)
         : null
     const where = [
       `- ${KIND_LABEL[args.kind]} · « ${title} » · ${sizeText(bytes.length)}`,
@@ -237,3 +235,14 @@ export const fileDocumentTool = defineTool({
     ].join('\n')
   },
 })
+
+/** The subscriptions, or an explanation when their module is off (#982). */
+async function subscriptionsOf(api: ApiClient): Promise<RecurringItemDto[]> {
+  const items = await api
+    .get<RecurringItemDto[]>('/api/recurring')
+    .catch(unlessModuleOff(null))
+  if (items) return items
+  throw new ToolInputError(
+    'Le module Abonnements est coupé dans Capi (Réglages › Modules) : rangez ce document sans abonnement.',
+  )
+}

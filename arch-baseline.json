@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1247, "lines": 233622 },
+  "sources": { "files": 1252, "lines": 234247 },
   "api": {
     "domains": 40,
     "mutualPairs": [
@@ -202,12 +202,12 @@
   },
   "files": {
     "over400": 132,
-    "over600": 67,
+    "over600": 66,
     "over800": 35,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2644,
       "apps/api/src/recurring/recurring.service.ts": 2015,
-      "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 1984,
+      "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 1982,
       "packages/ui/src/components/sidebar.tsx": 1542,
       "apps/api/src/imports/imports.service.ts": 1411,
       "apps/api/src/owed/linked/linked.service.ts": 1367,
@@ -245,13 +245,13 @@
       "apps/api/src/spending/spending.service.ts": 747,
       "apps/api/src/positions/positions.service.ts": 743,
       "apps/web/src/components/owed/PaidForMeSheet.tsx": 736,
-      "apps/web/src/components/accounts/AccountDetailPage.tsx": 731,
+      "apps/web/src/components/accounts/AccountDetailPage.tsx": 728,
       "apps/api/src/accounts/accounts.service.ts": 722,
       "apps/web/src/components/owed/ReceivableSheet.tsx": 722,
       "apps/api/src/month-close/month-close.service.ts": 706,
       "apps/mcp/src/tools/import-writes.ts": 705,
       "apps/mcp/src/tools/transaction-writes.ts": 698,
-      "apps/web/src/components/payslips/PayslipSheet.tsx": 694,
+      "apps/web/src/components/payslips/PayslipSheet.tsx": 488,
       "apps/web/src/components/spending/SpendingTrend.tsx": 683,
       "apps/api/src/auth/keys/user-keys.service.ts": 672,
       "apps/api/src/recurring/detect.ts": 669,
@@ -279,7 +279,7 @@
       "apps/api/src/auth/second-factor/second-factor.service.ts": 548,
       "apps/api/src/payslips/dto/payslip.dto.ts": 546,
       "apps/api/src/integrity/integrity.service.ts": 545,
-      "apps/web/src/components/subscriptions/AddSubscriptionSheet.tsx": 536,
+      "apps/web/src/components/subscriptions/AddSubscriptionSheet.tsx": 531,
       "apps/api/src/documents/documents.service.ts": 533,
       "apps/web/src/components/transactions/TransactionFilters.tsx": 526,
       "apps/web/src/components/payslips/PayslipEditor.tsx": 524,
@@ -315,7 +315,7 @@
       "apps/api/src/config/env.ts": 447,
       "apps/api/src/notifications/notifications.dto.ts": 447,
       "apps/api/src/imports/dedupe/dedupe.ts": 446,
-      "apps/api/src/notifications/notifications.service.ts": 443,
+      "apps/api/src/notifications/notifications.service.ts": 435,
       "apps/api/src/dashboard/dashboard.service.ts": 442,
       "apps/web/src/lib/server-session.ts": 439,
       "apps/api/src/positions/dto/positions.dto.ts": 438,
@@ -333,7 +333,7 @@
       "apps/web/src/components/positions/Dividends.tsx": 415,
       "apps/web/src/components/second-factor/SecondStepCard.tsx": 414,
       "apps/web/src/components/dates/DayStrip.tsx": 412,
-      "apps/mcp/src/tools/subscription-writes.ts": 407,
+      "apps/mcp/src/tools/subscription-writes.ts": 405,
       "apps/web/src/lib/passkeys.ts": 406,
       "apps/api/src/forecast/forecast.service.ts": 405
     }
@@ -573,9 +573,9 @@
           130
         ],
         "apps/mcp/src/http/server.ts createHttpHandler": [295],
-        "apps/mcp/src/tools/accounts.ts run": [84],
+        "apps/mcp/src/tools/accounts.ts run": [82],
         "apps/mcp/src/tools/budget-writes.ts run": [226],
-        "apps/mcp/src/tools/document-writes.ts run": [105],
+        "apps/mcp/src/tools/document-writes.ts run": [102],
         "apps/mcp/src/tools/envelope-writes.ts attach": [86],
         "apps/mcp/src/tools/import-writes.ts describePreview": [140],
         "apps/mcp/src/tools/investment-writes.ts run": [210, 119],
@@ -587,11 +587,11 @@
         "apps/mcp/src/tools/rule-writes.ts run": [108],
         "apps/mcp/src/tools/rules.ts run": [118],
         "apps/mcp/src/tools/split-writes.ts run": [129],
-        "apps/mcp/src/tools/subscription-writes.ts run": [146],
+        "apps/mcp/src/tools/subscription-writes.ts run": [144],
         "apps/mcp/src/tools/transaction-writes.ts editManualTransaction": [150],
         "apps/mcp/src/tools/transaction-writes.ts run": [128, 103],
         "apps/web/src/components/accounts/AccountDetailPage.tsx AccountDetailPage": [
-          514
+          511
         ],
         "apps/web/src/components/accounts/AccountEditor.tsx AccountEditor": [
           529
@@ -618,7 +618,7 @@
           521
         ],
         "apps/web/src/components/expenses/ManualTransactionSheet.tsx ManualTransactionSheet": [
-          1700
+          1697
         ],
         "apps/web/src/components/import/ProfileMappingForm.tsx ProfileMappingForm": [
           352
@@ -1226,7 +1226,7 @@
         "apps/mcp/src/tools/owed.ts run": [18],
         "apps/mcp/src/tools/rule-writes.ts run": [16],
         "apps/mcp/src/tools/split-writes.ts run": [16],
-        "apps/mcp/src/tools/subscription-writes.ts run": [33],
+        "apps/mcp/src/tools/subscription-writes.ts run": [32],
         "apps/mcp/src/tools/subscription-writes.ts shareChange": [25],
         "apps/mcp/src/tools/todos.ts todoLine": [18],
         "apps/mcp/src/tools/transaction-writes.ts editManualTransaction": [40],
@@ -1313,7 +1313,7 @@
         ],
         "apps/web/src/components/envelopes/MoveSheet.tsx MoveSheet": [25],
         "apps/web/src/components/expenses/ManualTransactionSheet.tsx ManualTransactionSheet": [
-          251
+          249
         ],
         "apps/web/src/components/expenses/ManualTransactionSheet.tsx submit": [
           26
@@ -2859,5 +2859,5 @@
     }
   },
   "updatedOn": "2026-12-11",
-  "updatedAt": "aa71f0e"
+  "updatedAt": "6f29dcf"
 }

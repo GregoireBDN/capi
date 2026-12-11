@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import type { EnvelopeMonthItemDto } from '#/api/types.gen'
 import { CategoryAvatar } from '#/components/categories/category-icons'
+import { withModule } from '#/lib/modules'
 import { formatWholeEuros } from '#/lib/money'
 import { categoriesQuery } from '#/lib/queries'
 import { ChoiceList } from './ChoiceList'
@@ -193,3 +194,9 @@ function EnvelopeMonthSheet({
     </EnvelopeSheet>
   )
 }
+
+/** `EnvelopeMonthLines` while the envelopes module is on (#982), for the core screens. */
+export const EnvelopeMonthLinesIfOn = withModule(
+  'envelopes',
+  EnvelopeMonthLines,
+)

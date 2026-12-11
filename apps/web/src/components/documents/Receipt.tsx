@@ -1,3 +1,4 @@
+import { withModule } from '#/lib/modules'
 import { cn, Sheet, SheetContent, Spinner, useIsMobile } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -372,3 +373,6 @@ export function ReceiptViewer({
     </Sheet>
   )
 }
+
+/** `ReceiptField` while the documents module is on (#982), for the core screens. */
+export const ReceiptFieldIfOn = withModule('documents', ReceiptField)

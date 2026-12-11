@@ -1,3 +1,4 @@
+import { withModule } from '#/lib/modules'
 import { cn, Spinner } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { PaperclipIcon, XIcon } from 'lucide-react'
@@ -165,3 +166,6 @@ export function useProofId(item: RecurringItemDto | null) {
   }, [item?.id, item?.cancellationProofId])
   return [proofId, setProofId] as const
 }
+
+/** `ProofKey` while the documents module is on (#982), for the core screens. */
+export const ProofKeyIfOn = withModule('documents', ProofKey)

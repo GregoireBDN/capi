@@ -51,7 +51,10 @@ describe('GoogleStep (#896)', () => {
     await user.type(screen.getByLabelText('Mot de passe'), 'secret-password')
     await user.click(screen.getByRole('button', { name: 'Ouvrir' }))
     await waitFor(() =>
-      expect(openWithPassword).toHaveBeenCalledWith('secret-password', undefined),
+      expect(openWithPassword).toHaveBeenCalledWith(
+        'secret-password',
+        undefined,
+      ),
     )
     expect(navigate).toHaveBeenCalledWith({ to: '/dashboard' })
   })

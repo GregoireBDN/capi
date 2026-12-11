@@ -1,4 +1,4 @@
-import { SharedBudgetsCard } from '#/components/shared-budget/SharedBudgetsGlance'
+import { SharedBudgetsCardIfOn } from '#/components/shared-budget/SharedBudgetsGlance'
 import {
   Alert,
   AlertDescription,
@@ -198,7 +198,7 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
 
           <TopCategories report={report} onShowAll={() => setSheet('report')} />
           <MoneyFlowLink month={month} />
-          <SharedBudgetsCard month={month} />
+          <SharedBudgetsCardIfOn month={month} />
 
           <div
             data-sticky-bottom-bar

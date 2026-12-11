@@ -82,7 +82,7 @@ import {
   CashSheet,
   PriceSheet,
 } from '#/components/positions/PriceAndCashSheets'
-import { positionsQuery } from '#/components/positions/queries'
+import { usePositions } from '#/components/positions/queries'
 import { ValueChart } from './ValueChart'
 import { valueHistoryDetail } from './ValueHistory'
 import { AccountDetails } from './AccountDetails'
@@ -193,10 +193,7 @@ export function AccountDetailPage({
   const pea = account.data?.type === 'brokerage'
   const securities = account.data?.type === 'securities'
   const withPositions = pea || securities
-  const positions = useQuery({
-    ...positionsQuery(accountId),
-    enabled: withPositions,
-  })
+  const positions = usePositions(accountId, withPositions)
   const navigate = useNavigate()
   const today = todayInParis()
   const walletRefresh = useWalletRefresh(accountId)

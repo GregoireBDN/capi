@@ -4,6 +4,7 @@ import { ArrowRightIcon, PiggyBankIcon, ReceiptIcon, XIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type { EnvelopeOfferDto } from '#/api/types.gen'
+import { withModule } from '#/lib/modules'
 import { formatCalendarDate, formatCents } from '#/lib/money'
 import { accountsQuery } from '#/lib/queries'
 import { EnvelopeAvatar } from './EnvelopeAvatar'
@@ -199,3 +200,6 @@ function OfferRow({
     </li>
   )
 }
+
+/** `OffersCard` while the envelopes module is on (#982), for the core screens. */
+export const OffersCardIfOn = withModule('envelopes', OffersCard)

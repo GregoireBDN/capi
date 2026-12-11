@@ -18,7 +18,7 @@ import type {
 } from '../api/types.js'
 import { euros, frenchDate, parseEuros, thirdParty } from '../format.js'
 import { normalize } from './lookup.js'
-import { pickContact } from './owed.js'
+import { pickContact, sharingContacts } from './owed.js'
 import { defineTool, ToolInputError } from './tool.js'
 import { confirmSchema, PREVIEW_FOOTER, PREVIEW_HEADER } from './write.js'
 
@@ -263,9 +263,7 @@ export const reviewSubscriptionsTool = defineTool({
     const [items, summary, contacts] = await Promise.all([
       api.get<RecurringItemDto[]>('/api/recurring'),
       api.get<RecurringSummaryDto>('/api/recurring/summary'),
-      sharing
-        ? api.get<ContactDto[]>('/api/contacts', { archived: 'true' })
-        : Promise.resolve([]),
+      sharingContacts(api, sharing),
     ])
     const changes: Change[] = []
     const unchanged: string[] = []

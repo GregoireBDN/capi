@@ -1,3 +1,4 @@
+import { useModuleQuery } from '#/lib/modules'
 import { queryOptions } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import {
@@ -194,4 +195,9 @@ export function envelopeErrorMessage(error: unknown): string {
   if (error.status === 429)
     return 'Trop de requêtes. Réessayez dans un instant.'
   return 'Une erreur est survenue. Réessayez.'
+}
+
+/** The envelopes, for a core screen: none while their module is off (#982). */
+export function useEnvelopes() {
+  return useModuleQuery('envelopes', envelopesQuery())
 }
