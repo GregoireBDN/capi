@@ -15,3 +15,4 @@ __unconfig*
 
 # Local real bank exports — never commit
 data/
+arch-report.json
