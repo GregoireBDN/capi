@@ -47,10 +47,54 @@ export const envelopesTable = pgTable(
     /** Calendar day it is for; null = no due date. */
     dueDate: date('due_date', { mode: 'string' }),
     archivedAt: timestamp('archived_at', { withTimezone: true }),
+    /**
+     * The margin added to its budget lines (#940), in basis points (1 000 =
+     * 10 %); null = none. While it has lines, `target_cents` = their sum plus
+     * this margin (rounded to the cent), kept so by a trigger.
+     */
+    estimateMarginBp: integer('estimate_margin_bp'),
   },
   (t) => [
     check('envelopes_name_not_blank', sql`btrim(${t.name}) <> ''`),
     check('envelopes_target_positive', sql`${t.targetCents} > 0`),
+    check(
+      'envelopes_estimate_margin_range',
+      sql`${t.estimateMarginBp} is null or ${t.estimateMarginBp} between 1 and 10000`,
+    ),
+  ],
+)
+
+/**
+ * An envelope's estimate, line by line (#940): « Refuges 395 € », « Voiture
+ * 215 € ». Optional: an envelope without lines keeps the target typed by
+ * hand; with lines, its target is their sum plus its margin (a trigger).
+ * Never a transaction: nothing but the envelope's target reads them.
+ */
+export const envelopeBudgetLinesTable = pgTable(
+  'envelope_budget_lines',
+  {
+    ...coreColumns,
+    userId: ownerColumn(),
+    envelopeId: uuid('envelope_id')
+      .notNull()
+      .references(() => envelopesTable.id, { onDelete: 'cascade' }),
+    /** Under the user's key; at most 60 characters. */
+    label: userText('envelope_budget_lines', 'label', {
+      maxLength: 60,
+    }).notNull(),
+    /** An icon name of the web app (`tent`, `car-front`…), optional. */
+    icon: varchar('icon', { length: 40 }),
+    amountCents: bigint('amount_cents', { mode: 'number' }).notNull(),
+    /** Order on the page, from 0. */
+    position: integer('position').notNull().default(0),
+  },
+  (t) => [
+    index().on(t.envelopeId),
+    check(
+      'envelope_budget_lines_amount_range',
+      sql`${t.amountCents} between 1 and 100000000000`,
+    ),
+    check('envelope_budget_lines_position', sql`${t.position} >= 0`),
   ],
 )
 
@@ -175,4 +219,6 @@ export const envelopeOfferDismissalsTable = pgTable(
 )
 
 export type SelectEnvelope = typeof envelopesTable.$inferSelect
+export type SelectEnvelopeBudgetLine =
+  typeof envelopeBudgetLinesTable.$inferSelect
 export type SelectEnvelopeMovement = typeof envelopeMovementsTable.$inferSelect

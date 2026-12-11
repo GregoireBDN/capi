@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type {
+  EnvelopeEstimateDto,
   AccountDto,
   EnvelopeOfferDto,
   EnvelopeOffersDto,
@@ -170,6 +171,19 @@ export function offerLines(
   ]
 }
 
+/** An envelope's estimate (#940): each line, then the margin. */
+export function estimateText(estimate: EnvelopeEstimateDto): string {
+  const lines = estimate.lines.map(
+    (l) => `${thirdParty(l.label)} ${euros(l.amountCents)}`,
+  )
+  if (estimate.marginBp !== null) {
+    lines.push(
+      `marge ${estimate.marginBp / 100} % ${euros(estimate.marginCents)}`,
+    )
+  }
+  return `${lines.join(', ')} (total ${euros(estimate.totalCents)})`
+}
+
 /** An envelope (#429): what it holds, where, and what is still needed. */
 export function envelopeLine(envelope: EnvelopeSummaryDto): string {
   const plan = envelope.plan
@@ -206,6 +220,8 @@ export function envelopeLine(envelope: EnvelopeSummaryDto): string {
   if (envelope.accounts.some((a) => a.amountCents < 0)) {
     parts.push('sous zéro sur un compte')
   }
+  if (envelope.estimate)
+    parts.push(`estimation : ${estimateText(envelope.estimate)}`)
   return `- ${envelope.name} : ${parts.join(' · ')}`
 }
 

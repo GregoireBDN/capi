@@ -39,6 +39,7 @@ function envelope(
       targetDatePassed: false,
       requiredMonthlyCents: 30_000,
     },
+    estimate: null,
     ...overrides,
   }
 }
@@ -81,6 +82,25 @@ function envelopesApi(list: EnvelopeSummaryDto[] = [], status?: number) {
       const created = envelope()
       list.push(created)
       return created
+    },
+    [`PUT /api/envelopes/${JAPAN_ID}/estimate`]: (
+      _url: URL,
+      body: { lines: { label: string; amountCents: number }[] },
+    ) => {
+      const sum = body.lines.reduce((t, l) => t + l.amountCents, 0)
+      return envelope({
+        targetCents: sum,
+        estimate: {
+          lines: body.lines.map((l, i) => ({
+            id: `00000000-0000-4000-8000-00000000000${i}`,
+            icon: null,
+            ...l,
+          })),
+          marginBp: null,
+          marginCents: 0,
+          totalCents: sum,
+        },
+      })
     },
     [`POST /api/envelopes/${JAPAN_ID}/top-up`]: (
       _url: URL,
@@ -182,6 +202,91 @@ describe('create_envelope', () => {
     })
     expect(isError).toBe(true)
     expect(text).toMatch(/lecture seule.*Rien n'a été modifié/s)
+  })
+})
+
+describe('create_envelope with an estimate (#940)', () => {
+  const ESTIMATE = {
+    lines: [
+      { label: 'Refuges', amount: '395' },
+      { label: 'Voiture', amount: '215' },
+    ],
+    margin: '10',
+  }
+
+  it('previews the lines and the target they make, then creates it with them', async () => {
+    const { call, writes } = await connect(envelopesApi([]))
+    const preview = await call('create_envelope', {
+      name: 'Montagne',
+      estimate: ESTIMATE,
+    })
+    expect(preview.text).toContain(
+      'Estimation : « Refuges » 395,00 €, « Voiture » 215,00 €, marge 10 % 61,00 € (total 671,00 €) = objectif',
+    )
+    expect(writes()).toHaveLength(0)
+    await call('create_envelope', {
+      name: 'Montagne',
+      estimate: ESTIMATE,
+      confirm: true,
+    })
+    expect(writes()[0]?.body).toEqual({
+      name: 'Montagne',
+      estimate: {
+        lines: [
+          { label: 'Refuges', amountCents: 39_500 },
+          { label: 'Voiture', amountCents: 21_500 },
+        ],
+        marginBp: 1_000,
+      },
+      start: [],
+    })
+  })
+
+  it('refuses a target beside lines, and a bad margin, before any write', async () => {
+    const { call, writes } = await connect(envelopesApi([]))
+    for (const args of [
+      { name: 'Montagne', target: '1 000', estimate: ESTIMATE },
+      { name: 'Montagne', estimate: { ...ESTIMATE, margin: '-5' } },
+      {
+        name: 'Montagne',
+        estimate: { lines: [{ label: ' ', amount: '10' }] },
+      },
+    ]) {
+      const { text, isError } = await call('create_envelope', {
+        ...args,
+        confirm: true,
+      })
+      expect(isError, JSON.stringify(args)).toBe(true)
+      expect(text).toContain("Rien n'a été modifié")
+    }
+    expect(writes()).toHaveLength(0)
+  })
+
+  it('replaces the estimate of an existing envelope only with its preview id', async () => {
+    const session = await connect(envelopesApi([envelope()]))
+    const args = {
+      name: 'voyage japon',
+      estimate: { lines: [{ label: 'Avion', amount: '900' }] },
+    }
+    const preview = await session.call('create_envelope', args)
+    expect(preview.text).toContain(
+      'Avant : objectif 2 400,00 €, sans estimation',
+    )
+    expect(preview.text).toContain(
+      'Après : Estimation : « Avion » 900,00 € (total 900,00 €) = objectif',
+    )
+    const done = await expectPreviewGate(session, 'create_envelope', args, {
+      ...args,
+      estimate: { lines: [{ label: 'Avion', amount: '950' }] },
+    })
+    expect(done.text).toContain('Estimation enregistrée')
+    expect(session.writes()[0]).toMatchObject({
+      method: 'PUT',
+      body: {
+        lines: [{ label: 'Avion', amountCents: 90_000 }],
+        marginBp: null,
+      },
+    })
   })
 })
 

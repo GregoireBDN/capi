@@ -454,7 +454,7 @@ export const categorizeTransactionsTool = defineTool({
   name: 'categorize_transactions',
   title: 'Catégoriser des opérations',
   description:
-    'Set the category of transactions (by id), filed by hand so rules never overwrite it; they leave the review queue and take the category\'s kind. "uncategorized" removes it; a whole-transaction category ends a split. counterpart links transfers.',
+    'Set the category of transactions (by id), filed by hand so rules never overwrite it; they leave the review queue and take its kind. "uncategorized" removes it; a whole category ends a split. counterpart links transfers.',
   write: { idempotent: true },
   inputSchema: {
     ids: transactionIdsSchema,
