@@ -37,6 +37,7 @@ import { Route as AppSalaryRouteImport } from './routes/_app/salary'
 import { Route as AppSavingsRouteImport } from './routes/_app/savings'
 import { Route as AppSpendingRouteImport } from './routes/_app/spending'
 import { Route as AppSubscriptionsRouteImport } from './routes/_app/subscriptions'
+import { Route as AppTodoRouteImport } from './routes/_app/todo'
 import { Route as AppTransactionsRouteImport } from './routes/_app/transactions'
 import { Route as AppYearReviewRouteImport } from './routes/_app/year-review'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
@@ -200,6 +201,11 @@ const AppSubscriptionsRoute = AppSubscriptionsRouteImport.update({
   path: '/subscriptions',
   getParentRoute: () => AppRoute,
 } as any)
+const AppTodoRoute = AppTodoRouteImport.update({
+  id: '/todo',
+  path: '/todo',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppTransactionsRoute = AppTransactionsRouteImport.update({
   id: '/transactions',
   path: '/transactions',
@@ -359,6 +365,7 @@ export interface FileRoutesByFullPath {
   '/savings': typeof AppSavingsRoute
   '/spending': typeof AppSpendingRoute
   '/subscriptions': typeof AppSubscriptionsRoute
+  '/todo': typeof AppTodoRoute
   '/transactions': typeof AppTransactionsRoute
   '/year-review': typeof AppYearReviewRoute
   '/api/$': typeof ApiSplatRoute
@@ -411,6 +418,7 @@ export interface FileRoutesByTo {
   '/savings': typeof AppSavingsRoute
   '/spending': typeof AppSpendingRoute
   '/subscriptions': typeof AppSubscriptionsRoute
+  '/todo': typeof AppTodoRoute
   '/transactions': typeof AppTransactionsRoute
   '/year-review': typeof AppYearReviewRoute
   '/api/$': typeof ApiSplatRoute
@@ -466,6 +474,7 @@ export interface FileRoutesById {
   '/_app/savings': typeof AppSavingsRoute
   '/_app/spending': typeof AppSpendingRoute
   '/_app/subscriptions': typeof AppSubscriptionsRoute
+  '/_app/todo': typeof AppTodoRoute
   '/_app/transactions': typeof AppTransactionsRoute
   '/_app/year-review': typeof AppYearReviewRoute
   '/api/$': typeof ApiSplatRoute
@@ -520,6 +529,7 @@ export interface FileRouteTypes {
     | '/savings'
     | '/spending'
     | '/subscriptions'
+    | '/todo'
     | '/transactions'
     | '/year-review'
     | '/api/$'
@@ -572,6 +582,7 @@ export interface FileRouteTypes {
     | '/savings'
     | '/spending'
     | '/subscriptions'
+    | '/todo'
     | '/transactions'
     | '/year-review'
     | '/api/$'
@@ -626,6 +637,7 @@ export interface FileRouteTypes {
     | '/_app/savings'
     | '/_app/spending'
     | '/_app/subscriptions'
+    | '/_app/todo'
     | '/_app/transactions'
     | '/_app/year-review'
     | '/api/$'
@@ -867,6 +879,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSubscriptionsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/todo': {
+      id: '/_app/todo'
+      path: '/todo'
+      fullPath: '/todo'
+      preLoaderRoute: typeof AppTodoRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/transactions': {
       id: '/_app/transactions'
       path: '/transactions'
@@ -1095,6 +1114,7 @@ interface AppRouteChildren {
   AppSavingsRoute: typeof AppSavingsRoute
   AppSpendingRoute: typeof AppSpendingRoute
   AppSubscriptionsRoute: typeof AppSubscriptionsRoute
+  AppTodoRoute: typeof AppTodoRoute
   AppTransactionsRoute: typeof AppTransactionsRoute
   AppYearReviewRoute: typeof AppYearReviewRoute
   AppAccountsAccountIdRoute: typeof AppAccountsAccountIdRoute
@@ -1121,6 +1141,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSavingsRoute: AppSavingsRoute,
   AppSpendingRoute: AppSpendingRoute,
   AppSubscriptionsRoute: AppSubscriptionsRoute,
+  AppTodoRoute: AppTodoRoute,
   AppTransactionsRoute: AppTransactionsRoute,
   AppYearReviewRoute: AppYearReviewRoute,
   AppAccountsAccountIdRoute: AppAccountsAccountIdRoute,

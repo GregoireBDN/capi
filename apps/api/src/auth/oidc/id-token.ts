@@ -41,7 +41,8 @@ function sameText(a: string, b: string): boolean {
 /**
  * Checks an ID token the way OpenID Connect Core § 3.1.3.7 says: RS256
  * signed by one of the provider's keys, issued by it, for this client, not
- * expired, carrying the `nonce` of this sign-in and a verified email. The
+ * expired, carrying the `nonce` of this sign-in (and, if it names an email,
+ * a verified one). The
  * keys come from the provider's JWKS, kept an hour and asked again when an
  * unknown `kid` shows up (a key rotation).
  */
@@ -94,18 +95,26 @@ export class IdTokenVerifier {
     if (audiences.length > 1 && payload['azp'] !== provider.clientId)
       throw new IdTokenError('audience')
     const seconds = now / 1000
-    if (typeof payload['exp'] !== 'number' || payload['exp'] + LEEWAY_SECONDS < seconds)
+    if (
+      typeof payload['exp'] !== 'number' ||
+      payload['exp'] + LEEWAY_SECONDS < seconds
+    )
       throw new IdTokenError('expired')
-    if (typeof payload['iat'] === 'number' && payload['iat'] - LEEWAY_SECONDS > seconds)
+    if (
+      typeof payload['iat'] === 'number' &&
+      payload['iat'] - LEEWAY_SECONDS > seconds
+    )
       throw new IdTokenError('issued in the future')
     if (
       typeof payload['nonce'] !== 'string' ||
       !sameText(payload['nonce'], expected.nonce)
     )
       throw new IdTokenError('nonce')
-    // Google says `email_verified` as a boolean (older tokens: a string).
+    // Capi asks no email (scope `openid`): a token that says
+    // anyway must say verified (a boolean, or older tokens'
+    // string); one that says nothing is matched by `sub` alone, never by email.
     const verified = payload['email_verified']
-    if (verified !== true && verified !== 'true')
+    if (verified !== undefined && verified !== true && verified !== 'true')
       throw new IdTokenError('email not verified')
     if (typeof payload['sub'] !== 'string' || payload['sub'].length === 0)
       throw new IdTokenError('subject')

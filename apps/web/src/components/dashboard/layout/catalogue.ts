@@ -122,8 +122,8 @@ export const ELEMENTS: Record<DashboardWidgetType, ElementInfo> = {
   },
 }
 
+/** Offered in « Personnaliser »: never « À faire », kept off the dashboard (#949). */
 export const CATALOGUE_ORDER: DashboardWidgetType[] = [
-  'todo',
   'left_to_spend',
   'tracked_budgets',
   'month_flows',
