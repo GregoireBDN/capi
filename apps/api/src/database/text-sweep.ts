@@ -283,27 +283,29 @@ export async function resealUserText(db: Db, keys: TextKeys): Promise<boolean> {
 }
 
 /**
- * Gives every subscription whose name is under the key its copies for the
- * expected charges (#839, `expectedNameCopies`): the job that creates them
- * cannot read the name.
+ * Gives every subscription (and every charge a contact pays monthly, #1027)
+ * whose name is under the key its copies for the charges a job writes
+ * (#839, `expectedNameCopies`): the job cannot read the name.
  */
 async function copyExpectedNames(tx: Db, keys: TextKeys): Promise<void> {
-  const rows = await tx.execute<{ id: string; name: string }>(sql`
-    select id, name from recurring_items
-     where user_id = app_user_id()
-       and left(name, ${USER_TEXT_PREFIX.length}) = ${USER_TEXT_PREFIX}
-       and (expected_raw_label is null or expected_merchant is null)`)
-  const column = encryptedColumnName('recurring_items', 'name')
-  for (const row of rows) {
-    const copies = expectedNameCopies(
-      readText(column, row.name, { serverKey: false }, keys),
-      keys,
-    )
-    await tx.execute(sql`
-      update recurring_items
-         set expected_raw_label = ${copies.expectedRawLabel},
-             expected_merchant = ${copies.expectedMerchant}
-       where id = ${row.id} and name = ${row.name}`)
+  for (const table of ['recurring_items', 'contact_charges'] as const) {
+    const rows = await tx.execute<{ id: string; name: string }>(sql`
+      select id, name from ${sql.identifier(table)}
+       where user_id = app_user_id()
+         and left(name, ${USER_TEXT_PREFIX.length}) = ${USER_TEXT_PREFIX}
+         and (expected_raw_label is null or expected_merchant is null)`)
+    const column = encryptedColumnName(table, 'name')
+    for (const row of rows) {
+      const copies = expectedNameCopies(
+        readText(column, row.name, { serverKey: false }, keys),
+        keys,
+      )
+      await tx.execute(sql`
+        update ${sql.identifier(table)}
+           set expected_raw_label = ${copies.expectedRawLabel},
+               expected_merchant = ${copies.expectedMerchant}
+         where id = ${row.id} and name = ${row.name}`)
+    }
   }
 }
 

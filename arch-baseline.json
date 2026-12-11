@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1389, "lines": 237852 },
+  "sources": { "files": 1389, "lines": 237990 },
   "api": {
     "domains": 41,
     "mutualPairs": [
@@ -63,7 +63,7 @@
       "common": { "in": 30, "out": 3 },
       "config": { "in": 9, "out": 3 },
       "coverage": { "in": 13, "out": 3 },
-      "crypto": { "in": 8, "out": 7 },
+      "crypto": { "in": 9, "out": 7 },
       "dashboard": { "in": 3, "out": 13 },
       "data-export": { "in": 0, "out": 4 },
       "database": { "in": 34, "out": 24 },
@@ -84,7 +84,7 @@
       "monitoring": { "in": 4, "out": 1 },
       "month-close": { "in": 2, "out": 13 },
       "notifications": { "in": 6, "out": 15 },
-      "owed": { "in": 11, "out": 8 },
+      "owed": { "in": 11, "out": 9 },
       "payslips": { "in": 1, "out": 6 },
       "positions": { "in": 3, "out": 5 },
       "recurring": { "in": 12, "out": 9 },
@@ -196,7 +196,6 @@
       "apps/api/src/owed/recurring-shares.ts → apps/api/src/recurring/detect.ts",
       "apps/api/src/owed/shared-items.ts → apps/api/src/recurring/detect.ts",
       "apps/api/src/owed/shared-items.ts → apps/api/src/recurring/prepaid.ts",
-      "apps/api/src/owed/shared-items.ts → apps/api/src/recurring/recurring-text.ts",
       "apps/api/src/payslips/payslips.service.ts → apps/api/src/transactions/shown-label.ts",
       "apps/api/src/positions/positions.service.ts → apps/api/src/accounts/accounts.service.ts",
       "apps/api/src/recurring/dto/recurring.dto.ts → apps/api/src/categories/category-icons.ts",
@@ -2955,5 +2954,5 @@
     }
   },
   "updatedOn": "2026-12-11",
-  "updatedAt": "56d3b6a"
+  "updatedAt": "b2394b5"
 }
