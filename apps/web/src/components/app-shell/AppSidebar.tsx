@@ -17,7 +17,6 @@ import {
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
-  SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -29,14 +28,9 @@ import { REVIEW_SEARCH } from '#/components/transactions/search'
 import { plural } from '#/lib/plural'
 import { useReviewCount } from '#/lib/review-count'
 import { ROUTES } from '#/lib/routes'
-import { homeFor, isAdminAccount } from '#/lib/admin-account'
+import { isAdminAccount } from '#/lib/admin-account'
 import { useAppEnvironment } from '#/lib/app-environment'
-import { CapiMark, CapiWordmark } from '#/components/brand/CapiWordmark'
-import {
-  EnvironmentBadge,
-  environmentBanner,
-  onEnvironmentBanner,
-} from './EnvironmentBadge'
+import { environmentBanner } from './EnvironmentBadge'
 import { useAuth } from '#/lib/auth-context'
 import {
   ADMIN_NAV_GROUPS,
@@ -175,8 +169,11 @@ export function AppSidebar() {
 
   return (
     <TooltipProvider delayDuration={300}>
-      {/* Inset (#932): the column and the frame around the page are one
-          chrome surface (`routes/_app.tsx`), the page a panel set into it. */}
+      {/* Inset (#932, after the owner's GitLab capture): under the header,
+          the column, the header and the frame around the page are one
+          chrome surface (`routes/_app.tsx`), the page a rounded panel set
+          into it. From md up the column starts under the header, which
+          already keeps clear of the notch. */}
       <Sidebar
         collapsible="icon"
         variant="inset"
@@ -184,30 +181,9 @@ export function AppSidebar() {
         // colour itself is the surface's, behind (`ChromeSurface`).
         className={cn(
           environmentBanner(environment),
-          'bg-transparent! bg-none!',
+          'bg-transparent! bg-none! md:top-[calc(env(safe-area-inset-top)+var(--app-header))] md:pt-0',
         )}
       >
-        {/* The logo heads the column (#932), back to the dashboard: the
-            wordmark, folded the mark alone, centred over the icons. */}
-        <SidebarHeader className="h-12 shrink-0 flex-row items-center gap-2 px-3 py-0 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
-          <Link
-            to={user ? homeFor(user) : ROUTES.dashboard}
-            className="flex h-11 shrink-0 items-center gap-2 rounded-lg px-1 no-underline group-data-[collapsible=icon]:px-0"
-          >
-            <CapiWordmark
-              className="h-8 translate-y-[9%] group-data-[collapsible=icon]:hidden"
-              onBanner={onEnvironmentBanner(environment)}
-            />
-            <CapiMark
-              className="hidden size-8 group-data-[collapsible=icon]:inline-flex"
-              onBanner={onEnvironmentBanner(environment)}
-            />
-            <EnvironmentBadge
-              environment={environment}
-              className="group-data-[collapsible=icon]:hidden"
-            />
-          </Link>
-        </SidebarHeader>
         <SidebarContent>
           <nav aria-label="Navigation principale" className="contents">
             {groups.map((group, index) => (

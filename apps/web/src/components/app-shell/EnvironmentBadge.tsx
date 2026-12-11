@@ -15,18 +15,6 @@ export function environmentBanner(environment: AppEnvironment): string {
   return ''
 }
 
-/**
- * `environmentBanner` on phones only: the app header's own colour there;
- * from md up the header sits in the page's panel and the chrome surface
- * around it carries the colour (#932).
- */
-export function phoneEnvironmentBanner(environment: AppEnvironment): string {
-  if (environment === 'staging') return 'max-md:env-banner'
-  if (environment === 'local')
-    return 'max-md:env-banner max-md:env-banner-local'
-  return ''
-}
-
 /** Whether the wordmark sits on a coloured bar (`CapiWordmark` `onBanner`). */
 export function onEnvironmentBanner(environment: AppEnvironment): boolean {
   return environment !== 'production'

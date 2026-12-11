@@ -60,21 +60,21 @@ function AppLayout() {
     // held sideways) so the page keeps room; 16rem from ~1100px up.
     <SidebarProvider
       defaultOpen={sidebarOpen}
-      // From md up (#932, the owner's « B · Logo dans la colonne »): the
-      // column with the logo from the top, then the page as a rounded panel
-      // with its header at its top, set into one chrome surface. On phones
-      // the header across the width, the page, the tab bar. The shell is as
+      // The header across the whole width, then the sidebar and the page;
+      // from md up header, column and the frame around the page are one
+      // chrome surface, the page a rounded panel set into it (#932, after
+      // the owner's GitLab capture). The shell is as
       // tall as the window and only the page's area scrolls (#418): the
       // header never moves and the scrollbar starts under it
       // (`body:has([data-app-shell])` in `globals.css`).
-      className="relative min-h-0 flex-1"
+      className="relative min-h-0 flex-1 flex-col"
       // `--app-header` lives in `globals.css`.
       data-app-shell
       style={
         {
           // 34vw: « Dépenses partagées » whole on a small tablet (#409).
           '--sidebar-width': 'min(16rem, 34vw)',
-          // Folded to its icons: a column centred under the logo's mark
+          // Folded to its icons: a column centred under the header's logo
           // (0.75rem of padding + 0.25rem + half its 1.5rem), with 44px
           // square buttons around 1.1rem icons (`AppSidebar`, #386).
           '--sidebar-width-icon': '3.5rem',
@@ -88,41 +88,43 @@ function AppLayout() {
           formatted again, hidden or in clear (`@capi/ui/lib/discreet`). */}
       <PageActionsSlotProvider key={discreet ? 'discreet' : 'clear'}>
         <ChromeSurface />
-        <AppSidebar />
-        {/* Positioned: the phone's tab bar floats at its bottom (#709). */}
-        <SidebarInset className="relative min-h-0 min-w-0">
-          <AppHeader user={currentUser} />
-          {/* The one area that scrolls (#418): sticky elements inside it
+        <AppHeader user={currentUser} />
+        <div className="flex min-h-0 min-w-0 flex-1">
+          <AppSidebar />
+          {/* Positioned: the phone's tab bar floats at its bottom (#709). */}
+          <SidebarInset className="relative min-h-0 min-w-0">
+            {/* The one area that scrolls (#418): sticky elements inside it
                 stick to its top (`top-0`), sticky bottom bars to the
                 window's bottom. `relative`: what a page positions absolutely
                 is clipped and scrolled with it, never left to stretch the
                 body. Its id lets the router restore its scroll
                 and reset it on a new page (`router.tsx`). */}
-          <div
-            id={APP_SCROLL_ID}
-            data-scroll-restoration-id={APP_SCROLL_ID}
-            className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain"
-          >
-            {/* A month page's toolbar, the first thing of the page, above
+            <div
+              id={APP_SCROLL_ID}
+              data-scroll-restoration-id={APP_SCROLL_ID}
+              className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain"
+            >
+              {/* A month page's toolbar, the first thing of the page, above
                   its title, scrolling with it (the owner, #505). */}
-            <MonthBarSlot />
-            {/* The skip link's target (`AppHeader`): focused, the keys
+              <MonthBarSlot />
+              {/* The skip link's target (`AppHeader`): focused, the keys
                   scroll this area. The same space above the page's title on
                   every page and width (#418); the end clears the home
                   indicator, and on phones the tab bar (#709), the body no
                   longer padding it. */}
-            <div
-              id="main-content"
-              tabIndex={-1}
-              className="mx-auto w-full max-w-5xl px-4 pt-5 pb-[calc(2.5rem+var(--page-safe-bottom))] outline-none sm:px-6"
-            >
-              <Outlet />
+              <div
+                id="main-content"
+                tabIndex={-1}
+                className="mx-auto w-full max-w-5xl px-4 pt-5 pb-[calc(2.5rem+var(--page-safe-bottom))] outline-none sm:px-6"
+              >
+                <Outlet />
+              </div>
             </div>
-          </div>
-          {/* The phone's navigation, a capsule floating over the end of
+            {/* The phone's navigation, a capsule floating over the end of
                 the page, which scrolls under it (#709). */}
-          <AppTabBar />
-        </SidebarInset>
+            <AppTabBar />
+          </SidebarInset>
+        </div>
       </PageActionsSlotProvider>
       {/* « Ajouter une dépense » from a link, e.g. the evening reminder
           (#723); the admin account holds no money (#704). */}
@@ -142,9 +144,9 @@ function AppLayout() {
 
 /**
  * The chrome surface from md up (#932): one flat layer, in the environment's
- * colour (#454, #581), under the column and around the page's panel, so
- * column and frame are the same surface with nothing where they meet. Under
- * the column and the panel, which come after it.
+ * colour (#454, #581), under the header, the column and around the page's
+ * panel, so they are one surface with nothing where header and column meet.
+ * Under them all, which come after it.
  */
 function ChromeSurface() {
   const environment = useAppEnvironment()

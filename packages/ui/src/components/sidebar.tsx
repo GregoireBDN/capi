@@ -675,13 +675,14 @@ function SidebarInset({ className, ...props }: SidebarInsetProps) {
           // Styling
           'bg-background',
 
-          // Inset Variant (Desktop, #932): the page as a rounded panel set
-          // into the chrome surface, its shadow the one edge.
-          'md:peer-data-[variant=inset]:m-2',
-          'md:peer-data-[variant=inset]:ml-0',
-          'md:peer-data-[variant=inset]:rounded-card',
+          // Inset Variant (Desktop, #932, after the owner's GitLab capture):
+          // the page as a panel set into the chrome surface, flush with the
+          // window's right and bottom, one rounded corner where the column
+          // meets the header; its faint ring and shadow the one edge (seen in
+          // dark mode too).
+          'md:peer-data-[variant=inset]:rounded-tl-card',
           'md:peer-data-[variant=inset]:overflow-hidden',
-          'md:peer-data-[variant=inset]:shadow-[var(--glass-shadow-md)]',
+          'md:peer-data-[variant=inset]:shadow-[var(--glass-shadow-sm),var(--glass-shadow-md)]',
         ].join(' '),
         className,
       )}
