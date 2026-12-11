@@ -24,6 +24,7 @@ import {
   type IndexFormatter,
   type ValueFormatter,
 } from './format'
+import { HIDDEN_AMOUNT } from '../../lib/discreet'
 import { timeDomain, timeTicks } from './time-axis'
 
 /* ============================================================================
@@ -518,7 +519,12 @@ function valueAxisProps(
     ticks,
     interval: 0,
     domain: [ticks[0] ?? min, ticks[ticks.length - 1] ?? max],
-    tickFormatter: (value: unknown) => axisFormatter(Number(value)),
+    // In « Mode discret » the value axis shows nothing: a column of hidden
+    // amounts reads as a stack of bars (#888).
+    tickFormatter: (value: unknown) => {
+      const text = axisFormatter(Number(value))
+      return text === HIDDEN_AMOUNT ? '' : text
+    },
   }
 }
 

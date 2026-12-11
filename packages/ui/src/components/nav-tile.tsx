@@ -33,8 +33,14 @@ type NavTileProps = Omit<React.ComponentProps<'a'>, 'children'> & {
   label: string
   /** The hue of the icon's square. */
   tone?: NavTileTone
-  /** One short fact under the name (an amount), or nothing. */
-  detail?: React.ReactNode
+  /**
+   * A small green dot on the icon's corner (green: owed to the owner) when the page has
+   * something waiting (people owe the owner money). Never a figure: every
+   * tile keeps the same height (the owner, 2026-12-11, #888 follow-up).
+   */
+  dot?: boolean
+  /** What the dot means, read by a screen reader. */
+  dotLabel?: string
   /** Render the child (e.g. a router `Link`) instead of an `<a>`. */
   asChild?: boolean
   children?: React.ReactElement
@@ -69,14 +75,15 @@ function NavTiles({ className, children, ...props }: NavTilesProps) {
 
 /**
  * Nav Tile
- * One page: an opaque glass card, its icon in a tinted square, its name, at
- * most one short fact under it. The whole card is the link.
+ * One page: an opaque glass card, its icon in a tinted square, its name, and
+ * at most a dot on the icon. The whole card is the link.
  */
 function NavTile({
   icon,
   label,
   tone = 'muted',
-  detail,
+  dot = false,
+  dotLabel,
   asChild = false,
   className,
   children,
@@ -87,23 +94,23 @@ function NavTile({
     <>
       <span
         aria-hidden
-        className="flex size-[44px] shrink-0 items-center justify-center rounded-[12px] bg-[color-mix(in_srgb,var(--tile)_14%,transparent)] text-[color-mix(in_oklab,var(--tile)_78%,var(--foreground))] [&_svg]:size-[22px]"
+        className="relative flex size-[44px] shrink-0 items-center justify-center rounded-[12px] bg-[color-mix(in_srgb,var(--tile)_14%,transparent)] text-[color-mix(in_oklab,var(--tile)_78%,var(--foreground))] [&_svg]:size-[22px]"
         style={{ '--tile': NAV_TILE_TONES[tone] } as React.CSSProperties}
       >
         {icon}
-      </span>
-      <span className="flex min-w-0 flex-col items-center gap-1">
-        <span
-          data-slot="nav-tile-label"
-          className="text-foreground text-[15px] leading-tight font-medium text-balance [overflow-wrap:normal]"
-        >
-          {label}
-        </span>
-        {detail !== undefined && detail !== null && (
-          <span className="text-muted-foreground text-xs leading-none whitespace-nowrap tabular-nums">
-            {detail}
-          </span>
+        {dot && (
+          <span
+            data-slot="nav-tile-dot"
+            className="ring-card absolute -top-1 -right-1 size-3 rounded-full bg-[var(--chart-3)] ring-2"
+          />
         )}
+      </span>
+      <span
+        data-slot="nav-tile-label"
+        className="text-foreground text-[15px] leading-tight font-medium text-balance [overflow-wrap:normal]"
+      >
+        {label}
+        {dot && dotLabel && <span className="sr-only"> · {dotLabel}</span>}
       </span>
     </>
   )

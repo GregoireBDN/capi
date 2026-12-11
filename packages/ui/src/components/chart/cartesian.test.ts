@@ -1,6 +1,13 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
-import { categoryTickIndices, niceTicks, referenceLabelSide } from './cartesian'
+import { setDiscreet } from '../../lib/discreet'
+import {
+  categoryTickIndices,
+  niceTicks,
+  referenceLabelSide,
+  valueAxisProps,
+} from './cartesian'
+import { formatCompactEuros, formatPercent } from './format'
 
 const isUnique = (ticks: number[]) =>
   new Set(ticks.map((tick) => String(tick))).size === ticks.length
@@ -124,5 +131,31 @@ describe('referenceLabelSide', () => {
     ]
     expect(referenceLabelSide(stacked, ['x', 'y'], 500, true)).toBe('start')
     expect(referenceLabelSide(stacked, ['x', 'y'], 500)).toBe('end')
+  })
+})
+
+describe('valueAxisProps in « Mode discret » (#888)', () => {
+  afterEach(() => setDiscreet(false))
+
+  const tick = (format: typeof formatCompactEuros) => {
+    const { tickFormatter } = valueAxisProps(format, [0, 100_000])
+    return (tickFormatter as (value: unknown, index: number) => string)(
+      50_000,
+      0,
+    )
+  }
+
+  it('prints the amounts while the mode is off', () => {
+    expect(tick(formatCompactEuros)).toMatch(/500/)
+  })
+
+  it('leaves an amount axis empty while the mode is on', () => {
+    setDiscreet(true)
+    expect(tick(formatCompactEuros)).toBe('')
+  })
+
+  it('keeps a percentage axis', () => {
+    setDiscreet(true)
+    expect(tick(formatPercent)).not.toBe('')
   })
 })
