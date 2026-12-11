@@ -11,6 +11,7 @@ import {
   accountsTable,
   budgetsTable,
   categoriesTable,
+  envelopeBudgetLinesTable,
   envelopeCategoriesTable,
   envelopeMovementsTable,
   envelopeSplitKeysTable,
@@ -214,6 +215,98 @@ describe.skipIf(!process.env.DATABASE_URL)(
       const list = await accounts.list({ includeArchived: true })
       return list.reduce((sum, a) => sum + (a.balanceCents ?? 0), 0)
     }
+
+    it('keeps the target at the estimate lines plus the margin (#940)', async () => {
+      await inRollback(async ({ tx, envelopes, accounts }) => {
+        const before = await netWorth(accounts)
+        const trip = await envelopes.create(
+          {
+            name: 'Montagne test',
+            targetCents: 50_000,
+            estimate: {
+              lines: [
+                { label: 'Refuges', icon: 'tent', amountCents: 39_500 },
+                { label: 'Voiture', amountCents: 21_500 },
+              ],
+              marginBp: 1_000,
+            },
+          },
+          { now: NOW },
+        )
+        // 61 000 + 10 % = 67 100, whatever target was typed.
+        expect(trip.targetCents).toBe(67_100)
+        expect(trip.estimate).toMatchObject({
+          marginBp: 1_000,
+          marginCents: 6_100,
+          totalCents: 67_100,
+          lines: [
+            { label: 'Refuges', icon: 'tent', amountCents: 39_500 },
+            { label: 'Voiture', icon: null, amountCents: 21_500 },
+          ],
+        })
+
+        // A line changed in the database moves the target with it.
+        const [line] = await tx
+          .select()
+          .from(envelopeBudgetLinesTable)
+          .where(eq(envelopeBudgetLinesTable.envelopeId, trip.id))
+          .orderBy(envelopeBudgetLinesTable.position)
+        await tx
+          .update(envelopeBudgetLinesTable)
+          .set({ amountCents: 40_500 })
+          .where(eq(envelopeBudgetLinesTable.id, line.id))
+        expect((await envelopes.detail(trip.id)).targetCents).toBe(68_200)
+
+        // A target written by hand cannot leave the lines.
+        await tx
+          .update(envelopesTable)
+          .set({ targetCents: 1_000 })
+          .where(eq(envelopesTable.id, trip.id))
+        expect((await envelopes.detail(trip.id)).targetCents).toBe(68_200)
+        await envelopes.update(trip.id, { targetCents: 2_000 })
+        expect((await envelopes.detail(trip.id)).targetCents).toBe(68_200)
+
+        // Replaced: new lines, no margin.
+        const replaced = await envelopes.setEstimate(trip.id, {
+          lines: [{ label: 'Train', amountCents: 6_000 }],
+          marginBp: null,
+        })
+        expect(replaced.targetCents).toBe(6_000)
+        expect(replaced.estimate?.lines).toHaveLength(1)
+
+        // Removed: the target stays, typed by hand again.
+        const plain = await envelopes.setEstimate(trip.id, { lines: [] })
+        expect(plain).toMatchObject({ targetCents: 6_000, estimate: null })
+        await envelopes.update(trip.id, { targetCents: 9_000 })
+        expect((await envelopes.detail(trip.id)).targetCents).toBe(9_000)
+
+        // Never a transaction.
+        expect(await netWorth(accounts)).toBe(before)
+      })
+    })
+
+    it('refuses an estimate line without a positive amount and a margin out of range', async () => {
+      await inRollback(async ({ tx, envelopes }) => {
+        const trip = await envelopes.create({ name: 'Montagne test' })
+        await expect(
+          tx.transaction((sp) =>
+            sp.insert(envelopeBudgetLinesTable).values({
+              envelopeId: trip.id,
+              label: 'Zéro',
+              amountCents: 0,
+            }),
+          ),
+        ).rejects.toThrow()
+        await expect(
+          tx.transaction((sp) =>
+            sp
+              .update(envelopesTable)
+              .set({ estimateMarginBp: 0 })
+              .where(eq(envelopesTable.id, trip.id)),
+          ),
+        ).rejects.toThrow()
+      })
+    })
 
     it('sets money aside from « libre » without moving net worth', async () => {
       await inRollback(

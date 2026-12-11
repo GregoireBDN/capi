@@ -14,6 +14,7 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ConditionsRouteImport } from './routes/conditions'
 import { Route as ConfidentialiteRouteImport } from './routes/confidentialite'
+import { Route as DriveRouteImport } from './routes/drive'
 import { Route as InscriptionRouteImport } from './routes/inscription'
 import { Route as InstallerRouteImport } from './routes/installer'
 import { Route as NePlusRecevoirRouteImport } from './routes/ne-plus-recevoir'
@@ -36,6 +37,7 @@ import { Route as AppSalaryRouteImport } from './routes/_app/salary'
 import { Route as AppSavingsRouteImport } from './routes/_app/savings'
 import { Route as AppSpendingRouteImport } from './routes/_app/spending'
 import { Route as AppSubscriptionsRouteImport } from './routes/_app/subscriptions'
+import { Route as AppTodoRouteImport } from './routes/_app/todo'
 import { Route as AppTransactionsRouteImport } from './routes/_app/transactions'
 import { Route as AppYearReviewRouteImport } from './routes/_app/year-review'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
@@ -83,6 +85,11 @@ const ConditionsRoute = ConditionsRouteImport.update({
 const ConfidentialiteRoute = ConfidentialiteRouteImport.update({
   id: '/confidentialite',
   path: '/confidentialite',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DriveRoute = DriveRouteImport.update({
+  id: '/drive',
+  path: '/drive',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InscriptionRoute = InscriptionRouteImport.update({
@@ -192,6 +199,11 @@ const AppSpendingRoute = AppSpendingRouteImport.update({
 const AppSubscriptionsRoute = AppSubscriptionsRouteImport.update({
   id: '/subscriptions',
   path: '/subscriptions',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTodoRoute = AppTodoRouteImport.update({
+  id: '/todo',
+  path: '/todo',
   getParentRoute: () => AppRoute,
 } as any)
 const AppTransactionsRoute = AppTransactionsRouteImport.update({
@@ -331,6 +343,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/conditions': typeof ConditionsRoute
   '/confidentialite': typeof ConfidentialiteRoute
+  '/drive': typeof DriveRoute
   '/inscription': typeof InscriptionRoute
   '/installer': typeof InstallerRoute
   '/ne-plus-recevoir': typeof NePlusRecevoirRoute
@@ -352,6 +365,7 @@ export interface FileRoutesByFullPath {
   '/savings': typeof AppSavingsRoute
   '/spending': typeof AppSpendingRoute
   '/subscriptions': typeof AppSubscriptionsRoute
+  '/todo': typeof AppTodoRoute
   '/transactions': typeof AppTransactionsRoute
   '/year-review': typeof AppYearReviewRoute
   '/api/$': typeof ApiSplatRoute
@@ -382,6 +396,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/conditions': typeof ConditionsRoute
   '/confidentialite': typeof ConfidentialiteRoute
+  '/drive': typeof DriveRoute
   '/inscription': typeof InscriptionRoute
   '/installer': typeof InstallerRoute
   '/ne-plus-recevoir': typeof NePlusRecevoirRoute
@@ -403,6 +418,7 @@ export interface FileRoutesByTo {
   '/savings': typeof AppSavingsRoute
   '/spending': typeof AppSpendingRoute
   '/subscriptions': typeof AppSubscriptionsRoute
+  '/todo': typeof AppTodoRoute
   '/transactions': typeof AppTransactionsRoute
   '/year-review': typeof AppYearReviewRoute
   '/api/$': typeof ApiSplatRoute
@@ -435,6 +451,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/conditions': typeof ConditionsRoute
   '/confidentialite': typeof ConfidentialiteRoute
+  '/drive': typeof DriveRoute
   '/inscription': typeof InscriptionRoute
   '/installer': typeof InstallerRoute
   '/ne-plus-recevoir': typeof NePlusRecevoirRoute
@@ -457,6 +474,7 @@ export interface FileRoutesById {
   '/_app/savings': typeof AppSavingsRoute
   '/_app/spending': typeof AppSpendingRoute
   '/_app/subscriptions': typeof AppSubscriptionsRoute
+  '/_app/todo': typeof AppTodoRoute
   '/_app/transactions': typeof AppTransactionsRoute
   '/_app/year-review': typeof AppYearReviewRoute
   '/api/$': typeof ApiSplatRoute
@@ -489,6 +507,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/conditions'
     | '/confidentialite'
+    | '/drive'
     | '/inscription'
     | '/installer'
     | '/ne-plus-recevoir'
@@ -510,6 +529,7 @@ export interface FileRouteTypes {
     | '/savings'
     | '/spending'
     | '/subscriptions'
+    | '/todo'
     | '/transactions'
     | '/year-review'
     | '/api/$'
@@ -540,6 +560,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/conditions'
     | '/confidentialite'
+    | '/drive'
     | '/inscription'
     | '/installer'
     | '/ne-plus-recevoir'
@@ -561,6 +582,7 @@ export interface FileRouteTypes {
     | '/savings'
     | '/spending'
     | '/subscriptions'
+    | '/todo'
     | '/transactions'
     | '/year-review'
     | '/api/$'
@@ -592,6 +614,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/conditions'
     | '/confidentialite'
+    | '/drive'
     | '/inscription'
     | '/installer'
     | '/ne-plus-recevoir'
@@ -614,6 +637,7 @@ export interface FileRouteTypes {
     | '/_app/savings'
     | '/_app/spending'
     | '/_app/subscriptions'
+    | '/_app/todo'
     | '/_app/transactions'
     | '/_app/year-review'
     | '/api/$'
@@ -646,6 +670,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ConditionsRoute: typeof ConditionsRoute
   ConfidentialiteRoute: typeof ConfidentialiteRoute
+  DriveRoute: typeof DriveRoute
   InscriptionRoute: typeof InscriptionRoute
   InstallerRoute: typeof InstallerRoute
   NePlusRecevoirRoute: typeof NePlusRecevoirRoute
@@ -691,6 +716,13 @@ declare module '@tanstack/react-router' {
       path: '/confidentialite'
       fullPath: '/confidentialite'
       preLoaderRoute: typeof ConfidentialiteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/drive': {
+      id: '/drive'
+      path: '/drive'
+      fullPath: '/drive'
+      preLoaderRoute: typeof DriveRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/inscription': {
@@ -845,6 +877,13 @@ declare module '@tanstack/react-router' {
       path: '/subscriptions'
       fullPath: '/subscriptions'
       preLoaderRoute: typeof AppSubscriptionsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/todo': {
+      id: '/_app/todo'
+      path: '/todo'
+      fullPath: '/todo'
+      preLoaderRoute: typeof AppTodoRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/transactions': {
@@ -1075,6 +1114,7 @@ interface AppRouteChildren {
   AppSavingsRoute: typeof AppSavingsRoute
   AppSpendingRoute: typeof AppSpendingRoute
   AppSubscriptionsRoute: typeof AppSubscriptionsRoute
+  AppTodoRoute: typeof AppTodoRoute
   AppTransactionsRoute: typeof AppTransactionsRoute
   AppYearReviewRoute: typeof AppYearReviewRoute
   AppAccountsAccountIdRoute: typeof AppAccountsAccountIdRoute
@@ -1101,6 +1141,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSavingsRoute: AppSavingsRoute,
   AppSpendingRoute: AppSpendingRoute,
   AppSubscriptionsRoute: AppSubscriptionsRoute,
+  AppTodoRoute: AppTodoRoute,
   AppTransactionsRoute: AppTransactionsRoute,
   AppYearReviewRoute: AppYearReviewRoute,
   AppAccountsAccountIdRoute: AppAccountsAccountIdRoute,
@@ -1118,6 +1159,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ConditionsRoute: ConditionsRoute,
   ConfidentialiteRoute: ConfidentialiteRoute,
+  DriveRoute: DriveRoute,
   InscriptionRoute: InscriptionRoute,
   InstallerRoute: InstallerRoute,
   NePlusRecevoirRoute: NePlusRecevoirRoute,

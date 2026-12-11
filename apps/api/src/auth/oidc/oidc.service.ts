@@ -9,11 +9,18 @@ import {
 } from '@nestjs/common'
 import { JwtService } from '@nestjs/jwt'
 import { and, eq } from 'drizzle-orm'
-import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
+import {
+  createHash,
+  createHmac,
+  randomBytes,
+  randomUUID,
+  timingSafeEqual,
+} from 'node:crypto'
 import { SecurityEvents } from '#/auth/security-events'
 import { env } from '#/config/env'
 import { DatabaseService } from '#/database/database.service'
 import { usersTable } from '#/user/user.schema'
+import { DRIVE_FILE_SCOPE, DriveGrants } from './drive-grants'
 import { IdTokenError, IdTokenVerifier } from './id-token'
 import { type OidcProvider, userIdentitiesTable } from './oidc.schema'
 import {
@@ -33,9 +40,14 @@ export const OIDC_STEP_TTL_SECONDS = 5 * 60
 interface FlowClaims {
   purpose: 'oidc_flow'
   provider: OidcProvider
-  /** `sign_in` from /auth; `link` from Réglages › Sécurité (then `uid`). */
-  intent: 'sign_in' | 'link'
+  /**
+   * `sign_in` from /auth; `link` from Réglages › Sécurité (then `uid`);
+   * `drive` from an import screen (then `uid` and `back`, #898).
+   */
+  intent: OidcIntent
   uid?: string
+  /** `drive`: the app page to come back to. */
+  back?: string
   state: string
   nonce: string
   verifier: string
@@ -49,6 +61,8 @@ interface StepClaims {
   jti: string
 }
 
+export type OidcIntent = 'sign_in' | 'link' | 'drive'
+
 export type CallbackOutcome =
   | { kind: 'sign_in'; userId: string; stepToken: string }
   | { kind: 'linked' }
@@ -56,8 +70,10 @@ export type CallbackOutcome =
   | { kind: 'unknown' }
   /** Linking a Google account another Capi account already has. */
   | { kind: 'taken' }
+  /** Drive opened to the files the person picks, for about an hour (#898). */
+  | { kind: 'drive'; back: string }
   /** Cancelled at the provider, expired, replayed or refused. */
-  | { kind: 'failed'; intent: 'sign_in' | 'link' }
+  | { kind: 'failed'; intent: OidcIntent; back?: string }
 
 export interface LinkedIdentity {
   provider: OidcProvider
@@ -79,7 +95,12 @@ function sameText(a: string, b: string): boolean {
 function uniqueViolation(error: unknown): string | null {
   let cause: unknown = error
   for (let depth = 0; cause && depth < 4; depth++) {
-    const record = cause as { code?: string; constraint_name?: string; constraint?: string; cause?: unknown }
+    const record = cause as {
+      code?: string
+      constraint_name?: string
+      constraint?: string
+      cause?: unknown
+    }
     if (record.code === '23505')
       return record.constraint_name ?? record.constraint ?? ''
     cause = record.cause
@@ -108,6 +129,7 @@ export class OidcService {
     @Inject(OIDC_PROVIDERS_CONFIG)
     private readonly providers: OidcProvidersConfig,
     @Inject(OIDC_FETCH) private readonly fetchFn: OidcFetch,
+    @Inject(DriveGrants) private readonly driveGrants: DriveGrants,
     @Optional()
     @Inject(SecurityEvents)
     private readonly security?: SecurityEvents,
@@ -137,15 +159,18 @@ export class OidcService {
    */
   start(
     id: string,
-    intent: 'sign_in' | 'link',
+    intent: OidcIntent,
     userId?: string,
+    back?: string,
   ): { url: string; flow: string } {
     const provider = this.provider(id)
+    const drive = intent === 'drive'
     const claims: FlowClaims = {
       purpose: 'oidc_flow',
       provider: provider.id,
       intent,
       ...(userId ? { uid: userId } : {}),
+      ...(back ? { back } : {}),
       state: randomToken(),
       nonce: randomToken(),
       verifier: randomToken(),
@@ -155,15 +180,25 @@ export class OidcService {
       client_id: provider.clientId,
       redirect_uri: this.redirectUri(provider.id),
       response_type: 'code',
-      scope: 'openid',
       state: claims.state,
-      nonce: claims.nonce,
       code_challenge: createHash('sha256')
         .update(claims.verifier)
         .digest('base64url'),
       code_challenge_method: 'S256',
-      // Always the account chooser: a shared computer never signs in silently.
-      prompt: 'select_account',
+      ...(drive
+        ? {
+            // Drive (#898): only the files the person picks, asked apart
+            // from the sign-in, no refresh token (`online`).
+            scope: DRIVE_FILE_SCOPE,
+            include_granted_scopes: 'true',
+            access_type: 'online',
+          }
+        : {
+            scope: 'openid',
+            nonce: claims.nonce,
+            // Always the account chooser: a shared computer never signs in silently.
+            prompt: 'select_account',
+          }),
     }).toString()
     const flow = this.jwt.sign(claims, {
       secret: `${env.JWT_SECRET}:oidc_flow`,
@@ -185,17 +220,27 @@ export class OidcService {
   ): Promise<CallbackOutcome> {
     const provider = this.provider(id)
     const flow = this.readFlow(flowCookie)
-    if (!flow || flow.provider !== provider.id) return this.failed('flow', 'sign_in')
+    if (!flow || flow.provider !== provider.id)
+      return this.failed('flow', 'sign_in')
     const intent = flow.intent
+    const back = flow.back
     if (!query.state || !sameText(query.state, flow.state))
-      return this.failed('state', intent)
+      return this.failed('state', intent, back)
     if (!this.spend(`state:${flow.state}`, OIDC_FLOW_TTL_SECONDS))
-      return this.failed('state replayed', intent)
-    if (query.error || !query.code) return this.failed('cancelled', intent)
+      return this.failed('state replayed', intent, back)
+    if (query.error || !query.code)
+      return this.failed('cancelled', intent, back)
+
+    if (intent === 'drive') return this.openDrive(provider, flow, query.code)
 
     let sub: string
     try {
-      const idToken = await this.exchange(provider, query.code, flow.verifier)
+      const { id_token: idToken } = await this.exchange(
+        provider,
+        query.code,
+        flow.verifier,
+      )
+      if (typeof idToken !== 'string') throw new Error('no id token')
       ;({ sub } = await this.verifier.verify(idToken, provider, {
         nonce: flow.nonce,
       }))
@@ -245,14 +290,25 @@ export class OidcService {
    * The account signed in at the provider and waiting for its data key, or
    * 401: no step, expired, already used.
    */
-  readStep(token: string | undefined): { userId: string; provider: OidcProvider; jti: string } {
+  readStep(token: string | undefined): {
+    userId: string
+    provider: OidcProvider
+    jti: string
+  } {
     if (token) {
       try {
         const claims = this.jwt.verify<StepClaims>(token, {
           secret: `${env.JWT_SECRET}:oidc_step`,
         })
-        if (claims.purpose === 'oidc_step' && !this.isSpent(`step:${claims.jti}`))
-          return { userId: claims.sub, provider: claims.provider, jti: claims.jti }
+        if (
+          claims.purpose === 'oidc_step' &&
+          !this.isSpent(`step:${claims.jti}`)
+        )
+          return {
+            userId: claims.sub,
+            provider: claims.provider,
+            jti: claims.jti,
+          }
       } catch {
         // Falls through to the refusal.
       }
@@ -335,11 +391,44 @@ export class OidcService {
     return { kind: 'linked' }
   }
 
+  /**
+   * Back from Google with Drive's consent (#898): the access token, if it
+   * really holds `drive.file`, is kept in memory for the account that
+   * started the trip, never stored.
+   */
+  private async openDrive(
+    provider: OidcProviderConfig,
+    flow: FlowClaims,
+    code: string,
+  ): Promise<CallbackOutcome> {
+    if (!flow.uid || !flow.back) return this.failed('flow', 'drive', flow.back)
+    try {
+      const body = await this.exchange(provider, code, flow.verifier)
+      const scopes = typeof body.scope === 'string' ? body.scope.split(' ') : []
+      if (
+        typeof body.access_token !== 'string' ||
+        !scopes.includes(DRIVE_FILE_SCOPE)
+      )
+        return this.failed('drive scope', 'drive', flow.back)
+      const seconds =
+        typeof body.expires_in === 'number' && body.expires_in > 0
+          ? Math.min(body.expires_in, 3600)
+          : 3600
+      this.driveGrants.put(flow.uid, {
+        accessToken: body.access_token,
+        expiresAt: new Date(Date.now() + seconds * 1000),
+      })
+    } catch {
+      return this.failed('exchange', 'drive', flow.back)
+    }
+    return { kind: 'drive', back: flow.back }
+  }
+
   private async exchange(
     provider: OidcProviderConfig,
     code: string,
     verifier: string,
-  ): Promise<string> {
+  ): Promise<Record<string, unknown>> {
     const response = await this.fetchFn(provider.tokenEndpoint, {
       method: 'POST',
       headers: {
@@ -357,9 +446,9 @@ export class OidcService {
       signal: AbortSignal.timeout(10_000),
     })
     if (!response.ok) throw new Error('token endpoint')
-    const body = (await response.json()) as { id_token?: unknown }
-    if (typeof body.id_token !== 'string') throw new Error('no id token')
-    return body.id_token
+    const body: unknown = await response.json()
+    if (typeof body !== 'object' || body === null) throw new Error('token body')
+    return body as Record<string, unknown>
   }
 
   /** The provider's id of the person, as the database keeps it. */
@@ -382,15 +471,20 @@ export class OidcService {
   }
 
   /** Logs the reason only (never a code, token, `sub` or email). */
-  private failed(reason: string, intent: 'sign_in' | 'link'): CallbackOutcome {
+  private failed(
+    reason: string,
+    intent: OidcIntent,
+    back?: string,
+  ): CallbackOutcome {
     this.logger.warn(`Outside sign-in refused: ${reason}`)
-    return { kind: 'failed', intent }
+    return { kind: 'failed', intent, ...(back ? { back } : {}) }
   }
 
   /** True the first time a key is spent, false after. */
   private spend(key: string, ttlSeconds: number): boolean {
     const now = Date.now()
-    for (const [old, until] of this.spent) if (until <= now) this.spent.delete(old)
+    for (const [old, until] of this.spent)
+      if (until <= now) this.spent.delete(old)
     if (this.spent.has(key)) return false
     this.spent.set(key, now + ttlSeconds * 1000)
     return true

@@ -7,7 +7,13 @@ import {
   Skeleton,
 } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
-import { LandmarkIcon, MinusIcon, PencilIcon, PlusIcon } from 'lucide-react'
+import {
+  LandmarkIcon,
+  ListPlusIcon,
+  MinusIcon,
+  PencilIcon,
+  PlusIcon,
+} from 'lucide-react'
 import { useState } from 'react'
 import type { EnvelopeDetailDto } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell/PageHeader'
@@ -18,6 +24,8 @@ import { categoriesQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
 import { EnvelopeAvatar, Gauge, SplitBar } from './EnvelopeAvatar'
 import { EnvelopeEditor } from './EnvelopeEditor'
+import { EstimateCard } from './EstimateCard'
+import { EstimateLineSheet, EstimateMarginSheet } from './EstimateLineSheet'
 import { dueText, envelopeColor, planText } from './format'
 import { AddWithdrawSheet } from './AddWithdrawSheet'
 import type { AddOrWithdraw } from './AddWithdrawSheet'
@@ -45,6 +53,9 @@ export function EnvelopePage({ envelopeId }: { envelopeId: string }) {
   const detail = useQuery(envelopeQuery(envelopeId))
   const [moving, setMoving] = useState<AddOrWithdraw | null>(null)
   const [editing, setEditing] = useState(false)
+  /** The estimate line being edited: an index, 'new', or none (#940). */
+  const [line, setLine] = useState<number | 'new' | null>(null)
+  const [editingMargin, setEditingMargin] = useState(false)
 
   if (detail.isPending) {
     return (
@@ -91,6 +102,16 @@ export function EnvelopePage({ envelopeId }: { envelopeId: string }) {
             icon: <PencilIcon />,
             onSelect: () => setEditing(true),
           },
+          // A single target can be detailed line by line (#940).
+          ...(envelope.estimate === null && !envelope.archived
+            ? [
+                {
+                  label: 'Détailler le budget',
+                  icon: <ListPlusIcon />,
+                  onSelect: () => setLine('new'),
+                },
+              ]
+            : []),
         ]}
       />
 
@@ -165,6 +186,14 @@ export function EnvelopePage({ envelopeId }: { envelopeId: string }) {
           </CardContent>
         </Card>
 
+        {envelope.estimate !== null && (
+          <EstimateCard
+            envelope={{ ...envelope, estimate: envelope.estimate }}
+            onEditLine={(index) => setLine(index ?? 'new')}
+            onEditMargin={() => setEditingMargin(true)}
+          />
+        )}
+
         {/* One account: « Sur Livret A » in the card above (#430). */}
         {envelope.accounts.length > 1 && (
           <Card>
@@ -218,6 +247,17 @@ export function EnvelopePage({ envelopeId }: { envelopeId: string }) {
       <AddWithdrawSheet
         mode={moving}
         onClose={() => setMoving(null)}
+        envelope={envelope}
+      />
+      <EstimateLineSheet
+        open={line !== null}
+        index={typeof line === 'number' ? line : null}
+        onClose={() => setLine(null)}
+        envelope={envelope}
+      />
+      <EstimateMarginSheet
+        open={editingMargin}
+        onClose={() => setEditingMargin(false)}
         envelope={envelope}
       />
       <EnvelopeEditor

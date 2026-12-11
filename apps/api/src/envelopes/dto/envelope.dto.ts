@@ -37,6 +37,9 @@ export const SPLIT_KEY_MAX = 50
 export const BASIS_POINTS_FULL = 10_000
 /** Month ends in an envelope's « Évolution ». */
 export const ENVELOPE_HISTORY_MONTHS = 12
+/** Lines of an envelope's estimate (#940). */
+export const ESTIMATE_LINES_MAX = 30
+export const ESTIMATE_LABEL_MAX = 60
 /** Latest movements in an envelope's detail. */
 export const ENVELOPE_MOVEMENTS_LIMIT = 200
 
@@ -83,6 +86,73 @@ export class EnvelopeStartDto {
   })
   @Amount(1)
   amountCents!: number
+}
+
+export class EstimateLineInputDto {
+  @ApiProperty({
+    type: String,
+    minLength: 1,
+    maxLength: ESTIMATE_LABEL_MAX,
+    example: 'Refuges',
+  })
+  @trim()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(ESTIMATE_LABEL_MAX)
+  label!: string
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    maxLength: ENVELOPE_ICON_MAX,
+    description: 'Icon name of the web app (`tent`, `car-front`…).',
+  })
+  @IsOptional()
+  @trimToNull()
+  @IsString()
+  @MaxLength(ENVELOPE_ICON_MAX)
+  @Matches(ICON, { message: '$property must be an icon name' })
+  icon?: string | null
+
+  @ApiProperty({
+    type: 'integer',
+    minimum: 1,
+    maximum: ENVELOPE_AMOUNT_MAX_CENTS,
+  })
+  @Amount(1)
+  amountCents!: number
+}
+
+/**
+ * An envelope's whole estimate (#940): its lines in order and the margin
+ * added to them. While it has lines, its target is their sum plus the margin.
+ */
+export class SetEstimateDto {
+  @ApiProperty({
+    type: [EstimateLineInputDto],
+    maxItems: ESTIMATE_LINES_MAX,
+    description:
+      'Every line, in order; they replace the old ones. Empty: no estimate any more (the target stays as it was).',
+  })
+  @IsArray()
+  @ArrayMaxSize(ESTIMATE_LINES_MAX)
+  @ValidateNested({ each: true })
+  @Type(() => EstimateLineInputDto)
+  lines!: EstimateLineInputDto[]
+
+  @ApiPropertyOptional({
+    type: 'integer',
+    nullable: true,
+    minimum: 1,
+    maximum: BASIS_POINTS_FULL,
+    description:
+      'Margin added to the lines, in basis points (1 000 = 10 %); null = none.',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(BASIS_POINTS_FULL)
+  marginBp?: number | null
 }
 
 class EnvelopeFieldsDto {
@@ -161,6 +231,16 @@ export class CreateEnvelopeDto extends EnvelopeFieldsDto {
   @ValidateNested({ each: true })
   @Type(() => EnvelopeStartDto)
   start?: EnvelopeStartDto[]
+
+  @ApiPropertyOptional({
+    type: SetEstimateDto,
+    description:
+      'Its estimate line by line (#940); the target is then their sum plus the margin.',
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => SetEstimateDto)
+  estimate?: SetEstimateDto
 }
 
 export class UpdateEnvelopeDto extends EnvelopeFieldsDto {
@@ -405,6 +485,44 @@ export class EnvelopePlanDto {
   requiredMonthlyCents!: number | null
 }
 
+export class EstimateLineDto {
+  @ApiProperty({ type: String, format: 'uuid' })
+  id!: string
+
+  @ApiProperty({ type: String })
+  label!: string
+
+  @ApiProperty({ type: String, nullable: true })
+  icon!: string | null
+
+  @ApiProperty({ type: 'integer' })
+  amountCents!: number
+}
+
+export class EnvelopeEstimateDto {
+  @ApiProperty({ type: [EstimateLineDto], description: 'In order.' })
+  lines!: EstimateLineDto[]
+
+  @ApiProperty({
+    type: 'integer',
+    nullable: true,
+    description: 'Basis points; null = none.',
+  })
+  marginBp!: number | null
+
+  @ApiProperty({
+    type: 'integer',
+    description: 'The margin in cents (rounded).',
+  })
+  marginCents!: number
+
+  @ApiProperty({
+    type: 'integer',
+    description: 'Lines + margin: the envelope’s target.',
+  })
+  totalCents!: number
+}
+
 export class EnvelopeSummaryDto {
   @ApiProperty({ type: String, format: 'uuid' })
   id!: string
@@ -456,6 +574,13 @@ export class EnvelopeSummaryDto {
 
   @ApiProperty({ type: EnvelopePlanDto })
   plan!: EnvelopePlanDto
+
+  @ApiProperty({
+    type: EnvelopeEstimateDto,
+    nullable: true,
+    description: 'Its estimate line by line (#940); null = a single target.',
+  })
+  estimate!: EnvelopeEstimateDto | null
 }
 
 export class EnvelopeMovementDto {
