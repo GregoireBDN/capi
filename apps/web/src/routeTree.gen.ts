@@ -48,6 +48,8 @@ import { Route as AppSettingsRulesRouteImport } from './routes/_app/_settings/ru
 import { Route as AppAccountsIndexRouteImport } from './routes/_app/accounts.index'
 import { Route as AppAccountsAccountIdRouteImport } from './routes/_app/accounts.$accountId'
 import { Route as AppEnvelopesEnvelopeIdRouteImport } from './routes/_app/envelopes.$envelopeId'
+import { Route as AppMoneyFlowIndexRouteImport } from './routes/_app/money-flow.index'
+import { Route as AppMoneyFlowBlockRouteImport } from './routes/_app/money-flow.$block'
 import { Route as AppOwedIndexRouteImport } from './routes/_app/owed.index'
 import { Route as AppOwedContactIdRouteImport } from './routes/_app/owed.$contactId'
 import { Route as AppSettingsSettingsIndexRouteImport } from './routes/_app/_settings/settings.index'
@@ -256,6 +258,16 @@ const AppEnvelopesEnvelopeIdRoute = AppEnvelopesEnvelopeIdRouteImport.update({
   path: '/envelopes/$envelopeId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppMoneyFlowIndexRoute = AppMoneyFlowIndexRouteImport.update({
+  id: '/money-flow/',
+  path: '/money-flow/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMoneyFlowBlockRoute = AppMoneyFlowBlockRouteImport.update({
+  id: '/money-flow/$block',
+  path: '/money-flow/$block',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppOwedIndexRoute = AppOwedIndexRouteImport.update({
   id: '/owed/',
   path: '/owed/',
@@ -375,8 +387,10 @@ export interface FileRoutesByFullPath {
   '/rules': typeof AppSettingsRulesRoute
   '/accounts/$accountId': typeof AppAccountsAccountIdRoute
   '/envelopes/$envelopeId': typeof AppEnvelopesEnvelopeIdRoute
+  '/money-flow/$block': typeof AppMoneyFlowBlockRoute
   '/owed/$contactId': typeof AppOwedContactIdRoute
   '/accounts/': typeof AppAccountsIndexRoute
+  '/money-flow/': typeof AppMoneyFlowIndexRoute
   '/owed/': typeof AppOwedIndexRoute
   '/settings/access': typeof AppSettingsSettingsAccessRoute
   '/settings/account': typeof AppSettingsSettingsAccountRoute
@@ -428,8 +442,10 @@ export interface FileRoutesByTo {
   '/rules': typeof AppSettingsRulesRoute
   '/accounts/$accountId': typeof AppAccountsAccountIdRoute
   '/envelopes/$envelopeId': typeof AppEnvelopesEnvelopeIdRoute
+  '/money-flow/$block': typeof AppMoneyFlowBlockRoute
   '/owed/$contactId': typeof AppOwedContactIdRoute
   '/accounts': typeof AppAccountsIndexRoute
+  '/money-flow': typeof AppMoneyFlowIndexRoute
   '/owed': typeof AppOwedIndexRoute
   '/settings/access': typeof AppSettingsSettingsAccessRoute
   '/settings/account': typeof AppSettingsSettingsAccountRoute
@@ -484,8 +500,10 @@ export interface FileRoutesById {
   '/_app/_settings/rules': typeof AppSettingsRulesRoute
   '/_app/accounts/$accountId': typeof AppAccountsAccountIdRoute
   '/_app/envelopes/$envelopeId': typeof AppEnvelopesEnvelopeIdRoute
+  '/_app/money-flow/$block': typeof AppMoneyFlowBlockRoute
   '/_app/owed/$contactId': typeof AppOwedContactIdRoute
   '/_app/accounts/': typeof AppAccountsIndexRoute
+  '/_app/money-flow/': typeof AppMoneyFlowIndexRoute
   '/_app/owed/': typeof AppOwedIndexRoute
   '/_app/_settings/settings/access': typeof AppSettingsSettingsAccessRoute
   '/_app/_settings/settings/account': typeof AppSettingsSettingsAccountRoute
@@ -539,8 +557,10 @@ export interface FileRouteTypes {
     | '/rules'
     | '/accounts/$accountId'
     | '/envelopes/$envelopeId'
+    | '/money-flow/$block'
     | '/owed/$contactId'
     | '/accounts/'
+    | '/money-flow/'
     | '/owed/'
     | '/settings/access'
     | '/settings/account'
@@ -592,8 +612,10 @@ export interface FileRouteTypes {
     | '/rules'
     | '/accounts/$accountId'
     | '/envelopes/$envelopeId'
+    | '/money-flow/$block'
     | '/owed/$contactId'
     | '/accounts'
+    | '/money-flow'
     | '/owed'
     | '/settings/access'
     | '/settings/account'
@@ -647,8 +669,10 @@ export interface FileRouteTypes {
     | '/_app/_settings/rules'
     | '/_app/accounts/$accountId'
     | '/_app/envelopes/$envelopeId'
+    | '/_app/money-flow/$block'
     | '/_app/owed/$contactId'
     | '/_app/accounts/'
+    | '/_app/money-flow/'
     | '/_app/owed/'
     | '/_app/_settings/settings/access'
     | '/_app/_settings/settings/account'
@@ -956,6 +980,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppEnvelopesEnvelopeIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/money-flow/': {
+      id: '/_app/money-flow/'
+      path: '/money-flow'
+      fullPath: '/money-flow/'
+      preLoaderRoute: typeof AppMoneyFlowIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/money-flow/$block': {
+      id: '/_app/money-flow/$block'
+      path: '/money-flow/$block'
+      fullPath: '/money-flow/$block'
+      preLoaderRoute: typeof AppMoneyFlowBlockRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/owed/': {
       id: '/_app/owed/'
       path: '/owed'
@@ -1119,8 +1157,10 @@ interface AppRouteChildren {
   AppYearReviewRoute: typeof AppYearReviewRoute
   AppAccountsAccountIdRoute: typeof AppAccountsAccountIdRoute
   AppEnvelopesEnvelopeIdRoute: typeof AppEnvelopesEnvelopeIdRoute
+  AppMoneyFlowBlockRoute: typeof AppMoneyFlowBlockRoute
   AppOwedContactIdRoute: typeof AppOwedContactIdRoute
   AppAccountsIndexRoute: typeof AppAccountsIndexRoute
+  AppMoneyFlowIndexRoute: typeof AppMoneyFlowIndexRoute
   AppOwedIndexRoute: typeof AppOwedIndexRoute
 }
 
@@ -1146,8 +1186,10 @@ const AppRouteChildren: AppRouteChildren = {
   AppYearReviewRoute: AppYearReviewRoute,
   AppAccountsAccountIdRoute: AppAccountsAccountIdRoute,
   AppEnvelopesEnvelopeIdRoute: AppEnvelopesEnvelopeIdRoute,
+  AppMoneyFlowBlockRoute: AppMoneyFlowBlockRoute,
   AppOwedContactIdRoute: AppOwedContactIdRoute,
   AppAccountsIndexRoute: AppAccountsIndexRoute,
+  AppMoneyFlowIndexRoute: AppMoneyFlowIndexRoute,
   AppOwedIndexRoute: AppOwedIndexRoute,
 }
 

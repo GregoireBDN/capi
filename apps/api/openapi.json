@@ -3299,6 +3299,110 @@
         ]
       }
     },
+    "/api/budgets/fixed-charges": {
+      "get": {
+        "description": "Per expense category, the confirmed recurring debits of `month` (default: the current month in Europe/Paris): each charge booked in the month (bank row or expected charge « Prévu ») and each still expected, by the forecast’s rules (never one already booked, missed, after its end date or covered by a credit). Transfers never count.",
+        "operationId": "BudgetsController_fixedCharges",
+        "parameters": [
+          {
+            "description": "Month (YYYY-MM). Default: the current month in Europe/Paris.",
+            "required": false,
+            "name": "month",
+            "in": "query",
+            "schema": {
+              "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
+              "example": "2026-12",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetFixedChargesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid month."
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Subscriptions and fixed charges of each budget line",
+        "tags": [
+          "Budgets"
+        ]
+      }
+    },
+    "/api/budgets/prepare": {
+      "get": {
+        "description": "Per expense category with spending or fixed charges: the month’s fixed charges (`charges`, `fixedCents`) plus the average of the rest over the full months before `month` (`restCents`: the average less the monthly part of the recurring items it counts, never below zero), rounded to the euro (`suggestedCents`). Nothing is saved.",
+        "operationId": "BudgetsController_prepare",
+        "parameters": [
+          {
+            "description": "Month (YYYY-MM). Default: the current month in Europe/Paris.",
+            "required": false,
+            "name": "month",
+            "in": "query",
+            "schema": {
+              "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
+              "example": "2026-12",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Number of full months averaged, before `month`.",
+            "required": false,
+            "name": "months",
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 12,
+              "default": 3,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetPrepareDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid months or month."
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Prepare a month’s targets from subscriptions and past spending",
+        "tags": [
+          "Budgets"
+        ]
+      }
+    },
     "/api/budgets/income-suggestions": {
       "get": {
         "description": "The plan in effect (carried over from the month before) for the income categories that have one, else the confirmed recurring credits (salary, benefits) of each income category at their typical amount, rounded to the euro. Nothing is saved.",
@@ -3448,506 +3552,6 @@
         "summary": "Stop budgeting a category",
         "tags": [
           "Budgets"
-        ]
-      }
-    },
-    "/api/forecast": {
-      "get": {
-        "description": "Current balance of the selected accounts, the remaining occurrences of their confirmed, active recurring items until the end of the month (Europe/Paris), and optionally an estimate of the day-to-day spending; projected day by day with the lowest point and the first day under the threshold. Transfers and one-offs never count in the estimate.",
-        "operationId": "ForecastController_forecast",
-        "parameters": [
-          {
-            "description": "Comma-separated ids of checking or savings accounts. Default: every non-archived checking account.",
-            "required": false,
-            "name": "accountIds",
-            "in": "query",
-            "schema": {
-              "example": "a1b2c3d4-0000-4000-8000-000000000001",
-              "type": "string"
-            }
-          },
-          {
-            "description": "Low-balance threshold in signed cents: `belowThreshold` is the first day the projection goes under it.",
-            "required": false,
-            "name": "threshold",
-            "in": "query",
-            "schema": {
-              "minimum": -100000000000,
-              "maximum": 100000000000,
-              "default": 0,
-              "type": "integer"
-            }
-          },
-          {
-            "description": "Adds the variable-spending estimate (average daily day-to-day spending). `false` projects the recurring items only.",
-            "required": false,
-            "name": "includeVariable",
-            "in": "query",
-            "schema": {
-              "default": true,
-              "type": "boolean"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ForecastDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid query, or an unknown or investment account."
-          },
-          "401": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "End-of-month cash-flow forecast",
-        "tags": [
-          "Forecast"
-        ]
-      }
-    },
-    "/api/accounts": {
-      "get": {
-        "description": "Ordered by position. Archived accounts are left out unless `includeArchived=true`.",
-        "operationId": "AccountsController_list",
-        "parameters": [
-          {
-            "description": "Also return archived accounts.",
-            "required": false,
-            "name": "includeArchived",
-            "in": "query",
-            "schema": {
-              "default": false,
-              "type": "boolean"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/AccountDto"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "List accounts with their current balance",
-        "tags": [
-          "Accounts"
-        ]
-      },
-      "post": {
-        "description": "The account is appended last in the display order.",
-        "operationId": "AccountsController_create",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateAccountDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AccountDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid body."
-          },
-          "401": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Create an account",
-        "tags": [
-          "Accounts"
-        ]
-      }
-    },
-    "/api/accounts/{id}": {
-      "get": {
-        "description": "Archived accounts included.",
-        "operationId": "AccountsController_findOne",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AccountDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Get an account with its current balance",
-        "tags": [
-          "Accounts"
-        ]
-      },
-      "patch": {
-        "description": "Rename, reorder, archive or restore. Archiving keeps the history; `DELETE` removes the account and its data.",
-        "operationId": "AccountsController_update",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateAccountDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AccountDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid body."
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Update an account",
-        "tags": [
-          "Accounts"
-        ]
-      },
-      "delete": {
-        "description": "In one database transaction: its transactions and splits, imports, recurring items, snapshots, crypto data, account-scoped rules and savings goal links, then the account. Budgets and categories are untouched; closed months keep their frozen report. Cannot be undone. Session only, with a fresh session (a password or passkey sign-in within the last 5 minutes).",
-        "operationId": "AccountsController_remove",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": ""
-          },
-          "401": {
-            "description": ""
-          },
-          "403": {
-            "description": "Recent authentication required, or called with an access token."
-          },
-          "404": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Delete an account and everything that belongs to it",
-        "tags": [
-          "Accounts"
-        ]
-      }
-    },
-    "/api/accounts/{id}/balance-history": {
-      "get": {
-        "description": "Checking and savings accounts only (400 otherwise): the end-of-day balance over the last 12 months of data, from the bank values and statement balances, with the statement balances, the running-balance gaps of the imported rows and how far the bank data goes.",
-        "operationId": "AccountsController_balanceHistory",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BalanceHistoryDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Not a checking or savings account."
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Daily balance of a cash account",
-        "tags": [
-          "Accounts"
-        ]
-      }
-    },
-    "/api/accounts/{id}/month-flows": {
-      "get": {
-        "description": "Checking and savings accounts only (400 otherwise): every credit and debit of the month, transfers between own accounts and hand-entered rows included (they move the balance), with the transfers apart. Bank values. `period` says how far the account’s data goes in the month.",
-        "operationId": "AccountsController_monthFlows",
-        "parameters": [
-          {
-            "description": "Calendar month (YYYY-MM). Default: the current month when the account has data in it, else the month its data stops in.",
-            "required": false,
-            "name": "month",
-            "in": "query",
-            "schema": {
-              "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
-              "example": "2026-10",
-              "type": "string"
-            }
-          },
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AccountMonthFlowsDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Not a checking or savings account, or invalid month."
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Money in and out of a cash account over a month",
-        "tags": [
-          "Accounts"
-        ]
-      }
-    },
-    "/api/accounts/{id}/crypto-source": {
-      "put": {
-        "description": "Only a non-archived `manual` crypto account holding nothing changes source (409 otherwise). A wallet gets its public keys (validated, unique across accounts: 409 when one is already tracked). 0 € values recorded while the account held nothing are dropped when it never had another value. Session only.",
-        "operationId": "AccountsController_changeCryptoSource",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ChangeCryptoSourceDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AccountDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid body or key."
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": ""
-          },
-          "409": {
-            "description": "Not a manual account, holdings typed by hand, or a key already tracked."
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Turn a manual crypto account into an exchange or a wallet",
-        "tags": [
-          "Accounts"
-        ]
-      }
-    },
-    "/api/accounts/{id}/deletion-preview": {
-      "get": {
-        "description": "For the confirmation of `DELETE /api/accounts/:id`: transactions, imports, snapshots, crypto data, recurring items, account-scoped rules and savings goal links, plus the closed months holding data of the account (their frozen report keeps its figures). Session only.",
-        "operationId": "AccountsController_deletionPreview",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AccountDeletionPreviewDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": ""
-          },
-          "404": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Count what deleting an account would remove",
-        "tags": [
-          "Accounts"
         ]
       }
     },
@@ -4562,6 +4166,506 @@
         "summary": "Edit a recurring item",
         "tags": [
           "Recurring"
+        ]
+      }
+    },
+    "/api/forecast": {
+      "get": {
+        "description": "Current balance of the selected accounts, the remaining occurrences of their confirmed, active recurring items until the end of the month (Europe/Paris), and optionally an estimate of the day-to-day spending; projected day by day with the lowest point and the first day under the threshold. Transfers and one-offs never count in the estimate.",
+        "operationId": "ForecastController_forecast",
+        "parameters": [
+          {
+            "description": "Comma-separated ids of checking or savings accounts. Default: every non-archived checking account.",
+            "required": false,
+            "name": "accountIds",
+            "in": "query",
+            "schema": {
+              "example": "a1b2c3d4-0000-4000-8000-000000000001",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Low-balance threshold in signed cents: `belowThreshold` is the first day the projection goes under it.",
+            "required": false,
+            "name": "threshold",
+            "in": "query",
+            "schema": {
+              "minimum": -100000000000,
+              "maximum": 100000000000,
+              "default": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Adds the variable-spending estimate (average daily day-to-day spending). `false` projects the recurring items only.",
+            "required": false,
+            "name": "includeVariable",
+            "in": "query",
+            "schema": {
+              "default": true,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForecastDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query, or an unknown or investment account."
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "End-of-month cash-flow forecast",
+        "tags": [
+          "Forecast"
+        ]
+      }
+    },
+    "/api/accounts": {
+      "get": {
+        "description": "Ordered by position. Archived accounts are left out unless `includeArchived=true`.",
+        "operationId": "AccountsController_list",
+        "parameters": [
+          {
+            "description": "Also return archived accounts.",
+            "required": false,
+            "name": "includeArchived",
+            "in": "query",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AccountDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "List accounts with their current balance",
+        "tags": [
+          "Accounts"
+        ]
+      },
+      "post": {
+        "description": "The account is appended last in the display order.",
+        "operationId": "AccountsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAccountDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body."
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Create an account",
+        "tags": [
+          "Accounts"
+        ]
+      }
+    },
+    "/api/accounts/{id}": {
+      "get": {
+        "description": "Archived accounts included.",
+        "operationId": "AccountsController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Get an account with its current balance",
+        "tags": [
+          "Accounts"
+        ]
+      },
+      "patch": {
+        "description": "Rename, reorder, archive or restore. Archiving keeps the history; `DELETE` removes the account and its data.",
+        "operationId": "AccountsController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAccountDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Update an account",
+        "tags": [
+          "Accounts"
+        ]
+      },
+      "delete": {
+        "description": "In one database transaction: its transactions and splits, imports, recurring items, snapshots, crypto data, account-scoped rules and savings goal links, then the account. Budgets and categories are untouched; closed months keep their frozen report. Cannot be undone. Session only, with a fresh session (a password or passkey sign-in within the last 5 minutes).",
+        "operationId": "AccountsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "Recent authentication required, or called with an access token."
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Delete an account and everything that belongs to it",
+        "tags": [
+          "Accounts"
+        ]
+      }
+    },
+    "/api/accounts/{id}/balance-history": {
+      "get": {
+        "description": "Checking and savings accounts only (400 otherwise): the end-of-day balance over the last 12 months of data, from the bank values and statement balances, with the statement balances, the running-balance gaps of the imported rows and how far the bank data goes.",
+        "operationId": "AccountsController_balanceHistory",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BalanceHistoryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a checking or savings account."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Daily balance of a cash account",
+        "tags": [
+          "Accounts"
+        ]
+      }
+    },
+    "/api/accounts/{id}/month-flows": {
+      "get": {
+        "description": "Checking and savings accounts only (400 otherwise): every credit and debit of the month, transfers between own accounts and hand-entered rows included (they move the balance), with the transfers apart. Bank values. `period` says how far the account’s data goes in the month.",
+        "operationId": "AccountsController_monthFlows",
+        "parameters": [
+          {
+            "description": "Calendar month (YYYY-MM). Default: the current month when the account has data in it, else the month its data stops in.",
+            "required": false,
+            "name": "month",
+            "in": "query",
+            "schema": {
+              "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
+              "example": "2026-10",
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountMonthFlowsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a checking or savings account, or invalid month."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Money in and out of a cash account over a month",
+        "tags": [
+          "Accounts"
+        ]
+      }
+    },
+    "/api/accounts/{id}/crypto-source": {
+      "put": {
+        "description": "Only a non-archived `manual` crypto account holding nothing changes source (409 otherwise). A wallet gets its public keys (validated, unique across accounts: 409 when one is already tracked). 0 € values recorded while the account held nothing are dropped when it never had another value. Session only.",
+        "operationId": "AccountsController_changeCryptoSource",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeCryptoSourceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body or key."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "Not a manual account, holdings typed by hand, or a key already tracked."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Turn a manual crypto account into an exchange or a wallet",
+        "tags": [
+          "Accounts"
+        ]
+      }
+    },
+    "/api/accounts/{id}/deletion-preview": {
+      "get": {
+        "description": "For the confirmation of `DELETE /api/accounts/:id`: transactions, imports, snapshots, crypto data, recurring items, account-scoped rules and savings goal links, plus the closed months holding data of the account (their frozen report keeps its figures). Session only.",
+        "operationId": "AccountsController_deletionPreview",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDeletionPreviewDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Count what deleting an account would remove",
+        "tags": [
+          "Accounts"
         ]
       }
     },
@@ -11074,21 +11178,20 @@
         ]
       }
     },
-    "/api/year-review": {
+    "/api/money-flow": {
       "get": {
-        "description": "Income, expenses and what was kept over the year and month by month (transfers between own accounts never count, one-offs do), the categories that cost the most and the one that grew the most against the year before (like for like while the year is partial), the net worth at the start of the year and now, and, for the current year, the recurring debits’ yearly cost and the envelopes reached.",
-        "operationId": "YearReviewController_review",
+        "description": "Income merged, money taken back from savings, then the blocks it went to (fixed costs, subscriptions, set aside, everyday, left), each with its categories. Transfers between the user’s own accounts are never income or expense; one-offs count.",
+        "operationId": "MoneyFlowController_month",
         "parameters": [
           {
-            "description": "Calendar year. Default: the current year in Europe/Paris when it has data, else the year the data stops in.",
+            "description": "Calendar month (YYYY-MM). Default: the current month in Europe/Paris when it has data, else the month the data stops in.",
             "required": false,
-            "name": "year",
+            "name": "month",
             "in": "query",
             "schema": {
-              "minimum": 2000,
-              "maximum": 2099,
-              "example": 2026,
-              "type": "integer"
+              "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
+              "example": "2026-11",
+              "type": "string"
             }
           }
         ],
@@ -11098,13 +11201,13 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/YearReviewDto"
+                  "$ref": "#/components/schemas/MoneyFlowDto"
                 }
               }
             }
           },
           "400": {
-            "description": "Invalid year."
+            "description": "Invalid month."
           },
           "401": {
             "description": ""
@@ -11115,9 +11218,111 @@
             "token": []
           }
         ],
-        "summary": "A year at a glance (« Bilan de l’année »)",
+        "summary": "Where a month’s money went (« Où va l’argent »)",
         "tags": [
-          "Year review"
+          "Money flow"
+        ]
+      }
+    },
+    "/api/savings/overview": {
+      "get": {
+        "description": "Headline figures of `month` (default: the current month when it has data, else the month the data stops in). Per calendar month (Europe/Paris): income, expenses, net savings and rate (transfers excluded, as the dashboard), one-off impact, amounts moved from checking to savings / investments, gap to the monthly target. Averages over the 3, 6 and 12 full months before the current one. Savings stock: savings accounts and investments (value, contributions, gain).",
+        "operationId": "SavingsController_overview",
+        "parameters": [
+          {
+            "description": "Number of calendar months (Europe/Paris) in `months`, ending with the current one.",
+            "required": false,
+            "name": "months",
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 60,
+              "default": 12,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Month of the headline figures (`period`, `current`, `previous`), YYYY-MM. Default: the current month in Europe/Paris when it has data, else the month the data stops in. `months` and the averages do not depend on it.",
+            "required": false,
+            "name": "month",
+            "in": "query",
+            "schema": {
+              "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
+              "example": "2026-10",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavingsOverviewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid number of months."
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Monthly savings, averages, target and savings stock",
+        "tags": [
+          "Savings"
+        ]
+      }
+    },
+    "/api/savings/target": {
+      "put": {
+        "description": "Null clears the target.",
+        "operationId": "SavingsController_setTarget",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavingsTargetDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavingsTargetResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid amount."
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Set or clear the monthly savings target",
+        "tags": [
+          "Savings"
         ]
       }
     },
@@ -12898,6 +13103,53 @@
         ]
       }
     },
+    "/api/year-review": {
+      "get": {
+        "description": "Income, expenses and what was kept over the year and month by month (transfers between own accounts never count, one-offs do), the categories that cost the most and the one that grew the most against the year before (like for like while the year is partial), the net worth at the start of the year and now, and, for the current year, the recurring debits’ yearly cost and the envelopes reached.",
+        "operationId": "YearReviewController_review",
+        "parameters": [
+          {
+            "description": "Calendar year. Default: the current year in Europe/Paris when it has data, else the year the data stops in.",
+            "required": false,
+            "name": "year",
+            "in": "query",
+            "schema": {
+              "minimum": 2000,
+              "maximum": 2099,
+              "example": 2026,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YearReviewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid year."
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "A year at a glance (« Bilan de l’année »)",
+        "tags": [
+          "Year review"
+        ]
+      }
+    },
     "/api/accounts/{id}/positions": {
       "get": {
         "description": "Each line with its quantity, PRU, cost, latest price, value and result; the cash; the totals; the statements, newest first.",
@@ -13825,108 +14077,6 @@
         "summary": "Commit a previewed exchange import",
         "tags": [
           "Crypto imports"
-        ]
-      }
-    },
-    "/api/savings/overview": {
-      "get": {
-        "description": "Headline figures of `month` (default: the current month when it has data, else the month the data stops in). Per calendar month (Europe/Paris): income, expenses, net savings and rate (transfers excluded, as the dashboard), one-off impact, amounts moved from checking to savings / investments, gap to the monthly target. Averages over the 3, 6 and 12 full months before the current one. Savings stock: savings accounts and investments (value, contributions, gain).",
-        "operationId": "SavingsController_overview",
-        "parameters": [
-          {
-            "description": "Number of calendar months (Europe/Paris) in `months`, ending with the current one.",
-            "required": false,
-            "name": "months",
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 60,
-              "default": 12,
-              "type": "integer"
-            }
-          },
-          {
-            "description": "Month of the headline figures (`period`, `current`, `previous`), YYYY-MM. Default: the current month in Europe/Paris when it has data, else the month the data stops in. `months` and the averages do not depend on it.",
-            "required": false,
-            "name": "month",
-            "in": "query",
-            "schema": {
-              "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
-              "example": "2026-10",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SavingsOverviewDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid number of months."
-          },
-          "401": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Monthly savings, averages, target and savings stock",
-        "tags": [
-          "Savings"
-        ]
-      }
-    },
-    "/api/savings/target": {
-      "put": {
-        "description": "Null clears the target.",
-        "operationId": "SavingsController_setTarget",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SavingsTargetDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SavingsTargetResultDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid amount."
-          },
-          "401": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "token": []
-          }
-        ],
-        "summary": "Set or clear the monthly savings target",
-        "tags": [
-          "Savings"
         ]
       }
     },
@@ -17610,6 +17760,194 @@
           "items"
         ]
       },
+      "BudgetFixedChargeDto": {
+        "type": "object",
+        "properties": {
+          "recurringItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "amountCents": {
+            "type": "integer",
+            "description": "The owner’s part, in positive cents (a contact’s share of a shared subscription left out, like `transaction_lines`)."
+          },
+          "charged": {
+            "type": "boolean",
+            "description": "Booked in the month (bank row or expected charge « Prévu »); false = still to come."
+          },
+          "on": {
+            "type": "string",
+            "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$",
+            "description": "Day it was booked, or the day it is expected."
+          }
+        },
+        "required": [
+          "recurringItemId",
+          "name",
+          "amountCents",
+          "charged",
+          "on"
+        ]
+      },
+      "BudgetCategoryFixedChargesDto": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "charges": {
+            "description": "By day.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetFixedChargeDto"
+            }
+          },
+          "fixedCents": {
+            "type": "integer",
+            "description": "Every charge of the month, booked or to come, in cents."
+          },
+          "toComeCents": {
+            "type": "integer",
+            "description": "The charges still to come, in cents."
+          }
+        },
+        "required": [
+          "categoryId",
+          "charges",
+          "fixedCents",
+          "toComeCents"
+        ]
+      },
+      "BudgetFixedChargesDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
+            "example": "2026-12"
+          },
+          "items": {
+            "description": "Expense categories with a confirmed recurring debit charged or expected in the month, biggest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetCategoryFixedChargesDto"
+            }
+          }
+        },
+        "required": [
+          "month",
+          "items"
+        ]
+      },
+      "BudgetPreparedDto": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string",
+            "nullable": true,
+            "example": "#d97706"
+          },
+          "icon": {
+            "nullable": true,
+            "description": "Icon shown with the category (a Lucide icon name).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CategoryIcon"
+              }
+            ]
+          },
+          "suggestedCents": {
+            "type": "integer",
+            "description": "Average rounded to the euro, in cents."
+          },
+          "averageCents": {
+            "type": "integer",
+            "description": "Exact monthly average, in cents."
+          },
+          "currentTargetCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Target in effect for `month`, if any."
+          },
+          "fixedCents": {
+            "type": "integer",
+            "description": "The month’s fixed charges of the category, in cents."
+          },
+          "restCents": {
+            "type": "integer",
+            "description": "Average of the rest: the past average less the monthly part of the recurring items it counts, never below zero, in cents."
+          },
+          "charges": {
+            "description": "By day.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetFixedChargeDto"
+            }
+          }
+        },
+        "required": [
+          "categoryId",
+          "slug",
+          "name",
+          "color",
+          "icon",
+          "suggestedCents",
+          "averageCents",
+          "currentTargetCents",
+          "fixedCents",
+          "restCents",
+          "charges"
+        ]
+      },
+      "BudgetPrepareDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^(?:19\\d{2}|20\\d{2}|2100)-(0[1-9]|1[0-2])$",
+            "example": "2026-11",
+            "description": "Month the targets are for."
+          },
+          "months": {
+            "description": "Averaged months, oldest first.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "monthsWithData": {
+            "type": "integer",
+            "description": "Averaged months that have transactions: the divisor of the average, so a short history is not diluted."
+          },
+          "items": {
+            "description": "Expense categories with spending or fixed charges; `suggestedCents` = fixed charges + average of the rest, rounded to the euro. Biggest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BudgetPreparedDto"
+            }
+          }
+        },
+        "required": [
+          "month",
+          "months",
+          "monthsWithData",
+          "items"
+        ]
+      },
       "IncomeSuggestionDto": {
         "type": "object",
         "properties": {
@@ -17757,941 +18095,6 @@
           "tracked"
         ]
       },
-      "AccountType": {
-        "type": "string",
-        "enum": [
-          "checking",
-          "savings",
-          "brokerage",
-          "life_insurance",
-          "employee_savings",
-          "crypto",
-          "meal_voucher",
-          "securities"
-        ]
-      },
-      "ForecastAccountDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "type": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AccountType"
-              }
-            ]
-          },
-          "balanceCents": {
-            "type": "integer",
-            "nullable": true,
-            "description": "Current balance in cents; null when it cannot be computed (it then counts as 0)."
-          },
-          "balanceDate": {
-            "type": "string",
-            "format": "date",
-            "example": "2026-11-06",
-            "nullable": true
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "type",
-          "balanceCents",
-          "balanceDate"
-        ]
-      },
-      "RecurringDirection": {
-        "type": "string",
-        "enum": [
-          "debit",
-          "credit"
-        ]
-      },
-      "RecurringAmountType": {
-        "type": "string",
-        "enum": [
-          "fixed",
-          "variable"
-        ],
-        "description": "`variable`: the amount is the median of recent ones."
-      },
-      "ForecastItemDto": {
-        "type": "object",
-        "properties": {
-          "recurringItemId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "accountId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "date": {
-            "type": "string",
-            "format": "date",
-            "example": "2026-11-06",
-            "description": "Day the projection applies it: the expected date, or the first projected day (`projectedFrom`) when it is late."
-          },
-          "expectedDate": {
-            "type": "string",
-            "format": "date",
-            "example": "2026-11-06",
-            "description": "Date the series expects it on."
-          },
-          "amountCents": {
-            "type": "integer",
-            "description": "Signed cents (negative for a debit): the typical amount."
-          },
-          "direction": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/RecurringDirection"
-              }
-            ]
-          },
-          "amountType": {
-            "description": "`variable`: the amount is the median of recent ones.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/RecurringAmountType"
-              }
-            ]
-          },
-          "isFixedCost": {
-            "type": "boolean"
-          },
-          "categoryName": {
-            "type": "string",
-            "nullable": true
-          },
-          "categoryColor": {
-            "type": "string",
-            "nullable": true
-          },
-          "categoryIcon": {
-            "nullable": true,
-            "description": "Icon shown with the category (a Lucide icon name).",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/CategoryIcon"
-              }
-            ]
-          },
-          "repaymentFrom": {
-            "type": "string",
-            "nullable": true,
-            "description": "Name of the contact whose repayment this credit is (#359): their share of a recurring item shared with them, expected at month end or on their usual day. Null for a recurring item’s own charge."
-          }
-        },
-        "required": [
-          "recurringItemId",
-          "accountId",
-          "name",
-          "date",
-          "expectedDate",
-          "amountCents",
-          "direction",
-          "amountType",
-          "isFixedCost",
-          "categoryName",
-          "categoryColor",
-          "categoryIcon",
-          "repaymentFrom"
-        ]
-      },
-      "ForecastEstimateDto": {
-        "type": "object",
-        "properties": {
-          "dailyCents": {
-            "type": "integer",
-            "description": "Average daily spending in positive cents: `expense` transactions of the selected accounts that are not part of a confirmed recurring item, not one-offs (transfers never count)."
-          },
-          "days": {
-            "type": "integer",
-            "description": "Days to estimate: after `knownUntil` (or from today when nothing is known), until month end."
-          },
-          "coveredCents": {
-            "type": "integer",
-            "description": "Day-to-day spending entered by hand since `knownUntil` (already in the balance) that replaces the estimate of the elapsed days, in positive cents: at most that estimate, so it is never counted twice."
-          },
-          "totalCents": {
-            "type": "integer",
-            "description": "Estimated spending still to apply until month end, in signed cents (≤ 0): the days × the daily average, less `coveredCents`."
-          },
-          "basedOnFrom": {
-            "type": "string",
-            "format": "date",
-            "example": "2026-11-06",
-            "description": "First day of the averaged period (the last 3 full months, from the first transaction)."
-          },
-          "basedOnTo": {
-            "type": "string",
-            "format": "date",
-            "example": "2026-11-06",
-            "description": "Last day of the averaged period."
-          }
-        },
-        "required": [
-          "dailyCents",
-          "days",
-          "coveredCents",
-          "totalCents",
-          "basedOnFrom",
-          "basedOnTo"
-        ]
-      },
-      "ForecastPointDto": {
-        "type": "object",
-        "properties": {
-          "date": {
-            "type": "string",
-            "format": "date",
-            "example": "2026-11-06"
-          },
-          "balanceCents": {
-            "type": "integer"
-          },
-          "items": {
-            "description": "Recurring items applied that day.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ForecastItemDto"
-            }
-          },
-          "estimateCents": {
-            "type": "integer",
-            "description": "Variable-spending estimate applied that day (≤ 0)."
-          }
-        },
-        "required": [
-          "date",
-          "balanceCents",
-          "items",
-          "estimateCents"
-        ]
-      },
-      "ForecastBalanceAtDto": {
-        "type": "object",
-        "properties": {
-          "date": {
-            "type": "string",
-            "format": "date",
-            "example": "2026-11-06"
-          },
-          "balanceCents": {
-            "type": "integer"
-          }
-        },
-        "required": [
-          "date",
-          "balanceCents"
-        ]
-      },
-      "ForecastDto": {
-        "type": "object",
-        "properties": {
-          "today": {
-            "type": "string",
-            "format": "date",
-            "example": "2026-11-06",
-            "description": "Today in Europe/Paris."
-          },
-          "monthEnd": {
-            "type": "string",
-            "format": "date",
-            "example": "2026-11-06",
-            "description": "Last day of the current month."
-          },
-          "accounts": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ForecastAccountDto"
-            }
-          },
-          "startingBalanceCents": {
-            "type": "integer",
-            "description": "Sum of the selected accounts’ current balances, in cents."
-          },
-          "startingBalanceDate": {
-            "type": "string",
-            "format": "date",
-            "example": "2026-11-06",
-            "nullable": true,
-            "description": "Latest balance date of the selected accounts."
-          },
-          "knownUntil": {
-            "type": "string",
-            "format": "date",
-            "example": "2026-11-06",
-            "nullable": true,
-            "description": "Date the imported data of the selected accounts goes up to (`coverage/` `dataUntil`, the latest of them, never after today); null without imported data. Transactions entered by hand never move it."
-          },
-          "projectedFrom": {
-            "type": "string",
-            "format": "date",
-            "example": "2026-11-06",
-            "description": "First projected day: the day after `knownUntil`, today at the latest (today without imported data)."
-          },
-          "stale": {
-            "type": "boolean",
-            "description": "True when `knownUntil` is more than 7 days before today (or null): the forecast is only indicative and `belowThreshold` is null."
-          },
-          "staleAfterDays": {
-            "type": "integer",
-            "description": "Days of lag after which the forecast is `stale`.",
-            "example": 7
-          },
-          "thresholdCents": {
-            "type": "integer"
-          },
-          "recurringItemCount": {
-            "type": "integer",
-            "description": "Confirmed, active recurring items on the selected accounts (0: nothing to project)."
-          },
-          "items": {
-            "description": "Expected recurring items until month end, by date.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ForecastItemDto"
-            }
-          },
-          "expectedDebitsCents": {
-            "type": "integer",
-            "description": "Sum of the expected debits, in signed cents (≤ 0)."
-          },
-          "expectedCreditsCents": {
-            "type": "integer",
-            "description": "Sum of the expected credits, in cents (≥ 0)."
-          },
-          "estimate": {
-            "nullable": true,
-            "description": "Variable-spending estimate; null when disabled or without history.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ForecastEstimateDto"
-              }
-            ]
-          },
-          "points": {
-            "description": "End-of-day projected balance from `projectedFrom` to month end (one point when it is the last day).",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ForecastPointDto"
-            }
-          },
-          "endBalanceCents": {
-            "type": "integer"
-          },
-          "lowest": {
-            "description": "Lowest projected balance (earliest on a tie).",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ForecastBalanceAtDto"
-              }
-            ]
-          },
-          "belowThreshold": {
-            "nullable": true,
-            "description": "First day the projection goes under `thresholdCents`, null if never or when the forecast is `stale` (no alert on data that lags behind).",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ForecastBalanceAtDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "today",
-          "monthEnd",
-          "accounts",
-          "startingBalanceCents",
-          "startingBalanceDate",
-          "knownUntil",
-          "projectedFrom",
-          "stale",
-          "staleAfterDays",
-          "thresholdCents",
-          "recurringItemCount",
-          "items",
-          "expectedDebitsCents",
-          "expectedCreditsCents",
-          "estimate",
-          "points",
-          "endBalanceCents",
-          "lowest",
-          "belowThreshold"
-        ]
-      },
-      "CryptoAccountSource": {
-        "type": "string",
-        "enum": [
-          "exchange",
-          "wallet",
-          "manual",
-          null
-        ],
-        "description": "Crypto accounts only (null otherwise): where the holdings come from. `exchange` = computed from imported exports, `wallet` = read from public keys, `manual` = typed by hand. Set at creation."
-      },
-      "CryptoExchangeProvider": {
-        "type": "string",
-        "enum": [
-          "binance",
-          "coinbase",
-          "other",
-          null
-        ],
-        "description": "Exchange crypto accounts only (null otherwise)."
-      },
-      "AccountDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "type": {
-            "description": "`checking` and `savings` are bank accounts (fed by imports, balance from transactions); `meal_voucher` is the meal-voucher card (titres-restaurant): its transactions are entered by hand, its balance comes from them and it never takes an import; the others are investment accounts (balance from dated value snapshots).",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AccountType"
-              }
-            ]
-          },
-          "institution": {
-            "type": "string",
-            "nullable": true
-          },
-          "position": {
-            "type": "integer",
-            "description": "Display order in lists (ascending)."
-          },
-          "archivedAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true,
-            "description": "Set when the account is archived (closed accounts are never deleted)."
-          },
-          "balanceCents": {
-            "type": "integer",
-            "nullable": true,
-            "description": "Current balance in cents. Transactional accounts: the most recent of the end-of-day running balance and the latest balance snapshot (the snapshot wins a tie), plus the transactions booked after that day; else the sum of all amounts. Investment accounts: latest value snapshot. Null when there is no data, or when the latest balances do not tell the end-of-day balance."
-          },
-          "balanceDate": {
-            "type": "string",
-            "format": "date",
-            "nullable": true,
-            "description": "Calendar date the balance is known at (latest transaction or snapshot)."
-          },
-          "cryptoSource": {
-            "nullable": true,
-            "description": "Crypto accounts only (null otherwise): where the holdings come from. `exchange` = computed from imported exports, `wallet` = read from public keys, `manual` = typed by hand. Set at creation.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/CryptoAccountSource"
-              }
-            ]
-          },
-          "cryptoProvider": {
-            "nullable": true,
-            "description": "Exchange crypto accounts only (null otherwise).",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/CryptoExchangeProvider"
-              }
-            ]
-          },
-          "cryptoSyncedAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true,
-            "description": "Last import (exchange) or sync (wallet) of the holdings; null until the first one."
-          },
-          "investedBaseCents": {
-            "type": "integer",
-            "nullable": true,
-            "description": "Wallet and manual crypto accounts (#358): what was invested in it up to `investedBaseOn`, typed by the owner; the coins linked to it after that day add their cost. Null when not set."
-          },
-          "investedBaseOn": {
-            "type": "string",
-            "format": "date",
-            "nullable": true,
-            "description": "Day `investedBaseCents` covers (« Investi jusqu’au … »)."
-          },
-          "openedOn": {
-            "type": "string",
-            "format": "date",
-            "nullable": true,
-            "description": "The day the account was opened (ADR 0006): a PEA counts its 5 years from it. PEA, compte-titres, life insurance and employee savings only."
-          },
-          "balanceOnly": {
-            "type": "boolean",
-            "description": "« Solde seul » (#775): a checking or savings account followed by the balances typed by hand (`PUT /accounts/:id/snapshots/:date`) instead of imports. It takes no import and is not projected by the forecast."
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "type",
-          "institution",
-          "position",
-          "archivedAt",
-          "balanceCents",
-          "balanceDate",
-          "cryptoSource",
-          "cryptoProvider",
-          "cryptoSyncedAt",
-          "investedBaseCents",
-          "investedBaseOn",
-          "openedOn",
-          "balanceOnly",
-          "createdAt",
-          "updatedAt"
-        ]
-      },
-      "BalancePointDto": {
-        "type": "object",
-        "properties": {
-          "date": {
-            "type": "string",
-            "format": "date",
-            "example": "2026-10-31"
-          },
-          "balanceCents": {
-            "type": "integer",
-            "description": "Balance at the end of the day, in cents (bank values)."
-          }
-        },
-        "required": [
-          "date",
-          "balanceCents"
-        ]
-      },
-      "StatementBalanceDto": {
-        "type": "object",
-        "properties": {
-          "date": {
-            "type": "string",
-            "format": "date",
-            "example": "2026-09-30"
-          },
-          "valueCents": {
-            "type": "integer",
-            "description": "Statement balance recorded for the day, in cents."
-          }
-        },
-        "required": [
-          "date",
-          "valueCents"
-        ]
-      },
-      "BalanceGapDto": {
-        "type": "object",
-        "properties": {
-          "fromDate": {
-            "type": "string",
-            "format": "date",
-            "description": "Last day whose running balance follows."
-          },
-          "toDate": {
-            "type": "string",
-            "format": "date",
-            "description": "First day whose running balance does not follow."
-          },
-          "differenceCents": {
-            "type": "integer",
-            "description": "Bank balance − expected balance, in cents: the amount of the rows missing between the two days."
-          }
-        },
-        "required": [
-          "fromDate",
-          "toDate",
-          "differenceCents"
-        ]
-      },
-      "BalanceHistoryDto": {
-        "type": "object",
-        "properties": {
-          "from": {
-            "type": "string",
-            "format": "date",
-            "nullable": true,
-            "description": "First day of the series: the first day of the month 11 months before `to`, or the first day with data when later. Null without any data."
-          },
-          "to": {
-            "type": "string",
-            "format": "date",
-            "nullable": true,
-            "description": "Last day of the series: the latest transaction (hand-entered ones included) or statement balance. Null without any data."
-          },
-          "points": {
-            "description": "End-of-day balance on every day from `from` to `to`, with the anchors of the account balance as of each day (latest statement balance or chaining running balance, plus the amounts booked after it, hand-entered ones from the day after the anchor). Bank values: a hand correction never changes it. The last point is the current balance.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/BalancePointDto"
-            }
-          },
-          "statements": {
-            "description": "Statement balances recorded between `from` and `to`.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/StatementBalanceDto"
-            }
-          },
-          "gaps": {
-            "description": "Running-balance gaps of the imported rows between `from` and `to` (hand-entered rows left out), oldest first.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/BalanceGapDto"
-            }
-          },
-          "dataUntil": {
-            "type": "string",
-            "format": "date",
-            "nullable": true,
-            "description": "Latest day with bank data for the account (latest imported row or end of its latest committed import), never after today in Europe/Paris; hand-entered rows do not count."
-          },
-          "lastImportOn": {
-            "type": "string",
-            "format": "date",
-            "nullable": true,
-            "description": "Day (Europe/Paris) of the account’s latest committed import, or null."
-          }
-        },
-        "required": [
-          "from",
-          "to",
-          "points",
-          "statements",
-          "gaps",
-          "dataUntil",
-          "lastImportOn"
-        ]
-      },
-      "AccountMonthFlowsDto": {
-        "type": "object",
-        "properties": {
-          "period": {
-            "description": "The month and how far the account’s data goes in it.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/MonthPeriodDto"
-              }
-            ]
-          },
-          "inCents": {
-            "type": "integer",
-            "description": "Money in during the month, in cents (≥ 0): every credit of the account, transfers from the owner’s other accounts and hand-entered rows included. Bank values."
-          },
-          "outCents": {
-            "type": "integer",
-            "description": "Money out during the month, in cents (≤ 0): every debit, transfers included."
-          },
-          "netCents": {
-            "type": "integer",
-            "description": "`inCents` + `outCents`: how much the balance moved over the month."
-          },
-          "transfersInCents": {
-            "type": "integer",
-            "description": "Part of `inCents` from transfers between the owner’s accounts (never income)."
-          },
-          "transfersOutCents": {
-            "type": "integer",
-            "description": "Part of `outCents` from transfers between the owner’s accounts (never expenses)."
-          },
-          "count": {
-            "type": "integer",
-            "description": "Transactions in the month."
-          }
-        },
-        "required": [
-          "period",
-          "inCents",
-          "outCents",
-          "netCents",
-          "transfersInCents",
-          "transfersOutCents",
-          "count"
-        ]
-      },
-      "CryptoChain": {
-        "type": "string",
-        "enum": [
-          "bitcoin",
-          "ethereum",
-          "arbitrum",
-          "base",
-          "optimism",
-          "polygon",
-          "bsc"
-        ],
-        "description": "Chains to read the key on. Bitcoin keys: `bitcoin` only (default). EVM addresses: one or more EVM chains (default `ethereum`)."
-      },
-      "WalletKeyAddressTypeChoice": {
-        "type": "string",
-        "enum": [
-          "legacy",
-          "nested_segwit",
-          "native_segwit",
-          "detect"
-        ],
-        "description": "Extended keys only. `xpub`: the address type to derive (default `native_segwit`) or `detect` (first sync). `ypub` / `zpub`: their own type only."
-      },
-      "WalletKeyInputDto": {
-        "type": "object",
-        "properties": {
-          "publicKey": {
-            "type": "string",
-            "maxLength": 500,
-            "description": "Bitcoin extended public key (xpub, ypub, zpub), Bitcoin mainnet address (1…, 3…, bc1q…, bc1p…) or EVM address (0x…). Format and checksum are checked; private keys and recovery phrases are refused."
-          },
-          "chains": {
-            "type": "array",
-            "description": "Chains to read the key on. Bitcoin keys: `bitcoin` only (default). EVM addresses: one or more EVM chains (default `ethereum`).",
-            "items": {
-              "$ref": "#/components/schemas/CryptoChain"
-            }
-          },
-          "addressType": {
-            "description": "Extended keys only. `xpub`: the address type to derive (default `native_segwit`) or `detect` (first sync). `ypub` / `zpub`: their own type only.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/WalletKeyAddressTypeChoice"
-              }
-            ]
-          },
-          "label": {
-            "type": "string",
-            "nullable": true,
-            "maxLength": 100,
-            "example": "Compte principal"
-          }
-        },
-        "required": [
-          "publicKey"
-        ]
-      },
-      "CreateAccountDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 100
-          },
-          "type": {
-            "description": "`checking` and `savings` are bank accounts (fed by imports, balance from transactions); `meal_voucher` is the meal-voucher card (titres-restaurant): its transactions are entered by hand, its balance comes from them and it never takes an import; the others are investment accounts (balance from dated value snapshots).",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AccountType"
-              }
-            ]
-          },
-          "institution": {
-            "type": "string",
-            "nullable": true,
-            "maxLength": 100,
-            "example": "CIC"
-          },
-          "cryptoSource": {
-            "description": "Crypto accounts only: where the holdings come from (default `manual`). A `manual` account can later become an exchange or a wallet (`PUT /accounts/:id/crypto-source`).",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/CryptoAccountSource"
-              }
-            ]
-          },
-          "cryptoProvider": {
-            "description": "Required for an `exchange` crypto account, refused otherwise.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/CryptoExchangeProvider"
-              }
-            ]
-          },
-          "walletKeys": {
-            "maxItems": 20,
-            "description": "At least one for a `wallet` crypto account, refused otherwise. Each key is validated (format and checksum) before anything is saved.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/WalletKeyInputDto"
-            }
-          },
-          "balanceOnly": {
-            "type": "boolean",
-            "default": false,
-            "description": "Checking and savings accounts only: followed by its balance alone (« Solde seul », #775), without imports."
-          },
-          "balanceCents": {
-            "type": "integer",
-            "description": "With `balanceOnly`: the balance today, in cents, recorded as the first typed balance."
-          }
-        },
-        "required": [
-          "name",
-          "type"
-        ]
-      },
-      "UpdateAccountDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 100
-          },
-          "institution": {
-            "type": "string",
-            "nullable": true,
-            "maxLength": 100
-          },
-          "position": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "archived": {
-            "type": "boolean",
-            "description": "true archives the account (kept with its history), false restores it."
-          },
-          "openedOn": {
-            "type": "string",
-            "format": "date",
-            "nullable": true,
-            "description": "The day the account was opened, not in the future; null clears it. PEA, compte-titres, life insurance and employee savings only."
-          },
-          "balanceOnly": {
-            "type": "boolean",
-            "description": "Checking and savings accounts only: true follows it by its balance alone (« Solde seul », #775), refused (409) once it holds an import; false brings it back to imports."
-          }
-        }
-      },
-      "ChangeCryptoSourceDto": {
-        "type": "object",
-        "properties": {
-          "cryptoSource": {
-            "type": "string",
-            "enum": [
-              "exchange",
-              "wallet"
-            ],
-            "description": "The new source: `exchange` or `wallet`."
-          },
-          "cryptoProvider": {
-            "description": "Required for `exchange`, refused for `wallet`.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/CryptoExchangeProvider"
-              }
-            ]
-          },
-          "walletKeys": {
-            "maxItems": 20,
-            "description": "At least one for `wallet`, refused for `exchange`. Validated (format and checksum) before anything is saved.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/WalletKeyInputDto"
-            }
-          }
-        },
-        "required": [
-          "cryptoSource"
-        ]
-      },
-      "AccountDeletionPreviewDto": {
-        "type": "object",
-        "properties": {
-          "transactions": {
-            "type": "integer",
-            "minimum": 0,
-            "description": "Transactions of the account, imported or entered by hand."
-          },
-          "imports": {
-            "type": "integer",
-            "minimum": 0,
-            "description": "Bank imports and crypto exchange imports of the account."
-          },
-          "snapshots": {
-            "type": "integer",
-            "minimum": 0,
-            "description": "Balance or value snapshots."
-          },
-          "cryptoHoldings": {
-            "type": "integer",
-            "minimum": 0,
-            "description": "Crypto holding lines (imported, synced or typed by hand)."
-          },
-          "positionStatements": {
-            "type": "integer",
-            "minimum": 0,
-            "description": "Position statements of a PEA or a compte-titres (ADR 0006), each with its lines."
-          },
-          "dividends": {
-            "type": "integer",
-            "minimum": 0,
-            "description": "Dividends typed on a compte-titres (#414)."
-          },
-          "walletKeys": {
-            "type": "integer",
-            "minimum": 0,
-            "description": "Wallet public keys and tokens read for the account."
-          },
-          "recurringItems": {
-            "type": "integer",
-            "minimum": 0,
-            "description": "Recurring items (subscriptions, fixed costs) found on the account."
-          },
-          "rules": {
-            "type": "integer",
-            "minimum": 0,
-            "description": "Categorization rules limited to this account."
-          },
-          "envelopeMovements": {
-            "type": "integer",
-            "minimum": 0,
-            "description": "Envelope movements on this account (the envelopes stay; their money here goes)."
-          },
-          "closedMonths": {
-            "type": "integer",
-            "minimum": 0,
-            "description": "Closed months with data of this account: their frozen report keeps its figures."
-          }
-        },
-        "required": [
-          "transactions",
-          "imports",
-          "snapshots",
-          "cryptoHoldings",
-          "positionStatements",
-          "dividends",
-          "walletKeys",
-          "recurringItems",
-          "rules",
-          "envelopeMovements",
-          "closedMonths"
-        ]
-      },
       "RecurringDetectResultDto": {
         "type": "object",
         "properties": {
@@ -18733,6 +18136,14 @@
         ],
         "description": "Only items with this status. Default: every item."
       },
+      "RecurringDirection": {
+        "type": "string",
+        "enum": [
+          "debit",
+          "credit"
+        ],
+        "description": "`debit` = money out, `credit` = money in."
+      },
       "RecurringCadence": {
         "type": "string",
         "enum": [
@@ -18742,6 +18153,14 @@
           "yearly"
         ],
         "description": "Cadence in use: the override, else the detected one."
+      },
+      "RecurringAmountType": {
+        "type": "string",
+        "enum": [
+          "fixed",
+          "variable"
+        ],
+        "description": "`fixed`: same price every time (±1 % or ±1 €), possibly after a price change; `variable` otherwise."
       },
       "RecurringOccurrenceDto": {
         "type": "object",
@@ -19756,6 +19175,926 @@
             "description": "Credit left with the provider (#914), used up by the next charges; null clears it. 400 on a credit or a prepaid item."
           }
         }
+      },
+      "AccountType": {
+        "type": "string",
+        "enum": [
+          "checking",
+          "savings",
+          "brokerage",
+          "life_insurance",
+          "employee_savings",
+          "crypto",
+          "meal_voucher",
+          "securities"
+        ]
+      },
+      "ForecastAccountDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountType"
+              }
+            ]
+          },
+          "balanceCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Current balance in cents; null when it cannot be computed (it then counts as 0)."
+          },
+          "balanceDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-11-06",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type",
+          "balanceCents",
+          "balanceDate"
+        ]
+      },
+      "ForecastItemDto": {
+        "type": "object",
+        "properties": {
+          "recurringItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-11-06",
+            "description": "Day the projection applies it: the expected date, or the first projected day (`projectedFrom`) when it is late."
+          },
+          "expectedDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-11-06",
+            "description": "Date the series expects it on."
+          },
+          "amountCents": {
+            "type": "integer",
+            "description": "Signed cents (negative for a debit): the typical amount."
+          },
+          "direction": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RecurringDirection"
+              }
+            ]
+          },
+          "amountType": {
+            "description": "`variable`: the amount is the median of recent ones.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RecurringAmountType"
+              }
+            ]
+          },
+          "isFixedCost": {
+            "type": "boolean"
+          },
+          "categoryName": {
+            "type": "string",
+            "nullable": true
+          },
+          "categoryColor": {
+            "type": "string",
+            "nullable": true
+          },
+          "categoryIcon": {
+            "nullable": true,
+            "description": "Icon shown with the category (a Lucide icon name).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CategoryIcon"
+              }
+            ]
+          },
+          "repaymentFrom": {
+            "type": "string",
+            "nullable": true,
+            "description": "Name of the contact whose repayment this credit is (#359): their share of a recurring item shared with them, expected at month end or on their usual day. Null for a recurring item’s own charge."
+          }
+        },
+        "required": [
+          "recurringItemId",
+          "accountId",
+          "name",
+          "date",
+          "expectedDate",
+          "amountCents",
+          "direction",
+          "amountType",
+          "isFixedCost",
+          "categoryName",
+          "categoryColor",
+          "categoryIcon",
+          "repaymentFrom"
+        ]
+      },
+      "ForecastEstimateDto": {
+        "type": "object",
+        "properties": {
+          "dailyCents": {
+            "type": "integer",
+            "description": "Average daily spending in positive cents: `expense` transactions of the selected accounts that are not part of a confirmed recurring item, not one-offs (transfers never count)."
+          },
+          "days": {
+            "type": "integer",
+            "description": "Days to estimate: after `knownUntil` (or from today when nothing is known), until month end."
+          },
+          "coveredCents": {
+            "type": "integer",
+            "description": "Day-to-day spending entered by hand since `knownUntil` (already in the balance) that replaces the estimate of the elapsed days, in positive cents: at most that estimate, so it is never counted twice."
+          },
+          "totalCents": {
+            "type": "integer",
+            "description": "Estimated spending still to apply until month end, in signed cents (≤ 0): the days × the daily average, less `coveredCents`."
+          },
+          "basedOnFrom": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-11-06",
+            "description": "First day of the averaged period (the last 3 full months, from the first transaction)."
+          },
+          "basedOnTo": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-11-06",
+            "description": "Last day of the averaged period."
+          }
+        },
+        "required": [
+          "dailyCents",
+          "days",
+          "coveredCents",
+          "totalCents",
+          "basedOnFrom",
+          "basedOnTo"
+        ]
+      },
+      "ForecastPointDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-11-06"
+          },
+          "balanceCents": {
+            "type": "integer"
+          },
+          "items": {
+            "description": "Recurring items applied that day.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ForecastItemDto"
+            }
+          },
+          "estimateCents": {
+            "type": "integer",
+            "description": "Variable-spending estimate applied that day (≤ 0)."
+          }
+        },
+        "required": [
+          "date",
+          "balanceCents",
+          "items",
+          "estimateCents"
+        ]
+      },
+      "ForecastBalanceAtDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-11-06"
+          },
+          "balanceCents": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "balanceCents"
+        ]
+      },
+      "ForecastDto": {
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-11-06",
+            "description": "Today in Europe/Paris."
+          },
+          "monthEnd": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-11-06",
+            "description": "Last day of the current month."
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ForecastAccountDto"
+            }
+          },
+          "startingBalanceCents": {
+            "type": "integer",
+            "description": "Sum of the selected accounts’ current balances, in cents."
+          },
+          "startingBalanceDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-11-06",
+            "nullable": true,
+            "description": "Latest balance date of the selected accounts."
+          },
+          "knownUntil": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-11-06",
+            "nullable": true,
+            "description": "Date the imported data of the selected accounts goes up to (`coverage/` `dataUntil`, the latest of them, never after today); null without imported data. Transactions entered by hand never move it."
+          },
+          "projectedFrom": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-11-06",
+            "description": "First projected day: the day after `knownUntil`, today at the latest (today without imported data)."
+          },
+          "stale": {
+            "type": "boolean",
+            "description": "True when `knownUntil` is more than 7 days before today (or null): the forecast is only indicative and `belowThreshold` is null."
+          },
+          "staleAfterDays": {
+            "type": "integer",
+            "description": "Days of lag after which the forecast is `stale`.",
+            "example": 7
+          },
+          "thresholdCents": {
+            "type": "integer"
+          },
+          "recurringItemCount": {
+            "type": "integer",
+            "description": "Confirmed, active recurring items on the selected accounts (0: nothing to project)."
+          },
+          "items": {
+            "description": "Expected recurring items until month end, by date.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ForecastItemDto"
+            }
+          },
+          "expectedDebitsCents": {
+            "type": "integer",
+            "description": "Sum of the expected debits, in signed cents (≤ 0)."
+          },
+          "expectedCreditsCents": {
+            "type": "integer",
+            "description": "Sum of the expected credits, in cents (≥ 0)."
+          },
+          "estimate": {
+            "nullable": true,
+            "description": "Variable-spending estimate; null when disabled or without history.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ForecastEstimateDto"
+              }
+            ]
+          },
+          "points": {
+            "description": "End-of-day projected balance from `projectedFrom` to month end (one point when it is the last day).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ForecastPointDto"
+            }
+          },
+          "endBalanceCents": {
+            "type": "integer"
+          },
+          "lowest": {
+            "description": "Lowest projected balance (earliest on a tie).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ForecastBalanceAtDto"
+              }
+            ]
+          },
+          "belowThreshold": {
+            "nullable": true,
+            "description": "First day the projection goes under `thresholdCents`, null if never or when the forecast is `stale` (no alert on data that lags behind).",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ForecastBalanceAtDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "today",
+          "monthEnd",
+          "accounts",
+          "startingBalanceCents",
+          "startingBalanceDate",
+          "knownUntil",
+          "projectedFrom",
+          "stale",
+          "staleAfterDays",
+          "thresholdCents",
+          "recurringItemCount",
+          "items",
+          "expectedDebitsCents",
+          "expectedCreditsCents",
+          "estimate",
+          "points",
+          "endBalanceCents",
+          "lowest",
+          "belowThreshold"
+        ]
+      },
+      "CryptoAccountSource": {
+        "type": "string",
+        "enum": [
+          "exchange",
+          "wallet",
+          "manual",
+          null
+        ],
+        "description": "Crypto accounts only (null otherwise): where the holdings come from. `exchange` = computed from imported exports, `wallet` = read from public keys, `manual` = typed by hand. Set at creation."
+      },
+      "CryptoExchangeProvider": {
+        "type": "string",
+        "enum": [
+          "binance",
+          "coinbase",
+          "other",
+          null
+        ],
+        "description": "Exchange crypto accounts only (null otherwise)."
+      },
+      "AccountDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "description": "`checking` and `savings` are bank accounts (fed by imports, balance from transactions); `meal_voucher` is the meal-voucher card (titres-restaurant): its transactions are entered by hand, its balance comes from them and it never takes an import; the others are investment accounts (balance from dated value snapshots).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountType"
+              }
+            ]
+          },
+          "institution": {
+            "type": "string",
+            "nullable": true
+          },
+          "position": {
+            "type": "integer",
+            "description": "Display order in lists (ascending)."
+          },
+          "archivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Set when the account is archived (closed accounts are never deleted)."
+          },
+          "balanceCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Current balance in cents. Transactional accounts: the most recent of the end-of-day running balance and the latest balance snapshot (the snapshot wins a tie), plus the transactions booked after that day; else the sum of all amounts. Investment accounts: latest value snapshot. Null when there is no data, or when the latest balances do not tell the end-of-day balance."
+          },
+          "balanceDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Calendar date the balance is known at (latest transaction or snapshot)."
+          },
+          "cryptoSource": {
+            "nullable": true,
+            "description": "Crypto accounts only (null otherwise): where the holdings come from. `exchange` = computed from imported exports, `wallet` = read from public keys, `manual` = typed by hand. Set at creation.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CryptoAccountSource"
+              }
+            ]
+          },
+          "cryptoProvider": {
+            "nullable": true,
+            "description": "Exchange crypto accounts only (null otherwise).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CryptoExchangeProvider"
+              }
+            ]
+          },
+          "cryptoSyncedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Last import (exchange) or sync (wallet) of the holdings; null until the first one."
+          },
+          "investedBaseCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Wallet and manual crypto accounts (#358): what was invested in it up to `investedBaseOn`, typed by the owner; the coins linked to it after that day add their cost. Null when not set."
+          },
+          "investedBaseOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Day `investedBaseCents` covers (« Investi jusqu’au … »)."
+          },
+          "openedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "The day the account was opened (ADR 0006): a PEA counts its 5 years from it. PEA, compte-titres, life insurance and employee savings only."
+          },
+          "balanceOnly": {
+            "type": "boolean",
+            "description": "« Solde seul » (#775): a checking or savings account followed by the balances typed by hand (`PUT /accounts/:id/snapshots/:date`) instead of imports. It takes no import and is not projected by the forecast."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type",
+          "institution",
+          "position",
+          "archivedAt",
+          "balanceCents",
+          "balanceDate",
+          "cryptoSource",
+          "cryptoProvider",
+          "cryptoSyncedAt",
+          "investedBaseCents",
+          "investedBaseOn",
+          "openedOn",
+          "balanceOnly",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "BalancePointDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-10-31"
+          },
+          "balanceCents": {
+            "type": "integer",
+            "description": "Balance at the end of the day, in cents (bank values)."
+          }
+        },
+        "required": [
+          "date",
+          "balanceCents"
+        ]
+      },
+      "StatementBalanceDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-09-30"
+          },
+          "valueCents": {
+            "type": "integer",
+            "description": "Statement balance recorded for the day, in cents."
+          }
+        },
+        "required": [
+          "date",
+          "valueCents"
+        ]
+      },
+      "BalanceGapDto": {
+        "type": "object",
+        "properties": {
+          "fromDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Last day whose running balance follows."
+          },
+          "toDate": {
+            "type": "string",
+            "format": "date",
+            "description": "First day whose running balance does not follow."
+          },
+          "differenceCents": {
+            "type": "integer",
+            "description": "Bank balance − expected balance, in cents: the amount of the rows missing between the two days."
+          }
+        },
+        "required": [
+          "fromDate",
+          "toDate",
+          "differenceCents"
+        ]
+      },
+      "BalanceHistoryDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "First day of the series: the first day of the month 11 months before `to`, or the first day with data when later. Null without any data."
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Last day of the series: the latest transaction (hand-entered ones included) or statement balance. Null without any data."
+          },
+          "points": {
+            "description": "End-of-day balance on every day from `from` to `to`, with the anchors of the account balance as of each day (latest statement balance or chaining running balance, plus the amounts booked after it, hand-entered ones from the day after the anchor). Bank values: a hand correction never changes it. The last point is the current balance.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BalancePointDto"
+            }
+          },
+          "statements": {
+            "description": "Statement balances recorded between `from` and `to`.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatementBalanceDto"
+            }
+          },
+          "gaps": {
+            "description": "Running-balance gaps of the imported rows between `from` and `to` (hand-entered rows left out), oldest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BalanceGapDto"
+            }
+          },
+          "dataUntil": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Latest day with bank data for the account (latest imported row or end of its latest committed import), never after today in Europe/Paris; hand-entered rows do not count."
+          },
+          "lastImportOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Day (Europe/Paris) of the account’s latest committed import, or null."
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "points",
+          "statements",
+          "gaps",
+          "dataUntil",
+          "lastImportOn"
+        ]
+      },
+      "AccountMonthFlowsDto": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "description": "The month and how far the account’s data goes in it.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MonthPeriodDto"
+              }
+            ]
+          },
+          "inCents": {
+            "type": "integer",
+            "description": "Money in during the month, in cents (≥ 0): every credit of the account, transfers from the owner’s other accounts and hand-entered rows included. Bank values."
+          },
+          "outCents": {
+            "type": "integer",
+            "description": "Money out during the month, in cents (≤ 0): every debit, transfers included."
+          },
+          "netCents": {
+            "type": "integer",
+            "description": "`inCents` + `outCents`: how much the balance moved over the month."
+          },
+          "transfersInCents": {
+            "type": "integer",
+            "description": "Part of `inCents` from transfers between the owner’s accounts (never income)."
+          },
+          "transfersOutCents": {
+            "type": "integer",
+            "description": "Part of `outCents` from transfers between the owner’s accounts (never expenses)."
+          },
+          "count": {
+            "type": "integer",
+            "description": "Transactions in the month."
+          }
+        },
+        "required": [
+          "period",
+          "inCents",
+          "outCents",
+          "netCents",
+          "transfersInCents",
+          "transfersOutCents",
+          "count"
+        ]
+      },
+      "CryptoChain": {
+        "type": "string",
+        "enum": [
+          "bitcoin",
+          "ethereum",
+          "arbitrum",
+          "base",
+          "optimism",
+          "polygon",
+          "bsc"
+        ],
+        "description": "Chains to read the key on. Bitcoin keys: `bitcoin` only (default). EVM addresses: one or more EVM chains (default `ethereum`)."
+      },
+      "WalletKeyAddressTypeChoice": {
+        "type": "string",
+        "enum": [
+          "legacy",
+          "nested_segwit",
+          "native_segwit",
+          "detect"
+        ],
+        "description": "Extended keys only. `xpub`: the address type to derive (default `native_segwit`) or `detect` (first sync). `ypub` / `zpub`: their own type only."
+      },
+      "WalletKeyInputDto": {
+        "type": "object",
+        "properties": {
+          "publicKey": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Bitcoin extended public key (xpub, ypub, zpub), Bitcoin mainnet address (1…, 3…, bc1q…, bc1p…) or EVM address (0x…). Format and checksum are checked; private keys and recovery phrases are refused."
+          },
+          "chains": {
+            "type": "array",
+            "description": "Chains to read the key on. Bitcoin keys: `bitcoin` only (default). EVM addresses: one or more EVM chains (default `ethereum`).",
+            "items": {
+              "$ref": "#/components/schemas/CryptoChain"
+            }
+          },
+          "addressType": {
+            "description": "Extended keys only. `xpub`: the address type to derive (default `native_segwit`) or `detect` (first sync). `ypub` / `zpub`: their own type only.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WalletKeyAddressTypeChoice"
+              }
+            ]
+          },
+          "label": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 100,
+            "example": "Compte principal"
+          }
+        },
+        "required": [
+          "publicKey"
+        ]
+      },
+      "CreateAccountDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "type": {
+            "description": "`checking` and `savings` are bank accounts (fed by imports, balance from transactions); `meal_voucher` is the meal-voucher card (titres-restaurant): its transactions are entered by hand, its balance comes from them and it never takes an import; the others are investment accounts (balance from dated value snapshots).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountType"
+              }
+            ]
+          },
+          "institution": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 100,
+            "example": "CIC"
+          },
+          "cryptoSource": {
+            "description": "Crypto accounts only: where the holdings come from (default `manual`). A `manual` account can later become an exchange or a wallet (`PUT /accounts/:id/crypto-source`).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CryptoAccountSource"
+              }
+            ]
+          },
+          "cryptoProvider": {
+            "description": "Required for an `exchange` crypto account, refused otherwise.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CryptoExchangeProvider"
+              }
+            ]
+          },
+          "walletKeys": {
+            "maxItems": 20,
+            "description": "At least one for a `wallet` crypto account, refused otherwise. Each key is validated (format and checksum) before anything is saved.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalletKeyInputDto"
+            }
+          },
+          "balanceOnly": {
+            "type": "boolean",
+            "default": false,
+            "description": "Checking and savings accounts only: followed by its balance alone (« Solde seul », #775), without imports."
+          },
+          "balanceCents": {
+            "type": "integer",
+            "description": "With `balanceOnly`: the balance today, in cents, recorded as the first typed balance."
+          }
+        },
+        "required": [
+          "name",
+          "type"
+        ]
+      },
+      "UpdateAccountDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "institution": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 100
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "archived": {
+            "type": "boolean",
+            "description": "true archives the account (kept with its history), false restores it."
+          },
+          "openedOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "The day the account was opened, not in the future; null clears it. PEA, compte-titres, life insurance and employee savings only."
+          },
+          "balanceOnly": {
+            "type": "boolean",
+            "description": "Checking and savings accounts only: true follows it by its balance alone (« Solde seul », #775), refused (409) once it holds an import; false brings it back to imports."
+          }
+        }
+      },
+      "ChangeCryptoSourceDto": {
+        "type": "object",
+        "properties": {
+          "cryptoSource": {
+            "type": "string",
+            "enum": [
+              "exchange",
+              "wallet"
+            ],
+            "description": "The new source: `exchange` or `wallet`."
+          },
+          "cryptoProvider": {
+            "description": "Required for `exchange`, refused for `wallet`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CryptoExchangeProvider"
+              }
+            ]
+          },
+          "walletKeys": {
+            "maxItems": 20,
+            "description": "At least one for `wallet`, refused for `exchange`. Validated (format and checksum) before anything is saved.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalletKeyInputDto"
+            }
+          }
+        },
+        "required": [
+          "cryptoSource"
+        ]
+      },
+      "AccountDeletionPreviewDto": {
+        "type": "object",
+        "properties": {
+          "transactions": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Transactions of the account, imported or entered by hand."
+          },
+          "imports": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Bank imports and crypto exchange imports of the account."
+          },
+          "snapshots": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Balance or value snapshots."
+          },
+          "cryptoHoldings": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Crypto holding lines (imported, synced or typed by hand)."
+          },
+          "positionStatements": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Position statements of a PEA or a compte-titres (ADR 0006), each with its lines."
+          },
+          "dividends": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Dividends typed on a compte-titres (#414)."
+          },
+          "walletKeys": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Wallet public keys and tokens read for the account."
+          },
+          "recurringItems": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Recurring items (subscriptions, fixed costs) found on the account."
+          },
+          "rules": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Categorization rules limited to this account."
+          },
+          "envelopeMovements": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Envelope movements on this account (the envelopes stay; their money here goes)."
+          },
+          "closedMonths": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Closed months with data of this account: their frozen report keeps its figures."
+          }
+        },
+        "required": [
+          "transactions",
+          "imports",
+          "snapshots",
+          "cryptoHoldings",
+          "positionStatements",
+          "dividends",
+          "walletKeys",
+          "recurringItems",
+          "rules",
+          "envelopeMovements",
+          "closedMonths"
+        ]
       },
       "ContactLinkState": {
         "type": "string",
@@ -27896,138 +28235,57 @@
           "sameDaysAverageCents"
         ]
       },
-      "YearPeriodDto": {
+      "MoneyFlowSourceKey": {
+        "type": "string",
+        "enum": [
+          "income",
+          "reserves",
+          "balance"
+        ],
+        "description": "`income`: every income line of the month, merged. `reserves`: money taken back from savings or investments (net of the month). `balance`: what went out beyond income and reserves, taken from the accounts themselves."
+      },
+      "MoneyFlowSourceDto": {
         "type": "object",
         "properties": {
-          "year": {
-            "type": "integer",
-            "example": 2026
-          },
-          "dataUntil": {
-            "type": "string",
-            "format": "date",
-            "nullable": true,
-            "description": "Latest day with data overall (see `GET /coverage`), never after today in Europe/Paris."
-          },
-          "status": {
-            "description": "`complete`: the data reaches 31 December. `partial`: it stops inside the year, known up to `until`, and the year before is compared up to the same day. `empty`: no data in the year.",
+          "key": {
+            "description": "`income`: every income line of the month, merged. `reserves`: money taken back from savings or investments (net of the month). `balance`: what went out beyond income and reserves, taken from the accounts themselves.",
             "allOf": [
               {
-                "$ref": "#/components/schemas/PeriodStatus"
+                "$ref": "#/components/schemas/MoneyFlowSourceKey"
               }
             ]
           },
-          "until": {
-            "type": "string",
-            "format": "date",
-            "nullable": true,
-            "description": "Last day the figures go up to; null when `empty`."
-          },
-          "previousYear": {
+          "amountCents": {
             "type": "integer",
-            "example": 2025
-          },
-          "previousUntil": {
-            "type": "string",
-            "format": "date",
-            "nullable": true,
-            "description": "Last day of the previous year taken in the comparison: the same day when `partial`, 31 December when `complete`, null when `empty`."
-          },
-          "defaultYear": {
-            "type": "integer",
-            "example": 2026
+            "description": "Positive cents."
           }
         },
         "required": [
-          "year",
-          "dataUntil",
-          "status",
-          "until",
-          "previousYear",
-          "previousUntil",
-          "defaultYear"
+          "key",
+          "amountCents"
         ]
       },
-      "YearFlowDto": {
-        "type": "object",
-        "properties": {
-          "incomeCents": {
-            "type": "integer",
-            "description": "Income, positive cents."
-          },
-          "expenseCents": {
-            "type": "integer",
-            "description": "Expenses, negative cents (refunds net them)."
-          },
-          "savedCents": {
-            "type": "integer",
-            "description": "incomeCents + expenseCents: what was kept. Transfers between own accounts never count."
-          },
-          "savingsRate": {
-            "type": "number",
-            "nullable": true,
-            "description": "savedCents / incomeCents, null without income."
-          }
-        },
-        "required": [
-          "incomeCents",
-          "expenseCents",
-          "savedCents",
-          "savingsRate"
-        ]
+      "MoneyFlowBlockKey": {
+        "type": "string",
+        "enum": [
+          "fixed",
+          "subscriptions",
+          "saved",
+          "everyday",
+          "left"
+        ],
+        "description": "Where money went. `fixed`, `subscriptions`, `everyday`: expenses, by the section of their confirmed recurring debit (Abonnements), else by category. `saved`: net set aside (« Mis de côté »). `left`: what is left of income and reserves."
       },
-      "YearMonthDto": {
+      "MoneyFlowPartDto": {
         "type": "object",
         "properties": {
-          "month": {
+          "key": {
             "type": "string",
-            "example": "2026-11",
-            "description": "YYYY-MM."
+            "description": "A category id, `uncategorized`, `savings` / `investments` (block `saved`) or `left` (block `left`)."
           },
-          "status": {
-            "description": "As `GET /coverage`: an `empty` month has no figures.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PeriodStatus"
-              }
-            ]
-          },
-          "throughDay": {
-            "type": "integer",
-            "nullable": true,
-            "description": "Day the figures go up to when `partial`."
-          },
-          "incomeCents": {
-            "type": "integer"
-          },
-          "expenseCents": {
-            "type": "integer",
-            "description": "Negative cents."
-          },
-          "savedCents": {
-            "type": "integer"
-          }
-        },
-        "required": [
-          "month",
-          "status",
-          "throughDay",
-          "incomeCents",
-          "expenseCents",
-          "savedCents"
-        ]
-      },
-      "YearCategoryDto": {
-        "type": "object",
-        "properties": {
           "categoryId": {
             "type": "string",
             "format": "uuid",
-            "nullable": true,
-            "description": "Null for the expenses without a category."
-          },
-          "slug": {
-            "type": "string",
             "nullable": true
           },
           "name": {
@@ -28036,7 +28294,8 @@
           },
           "color": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "example": "#d97706"
           },
           "icon": {
             "nullable": true,
@@ -28047,188 +28306,690 @@
               }
             ]
           },
-          "spentCents": {
+          "amountCents": {
             "type": "integer",
-            "description": "Spent over the year up to `until`, positive cents."
-          },
-          "previousSpentCents": {
-            "type": "integer",
-            "description": "Spent over the previous year up to `previousUntil` (like for like), positive cents."
-          },
-          "deltaCents": {
-            "type": "integer",
-            "description": "spent − previousSpent."
+            "description": "Positive cents."
           }
         },
         "required": [
+          "key",
           "categoryId",
-          "slug",
           "name",
           "color",
           "icon",
-          "spentCents",
-          "previousSpentCents",
-          "deltaCents"
+          "amountCents"
         ]
       },
-      "YearNetWorthDto": {
+      "MoneyFlowBlockDto": {
         "type": "object",
         "properties": {
-          "startDate": {
-            "type": "string",
-            "format": "date",
-            "description": "The last day of the year before (the start of the year)."
+          "key": {
+            "description": "Where money went. `fixed`, `subscriptions`, `everyday`: expenses, by the section of their confirmed recurring debit (Abonnements), else by category. `saved`: net set aside (« Mis de côté »). `left`: what is left of income and reserves.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MoneyFlowBlockKey"
+              }
+            ]
           },
-          "startCents": {
+          "amountCents": {
+            "type": "integer",
+            "description": "Positive cents."
+          },
+          "parts": {
+            "description": "Biggest first; they add up to `amountCents`.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MoneyFlowPartDto"
+            }
+          }
+        },
+        "required": [
+          "key",
+          "amountCents",
+          "parts"
+        ]
+      },
+      "MoneyFlowDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-11"
+          },
+          "period": {
+            "$ref": "#/components/schemas/MonthPeriodDto"
+          },
+          "sources": {
+            "description": "In order; empty when nothing moved. Sources and blocks add up to the same total.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MoneyFlowSourceDto"
+            }
+          },
+          "blocks": {
+            "description": "In order, only those with money.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MoneyFlowBlockDto"
+            }
+          }
+        },
+        "required": [
+          "month",
+          "period",
+          "sources",
+          "blocks"
+        ]
+      },
+      "SavingsMovedDto": {
+        "type": "object",
+        "properties": {
+          "toSavingsCents": {
+            "type": "integer",
+            "description": "As `SavingsMonthDto.movedToSavingsCents`."
+          },
+          "toInvestmentsCents": {
+            "type": "integer",
+            "description": "As `SavingsMonthDto.movedToInvestmentsCents`."
+          },
+          "totalCents": {
+            "type": "integer",
+            "description": "`toSavingsCents + toInvestmentsCents`."
+          }
+        },
+        "required": [
+          "toSavingsCents",
+          "toInvestmentsCents",
+          "totalCents"
+        ]
+      },
+      "SavingsMonthDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-11",
+            "description": "YYYY-MM."
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "Whether the data reaches the end of the month (false for the running month, and for a month whose statement is not fully imported yet)."
+          },
+          "incomeCents": {
+            "type": "integer",
+            "description": "Sum of `income` transactions (transfers never count)."
+          },
+          "expenseCents": {
+            "type": "integer",
+            "description": "Sum of `expense` transactions, negative (transfers never count)."
+          },
+          "netCents": {
+            "type": "integer",
+            "description": "Net savings: `incomeCents + expenseCents`, as the dashboard (negative = dissaving)."
+          },
+          "savingsRate": {
+            "type": "number",
+            "nullable": true,
+            "description": "`netCents / incomeCents`, null without positive income."
+          },
+          "oneOffIncomeCents": {
+            "type": "integer",
+            "description": "One-off part of the income."
+          },
+          "oneOffExpenseCents": {
+            "type": "integer",
+            "description": "One-off part of the expenses (negative)."
+          },
+          "oneOffNetCents": {
+            "type": "integer",
+            "description": "Impact of one-offs on the net: `oneOffIncomeCents + oneOffExpenseCents`."
+          },
+          "netExcludingOneOffsCents": {
+            "type": "integer",
+            "description": "`netCents - oneOffNetCents`."
+          },
+          "movedToSavingsCents": {
+            "type": "integer",
+            "description": "Net amount moved to savings accounts: the sum of the `transfer` transactions booked on `savings` accounts, any category (deposits positive, withdrawals negative). Falls back to minus the `savings_transfer` transfers on checking accounts only when no savings account has any transaction. A move recorded on both accounts counts once."
+          },
+          "movedToInvestmentsCents": {
+            "type": "integer",
+            "description": "Net amount moved to investment accounts (which have no transactions): minus the sum of the `transfer` transactions booked on checking accounts with the `investment_transfer` category."
+          },
+          "movedCents": {
+            "type": "integer",
+            "description": "`movedToSavingsCents + movedToInvestmentsCents`."
+          },
+          "targetGapCents": {
             "type": "integer",
             "nullable": true,
-            "description": "Net worth then, null when no account had a balance."
+            "description": "`netCents - monthlyTargetCents` (negative = below target), null without a target."
+          }
+        },
+        "required": [
+          "month",
+          "complete",
+          "incomeCents",
+          "expenseCents",
+          "netCents",
+          "savingsRate",
+          "oneOffIncomeCents",
+          "oneOffExpenseCents",
+          "oneOffNetCents",
+          "netExcludingOneOffsCents",
+          "movedToSavingsCents",
+          "movedToInvestmentsCents",
+          "movedCents",
+          "targetGapCents"
+        ]
+      },
+      "SavingsAverageDto": {
+        "type": "object",
+        "properties": {
+          "months": {
+            "type": "integer",
+            "description": "Window in full months."
           },
-          "endDate": {
+          "monthCount": {
+            "type": "integer",
+            "description": "Full months averaged: the window minus the months before the first income or expense."
+          },
+          "from": {
+            "type": "string",
+            "nullable": true,
+            "description": "First month."
+          },
+          "to": {
+            "type": "string",
+            "nullable": true,
+            "description": "Last month."
+          },
+          "incomeCents": {
+            "type": "integer",
+            "nullable": true
+          },
+          "expenseCents": {
+            "type": "integer",
+            "nullable": true
+          },
+          "netCents": {
+            "type": "integer",
+            "nullable": true
+          },
+          "netExcludingOneOffsCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Average net with one-off income and expenses left out."
+          },
+          "movedCents": {
+            "type": "integer",
+            "nullable": true
+          },
+          "savingsRate": {
+            "type": "number",
+            "nullable": true,
+            "description": "Window net / window income."
+          }
+        },
+        "required": [
+          "months",
+          "monthCount",
+          "from",
+          "to",
+          "incomeCents",
+          "expenseCents",
+          "netCents",
+          "netExcludingOneOffsCents",
+          "movedCents",
+          "savingsRate"
+        ]
+      },
+      "CashSavingsAccountDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountType"
+              }
+            ]
+          },
+          "institution": {
+            "type": "string",
+            "nullable": true
+          },
+          "balanceCents": {
+            "type": "integer",
+            "nullable": true
+          },
+          "balanceDate": {
             "type": "string",
             "format": "date",
-            "description": "Today in Europe/Paris, or 31 December for a past year."
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type",
+          "institution",
+          "balanceCents",
+          "balanceDate"
+        ]
+      },
+      "CashSavingsDto": {
+        "type": "object",
+        "properties": {
+          "totalCents": {
+            "type": "integer",
+            "description": "Sum of the known balances of the savings accounts."
           },
-          "endCents": {
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CashSavingsAccountDto"
+            }
+          }
+        },
+        "required": [
+          "totalCents",
+          "accounts"
+        ]
+      },
+      "InvestmentsTotalsDto": {
+        "type": "object",
+        "properties": {
+          "valueCents": {
+            "type": "integer",
+            "description": "Sum of the latest values of the accounts that have one."
+          },
+          "contributionsCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Sum of the latest known contributions, over the accounts that have both a value and contributions; null when none has."
+          },
+          "gainCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Gain over the same accounts as `contributionsCents`."
+          },
+          "returnRate": {
+            "type": "number",
+            "nullable": true
+          },
+          "withoutContributionsCount": {
+            "type": "integer",
+            "description": "Accounts with a value but no known contributions, left out of the gain."
+          },
+          "withoutValueCount": {
+            "type": "integer",
+            "description": "Accounts with no snapshot."
+          },
+          "staleCount": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "valueCents",
+          "contributionsCents",
+          "gainCents",
+          "returnRate",
+          "withoutContributionsCount",
+          "withoutValueCount",
+          "staleCount"
+        ]
+      },
+      "ContributionsSource": {
+        "type": "string",
+        "enum": [
+          "links",
+          "typed",
+          "base",
+          "coins",
+          "lines"
+        ],
+        "description": "`base`: the account's invested base (#360) plus the transfers linked after its day; `typed`: the contributions typed on a value plus the transfers linked after it; `links`: the transfers linked to the account alone (#296); `coins`: a crypto account's coins at their cost, carried across transfers between the owner's accounts (#373); `lines`: a PEA's lines at their PRU plus its cash, when nothing else is known (ADR 0006)."
+      },
+      "UnknownCostDto": {
+        "type": "object",
+        "properties": {
+          "assetId": {
+            "type": "string",
+            "description": "Price id."
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string",
+            "description": "Exact decimal quantity."
+          }
+        },
+        "required": [
+          "assetId",
+          "symbol",
+          "quantity"
+        ]
+      },
+      "RealisedGainsDto": {
+        "type": "object",
+        "properties": {
+          "yearCents": {
+            "type": "integer",
+            "description": "Gains of the sales of the current year (Europe/Paris)."
+          },
+          "totalCents": {
+            "type": "integer",
+            "description": "Gains of every sale."
+          },
+          "count": {
+            "type": "integer",
+            "description": "Sales counted."
+          },
+          "unknownCount": {
+            "type": "integer",
+            "description": "Sales of coins whose cost is wholly unknown: no gain."
+          }
+        },
+        "required": [
+          "yearCents",
+          "totalCents",
+          "count",
+          "unknownCount"
+        ]
+      },
+      "InvestmentAccountSummaryDto": {
+        "type": "object",
+        "properties": {
+          "valueCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Latest snapshot value; null without snapshots."
+          },
+          "valueDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "contributionsCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "What was invested as of the latest value (#370, one rule for every page): a crypto account’s coins at their cost plus its euros waiting (#373); any other account, its latest typed point (base or contributions typed on a value) plus the transfers linked after it."
+          },
+          "contributionsDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "The typed point it counts from (the base’s day or the value’s), else the latest value’s day."
+          },
+          "contributionsSource": {
+            "nullable": true,
+            "description": "`base`: the account's invested base (#360) plus the transfers linked after its day; `typed`: the contributions typed on a value plus the transfers linked after it; `links`: the transfers linked to the account alone (#296); `coins`: a crypto account's coins at their cost, carried across transfers between the owner's accounts (#373); `lines`: a PEA's lines at their PRU plus its cash, when nothing else is known (ADR 0006).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ContributionsSource"
+              }
+            ]
+          },
+          "linkedTransfersCount": {
+            "type": "integer",
+            "description": "Transfers linked after the typed point (or all of them); for crypto, the arrivals linked to a departure of another account."
+          },
+          "unknownCostCount": {
+            "type": "integer",
+            "description": "Crypto (#373): assets held with coins of unknown cost (`unknownCost`), left out of the gain; otherwise linked transfers of unknown amount."
+          },
+          "unknownCost": {
+            "description": "Crypto (#373): the coins of unknown cost per asset (« 0,1 BTC sans coût connu »); empty otherwise.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnknownCostDto"
+            }
+          },
+          "realised": {
+            "nullable": true,
+            "description": "Crypto (#373): the gains realised by its sales into euros; null otherwise.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RealisedGainsDto"
+              }
+            ]
+          },
+          "linkedAfterValueCents": {
+            "type": "integer",
+            "description": "Net amount of the linked transfers booked after the latest value (not in it yet; left out of the gain)."
+          },
+          "gainCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "`valueCents - contributionsCents`; crypto: the value of the coins of known cost (and euros) minus it."
+          },
+          "returnRate": {
+            "type": "number",
+            "nullable": true,
+            "description": "Simple return `gainCents / contributionsCents` (e.g. 0.12), null when contributions are unknown or not positive."
+          },
+          "daysSinceLatest": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Days since the latest snapshot, today in Europe/Paris."
+          },
+          "staleAfterDays": {
+            "type": "integer",
+            "description": "Usual statement rhythm of the account type, in days."
+          },
+          "stale": {
+            "type": "boolean",
+            "description": "`daysSinceLatest > staleAfterDays`."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccountType"
+              }
+            ]
+          },
+          "institution": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "valueCents",
+          "valueDate",
+          "contributionsCents",
+          "contributionsDate",
+          "contributionsSource",
+          "linkedTransfersCount",
+          "unknownCostCount",
+          "unknownCost",
+          "realised",
+          "linkedAfterValueCents",
+          "gainCents",
+          "returnRate",
+          "daysSinceLatest",
+          "staleAfterDays",
+          "stale",
+          "id",
+          "name",
+          "type",
+          "institution"
+        ]
+      },
+      "InvestmentsStockDto": {
+        "type": "object",
+        "properties": {
+          "totals": {
+            "$ref": "#/components/schemas/InvestmentsTotalsDto"
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvestmentAccountSummaryDto"
+            }
+          }
+        },
+        "required": [
+          "totals",
+          "accounts"
+        ]
+      },
+      "SavingsStockDto": {
+        "type": "object",
+        "properties": {
+          "totalCents": {
+            "type": "integer",
+            "description": "Cash savings + investments value, in cents."
+          },
+          "gainCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Investment gain (value - contributions), null when no contribution is known."
+          },
+          "cash": {
+            "description": "Non-archived `savings` accounts.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CashSavingsDto"
+              }
+            ]
+          },
+          "investments": {
+            "description": "As `GET /investments/summary`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InvestmentsStockDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "totalCents",
+          "gainCents",
+          "cash",
+          "investments"
+        ]
+      },
+      "SavingsOverviewDto": {
+        "type": "object",
+        "properties": {
+          "currentMonth": {
+            "type": "string",
+            "description": "Current month (Europe/Paris)."
+          },
+          "period": {
+            "description": "Month of the headline figures (`current`): the current month when it has data, else the month the data stops in; how far its data goes and what it is compared with.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MonthPeriodDto"
+              }
+            ]
+          },
+          "current": {
+            "description": "Income, expenses and net savings of `period.month` (the dashboard’s figures).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MonthFlowDto"
+              }
+            ]
+          },
+          "previous": {
+            "description": "The month before, up to `period.previousUntil`: its same first days while `period.month` is partial. Not comparable when `period.status` is `empty`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MonthFlowDto"
+              }
+            ]
+          },
+          "moved": {
+            "description": "Moved to savings and investments during `period.month` (« Mis de côté »), up to `period.dataUntil` while it is partial.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SavingsMovedDto"
+              }
+            ]
+          },
+          "monthlyTargetCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Monthly savings target in cents, null when not set."
+          },
+          "months": {
+            "description": "The requested months, oldest first, current one last.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavingsMonthDto"
+            }
+          },
+          "averages": {
+            "description": "Averages over the 3, 6 and 12 full months before this one.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavingsAverageDto"
+            }
+          },
+          "projectionAverageCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Average monthly savings used by the goal projections: the 6-month average net, one-offs excluded."
+          },
+          "stock": {
+            "$ref": "#/components/schemas/SavingsStockDto"
+          }
+        },
+        "required": [
+          "currentMonth",
+          "period",
+          "current",
+          "previous",
+          "moved",
+          "monthlyTargetCents",
+          "months",
+          "averages",
+          "projectionAverageCents",
+          "stock"
+        ]
+      },
+      "SavingsTargetDto": {
+        "type": "object",
+        "properties": {
+          "monthlyTargetCents": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 1000000000,
+            "description": "Monthly savings target in cents (e.g. 86000 = 860 €), null to clear it."
+          }
+        },
+        "required": [
+          "monthlyTargetCents"
+        ]
+      },
+      "SavingsTargetResultDto": {
+        "type": "object",
+        "properties": {
+          "monthlyTargetCents": {
             "type": "integer",
             "nullable": true
           }
         },
         "required": [
-          "startDate",
-          "startCents",
-          "endDate",
-          "endCents"
-        ]
-      },
-      "YearRecurringDto": {
-        "type": "object",
-        "properties": {
-          "yearlyCents": {
-            "type": "integer",
-            "description": "Yearly cost of the active confirmed debits (the owner’s part), as `GET /recurring/summary`."
-          },
-          "count": {
-            "type": "integer"
-          }
-        },
-        "required": [
-          "yearlyCents",
-          "count"
-        ]
-      },
-      "YearEnvelopesDto": {
-        "type": "object",
-        "properties": {
-          "reachedCount": {
-            "type": "integer",
-            "description": "Active envelopes with a target that reached it."
-          },
-          "withTargetCount": {
-            "type": "integer",
-            "description": "Active envelopes with a target."
-          }
-        },
-        "required": [
-          "reachedCount",
-          "withTargetCount"
-        ]
-      },
-      "YearReviewDto": {
-        "type": "object",
-        "properties": {
-          "period": {
-            "$ref": "#/components/schemas/YearPeriodDto"
-          },
-          "years": {
-            "description": "Years with at least one transaction, oldest first.",
-            "type": "array",
-            "items": {
-              "type": "integer"
-            }
-          },
-          "totals": {
-            "description": "The year up to `until`.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/YearFlowDto"
-              }
-            ]
-          },
-          "previous": {
-            "nullable": true,
-            "description": "The previous year up to `previousUntil` (like for like); null when the data does not start in its January (a year known in part is not compared) or it has no transaction in that range.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/YearFlowDto"
-              }
-            ]
-          },
-          "months": {
-            "description": "The 12 months, January first.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/YearMonthDto"
-            }
-          },
-          "categories": {
-            "description": "The 5 expense categories that cost the most, one-offs included.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/YearCategoryDto"
-            }
-          },
-          "otherCents": {
-            "type": "integer",
-            "description": "Expenses outside `categories`, positive cents."
-          },
-          "biggestIncrease": {
-            "nullable": true,
-            "description": "The category that grew the most against the previous year (like for like); null when `previous` is null or nothing grew.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/YearCategoryDto"
-              }
-            ]
-          },
-          "netWorth": {
-            "$ref": "#/components/schemas/YearNetWorthDto"
-          },
-          "recurring": {
-            "nullable": true,
-            "description": "Today’s recurring debits; only for the current year.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/YearRecurringDto"
-              }
-            ]
-          },
-          "envelopes": {
-            "nullable": true,
-            "description": "Today’s envelopes; only for the current year.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/YearEnvelopesDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "period",
-          "years",
-          "totals",
-          "previous",
-          "months",
-          "categories",
-          "otherCents",
-          "biggestIncrease",
-          "netWorth",
-          "recurring",
-          "envelopes"
+          "monthlyTargetCents"
         ]
       },
       "SnapshotSource": {
@@ -28360,65 +29121,6 @@
         "required": [
           "created",
           "updated"
-        ]
-      },
-      "ContributionsSource": {
-        "type": "string",
-        "enum": [
-          "links",
-          "typed",
-          "base",
-          "coins",
-          "lines"
-        ],
-        "description": "`base`: the account's invested base (#360) plus the transfers linked after its day; `typed`: the contributions typed on a value plus the transfers linked after it; `links`: the transfers linked to the account alone (#296); `coins`: a crypto account's coins at their cost, carried across transfers between the owner's accounts (#373); `lines`: a PEA's lines at their PRU plus its cash, when nothing else is known (ADR 0006)."
-      },
-      "UnknownCostDto": {
-        "type": "object",
-        "properties": {
-          "assetId": {
-            "type": "string",
-            "description": "Price id."
-          },
-          "symbol": {
-            "type": "string"
-          },
-          "quantity": {
-            "type": "string",
-            "description": "Exact decimal quantity."
-          }
-        },
-        "required": [
-          "assetId",
-          "symbol",
-          "quantity"
-        ]
-      },
-      "RealisedGainsDto": {
-        "type": "object",
-        "properties": {
-          "yearCents": {
-            "type": "integer",
-            "description": "Gains of the sales of the current year (Europe/Paris)."
-          },
-          "totalCents": {
-            "type": "integer",
-            "description": "Gains of every sale."
-          },
-          "count": {
-            "type": "integer",
-            "description": "Sales counted."
-          },
-          "unknownCount": {
-            "type": "integer",
-            "description": "Sales of coins whose cost is wholly unknown: no gain."
-          }
-        },
-        "required": [
-          "yearCents",
-          "totalCents",
-          "count",
-          "unknownCount"
         ]
       },
       "ValueChangeDto": {
@@ -28792,175 +29494,6 @@
         "required": [
           "current",
           "next"
-        ]
-      },
-      "InvestmentsTotalsDto": {
-        "type": "object",
-        "properties": {
-          "valueCents": {
-            "type": "integer",
-            "description": "Sum of the latest values of the accounts that have one."
-          },
-          "contributionsCents": {
-            "type": "integer",
-            "nullable": true,
-            "description": "Sum of the latest known contributions, over the accounts that have both a value and contributions; null when none has."
-          },
-          "gainCents": {
-            "type": "integer",
-            "nullable": true,
-            "description": "Gain over the same accounts as `contributionsCents`."
-          },
-          "returnRate": {
-            "type": "number",
-            "nullable": true
-          },
-          "withoutContributionsCount": {
-            "type": "integer",
-            "description": "Accounts with a value but no known contributions, left out of the gain."
-          },
-          "withoutValueCount": {
-            "type": "integer",
-            "description": "Accounts with no snapshot."
-          },
-          "staleCount": {
-            "type": "integer"
-          }
-        },
-        "required": [
-          "valueCents",
-          "contributionsCents",
-          "gainCents",
-          "returnRate",
-          "withoutContributionsCount",
-          "withoutValueCount",
-          "staleCount"
-        ]
-      },
-      "InvestmentAccountSummaryDto": {
-        "type": "object",
-        "properties": {
-          "valueCents": {
-            "type": "integer",
-            "nullable": true,
-            "description": "Latest snapshot value; null without snapshots."
-          },
-          "valueDate": {
-            "type": "string",
-            "format": "date",
-            "nullable": true
-          },
-          "contributionsCents": {
-            "type": "integer",
-            "nullable": true,
-            "description": "What was invested as of the latest value (#370, one rule for every page): a crypto account’s coins at their cost plus its euros waiting (#373); any other account, its latest typed point (base or contributions typed on a value) plus the transfers linked after it."
-          },
-          "contributionsDate": {
-            "type": "string",
-            "format": "date",
-            "nullable": true,
-            "description": "The typed point it counts from (the base’s day or the value’s), else the latest value’s day."
-          },
-          "contributionsSource": {
-            "nullable": true,
-            "description": "`base`: the account's invested base (#360) plus the transfers linked after its day; `typed`: the contributions typed on a value plus the transfers linked after it; `links`: the transfers linked to the account alone (#296); `coins`: a crypto account's coins at their cost, carried across transfers between the owner's accounts (#373); `lines`: a PEA's lines at their PRU plus its cash, when nothing else is known (ADR 0006).",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ContributionsSource"
-              }
-            ]
-          },
-          "linkedTransfersCount": {
-            "type": "integer",
-            "description": "Transfers linked after the typed point (or all of them); for crypto, the arrivals linked to a departure of another account."
-          },
-          "unknownCostCount": {
-            "type": "integer",
-            "description": "Crypto (#373): assets held with coins of unknown cost (`unknownCost`), left out of the gain; otherwise linked transfers of unknown amount."
-          },
-          "unknownCost": {
-            "description": "Crypto (#373): the coins of unknown cost per asset (« 0,1 BTC sans coût connu »); empty otherwise.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/UnknownCostDto"
-            }
-          },
-          "realised": {
-            "nullable": true,
-            "description": "Crypto (#373): the gains realised by its sales into euros; null otherwise.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/RealisedGainsDto"
-              }
-            ]
-          },
-          "linkedAfterValueCents": {
-            "type": "integer",
-            "description": "Net amount of the linked transfers booked after the latest value (not in it yet; left out of the gain)."
-          },
-          "gainCents": {
-            "type": "integer",
-            "nullable": true,
-            "description": "`valueCents - contributionsCents`; crypto: the value of the coins of known cost (and euros) minus it."
-          },
-          "returnRate": {
-            "type": "number",
-            "nullable": true,
-            "description": "Simple return `gainCents / contributionsCents` (e.g. 0.12), null when contributions are unknown or not positive."
-          },
-          "daysSinceLatest": {
-            "type": "integer",
-            "nullable": true,
-            "description": "Days since the latest snapshot, today in Europe/Paris."
-          },
-          "staleAfterDays": {
-            "type": "integer",
-            "description": "Usual statement rhythm of the account type, in days."
-          },
-          "stale": {
-            "type": "boolean",
-            "description": "`daysSinceLatest > staleAfterDays`."
-          },
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "type": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AccountType"
-              }
-            ]
-          },
-          "institution": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "required": [
-          "valueCents",
-          "valueDate",
-          "contributionsCents",
-          "contributionsDate",
-          "contributionsSource",
-          "linkedTransfersCount",
-          "unknownCostCount",
-          "unknownCost",
-          "realised",
-          "linkedAfterValueCents",
-          "gainCents",
-          "returnRate",
-          "daysSinceLatest",
-          "staleAfterDays",
-          "stale",
-          "id",
-          "name",
-          "type",
-          "institution"
         ]
       },
       "InvestmentsSummaryDto": {
@@ -30783,6 +31316,341 @@
           }
         }
       },
+      "YearPeriodDto": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "integer",
+            "example": 2026
+          },
+          "dataUntil": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Latest day with data overall (see `GET /coverage`), never after today in Europe/Paris."
+          },
+          "status": {
+            "description": "`complete`: the data reaches 31 December. `partial`: it stops inside the year, known up to `until`, and the year before is compared up to the same day. `empty`: no data in the year.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PeriodStatus"
+              }
+            ]
+          },
+          "until": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Last day the figures go up to; null when `empty`."
+          },
+          "previousYear": {
+            "type": "integer",
+            "example": 2025
+          },
+          "previousUntil": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Last day of the previous year taken in the comparison: the same day when `partial`, 31 December when `complete`, null when `empty`."
+          },
+          "defaultYear": {
+            "type": "integer",
+            "example": 2026
+          }
+        },
+        "required": [
+          "year",
+          "dataUntil",
+          "status",
+          "until",
+          "previousYear",
+          "previousUntil",
+          "defaultYear"
+        ]
+      },
+      "YearFlowDto": {
+        "type": "object",
+        "properties": {
+          "incomeCents": {
+            "type": "integer",
+            "description": "Income, positive cents."
+          },
+          "expenseCents": {
+            "type": "integer",
+            "description": "Expenses, negative cents (refunds net them)."
+          },
+          "savedCents": {
+            "type": "integer",
+            "description": "incomeCents + expenseCents: what was kept. Transfers between own accounts never count."
+          },
+          "savingsRate": {
+            "type": "number",
+            "nullable": true,
+            "description": "savedCents / incomeCents, null without income."
+          }
+        },
+        "required": [
+          "incomeCents",
+          "expenseCents",
+          "savedCents",
+          "savingsRate"
+        ]
+      },
+      "YearMonthDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-11",
+            "description": "YYYY-MM."
+          },
+          "status": {
+            "description": "As `GET /coverage`: an `empty` month has no figures.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PeriodStatus"
+              }
+            ]
+          },
+          "throughDay": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Day the figures go up to when `partial`."
+          },
+          "incomeCents": {
+            "type": "integer"
+          },
+          "expenseCents": {
+            "type": "integer",
+            "description": "Negative cents."
+          },
+          "savedCents": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "month",
+          "status",
+          "throughDay",
+          "incomeCents",
+          "expenseCents",
+          "savedCents"
+        ]
+      },
+      "YearCategoryDto": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Null for the expenses without a category."
+          },
+          "slug": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "color": {
+            "type": "string",
+            "nullable": true
+          },
+          "icon": {
+            "nullable": true,
+            "description": "Icon shown with the category (a Lucide icon name).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CategoryIcon"
+              }
+            ]
+          },
+          "spentCents": {
+            "type": "integer",
+            "description": "Spent over the year up to `until`, positive cents."
+          },
+          "previousSpentCents": {
+            "type": "integer",
+            "description": "Spent over the previous year up to `previousUntil` (like for like), positive cents."
+          },
+          "deltaCents": {
+            "type": "integer",
+            "description": "spent − previousSpent."
+          }
+        },
+        "required": [
+          "categoryId",
+          "slug",
+          "name",
+          "color",
+          "icon",
+          "spentCents",
+          "previousSpentCents",
+          "deltaCents"
+        ]
+      },
+      "YearNetWorthDto": {
+        "type": "object",
+        "properties": {
+          "startDate": {
+            "type": "string",
+            "format": "date",
+            "description": "The last day of the year before (the start of the year)."
+          },
+          "startCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Net worth then, null when no account had a balance."
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Today in Europe/Paris, or 31 December for a past year."
+          },
+          "endCents": {
+            "type": "integer",
+            "nullable": true
+          }
+        },
+        "required": [
+          "startDate",
+          "startCents",
+          "endDate",
+          "endCents"
+        ]
+      },
+      "YearRecurringDto": {
+        "type": "object",
+        "properties": {
+          "yearlyCents": {
+            "type": "integer",
+            "description": "Yearly cost of the active confirmed debits (the owner’s part), as `GET /recurring/summary`."
+          },
+          "count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "yearlyCents",
+          "count"
+        ]
+      },
+      "YearEnvelopesDto": {
+        "type": "object",
+        "properties": {
+          "reachedCount": {
+            "type": "integer",
+            "description": "Active envelopes with a target that reached it."
+          },
+          "withTargetCount": {
+            "type": "integer",
+            "description": "Active envelopes with a target."
+          }
+        },
+        "required": [
+          "reachedCount",
+          "withTargetCount"
+        ]
+      },
+      "YearReviewDto": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/YearPeriodDto"
+          },
+          "years": {
+            "description": "Years with at least one transaction, oldest first.",
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "totals": {
+            "description": "The year up to `until`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/YearFlowDto"
+              }
+            ]
+          },
+          "previous": {
+            "nullable": true,
+            "description": "The previous year up to `previousUntil` (like for like); null when the data does not start in its January (a year known in part is not compared) or it has no transaction in that range.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/YearFlowDto"
+              }
+            ]
+          },
+          "months": {
+            "description": "The 12 months, January first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/YearMonthDto"
+            }
+          },
+          "categories": {
+            "description": "The 5 expense categories that cost the most, one-offs included.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/YearCategoryDto"
+            }
+          },
+          "otherCents": {
+            "type": "integer",
+            "description": "Expenses outside `categories`, positive cents."
+          },
+          "biggestIncrease": {
+            "nullable": true,
+            "description": "The category that grew the most against the previous year (like for like); null when `previous` is null or nothing grew.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/YearCategoryDto"
+              }
+            ]
+          },
+          "netWorth": {
+            "$ref": "#/components/schemas/YearNetWorthDto"
+          },
+          "recurring": {
+            "nullable": true,
+            "description": "Today’s recurring debits; only for the current year.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/YearRecurringDto"
+              }
+            ]
+          },
+          "envelopes": {
+            "nullable": true,
+            "description": "Today’s envelopes; only for the current year.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/YearEnvelopesDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "period",
+          "years",
+          "totals",
+          "previous",
+          "months",
+          "categories",
+          "otherCents",
+          "biggestIncrease",
+          "netWorth",
+          "recurring",
+          "envelopes"
+        ]
+      },
       "PositionLineDto": {
         "type": "object",
         "properties": {
@@ -31664,389 +32532,6 @@
         },
         "required": [
           "deletedMovements"
-        ]
-      },
-      "SavingsMovedDto": {
-        "type": "object",
-        "properties": {
-          "toSavingsCents": {
-            "type": "integer",
-            "description": "As `SavingsMonthDto.movedToSavingsCents`."
-          },
-          "toInvestmentsCents": {
-            "type": "integer",
-            "description": "As `SavingsMonthDto.movedToInvestmentsCents`."
-          },
-          "totalCents": {
-            "type": "integer",
-            "description": "`toSavingsCents + toInvestmentsCents`."
-          }
-        },
-        "required": [
-          "toSavingsCents",
-          "toInvestmentsCents",
-          "totalCents"
-        ]
-      },
-      "SavingsMonthDto": {
-        "type": "object",
-        "properties": {
-          "month": {
-            "type": "string",
-            "example": "2026-11",
-            "description": "YYYY-MM."
-          },
-          "complete": {
-            "type": "boolean",
-            "description": "Whether the data reaches the end of the month (false for the running month, and for a month whose statement is not fully imported yet)."
-          },
-          "incomeCents": {
-            "type": "integer",
-            "description": "Sum of `income` transactions (transfers never count)."
-          },
-          "expenseCents": {
-            "type": "integer",
-            "description": "Sum of `expense` transactions, negative (transfers never count)."
-          },
-          "netCents": {
-            "type": "integer",
-            "description": "Net savings: `incomeCents + expenseCents`, as the dashboard (negative = dissaving)."
-          },
-          "savingsRate": {
-            "type": "number",
-            "nullable": true,
-            "description": "`netCents / incomeCents`, null without positive income."
-          },
-          "oneOffIncomeCents": {
-            "type": "integer",
-            "description": "One-off part of the income."
-          },
-          "oneOffExpenseCents": {
-            "type": "integer",
-            "description": "One-off part of the expenses (negative)."
-          },
-          "oneOffNetCents": {
-            "type": "integer",
-            "description": "Impact of one-offs on the net: `oneOffIncomeCents + oneOffExpenseCents`."
-          },
-          "netExcludingOneOffsCents": {
-            "type": "integer",
-            "description": "`netCents - oneOffNetCents`."
-          },
-          "movedToSavingsCents": {
-            "type": "integer",
-            "description": "Net amount moved to savings accounts: the sum of the `transfer` transactions booked on `savings` accounts, any category (deposits positive, withdrawals negative). Falls back to minus the `savings_transfer` transfers on checking accounts only when no savings account has any transaction. A move recorded on both accounts counts once."
-          },
-          "movedToInvestmentsCents": {
-            "type": "integer",
-            "description": "Net amount moved to investment accounts (which have no transactions): minus the sum of the `transfer` transactions booked on checking accounts with the `investment_transfer` category."
-          },
-          "movedCents": {
-            "type": "integer",
-            "description": "`movedToSavingsCents + movedToInvestmentsCents`."
-          },
-          "targetGapCents": {
-            "type": "integer",
-            "nullable": true,
-            "description": "`netCents - monthlyTargetCents` (negative = below target), null without a target."
-          }
-        },
-        "required": [
-          "month",
-          "complete",
-          "incomeCents",
-          "expenseCents",
-          "netCents",
-          "savingsRate",
-          "oneOffIncomeCents",
-          "oneOffExpenseCents",
-          "oneOffNetCents",
-          "netExcludingOneOffsCents",
-          "movedToSavingsCents",
-          "movedToInvestmentsCents",
-          "movedCents",
-          "targetGapCents"
-        ]
-      },
-      "SavingsAverageDto": {
-        "type": "object",
-        "properties": {
-          "months": {
-            "type": "integer",
-            "description": "Window in full months."
-          },
-          "monthCount": {
-            "type": "integer",
-            "description": "Full months averaged: the window minus the months before the first income or expense."
-          },
-          "from": {
-            "type": "string",
-            "nullable": true,
-            "description": "First month."
-          },
-          "to": {
-            "type": "string",
-            "nullable": true,
-            "description": "Last month."
-          },
-          "incomeCents": {
-            "type": "integer",
-            "nullable": true
-          },
-          "expenseCents": {
-            "type": "integer",
-            "nullable": true
-          },
-          "netCents": {
-            "type": "integer",
-            "nullable": true
-          },
-          "netExcludingOneOffsCents": {
-            "type": "integer",
-            "nullable": true,
-            "description": "Average net with one-off income and expenses left out."
-          },
-          "movedCents": {
-            "type": "integer",
-            "nullable": true
-          },
-          "savingsRate": {
-            "type": "number",
-            "nullable": true,
-            "description": "Window net / window income."
-          }
-        },
-        "required": [
-          "months",
-          "monthCount",
-          "from",
-          "to",
-          "incomeCents",
-          "expenseCents",
-          "netCents",
-          "netExcludingOneOffsCents",
-          "movedCents",
-          "savingsRate"
-        ]
-      },
-      "CashSavingsAccountDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "type": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/AccountType"
-              }
-            ]
-          },
-          "institution": {
-            "type": "string",
-            "nullable": true
-          },
-          "balanceCents": {
-            "type": "integer",
-            "nullable": true
-          },
-          "balanceDate": {
-            "type": "string",
-            "format": "date",
-            "nullable": true
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "type",
-          "institution",
-          "balanceCents",
-          "balanceDate"
-        ]
-      },
-      "CashSavingsDto": {
-        "type": "object",
-        "properties": {
-          "totalCents": {
-            "type": "integer",
-            "description": "Sum of the known balances of the savings accounts."
-          },
-          "accounts": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CashSavingsAccountDto"
-            }
-          }
-        },
-        "required": [
-          "totalCents",
-          "accounts"
-        ]
-      },
-      "InvestmentsStockDto": {
-        "type": "object",
-        "properties": {
-          "totals": {
-            "$ref": "#/components/schemas/InvestmentsTotalsDto"
-          },
-          "accounts": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/InvestmentAccountSummaryDto"
-            }
-          }
-        },
-        "required": [
-          "totals",
-          "accounts"
-        ]
-      },
-      "SavingsStockDto": {
-        "type": "object",
-        "properties": {
-          "totalCents": {
-            "type": "integer",
-            "description": "Cash savings + investments value, in cents."
-          },
-          "gainCents": {
-            "type": "integer",
-            "nullable": true,
-            "description": "Investment gain (value - contributions), null when no contribution is known."
-          },
-          "cash": {
-            "description": "Non-archived `savings` accounts.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/CashSavingsDto"
-              }
-            ]
-          },
-          "investments": {
-            "description": "As `GET /investments/summary`.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/InvestmentsStockDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "totalCents",
-          "gainCents",
-          "cash",
-          "investments"
-        ]
-      },
-      "SavingsOverviewDto": {
-        "type": "object",
-        "properties": {
-          "currentMonth": {
-            "type": "string",
-            "description": "Current month (Europe/Paris)."
-          },
-          "period": {
-            "description": "Month of the headline figures (`current`): the current month when it has data, else the month the data stops in; how far its data goes and what it is compared with.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/MonthPeriodDto"
-              }
-            ]
-          },
-          "current": {
-            "description": "Income, expenses and net savings of `period.month` (the dashboard’s figures).",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/MonthFlowDto"
-              }
-            ]
-          },
-          "previous": {
-            "description": "The month before, up to `period.previousUntil`: its same first days while `period.month` is partial. Not comparable when `period.status` is `empty`.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/MonthFlowDto"
-              }
-            ]
-          },
-          "moved": {
-            "description": "Moved to savings and investments during `period.month` (« Mis de côté »), up to `period.dataUntil` while it is partial.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/SavingsMovedDto"
-              }
-            ]
-          },
-          "monthlyTargetCents": {
-            "type": "integer",
-            "nullable": true,
-            "description": "Monthly savings target in cents, null when not set."
-          },
-          "months": {
-            "description": "The requested months, oldest first, current one last.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SavingsMonthDto"
-            }
-          },
-          "averages": {
-            "description": "Averages over the 3, 6 and 12 full months before this one.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SavingsAverageDto"
-            }
-          },
-          "projectionAverageCents": {
-            "type": "integer",
-            "nullable": true,
-            "description": "Average monthly savings used by the goal projections: the 6-month average net, one-offs excluded."
-          },
-          "stock": {
-            "$ref": "#/components/schemas/SavingsStockDto"
-          }
-        },
-        "required": [
-          "currentMonth",
-          "period",
-          "current",
-          "previous",
-          "moved",
-          "monthlyTargetCents",
-          "months",
-          "averages",
-          "projectionAverageCents",
-          "stock"
-        ]
-      },
-      "SavingsTargetDto": {
-        "type": "object",
-        "properties": {
-          "monthlyTargetCents": {
-            "type": "integer",
-            "nullable": true,
-            "minimum": 1,
-            "maximum": 1000000000,
-            "description": "Monthly savings target in cents (e.g. 86000 = 860 €), null to clear it."
-          }
-        },
-        "required": [
-          "monthlyTargetCents"
-        ]
-      },
-      "SavingsTargetResultDto": {
-        "type": "object",
-        "properties": {
-          "monthlyTargetCents": {
-            "type": "integer",
-            "nullable": true
-          }
-        },
-        "required": [
-          "monthlyTargetCents"
         ]
       },
       "SalaryDto": {
