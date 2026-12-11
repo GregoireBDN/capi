@@ -93,11 +93,8 @@ export function ShareFields({
   draft,
   onChange: change,
   contacts,
-  income = false,
 }: {
   totalCents: number
-  /** An income partly theirs (#950): their part is owed to them. */
-  income?: boolean
   draft: ShareDraft
   onChange: (draft: ShareDraft) => void
   contacts: readonly ContactDto[]
@@ -241,11 +238,6 @@ export function ShareFields({
             : `${formatCents(mine)} sur ${formatCents(totalCents)}`}
         </span>
       </div>
-      <p className="text-muted-foreground text-xs">
-        {income
-          ? 'Seule votre part compte dans vos revenus ; la leur, vous la leur devez.'
-          : 'Seule votre part compte dans vos dépenses, le jour de la dépense. Les remboursements liés ne comptent ni en revenus ni en dépenses.'}
-      </p>
     </div>
   )
 }

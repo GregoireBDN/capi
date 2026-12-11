@@ -426,7 +426,6 @@ export function EditDetourScreen({
       return (
         <ShareFields
           totalCents={Math.abs(item.amountCents)}
-          income={item.amountCents > 0}
           draft={draft.share}
           onChange={(share) => onDraftChange({ ...draft, share })}
           contacts={contacts.data ?? []}

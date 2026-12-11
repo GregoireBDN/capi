@@ -24,7 +24,6 @@ import {
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type {
-  ContactDirectionDto,
   ContactDto,
   ContactOwedDto,
   OffsetDto,
@@ -32,7 +31,6 @@ import type {
 } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell/PageHeader'
 import { DashboardCardHeader } from '#/components/dashboard/DashboardCardHeader'
-import { FigureTile } from '#/components/dashboard/FigureTile'
 import { currentMonth } from '#/lib/calendar'
 import { formatCalendarDate, formatCents } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
@@ -152,40 +150,25 @@ export function ContactOwedPage({
         ]}
       />
       <LinkStatus contact={contact} />
-      <Card size="sm">
-        <CardContent className="@container grid grid-cols-1 gap-2 @lg:grid-cols-2">
-          <FigureTile
-            label={`${contact.name} vous doit`}
-            value={formatCents(contact.owedToMeCents)}
-            tone={contact.owedToMeCents > 0 ? 'good' : undefined}
-            notes={[totalsNote(data.owedToMe, 'avancés')]}
-            notesOnPhone
-          />
-          <FigureTile
-            label={`Vous devez à ${contact.name}`}
-            value={formatCents(contact.iOweCents)}
-            tone={contact.iOweCents > 0 ? 'warning' : undefined}
-            notes={[
-              totalsNote(
-                data.iOwe,
-                // Their part of an income he shares (#950) was not paid
-                // for him.
-                [...data.iOwe.open, ...data.iOwe.history].some((i) => i.income)
-                  ? 'dus'
-                  : 'payés pour vous',
-              ),
-            ]}
-            notesOnPhone
-          />
-          <RepaymentRequest contact={contact} className="@lg:col-span-2" />
-        </CardContent>
-      </Card>
-
-      {data.offer && <OffsetOfferCard offer={data.offer} />}
+      {/* The two directions as arrows, with « Compenser » when both are
+          open (#950, the owner's « B · Les flèches seules »). */}
+      {data.offer ? (
+        <OffsetOfferCard offer={data.offer} />
+      ) : (
+        <Card size="sm">
+          <CardContent>
+            <DebtArrows
+              name={contact.name}
+              owedToMeCents={contact.owedToMeCents}
+              iOweCents={contact.iOweCents}
+            />
+          </CardContent>
+        </Card>
+      )}
+      <RepaymentRequest contact={contact} />
       <OffsetsCard
         contact={contact}
         offsets={data.offsets}
-        offered={data.offer != null}
         both={
           data.owedToMe.totals.totalCents > 0 && data.iOwe.totals.totalCents > 0
         }
@@ -288,12 +271,10 @@ function OffsetsCard({
   contact,
   offsets,
   both,
-  offered,
 }: {
   contact: ContactDto
   offsets: OffsetDto[]
   both: boolean
-  offered: boolean
 }) {
   const queryClient = useQueryClient()
   const always = useMutation({
@@ -322,15 +303,6 @@ function OffsetsCard({
     <Card size="sm">
       <DashboardCardHeader title="Compensations" />
       <CardContent className="space-y-2">
-        {!offered && (
-          <div className="pb-1">
-            <DebtArrows
-              name={contact.name}
-              owedToMeCents={contact.owedToMeCents}
-              iOweCents={contact.iOweCents}
-            />
-          </div>
-        )}
         <SettingSwitchRow
           icon={ArrowLeftRightIcon}
           label="Toujours compenser"
@@ -374,20 +346,6 @@ function OffsetsCard({
       </CardContent>
     </Card>
   )
-}
-
-function totalsNote(data: ContactDirectionDto, verb: string): string {
-  const { totals } = data
-  if (totals.totalCents === 0) return 'Rien jusqu’ici'
-  return [
-    `${formatCents(totals.totalCents)} ${verb}`,
-    `${formatCents(totals.repaidCents)} remboursés`,
-    totals.forgivenCents > 0
-      ? `${formatCents(totals.forgivenCents)} abandonnés`
-      : null,
-  ]
-    .filter(Boolean)
-    .join(' · ')
 }
 
 function ItemRow({
