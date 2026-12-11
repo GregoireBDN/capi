@@ -104,8 +104,15 @@ PUBLIC_DIR=$PREVIEWS_DIR/public
 # Titles and labels of the open pull requests, kept between runs for the index.
 PULLS_META=$PREVIEWS_DIR/.pulls.json
 PANEL_FILES=(preview-panel/compose.yml preview-panel/server.mjs preview-panel/panel.css)
-# Aliases a preview's `web` must never have on the `proxy` network.
+# Aliases a preview's `web` must never have on a network Caddy reads.
 FORBIDDEN_ALIASES=(capi-web finances-web capi-staging-web finances-staging-web)
+# The previews' own Docker network (#923), shared with Caddy and the panel
+# only, created on the server (external). A preview's `.env` and the panel get
+# its name as PREVIEW_NETWORK.
+NETWORK=${PREVIEW_NETWORK:-previews}
+# The network production shares with Caddy: no preview may join it, so a pull
+# request's code never reaches production's containers without Caddy.
+SHARED_NETWORK=${PREVIEW_SHARED_NETWORK:-proxy}
 # Labels of the pull requests that wait for the owner: their card can merge (#630).
 REVIEW_LABELS=${PREVIEW_REVIEW_LABELS:-visuel,à-valider}
 # The Claude thread link of a pull request's body (« Corriger »), kept only
@@ -397,7 +404,7 @@ EOF
     )
   fi
   tmp=$(umask 077 && mktemp "$env.XXXXXX")
-  grep -v -e '^CAPI_VERSION=' -e '^FINANCES_VERSION=' "$env" >"$tmp" || true
+  grep -v -e '^CAPI_VERSION=' -e '^FINANCES_VERSION=' -e '^PREVIEW_NETWORK=' "$env" >"$tmp" || true
   # The API's database role (#557), for a preview made before it.
   if ! grep -q '^APP_DB_PASSWORD=' "$tmp"; then
     printf 'APP_DB_PASSWORD=%s\n' "$(openssl rand -hex 32)" >>"$tmp"
@@ -406,7 +413,7 @@ EOF
   if ! grep -q '^DB_MEM_LIMIT=' "$tmp"; then
     printf 'DB_MEM_LIMIT=%s\n' "$DB_MEM_LIMIT" >>"$tmp"
   fi
-  printf 'CAPI_VERSION=%s\nFINANCES_VERSION=%s\n' "$version" "$version" >>"$tmp"
+  printf 'CAPI_VERSION=%s\nFINANCES_VERSION=%s\nPREVIEW_NETWORK=%s\n' "$version" "$version" "$NETWORK" >>"$tmp"
   mv -f "$tmp" "$env"
 }
 
@@ -414,6 +421,18 @@ healthy() {
   compose_in "$1" exec -T web node -e \
     "fetch('$HEALTH_URL',{signal:AbortSignal.timeout(10000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" \
     >/dev/null 2>&1
+}
+
+# on_shared_network — whether the compose configuration on stdin declares
+# $SHARED_NETWORK (a top-level network by that name or key): `config` lists
+# only the networks a service joins.
+on_shared_network() {
+  awk -v net="$SHARED_NETWORK" '
+    /^networks:/ { top = 1; next }
+    /^[^ #]/ { top = 0 }
+    top && $0 ~ "^  " net ":" { found = 1 }
+    top && $1 == "name:" && $2 == net { found = 1 }
+    END { exit !found }'
 }
 
 # install_compose_files N — main's compose files into the preview's folder.
@@ -444,6 +463,10 @@ deploy() {
       return 1
     fi
   done
+  if on_shared_network <<<"$config"; then
+    log "pr-$n: refused, it would join the $SHARED_NETWORK network (#923)"
+    return 1
+  fi
   if ! (cd "$dir" && CAPI_VERSION=$version FINANCES_VERSION=$version \
     compose_policy -- -p "capi-pr-$n" -f "${COMPOSE_FILES[0]}" -f "${COMPOSE_FILES[1]}"); then
     log "pr-$n: refused by the compose policy (#918)"
@@ -984,14 +1007,14 @@ panel() {
   # Its only bind mounts: its own two files and the folders it serves and
   # writes (#918).
   local dir=$PREVIEWS_DIR/preview-panel
-  if ! (cd "$dir" && PANEL_REVISION=$revision compose_policy \
+  if ! (cd "$dir" && PANEL_REVISION=$revision PREVIEW_NETWORK=$NETWORK compose_policy \
     --allow-bind "$dir/server.mjs" --allow-bind "$dir/panel.css" \
     --allow-bind "$PUBLIC_DIR" --allow-bind "$REQUESTS_DIR" \
     -- -p capi-previews-panel --env-file ../panel.env -f compose.yml); then
     log "panel: refused by the compose policy (#918)"
     return 1
   fi
-  (cd "$PREVIEWS_DIR/preview-panel" && PANEL_REVISION=$revision docker compose -p capi-previews-panel \
+  (cd "$PREVIEWS_DIR/preview-panel" && PANEL_REVISION=$revision PREVIEW_NETWORK=$NETWORK docker compose -p capi-previews-panel \
     --env-file ../panel.env -f compose.yml up -d --remove-orphans --quiet-pull) >/dev/null ||
     { log "panel: could not start"; return 1; }
 }
