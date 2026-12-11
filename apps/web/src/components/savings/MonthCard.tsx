@@ -8,8 +8,17 @@ import {
   EmptyState,
   formatPercent,
   formatWholeEuros,
+  RingFigure,
 } from '@capi/ui'
-import { CalendarXIcon, CheckIcon, TargetIcon } from 'lucide-react'
+import {
+  CalendarXIcon,
+  CheckIcon,
+  DiameterIcon,
+  HistoryIcon,
+  TargetIcon,
+  TrendingDownIcon,
+  TrendingUpIcon,
+} from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type {
@@ -21,14 +30,7 @@ import { useRegisterPageAction } from '#/components/app-shell/page-actions'
 import { NearestMonthButton } from '#/components/month/NearestMonthButton'
 import { formatMonth } from '#/lib/calendar'
 import { comparisonLabel, formatShortDay } from '#/lib/period'
-import {
-  FigureRow,
-  signedWholeEuros,
-  SplitBar,
-  Stat,
-  StatusChip,
-  TONE_TEXT,
-} from './figures'
+import { signedWholeEuros, SplitBar, StatusChip, TONE_TEXT } from './figures'
 import type { Tone } from './figures'
 import { TargetForm } from './TargetForm'
 
@@ -106,7 +108,21 @@ export function MonthCard({
               ? 'Épargné à ce jour'
               : 'Épargné'}
         </CardTitle>
-        {period.status !== 'empty' && <MonthStatusChip overview={overview} />}
+        <span className="flex items-center gap-2">
+          {period.status !== 'empty' && <MonthStatusChip overview={overview} />}
+          {!editing && target === null && period.status !== 'empty' && (
+            <Button
+              size="sm"
+              variant="secondary"
+              ghost
+              iconOnly
+              aria-label="Fixer une cible"
+              onClick={() => setEditing(true)}
+            >
+              <TargetIcon />
+            </Button>
+          )}
+        </span>
       </CardHeader>
       <CardContent className="space-y-4">
         {editing ? (
@@ -127,12 +143,6 @@ export function MonthCard({
           <MonthRow overview={overview} />
         ) : (
           <MonthFigures overview={overview} />
-        )}
-        {!editing && target === null && period.status !== 'empty' && (
-          <Button outline size="sm" onClick={() => setEditing(true)}>
-            <TargetIcon aria-hidden />
-            Fixer une cible
-          </Button>
         )}
         {!editing && target !== null && !inMenu && (
           <Button ghost size="sm" onClick={() => setEditing(true)}>
@@ -162,120 +172,85 @@ function MonthStatusChip({ overview }: { overview: SavingsOverviewDto }) {
   )
 }
 
+/**
+ * The month on a phone (#944, the owner's « C · Anneau »): the share of the
+ * income kept as a ring beside the figure, and one coloured line under it,
+ * the gap to the target, else to the average (else, while the month runs,
+ * to the same days of the month before). With a target, the last full
+ * months as dots. No tiles, no sentence.
+ */
 function MonthFigures({ overview }: { overview: SavingsOverviewDto }) {
   const { period, current, previous, months } = overview
   const target = overview.monthlyTargetCents
   const average = overview.projectionAverageCents
   const net = current.netCents
   const partial = period.status === 'partial'
-  const status = monthStatus(period, net, target, overview.currentMonth)
-  const oneOff = current.oneOffIncomeCents + current.oneOffExpenseCents
   const recent = months.filter((m) => m.complete).slice(-RECENT_MONTHS)
-  const lastFull = partial
-    ? months.find((m) => m.month === period.previousMonth && m.complete)
-    : undefined
+  const rate = current.savingsRate
+  const reference = partial ? previous.netCents : (target ?? average)
+  const referenceName = partial
+    ? comparisonLabel(period, 'vs mois précédent')
+    : target === null
+      ? 'vs moyenne'
+      : 'vs cible'
+  const ReferenceIcon = partial
+    ? HistoryIcon
+    : target === null
+      ? DiameterIcon
+      : TargetIcon
+  const gap = reference === null ? null : net - reference
+  const gapTone: Tone =
+    gap === null || gap === 0 ? 'neutral' : gap > 0 ? 'good' : 'bad'
 
   return (
-    <>
-      {/* The figure is sized on the card (`cqi`) under 2.6rem: at 320px
-          « −1 288 € » was wider than it (#684). */}
-      <div className="@container space-y-4">
-        <p
-          className={cn(
-            'text-[min(2.6rem,22cqi)] leading-none font-semibold tracking-tight whitespace-nowrap tabular-nums',
-            net < 0 && 'text-chart-delta-bad',
-          )}
-        >
-          {formatWholeEuros(net)}
-        </p>
-        <Gauge
-          net={net}
-          reference={target ?? average}
-          referenceLabel={target === null ? 'Moyenne' : 'Cible'}
-          tone={status?.tone ?? 'neutral'}
-          partial={partial}
-        />
-      </div>
-      <div className="space-y-4">
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-2">
-            {partial ? (
-              <>
-                <Stat
-                  value={signedWholeEuros(net - previous.netCents)}
-                  label={comparisonLabel(period, 'vs mois précédent')}
-                  tone={net >= previous.netCents ? 'good' : 'bad'}
-                />
-                {lastFull && (
-                  <Stat
-                    value={
-                      <span className="inline-flex items-center gap-1">
-                        {formatWholeEuros(lastFull.netCents)}
-                        {target !== null && lastFull.netCents >= target && (
-                          <CheckIcon
-                            aria-label="cible atteinte"
-                            className="text-chart-delta-good size-[1em]"
-                          />
-                        )}
-                      </span>
-                    }
-                    label={monthName(lastFull.month)}
-                  />
-                )}
-              </>
-            ) : (
-              <>
-                {(target ?? average) !== null && (
-                  <Stat
-                    value={signedWholeEuros(net - (target ?? average ?? 0))}
-                    label={target === null ? 'vs moyenne' : 'vs cible'}
-                    tone={
-                      target === null ? 'neutral' : (status?.tone ?? 'neutral')
-                    }
-                  />
-                )}
-                <Stat
-                  value={
-                    current.savingsRate === null
-                      ? '—'
-                      : formatPercent(current.savingsRate)
-                  }
-                  label={
-                    current.savingsRate === null
-                      ? 'sans revenus'
-                      : 'des revenus'
-                  }
-                />
-              </>
+    <div className="@container space-y-4">
+      <div className="flex items-center gap-4">
+        {rate !== null && (
+          <RingFigure
+            value={rate}
+            label={formatPercent(rate)}
+            name="Taux d’épargne"
+            tone={partial ? 'neutral' : rate < 0 ? 'bad' : 'good'}
+          />
+        )}
+        <div className="min-w-0 space-y-1.5">
+          {/* Sized on the card (`cqi`): at 320px « −1 288 € » was wider
+              than it (#684). */}
+          <p
+            className={cn(
+              'text-[min(2.2rem,15cqi)] leading-none font-semibold tracking-tight whitespace-nowrap tabular-nums',
+              net < 0 && 'text-chart-delta-bad',
             )}
-          </div>
-          {oneOff !== 0 && (
-            <FigureRow
-              label="Hors exceptionnel"
-              value={formatWholeEuros(net - oneOff)}
-            />
+          >
+            {formatWholeEuros(net)}
+          </p>
+          {gap !== null && (
+            <p
+              className={cn(
+                'inline-flex items-center gap-1 text-sm font-semibold whitespace-nowrap tabular-nums',
+                TONE_TEXT[gapTone],
+                gapTone === 'neutral' && 'text-muted-foreground',
+              )}
+            >
+              {gap < 0 ? (
+                <TrendingDownIcon aria-hidden className="size-[1.1em]" />
+              ) : (
+                <TrendingUpIcon aria-hidden className="size-[1.1em]" />
+              )}
+              {signedWholeEuros(gap)}
+              <ReferenceIcon
+                aria-hidden
+                className="text-muted-foreground size-[1.1em]"
+              />
+              <span className="sr-only">{referenceName}</span>
+            </p>
           )}
         </div>
-        {(recent.length > 0 || average !== null) && (
-          // The dots and the average on one line, even at 320px (#684, the
-          // owner): « Moy. » there.
-          <div className="text-muted-foreground flex items-center justify-between gap-x-3 pt-3 text-xs">
-            {target !== null && <ReachedDots months={recent} target={target} />}
-            {average !== null && (
-              <span className="ml-auto whitespace-nowrap">
-                <span aria-hidden className="@[300px]:hidden">
-                  Moy.
-                </span>
-                <span className="sr-only @[300px]:not-sr-only">Moyenne</span>{' '}
-                <span className="text-foreground font-medium tabular-nums">
-                  {formatWholeEuros(average)}
-                </span>
-              </span>
-            )}
-          </div>
-        )}
       </div>
-    </>
+      {target !== null && recent.length > 0 && (
+        <ReachedDots months={recent} target={target} />
+      )}
+    </div>
   )
 }
 

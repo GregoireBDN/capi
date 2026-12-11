@@ -8,7 +8,6 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-  formatSignedPercent,
   Skeleton,
   EmptyState,
 } from '@capi/ui'
@@ -21,18 +20,13 @@ import {
   TrendingUpIcon,
 } from 'lucide-react'
 import { useState } from 'react'
-import type {
-  AccountDto,
-  InvestmentAccountSummaryDto,
-  InvestmentsTotalsDto,
-} from '#/api/types.gen'
+import type { AccountDto, InvestmentAccountSummaryDto } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell/PageHeader'
-import { formatCents } from '#/lib/money'
-import { plural } from '#/lib/plural'
 import { accountsQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
 import { AccountEditor } from './AccountEditor'
 import { AddInvestmentSheet } from './AddInvestmentSheet'
+import { InvestmentsHeader } from './InvestmentsHeader'
 import { BALANCE_ONLY_STALE_AFTER_DAYS } from './BalanceOnlyAccount'
 import { BalancesSheet, balanceOnlyAccounts } from './BalancesSheet'
 import { daysBetween, todayInParis } from './dates'
@@ -66,28 +60,6 @@ function balanceDue(account: AccountDto): boolean {
     account.balanceDate === null ||
     daysBetween(account.balanceDate, todayInParis()) >
       BALANCE_ONLY_STALE_AFTER_DAYS
-  )
-}
-
-/** What was paid in, and the accounts the gain leaves out. */
-function InvestmentTotals({ totals }: { totals: InvestmentsTotalsDto }) {
-  if (totals.contributionsCents === null || totals.gainCents === null) {
-    return null
-  }
-  return (
-    <div className="text-muted-foreground space-y-0.5 text-sm">
-      <p className="tabular-nums">
-        Investi {formatCents(totals.contributionsCents)}
-        {totals.returnRate !== null &&
-          ` · ${formatSignedPercent(totals.returnRate)}`}
-      </p>
-      {totals.withoutContributionsCount > 0 && (
-        <p className="text-xs">
-          Résultat hors {plural(totals.withoutContributionsCount, 'compte')}{' '}
-          sans montant investi connu.
-        </p>
-      )}
-    </div>
   )
 }
 
@@ -226,15 +198,11 @@ export function AccountsPage({
         )}
         {investments.length > 0 && (
           <Card className="min-w-0">
-            <CardHeader className="gap-1">
-              <CardTitle>Investissements</CardTitle>
-              <AccountListTotal
+            <CardHeader className="gap-3">
+              <InvestmentsHeader
                 totalCents={summary.data?.totals.valueCents ?? sum(investments)}
-                gainCents={summary.data?.totals.gainCents ?? null}
+                totals={summary.data?.totals}
               />
-              {summary.data && (
-                <InvestmentTotals totals={summary.data.totals} />
-              )}
             </CardHeader>
             <CardContent>
               <AccountList

@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
@@ -221,6 +222,27 @@ describe('AccountsPage', () => {
         within(list as HTMLElement).queryByRole('button'),
       ).not.toBeInTheDocument()
     }
+  })
+
+  it('heads the investments with a ring, the total and the result (#944)', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    const ring = await screen.findByText(/Résultat :/)
+    const header = ring.closest('[data-slot="card-header"]') as HTMLElement
+    expect(header).toHaveTextContent(text('Résultat : +33 %'))
+    expect(header).toHaveTextContent(text('3 100,00 €'))
+    expect(header).toHaveTextContent(text('Résultat +270,00 €'))
+    // No sentence: the account left out is a count, its words a tap away.
+    expect(header).not.toHaveTextContent('sans montant investi')
+    await user.click(
+      within(header).getByRole('button', {
+        name: 'Hors résultat : 1 compte sans montant investi',
+      }),
+    )
+    expect(
+      await screen.findByText('Hors résultat : 1 compte sans montant investi'),
+    ).toBeInTheDocument()
   })
 
   it('makes « Ajouter un compte » the primary page action', async () => {

@@ -370,10 +370,9 @@ describe('SavingsPage', () => {
     const shown = await card('Épargné')
     expect(within(shown).getByText('Cible atteinte')).toBeInTheDocument()
     expect(shown).toHaveTextContent(text('1 200 €'))
-    expect(shown).toHaveTextContent(text('Cible 860 €'))
-    // The gap and the rate as two figures, no sentence.
+    // The rate as a ring, the gap as one coloured line, no sentence (#944).
     expect(shown).toHaveTextContent(text('+340 €vs cible'))
-    expect(shown).toHaveTextContent(text('40 %des revenus'))
+    expect(shown).toHaveTextContent(text('Taux d’épargne : 40 %'))
     // The last full months as dots, then the one average.
     expect(
       within(
@@ -383,12 +382,11 @@ describe('SavingsPage', () => {
     expect(
       within(shown).getByLabelText('Cible atteinte 1 mois sur 2'),
     ).toHaveTextContent('1/2')
-    expect(shown).toHaveTextContent(text('Moyenne 1 100 €'))
     // A full month needs no period note.
     expect(screen.queryByText(/Mois complet, données/)).not.toBeInTheDocument()
   })
 
-  it('says a month below its target and what a one-off did', async () => {
+  it('says a month below its target', async () => {
     api.savingsControllerOverview.mockImplementation(() =>
       ok(
         overview({
@@ -408,8 +406,7 @@ describe('SavingsPage', () => {
     const shown = await card('Épargné')
     expect(within(shown).getByText('Sous la cible')).toBeInTheDocument()
     expect(shown).toHaveTextContent(text('-460 €vs cible'))
-    expect(shown).toHaveTextContent(text('13,3 %des revenus'))
-    expect(shown).toHaveTextContent(text('Hors exceptionnel1 900 €'))
+    expect(shown).toHaveTextContent(text('Taux d’épargne : 13,3 %'))
   })
 
   it('compares the month in progress with the same days of the previous one', async () => {
@@ -426,11 +423,8 @@ describe('SavingsPage', () => {
     expect(within(shown).getByText('En cours')).toBeInTheDocument()
     // 400 € so far vs 2 900 € over 1–2 October, then October's 1 200 €.
     expect(shown).toHaveTextContent(text('-2 500 €vs 1–2 oct.'))
-    expect(shown).toHaveTextContent(text('1 200 €Octobre'))
-    expect(within(shown).getByLabelText('cible atteinte')).toBeInTheDocument()
     // No verdict before the month ends.
     expect(shown).not.toHaveTextContent('vs cible')
-    expect(shown).not.toHaveTextContent('des revenus')
     expect(
       screen.getByText(
         'Mois en cours : données jusqu’au 2 nov., comparées au 1–2 oct.',
@@ -469,7 +463,6 @@ describe('SavingsPage', () => {
     renderPage()
 
     const shown = await card('Épargné')
-    expect(shown).toHaveTextContent(text('Moyenne 1 100 €'))
     expect(shown).toHaveTextContent(text('+100 €vs moyenne'))
     expect(within(shown).queryByText('Cible atteinte')).not.toBeInTheDocument()
     expect(
@@ -481,7 +474,7 @@ describe('SavingsPage', () => {
     expect(screen.getByLabelText('Cible par mois')).toBeInTheDocument()
   })
 
-  it('shows a dash for a rate without income', async () => {
+  it('draws no ring for a month without income', async () => {
     api.savingsControllerOverview.mockImplementation(() =>
       ok(
         overview({
@@ -497,7 +490,9 @@ describe('SavingsPage', () => {
       ),
     )
     renderPage()
-    expect(await card('Épargné')).toHaveTextContent('—sans revenus')
+    const shown = await card('Épargné')
+    expect(shown).toHaveTextContent(text('-100 €'))
+    expect(shown).not.toHaveTextContent('Taux d’épargne')
   })
 
   it('says when the month has no data and offers the nearest one', async () => {
