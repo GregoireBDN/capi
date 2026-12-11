@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1372, "lines": 236026 },
+  "sources": { "files": 1380, "lines": 236845 },
   "api": {
     "domains": 41,
     "mutualPairs": [
@@ -324,7 +324,6 @@
       "apps/web/src/components/categories/CategoryPicker.tsx → apps/web/src/components/expenses/queries.ts",
       "apps/web/src/components/categories/CategoryPicker.tsx → apps/web/src/components/transactions/labels.ts",
       "apps/web/src/components/dashboard/DashboardPage.tsx → apps/web/src/components/accounts/AccountEditor.tsx",
-      "apps/web/src/components/expenses/ManualTransactionSheet.tsx → apps/web/src/components/accounts/labels.ts",
       "apps/web/src/components/expenses/ManualTransactionSheet.tsx → apps/web/src/components/transactions/edit-draft.ts",
       "apps/web/src/components/expenses/ManualTransactionSheet.tsx → apps/web/src/components/transactions/edit-options.tsx",
       "apps/web/src/components/expenses/ManualTransactionSheet.tsx → apps/web/src/components/transactions/edits.ts",
@@ -377,7 +376,7 @@
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2641,
       "apps/api/src/recurring/recurring.service.ts": 463,
-      "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 1982,
+      "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 1305,
       "packages/ui/src/components/sidebar.tsx": 1542,
       "apps/api/src/imports/imports.service.ts": 1407,
       "apps/api/src/owed/linked/linked.service.ts": 1367,
@@ -751,7 +750,7 @@
           521
         ],
         "apps/web/src/components/expenses/ManualTransactionSheet.tsx ManualTransactionSheet": [
-          1697
+          1107
         ],
         "apps/web/src/components/import/ProfileMappingForm.tsx ProfileMappingForm": [
           352
@@ -1420,10 +1419,10 @@
         ],
         "apps/web/src/components/envelopes/MoveSheet.tsx MoveSheet": [25],
         "apps/web/src/components/expenses/ManualTransactionSheet.tsx ManualTransactionSheet": [
-          249
+          170
         ],
         "apps/web/src/components/expenses/ManualTransactionSheet.tsx submit": [
-          26
+          16
         ],
         "apps/web/src/components/import/FileDropzone.tsx FileDropzone": [19],
         "apps/web/src/components/import/ImportPage.tsx ImportPage": [19],
@@ -2962,5 +2961,5 @@
     }
   },
   "updatedOn": "2026-12-11",
-  "updatedAt": "1fb475f"
+  "updatedAt": "3f2190e"
 }
