@@ -556,79 +556,65 @@ export function OwedElement({ widget }: { widget: DashboardWidgetDto }) {
   const settled =
     (!showToMe || data.owedToMe.totalCents === 0) &&
     (!showIOwe || data.iOwe.totalCents === 0)
+  // Nothing owed either way: no card at all, it comes back with the first
+  // amount (the owner's « O3 · Carte cachée », 2026-12-11).
+  if (settled) return null
   return (
     <ElementCard title={title} to={ROUTES.owed}>
-      {settled ? (
-        <Quiet>
-          <CheckIcon aria-hidden className="text-chart-delta-good size-4" />
-          Tout est réglé
-        </Quiet>
-      ) : (
-        <>
-          <div
-            className={cn(
-              'grid gap-2 px-2 pb-1',
-              showToMe && showIOwe && 'grid-cols-2',
-            )}
-          >
-            {showToMe && (
-              <OwedTile
-                toMe
-                cents={data.owedToMe.totalCents}
-                label="On me doit"
-              />
-            )}
-            {showIOwe && (
-              <OwedTile
-                toMe={false}
-                cents={data.iOwe.totalCents}
-                label="Je dois"
-              />
-            )}
-          </div>
-          <ul>
-            {people.map((person) => {
-              const tone =
-                person.toMe >= person.iOwe ? OWED_TONE.toMe : OWED_TONE.iOwe
-              return (
-                <ElementRow
-                  key={person.contactId}
-                  badge={
-                    <span
-                      aria-hidden
-                      className={cn(
-                        'grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold',
-                        tone.badge,
-                      )}
-                    >
-                      {person.name.charAt(0).toUpperCase()}
+      <div
+        className={cn(
+          'grid gap-2 px-2 pb-1',
+          showToMe && showIOwe && 'grid-cols-2',
+        )}
+      >
+        {showToMe && (
+          <OwedTile toMe cents={data.owedToMe.totalCents} label="On me doit" />
+        )}
+        {showIOwe && (
+          <OwedTile toMe={false} cents={data.iOwe.totalCents} label="Je dois" />
+        )}
+      </div>
+      <ul>
+        {people.map((person) => {
+          const tone =
+            person.toMe >= person.iOwe ? OWED_TONE.toMe : OWED_TONE.iOwe
+          return (
+            <ElementRow
+              key={person.contactId}
+              badge={
+                <span
+                  aria-hidden
+                  className={cn(
+                    'grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold',
+                    tone.badge,
+                  )}
+                >
+                  {person.name.charAt(0).toUpperCase()}
+                </span>
+              }
+              title={person.name}
+              value={
+                <span className="flex gap-2">
+                  {person.toMe > 0 && (
+                    <span className={OWED_TONE.toMe.text}>
+                      +{formatWholeEuros(person.toMe)}
                     </span>
-                  }
-                  title={person.name}
-                  value={
-                    <span className="flex gap-2">
-                      {person.toMe > 0 && (
-                        <span className={OWED_TONE.toMe.text}>
-                          +{formatWholeEuros(person.toMe)}
-                        </span>
-                      )}
-                      {person.iOwe > 0 && (
-                        <span className={OWED_TONE.iOwe.text}>
-                          −{formatWholeEuros(person.iOwe)}
-                        </span>
-                      )}
+                  )}
+                  {person.iOwe > 0 && (
+                    <span className={OWED_TONE.iOwe.text}>
+                      −{formatWholeEuros(person.iOwe)}
                     </span>
-                  }
-                  link={{
-                    to: ROUTES.owedContact,
-                    params: { contactId: person.contactId },
-                  }}
-                />
-              )
-            })}
-          </ul>
-        </>
-      )}
+                  )}
+                </span>
+              }
+              link={{
+                to: ROUTES.owedContact,
+                params: { contactId: person.contactId },
+              }}
+            />
+          )
+        })}
+      </ul>
     </ElementCard>
   )
 }

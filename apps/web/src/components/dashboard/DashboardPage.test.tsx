@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -373,12 +373,38 @@ describe('DashboardPage', () => {
   it('follows today: the date under the title, no month to move between', async () => {
     renderPage()
     expect(await screen.findByText('Samedi 21 novembre')).toBeInTheDocument()
+    // « D1 · Calendrier »: the month and the day on a calendar page.
+    expect(screen.getByTestId('day-calendar')).toHaveTextContent('NOV.21')
+    expect(screen.getByText('Samedi')).toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: /Mois précédent/ }),
     ).not.toBeInTheDocument()
     expect(
       screen.queryByRole('region', { name: 'Bilan du mois' }),
     ).not.toBeInTheDocument()
+  })
+
+  it('hides « Argent dû » while nothing is owed either way', async () => {
+    api.owedControllerSummary.mockImplementation(() =>
+      ok({
+        today: '2026-11-21',
+        month: '2026-11',
+        owedToMe: { totalCents: 0, settled: [], contacts: [] },
+        iOwe: { totalCents: 0, settled: [], contacts: [] },
+        expected: [],
+        offers: [],
+      }),
+    )
+    api.dashboardLayoutControllerGet.mockImplementation(() =>
+      ok({ custom: true, widgets: [widget('owed'), widget('net_worth')] }),
+    )
+    renderPage()
+    await screen.findByTestId('net-worth-gain')
+    await waitFor(() => expect(api.owedControllerSummary).toHaveBeenCalled())
+    expect(
+      screen.queryByRole('link', { name: 'Argent dû' }),
+    ).not.toBeInTheDocument()
+    expect(screen.queryByText('Tout est réglé')).not.toBeInTheDocument()
   })
 
   it('draws neither « Reste à dépenser » nor « Fin de mois », even from an old layout', async () => {

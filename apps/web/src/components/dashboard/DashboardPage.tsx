@@ -33,6 +33,7 @@ import { AddExpenseAction } from './layout/AddExpenseAction'
 import { DashboardEditor } from './layout/DashboardEditor'
 import { RETIRED } from './layout/catalogue'
 import { dashboardLayoutQuery } from './layout/queries'
+import { DayCalendar } from './DayCalendar'
 import { MonthEnvelopes } from './MonthEnvelopes'
 import { dashboardOverviewQuery } from './queries'
 
@@ -42,6 +43,18 @@ const longDay = new Intl.DateTimeFormat('fr-FR', {
   month: 'long',
   timeZone: 'UTC',
 })
+
+const weekday = new Intl.DateTimeFormat('fr-FR', {
+  weekday: 'long',
+  timeZone: 'UTC',
+})
+
+/** `2026-11-21` → « Samedi ». */
+function formatWeekday(day: string): string {
+  const [year, month, date] = day.split('-').map(Number)
+  const text = weekday.format(new Date(Date.UTC(year, month - 1, date)))
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
 
 /** `2026-11-21` → « Samedi 21 novembre ». */
 export function formatToday(day: string): string {
@@ -96,7 +109,20 @@ export function DashboardPage({ banner }: { banner?: ReactNode }) {
     <div className="@container space-y-3">
       {/* No « Importer » nor « À faire » here (#949): what is waiting is
           signalled outside the dashboard. */}
-      <PageHeader title="Tableau de bord" description={formatToday(today)} />
+      {/* Today as a calendar page, the weekday under the title (the
+          owner's « D1 · Calendrier »); the full date for screen readers. */}
+      <PageHeader
+        title="Tableau de bord"
+        leading={<DayCalendar day={today} />}
+        description={
+          <>
+            <span className="text-primary text-sm font-semibold">
+              {formatWeekday(today)}
+            </span>
+            <span className="sr-only"> {formatToday(today)}</span>
+          </>
+        }
+      />
 
       {banner}
 
