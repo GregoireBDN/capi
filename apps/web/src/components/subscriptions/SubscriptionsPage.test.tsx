@@ -738,7 +738,14 @@ describe('SubscriptionsPage', () => {
         within(section).getByRole('button', { name: 'Modifier Streamflix' }),
       )
       const dialog = await screen.findByRole('dialog')
-      expect(text(dialog.textContent)).toContain('Résilié · fin le 13 oct.')
+      // « A · Trois touches »: the day itself changes the date; a charge
+      // after the end shows its day instead of « Résilié ».
+      expect(
+        within(dialog).getByRole('button', {
+          name: 'Résilié · fin le 13 oct. · modifier la date',
+        }),
+      ).toBeInTheDocument()
+      expect(text(dialog.textContent)).toContain('Prélevé le 4 nov.')
       expect(
         within(dialog).queryByRole('button', { name: 'Résilier' }),
       ).toBeNull()

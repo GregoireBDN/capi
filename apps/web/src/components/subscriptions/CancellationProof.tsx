@@ -1,4 +1,4 @@
-import { Button } from '@capi/ui'
+import { cn, Spinner } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { PaperclipIcon, XIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -53,27 +53,37 @@ export function pickedFile(
   return chosen
 }
 
+/** A round key with its one-word caption (« A · Trois touches », #948). */
+export const KEY =
+  'focus-visible:ring-ring/50 grid size-13 place-items-center rounded-full outline-none focus-visible:ring-[3px] active:scale-[0.97] disabled:opacity-50 [&_svg]:size-5'
+export const KEY_CAPTION = 'text-muted-foreground text-xs'
+/** Where a key sits: as tall as the proof's tile, so the captions line up. */
+export const KEY_SLOT = 'grid h-14 place-items-center'
+
 /**
- * « Preuve » of a cancelled subscription (#948), in its editor's
- * « Résilié » alert: a button that files a PDF or a photo at once, then
- * the letter's tile (blurred under the lock, as receipts) that opens it,
- * with ✕ to take it off (it stays in Documents).
+ * « Preuve » of a cancelled subscription (#948), the third key of its
+ * card: a blue key that files a PDF or a photo at once; once kept, the
+ * letter's tile (blurred under the lock, as receipts) that opens it, with
+ * ✕ to take it off (it stays in Documents).
  */
-export function CancellationProofButton({
+export function ProofKey({
   item,
+  proofId,
   disabled,
-  onFiled,
+  onChange,
 }: {
   item: RecurringItemDto
+  proofId: string | null
   disabled?: boolean
-  onFiled: (id: string) => void
+  onChange: (id: string | null) => void
 }) {
   const queryClient = useQueryClient()
   const input = useRef<HTMLInputElement>(null)
+  const [viewing, setViewing] = useState<string | null>(null)
   const upload = useMutation({
     mutationFn: (file: File) => fileCancellationProof(item, file),
     onSuccess: async ({ id }) => {
-      onFiled(id)
+      onChange(id)
       toast.success('Preuve rangée dans le coffre')
       await Promise.all([
         afterRecurringChanged(queryClient),
@@ -82,77 +92,70 @@ export function CancellationProofButton({
     },
     onError: (error) => toast.error(documentErrorMessage(error)),
   })
-  return (
-    <>
-      <Button
-        type="button"
-        size="sm"
-        outline
-        variant="secondary"
-        iconStart={<PaperclipIcon />}
-        loading={upload.isPending}
-        disabled={disabled}
-        onClick={() => input.current?.click()}
-      >
-        Preuve
-      </Button>
-      <input
-        ref={input}
-        type="file"
-        accept={RECEIPT_ACCEPT}
-        className="sr-only"
-        tabIndex={-1}
-        aria-label={PROOF_TITLE}
-        onChange={(event) => {
-          const file = pickedFile(event)
-          if (file) upload.mutate(file)
-        }}
-      />
-    </>
-  )
-}
-
-/** The proof kept: its tile (opens it) and ✕ (takes it off). */
-export function CancellationProofTile({
-  proofId,
-  onRemoved,
-}: {
-  proofId: string
-  onRemoved: () => void
-}) {
-  const queryClient = useQueryClient()
-  const [viewing, setViewing] = useState<string | null>(null)
   const unlink = useMutation({
-    mutationFn: () => unlinkDocument(proofId),
+    mutationFn: (id: string) => unlinkDocument(id),
     onSuccess: async () => {
-      onRemoved()
+      onChange(null)
       toast.success('Preuve retirée, gardée dans Documents')
       await afterRecurringChanged(queryClient)
     },
     onError: (error) => toast.error(documentErrorMessage(error)),
   })
   return (
-    <div className="flex items-center gap-3 pt-2">
-      <span className="relative">
-        <button
-          type="button"
-          aria-label={`Voir la ${PROOF_TITLE.toLowerCase()}`}
-          className="focus-visible:ring-ring/50 block rounded-lg outline-none focus-visible:ring-[3px]"
-          onClick={() => setViewing(proofId)}
-        >
-          <ReceiptThumb locked letter />
-        </button>
-        <button
-          type="button"
-          aria-label={`Retirer la ${PROOF_TITLE.toLowerCase()}`}
-          disabled={unlink.isPending}
-          className="bg-muted touch-hitbox absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full shadow"
-          onClick={() => unlink.mutate()}
-        >
-          <XIcon className="size-3" aria-hidden />
-        </button>
+    <div className="flex flex-col items-center gap-1.5">
+      <span className={KEY_SLOT}>
+        {proofId === null ? (
+          <>
+            <button
+              type="button"
+              aria-label="Preuve"
+              disabled={disabled || upload.isPending}
+              className={cn(
+                KEY,
+                'bg-primary text-primary-foreground shadow-md',
+              )}
+              onClick={() => input.current?.click()}
+            >
+              {upload.isPending ? <Spinner /> : <PaperclipIcon aria-hidden />}
+            </button>
+            <input
+              ref={input}
+              type="file"
+              accept={RECEIPT_ACCEPT}
+              className="sr-only"
+              tabIndex={-1}
+              aria-label={PROOF_TITLE}
+              onChange={(event) => {
+                const file = pickedFile(event)
+                if (file) upload.mutate(file)
+              }}
+            />
+          </>
+        ) : (
+          <span className="relative">
+            <button
+              type="button"
+              aria-label={`Voir la ${PROOF_TITLE.toLowerCase()}`}
+              className="focus-visible:ring-ring/50 block rounded-lg outline-none focus-visible:ring-[3px]"
+              onClick={() => setViewing(proofId)}
+            >
+              <ReceiptThumb locked letter />
+            </button>
+            <button
+              type="button"
+              aria-label={`Retirer la ${PROOF_TITLE.toLowerCase()}`}
+              disabled={unlink.isPending}
+              className="bg-muted touch-hitbox absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full shadow"
+              onClick={() => unlink.mutate(proofId)}
+            >
+              <XIcon className="size-3" aria-hidden />
+            </button>
+          </span>
+        )}
       </span>
-      <span className="text-foreground font-medium">{PROOF_TITLE}</span>
+      <span aria-hidden className={KEY_CAPTION}>
+        Preuve
+      </span>
       <ReceiptViewer
         id={viewing}
         title={PROOF_TITLE}

@@ -1,7 +1,5 @@
 import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
+  Spinner,
   Button,
   cn,
   Field,
@@ -24,7 +22,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowRightLeftIcon,
   BanIcon,
-  CalendarIcon,
+  PencilIcon,
   CheckIcon,
   RotateCcwIcon,
   TrendingDownIcon,
@@ -68,8 +66,10 @@ import {
 } from './queries'
 import { RecurringHistory } from './RecurringHistory'
 import {
-  CancellationProofButton,
-  CancellationProofTile,
+  KEY,
+  KEY_CAPTION,
+  KEY_SLOT,
+  ProofKey,
   useProofId,
 } from './CancellationProof'
 import { SectionTiles, sectionOf } from './SectionTiles'
@@ -328,58 +328,83 @@ export function RecurringEditor({
                 onSubmit={submit}
                 className="space-y-4 px-4 pb-6"
               >
+                {/* « A · Trois touches » (#948): the end day in big, then
+                    Réactiver · Date · Preuve as round keys. */}
                 {end && item.status === 'confirmed' && (
-                  <Alert variant={chargedAfterEnd ? 'warning' : undefined}>
-                    {chargedAfterEnd ? <TriangleAlertIcon /> : <BanIcon />}
-                    <AlertTitle>{end}</AlertTitle>
-                    <AlertDescription className="text-pretty [&_p:not(:last-child)]:mb-1">
-                      <p>
-                        {chargedAfterEnd ? `${chargedAfterEnd}. ` : ''}
-                        {item.ended
-                          ? 'Hors de la prévision et des totaux.'
-                          : 'Compté jusque-là, puis hors de la prévision et des totaux.'}
-                      </p>
-                      <div className="flex flex-wrap gap-2 pt-1">
-                        <Button
-                          type="button"
-                          size="sm"
-                          outline
-                          variant="secondary"
-                          iconStart={<RotateCcwIcon />}
-                          loading={reactivate.isPending}
-                          disabled={pending}
-                          onClick={() => reactivate.mutate()}
-                        >
-                          Réactiver
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          outline
-                          variant="secondary"
-                          iconStart={<CalendarIcon />}
-                          disabled={pending}
-                          onClick={() => onEnd(item)}
-                        >
-                          Modifier la date
-                        </Button>
-                        {/* #948: the provider's letter, kept in the vault. */}
-                        {proofId === null && (
-                          <CancellationProofButton
-                            item={item}
-                            disabled={pending}
-                            onFiled={setProofId}
-                          />
+                  <div className="bg-card space-y-4 rounded-3xl p-4 shadow-md">
+                    <div className="flex items-center gap-3">
+                      <span
+                        aria-hidden
+                        className={cn(
+                          'grid size-13 shrink-0 place-items-center rounded-full [&_svg]:size-6',
+                          chargedAfterEnd
+                            ? 'bg-warning/20 text-warning-foreground dark:text-warning'
+                            : 'bg-destructive/15 text-destructive',
                         )}
+                      >
+                        {chargedAfterEnd ? <TriangleAlertIcon /> : <BanIcon />}
+                      </span>
+                      {/* The day itself changes the date (the owner,
+                          2026-12-11: no « Date » key). */}
+                      <button
+                        type="button"
+                        aria-label={`${end} · modifier la date`}
+                        disabled={pending}
+                        onClick={() => onEnd(item)}
+                        className="focus-visible:ring-ring/50 -m-1 min-w-0 rounded-xl p-1 text-left outline-none focus-visible:ring-[3px]"
+                      >
+                        <span
+                          aria-hidden
+                          className="flex items-center gap-1.5 text-xl font-semibold"
+                        >
+                          {formatDayMonth(item.endedOn!, today)}
+                          <PencilIcon className="text-muted-foreground size-4" />
+                        </span>
+                        <span
+                          className={cn(
+                            'block text-sm',
+                            chargedAfterEnd
+                              ? 'text-warning-foreground dark:text-warning'
+                              : 'text-muted-foreground',
+                          )}
+                        >
+                          {chargedAfterEnd
+                            ? `Prélevé le ${formatDayMonth(item.chargedAfterEnd!, today)}`
+                            : item.ended
+                              ? 'Résilié'
+                              : 'Fin prévue'}
+                        </span>
+                      </button>
+                    </div>
+                    <div className="flex items-start justify-center gap-12">
+                      <div className="flex flex-col items-center gap-1.5">
+                        <span className={KEY_SLOT}>
+                          <button
+                            type="button"
+                            aria-label="Réactiver"
+                            disabled={pending}
+                            className={cn(KEY, 'bg-muted text-foreground')}
+                            onClick={() => reactivate.mutate()}
+                          >
+                            {reactivate.isPending ? (
+                              <Spinner />
+                            ) : (
+                              <RotateCcwIcon aria-hidden />
+                            )}
+                          </button>
+                        </span>
+                        <span aria-hidden className={KEY_CAPTION}>
+                          Réactiver
+                        </span>
                       </div>
-                      {proofId !== null && (
-                        <CancellationProofTile
-                          proofId={proofId}
-                          onRemoved={() => setProofId(null)}
-                        />
-                      )}
-                    </AlertDescription>
-                  </Alert>
+                      <ProofKey
+                        item={item}
+                        proofId={proofId}
+                        disabled={pending}
+                        onChange={setProofId}
+                      />
+                    </div>
+                  </div>
                 )}
                 {item.direction === 'debit' && (
                   <SectionTiles value={section} onValueChange={setSection} />
