@@ -31,6 +31,7 @@ import { InvestmentsModule } from '#/investments/investments.module'
 import { PositionsModule } from '#/positions'
 import { RecurringModule } from '#/recurring'
 import { SavingsModule } from '#/savings'
+import { ReservesModule } from '#/reserves'
 import { EnvelopesModule } from '#/envelopes'
 import { PayslipsModule } from '#/payslips'
 import { SpendingModule } from '#/spending'
@@ -91,6 +92,7 @@ import { ModulesModule } from '#/modules'
     CryptoImportsModule,
     ForecastModule,
     SavingsModule,
+    ReservesModule,
     EnvelopesModule,
     PayslipsModule,
     MonthCloseModule,

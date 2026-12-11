@@ -10,7 +10,6 @@ export { historyPoints } from './history'
 export { InvestedBar, InvestmentSummary, Tile } from './InvestmentSummary'
 export { ACCOUNT_TYPE_ICONS, valueAgeText } from './labels'
 export { useMovementsDetail } from './Movements'
-export { PatrimoineTabs } from './PatrimoineTabs'
 export {
   accountKeys,
   afterAccountsChanged,

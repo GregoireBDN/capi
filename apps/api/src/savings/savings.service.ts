@@ -26,7 +26,11 @@ import {
   type SavingsTargetResultDto,
 } from './dto/savings.dto'
 import { MOVED_CATEGORIES, savingsAccountsHaveRows } from './moved'
-import { averageOver, type MonthFigures } from './savings-math'
+import {
+  type AverageFigures,
+  averageOver,
+  type MonthFigures,
+} from './savings-math'
 import {
   monthEnd,
   monthsUntil,
@@ -213,6 +217,18 @@ export class SavingsService {
     now: Date,
     executor: Executor = this.db,
   ): Promise<number | null> {
+    return (await this.projectionAverages(now, executor))
+      .netExcludingOneOffsCents
+  }
+
+  /**
+   * Averages over the projection window's full months: savings without
+   * one-offs and expenses (negative), for the reserves plan (#996).
+   */
+  async projectionAverages(
+    now: Date,
+    executor: Executor = this.db,
+  ): Promise<AverageFigures> {
     const current = parisMonth(now)
     const [figures, firstDataMonth] = await Promise.all([
       this.monthlyFigures(
@@ -222,7 +238,6 @@ export class SavingsService {
       this.firstDataMonth(executor),
     ])
     return averageOver(figures, current, PROJECTION_WINDOW, firstDataMonth)
-      .netExcludingOneOffsCents
   }
 
   /**
