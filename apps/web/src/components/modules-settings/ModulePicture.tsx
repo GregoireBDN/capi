@@ -1,26 +1,26 @@
 import { cn } from '@capi/ui/lib/utils'
+import { MODULES, MODULE_GROUPS } from '@capi/shared/modules'
 import type { ModuleId } from '@capi/shared/modules'
 import type { ReactNode } from 'react'
 
 /**
- * Each module's colour (Réglages › Modules, #981): a chart token, shared
- * with its page's tone where it has one.
+ * One colour per section of Réglages › Modules, like every Réglages
+ * section (the owner, 2026-12-12: « une couleur par section », never one
+ * per module); neighbouring sections differ. A child takes its parent's.
  */
-const MODULE_COLOURS: { readonly [Id in ModuleId]: string } = {
-  subscriptions: 'var(--chart-4)',
-  'shared-expenses': 'var(--chart-5)',
-  'shared-budget': 'var(--chart-5)',
-  envelopes: 'var(--chart-2)',
-  investments: 'var(--chart-1)',
-  pea: 'var(--chart-1)',
-  'life-insurance': 'var(--chart-3)',
-  securities: 'var(--chart-8)',
-  crypto: 'var(--chart-4)',
-  documents: 'var(--chart-6)',
-  salary: 'var(--chart-2)',
-  forecast: 'var(--chart-1)',
-  'month-close': 'var(--chart-7)',
-  'year-review': 'var(--chart-7)',
+const SECTION_COLOURS: readonly string[] = [
+  'var(--primary)',
+  'var(--warning)',
+  'var(--success)',
+  'var(--chart-7)',
+  'var(--info)',
+]
+
+/** The colour of `id`'s section (its parent's for a child). */
+function colourOf(id: ModuleId): string {
+  const top = MODULES[id].dependsOn[0] ?? id
+  const index = MODULE_GROUPS.findIndex((group) => group.modules.includes(top))
+  return SECTION_COLOURS[index] ?? 'var(--muted-foreground)'
 }
 
 /** The drawing of each module, on a 64 × 44 box, in its colour `c` and pale tint `p`. */
@@ -299,7 +299,7 @@ export function ModulePicture({
   id: ModuleId
   className?: string
 }) {
-  const colour = MODULE_COLOURS[id]
+  const colour = colourOf(id)
   const pale = `color-mix(in oklab, ${colour} 30%, var(--card))`
   return (
     <svg
