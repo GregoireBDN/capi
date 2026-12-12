@@ -112,8 +112,11 @@ function itemEntries(item: ReceivableDto, transfers: Transfers): LedgerEntry[] {
  * with their whole share: what they paid ahead (#1038) is said on the row.
  */
 function expectedEntries(data: ContactOwedDto): LedgerEntry[] {
+  // Only what was paid ahead: a charge still to come is not a flow yet, it
+  // shows its day in « Chaque mois » (the owner's « C · Hors des comptes »,
+  // 2026-12-12).
   return data.expected
-    .filter((item) => item.receivableId === null)
+    .filter((item) => item.receivableId === null && item.receivedCents > 0)
     .map((expected) => ({
       kind: 'expected',
       key: `expected:${expected.recurringItemId}:${expected.date}`,

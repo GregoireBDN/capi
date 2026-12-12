@@ -8,14 +8,18 @@ import {
 } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { CalendarIcon } from 'lucide-react'
+import { CalendarClockIcon, CalendarIcon, CheckIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import type { ContactSharedItemDto } from '#/api/types.gen'
+import type {
+  ContactSharedItemDto,
+  ExpectedRepaymentDto,
+} from '#/api/types.gen'
 import { Monogram } from '#/components/categories'
 import { ROUTES } from '#/lib/routes'
 import { monthDayLabel, stopContactCharge } from './contact-charges'
 import { OWE_TONE, OWED_TONE, shortCents } from './DebtArrows'
+import { shortDay } from './format'
 import { afterOwedChanged, owedErrorMessage } from './queries'
 
 /**
@@ -27,15 +31,21 @@ import { afterOwedChanged, owedErrorMessage } from './queries'
  * its day beside it). The net per month in the title; when it goes both
  * ways, the two sides apart under it, each with its own sum (the owner's
  * ask, 2026-12-11). A tap opens Abonnements, where the share is changed;
- * on a charge they pay, it offers to stop it.
+ * on a charge they pay, it offers to stop it. This month's charge not
+ * booked yet shows its day (« 📅 31 déc. », muted: nothing owed yet) or
+ * « ✓ » once paid ahead (the owner's « C · Hors des comptes », 2026-12-12:
+ * « Les comptes » keeps only what happened).
  */
 export function SharedMonthlyCard({
   name,
   items,
+  expected = [],
 }: {
   name: string
   items: ContactSharedItemDto[]
+  expected?: readonly ExpectedRepaymentDto[]
 }) {
+  const due = dueByItem(expected)
   const owed = items.filter((item) => item.direction === 'debit')
   const owe = items.filter((item) => item.direction === 'credit')
   const total = (list: ContactSharedItemDto[]) =>
@@ -63,14 +73,52 @@ export function SharedMonthlyCard({
               title={`${name} vous doit`}
               items={owed}
               cents={total(owed)}
+              due={due}
             />
-            <Side title="Vous lui devez" items={owe} cents={-total(owe)} />
+            <Side
+              title="Vous lui devez"
+              items={owe}
+              cents={-total(owe)}
+              due={due}
+            />
           </>
         ) : (
-          <Pills items={items} />
+          <Pills items={items} due={due} />
         )}
       </CardContent>
     </Card>
+  )
+}
+
+/** This month's charge of each recurring item, not booked yet. */
+type Due = Map<string, ExpectedRepaymentDto>
+
+function dueByItem(expected: readonly ExpectedRepaymentDto[]): Due {
+  return new Map(
+    expected
+      .filter((item) => item.receivableId === null)
+      .map((item) => [item.recurringItemId, item]),
+  )
+}
+
+/** « 📅 31 déc. » until it is paid, « ✓ » once paid ahead. */
+function DueBadge({ item }: { item: ExpectedRepaymentDto }) {
+  if (item.receivedCents >= item.expectedCents) {
+    return (
+      <span className={cn('flex shrink-0 items-center text-xs', OWED_TONE)}>
+        <CheckIcon role="img" aria-label="Réglé d’avance" className="size-4" />
+      </span>
+    )
+  }
+  return (
+    <span className="text-muted-foreground flex shrink-0 items-center gap-1 text-xs whitespace-nowrap tabular-nums">
+      <CalendarClockIcon aria-hidden className="size-3.5" />
+      <span className="sr-only">Prévu le </span>
+      {/* Only the icon where the name would be cut (a 320px phone). */}
+      <span className="sr-only @min-[14rem]:not-sr-only">
+        {shortDay(item.date)}
+      </span>
+    </span>
   )
 }
 
@@ -79,10 +127,12 @@ function Side({
   title,
   items,
   cents,
+  due,
 }: {
   title: string
   items: ContactSharedItemDto[]
   cents: number
+  due: Due
 }) {
   return (
     <section className="space-y-2">
@@ -98,21 +148,29 @@ function Side({
           {shortCents(Math.abs(cents))}
         </span>
       </h3>
-      <Pills items={items} />
+      <Pills items={items} due={due} />
     </section>
   )
 }
 
-function Pills({ items }: { items: ContactSharedItemDto[] }) {
+function Pills({ items, due }: { items: ContactSharedItemDto[]; due: Due }) {
   return (
-    <ul className="space-y-2">
+    <ul className="@container space-y-2">
       {items.map((item) => (
         <li key={item.recurringItemId ?? item.contactChargeId}>
           {item.contactChargeId ? (
             <ChargePill item={item} chargeId={item.contactChargeId} />
           ) : (
             <Link to={ROUTES.subscriptions} className={PILL}>
-              <PillContent item={item} />
+              <PillContent
+                item={item}
+                badge={(() => {
+                  const charge = item.recurringItemId
+                    ? due.get(item.recurringItemId)
+                    : undefined
+                  return charge && <DueBadge item={charge} />
+                })()}
+              />
             </Link>
           )}
         </li>

@@ -29,20 +29,11 @@ import { formatCents } from '#/lib/money'
 import { OWE_TONE, OWED_TONE, shortCents } from './DebtArrows'
 import { ledgerEntries, ledgerMonths, ledgerTotal, sinceEven } from './ledger'
 import type { LedgerEntry } from './ledger'
+import { shortDay } from './format'
 import { isNewForMe } from './LinkedClaim'
 
 /** Rows without chevron: the amounts keep the room on a phone. */
 const ROW = 'rounded-2xl [&>svg:last-child]:hidden'
-
-/** « 1 déc. »: the month heading above says the year. */
-function shortDay(date: string): string {
-  const [year, month, day] = date.split('-').map(Number)
-  return new Intl.DateTimeFormat('fr-FR', {
-    day: 'numeric',
-    month: 'short',
-    timeZone: 'UTC',
-  }).format(new Date(Date.UTC(year, month - 1, day)))
-}
 
 /** « +12,50 € », « −56,00 € »: the sign always written. */
 function signedCents(cents: number): string {
