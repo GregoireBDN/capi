@@ -44,6 +44,17 @@ describe('ModulesSettings (#981)', () => {
     expect(toggle(/Enveloppes/)).toHaveAccessibleName(/De côté pour un projet/)
   })
 
+  it('groups the modules under titled sections', () => {
+    renderPage()
+    const savings = screen.getByRole('region', { name: 'Épargne' })
+    expect(
+      within(savings).getByRole('switch', { name: /Placements/ }),
+    ).toBeInTheDocument()
+    expect(
+      within(savings).getByRole('switch', { name: /Compte-titres/ }),
+    ).toBeInTheDocument()
+  })
+
   it('nests a dependent module under its parent, locked while the parent is off', () => {
     renderPage(['shared-expenses', 'shared-budget'])
     const parent = document.getElementById('module-shared-expenses')!

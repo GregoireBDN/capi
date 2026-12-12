@@ -4,6 +4,7 @@ import { Switch } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import {
   MODULES,
+  MODULE_GROUPS,
   MODULE_IDS,
   dependentsOf,
   moduleStates,
@@ -25,7 +26,6 @@ function parentOf(id: ModuleId): ModuleId | undefined {
   return MODULES[id].dependsOn[0]
 }
 
-const TOP = MODULE_IDS.filter((id) => parentOf(id) === undefined)
 const childrenOf = (id: ModuleId) =>
   MODULE_IDS.filter((other) => parentOf(other) === id)
 
@@ -154,42 +154,59 @@ export function ModulesSettings({ highlight }: { highlight?: ModuleId }) {
 
   return (
     <>
-      <ul className="space-y-3">
-        {TOP.map((id) => (
-          <li
-            key={id}
-            id={`module-${id}`}
-            className={cn(
-              'glass-card rounded-card scroll-mt-24 overflow-hidden',
-              highlight === id && 'ring-primary/60 ring-2',
-            )}
+      <div className="space-y-7">
+        {MODULE_GROUPS.map((group) => (
+          <section
+            key={group.label}
+            aria-label={group.label}
+            className="space-y-2"
           >
-            <ModuleRow
-              id={id}
-              on={states[id]}
-              onSwitch={(on) => onSwitch(id, on)}
-            />
-            {childrenOf(id).map((child) => (
-              <div key={child} id={`module-${child}`} className="px-3 pb-3">
-                <div
+            <h2 className="text-muted-foreground px-3 text-sm font-medium">
+              {group.label}
+            </h2>
+            <ul className="space-y-3">
+              {group.modules.map((id) => (
+                <li
+                  key={id}
+                  id={`module-${id}`}
                   className={cn(
-                    'glass-bar rounded-[14px]',
-                    highlight === child && 'ring-primary/60 ring-2',
+                    'glass-card rounded-card scroll-mt-24 overflow-hidden',
+                    highlight === id && 'ring-primary/60 ring-2',
                   )}
                 >
                   <ModuleRow
-                    id={child}
-                    child
-                    on={states[child]}
-                    locked={!states[id]}
-                    onSwitch={(on) => onSwitch(child, on)}
+                    id={id}
+                    on={states[id]}
+                    onSwitch={(on) => onSwitch(id, on)}
                   />
-                </div>
-              </div>
-            ))}
-          </li>
+                  {childrenOf(id).map((child) => (
+                    <div
+                      key={child}
+                      id={`module-${child}`}
+                      className="px-3 pb-3"
+                    >
+                      <div
+                        className={cn(
+                          'glass-bar rounded-[14px]',
+                          highlight === child && 'ring-primary/60 ring-2',
+                        )}
+                      >
+                        <ModuleRow
+                          id={child}
+                          child
+                          on={states[child]}
+                          locked={!states[id]}
+                          onSwitch={(on) => onSwitch(child, on)}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </li>
+              ))}
+            </ul>
+          </section>
         ))}
-      </ul>
+      </div>
 
       <ModuleOffDialog
         module={asking}

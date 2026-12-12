@@ -67,7 +67,7 @@ export function defineModule<const M extends ModuleManifest>(manifest: M): M {
 const subscriptions = defineModule({
   id: 'subscriptions',
   label: 'Abonnements',
-  explainer: 'Ce qui revient chaque mois.',
+  explainer: 'Ce qui revient.',
   dependsOn: [],
   defaultOn: true,
   pages: ['/subscriptions'],
@@ -197,7 +197,7 @@ const crypto = defineModule({
 const documents = defineModule({
   id: 'documents',
   label: 'Documents',
-  explainer: 'Un coffre chiffré pour tes papiers.',
+  explainer: 'Ton coffre chiffré.',
   dependsOn: [],
   defaultOn: false,
   pages: ['/documents'],
@@ -271,6 +271,21 @@ export const MODULES: { readonly [Id in ModuleId]: ModuleManifest } = {
   'month-close': monthClose,
   'year-review': yearReview,
 }
+
+/**
+ * The sections of Réglages › Modules (the owner, 2026-12-12, #981): every
+ * module without a parent in one of them, children under their parent.
+ */
+export const MODULE_GROUPS: readonly {
+  readonly label: string
+  readonly modules: readonly ModuleId[]
+}[] = [
+  { label: 'Au quotidien', modules: ['subscriptions', 'forecast'] },
+  { label: 'À plusieurs', modules: ['shared-expenses'] },
+  { label: 'Épargne', modules: ['envelopes', 'investments'] },
+  { label: 'Papiers', modules: ['documents', 'salary'] },
+  { label: 'Bilans', modules: ['month-close', 'year-review'] },
+]
 
 /** Whether `id` names a module. */
 export function isModuleId(id: string): id is ModuleId {
