@@ -13,9 +13,9 @@ import { ElementCard, Quiet } from './elements'
 /**
  * « Le mois » (#495 « B. Grand chiffre »; the owner's « B · Barre »,
  * 2026-12-12, « un peu terne » before): what was saved this month
- * (transfers excluded) in large beside a piggy bank, then money in (green)
- * and money out (orange) as two vivid bars in proportion, each with its
- * amount; the figure green, or ink when nothing was kept (never orange, nor
+ * (transfers excluded) in large beside a piggy bank, then one vivid bar
+ * where money in (green, from the left) and money out (orange, from the
+ * right) pull against each other, their amounts under it; the figure green, or ink when nothing was kept (never orange, nor
  * red: #959); the piggy bank orange when nothing was kept. Nothing while
  * the month is empty.
  */
@@ -71,69 +71,75 @@ export function MonthFlowsElement({
 }
 
 /**
- * Two bars, in proportion to each other (the owner, 2026-12-12: « on doit
- * voir à la fois les entrées et les sorties »): money in in green, money
- * out in orange, the larger one full length, each with its arrow and its
- * amount. A bar with something in it shows at least a sliver.
+ * One bar where money in and money out pull against each other (the owner,
+ * 2026-12-12: « les 2 dans la même barre, qui se combattent »): green from
+ * the left, orange from the right, meeting where their weights balance
+ * (each part's share of in + out), the two amounts under their ends. Each
+ * part with something in it shows at least a sliver.
  */
 function FlowBars({ income, expense }: { income: number; expense: number }) {
-  const max = Math.max(income, expense)
-  if (max === 0) return null
+  const total = income + expense
+  if (total === 0) return null
   return (
-    <div className="mt-3 flex flex-col gap-2">
-      <FlowBar
-        label="Revenus"
-        cents={income}
-        max={max}
-        fill="var(--chart-income)"
-        icon={<ArrowDownLeftIcon aria-hidden className="text-chart-income" />}
-      />
-      <FlowBar
-        label="Dépenses"
-        cents={expense}
-        max={max}
-        fill="var(--chart-expense)"
-        icon={<ArrowUpRightIcon aria-hidden className="text-chart-expense" />}
-      />
-    </div>
-  )
-}
-
-function FlowBar({
-  label,
-  cents,
-  max,
-  fill,
-  icon,
-}: {
-  label: string
-  cents: number
-  max: number
-  fill: string
-  icon: ReactNode
-}) {
-  return (
-    <div className="flex items-center gap-2 text-sm [&_svg]:size-4 [&_svg]:shrink-0">
-      {icon}
+    <>
       <div
         aria-hidden
         data-testid="month-bar"
-        className="glass-bar flex h-[1.2rem] min-w-0 flex-1 overflow-hidden rounded-full p-[3px]"
+        className="glass-bar mt-3 flex h-[1.4rem] gap-[3px] overflow-hidden rounded-full p-[3px]"
       >
-        {cents > 0 && (
+        {income > 0 && (
           <div
             className="vivid-pill min-w-[0.6rem] rounded-full"
             style={
               {
-                width: `${(cents / max) * 100}%`,
-                '--fill': fill,
+                width: expense > 0 ? `${(income / total) * 100}%` : '100%',
+                '--fill': 'var(--chart-income)',
+              } as CSSProperties
+            }
+          />
+        )}
+        {expense > 0 && (
+          <div
+            className="vivid-pill min-w-[0.6rem] flex-1 rounded-full"
+            style={
+              {
+                transformOrigin: 'right',
+                '--fill': 'var(--chart-expense)',
               } as CSSProperties
             }
           />
         )}
       </div>
+      <div className="mt-2 flex items-center justify-between gap-3 text-sm [&_svg]:size-4 [&_svg]:shrink-0">
+        <FlowAmount
+          label="Revenus"
+          cents={income}
+          icon={<ArrowDownLeftIcon aria-hidden className="text-chart-income" />}
+        />
+        <FlowAmount
+          label="Dépenses"
+          cents={expense}
+          icon={<ArrowUpRightIcon aria-hidden className="text-chart-expense" />}
+        />
+      </div>
+    </>
+  )
+}
+
+function FlowAmount({
+  label,
+  cents,
+  icon,
+}: {
+  label: string
+  cents: number
+  icon: ReactNode
+}) {
+  return (
+    <div className="flex min-w-0 items-center gap-1.5">
+      {icon}
       <dt className="sr-only">{label}</dt>
-      <dd className="min-w-[3.2rem] shrink-0 text-right font-bold whitespace-nowrap tabular-nums">
+      <dd className="font-bold whitespace-nowrap tabular-nums">
         {formatWholeEuros(cents)}
       </dd>
     </div>

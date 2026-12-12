@@ -25,40 +25,35 @@ function overview(
   } as unknown as DashboardOverviewDto
 }
 
-/** The two bars' fills: income first, then expenses. */
-const fills = () =>
-  screen
-    .getAllByTestId('month-bar')
-    .map((bar) => bar.firstElementChild as HTMLElement | null)
+const parts = () =>
+  Array.from(screen.getByTestId('month-bar').children) as HTMLElement[]
 
 describe('MonthFlowsElement', () => {
-  it('shows money in (green) and out (orange) in proportion', () => {
+  it('pulls money in (green, left) against money out (orange, right)', () => {
     render(<MonthFlowsElement overview={overview(341_700, -230_500)} />)
     expect(screen.getByTestId('month-saved').textContent).toMatch(
       /^\+1\s112\s€$/,
     )
-    const [income, expense] = fills()
-    expect(income!.style.width).toBe('100%')
-    expect(income!.style.getPropertyValue('--fill')).toBe('var(--chart-income)')
-    expect(expense!.style.width).toMatch(/^67\.4\d*%$/)
-    expect(expense!.style.getPropertyValue('--fill')).toBe(
+    const [income, expense] = parts()
+    expect(income.style.width).toMatch(/^59\.7\d*%$/)
+    expect(income.style.getPropertyValue('--fill')).toBe('var(--chart-income)')
+    expect(expense.style.getPropertyValue('--fill')).toBe(
       'var(--chart-expense)',
     )
   })
 
-  it('makes the expenses the full bar when they are larger, the figure in ink', () => {
+  it('gives the expenses the larger side when they win, the figure in ink', () => {
     render(<MonthFlowsElement overview={overview(186_000, -221_000)} />)
     expect(screen.getByTestId('month-saved').className).toContain(
       'text-foreground',
     )
-    const [income, expense] = fills()
-    expect(expense!.style.width).toBe('100%')
-    expect(income!.style.width).toMatch(/^84\.1\d*%$/)
+    expect(parts()[0].style.width).toMatch(/^45\.7\d*%$/)
   })
 
-  it('leaves the expense bar empty when nothing went out', () => {
+  it('is all green when nothing went out', () => {
     render(<MonthFlowsElement overview={overview(12_000, 0)} />)
-    expect(fills()[1]).toBeNull()
+    expect(parts()).toHaveLength(1)
+    expect(parts()[0].style.width).toBe('100%')
   })
 
   it('says so while the month is empty', () => {
