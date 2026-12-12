@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ManualTransactionSheet } from '#/components/expenses'
+import { TransactionEditor } from '#/components/transactions'
 
 /**
  * A budget line's « + » (the owner, 2026-12-12, when Mouvements' « Résumé »
@@ -10,7 +10,7 @@ import { ManualTransactionSheet } from '#/components/expenses'
 export function useAddExpenseSheet() {
   const [categoryId, setCategoryId] = useState<string | null>(null)
   const sheet = (
-    <ManualTransactionSheet
+    <TransactionEditor
       // A fresh draft for each line.
       key={categoryId ?? 'none'}
       open={categoryId !== null}
