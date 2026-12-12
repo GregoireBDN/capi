@@ -7,15 +7,7 @@ import {
 import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { AccountsService } from '#/accounts/accounts.service'
 import { DatabaseService } from '#/database/database.service'
-import {
-<<<<<<< HEAD
-  accountsTable,
-  categoriesTable,
-=======
->>>>>>> 39ffadee (refactor(envelopes): split envelopes.service into offers, dtos, attach and store files (#973))
-  envelopeCategoriesTable,
-  type SelectEnvelope,
-} from '#/database/schema'
+import { envelopeCategoriesTable, type SelectEnvelope } from '#/database/schema'
 import { monthsLeft } from '#/savings/savings-math'
 import { monthBounds } from '#/transactions/transactions.service'
 import { TRANSFER_MATCH_TOLERANCE_DAYS } from '#/transactions/transfer-links/match-transfers'
@@ -55,37 +47,13 @@ import {
   m,
   setCategories,
   splitKeyOf,
-  writeEstimate,
 } from './envelope-store'
+import { writeEstimate } from './estimate'
 import { envelopeOffers } from './offers'
 import { splitSavingIn, writeSplitKey } from './split-writes'
 import { envelopePaid } from './paid'
-import {
-  estimateFor,
-  linePayments,
-  storedLines,
-  writeEstimate,
-} from './estimate'
 import { monthsUntil, parisMonth, parisToday } from '#/common/calendar'
 
-<<<<<<< HEAD
-type Db = PostgresJsDatabase<typeof schema>
-type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
-type Executor = Db | Tx
-
-/** Most offers of each kind returned at once, newest first. */
-const OFFERS_LIMIT = 100
-
-const m = envelopeMovementsTable
-const e = envelopesTable
-
-/** `${envelopeId}|${accountId}` → cents held there. */
-type Holdings = Map<string, number>
-const key = (envelopeId: string, accountId: string) =>
-  `${envelopeId}|${accountId}`
-
-=======
->>>>>>> 39ffadee (refactor(envelopes): split envelopes.service into offers, dtos, attach and store files (#973))
 /**
  * Envelopes (#429, ADR 0008): money set aside for a goal, split across
  * accounts. A label on money: nothing here writes a transaction, a balance or
@@ -282,13 +250,8 @@ export class EnvelopesService {
           dueDate: dto.dueDate ?? null,
         })
         .returning({ id: e.id })
-<<<<<<< HEAD
-      await this.setCategories(envelope.id, dto.categoryIds ?? [], tx)
-      if (dto.estimate) await writeEstimate(tx, envelope.id, dto.estimate)
-=======
       await setCategories(envelope.id, dto.categoryIds ?? [], tx)
-      if (dto.estimate) await writeEstimate(envelope.id, dto.estimate, tx)
->>>>>>> 39ffadee (refactor(envelopes): split envelopes.service into offers, dtos, attach and store files (#973))
+      if (dto.estimate) await writeEstimate(tx, envelope.id, dto.estimate)
       const start = dto.start ?? []
       const accountIds = start.map((s) => s.accountId)
       if (new Set(accountIds).size !== accountIds.length) {
@@ -360,13 +323,8 @@ export class EnvelopesService {
     { now = new Date() }: { now?: Date } = {},
   ): Promise<EnvelopeDetailDto> {
     await this.db.transaction(async (tx) => {
-<<<<<<< HEAD
-      await this.find(id, tx)
-      await writeEstimate(tx, id, dto)
-=======
       await findEnvelope(id, tx)
-      await writeEstimate(id, dto, tx)
->>>>>>> 39ffadee (refactor(envelopes): split envelopes.service into offers, dtos, attach and store files (#973))
+      await writeEstimate(tx, id, dto)
     })
     return this.detail(id, { now })
   }
@@ -563,207 +521,6 @@ export class EnvelopesService {
   /** « Libre » of an account: its balance (0 when unknown) − its envelopes. */
   private async freeOn(accountId: string, executor: Executor) {
     const account = await this.accounts.findOne(accountId, executor)
-<<<<<<< HEAD
-    const [row] = await executor
-      .select({
-        cents: sql<number>`coalesce(sum(${m.amountCents}), 0)::bigint`.mapWith(
-          Number,
-        ),
-      })
-      .from(m)
-      .where(eq(m.accountId, accountId))
-    return (account.balanceCents ?? 0) - (row?.cents ?? 0)
-  }
-
-  /** Cents held per envelope and account (one account when given). */
-  private async holdings(
-    executor: Executor,
-    accountId?: string,
-  ): Promise<Holdings> {
-    const rows = await executor
-      .select({
-        envelopeId: m.envelopeId,
-        accountId: m.accountId,
-        cents: sql<number>`sum(${m.amountCents})::bigint`.mapWith(Number),
-      })
-      .from(m)
-      .where(accountId ? eq(m.accountId, accountId) : undefined)
-      .groupBy(m.envelopeId, m.accountId)
-    return new Map(rows.map((r) => [key(r.envelopeId, r.accountId), r.cents]))
-  }
-
-  private async splitKey(accountId: string, executor: Executor) {
-    const k = envelopeSplitKeysTable
-    return executor
-      .select({
-        envelopeId: k.envelopeId,
-        basisPoints: k.basisPoints,
-        active: sql<boolean>`${e.archivedAt} is null`,
-        name: e.name,
-      })
-      .from(k)
-      .innerJoin(e, eq(e.id, k.envelopeId))
-      .where(eq(k.accountId, accountId))
-      .then((rows) =>
-        // Names are under the user's key (#746): sorted here, not in SQL.
-        rows
-          .sort(
-            (a, b) =>
-              b.basisPoints - a.basisPoints ||
-              a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' }),
-          )
-          .map((row) => ({
-            envelopeId: row.envelopeId,
-            basisPoints: row.basisPoints,
-            active: row.active,
-          })),
-      )
-  }
-
-  private async assertCategories(ids: string[], executor: Executor) {
-    if (ids.length === 0) return
-    const found = await executor
-      .select({ id: categoriesTable.id, kind: categoriesTable.kind })
-      .from(categoriesTable)
-      .where(inArray(categoriesTable.id, ids))
-    if (found.length !== ids.length) {
-      throw new BadRequestException('Unknown category in categoryIds')
-    }
-    if (found.some((c) => c.kind !== 'expense')) {
-      throw new BadRequestException(
-        'An envelope pays for expense categories only',
-      )
-    }
-  }
-
-  private async setCategories(id: string, ids: string[], executor: Executor) {
-    if (ids.length === 0) return
-    await executor
-      .insert(envelopeCategoriesTable)
-      .values(ids.map((categoryId) => ({ envelopeId: id, categoryId })))
-  }
-
-  private async toDtos(
-    envelopes: SelectEnvelope[],
-    now: Date,
-    executor: Executor,
-  ): Promise<EnvelopeSummaryDto[]> {
-    if (envelopes.length === 0) return []
-    const ids = envelopes.map((envelope) => envelope.id)
-    const [held, paid, categories, accounts, estimateLines] = await Promise.all(
-      [
-        executor
-          .select({
-            envelopeId: m.envelopeId,
-            accountId: m.accountId,
-            cents: sql<number>`sum(${m.amountCents})::bigint`.mapWith(Number),
-          })
-          .from(m)
-          .where(inArray(m.envelopeId, ids))
-          .groupBy(m.envelopeId, m.accountId),
-        executor
-          .select({
-            envelopeId: m.envelopeId,
-            cents: sql<number>`(-sum(${m.amountCents}))::bigint`.mapWith(
-              Number,
-            ),
-          })
-          .from(m)
-          .where(and(inArray(m.envelopeId, ids), eq(m.reason, 'spend')))
-          .groupBy(m.envelopeId),
-        executor
-          .select({
-            envelopeId: envelopeCategoriesTable.envelopeId,
-            categoryId: envelopeCategoriesTable.categoryId,
-          })
-          .from(envelopeCategoriesTable)
-          .where(inArray(envelopeCategoriesTable.envelopeId, ids)),
-        executor
-          .select({
-            id: accountsTable.id,
-            name: accountsTable.name,
-            position: accountsTable.position,
-          })
-          .from(accountsTable),
-        storedLines(executor, ids),
-      ],
-    )
-    const accountOrder = new Map(
-      [...accounts]
-        .sort((a, b) => a.position - b.position)
-        .map((a, index) => [a.id, { name: a.name, index }]),
-    )
-    const paidBy = new Map(paid.map((p) => [p.envelopeId, p.cents]))
-    const payments = await linePayments(
-      executor,
-      estimateLines.map((line) => line.id),
-    )
-    const today = parisToday(now)
-
-    return envelopes.map((envelope) => {
-      const own = held
-        .filter((h) => h.envelopeId === envelope.id && h.cents !== 0)
-        .sort(
-          (a, b) =>
-            (accountOrder.get(a.accountId)?.index ?? 0) -
-            (accountOrder.get(b.accountId)?.index ?? 0),
-        )
-      const totalCents = own.reduce((s, h) => s + h.cents, 0)
-      const paidCents = paidBy.get(envelope.id) ?? 0
-      const estimate = estimateFor(envelope, estimateLines, payments)
-      return {
-        id: envelope.id,
-        name: envelope.name,
-        icon: envelope.icon,
-        color: envelope.color,
-        targetCents: envelope.targetCents,
-        dueDate: envelope.dueDate,
-        archived: envelope.archivedAt !== null,
-        categoryIds: categories
-          .filter((c) => c.envelopeId === envelope.id)
-          .map((c) => c.categoryId),
-        totalCents,
-        paidCents,
-        putAsideCents: totalCents + paidCents,
-        accounts: own.map((h) => ({
-          accountId: h.accountId,
-          accountName: accountOrder.get(h.accountId)?.name ?? '',
-          amountCents: h.cents,
-        })),
-        // An itemised trip counts what is already paid (#940 follow-up).
-        plan: envelopePlan(
-          estimate
-            ? totalCents + paidCents + estimate.paidOutsideCents
-            : totalCents,
-          envelope.targetCents,
-          envelope.dueDate,
-          today,
-        ),
-        estimate,
-      }
-    })
-  }
-}
-
-/**
- * Each envelope's share of a saving by the key, rounded down to the cent
- * (the rest stays « libre »); zero shares left out.
- */
-export function splitByKey(
-  amountCents: number,
-  key: readonly { envelopeId: string; basisPoints: number }[],
-): { envelopeId: string; amountCents: number }[] {
-  return key
-    .map((k) => ({
-      envelopeId: k.envelopeId,
-      amountCents: Math.floor(
-        (amountCents * k.basisPoints) / BASIS_POINTS_FULL,
-      ),
-    }))
-    .filter((share) => share.amountCents > 0)
-}
-
-=======
     return (
       (account.balanceCents ?? 0) - (await allocatedOn(accountId, executor))
     )
@@ -777,7 +534,6 @@ export function splitByKey(
   }
 }
 
->>>>>>> 39ffadee (refactor(envelopes): split envelopes.service into offers, dtos, attach and store files (#973))
 /** Progress and the monthly amount needed (« 221 € par mois pendant 7 mois »). */
 export function envelopePlan(
   totalCents: number,

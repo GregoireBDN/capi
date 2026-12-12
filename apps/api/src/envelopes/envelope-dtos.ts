@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, sql } from 'drizzle-orm'
+import { and, eq, inArray, sql } from 'drizzle-orm'
 import {
   accountsTable,
   envelopeCategoriesTable,
@@ -9,7 +9,14 @@ import type {
   EnvelopePlanDto,
   EnvelopeSummaryDto,
 } from './dto/envelope.dto'
-import { estimateOf, type Executor, lines, m } from './envelope-store'
+import type { Executor } from './envelope-store'
+import { m } from './envelope-store'
+import {
+  estimateFor,
+  type LinePayment,
+  linePayments,
+  storedLines,
+} from './estimate'
 
 /** Progress towards the target, from what is held and the due date. */
 export type PlanOf = (
@@ -53,24 +60,14 @@ function readParts(executor: Executor, ids: string[]) {
         position: accountsTable.position,
       })
       .from(accountsTable),
-    executor
-      .select({
-        id: lines.id,
-        envelopeId: lines.envelopeId,
-        label: lines.label,
-        icon: lines.icon,
-        amountCents: lines.amountCents,
-      })
-      .from(lines)
-      .where(inArray(lines.envelopeId, ids))
-      .orderBy(asc(lines.position), asc(lines.createdAt), asc(lines.id)),
+    storedLines(executor, ids),
   ])
 }
 
 /** Builds one summary from the parts read for all. */
 function summarizer(
   [held, paid, categories, accounts, estimateLines]: Parts,
-  planOf: PlanOf,
+  { payments, planOf }: { payments: LinePayment[]; planOf: PlanOf },
 ) {
   const accountOrder = new Map(
     [...accounts]
@@ -85,6 +82,7 @@ function summarizer(
       .sort((a, b) => orderOf(a.accountId) - orderOf(b.accountId))
     const totalCents = own.reduce((s, h) => s + h.cents, 0)
     const paidCents = paidBy.get(envelope.id) ?? 0
+    const estimate = estimateFor(envelope, estimateLines, payments)
     return {
       id: envelope.id,
       name: envelope.name,
@@ -104,13 +102,14 @@ function summarizer(
         accountName: accountOrder.get(h.accountId)?.name ?? '',
         amountCents: h.cents,
       })),
-      plan: planOf(totalCents, envelope),
-      estimate: estimateOf(
-        estimateLines
-          .filter((line) => line.envelopeId === envelope.id)
-          .map(({ envelopeId: _, ...line }) => line),
-        envelope.estimateMarginBp,
+      // An itemised trip counts what is already paid (#940 follow-up).
+      plan: planOf(
+        estimate
+          ? totalCents + paidCents + estimate.paidOutsideCents
+          : totalCents,
+        envelope,
       ),
+      estimate,
     }
   }
 }
@@ -126,7 +125,11 @@ export async function toDtos(
     executor,
     envelopes.map((envelope) => envelope.id),
   )
-  return envelopes.map(summarizer(parts, planOf))
+  const payments = await linePayments(
+    executor,
+    parts[4].map((line) => line.id),
+  )
+  return envelopes.map(summarizer(parts, { payments, planOf }))
 }
 
 /** What an envelope held at the end of each month, per account. */

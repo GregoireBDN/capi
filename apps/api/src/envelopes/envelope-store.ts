@@ -5,7 +5,6 @@ import * as schema from '#/database/schema'
 import {
   accountsTable,
   categoriesTable,
-  envelopeBudgetLinesTable,
   envelopeCategoriesTable,
   envelopeMovementsTable,
   envelopeOfferDismissalsTable,
@@ -15,11 +14,7 @@ import {
   transactionsTable,
   type SelectEnvelope,
 } from '#/database/schema'
-import {
-  BASIS_POINTS_FULL,
-  type EnvelopeEstimateDto,
-  type SetEstimateDto,
-} from './dto/envelope.dto'
+import { BASIS_POINTS_FULL } from './dto/envelope.dto'
 
 export type Db = PostgresJsDatabase<typeof schema>
 export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -27,7 +22,6 @@ export type Executor = Db | Tx
 
 export const m = envelopeMovementsTable
 export const e = envelopesTable
-export const lines = envelopeBudgetLinesTable
 
 /** `${envelopeId}|${accountId}` → cents held there. */
 export type Holdings = Map<string, number>
@@ -191,27 +185,6 @@ export async function dismissIn(transactionId: string, executor: Executor) {
     .onConflictDoNothing()
 }
 
-export async function writeEstimate(id: string, dto: SetEstimateDto, tx: Tx) {
-  await tx.delete(lines).where(eq(lines.envelopeId, id))
-  if (dto.lines.length > 0) {
-    await tx.insert(lines).values(
-      dto.lines.map((line, position) => ({
-        envelopeId: id,
-        label: line.label,
-        icon: line.icon ?? null,
-        amountCents: line.amountCents,
-        position,
-      })),
-    )
-  }
-  await tx
-    .update(e)
-    .set({
-      estimateMarginBp: dto.lines.length > 0 ? (dto.marginBp ?? null) : null,
-    })
-    .where(eq(e.id, id))
-}
-
 /**
  * Each envelope's share of a saving by the key, rounded down to the cent
  * (the rest stays « libre »); zero shares left out.
@@ -228,23 +201,4 @@ export function splitByKey(
       ),
     }))
     .filter((share) => share.amountCents > 0)
-}
-
-/**
- * An envelope's estimate (#940): its lines, the margin in cents rounded like
- * the database's `round()` (half away from zero), and their total.
- */
-export function estimateOf(
-  estimateLines: EnvelopeEstimateDto['lines'],
-  marginBp: number | null,
-): EnvelopeEstimateDto | null {
-  if (estimateLines.length === 0) return null
-  const sum = estimateLines.reduce((s, line) => s + line.amountCents, 0)
-  const marginCents = Math.round((sum * (marginBp ?? 0)) / BASIS_POINTS_FULL)
-  return {
-    lines: estimateLines,
-    marginBp,
-    marginCents,
-    totalCents: sum + marginCents,
-  }
 }

@@ -1,5 +1,4 @@
 import { RecurringService } from '#/recurring'
-import { reattach } from '#/database/reattach'
 import {
   BadRequestException,
   Injectable,
@@ -16,13 +15,6 @@ import {
   accountsTable,
   importProfilesTable,
   importsTable,
-<<<<<<< HEAD
-  type InsertTransaction,
-  type SelectImport,
-  recurringItemsTable,
-  transactionSplitsTable,
-=======
->>>>>>> 70214dbc (refactor(imports): split imports.service into reading, commit, values and detail files (#973))
   transactionsTable,
 } from '#/database/schema'
 import {
@@ -204,56 +196,8 @@ export class ImportsService {
         overrides,
         replaced,
       })
-<<<<<<< HEAD
-      let inserted = 0
-      const insertedIds: string[] = []
-      for (let start = 0; start < values.length; start += INSERT_CHUNK_SIZE) {
-        const written = await tx
-          .insert(transactionsTable)
-          .values(values.slice(start, start + INSERT_CHUNK_SIZE))
-          .onConflictDoNothing({
-            target: [transactionsTable.accountId, transactionsTable.dedupeHash],
-          })
-          .returning({
-            id: transactionsTable.id,
-            dedupeHash: transactionsTable.dedupeHash,
-          })
-        inserted += written.length
-        insertedIds.push(...written.map((row) => row.id))
-        // The split of a manual transaction moves to its bank row (same
-        // amount, so the parts still sum to it); an expected charge billed
-        // at another price (#661) loses its split.
-        for (const row of written) {
-          const absorbed = replacing.get(row.dedupeHash)
-          if (absorbed === undefined) continue
-          const manualId = absorbed.id
-          const bank = toInsert.find((r) => r.dedupeHash === row.dedupeHash)
-          if (bank?.amountCents === absorbed.amountCents) {
-            await tx
-              .update(transactionSplitsTable)
-              .set({ transactionId: row.id })
-              .where(eq(transactionSplitsTable.transactionId, manualId))
-          }
-          // What hangs on it follows (owed, envelopes, estimate lines).
-          await reattach(tx, manualId, row.id)
-          // A subscription added by hand takes its first bank row's
-          // merchant (#914), so its next rows are its charges.
-          if (absorbed.expected?.byAmount && bank) {
-            await adoptBankRowKey(
-              tx,
-              absorbed.expected.recurringItemId,
-              bank.rawLabel,
-              bank.amountCents,
-            )
-          }
-        }
-      }
-
-      await this.settleManualExpenses(
-=======
       const insertedIds = await insertRows(tx, values, { toInsert, replaced })
       await settleManualExpenses(
->>>>>>> 70214dbc (refactor(imports): split imports.service into reading, commit, values and detail files (#973))
         tx,
         { record, manual },
         { replaced, decisions: dto.expectedDecisions ?? [] },

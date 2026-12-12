@@ -124,9 +124,10 @@ export async function linePayments(
       merchant: t.merchant,
       rawLabel: t.rawLabel,
       bookingDate: t.bookingDate,
-      paidCents: sql<number>`coalesce((select -sum(${l.amountCents}) from ${l} where ${l.id} = ${t.id} and ${l.kind} = 'expense'), 0)::bigint`.mapWith(
-        Number,
-      ),
+      paidCents:
+        sql<number>`coalesce((select -sum(${l.amountCents}) from ${l} where ${l.id} = ${t.id} and ${l.kind} = 'expense'), 0)::bigint`.mapWith(
+          Number,
+        ),
       viaEnvelope: sql<boolean>`exists (select 1 from ${m} where ${m.transactionId} = ${t.id} and ${m.reason} = 'spend' and ${m.envelopeId} = ${lines.envelopeId})`,
     })
     .from(p)

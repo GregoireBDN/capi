@@ -4,14 +4,12 @@ import {
   NotFoundException,
 } from '@nestjs/common'
 import { and, eq, gt, inArray, isNull, lte, ne, or } from 'drizzle-orm'
+import { reattach } from '#/database/reattach'
 import { currentDedupeKey } from '#/common/encryption/user-text'
 import {
   accountsTable,
-  envelopeMovementsTable,
   importsTable,
   type InsertTransaction,
-  receivablePaymentsTable,
-  receivablesTable,
   recurringItemsTable,
   type SelectImport,
   transactionSplitsTable,
@@ -174,8 +172,7 @@ export async function reconcileManual(
 /**
  * The split of a manual transaction moves to its bank row (same amount, so
  * the parts still sum to it); an expected charge billed at another price
- * (#661) loses its split. So do what is owed on it, its repayments (#359)
- * and what an envelope paid of it (ADR 0008).
+ * (#661) loses its split. What hangs on it follows too.
  */
 async function moveAbsorbed(
   tx: Tx,
@@ -189,16 +186,8 @@ async function moveAbsorbed(
       .set({ transactionId: rowId })
       .where(eq(transactionSplitsTable.transactionId, manualId))
   }
-  for (const table of [
-    receivablesTable,
-    receivablePaymentsTable,
-    envelopeMovementsTable,
-  ]) {
-    await tx
-      .update(table)
-      .set({ transactionId: rowId })
-      .where(eq(table.transactionId, manualId))
-  }
+  // What hangs on it follows (owed, envelopes, estimate lines).
+  await reattach(tx, manualId, rowId)
   // A subscription added by hand takes its first bank row's merchant
   // (#914), so its next rows are its charges.
   if (absorbed.expected?.byAmount && bank) {
