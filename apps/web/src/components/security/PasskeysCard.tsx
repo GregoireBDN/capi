@@ -19,14 +19,14 @@ import {
   passkeysSupported,
 } from '#/lib/passkeys'
 import { needsReauth } from '#/lib/reauth'
-import { PasskeySheet } from './PasskeySheet'
 import {
+  PasskeySheet,
   passkeyErrorMessage,
   passkeyKeys,
   passkeysQuery,
   renamePasskey,
   revokePasskey,
-} from './queries'
+} from '#/components/passkeys'
 
 const NAME_MAX = 100
 

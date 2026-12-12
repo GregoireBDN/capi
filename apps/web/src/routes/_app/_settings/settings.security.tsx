@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { toast } from 'sonner'
-import { SecurityPage } from '#/components/security/SecurityPage'
+import { SecurityPage } from '#/components/security'
 import { getOidcProviders } from '#/lib/auth'
 import { useAuth } from '#/lib/auth-context'
 
@@ -15,7 +15,9 @@ const GOOGLE_TOASTS: Record<GoogleOutcome, () => void> = {
 }
 
 export const Route = createFileRoute('/_app/_settings/settings/security')({
-  validateSearch: (search: Record<string, unknown>): { google?: GoogleOutcome } => {
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { google?: GoogleOutcome } => {
     const google = search['google']
     return google === 'lie' || google === 'pris' || google === 'erreur'
       ? { google }

@@ -10,7 +10,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { AccountDto, ChangeCryptoSourceDto } from '#/api/types.gen'
-import { afterAccountsChanged, updateAccount } from '#/components/accounts'
+import { afterAccountsChanged, updateAccount } from '#/components/account-core'
 import { ApiRequestError } from '#/lib/queries'
 import {
   CRYPTO_PROVIDERS,

@@ -9,7 +9,7 @@ import {
   budgetsControllerRemove,
   budgetsControllerUpsert,
 } from '#/api'
-import { envelopeKeys } from '#/components/expenses'
+import { envelopeKeys } from './budget-lines'
 import { unwrap } from '#/lib/queries'
 
 /** Months of the "Réel vs cible" table. */

@@ -1,4 +1,4 @@
-import { parseEurosToCents } from '#/components/budget'
+import { parseEurosToCents } from '#/components/amount'
 
 /**
  * Share arithmetic of #359, as the API does it: integer cents, a division

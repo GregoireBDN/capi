@@ -12,7 +12,7 @@ import { Fragment } from 'react'
 import type { CategoryDto } from '#/api/types.gen'
 import { categoryIconComponent } from '#/components/categories'
 import { pickableCategories } from '#/lib/categories'
-import { KIND_GROUP_LABELS, TRANSACTION_KINDS } from './labels'
+import { KIND_GROUP_LABELS, TRANSACTION_KINDS } from '#/components/shared'
 
 interface CategoryMenuProps {
   categories: readonly CategoryDto[]

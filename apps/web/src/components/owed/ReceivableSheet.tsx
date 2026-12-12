@@ -24,9 +24,12 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { transactionsControllerList } from '#/api'
 import type { ReceivableDto, TransactionDto } from '#/api/types.gen'
-import { AmountField } from '#/components/amount'
-import { centsToInput, parseEurosToCents } from '#/components/budget'
-import { displayLabel } from '#/components/transactions'
+import {
+  AmountField,
+  centsToInput,
+  parseEurosToCents,
+} from '#/components/amount'
+import { displayLabel } from '#/components/shared'
 import {
   editorSide,
   FORM_SHEET_SCREEN,
@@ -48,6 +51,7 @@ import {
   undoOffset,
   unlinkPayment,
 } from './queries'
+import { contextText } from './receivable-text'
 
 type Screen = 'main' | 'link' | 'other' | 'forgive' | 'dispute'
 
@@ -708,15 +712,4 @@ function SettledOtherwise({
       </Button>
     </form>
   )
-}
-
-/**
- * What the item is, in a few words (#950: the sheet's one line of context):
- * « Sa part de CAF », « Payé pour vous : Concert ».
- */
-function contextText(item: ReceivableDto): string {
-  if (item.direction === 'i_owe' && !item.income) {
-    return `Payé pour vous : ${item.label}`
-  }
-  return `Sa part de ${item.label}`
 }

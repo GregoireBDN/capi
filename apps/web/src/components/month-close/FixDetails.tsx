@@ -4,11 +4,8 @@ import { CheckIcon, ChevronRightIcon, PaperclipIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { AcknowledgeableStep, MonthCloseDto } from '#/api/types.gen'
-import {
-  isValuedByHand,
-  UpdateValueButton,
-  accountLinkSearch,
-} from '#/components/accounts'
+import { isValuedByHand, UpdateValueButton } from '#/components/accounts'
+import { accountLinkSearch } from '#/components/account-core'
 import { ReceiptViewer } from '#/components/documents'
 import { formatCents } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'

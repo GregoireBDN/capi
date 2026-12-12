@@ -28,7 +28,7 @@ import {
 import type { ReactNode } from 'react'
 import { NearestMonthButton } from '#/components/month'
 import { useMemo, useState } from 'react'
-import { ManualTransactionSheet } from '#/components/expenses'
+import { TransactionEditor } from '#/components/transactions'
 import { PageHeader, scrollAppTo } from '#/components/app-shell'
 import { currentMonth, formatMonth } from '#/lib/calendar'
 import { accountsQuery, isTransactional } from '#/lib/queries'
@@ -270,7 +270,7 @@ export function SpendingPage({ search, onSearchChange }: SpendingPageProps) {
         description="Où est passé l’argent ?"
         actions={pageActions({ kind, add: setAdding })}
       />
-      <ManualTransactionSheet
+      <TransactionEditor
         open={adding !== null}
         onOpenChange={(open) => {
           if (!open) setAdding(null)

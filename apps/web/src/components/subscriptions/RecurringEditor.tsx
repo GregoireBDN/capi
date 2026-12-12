@@ -38,10 +38,13 @@ import type {
   RecurringItemDto,
   UpdateRecurringItemDto,
 } from '#/api/types.gen'
-import { AmountField } from '#/components/amount'
-import { centsToInput, parseEurosToCents } from '#/components/budget'
+import {
+  AmountField,
+  centsToInput,
+  parseEurosToCents,
+} from '#/components/amount'
 import { CategoryField } from '#/components/categories'
-import { CHIP_CLASS, CHIP_ON } from '#/components/expenses'
+import { CHIP_CLASS, CHIP_ON } from '#/components/shared'
 import { formatCents } from '#/lib/money'
 import {
   CADENCE_LABELS,
@@ -69,34 +72,10 @@ import { KEY, ProofKeyIfOn, useProofId } from './CancellationProof'
 import { SectionTiles, sectionOf } from './SectionTiles'
 import type { RecurringSection } from './SectionTiles'
 import { editorSide, FORM_SHEET_SCREEN, SheetScroll } from '#/components/sheets'
+import { usualCategoryIds } from './usual-categories'
 
 const NAME_MAX = 255
 const NOTES_MAX = 1000
-
-/** Categories offered first, in « Les plus utilisées » (#279). */
-const USUAL_SLUGS: Record<RecurringItemDto['direction'], readonly string[]> = {
-  debit: [
-    'subscriptions',
-    'rent',
-    'insurance',
-    'telecom',
-    'energy',
-    'transport',
-  ],
-  credit: ['salary', 'refunds'],
-}
-
-/** The usual categories of the item's direction, shown first (#279). */
-export function usualCategoryIds(
-  categories: readonly CategoryDto[],
-  direction: RecurringItemDto['direction'],
-): string[] {
-  return USUAL_SLUGS[direction].flatMap((slug) =>
-    categories
-      .filter((category) => category.slug === slug)
-      .map((category) => category.id),
-  )
-}
 
 interface RecurringEditorProps {
   item: RecurringItemDto | null

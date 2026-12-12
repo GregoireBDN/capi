@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import {
-  centsToInput,
-  formatBudgetAmount,
-  parseEurosToCents,
-  targetError,
-} from './amount'
+import { formatBudgetAmount } from './amount'
+import { centsToInput } from '#/components/amount/statement-amount'
+import { parseEurosToCents, targetError } from '#/components/amount/euros'
 
 describe('parseEurosToCents', () => {
   it.each([

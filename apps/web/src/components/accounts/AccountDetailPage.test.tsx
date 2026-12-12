@@ -19,7 +19,7 @@ import type {
   WalletKeyDto,
   WalletSyncStatusDto,
 } from '#/api/types.gen'
-import type { AccountSearch } from './account-origin'
+import type { AccountSearch } from '#/components/account-core/account-origin'
 import { AccountDetailPage } from './AccountDetailPage'
 import { pickDay } from '#/test/date-field'
 

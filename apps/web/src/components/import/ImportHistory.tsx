@@ -32,7 +32,7 @@ import type {
 } from '#/api'
 import { currentDay } from '#/lib/calendar'
 import { ROW_BUTTON } from '#/lib/row-list'
-import { ACCOUNT_TYPE_ICONS } from '#/components/accounts'
+import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
 import { importKeys, importsQuery, unwrap } from './api'
 import { genericErrorMessage } from './errors'
 import {

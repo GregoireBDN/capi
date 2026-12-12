@@ -20,8 +20,8 @@ import {
   afterManualExpenseChanged,
   createManualExpense,
   deleteManualExpense,
-  updateManualExpense,
 } from './queries'
+import { updateManualExpense } from '#/components/transactions'
 
 /**
  * Adding a transaction from `ManualTransactionSheet`: an expense, income

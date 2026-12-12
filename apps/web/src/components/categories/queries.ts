@@ -1,11 +1,17 @@
+import { queryOptions } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import {
   categoriesControllerCreate,
   categoriesControllerRemove,
   categoriesControllerUpdate,
   categoriesControllerUsage,
+  transactionsControllerManualSuggestions,
 } from '#/api'
-import type { CreateCategoryDto, UpdateCategoryDto } from '#/api/types.gen'
+import type {
+  CreateCategoryDto,
+  TransactionKind,
+  UpdateCategoryDto,
+} from '#/api/types.gen'
 import { unwrap } from '#/lib/queries'
 
 export const createCategory = (body: CreateCategoryDto) =>
@@ -35,3 +41,20 @@ export const deleteCategory = (id: string, reassignTo?: string) =>
 export async function afterCategoriesChanged(queryClient: QueryClient) {
   await queryClient.invalidateQueries()
 }
+
+/**
+ * Labels and categories offered first when entering a transaction of this
+ * kind by hand (#196). Under `transactions`, so every save refetches it.
+ */
+export const manualSuggestionsQuery = (kind: TransactionKind) =>
+  queryOptions({
+    queryKey: ['transactions', 'manual-suggestions', kind] as const,
+    queryFn: () =>
+      unwrap(
+        transactionsControllerManualSuggestions({
+          query: { kind },
+          throwOnError: false,
+        }),
+      ),
+    staleTime: 5 * 60_000,
+  })

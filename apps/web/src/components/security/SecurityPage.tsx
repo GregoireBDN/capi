@@ -22,13 +22,13 @@ import {
   UnlockForm,
 } from '#/components/data-key'
 import { PasskeySheet, passkeysQuery } from '#/components/passkeys'
-import { PasskeysCard } from '#/components/passkeys/PasskeysCard'
+import { PasskeysCard } from './PasskeysCard'
 import { ChangePasswordCard } from '#/components/profile'
 import { SecondStepCard, secondFactorQuery } from '#/components/second-factor'
 import { SessionsCard, sessionsQuery } from '#/components/sessions'
 import { SettingsIcon, SettingsSection } from '#/components/settings'
-import { StateDisc } from './StateDisc'
-import type { DiscState } from './StateDisc'
+import { StateDisc } from '#/components/shared'
+import type { DiscState } from '#/components/shared'
 
 type Sheet =
   | 'unlock'

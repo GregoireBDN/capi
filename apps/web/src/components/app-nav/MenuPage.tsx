@@ -8,7 +8,7 @@ import { useTodos } from '#/components/todos'
 import { useModuleOn, useModules } from '#/lib/modules'
 import { ROUTES } from '#/lib/routes'
 import { Avatar } from './AccountMenu'
-import { PageHeader } from './PageHeader'
+import { PageHeader } from '#/components/app-shell'
 import { MENU_ITEMS, shownNavGroups } from './nav-items'
 import type { NavItem } from './nav-items'
 

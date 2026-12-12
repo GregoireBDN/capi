@@ -23,6 +23,7 @@ import {
   AmountField,
   LARGE_AMOUNT_CENTS,
   useSignedText,
+  parseAmountToCents,
 } from '#/components/amount'
 import type { AccountDto } from '#/api/types.gen'
 import {
@@ -33,16 +34,15 @@ import {
   FORM_SHEET_SIDE,
   FormSheetBody,
 } from '#/components/sheets'
-import { parseAmountToCents } from './amount'
-import { todayInParis } from './dates'
-import { accountErrorMessage } from './errors'
-import { PasteHistoryForm } from './PasteHistorySheet'
+import { todayInParis } from '#/components/dates'
 import {
+  accountErrorMessage,
   afterAccountsChanged,
   afterSnapshotsChanged,
   createAccount,
   saveSnapshot,
-} from './queries'
+} from '#/components/account-core'
+import { PasteHistoryForm } from './PasteHistorySheet'
 import { defaultNameOf, INVESTMENT_TYPES } from './labels'
 import type { InvestmentType } from './labels'
 

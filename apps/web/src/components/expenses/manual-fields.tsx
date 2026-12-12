@@ -3,7 +3,7 @@ import { OptionRow, cn } from '@capi/ui'
 import { UserRoundIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { AccountDto, TransactionDto } from '#/api/types.gen'
-import { ACCOUNT_TYPE_ICONS } from '#/components/accounts/labels'
+import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
 import { formatCents } from '#/lib/money'
 
 /**
@@ -11,32 +11,6 @@ import { formatCents } from '#/lib/money'
  * tiles a thumb can tap instead of a field to type in or a list to scroll
  * through.
  */
-
-/**
- * A rounded, tappable chip (44px high: the 22px root makes h-8 44px), in
- * glass (#506): the glass fill, no border, like `Toggle`.
- */
-export const CHIP_CLASS = cn(
-  'h-8 shrink-0 rounded-full bg-glass-fill px-3',
-  'text-sm font-medium whitespace-nowrap',
-  'transition-colors outline-none active:translate-y-px',
-  'hover:bg-foreground/10',
-  'focus-visible:ring-3 focus-visible:ring-ring/85',
-)
-
-/** Chip look when chosen: tinted in the primary colour (#506). */
-export const CHIP_ON = cn(
-  'data-[state=on]:bg-primary/12 data-[state=on]:text-primary',
-  'data-[state=on]:hover:bg-primary/15',
-)
-
-/** `YYYY-MM-DD` one calendar day before `day`, without time zones. */
-export function previousDay(day: string): string {
-  const [year, month, date] = day.split('-').map(Number)
-  return new Date(Date.UTC(year, month - 1, date - 1))
-    .toISOString()
-    .slice(0, 10)
-}
 
 /**
  * « Payé avec » (#398, the owner's choice): one row per account, its type's

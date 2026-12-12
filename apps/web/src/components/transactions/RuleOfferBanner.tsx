@@ -2,7 +2,7 @@ import { Button } from '@capi/ui'
 import { SparklesIcon, XIcon } from 'lucide-react'
 import type { CategoryDto, TransactionDto } from '#/api/types.gen'
 import { CategoryBadge } from './CategoryBadge'
-import { displayLabel } from './labels'
+import { displayLabel } from '#/components/shared'
 
 /** The correction a rule can be created from. */
 export interface RuleOffer {

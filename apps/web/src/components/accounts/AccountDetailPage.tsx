@@ -4,7 +4,6 @@ import {
   AlertTitle,
   Badge,
   Button,
-  Skeleton,
   EmptyState,
 } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
@@ -49,21 +48,25 @@ import { ManualTransactionSheet } from '#/components/expenses'
 import { formatShortDay } from '#/lib/period'
 import { ApiRequestError } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
-import { accountBackLink } from './account-origin'
-import type { AccountSearch } from './account-origin'
+import {
+  accountBackLink,
+  InvestmentSummary,
+  historyPoints,
+  useMovementsDetail,
+  accountQuery,
+  performanceQuery,
+  AccountDetails,
+} from '#/components/account-core'
+import type { AccountSearch, AccountDetail } from '#/components/account-core'
 import { AccountEditor } from './AccountEditor'
 import { BalanceOnlyAccount } from './BalanceOnlyAccount'
 import { CashAccount } from './CashAccount'
-import { todayInParis } from './dates'
+import { todayInParis } from '#/components/dates'
 import { InvestedSheet } from './InvestedSheet'
-import { InvestmentSummary } from './InvestmentSummary'
-import { historyPoints } from './history'
 import { isInvestmentType, valueAgeText } from './labels'
 import { useLinkedTransfersDetail } from './LinkedTransfers'
 import { MealVoucherAccount } from './MealVoucherAccount'
-import { useMovementsDetail } from './Movements'
 import { PasteHistorySheet } from './PasteHistorySheet'
-import { accountQuery, performanceQuery } from './queries'
 import { SnapshotEditor } from './SnapshotEditor'
 import {
   DividendSheet,
@@ -74,24 +77,14 @@ import {
   useStatementsDetail,
   PeaFacts,
   CashSheet,
-  PriceSheet, usePositions 
+  PriceSheet,
+  usePositions,
 } from '#/components/positions'
 import { ValueChart } from './ValueChart'
 import { valueHistoryDetail } from './ValueHistory'
-import { AccountDetails } from './AccountDetails'
-import type { AccountDetail } from './AccountDetails'
+import { PageSkeleton } from './PageSkeleton'
 
 type EditorState = { open: false } | { open: true; snapshot?: SnapshotDto }
-
-function PageSkeleton() {
-  return (
-    <div className="space-y-3" aria-busy="true" aria-label="Chargement">
-      <Skeleton className="h-10 w-2/3" />
-      <Skeleton className="h-28 w-full rounded-xl" />
-      <Skeleton className="h-60 w-full rounded-xl" />
-    </div>
-  )
-}
 
 function AccountHeader({
   account,
