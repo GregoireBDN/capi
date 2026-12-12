@@ -38,8 +38,12 @@ import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { toast } from 'sonner'
 import type { CategoryIcon } from '#/api/types.gen'
-import { AmountField, LARGE_AMOUNT_CENTS } from '#/components/amount'
-import { centsToInput, parseEurosToCents } from '#/components/amount'
+import {
+  AmountField,
+  LARGE_AMOUNT_CENTS,
+  centsToInput,
+  parseEurosToCents,
+} from '#/components/amount'
 import { IconPicker } from '#/components/categories'
 import { currentDay } from '#/lib/calendar'
 import { formatCalendarDate, formatCents, formatWholeEuros } from '#/lib/money'
@@ -56,6 +60,7 @@ import {
   createEnvelope,
   envelopeErrorMessage,
 } from './queries'
+import { RecapRow } from './RecapRow'
 
 const NAME_MAX = 100
 
@@ -613,36 +618,5 @@ export function CreateEnvelopeSheet({
         {content}
       </DialogContent>
     </Dialog>
-  )
-}
-
-/** A line of « C'est bon ? »: tapping it goes back to its step. */
-function RecapRow({
-  label,
-  onEdit,
-  children,
-}: {
-  label: string
-  onEdit: () => void
-  children: ReactNode
-}) {
-  return (
-    <li>
-      <button
-        type="button"
-        onClick={onEdit}
-        aria-label={`Modifier : ${label}`}
-        className="hover:bg-muted/60 focus-visible:ring-ring flex min-h-11 w-full items-center gap-3 p-3 text-left text-sm outline-none focus-visible:ring-2"
-      >
-        <span className="min-w-0 flex-1 break-normal">
-          <span className="text-muted-foreground block text-xs">{label}</span>
-          <span className="block font-medium">{children}</span>
-        </span>
-        <ChevronRightIcon
-          aria-hidden
-          className="text-muted-foreground size-4 shrink-0"
-        />
-      </button>
-    </li>
   )
 }

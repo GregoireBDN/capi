@@ -1,5 +1,4 @@
 import {
-  cn,
   DateField,
   Dialog,
   DialogContent,
@@ -23,14 +22,20 @@ import {
   UsersIcon,
 } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
-import type { FormEvent, ReactNode } from 'react'
+import type { FormEvent } from 'react'
 import { toast } from 'sonner'
 import type { CategoryDto, ContactDto, RecurringItemDto } from '#/api/types.gen'
-import { AmountField, centsToInput } from '#/components/amount'
-import { parseEurosToCents } from '#/components/amount'
+import {
+  AmountField,
+  centsToInput,
+  parseEurosToCents,
+} from '#/components/amount'
 import { CategoryField } from '#/components/categories'
-import { afterOwedChanged, useShareContacts } from '#/components/owed'
-import { setRecurringShare } from '#/components/owed'
+import {
+  afterOwedChanged,
+  useShareContacts,
+  setRecurringShare,
+} from '#/components/owed'
 import { useModuleOn } from '#/lib/modules'
 import { accountsQuery } from '#/lib/queries'
 import { formatCents } from '#/lib/money'
@@ -43,6 +48,7 @@ import {
 } from './queries'
 import { ChargesStrip, planCharges } from './ChargesStrip'
 import type { PlanCadence } from './ChargesStrip'
+import { Row } from './AddSubscriptionRow'
 
 const NAME_MAX = 255
 /** A first charge may be up to a year back: a plan change dated back. */
@@ -399,47 +405,6 @@ export function AddSubscriptionSheet({
         {content}
       </DialogContent>
     </Dialog>
-  )
-}
-
-/**
- * One setting: a tinted disc, then its few words above its control (on the
- * phone a label sits above its value, the controls get the row's width).
- */
-function Row({
-  icon,
-  label,
-  htmlFor,
-  tint,
-  children,
-}: {
-  icon: ReactNode
-  label: string
-  htmlFor: string
-  tint: string
-  children: ReactNode
-}) {
-  return (
-    <div className="glass-card flex items-center gap-3 rounded-xl px-3 py-2">
-      <span
-        aria-hidden
-        className={cn(
-          'grid size-8 shrink-0 place-items-center rounded-full text-white [&_svg]:size-4',
-          tint,
-        )}
-      >
-        {icon}
-      </span>
-      <div className="min-w-0 flex-1 space-y-1">
-        <label
-          htmlFor={htmlFor}
-          className="text-muted-foreground block truncate text-sm"
-        >
-          {label}
-        </label>
-        <div className="min-w-0 [&>*]:w-full">{children}</div>
-      </div>
-    </div>
   )
 }
 

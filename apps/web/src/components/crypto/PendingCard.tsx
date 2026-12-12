@@ -26,11 +26,18 @@ import type {
   CryptoAnsweredItemDto,
   CryptoPendingItemDto,
 } from '#/api/types.gen'
-import { parseAmountToCents, AmountField } from '#/components/amount'
-import { LARGE_AMOUNT_CENTS } from '#/components/amount'
+import {
+  parseAmountToCents,
+  AmountField,
+  LARGE_AMOUNT_CENTS,
+} from '#/components/amount'
 import { DashboardCardHeader } from '#/components/shared'
-import { FORM_SHEET_FORM, FORM_SHEET_SIDE } from '#/components/sheets'
-import { FormSheetBody, editorSide } from '#/components/sheets'
+import {
+  FORM_SHEET_FORM,
+  FORM_SHEET_SIDE,
+  FormSheetBody,
+  editorSide,
+} from '#/components/sheets'
 import { plural } from '#/lib/plural'
 import { ApiRequestError } from '#/lib/queries'
 import {
@@ -47,6 +54,7 @@ import {
   coins,
   question,
   whenText,
+  savedText,
 } from './pending-text'
 
 /** French message for a failed answer. */
@@ -261,22 +269,6 @@ export function PendingCard({
       )}
     </Card>
   )
-}
-
-/** What was answered, as the toast says it. */
-function savedText(item: CryptoPendingItemDto, body: AnswerCryptoMovementDto) {
-  switch (body.answer) {
-    case 'transfer':
-      return item.type === 'departure'
-        ? 'Départ relié à son arrivée'
-        : 'Arrivée reliée à son envoi'
-    case 'bought':
-      return 'Prix de revient enregistré'
-    case 'gift':
-      return 'Reçus gratuitement : coût 0 €'
-    case 'disposed':
-      return 'Vendus ou donnés'
-  }
 }
 
 /**

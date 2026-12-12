@@ -4,7 +4,6 @@ import {
   AlertTitle,
   Badge,
   Button,
-  Skeleton,
   EmptyState,
 } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
@@ -36,17 +35,28 @@ import type {
 } from '#/api/types.gen'
 import { PageBack, PageHeader } from '#/components/app-shell'
 import type { PageBackLink, PageAction } from '#/components/app-shell'
-import { cryptoSourceDetail, ExchangeImportSheet } from '#/components/crypto'
-import { HoldingsPanel, PendingCard, CryptoHistory } from '#/components/crypto'
-import { useWalletRefresh, WalletAccount } from '#/components/crypto'
+import {
+  cryptoSourceDetail,
+  ExchangeImportSheet,
+  HoldingsPanel,
+  PendingCard,
+  CryptoHistory,
+  useWalletRefresh,
+  WalletAccount,
+} from '#/components/crypto'
 import { ManualTransactionSheet } from '#/components/expenses'
 import { formatShortDay } from '#/lib/period'
 import { ApiRequestError } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
-import { accountBackLink, InvestmentSummary } from '#/components/account-core'
-import { historyPoints, useMovementsDetail } from '#/components/account-core'
-import { accountQuery, performanceQuery } from '#/components/account-core'
-import { AccountDetails } from '#/components/account-core'
+import {
+  accountBackLink,
+  InvestmentSummary,
+  historyPoints,
+  useMovementsDetail,
+  accountQuery,
+  performanceQuery,
+  AccountDetails,
+} from '#/components/account-core'
 import type { AccountSearch, AccountDetail } from '#/components/account-core'
 import { AccountEditor } from './AccountEditor'
 import { BalanceOnlyAccount } from './BalanceOnlyAccount'
@@ -58,25 +68,23 @@ import { useLinkedTransfersDetail } from './LinkedTransfers'
 import { MealVoucherAccount } from './MealVoucherAccount'
 import { PasteHistorySheet } from './PasteHistorySheet'
 import { SnapshotEditor } from './SnapshotEditor'
-import { DividendSheet, SecuritiesFacts } from '#/components/positions'
-import { useDividendsDetail, LineEditor } from '#/components/positions'
-import { LinesCard, useStatementsDetail } from '#/components/positions'
-import { PeaFacts, CashSheet, PriceSheet } from '#/components/positions'
-import { usePositions } from '#/components/positions'
+import {
+  DividendSheet,
+  SecuritiesFacts,
+  useDividendsDetail,
+  LineEditor,
+  LinesCard,
+  useStatementsDetail,
+  PeaFacts,
+  CashSheet,
+  PriceSheet,
+  usePositions,
+} from '#/components/positions'
 import { ValueChart } from './ValueChart'
 import { valueHistoryDetail } from './ValueHistory'
+import { PageSkeleton } from './PageSkeleton'
 
 type EditorState = { open: false } | { open: true; snapshot?: SnapshotDto }
-
-function PageSkeleton() {
-  return (
-    <div className="space-y-3" aria-busy="true" aria-label="Chargement">
-      <Skeleton className="h-10 w-2/3" />
-      <Skeleton className="h-28 w-full rounded-xl" />
-      <Skeleton className="h-60 w-full rounded-xl" />
-    </div>
-  )
-}
 
 function AccountHeader({
   account,

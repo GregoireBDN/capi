@@ -5,7 +5,7 @@ export { ContactsSettings } from './ContactsSettings'
 export { OWE_TONE, OWED_TONE } from './DebtArrows'
 export { type OwedSide, validateOwedSearch } from './format'
 export { OwedPage } from './OwedPage'
-export { MyPartFields } from './PaidForMeSheet'
+export { MyPartFields } from './MyPartFields'
 export { PeoplePicker, type Person, personRef } from './PeoplePicker'
 export {
   afterOwedChanged,
