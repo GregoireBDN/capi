@@ -5,7 +5,8 @@ import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { PayslipDto } from '#/api/types.gen'
 import { ReauthSheet } from '#/components/auth'
-import { PdfViewer,
+import {
+  PdfViewer,
   afterVaultChanged,
   documentErrorMessage,
   documentFileUrl,
@@ -13,9 +14,10 @@ import { PdfViewer,
   documentsQuery,
   unlockVault,
   vaultLockedReason,
-  vaultQuery } from '#/components/documents'
+  vaultQuery,
+} from '#/components/documents'
 import { useAuth } from '#/lib/auth-context'
-import { withModule } from '#/lib/modules'
+import { useModuleOn, withModule } from '#/lib/modules'
 import { needsReauth } from '#/lib/reauth'
 import { filePayslipPdf, payslipDocumentOf } from './payslip-vault'
 import {
@@ -62,6 +64,7 @@ function PayslipPdfShown({
   const [ask, setAsk] = useState<'reauth' | 'password' | null>(null)
   const [viewing, setViewing] = useState(false)
   const input = useRef<HTMLInputElement>(null)
+  const assistant = useModuleOn('assistant')
   const unlock = useMutation({
     mutationFn: unlockVault,
     onSuccess: async () => {
@@ -85,7 +88,7 @@ function PayslipPdfShown({
     mutationFn: async (file: File) => {
       const { payslip: reading } = await readPayslipPdf(file).catch(
         (error: unknown) => {
-          throw new Unreadable(payslipPdfErrorMessage(error))
+          throw new Unreadable(payslipPdfErrorMessage(error, assistant))
         },
       )
       if (reading.payMonth !== payslip.payMonth) throw new OtherMonth()

@@ -25,7 +25,10 @@ import {
 import '#/auth/request-user'
 import type { ModuleId } from '@capi/shared/modules'
 import { moduleIsOn } from '#/database/request-scope/module-switches'
-import { REQUIRES_MODULE } from '#/database/request-scope/requires-module.decorator'
+import {
+  OPEN_WHILE_ASSISTANT_OFF,
+  REQUIRES_MODULE,
+} from '#/database/request-scope/requires-module.decorator'
 
 export const WITHOUT_OWNER_SCOPE = 'withoutOwnerScope'
 
@@ -71,6 +74,7 @@ export class OwnerScopeInterceptor implements NestInterceptor {
         owner,
         async () => {
           await this.assertModuleOn(context, owner)
+          await this.assertAssistantOn(context, request, owner)
           await this.assertOwnsPathRows(request, owner)
           // The user's own key for their labels, notes and names (#746).
           const keys = await loadTextKeys(this.database.db, owner, request)
@@ -100,6 +104,28 @@ export class OwnerScopeInterceptor implements NestInterceptor {
     )
     if (!module) return
     if (!(await moduleIsOn(this.database.db, owner, module))) {
+      throw new NotFoundException()
+    }
+  }
+
+  /**
+   * An AI assistant's connection (an OAuth token, the remote MCP) reads
+   * nothing while the user has « Assistant IA » off (#1053): 404 like a
+   * route of a module off, but for `@OpenWhileAssistantOff()`. Personal
+   * access tokens (scripts) never depend on it.
+   */
+  private async assertAssistantOn(
+    context: ExecutionContext,
+    request: FastifyRequest,
+    owner: string,
+  ) {
+    if (request.accessToken?.kind !== 'oauth') return
+    const open = this.reflector.getAllAndOverride<boolean | undefined>(
+      OPEN_WHILE_ASSISTANT_OFF,
+      [context.getHandler(), context.getClass()],
+    )
+    if (open) return
+    if (!(await moduleIsOn(this.database.db, owner, 'assistant'))) {
       throw new NotFoundException()
     }
   }

@@ -14,6 +14,7 @@
 
 /** Every module, in the order Réglages › Modules lists them. */
 export const MODULE_IDS = [
+  'assistant',
   'subscriptions',
   'shared-expenses',
   'shared-budget',
@@ -69,6 +70,26 @@ export interface ModuleManifest {
 export function defineModule<const M extends ModuleManifest>(manifest: M): M {
   return manifest
 }
+
+/**
+ * Every AI assistant at once, Claude, ChatGPT and Gemini (the owner,
+ * 2026-12-12, #1053): off, Capi shows no trace of AI and the MCP server
+ * answers « module coupé » to every assistant; script tokens stay
+ * (Réglages › Sécurité). Off for a new user. Its tools are all of them:
+ * the MCP server hides every tool while it is off (`mcpOff`).
+ */
+const assistant = defineModule({
+  id: 'assistant',
+  label: 'Assistant IA',
+  explainer: 'Claude, ChatGPT, Gemini.',
+  need: 'Demander à une IA',
+  dependsOn: [],
+  defaultOn: false,
+  pages: ['/settings/access'],
+  dashboardCards: [],
+  notificationKinds: [],
+  mcpTools: [],
+})
 
 const subscriptions = defineModule({
   id: 'subscriptions',
@@ -282,6 +303,7 @@ const yearReview = defineModule({
 
 /** Every module's manifest, by id. */
 export const MODULES: { readonly [Id in ModuleId]: ModuleManifest } = {
+  assistant,
   subscriptions,
   'shared-expenses': sharedExpenses,
   'shared-budget': sharedBudget,
@@ -306,6 +328,7 @@ export const MODULE_GROUPS: readonly {
   readonly label: string
   readonly modules: readonly ModuleId[]
 }[] = [
+  { label: 'Assistant', modules: ['assistant'] },
   { label: 'Au quotidien', modules: ['subscriptions', 'forecast'] },
   { label: 'À plusieurs', modules: ['shared-expenses'] },
   { label: 'Épargne', modules: ['envelopes', 'investments'] },

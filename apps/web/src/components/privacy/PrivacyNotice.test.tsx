@@ -7,11 +7,21 @@ import {
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { ROUTES } from '#/lib/routes'
+import { AI_WORDS, AssistantOff } from '#/test/assistant-off'
 import { PrivacyNotice } from './PrivacyNotice'
 import { BACKUP_RETENTION_MONTHS, PRIVACY_FACTS } from './privacy-facts'
 
-async function renderNotice() {
-  const rootRoute = createRootRoute({ component: PrivacyNotice })
+async function renderNotice({ assistant = true } = {}) {
+  const rootRoute = createRootRoute({
+    component: () =>
+      assistant ? (
+        <PrivacyNotice />
+      ) : (
+        <AssistantOff>
+          <PrivacyNotice />
+        </AssistantOff>
+      ),
+  })
   const router = createRouter({
     routeTree: rootRoute,
     history: createMemoryHistory({ initialEntries: ['/'] }),
@@ -29,6 +39,14 @@ describe('PrivacyNotice (#552)', () => {
       expect(rows[index]).toHaveTextContent(fact.title)
       expect(rows[index]).toHaveTextContent(fact.detail)
     })
+  })
+
+  it('says nothing of Claude while « Assistant IA » is off (#1053)', async () => {
+    const list = await renderNotice({ assistant: false })
+    expect(within(list).getAllByRole('listitem')).toHaveLength(
+      PRIVACY_FACTS.length - 1,
+    )
+    expect(list.textContent).not.toMatch(AI_WORDS)
   })
 
   it('says who can read the data and how long backups keep it', async () => {

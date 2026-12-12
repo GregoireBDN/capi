@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { AI_WORDS, AssistantOff } from '#/test/assistant-off'
 import { ChangePasswordCard } from './ChangePasswordCard'
 
 const api = vi.hoisted(() => ({
@@ -35,13 +36,14 @@ const refused = (status: number, message: string) =>
     response: new Response(null, { status }),
   })
 
-function renderCard() {
+function renderCard({ assistant = true } = {}) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
+  const card = <ChangePasswordCard email="owner@example.test" />
   render(
     <QueryClientProvider client={queryClient}>
-      <ChangePasswordCard email="owner@example.test" />
+      {assistant ? card : <AssistantOff>{card}</AssistantOff>}
     </QueryClientProvider>,
   )
 }
@@ -92,6 +94,14 @@ beforeEach(() => {
 })
 
 describe('ChangePasswordCard', () => {
+  it('cuts the scripts, never names Claude, while « Assistant IA » is off (#1053)', () => {
+    renderCard({ assistant: false })
+    expect(
+      screen.getByLabelText('Couper aussi les scripts'),
+    ).toBeInTheDocument()
+    expect(document.body.textContent).not.toMatch(AI_WORDS)
+  })
+
   it('checks the new password before calling the API', async () => {
     const user = userEvent.setup()
     renderCard()

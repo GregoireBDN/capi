@@ -1,9 +1,16 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AccessTokenDto, OAuthGrantDto } from '#/api/types.gen'
 import { ClaudeAccessPage } from './ClaudeAccessPage'
+import { ScriptKeys } from './ScriptKeys'
 
 const api = vi.hoisted(() => ({
   accessTokensControllerList: vi.fn(),
@@ -55,13 +62,17 @@ const failure = (status: number, message = 'Not Found') =>
     response: new Response(null, { status }),
   })
 
-function renderPage() {
+function renderPage(page: 'claude' | 'scripts' = 'claude') {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
   return render(
     <QueryClientProvider client={queryClient}>
-      <ClaudeAccessPage email="owner@example.test" />
+      {page === 'claude' ? (
+        <ClaudeAccessPage email="owner@example.test" />
+      ) : (
+        <ScriptKeys email="owner@example.test" />
+      )}
     </QueryClientProvider>,
   )
 }
@@ -216,17 +227,26 @@ describe('ClaudeAccessPage', () => {
     )
   })
 
-  it('gives a script its key and an example', async () => {
+  it('makes a script its key in Sécurité, with an example (#1053)', async () => {
     const user = userEvent.setup()
     api.accessTokensControllerCreate.mockImplementation(() =>
       createdToken({ name: 'Script', scope: 'read', expiresAt: null }),
     )
     renderPage()
+    // Not on the assistants' page any more.
+    await screen.findByRole('button', { name: /Claude sur ce Mac/ })
+    expect(
+      screen.queryByRole('button', { name: /Script ou autre outil/ }),
+    ).toBeNull()
+    cleanup()
+    renderPage('scripts')
 
     await user.click(
-      await screen.findByRole('button', { name: /Script ou autre outil/ }),
+      await screen.findByRole('button', { name: /Nouvelle clé/ }),
     )
     const dialog = await screen.findByRole('dialog')
+    expect(dialog).toHaveTextContent('Que peut faire ce script')
+    expect(dialog).not.toHaveTextContent('Claude')
     await user.click(
       within(dialog).getByRole('button', { name: /Lire seulement/ }),
     )

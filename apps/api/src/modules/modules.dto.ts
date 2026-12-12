@@ -1,5 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger'
-import { ArrayMaxSize, ArrayUnique, IsArray, IsBoolean, IsIn } from 'class-validator'
+import {
+  ArrayMaxSize,
+  ArrayUnique,
+  IsArray,
+  IsBoolean,
+  IsIn,
+} from 'class-validator'
 import { MODULE_IDS, type ModuleId } from '@capi/shared/modules'
 
 /** One module, on or off for the signed-in user. */
@@ -25,6 +31,13 @@ export class ModulesDto {
       'The MCP tools of the modules that are off: the MCP server hides and refuses them (#982).',
   })
   mcpToolsOff!: string[]
+
+  @ApiProperty({
+    type: Boolean,
+    description:
+      'The « Assistant IA » module is off (#1053): the MCP server lists no tool and refuses every call.',
+  })
+  mcpOff!: boolean
 }
 
 /** Switch one module on or off. */

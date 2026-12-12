@@ -1,4 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -161,6 +168,42 @@ describe('ConsentCard', () => {
         'Application inconnue : relancez la connexion depuis Claude.',
       ),
     ).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Autoriser' })).toBeNull()
+  })
+
+  it('sends to Réglages › Modules while « Assistant IA » is off (#1053)', async () => {
+    api.oAuthConsentControllerDetails.mockImplementation(() =>
+      fail(403, 'The Assistant IA module is off'),
+    )
+    const rootRoute = createRootRoute()
+    const page = createRoute({
+      getParentRoute: () => rootRoute,
+      path: '/oauth/authorize',
+      component: () => (
+        <ConsentCard params={PARAMS} email="owner@example.test" />
+      ),
+    })
+    const modules = createRoute({
+      getParentRoute: () => rootRoute,
+      path: '/settings/modules',
+      component: () => <p>Modules</p>,
+    })
+    const router = createRouter({
+      routeTree: rootRoute.addChildren([page, modules]),
+      history: createMemoryHistory({ initialEntries: ['/oauth/authorize'] }),
+    })
+    render(
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
+      >
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    )
+    expect(
+      await screen.findByRole('link', { name: 'Allumer l’assistant IA' }),
+    ).toHaveAttribute('href', '/settings/modules?module=assistant')
     expect(screen.queryByRole('button', { name: 'Autoriser' })).toBeNull()
   })
 })

@@ -17,8 +17,28 @@ export function isUnrecognisedFormat(error: unknown): boolean {
   )
 }
 
-/** French message for a failed `POST /imports/preview`. */
-export function uploadErrorMessage(error: unknown): string {
+/** A PDF Capi cannot read: pointing to Claude only while « Assistant IA » is on. */
+function unreadablePdf(assistant: boolean) {
+  return assistant
+    ? {
+        otherFormat:
+          'Capi ne lit que les relevés PDF du CIC. Pour un autre document, passez par Claude.',
+        noText:
+          'Ce PDF ne contient pas de texte (document scanné ?) : passez par Claude.',
+      }
+    : {
+        otherFormat: 'Capi ne lit que les relevés PDF du CIC.',
+        noText: 'Ce PDF ne contient pas de texte (document scanné ?).',
+      }
+}
+
+/**
+ * French message for a failed `POST /imports/preview`; `assistant`: the
+ * user has « Assistant IA » on (#1053), so a PDF Capi cannot read points
+ * to Claude.
+ */
+export function uploadErrorMessage(error: unknown, assistant = false): string {
+  const pdf = unreadablePdf(assistant)
   if (!(error instanceof ApiRequestError) || error.status === null) {
     return NETWORK
   }
@@ -32,10 +52,10 @@ export function uploadErrorMessage(error: unknown): string {
         return 'Le fichier dépasse 20 000 lignes : exportez une période plus courte.'
       }
       if (message.startsWith('Unrecognised PDF format')) {
-        return 'Capi ne lit que les relevés PDF du CIC. Pour un autre document, passez par Claude.'
+        return pdf.otherFormat
       }
       if (message.includes('holds no text')) {
-        return 'Ce PDF ne contient pas de texte (document scanné ?) : passez par Claude.'
+        return pdf.noText
       }
       if (message.includes('password')) {
         return 'Ce PDF est protégé par un mot de passe.'

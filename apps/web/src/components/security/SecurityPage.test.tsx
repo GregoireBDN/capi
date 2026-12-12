@@ -17,6 +17,7 @@ const api = vi.hoisted(() => ({
   passkeysControllerList: vi.fn(),
   secondFactorControllerStatus: vi.fn(),
   sessionsControllerList: vi.fn(),
+  accessTokensControllerList: vi.fn(),
 }))
 vi.mock('#/api', () => api)
 vi.mock('sonner', () => ({
@@ -81,6 +82,7 @@ beforeEach(() => {
     ok({ totp: true, passkeys: 2, recoveryCodesLeft: 8 }),
   )
   api.sessionsControllerList.mockImplementation(() => ok(list(3)))
+  api.accessTokensControllerList.mockImplementation(() => ok([]))
 })
 
 describe('SecurityPage', () => {
@@ -103,6 +105,8 @@ describe('SecurityPage', () => {
     await disc('Deuxième étape', '3 moyens')
     await disc('Clé de secours', 'Rangée')
     await disc('Appareils', '3 appareils')
+    // A script's keys live here, whatever « Assistant IA » says (#1053).
+    await disc('Scripts', 'Ajouter')
   })
 
   it('asks to keep the recovery key when it is not kept yet', async () => {

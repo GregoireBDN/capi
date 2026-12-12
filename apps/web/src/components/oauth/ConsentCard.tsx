@@ -12,15 +12,18 @@ import {
   Switch,
 } from '@capi/ui'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { ShieldCheckIcon } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
+import { PowerIcon, ShieldCheckIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { ReauthSheet } from '#/components/auth'
 import { needsReauth } from '#/lib/reauth'
+import { ROUTES } from '#/lib/routes'
 import {
   approveAuthorization,
   authorizationDetailsQuery,
   authorizationErrorMessage,
   denyAuthorization,
+  isAssistantOff,
 } from './queries'
 import type { AuthorizeParams } from './queries'
 
@@ -85,6 +88,19 @@ export function ConsentCard({
             {authorizationErrorMessage(details.error)}
           </CardDescription>
         </CardHeader>
+        {isAssistantOff(details.error) && (
+          <CardFooter>
+            <Button asChild className="w-full">
+              <Link
+                to={ROUTES.settingsModules}
+                search={{ module: 'assistant' }}
+              >
+                <PowerIcon aria-hidden />
+                Allumer l’assistant IA
+              </Link>
+            </Button>
+          </CardFooter>
+        )}
       </Card>
     )
   }
