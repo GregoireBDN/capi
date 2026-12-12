@@ -94,7 +94,13 @@ const sharedExpenses = defineModule({
     'repayment_requested',
     'shared_expense_added',
   ],
-  mcpTools: ['owed_to_me', 'share_expense', 'link_repayment', 'forgive_debt'],
+  mcpTools: [
+    'owed_to_me',
+    'share_expense',
+    'paid_for_me',
+    'link_repayment',
+    'forgive_debt',
+  ],
 })
 
 const sharedBudget = defineModule({

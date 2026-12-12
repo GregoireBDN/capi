@@ -286,7 +286,7 @@ export const listInvestmentAccountsTool = defineTool({
   name: 'list_investment_accounts',
   title: 'Comptes de placement',
   description:
-    "Open investment accounts: last value and date, invested, result and rate, stale ones; PEA/compte-titres lines, dividends (information only); crypto assets, « À préciser » count. With `account`: its year's dividends and questions. Call it before importing values (only after the last snapshot): it names the accounts the write tools accept.",
+    "Open investment accounts: last value and date, invested, result, rate, stale ones; PEA/CTO lines, dividends (info only); crypto assets, « À préciser » count. `account`: its year's dividends and questions. Call before importing values (after the last snapshot only).",
   inputSchema: {
     account: z
       .string()
@@ -412,7 +412,7 @@ const TYPE_HINTS: Record<(typeof INVESTMENT_TYPES)[number], string> = {
 }
 
 export const INVESTMENT_TYPE_DESCRIPTION =
-  'brokerage = PEA (plan d’épargne en actions), securities = compte-titres ordinaire (CTO), life_insurance = assurance vie, employee_savings = PEE / PERCO / épargne salariale, crypto = crypto exchange or wallet.'
+  'brokerage = PEA, securities = compte-titres (CTO), life_insurance = assurance vie, employee_savings = PEE / PERCO, crypto = exchange or wallet.'
 
 /** Normalized names of every account (archived ones included), for duplicates. */
 export function findSameName(
