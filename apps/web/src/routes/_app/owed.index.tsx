@@ -1,27 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { validateOwedSearch, OwedPage } from '#/components/owed'
-import type { OwedSide } from '#/components/owed'
-import { ROUTES } from '#/lib/routes'
 
 export const Route = createFileRoute('/_app/owed/')({
+  // `?side=owe` of old links: kept valid, one list now (#1042).
   validateSearch: validateOwedSearch,
   head: () => ({ meta: [{ title: 'Dépenses partagées · Capi' }] }),
-  component: OwedRoute,
+  component: OwedPage,
 })
-
-function OwedRoute() {
-  const { side } = Route.useSearch()
-  const navigate = Route.useNavigate()
-  return (
-    <OwedPage
-      side={side ?? 'owed'}
-      onSideChange={(next: OwedSide) =>
-        void navigate({
-          to: ROUTES.owed,
-          search: next === 'owe' ? { side: 'owe' } : {},
-          replace: true,
-        })
-      }
-    />
-  )
-}

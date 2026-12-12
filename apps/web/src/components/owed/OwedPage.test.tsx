@@ -23,7 +23,7 @@ vi.mock('@tanstack/react-router', () => ({
 
 const SAM = 'a0000000-0000-4000-8000-000000000002'
 
-/** Sam owes 75 € and is owed 30 €: two lists, 45 € net, an offset to propose. Synthetic. */
+/** Sam owes 75 € and is owed 30 €: one line, +45 € net, an offset to propose. Synthetic. */
 const summary: OwedSummaryDto = {
   today: '2026-11-20',
   month: '2026-11',
@@ -80,28 +80,35 @@ function text(element: HTMLElement) {
   return element.textContent.replace(/\s/g, ' ')
 }
 
-describe('OwedPage (#359, « B. Deux listes »)', () => {
+describe('OwedPage (#359, « A · Balance » #1042)', () => {
   beforeEach(() => {
     api.owedControllerSummary.mockResolvedValue(ok(summary))
     api.contactsControllerList.mockResolvedValue(ok([]))
     api.categoriesControllerList.mockResolvedValue(ok([]))
   })
 
-  it('shows Sam in « On me doit » with 75 €, then in « Je dois » with 30 €', async () => {
-    const { unmount } = renderWithClient(
-      <OwedPage side="owed" onSideChange={vi.fn()} />,
-    )
+  it('shows both totals face to face and Sam once, with the net', async () => {
+    renderWithClient(<OwedPage />)
     const row = await screen.findByRole('link', { name: /Sam/ })
-    expect(text(row)).toContain('75,00 €')
-    // Owed both ways: the net beside the figure (#484).
-    expect(text(row)).toContain('net : Sam vous doit 45,00 €')
-    // An item older than 30 days.
-    expect(text(row)).toContain('depuis 46 j')
+    expect(text(row)).toContain('vous doit +45 €')
+    expect(screen.getAllByRole('link', { name: /Sam/ })).toHaveLength(1)
+    expect(text(screen.getByText('On me doit').parentElement!)).toContain('75 €')
+    expect(text(screen.getByText('Je dois').parentElement!)).toContain('30 €')
+    // No tabs any more.
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
+  })
 
-    unmount()
-    renderWithClient(<OwedPage side="owe" onSideChange={vi.fn()} />)
+  it('shows an orange minus for someone the owner owes', async () => {
+    api.owedControllerSummary.mockResolvedValue(
+      ok({
+        ...summary,
+        owedToMe: { totalCents: 0, contacts: [], settled: [] },
+        offers: [],
+      } satisfies OwedSummaryDto),
+    )
+    renderWithClient(<OwedPage />)
     expect(text(await screen.findByRole('link', { name: /Sam/ }))).toContain(
-      '30,00 €',
+      'vous lui devez −30 €',
     )
   })
 
@@ -147,35 +154,30 @@ describe('OwedPage (#359, « B. Deux listes »)', () => {
         ],
       } satisfies OwedSummaryDto),
     )
-    renderWithClient(<OwedPage side="owed" onSideChange={vi.fn()} />)
+    renderWithClient(<OwedPage />)
     const camille = await screen.findByRole('link', { name: /Camille/ })
-    // Camille owes nothing yet: 0 €, the 450 € to come beside it.
+    // Camille owes nothing yet: ✓ 0 €, the 450 € to come under her name.
     expect(text(camille)).toContain('0,00 €')
-    expect(text(camille)).toContain('+450,00 € prévus le 30 nov.')
-    expect(text(screen.getByRole('link', { name: /Sam/ }))).toContain('75,00 €')
-    // The total is what is owed now; the 450 € to come apart.
-    expect(
-      screen.getByText('75,00 €', { selector: 'span.text-2xl' }),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText('+450,00 €', { selector: 'span.flex' }),
-    ).toBeInTheDocument()
-    expect(
-      screen.queryByText('Personne ne vous doit rien'),
-    ).not.toBeInTheDocument()
+    expect(text(camille)).toContain('À venir : 450,00 € le 30 nov.')
+    expect(text(screen.getByRole('link', { name: /Sam/ }))).toContain(
+      '+45 €',
+    )
+    // The total is what is owed now; the 450 € to come never in it.
+    expect(text(screen.getByText('On me doit').parentElement!)).toContain('75 €')
   })
 
-  it('says it in one line when nobody owes anything', async () => {
+  it('says it in one line when nothing is shared with anyone', async () => {
     api.owedControllerSummary.mockResolvedValue(
       ok({
         ...summary,
         owedToMe: { totalCents: 0, contacts: [], settled: [] },
+        iOwe: { totalCents: 0, contacts: [], settled: [] },
         offers: [],
       } satisfies OwedSummaryDto),
     )
-    renderWithClient(<OwedPage side="owed" onSideChange={vi.fn()} />)
+    renderWithClient(<OwedPage />)
     expect(
-      await screen.findByText('Personne ne vous doit rien'),
+      await screen.findByText('Rien à régler avec personne'),
     ).toBeInTheDocument()
   })
 
@@ -190,9 +192,7 @@ describe('OwedPage (#359, « B. Deux listes »)', () => {
         automatic: false,
       }),
     )
-    const { unmount } = renderWithClient(
-      <OwedPage side="owed" onSideChange={vi.fn()} />,
-    )
+    const { unmount } = renderWithClient(<OwedPage />)
     expect(
       await screen.findByText(/^Après compensation : .*Sam/),
     ).toBeInTheDocument()
@@ -202,16 +202,8 @@ describe('OwedPage (#359, « B. Deux listes »)', () => {
     )
 
     unmount()
-    renderWithClient(<OwedPage side="owed" onSideChange={vi.fn()} />)
+    renderWithClient(<OwedPage />)
     await user.click(await screen.findByRole('button', { name: 'Ignorer' }))
     expect(screen.queryByText(/^Après compensation/)).not.toBeInTheDocument()
-  })
-
-  it('switches lists with the segmented control', async () => {
-    const user = userEvent.setup()
-    const onSideChange = vi.fn()
-    renderWithClient(<OwedPage side="owed" onSideChange={onSideChange} />)
-    await user.click(screen.getByRole('radio', { name: 'Je dois' }))
-    expect(onSideChange).toHaveBeenCalledWith('owe')
   })
 })

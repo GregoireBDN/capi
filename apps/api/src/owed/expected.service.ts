@@ -37,6 +37,7 @@ import type {
   ExpectedRepaymentDto,
   RepaymentSuggestionDto,
 } from './dto/owed.dto'
+import type { PayAheadOptionsDto } from './dto/expected.dto'
 import {
   type Advance,
   type ChargeReceivable,
@@ -54,6 +55,10 @@ import {
 } from './owed-store'
 import { usedOnLine } from './line-usage'
 import { labelMatches } from './suggest'
+
+/** How far back money in is offered to pay ahead, and how many. */
+const PAY_AHEAD_DAYS = 60
+const PAY_AHEAD_MONEY_IN = 5
 
 /** What it reads of the confirmed recurring items (`RecurringService`). */
 interface RecurringItems {
@@ -219,6 +224,37 @@ export class ExpectedService {
         item.receivableId === null &&
         item.expectedCents > item.receivedCents,
     )
+  }
+
+  /**
+   * « Régler d'avance » on a person's page (#1042): their shared charges not
+   * booked yet, this month and next, and their money in of the last 60
+   * days linked to nothing (labels matching their bank words), newest first.
+   */
+  async payAheadOptions(
+    contactId: string,
+    now: Date = new Date(),
+  ): Promise<PayAheadOptionsDto> {
+    const today = parisToday(now)
+    const charges = await this.payableAhead(today, contactId)
+    const [contact] = await this.db
+      .select({ matchLabels: contactsTable.matchLabels })
+      .from(contactsTable)
+      .where(eq(contactsTable.id, contactId))
+    const words = contact?.matchLabels ?? []
+    if (charges.length === 0 || words.length === 0) {
+      return { charges, moneyIn: [] }
+    }
+    const moneyIn = (await this.unlinkedMoneyIn(PAY_AHEAD_DAYS, today))
+      .filter((row) => labelMatches(row.rawLabel, words))
+      .slice(0, PAY_AHEAD_MONEY_IN)
+      .map((row) => ({
+        transactionId: row.id,
+        bookingDate: row.bookingDate,
+        label: row.merchant ?? row.rawLabel,
+        amountCents: row.amountCents,
+      }))
+    return { charges, moneyIn }
   }
 
   /**

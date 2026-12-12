@@ -7,11 +7,11 @@ import { PageHeader } from '#/components/app-shell'
 import { ROUTES } from '#/lib/routes'
 import { AlwaysOffsetCard } from './AlwaysOffsetCard'
 import { DebtArrow, DebtArrows } from './DebtArrows'
-import type { OwedSide } from './format'
 import { LedgerCard } from './LedgerCard'
 import { AskLinkSheet, LinkStatus } from './LinkSheets'
 import { OffsetOfferCard } from './OffsetOffer'
-import { Settled, paidAhead } from './PaidAhead'
+import { ComingUp, Settled, paidAhead, toCome } from './PaidAhead'
+import { PayAheadSheet } from './PayAheadSheet'
 import { PaidForMeSheet } from './PaidForMeSheet'
 import { PendingClaimSheet } from './PendingClaim'
 import { contactOwedQuery, owedErrorMessage } from './queries'
@@ -24,23 +24,19 @@ import { SharedMonthlyCard } from './SharedMonthlyCard'
  * 2026-12-11): where they stand (the arrows, « Compenser » or « Demander »),
  * then « Les comptes », every flow between them signed by month whose sum is
  * what is left, what is shared each month, and « Toujours compenser ».
+ * Their charges still to come sit under where they stand, with « Régler
+ * d'avance » (#1042, the owner's « A · Balance »).
  */
-export function ContactOwedPage({
-  contactId,
-  side,
-}: {
-  contactId: string
-  side: OwedSide
-}) {
+export function ContactOwedPage({ contactId }: { contactId: string }) {
   const detail = useQuery(contactOwedQuery(contactId))
   const [open, setOpen] = useState<ReceivableDto | null>(null)
   const [pendingOpen, setPendingOpen] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
   const [linking, setLinking] = useState(false)
+  const [payingAhead, setPayingAhead] = useState(false)
   const back = {
     label: 'Dépenses partagées',
     to: ROUTES.owed,
-    search: side === 'owe' ? { side } : {},
   } as const
 
   if (detail.isPending) {
@@ -72,6 +68,7 @@ export function ContactOwedPage({
       ...data.iOwe.open,
       ...data.iOwe.history,
     ].find((item) => item.id === open.id)
+  const coming = toCome(data.expected)
   const pendingClaim =
     data.pendingClaims.find((claim) => claim.claimId === pendingOpen) ?? null
   return (
@@ -109,6 +106,12 @@ export function ContactOwedPage({
         <Card size="sm">
           <CardContent className="space-y-4">
             <Balance contact={contact} expected={data.expected} />
+            {coming.length > 0 && (
+              <ComingUp
+                charges={coming}
+                onPayAhead={() => setPayingAhead(true)}
+              />
+            )}
             <RepaymentRequest contact={contact} />
           </CardContent>
         </Card>
@@ -145,6 +148,12 @@ export function ContactOwedPage({
         onOpenChange={setAdding}
         initial={{ person: { contactId: contact.id, name: contact.name } }}
       />
+      <PayAheadSheet
+        contactId={contact.id}
+        name={contact.name}
+        open={payingAhead}
+        onOpenChange={setPayingAhead}
+      />
       <AskLinkSheet
         contact={contact}
         open={linking}
@@ -167,7 +176,13 @@ function Balance({
 }) {
   const { name, owedToMeCents, iOweCents } = contact
   if (owedToMeCents === 0 && iOweCents === 0) {
-    return <Settled name={name} ahead={paidAhead(expected)} />
+    return (
+      <Settled
+        name={name}
+        ahead={paidAhead(expected)}
+        coming={toCome(expected).length > 0}
+      />
+    )
   }
   if (owedToMeCents > 0 && iOweCents === 0) {
     return <DebtArrow name={name} direction="in" cents={owedToMeCents} />
