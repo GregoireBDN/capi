@@ -786,7 +786,7 @@ export function UpcomingElement({
  * comparison with the month before: it cluttered more than it helped): what
  * was saved this month (transfers excluded) in large, green or red, under a
  * piggy bank; income and expenses in two tinted tiles under it. Nothing
- * while the month is empty.
+ * while the month is empty. Opens Budget (Résumé gone, 2026-12-12).
  */
 export function MonthFlowsElement({
   overview,
@@ -802,7 +802,7 @@ export function MonthFlowsElement({
         ? 'text-chart-delta-bad'
         : 'text-foreground'
   return (
-    <ElementCard title="Le mois" to={ROUTES.spending}>
+    <ElementCard title="Le mois" to={ROUTES.budget}>
       {period.status === 'empty' ? (
         <Quiet>Pas encore d’opérations</Quiet>
       ) : (

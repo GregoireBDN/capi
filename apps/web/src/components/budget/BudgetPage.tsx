@@ -16,7 +16,7 @@ import { categoriesQuery } from '#/lib/queries'
 import { BudgetEditor } from './BudgetEditor'
 import type { EditedBudget } from './BudgetEditor'
 import { BudgetHistory } from './BudgetHistory'
-import { useBudgetPageActions } from './page-actions'
+import { AddExpenseAction, useBudgetPageActions } from './page-actions'
 import { EnvelopeMonthLinesIfOn } from '#/components/envelopes'
 import { BudgetList } from './BudgetList'
 import { BudgetSummary } from './BudgetSummary'
@@ -164,6 +164,7 @@ export function BudgetPage({
   return (
     <div className="@container space-y-6">
       <PageHeader title="Budget" />
+      <AddExpenseAction />
 
       <MonthToolbar
         navigator={<MonthNavigator month={month} onMonthChange={go} />}

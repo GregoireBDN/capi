@@ -1,27 +1,24 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { SpendingPage, parseSpendingSearch } from '#/components/spending'
+import { createFileRoute, redirect } from '@tanstack/react-router'
+import { z } from 'zod'
+import { isMonth } from '#/lib/calendar'
+import { ROUTES } from '#/lib/routes'
 
-export const Route = createFileRoute('/_app/spending')({
-  // Its month is in the app header (#401).
-  staticData: {
-    monthBar: true,
-    pageTabs: { page: 'movements', tab: 'summary' },
-  },
-  // Filters live in the URL: reload, back/forward and shared links keep them.
-  validateSearch: parseSpendingSearch,
-  head: () => ({ meta: [{ title: 'Mouvements · Capi' }] }),
-  component: SpendingRoute,
+/** `?month=` of old links, carried to Opérations. */
+const searchSchema = z.object({
+  month: z.string().refine(isMonth).optional().catch(undefined),
 })
 
-function SpendingRoute() {
-  const search = Route.useSearch()
-  const navigate = Route.useNavigate()
-  return (
-    <SpendingPage
-      search={search}
-      onSearchChange={(next) =>
-        void navigate({ search: next, resetScroll: false })
-      }
-    />
-  )
-}
+/**
+ * Mouvements' « Résumé » left (the owner, 2026-12-12: Budget says the same,
+ * better): old links, bookmarks and installed apps opening `/spending` land
+ * on Opérations, on the same month.
+ */
+export const Route = createFileRoute('/_app/spending')({
+  validateSearch: (search: Record<string, unknown>) => {
+    const { month } = searchSchema.parse(search)
+    return month ? { month } : {}
+  },
+  beforeLoad: ({ search }) => {
+    throw redirect({ to: ROUTES.transactions, search, replace: true })
+  },
+})

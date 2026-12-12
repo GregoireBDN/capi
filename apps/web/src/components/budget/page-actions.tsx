@@ -1,6 +1,9 @@
+import { useState } from 'react'
 import { useRegisterPageAction } from '#/components/app-shell'
+import { ManualTransactionSheet } from '#/components/expenses'
 import {
   BanknoteArrowUpIcon,
+  ReceiptIcon,
   SparklesIcon,
   TargetIcon,
   UsersIcon,
@@ -73,7 +76,7 @@ export function useBudgetPageActions({
   useRegisterPageAction(
     ready && canAddIncome
       ? {
-          label: 'Ajouter un revenu',
+          label: 'Prévoir un revenu',
           icon: <BanknoteArrowUpIcon />,
           onSelect: open.income,
         }
@@ -89,4 +92,27 @@ export function useBudgetPageActions({
       : null,
   )
   return inMenu
+}
+
+/**
+ * « Ajouter une dépense » first in the budget's « ⋮ » (the owner,
+ * 2026-12-12, when Mouvements' « Résumé » left): the spending is added where
+ * it is followed, through the same sheet as Opérations' and the « + ». A
+ * child of the page, so its action is registered before the page's own.
+ */
+export function AddExpenseAction() {
+  const [open, setOpen] = useState(false)
+  useRegisterPageAction({
+    label: 'Ajouter une dépense',
+    icon: <ReceiptIcon />,
+    primary: true,
+    onSelect: () => setOpen(true),
+  })
+  return (
+    <ManualTransactionSheet
+      open={open}
+      onOpenChange={setOpen}
+      initialKind="expense"
+    />
+  )
 }

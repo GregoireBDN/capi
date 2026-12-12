@@ -23,7 +23,7 @@ export interface NavItem {
   label: string
   to: (typeof ROUTES)[
     | 'dashboard'
-    | 'spending'
+    | 'transactions'
     | 'budget'
     | 'subscriptions'
     | 'monthReview'
@@ -38,15 +38,13 @@ export interface NavItem {
   icon: LucideIcon
   /**
    * Counter shown next to the label: the transactions to review, opening
-   * Opérations filtered on « À revoir » (#322, on « Mouvements » since #393),
+   * Opérations filtered on « À revoir » (#322),
    * or what people owe the owner (#359).
    */
   badge?: 'reviewCount' | 'owedTotal'
   /**
-   * Sub-pages out of the sidebar whose current entry is this one (#393:
-   * Opérations, Mouvements' second tab since #498, highlights « Mouvements »;
-   * the year's
-   * review highlights « Bilans », #712; Épargne and Crypto highlight
+   * Sub-pages out of the sidebar whose current entry is this one (the
+   * year's review highlights « Bilans », #712; Épargne and Crypto highlight
    * « Patrimoine », #713).
    */
   alsoActiveOn?: readonly string[]
@@ -83,7 +81,6 @@ export interface NavGroup {
  * month chosen (the nav links carry it).
  */
 const MONTH_PAGES: readonly string[] = [
-  ROUTES.spending,
   ROUTES.transactions,
   ROUTES.budget,
   ROUTES.monthReview,
@@ -127,21 +124,22 @@ export const NAV_GROUPS: readonly NavGroup[] = [
           alsoActiveOn: [ROUTES.forecast, ROUTES.netWorth],
         },
       },
-      // Opérations is its second tab (#498, a sub-page since #393): it
-      // keeps « Mouvements » current, and the « À revoir » count sits here.
-      {
-        label: 'Mouvements',
-        to: ROUTES.spending,
-        icon: ArrowRightLeftIcon,
-        badge: 'reviewCount',
-        alsoActiveOn: [ROUTES.transactions],
-        tab: { label: 'Mouvements' },
-      },
+      // Budget then Opérations, on each side of the phone's « + » (the
+      // owner, 2026-12-12).
       {
         label: 'Budget',
         to: ROUTES.budget,
         icon: ChartPieIcon,
         tab: { label: 'Budget' },
+      },
+      // Mouvements' only page since its « Résumé » left (the owner,
+      // 2026-12-12: Budget says it better); the « À revoir » count sits here.
+      {
+        label: 'Opérations',
+        to: ROUTES.transactions,
+        icon: ArrowRightLeftIcon,
+        badge: 'reviewCount',
+        tab: { label: 'Opérations' },
       },
       // Out of Budget's tabs (#711) into a Menu tile (#942, the owner): the
       // Budget screen keeps its room for the budget alone.
@@ -263,8 +261,8 @@ export const NAV_ITEMS: readonly NavItem[] = NAV_GROUPS.flatMap(
 
 /**
  * The phone's tab bar (#709, the owner's « B · Le + au centre »): Accueil,
- * Mouvements, Budget; the « + » sits between Mouvements and Budget and
- * « Menu » ends it (`AppTabBar`).
+ * Budget, Opérations; the « + » sits between Budget and Opérations (the
+ * owner, 2026-12-12) and « Menu » ends it (`AppTabBar`).
  */
 export const PHONE_TABS: readonly NavItem[] = NAV_ITEMS.filter(
   (item) => item.tab !== undefined,

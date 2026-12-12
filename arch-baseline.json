@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1401, "lines": 238962 },
+  "sources": { "files": 1389, "lines": 236372 },
   "api": {
     "domains": 41,
     "mutualPairs": [
@@ -239,7 +239,6 @@
       "app-shell ↔ month-close",
       "app-shell ↔ owed",
       "app-shell ↔ settings",
-      "app-shell ↔ spending",
       "app-shell ↔ todos",
       "app-shell ↔ transactions",
       "auth ↔ legal",
@@ -266,7 +265,7 @@
       "accounts": { "in": 10, "out": 14 },
       "admin-users": { "in": 0, "out": 4 },
       "amount": { "in": 15, "out": 2 },
-      "app-shell": { "in": 27, "out": 8 },
+      "app-shell": { "in": 26, "out": 7 },
       "auth": { "in": 15, "out": 4 },
       "brand": { "in": 2, "out": 0 },
       "budget": { "in": 12, "out": 9 },
@@ -279,13 +278,13 @@
       "documents": { "in": 5, "out": 7 },
       "drive": { "in": 3, "out": 1 },
       "envelopes": { "in": 7, "out": 6 },
-      "expenses": { "in": 13, "out": 8 },
+      "expenses": { "in": 12, "out": 8 },
       "forecast": { "in": 1, "out": 4 },
       "import": { "in": 2, "out": 10 },
       "invitations": { "in": 1, "out": 0 },
       "legal": { "in": 1, "out": 2 },
       "money-flow": { "in": 1, "out": 3 },
-      "month": { "in": 6, "out": 3 },
+      "month": { "in": 5, "out": 3 },
       "month-close": { "in": 2, "out": 8 },
       "net-worth": { "in": 0, "out": 3 },
       "notifications": { "in": 0, "out": 4 },
@@ -308,10 +307,10 @@
       "settings": { "in": 6, "out": 1 },
       "shared-budget": { "in": 3, "out": 6 },
       "sheets": { "in": 21, "out": 0 },
-      "spending": { "in": 2, "out": 4 },
+      "spending": { "in": 1, "out": 0 },
       "subscriptions": { "in": 6, "out": 9 },
       "todos": { "in": 1, "out": 3 },
-      "transactions": { "in": 12, "out": 11 },
+      "transactions": { "in": 11, "out": 11 },
       "year-review": { "in": 1, "out": 3 }
     },
     "fileCycles": [
@@ -368,8 +367,8 @@
     ]
   },
   "files": {
-    "over400": 129,
-    "over600": 63,
+    "over400": 127,
+    "over600": 62,
     "over800": 33,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2627,
@@ -419,7 +418,6 @@
       "apps/mcp/src/tools/import-writes.ts": 705,
       "apps/mcp/src/tools/transaction-writes.ts": 698,
       "apps/web/src/components/payslips/PayslipSheet.tsx": 488,
-      "apps/web/src/components/spending/SpendingTrend.tsx": 683,
       "apps/api/src/auth/keys/user-keys.service.ts": 672,
       "apps/api/src/recurring/detect.ts": 669,
       "packages/ui/src/components/chart/chart-container.tsx": 661,
@@ -455,7 +453,6 @@
       "apps/mcp/src/tools/envelope-writes.ts": 487,
       "apps/web/src/components/documents/DocumentsPage.tsx": 506,
       "apps/api/src/payslips/pdf/payslip-pdf.parser.ts": 505,
-      "apps/web/src/components/spending/SpendingPage.tsx": 504,
       "apps/web/src/components/crypto/ExchangeImportSheet.tsx": 501,
       "apps/api/src/auth/oidc/oidc.service.ts": 497,
       "packages/ui/src/components/chart/line-chart.tsx": 497,
@@ -503,7 +500,7 @@
   },
   "functions": {
     "long": {
-      "count": 141,
+      "count": 140,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           177
@@ -773,7 +770,6 @@
         "apps/web/src/components/shared-budget/SharedLineSheet.tsx LineContent": [
           323
         ],
-        "apps/web/src/components/spending/SpendingPage.tsx SpendingPage": [336],
         "apps/web/src/components/subscriptions/AddPrepaidSheet.tsx AddPrepaidSheet": [
           314
         ],
@@ -805,7 +801,7 @@
       }
     },
     "manyParams": {
-      "count": 196,
+      "count": 195,
       "items": {
         "apps/api/src/accounts/balance-history.ts balanceHistory": [4],
         "apps/api/src/admin/admin-audit.ts recordAdminAction": [4],
@@ -1148,9 +1144,6 @@
         "apps/web/src/components/accounts/SnapshotEditor.tsx validate": [5],
         "apps/web/src/components/budget/queries.ts saveBudget": [5],
         "apps/web/src/components/import/format.ts withValue": [4],
-        "apps/web/src/components/spending/CategoryRanking.tsx operationsSearch": [
-          4
-        ],
         "apps/web/src/components/subscriptions/queries.ts undoableRecurringToast": [
           4
         ],
@@ -1184,7 +1177,7 @@
       }
     },
     "complex": {
-      "count": 163,
+      "count": 159,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1451,12 +1444,6 @@
         "apps/web/src/components/rules/RulesPage.tsx RulesPage": [16],
         "apps/web/src/components/rules/rule-form.ts amountFieldsOf": [20],
         "apps/web/src/components/security/SecurityPage.tsx SecurityPage": [30],
-        "apps/web/src/components/spending/Delta.tsx Delta": [17],
-        "apps/web/src/components/spending/MonthFlow.tsx KeptAnswer": [21],
-        "apps/web/src/components/spending/SpendingPage.tsx SpendingPage": [30],
-        "apps/web/src/components/spending/SpendingTrend.tsx SpendingTrend": [
-          19
-        ],
         "apps/web/src/components/subscriptions/AddPrepaidSheet.tsx AddPrepaidSheet": [
           19
         ],
@@ -2949,6 +2936,6 @@
       "packages/ui/src/components/tab-bar.tsx": 1
     }
   },
-  "updatedOn": "2026-12-11",
-  "updatedAt": "d7dc0c4"
+  "updatedOn": "2026-12-12",
+  "updatedAt": "6a1069f"
 }
