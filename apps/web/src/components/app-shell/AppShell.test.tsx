@@ -108,14 +108,14 @@ async function renderShell(
     path: '/transactions',
     component: () => <PageHeader title="Opérations" />,
   })
-  const spending = createRoute({
+  const budget = createRoute({
     getParentRoute: () => rootRoute,
-    path: '/spending',
+    path: '/budget',
     staticData: { monthBar: true },
-    component: SpendingLike,
+    component: MonthPageLike,
   })
   const router = createRouter({
-    routeTree: rootRoute.addChildren([dashboard, transactions, spending]),
+    routeTree: rootRoute.addChildren([dashboard, transactions, budget]),
     history: createMemoryHistory({ initialEntries: ['/dashboard'] }),
   })
   const queryClient = new QueryClient({
@@ -130,12 +130,12 @@ async function renderShell(
   return router
 }
 
-/** A month page: its month and filters, as Mouvements lays them out. */
-function SpendingLike() {
+/** A month page: its month and filters. */
+function MonthPageLike() {
   const [month, setMonth] = useState('2026-11')
   return (
     <>
-      <PageHeader title="Mouvements" />
+      <PageHeader title="Budget" />
       <MonthToolbar
         navigator={<MonthNavigator month={month} onMonthChange={setMonth} />}
         filters={() => <select aria-label="Compte" />}
@@ -260,7 +260,7 @@ describe('App shell sidebar (≥ md)', () => {
     expect(document.getElementById('main-content')?.tagName).toBe('MAIN')
   })
 
-  it('keeps a dot on Mouvements for the transactions to review while folded (#393)', async () => {
+  it('keeps a dot on Opérations for the transactions to review while folded (#393)', async () => {
     reviewQueue(4)
     await renderShell(false)
 
@@ -268,7 +268,7 @@ describe('App shell sidebar (≥ md)', () => {
     expect(dot).toHaveClass('group-data-[collapsible=icon]:block')
     expect(dot.closest('li')).toContainElement(
       within(sidebar() as HTMLElement).getByRole('link', {
-        name: 'Mouvements',
+        name: 'Opérations',
       }),
     )
   })
@@ -380,14 +380,14 @@ describe('App shell sidebar (< md)', () => {
     // Icons alone, each named for screen readers (2026-12-05).
     expect(links.map((link) => link.textContent)).toEqual([
       'Accueil',
-      expect.stringMatching(/Mouvements$/),
       'Budget',
+      expect.stringMatching(/Opérations$/),
       'Menu',
     ])
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/dashboard',
-      '/spending',
       '/budget',
+      '/transactions',
       '/menu',
     ])
     // The + adds, it does not navigate.
@@ -396,8 +396,8 @@ describe('App shell sidebar (< md)', () => {
     ).toBeInTheDocument()
     // Accueil is current on the dashboard.
     expect(links[0]).toHaveAttribute('aria-current', 'page')
-    // The « À revoir » count sits beside Mouvements' icon, off its arrows.
-    expect(await within(links[1]).findByText('12')).toBeInTheDocument()
+    // The « À revoir » count sits beside Opérations' icon, off its arrows.
+    expect(await within(links[2]).findByText('12')).toBeInTheDocument()
   })
 
   it('gives the admin account Utilisateurs and Réglages, nothing to add (#704)', async () => {
@@ -465,12 +465,12 @@ describe('App shell sidebar (< md)', () => {
     }
   })
 
-  it('keeps « Mouvements » current on Opérations, its sub-page', async () => {
+  it('makes « Opérations » current on its page', async () => {
     const router = await renderShell(false)
     await act(() => router.navigate({ to: '/transactions' }))
     const bar = screen.getByRole('navigation', { name: 'Navigation' })
     expect(
-      within(bar).getByRole('link', { name: /^Mouvements/ }),
+      within(bar).getByRole('link', { name: /^Opérations/ }),
     ).toHaveAttribute('aria-current', 'page')
     expect(
       within(bar).getByRole('link', { name: 'Accueil' }),
@@ -513,8 +513,8 @@ describe('App shell sidebar (< md)', () => {
       document.querySelector('[data-month-placeholder]'),
     ).not.toBeInTheDocument()
 
-    await act(() => router.navigate({ to: '/spending' }))
-    await screen.findByRole('heading', { name: 'Mouvements' })
+    await act(() => router.navigate({ to: '/budget' }))
+    await screen.findByRole('heading', { name: 'Budget' })
     const month = document.querySelector<HTMLElement>('[data-page-month]')!
     expect(header()).not.toContainElement(month)
     await ue.click(

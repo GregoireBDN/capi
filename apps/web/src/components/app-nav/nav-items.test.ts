@@ -12,7 +12,7 @@ import {
 
 describe('carriedMonth', () => {
   it('carries the month between month pages', () => {
-    expect(carriedMonth('/spending', { month: '2026-09' }, '/budget')).toBe(
+    expect(carriedMonth('/transactions', { month: '2026-09' }, '/budget')).toBe(
       '2026-09',
     )
     expect(
@@ -26,38 +26,37 @@ describe('carriedMonth', () => {
 
   it('carries nothing else', () => {
     // No month chosen, or the whole history.
-    expect(carriedMonth('/spending', {}, '/budget')).toBeUndefined()
+    expect(carriedMonth('/budget', {}, '/transactions')).toBeUndefined()
     expect(
       carriedMonth('/transactions', { month: 'all' }, '/budget'),
     ).toBeUndefined()
     // Not a month page, on either side.
     expect(
-      carriedMonth('/spending', { month: '2026-09' }, '/crypto'),
+      carriedMonth('/transactions', { month: '2026-09' }, '/crypto'),
     ).toBeUndefined()
     expect(
-      carriedMonth('/dashboard', { month: '2026-09' }, '/spending'),
+      carriedMonth('/dashboard', { month: '2026-09' }, '/transactions'),
     ).toBeUndefined()
     // The page itself: its link resets it.
     expect(
-      carriedMonth('/spending', { month: '2026-09' }, '/spending'),
+      carriedMonth('/transactions', { month: '2026-09' }, '/transactions'),
     ).toBeUndefined()
   })
 })
 
 describe('isNavEntryActive', () => {
-  const spending = NAV_ITEMS.find((item) => item.label === 'Mouvements')!
+  const operations = NAV_ITEMS.find((item) => item.label === 'Opérations')!
 
-  it('makes « Mouvements » the entry of Opérations, its sub-page (#393)', () => {
-    expect(isNavEntryActive('/spending', spending)).toBe(true)
-    expect(isNavEntryActive('/transactions', spending)).toBe(true)
-    expect(isNavEntryActive('/transactions/42', spending)).toBe(true)
-    expect(isNavEntryActive('/transactionsx', spending)).toBe(false)
-    expect(isNavEntryActive('/budget', spending)).toBe(false)
+  it('makes « Opérations » the entry of its pages (Résumé gone, 2026-12-12)', () => {
+    expect(isNavEntryActive('/transactions', operations)).toBe(true)
+    expect(isNavEntryActive('/transactions/42', operations)).toBe(true)
+    expect(isNavEntryActive('/transactionsx', operations)).toBe(false)
+    expect(isNavEntryActive('/budget', operations)).toBe(false)
   })
 
-  it('leaves Opérations out of the sidebar, its count on « Mouvements »', () => {
-    expect(NAV_ITEMS.map((item) => item.to)).not.toContain('/transactions')
-    expect(spending.badge).toBe('reviewCount')
+  it('carries the « À revoir » count on « Opérations », no Résumé left', () => {
+    expect(NAV_ITEMS.map((item) => item.to)).not.toContain('/spending')
+    expect(operations.badge).toBe('reviewCount')
   })
 })
 
@@ -67,8 +66,8 @@ describe('the phone’s tab bar and Menu (#709)', () => {
     expect(reachable.sort()).toEqual(NAV_ITEMS.map((item) => item.to).sort())
     expect(PHONE_TABS.map((item) => item.tab?.label)).toEqual([
       'Accueil',
-      'Mouvements',
       'Budget',
+      'Opérations',
     ])
     // Every tile has its hue.
     expect(MENU_ITEMS.every((item) => item.tone !== undefined)).toBe(true)
@@ -78,7 +77,7 @@ describe('the phone’s tab bar and Menu (#709)', () => {
     expect(currentPhoneTab('/dashboard')).toBe('/dashboard')
     expect(currentPhoneTab('/forecast')).toBe('/dashboard')
     expect(currentPhoneTab('/net-worth')).toBe('/dashboard')
-    expect(currentPhoneTab('/transactions')).toBe('/spending')
+    expect(currentPhoneTab('/transactions')).toBe('/transactions')
     expect(currentPhoneTab('/budget')).toBe('/budget')
     // Abonnements is a Menu tile, out of Budget (#942).
     expect(currentPhoneTab('/subscriptions')).toBe('/menu')
@@ -111,8 +110,8 @@ describe('shownNavGroups (#982)', () => {
     ]).flatMap(([, items]) => items)
     expect(shown).toEqual([
       'Tableau de bord /dashboard',
-      'Mouvements /spending',
       'Budget /budget',
+      'Opérations /transactions',
       'Bilans /month-review',
       'Patrimoine /accounts',
       'Réserves /reserves',

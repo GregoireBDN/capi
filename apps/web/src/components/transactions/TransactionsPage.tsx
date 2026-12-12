@@ -301,9 +301,9 @@ export function TransactionsPage({
   return (
     <div className="@container space-y-6">
       <PageHeader
-        // Mouvements' second tab (#498): the page's title is theirs, the
-        // tabs under it say which one is shown.
-        title="Mouvements"
+        // Mouvements' only page since its « Résumé » left (the owner,
+        // 2026-12-12): named after what it lists.
+        title="Opérations"
         description="Trouver, corriger."
         actions={[
           {

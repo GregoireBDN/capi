@@ -17,6 +17,7 @@ import { BudgetEditor } from './BudgetEditor'
 import type { EditedBudget } from './BudgetEditor'
 import { BudgetHistory } from './BudgetHistory'
 import { useBudgetPageActions } from './page-actions'
+import { useAddExpenseSheet } from './AddExpenseSheet'
 import { EnvelopeMonthLinesIfOn } from '#/components/envelopes'
 import { BudgetList } from './BudgetList'
 import { BudgetSummary } from './BudgetSummary'
@@ -127,6 +128,7 @@ export function BudgetPage({
     onAddTrackedDone()
   }, [addTracked, ready, onAddTrackedDone])
   const [prepareOpen, setPrepareOpen] = useState(false)
+  const addExpense = useAddExpenseSheet()
 
   const available = useMemo(() => {
     const budgeted = new Set([
@@ -164,6 +166,7 @@ export function BudgetPage({
   return (
     <div className="@container space-y-6">
       <PageHeader title="Budget" />
+      {addExpense.sheet}
 
       <MonthToolbar
         navigator={<MonthNavigator month={month} onMonthChange={go} />}
@@ -258,6 +261,7 @@ export function BudgetPage({
               (item) => !sharedCategoryIds.has(item.categoryId),
             )}
             fixed={fixed.data}
+            onAdd={(item) => addExpense.open(item.categoryId)}
             onEdit={(item) =>
               setEditor({
                 open: true,

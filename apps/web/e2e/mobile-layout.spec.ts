@@ -168,12 +168,6 @@ const SCENARIOS: Array<Scenario> = [
   { name: 'net-worth', path: '/net-worth' },
   // The phone's Menu screen, opened from the tab bar (#709).
   { name: 'shell-menu', path: '/menu' },
-  { name: 'spending', path: '/spending' },
-  // Revenus and Épargne, the other two parts of Mouvements (#410).
-  { name: 'spending-income', path: '/spending?vue=revenus' },
-  { name: 'spending-savings', path: '/spending?vue=epargne' },
-  // Mouvements' « ⋮ »: « Ajouter une dépense » and the other adds (#386).
-  { name: 'spending-actions', path: '/spending', step: openPageActions },
   { name: 'transactions', path: '/transactions?month=all' },
   // Filters set: the count down on phones, the tinted controls (#406).
   {
@@ -236,6 +230,16 @@ const SCENARIOS: Array<Scenario> = [
     path: '/budget',
     step: async (page) => {
       await pageAction(/^Ajouter un budget$/)(page)
+      await page.getByRole('dialog').waitFor()
+    },
+  },
+  {
+    // A budget card's « + Dépense »: an expense in its category
+    // (« A · Deux boutons », 2026-12-12).
+    name: 'budget-add-expense',
+    path: '/budget',
+    step: async (page) => {
+      await clickFirst(/^Ajouter une dépense /)(page)
       await page.getByRole('dialog').waitFor()
     },
   },

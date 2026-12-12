@@ -1,6 +1,6 @@
 import { Button, CategoryIcon, cn, ProgressMeter } from '@capi/ui'
 import { Link } from '@tanstack/react-router'
-import { PencilIcon } from 'lucide-react'
+import { PencilIcon, PlusIcon } from 'lucide-react'
 import type {
   BudgetCategoryFixedChargesDto,
   BudgetLineDto,
@@ -20,15 +20,23 @@ interface BudgetListProps {
    * while loading or with the Abonnements module off.
    */
   fixed?: ReadonlyMap<string, BudgetCategoryFixedChargesDto>
+  /** Adds an expense in the line's category. */
+  onAdd: (item: BudgetLineDto) => void
   onEdit: (item: BudgetLineDto) => void
 }
 
 /**
- * One meter per budgeted category. Tapping a row opens its expenses of the
- * month on the transactions page (same filters as the spent amount); the
- * pencil edits the target.
+ * One meter per budgeted category. Tapping a card opens its expenses of the
+ * month on the transactions page (same filters as the spent amount); its
+ * two buttons add an expense in it or edit its target (the owner's « A ·
+ * Deux boutons », 2026-12-12).
  */
-export function BudgetList({ month, items, fixed, onEdit }: BudgetListProps) {
+export function BudgetList({
+  month,
+  items,
+  fixed,
+  ...actions
+}: BudgetListProps) {
   return (
     <ul className="space-y-2" aria-label="Budgets par catégorie">
       {items.map((item) => (
@@ -37,7 +45,7 @@ export function BudgetList({ month, items, fixed, onEdit }: BudgetListProps) {
           month={month}
           item={item}
           fixed={fixed?.get(item.categoryId)}
-          onEdit={onEdit}
+          {...actions}
         />
       ))}
     </ul>
@@ -64,7 +72,17 @@ function lineNotes(item: BudgetLineDto): string[] {
   ].filter((note): note is string => Boolean(note))
 }
 
-/** « 22 € restants », or « +45 € dépassés » once over (#959: amber, no red). */
+/** Whole euros keep the name readable; under 1 € stays exact. */
+function shortAmount(cents: number) {
+  return Math.abs(cents) < 100
+    ? formatBudgetAmount(Math.abs(cents))
+    : formatWholeEuros(Math.abs(cents))
+}
+
+/**
+ * « 22 € / 50 € », what is left on the target (the owner, 2026-12-12: not
+ * « restants » alone); « +45 € dépassés » once over (#959: amber, no red).
+ */
 function LeftToSpend({ item }: { item: BudgetLineDto }) {
   const over = item.remainingCents < 0
   return (
@@ -76,33 +94,41 @@ function LeftToSpend({ item }: { item: BudgetLineDto }) {
     >
       <b className="font-semibold">
         {over ? '+' : ''}
-        {/* Whole euros keep the name readable; under 1 € stays exact. */}
-        {Math.abs(item.remainingCents) < 100
-          ? formatBudgetAmount(Math.abs(item.remainingCents))
-          : formatWholeEuros(Math.abs(item.remainingCents))}
+        {shortAmount(item.remainingCents)}
       </b>
-      <span className={cn('text-xs', !over && 'text-muted-foreground')}>
-        {over ? ' dépassés' : ' restants'}
-      </span>
+      {over ? (
+        <span className="text-xs"> dépassés</span>
+      ) : (
+        <>
+          <span className="sr-only"> restants sur</span>
+          <span className="text-muted-foreground text-xs">
+            <span aria-hidden> / </span>
+            {shortAmount(item.targetCents)}
+          </span>
+        </>
+      )}
     </span>
   )
 }
 
 /**
  * One budget card (#999, the owner's « A · Liste dans la carte »): the
- * category and its pencil, the bar (subscriptions to come hatched) with
- * what is left beside it, then its subscriptions, one row each. The other facts
- * (envelopes, one-offs, note) share one short line under them.
+ * category, the bar (subscriptions to come hatched) with what is left of
+ * the target beside it, its subscriptions, one row each, the other facts
+ * (envelopes, one-offs, note) on one short line, then « + Dépense » and
+ * « Budget ».
  */
 function BudgetLineRow({
   month,
   item,
   fixed,
+  onAdd,
   onEdit,
 }: {
   month: string
   item: BudgetLineDto
   fixed: BudgetCategoryFixedChargesDto | undefined
+  onAdd: (item: BudgetLineDto) => void
   onEdit: (item: BudgetLineDto) => void
 }) {
   const notes = [
@@ -116,8 +142,8 @@ function BudgetLineRow({
       data-status={item.status}
       className="bg-card rounded-card hover:bg-muted/50 has-[a:focus-visible]:ring-ring/50 relative space-y-2.5 p-3.5 shadow-[var(--glass-edge),var(--glass-shadow-md)] has-[a:focus-visible]:ring-[3px]"
     >
-      {/* The whole card opens the category's operations; the pencil sits
-          above that link. */}
+      {/* The whole card opens the category's operations; its two buttons
+          sit above that link. */}
       <Link
         to={ROUTES.transactions}
         search={{ month, category: item.categoryId, kind: 'expense' }}
@@ -127,17 +153,6 @@ function BudgetLineRow({
       <span className="pointer-events-none flex items-center gap-2.5">
         <CategoryIcon icon={item.icon} color={item.color} />
         <span className="min-w-0 flex-1 truncate font-medium">{item.name}</span>
-        <Button
-          variant="primary"
-          outline
-          iconOnly
-          size="sm"
-          className="pointer-events-auto relative -my-1 -mr-1.5 shrink-0"
-          aria-label={`Modifier le budget ${item.name}`}
-          onClick={() => onEdit(item)}
-        >
-          <PencilIcon />
-        </Button>
       </span>
       <span className="pointer-events-none flex items-center gap-3">
         <ProgressMeter
@@ -172,6 +187,27 @@ function BudgetLineRow({
           {notes.join(' · ')}
         </span>
       )}
+      {/* Two wide buttons, easy to hit (the owner's « A · Deux boutons »):
+          an expense in this category, then its target. */}
+      <span className="flex gap-2 pt-0.5">
+        <Button
+          className="pointer-events-auto relative min-w-0 flex-1 gap-1.5 px-2 whitespace-nowrap max-[360px]:gap-1 max-[360px]:px-1 max-[360px]:text-[0.75rem]"
+          iconStart={<PlusIcon />}
+          aria-label={`Ajouter une dépense ${item.name}`}
+          onClick={() => onAdd(item)}
+        >
+          Dépense
+        </Button>
+        <Button
+          variant="secondary"
+          className="bg-primary/10 text-primary hover:bg-primary/15 pointer-events-auto relative min-w-0 flex-1 gap-1.5 px-2 whitespace-nowrap max-[360px]:gap-1 max-[360px]:px-1 max-[360px]:text-[0.75rem]"
+          iconStart={<PencilIcon />}
+          aria-label={`Modifier le budget ${item.name}`}
+          onClick={() => onEdit(item)}
+        >
+          Budget
+        </Button>
+      </span>
     </li>
   )
 }

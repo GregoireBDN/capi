@@ -19,8 +19,9 @@ import type { NavItem } from './nav-items'
 /**
  * The phone's navigation (#709, the owner's « B · Le + au centre » in the
  * look « C · Capsule flottante »), below `md` only, floating over the end
- * of the page's scrolling area: Accueil, Mouvements (a dot, no
- * number, when some are « À revoir », the owner's ask 2026-12-05), the « + », Budget and Menu, whose screen holds every
+ * of the page's scrolling area: Accueil, Budget, the « + », Opérations
+ * (a count when some are « À revoir ») and Menu (the owner's order,
+ * 2026-12-12), whose screen holds every
  * other page as a tile (`MenuPage`). From `md` up the sidebar is the
  * navigation (`AppSidebar`).
  *
@@ -46,7 +47,7 @@ export function AppTabBar() {
   const { user } = useAuth()
   const admin = user ? isAdminAccount(user) : false
   // What is waiting (#949): counted on Menu like « À revoir » on
-  // Mouvements, never on the dashboard.
+  // Opérations, never on the dashboard.
   const waiting = useTodos(!admin).length
 
   // The admin account holds no money (#704): Utilisateurs and Réglages,
@@ -94,7 +95,7 @@ export function AppTabBar() {
     )
   }
 
-  // The + sits after the first two places (Accueil, Mouvements).
+  // The + sits after the first two places (Accueil, Budget).
   const before = PHONE_TABS.slice(0, 2)
   const after = PHONE_TABS.slice(2)
   return (

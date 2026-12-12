@@ -36,7 +36,7 @@ export function MonthFlowsElement({
   const piggyFill = over ? 'var(--chart-expense)' : 'var(--chart-income)'
   const piggyTone = over ? 'text-chart-expense' : figureTone
   return (
-    <ElementCard title="Le mois" to={ROUTES.spending}>
+    <ElementCard title="Le mois" to={ROUTES.budget}>
       {period.status === 'empty' ? (
         <Quiet>Pas encore d’opérations</Quiet>
       ) : (

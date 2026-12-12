@@ -60,7 +60,6 @@ async function renderAtWithRouter(path: string) {
   })
   const pages = [
     '/dashboard',
-    '/spending',
     '/transactions',
     '/transactions/$id',
     '/budget',
@@ -123,8 +122,8 @@ describe('AppSidebar', () => {
 
     expect(group('Au quotidien')).toEqual([
       ['Tableau de bord', '/dashboard'],
-      ['Mouvements', '/spending'],
       ['Budget', '/budget'],
+      ['Opérations', '/transactions'],
       ['Abonnements', '/subscriptions'],
       ['Bilans', '/month-review'],
     ])
@@ -143,8 +142,8 @@ describe('AppSidebar', () => {
     expect(nav.getAllByRole('link')).toHaveLength(
       NAV_GROUPS.flatMap((g) => g.items).length,
     )
-    // Opérations is a sub-page of Mouvements, out of the sidebar (#393).
-    expect(nav.queryByRole('link', { name: 'Opérations' })).toBeNull()
+    // Mouvements' « Résumé » left (2026-12-12): no link to it.
+    expect(nav.queryByRole('link', { name: 'Mouvements' })).toBeNull()
     // The year's review is a tab of Bilans, out of the sidebar (#712).
     expect(nav.queryByRole('link', { name: 'Bilan de l’année' })).toBeNull()
     // A rule between groups, shown while folded in place of their titles.
@@ -195,17 +194,6 @@ describe('AppSidebar', () => {
     }
   })
 
-  it('highlights "Mouvements" on the spending page', async () => {
-    const nav = await renderAt('/spending')
-    expect(nav.getByRole('link', { name: 'Mouvements' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    )
-    expect(
-      nav.getByRole('link', { name: 'Tableau de bord' }),
-    ).not.toHaveAttribute('aria-current')
-  })
-
   it.each([
     '/accounts',
     '/accounts/00000000-0000-0000-0000-000000000002',
@@ -230,13 +218,13 @@ describe('AppSidebar', () => {
   )
 
   it.each(['/transactions', '/transactions/42'])(
-    'highlights "Mouvements" alone on Opérations, its sub-page (%s, #393)',
+    'highlights "Opérations" alone on %s',
     async (path) => {
       const nav = await renderAt(path)
       const current = nav
         .getAllByRole('link')
         .filter((link) => link.getAttribute('aria-current') === 'page')
-      expect(current).toEqual([nav.getByRole('link', { name: 'Mouvements' })])
+      expect(current).toEqual([nav.getByRole('link', { name: 'Opérations' })])
     },
   )
 
@@ -259,28 +247,28 @@ describe('AppSidebar', () => {
     },
   )
 
-  it('carries the month from Opérations back to Mouvements (#393)', async () => {
+  it('carries the month from Opérations to Budget', async () => {
     const nav = await renderAt('/transactions?month=2026-09')
-    expect(nav.getByRole('link', { name: 'Mouvements' })).toHaveAttribute(
+    expect(nav.getByRole('link', { name: 'Budget' })).toHaveAttribute(
       'href',
-      '/spending?month=2026-09',
+      '/budget?month=2026-09',
     )
   })
 
-  it('shows the number to review on « Mouvements », opening the filter (#322, #393)', async () => {
+  it('shows the number to review on « Opérations », opening the filter (#322)', async () => {
     reviewCountIs(7)
     const { nav, router } = await renderAtWithRouter('/dashboard')
 
-    const badge = await nav.findByTestId('nav-badge-/spending')
+    const badge = await nav.findByTestId('nav-badge-/transactions')
     expect(badge).toHaveAccessibleName('7 opérations à revoir')
     expect(reviewCount).toHaveBeenCalled()
     // No « À revoir » entry any more; the item keeps its own link.
     expect(
       nav.queryByRole('link', { name: 'À revoir' }),
     ).not.toBeInTheDocument()
-    expect(nav.getByRole('link', { name: 'Mouvements' })).toHaveAttribute(
+    expect(nav.getByRole('link', { name: 'Opérations' })).toHaveAttribute(
       'href',
-      '/spending',
+      '/transactions',
     )
 
     await userEvent.click(
@@ -298,14 +286,16 @@ describe('AppSidebar', () => {
   it('updates the badge when the queue changes and hides it when empty', async () => {
     reviewCountIs(2)
     const nav = await renderAt('/transactions')
-    expect(await nav.findByTestId('nav-badge-/spending')).toHaveTextContent('2')
+    expect(await nav.findByTestId('nav-badge-/transactions')).toHaveTextContent(
+      '2',
+    )
 
     act(() => setReviewCount(1))
-    expect(nav.getByTestId('nav-badge-/spending')).toHaveAccessibleName(
+    expect(nav.getByTestId('nav-badge-/transactions')).toHaveAccessibleName(
       '1 opération à revoir',
     )
     act(() => setReviewCount(0))
-    expect(nav.queryByTestId('nav-badge-/spending')).not.toBeInTheDocument()
+    expect(nav.queryByTestId('nav-badge-/transactions')).not.toBeInTheDocument()
   })
 })
 

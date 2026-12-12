@@ -73,7 +73,7 @@ export function useBudgetPageActions({
   useRegisterPageAction(
     ready && canAddIncome
       ? {
-          label: 'Ajouter un revenu',
+          label: 'Prévoir un revenu',
           icon: <BanknoteArrowUpIcon />,
           onSelect: open.income,
         }
