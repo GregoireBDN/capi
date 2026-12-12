@@ -54,13 +54,14 @@ export function isPageAllowed(
 
 /**
  * Route guard of the authenticated layout (#980): a page of a module the
- * user switched off sends them to Réglages (Réglages › Modules from #981).
+ * user switched off sends them to Réglages › Modules, on its card (#981).
  */
 export function requireModuleOf(
   pathname: string,
   modules: readonly ModuleStateDto[] | null,
 ): void {
-  if (!isPageAllowed(pathname, modules)) {
-    throw redirect({ to: ROUTES.settings })
+  const module = moduleOfPath(pathname)
+  if (module && !isPageAllowed(pathname, modules)) {
+    throw redirect({ to: ROUTES.settingsModules, search: { module } })
   }
 }
