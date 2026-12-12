@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
-import { ConfirmDialog, Switch } from '@capi/ui'
+import { Switch } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import {
   MODULES,
@@ -15,6 +15,7 @@ import { toast } from 'sonner'
 import { modulesControllerSwitch } from '#/api'
 import type { ModuleStateDto } from '#/api/types.gen'
 import { useModuleStates } from '#/lib/modules'
+import { ModuleOffDialog } from './ModuleOffDialog'
 import { ModulePicture } from './ModulePicture'
 
 const SAVE_ERROR = 'Le module n’a pas pu être changé. Réessayez.'
@@ -32,14 +33,6 @@ function statesOf(modules: readonly ModuleStateDto[]): ModuleStates {
   return moduleStates(
     Object.fromEntries(modules.map((state) => [state.id, state.enabled])),
   )
-}
-
-/** Its name joined for a sentence: « A », « A et B », « A, B et C ». */
-function names(ids: readonly ModuleId[]): string {
-  const labels = ids.map((id) => MODULES[id].label)
-  return labels.length < 2
-    ? (labels[0] ?? '')
-    : `${labels.slice(0, -1).join(', ')} et ${labels.at(-1)}`
 }
 
 /**
@@ -177,16 +170,13 @@ export function ModulesSettings({ highlight }: { highlight?: ModuleId }) {
               onSwitch={(on) => onSwitch(id, on)}
             />
             {childrenOf(id).map((child) => (
-              <div
-                key={child}
-                id={`module-${child}`}
-                className={cn(
-                  'px-3 pb-3',
-                  highlight === child &&
-                    '[&>div]:ring-primary/60 [&>div]:ring-2',
-                )}
-              >
-                <div className="glass-bar rounded-[14px]">
+              <div key={child} id={`module-${child}`} className="px-3 pb-3">
+                <div
+                  className={cn(
+                    'glass-bar rounded-[14px]',
+                    highlight === child && 'ring-primary/60 ring-2',
+                  )}
+                >
                   <ModuleRow
                     id={child}
                     child
@@ -201,16 +191,10 @@ export function ModulesSettings({ highlight }: { highlight?: ModuleId }) {
         ))}
       </ul>
 
-      <ConfirmDialog
-        open={asking !== null}
-        onOpenChange={(open) => !open && setAsking(null)}
-        title={asking ? `Éteindre ${MODULES[asking].label}\u00a0?` : ''}
-        description={
-          asking
-            ? `${names(takenWith(asking))} ${takenWith(asking).length > 1 ? 's’éteignent' : 's’éteint'} aussi. Rien n’est effacé.`
-            : ''
-        }
-        confirmLabel="Éteindre"
+      <ModuleOffDialog
+        module={asking}
+        taken={asking ? takenWith(asking) : []}
+        onCancel={() => setAsking(null)}
         onConfirm={() => {
           if (asking) save.mutate({ id: asking, enabled: false })
           setAsking(null)

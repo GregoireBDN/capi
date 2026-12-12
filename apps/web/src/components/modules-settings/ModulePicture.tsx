@@ -12,6 +12,9 @@ const MODULE_COLOURS: { readonly [Id in ModuleId]: string } = {
   'shared-budget': 'var(--chart-5)',
   envelopes: 'var(--chart-2)',
   investments: 'var(--chart-1)',
+  pea: 'var(--chart-1)',
+  'life-insurance': 'var(--chart-3)',
+  securities: 'var(--chart-8)',
   crypto: 'var(--chart-4)',
   documents: 'var(--chart-6)',
   salary: 'var(--chart-2)',
@@ -87,6 +90,74 @@ const investments: Drawing = (c, p) => (
       strokeWidth="3"
       fill="none"
       {...ROUND}
+    />
+  </>
+)
+
+const CANDLES = [
+  { x: 16, top: 20, bottom: 32, body: [24, 30] },
+  { x: 26, top: 14, bottom: 28, body: [18, 25] },
+  { x: 36, top: 16, bottom: 26, body: [19, 23] },
+  { x: 46, top: 8, bottom: 22, body: [11, 19] },
+]
+const pea: Drawing = (c, p) => (
+  <>
+    <rect x="8" y="36" width="48" height="2" rx="1" fill={p} />
+    {CANDLES.map(({ x, top, bottom, body }, i) => (
+      <g key={x}>
+        <rect
+          x={x - 0.75}
+          y={top}
+          width="1.5"
+          height={bottom - top}
+          rx=".75"
+          fill={c}
+          opacity=".5"
+        />
+        <rect
+          x={x - 3}
+          y={body[0]}
+          width="6"
+          height={body[1] - body[0]}
+          rx="1.5"
+          fill={i === 2 ? p : c}
+        />
+      </g>
+    ))}
+  </>
+)
+
+const lifeInsurance: Drawing = (c, p) => (
+  <>
+    <path d="M14 22a18 12 0 0 1 36 0z" fill={c} />
+    <path
+      d="M32 22v10a3 3 0 0 1-6 0"
+      stroke={c}
+      strokeWidth="2.2"
+      fill="none"
+      {...ROUND}
+    />
+    <ellipse cx="44" cy="34" rx="6" ry="2.5" fill={p} />
+    <ellipse cx="44" cy="31" rx="6" ry="2.5" fill={p} />
+    <ellipse cx="44" cy="28" rx="6" ry="2.5" fill={c} opacity=".6" />
+  </>
+)
+
+const securities: Drawing = (c, p) => (
+  <>
+    <circle cx="32" cy="22" r="12" fill="none" stroke={p} strokeWidth="7" />
+    <path
+      d="M32 10a12 12 0 0 1 11.4 15.7"
+      stroke={c}
+      strokeWidth="7"
+      fill="none"
+    />
+    <path
+      d="M43.4 25.7A12 12 0 0 1 26 32.4"
+      stroke={c}
+      strokeWidth="7"
+      fill="none"
+      opacity=".55"
     />
   </>
 )
@@ -205,6 +276,9 @@ const DRAWINGS: { readonly [Id in ModuleId]: Drawing } = {
   'shared-budget': sharedBudget,
   envelopes,
   investments,
+  pea,
+  'life-insurance': lifeInsurance,
+  securities,
   crypto,
   documents,
   salary,

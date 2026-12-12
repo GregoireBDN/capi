@@ -82,7 +82,10 @@ describe('ModulesSettings (#981)', () => {
     await userEvent.click(toggle(/Dépenses partagées/))
     expect(api.modulesControllerSwitch).not.toHaveBeenCalled()
     const dialog = await screen.findByRole('dialog')
-    expect(dialog).toHaveTextContent('Budget partagé s’éteint aussi')
+    expect(
+      within(dialog).getByRole('list', { name: 'S’éteint aussi' }),
+    ).toHaveTextContent('Budget partagé')
+    expect(dialog).toHaveTextContent('Rien n’est effacé')
     await userEvent.click(
       within(dialog).getByRole('button', { name: 'Éteindre' }),
     )
@@ -103,7 +106,7 @@ describe('ModulesSettings (#981)', () => {
 
   it('marks the module whose page sent the user here', () => {
     renderPage(['crypto'], 'crypto')
-    expect(document.getElementById('module-crypto')).toHaveClass('ring-2')
+    expect(document.querySelector('#module-crypto > div')).toHaveClass('ring-2')
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled()
   })
 })

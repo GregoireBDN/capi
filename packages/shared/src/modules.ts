@@ -19,6 +19,9 @@ export const MODULE_IDS = [
   'shared-budget',
   'envelopes',
   'investments',
+  'pea',
+  'life-insurance',
+  'securities',
   'crypto',
   'documents',
   'salary',
@@ -123,7 +126,7 @@ const envelopes = defineModule({
 const investments = defineModule({
   id: 'investments',
   label: 'Placements',
-  explainer: 'PEA, assurance vie, titres.',
+  explainer: 'Ce que tu as placé.',
   dependsOn: [],
   defaultOn: false,
   pages: [],
@@ -138,11 +141,52 @@ const investments = defineModule({
   ],
 })
 
+/**
+ * The kinds of investment account under Placements (the owner, 2026-12-11,
+ * #981): each its own switch, on only with Placements. What each hides
+ * (its account type offered, its screens) is wired by #983.
+ */
+const pea = defineModule({
+  id: 'pea',
+  label: 'PEA',
+  explainer: 'Tes actions en PEA.',
+  dependsOn: ['investments'],
+  defaultOn: false,
+  pages: [],
+  dashboardCards: [],
+  notificationKinds: [],
+  mcpTools: [],
+})
+
+const lifeInsurance = defineModule({
+  id: 'life-insurance',
+  label: 'Assurance vie',
+  explainer: 'Tes contrats.',
+  dependsOn: ['investments'],
+  defaultOn: false,
+  pages: [],
+  dashboardCards: [],
+  notificationKinds: [],
+  mcpTools: [],
+})
+
+const securities = defineModule({
+  id: 'securities',
+  label: 'Compte-titres',
+  explainer: 'Tes titres hors PEA.',
+  dependsOn: ['investments'],
+  defaultOn: false,
+  pages: [],
+  dashboardCards: [],
+  notificationKinds: [],
+  mcpTools: [],
+})
+
 const crypto = defineModule({
   id: 'crypto',
   label: 'Crypto',
-  explainer: 'Tes portefeuilles au cours du jour.',
-  dependsOn: [],
+  explainer: 'Au cours du jour.',
+  dependsOn: ['investments'],
   defaultOn: false,
   pages: ['/crypto'],
   dashboardCards: [],
@@ -217,6 +261,9 @@ export const MODULES: { readonly [Id in ModuleId]: ModuleManifest } = {
   'shared-budget': sharedBudget,
   envelopes,
   investments,
+  pea,
+  'life-insurance': lifeInsurance,
+  securities,
   crypto,
   documents,
   salary,
