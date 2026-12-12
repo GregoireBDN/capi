@@ -13,6 +13,10 @@ export { ContactChargesService } from './contact-charges.service'
 export { claimsOf } from './linked/claim-titles'
 export { LinkedService } from './linked/linked.service'
 export { applyRecurringShares } from './recurring-shares'
-export { assertNoSettledShare, deletePaymentsOfShares } from './settled'
+export {
+  assertNoSettledShare,
+  deletePaymentsOfShares,
+  withSettledShares,
+} from './settled'
 export { recurringShareOf } from './shares'
 export { receivableState } from './state'
