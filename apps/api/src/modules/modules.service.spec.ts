@@ -195,6 +195,20 @@ describe.skipIf(!process.env.DATABASE_URL)('ModulesService (#980)', () => {
     })
   })
 
+  it('switches on the chosen modules only, with what they need (#985)', async () => {
+    await inRollback(async (modules, tx, owner) => {
+      const chosen = await modules.choose(owner, ['crypto', 'envelopes'])
+      await tx.execute(sql`set constraints all immediate`)
+      const on = chosen.modules.filter((m) => m.enabled).map((m) => m.id)
+      expect(on).toEqual(['envelopes', 'investments', 'crypto'])
+      expect(await moduleIsOn(tx, owner, 'subscriptions')).toBe(false)
+      expect(await moduleIsOn(tx, owner, 'investments')).toBe(true)
+      const none = await modules.choose(owner, [])
+      expect(none.modules.every((m) => !m.enabled)).toBe(true)
+      expect(none.changed).toEqual(['envelopes', 'investments', 'crypto'])
+    })
+  })
+
   it('refuses a module on with what it depends on off', async () => {
     await inRollback(async (_modules, tx) => {
       await refused(tx, (n) =>
