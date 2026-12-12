@@ -55,7 +55,7 @@ export const integrityChecksTool = defineTool({
   name: 'integrity_checks',
   title: 'Cohérence des chiffres',
   description:
-    '« Cohérence des chiffres » (default previous month): balances vs running balances and statements, unmatched hand entries, income − expenses vs saved, own moves counted as income or expense; now: crypto vs chain, owed below zero, repayments past their transfer. Read only.',
+    '« Cohérence des chiffres » (default previous month): balances vs running balances and statements, unmatched hand entries, income − expenses vs saved, own moves counted as income/expense; now: crypto vs chain, owed below zero, repayments past their transfer.',
   inputSchema: {
     month: z
       .string()

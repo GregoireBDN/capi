@@ -146,7 +146,7 @@ export const reviewQueueTool = defineTool({
   name: 'review_queue',
   title: 'Opérations à revoir',
   description:
-    '« À revoir »: transfers that look like a repayment (ids for link_repayment, ask the owner first), then uncategorized or flagged transactions, newest first, with ids for categorize_transactions, mark_one_off or a note; « Prépayé 12 mois ? » on a large debit (app).',
+    '« À revoir »: likely repayments (link_repayment, ask the owner first), then uncategorized or flagged transactions, newest first, with ids (categorize_transactions, mark_one_off, a note); « Prépayé 12 mois ? » on a large debit (app).',
   inputSchema: {
     month: z
       .string()
@@ -200,7 +200,7 @@ export const budgetSuggestionsTool = defineTool({
   name: 'budget_suggestions',
   title: 'Suggestions de budget',
   description:
-    "Suggested monthly target per expense category for a month: the average spending of the full months before it, one-offs excluded, rounded to the euro, next to the current target. Nothing is saved: pass the chosen amounts to set_budget_targets (with the owner's agreement).",
+    'Suggested monthly target per expense category: average of the full months before, one-offs excluded, to the euro, beside the current target. Saves nothing: chosen amounts go to set_budget_targets once the owner agrees.',
   inputSchema: {
     month: z
       .string()

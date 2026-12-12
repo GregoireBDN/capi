@@ -19,7 +19,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
-import { JwtGuard } from '#/auth'
+import { JwtGuard, TokenAccess } from '#/auth'
 import { ContactChargesService } from './contact-charges.service'
 import {
   ContactChargeDto,
@@ -36,10 +36,11 @@ export class ContactChargesController {
   constructor(private readonly charges: ContactChargesService) {}
 
   @Post()
+  @TokenAccess('write')
   @ApiOperation({
     summary: 'Note an expense someone pays for the owner every month',
     description:
-      '« Quelqu’un a payé pour moi » « Chaque mois » (#1027): the debt of `bookingDate` now, then the same on that day every month (the last day when it is one), written by Capi until stopped.',
+      '« Quelqu’un a payé pour moi » « Chaque mois » (#1027): the debt of `bookingDate` now, then the same on that day every month (the last day when it is one), written by Capi until stopped. Open to write tokens (MCP `paid_for_me`); stopping stays session-only.',
   })
   @ApiBody({ type: CreateContactChargeDto })
   @ApiOkResponse({ type: ContactChargeDto })

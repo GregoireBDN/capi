@@ -298,7 +298,7 @@ export const savingsTool = defineTool({
   name: 'savings_and_goals',
   title: 'Épargne et enveloppes',
   description:
-    "Savings in the app's words: « Épargné » (transfers excluded) per month vs « Cible », averages; « Mis de côté »; « Livrets et placements » (invested, value, gain); where invested money went; envelopes per account, paid and needed per month; « À ranger » offers with ids. Read only.",
+    "Savings in the app's words: « Épargné » per month vs « Cible », averages; « Mis de côté »; « Livrets et placements » (invested, value, gain); where invested money went; envelopes per account, paid, needed per month; « À ranger » offers with ids.",
   inputSchema: {
     months: z
       .number()
