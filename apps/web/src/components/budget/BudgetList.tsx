@@ -1,13 +1,12 @@
-import { Button, CategoryIcon, cn, ProgressMeter } from '@capi/ui'
-import { Link } from '@tanstack/react-router'
-import { PencilIcon, PlusIcon } from 'lucide-react'
+import { CategoryIcon, cn, ProgressMeter } from '@capi/ui'
+import { useState } from 'react'
 import type {
   BudgetCategoryFixedChargesDto,
   BudgetLineDto,
 } from '#/api/types.gen'
 import { formatCents, formatWholeEuros } from '#/lib/money'
 import { formatBudgetAmount } from './amount'
-import { ROUTES } from '#/lib/routes'
+import { BudgetLineSheet } from './BudgetLineSheet'
 import { WARNING_THRESHOLD } from './BudgetSummary'
 import { FixedChargeList } from './FixedChargeList'
 
@@ -20,34 +19,46 @@ interface BudgetListProps {
    * while loading or with the Abonnements module off.
    */
   fixed?: ReadonlyMap<string, BudgetCategoryFixedChargesDto>
-  /** Adds an expense in the line's category (its « + »). */
+  /** Adds an expense in the line's category. */
   onAdd: (item: BudgetLineDto) => void
   onEdit: (item: BudgetLineDto) => void
 }
 
 /**
- * One meter per budgeted category. Tapping a row opens its expenses of the
- * month on the transactions page (same filters as the spent amount); the
- * « + » adds an expense in it, the pencil edits the target.
+ * One meter per budgeted category. Tapping a card opens its choices
+ * (`BudgetLineSheet`, the owner's « B · Toucher la carte », 2026-12-12):
+ * add an expense in it, its operations of the month, edit its target.
  */
 export function BudgetList({
   month,
   items,
   fixed,
-  ...actions
+  onAdd,
+  onEdit,
 }: BudgetListProps) {
+  const [chosen, setChosen] = useState<BudgetLineDto | null>(null)
   return (
-    <ul className="space-y-2" aria-label="Budgets par catégorie">
-      {items.map((item) => (
-        <BudgetLineRow
-          key={item.categoryId}
-          month={month}
-          item={item}
-          fixed={fixed?.get(item.categoryId)}
-          {...actions}
-        />
-      ))}
-    </ul>
+    <>
+      <ul className="space-y-2" aria-label="Budgets par catégorie">
+        {items.map((item) => (
+          <BudgetLineRow
+            key={item.categoryId}
+            item={item}
+            fixed={fixed?.get(item.categoryId)}
+            onOpen={setChosen}
+          />
+        ))}
+      </ul>
+      <BudgetLineSheet
+        month={month}
+        line={chosen}
+        onOpenChange={(open) => {
+          if (!open) setChosen(null)
+        }}
+        onAdd={onAdd}
+        onEdit={onEdit}
+      />
+    </>
   )
 }
 
@@ -71,9 +82,16 @@ function lineNotes(item: BudgetLineDto): string[] {
   ].filter((note): note is string => Boolean(note))
 }
 
+/** Whole euros keep the name readable; under 1 € stays exact. */
+function shortAmount(cents: number) {
+  return Math.abs(cents) < 100
+    ? formatBudgetAmount(Math.abs(cents))
+    : formatWholeEuros(Math.abs(cents))
+}
+
 /**
- * « 22 € » left, or « +45 € dépassés » once over (#959: amber, no red);
- * « restants » went (the owner, 2026-12-12: the bar says it).
+ * « 22 € / 50 € », what is left on the target (the owner, 2026-12-12: not
+ * « restants » alone); « +45 € dépassés » once over (#959: amber, no red).
  */
 function LeftToSpend({ item }: { item: BudgetLineDto }) {
   const over = item.remainingCents < 0
@@ -86,15 +104,18 @@ function LeftToSpend({ item }: { item: BudgetLineDto }) {
     >
       <b className="font-semibold">
         {over ? '+' : ''}
-        {/* Whole euros keep the name readable; under 1 € stays exact. */}
-        {Math.abs(item.remainingCents) < 100
-          ? formatBudgetAmount(Math.abs(item.remainingCents))
-          : formatWholeEuros(Math.abs(item.remainingCents))}
+        {shortAmount(item.remainingCents)}
       </b>
       {over ? (
         <span className="text-xs"> dépassés</span>
       ) : (
-        <span className="sr-only"> restants</span>
+        <>
+          <span className="sr-only"> restants sur</span>
+          <span className="text-muted-foreground text-xs">
+            <span aria-hidden> / </span>
+            {shortAmount(item.targetCents)}
+          </span>
+        </>
       )}
     </span>
   )
@@ -102,22 +123,18 @@ function LeftToSpend({ item }: { item: BudgetLineDto }) {
 
 /**
  * One budget card (#999, the owner's « A · Liste dans la carte »): the
- * category and its « + », the bar (subscriptions to come hatched) with
- * what is left and the pencil beside it, then its subscriptions, one row each. The other facts
+ * category, the bar (subscriptions to come hatched) with what is left of
+ * the target beside it, then its subscriptions, one row each. The other facts
  * (envelopes, one-offs, note) share one short line under them.
  */
 function BudgetLineRow({
-  month,
   item,
   fixed,
-  onAdd,
-  onEdit,
+  onOpen,
 }: {
-  month: string
   item: BudgetLineDto
   fixed: BudgetCategoryFixedChargesDto | undefined
-  onAdd: (item: BudgetLineDto) => void
-  onEdit: (item: BudgetLineDto) => void
+  onOpen: (item: BudgetLineDto) => void
 }) {
   const notes = [
     ...item.envelopes.map(
@@ -128,31 +145,19 @@ function BudgetLineRow({
   return (
     <li
       data-status={item.status}
-      className="bg-card rounded-card hover:bg-muted/50 has-[a:focus-visible]:ring-ring/50 relative space-y-2.5 p-3.5 shadow-[var(--glass-edge),var(--glass-shadow-md)] has-[a:focus-visible]:ring-[3px]"
+      className="bg-card rounded-card hover:bg-muted/50 has-[button:focus-visible]:ring-ring/50 relative space-y-2.5 p-3.5 shadow-[var(--glass-edge),var(--glass-shadow-md)] has-[button:focus-visible]:ring-[3px]"
     >
-      {/* The whole card opens the category's operations; the « + » (by the
-          name) and the pencil (by what is left, the target's end) sit above
-          that link (the owner, 2026-12-12). */}
-      <Link
-        to={ROUTES.transactions}
-        search={{ month, category: item.categoryId, kind: 'expense' }}
-        aria-label={`Opérations ${item.name}`}
-        className="rounded-card absolute inset-0 outline-none"
+      {/* The whole card is one button: its choices in a sheet. */}
+      <button
+        type="button"
+        onClick={() => onOpen(item)}
+        aria-label={item.name}
+        aria-haspopup="dialog"
+        className="rounded-card absolute inset-0 cursor-pointer outline-none"
       />
       <span className="pointer-events-none flex items-center gap-2.5">
         <CategoryIcon icon={item.icon} color={item.color} />
         <span className="min-w-0 flex-1 truncate font-medium">{item.name}</span>
-        <Button
-          variant="primary"
-          outline
-          iconOnly
-          size="sm"
-          className="pointer-events-auto relative -my-1 -mr-1.5 shrink-0"
-          aria-label={`Ajouter une dépense ${item.name}`}
-          onClick={() => onAdd(item)}
-        >
-          <PlusIcon />
-        </Button>
       </span>
       <span className="pointer-events-none flex items-center gap-3">
         <ProgressMeter
@@ -170,17 +175,6 @@ function BudgetLineRow({
           warningThreshold={WARNING_THRESHOLD}
         />
         <LeftToSpend item={item} />
-        <Button
-          variant="primary"
-          outline
-          iconOnly
-          size="sm"
-          className="pointer-events-auto relative -my-1 -mr-1.5 shrink-0"
-          aria-label={`Modifier le budget ${item.name}`}
-          onClick={() => onEdit(item)}
-        >
-          <PencilIcon />
-        </Button>
       </span>
       <FixedChargeList
         className="pointer-events-none"

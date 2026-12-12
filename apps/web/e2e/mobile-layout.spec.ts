@@ -234,11 +234,15 @@ const SCENARIOS: Array<Scenario> = [
     },
   },
   {
-    // A budget line's « + »: an expense in its category (2026-12-12).
-    name: 'budget-add-expense',
+    // A budget card's choices (« B · Toucher la carte », 2026-12-12).
+    name: 'budget-line-sheet',
     path: '/budget',
     step: async (page) => {
-      await clickFirst(/^Ajouter une dépense /)(page)
+      await page
+        .getByRole('list', { name: 'Budgets par catégorie' })
+        .getByRole('button')
+        .first()
+        .click()
       await page.getByRole('dialog').waitFor()
     },
   },

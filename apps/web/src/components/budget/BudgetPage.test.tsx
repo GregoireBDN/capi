@@ -34,7 +34,9 @@ const toast = vi.hoisted(() =>
 
 vi.mock('#/api', () => api)
 vi.mock('sonner', () => ({ toast }))
+const navigate = vi.fn()
 vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => navigate,
   Link: ({
     to,
     search,
@@ -429,6 +431,7 @@ describe('BudgetPage', () => {
   })
 
   it('shows the month totals and the budgets, overruns flagged', async () => {
+    const user = userEvent.setup()
     renderPage()
 
     const list = await screen.findByRole('list', {
@@ -450,13 +453,23 @@ describe('BudgetPage', () => {
     expect(glyph(rows[0])).toContain('lucide-ticket')
     expect(glyph(rows[1])).toContain('lucide-tag')
 
-    // Tapping a row opens the same expenses on the transactions page.
+    // Tapping a card opens its choices (« B · Toucher la carte »); « Voir
+    // les opérations » opens the same expenses on the transactions page.
+    await user.click(within(rows[0]).getByRole('button', { name: 'Loisirs' }))
+    const choices = await screen.findByRole('dialog')
     expect(
-      within(rows[0]).getByRole('link', { name: 'Opérations Loisirs' }),
-    ).toHaveAttribute(
-      'href',
-      `/transactions?month=2026-10&category=${leisure.id}&kind=expense`,
+      within(choices).getByRole('button', { name: 'Ajouter une dépense' }),
+    ).toBeInTheDocument()
+    expect(
+      within(choices).getByRole('button', { name: 'Modifier le budget' }),
+    ).toBeInTheDocument()
+    await user.click(
+      within(choices).getByRole('button', { name: 'Voir les opérations' }),
     )
+    expect(navigate).toHaveBeenCalledWith({
+      to: '/transactions',
+      search: { month: '2026-10', category: leisure.id, kind: 'expense' },
+    })
 
     const total = screen.getByRole('meter', { name: 'Total' })
     expect(total).toHaveAttribute('aria-valuenow', '35000')
@@ -684,7 +697,12 @@ describe('BudgetPage', () => {
     renderPage()
 
     await user.click(
-      await screen.findByRole('button', { name: 'Modifier le budget Courses' }),
+      within(
+        await screen.findByRole('list', { name: 'Budgets par catégorie' }),
+      ).getByRole('button', { name: 'Courses' }),
+    )
+    await user.click(
+      await screen.findByRole('button', { name: 'Modifier le budget' }),
     )
     const dialog = await screen.findByRole('dialog')
     const amount = within(dialog).getByLabelText('Objectif par mois')
@@ -772,7 +790,12 @@ describe('BudgetPage', () => {
     renderPage()
 
     await user.click(
-      await screen.findByRole('button', { name: 'Modifier le budget Loisirs' }),
+      within(
+        await screen.findByRole('list', { name: 'Budgets par catégorie' }),
+      ).getByRole('button', { name: 'Loisirs' }),
+    )
+    await user.click(
+      await screen.findByRole('button', { name: 'Modifier le budget' }),
     )
     await user.click(
       await screen.findByRole('button', { name: 'Arrêter ce budget' }),
