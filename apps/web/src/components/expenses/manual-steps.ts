@@ -9,10 +9,8 @@ import type {
   TransactionDto,
   TransactionKind,
 } from '#/api/types.gen'
-import { parseEurosToCents } from '#/components/budget'
 import { addDays } from '#/components/dates'
 import { formatCalendarDate } from '#/lib/money'
-import { MAX_AMOUNT_CENTS } from './amount-entry'
 
 /**
  * The steps, screens and words of `ManualTransactionSheet`. Pure values
@@ -23,16 +21,6 @@ export const LABEL_MAX = 255
 export const NOTE_MAX = 2000
 /** How long a toast offering "Annuler" stays up. */
 export const UNDO_TOAST_MS = 8000
-
-/** Error for the amount typed, or null when valid. */
-export function expenseAmountError(text: string): string | null {
-  if (text.trim() === '') return 'Indiquez un montant'
-  const cents = parseEurosToCents(text)
-  if (cents === null) return 'Montant invalide (ex. 12 ou 12,50)'
-  if (cents <= 0) return 'Le montant doit être supérieur à 0'
-  if (cents > MAX_AMOUNT_CENTS) return 'Montant trop élevé'
-  return null
-}
 
 /** Error for the day chosen, or null when valid. */
 export function dateErrorOf(date: string, today: string): string | null {

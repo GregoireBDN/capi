@@ -1,5 +1,5 @@
 import { Card, CardContent, Skeleton } from '@capi/ui'
-import { DashboardCardHeader } from '#/components/dashboard'
+import { DashboardCardHeader } from '#/components/shared'
 
 /*
  * First-load placeholders of the crypto pages (#381): one per card, shaped

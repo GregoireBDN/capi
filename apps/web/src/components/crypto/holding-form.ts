@@ -1,4 +1,4 @@
-import { parseAmountToCents } from '#/components/accounts'
+import { parseAmountToCents } from '#/components/amount'
 import { parsePriceInput, parseQuantityInput } from './format'
 
 /*

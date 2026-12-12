@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Button } from '@capi/ui'
-import { LegalLinks } from '#/components/legal'
+import { LegalLinks } from '#/components/shared'
 import { AuthFooter, AuthFrame, AuthPanel } from './AuthFrame'
 import type { OidcProvider } from '#/api/types.gen'
 import { DemoSignIn } from './DemoSignIn'

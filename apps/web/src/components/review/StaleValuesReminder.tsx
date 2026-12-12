@@ -8,11 +8,13 @@ import {
 import { Link } from '@tanstack/react-router'
 import {
   valueAgeText,
-  investmentsSummaryQuery,
   isValuedByHand,
   UpdateValueButton,
-  accountLinkSearch,
 } from '#/components/accounts'
+import {
+  investmentsSummaryQuery,
+  accountLinkSearch,
+} from '#/components/account-core'
 import { useModuleQuery } from '#/lib/modules'
 import { ROUTES } from '#/lib/routes'
 

@@ -5,7 +5,7 @@ import type {
   IntegrityDto,
   IntegrityFindingDto,
 } from '#/api/types.gen'
-import { accountLinkSearch } from '#/components/accounts'
+import { accountLinkSearch } from '#/components/account-core'
 import { formatQuantity } from '#/components/crypto'
 import { formatCents } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'

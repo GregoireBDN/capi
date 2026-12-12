@@ -13,6 +13,7 @@ import {
   AmountField,
   LARGE_AMOUNT_CENTS,
   useSignedText,
+  parseAmountToCents,
 } from '#/components/amount'
 import {
   editorSide,
@@ -24,14 +25,13 @@ import {
 import { formatCents } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { plural } from '#/lib/plural'
-import { parseAmountToCents } from './amount'
-import { todayInParis } from './dates'
-import { snapshotErrorMessage } from './errors'
+import { todayInParis } from '#/components/dates'
 import {
+  snapshotErrorMessage,
   afterAccountsChanged,
   afterSnapshotsChanged,
   saveSnapshot,
-} from './queries'
+} from '#/components/account-core'
 
 /** The open « Solde seul » accounts (#775), in their order. */
 export function balanceOnlyAccounts(accounts: readonly AccountDto[]) {

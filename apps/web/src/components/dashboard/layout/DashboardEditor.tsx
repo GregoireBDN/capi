@@ -36,7 +36,7 @@ import type {
 import { SheetScroll, editorSide } from '#/components/sheets'
 import { AccountTypeBadge } from '#/components/transactions'
 import { envelopesQuery } from '#/components/envelopes'
-import { envelopesQuery as budgetLinesQuery } from '#/components/expenses'
+import { envelopesQuery as budgetLinesQuery } from '#/components/budget'
 import { CategoryAvatar } from '#/components/categories'
 import { accountsQuery } from '#/lib/queries'
 import { ELEMENTS, newElement } from './catalogue'

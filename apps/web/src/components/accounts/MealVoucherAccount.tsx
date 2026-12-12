@@ -24,12 +24,8 @@ import { useState } from 'react'
 import type { AccountDto, TransactionDto } from '#/api/types.gen'
 import { CategoryAvatar } from '#/components/categories'
 import { ManualTransactionSheet } from '#/components/expenses'
-import {
-  Amount,
-  displayLabel,
-  transactionListQuery,
-  ALL_MONTHS,
-} from '#/components/transactions'
+import { Amount, transactionListQuery } from '#/components/transactions'
+import { displayLabel, ALL_MONTHS } from '#/components/shared'
 import { formatCalendarDate } from '#/lib/money'
 import { categoriesQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'

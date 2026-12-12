@@ -33,7 +33,7 @@ import type {
   HoldingsTotalsDto,
   ValuedHoldingDto,
 } from '#/api/types.gen'
-import { accountKeys } from '#/components/accounts'
+import { accountKeys } from '#/components/account-core'
 import { formatCents } from '#/lib/money'
 import { DIVIDED_LIST, ROW_BUTTON } from '#/lib/row-list'
 import { holdingErrorMessage } from './errors'

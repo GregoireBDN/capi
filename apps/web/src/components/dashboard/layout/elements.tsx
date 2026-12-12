@@ -21,7 +21,7 @@ import type {
   EnvelopeSummaryDto,
   OwedContactRowDto,
 } from '#/api/types.gen'
-import { investmentsSummaryQuery } from '#/components/accounts'
+import { investmentsSummaryQuery } from '#/components/account-core'
 import { owedSummaryQuery } from '#/components/owed'
 import { recurringListQuery } from '#/components/subscriptions'
 import { AccountTypeBadge } from '#/components/transactions'

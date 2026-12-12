@@ -24,7 +24,7 @@ import {
   shiftMonth,
 } from '#/lib/calendar'
 import { useInShell, usePageMonthSlot } from '#/components/app-shell'
-import { closedMonthsQuery } from '#/components/month-close'
+import { closedMonthsQuery } from './closed-months'
 import { useModuleQuery } from '#/lib/modules'
 import { monthState } from '#/lib/month-state'
 import { coverageQuery } from './coverage'

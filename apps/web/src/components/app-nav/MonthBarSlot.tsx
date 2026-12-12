@@ -1,6 +1,6 @@
 import { cn } from '@capi/ui'
 import { useMatches } from '@tanstack/react-router'
-import { useSetPageMonthSlot } from './page-actions'
+import { useSetPageMonthSlot } from '#/components/app-shell'
 import { ReviewTabs } from '#/components/month-close'
 import { MovementsTabs } from '#/components/spending'
 import { useModules } from '#/lib/modules'

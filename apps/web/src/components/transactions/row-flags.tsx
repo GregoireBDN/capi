@@ -15,7 +15,7 @@ import {
 import type { LucideIcon } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import type { AccountType, TransactionDto } from '#/api/types.gen'
-import { ACCOUNT_TYPE_ICONS } from '#/components/accounts/labels'
+import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
 import { categoryIconComponent } from '#/components/categories'
 import { envelopeColor } from '#/components/envelopes/format'
 import { envelopesQuery } from '#/components/envelopes/queries'

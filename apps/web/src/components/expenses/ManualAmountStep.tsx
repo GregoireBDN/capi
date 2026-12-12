@@ -1,7 +1,7 @@
 import { cn, FieldError } from '@capi/ui'
 import type { ReactNode, RefObject } from 'react'
 import type { MoneyDirection } from '#/api/types.gen'
-import { typedAmount } from './amount-entry'
+import { typedAmount } from '#/components/amount'
 
 /** The sign (#398): the kind's own, one tap for the other. */
 function SignButton({

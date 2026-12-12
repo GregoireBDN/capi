@@ -9,7 +9,7 @@ import type {
 import { plural } from '#/lib/plural'
 import { CategoryPickerSheet } from '#/components/categories'
 import type { BulkChanges } from './changes'
-import { KIND_LABELS, TRANSACTION_KINDS } from './labels'
+import { KIND_LABELS, TRANSACTION_KINDS } from '#/components/shared'
 
 interface BulkActionsBarProps {
   selected: readonly TransactionDto[]

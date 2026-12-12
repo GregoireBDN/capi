@@ -24,12 +24,9 @@ import {
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { CategoryDto, TransactionKind } from '#/api/types.gen'
-import { manualSuggestionsQuery } from '#/components/expenses/queries'
+import { manualSuggestionsQuery } from './queries'
 import { EDITOR_STEADY_HEIGHT, editorSide } from '#/components/sheets'
-import {
-  KIND_LABELS,
-  TRANSACTION_KINDS,
-} from '#/components/transactions/labels'
+import { KIND_LABELS, TRANSACTION_KINDS } from '#/components/shared'
 import { pickableCategories } from '#/lib/categories'
 
 /*

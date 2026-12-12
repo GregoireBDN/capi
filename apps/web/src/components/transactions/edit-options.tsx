@@ -39,7 +39,7 @@ import { ROUTES } from '#/lib/routes'
 import type { TransactionChanges } from './changes'
 import { draftSplitError } from './edit-draft'
 import type { EditDraft } from './edit-draft'
-import { counterpartLabel } from './labels'
+import { counterpartLabel } from '#/components/shared'
 import { SplitEditor } from './SplitEditor'
 
 /**

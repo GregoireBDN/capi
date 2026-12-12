@@ -34,7 +34,7 @@ import type {
   WalletKeyAddressTypeChoice,
   WalletKeyInputDto,
 } from '#/api/types.gen'
-import { afterSnapshotsChanged } from '#/components/accounts'
+import { afterSnapshotsChanged } from '#/components/account-core'
 import { unwrap } from '#/lib/queries'
 import { SYNC_POLL_MS } from './live-refresh'
 

@@ -10,12 +10,7 @@ import {
   Switch,
 } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import {
-  CheckIcon,
-  FileTextIcon,
-  TriangleAlertIcon,
-  WalletIcon,
-} from 'lucide-react'
+import { CheckIcon, FileTextIcon, WalletIcon } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type {
@@ -25,13 +20,15 @@ import type {
   SalaryDto,
 } from '#/api/types.gen'
 import { afterBudgetsChanged, saveBudget } from '#/components/budget/queries'
-import { AmountField } from '#/components/amount'
-import { centsToInput, parseEurosToCents } from '#/components/budget'
+import {
+  AmountField,
+  centsToInput,
+  parseEurosToCents,
+} from '#/components/amount'
 import { EnvelopeSheet } from '#/components/envelopes'
 import { FormSheetMoreActions } from '#/components/sheets'
 import { formatCents } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
-import { PayBar } from './PayBar'
 import { filePayslipPdf } from './payslip-vault'
 import { documentErrorMessage, documentKeys } from '#/components/documents'
 import {
@@ -44,6 +41,7 @@ import {
   removePayslip,
   updatePayslip,
 } from './queries'
+import { Notice, PreviewSummary } from './PayslipNotices'
 
 const AMOUNTS = [
   ['gross', 'Brut'],
@@ -489,33 +487,5 @@ export function PayslipEditor({
         onConfirm={() => remove.mutate()}
       />
     </>
-  )
-}
-
-function Notice({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="bg-warning/15 rounded-card flex items-center gap-2 p-3 text-sm [&_svg]:size-4 [&_svg]:shrink-0">
-      <TriangleAlertIcon className="text-warning" />
-      {children}
-    </p>
-  )
-}
-
-function PreviewSummary({ payslip }: { payslip: PayslipDto }) {
-  return (
-    <div className="glass-card rounded-card space-y-2 p-3">
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="text-muted-foreground text-sm">Net payé</span>
-        <span className="text-lg font-semibold whitespace-nowrap tabular-nums">
-          {formatCents(payslip.netPaidCents)}
-        </span>
-      </div>
-      <PayBar payslip={payslip} />
-      {payslip.lines.length > 0 && (
-        <p className="text-muted-foreground text-sm">
-          {payslip.lines.length} lignes lues
-        </p>
-      )}
-    </div>
   )
 }

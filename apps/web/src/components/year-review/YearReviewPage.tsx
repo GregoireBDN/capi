@@ -37,7 +37,7 @@ import { SpendingCategoryIcon, OTHER_COLOR } from '#/components/spending'
 import { formatSignedWholeEuros, formatWholeEuros } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { ROUTES } from '#/lib/routes'
-import { YearNavigator } from './YearNavigator'
+import { YearNavigator } from '#/components/month'
 import { yearReviewQuery } from './queries'
 
 const MONTH_INITIALS = [

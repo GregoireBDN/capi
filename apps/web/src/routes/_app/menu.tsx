@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { MenuPage } from '#/components/app-shell/MenuPage'
+import { MenuPage } from '#/components/app-nav'
 import { useAuth } from '#/lib/auth-context'
 
 export const Route = createFileRoute('/_app/menu')({

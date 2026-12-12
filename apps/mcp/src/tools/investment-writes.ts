@@ -173,7 +173,7 @@ export const addInvestmentSnapshotsTool = defineTool({
             .max(20)
             .optional()
             .describe(
-              'Net contributions to date (deposits minus withdrawals) in euros, when the statement gives them. Left out: the day keeps its contributions.',
+              'Net contributions to date (deposits − withdrawals), euros, when given. Left out: kept.',
             ),
         }),
       )
@@ -444,7 +444,7 @@ export const syncCryptoHoldingsTool = defineTool({
       .string()
       .max(LOCATION_MAX)
       .describe(
-        'Wallet or exchange label the export covers, e.g. "Ledger" (same spelling every time); "" for an account held in a single place.',
+        'Wallet or exchange, e.g. "Ledger" (same spelling every time); "" when held in one place.',
       ),
     holdings: z
       .array(
@@ -460,14 +460,14 @@ export const syncCryptoHoldingsTool = defineTool({
             .string()
             .max(60)
             .describe(
-              'Quantity held, copied digit for digit as text, e.g. "0.01234567" (up to 18 decimals). Greater than 0: leave sold-out assets out.',
+              'Quantity, digit for digit, e.g. "0.01234567" (≤ 18 decimals). Above 0: leave sold-out assets out.',
             ),
           invested: z
             .string()
             .max(20)
             .optional()
             .describe(
-              'Total euros invested in this holding, when the document gives it. Left out: an existing line keeps its amount, a new one has none.',
+              'Euros invested in it, when given. Left out: an existing line keeps its amount.',
             ),
         }),
       )
