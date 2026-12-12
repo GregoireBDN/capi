@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1433, "lines": 239667 },
+  "sources": { "files": 1446, "lines": 240147 },
   "api": {
     "domains": 41,
     "mutualPairs": [
@@ -319,17 +319,17 @@
     ]
   },
   "files": {
-    "over400": 129,
-    "over600": 60,
-    "over800": 33,
+    "over400": 128,
+    "over600": 57,
+    "over800": 30,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2627,
       "apps/api/src/recurring/recurring.service.ts": 463,
       "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 1276,
       "packages/ui/src/components/sidebar.tsx": 1542,
-      "apps/api/src/imports/imports.service.ts": 1393,
-      "apps/api/src/owed/linked/linked.service.ts": 1367,
-      "apps/api/src/envelopes/envelopes.service.ts": 1248,
+      "apps/api/src/imports/imports.service.ts": 570,
+      "apps/api/src/owed/linked/linked.service.ts": 600,
+      "apps/api/src/envelopes/envelopes.service.ts": 571,
       "apps/web/src/components/crypto/AddCryptoSheet.tsx": 1257,
       "apps/web/src/components/crypto/WalletAccount.tsx": 1229,
       "apps/api/src/transactions/transactions.service.ts": 1159,
@@ -340,7 +340,7 @@
       "apps/api/src/auth/oauth/oauth.service.ts": 1074,
       "apps/api/src/budgets/budgets.service.ts": 1055,
       "apps/api/src/crypto/crypto.service.ts": 1017,
-      "apps/api/src/owed/owed.service.ts": 936,
+      "apps/api/src/owed/owed.service.ts": 932,
       "apps/api/src/shared-budgets/shared-budgets.service.ts": 960,
       "apps/api/src/crypto/imports/crypto-imports.service.ts": 940,
       "packages/ui/src/components/sheet.tsx": 872,
@@ -451,7 +451,7 @@
   },
   "functions": {
     "long": {
-      "count": 139,
+      "count": 130,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           177
@@ -507,18 +507,6 @@
         "apps/api/src/documents/documents.service.ts DocumentsService.file": [
           100
         ],
-        "apps/api/src/envelopes/envelopes.service.ts EnvelopesService.attach": [
-          118
-        ],
-        "apps/api/src/envelopes/envelopes.service.ts EnvelopesService.attach › transaction callback": [
-          112
-        ],
-        "apps/api/src/envelopes/envelopes.service.ts EnvelopesService.offers": [
-          166
-        ],
-        "apps/api/src/envelopes/envelopes.service.ts EnvelopesService.toDtos": [
-          100
-        ],
         "apps/api/src/forecast/forecast.service.ts ForecastService.forecast": [
           167
         ],
@@ -542,13 +530,6 @@
           134
         ],
         "apps/api/src/imports/history/history-import.ts importHistory": [175],
-        "apps/api/src/imports/imports.service.ts ImportsService.commit": [189],
-        "apps/api/src/imports/imports.service.ts ImportsService.commit › transaction callback": [
-          184
-        ],
-        "apps/api/src/imports/imports.service.ts ImportsService.transactionValues": [
-          127
-        ],
         "apps/api/src/imports/parsers/cic-pdf.parser.ts parseCicPdfStatements": [
           139
         ],
@@ -587,12 +568,6 @@
         ],
         "apps/api/src/notifications/security-notices.service.ts securityMessage": [
           81
-        ],
-        "apps/api/src/owed/linked/linked.service.ts LinkedService.syncCredited": [
-          88
-        ],
-        "apps/api/src/owed/linked/linked.service.ts LinkedService.syncOwed": [
-          136
         ],
         "apps/api/src/owed/owed-store.ts toReceivables": [107],
         "apps/api/src/owed/owed.service.ts OwedService.contactOwed": [83],
@@ -749,7 +724,7 @@
       }
     },
     "manyParams": {
-      "count": 195,
+      "count": 186,
       "items": {
         "apps/api/src/accounts/balance-history.ts balanceHistory": [4],
         "apps/api/src/admin/admin-audit.ts recordAdminAction": [4],
@@ -948,12 +923,6 @@
         "apps/api/src/imports/history/history-csv.parser.ts matchColumns": [5],
         "apps/api/src/imports/history/history-import.ts upsertSnapshots": [5],
         "apps/api/src/imports/imports.service.ts ImportsService.classify": [4],
-        "apps/api/src/imports/imports.service.ts ImportsService.settleManualExpenses": [
-          5
-        ],
-        "apps/api/src/imports/imports.service.ts ImportsService.transactionValues": [
-          5
-        ],
         "apps/api/src/imports/normalize/label.ts result": [4],
         "apps/api/src/imports/profiles/parse-with-profile.ts debitCredit": [4],
         "apps/api/src/imports/profiles/read-table.ts tableOf": [4],
@@ -996,27 +965,6 @@
         "apps/api/src/owed/auto-offset.ts writeOffset": [5],
         "apps/api/src/owed/linked/linked.service.ts LinkedService.linkShare": [
           4
-        ],
-        "apps/api/src/owed/linked/linked.service.ts LinkedService.setForgiven": [
-          4
-        ],
-        "apps/api/src/owed/linked/linked.service.ts LinkedService.setMirrored": [
-          5
-        ],
-        "apps/api/src/owed/linked/linked.service.ts LinkedService.syncCredited": [
-          4
-        ],
-        "apps/api/src/owed/linked/linked.service.ts LinkedService.syncNoted": [
-          4
-        ],
-        "apps/api/src/owed/linked/linked.service.ts LinkedService.syncNotedDebt": [
-          4
-        ],
-        "apps/api/src/owed/linked/linked.service.ts LinkedService.syncOwed": [
-          5
-        ],
-        "apps/api/src/owed/linked/linked.service.ts LinkedService.unlinkShare": [
-          5
         ],
         "apps/api/src/owed/owed-store.ts lockLine": [4],
         "apps/api/src/owed/owed.service.ts OwedService.list": [6],
@@ -1125,7 +1073,7 @@
       }
     },
     "complex": {
-      "count": 157,
+      "count": 154,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1167,9 +1115,6 @@
         "apps/api/src/documents/documents.service.ts DocumentsService.file": [
           26
         ],
-        "apps/api/src/envelopes/envelopes.service.ts EnvelopesService.attach › transaction callback": [
-          22
-        ],
         "apps/api/src/forecast/project.ts expectedOccurrences": [17],
         "apps/api/src/crypto/imports/holdings.ts applyGroup": [34],
         "apps/api/src/crypto/imports/parsers/coinbase.parser.ts parseCoinbaseCsv": [
@@ -1183,9 +1128,6 @@
         "apps/api/src/common/files/read-csv.ts readCsv": [29],
         "apps/api/src/imports/history/history-import.ts importHistory": [26],
         "apps/api/src/imports/history/mapping.ts mapCategory": [22],
-        "apps/api/src/imports/imports.service.ts ImportsService.commit › transaction callback": [
-          20
-        ],
         "apps/api/src/imports/normalize/label.ts normalizeLabel": [22],
         "apps/api/src/imports/parsers/cic-csv.parser.ts parseRow": [20],
         "apps/api/src/imports/parsers/cic-pdf.parser.ts parseCicPdfStatements": [
@@ -1211,9 +1153,6 @@
         ],
         "apps/api/src/notifications/security-notices.service.ts securityMessage": [
           16
-        ],
-        "apps/api/src/owed/linked/linked.service.ts LinkedService.syncCredited": [
-          17
         ],
         "apps/api/src/owed/owed.service.ts OwedService.list": [16],
         "apps/api/src/owed/repayments.service.ts RepaymentsService.linkRepayment › write callback": [
@@ -2881,5 +2820,5 @@
     }
   },
   "updatedOn": "2026-12-12",
-  "updatedAt": "203d55e"
+  "updatedAt": "d8de560"
 }
