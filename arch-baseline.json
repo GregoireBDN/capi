@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1407, "lines": 239670 },
+  "sources": { "files": 1409, "lines": 239881 },
   "api": {
     "domains": 41,
     "mutualPairs": [
@@ -393,7 +393,7 @@
       "apps/api/src/owed/owed.service.ts": 971,
       "apps/api/src/shared-budgets/shared-budgets.service.ts": 960,
       "apps/api/src/crypto/imports/crypto-imports.service.ts": 940,
-      "packages/ui/src/components/sheet.tsx": 940,
+      "packages/ui/src/components/sheet.tsx": 872,
       "apps/api/src/budgets/dto/budget.dto.ts": 911,
       "apps/api/src/recurring/dto/recurring.dto.ts": 883,
       "apps/web/src/components/crypto/CryptoPage.tsx": 881,
@@ -2951,5 +2951,5 @@
     }
   },
   "updatedOn": "2026-12-12",
-  "updatedAt": "99cf9c7"
+  "updatedAt": "f7fc18f"
 }
