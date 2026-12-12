@@ -4,7 +4,7 @@ import {
   ArrowUpRightIcon,
   PiggyBankIcon,
 } from 'lucide-react'
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import type { DashboardOverviewDto } from '#/api/types.gen'
 import { formatSignedWholeEuros, formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
@@ -13,12 +13,11 @@ import { ElementCard, Quiet } from './elements'
 /**
  * « Le mois » (#495 « B. Grand chiffre »; the owner's « B · Barre »,
  * 2026-12-12, « un peu terne » before): what was saved this month
- * (transfers excluded) in large beside a piggy bank, then one vivid bar of
- * the income, cut into what was spent (orange) and what was kept (green),
- * with the two amounts under it; the figure green, or ink when nothing was
- * kept (never orange, nor red: #959). A month that spent all its income or
- * more: the bar all orange, the piggy bank orange. Nothing while the month
- * is empty.
+ * (transfers excluded) in large beside a piggy bank, then money in (green)
+ * and money out (orange) as two vivid bars in proportion, each with its
+ * amount; the figure green, or ink when nothing was kept (never orange, nor
+ * red: #959); the piggy bank orange when nothing was kept. Nothing while
+ * the month is empty.
  */
 export function MonthFlowsElement({
   overview,
@@ -64,23 +63,7 @@ export function MonthFlowsElement({
               {formatSignedWholeEuros(saved)}
             </dd>
           </div>
-          <FlowBar income={income} expense={expense} />
-          <div className="mt-2 flex items-center justify-between gap-3 text-sm [&_svg]:size-4 [&_svg]:shrink-0">
-            <div className="flex min-w-0 items-center gap-1.5">
-              <ArrowUpRightIcon aria-hidden className="text-chart-expense" />
-              <dt className="sr-only">Dépenses</dt>
-              <dd className="font-bold whitespace-nowrap tabular-nums">
-                {formatWholeEuros(expense)}
-              </dd>
-            </div>
-            <div className="flex min-w-0 items-center gap-1.5">
-              <ArrowDownLeftIcon aria-hidden className="text-chart-income" />
-              <dt className="sr-only">Revenus</dt>
-              <dd className="font-bold whitespace-nowrap tabular-nums">
-                {formatWholeEuros(income)}
-              </dd>
-            </div>
-          </div>
+          <FlowBars income={income} expense={expense} />
         </dl>
       )}
     </ElementCard>
@@ -88,38 +71,71 @@ export function MonthFlowsElement({
 }
 
 /**
- * The bar: the income, the spent part in orange and the kept part in
- * green (always these two colours, the owner's rule). A month that spent
- * all of it or more is all orange. A part shows at least a sliver, so a
- * tiny saving is still seen.
+ * Two bars, in proportion to each other (the owner, 2026-12-12: « on doit
+ * voir à la fois les entrées et les sorties »): money in in green, money
+ * out in orange, the larger one full length, each with its arrow and its
+ * amount. A bar with something in it shows at least a sliver.
  */
-function FlowBar({ income, expense }: { income: number; expense: number }) {
-  if (income === 0 && expense === 0) return null
-  const kept = Math.max(income - expense, 0)
-  const spentShare = kept === 0 ? 100 : (expense / income) * 100
+function FlowBars({ income, expense }: { income: number; expense: number }) {
+  const max = Math.max(income, expense)
+  if (max === 0) return null
   return (
-    <div
-      aria-hidden
-      data-testid="month-bar"
-      className="glass-bar mt-3 flex h-[1.4rem] gap-[3px] overflow-hidden rounded-full p-[3px]"
-    >
-      {expense > 0 && (
-        <div
-          className="vivid-pill min-w-[0.6rem] rounded-full"
-          style={
-            {
-              width: `${spentShare}%`,
-              '--fill': 'var(--chart-expense)',
-            } as CSSProperties
-          }
-        />
-      )}
-      {kept > 0 && (
-        <div
-          className="vivid-pill min-w-[0.6rem] flex-1 rounded-full"
-          style={{ '--fill': 'var(--chart-income)' } as CSSProperties}
-        />
-      )}
+    <div className="mt-3 flex flex-col gap-2">
+      <FlowBar
+        label="Revenus"
+        cents={income}
+        max={max}
+        fill="var(--chart-income)"
+        icon={<ArrowDownLeftIcon aria-hidden className="text-chart-income" />}
+      />
+      <FlowBar
+        label="Dépenses"
+        cents={expense}
+        max={max}
+        fill="var(--chart-expense)"
+        icon={<ArrowUpRightIcon aria-hidden className="text-chart-expense" />}
+      />
+    </div>
+  )
+}
+
+function FlowBar({
+  label,
+  cents,
+  max,
+  fill,
+  icon,
+}: {
+  label: string
+  cents: number
+  max: number
+  fill: string
+  icon: ReactNode
+}) {
+  return (
+    <div className="flex items-center gap-2 text-sm [&_svg]:size-4 [&_svg]:shrink-0">
+      {icon}
+      <div
+        aria-hidden
+        data-testid="month-bar"
+        className="glass-bar flex h-[1.2rem] min-w-0 flex-1 overflow-hidden rounded-full p-[3px]"
+      >
+        {cents > 0 && (
+          <div
+            className="vivid-pill min-w-[0.6rem] rounded-full"
+            style={
+              {
+                width: `${(cents / max) * 100}%`,
+                '--fill': fill,
+              } as CSSProperties
+            }
+          />
+        )}
+      </div>
+      <dt className="sr-only">{label}</dt>
+      <dd className="min-w-[3.2rem] shrink-0 text-right font-bold whitespace-nowrap tabular-nums">
+        {formatWholeEuros(cents)}
+      </dd>
     </div>
   )
 }

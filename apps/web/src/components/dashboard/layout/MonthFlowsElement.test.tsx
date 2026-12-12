@@ -25,38 +25,40 @@ function overview(
   } as unknown as DashboardOverviewDto
 }
 
-const parts = () =>
-  Array.from(screen.getByTestId('month-bar').children) as HTMLElement[]
+/** The two bars' fills: income first, then expenses. */
+const fills = () =>
+  screen
+    .getAllByTestId('month-bar')
+    .map((bar) => bar.firstElementChild as HTMLElement | null)
 
 describe('MonthFlowsElement', () => {
-  it('cuts the income into spent (orange) and kept (green)', () => {
+  it('shows money in (green) and out (orange) in proportion', () => {
     render(<MonthFlowsElement overview={overview(341_700, -230_500)} />)
     expect(screen.getByTestId('month-saved').textContent).toMatch(
       /^\+1\s112\s€$/,
     )
-    const [spent, kept] = parts()
-    expect(spent.style.width).toMatch(/^67\.4\d*%$/)
-    expect(spent.style.getPropertyValue('--fill')).toBe('var(--chart-expense)')
-    expect(kept.style.getPropertyValue('--fill')).toBe('var(--chart-income)')
+    const [income, expense] = fills()
+    expect(income!.style.width).toBe('100%')
+    expect(income!.style.getPropertyValue('--fill')).toBe('var(--chart-income)')
+    expect(expense!.style.width).toMatch(/^67\.4\d*%$/)
+    expect(expense!.style.getPropertyValue('--fill')).toBe(
+      'var(--chart-expense)',
+    )
   })
 
-  it('is all orange when the month spent more than it earned, the figure in ink', () => {
+  it('makes the expenses the full bar when they are larger, the figure in ink', () => {
     render(<MonthFlowsElement overview={overview(186_000, -221_000)} />)
     expect(screen.getByTestId('month-saved').className).toContain(
       'text-foreground',
     )
-    const [spent, ...others] = parts()
-    expect(others).toHaveLength(0)
-    expect(spent.style.width).toBe('100%')
-    expect(spent.style.getPropertyValue('--fill')).toBe('var(--chart-expense)')
+    const [income, expense] = fills()
+    expect(expense!.style.width).toBe('100%')
+    expect(income!.style.width).toMatch(/^84\.1\d*%$/)
   })
 
-  it('draws only the kept part when nothing went out', () => {
+  it('leaves the expense bar empty when nothing went out', () => {
     render(<MonthFlowsElement overview={overview(12_000, 0)} />)
-    expect(parts()).toHaveLength(1)
-    expect(parts()[0].style.getPropertyValue('--fill')).toBe(
-      'var(--chart-income)',
-    )
+    expect(fills()[1]).toBeNull()
   })
 
   it('says so while the month is empty', () => {
