@@ -1,15 +1,9 @@
-import {
-  cn,
-  SETTING_GROUP_CLASS,
-  SETTING_ROW_CLASS,
-  SettingRow,
-} from '@capi/ui'
+import { SETTING_GROUP_CLASS, SETTING_ROW_CLASS, SettingRow } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import {
   ArrowRightIcon,
   CalendarClockIcon,
-  CheckIcon,
   ChevronRightIcon,
   HandCoinsIcon,
   HandshakeIcon,
@@ -18,7 +12,6 @@ import {
   SplitIcon,
 } from 'lucide-react'
 import type {
-  AccountDto,
   CategoryDto,
   SaveTransactionEditDto,
   TransactionDto,
@@ -29,6 +22,7 @@ import {
   repaymentTitle,
 } from '#/components/owed/RepaymentScreen'
 import { contactsQuery, owedSummaryQuery, ShareFields } from '#/components/owed'
+import { FillCarRow } from '#/components/fuel'
 import { EnvelopeScreen } from '#/components/envelopes/EnvelopeScreen'
 import { envelopesQuery } from '#/components/envelopes/queries'
 import { FollowScreen, followLabel } from '#/components/subscriptions'
@@ -41,6 +35,7 @@ import { draftSplitError } from './edit-draft'
 import type { EditDraft } from './edit-draft'
 import { counterpartLabel } from '#/components/shared'
 import { SplitEditor } from './SplitEditor'
+import { CounterpartScreen } from './CounterpartScreen'
 
 /**
  * What only exists once a transaction is there (#398): the settings the
@@ -189,6 +184,7 @@ export function EditOptionRows({
         onClick={() => onOpen('share')}
       />
     ),
+    <FillCarRow key="fillCar" item={item} />,
     debt && (
       <button
         key="debt"
@@ -301,70 +297,6 @@ export function EditOptionRows({
   ].filter(Boolean)
 
   return <div className={SETTING_GROUP_CLASS}>{useModuleParts(rows)}</div>
-}
-
-/**
- * The owner's other account a transfer goes to or comes from (#296): every
- * open account but the transaction's own, then « Aucun ».
- */
-function CounterpartScreen({
-  item,
-  value,
-  onPick,
-}: {
-  item: TransactionDto
-  value: string | null
-  onPick: (accountId: string | null) => void
-}) {
-  const accounts = useQuery(accountsQuery)
-  const others = (accounts.data ?? []).filter(
-    (account: AccountDto) => account.id !== item.accountId,
-  )
-  const options: { id: string | null; name: string }[] = [
-    ...others.map((account) => ({ id: account.id, name: account.name })),
-    { id: null, name: 'Aucun' },
-  ]
-  return (
-    <div className="space-y-2">
-      <p className="text-muted-foreground text-xs">
-        {item.amountCents < 0
-          ? 'Le compte où cet argent est allé.'
-          : 'Le compte d’où vient cet argent.'}{' '}
-        Les virements liés à un placement comptent dans son montant investi.
-      </p>
-      {accounts.isPending ? (
-        <p className="text-muted-foreground text-sm">Chargement…</p>
-      ) : (
-        <div
-          role="radiogroup"
-          aria-label={counterpartLabel(item)}
-          className={SETTING_GROUP_CLASS}
-        >
-          {options.map((option) => {
-            const current = option.id === value
-            return (
-              <button
-                key={option.id ?? 'none'}
-                type="button"
-                role="radio"
-                aria-checked={current}
-                onClick={() => onPick(option.id)}
-                className={cn(SETTING_ROW_CLASS, 'justify-between')}
-              >
-                <span className="min-w-0 truncate py-2">{option.name}</span>
-                {current && (
-                  <CheckIcon
-                    className="size-[0.8rem] shrink-0"
-                    aria-hidden="true"
-                  />
-                )}
-              </button>
-            )
-          })}
-        </div>
-      )}
-    </div>
-  )
 }
 
 /**

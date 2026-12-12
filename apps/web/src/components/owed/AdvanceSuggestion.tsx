@@ -116,9 +116,7 @@ export function AdvanceSuggestionCard({
               />
             ))}
           </span>
-          <span className="flex-1 whitespace-nowrap">
-            {shortDay(first)}
-          </span>
+          <span className="flex-1 whitespace-nowrap">{shortDay(first)}</span>
           <span className="font-semibold whitespace-nowrap tabular-nums">
             {formatCents(suggestion.amountCents)}
           </span>

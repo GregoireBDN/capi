@@ -14,6 +14,7 @@ import {
   BanknoteIcon,
   CalendarClockIcon,
   CheckIcon,
+  FuelIcon,
   HandCoinsIcon,
   HandHeartIcon,
 } from 'lucide-react'
@@ -21,6 +22,7 @@ import type { ReactNode } from 'react'
 import type {
   ContactOwedDto,
   ExpectedRepaymentDto,
+  FuelMonthDto,
   PendingClaimDto,
   ReceivableDto,
 } from '#/api/types.gen'
@@ -61,14 +63,19 @@ function signedCents(cents: number): string {
  */
 export function LedgerCard({
   data,
+  fuelMonths = [],
   onOpen,
   onOpenPending,
+  onOpenFuel,
 }: {
   data: ContactOwedDto
+  /** Fuel shared with them (#963): one « Essence » row a month. */
+  fuelMonths?: readonly FuelMonthDto[]
   onOpen: (item: ReceivableDto) => void
   onOpenPending: (claim: PendingClaimDto) => void
+  onOpenFuel?: (month: string) => void
 }) {
-  const entries = sinceEven(ledgerEntries(data))
+  const entries = sinceEven(ledgerEntries(data, fuelMonths))
   if (entries.length === 0) return null
   const months = ledgerMonths(entries)
   const total = ledgerTotal(entries)
@@ -116,8 +123,10 @@ export function LedgerCard({
                   key={entry.key}
                   entry={entry}
                   name={name}
+                  pots={fuelMonths}
                   onOpen={onOpen}
                   onOpenPending={onOpenPending}
+                  onOpenFuel={onOpenFuel}
                 />
               ))}
             </ItemListGroup>
@@ -166,19 +175,47 @@ const MARKS = {
   forgiven: { icon: HandHeartIcon, label: 'Abandonné', tone: '' },
 } as const
 
+/** A month of the shared fuel (#963), « en cours » while not written. */
+function FuelEntry({
+  entry,
+  pots,
+  onOpenFuel,
+}: {
+  entry: Extract<LedgerEntry, { kind: 'fuel' | 'fuelPending' }>
+  pots: readonly FuelMonthDto[]
+  onOpenFuel?: (month: string) => void
+}) {
+  return (
+    <FuelRow
+      cents={entry.cents}
+      pale={entry.kind === 'fuelPending'}
+      settled={entry.kind === 'fuel' ? entry.settled : null}
+      potCents={pots.find((pot) => pot.month === entry.month)?.potCents}
+      onOpen={onOpenFuel ? () => onOpenFuel(entry.month) : undefined}
+    />
+  )
+}
+
 function EntryRow({
   entry,
   name,
+  pots,
   onOpen,
   onOpenPending,
+  onOpenFuel,
 }: {
   entry: LedgerEntry
   name: string
+  pots: readonly FuelMonthDto[]
   onOpen: (item: ReceivableDto) => void
   onOpenPending: (claim: PendingClaimDto) => void
+  onOpenFuel?: (month: string) => void
 }) {
   const day = shortDay(entry.on)
   switch (entry.kind) {
+    case 'fuel':
+    case 'fuelPending':
+      return <FuelEntry entry={entry} pots={pots} onOpenFuel={onOpenFuel} />
     case 'expense': {
       const { item, settled } = entry
       const mark = settled ? MARKS[settled] : null
@@ -278,6 +315,62 @@ function EntryRow({
         <ExpectedRow expected={entry.expected} cents={entry.cents} day={day} />
       )
   }
+}
+
+/**
+ * A fuel month (#963): « Essence », the pot it was cut from, the
+ * contact's part; pale while the month is not over.
+ */
+function FuelRow({
+  cents,
+  pale,
+  settled,
+  potCents,
+  onOpen,
+}: {
+  cents: number
+  pale: boolean
+  settled: 'paid' | 'offset' | 'forgiven' | null
+  potCents: number | undefined
+  onOpen?: () => void
+}) {
+  const mark = settled ? MARKS[settled] : null
+  const props = {
+    icon: (
+      <Glyph className="bg-amber-500/15 text-amber-700 dark:text-amber-400">
+        <FuelIcon />
+      </Glyph>
+    ),
+    iconClassName: 'bg-transparent',
+    className: cn(ROW, pale && 'opacity-60'),
+    title: 'Essence',
+    subtitle: (
+      <span className="inline-flex items-center gap-1">
+        {pale ? 'En cours' : null}
+        {pale && potCents !== undefined ? ' · ' : null}
+        {potCents !== undefined && (
+          <span className="inline-flex items-center gap-0.5">
+            <FuelIcon aria-hidden className="size-3" />
+            {shortCents(potCents)}
+          </span>
+        )}
+        {mark && (
+          <mark.icon
+            role="img"
+            aria-label={mark.label}
+            className={cn('size-3.5', mark.tone)}
+          />
+        )}
+      </span>
+    ),
+    value: <Amount cents={cents} pale={pale} />,
+  }
+  if (!onOpen) return <StillRow {...props} />
+  return (
+    <ItemListRow asChild {...props}>
+      <button type="button" className="w-full text-left" onClick={onOpen} />
+    </ItemListRow>
+  )
 }
 
 /** A row that opens nothing. */
