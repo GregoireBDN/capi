@@ -29,7 +29,7 @@ export function modulesOf(offered: ReadonlySet<ModuleId>): ModuleId[] {
 /**
  * One module to tick: its picture in its section's colour and the need it
  * answers, on one line; chosen, the pill takes a deeper wash of that
- * colour than its picture's, and a check disc astride its right edge.
+ * colour than its picture's, and a check disc at its right end.
  */
 function ModulePill({
   id,
@@ -55,14 +55,14 @@ function ModulePill({
           : undefined
       }
       className={cn(
-        'relative flex min-h-14 w-full items-center gap-3 rounded-full py-2 pr-6 pl-2.5 text-left max-[359px]:pr-5 max-[359px]:pl-2 text-sm font-medium transition max-[359px]:gap-1.5 max-[359px]:text-[0.84rem]',
+        'flex min-h-14 w-full items-center gap-3 rounded-full py-2 pr-4 pl-2.5 text-left max-[359px]:pr-2 max-[359px]:pl-1.5 text-sm font-medium transition max-[359px]:gap-1.5 max-[359px]:text-[0.8rem]',
         !on && 'glass-card text-muted-foreground',
       )}
     >
       <ModulePicture
         id={id}
         className={cn(
-          'h-[30px] w-[44px] rounded-full max-[359px]:w-[30px]',
+          'h-[30px] w-[44px] rounded-full max-[359px]:size-[26px]',
           on && 'ring-card ring-2',
         )}
       />
@@ -73,7 +73,7 @@ function ModulePill({
         <span
           aria-hidden
           style={{ background: colour }}
-          className="ring-background absolute top-1/2 -right-1.5 grid size-5 -translate-y-1/2 place-items-center rounded-full text-white ring-2 [&_svg]:size-3"
+          className="grid size-5 shrink-0 place-items-center rounded-full text-white [&_svg]:size-3"
         >
           <CheckIcon strokeWidth={3.5} />
         </span>
