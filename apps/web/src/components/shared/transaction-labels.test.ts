@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { displayLabel, secondaryLabel } from './labels'
+import { displayLabel, secondaryLabel } from './transaction-labels'
 
 /** Synthetic labels only. */
 describe('secondaryLabel (#266)', () => {

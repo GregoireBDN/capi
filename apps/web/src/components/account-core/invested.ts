@@ -1,9 +1,4 @@
-import type {
-  AccountDto,
-  AccountPerformanceDto,
-  InvestedBaseDto,
-  UnknownCostDto,
-} from '#/api/types.gen'
+import type { AccountDto, AccountPerformanceDto, InvestedBaseDto, UnknownCostDto } from '#/api/types.gen'
 import { formatCalendarDate } from '#/lib/money'
 import { plural } from '#/lib/plural'
 

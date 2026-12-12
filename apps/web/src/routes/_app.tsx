@@ -3,21 +3,19 @@ import type { CSSProperties } from 'react'
 import { Outlet, createFileRoute, redirect } from '@tanstack/react-router'
 import { SidebarInset, SidebarProvider } from '@capi/ui'
 import { loadDiscreet, useDiscreet } from '@capi/ui/lib/discreet'
-import { AddFromLink } from '#/components/app-shell/AddFromLink'
-import { AppSidebar } from '#/components/app-shell/AppSidebar'
-import {
-  AppHeader,
-  APP_SCROLL_ID,
-  EnvironmentStrip,
-  PageActionsSlotProvider,
-} from '#/components/app-shell'
-import { AppTabBar } from '#/components/app-shell/AppTabBar'
-import { MonthBarSlot } from '#/components/app-shell/MonthBarSlot'
+import { AddFromLink } from '#/components/app-nav'
+import { AppSidebar } from '#/components/app-nav'
+import { APP_SCROLL_ID, EnvironmentStrip, PageActionsSlotProvider } from '#/components/app-shell'
+import { AppHeader } from '#/components/app-nav'
+import { AppTabBar } from '#/components/app-nav'
+import { MonthBarSlot } from '#/components/app-nav'
 import { useAppEnvironment } from '#/lib/app-environment'
 import { useAuth } from '#/lib/auth-context'
 import { isAdminAccount, isAdminPage } from '#/lib/admin-account'
 import { requireUser } from '#/lib/auth-guard'
 import { fetchModules, requireModuleOf } from '#/lib/module-guard'
+import { ManualTransactionSheet } from '#/components/expenses'
+import { TransactionEditorProvider } from '#/components/transactions'
 import { ModulesProvider } from '#/lib/modules'
 import { ROUTES } from '#/lib/routes'
 import { readSidebarOpen } from '#/lib/sidebar-state'
@@ -69,6 +67,8 @@ function AppLayout() {
     // Narrower fixed sidebar on small landscape screens (≥ md, e.g. a phone
     // held sideways) so the page keeps room; 16rem from ~1100px up.
     <ModulesProvider value={modules}>
+      {/* The editor every transaction row opens (#975). */}
+      <TransactionEditorProvider value={ManualTransactionSheet}>
       <SidebarProvider
         defaultOpen={sidebarOpen}
         // The header across the whole width, then the sidebar and the page;
@@ -154,6 +154,7 @@ function AppLayout() {
           <RecoveryKeyPrompt email={currentUser.email} />
         )}
       </SidebarProvider>
+      </TransactionEditorProvider>
     </ModulesProvider>
   )
 }

@@ -19,7 +19,7 @@ import { PaperclipIcon, XIcon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { RecurringItemDto } from '#/api/types.gen'
-import { CHIP_CLASS, CHIP_ON } from '#/components/expenses'
+import { CHIP_CLASS, CHIP_ON } from '#/components/shared'
 import { addDays, formatDayMonth } from './format'
 import {
   afterVaultChanged,

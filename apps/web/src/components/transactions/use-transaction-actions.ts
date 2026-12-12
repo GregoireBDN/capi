@@ -11,12 +11,7 @@ import type {
   TransactionDto,
   UpdateManualTransactionDto,
 } from '#/api/types.gen'
-import {
-  afterTransactionEdited,
-  manualBody,
-  manualExpenseErrorMessage,
-  updateManualExpense,
-} from '#/components/expenses'
+import { afterTransactionEdited, manualBody, manualExpenseErrorMessage, updateManualExpense } from './manual-queries'
 import { afterOwedChanged } from '#/components/owed'
 import { afterPrepaidChanged } from '#/components/subscriptions'
 import { plural } from '#/lib/plural'
@@ -28,7 +23,7 @@ import {
 } from '#/lib/review-count'
 import { applyChanges } from './changes'
 import type { BulkChanges, TransactionChanges } from './changes'
-import { KIND_LABELS, counterpartLabel, displayLabel } from './labels'
+import { KIND_LABELS, counterpartLabel, displayLabel } from '#/components/shared'
 import {
   afterTransactionsChanged,
   dropFromReviewLists,

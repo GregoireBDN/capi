@@ -15,7 +15,7 @@ import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { CategoryIcon, EnvelopeSummaryDto } from '#/api/types.gen'
 import { AmountField, LARGE_AMOUNT_CENTS } from '#/components/amount'
-import { centsToInput, parseEurosToCents } from '#/components/budget'
+import { centsToInput, parseEurosToCents } from '#/components/amount'
 import {
   CategoryAvatar,
   ColorPalette,

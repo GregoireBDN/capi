@@ -5,7 +5,7 @@ import type {
   CryptoPendingCandidateDto,
   CryptoPendingItemDto,
 } from '#/api/types.gen'
-import { todayInParis } from '#/components/accounts'
+import { todayInParis } from '#/components/dates'
 import { formatCents } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { plural } from '#/lib/plural'

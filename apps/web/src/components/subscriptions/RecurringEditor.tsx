@@ -39,9 +39,9 @@ import type {
   UpdateRecurringItemDto,
 } from '#/api/types.gen'
 import { AmountField } from '#/components/amount'
-import { centsToInput, parseEurosToCents } from '#/components/budget'
+import { centsToInput, parseEurosToCents } from '#/components/amount'
 import { CategoryField } from '#/components/categories'
-import { CHIP_CLASS, CHIP_ON } from '#/components/expenses'
+import { CHIP_CLASS, CHIP_ON } from '#/components/shared'
 import { formatCents } from '#/lib/money'
 import {
   CADENCE_LABELS,

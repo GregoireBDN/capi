@@ -25,8 +25,8 @@ import { toast } from 'sonner'
 import { transactionsControllerList } from '#/api'
 import type { ReceivableDto, TransactionDto } from '#/api/types.gen'
 import { AmountField } from '#/components/amount'
-import { centsToInput, parseEurosToCents } from '#/components/budget'
-import { displayLabel } from '#/components/transactions'
+import { centsToInput, parseEurosToCents } from '#/components/amount'
+import { displayLabel } from '#/components/shared'
 import {
   editorSide,
   FORM_SHEET_SCREEN,

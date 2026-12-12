@@ -1,13 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
-import {
-  integrityControllerCheck,
-  monthCloseControllerClose,
-  monthCloseControllerGet,
-  monthCloseControllerList,
-  monthCloseControllerReopen,
-  monthCloseControllerUpdate,
-} from '#/api'
+import { integrityControllerCheck, monthCloseControllerClose, monthCloseControllerGet, monthCloseControllerReopen, monthCloseControllerUpdate } from '#/api'
 import type { UpdateMonthCloseDto } from '#/api/types.gen'
+import { CLOSED_MONTHS_KEY } from '#/components/month'
 import { ApiRequestError, unwrap } from '#/lib/queries'
 
 /**
@@ -18,14 +12,8 @@ import { ApiRequestError, unwrap } from '#/lib/queries'
 export const monthCloseKeys = {
   month: (month: string) => ['dashboard', 'month-close', month] as const,
   integrity: (month: string) => ['dashboard', 'integrity', month] as const,
-  closed: ['dashboard', 'closed-months'] as const,
+  closed: CLOSED_MONTHS_KEY,
 }
-
-/** Every closed month, for the month bar's state (#505). */
-export const closedMonthsQuery = queryOptions({
-  queryKey: monthCloseKeys.closed,
-  queryFn: () => unwrap(monthCloseControllerList({ throwOnError: false })),
-})
 
 /** Steps, progress and report of `month`. Refetched on mount. */
 export function monthCloseQuery(month: string) {

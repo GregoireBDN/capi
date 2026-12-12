@@ -50,7 +50,7 @@ import { formatSignedWholeEuros as formatSignedWhole } from '#/lib/money'
 import { currentMonth } from '#/lib/calendar'
 import { formatShortDay } from '#/lib/period'
 import { ROUTES } from '#/lib/routes'
-import { accountLinkSearch } from '#/components/accounts'
+import { accountLinkSearch } from '#/components/account-core'
 import { DIVIDED_LIST, ROW_BUTTON } from '#/lib/row-list'
 import {
   breakdownByType,

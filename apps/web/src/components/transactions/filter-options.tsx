@@ -17,9 +17,9 @@ import type {
   CategoryDto,
   TransactionKind,
 } from '#/api/types.gen'
-import { ACCOUNT_TYPE_ICONS } from '#/components/accounts/labels'
+import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
 import { KIND_TILES } from '#/components/categories'
-import { KIND_GROUP_LABELS, TRANSACTION_KINDS } from './labels'
+import { KIND_GROUP_LABELS, TRANSACTION_KINDS } from '#/components/shared'
 import { UNCATEGORIZED } from './search'
 
 /*

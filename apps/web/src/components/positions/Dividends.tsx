@@ -20,12 +20,9 @@ import { CoinsIcon, InfoIcon, PencilIcon, PlusIcon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { DividendDto, DividendsDto } from '#/api/types.gen'
-import type { AccountDetail } from '#/components/accounts'
-import {
-  todayInParis,
-  centsToInput,
-  parseAmountToCents,
-} from '#/components/accounts'
+import type { AccountDetail } from '#/components/account-core'
+import { todayInParis } from '#/components/dates'
+import { centsToInput, parseAmountToCents } from '#/components/amount'
 import { AmountField, LARGE_AMOUNT_CENTS } from '#/components/amount'
 import {
   editorSide,

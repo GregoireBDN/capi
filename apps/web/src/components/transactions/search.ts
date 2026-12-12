@@ -3,6 +3,7 @@ import type {
   TransactionsControllerListData,
   TransactionSort,
 } from '#/api/types.gen'
+import { ALL_MONTHS } from '#/components/shared'
 import { currentMonth, isMonth } from '#/lib/calendar'
 
 /**
@@ -11,15 +12,6 @@ import { currentMonth, isMonth } from '#/lib/calendar'
  * optional: an absent field is the default (current month, everything,
  * newest first). Invalid values are dropped rather than failing the page.
  */
-
-/** `month` value that lifts the month restriction. */
-export const ALL_MONTHS = 'all'
-/**
- * « À revoir » (#322): the transactions to review, every date (the queue is
- * not monthly). Where the sidebar badge, the dashboard, imports and the PWA
- * shortcut lead; `/review` redirects here.
- */
-export const REVIEW_SEARCH = { review: true, month: ALL_MONTHS } as const
 
 /** `category` value for transactions without a category. */
 export const UNCATEGORIZED = 'none'

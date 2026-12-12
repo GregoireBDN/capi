@@ -7,16 +7,13 @@ import {
 } from '@tanstack/react-query'
 import { ArrowLeftRightIcon, ArrowRightIcon } from 'lucide-react'
 import { toast } from 'sonner'
-import {
-  cryptoMovementsControllerLink,
-  investmentsControllerListMovements,
-} from '#/api'
+import { cryptoMovementsControllerLink, investmentsControllerListMovements } from '#/api'
 import type { AccountDto, InvestmentMovementDto } from '#/api/types.gen'
 import { formatCalendarDate, formatCents } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { accountsQuery, unwrap } from '#/lib/queries'
 import type { AccountDetail } from './AccountDetails'
-import { todayInParis } from './dates'
+import { todayInParis } from '#/components/dates'
 
 export const movementsKey = ['investments', 'movements'] as const
 

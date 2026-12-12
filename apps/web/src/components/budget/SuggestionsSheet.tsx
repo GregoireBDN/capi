@@ -16,7 +16,7 @@ import type { BudgetPreparedDto } from '#/api/types.gen'
 import { formatMonth, ofMonth } from '#/lib/calendar'
 import { plural } from '#/lib/plural'
 import { PreparedLine } from './PreparedLine'
-import { centsToInput, parseEurosToCents, targetError } from './amount'
+import { centsToInput, parseEurosToCents, targetError } from '#/components/amount'
 import { budgetErrorMessage } from './errors'
 import {
   afterBudgetsChanged,

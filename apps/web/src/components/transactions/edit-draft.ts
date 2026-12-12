@@ -8,15 +8,15 @@ import type {
   UpdateManualTransactionDto,
   UpdateTransactionDto,
 } from '#/api/types.gen'
-import { centsToInput, parseEurosToCents } from '#/components/budget'
+import { centsToInput, parseEurosToCents } from '#/components/amount'
 import {
   draftOf as shareDraftOf,
   shareDirectionOf,
   partsOf,
   sharesOf,
 } from '#/components/owed'
-import type { ShareDraft } from '#/components/owed'
-import { manualBody } from '#/components/expenses/queries'
+import type { RepaymentDraft, ShareDraft } from '#/components/owed'
+import { manualBody } from './manual-queries'
 import { splitError, splitParts } from './edits'
 
 /**
@@ -38,23 +38,6 @@ export interface EditFields {
   isOneOff: boolean
   needsReview: boolean
   note: string
-}
-
-/** One item a transfer repays, chosen in « On me rembourse » / « Je rembourse ». */
-export interface RepaymentLinkItem {
-  receivableId: string
-  amountCents: number
-  /** Who owes it, and what, to say it before saving. */
-  contactName: string
-  label: string
-}
-
-/** What the repayment screen changes: links to drop, items to link. */
-export interface RepaymentDraft {
-  /** Repayments linked now (`repayments[].id`) to unlink. */
-  unlink: string[]
-  /** Items to link, with the part of a split transfer they go on. */
-  link: { splitId?: string; items: RepaymentLinkItem[] } | null
 }
 
 /** One part of a split as typed: its category, its amount without sign. */

@@ -1,14 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  MENU_ITEMS,
-  NAV_GROUPS,
-  NAV_ITEMS,
-  PHONE_TABS,
-  carriedMonth,
-  currentPhoneTab,
-  isNavEntryActive,
-  shownNavGroups,
-} from './nav-items'
+import { MENU_ITEMS, NAV_GROUPS, NAV_ITEMS, PHONE_TABS, carriedMonth, currentPhoneTab, isNavEntryActive, shownNavGroups } from './nav-items'
 
 describe('carriedMonth', () => {
   it('carries the month between month pages', () => {

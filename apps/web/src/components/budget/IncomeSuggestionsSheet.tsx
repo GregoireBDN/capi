@@ -16,7 +16,7 @@ import type { IncomeSuggestionDto } from '#/api/types.gen'
 import { formatMonth } from '#/lib/calendar'
 import { formatCents } from '#/lib/money'
 import { plural } from '#/lib/plural'
-import { centsToInput, parseEurosToCents, targetError } from './amount'
+import { centsToInput, parseEurosToCents, targetError } from '#/components/amount'
 import { budgetErrorMessage } from './errors'
 import {
   afterBudgetsChanged,

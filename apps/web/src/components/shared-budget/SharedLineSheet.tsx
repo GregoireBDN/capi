@@ -34,11 +34,7 @@ import type {
   SharedOperationDto,
 } from '#/api/types.gen'
 import { AmountField } from '#/components/amount'
-import {
-  centsToInput,
-  parseEurosToCents,
-  targetError,
-} from '#/components/budget'
+import { centsToInput, parseEurosToCents, targetError } from '#/components/amount'
 import { IconPicker } from '#/components/categories'
 import {
   editorSide,

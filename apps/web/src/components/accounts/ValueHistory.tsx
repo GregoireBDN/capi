@@ -2,7 +2,7 @@ import { Button } from '@capi/ui'
 import { ClipboardPasteIcon, HistoryIcon, PlusIcon } from 'lucide-react'
 import type { SnapshotDto } from '#/api/types.gen'
 import { plural } from '#/lib/plural'
-import type { AccountDetail } from './AccountDetails'
+import type { AccountDetail } from '#/components/account-core'
 import { SnapshotRows } from './SnapshotList'
 
 /** What the values of an account are, which changes their words. */

@@ -38,3 +38,4 @@ export {
   sharesOf,
   shareValid,
 } from './ShareScreen'
+export type { RepaymentDraft, RepaymentLinkItem } from './repayment-draft'

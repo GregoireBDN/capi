@@ -27,7 +27,7 @@ import {
 import { useEffect, useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { AmountField } from '#/components/amount'
-import { centsToInput, parseEurosToCents } from '#/components/budget'
+import { centsToInput, parseEurosToCents } from '#/components/amount'
 import {
   DEFAULT_CATEGORY_ICON,
   CategoryPicker,
@@ -35,8 +35,8 @@ import {
   DEFAULT_CATEGORY_COLOR,
   createCategory,
 } from '#/components/categories'
-import { typedAmount } from '#/components/expenses/amount-entry'
-import { CHIP_CLASS, CHIP_ON } from '#/components/expenses/manual-fields'
+import { typedAmount } from '#/components/amount'
+import { CHIP_CLASS, CHIP_ON } from '#/components/shared'
 import { DayStrip } from '#/components/dates'
 import {
   EDITOR_STEADY_HEIGHT,

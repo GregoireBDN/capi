@@ -24,7 +24,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { PageHeader } from '#/components/app-shell'
-import { ManualTransactionSheet } from '#/components/expenses'
+import { TransactionEditor } from './editor-slot'
 import { RepaymentSuggestionsIfOn } from '#/components/owed'
 import { StaleValuesReminder } from '#/components/review'
 import { OffersCardIfOn } from '#/components/envelopes'
@@ -37,14 +37,8 @@ import type { BulkChanges, TransactionChanges } from './changes'
 import { transactionListQuery, transactionSummaryQuery } from './queries'
 import { RuleFromCorrectionDialog } from './RuleFromCorrectionDialog'
 import { RuleOfferBanner } from './RuleOfferBanner'
-import {
-  activeFilterCount,
-  ALL_MONTHS,
-  compactSearch,
-  SORT_LABELS,
-  SORTS,
-  toFilters,
-} from './search'
+import { activeFilterCount, compactSearch, SORT_LABELS, SORTS, toFilters } from './search'
+import { ALL_MONTHS } from '#/components/shared'
 import { coverageQuery, nearestMonthWithData } from '#/components/month'
 import type {
   CoverageDto,
@@ -339,7 +333,7 @@ export function TransactionsPage({
           },
         ]}
       />
-      <ManualTransactionSheet
+      <TransactionEditor
         open={addKind !== null}
         onOpenChange={(open) => {
           if (!open) setAddKind(null)

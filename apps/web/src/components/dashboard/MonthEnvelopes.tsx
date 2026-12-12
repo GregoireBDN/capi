@@ -10,7 +10,7 @@ import { formatBudgetAmount } from '#/components/budget'
 import { ManualTransactionSheet, envelopesQuery } from '#/components/expenses'
 import { formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
-import { SeeLink } from './DashboardCardHeader'
+import { SeeLink } from '#/components/shared'
 import { SharedBudgetsGlanceIfOn } from '#/components/shared-budget'
 
 /** Same warning level as the budget page (80 % of the target). */

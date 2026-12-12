@@ -7,7 +7,7 @@ export {
   scrollAppBy,
   scrollAppTo,
 } from './app-scroll'
-export { AppHeader } from './AppHeader'
+
 export { EnvironmentBadge, EnvironmentStrip } from './EnvironmentBadge'
 export { initials } from './initials'
 export { NavigationProgress } from './NavigationProgress'
@@ -24,3 +24,4 @@ export { DefaultPageBack, PageBack, type PageBackLink } from './PageBack'
 export { PageHeader } from './PageHeader'
 export { PageTabs } from './PageTabs'
 export { PageTitleEnd } from './PageTitleEnd'
+export { useSetPageActionsSlot, useSetPageMonthSlot } from './page-actions'

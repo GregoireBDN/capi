@@ -30,7 +30,7 @@ import {
 import { useEffect, useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { CryptoAssetDto, ValuedHoldingDto } from '#/api/types.gen'
-import { centsToInput, parseAmountToCents } from '#/components/accounts'
+import { centsToInput, parseAmountToCents } from '#/components/amount'
 import {
   FORM_SHEET_FORM,
   FORM_SHEET_SIDE,

@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  accountBackLink,
-  accountLinkSearch,
-  validateAccountSearch,
-} from './account-origin'
+import { accountBackLink, accountLinkSearch, validateAccountSearch } from './account-origin'
 
 describe('account origin (#324)', () => {
   it('goes back to « Comptes » without an origin', () => {

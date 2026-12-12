@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ApiRequestError } from '#/lib/queries'
-import { manualExpenseErrorMessage } from './queries'
+import { manualExpenseErrorMessage } from '#/components/transactions/manual-queries'
 
 describe('manualExpenseErrorMessage', () => {
   it('tells how to delete an expense with a share repaid or let go (#438)', () => {

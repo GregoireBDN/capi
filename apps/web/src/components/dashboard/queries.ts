@@ -5,21 +5,12 @@ import {
   dashboardControllerReview,
   todosControllerTodos,
 } from '#/api'
+import { dashboardKeys } from '#/components/shared'
 import { unwrap } from '#/lib/queries'
 import type { Todo } from './glance'
 
 /** Months of history shown by the charts and the net worth sparkline. */
 export const HISTORY_MONTHS = 12
-
-export const dashboardKeys = {
-  all: ['dashboard'] as const,
-  overview: (month: string | undefined) =>
-    ['dashboard', 'overview', month ?? 'default'] as const,
-  history: (months: number) => ['dashboard', 'history', months] as const,
-  review: (month: string | undefined) =>
-    ['dashboard', 'review', month ?? 'default'] as const,
-  todos: ['dashboard', 'todos'] as const,
-}
 
 /**
  * Net worth, accounts and `month`; without it, the month the API picks (the

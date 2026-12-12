@@ -47,24 +47,17 @@ import {
   FORM_SHEET_SIDE,
   FormSheetBody,
 } from '#/components/sheets'
-import { ACCOUNT_TYPE_LABELS } from '#/components/dashboard'
+import { ACCOUNT_TYPE_LABELS } from '#/components/shared'
 import { ROUTES } from '#/lib/routes'
-import { accountLinkSearch } from './account-origin'
-import type { AccountOrigin } from './account-origin'
-import { parseAmountToCents } from './amount'
-import { previousDay } from '#/components/expenses'
-import { todayInParis } from './dates'
+import { accountLinkSearch } from '#/components/account-core'
+import type { AccountOrigin } from '#/components/account-core'
+import { parseAmountToCents } from '#/components/amount'
+import { previousDay } from '#/components/dates'
+import { todayInParis } from '#/components/dates'
 import { DeleteAccountScreen } from './DeleteAccountScreen'
-import { accountErrorMessage } from './errors'
+import { accountErrorMessage } from '#/components/account-core'
 import { isInvestmentType } from './labels'
-import {
-  afterAccountsChanged,
-  accountKeys,
-  afterSnapshotsChanged,
-  createAccount,
-  saveSnapshot,
-  updateAccount,
-} from './queries'
+import { afterAccountsChanged, accountKeys, afterSnapshotsChanged, createAccount, saveSnapshot, updateAccount } from '#/components/account-core'
 
 const NAME_MAX = 100
 

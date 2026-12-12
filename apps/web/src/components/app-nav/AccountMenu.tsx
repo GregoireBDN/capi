@@ -4,7 +4,7 @@ import { useId, useState } from 'react'
 import type { UserDto } from '#/api/types.gen'
 import { ThemeChoice } from '#/components/settings'
 import { useSignOut } from '#/lib/use-sign-out'
-import { initials } from './initials'
+import { initials } from '#/components/app-shell'
 
 /** A row of the menu: 44px, its icon in a 20px column. */
 const ROW = cn(

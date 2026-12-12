@@ -33,16 +33,11 @@ import {
   FORM_SHEET_SIDE,
   FormSheetBody,
 } from '#/components/sheets'
-import { parseAmountToCents } from './amount'
-import { todayInParis } from './dates'
-import { accountErrorMessage } from './errors'
+import { parseAmountToCents } from '#/components/amount'
+import { todayInParis } from '#/components/dates'
+import { accountErrorMessage } from '#/components/account-core'
 import { PasteHistoryForm } from './PasteHistorySheet'
-import {
-  afterAccountsChanged,
-  afterSnapshotsChanged,
-  createAccount,
-  saveSnapshot,
-} from './queries'
+import { afterAccountsChanged, afterSnapshotsChanged, createAccount, saveSnapshot } from '#/components/account-core'
 import { defaultNameOf, INVESTMENT_TYPES } from './labels'
 import type { InvestmentType } from './labels'
 

@@ -30,7 +30,8 @@ import {
   LIST_FILTERS,
 } from './filter-options'
 import type { ListFilter } from './filter-options'
-import { ALL_MONTHS, compactSearch } from './search'
+import { compactSearch } from './search'
+import { ALL_MONTHS } from '#/components/shared'
 import type { TransactionsSearch } from './search'
 import { useContainerNarrow } from './use-container-narrow'
 

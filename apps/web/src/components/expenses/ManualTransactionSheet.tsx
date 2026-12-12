@@ -16,7 +16,7 @@ import type {
   TransactionDto,
   TransactionKind,
 } from '#/api/types.gen'
-import { parseEurosToCents } from '#/components/budget'
+import { parseEurosToCents } from '#/components/amount'
 import type { CategoryHabit } from '#/components/categories'
 import {
   myPartCents,
@@ -27,20 +27,13 @@ import {
   shareValid,
 } from '#/components/owed'
 import type { Person, ShareDraft } from '#/components/owed'
-import {
-  displayLabel,
-  KIND_LABELS,
-  TRANSACTION_KINDS,
-} from '#/components/transactions/labels'
+import { displayLabel, KIND_LABELS, TRANSACTION_KINDS } from '#/components/shared'
 import {
   detourTitle,
   EditDetourScreen,
   EditOptionRows,
 } from '#/components/transactions/edit-options'
-import type {
-  EditDetour,
-  TransactionEditActions,
-} from '#/components/transactions/edit-options'
+import type { EditDetour } from '#/components/transactions/edit-options'
 import {
   draftSplitError,
   editBody,
@@ -70,39 +63,18 @@ import {
   categoriesQuery,
   isTransactional,
 } from '#/lib/queries'
-import {
-  afterManualExpenseChanged,
-  createManualExpense,
-  deleteManualExpense,
-  manualBody,
-  manualExpenseErrorMessage,
-  manualSuggestionsQuery,
-  voucherDayQuery,
-} from './queries'
+import { afterManualExpenseChanged, createManualExpense, deleteManualExpense, voucherDayQuery } from './queries'
+import { manualBody, manualExpenseErrorMessage } from '#/components/transactions'
+import type { TransactionEditorProps } from '#/components/transactions'
+import { manualSuggestionsQuery } from '#/components/categories'
 import { useShareable } from './shareable'
-import { amountKeyOf, pressAmountKey } from './amount-entry'
-import type { AmountKey } from './amount-entry'
+import { amountKeyOf, pressAmountKey } from '#/components/amount'
+import type { AmountKey } from '#/components/amount'
 import { VoucherDayGauge } from './manual-fields'
 import { addManual, announceAdded, undoToast } from './manual-create'
 import type { ManualAdd } from './manual-create'
-import {
-  accountTitleOf,
-  ADD_DETOUR_TITLES,
-  dateErrorOf,
-  defaultDirection,
-  expenseAmountError,
-  isAddDetour,
-  MEAL_VOUCHER_CATEGORY_SLUG,
-  MEAL_VOUCHER_DAILY_CAP_CENTS,
-  openingStep,
-  sheetTitle,
-  signHintOf,
-  STEP_NAMES,
-  STEPS,
-  TAP_BLUR_MS,
-  voucherFitsCategory,
-  voucherWhenOf,
-} from './manual-steps'
+import { accountTitleOf, ADD_DETOUR_TITLES, dateErrorOf, defaultDirection, isAddDetour, MEAL_VOUCHER_CATEGORY_SLUG, MEAL_VOUCHER_DAILY_CAP_CENTS, openingStep, sheetTitle, signHintOf, STEP_NAMES, STEPS, TAP_BLUR_MS, voucherFitsCategory, voucherWhenOf } from './manual-steps'
+import { expenseAmountError } from '#/components/amount'
 import type { AddDetour, Step } from './manual-steps'
 import { ManualAddDetour } from './ManualAddDetour'
 import { ManualAmountStep } from './ManualAmountStep'
@@ -113,38 +85,6 @@ import { ManualRecap, ManualRecapBlock, ManualStepsBar } from './ManualSheetBar'
 
 /** The fields of the four steps, as the editor holds them. */
 type Fields = EditFields
-
-interface ManualTransactionSheetProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  /** Category preselected when adding (e.g. the envelope tapped). */
-  initialCategoryId?: string
-  /** Kind preselected when adding (default: expense). */
-  initialKind?: TransactionKind
-  /** Account preselected when adding (default: the first checking one). */
-  initialAccountId?: string
-  /** Categories listed first (the envelopes followed this month). */
-  suggestedCategoryIds?: readonly string[]
-  /**
-   * The transaction to edit, a bank row or one entered by hand; absent
-   * when adding one. Needs `actions`.
-   */
-  item?: TransactionDto
-  /** What an edit applies, bound to `item` by its row. */
-  actions?: TransactionEditActions
-  /**
-   * « Classer » (#322): an edit opens on « Catégorie » and a tap saves it.
-   * Without it, an edit opens on « Options », or on « Catégorie » for a
-   * transaction without one.
-   */
-  startOnCategory?: boolean
-  /**
-   * Adding an expense paid for someone (the « + » sheet's « J’ai payé pour
-   * quelqu’un », #710): once its options are reached, « J’ai payé pour
-   * quelqu’un » opens by itself.
-   */
-  startSharing?: boolean
-}
 
 /**
  * Adds a transaction, or edits one, in the same four steps (#398, the
@@ -207,7 +147,7 @@ export function ManualTransactionSheet({
   actions,
   startOnCategory = false,
   startSharing = false,
-}: ManualTransactionSheetProps) {
+}: TransactionEditorProps) {
   const isMobile = useIsMobile()
   const queryClient = useQueryClient()
   const id = useId()

@@ -51,12 +51,8 @@ import type {
   CryptoImportDto,
   PortfolioAccountDto,
 } from '#/api/types.gen'
-import {
-  parseAmountToCents,
-  accountErrorMessage,
-  accountKeys,
-  createAccount,
-} from '#/components/accounts'
+import { parseAmountToCents } from '#/components/amount'
+import { accountErrorMessage, accountKeys, createAccount } from '#/components/account-core'
 import { FileDropzone } from '#/components/import'
 import { formatCents } from '#/lib/money'
 import {

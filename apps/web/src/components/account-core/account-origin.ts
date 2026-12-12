@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import type { PageBackLink } from '#/components/app-shell'
 import { isMonth } from '#/lib/calendar'
-import { REVIEW_SEARCH } from '#/components/transactions'
+import { REVIEW_SEARCH } from '#/components/shared'
 import { ROUTES } from '#/lib/routes'
 
 /**

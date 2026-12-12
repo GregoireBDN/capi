@@ -1,5 +1,5 @@
 import type { AccountType } from '#/api/types.gen'
-import { ACCOUNT_TYPE_ICONS } from '#/components/accounts'
+import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
 import { formatWholeEuros } from '#/lib/money'
 import { ChoiceList } from './ChoiceList'
 

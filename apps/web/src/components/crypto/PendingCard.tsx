@@ -26,9 +26,9 @@ import type {
   CryptoAnsweredItemDto,
   CryptoPendingItemDto,
 } from '#/api/types.gen'
-import { parseAmountToCents } from '#/components/accounts'
+import { parseAmountToCents } from '#/components/amount'
 import { AmountField, LARGE_AMOUNT_CENTS } from '#/components/amount'
-import { DashboardCardHeader } from '#/components/dashboard'
+import { DashboardCardHeader } from '#/components/shared'
 import {
   FORM_SHEET_FORM,
   FORM_SHEET_SIDE,

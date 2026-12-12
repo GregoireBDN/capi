@@ -1,3 +1,5 @@
+import { parseEurosToCents } from './euros'
+
 /**
  * The amount of a manual transaction as typed key by key with a computer's
  * keyboard on the amount step (#245). It stays the text the user sees
@@ -73,4 +75,14 @@ export function typedAmount(
   if (!TYPED.test(compact)) return null
   const cents = typedCents(compact)
   return cents === null || cents > maxCents ? null : compact
+}
+
+/** Error for the amount typed, or null when valid. */
+export function expenseAmountError(text: string): string | null {
+  if (text.trim() === '') return 'Indiquez un montant'
+  const cents = parseEurosToCents(text)
+  if (cents === null) return 'Montant invalide (ex. 12 ou 12,50)'
+  if (cents <= 0) return 'Le montant doit être supérieur à 0'
+  if (cents > MAX_AMOUNT_CENTS) return 'Montant trop élevé'
+  return null
 }

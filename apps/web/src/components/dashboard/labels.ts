@@ -1,16 +1,4 @@
-import type { AccountType, MonthFlowDto, MonthPeriodDto } from '#/api/types.gen'
-
-/** French names of the account types. */
-export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
-  checking: 'Compte courant',
-  savings: 'Livret d’épargne',
-  brokerage: 'PEA',
-  securities: 'Compte-titres',
-  life_insurance: 'Assurance vie',
-  employee_savings: 'Épargne salariale',
-  crypto: 'Crypto',
-  meal_voucher: 'Titres-restaurant',
-}
+import type { MonthFlowDto, MonthPeriodDto } from '#/api/types.gen'
 
 const percentPoints = new Intl.NumberFormat('fr-FR', {
   maximumFractionDigits: 1,

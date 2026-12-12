@@ -17,9 +17,9 @@ import { useId, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { formatCalendarDate, formatCents } from '#/lib/money'
 import { plural } from '#/lib/plural'
-import { snapshotErrorMessage } from './errors'
+import { snapshotErrorMessage } from '#/components/account-core'
 import { PASTE_MAX_ROWS, parseSnapshotHistory } from './paste'
-import { afterSnapshotsChanged, saveSnapshotHistory } from './queries'
+import { afterSnapshotsChanged, saveSnapshotHistory } from '#/components/account-core'
 import {
   EditorHeader,
   editorSide,

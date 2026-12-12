@@ -1,30 +1,8 @@
 import { queryOptions } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
-import {
-  accountsControllerBalanceHistory,
-  accountsControllerCreate,
-  accountsControllerDeletionPreview,
-  accountsControllerFindOne,
-  accountsControllerList,
-  accountsControllerMonthFlows,
-  accountsControllerRemove,
-  accountsControllerUpdate,
-  accountSnapshotsControllerBulk,
-  accountSnapshotsControllerClearInvestedBase,
-  accountSnapshotsControllerPerformance,
-  accountSnapshotsControllerRemove,
-  accountSnapshotsControllerSetInvestedBase,
-  accountSnapshotsControllerUpsert,
-  investmentsControllerSummary,
-} from '#/api'
-import type {
-  BulkSnapshotRowDto,
-  CreateAccountDto,
-  SetInvestedBaseDto,
-  UpdateAccountDto,
-  UpsertSnapshotDto,
-} from '#/api/types.gen'
-import { dashboardKeys } from '#/components/dashboard'
+import { accountsControllerBalanceHistory, accountsControllerCreate, accountsControllerDeletionPreview, accountsControllerFindOne, accountsControllerList, accountsControllerMonthFlows, accountsControllerRemove, accountsControllerUpdate, accountSnapshotsControllerBulk, accountSnapshotsControllerClearInvestedBase, accountSnapshotsControllerPerformance, accountSnapshotsControllerRemove, accountSnapshotsControllerSetInvestedBase, accountSnapshotsControllerUpsert, investmentsControllerSummary } from '#/api'
+import type { BulkSnapshotRowDto, CreateAccountDto, SetInvestedBaseDto, UpdateAccountDto, UpsertSnapshotDto } from '#/api/types.gen'
+import { dashboardKeys } from '#/components/shared'
 import { savingsKeys } from '#/components/savings'
 import { referenceKeys, unwrap } from '#/lib/queries'
 

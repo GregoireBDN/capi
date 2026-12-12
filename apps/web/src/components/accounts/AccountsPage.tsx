@@ -30,12 +30,12 @@ import { AddInvestmentSheet } from './AddInvestmentSheet'
 import { InvestmentsHeader } from './InvestmentsHeader'
 import { BALANCE_ONLY_STALE_AFTER_DAYS } from './BalanceOnlyAccount'
 import { BalancesSheet, balanceOnlyAccounts } from './BalancesSheet'
-import { daysBetween, todayInParis } from './dates'
+import { daysBetween, todayInParis } from '#/components/dates'
 import { AccountList, AccountListTotal } from './AccountList'
 import type { AccountListItem } from './AccountList'
 import { cryptoRow } from './crypto-row'
 import { isInvestmentType } from './labels'
-import { archivedAccountsQuery, investmentsSummaryQuery } from './queries'
+import { archivedAccountsQuery, investmentsSummaryQuery } from '#/components/account-core'
 
 /** A row of the lists: investments carry their value, gain and staleness. */
 function listItem(

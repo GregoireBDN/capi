@@ -21,9 +21,9 @@ import {
 } from '#/components/sheets'
 import { useAuth } from '#/lib/auth-context'
 import { needsReauth } from '#/lib/reauth'
-import { accountErrorMessage } from './errors'
+import { accountErrorMessage } from '#/components/account-core'
 import { isInvestmentType } from './labels'
-import { deleteAccount, deletionPreviewQuery } from './queries'
+import { deleteAccount, deletionPreviewQuery } from '#/components/account-core'
 
 const COUNT = new Intl.NumberFormat('fr-FR')
 

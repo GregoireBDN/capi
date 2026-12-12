@@ -70,3 +70,11 @@ export function previousMonthEnd(today: string): string {
 export function isOutOfDate(dataUntil: string | null, today: string): boolean {
   return dataUntil === null || dataUntil < previousMonthEnd(today)
 }
+
+/** `YYYY-MM-DD` one calendar day before `day`, without time zones. */
+export function previousDay(day: string): string {
+  const [year, month, date] = day.split('-').map(Number)
+  return new Date(Date.UTC(year, month - 1, date - 1))
+    .toISOString()
+    .slice(0, 10)
+}
