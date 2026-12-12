@@ -85,3 +85,34 @@ export class ExpectedRepaymentDto {
   })
   advances!: AdvanceDto[]
 }
+
+/** Money in from a person, linked to nothing yet, that can pay ahead. */
+export class PayAheadMoneyInDto {
+  @ApiProperty({ type: String, format: 'uuid' })
+  transactionId!: string
+
+  @ApiProperty({ type: String, format: 'date', example: '2026-12-12' })
+  bookingDate!: string
+
+  @ApiProperty({ type: String, description: 'Merchant, else bank label.' })
+  label!: string
+
+  @ApiProperty({ type: 'integer', description: 'Positive cents.' })
+  amountCents!: number
+}
+
+/**
+ * « Régler d'avance » on a person's page (#1070): their shared charges not
+ * booked yet, this month and next, and their recent money in to link.
+ */
+export class PayAheadOptionsDto {
+  @ApiProperty({ type: [ExpectedRepaymentDto] })
+  charges!: ExpectedRepaymentDto[]
+
+  @ApiProperty({
+    type: [PayAheadMoneyInDto],
+    description:
+      'Money in of the last 60 days whose label matches their bank words, linked to nothing, newest first (at most 5).',
+  })
+  moneyIn!: PayAheadMoneyInDto[]
+}

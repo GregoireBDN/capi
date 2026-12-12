@@ -1,50 +1,32 @@
-import {
-  Button,
-  EmptyState,
-  SegmentedControl,
-  SegmentedControlItem,
-  Skeleton,
-  cn,
-} from '@capi/ui'
+import { Button, Card, CardContent, EmptyState, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import {
-  CalendarClockIcon,
+  ArrowLeftIcon,
+  ArrowRightIcon,
   CheckIcon,
-  HandCoinsIcon,
   ReceiptTextIcon,
 } from 'lucide-react'
 import { useState } from 'react'
-import type {
-  ExpectedRepaymentDto,
-  OffsetProposalDto,
-  OwedListDto,
-} from '#/api/types.gen'
+import type { ReactNode } from 'react'
+import type { OffsetProposalDto, OwedSummaryDto } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell'
-import { formatCents } from '#/lib/money'
 import { ROW_LIST } from '#/lib/row-list'
-import type { OwedSide } from './format'
+import { OWE_TONE, OWED_TONE, shortCents } from './DebtArrows'
 import { LinkRequestCard } from './LinkSheets'
 import { OffsetOfferCard } from './OffsetOffer'
 import { PaidForMeSheet } from './PaidForMeSheet'
-import { personLines, PersonRow, TONE } from './PersonRow'
+import { personLines, PersonRow } from './PersonRow'
 import { owedErrorMessage, owedSummaryQuery } from './queries'
 
 /**
- * « Dépenses partagées » (#359): what people owe the owner and what he owes
- * them, two lists (owner's « B. Deux listes »). Each list (the owner's
- * « A · Une ligne par personne », 2026-12-05): one total, green for what is
- * owed to him and orange for what he owes, then one row per person with
- * this month's shared charges still to come beside it, the people all
- * settled below. Above them, « Compenser avec Camille ? » for each person
- * owed both ways (#484). Outside the net worth.
+ * « Dépenses partagées » (#359; the owner's « A · Balance », #1070): no
+ * tabs, the two totals face to face (« ← On me doit » green, « Je dois → »
+ * orange) over one two-colour bar, then one row per person with where they
+ * stand both ways as one signed figure and their shared charges to come
+ * beside it, the people all settled below. Under them, « Compenser avec
+ * Camille ? » for each person owed both ways (#484). Outside the net worth.
  */
-export function OwedPage({
-  side,
-  onSideChange,
-}: {
-  side: OwedSide
-  onSideChange: (side: OwedSide) => void
-}) {
+export function OwedPage() {
   const summary = useQuery(owedSummaryQuery)
   const [adding, setAdding] = useState(false)
   // Offers left for later, until the figures change.
@@ -52,8 +34,6 @@ export function OwedPage({
   const offers = (summary.data?.offers ?? []).filter(
     (offer) => !ignored.includes(offerKey(offer)),
   )
-  const list: OwedListDto | undefined =
-    side === 'owed' ? summary.data?.owedToMe : summary.data?.iOwe
 
   return (
     <div className="@container space-y-6">
@@ -69,31 +49,9 @@ export function OwedPage({
           },
         ]}
       />
-      <SegmentedControl
-        fullWidth
-        aria-label="Sens"
-        value={side}
-        onValueChange={onSideChange}
-      >
-        <SegmentedControlItem value="owed">On me doit</SegmentedControlItem>
-        <SegmentedControlItem value="owe">Je dois</SegmentedControlItem>
-      </SegmentedControl>
-
       {(summary.data?.linkRequests ?? []).map((request) => (
         <LinkRequestCard key={request.id} request={request} />
       ))}
-
-      {offers.length > 0 && (
-        <div className="space-y-2">
-          {offers.map((offer) => (
-            <OffsetOfferCard
-              key={offer.contactId}
-              offer={offer}
-              onIgnore={() => setIgnored((keys) => [...keys, offerKey(offer)])}
-            />
-          ))}
-        </div>
-      )}
 
       {summary.isPending ? (
         <Skeleton className="h-48 w-full rounded-xl" />
@@ -101,14 +59,23 @@ export function OwedPage({
         <p className="text-destructive text-sm">
           {owedErrorMessage(summary.error)}
         </p>
-      ) : list ? (
-        <SideList
-          side={side}
-          list={list}
-          expected={side === 'owed' ? summary.data.expected : []}
-          onAdd={() => setAdding(true)}
-        />
-      ) : null}
+      ) : (
+        <People summary={summary.data} onAdd={() => setAdding(true)}>
+          {offers.length > 0 && (
+            <div className="space-y-2">
+              {offers.map((offer) => (
+                <OffsetOfferCard
+                  key={offer.contactId}
+                  offer={offer}
+                  onIgnore={() =>
+                    setIgnored((keys) => [...keys, offerKey(offer)])
+                  }
+                />
+              ))}
+            </div>
+          )}
+        </People>
+      )}
 
       <PaidForMeSheet open={adding} onOpenChange={setAdding} />
     </div>
@@ -120,109 +87,118 @@ function offerKey(offer: OffsetProposalDto): string {
   return `${offer.contactId}:${offer.owedToMeCents}:${offer.iOweCents}`
 }
 
-function SideList({
-  side,
-  list,
-  expected,
+/** The two totals, one row per person, then the offers (`children`). */
+function People({
+  summary,
   onAdd,
+  children,
 }: {
-  side: OwedSide
-  list: OwedListDto
-  expected: ExpectedRepaymentDto[]
+  summary: OwedSummaryDto
   onAdd: () => void
+  children: ReactNode
 }) {
-  const { open, settled } = personLines(list, expected)
+  const { open, settled } = personLines(summary)
   if (open.length + settled.length === 0) {
     return (
       <EmptyState
         icon={<CheckIcon />}
-        title={
-          side === 'owed'
-            ? 'Personne ne vous doit rien'
-            : 'Vous ne devez rien à personne'
-        }
+        title="Rien à régler avec personne"
         actions={
-          side === 'owe' ? (
-            <Button iconStart={<ReceiptTextIcon />} onClick={onAdd}>
-              Quelqu’un a payé pour moi
-            </Button>
-          ) : undefined
+          <Button iconStart={<ReceiptTextIcon />} onClick={onAdd}>
+            Quelqu’un a payé pour moi
+          </Button>
         }
       />
     )
   }
-  // What is owed now, as on a person's page; what is to come apart.
-  const total = open.reduce((sum, person) => sum + person.row.owedCents, 0)
-  const toCome = open.reduce((sum, person) => sum + person.toComeCents, 0)
-  const max = Math.max(
-    1,
-    ...open.map((person) => person.row.owedCents + person.toComeCents),
-  )
-  const tone = TONE[side]
   return (
     <>
-      <div className="glass-card rounded-card flex items-center gap-3 p-4">
-        <span
-          aria-hidden="true"
-          className={cn(
-            // Left out below 340px: the total keeps the room.
-            'hidden size-11 shrink-0 items-center justify-center rounded-full @[340px]:flex [&_svg]:size-6',
-            tone.text,
-            side === 'owed' ? 'bg-chart-income/15' : 'bg-chart-expense/15',
-          )}
-        >
-          <HandCoinsIcon />
-        </span>
-        <span className="min-w-0">
-          <span className="text-muted-foreground block text-sm">
-            {side === 'owed' ? 'On me doit' : 'Je dois'}
-          </span>
-          <span
-            className={cn(
-              'block text-2xl font-semibold whitespace-nowrap tabular-nums @[340px]:text-3xl',
-              total > 0 && tone.text,
-            )}
-          >
-            {formatCents(total)}
-          </span>
-          {toCome > 0 && (
-            <span
-              className={cn(
-                'flex items-center gap-1 text-sm font-medium tabular-nums [&_svg]:size-3.5',
-                tone.pale,
-              )}
-            >
-              <CalendarClockIcon aria-hidden="true" />
-              {`+${formatCents(toCome)}`}
-              <span className="text-muted-foreground font-normal">prévus</span>
-            </span>
-          )}
-        </span>
-      </div>
+      <Totals
+        owedCents={summary.owedToMe.contacts.reduce(
+          (sum, row) => sum + row.owedCents,
+          0,
+        )}
+        oweCents={summary.iOwe.contacts.reduce(
+          (sum, row) => sum + row.owedCents,
+          0,
+        )}
+      />
       {open.length > 0 && (
         <ul className={ROW_LIST} aria-label="Par personne">
           {open.map((person) => (
-            <PersonRow
-              key={person.row.contactId}
-              person={person}
-              side={side}
-              max={max}
-            />
+            <PersonRow key={person.contactId} person={person} />
           ))}
         </ul>
       )}
       {settled.length > 0 && (
         <ul className={ROW_LIST} aria-label="Tout réglé">
           {settled.map((person) => (
-            <PersonRow
-              key={person.row.contactId}
-              person={person}
-              side={side}
-              max={max}
-            />
+            <PersonRow key={person.contactId} person={person} />
           ))}
         </ul>
       )}
+      {children}
     </>
+  )
+}
+
+/**
+ * « ← On me doit » and « Je dois → » face to face, over one bar split in
+ * their proportion (grey when both are 0).
+ */
+function Totals({
+  owedCents,
+  oweCents,
+}: {
+  owedCents: number
+  oweCents: number
+}) {
+  const total = owedCents + oweCents
+  return (
+    <Card size="sm">
+      <CardContent className="space-y-3">
+        <div className="flex items-end justify-between gap-2">
+          <span className="flex min-w-0 flex-col">
+            <span className="text-muted-foreground inline-flex items-center gap-1 text-sm whitespace-nowrap [&_svg]:size-4">
+              <ArrowLeftIcon aria-hidden="true" />
+              On me doit
+            </span>
+            <span
+              className={`text-lg font-bold whitespace-nowrap tabular-nums @[340px]:text-2xl ${owedCents > 0 ? OWED_TONE : 'text-muted-foreground'}`}
+            >
+              {shortCents(owedCents)}
+            </span>
+          </span>
+          <span className="flex min-w-0 flex-col items-end">
+            <span className="text-muted-foreground inline-flex items-center gap-1 text-sm whitespace-nowrap [&_svg]:size-4">
+              Je dois
+              <ArrowRightIcon aria-hidden="true" />
+            </span>
+            <span
+              className={`text-lg font-bold whitespace-nowrap tabular-nums @[340px]:text-2xl ${oweCents > 0 ? OWE_TONE : 'text-muted-foreground'}`}
+            >
+              {shortCents(oweCents)}
+            </span>
+          </span>
+        </div>
+        <div aria-hidden="true" className="flex h-3 gap-1">
+          {total === 0 ? (
+            <span className="bg-muted flex-1 rounded-full" />
+          ) : (
+            <>
+              {owedCents > 0 && (
+                <span
+                  className="min-w-3 rounded-full bg-emerald-500"
+                  style={{ width: `${(owedCents / total) * 100}%` }}
+                />
+              )}
+              {oweCents > 0 && (
+                <span className="min-w-3 flex-1 rounded-full bg-orange-500" />
+              )}
+            </>
+          )}
+        </div>
+      </CardContent>
+    </Card>
   )
 }

@@ -4799,6 +4799,50 @@
         ]
       }
     },
+    "/api/contacts/{id}/pay-ahead": {
+      "get": {
+        "description": "« Régler d’avance » on a contact’s page (#1042): their shared charges not booked yet, this month and next, and their recent money in linked to nothing (label matching their bank words) to link with `POST /receivables/advances`.",
+        "operationId": "ContactsController_payAhead",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayAheadOptionsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown contact."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "What can be paid ahead",
+        "tags": [
+          "Contacts"
+        ]
+      }
+    },
     "/api/contacts/{id}/offset": {
       "get": {
         "description": "« Compenser » (#484): what they owe the owner against what he owes them, the smaller settled on each side, oldest items first. `amountCents` is 0 when one side is empty.",
@@ -21679,6 +21723,56 @@
           "sharedItems",
           "offsets",
           "offer"
+        ]
+      },
+      "PayAheadMoneyInDto": {
+        "type": "object",
+        "properties": {
+          "transactionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bookingDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-12"
+          },
+          "label": {
+            "type": "string",
+            "description": "Merchant, else bank label."
+          },
+          "amountCents": {
+            "type": "integer",
+            "description": "Positive cents."
+          }
+        },
+        "required": [
+          "transactionId",
+          "bookingDate",
+          "label",
+          "amountCents"
+        ]
+      },
+      "PayAheadOptionsDto": {
+        "type": "object",
+        "properties": {
+          "charges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExpectedRepaymentDto"
+            }
+          },
+          "moneyIn": {
+            "description": "Money in of the last 60 days whose label matches their bank words, linked to nothing, newest first (at most 5).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayAheadMoneyInDto"
+            }
+          }
+        },
+        "required": [
+          "charges",
+          "moneyIn"
         ]
       },
       "CreateOffsetDto": {
