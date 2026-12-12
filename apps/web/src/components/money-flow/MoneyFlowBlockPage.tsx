@@ -5,7 +5,7 @@ import { MonthNavigator, MonthToolbar } from '#/components/month'
 import { ROUTES } from '#/lib/routes'
 import { BLOCK_LOOKS, partName } from './blocks'
 import { FlowChart } from './FlowChart'
-import { FlowState, Stat } from './MoneyFlowPage'
+import { FlowState } from './MoneyFlowPage'
 import { moneyFlowQuery } from './queries'
 
 interface BlockPageProps {
@@ -44,11 +44,6 @@ export function MoneyFlowBlockPage({
         period={data?.period}
       />
       <FlowState query={flow}>
-        <Stat
-          label={look.name}
-          color={look.color}
-          cents={found?.amountCents ?? 0}
-        />
         {found && (
           <section className="glass-card rounded-card p-3">
             <FlowChart
@@ -57,15 +52,14 @@ export function MoneyFlowBlockPage({
                 {
                   key: block,
                   amountCents: found.amountCents,
-                  look: { ...look, name: '' },
+                  look,
                 },
               ]}
-              cards={found.parts.map((part) => ({
+              targets={found.parts.map((part) => ({
                 key: part.key,
                 amountCents: part.amountCents,
                 look,
                 name: partName(part),
-                plain: true,
               }))}
             />
           </section>
