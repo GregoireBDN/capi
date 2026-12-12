@@ -25,7 +25,7 @@ import { SharedMonthlyCard } from './SharedMonthlyCard'
  * then « Les comptes », every flow between them signed by month whose sum is
  * what is left, what is shared each month, and « Toujours compenser ».
  * Their charges still to come sit under where they stand, with « Régler
- * d'avance » (#1042, the owner's « A · Balance »).
+ * d'avance » (#1070, the owner's « A · Balance »).
  */
 export function ContactOwedPage({ contactId }: { contactId: string }) {
   const detail = useQuery(contactOwedQuery(contactId))

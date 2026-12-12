@@ -80,7 +80,7 @@ function text(element: HTMLElement) {
   return element.textContent.replace(/\s/g, ' ')
 }
 
-describe('OwedPage (#359, « A · Balance » #1042)', () => {
+describe('OwedPage (#359, « A · Balance » #1070)', () => {
   beforeEach(() => {
     api.owedControllerSummary.mockResolvedValue(ok(summary))
     api.contactsControllerList.mockResolvedValue(ok([]))

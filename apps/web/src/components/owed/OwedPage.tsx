@@ -19,7 +19,7 @@ import { personLines, PersonRow } from './PersonRow'
 import { owedErrorMessage, owedSummaryQuery } from './queries'
 
 /**
- * « Dépenses partagées » (#359; the owner's « A · Balance », #1042): no
+ * « Dépenses partagées » (#359; the owner's « A · Balance », #1070): no
  * tabs, the two totals face to face (« ← On me doit » green, « Je dois → »
  * orange) over one two-colour bar, then one row per person with where they
  * stand both ways as one signed figure and their shared charges to come

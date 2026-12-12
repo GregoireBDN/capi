@@ -56,7 +56,7 @@ const options: PayAheadOptionsDto = {
   ],
 }
 
-describe('PayAheadSheet (#1042)', () => {
+describe('PayAheadSheet (#1070)', () => {
   beforeAll(() => {
     // Radix checkboxes and radios measure themselves.
     globalThis.ResizeObserver = class {

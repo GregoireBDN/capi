@@ -227,7 +227,7 @@ export class ExpectedService {
   }
 
   /**
-   * « Régler d'avance » on a person's page (#1042): their shared charges not
+   * « Régler d'avance » on a person's page (#1070): their shared charges not
    * booked yet, this month and next, and their money in of the last 60
    * days linked to nothing (labels matching their bank words), newest first.
    */

@@ -105,7 +105,7 @@ export class ContactsController {
   @ApiOperation({
     summary: 'What can be paid ahead',
     description:
-      '« Régler d’avance » on a contact’s page (#1042): their shared charges not booked yet, this month and next, and their recent money in linked to nothing (label matching their bank words) to link with `POST /receivables/advances`.',
+      '« Régler d’avance » on a contact’s page (#1070): their shared charges not booked yet, this month and next, and their recent money in linked to nothing (label matching their bank words) to link with `POST /receivables/advances`.',
   })
   @ApiParam(ID_PARAM)
   @ApiOkResponse({ type: PayAheadOptionsDto })

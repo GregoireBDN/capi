@@ -56,7 +56,7 @@ function payAheadQuery(contactId: string) {
 }
 
 /**
- * « Régler d'avance » from a person's page (#1042, the owner's « A ·
+ * « Régler d'avance » from a person's page (#1070, the owner's « A ·
  * Balance »): their shared charges to come, this month's ticked, and what
  * paid them, one of their recent transfers or « Réglé autrement ». One tap
  * links it (undone from its toast).

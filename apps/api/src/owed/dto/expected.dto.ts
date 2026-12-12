@@ -102,7 +102,7 @@ export class PayAheadMoneyInDto {
 }
 
 /**
- * « Régler d'avance » on a person's page (#1042): their shared charges not
+ * « Régler d'avance » on a person's page (#1070): their shared charges not
  * booked yet, this month and next, and their recent money in to link.
  */
 export class PayAheadOptionsDto {

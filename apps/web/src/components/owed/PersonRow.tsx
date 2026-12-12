@@ -10,7 +10,7 @@ import { OWE_TONE, OWED_TONE, shortCents } from './DebtArrows'
 import { shortDay } from './format'
 
 /**
- * One person of « Dépenses partagées » (#1042, the owner's « A · Balance »):
+ * One person of « Dépenses partagées » (#1070, the owner's « A · Balance »):
  * where they stand both ways in one signed figure, and beside it, never in
  * it, what is still to come from the recurring items shared with them and
  * not booked yet (a booked charge is already a receivable, so in the net).

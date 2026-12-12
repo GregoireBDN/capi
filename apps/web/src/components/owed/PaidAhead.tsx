@@ -36,7 +36,7 @@ export function toCome(
 /**
  * Nothing open either way (the owner's « C · Proposé tout seul », #1038):
  * the two faces, « ✓ Tout est réglé » only when nothing is to come either
- * (#1042: else a muted « ✓ 0 € aujourd'hui », the charges below), and what
+ * (#1070: else a muted « ✓ 0 € aujourd'hui », the charges below), and what
  * they paid ahead as one green pill « ✓ 46,82 € réglé d'avance · 31 déc. ».
  */
 export function Settled({
@@ -97,7 +97,7 @@ function Faces({ name }: { name: string }) {
 }
 
 /**
- * « À venir » (#1042, the owner's « A · Balance »): their shared charges of
+ * « À venir » (#1070, the owner's « A · Balance »): their shared charges of
  * the month still to come as stacked category icons, the day of the first
  * one, the sum, and « Régler d'avance » at hand.
  */
