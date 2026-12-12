@@ -1,16 +1,17 @@
 /**
  * The process that runs pdf.js for `readPdfText` (#820): forked by the API
- * for one PDF, it answers on the IPC channel and is killed. A PDF that inflates
- * past what it may hold gets this process killed (memory watchdog, heap
- * limit, timeout, first in line for the kernel's out-of-memory killer),
- * never the API.
+ * for one PDF (`pdf-child.ts`), it answers on the IPC channel and is killed.
+ * A PDF that inflates past what it may hold gets this process killed (memory
+ * watchdog, heap limit, timeout, first in line for the kernel's
+ * out-of-memory killer), never the API. It runs without rights (#1026): it
+ * may read its own file and pdf.js's package only, so it imports pdf.js by
+ * the path the API gives (its first argument), never by a name to resolve.
  *
- * Self-contained on purpose: it imports pdf.js and Node only, so Node runs
- * it as is in the specs (its types are stripped) and swc's output in the
- * image. It never logs: stdout and stderr are closed, the text goes back to
- * the API only.
+ * Self-contained on purpose: it imports pdf.js only, so Node runs it as is
+ * in the specs (its types are stripped) and swc's output in the image. It
+ * never logs: stdout and stderr are closed, the text goes back to the API
+ * only.
  */
-import { writeFileSync } from 'node:fs'
 
 /** What the API sends: the PDF's bytes and the bounds of the read. */
 export interface PdfChildRequest {
@@ -42,22 +43,12 @@ export type PdfChildResponse =
       reason: 'pages' | 'items' | null
     }
 
-/**
- * First in line when the container runs out of memory: the kernel kills
- * this process, not the API. Raising one's own score needs no privilege; a
- * read-only `/proc` only loses this backstop.
- */
-function volunteerForOomKiller(): void {
-  try {
-    writeFileSync('/proc/self/oom_score_adj', '1000')
-  } catch {
-    // Not Linux, or /proc read-only: the watchdog and the heap limit remain.
-  }
-}
-
 async function read(request: PdfChildRequest): Promise<PdfChildResponse> {
-  const { getDocument, PasswordException } =
-    await import('pdfjs-dist/legacy/build/pdf.mjs')
+  const { getDocument, PasswordException } = (await import(
+    pdfjsEntry
+  )) as typeof import('pdfjs-dist/legacy/build/pdf.mjs', {
+    with: { 'resolution-mode': 'import' },
+  })
   const task = getDocument({
     data: request.data,
     enableXfa: false,
@@ -113,8 +104,10 @@ async function read(request: PdfChildRequest): Promise<PdfChildResponse> {
   }
 }
 
+/** pdf.js's legacy build, an absolute path the child may read. */
+const pdfjsEntry = process.argv[2]
+
 if (process.send) {
-  volunteerForOomKiller()
   process.once('message', (request: PdfChildRequest) => {
     read(request)
       .catch(

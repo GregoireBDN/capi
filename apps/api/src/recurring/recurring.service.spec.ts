@@ -511,7 +511,10 @@ describe.skipIf(!process.env.DATABASE_URL)(
         await seedHousehold(f)
         await f.service.detect(TODAY)
         const items = await f.service.list()
-        await f.service.confirm(items.map((i) => i.id))
+        await f.service.confirm(
+          items.map((i) => i.id),
+          TODAY,
+        )
         const stream = items.find((i) => i.merchantKey === 'STREAMFLIX')!
         return stream.id
       }

@@ -1,7 +1,6 @@
-import { fork } from 'node:child_process'
 import { BadRequestException, HttpException, HttpStatus } from '@nestjs/common'
-import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { forkPdfChild } from './pdf-child'
 import { scanInflatedSize } from './pdf-inflate-scan'
 import type { PdfChildRequest, PdfChildResponse } from './pdf-text.child'
 
@@ -14,7 +13,8 @@ import type { PdfChildRequest, PdfChildResponse } from './pdf-text.child'
  * to hundreds of megabytes. Its compressed streams are measured first
  * (`pdf-inflate-scan.ts`), then pdf.js reads it in a child process of its
  * own, killed past `PDF_CHILD_MEMORY_BYTES` or `PDF_READ_TIMEOUT_MS`, one PDF
- * at a time. XFA forms, embedded fonts and font eval are off, and the size of
+ * at a time, without rights (#1026: no environment, no file outside pdf.js,
+ * no process). XFA forms, embedded fonts and eval are off, and the size of
  * what is read is bounded. Never logs the text.
  */
 
@@ -50,9 +50,6 @@ const LINE_TOLERANCE = 2
 
 /** How often the child's memory is looked at. */
 const WATCHDOG_INTERVAL_MS = 20
-
-/** The child's V8 heap, under its memory limit (the rest is buffers). */
-const CHILD_HEAP_MB = 160
 
 /** A piece of text at a position, in PDF points from the page's top left. */
 export interface PdfTextItem {
@@ -219,17 +216,11 @@ async function inTurn<T>(task: () => Promise<T>): Promise<T> {
   }
 }
 
-/** The child's file: swc's output in the image, the source in the specs. */
-function childModule(): string {
-  const built = join(__dirname, 'pdf-text.child.js')
-  return existsSync(built) ? built : join(__dirname, 'pdf-text.child.ts')
-}
-
 /**
  * Forks the child, hands it the PDF and waits for its answer. It is killed
  * when its resident memory passes the limit (looked at every 20 ms where
- * `/proc` exists), when the time is up, or once it has answered. It gets no
- * environment: none of the API's secrets.
+ * `/proc` exists), when the time is up, or once it has answered. It runs
+ * without rights (`pdf-child.ts`, #1026): none of the API's secrets.
  */
 function readInChild(
   buffer: Buffer,
@@ -237,12 +228,7 @@ function readInChild(
 ): Promise<PdfChildResponse> {
   return new Promise((resolve, reject) => {
     let settled = false
-    const child = fork(childModule(), [], {
-      execArgv: [`--max-old-space-size=${CHILD_HEAP_MB}`],
-      env: {},
-      serialization: 'advanced',
-      stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
-    })
+    const child = forkPdfChild()
     const finish = (outcome: () => void) => {
       if (settled) return
       settled = true
