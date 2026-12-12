@@ -17,6 +17,7 @@ export const MODULE_IDS = [
   'subscriptions',
   'shared-expenses',
   'shared-budget',
+  'fuel',
   'envelopes',
   'investments',
   'pea',
@@ -121,6 +122,24 @@ const sharedBudget = defineModule({
   dependsOn: ['shared-expenses'],
   defaultOn: false,
   pages: [],
+  dashboardCards: [],
+  notificationKinds: [],
+  mcpTools: [],
+})
+
+/**
+ * Fuel shared with someone (#963, epic #962): the fills of one or two cars
+ * split at each month end into « Dépenses partagées ». Discreet: no card,
+ * no notification, no tool (the owner, 2026-12-11).
+ */
+const fuel = defineModule({
+  id: 'fuel',
+  label: 'Essence',
+  explainer: 'La voiture à deux.',
+  need: 'Partager l’essence',
+  dependsOn: ['shared-expenses'],
+  defaultOn: false,
+  pages: ['/settings/cars'],
   dashboardCards: [],
   notificationKinds: [],
   mcpTools: [],
@@ -285,6 +304,7 @@ export const MODULES: { readonly [Id in ModuleId]: ModuleManifest } = {
   subscriptions,
   'shared-expenses': sharedExpenses,
   'shared-budget': sharedBudget,
+  fuel,
   envelopes,
   investments,
   pea,

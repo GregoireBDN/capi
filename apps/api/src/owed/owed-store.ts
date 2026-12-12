@@ -11,7 +11,10 @@ import {
   transactionSplitsTable,
   transactionsTable,
 } from '#/database/schema'
-import type { ReceivableDirection } from '#/database/schema/domain-enums'
+import type {
+  ReceivableDirection,
+  ReceivableOrigin,
+} from '#/database/schema/domain-enums'
 import type { TransactionDto } from '#/transactions/dto/transaction.dto'
 import { labelColumns, withShownLabel } from '#/transactions/shown-label'
 import type { ReceivableDto, ReceivablePaymentDto } from './dto/owed.dto'
@@ -52,7 +55,7 @@ export type ReceivableRow = {
   contactId: string
   amountCents: number
   billCents: number | null
-  origin: 'manual' | 'recurring'
+  origin: ReceivableOrigin
   recurringItemId: string | null
   note: string | null
   forgivenCents: number

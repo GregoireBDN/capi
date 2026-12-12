@@ -66,7 +66,7 @@ describe('the module registry (@capi/shared/modules)', () => {
     const back = switchModule(on, 'shared-expenses', false)
     expect(back['shared-budget']).toBe(false)
     expect(back['shared-expenses']).toBe(false)
-    expect(dependentsOf('shared-expenses')).toEqual(['shared-budget'])
+    expect(dependentsOf('shared-expenses')).toEqual(['shared-budget', 'fuel'])
   })
 
   it('lists each page, card, notification kind and tool once', () => {
@@ -237,7 +237,9 @@ describe.skipIf(!process.env.DATABASE_URL)('ModulesService (#980)', () => {
   it('refuses an unknown module', async () => {
     await inRollback(async (_modules, tx) => {
       await refused(tx, (n) =>
-        n.insert(userModulesTable).values({ module: 'fuel', enabled: false }),
+        n
+          .insert(userModulesTable)
+          .values({ module: 'tolls', enabled: false }),
       )
     })
   })

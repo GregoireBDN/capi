@@ -10,6 +10,7 @@ export { PeoplePicker, type Person, personRef } from './PeoplePicker'
 export {
   afterOwedChanged,
   contactsQuery,
+  createContact,
   createDebt,
   owedErrorMessage,
   owedSummaryQuery,
@@ -43,3 +44,18 @@ export {
   sharesOf,
   shareValid,
 } from './ShareScreen'
+export { CarBadge, PotBar } from './FuelMonthSheet'
+export {
+  addCar,
+  afterFuelChanged,
+  contactPartOf,
+  createFuelShare,
+  fuelSharesQuery,
+  fuelMonthsQuery,
+  removeCar,
+  removeFuelShare,
+  setFillCar,
+  updateCar,
+  updateFuelShare,
+  useFuelShares,
+} from './fuel-queries'

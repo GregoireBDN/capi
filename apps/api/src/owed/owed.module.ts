@@ -40,6 +40,6 @@ import { OwedService } from './owed.service'
     ContactChargesService,
     ContactChargesJob,
   ],
-  exports: [OwedService, ContactChargesJob],
+  exports: [OwedService, ContactChargesJob, LinkedService],
 })
 export class OwedModule {}

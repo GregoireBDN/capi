@@ -415,6 +415,12 @@ describe.skipIf(!process.env.DATABASE_URL).each([
               path.includes('/manual/') ? row.manual === true : !row.manual,
             )?.id as string
           }
+          if (prefix === 'fuel') {
+            if (path.includes('/cars/')) return firstOf('cars')?.id as string
+            if (path.includes('/trips/'))
+              return firstOf('fuel_trips')?.id as string
+            return firstOf('fuel_shares')?.id as string
+          }
           if (prefix === 'receivables') {
             if (path.includes('/offsets/'))
               return firstOf('receivable_offsets')?.id as string
@@ -924,6 +930,19 @@ async function seedMissingRows(tx: Tx, userId: string) {
     partCents: 1500,
     dayOfMonth: 5,
     startsOn: '2026-01-05',
+  })
+  // A written fuel month (#963): the demo's share, cars and trip are
+  // there, its months are written by the job.
+  const [fuel] = await tx
+    .select({ id: schema.fuelSharesTable.id })
+    .from(schema.fuelSharesTable)
+    .where(sql`${schema.fuelSharesTable.userId} = ${userId}`)
+  await tx.insert(schema.fuelMonthsTable).values({
+    shareId: fuel.id,
+    month: '2026-01-01',
+    mode: 'own_car',
+    potCents: 10000,
+    contactCents: 4000,
   })
   // The offset's repayments are checked at commit, which never comes.
   await tx.insert(schema.receivableOffsetsTable).values({

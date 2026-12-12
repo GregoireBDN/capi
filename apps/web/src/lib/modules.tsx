@@ -95,6 +95,7 @@ const PART_MODULES: Readonly<Record<string, ModuleId>> = {
   repay: 'shared-expenses',
   prepaid: 'subscriptions',
   envelope: 'envelopes',
+  fillCar: 'fuel',
   // The row's flags (`RowFlags`).
   shares: 'shared-expenses',
   repayment: 'shared-expenses',

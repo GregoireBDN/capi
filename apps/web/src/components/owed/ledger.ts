@@ -1,6 +1,7 @@
 import type {
   ContactOwedDto,
   ExpectedRepaymentDto,
+  FuelMonthDto,
   PendingClaimDto,
   ReceivableDto,
 } from '#/api/types.gen'
@@ -34,6 +35,28 @@ export type LedgerEntry =
       claim: PendingClaimDto
     }
   | {
+      /**
+       * A fuel month end (#963): its shares on the month's fills (or its
+       * one debt) as one « Essence » row.
+       */
+      kind: 'fuel'
+      key: string
+      on: string
+      cents: number
+      /** `YYYY-MM` */
+      month: string
+      items: ReceivableDto[]
+      settled: 'paid' | 'offset' | 'forgiven' | null
+    }
+  | {
+      /** A fuel month not shared out yet: pale, not counted. */
+      kind: 'fuelPending'
+      key: string
+      on: string
+      cents: number
+      month: string
+    }
+  | {
       kind: 'expected'
       key: string
       on: string
@@ -51,11 +74,13 @@ type LedgerMonth = {
 }
 
 const ORDER: Record<LedgerEntry['kind'], number> = {
-  expected: 0,
-  pending: 1,
-  transfer: 2,
-  forgiven: 3,
-  expense: 4,
+  fuelPending: 0,
+  expected: 1,
+  fuel: 2,
+  pending: 3,
+  transfer: 4,
+  forgiven: 5,
+  expense: 6,
 }
 
 function settledBy(item: ReceivableDto): 'paid' | 'offset' | 'forgiven' | null {
@@ -68,7 +93,42 @@ function settledBy(item: ReceivableDto): 'paid' | 'offset' | 'forgiven' | null {
 }
 
 function counted(entry: LedgerEntry): boolean {
-  return entry.kind !== 'expected'
+  return entry.kind !== 'expected' && entry.kind !== 'fuelPending'
+}
+
+/** A month's last day: a fuel row closes its month. */
+function lastDayOf(month: string): string {
+  const [year, m] = month.split('-').map(Number)
+  const day = new Date(Date.UTC(year, m, 0)).getUTCDate()
+  return `${month}-${String(day).padStart(2, '0')}`
+}
+
+/**
+ * The fuel month ends (`origin` fuel, #963): one « Essence » entry a month
+ * in place of their expenses, settled when every part is.
+ */
+function fuelEntries(items: ReceivableDto[]): LedgerEntry[] {
+  const byMonth = new Map<string, ReceivableDto[]>()
+  for (const item of items) {
+    const month = item.bookingDate.slice(0, 7)
+    byMonth.set(month, [...(byMonth.get(month) ?? []), item])
+  }
+  return [...byMonth].map(([month, parts]) => {
+    const marks = new Set(parts.map(settledBy))
+    return {
+      kind: 'fuel' as const,
+      key: `fuel:${month}`,
+      on: lastDayOf(month),
+      month,
+      cents: parts.reduce(
+        (sum, item) =>
+          sum + (item.direction === 'owed_to_me' ? 1 : -1) * item.amountCents,
+        0,
+      ),
+      items: parts,
+      settled: marks.size === 1 ? [...marks][0] : null,
+    }
+  })
 }
 
 type Transfers = Map<string, { on: string; cents: number }>
@@ -126,8 +186,14 @@ function expectedEntries(data: ContactOwedDto): LedgerEntry[] {
     }))
 }
 
-/** The flows, newest first. */
-export function ledgerEntries(data: ContactOwedDto): LedgerEntry[] {
+/**
+ * The flows, newest first; `fuelMonths`: the fuel months not shared out
+ * yet (#963), pale.
+ */
+export function ledgerEntries(
+  data: ContactOwedDto,
+  fuelMonths: readonly FuelMonthDto[] = [],
+): LedgerEntry[] {
   const items = [
     ...data.owedToMe.open,
     ...data.owedToMe.history,
@@ -135,7 +201,22 @@ export function ledgerEntries(data: ContactOwedDto): LedgerEntry[] {
     ...data.iOwe.history,
   ]
   const transfers: Transfers = new Map()
-  const entries = items.flatMap((item) => itemEntries(item, transfers))
+  const entries = items.flatMap((item) =>
+    itemEntries(item, transfers).filter(
+      (entry) => entry.kind !== 'expense' || item.origin !== 'fuel',
+    ),
+  )
+  entries.push(...fuelEntries(items.filter((item) => item.origin === 'fuel')))
+  for (const month of fuelMonths) {
+    if (month.written || month.contactCents === 0) continue
+    entries.push({
+      kind: 'fuelPending',
+      key: `fuelPending:${month.month}`,
+      on: lastDayOf(month.month),
+      cents: month.contactCents,
+      month: month.month,
+    })
+  }
   for (const [key, transfer] of transfers) {
     entries.push({ kind: 'transfer', key, ...transfer })
   }

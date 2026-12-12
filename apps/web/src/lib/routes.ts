@@ -34,6 +34,7 @@ export const ROUTES = {
   settingsInstall: '/settings/install',
   settingsDanger: '/settings/danger',
   settingsContacts: '/settings/contacts',
+  settingsCars: '/settings/cars',
   settingsUsers: '/settings/users',
   settingsNotifications: '/settings/notifications',
   settingsModules: '/settings/modules',

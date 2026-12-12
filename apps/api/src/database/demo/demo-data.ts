@@ -77,7 +77,8 @@ import { MONTHLY_TARGET_KEY } from '#/savings/savings.service'
 import { linkMatchingTransfers } from '#/transactions/transfer-links/link-transfers'
 import { revalue } from '#/positions/positions.repository'
 import { MUSICLY_RULES, musiclyCharge } from './musicly'
-import { seedPaidBySam } from './demo-paid-by-contact'
+import { FUEL_RULES, fuelFills, seedFuel, withFuelCategory } from './demo-fuel'
+import { seedDinner, seedPaidBySam } from './demo-paid-by-contact'
 
 /**
  * Synthetic data for local manual testing (`pnpm db:demo`, #219): a verified
@@ -370,6 +371,7 @@ const RULES: readonly RuleSpec[] = [
   { pattern: 'NETFLIX', slug: 'subscriptions' },
   { pattern: 'SPOTIFY', slug: 'subscriptions' },
   ...MUSICLY_RULES,
+  ...FUEL_RULES,
   { pattern: 'VIDEOPASS', slug: 'subscriptions' },
   { pattern: 'STREAMIO', slug: 'subscriptions', merchant: 'Streamio' },
   { pattern: 'NUAGEHOST', slug: 'subscriptions', merchant: 'NuageHost VPS' },
@@ -478,7 +480,7 @@ function checkingMonth(
   months: number,
   random: Random,
 ): DraftRow[] {
-  const rows: DraftRow[] = []
+  const rows: DraftRow[] = fuelFills(month, index)
   const monthNumber = Number(month.slice(5, 7))
   const winter = [11, 12, 1, 2, 3].includes(monthNumber)
   const fromEnd = months - 1 - index
@@ -929,7 +931,7 @@ export async function generateDemoData(
   await setOwner(db, owner.id)
   await seedDemoUserSettings(db, owner.id)
 
-  const categories = await db.select().from(categoriesTable)
+  const categories = await withFuelCategory(db)
   const bySlug = new Map(categories.map((c) => [c.slug, c]))
   const categoriesById = new Map<string, SelectCategory>(
     categories.map((c) => [c.id, c]),
@@ -2012,39 +2014,10 @@ async function seedMoneyOwed(
     })
   }
 
-  const [dinner] = await byLabel('PIZZERIA NAPOLI')
-  const [fromAlex] = await byLabel('ALEX DUPONT')
-  if (dinner) {
-    const shared = await owed.createShares({
-      transactionId: dinner.id,
-      shares: [
-        { contactName: 'Alex', amountCents: 3_000 },
-        { contactName: 'Sam', amountCents: 3_000 },
-      ],
-    })
-    const alex = shared.shares.find((s) => s.contactName === 'Alex')!
-    const sam = shared.shares.find((s) => s.contactName === 'Sam')!
-    await owed.updateContact(alex.contactId, { matchLabels: ['ALEX DUPONT'] })
-    if (fromAlex) {
-      await owed.linkRepayment({
-        transactionId: fromAlex.id,
-        items: [{ receivableId: alex.id, amountCents: 3_000 }],
-      })
-    }
-    // Sam gave 10 € in cash; 10 € let go, 10 € still owed (#437).
-    await owed.linkRepayment({
-      paidOn: dinner.bookingDate,
-      note: 'En espèces',
-      items: [{ receivableId: sam.id, amountCents: 1_000 }],
-    })
-    await owed.forgive(sam.id, {
-      amountCents: 1_000,
-      note: 'Pour son anniversaire',
-    })
-  }
-
-  // « Quelqu’un a payé pour moi »: a concert, and the gym every month.
+  await seedDinner(owed, byLabel)
+  // « Quelqu’un a payé pour moi » (a concert, the gym every month), fuel.
   await seedPaidBySam(db, owed, ids)
+  await seedFuel(db, ids.dataUntil)
 
   const [{ contacts }] = await db
     .select({ contacts: sql<number>`count(*)::int` })

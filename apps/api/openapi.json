@@ -10982,6 +10982,499 @@
         ]
       }
     },
+    "/api/fuel/shares": {
+      "get": {
+        "description": "Réglages › Voitures: each contact fuel is shared with, the mode, the categories filling the pot, the cars and the latest month’s pot.",
+        "operationId": "FuelController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FuelSharesDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "List fuel shares",
+        "tags": [
+          "Fuel"
+        ]
+      },
+      "post": {
+        "description": "From `startsIn` (this month by default) each month end splits the pot into « Dépenses partagées ».",
+        "operationId": "FuelController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFuelShareDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FuelShareDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown contact, a category that is not an expense, or a future month."
+          },
+          "401": {
+            "description": ""
+          },
+          "409": {
+            "description": "Fuel is already shared with them, or a category fills another pot."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Share fuel with a contact",
+        "tags": [
+          "Fuel"
+        ]
+      }
+    },
+    "/api/fuel/shares/{id}": {
+      "patch": {
+        "description": "Mode, percentage or categories: the months not shared out yet follow, a month already shared out never moves.",
+        "operationId": "FuelController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFuelShareDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FuelShareDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Change a fuel share",
+        "tags": [
+          "Fuel"
+        ]
+      },
+      "delete": {
+        "description": "The share, its cars and trips go; what past month ends wrote stays in « Dépenses partagées ».",
+        "operationId": "FuelController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Stop sharing fuel",
+        "tags": [
+          "Fuel"
+        ]
+      }
+    },
+    "/api/fuel/shares/{id}/months": {
+      "get": {
+        "description": "For the person’s page, newest first: the months shared out and those to come, computed now.",
+        "operationId": "FuelController_months",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FuelMonthsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "A fuel share’s months",
+        "tags": [
+          "Fuel"
+        ]
+      }
+    },
+    "/api/fuel/shares/{id}/cars": {
+      "post": {
+        "operationId": "FuelController_addCar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CarInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Add a car to a fuel share",
+        "tags": [
+          "Fuel"
+        ]
+      }
+    },
+    "/api/fuel/cars/{id}": {
+      "patch": {
+        "operationId": "FuelController_updateCar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCarDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Change a car",
+        "tags": [
+          "Fuel"
+        ]
+      },
+      "delete": {
+        "description": "Its fills are guessed again, its trips go.",
+        "operationId": "FuelController_removeCar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Remove a car",
+        "tags": [
+          "Fuel"
+        ]
+      }
+    },
+    "/api/fuel/shares/{id}/trips": {
+      "post": {
+        "description": "« J’ai pris l’autre voiture » (`own_car`): its km at the car’s cost move to whoever took it. Returns the share’s months.",
+        "operationId": "FuelController_addTrip",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TripInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FuelMonthsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a car of this share, or a future day."
+          },
+          "401": {
+            "description": ""
+          },
+          "409": {
+            "description": "That month is already shared out."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Note a trip in the other’s car",
+        "tags": [
+          "Fuel"
+        ]
+      }
+    },
+    "/api/fuel/trips/{id}": {
+      "delete": {
+        "operationId": "FuelController_removeTrip",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "409": {
+            "description": "That month is already shared out."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Remove a trip in the other’s car",
+        "tags": [
+          "Fuel"
+        ]
+      }
+    },
+    "/api/fuel/fills/{transactionId}": {
+      "put": {
+        "description": "« Voiture » in the editor; null lets Capi guess again.",
+        "operationId": "FuelController_setFillCar",
+        "parameters": [
+          {
+            "name": "transactionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FillCarDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "Not a car of this fill’s pot."
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Pick the car of a fill",
+        "tags": [
+          "Fuel"
+        ]
+      }
+    },
     "/api/dashboard/layout": {
       "get": {
         "description": "The elements in their order, hidden ones included, with their accounts, envelopes and settings. While nothing was saved, today’s default layout (`custom: false`).",
@@ -20872,7 +21365,8 @@
         "type": "string",
         "enum": [
           "manual",
-          "recurring"
+          "recurring",
+          "fuel"
         ],
         "description": "`recurring`: made from a shared recurring item."
       },
@@ -27986,6 +28480,466 @@
           }
         }
       },
+      "FuelShareMode": {
+        "type": "string",
+        "enum": [
+          "half",
+          "percent",
+          "own_car"
+        ],
+        "description": "`half`: half each; `percent`: the contact’s `contactBps`; `own_car`: each car’s fills to its usual driver, trips in the other’s car moved to the borrower."
+      },
+      "FuelDriver": {
+        "type": "string",
+        "enum": [
+          "me",
+          "contact"
+        ],
+        "description": "Who usually drives it: the owner (`me`) or the contact."
+      },
+      "CarDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "driver": {
+            "description": "Who usually drives it: the owner (`me`) or the contact.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FuelDriver"
+              }
+            ]
+          },
+          "costPerKm": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000,
+            "nullable": true,
+            "description": "Fuel per km, tenths of a cent (90 = 9 cts/km)."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "driver",
+          "costPerKm"
+        ]
+      },
+      "FuelPotDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-11"
+          },
+          "potCents": {
+            "type": "integer",
+            "description": "Every fill, cents."
+          },
+          "contactCarCents": {
+            "type": "integer",
+            "description": "Fills of the cars the contact usually drives, cents."
+          },
+          "contactTripsCents": {
+            "type": "integer",
+            "description": "Trips the contact made in the owner’s car, cents."
+          },
+          "ownerTripsCents": {
+            "type": "integer",
+            "description": "Trips the owner made in the contact’s car, cents."
+          }
+        },
+        "required": [
+          "month",
+          "potCents",
+          "contactCarCents",
+          "contactTripsCents",
+          "ownerTripsCents"
+        ]
+      },
+      "FuelShareDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "contactId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "contactName": {
+            "type": "string"
+          },
+          "mode": {
+            "description": "`half`: half each; `percent`: the contact’s `contactBps`; `own_car`: each car’s fills to its usual driver, trips in the other’s car moved to the borrower.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FuelShareMode"
+              }
+            ]
+          },
+          "contactBps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000,
+            "description": "`percent` only: the contact’s share in basis points.",
+            "nullable": true
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "categoryIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "cars": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CarDto"
+            }
+          },
+          "lastPot": {
+            "nullable": true,
+            "description": "The latest month with fills (last month’s, else this one’s so far), drawn on top of Réglages › Voitures.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FuelPotDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "contactId",
+          "contactName",
+          "mode",
+          "contactBps",
+          "startsOn",
+          "categoryIds",
+          "cars",
+          "lastPot"
+        ]
+      },
+      "FuelSharesDto": {
+        "type": "object",
+        "properties": {
+          "shares": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FuelShareDto"
+            }
+          }
+        },
+        "required": [
+          "shares"
+        ]
+      },
+      "CreateFuelShareDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "description": "`half`: half each; `percent`: the contact’s `contactBps`; `own_car`: each car’s fills to its usual driver, trips in the other’s car moved to the borrower.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FuelShareMode"
+              }
+            ]
+          },
+          "contactBps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000,
+            "description": "`percent` only: the contact’s share in basis points.",
+            "nullable": true
+          },
+          "categoryIds": {
+            "description": "The expense categories whose expenses fill the pot.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "contactId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startsIn": {
+            "type": "string",
+            "example": "2026-11",
+            "description": "The first month split (`YYYY-MM`), the current one by default; never a future one."
+          }
+        },
+        "required": [
+          "contactId"
+        ]
+      },
+      "UpdateFuelShareDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "description": "`half`: half each; `percent`: the contact’s `contactBps`; `own_car`: each car’s fills to its usual driver, trips in the other’s car moved to the borrower.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FuelShareMode"
+              }
+            ]
+          },
+          "contactBps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000,
+            "description": "`percent` only: the contact’s share in basis points.",
+            "nullable": true
+          },
+          "categoryIds": {
+            "description": "The expense categories whose expenses fill the pot.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "FuelFillDto": {
+        "type": "object",
+        "properties": {
+          "transactionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bookingDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "amountCents": {
+            "type": "integer",
+            "description": "Paid, positive cents."
+          },
+          "carId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "picked": {
+            "type": "boolean",
+            "description": "The owner picked the car (else guessed)."
+          }
+        },
+        "required": [
+          "transactionId",
+          "bookingDate",
+          "amountCents",
+          "carId",
+          "picked"
+        ]
+      },
+      "FuelTripDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "carId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tripOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "km": {
+            "type": "integer"
+          },
+          "cents": {
+            "type": "integer",
+            "description": "Its cost, cents."
+          },
+          "borrower": {
+            "description": "Who usually drives it: the owner (`me`) or the contact.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FuelDriver"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "carId",
+          "tripOn",
+          "km",
+          "cents",
+          "borrower"
+        ]
+      },
+      "FuelMonthDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-11"
+          },
+          "written": {
+            "type": "boolean",
+            "description": "Written: its receivables are in « Dépenses partagées », never computed again. Else what it would be now (pale on the person’s page)."
+          },
+          "mode": {
+            "description": "`half`: half each; `percent`: the contact’s `contactBps`; `own_car`: each car’s fills to its usual driver, trips in the other’s car moved to the borrower.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FuelShareMode"
+              }
+            ]
+          },
+          "potCents": {
+            "type": "integer"
+          },
+          "contactCents": {
+            "type": "integer",
+            "description": "What the contact owes; negative: what the owner owes."
+          },
+          "fills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FuelFillDto"
+            }
+          },
+          "trips": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FuelTripDto"
+            }
+          }
+        },
+        "required": [
+          "month",
+          "written",
+          "mode",
+          "potCents",
+          "contactCents",
+          "fills",
+          "trips"
+        ]
+      },
+      "FuelMonthsDto": {
+        "type": "object",
+        "properties": {
+          "months": {
+            "description": "Newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FuelMonthDto"
+            }
+          }
+        },
+        "required": [
+          "months"
+        ]
+      },
+      "CarInputDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "driver": {
+            "description": "Who usually drives it: the owner (`me`) or the contact.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FuelDriver"
+              }
+            ]
+          },
+          "costPerKm": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000,
+            "nullable": true,
+            "description": "Fuel per km, tenths of a cent (90 = 9 cts/km)."
+          }
+        },
+        "required": [
+          "name",
+          "driver"
+        ]
+      },
+      "UpdateCarDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "driver": {
+            "description": "Who usually drives it: the owner (`me`) or the contact.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FuelDriver"
+              }
+            ]
+          },
+          "costPerKm": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000,
+            "nullable": true,
+            "description": "Fuel per km, tenths of a cent (90 = 9 cts/km)."
+          }
+        }
+      },
+      "TripInputDto": {
+        "type": "object",
+        "properties": {
+          "carId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The car taken."
+          },
+          "tripOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "km": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5000
+          }
+        },
+        "required": [
+          "carId",
+          "tripOn",
+          "km"
+        ]
+      },
+      "FillCarDto": {
+        "type": "object",
+        "properties": {
+          "carId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The car of this fill; null: let Capi guess again."
+          }
+        },
+        "required": [
+          "carId"
+        ]
+      },
       "DashboardWidgetType": {
         "type": "string",
         "enum": [
@@ -32666,6 +33620,7 @@
           "subscriptions",
           "shared-expenses",
           "shared-budget",
+          "fuel",
           "envelopes",
           "investments",
           "pea",

@@ -17,6 +17,7 @@ import { CryptoDailyCloseService } from './crypto/daily-close/crypto-daily-close
 import { ExpiredInvitationsJob } from '#/admin'
 import { ExpectedChargesJob } from '#/recurring'
 import { ContactChargesJob } from '#/owed'
+import { FuelMonthsJob } from '#/fuel'
 import { NotificationsJob } from '#/notifications'
 import { SecurityAlertsJob, registerSecuritySignals } from '#/monitoring'
 import { env } from './config/env'
@@ -26,6 +27,12 @@ import { SWAGGER_UI_PATH, setupSwagger } from './config/swagger'
 import { DatabaseService } from './database/database.service'
 import { rowSecurityProblems } from './database/row-security'
 import { registerMultipart } from '#/imports'
+
+/**
+ * Daily jobs started with the server: charges (#661), a contact's monthly
+ * debts (#1027), fuel month ends (#963).
+ */
+const DAILY_JOBS = [ExpectedChargesJob, ContactChargesJob, FuelMonthsJob]
 
 async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(
@@ -163,8 +170,8 @@ async function bootstrap() {
   // Crypto values, one per day (#366): only the running server closes days,
   // never the specs, the spec generator or the scripts.
   if (env.CRYPTO_DAILY_CLOSE_ENABLED) app.get(CryptoDailyCloseService).start()
-  // Charges (#661) and a contact's monthly debts (#1027) on their day.
-  for (const j of [ExpectedChargesJob, ContactChargesJob]) app.get(j).start()
+  // Charges, a contact's monthly debts and fuel months (DAILY_JOBS).
+  for (const job of DAILY_JOBS) app.get(job).start()
   // Reminders and waiting notifications, every minute (#721).
   app.get(NotificationsJob).start()
   // Invitations never accepted, removed 30 days after they expired (#759).

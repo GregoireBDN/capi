@@ -256,6 +256,20 @@ const monthClose: Drawing = (c, p) => (
   </>
 )
 
+/** « Essence » (#963): a car over its pot cut in two. */
+const fuel: Drawing = (c, p) => (
+  <>
+    <path
+      d="M18 20l3-7h22l3 7h2v6H16v-6z"
+      fill={p}
+    />
+    <circle cx="23" cy="26" r="3" fill={c} />
+    <circle cx="41" cy="26" r="3" fill={c} />
+    <rect x="10" y="32" width="26" height="6" rx="3" fill={c} />
+    <rect x="37" y="32" width="17" height="6" rx="3" fill={c} opacity=".45" />
+  </>
+)
+
 const YEAR = [14, 20, 12, 24, 18, 28, 22, 16, 26, 20, 30, 24]
 const yearReview: Drawing = (c, p) =>
   YEAR.map((h, i) => (
@@ -274,6 +288,7 @@ const DRAWINGS: { readonly [Id in ModuleId]: Drawing } = {
   subscriptions,
   'shared-expenses': sharedExpenses,
   'shared-budget': sharedBudget,
+  fuel,
   envelopes,
   investments,
   pea,
