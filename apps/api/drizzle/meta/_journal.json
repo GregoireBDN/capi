@@ -778,6 +778,13 @@
       "when": 1797053541144,
       "tag": "0110_investment_modules",
       "breakpoints": true
+    },
+    {
+      "idx": 111,
+      "version": "7",
+      "when": 1797055664519,
+      "tag": "0111_receivable_advances",
+      "breakpoints": true
     }
   ]
 }

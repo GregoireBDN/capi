@@ -107,15 +107,18 @@ function itemEntries(item: ReceivableDto, transfers: Transfers): LedgerEntry[] {
   return entries
 }
 
-/** This month's shared charges not booked yet (a booked one is an expense). */
+/**
+ * This month's shared charges not booked yet (a booked one is an expense),
+ * with their whole share: what they paid ahead (#1038) is said on the row.
+ */
 function expectedEntries(data: ContactOwedDto): LedgerEntry[] {
   return data.expected
-    .filter((item) => item.receivableId === null && item.status !== 'received')
+    .filter((item) => item.receivableId === null)
     .map((expected) => ({
       kind: 'expected',
       key: `expected:${expected.recurringItemId}:${expected.date}`,
       on: expected.date,
-      cents: expected.expectedCents - expected.receivedCents,
+      cents: expected.expectedCents,
       expected,
     }))
 }

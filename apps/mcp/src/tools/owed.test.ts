@@ -124,6 +124,8 @@ const item: ReceivableDto = {
 }
 
 const options: RepaymentOptionsDto = {
+  expected: [],
+  advances: [],
   transactionId: TRANSFER,
   splitId: null,
   direction: 'owed_to_me',
@@ -293,6 +295,7 @@ describe('owed_to_me', () => {
       history: [],
     }
     const detail: ContactOwedDto = {
+      heldAdvances: [],
       contact: contact(ALEX, 'Alex', 1200),
       owedToMe: {
         ...empty,

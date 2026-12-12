@@ -43,12 +43,13 @@ import {
   OffsetProposalDto,
   OwedSummaryDto,
   ReceivableDto,
-  RepaymentOptionsDto,
   RepaymentOptionsQueryDto,
   RepaymentSuggestionDto,
   UpdateContactDto,
   UpdateReceivableDto,
 } from './dto/owed.dto'
+import { RepaymentOptionsDto } from './dto/repayment-options.dto'
+import { LinkAdvanceDto, LinkAdvanceResultDto } from './dto/advance.dto'
 import { OwedService } from './owed.service'
 
 const ID_PARAM = { name: 'id', type: String, format: 'uuid' } as const
@@ -262,11 +263,10 @@ export class ReceivablesController {
   options(
     @Query() query: RepaymentOptionsQueryDto,
   ): Promise<RepaymentOptionsDto> {
-    return this.owed.repaymentOptions(
-      query.transactionId,
-      query.contactId,
-      query.splitId,
-    )
+    return this.owed.repaymentOptions(query.transactionId, {
+      contactId: query.contactId,
+      splitId: query.splitId,
+    })
   }
 
   @Post('payments')
@@ -285,6 +285,40 @@ export class ReceivablesController {
   @ApiNotFoundResponse({ description: 'Unknown transaction.' })
   link(@Body() dto: LinkRepaymentDto): Promise<LinkRepaymentResultDto> {
     return this.owed.linkRepayment(dto)
+  }
+
+  @Post('advances')
+  @ApiOperation({
+    summary: 'Pay shared charges ahead',
+    description:
+      '« Réglé d’avance » (#1038): links money in (or « Réglé autrement ») to a person’s shared charges not booked yet, this month or later. The linked part is neither income nor spending; each part becomes the charge’s repayment once it is booked. Never past the transfer nor past their share. Session only.',
+  })
+  @ApiBody({ type: LinkAdvanceDto })
+  @ApiOkResponse({ type: LinkAdvanceResultDto })
+  @ApiBadRequestResponse({
+    description:
+      'Past the transfer or a share, money out, a past month, no such charge expected, or several people.',
+  })
+  @ApiConflictResponse({
+    description: 'The charge is booked: link the repayment to it instead.',
+  })
+  @ApiNotFoundResponse({ description: 'Unknown transaction.' })
+  linkAdvance(@Body() dto: LinkAdvanceDto): Promise<LinkAdvanceResultDto> {
+    return this.owed.expectedRepayments.linkAdvance(dto)
+  }
+
+  @Delete('advances/:id')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Unlink an advance',
+    description:
+      'An advance not used by its charge yet: the transfer counts as before. Session only.',
+  })
+  @ApiParam(ID_PARAM)
+  @ApiNoContentResponse()
+  @ApiNotFoundResponse({ description: 'Unknown advance.' })
+  async unlinkAdvance(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
+    await this.owed.expectedRepayments.deleteAdvance(id)
   }
 
   @Delete('offsets/:id')
