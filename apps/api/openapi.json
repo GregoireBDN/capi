@@ -8749,7 +8749,7 @@
             "description": ""
           },
           "403": {
-            "description": "Called with a token."
+            "description": "The Assistant IA module is off."
           }
         },
         "security": [
@@ -32663,6 +32663,7 @@
       "ModuleId": {
         "type": "string",
         "enum": [
+          "assistant",
           "subscriptions",
           "shared-expenses",
           "shared-budget",
@@ -32715,11 +32716,16 @@
             "items": {
               "type": "string"
             }
+          },
+          "mcpOff": {
+            "type": "boolean",
+            "description": "The « Assistant IA » module is off (#1053): the MCP server lists no tool and refuses every call."
           }
         },
         "required": [
           "modules",
-          "mcpToolsOff"
+          "mcpToolsOff",
+          "mcpOff"
         ]
       },
       "SwitchModuleDto": {
@@ -32758,6 +32764,10 @@
               "type": "string"
             }
           },
+          "mcpOff": {
+            "type": "boolean",
+            "description": "The « Assistant IA » module is off (#1053): the MCP server lists no tool and refuses every call."
+          },
           "changed": {
             "type": "array",
             "description": "The modules whose state changed: the one switched, plus what it depends on (switched on) or what depends on it (switched off).",
@@ -32769,6 +32779,7 @@
         "required": [
           "modules",
           "mcpToolsOff",
+          "mcpOff",
           "changed"
         ]
       },

@@ -22,6 +22,7 @@ import { buildQueue, isPdfFile } from './document-queue'
 import type { DroppedFile, QueueItem } from './document-queue'
 import { isUnrecognisedFormat, uploadErrorMessage } from './errors'
 import { FileDropzone } from './FileDropzone'
+import { useModuleOn } from '#/lib/modules'
 import { ProfileMappingForm } from './ProfileMappingForm'
 import { SavedFormats } from './SavedFormats'
 
@@ -77,6 +78,7 @@ export function UploadCard({
   onQueue,
 }: UploadCardProps) {
   const history = useQuery(importsQuery)
+  const assistant = useModuleOn('assistant')
   /** Picked by hand: wins over any guess. */
   const [picked, setPicked] = useState<string | null>(null)
   /** Guessed from the last file's name. */
@@ -125,7 +127,7 @@ export function UploadCard({
       void queryClient.invalidateQueries({ queryKey: importKeys.imports })
       onPreview(result.detail, result.file)
     },
-    onError: (err) => setError(uploadErrorMessage(err)),
+    onError: (err) => setError(uploadErrorMessage(err, assistant)),
   })
 
   // #793: what each PDF is and where it goes, then one preview each.
@@ -145,7 +147,7 @@ export function UploadCard({
             )
             dropped.push({ file, identified })
           } catch (err) {
-            dropped.push({ file, error: uploadErrorMessage(err) })
+            dropped.push({ file, error: uploadErrorMessage(err, assistant) })
           }
         } else if (isStatementFile(file)) {
           dropped.push({ file, csv: true })
@@ -161,7 +163,7 @@ export function UploadCard({
       })
     },
     onSuccess: (queue) => onQueue(queue),
-    onError: (err) => setError(uploadErrorMessage(err)),
+    onError: (err) => setError(uploadErrorMessage(err, assistant)),
   })
 
   function drop(files: File[]) {

@@ -33,6 +33,7 @@ import {
   removeStatement,
 } from './queries'
 import { lineColor, lineShare, linesStatus, shortName, tickerOf } from './lines'
+import { StatementSource } from './StatementSource'
 
 function tone(cents: number) {
   return cn(
@@ -354,7 +355,7 @@ function StatementsList({
               <span className="text-muted-foreground block text-xs">
                 {statement.lineCount} ligne{statement.lineCount > 1 ? 's' : ''}
                 {' · '}
-                {statement.source === 'mcp' ? 'lu par Claude' : 'saisi'}
+                <StatementSource source={statement.source} />
               </span>
             </span>
             {writable && (
@@ -416,8 +417,7 @@ export function useStatementsDetail({
     icon: FileTextIcon,
     label: 'Relevés de portefeuille',
     summary: `${data.statements.length} · au ${formatShortDay(latest, todayInParis().slice(0, 4))}`,
-    description:
-      'Ce que contenait le compte à chaque relevé, lu par Claude ou saisi.',
+    description: 'Ce que contenait le compte à chaque relevé.',
     content: (
       <StatementsList accountId={accountId} data={data} writable={writable} />
     ),

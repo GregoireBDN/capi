@@ -28,6 +28,7 @@ export class ModulesService {
     return {
       modules: states ? toList(states) : [],
       mcpToolsOff: toolsOff(states),
+      mcpOff: !states?.assistant,
     }
   }
 
@@ -76,7 +77,12 @@ export class ModulesService {
           set: { enabled: sql`excluded.enabled` },
         })
     }
-    return { modules: toList(after), mcpToolsOff: toolsOff(after), changed }
+    return {
+      modules: toList(after),
+      mcpToolsOff: toolsOff(after),
+      mcpOff: !after.assistant,
+      changed,
+    }
   }
 
   /** Every module's state, or nothing for an admin account (#704). */

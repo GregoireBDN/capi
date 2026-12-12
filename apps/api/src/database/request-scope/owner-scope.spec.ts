@@ -1,12 +1,17 @@
 import '#/load-env'
 import { randomUUID } from 'node:crypto'
-import type { CallHandler, ExecutionContext } from '@nestjs/common'
+import {
+  type CallHandler,
+  type ExecutionContext,
+  NotFoundException,
+} from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
 import { sql } from 'drizzle-orm'
 import { defer, lastValueFrom } from 'rxjs'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { DatabaseService, outsideOwnerScope } from '#/database/database.service'
 import { OwnerScopeInterceptor } from './owner-scope.interceptor'
+import { OPEN_WHILE_ASSISTANT_OFF } from './requires-module.decorator'
 
 /**
  * The owner's transaction of each request (ADR 0009, #557). Writes go to a
@@ -141,18 +146,51 @@ describe.skipIf(!process.env.DATABASE_URL)('owner scope (#557)', () => {
 
   describe('interceptor', () => {
     const interceptor = new OwnerScopeInterceptor(database, new Reflector())
-    const context = (user?: { sub: string }) =>
+    const context = (
+      user?: { sub: string },
+      accessToken?: { kind?: 'oauth' },
+      route: () => undefined = () => undefined,
+    ) =>
       ({
         getType: () => 'http',
-        getHandler: () => () => undefined,
+        getHandler: () => route,
         getClass: () => class {},
-        switchToHttp: () => ({ getRequest: () => ({ user }) }),
+        switchToHttp: () => ({ getRequest: () => ({ user, accessToken }) }),
       }) as unknown as ExecutionContext
     const handler: CallHandler = { handle: () => defer(ownerSetting) }
 
     it("runs a signed-in request in its user's transaction", async () => {
       await expect(
         lastValueFrom(interceptor.intercept(context({ sub: owner }), handler)),
+      ).resolves.toBe(owner)
+    })
+
+    it('answers an assistant 404 while « Assistant IA » is off (#1053)', async () => {
+      // This owner has no user row: every module reads off.
+      await expect(
+        lastValueFrom(
+          interceptor.intercept(
+            context({ sub: owner }, { kind: 'oauth' }),
+            handler,
+          ),
+        ),
+      ).rejects.toBeInstanceOf(NotFoundException)
+      // A script's personal token never depends on it.
+      await expect(
+        lastValueFrom(
+          interceptor.intercept(context({ sub: owner }, {}), handler),
+        ),
+      ).resolves.toBe(owner)
+      // `GET /api/modules` tells the MCP server it is off.
+      const open = () => undefined
+      Reflect.defineMetadata(OPEN_WHILE_ASSISTANT_OFF, true, open)
+      await expect(
+        lastValueFrom(
+          interceptor.intercept(
+            context({ sub: owner }, { kind: 'oauth' }, open),
+            handler,
+          ),
+        ),
       ).resolves.toBe(owner)
     })
 

@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1453, "lines": 240599 },
+  "sources": { "files": 1455, "lines": 240996 },
   "api": {
     "domains": 41,
     "mutualPairs": [
@@ -226,12 +226,12 @@
     ]
   },
   "web": {
-    "domains": 56,
+    "domains": 57,
     "mutualPairs": [],
     "kernelPairs": [],
     "fan": {
-      "access": { "in": 0, "out": 5 },
-      "access-tokens": { "in": 2, "out": 0 },
+      "access": { "in": 1, "out": 5 },
+      "access-tokens": { "in": 3, "out": 0 },
       "account-core": { "in": 7, "out": 5 },
       "accounts": { "in": 3, "out": 15 },
       "admin-users": { "in": 0, "out": 4 },
@@ -255,7 +255,7 @@
       "import": { "in": 2, "out": 9 },
       "invitations": { "in": 1, "out": 0 },
       "legal": { "in": 0, "out": 2 },
-      "modules-settings": { "in": 0, "out": 0 },
+      "modules-settings": { "in": 1, "out": 0 },
       "money-flow": { "in": 1, "out": 3 },
       "month": { "in": 6, "out": 2 },
       "month-close": { "in": 1, "out": 9 },
@@ -275,7 +275,7 @@
       "rules": { "in": 0, "out": 6 },
       "savings": { "in": 2, "out": 0 },
       "second-factor": { "in": 1, "out": 3 },
-      "security": { "in": 0, "out": 10 },
+      "security": { "in": 0, "out": 12 },
       "sessions": { "in": 1, "out": 1 },
       "settings": { "in": 6, "out": 1 },
       "shared": { "in": 22, "out": 0 },
@@ -285,6 +285,7 @@
       "subscriptions": { "in": 6, "out": 7 },
       "todos": { "in": 1, "out": 3 },
       "transactions": { "in": 5, "out": 8 },
+      "welcome": { "in": 0, "out": 1 },
       "year-review": { "in": 0, "out": 3 }
     },
     "fileCycles": [],
@@ -2820,5 +2821,5 @@
     }
   },
   "updatedOn": "2026-12-12",
-  "updatedAt": "a86f3789"
+  "updatedAt": "7bccc07"
 }

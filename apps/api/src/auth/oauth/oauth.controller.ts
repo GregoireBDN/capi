@@ -52,6 +52,8 @@ import {
   OAuthGrantDto,
   OAuthTokenInfoDto,
 } from './dto/oauth.dto'
+import { DatabaseService } from '#/database/database.service'
+import { assertAssistantOn } from './assistant-on'
 import { OAUTH_ERRORS } from './oauth.constants'
 import { OAuthError, OAuthService } from './oauth.service'
 import { WithoutOwnerScope } from '#/database/request-scope/owner-scope.interceptor'
@@ -178,6 +180,7 @@ export class OAuthConsentController {
   constructor(
     @Inject(OAuthService) private readonly oauth: OAuthService,
     @Inject(UserKeysService) private readonly keys: UserKeysService,
+    @Inject(DatabaseService) private readonly database: DatabaseService,
   ) {}
 
   @Get('authorize')
@@ -198,9 +201,12 @@ export class OAuthConsentController {
   @ApiBadRequestResponse({
     description: 'Unknown client, redirect URI, PKCE, scope or resource.',
   })
-  details(
+  @ApiForbiddenResponse({ description: 'The Assistant IA module is off.' })
+  async details(
+    @CurrentUser() user: RequestUser,
     @Query() query: AuthorizeRequestDto,
   ): Promise<AuthorizationDetailsDto> {
+    await assertAssistantOn(this.database, user.sub)
     return this.oauth.authorizationDetails(query)
   }
 
@@ -225,6 +231,7 @@ export class OAuthConsentController {
     @Body() body: ApproveAuthorizationDto,
     @Req() request: FastifyRequest,
   ): Promise<AuthorizationRedirectDto> {
+    await assertAssistantOn(this.database, user.sub)
     const { allowWrite, ...params } = body
     // The connection reads the labels with a copy of the session's key (#748).
     const dataKey = await this.keys.dataKeyForNewToken(user.sub, request)

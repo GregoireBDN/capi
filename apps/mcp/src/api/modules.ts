@@ -8,11 +8,18 @@
 import { ApiError, type ApiClient, type Query } from './client.js'
 import type { ModulesDto } from './types.js'
 
-/** The tools of the switched-off modules; none when the API cannot say. */
-export async function toolsOff(api: ApiClient): Promise<ReadonlySet<string>> {
+/**
+ * The tools of the switched-off modules: `every` one while « Assistant
+ * IA » is off (#1053, `mcpOff`), since this server is an assistant's way
+ * in; none when the API cannot say.
+ */
+export async function toolsOff(
+  api: ApiClient,
+  every: readonly string[],
+): Promise<ReadonlySet<string>> {
   try {
-    const { mcpToolsOff } = await api.get<ModulesDto>('/api/modules')
-    return new Set(mcpToolsOff)
+    const { mcpToolsOff, mcpOff } = await api.get<ModulesDto>('/api/modules')
+    return new Set(mcpOff ? every : mcpToolsOff)
   } catch {
     return new Set()
   }

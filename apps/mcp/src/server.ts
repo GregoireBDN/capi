@@ -1,8 +1,12 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
-import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js'
+import {
+  type CallToolResult,
+  ListToolsRequestSchema,
+} from '@modelcontextprotocol/sdk/types.js'
 import type { z } from 'zod'
 import { ApiError } from './api/client.js'
 import { toolsOff } from './api/modules.js'
+import type { ApiClient } from './api/client.js'
 import {
   investmentsImportPrompt,
   investmentsImportPromptArgs,
@@ -41,7 +45,15 @@ Methods (month-end review, importing a statement, updating investments, shared e
 const NO_PREVIEW_ID =
   "confirm: true sans le previewId d'un aperçu de ces arguments (absent, expiré ou arguments changés) : rien n'a été modifié. Voici l'aperçu."
 
-/** A tool of a module the owner switched off (#982). */
+/** Every tool's name: all hidden while « Assistant IA » is off (#1053). */
+const TOOL_NAMES = tools.map((tool) => tool.name)
+
+/** The tools to hide and refuse: those of the modules switched off. */
+export function hiddenTools(api: ApiClient): Promise<ReadonlySet<string>> {
+  return toolsOff(api, TOOL_NAMES)
+}
+
+/** A tool of a module the owner switched off (#982), or of any while « Assistant IA » is (#1053). */
 export const MODULE_OFF =
   'Cet outil fait partie d’un module coupé dans Capi (Réglages › Modules) : rien n’a été lu ni modifié. Le propriétaire peut le rallumer dans l’application.'
 
@@ -90,7 +102,7 @@ export async function runTool<Shape extends z.ZodRawShape>(
     } else if (error instanceof ApiError) {
       // A switched-off module's routes answer 404 (#982): say so.
       message =
-        error.status === 404 && (await toolsOff(context.api)).has(tool.name)
+        error.status === 404 && (await hiddenTools(context.api)).has(tool.name)
           ? MODULE_OFF
           : error.message
       console.error(
@@ -122,7 +134,7 @@ export async function serverFor(
     message.method === 'tools/list'
   return createServer(
     context,
-    listing ? await toolsOff(context.api) : undefined,
+    listing ? await hiddenTools(context.api) : undefined,
   )
 }
 
@@ -166,6 +178,14 @@ export function createServer(
       },
       (args) => runTool(tool, context, args),
     )
+  }
+  // « Assistant IA » off (#1053): an empty list, rather than no tools
+  // capability, which the clients take for a broken server.
+  if (TOOL_NAMES.every((name) => hidden.has(name))) {
+    server.server.registerCapabilities({ tools: {} })
+    server.server.setRequestHandler(ListToolsRequestSchema, () => ({
+      tools: [],
+    }))
   }
   server.registerPrompt(
     'revue_du_mois',

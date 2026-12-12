@@ -10,6 +10,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { UserDto } from '#/api/types.gen'
+import { AI_WORDS, AssistantOff } from '#/test/assistant-off'
 import { SettingsPage } from './SettingsPage'
 
 const api = vi.hoisted(() => ({
@@ -54,7 +55,7 @@ const SECTIONS = [
   ['Claude et accès', '/settings/access'],
 ] as const
 
-async function renderPage(user: UserDto = USER) {
+async function renderPage(user: UserDto = USER, { assistant = true } = {}) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
@@ -62,7 +63,14 @@ async function renderPage(user: UserDto = USER) {
   const page = createRoute({
     getParentRoute: () => rootRoute,
     path: '/settings',
-    component: () => <SettingsPage user={user} />,
+    component: () =>
+      assistant ? (
+        <SettingsPage user={user} />
+      ) : (
+        <AssistantOff>
+          <SettingsPage user={user} />
+        </AssistantOff>
+      ),
   })
   const others = [
     ...SECTIONS.map(([, path]) => path),
@@ -196,6 +204,14 @@ describe('SettingsPage', () => {
     )
     expect(auth.logout).toHaveBeenCalledOnce()
     await vi.waitFor(() => expect(router.state.location.pathname).toBe('/auth'))
+  })
+
+  it('shows no trace of AI while « Assistant IA » is off (#1053)', async () => {
+    await renderPage(USER, { assistant: false })
+    expect(
+      screen.queryByRole('link', { name: startsWith('Claude et accès') }),
+    ).not.toBeInTheDocument()
+    expect(document.body.textContent).not.toMatch(AI_WORDS)
   })
 
   it('gives the admin account its account, security and the users only (#704)', async () => {

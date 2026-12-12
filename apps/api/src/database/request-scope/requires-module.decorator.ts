@@ -12,3 +12,14 @@ export const REQUIRES_MODULE = 'requiresModule'
  */
 export const RequiresModule = (module: ModuleId) =>
   SetMetadata(REQUIRES_MODULE, module)
+
+export const OPEN_WHILE_ASSISTANT_OFF = 'openWhileAssistantOff'
+
+/**
+ * A route an AI assistant's connection (an OAuth token of the remote MCP)
+ * may still call while the user has « Assistant IA » off (#1053): every
+ * other route answers it 404. Only `GET /api/modules`, so the MCP server
+ * learns it is off and answers « module coupé ».
+ */
+export const OpenWhileAssistantOff = () =>
+  SetMetadata(OPEN_WHILE_ASSISTANT_OFF, true)

@@ -7,6 +7,7 @@ import type { ReactNode } from 'react'
 import { SETTINGS_TONES } from '#/components/settings'
 import type { SettingsTone } from '#/components/settings'
 import { ROUTES } from '#/lib/routes'
+import { useModuleOn } from '#/lib/modules'
 import { PRIVACY_FACTS } from './privacy-facts'
 
 function Tint({ icon: Icon, tone }: { icon: LucideIcon; tone: SettingsTone }) {
@@ -29,12 +30,15 @@ function Tint({ icon: Icon, tone }: { icon: LucideIcon; tone: SettingsTone }) {
  * sheet before a first import (#670).
  */
 export function PrivacyFactRows({ brief = false }: { brief?: boolean }) {
+  // No line about Claude while « Assistant IA » is off (#1053): nothing
+  // can be connected then.
+  const assistant = useModuleOn('assistant')
   return (
     <ul
       aria-label="Vos données"
       className="glass-card rounded-card overflow-hidden py-1"
     >
-      {PRIVACY_FACTS.map((f) => (
+      {PRIVACY_FACTS.filter((f) => assistant || f.key !== 'claude').map((f) => (
         <li key={f.key} className="flex items-start gap-3 px-3 py-2.5">
           <Tint icon={f.icon} tone={f.tone} />
           <span className="min-w-0 flex-1">

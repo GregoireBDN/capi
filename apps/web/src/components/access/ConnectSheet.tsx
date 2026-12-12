@@ -60,6 +60,20 @@ const STEP_NUMBER: Record<Step, number> = { scope: 1, duration: 2, setup: 3 }
  * state only and is forgotten when the sheet closes. Creating it needs a
  * fresh session: `ReauthSheet` opens over the flow and the creation resumes.
  */
+/** What re-authenticating is for, per target. */
+const PURPOSES: Record<TokenTarget, string> = {
+  mac: 'connecter Claude',
+  script: 'créer l’accès',
+}
+
+/** The title of each step: a script is never « Claude » (#1053). */
+function stepTitle(step: Step, shown: TokenTarget): string {
+  if (step === 'scope')
+    return `Que peut faire ${shown === 'mac' ? 'Claude' : 'ce script'}\u00a0?`
+  if (step === 'duration') return 'Pour combien de temps\u00a0?'
+  return shown === 'mac' ? 'Collez cette configuration' : 'Votre clé d’accès'
+}
+
 export function ConnectSheet({
   target,
   onClose,
@@ -116,14 +130,7 @@ export function ConnectSheet({
     },
   })
 
-  const title =
-    step === 'scope'
-      ? 'Que peut faire Claude ?'
-      : step === 'duration'
-        ? 'Pour combien de temps ?'
-        : shown === 'mac'
-          ? 'Collez cette configuration'
-          : 'Votre clé d’accès'
+  const title = stepTitle(step, shown)
 
   return (
     <>
@@ -223,7 +230,7 @@ export function ConnectSheet({
         open={reauthOpen}
         onOpenChange={setReauthOpen}
         email={email}
-        purpose="connecter Claude"
+        purpose={PURPOSES[shown]}
         continueLabel="Créer l’accès"
         continueDescription="Vous pouvez maintenant créer l’accès."
         onContinue={() => {

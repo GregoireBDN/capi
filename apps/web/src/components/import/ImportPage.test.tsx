@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { categoryField, chooseCategory } from '#/test/category-picker'
 import { PRIVACY_FACTS } from '#/components/privacy/privacy-facts'
 import { ImportPage } from './ImportPage'
+import { AI_WORDS, AssistantOff } from '#/test/assistant-off'
 import {
   account,
   categories,
@@ -87,9 +88,17 @@ function csv(name = 'export.csv', type = 'text/csv') {
   })
 }
 
-function setup() {
+function setup({ assistant = true } = {}) {
   const user = userEvent.setup({ applyAccept: false })
-  renderWithClient(<ImportPage />)
+  renderWithClient(
+    assistant ? (
+      <ImportPage />
+    ) : (
+      <AssistantOff>
+        <ImportPage />
+      </AssistantOff>
+    ),
+  )
   return { user }
 }
 
@@ -352,6 +361,20 @@ describe('ImportPage — drop any PDF (#793)', () => {
       }),
     )
     expect(api.importsControllerPreview).not.toHaveBeenCalled()
+  })
+
+  it('never points to Claude while « Assistant IA » is off (#1053)', async () => {
+    api.importsControllerIdentify.mockResolvedValue(
+      ok({ kind: 'unknown', statements: [] }),
+    )
+    const { user } = setup({ assistant: false })
+    await user.upload(
+      await screen.findByLabelText('Fichier CSV ou PDF'),
+      pdf('facture.pdf'),
+    )
+    expect(await screen.findByText('Illisible pour Capi')).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Comment ça marche' }))
+    expect(document.body.textContent).not.toMatch(AI_WORDS)
   })
 
   it('keeps an unknown PDF in the vault on demand', async () => {

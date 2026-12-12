@@ -23,6 +23,7 @@ import { createFastifyAdapter } from '#/config/fastify-adapter'
 import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
 import { acceptedTerms, usersTable } from '#/user/user.schema'
+import { switchEveryModuleOn } from '#/database/request-scope/module-switches'
 
 /**
  * Tokens carry the user's data key (ADR 0011 B4, #748), through the real
@@ -190,6 +191,8 @@ describe.skipIf(!process.env.DATABASE_URL)(
           await tx.execute(
             sql`select set_config('app.user_id', ${owner.id}, true)`,
           )
+          // Connecting an assistant needs « Assistant IA » on (#1053).
+          await switchEveryModuleOn(tx)
           const [account] = await tx
             .insert(schema.accountsTable)
             .values({ name: 'Compte test', type: 'checking' })
