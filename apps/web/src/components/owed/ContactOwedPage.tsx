@@ -119,7 +119,11 @@ export function ContactOwedPage({
         onOpenPending={(claim) => setPendingOpen(claim.claimId)}
       />
       {data.sharedItems.length > 0 && (
-        <SharedMonthlyCard name={contact.name} items={data.sharedItems} />
+        <SharedMonthlyCard
+          name={contact.name}
+          items={data.sharedItems}
+          expected={data.expected}
+        />
       )}
       <AlwaysOffsetCard data={data} />
 

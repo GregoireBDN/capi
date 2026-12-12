@@ -2,16 +2,7 @@ import { CheckIcon, UserIcon } from 'lucide-react'
 import type { ExpectedRepaymentDto } from '#/api/types.gen'
 import { ContactAvatar } from './ContactAvatar'
 import { OWED_TONE, shortCents } from './DebtArrows'
-
-/** « 31 déc. ». */
-function shortDay(date: string): string {
-  const [year, month, day] = date.split('-').map(Number)
-  return new Intl.DateTimeFormat('fr-FR', {
-    day: 'numeric',
-    month: 'short',
-    timeZone: 'UTC',
-  }).format(new Date(Date.UTC(year, month - 1, day)))
-}
+import { shortDay } from './format'
 
 /**
  * What they paid ahead for shared charges not booked yet (#1038), in all,
