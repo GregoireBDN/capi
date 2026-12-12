@@ -1,5 +1,6 @@
 import {
   BellIcon,
+  BlocksIcon,
   BotIcon,
   DatabaseIcon,
   DownloadIcon,
@@ -71,6 +72,19 @@ export function SettingsPage({ user }: { user: UserDto }) {
             title="Apparence"
           />
         </SettingsSection>
+
+        {/* What each user switches on and off (ADR 0013, #981); the
+            admin account has no modules. */}
+        {!admin && (
+          <SettingsSection title="Mon Capi">
+            <SettingsLinkRow
+              to={ROUTES.settingsModules}
+              icon={BlocksIcon}
+              tone="info"
+              title="Modules"
+            />
+          </SettingsSection>
+        )}
 
         {!admin && (
           <SettingsSection title="Classement">
