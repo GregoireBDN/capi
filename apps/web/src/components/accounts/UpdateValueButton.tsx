@@ -2,7 +2,7 @@ import { Button } from '@capi/ui'
 import { PencilLineIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { AccountType } from '#/api/types.gen'
-import { todayInParis } from './dates'
+import { todayInParis } from '#/components/dates'
 import { isInvestmentType } from './labels'
 import { SnapshotEditor } from './SnapshotEditor'
 

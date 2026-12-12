@@ -36,13 +36,9 @@ import type {
   PortfolioAccountDto,
   PortfolioAssetDto,
 } from '#/api/types.gen'
-import { DashboardCardHeader } from '#/components/dashboard'
-import {
-  InvestedBar,
-  Tile,
-  todayInParis,
-  accountLinkSearch,
-} from '#/components/accounts'
+import { DashboardCardHeader } from '#/components/shared'
+import { InvestedBar, Tile, accountLinkSearch } from '#/components/account-core'
+import { todayInParis } from '#/components/dates'
 import { formatCents } from '#/lib/money'
 import { plural } from '#/lib/plural'
 import { ROUTES } from '#/lib/routes'

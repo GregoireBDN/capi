@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { validateAccountSearch } from '#/components/accounts'
+import { validateAccountSearch } from '#/components/account-core'
 import { AccountDetailPage } from '#/components/accounts/AccountDetailPage'
 
 export const Route = createFileRoute('/_app/accounts/$accountId')({

@@ -6,7 +6,7 @@ import type {
   TransactionKind,
 } from '#/api/types.gen'
 import type { AmountSign } from '#/components/amount'
-import { centsToInput, parseEurosToCents } from '#/components/budget'
+import { centsToInput, parseEurosToCents } from '#/components/amount'
 
 /** Bounds of a rule's amount condition, signed cents (null = none). */
 interface AmountBounds {

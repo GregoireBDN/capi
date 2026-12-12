@@ -1,5 +1,5 @@
-import { parseAmountToCents } from './amount'
-import { parseFrenchDate } from './dates'
+import { parseAmountToCents } from '#/components/amount'
+import { parseFrenchDate } from '#/components/dates'
 
 /** Most rows one bulk save may send (same bound as the API). */
 export const PASTE_MAX_ROWS = 500

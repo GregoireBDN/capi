@@ -28,6 +28,7 @@ import {
   AmountField,
   LARGE_AMOUNT_CENTS,
   useSignedText,
+  parseAmountToCents,
 } from '#/components/amount'
 import type { AccountDto, AccountType } from '#/api/types.gen'
 import {
@@ -47,24 +48,22 @@ import {
   FORM_SHEET_SIDE,
   FormSheetBody,
 } from '#/components/sheets'
-import { ACCOUNT_TYPE_LABELS } from '#/components/dashboard'
+import { ACCOUNT_TYPE_LABELS } from '#/components/shared'
 import { ROUTES } from '#/lib/routes'
-import { accountLinkSearch } from './account-origin'
-import type { AccountOrigin } from './account-origin'
-import { parseAmountToCents } from './amount'
-import { previousDay } from '#/components/expenses'
-import { todayInParis } from './dates'
-import { DeleteAccountScreen } from './DeleteAccountScreen'
-import { accountErrorMessage } from './errors'
-import { isInvestmentType } from './labels'
 import {
+  accountLinkSearch,
+  accountErrorMessage,
   afterAccountsChanged,
   accountKeys,
   afterSnapshotsChanged,
   createAccount,
   saveSnapshot,
   updateAccount,
-} from './queries'
+} from '#/components/account-core'
+import type { AccountOrigin } from '#/components/account-core'
+import { previousDay, todayInParis } from '#/components/dates'
+import { DeleteAccountScreen } from './DeleteAccountScreen'
+import { isInvestmentType } from './labels'
 
 const NAME_MAX = 100
 

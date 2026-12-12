@@ -9,7 +9,7 @@ import type {
   TransactionDto,
   TransactionKind,
 } from '#/api/types.gen'
-import { manualExpenseErrorMessage } from '#/components/expenses/queries'
+import { manualExpenseErrorMessage } from './manual-queries'
 import { owedErrorMessage } from '#/components/owed'
 import { recurringErrorMessage } from '#/components/subscriptions'
 import { ApiRequestError, unwrap } from '#/lib/queries'

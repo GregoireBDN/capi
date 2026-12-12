@@ -9,7 +9,7 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useInShell, usePageMonthSlot } from '#/components/app-shell'
-import { isMonthKey } from '#/components/month'
+import { isMonthKey } from './month-keys'
 
 export interface YearNavigatorProps {
   year: number

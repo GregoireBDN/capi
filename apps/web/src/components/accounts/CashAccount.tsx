@@ -29,11 +29,7 @@ import type {
   ImportSummaryDto,
   RecurringItemDto,
 } from '#/api/types.gen'
-import {
-  DashboardCardHeader,
-  SeeLink,
-  FigureTile,
-} from '#/components/dashboard'
+import { DashboardCardHeader, SeeLink, FigureTile } from '#/components/shared'
 import { importsQuery } from '#/components/import'
 import {
   formatAmountPerPeriod,
@@ -53,11 +49,14 @@ import { plural } from '#/lib/plural'
 import { categoriesQuery, isBankAccount } from '#/lib/queries'
 import { AccountEnvelopesCardIfOn } from '#/components/envelopes'
 import { ROUTES } from '#/lib/routes'
-import { AccountDetails } from './AccountDetails'
-import type { AccountDetail } from './AccountDetails'
-import { daysBetween, isOutOfDate, todayInParis } from './dates'
+import {
+  AccountDetails,
+  balanceHistoryQuery,
+  monthFlowsQuery,
+} from '#/components/account-core'
+import type { AccountDetail } from '#/components/account-core'
+import { daysBetween, isOutOfDate, todayInParis } from '#/components/dates'
 import { formatAge } from './labels'
-import { balanceHistoryQuery, monthFlowsQuery } from './queries'
 
 /** Latest transactions listed on the page. */
 export const LATEST_TRANSACTIONS = 8

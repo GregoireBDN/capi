@@ -29,7 +29,7 @@ import {
 } from '#/components/invitations'
 import { useAuth } from '#/lib/auth-context'
 import { needsReauth } from '#/lib/reauth'
-import { UserAvatar } from './UsersAdminPage'
+import { UserAvatar } from './UserAvatar'
 import {
   adminErrorMessage,
   adminUsersKeys,

@@ -16,7 +16,7 @@ import {
   todayInParis,
   upcomingDebits,
 } from './format'
-import { usualCategoryIds } from './RecurringEditor'
+import { usualCategoryIds } from './usual-categories'
 import { recurringItem } from './test-fixtures'
 
 /** Testing Library-style: `Intl` emits narrow no-break spaces. */
