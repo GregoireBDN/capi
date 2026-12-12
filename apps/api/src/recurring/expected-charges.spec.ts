@@ -70,7 +70,7 @@ describe('dueExpectedCharges (#661)', () => {
     ).toEqual(['2026-11-30'])
   })
 
-  it('only for a confirmed, active monthly or weekly debit with the switch on', () => {
+  it('only for a confirmed, active monthly or weekly item with the switch on', () => {
     const today = '2026-12-05'
     expect(
       dueExpectedCharges({ ...ITEM, createsExpected: false }, today),
@@ -78,9 +78,10 @@ describe('dueExpectedCharges (#661)', () => {
     expect(dueExpectedCharges({ ...ITEM, status: 'suggested' }, today)).toEqual(
       [],
     )
-    expect(dueExpectedCharges({ ...ITEM, direction: 'credit' }, today)).toEqual(
-      [],
-    )
+    // An income too (#967): the salary, the housing benefit.
+    expect(
+      dueExpectedCharges({ ...ITEM, direction: 'credit' }, today).length,
+    ).toBeGreaterThan(0)
     expect(dueExpectedCharges({ ...ITEM, termMonths: 12 }, today)).toEqual([])
     expect(dueExpectedCharges({ ...ITEM, cadence: 'yearly' }, today)).toEqual(
       [],

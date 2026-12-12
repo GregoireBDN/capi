@@ -5,8 +5,10 @@ import { addDays, dayOfMonth, isLastDayOfMonth } from '#/common/calendar'
 /**
  * Expected charges (#661, « Prévu »): a confirmed subscription's charge is
  * created by Capi as a manual expense on its day, before the statement
- * brings the bank row that replaces it (`imports/reconcile/`). Pure
- * functions only: no I/O, no logging (names and amounts are private).
+ * brings the bank row that replaces it (`imports/reconcile/`); a confirmed
+ * monthly income (salary, housing benefit) the same way, as a manual
+ * income (#967). Pure functions only: no I/O, no logging (names and
+ * amounts are private).
  */
 
 /** Cadences whose charges are created ahead (prepaid ones keep their reminder). */
@@ -44,7 +46,7 @@ export function createsExpectedCharges(
   return (
     item.createsExpected &&
     item.status === 'confirmed' &&
-    item.direction === 'debit' &&
+    // A credit too (#967): its term is always null (prepaid is debit only).
     item.termMonths === null &&
     EXPECTED_CADENCES.has(item.cadence)
   )

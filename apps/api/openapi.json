@@ -19043,7 +19043,7 @@
           },
           "createsExpected": {
             "type": "boolean",
-            "description": "« Créer l'opération à l'avance » (#661): the owner's switch, on by default. Charges are created only for a confirmed monthly or weekly debit that is not prepaid (`createsExpectedCharges`)."
+            "description": "« Créer l'opération à l'avance » (#661): the owner's switch, on by default. Charges are created only for a confirmed monthly or weekly item that is not prepaid (`createsExpectedCharges`): a debit's as an expense, a credit's as an income (#967)."
           },
           "startsOn": {
             "type": "string",
@@ -19741,7 +19741,7 @@
           },
           "createsExpected": {
             "type": "boolean",
-            "description": "« Créer l'opération à l'avance » (#661): Capi creates each charge of a confirmed monthly or weekly debit as a manual expense on its day."
+            "description": "« Créer l'opération à l'avance » (#661): Capi creates each charge of a confirmed monthly or weekly debit as a manual expense on its day, each income of a credit as a manual income (#967)."
           },
           "creditCents": {
             "type": "integer",

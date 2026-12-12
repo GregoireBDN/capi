@@ -142,8 +142,8 @@ export class RecurringService {
 
   /**
    * Creates the expected charges due as of `today` (#661): for each
-   * confirmed monthly or weekly debit with « Créer l'opération à l'avance »,
-   * each occurrence due (`dueExpectedCharges`) becomes a manual expense on
+   * confirmed monthly or weekly item with « Créer l'opération à l'avance »,
+   * each occurrence due (`dueExpectedCharges`) becomes a manual row (#967) on
    * its day, on its account, at its latest amount, named and filed like it,
    * linked to it (`expected_recurring_item_id`, `expected_on`). The item
    * remembers the latest occurrence dealt with (`expected_through`), so a
