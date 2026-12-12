@@ -36,6 +36,12 @@ export const FLOW_HEIGHT = 420
 export const MIN_CARD = 52
 const CARD_GAP = 10
 const SOURCE_GAP = 12
+/** Third column (from 1024px): a category's label, not a touch target. */
+const MIN_PART = 34
+const PART_GAP = 6
+/** A source's label may move this far around a thin span, in px. */
+const LABEL_SPAN = 120
+const LABEL_MARGIN = 18
 
 function stack<T extends FlowNode>(
   nodes: T[],
@@ -111,7 +117,56 @@ export function layoutFlow<TSource extends FlowNode, TTarget extends FlowNode>(
     targets: placedTargets,
     ribbons: ribbons(placedSources, placedTargets, scale),
     height,
+    scale,
   }
+}
+
+/**
+ * Three columns, Finary-like (the owner's « B », 2026-12-12): the flow of
+ * `layoutFlow`, then each target flowing on to its parts, in order.
+ */
+export function layoutDeep<
+  TSource extends FlowNode,
+  TTarget extends FlowNode,
+  TPart extends FlowNode,
+>(sources: TSource[], targets: TTarget[], parts: TPart[]) {
+  const first = layoutFlow(sources, targets)
+  const placedParts = stack(parts, first.scale, {
+    gap: PART_GAP,
+    min: MIN_PART,
+  })
+  const last = placedParts.at(-1)
+  return {
+    ...first,
+    parts: placedParts,
+    partRibbons: ribbons(first.targets, placedParts, first.scale),
+    height: Math.max(first.height, last ? last.boxY + last.boxH : 0),
+  }
+}
+
+/**
+ * Where a source's label sits: by its span (a little around it when the
+ * span is thin), as far as it can from the labels already drawn on the same
+ * height (they would overlap on a phone).
+ */
+export function labelY(
+  span: { y: number; h: number },
+  taken: number[],
+  height: number,
+) {
+  const reach = Math.max(0, (LABEL_SPAN - span.h) / 2)
+  const from = Math.max(LABEL_MARGIN, span.y - reach)
+  const to = Math.min(height - LABEL_MARGIN, span.y + span.h + reach)
+  let best = span.y + span.h / 2
+  let bestGap = -1
+  for (let y = from; y <= to; y += 4) {
+    const gap = Math.min(...taken.map((t) => Math.abs(t - y)), Infinity)
+    if (gap > bestGap + 0.5) {
+      best = y
+      bestGap = gap
+    }
+  }
+  return best
 }
 
 /** A ribbon's path, x from 0 to `width`, an S curve between both sides. */

@@ -16,7 +16,11 @@ export interface FlowLook {
 export const SOURCE_LOOKS: Record<MoneyFlowSourceKey, FlowLook> = {
   income: { name: 'Revenus', initial: 'R', color: 'var(--chart-income)' },
   reserves: { name: 'Réserves', initial: 'R', color: 'var(--chart-5)' },
-  balance: { name: 'Sur le compte', initial: 'C', color: 'var(--chart-other)' },
+  balance: {
+    name: 'Sur le compte',
+    initial: 'C',
+    color: 'var(--chart-expense)',
+  },
 }
 
 export const BLOCK_LOOKS: Record<MoneyFlowBlockKey, FlowLook> = {
@@ -32,7 +36,7 @@ export const BLOCK_LOOKS: Record<MoneyFlowBlockKey, FlowLook> = {
     initial: 'Q',
     color: SECTION_COLORS.variable,
   },
-  left: { name: 'Reste', initial: '=', color: 'var(--chart-other)' },
+  left: { name: 'Reste', initial: '=', color: 'var(--chart-income)' },
 }
 
 const PART_NAMES: Record<string, string> = {
