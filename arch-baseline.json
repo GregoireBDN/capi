@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1482, "lines": 244758 },
+  "sources": { "files": 1486, "lines": 245004 },
   "api": {
     "domains": 42,
     "mutualPairs": [
@@ -324,8 +324,8 @@
   },
   "files": {
     "over400": 128,
-    "over600": 54,
-    "over800": 27,
+    "over600": 53,
+    "over800": 26,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2600,
       "apps/api/src/recurring/recurring.service.ts": 463,
@@ -337,7 +337,7 @@
       "apps/web/src/components/crypto/AddCryptoSheet.tsx": 591,
       "apps/web/src/components/crypto/WalletAccount.tsx": 529,
       "apps/api/src/transactions/transactions.service.ts": 600,
-      "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts": 1111,
+      "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts": 595,
       "apps/api/src/auth/auth.service.ts": 1110,
       "apps/web/src/components/dashboard/layout/elements.tsx": 971,
       "apps/api/src/owed/dto/owed.dto.ts": 996,
@@ -455,7 +455,7 @@
   },
   "functions": {
     "long": {
-      "count": 129,
+      "count": 127,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           177
@@ -491,12 +491,6 @@
           83
         ],
         "apps/api/src/crypto/portfolio.ts aggregatePortfolio": [117],
-        "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts WalletSyncService.readChains": [
-          103
-        ],
-        "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts WalletSyncService.sync": [
-          85
-        ],
         "apps/api/src/dashboard/dashboard.service.ts DashboardService.review": [
           127
         ],
@@ -725,7 +719,7 @@
       }
     },
     "manyParams": {
-      "count": 186,
+      "count": 179,
       "items": {
         "apps/api/src/accounts/balance-history.ts balanceHistory": [4],
         "apps/api/src/admin/admin-audit.ts recordAdminAction": [4],
@@ -851,27 +845,6 @@
           5
         ],
         "apps/api/src/crypto/wallet-sync/bitcoin-scan.ts pendingIndices": [4],
-        "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts WalletSyncService.addressesAt": [
-          4
-        ],
-        "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts WalletSyncService.chainFailed": [
-          4
-        ],
-        "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts WalletSyncService.detectAddressTypes": [
-          4
-        ],
-        "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts WalletSyncService.readBitcoinKey": [
-          4
-        ],
-        "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts WalletSyncService.readChain": [
-          5
-        ],
-        "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts WalletSyncService.readChains": [
-          4
-        ],
-        "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts WalletSyncService.scan": [
-          6
-        ],
         "apps/api/src/dashboard/layout/dashboard-layout.service.ts checkExists": [
           4
         ],
@@ -2815,5 +2788,5 @@
     }
   },
   "updatedOn": "2026-12-12",
-  "updatedAt": "f1f77f1"
+  "updatedAt": "cfcaa8b"
 }
