@@ -120,6 +120,25 @@ function expectedEntries(data: ContactOwedDto): LedgerEntry[] {
     }))
 }
 
+/**
+ * What comes next with them (the owner's « C · Pastille », 2026-12-12): the
+ * sum of this month's shared charges not booked yet and the first day one
+ * is due; null when none.
+ */
+export function toCome(
+  data: ContactOwedDto,
+): { cents: number; date: string } | null {
+  const entries = expectedEntries(data).filter((entry) => entry.cents > 0)
+  if (entries.length === 0) return null
+  return {
+    cents: entries.reduce((sum, entry) => sum + entry.cents, 0),
+    date: entries.reduce(
+      (first, entry) => (entry.on < first ? entry.on : first),
+      entries[0].on,
+    ),
+  }
+}
+
 /** The flows, newest first. */
 export function ledgerEntries(data: ContactOwedDto): LedgerEntry[] {
   const items = [
@@ -170,6 +189,11 @@ export function sinceEven(entries: LedgerEntry[]): LedgerEntry[] {
     if (running === 0) even = day
   }
   return entries.filter((entry) => entry.on > even)
+}
+
+/** Whether anything in `entries` counts (not only charges still to come). */
+export function hasCounted(entries: LedgerEntry[]): boolean {
+  return entries.some(counted)
 }
 
 export function ledgerMonths(entries: LedgerEntry[]): LedgerMonth[] {

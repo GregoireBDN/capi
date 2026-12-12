@@ -26,22 +26,19 @@ import type {
 import { formatMonth } from '#/lib/calendar'
 import { formatCents } from '#/lib/money'
 import { OWE_TONE, OWED_TONE, shortCents } from './DebtArrows'
-import { ledgerEntries, ledgerMonths, ledgerTotal, sinceEven } from './ledger'
+import { shortDay } from './format'
+import {
+  hasCounted,
+  ledgerEntries,
+  ledgerMonths,
+  ledgerTotal,
+  sinceEven,
+} from './ledger'
 import type { LedgerEntry } from './ledger'
 import { isNewForMe } from './LinkedClaim'
 
 /** Rows without chevron: the amounts keep the room on a phone. */
 const ROW = 'rounded-2xl [&>svg:last-child]:hidden'
-
-/** « 1 déc. »: the month heading above says the year. */
-function shortDay(date: string): string {
-  const [year, month, day] = date.split('-').map(Number)
-  return new Intl.DateTimeFormat('fr-FR', {
-    day: 'numeric',
-    month: 'short',
-    timeZone: 'UTC',
-  }).format(new Date(Date.UTC(year, month - 1, day)))
-}
 
 /** « +12,50 € », « −56,00 € »: the sign always written. */
 function signedCents(cents: number): string {
@@ -55,8 +52,9 @@ function signedCents(cents: number): string {
  * month's sum, newest first; the sum in the title is what is left to settle
  * (green they owe, orange he owes). Settled expenses stay, marked ✓
  * (repaid) or ⇆ (offset). This month's shared charges not booked yet are
- * pale and not counted. An expense opens its sheet, a claim they noted its
- * own.
+ * plain rows with a pale green amount, not counted (his ask, 2026-12-12: no
+ * grey on a green tint); with nothing else, no card (« Quittes » above says
+ * what comes). An expense opens its sheet, a claim they noted its own.
  */
 export function LedgerCard({
   data,
@@ -68,7 +66,7 @@ export function LedgerCard({
   onOpenPending: (claim: PendingClaimDto) => void
 }) {
   const entries = sinceEven(ledgerEntries(data))
-  if (entries.length === 0) return null
+  if (!hasCounted(entries)) return null
   const months = ledgerMonths(entries)
   const total = ledgerTotal(entries)
   const name = data.contact.name
@@ -132,7 +130,8 @@ function Amount({ cents, pale }: { cents: number; pale?: boolean }) {
     <span
       className={cn(
         'font-semibold',
-        pale ? 'text-muted-foreground' : cents < 0 ? OWE_TONE : OWED_TONE,
+        cents < 0 ? OWE_TONE : OWED_TONE,
+        pale && 'opacity-70',
       )}
     >
       {signedCents(cents)}
@@ -275,14 +274,13 @@ function EntryRow({
     case 'expected':
       return (
         <StillRow
-          className="bg-emerald-500/10 hover:bg-emerald-500/10"
           icon={
             <Glyph className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
               <CalendarClockIcon />
             </Glyph>
           }
           title={entry.expected.name}
-          subtitle={`Prévu ${day}`}
+          subtitle={`Dû le ${day}`}
           value={<Amount cents={entry.cents} pale />}
         />
       )
