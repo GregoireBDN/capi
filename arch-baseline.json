@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1471, "lines": 241584 },
+  "sources": { "files": 1474, "lines": 241714 },
   "api": {
     "domains": 41,
     "mutualPairs": [
@@ -320,8 +320,8 @@
   },
   "files": {
     "over400": 128,
-    "over600": 52,
-    "over800": 25,
+    "over600": 51,
+    "over800": 24,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2627,
       "apps/api/src/recurring/recurring.service.ts": 463,
@@ -337,7 +337,7 @@
       "apps/api/src/auth/auth.service.ts": 568,
       "apps/web/src/components/dashboard/layout/elements.tsx": 971,
       "apps/api/src/owed/dto/owed.dto.ts": 996,
-      "apps/api/src/auth/oauth/oauth.service.ts": 1074,
+      "apps/api/src/auth/oauth/oauth.service.ts": 561,
       "apps/api/src/budgets/budgets.service.ts": 1055,
       "apps/api/src/crypto/crypto.service.ts": 1017,
       "apps/api/src/owed/owed.service.ts": 932,
@@ -451,7 +451,7 @@
   },
   "functions": {
     "long": {
-      "count": 127,
+      "count": 125,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           177
@@ -459,10 +459,6 @@
         "apps/api/src/auth/invitations/invitations.service.ts InvitationsService.accept": [
           95
         ],
-        "apps/api/src/auth/oauth/oauth.service.ts OAuthService.exchangeCode": [
-          95
-        ],
-        "apps/api/src/auth/oauth/oauth.service.ts OAuthService.refresh": [100],
         "apps/api/src/budgets/budgets.service.ts BudgetsService.envelopes": [
           83
         ],
@@ -715,7 +711,7 @@
       }
     },
     "manyParams": {
-      "count": 179,
+      "count": 178,
       "items": {
         "apps/api/src/accounts/balance-history.ts balanceHistory": [4],
         "apps/api/src/admin/admin-audit.ts recordAdminAction": [4],
@@ -753,9 +749,6 @@
         ],
         "apps/api/src/auth/oauth/oauth-audit.hook.ts recordOAuthUse": [4],
         "apps/api/src/auth/oauth/oauth.service.ts OAuthService.approve": [5],
-        "apps/api/src/auth/oauth/oauth.service.ts OAuthService.issueTokens": [
-          4
-        ],
         "apps/api/src/auth/oidc/id-token.ts IdTokenVerifier.verify": [4],
         "apps/api/src/auth/oidc/oidc.controller.ts OidcController.callback": [
           4
@@ -2784,5 +2777,5 @@
     }
   },
   "updatedOn": "2026-12-12",
-  "updatedAt": "66976dc2"
+  "updatedAt": "346bd381"
 }
