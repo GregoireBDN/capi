@@ -55,7 +55,7 @@ function ModulePill({
           : undefined
       }
       className={cn(
-        'relative flex min-h-12 w-full items-center gap-3 rounded-full py-1 pr-6 pl-1 text-left max-[359px]:pr-5 text-sm font-medium transition max-[359px]:gap-1.5 max-[359px]:text-[0.84rem]',
+        'relative flex min-h-14 w-full items-center gap-3 rounded-full py-2 pr-6 pl-2.5 text-left max-[359px]:pr-5 max-[359px]:pl-2 text-sm font-medium transition max-[359px]:gap-1.5 max-[359px]:text-[0.84rem]',
         !on && 'glass-card text-muted-foreground',
       )}
     >
@@ -73,7 +73,7 @@ function ModulePill({
         <span
           aria-hidden
           style={{ background: colour }}
-          className="ring-background absolute top-1/2 -right-2 grid size-6 -translate-y-1/2 place-items-center rounded-full text-white ring-2 [&_svg]:size-3.5"
+          className="ring-background absolute top-1/2 -right-1.5 grid size-5 -translate-y-1/2 place-items-center rounded-full text-white ring-2 [&_svg]:size-3"
         >
           <CheckIcon strokeWidth={3.5} />
         </span>
