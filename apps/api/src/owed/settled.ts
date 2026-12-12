@@ -72,6 +72,31 @@ export async function assertNoSettledShare(
   if (owed) throw new ConflictException(SHARED_SHARE_MESSAGE)
 }
 
+/**
+ * Which of `transactionIds` carry a share repaid (even partly, an offset
+ * too) or let go (#438): an expected occurrence the statement lacks (#661,
+ * #967) is kept rather than dropped with such a share on it.
+ */
+export async function withSettledShares(
+  executor: Executor,
+  transactionIds: string[],
+): Promise<Set<string>> {
+  if (transactionIds.length === 0) return new Set()
+  const rows = await executor
+    .selectDistinct({ id: receivablesTable.transactionId })
+    .from(receivablesTable)
+    .where(
+      and(
+        inArray(receivablesTable.transactionId, transactionIds),
+        or(
+          sql`${receivablesTable.forgivenCents} > 0`,
+          sql`exists (select 1 from ${receivablePaymentsTable} where ${receivablePaymentsTable.receivableId} = ${receivablesTable.id})`,
+        ),
+      ),
+    )
+  return new Set(rows.map((row) => row.id))
+}
+
 /** Answered (409) when the side of a shared claim that owes would go. */
 export const SHARED_SHARE_MESSAGE =
   'A share noted by a linked person cannot be removed: dispute it instead'

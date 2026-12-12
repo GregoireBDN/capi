@@ -20,7 +20,8 @@ type Executor = Db | Tx
  * Gives each charge of a recurring item shared with a contact (#359) its
  * receivable (`origin = recurring`; for a recurring credit, #950, what the
  * owner owes them on each income): the debits (or credits) of the item's account and
- * merchant booked from `shareFrom` on (before its cancellation date), not
+ * merchant (or linked to it: an expected occurrence, a row joined by hand)
+ * booked from `shareFrom` on (before its cancellation date), not
  * one-off, not split, that have no share yet (a charge shared by hand keeps
  * its own). The share is the item's at the time: changing it later changes
  * later charges only. Each run only looks at the charges created since the
@@ -29,6 +30,27 @@ type Executor = Db | Tx
  * Runs after every detection (so after every import) and when a share is
  * set. Only `itemId`'s charges when given.
  */
+/**
+ * Whether `charge` is one of `item`'s: an expected charge or income (#661,
+ * #967) and a row joined by hand (#938) by their link, whatever their
+ * label says; any other row by its series key.
+ */
+function isChargeOf(
+  charge: {
+    amountCents: number
+    rawLabel: string
+    expectedItemId: string | null
+    seriesItemId: string | null
+  },
+  item: { id: string; merchantKey: string },
+): boolean {
+  const linked = charge.expectedItemId ?? charge.seriesItemId
+  if (linked !== null) return linked === item.id
+  return (
+    seriesMerchantKey(charge.rawLabel, charge.amountCents) === item.merchantKey
+  )
+}
+
 export async function applyRecurringShares(
   executor: Executor,
   itemId?: string,
@@ -70,6 +92,8 @@ export async function applyRecurringShares(
         id: t.id,
         amountCents: t.amountCents,
         rawLabel: t.rawLabel,
+        expectedItemId: t.expectedRecurringItemId,
+        seriesItemId: t.seriesItemId,
       })
       .from(t)
       .where(
@@ -101,11 +125,7 @@ export async function applyRecurringShares(
         ),
       )
     const values = charges
-      .filter(
-        (charge) =>
-          seriesMerchantKey(charge.rawLabel, charge.amountCents) ===
-          item.merchantKey,
-      )
+      .filter((charge) => isChargeOf(charge, item))
       .map((charge) => ({
         direction,
         transactionId: charge.id,

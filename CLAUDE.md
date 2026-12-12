@@ -57,7 +57,7 @@ A contact linked to a Capi user (#561) shares its items through the shared table
 
 ### Recurring items (Abonnements)
 
-A detection run refreshes the stats only, never the user's columns. A confirmed quarterly or yearly debit **is** a prepaid item (#439), never a cadence rule in `transaction_lines`; a confirmed monthly or weekly debit's charge is an **expected charge** (#661, « Prévu ») until its bank row replaces it. Details: [`docs/domain/recurring.md`](docs/domain/recurring.md).
+A detection run refreshes the stats only, never the user's columns. A confirmed quarterly or yearly debit **is** a prepaid item (#439), never a cadence rule in `transaction_lines`; a confirmed monthly or weekly debit's charge, or credit's income (#967), is an **expected** row (#661, « Prévu ») until its bank row replaces it. Details: [`docs/domain/recurring.md`](docs/domain/recurring.md).
 
 ### Envelopes (#429)
 
