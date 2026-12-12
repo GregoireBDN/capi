@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger'
-import { IsBoolean, IsIn } from 'class-validator'
+import { ArrayMaxSize, ArrayUnique, IsArray, IsBoolean, IsIn } from 'class-validator'
 import { MODULE_IDS, type ModuleId } from '@capi/shared/modules'
 
 /** One module, on or off for the signed-in user. */
@@ -36,6 +36,22 @@ export class SwitchModuleDto {
   @ApiProperty({ type: Boolean })
   @IsBoolean()
   enabled!: boolean
+}
+
+/** The modules a user chose at once (the welcome screen, #985). */
+export class ChooseModulesDto {
+  @ApiProperty({
+    enum: MODULE_IDS,
+    enumName: 'ModuleId',
+    isArray: true,
+    description:
+      'The modules to have on; what they depend on comes with them, every other module is switched off.',
+  })
+  @IsArray()
+  @ArrayUnique()
+  @ArrayMaxSize(MODULE_IDS.length)
+  @IsIn(MODULE_IDS, { each: true })
+  enabled!: ModuleId[]
 }
 
 /** Every module after a switch, and the ones it moved. */

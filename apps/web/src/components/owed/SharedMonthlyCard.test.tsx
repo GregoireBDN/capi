@@ -3,7 +3,10 @@ import userEvent from '@testing-library/user-event'
 import { ok, renderWithClient } from '#/components/import/test-fixtures'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import type { ContactSharedItemDto } from '#/api/types.gen'
+import type {
+  ContactSharedItemDto,
+  ExpectedRepaymentDto,
+} from '#/api/types.gen'
 import { SharedMonthlyCard } from './SharedMonthlyCard'
 
 const api = vi.hoisted(() => ({ contactChargesControllerStop: vi.fn() }))
@@ -50,7 +53,40 @@ function text(element: HTMLElement) {
   return element.textContent.replace(/\s/g, ' ')
 }
 
+function due(name: string, receivedCents: number): ExpectedRepaymentDto {
+  return {
+    recurringItemId: `id-${name}`,
+    name,
+    contactId: 'c',
+    contactName: 'Camille',
+    accountId: 'a',
+    expectedCents: 750,
+    receivedCents,
+    date: '2026-12-31',
+    status: 'expected',
+    receivableId: null,
+    month: '2026-12',
+    categoryColor: null,
+    categoryIcon: null,
+    advances: [],
+  }
+}
+
 describe('SharedMonthlyCard', () => {
+  it('shows the day of a charge to come, a check once paid ahead', () => {
+    render(
+      <SharedMonthlyCard
+        name="Camille"
+        items={[item('Netflix', 'debit', 750), item('Fibre', 'debit', 750)]}
+        expected={[due('Netflix', 0), due('Fibre', 750)]}
+      />,
+    )
+    expect(text(screen.getByRole('link', { name: /Netflix/ }))).toContain(
+      'Prévu le 31 déc.',
+    )
+    expect(screen.getByRole('img', { name: 'Réglé d’avance' })).toBeTruthy()
+  })
+
   it('shows the net per month, then each side apart with its sum', () => {
     render(
       <SharedMonthlyCard

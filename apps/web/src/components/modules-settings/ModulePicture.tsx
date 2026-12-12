@@ -17,7 +17,7 @@ const SECTION_COLOURS: readonly string[] = [
 ]
 
 /** The colour of `id`'s section (its parent's for a child). */
-function colourOf(id: ModuleId): string {
+export function colourOf(id: ModuleId): string {
   const top = MODULES[id].dependsOn[0] ?? id
   const index = MODULE_GROUPS.findIndex((group) => group.modules.includes(top))
   return SECTION_COLOURS[index] ?? 'var(--muted-foreground)'

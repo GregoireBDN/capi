@@ -3,6 +3,7 @@ import { eq, sql } from 'drizzle-orm'
 import {
   MODULE_IDS,
   MODULES,
+  chooseModules,
   moduleStates,
   switchModule,
   type ModuleId,
@@ -42,7 +43,27 @@ export class ModulesService {
   ): Promise<SwitchedModulesDto> {
     const before = await this.states(owner)
     if (!before) throw new NotFoundException()
-    const after = switchModule(before, id, enabled)
+    return this.save(before, switchModule(before, id, enabled))
+  }
+
+  /**
+   * Switches on exactly `chosen` and what they depend on, every other
+   * module off (the welcome screen, #985), in one statement.
+   */
+  async choose(
+    owner: string,
+    chosen: readonly ModuleId[],
+  ): Promise<SwitchedModulesDto> {
+    const before = await this.states(owner)
+    if (!before) throw new NotFoundException()
+    return this.save(before, chooseModules(chosen))
+  }
+
+  /** Writes the modules whose state moves from `before` to `after`. */
+  private async save(
+    before: ModuleStates,
+    after: ModuleStates,
+  ): Promise<SwitchedModulesDto> {
     const changed = MODULE_IDS.filter(
       (module) => before[module] !== after[module],
     )

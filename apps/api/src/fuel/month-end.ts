@@ -294,9 +294,7 @@ function debtText(share: ShareForMonths, job: boolean) {
  */
 async function writeMonth(
   tx: Tx,
-  share: ShareForMonths,
-  month: string,
-  job: boolean,
+  { share, month, job }: { share: ShareForMonths; month: string; job: boolean },
 ): Promise<boolean> {
   const computed = await computeMonth(tx, share, month)
   const owed = computed.contactCents
@@ -409,7 +407,7 @@ export async function writeDueFuelMonths(
       written: new Set(done.map((row) => row.month)),
     })
     for (const month of due) {
-      if (!(await writeMonth(tx, share, month, job))) break
+      if (!(await writeMonth(tx, { share, month, job }))) break
       written += 1
       contacts.add(share.contactId)
     }

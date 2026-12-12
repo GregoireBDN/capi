@@ -179,7 +179,7 @@ describe('ledger (« Les comptes »)', () => {
     expect(ledgerTotal(entries)).toBe(9100)
   })
 
-  it('shows an unbooked expected charge without counting it', () => {
+  it('leaves out a charge to come, shows one paid ahead without counting it', () => {
     const data = owed([receivable({ amountCents: 1000 })])
     data.expected = [
       {
@@ -199,6 +199,10 @@ describe('ledger (« Les comptes »)', () => {
         advances: [],
       },
     ]
+    // Still to come: not a flow yet (« Chaque mois » shows its day).
+    expect(ledgerEntries(data).map((e) => e.kind)).toEqual(['expense'])
+    // Paid ahead: shown, not counted.
+    data.expected[0].receivedCents = 1500
     const entries = ledgerEntries(data)
     expect(entries[0]).toMatchObject({ kind: 'expected', cents: 1500 })
     expect(ledgerTotal(entries)).toBe(1000)

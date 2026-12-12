@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1446, "lines": 240401 },
+  "sources": { "files": 1482, "lines": 244758 },
   "api": {
     "domains": 42,
     "mutualPairs": [
@@ -228,7 +228,7 @@
     ]
   },
   "web": {
-    "domains": 57,
+    "domains": 58,
     "mutualPairs": [],
     "kernelPairs": [],
     "fan": {
@@ -258,7 +258,7 @@
       "import": { "in": 2, "out": 9 },
       "invitations": { "in": 1, "out": 0 },
       "legal": { "in": 0, "out": 2 },
-      "modules-settings": { "in": 0, "out": 0 },
+      "modules-settings": { "in": 1, "out": 0 },
       "money-flow": { "in": 1, "out": 3 },
       "month": { "in": 6, "out": 2 },
       "month-close": { "in": 1, "out": 9 },
@@ -288,6 +288,7 @@
       "subscriptions": { "in": 6, "out": 7 },
       "todos": { "in": 1, "out": 3 },
       "transactions": { "in": 5, "out": 9 },
+      "welcome": { "in": 0, "out": 1 },
       "year-review": { "in": 0, "out": 3 }
     },
     "fileCycles": [],
@@ -323,8 +324,8 @@
   },
   "files": {
     "over400": 128,
-    "over600": 57,
-    "over800": 30,
+    "over600": 54,
+    "over800": 27,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2600,
       "apps/api/src/recurring/recurring.service.ts": 463,
@@ -333,9 +334,9 @@
       "apps/api/src/imports/imports.service.ts": 570,
       "apps/api/src/owed/linked/linked.service.ts": 600,
       "apps/api/src/envelopes/envelopes.service.ts": 571,
-      "apps/web/src/components/crypto/AddCryptoSheet.tsx": 1257,
-      "apps/web/src/components/crypto/WalletAccount.tsx": 1229,
-      "apps/api/src/transactions/transactions.service.ts": 1159,
+      "apps/web/src/components/crypto/AddCryptoSheet.tsx": 591,
+      "apps/web/src/components/crypto/WalletAccount.tsx": 529,
+      "apps/api/src/transactions/transactions.service.ts": 600,
       "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts": 1111,
       "apps/api/src/auth/auth.service.ts": 1110,
       "apps/web/src/components/dashboard/layout/elements.tsx": 971,
@@ -454,7 +455,7 @@
   },
   "functions": {
     "long": {
-      "count": 130,
+      "count": 129,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           177
@@ -618,9 +619,6 @@
         "apps/api/src/transactions/manual-transactions.service.ts ManualTransactionsService.update › transaction callback": [
           101
         ],
-        "apps/api/src/transactions/transactions.service.ts TransactionsService.filters": [
-          84
-        ],
         "apps/api/src/year-review/year-review.service.ts YearReviewService.review": [
           130
         ],
@@ -655,7 +653,7 @@
           87
         ],
         "apps/web/src/components/crypto/AddCryptoSheet.tsx AddCryptoSheet": [
-          948
+          508
         ],
         "apps/web/src/components/crypto/HoldingEditor.tsx HoldingEditor": [405],
         "apps/web/src/components/crypto/WalletAccount.tsx useWalletKeysDetail": [
@@ -1076,7 +1074,7 @@
       }
     },
     "complex": {
-      "count": 154,
+      "count": 152,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1184,12 +1182,6 @@
         "apps/api/src/transactions/manual-transactions.service.ts ManualTransactionsService.update › transaction callback": [
           47
         ],
-        "apps/api/src/transactions/transactions.service.ts TransactionsService.filters": [
-          23
-        ],
-        "apps/api/src/transactions/transactions.service.ts TransactionsService.resolveChanges": [
-          21
-        ],
         "apps/api/src/transactions/transfer-links/match-transfers.ts matchTransfers": [
           16
         ],
@@ -1252,7 +1244,7 @@
           19
         ],
         "apps/web/src/components/crypto/AddCryptoSheet.tsx AddCryptoSheet": [
-          73
+          27
         ],
         "apps/web/src/components/crypto/CryptoPage.tsx AssetRow": [26],
         "apps/web/src/components/crypto/CryptoPage.tsx CryptoPage": [17],
@@ -2823,5 +2815,5 @@
     }
   },
   "updatedOn": "2026-12-12",
-  "updatedAt": "fbc93c6"
+  "updatedAt": "f1f77f1"
 }

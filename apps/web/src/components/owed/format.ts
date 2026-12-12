@@ -68,3 +68,13 @@ export function validateOwedSearch(
 ): OwedSearch {
   return search.side === 'owe' ? { side: 'owe' } : {}
 }
+
+/** « 31 déc. »: the context says the year. */
+export function shortDay(date: string): string {
+  const [year, month, day] = date.split('-').map(Number)
+  return new Intl.DateTimeFormat('fr-FR', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(year, month - 1, day)))
+}

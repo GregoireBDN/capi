@@ -14001,6 +14001,51 @@
         "tags": [
           "Modules"
         ]
+      },
+      "put": {
+        "description": "The welcome screen (#985): the modules listed and what they depend on are on, every other one off. Hides or shows, never deletes or recomputes anything.",
+        "operationId": "ModulesController_choose",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChooseModulesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwitchedModulesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An unknown module."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "An admin account (no modules)."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Choose the modules at once",
+        "tags": [
+          "Modules"
+        ]
       }
     },
     "/api/accounts/{id}/positions": {
@@ -33680,6 +33725,21 @@
           "modules",
           "mcpToolsOff",
           "changed"
+        ]
+      },
+      "ChooseModulesDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "array",
+            "description": "The modules to have on; what they depend on comes with them, every other module is switched off.",
+            "items": {
+              "$ref": "#/components/schemas/ModuleId"
+            }
+          }
+        },
+        "required": [
+          "enabled"
         ]
       },
       "PositionLineDto": {
