@@ -213,7 +213,7 @@ export class UpdateRecurringItemDto {
   @ApiPropertyOptional({
     type: Boolean,
     description:
-      "« Créer l'opération à l'avance » (#661): Capi creates each charge of a confirmed monthly or weekly debit as a manual expense on its day.",
+      "« Créer l'opération à l'avance » (#661): Capi creates each charge of a confirmed monthly or weekly debit as a manual expense on its day, each income of a credit as a manual income (#967).",
   })
   @ValidateIf((_o: object, value: unknown) => value !== undefined)
   @IsBoolean()
@@ -684,7 +684,7 @@ export class RecurringItemDto {
   @ApiProperty({
     type: Boolean,
     description:
-      "« Créer l'opération à l'avance » (#661): the owner's switch, on by default. Charges are created only for a confirmed monthly or weekly debit that is not prepaid (`createsExpectedCharges`).",
+      "« Créer l'opération à l'avance » (#661): the owner's switch, on by default. Charges are created only for a confirmed monthly or weekly item that is not prepaid (`createsExpectedCharges`): a debit's as an expense, a credit's as an income (#967).",
   })
   createsExpected!: boolean
 

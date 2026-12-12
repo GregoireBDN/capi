@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1470, "lines": 241498 },
+  "sources": { "files": 1471, "lines": 241584 },
   "api": {
     "domains": 41,
     "mutualPairs": [
@@ -378,7 +378,7 @@
       "apps/api/src/transactions/manual-transactions.service.ts": 650,
       "apps/web/src/components/envelopes/CreateEnvelopeSheet.tsx": 622,
       "apps/api/src/categories/dto/categorization-rule.dto.ts": 648,
-      "apps/web/src/components/subscriptions/RecurringEditor.tsx": 617,
+      "apps/web/src/components/subscriptions/RecurringEditor.tsx": 603,
       "packages/ui/src/components/dropdown-menu.tsx": 642,
       "apps/api/src/payslips/payslips.service.ts": 627,
       "apps/api/src/imports/history/history-import.ts": 632,
@@ -565,7 +565,7 @@
         ],
         "apps/api/src/owed/owed-store.ts toReceivables": [107],
         "apps/api/src/owed/owed.service.ts OwedService.contactOwed": [83],
-        "apps/api/src/owed/recurring-shares.ts applyRecurringShares": [108],
+        "apps/api/src/owed/recurring-shares.ts applyRecurringShares": [106],
         "apps/api/src/owed/repayments.service.ts RepaymentsService.linkRepayment": [
           112
         ],
@@ -691,7 +691,7 @@
           341
         ],
         "apps/web/src/components/subscriptions/RecurringEditor.tsx RecurringEditor": [
-          519
+          506
         ],
         "apps/web/src/components/todos/TodoList.tsx view": [95],
         "apps/web/src/components/transactions/TransactionRow.tsx TransactionRow": [
@@ -1301,7 +1301,7 @@
           21
         ],
         "apps/web/src/components/subscriptions/RecurringEditor.tsx RecurringEditor": [
-          64
+          63
         ],
         "apps/web/src/components/subscriptions/SubscriptionsPage.tsx SubscriptionsPage": [
           25
@@ -2784,5 +2784,5 @@
     }
   },
   "updatedOn": "2026-12-12",
-  "updatedAt": "c3e8ad1c"
+  "updatedAt": "66976dc2"
 }

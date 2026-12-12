@@ -10,6 +10,9 @@ import {
   accountsTable,
   categoriesTable,
   categorizationRulesTable,
+  contactsTable,
+  receivablePaymentsTable,
+  receivablesTable,
   recurringItemsTable,
   transactionsTable,
 } from '#/database/schema'
@@ -179,6 +182,181 @@ describe.skipIf(!process.env.DATABASE_URL)(
         const [item] = await recurring.list('confirmed', '2026-12-06')
         expect(item.nextExpectedDate).toBe('2027-01-05')
         expect(item.active).toBe(true)
+      })
+    })
+
+    /** A confirmed monthly salary of 2 000 € on the 1st, half shared. */
+    async function sharedSalary(
+      { tx, recurring, accountId }: Fixture,
+      contact: { alwaysOffset?: boolean } = {},
+    ) {
+      const [salaries] = await tx
+        .insert(categoriesTable)
+        .values({
+          slug: 'expected_test_salary',
+          name: 'Salaire test',
+          kind: 'income',
+        })
+        .returning()
+      await tx.insert(transactionsTable).values(
+        await bankRows(
+          tx,
+          Array.from({ length: 5 }, (_, i) => ({
+            accountId,
+            bookingDate: addMonths('2026-11-01', i - 4),
+            amountCents: 200_000,
+            rawLabel: SALARY,
+            kind: 'income' as const,
+            categoryId: salaries.id,
+            dedupeHash: `expected-income-spec-${i}`,
+          })),
+        ),
+      )
+      await recurring.detect('2026-11-06')
+      const salary = (await recurring.list('suggested', '2026-11-06')).find(
+        (item) => item.direction === 'credit',
+      )!
+      await recurring.confirm([salary.id], '2026-11-06')
+      // Renamed: its income is still its occurrence, and shared.
+      await recurring.update(salary.id, { name: 'Paie' }, '2026-11-06')
+      const [person] = await tx
+        .insert(contactsTable)
+        .values({ name: 'Contact fictif', ...contact })
+        .returning()
+      await tx
+        .update(recurringItemsTable)
+        .set({
+          shareContactId: person.id,
+          shareBps: 5_000,
+          shareFrom: '2026-12-01',
+        })
+        .where(eq(recurringItemsTable.id, salary.id))
+      return {
+        salary,
+        salaries,
+        contact: person,
+        incomes: () =>
+          tx
+            .select()
+            .from(transactionsTable)
+            .where(eq(transactionsTable.expectedRecurringItemId, salary.id)),
+        shares: () =>
+          tx
+            .select()
+            .from(receivablesTable)
+            .where(eq(receivablesTable.contactId, person.id)),
+      }
+    }
+
+    it('creates a confirmed monthly income on its day, shared at once, replaced at import at another amount (#967)', async () => {
+      await withFixture(async (f) => {
+        const { tx, recurring, imports, preview } = f
+        const { salaries, incomes, shares } = await sharedSalary(f)
+        expect(await recurring.createExpectedCharges('2026-11-30')).toBe(0)
+        // December 1: the income only (the subscription comes on the 5th).
+        expect(await recurring.createExpectedCharges('2026-12-01')).toBe(1)
+        const [income] = await incomes()
+        expect(income).toMatchObject({
+          bookingDate: '2026-12-01',
+          expectedOn: '2026-12-01',
+          amountCents: 200_000,
+          categoryId: salaries.id,
+          kind: 'income',
+          manual: true,
+        })
+        // Its share is made at once, by the nightly run itself.
+        expect(await shares()).toMatchObject([
+          {
+            transactionId: income.id,
+            direction: 'i_owe',
+            amountCents: 100_000,
+            origin: 'recurring',
+          },
+        ])
+
+        // The statement brings 2 015,00 €: it replaces the expected one.
+        const previewed = await preview([
+          { date: '2026-12-02', amountCents: 201_500, label: SALARY },
+          { date: '2026-12-20', amountCents: -2_000, label: BAR },
+        ])
+        expect(previewed.preview!.rows[0].manualMatch).toMatchObject({
+          id: income.id,
+          amountCents: 200_000,
+          expected: { on: '2026-12-01' },
+        })
+        await imports.commit(previewed.id, {})
+        await recurring.detect('2026-12-21')
+        expect(await incomes()).toEqual([])
+        const [bank] = await tx
+          .select()
+          .from(transactionsTable)
+          .where(eq(transactionsTable.bookingDate, '2026-12-02'))
+        expect(bank).toMatchObject({
+          manual: false,
+          amountCents: 201_500,
+          categoryId: salaries.id,
+        })
+        // The share moved with it: one, never two.
+        const moved = await shares()
+        expect(moved).toHaveLength(1)
+        expect(moved[0].transactionId).toBe(bank.id)
+      })
+    })
+
+    it('keeps a missing expected income whose share was offset, even when dropped (#967, #438)', async () => {
+      await withFixture(async (f) => {
+        const { tx, recurring, imports, accountId, preview } = f
+        const { contact, incomes, shares } = await sharedSalary(f, {
+          alwaysOffset: true,
+        })
+        // The contact owes 30 € on a meal the owner paid.
+        const [meal] = await tx
+          .insert(transactionsTable)
+          .values(
+            await bankRows(tx, [
+              {
+                accountId,
+                bookingDate: '2026-11-20',
+                amountCents: -6_000,
+                rawLabel: BAR,
+                kind: 'expense' as const,
+                dedupeHash: 'expected-income-meal',
+              },
+            ]),
+          )
+          .returning()
+        await tx.insert(receivablesTable).values({
+          direction: 'owed_to_me',
+          transactionId: meal.id,
+          contactId: contact.id,
+          amountCents: 3_000,
+        })
+        await recurring.createExpectedCharges('2026-12-01')
+        const [income] = await incomes()
+        const share = (await shares()).find(
+          (r) => r.transactionId === income.id,
+        )!
+        // « Toujours compenser »: the 30 € are offset against her part.
+        const offset = await tx
+          .select()
+          .from(receivablePaymentsTable)
+          .where(eq(receivablePaymentsTable.receivableId, share.id))
+        expect(offset).toHaveLength(1)
+        expect(offset[0].amountCents).toBe(3_000)
+
+        // The statement has no salary; the owner chose « Supprimer ».
+        const previewed = await preview([
+          { date: '2026-11-25', amountCents: -1_500, label: BAR },
+          { date: '2026-12-20', amountCents: -2_000, label: BAR },
+        ])
+        expect(previewed.preview!.missingExpected.map((m) => m.id)).toContain(
+          income.id,
+        )
+        await imports.commit(previewed.id, {
+          expectedDecisions: [{ transactionId: income.id, action: 'delete' }],
+        })
+        const [kept] = await incomes()
+        expect(kept).toMatchObject({ id: income.id, needsReview: true })
       })
     })
 

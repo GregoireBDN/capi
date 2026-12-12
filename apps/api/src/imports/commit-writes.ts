@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common'
 import { and, eq, gt, inArray, isNull, lte, ne, or } from 'drizzle-orm'
 import { reattach } from '#/database/reattach'
+import { withSettledShares } from '#/owed'
 import { currentDedupeKey } from '#/common/encryption/user-text'
 import {
   accountsTable,
@@ -285,14 +286,22 @@ async function decideMissing(
 ) {
   const missing = missingExpected(manual, replacedIds, start, end)
   const actions = new Map(decisions.map((d) => [d.transactionId, d.action]))
+  // One carrying a share already repaid or offset (an expected income with
+  // « Toujours compenser », #967) is kept: never removed implicitly (#438).
+  const settled = await withSettledShares(
+    tx,
+    missing
+      .filter((m) => (actions.get(m.id) ?? 'keep') !== 'keep')
+      .map((m) => m.id),
+  )
   const flagged: string[] = []
   for (const m of missing) {
     const action = actions.get(m.id) ?? 'keep'
-    if (action === 'keep') {
+    if (action === 'end') await endExpected(tx, m.expected!)
+    if (action === 'keep' || settled.has(m.id)) {
       flagged.push(m.id)
       continue
     }
-    if (action === 'end') await endExpected(tx, m.expected!)
     replacedIds.add(m.id)
   }
   await flagForReview(tx, flagged)
