@@ -151,6 +151,10 @@ describe('ledger (« Les comptes »)', () => {
         date: '2026-12-12',
         status: 'expected',
         receivableId: null,
+        month: '2026-12',
+        categoryColor: null,
+        categoryIcon: null,
+        advances: [],
       },
     ]
     const entries = ledgerEntries(data)

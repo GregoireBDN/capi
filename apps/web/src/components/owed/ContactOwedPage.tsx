@@ -11,6 +11,7 @@ import type { OwedSide } from './format'
 import { LedgerCard } from './LedgerCard'
 import { AskLinkSheet, LinkStatus } from './LinkSheets'
 import { OffsetOfferCard } from './OffsetOffer'
+import { Settled, paidAhead } from './PaidAhead'
 import { PaidForMeSheet } from './PaidForMeSheet'
 import { PendingClaimSheet } from './PendingClaim'
 import { contactOwedQuery, owedErrorMessage } from './queries'
@@ -107,7 +108,7 @@ export function ContactOwedPage({
       ) : (
         <Card size="sm">
           <CardContent className="space-y-4">
-            <Balance contact={contact} />
+            <Balance contact={contact} expected={data.expected} />
             <RepaymentRequest contact={contact} />
           </CardContent>
         </Card>
@@ -153,8 +154,17 @@ export function ContactOwedPage({
  * Where they stand: one arrow when only one way is open (or none), both
  * when the two are (an offset then is offered above instead).
  */
-function Balance({ contact }: { contact: ContactDto }) {
+function Balance({
+  contact,
+  expected,
+}: {
+  contact: ContactDto
+  expected: ContactOwedDto['expected']
+}) {
   const { name, owedToMeCents, iOweCents } = contact
+  if (owedToMeCents === 0 && iOweCents === 0) {
+    return <Settled name={name} ahead={paidAhead(expected)} />
+  }
   if (owedToMeCents > 0 && iOweCents === 0) {
     return <DebtArrow name={name} direction="in" cents={owedToMeCents} />
   }

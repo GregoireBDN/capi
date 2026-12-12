@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1442, "lines": 238924 },
+  "sources": { "files": 1453, "lines": 240599 },
   "api": {
     "domains": 41,
     "mutualPairs": [
@@ -332,15 +332,15 @@
       "apps/api/src/envelopes/envelopes.service.ts": 571,
       "apps/web/src/components/crypto/AddCryptoSheet.tsx": 591,
       "apps/web/src/components/crypto/WalletAccount.tsx": 1229,
-      "apps/api/src/transactions/transactions.service.ts": 1169,
+      "apps/api/src/transactions/transactions.service.ts": 1159,
       "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts": 1111,
       "apps/api/src/auth/auth.service.ts": 1110,
       "apps/web/src/components/dashboard/layout/elements.tsx": 971,
-      "apps/api/src/owed/dto/owed.dto.ts": 1076,
+      "apps/api/src/owed/dto/owed.dto.ts": 996,
       "apps/api/src/auth/oauth/oauth.service.ts": 1074,
       "apps/api/src/budgets/budgets.service.ts": 1055,
       "apps/api/src/crypto/crypto.service.ts": 1017,
-      "apps/api/src/owed/owed.service.ts": 967,
+      "apps/api/src/owed/owed.service.ts": 932,
       "apps/api/src/shared-budgets/shared-budgets.service.ts": 960,
       "apps/api/src/crypto/imports/crypto-imports.service.ts": 940,
       "packages/ui/src/components/sheet.tsx": 872,
@@ -409,7 +409,7 @@
       "apps/api/src/auth/oidc/oidc.service.ts": 497,
       "packages/ui/src/components/chart/line-chart.tsx": 497,
       "apps/web/src/components/transactions/edit-options.tsx": 491,
-      "apps/api/src/owed/repayments.service.ts": 494,
+      "apps/api/src/owed/repayments.service.ts": 419,
       "apps/api/src/spending/dto/spending.dto.ts": 493,
       "apps/web/src/components/subscriptions/format.ts": 489,
       "apps/api/src/data-export/data-export.service.ts": 484,
@@ -422,7 +422,7 @@
       "apps/mcp/src/http/server.ts": 463,
       "apps/web/src/components/import/PreviewRows.tsx": 463,
       "apps/api/src/imports/profiles/parse-with-profile.ts": 460,
-      "apps/web/src/components/transactions/edit-draft.ts": 444,
+      "apps/web/src/components/transactions/edit-draft.ts": 417,
       "apps/web/src/components/crypto/PendingCard.tsx": 447,
       "apps/web/src/components/transactions/TransactionRow.tsx": 403,
       "packages/ui/src/components/field.tsx": 454,
@@ -437,7 +437,6 @@
       "apps/web/src/components/transactions/use-transaction-actions.ts": 422,
       "packages/ui/src/components/button.tsx": 436,
       "apps/mcp/src/tools/investments.ts": 428,
-      "apps/api/src/owed/owed-store.ts": 425,
       "apps/web/src/components/subscriptions/AddPrepaidSheet.tsx": 423,
       "apps/api/src/auth/auth.controller.ts": 422,
       "apps/api/src/imports/normalize/label.ts": 422,
@@ -452,7 +451,7 @@
   },
   "functions": {
     "long": {
-      "count": 131,
+      "count": 130,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           177
@@ -571,16 +570,13 @@
           81
         ],
         "apps/api/src/owed/owed-store.ts toReceivables": [107],
-        "apps/api/src/owed/owed.service.ts OwedService.contactOwed": [85],
+        "apps/api/src/owed/owed.service.ts OwedService.contactOwed": [83],
         "apps/api/src/owed/recurring-shares.ts applyRecurringShares": [108],
         "apps/api/src/owed/repayments.service.ts RepaymentsService.linkRepayment": [
           112
         ],
         "apps/api/src/owed/repayments.service.ts RepaymentsService.linkRepayment › write callback": [
           101
-        ],
-        "apps/api/src/owed/repayments.service.ts RepaymentsService.repaymentOptions": [
-          94
         ],
         "apps/api/src/payslips/payslips.service.ts PayslipsService.salary": [
           86
@@ -608,7 +604,7 @@
           169
         ],
         "apps/api/src/transactions/edit/transaction-edit.service.ts TransactionEditService.apply": [
-          122
+          112
         ],
         "apps/api/src/transactions/manual-transactions.service.ts ManualTransactionsService.suggestions": [
           93
@@ -713,8 +709,8 @@
         "apps/web/src/components/transactions/TransactionsPage.tsx TransactionsPage": [
           379
         ],
-        "apps/web/src/components/transactions/edit-draft.ts editBody": [119],
-        "apps/web/src/components/transactions/edit-draft.ts undoBody": [111],
+        "apps/web/src/components/transactions/edit-draft.ts editBody": [104],
+        "apps/web/src/components/transactions/edit-draft.ts undoBody": [96],
         "apps/web/src/components/transactions/use-transaction-actions.ts useTransactionActions": [
           326
         ],
@@ -1077,7 +1073,7 @@
       }
     },
     "complex": {
-      "count": 155,
+      "count": 154,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1158,7 +1154,6 @@
         "apps/api/src/notifications/security-notices.service.ts securityMessage": [
           16
         ],
-        "apps/api/src/owed/expected.ts expectedRepayments": [16],
         "apps/api/src/owed/owed.service.ts OwedService.list": [16],
         "apps/api/src/owed/repayments.service.ts RepaymentsService.linkRepayment › write callback": [
           16
@@ -1181,7 +1176,7 @@
         ],
         "apps/api/src/spending/spending.service.ts SpendingService.trend": [21],
         "apps/api/src/transactions/edit/transaction-edit.service.ts TransactionEditService.apply": [
-          39
+          37
         ],
         "apps/api/src/transactions/manual-transactions.service.ts ManualTransactionsService.update › transaction callback": [
           47
@@ -1357,8 +1352,8 @@
           50
         ],
         "apps/web/src/components/transactions/changes.ts applyChanges": [19],
-        "apps/web/src/components/transactions/edit-draft.ts editBody": [42],
-        "apps/web/src/components/transactions/edit-draft.ts undoBody": [43],
+        "apps/web/src/components/transactions/edit-draft.ts editBody": [38],
+        "apps/web/src/components/transactions/edit-draft.ts undoBody": [41],
         "apps/web/src/components/transactions/edit-options.tsx EditOptionRows": [
           56
         ],
@@ -2825,5 +2820,5 @@
     }
   },
   "updatedOn": "2026-12-12",
-  "updatedAt": "c06098e8"
+  "updatedAt": "a86f3789"
 }

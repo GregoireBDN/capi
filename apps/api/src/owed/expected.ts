@@ -1,3 +1,4 @@
+import type { SelectCategory } from '#/database/schema'
 import type { ExpectedRepaymentStatus } from './dto/owed.dto'
 import { recurringShareOf } from './shares'
 import { daysInMonth } from '#/common/calendar'
@@ -22,6 +23,8 @@ export interface SharedRecurringItem {
   nextExpectedDate: string | null
   active: boolean
   endedOn: string | null
+  categoryColor: string | null
+  categoryIcon: SelectCategory['icon']
   /** Booked charges of the series (positive cents). */
   occurrences: readonly {
     transactionId: string
@@ -39,6 +42,14 @@ export interface ChargeReceivable {
   forgivenCents: number
 }
 
+/** A share paid ahead for a charge still expected (#1038). */
+export interface Advance {
+  id: string
+  amountCents: number
+  transactionId: string | null
+  paidOn: string
+}
+
 export interface ExpectedRepayment {
   recurringItemId: string
   name: string
@@ -50,6 +61,12 @@ export interface ExpectedRepayment {
   date: string
   status: ExpectedRepaymentStatus
   receivableId: string | null
+  /** The charge's month (`YYYY-MM`). */
+  month: string
+  categoryColor: string | null
+  categoryIcon: SelectCategory['icon']
+  /** Paid ahead while the charge is not booked yet (#1038). */
+  advances: Advance[]
 }
 
 /** The day a contact's repayment is expected in `month` (`YYYY-MM`). */
@@ -63,79 +80,135 @@ export function expectedDay(
   return `${month}-${String(day).padStart(2, '0')}`
 }
 
+/** What a month's repayment is from what was claimed and received. */
+function statusOf(received: number, claimed: number): ExpectedRepaymentStatus {
+  if (received >= claimed) return 'received'
+  return received > 0 ? 'partial' : 'expected'
+}
+
+type Base = Pick<
+  ExpectedRepayment,
+  | 'recurringItemId'
+  | 'name'
+  | 'contactId'
+  | 'contactName'
+  | 'accountId'
+  | 'date'
+  | 'month'
+  | 'categoryColor'
+  | 'categoryIcon'
+>
+
+/** Their receivable on each charge booked in the month, unless let go. */
+function bookedRepayments(
+  base: Base,
+  receivables: readonly (ChargeReceivable | undefined)[],
+): ExpectedRepayment[] {
+  const result: ExpectedRepayment[] = []
+  for (const receivable of receivables) {
+    if (!receivable) continue
+    // What is still claimed: the share minus the part let go (#437).
+    const claimed = receivable.amountCents - receivable.forgivenCents
+    const received = Math.min(receivable.repaidCents, claimed)
+    // Let go with nothing left to claim: not expected any more.
+    if (receivable.forgivenCents > 0 && received >= claimed) continue
+    result.push({
+      ...base,
+      expectedCents: claimed,
+      receivedCents: received,
+      status: statusOf(received, claimed),
+      receivableId: receivable.id,
+      advances: [],
+    })
+  }
+  return result
+}
+
+/**
+ * Their share of the charge still expected in the month (not on or after a
+ * cancellation, not before the share starts), what they paid ahead for it
+ * counted as received (#1038); null when none is expected.
+ */
+function pendingRepayment(
+  item: SharedRecurringItem,
+  base: Base,
+  advances: Advance[],
+): ExpectedRepayment | null {
+  const next = item.nextExpectedDate
+  if (
+    !item.active ||
+    next === null ||
+    !next.startsWith(base.month) ||
+    next < item.shareFrom ||
+    (item.endedOn !== null && next >= item.endedOn)
+  ) {
+    return null
+  }
+  const expectedCents = recurringShareOf(item.typicalAmountCents, item.share)
+  if (expectedCents <= 0) return null
+  const ahead = advances.reduce((sum, a) => sum + a.amountCents, 0)
+  const received = Math.min(ahead, expectedCents)
+  return {
+    ...base,
+    expectedCents,
+    receivedCents: received,
+    status: statusOf(received, expectedCents),
+    receivableId: null,
+    advances,
+  }
+}
+
 /**
  * What each shared item's contact should repay in `month`: their receivable
  * on each charge booked in the month (a charge let go is left out), or,
- * when none is booked yet, their share of the charge still expected in the
- * month (not on or after a cancellation, not before the share starts).
- * `receivableOf` finds the contact's receivable on a booked charge.
+ * when none is booked yet, their share of the charge still expected.
+ * `receivableOf` finds the contact's receivable on a booked charge;
+ * `advancesOf` what the contact paid ahead for the item's charge of the
+ * month (#1038).
  */
-export function expectedRepayments(
-  items: readonly SharedRecurringItem[],
-  month: string,
+export function expectedRepayments({
+  items,
+  month,
+  receivableOf,
+  advancesOf = () => [],
+}: {
+  items: readonly SharedRecurringItem[]
+  month: string
   receivableOf: (
     transactionId: string,
     contactId: string,
-  ) => ChargeReceivable | undefined,
-): ExpectedRepayment[] {
+  ) => ChargeReceivable | undefined
+  advancesOf?: (itemId: string, contactId: string) => Advance[]
+}): ExpectedRepayment[] {
   const result: ExpectedRepayment[] = []
   for (const item of items) {
-    const date = expectedDay(month, item.repaymentDay)
-    const base = {
+    const base: Base = {
       recurringItemId: item.id,
       name: item.name,
       contactId: item.contactId,
       contactName: item.contactName,
       accountId: item.accountId,
-      date,
+      date: expectedDay(month, item.repaymentDay),
+      month,
+      categoryColor: item.categoryColor,
+      categoryIcon: item.categoryIcon,
     }
     const booked = item.occurrences.filter((o) => o.date.startsWith(month))
     if (booked.length > 0) {
-      for (const occurrence of booked) {
-        const receivable = receivableOf(
-          occurrence.transactionId,
-          item.contactId,
-        )
-        if (!receivable) continue
-        // What is still claimed: the share minus the part let go (#437).
-        const claimed = receivable.amountCents - receivable.forgivenCents
-        const received = Math.min(receivable.repaidCents, claimed)
-        // Let go with nothing left to claim: not expected any more.
-        if (receivable.forgivenCents > 0 && received >= claimed) continue
-        result.push({
-          ...base,
-          expectedCents: claimed,
-          receivedCents: received,
-          status:
-            received >= claimed
-              ? 'received'
-              : received > 0
-                ? 'partial'
-                : 'expected',
-          receivableId: receivable.id,
-        })
-      }
+      result.push(
+        ...bookedRepayments(
+          base,
+          booked.map((o) => receivableOf(o.transactionId, item.contactId)),
+        ),
+      )
       continue
     }
-    const next = item.nextExpectedDate
-    if (
-      !item.active ||
-      next === null ||
-      !next.startsWith(month) ||
-      next < item.shareFrom ||
-      (item.endedOn !== null && next >= item.endedOn)
-    ) {
-      continue
-    }
-    const expectedCents = recurringShareOf(item.typicalAmountCents, item.share)
-    if (expectedCents <= 0) continue
-    result.push({
-      ...base,
-      expectedCents,
-      receivedCents: 0,
-      status: 'expected',
-      receivableId: null,
-    })
+    const pending = pendingRepayment(
+      item,
+      base,
+      advancesOf(item.id, item.contactId),
+    )
+    if (pending) result.push(pending)
   }
   return result.sort(
     (a, b) =>

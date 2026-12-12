@@ -1111,6 +1111,7 @@ describe('month-end review', () => {
       },
     })
     const repayment: RepaymentSuggestionDto = {
+      charges: [],
       transactionId: transfer,
       bookingDate: '2026-11-10',
       label: 'VIR ALEX TEST',

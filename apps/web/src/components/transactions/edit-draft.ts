@@ -11,8 +11,11 @@ import type {
 import { centsToInput, parseEurosToCents } from '#/components/amount'
 import {
   draftOf as shareDraftOf,
-  shareDirectionOf,
+  NO_REPAYMENT_CHANGE,
   partsOf,
+  repaymentBody,
+  repaymentUndo,
+  shareDirectionOf,
   sharesOf,
 } from '#/components/owed'
 import type { RepaymentDraft, ShareDraft } from '#/components/owed'
@@ -139,7 +142,7 @@ export function editDraftOf(item: TransactionDto): EditDraft {
     share: shareDraftOf(item),
     prepaidTermMonths: item.prepaidItemId ? item.prepaidTermMonths : null,
     recurringCadence: followedCadence(item),
-    repayment: { unlink: [], link: null },
+    repayment: NO_REPAYMENT_CHANGE,
     restoreBank: false,
     envelope: item.envelopeId
       ? {
@@ -280,23 +283,8 @@ export function editBody({
     body.recurringCadence = draft.recurringCadence
   }
 
-  const { unlink, link } = draft.repayment
-  if (unlink.length > 0 || link) {
-    body.repayments = {
-      ...(unlink.length > 0 ? { unlink } : {}),
-      ...(link
-        ? {
-            link: {
-              ...(link.splitId ? { splitId: link.splitId } : {}),
-              items: link.items.map(({ receivableId, amountCents }) => ({
-                receivableId,
-                amountCents,
-              })),
-            },
-          }
-        : {}),
-    }
-  }
+  const repayments = repaymentBody(draft.repayment)
+  if (repayments) body.repayments = repayments
 
   const envelope = envelopeBody(initial.envelope, draft.envelope)
   if (envelope !== undefined) body.envelope = envelope
@@ -421,24 +409,9 @@ export function undoBody(
   }
 
   if (edit.repayments) {
-    const before = new Set(previous.repayments.map((r) => r.id))
-    const after = new Set(saved.repayments.map((r) => r.id))
-    const added = saved.repayments.filter((r) => !before.has(r.id))
-    const removed = previous.repayments.filter((r) => !after.has(r.id))
-    undo.repayments = {
-      ...(added.length > 0 ? { unlink: added.map((r) => r.id) } : {}),
-      ...(removed.length > 0
-        ? {
-            link: {
-              ...(removed[0].splitId ? { splitId: removed[0].splitId } : {}),
-              items: removed.map((r) => ({
-                receivableId: r.receivableId,
-                amountCents: r.amountCents,
-              })),
-            },
-          }
-        : {}),
-    }
+    const repayments = repaymentUndo(previous, edit.repayments, saved)
+    if (repayments === null) return null
+    undo.repayments = repayments
   }
   return undo
 }

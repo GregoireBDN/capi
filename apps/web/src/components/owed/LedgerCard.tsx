@@ -20,6 +20,7 @@ import {
 import type { ReactNode } from 'react'
 import type {
   ContactOwedDto,
+  ExpectedRepaymentDto,
   PendingClaimDto,
   ReceivableDto,
 } from '#/api/types.gen'
@@ -274,17 +275,7 @@ function EntryRow({
       )
     case 'expected':
       return (
-        <StillRow
-          className="bg-emerald-500/10 hover:bg-emerald-500/10"
-          icon={
-            <Glyph className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
-              <CalendarClockIcon />
-            </Glyph>
-          }
-          title={entry.expected.name}
-          subtitle={`Prévu ${day}`}
-          value={<Amount cents={entry.cents} pale />}
-        />
+        <ExpectedRow expected={entry.expected} cents={entry.cents} day={day} />
       )
   }
 }
@@ -309,5 +300,49 @@ function StillRow({
     >
       <div />
     </ItemListRow>
+  )
+}
+
+/**
+ * A shared charge not booked yet: pale, not counted; once paid ahead
+ * (#1038) « ✓ Réglé d’avance » and its amount in full colour.
+ */
+function ExpectedRow({
+  expected,
+  cents,
+  day,
+}: {
+  expected: ExpectedRepaymentDto
+  cents: number
+  day: string
+}) {
+  const ahead = expected.receivedCents >= expected.expectedCents
+  return (
+    <StillRow
+      icon={
+        expected.categoryIcon ? (
+          <CategoryIcon
+            icon={expected.categoryIcon}
+            color={expected.categoryColor}
+          />
+        ) : (
+          <Glyph className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
+            <CalendarClockIcon />
+          </Glyph>
+        )
+      }
+      title={expected.name}
+      subtitle={
+        ahead ? (
+          <span className="inline-flex items-center gap-1">
+            <CheckIcon aria-hidden className="size-3.5 text-emerald-600" />
+            Réglé d’avance
+          </span>
+        ) : (
+          `Prévu ${day}`
+        )
+      }
+      value={<Amount cents={cents} pale={!ahead} />}
+    />
   )
 }

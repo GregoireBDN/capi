@@ -40,6 +40,7 @@ import {
   categorizationRulesTable,
   contactsTable,
   envelopeMovementsTable,
+  receivableAdvancesTable,
   receivablePaymentsTable,
   receivablesTable,
   recurringItemsTable,
@@ -64,6 +65,7 @@ import {
   type TransactionRecurringItemDto,
 } from './dto/transaction.dto'
 import { assertKindOfCategory, KIND_OF_CATEGORY_MESSAGE } from './category-kind'
+import { linkedAsRepayment } from './repayment-links'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -746,16 +748,9 @@ export class TransactionsService {
           ),
         )
         .limit(1)
-      const [linked] = await executor
-        .select({ id: receivablePaymentsTable.id })
-        .from(receivablePaymentsTable)
-        .where(
-          and(
-            inArray(receivablePaymentsTable.transactionId, ids),
-            isNotNull(receivablePaymentsTable.splitId),
-          ),
-        )
-        .limit(1)
+      const linked = await linkedAsRepayment(executor, ids, {
+        splitsOnly: true,
+      })
       if (bound || linked) {
         throw new BadRequestException(
           'A part of this split is shared or linked to a repayment: remove that first',
@@ -771,12 +766,7 @@ export class TransactionsService {
       .from(receivablesTable)
       .where(inArray(receivablesTable.transactionId, ids))
       .limit(1)
-    const [linked] = await executor
-      .select({ id: receivablePaymentsTable.id })
-      .from(receivablePaymentsTable)
-      .where(inArray(receivablePaymentsTable.transactionId, ids))
-      .limit(1)
-    if (shared || linked) {
+    if (shared || (await linkedAsRepayment(executor, ids))) {
       throw new BadRequestException(
         'The transaction is shared or linked to a repayment: remove that first',
       )
@@ -795,7 +785,7 @@ export class TransactionsService {
             Number,
           ),
         linked:
-          sql<number>`coalesce((select sum(${receivablePaymentsTable.amountCents}) from ${receivablePaymentsTable} where ${receivablePaymentsTable.transactionId} = ${id}), 0)::bigint`.mapWith(
+          sql<number>`coalesce((select sum(${receivablePaymentsTable.amountCents}) from ${receivablePaymentsTable} where ${receivablePaymentsTable.transactionId} = ${id}), 0)::bigint + coalesce((select sum(${receivableAdvancesTable.amountCents}) from ${receivableAdvancesTable} where ${receivableAdvancesTable.transactionId} = ${id}), 0)::bigint`.mapWith(
             Number,
           ),
         sign: sql<number>`(select sign(${transactionsTable.amountCents}) from ${transactionsTable} where ${transactionsTable.id} = ${id})`.mapWith(

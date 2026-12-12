@@ -1984,7 +1984,7 @@ async function seedMoneyOwed(
       repaymentDay: 5,
     })
     for (const transfer of camilleTransfers.slice(0, -1)) {
-      const options = await owed.repaymentOptions(transfer.id, share.contactId)
+      const options = await owed.repaymentOptions(transfer.id, share)
       if (options.suggestion.length === 0) continue
       await owed.linkRepayment({
         transactionId: transfer.id,
