@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
+import { CheckIcon } from 'lucide-react'
 import { Button } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { MODULES, MODULE_GROUPS, MODULE_IDS } from '@capi/shared/modules'
@@ -22,14 +23,13 @@ const OFFERED: readonly ModuleId[] = MODULE_GROUPS.flatMap(
  * (Placements brings PEA, Assurance vie…), fine-tuned later in Réglages.
  */
 export function modulesOf(offered: ReadonlySet<ModuleId>): ModuleId[] {
-  return MODULE_IDS.filter((id) =>
-    offered.has(MODULES[id].dependsOn[0] ?? id),
-  )
+  return MODULE_IDS.filter((id) => offered.has(MODULES[id].dependsOn[0] ?? id))
 }
 
 /**
  * One module to tick: its picture in its section's colour and the need it
- * answers, on one line; chosen, the pill takes a wash of that colour.
+ * answers, on one line; chosen, the pill takes a deeper wash of that
+ * colour than its picture's, and a check disc astride its right edge.
  */
 function ModulePill({
   id,
@@ -49,23 +49,35 @@ function ModulePill({
       style={
         on
           ? {
-              background: `color-mix(in oklab, ${colour} 16%, var(--card))`,
+              background: `color-mix(in oklab, ${colour} 30%, var(--card))`,
               boxShadow: `inset 0 0 0 2px ${colour}`,
             }
           : undefined
       }
       className={cn(
-        'flex min-h-12 w-full items-center gap-3 rounded-full py-1 pr-4 pl-1 text-left text-sm font-medium transition max-[359px]:gap-2',
-        !on && 'glass-bar text-muted-foreground',
+        'relative flex min-h-12 w-full items-center gap-3 rounded-full py-1 pr-6 pl-1 text-left max-[359px]:pr-5 text-sm font-medium transition max-[359px]:gap-1.5 max-[359px]:text-[0.84rem]',
+        !on && 'glass-card text-muted-foreground',
       )}
     >
       <ModulePicture
         id={id}
-        className="h-[30px] w-[44px] rounded-full max-[359px]:w-[36px]"
+        className={cn(
+          'h-[30px] w-[44px] rounded-full max-[359px]:w-[30px]',
+          on && 'ring-card ring-2',
+        )}
       />
       <span className="cap-trim min-w-0 flex-1 whitespace-nowrap">
         {MODULES[id].need}
       </span>
+      {on && (
+        <span
+          aria-hidden
+          style={{ background: colour }}
+          className="ring-background absolute top-1/2 -right-2 grid size-6 -translate-y-1/2 place-items-center rounded-full text-white ring-2 [&_svg]:size-3.5"
+        >
+          <CheckIcon strokeWidth={3.5} />
+        </span>
+      )}
     </button>
   )
 }
