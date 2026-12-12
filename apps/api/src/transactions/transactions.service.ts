@@ -1,4 +1,4 @@
-import { documentsTable } from '#/database/schema'
+import * as schema from '#/database/schema'
 import {
   BadRequestException,
   Injectable,
@@ -10,39 +10,20 @@ import {
   count,
   desc,
   eq,
-  gte,
   inArray,
-  isNotNull,
   isNull,
-  lt,
-  lte,
-  ne,
-  or,
   type SQL,
   sql,
 } from 'drizzle-orm'
-import { alias } from 'drizzle-orm/pg-core'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import type { CategoryIcon } from '#/categories/category-icons'
-import { receivableState } from '#/owed'
-import type {
-  RecurringCadence,
-  TransactionKind,
-} from '#/database/schema/domain-enums'
+import type { RecurringCadence } from '#/database/schema/domain-enums'
 import { seriesMerchantKey } from '#/recurring/detect'
 import { prepaidSuggestions } from '#/recurring/prepaid-suggestions'
 import { DatabaseService } from '#/database/database.service'
-import { currentTextKeys, TextLockedError } from '#/common/encryption/user-text'
-import * as schema from '#/database/schema'
 import {
   accountsTable,
   categoriesTable,
-  categorizationRulesTable,
-  contactsTable,
-  envelopeMovementsTable,
-  receivableAdvancesTable,
-  receivablePaymentsTable,
-  receivablesTable,
   recurringItemsTable,
   transactionLinesView,
   transactionSplitsTable,
@@ -64,87 +45,22 @@ import {
   type UpdateTransactionDto,
   type TransactionRecurringItemDto,
 } from './dto/transaction.dto'
-import { assertKindOfCategory, KIND_OF_CATEGORY_MESSAGE } from './category-kind'
-import { linkedAsRepayment } from './repayment-links'
+import {
+  assertCarries,
+  assertNotOwed,
+  assertOwedAllows,
+  owedOf,
+} from './owed-guards'
+import { resolveChanges, type TransactionSet } from './transaction-changes'
+import { filters } from './transaction-filters'
+import { selectTransactions } from './transaction-select'
+
+export { labelContains, monthBounds } from './transaction-filters'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 /** The database or an open transaction. */
 type Executor = Db | Tx
-
-type TransactionChanges = Omit<
-  UpdateTransactionDto,
-  'note' | 'counterpartAccountId'
-> & {
-  note?: string | null
-}
-
-/** Column values of an `UPDATE transactions SET ...`. */
-type TransactionSet = Partial<{
-  [K in keyof typeof transactionsTable.$inferInsert]:
-    | (typeof transactionsTable.$inferInsert)[K]
-    | SQL
-}>
-
-/** The account a transfer is linked to (#296). */
-const counterpartAccounts = alias(accountsTable, 'counterpart_accounts')
-
-/** The contact who paid an expense for the owner (#359). */
-const paidByContacts = alias(contactsTable, 'paid_by_contacts')
-
-/** Columns of a transaction as the API returns it (account name, category). */
-const transactionColumns = {
-  id: transactionsTable.id,
-  accountId: transactionsTable.accountId,
-  accountName: accountsTable.name,
-  paidByContactId: transactionsTable.paidByContactId,
-  paidByContactName: paidByContacts.name,
-  importId: transactionsTable.importId,
-  bookingDate: transactionsTable.bookingDate,
-  valueDate: transactionsTable.valueDate,
-  amountCents: transactionsTable.amountCents,
-  rawLabel: transactionsTable.rawLabel,
-  merchant: transactionsTable.merchant,
-  kind: transactionsTable.kind,
-  counterpartAccountId: transactionsTable.counterpartAccountId,
-  counterpartAccountName: counterpartAccounts.name,
-  categoryId: transactionsTable.categoryId,
-  categoryKey: categoriesTable.id,
-  categorySlug: categoriesTable.slug,
-  categoryName: categoriesTable.name,
-  categoryColor: categoriesTable.color,
-  categoryIcon: categoriesTable.icon,
-  categoryKind: categoriesTable.kind,
-  ruleId: transactionsTable.ruleId,
-  needsReview: transactionsTable.needsReview,
-  isOneOff: transactionsTable.isOneOff,
-  note: transactionsTable.note,
-  manual: transactionsTable.manual,
-  expectedRecurringItemId: transactionsTable.expectedRecurringItemId,
-  expectedOn: transactionsTable.expectedOn,
-  prepaidItemId: transactionsTable.prepaidItemId,
-  prepaidTermMonths: sql<
-    number | null
-  >`(select ${recurringItemsTable.termMonths} from ${recurringItemsTable} where ${recurringItemsTable.id} = ${transactionsTable.prepaidItemId})`,
-  // The envelope that paid it or carried its money (#430, ADR 0008), and
-  // how much: the larger leg of a transfer, the expense's `spend` row.
-  envelopeId: sql<
-    string | null
-  >`(select ${envelopeMovementsTable.envelopeId} from ${envelopeMovementsTable} where ${envelopeMovementsTable.transactionId} = ${transactionsTable.id} and ${envelopeMovementsTable.reason} in ('spend', 'transfer') limit 1)`,
-  envelopeAmountCents: sql<
-    number | null
-  >`(select max(abs(${envelopeMovementsTable.amountCents})) from ${envelopeMovementsTable} where ${envelopeMovementsTable.transactionId} = ${transactionsTable.id} and ${envelopeMovementsTable.reason} in ('spend', 'transfer'))`.mapWith(
-    (value: string | number | null) => (value === null ? null : Number(value)),
-  ),
-  // Its receipt in the vault (#889): the link is in clear, the file is not.
-  receiptId: sql<
-    string | null
-  >`(select ${documentsTable.id} from ${documentsTable} where ${documentsTable.transactionId} = ${transactionsTable.id})`,
-  originalAmountCents: transactionsTable.originalAmountCents,
-  originalBookingDate: transactionsTable.originalBookingDate,
-  createdAt: transactionsTable.createdAt,
-  updatedAt: transactionsTable.updatedAt,
-}
 
 type TransactionRow = Omit<
   TransactionDto,
@@ -251,22 +167,6 @@ async function followedItems(
   return result
 }
 
-/**
- * First day of a `YYYY-MM` month and first day of the next one, as calendar
- * date strings: plain arithmetic, no `Date`, so no time zone can shift them.
- */
-export function monthBounds(month: string): { start: string; next: string } {
-  const [year, monthNumber] = month.split('-').map(Number)
-  const nextYear = monthNumber === 12 ? year + 1 : year
-  const nextMonth = monthNumber === 12 ? 1 : monthNumber + 1
-  const pad = (value: number, length: number) =>
-    String(value).padStart(length, '0')
-  return {
-    start: `${month}-01`,
-    next: `${pad(nextYear, 4)}-${pad(nextMonth, 2)}-01`,
-  }
-}
-
 /** ORDER BY of each sort; ties end on id so pages never overlap. */
 function orderBy(sort: TransactionSort): SQL[] {
   const t = transactionsTable
@@ -287,15 +187,6 @@ function sumWhere(condition: SQL) {
   return sql<number>`coalesce(sum(${transactionLinesView.amountCents}) filter (where ${condition}), 0)::bigint`.mapWith(
     Number,
   )
-}
-
-/**
- * Whether a label or merchant contains the searched text, case ignored, as
- * `ILIKE '%…%'` did before the labels were encrypted (#747): `%` and `_`
- * are plain characters.
- */
-export function labelContains(text: string | null, needle: string): boolean {
-  return text !== null && text.toLowerCase().includes(needle)
 }
 
 /**
@@ -325,10 +216,10 @@ export class TransactionsService {
   ): Promise<TransactionListDto> {
     const page = query.page ?? 1
     const limit = query.limit ?? TRANSACTIONS_PAGE_LIMIT_DEFAULT
-    const where = await this.filters(query, transactionsTable, executor)
+    const where = await filters(query, transactionsTable, executor)
 
     const [rows, [{ total }]] = await Promise.all([
-      this.select(executor)
+      selectTransactions(executor)
         .where(where)
         .orderBy(...orderBy(query.sort ?? 'date_desc'))
         .limit(limit)
@@ -376,7 +267,7 @@ export class TransactionsService {
         oneOffExpenseCents: sumWhere(and(isExpense, eq(t.isOneOff, true))!),
       })
       .from(t)
-      .where(await this.filters(query, t, executor))
+      .where(await filters(query, t, executor))
     return {
       count: row.count,
       incomeCents: row.incomeCents,
@@ -401,7 +292,7 @@ export class TransactionsService {
     id: string,
     executor: Executor = this.db,
   ): Promise<TransactionDto> {
-    const [row] = await this.select(executor)
+    const [row] = await selectTransactions(executor)
       .where(eq(transactionsTable.id, id))
       .limit(1)
     if (!row) throw new NotFoundException('Transaction not found')
@@ -437,7 +328,7 @@ export class TransactionsService {
         .where(eq(transactionsTable.id, id))
         .for('update')
       if (!current) throw new NotFoundException('Transaction not found')
-      await this.assertNotOwed(tx, [id])
+      await assertNotOwed(tx, [id])
       const sign = Math.sign(current.amountCents)
       if (parts.some((part) => Math.sign(part.amountCents) !== sign)) {
         throw new BadRequestException(
@@ -494,7 +385,7 @@ export class TransactionsService {
   unsplit(id: string): Promise<TransactionDto> {
     return this.db.transaction(async (tx) => {
       await this.findOne(id, tx)
-      await this.assertNotOwed(tx, [id])
+      await assertNotOwed(tx, [id])
       await tx
         .delete(transactionSplitsTable)
         .where(eq(transactionSplitsTable.transactionId, id))
@@ -533,7 +424,7 @@ export class TransactionsService {
         current.originalAmountCents !== null &&
         current.originalAmountCents !== current.amountCents
       ) {
-        await this.assertCarries(tx, id, current.originalAmountCents)
+        await assertCarries(tx, id, current.originalAmountCents)
       }
       await tx
         .update(transactionsTable)
@@ -595,7 +486,7 @@ export class TransactionsService {
       })
       byTransaction.set(part.transactionId, list)
     }
-    const owed = await this.owedOf(
+    const owed = await owedOf(
       executor,
       rows.map((row) => row.id),
     )
@@ -611,207 +502,16 @@ export class TransactionsService {
     )
   }
 
-  /**
-   * Who owes what on these transactions, and the parts of them linked as
-   * repayments (#359).
-   */
-  private async owedOf(executor: Executor, ids: string[]) {
-    const r = receivablesTable
-    const p = receivablePaymentsTable
-    const paid = executor
-      .select({
-        receivableId: p.receivableId,
-        paidCents: sql<number>`sum(${p.amountCents})`.as('paid_cents'),
-      })
-      .from(p)
-      .groupBy(p.receivableId)
-      .as('paid')
-    const [shareRows, repaymentRows] = await Promise.all([
-      executor
-        .select({
-          id: r.id,
-          transactionId: r.transactionId,
-          direction: r.direction,
-          contactId: r.contactId,
-          contactName: contactsTable.name,
-          splitId: r.splitId,
-          amountCents: r.amountCents,
-          billCents: r.billCents,
-          forgivenCents: r.forgivenCents,
-          repaidCents:
-            sql<number>`coalesce(${paid.paidCents}, 0)::bigint`.mapWith(Number),
-        })
-        .from(r)
-        .innerJoin(contactsTable, eq(contactsTable.id, r.contactId))
-        .leftJoin(paid, eq(paid.receivableId, r.id))
-        .where(inArray(r.transactionId, ids))
-        .orderBy(asc(r.createdAt), asc(r.id)),
-      executor
-        .select({
-          id: p.id,
-          transactionId: sql<string>`${p.transactionId}`,
-          receivableId: p.receivableId,
-          direction: r.direction,
-          contactId: r.contactId,
-          contactName: contactsTable.name,
-          splitId: p.splitId,
-          amountCents: p.amountCents,
-        })
-        .from(p)
-        .innerJoin(r, eq(r.id, p.receivableId))
-        .innerJoin(contactsTable, eq(contactsTable.id, r.contactId))
-        .where(inArray(p.transactionId, ids))
-        .orderBy(asc(p.createdAt), asc(p.id)),
-    ])
-    const shares = new Map<string, TransactionShareDto[]>()
-    for (const { transactionId, ...row } of shareRows) {
-      const list = shares.get(transactionId) ?? []
-      list.push({ ...row, state: receivableState(row) })
-      shares.set(transactionId, list)
-    }
-    const repayments = new Map<string, TransactionRepaymentDto[]>()
-    for (const { transactionId, ...row } of repaymentRows) {
-      const list = repayments.get(transactionId) ?? []
-      list.push(row)
-      repayments.set(transactionId, list)
-    }
-    return { shares, repayments }
-  }
-
-  /**
-   * Changes refused on a transaction that money owed hangs on (#359): its
-   * kind away from an expense while it is shared or paid by a contact, away
-   * from an income while it is shared (#950), and
-   * a category for the whole of a split one whose parts carry shares or
-   * repayments (the parts would go).
-   */
-  private async assertOwedAllows(
-    executor: Executor,
-    ids: string[],
-    set: TransactionSet,
-  ) {
-    if (ids.length === 0) return
-    const kindChanges = typeof set.kind === 'string'
-    const dropsSplits = set.categoryId !== undefined
-    if (!kindChanges && !dropsSplits) return
-    if (kindChanges && set.kind !== 'income') {
-      // An income shared with someone (#950) stays an income.
-      const [shared] = await executor
-        .select({ id: receivablesTable.id })
-        .from(receivablesTable)
-        .innerJoin(
-          transactionsTable,
-          eq(transactionsTable.id, receivablesTable.transactionId),
-        )
-        .where(
-          and(
-            inArray(receivablesTable.transactionId, ids),
-            eq(receivablesTable.direction, 'i_owe'),
-            isNotNull(transactionsTable.accountId),
-          ),
-        )
-        .limit(1)
-      if (shared) {
-        throw new BadRequestException(
-          'The income is shared: it stays an income',
-        )
-      }
-    }
-    if (kindChanges && set.kind !== 'expense') {
-      const [shared] = await executor
-        .select({ id: transactionsTable.id })
-        .from(transactionsTable)
-        .where(
-          and(
-            inArray(transactionsTable.id, ids),
-            or(
-              isNotNull(transactionsTable.paidByContactId),
-              sql`exists (select 1 from ${receivablesTable} where ${receivablesTable.transactionId} = ${transactionsTable.id} and ${receivablesTable.direction} = 'owed_to_me')`,
-            ),
-          ),
-        )
-        .limit(1)
-      if (shared) {
-        throw new BadRequestException(
-          'The expense is shared or paid by a contact: it stays an expense',
-        )
-      }
-    }
-    if (dropsSplits) {
-      const [bound] = await executor
-        .select({ id: receivablesTable.id })
-        .from(receivablesTable)
-        .where(
-          and(
-            inArray(receivablesTable.transactionId, ids),
-            isNotNull(receivablesTable.splitId),
-          ),
-        )
-        .limit(1)
-      const linked = await linkedAsRepayment(executor, ids, {
-        splitsOnly: true,
-      })
-      if (bound || linked) {
-        throw new BadRequestException(
-          'A part of this split is shared or linked to a repayment: remove that first',
-        )
-      }
-    }
-  }
-
-  /** Splitting is refused while shares or repayments hang on it (#359). */
-  private async assertNotOwed(executor: Executor, ids: string[]) {
-    const [shared] = await executor
-      .select({ id: receivablesTable.id })
-      .from(receivablesTable)
-      .where(inArray(receivablesTable.transactionId, ids))
-      .limit(1)
-    if (shared || (await linkedAsRepayment(executor, ids))) {
-      throw new BadRequestException(
-        'The transaction is shared or linked to a repayment: remove that first',
-      )
-    }
-  }
-
-  /**
-   * A new amount must still carry what hangs on the transaction (#359): the
-   * shares on it and the repayments taken from it, in the same direction.
-   */
-  async assertCarries(executor: Executor, id: string, amountCents: number) {
-    const [row] = await executor
-      .select({
-        shares:
-          sql<number>`coalesce((select sum(${receivablesTable.amountCents}) from ${receivablesTable} where ${receivablesTable.transactionId} = ${id} and ${receivablesTable.direction} = 'owed_to_me'), 0)::bigint`.mapWith(
-            Number,
-          ),
-        linked:
-          sql<number>`coalesce((select sum(${receivablePaymentsTable.amountCents}) from ${receivablePaymentsTable} where ${receivablePaymentsTable.transactionId} = ${id}), 0)::bigint + coalesce((select sum(${receivableAdvancesTable.amountCents}) from ${receivableAdvancesTable} where ${receivableAdvancesTable.transactionId} = ${id}), 0)::bigint`.mapWith(
-            Number,
-          ),
-        sign: sql<number>`(select sign(${transactionsTable.amountCents}) from ${transactionsTable} where ${transactionsTable.id} = ${id})`.mapWith(
-          Number,
-        ),
-      })
-      .from(sql`(select 1) as one`)
-    const carried = row.shares + row.linked
-    if (carried === 0) return
-    if (
-      Math.sign(amountCents) !== row.sign ||
-      Math.abs(amountCents) < carried
-    ) {
-      throw new BadRequestException(
-        'The amount must still cover what is shared or linked on it',
-      )
-    }
-  }
+  /** A new amount must still carry what hangs on the transaction (#359). */
+  readonly assertCarries = assertCarries
 
   /** Partial update of one transaction; returns it as listed. */
   update(id: string, dto: UpdateTransactionDto): Promise<TransactionDto> {
     return this.db.transaction(async (tx) => {
       const current = await this.findOne(id, tx)
       const { counterpartAccountId, ...changes } = dto
-      const set = await this.resolveChanges(tx, changes, [id])
-      await this.assertOwedAllows(tx, [id], set)
+      const set = await resolveChanges(tx, changes, [id])
+      await assertOwedAllows(tx, [id], set)
       if (counterpartAccountId !== undefined) {
         await this.assertCounterpart(tx, current, set, counterpartAccountId)
         set.counterpartAccountId = counterpartAccountId
@@ -836,11 +536,11 @@ export class TransactionsService {
     ...changes
   }: BulkUpdateTransactionsDto): Promise<{ updated: number }> {
     return this.db.transaction(async (tx) => {
-      const set = await this.resolveChanges(tx, changes, ids)
+      const set = await resolveChanges(tx, changes, ids)
       if (Object.keys(set).length === 0) {
         throw new BadRequestException('Nothing to update')
       }
-      await this.assertOwedAllows(tx, ids, set)
+      await assertOwedAllows(tx, ids, set)
       const updated = await tx
         .update(transactionsTable)
         .set(set)
@@ -890,270 +590,11 @@ export class TransactionsService {
     }
   }
 
-  /**
-   * A kind sent without a category (#368): only for uncategorized rows, or a
-   * categorized row whose category already has it (nothing changes).
-   */
-  private async assertKindAlone(
-    executor: Executor,
-    ids: readonly string[],
-    kind: TransactionKind,
-  ) {
-    if (ids.length === 0) return
-    const [other] = await executor
-      .select({ id: transactionsTable.id })
-      .from(transactionsTable)
-      .innerJoin(
-        categoriesTable,
-        eq(categoriesTable.id, transactionsTable.categoryId),
-      )
-      .where(
-        and(
-          inArray(transactionsTable.id, [...ids]),
-          ne(categoriesTable.kind, kind),
-        ),
-      )
-      .limit(1)
-    if (other) throw new BadRequestException(KIND_OF_CATEGORY_MESSAGE)
-  }
-
   /** A category chosen for the whole transaction ends its split. */
   private async dropSplits(executor: Executor, ids: string[]) {
     if (ids.length === 0) return
     await executor
       .delete(transactionSplitsTable)
       .where(inArray(transactionSplitsTable.transactionId, ids))
-  }
-
-  private select(executor: Executor) {
-    return executor
-      .select(transactionColumns)
-      .from(transactionsTable)
-      .leftJoin(
-        accountsTable,
-        eq(accountsTable.id, transactionsTable.accountId),
-      )
-      .leftJoin(
-        paidByContacts,
-        eq(paidByContacts.id, transactionsTable.paidByContactId),
-      )
-      .leftJoin(
-        categoriesTable,
-        eq(categoriesTable.id, transactionsTable.categoryId),
-      )
-      .leftJoin(
-        counterpartAccounts,
-        eq(counterpartAccounts.id, transactionsTable.counterpartAccountId),
-      )
-  }
-
-  /**
-   * WHERE clause of the filters; rejects contradictory combinations. On the
-   * transactions, a category matches the transaction's own or one of its
-   * split parts; on the lines (`transactionLinesView`), the line's.
-   */
-  private async filters(
-    query: TransactionFiltersQueryDto,
-    source: typeof transactionsTable | typeof transactionLinesView,
-    executor: Executor,
-  ): Promise<SQL | undefined> {
-    const transactionsTable = source
-    if (query.categoryId !== undefined && query.uncategorized !== undefined) {
-      throw new BadRequestException(
-        'categoryId and uncategorized cannot be combined',
-      )
-    }
-    if (
-      query.month !== undefined &&
-      (query.from !== undefined || query.to !== undefined)
-    ) {
-      throw new BadRequestException('month cannot be combined with from or to')
-    }
-    const conditions: (SQL | undefined)[] = []
-    if (query.ids !== undefined) {
-      conditions.push(inArray(transactionsTable.id, query.ids))
-    }
-    if (query.needsReview !== undefined) {
-      conditions.push(eq(transactionsTable.needsReview, query.needsReview))
-    }
-    if (query.isOneOff !== undefined) {
-      conditions.push(eq(transactionsTable.isOneOff, query.isOneOff))
-    }
-    if (query.accountId !== undefined) {
-      conditions.push(eq(transactionsTable.accountId, query.accountId))
-    }
-    if (query.categoryId !== undefined) {
-      const ownCategory = eq(transactionsTable.categoryId, query.categoryId)
-      conditions.push(
-        source === transactionLinesView
-          ? ownCategory
-          : or(
-              ownCategory,
-              sql`exists (select 1 from ${transactionSplitsTable} where ${transactionSplitsTable.transactionId} = ${transactionsTable.id} and ${transactionSplitsTable.categoryId} = ${query.categoryId})`,
-            ),
-      )
-    }
-    if (query.counterpartAccountId !== undefined) {
-      // The lines view has no counterpart: the transaction table does.
-      const table = schema.transactionsTable
-      const linked = eq(table.counterpartAccountId, query.counterpartAccountId)
-      conditions.push(
-        source === transactionLinesView
-          ? sql`${source.id} in (select ${table.id} from ${table} where ${linked})`
-          : linked,
-      )
-    }
-    if (query.uncategorized !== undefined) {
-      conditions.push(
-        query.uncategorized
-          ? isNull(transactionsTable.categoryId)
-          : isNotNull(transactionsTable.categoryId),
-      )
-    }
-    if (query.kind !== undefined) {
-      conditions.push(eq(transactionsTable.kind, query.kind))
-    }
-    if (query.from !== undefined) {
-      conditions.push(gte(transactionsTable.bookingDate, query.from))
-    }
-    if (query.to !== undefined) {
-      conditions.push(lte(transactionsTable.bookingDate, query.to))
-    }
-    if (query.month !== undefined) {
-      const { start, next } = monthBounds(query.month)
-      conditions.push(
-        gte(transactionsTable.bookingDate, start),
-        lt(transactionsTable.bookingDate, next),
-      )
-    }
-    if (query.q) {
-      const ids = await this.searchLabels(query, executor)
-      conditions.push(
-        ids.length === 0
-          ? sql`false`
-          : sql`${transactionsTable.id} = any(${`{${ids.join(',')}}`}::uuid[])`,
-      )
-    }
-    return conditions.length > 0 ? and(...conditions) : undefined
-  }
-
-  /**
-   * Ids of the transactions whose label or merchant contains `query.q`
-   * (#747): the labels are under the user's key, so Postgres cannot search
-   * them. The other filters narrow the rows read; each is decrypted in the
-   * API and searched there. A request of a moved user without the key
-   * cannot search (423), rather than find nothing.
-   */
-  private async searchLabels(
-    query: TransactionFiltersQueryDto,
-    executor: Executor,
-  ): Promise<string[]> {
-    const keys = currentTextKeys()
-    if (keys?.encrypted && !keys.textKey) throw new TextLockedError()
-    const needle = query.q!.toLowerCase()
-    const rows = await executor
-      .select({
-        id: transactionsTable.id,
-        rawLabel: transactionsTable.rawLabel,
-        merchant: transactionsTable.merchant,
-      })
-      .from(transactionsTable)
-      .where(
-        await this.filters(
-          { ...query, q: undefined },
-          transactionsTable,
-          executor,
-        ),
-      )
-    return rows
-      .filter(
-        (row) =>
-          labelContains(row.rawLabel, needle) ||
-          labelContains(row.merchant, needle),
-      )
-      .map((row) => row.id)
-  }
-
-  /**
-   * Turns requested changes into column values, applied alike to one or many
-   * transactions:
-   *
-   * - a category files the transaction by hand (`ruleId` = null unless a rule
-   *   categorization is being restored), gives it the category's kind (#368:
-   *   a `kind` sent with it must be that kind) and leaves review unless
-   *   `needsReview` is given;
-   * - removing the category (`null`) also clears the rule and keeps the kind
-   *   unless `kind` is given;
-   * - a kind alone is for uncategorized rows: on `ids` with a category of
-   *   another kind it is refused (choose a category of that kind instead).
-   */
-  private async resolveChanges(
-    executor: Executor,
-    dto: TransactionChanges,
-    ids: readonly string[],
-  ): Promise<TransactionSet> {
-    const set: TransactionSet = {}
-
-    if (dto.ruleId !== undefined) {
-      if (dto.categoryId == null) {
-        throw new BadRequestException('ruleId requires a categoryId')
-      }
-      if (dto.ruleId !== null) {
-        const [rule] = await executor
-          .select({ categoryId: categorizationRulesTable.categoryId })
-          .from(categorizationRulesTable)
-          .where(eq(categorizationRulesTable.id, dto.ruleId))
-          .limit(1)
-        if (!rule) {
-          throw new BadRequestException('ruleId does not match any rule')
-        }
-        if (rule.categoryId !== dto.categoryId) {
-          throw new BadRequestException(
-            'categoryId must be the category of the rule',
-          )
-        }
-      }
-    }
-
-    if (dto.categoryId !== undefined) {
-      set.categoryId = dto.categoryId
-      set.ruleId = dto.ruleId ?? null
-      if (dto.categoryId === null) {
-        if (dto.kind !== undefined) set.kind = dto.kind
-        if (dto.needsReview !== undefined) set.needsReview = dto.needsReview
-      } else {
-        const [category] = await executor
-          .select({ kind: categoriesTable.kind })
-          .from(categoriesTable)
-          .where(eq(categoriesTable.id, dto.categoryId))
-          .limit(1)
-        if (!category) {
-          throw new BadRequestException(
-            'categoryId does not match any category',
-          )
-        }
-        assertKindOfCategory(dto.kind, category.kind)
-        set.kind = category.kind
-        set.needsReview = dto.needsReview ?? false
-      }
-    } else {
-      if (dto.kind !== undefined) {
-        await this.assertKindAlone(executor, ids, dto.kind)
-        set.kind = dto.kind
-      }
-      if (dto.needsReview !== undefined) set.needsReview = dto.needsReview
-    }
-
-    if (dto.isOneOff !== undefined) set.isOneOff = dto.isOneOff
-    if (dto.note !== undefined) set.note = dto.note
-    // Only transfers are linked to another account (#296).
-    if (set.kind !== undefined && set.kind !== 'transfer') {
-      set.counterpartAccountId = null
-    }
-    // Only an expense pays a prepaid subscription (#314).
-    if (set.kind !== undefined && set.kind !== 'expense') {
-      set.prepaidItemId = null
-    }
-    return set
   }
 }

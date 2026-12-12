@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1453, "lines": 239955 },
+  "sources": { "files": 1458, "lines": 240410 },
   "api": {
     "domains": 41,
     "mutualPairs": [
@@ -226,7 +226,7 @@
     ]
   },
   "web": {
-    "domains": 56,
+    "domains": 57,
     "mutualPairs": [],
     "kernelPairs": [],
     "fan": {
@@ -255,7 +255,7 @@
       "import": { "in": 2, "out": 9 },
       "invitations": { "in": 1, "out": 0 },
       "legal": { "in": 0, "out": 2 },
-      "modules-settings": { "in": 0, "out": 0 },
+      "modules-settings": { "in": 1, "out": 0 },
       "money-flow": { "in": 1, "out": 3 },
       "month": { "in": 6, "out": 2 },
       "month-close": { "in": 1, "out": 9 },
@@ -285,6 +285,7 @@
       "subscriptions": { "in": 6, "out": 7 },
       "todos": { "in": 1, "out": 3 },
       "transactions": { "in": 5, "out": 8 },
+      "welcome": { "in": 0, "out": 1 },
       "year-review": { "in": 0, "out": 3 }
     },
     "fileCycles": [],
@@ -320,8 +321,8 @@
   },
   "files": {
     "over400": 128,
-    "over600": 55,
-    "over800": 28,
+    "over600": 54,
+    "over800": 27,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2627,
       "apps/api/src/recurring/recurring.service.ts": 463,
@@ -332,7 +333,7 @@
       "apps/api/src/envelopes/envelopes.service.ts": 571,
       "apps/web/src/components/crypto/AddCryptoSheet.tsx": 591,
       "apps/web/src/components/crypto/WalletAccount.tsx": 529,
-      "apps/api/src/transactions/transactions.service.ts": 1159,
+      "apps/api/src/transactions/transactions.service.ts": 600,
       "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts": 1111,
       "apps/api/src/auth/auth.service.ts": 1110,
       "apps/web/src/components/dashboard/layout/elements.tsx": 971,
@@ -451,7 +452,7 @@
   },
   "functions": {
     "long": {
-      "count": 130,
+      "count": 129,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           177
@@ -614,9 +615,6 @@
         ],
         "apps/api/src/transactions/manual-transactions.service.ts ManualTransactionsService.update › transaction callback": [
           101
-        ],
-        "apps/api/src/transactions/transactions.service.ts TransactionsService.filters": [
-          84
         ],
         "apps/api/src/year-review/year-review.service.ts YearReviewService.review": [
           130
@@ -1073,7 +1071,7 @@
       }
     },
     "complex": {
-      "count": 154,
+      "count": 152,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1180,12 +1178,6 @@
         ],
         "apps/api/src/transactions/manual-transactions.service.ts ManualTransactionsService.update › transaction callback": [
           47
-        ],
-        "apps/api/src/transactions/transactions.service.ts TransactionsService.filters": [
-          23
-        ],
-        "apps/api/src/transactions/transactions.service.ts TransactionsService.resolveChanges": [
-          21
         ],
         "apps/api/src/transactions/transfer-links/match-transfers.ts matchTransfers": [
           16
@@ -2820,5 +2812,5 @@
     }
   },
   "updatedOn": "2026-12-12",
-  "updatedAt": "23d7b04a"
+  "updatedAt": "a075d0c9"
 }
