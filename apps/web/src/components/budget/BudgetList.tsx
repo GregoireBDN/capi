@@ -71,7 +71,10 @@ function lineNotes(item: BudgetLineDto): string[] {
   ].filter((note): note is string => Boolean(note))
 }
 
-/** « 22 € restants », or « +45 € dépassés » once over (#959: amber, no red). */
+/**
+ * « 22 € » left, or « +45 € dépassés » once over (#959: amber, no red);
+ * « restants » went (the owner, 2026-12-12: the bar says it).
+ */
 function LeftToSpend({ item }: { item: BudgetLineDto }) {
   const over = item.remainingCents < 0
   return (
@@ -88,17 +91,19 @@ function LeftToSpend({ item }: { item: BudgetLineDto }) {
           ? formatBudgetAmount(Math.abs(item.remainingCents))
           : formatWholeEuros(Math.abs(item.remainingCents))}
       </b>
-      <span className={cn('text-xs', !over && 'text-muted-foreground')}>
-        {over ? ' dépassés' : ' restants'}
-      </span>
+      {over ? (
+        <span className="text-xs"> dépassés</span>
+      ) : (
+        <span className="sr-only"> restants</span>
+      )}
     </span>
   )
 }
 
 /**
  * One budget card (#999, the owner's « A · Liste dans la carte »): the
- * category and its pencil, the bar (subscriptions to come hatched) with
- * what is left beside it, then its subscriptions, one row each. The other facts
+ * category and its « + », the bar (subscriptions to come hatched) with
+ * what is left and the pencil beside it, then its subscriptions, one row each. The other facts
  * (envelopes, one-offs, note) share one short line under them.
  */
 function BudgetLineRow({
@@ -125,8 +130,9 @@ function BudgetLineRow({
       data-status={item.status}
       className="bg-card rounded-card hover:bg-muted/50 has-[a:focus-visible]:ring-ring/50 relative space-y-2.5 p-3.5 shadow-[var(--glass-edge),var(--glass-shadow-md)] has-[a:focus-visible]:ring-[3px]"
     >
-      {/* The whole card opens the category's operations; the « + » and the
-          pencil sit above that link. */}
+      {/* The whole card opens the category's operations; the « + » (by the
+          name) and the pencil (by what is left, the target's end) sit above
+          that link (the owner, 2026-12-12). */}
       <Link
         to={ROUTES.transactions}
         search={{ month, category: item.categoryId, kind: 'expense' }}
@@ -141,22 +147,11 @@ function BudgetLineRow({
           outline
           iconOnly
           size="sm"
-          className="pointer-events-auto relative -my-1 shrink-0"
+          className="pointer-events-auto relative -my-1 -mr-1.5 shrink-0"
           aria-label={`Ajouter une dépense ${item.name}`}
           onClick={() => onAdd(item)}
         >
           <PlusIcon />
-        </Button>
-        <Button
-          variant="primary"
-          outline
-          iconOnly
-          size="sm"
-          className="pointer-events-auto relative -my-1 -mr-1.5 shrink-0"
-          aria-label={`Modifier le budget ${item.name}`}
-          onClick={() => onEdit(item)}
-        >
-          <PencilIcon />
         </Button>
       </span>
       <span className="pointer-events-none flex items-center gap-3">
@@ -175,6 +170,17 @@ function BudgetLineRow({
           warningThreshold={WARNING_THRESHOLD}
         />
         <LeftToSpend item={item} />
+        <Button
+          variant="primary"
+          outline
+          iconOnly
+          size="sm"
+          className="pointer-events-auto relative -my-1 -mr-1.5 shrink-0"
+          aria-label={`Modifier le budget ${item.name}`}
+          onClick={() => onEdit(item)}
+        >
+          <PencilIcon />
+        </Button>
       </span>
       <FixedChargeList
         className="pointer-events-none"
