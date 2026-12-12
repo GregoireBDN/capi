@@ -8,7 +8,9 @@
  * and stopping a monthly charge stay in the app.
  */
 import { z } from 'zod'
+import type { ApiClient } from '../api/client.js'
 import type {
+  CategoryDto,
   ContactChargeDto,
   ContactDto,
   ContactOwedDto,
@@ -110,6 +112,123 @@ function alreadyNoted(
   )
 }
 
+/** The debt as the owner gave it, checked before any request. */
+interface Debt {
+  billCents: number
+  partCents: number
+  date: string
+  monthly: boolean
+}
+
+function readDebt(
+  args: { bill: string; part: string; date?: string; monthly?: boolean },
+  today: string,
+): Debt {
+  const billCents = positiveEuros(args.bill, 'Facture')
+  const partCents = myPartOf(args.part, billCents)
+  if (partCents < 1 || partCents > billCents) {
+    throw new ToolInputError(
+      `Ma part (${euros(partCents)}) doit être entre 0,01 € et la facture (${euros(billCents)}). Rien n’a été modifié.`,
+    )
+  }
+  const date = args.date ?? today
+  if (date > today) {
+    throw new ToolInputError(
+      `Le ${frenchDate(date)} est dans le futur : notez la dépense le jour où elle a été payée.`,
+    )
+  }
+  return { billCents, partCents, date, monthly: args.monthly === true }
+}
+
+function expenseCategory(categories: CategoryDto[], input: string) {
+  const category = pickCategory(categories, input)
+  if (!category || category.kind !== 'expense') {
+    throw new ToolInputError(
+      `« ${input} » n’est pas une catégorie de dépense (list_categories).`,
+    )
+  }
+  return category
+}
+
+interface Plan extends Debt {
+  known: ContactDto | null
+  name: string
+  label: string
+  category: CategoryDto
+}
+
+function nothingToDo(plan: Plan): string {
+  const { name, label, partCents, date } = plan
+  return plan.monthly
+    ? `Rien à modifier : ${thirdParty(label)} (${euros(partCents)}) est déjà suivi chaque mois avec ${thirdParty(name)}.`
+    : `Rien à modifier : ${euros(partCents)} dus à ${thirdParty(name)} pour ${thirdParty(label)} le ${frenchDate(date)} sont déjà notés. Si c’en est une autre, notez-la dans l’application.`
+}
+
+function previewText(plan: Plan): string {
+  const { known, name, label, category, billCents, partCents, date } = plan
+  const iOweBefore = known?.iOweCents ?? 0
+  return [
+    PREVIEW_HEADER,
+    `Payé par : ${thirdParty(name)}${known ? '' : ' (nouveau contact)'}`,
+    `Facture : ${euros(billCents)} · ${frenchDate(date)} · ${thirdParty(label)}`,
+    `Ma part : ${euros(partCents)} en ${category.name} (ma dépense, sans compte)`,
+    plan.monthly
+      ? `Chaque mois : la même chose le ${Number(date.slice(8))}, jusqu’à « Arrêter » dans l’application.`
+      : null,
+    `Je dois à ${thirdParty(name)} : ${euros(iOweBefore)} → ${euros(iOweBefore + partCents)}`,
+    known && known.owedToMeCents > 0
+      ? `${thirdParty(name)} me doit aussi ${euros(known.owedToMeCents)} : l’application proposera de compenser.`
+      : null,
+    '',
+    PREVIEW_FOOTER,
+  ]
+    .filter((line): line is string => line !== null)
+    .join('\n')
+}
+
+async function save(
+  api: ApiClient,
+  plan: Plan,
+  label: string | undefined,
+): Promise<string> {
+  const { known, name, partCents } = plan
+  const body: CreateDebtDto = {
+    ...(known ? { contactId: known.id } : { contactName: name }),
+    billCents: plan.billCents,
+    partCents,
+    categoryId: plan.category.id,
+    bookingDate: plan.date,
+    ...(label ? { label } : {}),
+  }
+  const owes = `- Je dois ${euros((known?.iOweCents ?? 0) + partCents)} à ${thirdParty(name)}.`
+  if (plan.monthly) {
+    const charge = await api.send<ContactChargeDto>(
+      'POST',
+      '/api/contact-charges',
+      body,
+    )
+    return [
+      'Noté, chaque mois :',
+      `- ${thirdParty(charge.name)} le ${charge.dayOfMonth} : facture ${euros(charge.billCents)}, ma part ${euros(charge.partCents)}`,
+      owes,
+      '',
+      'Pour arrêter : « Arrêter » sur la carte « Chaque mois » de la personne, dans Dépenses partagées.',
+    ].join('\n')
+  }
+  const saved = await api.send<TransactionDto>(
+    'POST',
+    '/api/receivables/debts',
+    body,
+  )
+  return [
+    'Noté :',
+    `- ${transactionRef(saved)}`,
+    owes,
+    '',
+    'Pour annuler : page de la personne dans Dépenses partagées.',
+  ].join('\n')
+}
+
 export const paidForMeTool = defineTool({
   name: 'paid_for_me',
   title: 'Quelqu’un a payé pour moi',
@@ -137,102 +256,27 @@ export const paidForMeTool = defineTool({
     confirm: confirmSchema,
   },
   async run({ api, now }, args) {
-    const billCents = positiveEuros(args.bill, 'Facture')
-    const partCents = myPartOf(args.part, billCents)
-    if (partCents < 1 || partCents > billCents) {
-      throw new ToolInputError(
-        `Ma part (${euros(partCents)}) doit être entre 0,01 € et la facture (${euros(billCents)}). Rien n’a été modifié.`,
-      )
-    }
-    const today = parisToday(now())
-    const date = args.date ?? today
-    if (date > today) {
-      throw new ToolInputError(
-        `Le ${frenchDate(date)} est dans le futur : notez la dépense le jour où elle a été payée.`,
-      )
-    }
+    const debt = readDebt(args, parisToday(now()))
     const [contacts, categories] = await Promise.all([
       api.get<ContactDto[]>('/api/contacts', { archived: 'true' }),
       listCategories(api),
     ])
-    const category = pickCategory(categories, args.category)
-    if (!category || category.kind !== 'expense') {
-      throw new ToolInputError(
-        `« ${args.category} » n’est pas une catégorie de dépense (list_categories).`,
-      )
-    }
+    const category = expenseCategory(categories, args.category)
     const known = pickContact(contacts, args.contact)
-    const name = known?.name ?? args.contact
-    const label = args.label ?? category.name
-    const monthly = args.monthly === true
+    const plan: Plan = {
+      ...debt,
+      known,
+      name: known?.name ?? args.contact,
+      label: args.label ?? category.name,
+      category,
+    }
     if (known) {
       const owed = await api.get<ContactOwedDto>(
         `/api/contacts/${known.id}/owed`,
       )
-      if (alreadyNoted(owed, { date, label, billCents, partCents }, monthly)) {
-        return monthly
-          ? `Rien à modifier : ${thirdParty(label)} (${euros(partCents)}) est déjà suivi chaque mois avec ${thirdParty(name)}.`
-          : `Rien à modifier : ${euros(partCents)} dus à ${thirdParty(name)} pour ${thirdParty(label)} le ${frenchDate(date)} sont déjà notés. Si c’en est une autre, notez-la dans l’application.`
-      }
+      if (alreadyNoted(owed, plan, plan.monthly)) return nothingToDo(plan)
     }
-    const iOweBefore = known?.iOweCents ?? 0
-
-    if (args.confirm !== true) {
-      return [
-        PREVIEW_HEADER,
-        `Payé par : ${thirdParty(name)}${known ? '' : ' (nouveau contact)'}`,
-        `Facture : ${euros(billCents)} · ${frenchDate(date)} · ${thirdParty(label)}`,
-        `Ma part : ${euros(partCents)} en ${category.name} (ma dépense, sans compte)`,
-        monthly
-          ? `Chaque mois : la même chose le ${Number(date.slice(8))}, jusqu’à « Arrêter » dans l’application.`
-          : null,
-        `Je dois à ${thirdParty(name)} : ${euros(iOweBefore)} → ${euros(iOweBefore + partCents)}`,
-        known && known.owedToMeCents > 0
-          ? `${thirdParty(name)} me doit aussi ${euros(known.owedToMeCents)} : l’application proposera de compenser.`
-          : null,
-        '',
-        PREVIEW_FOOTER,
-      ]
-        .filter((line): line is string => line !== null)
-        .join('\n')
-    }
-
-    const body: CreateDebtDto = {
-      ...(known ? { contactId: known.id } : { contactName: name }),
-      billCents,
-      partCents,
-      categoryId: category.id,
-      bookingDate: date,
-      ...(args.label ? { label: args.label } : {}),
-    }
-    const undo = monthly
-      ? 'Pour arrêter : « Arrêter » sur la carte « Chaque mois » de la personne, dans Dépenses partagées.'
-      : 'Pour annuler : page de la personne dans Dépenses partagées.'
-    if (monthly) {
-      const charge = await api.send<ContactChargeDto>(
-        'POST',
-        '/api/contact-charges',
-        body,
-      )
-      return [
-        'Noté, chaque mois :',
-        `- ${thirdParty(charge.name)} le ${charge.dayOfMonth} : facture ${euros(charge.billCents)}, ma part ${euros(charge.partCents)}`,
-        `- Je dois ${euros(iOweBefore + partCents)} à ${thirdParty(name)}.`,
-        '',
-        undo,
-      ].join('\n')
-    }
-    const saved = await api.send<TransactionDto>(
-      'POST',
-      '/api/receivables/debts',
-      body,
-    )
-    return [
-      'Noté :',
-      `- ${transactionRef(saved)}`,
-      `- Je dois ${euros(iOweBefore + partCents)} à ${thirdParty(name)}.`,
-      '',
-      undo,
-    ].join('\n')
+    if (args.confirm !== true) return previewText(plan)
+    return save(api, plan, args.label)
   },
 })
