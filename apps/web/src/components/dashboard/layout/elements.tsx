@@ -8,7 +8,6 @@ import {
   CheckIcon,
   ChevronRightIcon,
   ClockIcon,
-  PiggyBankIcon,
   Settings2Icon,
 } from 'lucide-react'
 import { useState } from 'react'
@@ -121,7 +120,7 @@ function Loading() {
 }
 
 /** A quiet line in place of the figures: nothing to show, or not loaded. */
-function Quiet({ children }: { children: ReactNode }) {
+export function Quiet({ children }: { children: ReactNode }) {
   return (
     <p className="text-muted-foreground flex min-h-11 items-center gap-2 px-2 text-sm">
       {children}
@@ -774,110 +773,6 @@ export function UpcomingElement({
         </>
       )}
     </ElementCard>
-  )
-}
-
-/* ---------------------------------------------------------------------------
- * Le mois
- * ------------------------------------------------------------------------- */
-
-/**
- * « Le mois » (#495, the owner's « B. Grand chiffre », without the
- * comparison with the month before: it cluttered more than it helped): what
- * was saved this month (transfers excluded) in large, green or red, under a
- * piggy bank; income and expenses in two tinted tiles under it. Nothing
- * while the month is empty. Opens Budget (Résumé gone, 2026-12-12).
- */
-export function MonthFlowsElement({
-  overview,
-}: {
-  overview: DashboardOverviewDto
-}) {
-  const { current, period } = overview
-  const saved = current.netCents
-  const tone =
-    saved > 0
-      ? 'text-chart-delta-good'
-      : saved < 0
-        ? 'text-chart-delta-bad'
-        : 'text-foreground'
-  return (
-    <ElementCard title="Le mois" to={ROUTES.budget}>
-      {period.status === 'empty' ? (
-        <Quiet>Pas encore d’opérations</Quiet>
-      ) : (
-        <dl className="@container px-2 pb-1">
-          <div className="flex flex-col items-center pb-3 text-center">
-            <span
-              aria-hidden
-              className={cn(
-                'grid size-[48px] place-items-center rounded-2xl [&_svg]:size-6',
-                saved > 0
-                  ? 'bg-chart-income/15'
-                  : saved < 0
-                    ? 'bg-chart-expense/15'
-                    : 'bg-muted',
-                tone,
-              )}
-            >
-              <PiggyBankIcon />
-            </span>
-            <dt className="sr-only">Épargne</dt>
-            <dd
-              className={cn(
-                'mt-1.5 text-[clamp(1.6rem,12cqi,2.2rem)] leading-tight font-bold whitespace-nowrap tabular-nums',
-                tone,
-              )}
-            >
-              {formatSignedWholeEuros(saved)}
-            </dd>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <FlowTile
-              label="Revenus"
-              cents={current.incomeCents}
-              icon={<ArrowDownLeftIcon />}
-              className="bg-chart-income/10 [&_svg]:text-chart-delta-good"
-            />
-            <FlowTile
-              label="Dépenses"
-              // Negative cents: shown as an amount spent.
-              cents={Math.abs(current.expenseCents)}
-              icon={<ArrowUpRightIcon />}
-              className="bg-chart-expense/10 [&_svg]:text-chart-delta-bad"
-            />
-          </div>
-        </dl>
-      )}
-    </ElementCard>
-  )
-}
-
-/** Income or expenses of « Le mois »: an arrow and the amount, tinted. */
-function FlowTile({
-  label,
-  cents,
-  icon,
-  className,
-}: {
-  label: string
-  cents: number
-  icon: ReactNode
-  className: string
-}) {
-  return (
-    <div
-      className={cn(
-        'flex min-w-0 items-center gap-2 rounded-xl px-3 py-2.5 [&_svg]:size-5 [&_svg]:shrink-0',
-        className,
-      )}
-    >
-      <span aria-hidden>{icon}</span>
-      <dt className="sr-only">{label}</dt>
-      <dd className="font-bold whitespace-nowrap tabular-nums">
-        {formatWholeEuros(cents)}
-      </dd>
-    </div>
   )
 }
 

@@ -24,12 +24,12 @@ import {
   BalancesElement,
   EnvelopesElement,
   InvestmentsElement,
-  MonthFlowsElement,
   NetWorthElement,
   OwedElement,
   UpcomingElement,
 } from './layout/elements'
 import { AddExpenseAction } from './layout/AddExpenseAction'
+import { MonthFlowsElement } from './layout/MonthFlowsElement'
 import { DashboardEditor } from './layout/DashboardEditor'
 import { useModules } from '#/lib/modules'
 import { isElementShown, RETIRED } from './layout/catalogue'
