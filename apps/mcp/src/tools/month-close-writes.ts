@@ -102,7 +102,7 @@ export const closeMonthsTool = defineTool({
       .regex(MONTH_PATTERN)
       .optional()
       .describe(
-        'With allBefore: first month to close, YYYY-MM. Required when no month was ever closed (the history imported before the app is not reviewed).',
+        'With allBefore: first month to close, YYYY-MM; required when none was ever closed.',
       ),
     confirm: confirmSchema,
   },

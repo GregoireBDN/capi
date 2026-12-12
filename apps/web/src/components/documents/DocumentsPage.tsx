@@ -22,7 +22,7 @@ import { dataKeyKeys, dataKeyQuery } from '#/components/data-key'
 import { passkeysSupported, protectDataWithPasskey } from '#/lib/passkeys'
 import { accountsQuery } from '#/lib/queries'
 import { ROW_BUTTON, ROW_LIST } from '#/lib/row-list'
-import { YearNavigator } from '#/components/year-review'
+import { YearNavigator } from '#/components/month'
 import {
   documentMonth,
   documentYears,

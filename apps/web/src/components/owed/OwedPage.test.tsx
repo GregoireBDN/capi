@@ -122,6 +122,10 @@ describe('OwedPage (#359, « B. Deux listes »)', () => {
             date: '2026-11-30',
             status: 'expected',
             receivableId: null,
+            month: '2026-12',
+            categoryColor: null,
+            categoryIcon: null,
+            advances: [],
           },
           {
             // Booked: already in Sam's 75 €, never counted twice.
@@ -135,6 +139,10 @@ describe('OwedPage (#359, « B. Deux listes »)', () => {
             date: '2026-11-30',
             status: 'expected',
             receivableId: 'a0000000-0000-4000-8000-000000000030',
+            month: '2026-12',
+            categoryColor: null,
+            categoryIcon: null,
+            advances: [],
           },
         ],
       } satisfies OwedSummaryDto),

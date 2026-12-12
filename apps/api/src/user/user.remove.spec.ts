@@ -111,6 +111,21 @@ describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
     }
     expect(offsets).toBeGreaterThan(0)
     await tx.execute(sql`reset role`)
+    // A share paid ahead of its charge (#1038): a cent of money in with room.
+    await tx.execute(sql`
+      insert into receivable_advances
+        (user_id, contact_id, recurring_item_id, due_month, transaction_id, amount_cents, paid_on)
+      select ${friend}, r.share_contact_id, r.id, date_trunc('month', t.booking_date)::date,
+             t.id, 1, t.booking_date
+      from recurring_items r
+      join transactions t on t.user_id = r.user_id and t.amount_cents > 0
+        and t.account_id is not null
+        and abs(t.amount_cents) > coalesce((select sum(p.amount_cents) from receivable_payments p
+          where p.transaction_id = t.id), 0)
+      where r.user_id = ${friend} and r.share_contact_id is not null
+        and r.direction = 'debit'
+      limit 1
+    `)
     await tx.execute(sql`
       insert into month_closes (user_id, month, notes) values (${friend}, '2026-10', 'enc:v1:dev:note-fictive');
     `)

@@ -5266,6 +5266,93 @@
         ]
       }
     },
+    "/api/receivables/advances": {
+      "post": {
+        "description": "« Réglé d’avance » (#1038): links money in (or « Réglé autrement ») to a person’s shared charges not booked yet, this month or later. The linked part is neither income nor spending; each part becomes the charge’s repayment once it is booked. Never past the transfer nor past their share. Session only.",
+        "operationId": "ReceivablesController_linkAdvance",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkAdvanceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkAdvanceResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Past the transfer or a share, money out, a past month, no such charge expected, or several people."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown transaction."
+          },
+          "409": {
+            "description": "The charge is booked: link the repayment to it instead."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Pay shared charges ahead",
+        "tags": [
+          "Owed"
+        ]
+      }
+    },
+    "/api/receivables/advances/{id}": {
+      "delete": {
+        "description": "An advance not used by its charge yet: the transfer counts as before. Session only.",
+        "operationId": "ReceivablesController_unlinkAdvance",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Unknown advance."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Unlink an advance",
+        "tags": [
+          "Owed"
+        ]
+      }
+    },
     "/api/receivables/offsets/{id}": {
       "delete": {
         "description": "« Annuler la compensation » (#484): both sides’ repayments go together. Session only.",
@@ -6322,7 +6409,7 @@
     },
     "/api/contact-charges": {
       "post": {
-        "description": "« Quelqu’un a payé pour moi » « Chaque mois » (#1027): the debt of `bookingDate` now, then the same on that day every month (the last day when it is one), written by Capi until stopped.",
+        "description": "« Quelqu’un a payé pour moi » « Chaque mois » (#1027): the debt of `bookingDate` now, then the same on that day every month (the last day when it is one), written by Capi until stopped. Open to write tokens (MCP `paid_for_me`); stopping stays session-only.",
         "operationId": "ContactChargesController_create",
         "parameters": [],
         "requestBody": {
@@ -21152,6 +21239,36 @@
           "received"
         ]
       },
+      "AdvanceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amountCents": {
+            "type": "integer",
+            "description": "Positive cents."
+          },
+          "transactionId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The transfer it came with; null for « Réglé autrement »."
+          },
+          "paidOn": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-12"
+          }
+        },
+        "required": [
+          "id",
+          "amountCents",
+          "transactionId",
+          "paidOn"
+        ]
+      },
       "ExpectedRepaymentDto": {
         "type": "object",
         "properties": {
@@ -21200,6 +21317,27 @@
             "format": "uuid",
             "nullable": true,
             "description": "The receivable of the charge, once booked."
+          },
+          "month": {
+            "type": "string",
+            "example": "2026-12",
+            "description": "The charge’s month."
+          },
+          "categoryColor": {
+            "type": "string",
+            "nullable": true
+          },
+          "categoryIcon": {
+            "type": "string",
+            "nullable": true,
+            "description": "Icon of the charge’s category (a Lucide icon name)."
+          },
+          "advances": {
+            "description": "Paid ahead while the charge is not booked yet (#1038), counted in `receivedCents`.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdvanceDto"
+            }
           }
         },
         "required": [
@@ -21212,7 +21350,56 @@
           "receivedCents",
           "date",
           "status",
-          "receivableId"
+          "receivableId",
+          "month",
+          "categoryColor",
+          "categoryIcon",
+          "advances"
+        ]
+      },
+      "ChargeAdvanceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amountCents": {
+            "type": "integer",
+            "description": "Positive cents."
+          },
+          "transactionId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The transfer it came with; null for « Réglé autrement »."
+          },
+          "paidOn": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-12"
+          },
+          "recurringItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The item’s name."
+          },
+          "month": {
+            "type": "string",
+            "example": "2026-12"
+          }
+        },
+        "required": [
+          "id",
+          "amountCents",
+          "transactionId",
+          "paidOn",
+          "recurringItemId",
+          "name",
+          "month"
         ]
       },
       "ContactSharedItemDto": {
@@ -21406,6 +21593,13 @@
               "$ref": "#/components/schemas/ExpectedRepaymentDto"
             }
           },
+          "heldAdvances": {
+            "description": "Paid ahead for a charge whose month is over without it being booked (#1038): money held for them, not counted.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChargeAdvanceDto"
+            }
+          },
           "sharedItems": {
             "type": "array",
             "items": {
@@ -21436,6 +21630,7 @@
           "pendingClaims",
           "iOwe",
           "expected",
+          "heldAdvances",
           "sharedItems",
           "offsets",
           "offer"
@@ -22298,6 +22493,13 @@
             "items": {
               "$ref": "#/components/schemas/SuggestedLinkDto"
             }
+          },
+          "charges": {
+            "description": "Money in matching exactly what is left of the person’s shared charges not booked yet (#1038, « Réglé d’avance ? »); `links` is empty then.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExpectedRepaymentDto"
+            }
           }
         },
         "required": [
@@ -22308,7 +22510,8 @@
           "direction",
           "contactId",
           "contactName",
-          "links"
+          "links",
+          "charges"
         ]
       },
       "RepaymentContactDto": {
@@ -22397,6 +22600,20 @@
           },
           "exact": {
             "type": "boolean"
+          },
+          "expected": {
+            "description": "Money in only: the person’s shared charges not booked yet, this month and next, with room left to pay ahead (#1038).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExpectedRepaymentDto"
+            }
+          },
+          "advances": {
+            "description": "What this transfer already paid ahead (#1038), each with its charge.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChargeAdvanceDto"
+            }
           }
         },
         "required": [
@@ -22410,7 +22627,9 @@
           "contactId",
           "items",
           "suggestion",
-          "exact"
+          "exact",
+          "expected",
+          "advances"
         ]
       },
       "LinkRepaymentDto": {
@@ -22470,6 +22689,78 @@
           "payments",
           "linkedCents",
           "restCents"
+        ]
+      },
+      "AdvanceItemDto": {
+        "type": "object",
+        "properties": {
+          "recurringItemId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A confirmed recurring debit shared with a contact."
+          },
+          "month": {
+            "type": "string",
+            "example": "2026-12",
+            "description": "The month of the charge still expected: this month or a later one."
+          },
+          "amountCents": {
+            "type": "integer",
+            "description": "Paid ahead for it, positive cents, at most their share less what is already paid ahead."
+          }
+        },
+        "required": [
+          "recurringItemId",
+          "month",
+          "amountCents"
+        ]
+      },
+      "LinkAdvanceDto": {
+        "type": "object",
+        "properties": {
+          "transactionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The incoming transfer. Omitted: « Réglé autrement », dated `paidOn`."
+          },
+          "splitId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The part of a split transfer: required when it is split."
+          },
+          "paidOn": {
+            "type": "string",
+            "format": "date",
+            "description": "Day it was paid, never in the future: the transfer’s day when one is given, else today (Europe/Paris)."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdvanceItemDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "LinkAdvanceResultDto": {
+        "type": "object",
+        "properties": {
+          "advances": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdvanceDto"
+            }
+          },
+          "linkedCents": {
+            "type": "integer",
+            "description": "Paid ahead in all."
+          }
+        },
+        "required": [
+          "advances",
+          "linkedCents"
         ]
       },
       "UpdateReceivableDto": {
@@ -27518,6 +27809,25 @@
           "items"
         ]
       },
+      "EditAdvanceDto": {
+        "type": "object",
+        "properties": {
+          "splitId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The part of a split transfer: required when it is split."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdvanceItemDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
       "EditRepaymentsDto": {
         "type": "object",
         "properties": {
@@ -27534,6 +27844,22 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/EditRepaymentLinkDto"
+              }
+            ]
+          },
+          "unlinkAdvances": {
+            "description": "Advances paid ahead with this transaction to unlink (`GET /api/receivables/repayment-options` `advances[].id`, #1038).",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "advance": {
+            "description": "Shared charges still expected this money in pays ahead (#1038), linked after the repayments.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EditAdvanceDto"
               }
             ]
           }

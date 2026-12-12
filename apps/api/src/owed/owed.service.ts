@@ -40,7 +40,6 @@ import type {
   OwedSummaryDto,
   ReceivableDto,
   RecurringShareInfoDto,
-  RepaymentOptionsDto,
   RepaymentSuggestionDto,
   ReplaceSharesDto,
   SetRecurringShareDto,
@@ -48,21 +47,14 @@ import type {
   UpdateContactDto,
   UpdateReceivableDto,
 } from './dto/owed.dto'
-import {
-  type ChargeReceivable,
-  expectedRepayments,
-  type SharedRecurringItem,
-} from './expected'
+import { RepaymentOptionsDto } from './dto/repayment-options.dto'
+import {} from './expected'
 import type {
   ContactLinkInfoDto,
   LinkPendingDto,
   PendingClaimDto,
 } from './linked/linked.dto'
-import {
-  LinkedService,
-  SHARED_FORGIVE_MESSAGE,
-  SHARED_SHARE_MESSAGE,
-} from './linked/linked.service'
+import { LinkedService, SHARED_FORGIVE_MESSAGE } from './linked/linked.service'
 import { OffsetsService, toOffset } from './offsets.service'
 import {
   type Db,
@@ -76,13 +68,14 @@ import {
   syncLinked,
   toReceivables,
   type Tx,
-  usedOnLine,
   writeOwed,
 } from './owed-store'
+import { usedOnLine } from './line-usage'
 import { applyRecurringShares } from './recurring-shares'
 import { sharedItemsOf } from './shared-items'
-import { RepaymentsService } from './repayments.service'
-import { SETTLED_SHARE_MESSAGE } from './settled'
+import { RepaymentsService, SUGGESTION_DAYS } from './repayments.service'
+import { ExpectedService } from './expected.service'
+import { SETTLED_SHARE_MESSAGE, SHARED_SHARE_MESSAGE } from './settled'
 import { leftCents } from './state'
 
 export { OFFSET_PAYMENT_MESSAGE } from './offsets.service'
@@ -112,6 +105,11 @@ export class OwedService {
     this.offsets = new OffsetsService(database, this.linked)
     this.contacts = new ContactsService(database, this.linked, this.offsets)
     this.repayments = new RepaymentsService(database, this.linked)
+    this.expectedRepayments = new ExpectedService(
+      database,
+      recurring,
+      this.linked,
+    )
   }
 
   /** Contacts linked to Capi users and what is shared with them (#561). */
@@ -119,6 +117,8 @@ export class OwedService {
   private readonly offsets: OffsetsService
   private readonly contacts: ContactsService
   private readonly repayments: RepaymentsService
+  /** Expected repayments and shares paid ahead (#1038). */
+  readonly expectedRepayments: ExpectedService
 
   private get db(): Db {
     return this.database.db
@@ -159,16 +159,43 @@ export class OwedService {
     return this.repayments.deletePayment(id)
   }
 
-  repaymentOptions(
+  /**
+   * What a transfer can repay, and for money in the person's shared charges
+   * not booked yet that it can pay ahead (#1038).
+   */
+  async repaymentOptions(
     transactionId: string,
-    contactId?: string,
-    splitId?: string,
+    {
+      contactId,
+      splitId,
+      now = new Date(),
+    }: { contactId?: string; splitId?: string; now?: Date } = {},
   ): Promise<RepaymentOptionsDto> {
-    return this.repayments.repaymentOptions(transactionId, contactId, splitId)
+    const ahead = await this.expectedRepayments.payableAhead(parisToday(now))
+    const options = await this.repayments.repaymentOptions(transactionId, {
+      contactId,
+      splitId,
+      aheadContactIds: [...new Set(ahead.map((item) => item.contactId))],
+    })
+    return {
+      ...options,
+      expected:
+        options.direction === 'owed_to_me'
+          ? ahead.filter((item) => item.contactId === options.contactId)
+          : [],
+      advances: await this.expectedRepayments.advancesOfTransfer(transactionId),
+    }
   }
 
-  repaymentSuggestions(now?: Date): Promise<RepaymentSuggestionDto[]> {
-    return this.repayments.repaymentSuggestions(now)
+  /** Repayments to confirm, then shares paid ahead (#1038). */
+  async repaymentSuggestions(now?: Date): Promise<RepaymentSuggestionDto[]> {
+    const repayments = await this.repayments.repaymentSuggestions(now)
+    const advances = await this.expectedRepayments.advanceSuggestions(
+      SUGGESTION_DAYS,
+      new Set(repayments.map((s) => s.transactionId)),
+      now,
+    )
+    return [...repayments, ...advances]
   }
 
   settlementFigures(executor?: Executor) {
@@ -687,9 +714,7 @@ export class OwedService {
       owedToMe: direction('owed_to_me'),
       pendingClaims: pending,
       iOwe: direction('i_owe'),
-      expected: (await this.expected(today.slice(0, 7), today)).filter(
-        (item) => item.contactId === id,
-      ),
+      ...(await this.expectedRepayments.ofContact(id, today)),
       sharedItems: await sharedItemsOf(this.db, contact, today),
     }
   }
@@ -714,81 +739,17 @@ export class OwedService {
     )
   }
 
+  // --- Expected repayments and advances (`expected.service.ts`) -----------
+
   /**
-   * This month's repayments expected from the recurring items shared with a
+   * A month's repayments expected from the recurring items shared with a
    * contact, from their booked charges and the ones still expected.
    */
-  async expected(
+  expected(
     month: string,
     today: string = parisToday(),
   ): Promise<ExpectedRepaymentDto[]> {
-    const shared = await this.db
-      .select({
-        id: recurringItemsTable.id,
-        contactId: recurringItemsTable.shareContactId,
-        bps: recurringItemsTable.shareBps,
-        amountCents: recurringItemsTable.shareAmountCents,
-        from: recurringItemsTable.shareFrom,
-        contactName: contactsTable.name,
-        repaymentDay: contactsTable.repaymentDay,
-      })
-      .from(recurringItemsTable)
-      .innerJoin(
-        contactsTable,
-        eq(contactsTable.id, recurringItemsTable.shareContactId),
-      )
-      .where(eq(recurringItemsTable.status, 'confirmed'))
-    if (shared.length === 0) return []
-    const byId = new Map(shared.map((item) => [item.id, item]))
-    const items = (await this.recurring.list('confirmed', today))
-      .filter((item) => byId.has(item.id) && item.direction === 'debit')
-      .map((item): SharedRecurringItem => {
-        const share = byId.get(item.id)!
-        return {
-          id: item.id,
-          name: item.name,
-          accountId: item.accountId,
-          contactId: share.contactId!,
-          contactName: share.contactName,
-          repaymentDay: share.repaymentDay,
-          share: { bps: share.bps, amountCents: share.amountCents },
-          shareFrom: share.from!,
-          typicalAmountCents: item.typicalAmountCents,
-          nextExpectedDate: item.nextExpectedDate,
-          active: item.active,
-          endedOn: item.endedOn,
-          occurrences: item.occurrences,
-        }
-      })
-    const transactionIds = items.flatMap((item) =>
-      item.occurrences
-        .filter((o) => o.date.startsWith(month))
-        .map((o) => o.transactionId),
-    )
-    const receivables =
-      transactionIds.length === 0
-        ? []
-        : await receivableRows(
-            this.db,
-            and(
-              inArray(receivablesTable.transactionId, transactionIds),
-              eq(receivablesTable.direction, 'owed_to_me'),
-            ),
-          )
-    const byCharge = new Map<string, ChargeReceivable>(
-      receivables.map((row) => [
-        `${row.transactionId}|${row.contactId}`,
-        {
-          id: row.id,
-          amountCents: row.amountCents,
-          repaidCents: row.repaidCents,
-          forgivenCents: row.forgivenCents,
-        },
-      ]),
-    )
-    return expectedRepayments(items, month, (transactionId, contactId) =>
-      byCharge.get(`${transactionId}|${contactId}`),
-    )
+    return this.expectedRepayments.expected(month, today)
   }
 
   // --- Recurring items shared with a contact ---------------------------------

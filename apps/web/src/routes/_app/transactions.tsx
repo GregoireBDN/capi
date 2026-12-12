@@ -1,13 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { TransactionsPage } from '#/components/transactions/TransactionsPage'
+import { StaleValuesReminder } from '#/components/review'
 import { parseTransactionsSearch } from '#/components/transactions'
 
 export const Route = createFileRoute('/_app/transactions')({
   // Its month is in the app header (#401).
-  staticData: {
-    monthBar: true,
-    pageTabs: { page: 'movements', tab: 'operations' },
-  },
+  staticData: { monthBar: true },
   // Filters live in the URL: reload, back/forward and shared links keep them.
   validateSearch: parseTransactionsSearch,
   head: () => ({ meta: [{ title: 'Opérations · Capi' }] }),
@@ -20,6 +18,8 @@ function TransactionsRoute() {
   return (
     <TransactionsPage
       search={search}
+      // The investment values to update, as the review queue had them.
+      staleValues={<StaleValuesReminder />}
       onSearchChange={(next, options) =>
         void navigate({
           search: next,

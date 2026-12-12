@@ -15,7 +15,7 @@ import { confirmSchema, PREVIEW_FOOTER, PREVIEW_HEADER } from './write.js'
 
 /** Said in both descriptions: the owner's own ask, never a routine's. */
 const ONLY_WHEN_ASKED =
-  'Only when the owner asked for it in this conversation, never on your own or as a step of a review.'
+  'Only when the owner asked for it in this conversation, never on your own or in a review.'
 
 /** The confirmed recurring item named `input` (its id, or its name). */
 export function pickRecurring(
@@ -50,7 +50,7 @@ export function pickRecurring(
 export const cancelSubscriptionTool = defineTool({
   name: 'cancel_subscription',
   title: 'Résilier un abonnement',
-  description: `« Résilier » a confirmed subscription or fixed cost from a date, e.g. the one in a cancellation email: no charge expected from that day, a later one is flagged. ${ONLY_WHEN_ASKED} Reactivating is done in the app.`,
+  description: `« Résilier » a confirmed subscription or fixed cost from a date (e.g. a cancellation email's): no charge expected after, a later one flagged. ${ONLY_WHEN_ASKED} Reactivating: app.`,
   write: { idempotent: true, destructive: true },
   inputSchema: {
     subscription: z
@@ -102,7 +102,7 @@ export const cancelSubscriptionTool = defineTool({
 export const forgiveDebtTool = defineTool({
   name: 'forgive_debt',
   title: 'Effacer une dette',
-  description: `Let an open item of owed_to_me go, all or part of what is left: « Je ne me fais pas rembourser » (someone owes the owner: that part comes back into his spending) or the person does not want to be repaid (the owner owes: it leaves his spending). ${ONLY_WHEN_ASKED} Claiming it again is done in the app.`,
+  description: `Let an open owed_to_me item go, all or part: owed to the owner (back into his spending) or by him, waived by them (out of it). ${ONLY_WHEN_ASKED} Claiming again: app.`,
   write: { idempotent: false, destructive: true },
   inputSchema: {
     item: z

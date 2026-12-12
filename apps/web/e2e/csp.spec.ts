@@ -128,7 +128,7 @@ test('signed-in pages load with no CSP violation', async ({
 
   // The main pages, loaded one by one (the phone and desktop navigations
   // differ, #709).
-  for (const path of ['/spending', '/budget', '/accounts', '/transactions']) {
+  for (const path of ['/budget', '/accounts', '/transactions']) {
     await page.goto(path)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   }

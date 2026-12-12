@@ -218,7 +218,62 @@ export const receivablePaymentsTable = pgTable(
   ],
 )
 
+/**
+ * A repayment received ahead for a shared charge still expected (#1038):
+ * the contact paid her share of a recurring item's charge of `due_month`
+ * before it was booked, so there is no receivable to link yet. The linked
+ * part of the transfer is neither income nor spending (`transaction_lines`
+ * reads it like a repayment). When the charge is booked and gets its
+ * receivable (`applyRecurringShares`), the advance becomes its repayment
+ * (`receivable_payments`) and this row goes. One that never finds its
+ * charge stays, shown as held for her, never dropped silently (#438).
+ */
+export const receivableAdvancesTable = pgTable(
+  'receivable_advances',
+  {
+    ...coreColumns,
+    userId: ownerColumn(),
+    contactId: uuid('contact_id')
+      .notNull()
+      .references(() => contactsTable.id, { onDelete: 'restrict' }),
+    /** The shared recurring item whose charge it pays ahead. */
+    recurringItemId: uuid('recurring_item_id')
+      .notNull()
+      .references(() => recurringItemsTable.id, { onDelete: 'cascade' }),
+    /** The month of the charge, as its first day. */
+    dueMonth: date('due_month', { mode: 'string' }).notNull(),
+    /** The repayment transfer (money in); null for « Réglé autrement ». */
+    transactionId: uuid('transaction_id').references(
+      () => transactionsTable.id,
+      { onDelete: 'cascade' },
+    ),
+    /** The part of a split transfer it is taken from. */
+    splitId: uuid('split_id').references(() => transactionSplitsTable.id, {
+      onDelete: 'cascade',
+    }),
+    /** Positive integer cents. */
+    amountCents: bigint('amount_cents', { mode: 'number' }).notNull(),
+    paidOn: date('paid_on', { mode: 'string' }).notNull(),
+  },
+  (t) => [
+    index().on(t.recurringItemId, t.dueMonth),
+    index().on(t.transactionId),
+    index().on(t.contactId),
+    check('receivable_advances_amount_positive', sql`${t.amountCents} > 0`),
+    check(
+      'receivable_advances_due_month_first_day',
+      sql`extract(day from ${t.dueMonth}) = 1`,
+    ),
+    check(
+      'receivable_advances_split_needs_transaction',
+      sql`${t.splitId} is null or ${t.transactionId} is not null`,
+    ),
+  ],
+)
+
 export type SelectReceivable = typeof receivablesTable.$inferSelect
 export type SelectReceivableOffset = typeof receivableOffsetsTable.$inferSelect
+export type SelectReceivableAdvance =
+  typeof receivableAdvancesTable.$inferSelect
 export type SelectReceivablePayment =
   typeof receivablePaymentsTable.$inferSelect

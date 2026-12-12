@@ -164,6 +164,8 @@ const TOKEN_MUTATING_ROUTES: Record<string, TokenAccessLevel> = {
   'POST /api/payslips': 'write',
   'POST /api/payslips/preview': 'read',
   // MCP bank import tools (#103): the preview → commit flow, nothing else.
+  // #1025: paid_for_me « Chaque mois » (MCP); stopping stays session-only.
+  'POST /api/contact-charges': 'write',
   'POST /api/imports/:id/commit': 'write',
   'POST /api/imports/preview': 'write',
   // #342: close_months (MCP); reopen stays session-only.

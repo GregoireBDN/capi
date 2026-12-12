@@ -2,13 +2,13 @@ import { queryOptions, useQuery } from '@tanstack/react-query'
 import { ArrowLeftRightIcon } from 'lucide-react'
 import { transactionsControllerList } from '#/api'
 import type { AccountPerformanceDto } from '#/api/types.gen'
-import { displayLabel } from '#/components/transactions'
+import { displayLabel } from '#/components/shared'
 import { formatCalendarDate, formatCents } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
 import { plural } from '#/lib/plural'
 import { unwrap } from '#/lib/queries'
-import type { AccountDetail } from './AccountDetails'
-import { todayInParis } from './dates'
+import type { AccountDetail } from '#/components/account-core'
+import { todayInParis } from '#/components/dates'
 
 /** Latest linked transfers shown on the account page. */
 export const LINKED_TRANSFERS_SHOWN = 10

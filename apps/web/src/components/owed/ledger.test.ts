@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ContactOwedDto, ReceivableDto } from '#/api/types.gen'
-import {
-  hasCounted,
-  ledgerEntries,
-  ledgerMonths,
-  ledgerTotal,
-  sinceEven,
-  toCome,
-} from './ledger'
+import { ledgerEntries, ledgerMonths, ledgerTotal, sinceEven } from './ledger'
 
 let n = 0
 function id() {
@@ -158,6 +151,10 @@ describe('ledger (« Les comptes »)', () => {
         date: '2026-12-12',
         status: 'expected',
         receivableId: null,
+        month: '2026-12',
+        categoryColor: null,
+        categoryIcon: null,
+        advances: [],
       },
     ]
     const entries = ledgerEntries(data)
@@ -197,38 +194,5 @@ describe('ledger (« Les comptes »)', () => {
       }),
     ])
     expect(sinceEven(ledgerEntries(data))).toEqual([])
-  })
-
-  it('once settled, keeps only the charges to come, summed from their first day', () => {
-    const data = owed([
-      receivable({
-        amountCents: 5000,
-        payments: [payment(5000, '2026-11-10')],
-      }),
-    ])
-    const charge = (name: string, cents: number, date: string) => ({
-      recurringItemId: name,
-      name,
-      contactId: 'c',
-      contactName: 'Sam',
-      accountId: 'a',
-      expectedCents: cents,
-      receivedCents: 0,
-      date,
-      status: 'expected' as const,
-      receivableId: null,
-    })
-    data.expected = [
-      charge('Fibre', 1500, '2026-12-31'),
-      charge('Netflix', 750, '2026-12-20'),
-      // Already booked: a receivable, not to come.
-      { ...charge('Engie', 1432, '2026-12-05'), receivableId: id() },
-    ]
-    const kept = sinceEven(ledgerEntries(data))
-    expect(kept.map((e) => e.kind)).toEqual(['expected', 'expected'])
-    expect(hasCounted(kept)).toBe(false)
-    expect(toCome(data)).toEqual({ cents: 2250, date: '2026-12-20' })
-    data.expected = []
-    expect(toCome(data)).toBeNull()
   })
 })

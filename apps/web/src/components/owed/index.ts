@@ -5,8 +5,7 @@ export { ContactsSettings } from './ContactsSettings'
 export { OWE_TONE, OWED_TONE } from './DebtArrows'
 export { type OwedSide, validateOwedSearch } from './format'
 export { OwedPage } from './OwedPage'
-export { MyPartFields } from './PaidForMeSheet'
-export { myPartCents } from './shares'
+export { MyPartFields } from './MyPartFields'
 export { PeoplePicker, type Person, personRef } from './PeoplePicker'
 export {
   afterOwedChanged,
@@ -24,10 +23,16 @@ export {
   RecurringShareSectionIfOn,
 } from './RecurringShareSection'
 export {
+  NO_REPAYMENT_CHANGE,
+  repaymentBody,
+  repaymentUndo,
+} from './repayment-draft'
+export type { RepaymentDraft } from './repayment-draft'
+export {
   RepaymentSuggestions,
   RepaymentSuggestionsIfOn,
 } from './RepaymentSuggestions'
-export { othersPartCents } from './shares'
+export { myPartCents, othersPartCents } from './shares'
 export {
   draftOf,
   EMPTY_SHARE,

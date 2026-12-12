@@ -2,15 +2,16 @@ import { Button, CategoryIcon, Checkbox, cn, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import type { RepaymentOptionsDto, TransactionDto } from '#/api/types.gen'
-import { AmountField } from '#/components/amount'
-import { centsToInput, parseEurosToCents } from '#/components/budget'
-import { CHIP_CLASS, CHIP_ON } from '#/components/expenses/manual-fields'
-import type {
-  RepaymentDraft,
-  RepaymentLinkItem,
-} from '#/components/transactions/edit-draft'
+import {
+  AmountField,
+  centsToInput,
+  parseEurosToCents,
+} from '#/components/amount'
+import { CHIP_CLASS, CHIP_ON } from '#/components/shared'
+import type { RepaymentDraft, RepaymentLinkItem } from './repayment-draft'
 import { formatCalendarDate, formatCents } from '#/lib/money'
 import { ContactAvatar } from './ContactAvatar'
+import { PayAheadSection } from './PayAheadSection'
 import { owedErrorMessage, repaymentOptionsQuery } from './queries'
 
 /** Title of the screen in the transaction editor. */
@@ -63,16 +64,25 @@ export function RepaymentScreen({
     )
   }
   return (
-    <RepaymentForm
-      // A new person starts from their own suggestion.
-      key={options.data.contactId ?? 'nobody'}
-      item={item}
-      options={options.data}
-      draft={draft}
-      onChange={onChange}
-      onPick={setContactId}
-      onDone={onDone}
-    />
+    <>
+      <RepaymentForm
+        // A new person starts from their own suggestion.
+        key={options.data.contactId ?? 'nobody'}
+        item={item}
+        options={options.data}
+        draft={draft}
+        onChange={onChange}
+        onPick={setContactId}
+        onDone={onDone}
+      />
+      <PayAheadSection
+        key={`ahead-${options.data.contactId ?? 'nobody'}`}
+        options={options.data}
+        draft={draft}
+        onChange={onChange}
+        onDone={onDone}
+      />
+    </>
   )
 }
 

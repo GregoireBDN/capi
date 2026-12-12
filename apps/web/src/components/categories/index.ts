@@ -15,6 +15,6 @@ export {
 export { ColorPalette } from './ColorPalette'
 export { categoryErrorMessage } from './errors'
 export { IconPicker } from './IconPicker'
-export { CATEGORY_PALETTE, DEFAULT_CATEGORY_COLOR } from './palette'
-export { createCategory } from './queries'
 export { Monogram, NO_CATEGORY } from './Monogram'
+export { CATEGORY_PALETTE, DEFAULT_CATEGORY_COLOR } from './palette'
+export { createCategory, manualSuggestionsQuery } from './queries'

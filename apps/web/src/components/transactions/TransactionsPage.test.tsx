@@ -23,6 +23,9 @@ import {
   chooseCategory,
   pickCategory,
 } from '#/test/category-picker'
+import { ManualTransactionSheet } from '#/components/expenses'
+import { StaleValuesReminder } from '#/components/review'
+import { TransactionEditorProvider } from './editor-slot'
 import type { TransactionsSearch } from './search'
 import { TransactionsPage } from './TransactionsPage'
 
@@ -287,6 +290,7 @@ function Harness({
   return (
     <TransactionsPage
       search={search}
+      staleValues={<StaleValuesReminder />}
       onSearchChange={(next, options) => {
         onChange(next, options)
         setSearch(next)
@@ -304,7 +308,10 @@ function setup(initial: TransactionsSearch = {}) {
   const user = userEvent.setup({ delay: null })
   render(
     <QueryClientProvider client={queryClient}>
-      <Harness initial={initial} onChange={onChange} />
+      {/* The editor rows open, as the app layout gives it (#975). */}
+      <TransactionEditorProvider value={ManualTransactionSheet}>
+        <Harness initial={initial} onChange={onChange} />
+      </TransactionEditorProvider>
     </QueryClientProvider>,
   )
   return { user, onChange }

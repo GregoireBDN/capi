@@ -265,7 +265,7 @@ spacing:
 - **Phone first.** Nothing scrolls sideways down to 320px; tabular data scrolls inside its card. Cards in a row keep their own height (`items-start`).
 - **Space, not lines.** Rows in a list or a card are separated by space (`space-y-*`); a day or group heading is small muted text, not a grey band.
 - **One hand.** Primary actions sit in a sticky bar at the bottom on a phone; detail opens in a sheet from the bottom; safe areas (`env(safe-area-inset-*)`) are respected.
-- **The frame.** A glass header on every page (the logo, the page's actions behind one « ⋮ », nothing else of the page: a sub-page's way back is a round grey « ‹ » before its title, #957); on a phone a frosted capsule floating at the bottom (Accueil, Mouvements, +, Budget, Menu; #709), from `md` up the header and the sidebar one chrome surface, the page a rounded panel set into it, « Réduire le menu » a row of its own at the column's foot (#932); a month page starts with its toolbar (« Résumé · Opérations » and ‹ month ›), stacked on a phone, side by side on a computer.
+- **The frame.** A glass header on every page (the logo, the page's actions behind one « ⋮ », nothing else of the page: a sub-page's way back is a round grey « ‹ » before its title, #957); on a phone a frosted capsule floating at the bottom (Accueil, Budget, +, Opérations, Menu; #709, reordered 2026-12-12), from `md` up the header and the sidebar one chrome surface, the page a rounded panel set into it, « Réduire le menu » a row of its own at the column's foot (#932); a month page starts with its toolbar (Bilans' « Mois · Année » and ‹ month ›), stacked on a phone, side by side on a computer.
 
 ## Elevation & Depth
 
@@ -291,7 +291,7 @@ Motion is short and physical, like iOS. The `Sidebar`'s sheet, where it is used,
 - **Language:** French, for one owner. The interface says « vous ».
 - **Few words.** A row carries its name, an amount, maybe a bar and one short line; secondary facts become small icons and the words go in the detail sheet. Text-heavy cards are rejected.
 - **Capitalisation:** sentence case everywhere (« Nouvelle opération », « Bilan du mois »).
-- **Names that stay:** Comptes, Opérations, Mouvements (Résumé · Opérations), Budget (Budget · Abonnements), Bilans (Mois · Année), Patrimoine (Comptes · Épargne), Enveloppes, Dépenses partagées, Relevés, Réglages. One word per concept.
+- **Names that stay:** Comptes, Opérations, Budget, Bilans (Mois · Année), Patrimoine (Comptes · Épargne), Enveloppes, Dépenses partagées, Relevés, Réglages. One word per concept.
 - **Actions** are verbs naming the result (« Enregistrer », « Importer », « Compenser », « Résilier »), never « OK ».
 - **Empty states:** « Grande pastille »: a big tinted disc with the icon, a few words, one primary action, at most one small ghost second way; never a sentence (`EmptyState`).
 - **Numbers and dates:** `1 234,56 €`, « 16 nov. », « Nov. 2026 » on a phone; amounts in cents until displayed; dates are calendar days, never shifted by a time zone.
@@ -360,7 +360,7 @@ components:
 - **Cards and lists** (#508, « A · Espace seul »): `Card` is a glass card; a warning card is a 5–7 % tint, never a coloured ring. Rows are rounded tiles on hover, separated by space.
 - **Floating layers** (#509): `Sheet` (bottom on a phone), `Dialog`, `Popover`, `DropdownMenu`, toasts: `glass-panel`.
 - **Navigation** (#709): `TabBar` on a phone (a floating capsule of clear glass, `glass-lens`, after the App Store of iOS 26: the page's edge blurs progressively behind it, 26px icons alone (names for screen readers only), the current place in primary on a grey pill sliding there on one soft spring transition, never a keyframe, the + a round solid key inside it), `NavTile` for the Menu screen's pages (opaque card, icon on a chart-hue tint, every tile the same: no figure under the name, at most a green dot on the icon), the `Sidebar` from `md` up.
-- **Month toolbar** (#505): `glass-bar` bars holding `glass-key` keys; `PeriodBar` (‹ month ›) and the « Résumé · Opérations » tabs with their review count.
+- **Month toolbar** (#505): `glass-bar` bars holding `glass-key` keys; `PeriodBar` (‹ month ›) and Bilans' « Mois · Année » tabs.
 - **Charts:** always a legend and the numbers beside them; no chart that needs reading to be understood.
 
 ## Do's and Don'ts

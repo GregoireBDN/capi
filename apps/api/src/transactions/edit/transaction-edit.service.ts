@@ -97,13 +97,7 @@ export class TransactionEditService {
     }
 
     // What the other changes could forbid, removed first.
-    for (const paymentId of dto.repayments?.unlink ?? []) {
-      if (!current.repayments.some((r) => r.id === paymentId)) {
-        throw new BadRequestException(
-          'A repayment to unlink must be linked to this transaction',
-        )
-      }
-      await owed.deletePayment(paymentId)
+    if (await this.unlinkRepayments(owed, current, dto.repayments)) {
       applied = true
     }
     const shares = dto.shares
@@ -188,14 +182,52 @@ export class TransactionEditService {
       })
       applied = true
     }
-    if (dto.repayments?.link) {
-      await owed.linkRepayment(
-        { transactionId: id, ...dto.repayments.link },
-        now,
-      )
+    if (await this.linkRepayments(owed, { id, ...dto, now })) {
       applied = true
     }
     return applied
+  }
+
+  /** The repayments and advances to unlink (#359, #1038), first. */
+  private async unlinkRepayments(
+    owed: OwedService,
+    current: TransactionDto,
+    repayments: SaveTransactionEditDto['repayments'],
+  ): Promise<boolean> {
+    for (const paymentId of repayments?.unlink ?? []) {
+      if (!current.repayments.some((r) => r.id === paymentId)) {
+        throw new BadRequestException(
+          'A repayment to unlink must be linked to this transaction',
+        )
+      }
+      await owed.deletePayment(paymentId)
+    }
+    const advances = repayments?.unlinkAdvances ?? []
+    if (advances.length > 0) {
+      await owed.expectedRepayments.deleteAdvancesOf(current.id, advances)
+    }
+    return (repayments?.unlink?.length ?? 0) + advances.length > 0
+  }
+
+  /** The repayments and advances to link (#359, #1038), last. */
+  private async linkRepayments(
+    owed: OwedService,
+    {
+      id,
+      repayments,
+      now,
+    }: Pick<SaveTransactionEditDto, 'repayments'> & { id: string; now: Date },
+  ): Promise<boolean> {
+    if (repayments?.link) {
+      await owed.linkRepayment({ transactionId: id, ...repayments.link }, now)
+    }
+    if (repayments?.advance) {
+      await owed.expectedRepayments.linkAdvance(
+        { transactionId: id, ...repayments.advance },
+        now,
+      )
+    }
+    return Boolean(repayments?.link ?? repayments?.advance)
   }
 
   /** The owner's shares on the line `shares` replaces, as they are now. */

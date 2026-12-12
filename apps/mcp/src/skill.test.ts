@@ -87,6 +87,7 @@ describe('Capi skill', () => {
       'set_invested_amount',
       'link_repayment',
       'share_expense',
+      'paid_for_me',
       'split_transaction',
       'create_rule',
       'create_envelope',
@@ -290,7 +291,7 @@ describe('tool definitions size', () => {
   it(`stays under ${TOOL_DEFINITIONS_BUDGET} characters`, async () => {
     const { client } = await connect({})
     const { tools: listed } = await client.listTools()
-    expect(listed).toHaveLength(47)
+    expect(listed).toHaveLength(48)
     const size = listed.reduce((sum, t) => sum + JSON.stringify(t).length, 0)
     expect(size).toBeLessThanOrEqual(TOOL_DEFINITIONS_BUDGET)
   })

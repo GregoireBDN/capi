@@ -6,9 +6,9 @@ import type { AccountDto, SnapshotDto } from '#/api/types.gen'
 import { AccountEnvelopesCardIfOn } from '#/components/envelopes'
 import { formatCalendarDate, formatCents } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
-import { AccountDetails } from './AccountDetails'
-import type { AccountDetail } from './AccountDetails'
-import { daysBetween } from './dates'
+import { AccountDetails } from '#/components/account-core'
+import type { AccountDetail } from '#/components/account-core'
+import { daysBetween } from '#/components/dates'
 
 /**
  * Days after which a typed balance is due again (#775): once a month, as the

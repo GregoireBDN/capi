@@ -38,7 +38,7 @@ import type {
   WalletKeyDto,
   WalletTokenDto,
 } from '#/api/types.gen'
-import type { AccountDetail } from '#/components/accounts'
+import type { AccountDetail } from '#/components/account-core'
 import { ApiRequestError } from '#/lib/queries'
 import { ChangeCryptoSourceSheet } from './ChangeCryptoSourceSheet'
 import { holdingErrorMessage } from './errors'

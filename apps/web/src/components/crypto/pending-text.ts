@@ -1,14 +1,16 @@
-import { maskAmount } from '@capi/ui/lib/discreet'
 import type {
-  AssetCostDto,
+  AnswerCryptoMovementDto,
   CryptoAnsweredItemDto,
-  CryptoPendingCandidateDto,
   CryptoPendingItemDto,
+  AssetCostDto,
+  CryptoPendingCandidateDto,
 } from '#/api/types.gen'
-import { todayInParis } from '#/components/accounts'
+import { plural } from '#/lib/plural'
+
+import { maskAmount } from '@capi/ui/lib/discreet'
+import { todayInParis } from '#/components/dates'
 import { formatCents } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
-import { plural } from '#/lib/plural'
 
 /*
  * Words of « À préciser » (#373): one question per movement the app could
@@ -116,4 +118,23 @@ export function withoutCostText(
   return unknown.length <= 2
     ? `hors ${unknown.map(coins).join(' et ')} sans coût connu`
     : `hors ${plural(unknown.length, 'actif')} au coût inconnu`
+}
+
+/** What was answered, as the toast says it. */
+export function savedText(
+  item: CryptoPendingItemDto,
+  body: AnswerCryptoMovementDto,
+) {
+  switch (body.answer) {
+    case 'transfer':
+      return item.type === 'departure'
+        ? 'Départ relié à son arrivée'
+        : 'Arrivée reliée à son envoi'
+    case 'bought':
+      return 'Prix de revient enregistré'
+    case 'gift':
+      return 'Reçus gratuitement : coût 0 €'
+    case 'disposed':
+      return 'Vendus ou donnés'
+  }
 }

@@ -1,9 +1,8 @@
 import { cn } from '@capi/ui'
-import { CalendarClockIcon, CheckIcon, UserIcon } from 'lucide-react'
+import { CheckIcon, UserIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { formatCents, formatWholeEuros } from '#/lib/money'
 import { ContactAvatar } from './ContactAvatar'
-import { shortDay } from './format'
 
 /** « 10 € », « 12,50 € »: no « ,00 » beside an arrow. */
 export function shortCents(cents: number): string {
@@ -69,76 +68,6 @@ export function DebtArrow({
     >
       <Line direction={direction} cents={cents} />
     </Faces>
-  )
-}
-
-/**
- * Nothing owed either way (the owner's « E · Flèche en pointillés »,
- * 2026-12-12): « ✓ Tout est réglé » over the two faces and, when shared
- * charges are still to come this month, the debt to come as a dashed pale
- * arrow towards the owner with its first day and sum: full is now, dashed
- * is later (the detail is in « Chaque mois »).
- */
-export function Settled({
-  name,
-  toCome,
-}: {
-  name: string
-  toCome: { cents: number; date: string } | null
-}) {
-  return (
-    <div className="space-y-3">
-      <p
-        className={cn(
-          'flex items-center justify-center gap-1.5 text-lg font-semibold',
-          OWED_TONE,
-        )}
-      >
-        <span
-          aria-hidden
-          className="inline-flex size-6 items-center justify-center rounded-full bg-emerald-500 text-white"
-        >
-          <CheckIcon className="size-4" strokeWidth={3} />
-        </span>
-        Tout est réglé
-      </p>
-      <Faces
-        name={name}
-        sentence={
-          toCome
-            ? `Prochain : ${name} vous devra ${formatCents(toCome.cents)} le ${shortDay(toCome.date)}.`
-            : ''
-        }
-      >
-        {toCome && <ToCome {...toCome} />}
-      </Faces>
-    </div>
-  )
-}
-
-/**
- * The debt to come: its sum and day over a dashed pale line whose head is at
- * the owner, so the line keeps its length on the narrowest phone.
- */
-function ToCome({ cents, date }: { cents: number; date: string }) {
-  return (
-    <div className="space-y-1">
-      <p
-        className={cn(
-          'flex items-center justify-center gap-1 text-sm font-semibold whitespace-nowrap tabular-nums',
-          OWED_TONE,
-        )}
-      >
-        <CalendarClockIcon className="size-4" />
-        {shortCents(cents)}
-        <span className="font-medium opacity-80">· dû le {shortDay(date)}</span>
-      </p>
-      <div className="flex h-4 items-center text-emerald-500/70">
-        <Head flip />
-        <span className="h-0 min-w-2 flex-1 border-t-[3px] border-dashed border-current" />
-        <span className="-ml-1 w-3 shrink-0" />
-      </div>
-    </div>
   )
 }
 

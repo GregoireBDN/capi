@@ -17,7 +17,7 @@ import type {
   CryptoImportDto,
   CryptoImportHoldingDto,
 } from '#/api/types.gen'
-import { accountKeys } from '#/components/accounts'
+import { accountKeys } from '#/components/account-core'
 import { useDriveReturn } from '#/components/drive'
 import { FileDropzone } from '#/components/import'
 import { formatCents } from '#/lib/money'

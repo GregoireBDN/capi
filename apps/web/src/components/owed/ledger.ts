@@ -107,36 +107,20 @@ function itemEntries(item: ReceivableDto, transfers: Transfers): LedgerEntry[] {
   return entries
 }
 
-/** This month's shared charges not booked yet (a booked one is an expense). */
+/**
+ * This month's shared charges not booked yet (a booked one is an expense),
+ * with their whole share: what they paid ahead (#1038) is said on the row.
+ */
 function expectedEntries(data: ContactOwedDto): LedgerEntry[] {
   return data.expected
-    .filter((item) => item.receivableId === null && item.status !== 'received')
+    .filter((item) => item.receivableId === null)
     .map((expected) => ({
       kind: 'expected',
       key: `expected:${expected.recurringItemId}:${expected.date}`,
       on: expected.date,
-      cents: expected.expectedCents - expected.receivedCents,
+      cents: expected.expectedCents,
       expected,
     }))
-}
-
-/**
- * What comes next with them (the owner's « C · Pastille », 2026-12-12): the
- * sum of this month's shared charges not booked yet and the first day one
- * is due; null when none.
- */
-export function toCome(
-  data: ContactOwedDto,
-): { cents: number; date: string } | null {
-  const entries = expectedEntries(data).filter((entry) => entry.cents > 0)
-  if (entries.length === 0) return null
-  return {
-    cents: entries.reduce((sum, entry) => sum + entry.cents, 0),
-    date: entries.reduce(
-      (first, entry) => (entry.on < first ? entry.on : first),
-      entries[0].on,
-    ),
-  }
 }
 
 /** The flows, newest first. */
@@ -189,11 +173,6 @@ export function sinceEven(entries: LedgerEntry[]): LedgerEntry[] {
     if (running === 0) even = day
   }
   return entries.filter((entry) => entry.on > even)
-}
-
-/** Whether anything in `entries` counts (not only charges still to come). */
-export function hasCounted(entries: LedgerEntry[]): boolean {
-  return entries.some(counted)
 }
 
 export function ledgerMonths(entries: LedgerEntry[]): LedgerMonth[] {

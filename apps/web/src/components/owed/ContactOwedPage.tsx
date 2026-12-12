@@ -2,16 +2,16 @@ import { Card, CardContent, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link2Icon, ReceiptTextIcon } from 'lucide-react'
 import { useState } from 'react'
-import type { ContactOwedDto, ReceivableDto } from '#/api/types.gen'
+import type { ContactDto, ContactOwedDto, ReceivableDto } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell'
 import { ROUTES } from '#/lib/routes'
 import { AlwaysOffsetCard } from './AlwaysOffsetCard'
-import { DebtArrow, DebtArrows, Settled } from './DebtArrows'
+import { DebtArrow, DebtArrows } from './DebtArrows'
 import type { OwedSide } from './format'
-import { toCome } from './ledger'
 import { LedgerCard } from './LedgerCard'
 import { AskLinkSheet, LinkStatus } from './LinkSheets'
 import { OffsetOfferCard } from './OffsetOffer'
+import { Settled, paidAhead } from './PaidAhead'
 import { PaidForMeSheet } from './PaidForMeSheet'
 import { PendingClaimSheet } from './PendingClaim'
 import { contactOwedQuery, owedErrorMessage } from './queries'
@@ -108,7 +108,7 @@ export function ContactOwedPage({
       ) : (
         <Card size="sm">
           <CardContent className="space-y-4">
-            <Balance data={data} />
+            <Balance contact={contact} expected={data.expected} />
             <RepaymentRequest contact={contact} />
           </CardContent>
         </Card>
@@ -151,14 +151,19 @@ export function ContactOwedPage({
 }
 
 /**
- * Where they stand: « Quittes » when nothing is owed either way, one arrow
- * when only one way is open, both when the two are (an offset then is
- * offered above instead).
+ * Where they stand: one arrow when only one way is open (or none), both
+ * when the two are (an offset then is offered above instead).
  */
-function Balance({ data }: { data: ContactOwedDto }) {
-  const { name, owedToMeCents, iOweCents } = data.contact
+function Balance({
+  contact,
+  expected,
+}: {
+  contact: ContactDto
+  expected: ContactOwedDto['expected']
+}) {
+  const { name, owedToMeCents, iOweCents } = contact
   if (owedToMeCents === 0 && iOweCents === 0) {
-    return <Settled name={name} toCome={toCome(data)} />
+    return <Settled name={name} ahead={paidAhead(expected)} />
   }
   if (owedToMeCents > 0 && iOweCents === 0) {
     return <DebtArrow name={name} direction="in" cents={owedToMeCents} />

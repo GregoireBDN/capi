@@ -22,11 +22,11 @@ import { useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { PositionLineDto, PositionsDto } from '#/api/types.gen'
 import { formatPrice, formatQuantity, rowAmount } from '#/components/crypto'
-import { DashboardCardHeader } from '#/components/dashboard'
+import { DashboardCardHeader } from '#/components/shared'
 import { formatCalendarDate, formatCents, formatWholeEuros } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
-import type { AccountDetail } from '#/components/accounts'
-import { todayInParis } from '#/components/accounts'
+import type { AccountDetail } from '#/components/account-core'
+import { todayInParis } from '#/components/dates'
 import {
   afterPositionsChanged,
   positionsQuery,

@@ -20,25 +20,29 @@ import {
 import type { ReactNode } from 'react'
 import type {
   ContactOwedDto,
+  ExpectedRepaymentDto,
   PendingClaimDto,
   ReceivableDto,
 } from '#/api/types.gen'
 import { formatMonth } from '#/lib/calendar'
 import { formatCents } from '#/lib/money'
 import { OWE_TONE, OWED_TONE, shortCents } from './DebtArrows'
-import { shortDay } from './format'
-import {
-  hasCounted,
-  ledgerEntries,
-  ledgerMonths,
-  ledgerTotal,
-  sinceEven,
-} from './ledger'
+import { ledgerEntries, ledgerMonths, ledgerTotal, sinceEven } from './ledger'
 import type { LedgerEntry } from './ledger'
 import { isNewForMe } from './LinkedClaim'
 
 /** Rows without chevron: the amounts keep the room on a phone. */
 const ROW = 'rounded-2xl [&>svg:last-child]:hidden'
+
+/** « 1 déc. »: the month heading above says the year. */
+function shortDay(date: string): string {
+  const [year, month, day] = date.split('-').map(Number)
+  return new Intl.DateTimeFormat('fr-FR', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(year, month - 1, day)))
+}
 
 /** « +12,50 € », « −56,00 € »: the sign always written. */
 function signedCents(cents: number): string {
@@ -52,9 +56,8 @@ function signedCents(cents: number): string {
  * month's sum, newest first; the sum in the title is what is left to settle
  * (green they owe, orange he owes). Settled expenses stay, marked ✓
  * (repaid) or ⇆ (offset). This month's shared charges not booked yet are
- * plain rows with a pale green amount, not counted (his ask, 2026-12-12: no
- * grey on a green tint); with nothing else, no card (« Quittes » above says
- * what comes). An expense opens its sheet, a claim they noted its own.
+ * pale and not counted. An expense opens its sheet, a claim they noted its
+ * own.
  */
 export function LedgerCard({
   data,
@@ -66,7 +69,7 @@ export function LedgerCard({
   onOpenPending: (claim: PendingClaimDto) => void
 }) {
   const entries = sinceEven(ledgerEntries(data))
-  if (!hasCounted(entries)) return null
+  if (entries.length === 0) return null
   const months = ledgerMonths(entries)
   const total = ledgerTotal(entries)
   const name = data.contact.name
@@ -130,8 +133,7 @@ function Amount({ cents, pale }: { cents: number; pale?: boolean }) {
     <span
       className={cn(
         'font-semibold',
-        cents < 0 ? OWE_TONE : OWED_TONE,
-        pale && 'opacity-70',
+        pale ? 'text-muted-foreground' : cents < 0 ? OWE_TONE : OWED_TONE,
       )}
     >
       {signedCents(cents)}
@@ -273,16 +275,7 @@ function EntryRow({
       )
     case 'expected':
       return (
-        <StillRow
-          icon={
-            <Glyph className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
-              <CalendarClockIcon />
-            </Glyph>
-          }
-          title={entry.expected.name}
-          subtitle={`Dû le ${day}`}
-          value={<Amount cents={entry.cents} pale />}
-        />
+        <ExpectedRow expected={entry.expected} cents={entry.cents} day={day} />
       )
   }
 }
@@ -307,5 +300,49 @@ function StillRow({
     >
       <div />
     </ItemListRow>
+  )
+}
+
+/**
+ * A shared charge not booked yet: pale, not counted; once paid ahead
+ * (#1038) « ✓ Réglé d’avance » and its amount in full colour.
+ */
+function ExpectedRow({
+  expected,
+  cents,
+  day,
+}: {
+  expected: ExpectedRepaymentDto
+  cents: number
+  day: string
+}) {
+  const ahead = expected.receivedCents >= expected.expectedCents
+  return (
+    <StillRow
+      icon={
+        expected.categoryIcon ? (
+          <CategoryIcon
+            icon={expected.categoryIcon}
+            color={expected.categoryColor}
+          />
+        ) : (
+          <Glyph className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
+            <CalendarClockIcon />
+          </Glyph>
+        )
+      }
+      title={expected.name}
+      subtitle={
+        ahead ? (
+          <span className="inline-flex items-center gap-1">
+            <CheckIcon aria-hidden className="size-3.5 text-emerald-600" />
+            Réglé d’avance
+          </span>
+        ) : (
+          `Prévu ${day}`
+        )
+      }
+      value={<Amount cents={cents} pale={!ahead} />}
+    />
   )
 }

@@ -17,7 +17,7 @@ import { FileTextIcon, Trash2Icon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { DocumentDto, DocumentKind } from '#/api/types.gen'
-import { CHIP_CLASS, CHIP_ON } from '#/components/expenses'
+import { CHIP_CLASS, CHIP_ON } from '#/components/shared'
 import {
   EditorHeader,
   editorSide,

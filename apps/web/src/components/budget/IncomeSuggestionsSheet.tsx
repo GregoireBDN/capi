@@ -11,12 +11,16 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { AmountField } from '#/components/amount'
+import {
+  AmountField,
+  centsToInput,
+  parseEurosToCents,
+  targetError,
+} from '#/components/amount'
 import type { IncomeSuggestionDto } from '#/api/types.gen'
 import { formatMonth } from '#/lib/calendar'
 import { formatCents } from '#/lib/money'
 import { plural } from '#/lib/plural'
-import { centsToInput, parseEurosToCents, targetError } from './amount'
 import { budgetErrorMessage } from './errors'
 import {
   afterBudgetsChanged,

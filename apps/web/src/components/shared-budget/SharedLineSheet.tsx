@@ -33,12 +33,12 @@ import type {
   SharedLineDto,
   SharedOperationDto,
 } from '#/api/types.gen'
-import { AmountField } from '#/components/amount'
 import {
+  AmountField,
   centsToInput,
   parseEurosToCents,
   targetError,
-} from '#/components/budget'
+} from '#/components/amount'
 import { IconPicker } from '#/components/categories'
 import {
   editorSide,

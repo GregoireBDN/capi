@@ -15,7 +15,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { AccountDto } from '#/api/types.gen'
-import { afterAccountsChanged, updateAccount } from '#/components/accounts'
+import { afterAccountsChanged, updateAccount } from '#/components/account-core'
 import {
   editorSide,
   FORM_SHEET_FORM,

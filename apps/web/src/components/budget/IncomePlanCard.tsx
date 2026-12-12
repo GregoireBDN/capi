@@ -33,7 +33,7 @@ interface IncomePlanCardProps {
   onEdit: (line: BudgetIncomeLineDto) => void
   onAdd?: () => void
   /**
-   * « Ajouter un revenu » is in the page's « ⋮ » (#386): the filled card
+   * « Prévoir un revenu » is in the page's « ⋮ » (#386): the filled card
    * leaves it out (its empty state keeps it).
    */
   addInPageMenu?: boolean

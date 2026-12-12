@@ -246,6 +246,8 @@ describe('editBody (#435)', () => {
         {},
         {
           repayment: {
+            unlinkAdvances: [],
+            advance: null,
             unlink: ['p1'],
             link: {
               items: [

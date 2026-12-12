@@ -1,0 +1,129 @@
+import { describe, expect, it } from 'vitest'
+import {
+  MENU_ITEMS,
+  NAV_GROUPS,
+  NAV_ITEMS,
+  PHONE_TABS,
+  carriedMonth,
+  currentPhoneTab,
+  isNavEntryActive,
+  shownNavGroups,
+} from './nav-items'
+
+describe('carriedMonth', () => {
+  it('carries the month between month pages', () => {
+    expect(carriedMonth('/transactions', { month: '2026-09' }, '/budget')).toBe(
+      '2026-09',
+    )
+    expect(
+      carriedMonth('/month-review', { month: '2026-09' }, '/transactions'),
+    ).toBe('2026-09')
+    // Réserves has no month (#996).
+    expect(
+      carriedMonth('/budget', { month: '2026-09' }, '/reserves'),
+    ).toBeUndefined()
+  })
+
+  it('carries nothing else', () => {
+    // No month chosen, or the whole history.
+    expect(carriedMonth('/budget', {}, '/transactions')).toBeUndefined()
+    expect(
+      carriedMonth('/transactions', { month: 'all' }, '/budget'),
+    ).toBeUndefined()
+    // Not a month page, on either side.
+    expect(
+      carriedMonth('/transactions', { month: '2026-09' }, '/crypto'),
+    ).toBeUndefined()
+    expect(
+      carriedMonth('/dashboard', { month: '2026-09' }, '/transactions'),
+    ).toBeUndefined()
+    // The page itself: its link resets it.
+    expect(
+      carriedMonth('/transactions', { month: '2026-09' }, '/transactions'),
+    ).toBeUndefined()
+  })
+})
+
+describe('isNavEntryActive', () => {
+  const operations = NAV_ITEMS.find((item) => item.label === 'Opérations')!
+
+  it('makes « Opérations » the entry of its pages (Résumé gone, 2026-12-12)', () => {
+    expect(isNavEntryActive('/transactions', operations)).toBe(true)
+    expect(isNavEntryActive('/transactions/42', operations)).toBe(true)
+    expect(isNavEntryActive('/transactionsx', operations)).toBe(false)
+    expect(isNavEntryActive('/budget', operations)).toBe(false)
+  })
+
+  it('carries the « À revoir » count on « Opérations », no Résumé left', () => {
+    expect(NAV_ITEMS.map((item) => item.to)).not.toContain('/spending')
+    expect(operations.badge).toBe('reviewCount')
+  })
+})
+
+describe('the phone’s tab bar and Menu (#709)', () => {
+  it('puts every page of the sidebar in a tab or a Menu tile, once', () => {
+    const reachable = [...PHONE_TABS, ...MENU_ITEMS].map((item) => item.to)
+    expect(reachable.sort()).toEqual(NAV_ITEMS.map((item) => item.to).sort())
+    expect(PHONE_TABS.map((item) => item.tab?.label)).toEqual([
+      'Accueil',
+      'Budget',
+      'Opérations',
+    ])
+    // Every tile has its hue.
+    expect(MENU_ITEMS.every((item) => item.tone !== undefined)).toBe(true)
+  })
+
+  it('makes the right place current', () => {
+    expect(currentPhoneTab('/dashboard')).toBe('/dashboard')
+    expect(currentPhoneTab('/forecast')).toBe('/dashboard')
+    expect(currentPhoneTab('/net-worth')).toBe('/dashboard')
+    expect(currentPhoneTab('/transactions')).toBe('/transactions')
+    expect(currentPhoneTab('/budget')).toBe('/budget')
+    // Abonnements is a Menu tile, out of Budget (#942).
+    expect(currentPhoneTab('/subscriptions')).toBe('/menu')
+    // Everything else is reached from Menu.
+    expect(currentPhoneTab('/menu')).toBe('/menu')
+    expect(currentPhoneTab('/accounts/abc')).toBe('/menu')
+    expect(currentPhoneTab('/settings/security')).toBe('/menu')
+  })
+})
+
+describe('shownNavGroups (#982)', () => {
+  const labels = (off: readonly string[]) =>
+    shownNavGroups(NAV_GROUPS, (id) => !off.includes(id)).map((group) => [
+      group.label,
+      group.items.map((item) => `${item.label} ${item.to}`),
+    ])
+
+  it('keeps every entry while every module is on', () => {
+    expect(
+      shownNavGroups(NAV_GROUPS, () => true).flatMap((g) => g.items),
+    ).toEqual(NAV_ITEMS)
+  })
+
+  it('leaves out the pages of switched-off modules, never the core', () => {
+    const shown = labels([
+      'subscriptions',
+      'salary',
+      'shared-expenses',
+      'documents',
+    ]).flatMap(([, items]) => items)
+    expect(shown).toEqual([
+      'Tableau de bord /dashboard',
+      'Budget /budget',
+      'Opérations /transactions',
+      'Bilans /month-review',
+      'Patrimoine /accounts',
+      'Réserves /reserves',
+      'Relevés /import',
+    ])
+  })
+
+  it('opens Bilans on the year without the month close, and drops it without both', () => {
+    expect(labels(['month-close']).flatMap(([, items]) => items)).toContain(
+      'Bilans /year-review',
+    )
+    const neither = labels(['month-close', 'year-review'])
+    expect(neither.flatMap(([, items]) => items).join()).not.toContain('Bilans')
+  })
+})
