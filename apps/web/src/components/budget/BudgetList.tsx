@@ -1,6 +1,6 @@
 import { Button, CategoryIcon, cn, ProgressMeter } from '@capi/ui'
 import { Link } from '@tanstack/react-router'
-import { PencilIcon } from 'lucide-react'
+import { PencilIcon, PlusIcon } from 'lucide-react'
 import type {
   BudgetCategoryFixedChargesDto,
   BudgetLineDto,
@@ -20,15 +20,22 @@ interface BudgetListProps {
    * while loading or with the Abonnements module off.
    */
   fixed?: ReadonlyMap<string, BudgetCategoryFixedChargesDto>
+  /** Adds an expense in the line's category (its « + »). */
+  onAdd: (item: BudgetLineDto) => void
   onEdit: (item: BudgetLineDto) => void
 }
 
 /**
  * One meter per budgeted category. Tapping a row opens its expenses of the
  * month on the transactions page (same filters as the spent amount); the
- * pencil edits the target.
+ * « + » adds an expense in it, the pencil edits the target.
  */
-export function BudgetList({ month, items, fixed, onEdit }: BudgetListProps) {
+export function BudgetList({
+  month,
+  items,
+  fixed,
+  ...actions
+}: BudgetListProps) {
   return (
     <ul className="space-y-2" aria-label="Budgets par catégorie">
       {items.map((item) => (
@@ -37,7 +44,7 @@ export function BudgetList({ month, items, fixed, onEdit }: BudgetListProps) {
           month={month}
           item={item}
           fixed={fixed?.get(item.categoryId)}
-          onEdit={onEdit}
+          {...actions}
         />
       ))}
     </ul>
@@ -98,11 +105,13 @@ function BudgetLineRow({
   month,
   item,
   fixed,
+  onAdd,
   onEdit,
 }: {
   month: string
   item: BudgetLineDto
   fixed: BudgetCategoryFixedChargesDto | undefined
+  onAdd: (item: BudgetLineDto) => void
   onEdit: (item: BudgetLineDto) => void
 }) {
   const notes = [
@@ -116,8 +125,8 @@ function BudgetLineRow({
       data-status={item.status}
       className="bg-card rounded-card hover:bg-muted/50 has-[a:focus-visible]:ring-ring/50 relative space-y-2.5 p-3.5 shadow-[var(--glass-edge),var(--glass-shadow-md)] has-[a:focus-visible]:ring-[3px]"
     >
-      {/* The whole card opens the category's operations; the pencil sits
-          above that link. */}
+      {/* The whole card opens the category's operations; the « + » and the
+          pencil sit above that link. */}
       <Link
         to={ROUTES.transactions}
         search={{ month, category: item.categoryId, kind: 'expense' }}
@@ -127,6 +136,17 @@ function BudgetLineRow({
       <span className="pointer-events-none flex items-center gap-2.5">
         <CategoryIcon icon={item.icon} color={item.color} />
         <span className="min-w-0 flex-1 truncate font-medium">{item.name}</span>
+        <Button
+          variant="primary"
+          outline
+          iconOnly
+          size="sm"
+          className="pointer-events-auto relative -my-1 shrink-0"
+          aria-label={`Ajouter une dépense ${item.name}`}
+          onClick={() => onAdd(item)}
+        >
+          <PlusIcon />
+        </Button>
         <Button
           variant="primary"
           outline

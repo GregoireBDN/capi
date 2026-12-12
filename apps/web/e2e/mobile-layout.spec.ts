@@ -233,8 +233,15 @@ const SCENARIOS: Array<Scenario> = [
       await page.getByRole('dialog').waitFor()
     },
   },
-  // Budget's « ⋮ »: « Ajouter une dépense » first (2026-12-12).
-  { name: 'budget-actions', path: '/budget', step: openPageActions },
+  {
+    // A budget line's « + »: an expense in its category (2026-12-12).
+    name: 'budget-add-expense',
+    path: '/budget',
+    step: async (page) => {
+      await clickFirst(/^Ajouter une dépense /)(page)
+      await page.getByRole('dialog').waitFor()
+    },
+  },
   { name: 'month-review', path: '/month-review' },
   { name: 'subscriptions', path: '/subscriptions' },
   { name: 'reserves', path: '/reserves' },
