@@ -7,6 +7,7 @@ export {
   ReplaceSharesDto,
   ShareInputDto,
 } from './dto/owed.dto'
+export { AdvanceItemDto } from './dto/advance.dto'
 export { ContactChargesJob } from './contact-charges.job'
 export { ContactChargesService } from './contact-charges.service'
 export { claimsOf } from './linked/claim-titles'

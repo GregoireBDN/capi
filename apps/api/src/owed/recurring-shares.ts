@@ -8,6 +8,7 @@ import {
   transactionsTable,
 } from '#/database/schema'
 import { seriesMerchantKey } from '#/recurring/detect'
+import { applyAdvances } from './advances'
 import { autoOffsetContacts } from './auto-offset'
 import type { Tx } from './owed-store'
 import { recurringShareOf } from './shares'
@@ -130,9 +131,9 @@ export async function applyRecurringShares(
     created += inserted.length
     if (credit && inserted.length > 0) incomeShared.push(item.contactId)
   }
-  // « Toujours compenser » settles the owner's part of a shared income at
-  // once (#950). Debits' charges don't: an expected charge (#661) offset
-  // could no longer give way to its bank row; a credit is a bank row.
+  // What was paid ahead repays the charges now booked (#1038). « Toujours
+  // compenser » settles a shared income's part at once (#950), not a debit's.
+  await applyAdvances(executor)
   await autoOffsetContacts(executor as Tx, incomeShared)
   return created
 }

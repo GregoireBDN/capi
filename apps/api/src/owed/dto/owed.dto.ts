@@ -37,9 +37,16 @@ import {
   SharedClaimInfoDto,
 } from '../linked/linked.dto'
 import { DAY_PATTERN } from '#/common/calendar'
+import { ChargeAdvanceDto } from './advance.dto'
+import { ExpectedRepaymentDto } from './expected.dto'
 import { ContactSharedItemDto } from './shared-item.dto'
 
 export { RecurringShareInfoDto } from './shared-item.dto'
+export {
+  EXPECTED_REPAYMENT_STATUSES,
+  ExpectedRepaymentDto,
+  type ExpectedRepaymentStatus,
+} from './expected.dto'
 
 /** Highest amount owed on one item: 1 000 000 €. */
 export const OWED_AMOUNT_MAX_CENTS = 100_000_000
@@ -730,58 +737,6 @@ export class OwedListDto {
   settled!: OwedContactRowDto[]
 }
 
-export const EXPECTED_REPAYMENT_STATUSES = [
-  'expected',
-  'partial',
-  'received',
-] as const
-export type ExpectedRepaymentStatus =
-  (typeof EXPECTED_REPAYMENT_STATUSES)[number]
-
-export class ExpectedRepaymentDto {
-  @ApiProperty({ type: String, format: 'uuid' })
-  recurringItemId!: string
-
-  @ApiProperty({ type: String, description: 'The recurring item’s name.' })
-  name!: string
-
-  @ApiProperty({ type: String, format: 'uuid' })
-  contactId!: string
-
-  @ApiProperty({ type: String })
-  contactName!: string
-
-  @ApiProperty({ type: String, format: 'uuid' })
-  accountId!: string
-
-  @ApiProperty(CENTS('Their share of this month’s charge.'))
-  expectedCents!: number
-
-  @ApiProperty(CENTS('Repaid so far on it.'))
-  receivedCents!: number
-
-  @ApiProperty({
-    ...DATE_DOC,
-    description:
-      'Day it is expected: the contact’s usual day, else the month end.',
-  })
-  date!: string
-
-  @ApiProperty({
-    enum: EXPECTED_REPAYMENT_STATUSES,
-    enumName: 'ExpectedRepaymentStatus',
-  })
-  status!: ExpectedRepaymentStatus
-
-  @ApiProperty({
-    type: String,
-    format: 'uuid',
-    nullable: true,
-    description: 'The receivable of the charge, once booked.',
-  })
-  receivableId!: string | null
-}
-
 export class OffsetProposalDto {
   @ApiProperty({ type: String, format: 'uuid' })
   contactId!: string
@@ -936,6 +891,13 @@ export class ContactOwedDto {
   @ApiProperty({ type: [ExpectedRepaymentDto] })
   expected!: ExpectedRepaymentDto[]
 
+  @ApiProperty({
+    type: [ChargeAdvanceDto],
+    description:
+      'Paid ahead for a charge whose month is over without it being booked (#1038): money held for them, not counted.',
+  })
+  heldAdvances!: ChargeAdvanceDto[]
+
   @ApiProperty({ type: [ContactSharedItemDto] })
   sharedItems!: ContactSharedItemDto[]
 
@@ -979,55 +941,6 @@ export class RepaymentContactDto {
   matched!: boolean
 }
 
-export class RepaymentOptionsDto {
-  @ApiProperty({ type: String, format: 'uuid' })
-  transactionId!: string
-
-  @ApiProperty({ type: String, format: 'uuid', nullable: true })
-  splitId!: string | null
-
-  @ApiProperty({
-    ...DIRECTION_DOC,
-    description:
-      'What it repays: `owed_to_me` for an incoming transfer, `i_owe` for an outgoing one.',
-  })
-  direction!: ReceivableDirection
-
-  @ApiProperty(CENTS('The transfer line, positive cents.'))
-  amountCents!: number
-
-  @ApiProperty(CENTS('Already linked.'))
-  linkedCents!: number
-
-  @ApiProperty(CENTS('Still free to link.'))
-  availableCents!: number
-
-  @ApiProperty({
-    type: [RepaymentContactDto],
-    description: 'People with something open in that direction.',
-  })
-  contacts!: RepaymentContactDto[]
-
-  @ApiProperty({ type: String, format: 'uuid', nullable: true })
-  contactId!: string | null
-
-  @ApiProperty({
-    type: [ReceivableDto],
-    description: 'That person’s open items, oldest first.',
-  })
-  items!: ReceivableDto[]
-
-  @ApiProperty({
-    type: [SuggestedLinkDto],
-    description:
-      'Pre-ticked: the oldest items adding up to the free amount exactly, else the closest without going over.',
-  })
-  suggestion!: SuggestedLinkDto[]
-
-  @ApiProperty({ type: Boolean })
-  exact!: boolean
-}
-
 export class RepaymentSuggestionDto {
   @ApiProperty({ type: String, format: 'uuid' })
   transactionId!: string
@@ -1052,6 +965,13 @@ export class RepaymentSuggestionDto {
 
   @ApiProperty({ type: [SuggestedLinkDto] })
   links!: SuggestedLinkDto[]
+
+  @ApiProperty({
+    type: [ExpectedRepaymentDto],
+    description:
+      'Money in matching exactly what is left of the person’s shared charges not booked yet (#1038, « Réglé d’avance ? »); `links` is empty then.',
+  })
+  charges!: ExpectedRepaymentDto[]
 }
 
 export class LinkRepaymentResultDto {

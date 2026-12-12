@@ -22,6 +22,11 @@ export {
   RecurringShareSection,
   RecurringShareSectionIfOn,
 } from './RecurringShareSection'
+export {
+  NO_REPAYMENT_CHANGE,
+  repaymentBody,
+  repaymentUndo,
+} from './repayment-draft'
 export type { RepaymentDraft } from './repayment-draft'
 export {
   RepaymentSuggestions,

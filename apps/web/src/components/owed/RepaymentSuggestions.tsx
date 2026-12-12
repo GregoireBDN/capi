@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import type { RepaymentSuggestionDto } from '#/api/types.gen'
 import { withModule } from '#/lib/modules'
 import { formatCalendarDate, formatCents } from '#/lib/money'
+import { AdvanceSuggestionCard } from './AdvanceSuggestion'
 import { OffsetOfferCard } from './OffsetOffer'
 import {
   afterOwedChanged,
@@ -23,7 +24,8 @@ import {
  * « Remboursement de Camille ? » with « Lier » in one tap. « Modifier »
  * opens the transfer's editor on « C'est un remboursement ». Then the
  * people owed both ways, « Compenser avec Camille ? » (#484), which
- * « Ignorer » leaves for later.
+ * « Ignorer » leaves for later. Money in matching someone's shared
+ * charges still to come is offered as « Réglé d'avance » (#1038).
  */
 export function RepaymentSuggestions({
   onEdit,
@@ -36,17 +38,29 @@ export function RepaymentSuggestions({
   const offers = (summary.data?.offers ?? []).filter(
     (offer) => !ignored.includes(offer.contactId),
   )
-  const links = suggestions.data ?? []
+  const links = (suggestions.data ?? []).filter(
+    (suggestion) => !ignored.includes(suggestion.transactionId),
+  )
   if (links.length === 0 && offers.length === 0) return null
   return (
     <div className="space-y-2">
-      {links.map((suggestion) => (
-        <SuggestionCard
-          key={suggestion.transactionId}
-          suggestion={suggestion}
-          onEdit={onEdit}
-        />
-      ))}
+      {links.map((suggestion) =>
+        suggestion.charges.length > 0 ? (
+          <AdvanceSuggestionCard
+            key={suggestion.transactionId}
+            suggestion={suggestion}
+            onIgnore={() =>
+              setIgnored((ids) => [...ids, suggestion.transactionId])
+            }
+          />
+        ) : (
+          <SuggestionCard
+            key={suggestion.transactionId}
+            suggestion={suggestion}
+            onEdit={onEdit}
+          />
+        ),
+      )}
       {offers.map((offer) => (
         <OffsetOfferCard
           key={offer.contactId}

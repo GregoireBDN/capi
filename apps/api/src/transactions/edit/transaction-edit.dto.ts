@@ -17,7 +17,12 @@ import {
   ValidateNested,
 } from 'class-validator'
 import { IsOmittable } from '#/common/omittable'
-import { LINKS_MAX, LinkItemDto, ReplaceSharesDto } from '#/owed'
+import {
+  AdvanceItemDto,
+  LINKS_MAX,
+  LinkItemDto,
+  ReplaceSharesDto,
+} from '#/owed'
 import {
   PREPAID_TERM_MAX_MONTHS,
   PREPAID_TERM_MIN_MONTHS,
@@ -50,6 +55,26 @@ export class EditRepaymentLinkDto {
   items!: LinkItemDto[]
 }
 
+/** Shared charges still expected that money in pays ahead (#1038). */
+export class EditAdvanceDto {
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    description: 'The part of a split transfer: required when it is split.',
+  })
+  @IsOptional()
+  @IsUUID()
+  splitId?: string
+
+  @ApiProperty({ type: [AdvanceItemDto] })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(LINKS_MAX)
+  @ValidateNested({ each: true })
+  @Type(() => AdvanceItemDto)
+  items!: AdvanceItemDto[]
+}
+
 /** The repayments of a transfer the edit changes (#359). */
 export class EditRepaymentsDto {
   @ApiPropertyOptional({
@@ -75,6 +100,30 @@ export class EditRepaymentsDto {
   @ValidateNested()
   @Type(() => EditRepaymentLinkDto)
   link?: EditRepaymentLinkDto
+
+  @ApiPropertyOptional({
+    type: [String],
+    format: 'uuid',
+    description:
+      'Advances paid ahead with this transaction to unlink (`GET /api/receivables/repayment-options` `advances[].id`, #1038).',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(LINKS_MAX)
+  @ArrayUnique()
+  @IsUUID('all', { each: true })
+  unlinkAdvances?: string[]
+
+  @ApiPropertyOptional({
+    type: EditAdvanceDto,
+    description:
+      'Shared charges still expected this money in pays ahead (#1038), linked after the repayments.',
+  })
+  @IsOmittable()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => EditAdvanceDto)
+  advance?: EditAdvanceDto
 }
 
 /** The envelope an expense or a transfer out is attached to (#430). */

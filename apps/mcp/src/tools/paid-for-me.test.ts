@@ -51,6 +51,7 @@ const page = (over: Partial<ContactOwedDto> = {}): ContactOwedDto => ({
   pendingClaims: [],
   iOwe: direction(),
   expected: [],
+  heldAdvances: [],
   sharedItems: [],
   offsets: [],
   offer: null,

@@ -4,17 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common'
-import {
-  and,
-  desc,
-  eq,
-  gte,
-  inArray,
-  isNotNull,
-  isNull,
-  ne,
-  sql,
-} from 'drizzle-orm'
+import { and, eq, inArray, ne, sql } from 'drizzle-orm'
 import { DatabaseService } from '#/database/database.service'
 import {
   contactsTable,
@@ -28,9 +18,9 @@ import { parisToday } from '#/common/calendar'
 import type {
   LinkRepaymentDto,
   LinkRepaymentResultDto,
-  RepaymentOptionsDto,
   RepaymentSuggestionDto,
 } from './dto/owed.dto'
+import { RepaymentOptionsDto } from './dto/repayment-options.dto'
 import {
   giveWayToRepayment,
   LinkedService,
@@ -41,23 +31,21 @@ import {
   type Db,
   type Executor,
   type Line,
-  linkedFromLine,
+  type ReceivableRow,
   lockLine,
   paidSubquery,
   receivableRows,
   syncLinked,
   toReceivables,
   type Tx,
-  usedOnLine,
   writeOwed,
 } from './owed-store'
+import { linkedFromLine, usedOnLine } from './line-usage'
 import { leftCents } from './state'
 import { labelMatches, suggestRepayment } from './suggest'
+import { repaymentSuggestions } from './repayment-suggestions'
 
-/** Days back the review queue looks for repayment transfers. */
-export const SUGGESTION_DAYS = 60
-/** Repayment suggestions listed at most. */
-const SUGGESTIONS_MAX = 20
+export { SUGGESTION_DAYS } from './repayment-suggestions'
 
 /**
  * Repayments of money owed (#359): linking a transfer (or « Réglé
@@ -65,6 +53,14 @@ const SUGGESTIONS_MAX = 20
  * queue's suggestions and the integrity checks' figures (#427). Part of
  * « Argent dû », built by `OwedService` (#814).
  */
+/** Who a transfer's options are for (#1038: and who money in pays ahead). */
+export interface RepaymentOptionsQuery {
+  contactId?: string
+  splitId?: string
+  /** People money in can pay ahead for, listed too. */
+  aheadContactIds?: readonly string[]
+}
+
 @Injectable()
 export class RepaymentsService {
   constructor(
@@ -236,9 +232,8 @@ export class RepaymentsService {
    */
   async repaymentOptions(
     transactionId: string,
-    contactId?: string,
-    splitId?: string,
-  ): Promise<RepaymentOptionsDto> {
+    { contactId, splitId, aheadContactIds = [] }: RepaymentOptionsQuery = {},
+  ): Promise<Omit<RepaymentOptionsDto, 'expected' | 'advances'>> {
     const line = await lockLine(this.db, transactionId, splitId, false)
     if (line.accountId === null) {
       throw new BadRequestException(
@@ -267,31 +262,11 @@ export class RepaymentsService {
         inArray(contactsTable.id, [
           ...new Set(open.map((row) => row.contactId)),
           ...(contactId ? [contactId] : []),
+          ...(direction === 'owed_to_me' ? aheadContactIds : []),
           '00000000-0000-0000-0000-000000000000',
         ]),
       )
-    const owedBy = new Map<string, number>()
-    for (const row of open) {
-      owedBy.set(
-        row.contactId,
-        (owedBy.get(row.contactId) ?? 0) + leftCents(row),
-      )
-    }
-    const options = contacts
-      .map((c) => ({
-        id: c.id,
-        name: c.name,
-        owedCents: owedBy.get(c.id) ?? 0,
-        matched:
-          labelMatches(line.rawLabel, c.matchLabels) ||
-          labelMatches(line.label, c.matchLabels),
-      }))
-      .sort(
-        (a, b) =>
-          Number(b.matched) - Number(a.matched) ||
-          b.owedCents - a.owedCents ||
-          a.name.localeCompare(b.name, 'fr'),
-      )
+    const options = rankContacts(contacts, open, line)
     const selected = contactId ?? options[0]?.id ?? null
     const items = selected
       ? await toReceivables(
@@ -329,86 +304,9 @@ export class RepaymentsService {
     }
   }
 
-  /**
-   * Repayments to confirm in the review queue (« Remboursement de Camille
-   * ? »): transfers of the last `SUGGESTION_DAYS` days not linked yet, whose
-   * label matches a contact's bank words and whose amount is exactly some of
-   * that contact's open items in its direction.
-   */
-  async repaymentSuggestions(
-    now: Date = new Date(),
-  ): Promise<RepaymentSuggestionDto[]> {
-    const contacts = (
-      await this.db
-        .select()
-        .from(contactsTable)
-        .where(isNull(contactsTable.archivedAt))
-    ).filter((c) => c.matchLabels.length > 0)
-    if (contacts.length === 0) return []
-    const open = (await receivableRows(this.db)).filter(
-      (row) => leftCents(row) > 0,
-    )
-    if (open.length === 0) return []
-    const today = parisToday(now)
-    const t = transactionsTable
-    const candidates = await this.db
-      .select({
-        id: t.id,
-        bookingDate: t.bookingDate,
-        amountCents: t.amountCents,
-        rawLabel: t.rawLabel,
-        merchant: t.merchant,
-      })
-      .from(t)
-      .where(
-        and(
-          isNotNull(t.accountId),
-          gte(t.bookingDate, sql`(${today}::date - ${SUGGESTION_DAYS}::int)`),
-          sql`not exists (select 1 from ${receivablePaymentsTable} where ${receivablePaymentsTable.transactionId} = ${t.id})`,
-          sql`not exists (select 1 from ${receivablesTable} where ${receivablesTable.transactionId} = ${t.id})`,
-          sql`not exists (select 1 from ${transactionSplitsTable} where ${transactionSplitsTable.transactionId} = ${t.id})`,
-        ),
-      )
-      .orderBy(desc(t.bookingDate), desc(t.id))
-    const result: RepaymentSuggestionDto[] = []
-    const taken = new Set<string>()
-    for (const row of candidates) {
-      if (result.length >= SUGGESTIONS_MAX) break
-      const direction: ReceivableDirection =
-        row.amountCents > 0 ? 'owed_to_me' : 'i_owe'
-      const contact = contacts.find((c) =>
-        labelMatches(row.rawLabel, c.matchLabels),
-      )
-      if (!contact) continue
-      const items = open.filter(
-        (item) =>
-          item.contactId === contact.id &&
-          item.direction === direction &&
-          item.bookingDate <= row.bookingDate &&
-          !taken.has(item.id),
-      )
-      const suggestion = suggestRepayment(
-        Math.abs(row.amountCents),
-        items.map((item) => ({
-          id: item.id,
-          date: item.bookingDate,
-          leftCents: leftCents(item),
-        })),
-      )
-      if (!suggestion.exact) continue
-      for (const link of suggestion.links) taken.add(link.receivableId)
-      result.push({
-        transactionId: row.id,
-        bookingDate: row.bookingDate,
-        label: row.merchant ?? row.rawLabel,
-        amountCents: row.amountCents,
-        direction,
-        contactId: contact.id,
-        contactName: contact.name,
-        links: suggestion.links,
-      })
-    }
-    return result
+  /** Repayments to confirm in the review queue (`repayment-suggestions.ts`). */
+  repaymentSuggestions(now?: Date): Promise<RepaymentSuggestionDto[]> {
+    return repaymentSuggestions(this.db, now)
   }
 
   // --- Integrity checks (#427) ----------------------------------------------
@@ -491,4 +389,31 @@ export class RepaymentsService {
       .groupBy(t.id, s.id)
       .having(sql`${linkedCents} > ${lineCents}`)
   }
+}
+
+/** People with money open in a transfer's direction, the matched ones first. */
+function rankContacts(
+  contacts: (typeof contactsTable.$inferSelect)[],
+  open: readonly ReceivableRow[],
+  line: Line,
+) {
+  const owedBy = new Map<string, number>()
+  for (const row of open) {
+    owedBy.set(row.contactId, (owedBy.get(row.contactId) ?? 0) + leftCents(row))
+  }
+  return contacts
+    .map((c) => ({
+      id: c.id,
+      name: c.name,
+      owedCents: owedBy.get(c.id) ?? 0,
+      matched:
+        labelMatches(line.rawLabel, c.matchLabels) ||
+        labelMatches(line.label, c.matchLabels),
+    }))
+    .sort(
+      (a, b) =>
+        Number(b.matched) - Number(a.matched) ||
+        b.owedCents - a.owedCents ||
+        a.name.localeCompare(b.name, 'fr'),
+    )
 }
