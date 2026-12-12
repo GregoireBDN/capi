@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1466, "lines": 241347 },
+  "sources": { "files": 1471, "lines": 241584 },
   "api": {
     "domains": 41,
     "mutualPairs": [
@@ -98,7 +98,6 @@
       "year-review": { "in": 0, "out": 8 }
     },
     "fileCycles": [
-      "apps/api/src/auth/auth.service.ts → apps/api/src/auth/keys/user-keys.service.ts → apps/api/src/auth/session-cookies.ts → apps/api/src/auth/auth.service.ts",
       "apps/api/src/database/database.service.ts → apps/api/src/database/owner-scope.ts → apps/api/src/database/database.service.ts"
     ],
     "facadeBypasses": [
@@ -321,8 +320,8 @@
   },
   "files": {
     "over400": 128,
-    "over600": 53,
-    "over800": 26,
+    "over600": 52,
+    "over800": 25,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2627,
       "apps/api/src/recurring/recurring.service.ts": 463,
@@ -335,7 +334,7 @@
       "apps/web/src/components/crypto/WalletAccount.tsx": 529,
       "apps/api/src/transactions/transactions.service.ts": 600,
       "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts": 595,
-      "apps/api/src/auth/auth.service.ts": 1110,
+      "apps/api/src/auth/auth.service.ts": 568,
       "apps/web/src/components/dashboard/layout/elements.tsx": 971,
       "apps/api/src/owed/dto/owed.dto.ts": 996,
       "apps/api/src/auth/oauth/oauth.service.ts": 1074,
@@ -2785,5 +2784,5 @@
     }
   },
   "updatedOn": "2026-12-12",
-  "updatedAt": "c3e8ad1"
+  "updatedAt": "66976dc2"
 }
