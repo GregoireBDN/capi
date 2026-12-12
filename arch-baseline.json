@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1417, "lines": 238858 },
+  "sources": { "files": 1432, "lines": 240155 },
   "api": {
     "domains": 41,
     "mutualPairs": [
@@ -226,7 +226,7 @@
     ]
   },
   "web": {
-    "domains": 55,
+    "domains": 56,
     "mutualPairs": [],
     "kernelPairs": [],
     "fan": {
@@ -255,6 +255,7 @@
       "import": { "in": 2, "out": 9 },
       "invitations": { "in": 1, "out": 0 },
       "legal": { "in": 0, "out": 2 },
+      "modules-settings": { "in": 0, "out": 0 },
       "money-flow": { "in": 1, "out": 3 },
       "month": { "in": 7, "out": 2 },
       "month-close": { "in": 1, "out": 9 },
@@ -342,7 +343,7 @@
       "apps/api/src/owed/owed.service.ts": 971,
       "apps/api/src/shared-budgets/shared-budgets.service.ts": 960,
       "apps/api/src/crypto/imports/crypto-imports.service.ts": 940,
-      "packages/ui/src/components/sheet.tsx": 940,
+      "packages/ui/src/components/sheet.tsx": 872,
       "apps/api/src/budgets/dto/budget.dto.ts": 911,
       "apps/api/src/recurring/dto/recurring.dto.ts": 883,
       "apps/web/src/components/crypto/CryptoPage.tsx": 877,
@@ -2897,5 +2898,5 @@
     }
   },
   "updatedOn": "2026-12-12",
-  "updatedAt": "ba6fecd"
+  "updatedAt": "c4a138f"
 }
