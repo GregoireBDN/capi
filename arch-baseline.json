@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1401, "lines": 238962 },
+  "sources": { "files": 1407, "lines": 239670 },
   "api": {
     "domains": 41,
     "mutualPairs": [
@@ -226,7 +226,7 @@
     ]
   },
   "web": {
-    "domains": 52,
+    "domains": 53,
     "mutualPairs": [
       "accounts ↔ crypto",
       "accounts ↔ dashboard",
@@ -284,6 +284,7 @@
       "import": { "in": 2, "out": 10 },
       "invitations": { "in": 1, "out": 0 },
       "legal": { "in": 1, "out": 2 },
+      "modules-settings": { "in": 0, "out": 0 },
       "money-flow": { "in": 1, "out": 3 },
       "month": { "in": 6, "out": 3 },
       "month-close": { "in": 2, "out": 8 },
@@ -384,7 +385,7 @@
       "apps/api/src/transactions/transactions.service.ts": 1169,
       "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts": 1111,
       "apps/api/src/auth/auth.service.ts": 1110,
-      "apps/web/src/components/dashboard/layout/elements.tsx": 1076,
+      "apps/web/src/components/dashboard/layout/elements.tsx": 971,
       "apps/api/src/owed/dto/owed.dto.ts": 1076,
       "apps/api/src/auth/oauth/oauth.service.ts": 1074,
       "apps/api/src/budgets/budgets.service.ts": 1055,
@@ -2949,6 +2950,6 @@
       "packages/ui/src/components/tab-bar.tsx": 1
     }
   },
-  "updatedOn": "2026-12-11",
-  "updatedAt": "d7dc0c4"
+  "updatedOn": "2026-12-12",
+  "updatedAt": "99cf9c7"
 }
