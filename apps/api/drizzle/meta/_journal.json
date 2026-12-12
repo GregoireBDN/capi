@@ -771,6 +771,13 @@
       "when": 1797019671762,
       "tag": "0109_contact_charges",
       "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1797053541144,
+      "tag": "0110_investment_modules",
+      "breakpoints": true
     }
   ]
 }

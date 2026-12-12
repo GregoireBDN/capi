@@ -1,0 +1,154 @@
+import { ChevronLeftIcon } from 'lucide-react'
+import { Portal } from 'radix-ui'
+import * as React from 'react'
+
+import { Button } from './button'
+import { cn } from '../lib/utils'
+import { PANEL_CLOSE } from './panel-close'
+
+/**
+ * Where a stepped editor's ‹ and main action go (#891, #1041): a full-screen
+ * panel (phones) keeps them in a pill at its bottom (`SheetStepNav`), a modal
+ * puts them around the steps (`SheetStepRail`).
+ */
+export function isFullScreenPanel(bar: HTMLElement | null): boolean {
+  return (
+    bar?.closest<HTMLElement>('[data-slot=sheet-content]')?.dataset['side'] ===
+    'screen'
+  )
+}
+
+/**
+ * Sheet Step Rail
+ * A modal's steps (#1041, the owner's « B · Autour des étapes »): ‹ and the
+ * main action frame them, under the title, so nothing floats over the end
+ * of the panel (« Supprimer l'opération » was hidden under the pill).
+ */
+export function SheetStepRail({
+  steps,
+  onBack,
+  backLabel,
+  action,
+}: {
+  steps: React.ReactNode
+  onBack?: () => void
+  backLabel: string
+  action?: React.ReactNode
+}) {
+  // Not a stepped editor: nothing to frame.
+  if (steps === undefined) return null
+  return (
+    <div className="flex items-start gap-1 px-3 [&>[data-slot=sheet-step-rail]>[data-slot=sheet-steps]]:px-1">
+      <Button
+        type="button"
+        variant="secondary"
+        iconOnly
+        aria-label={backLabel}
+        disabled={!onBack}
+        onClick={onBack}
+        // Level with the steps' 36px rounds.
+        className={cn(PANEL_CLOSE, '-mt-[2px]', 'disabled:opacity-40')}
+      >
+        <ChevronLeftIcon aria-hidden />
+      </Button>
+      <div data-slot="sheet-step-rail" className="min-w-0 flex-1">
+        {steps}
+      </div>
+      <span className="-mt-[2px] shrink-0">
+        {action ?? <span aria-hidden className="block size-[40px]" />}
+      </span>
+    </div>
+  )
+}
+
+/** « 2 / 4 » from a `SheetSteps` element (its `steps` and `current`). */
+function stepPosition(steps: React.ReactNode): string | null {
+  if (!React.isValidElement(steps)) return null
+  const props = steps.props as {
+    steps?: readonly { key: string }[]
+    current?: string
+  }
+  if (!props.steps || props.current === undefined) return null
+  const index = props.steps.findIndex((step) => step.key === props.current)
+  return index < 0 ? null : `${index + 1} / ${props.steps.length}`
+}
+
+/**
+ * Sheet Step Nav
+ * The bottom of a stepped editor (#891, the owner's « 1 · Barre givrée »):
+ * one floating frosted pill holding ‹ (greyed out on the first step), the
+ * step's place (« 2 / 4 ») and the main action, under the thumb. It sits
+ * at the bottom of the panel, which fits the part of the screen the
+ * keyboard leaves free, so it stays above the keyboard.
+ */
+export function SheetStepNav({
+  anchor,
+  onBack,
+  backLabel,
+  action,
+  steps,
+}: {
+  anchor: HTMLElement | null
+  onBack?: () => void
+  backLabel: string
+  action?: React.ReactNode
+  steps: React.ReactNode
+}) {
+  const position = stepPosition(steps)
+  const panel = anchor?.closest<HTMLElement>(
+    '[data-slot=sheet-content], [data-slot=dialog-content]',
+  )
+  // The pill is moved out of the editor's form: a submitting action stays
+  // tied to it through its `form` attribute (the form gets an id if none).
+  const form = anchor?.closest('form') ?? null
+  const fallbackId = React.useId()
+  const formId = form ? form.id || fallbackId : undefined
+  React.useLayoutEffect(() => {
+    if (form && !form.id) form.id = fallbackId
+  }, [form, fallbackId])
+  const tied =
+    formId && React.isValidElement<{ form?: string }>(action)
+      ? React.cloneElement(action, { form: formId })
+      : action
+  if (!panel) return null
+  return (
+    <Portal.Root container={panel} asChild>
+      <div
+        data-slot="sheet-step-nav"
+        className={cn(
+          'pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center',
+          // Gone while the keyboard is open (the owner, 2026-12-12, #1041): one
+          // can't move between steps then, and it hid what is typed.
+          'group-data-keyboard-open/sheet:hidden',
+          'px-4 pb-[calc(1rem+env(safe-area-inset-bottom))]',
+        )}
+      >
+        <div className="glass-panel pointer-events-auto flex w-full max-w-md items-center justify-between rounded-full p-1.5">
+          <Button
+            type="button"
+            variant="secondary"
+            iconOnly
+            aria-label={backLabel}
+            disabled={!onBack}
+            onClick={onBack}
+            className={cn(
+              PANEL_CLOSE,
+              'size-[48px] [&_svg]:size-[22px]',
+              'disabled:opacity-40',
+            )}
+          >
+            <ChevronLeftIcon aria-hidden />
+          </Button>
+          {position && (
+            <span className="text-muted-foreground text-[15px] tabular-nums">
+              {position}
+            </span>
+          )}
+          <span className="[&_[data-slot=button]]:size-[48px] [&_svg]:size-[22px]">
+            {tied ?? <span aria-hidden className="block size-[48px]" />}
+          </span>
+        </div>
+      </div>
+    </Portal.Root>
+  )
+}

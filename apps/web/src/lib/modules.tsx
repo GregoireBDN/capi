@@ -39,6 +39,14 @@ export function useModules(): (id: ModuleId) => boolean {
   return (id) => isModuleOn(modules, id)
 }
 
+/**
+ * Every module's state as the layout read it (Réglages › Modules, #981);
+ * null when the API could not say.
+ */
+export function useModuleStates(): readonly ModuleStateDto[] | null {
+  return useContext(ModulesContext)
+}
+
 /** Whether `id` is on for the signed-in user (see `useModules`). */
 export function useModuleOn(id: ModuleId): boolean {
   return isModuleOn(useContext(ModulesContext), id)
