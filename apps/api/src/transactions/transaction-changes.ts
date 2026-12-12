@@ -30,6 +30,61 @@ export type TransactionSet = Partial<{
     | SQL
 }>
 
+/** A rule given back must be a real one, of the category given. */
+async function assertRule(executor: Executor, dto: TransactionChanges) {
+  if (dto.ruleId === undefined) return
+  if (dto.categoryId == null) {
+    throw new BadRequestException('ruleId requires a categoryId')
+  }
+  if (dto.ruleId === null) return
+  const [rule] = await executor
+    .select({ categoryId: categorizationRulesTable.categoryId })
+    .from(categorizationRulesTable)
+    .where(eq(categorizationRulesTable.id, dto.ruleId))
+    .limit(1)
+  if (!rule) {
+    throw new BadRequestException('ruleId does not match any rule')
+  }
+  if (rule.categoryId !== dto.categoryId) {
+    throw new BadRequestException('categoryId must be the category of the rule')
+  }
+}
+
+/** A category filed by hand: its kind, and out of review unless asked. */
+async function categoryChanges(
+  executor: Executor,
+  dto: TransactionChanges & { categoryId: string | null },
+  set: TransactionSet,
+) {
+  set.categoryId = dto.categoryId
+  set.ruleId = dto.ruleId ?? null
+  if (dto.categoryId === null) {
+    if (dto.kind !== undefined) set.kind = dto.kind
+    if (dto.needsReview !== undefined) set.needsReview = dto.needsReview
+    return
+  }
+  const [category] = await executor
+    .select({ kind: categoriesTable.kind })
+    .from(categoriesTable)
+    .where(eq(categoriesTable.id, dto.categoryId))
+    .limit(1)
+  if (!category) {
+    throw new BadRequestException('categoryId does not match any category')
+  }
+  assertKindOfCategory(dto.kind, category.kind)
+  set.kind = category.kind
+  set.needsReview = dto.needsReview ?? false
+}
+
+/** What a kind change clears: a counterpart, a prepaid subscription. */
+function clearedByKind(set: TransactionSet) {
+  if (set.kind === undefined) return
+  // Only transfers are linked to another account (#296).
+  if (set.kind !== 'transfer') set.counterpartAccountId = null
+  // Only an expense pays a prepaid subscription (#314).
+  if (set.kind !== 'expense') set.prepaidItemId = null
+}
+
 /**
  * Turns requested changes into column values, applied alike to one or many
  * transactions:
@@ -49,47 +104,9 @@ export async function resolveChanges(
   ids: readonly string[],
 ): Promise<TransactionSet> {
   const set: TransactionSet = {}
-
-  if (dto.ruleId !== undefined) {
-    if (dto.categoryId == null) {
-      throw new BadRequestException('ruleId requires a categoryId')
-    }
-    if (dto.ruleId !== null) {
-      const [rule] = await executor
-        .select({ categoryId: categorizationRulesTable.categoryId })
-        .from(categorizationRulesTable)
-        .where(eq(categorizationRulesTable.id, dto.ruleId))
-        .limit(1)
-      if (!rule) {
-        throw new BadRequestException('ruleId does not match any rule')
-      }
-      if (rule.categoryId !== dto.categoryId) {
-        throw new BadRequestException(
-          'categoryId must be the category of the rule',
-        )
-      }
-    }
-  }
-
+  await assertRule(executor, dto)
   if (dto.categoryId !== undefined) {
-    set.categoryId = dto.categoryId
-    set.ruleId = dto.ruleId ?? null
-    if (dto.categoryId === null) {
-      if (dto.kind !== undefined) set.kind = dto.kind
-      if (dto.needsReview !== undefined) set.needsReview = dto.needsReview
-    } else {
-      const [category] = await executor
-        .select({ kind: categoriesTable.kind })
-        .from(categoriesTable)
-        .where(eq(categoriesTable.id, dto.categoryId))
-        .limit(1)
-      if (!category) {
-        throw new BadRequestException('categoryId does not match any category')
-      }
-      assertKindOfCategory(dto.kind, category.kind)
-      set.kind = category.kind
-      set.needsReview = dto.needsReview ?? false
-    }
+    await categoryChanges(executor, { ...dto, categoryId: dto.categoryId }, set)
   } else {
     if (dto.kind !== undefined) {
       await assertKindAlone(executor, ids, dto.kind)
@@ -97,17 +114,9 @@ export async function resolveChanges(
     }
     if (dto.needsReview !== undefined) set.needsReview = dto.needsReview
   }
-
   if (dto.isOneOff !== undefined) set.isOneOff = dto.isOneOff
   if (dto.note !== undefined) set.note = dto.note
-  // Only transfers are linked to another account (#296).
-  if (set.kind !== undefined && set.kind !== 'transfer') {
-    set.counterpartAccountId = null
-  }
-  // Only an expense pays a prepaid subscription (#314).
-  if (set.kind !== undefined && set.kind !== 'expense') {
-    set.prepaidItemId = null
-  }
+  clearedByKind(set)
   return set
 }
 
