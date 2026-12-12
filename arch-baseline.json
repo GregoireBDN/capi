@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1455, "lines": 240996 },
+  "sources": { "files": 1469, "lines": 241441 },
   "api": {
     "domains": 41,
     "mutualPairs": [
@@ -321,8 +321,8 @@
   },
   "files": {
     "over400": 128,
-    "over600": 56,
-    "over800": 29,
+    "over600": 54,
+    "over800": 27,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2627,
       "apps/api/src/recurring/recurring.service.ts": 463,
@@ -332,8 +332,8 @@
       "apps/api/src/owed/linked/linked.service.ts": 600,
       "apps/api/src/envelopes/envelopes.service.ts": 571,
       "apps/web/src/components/crypto/AddCryptoSheet.tsx": 591,
-      "apps/web/src/components/crypto/WalletAccount.tsx": 1229,
-      "apps/api/src/transactions/transactions.service.ts": 1159,
+      "apps/web/src/components/crypto/WalletAccount.tsx": 529,
+      "apps/api/src/transactions/transactions.service.ts": 600,
       "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts": 1111,
       "apps/api/src/auth/auth.service.ts": 1110,
       "apps/web/src/components/dashboard/layout/elements.tsx": 971,
@@ -452,7 +452,7 @@
   },
   "functions": {
     "long": {
-      "count": 130,
+      "count": 129,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           177
@@ -615,9 +615,6 @@
         ],
         "apps/api/src/transactions/manual-transactions.service.ts ManualTransactionsService.update › transaction callback": [
           101
-        ],
-        "apps/api/src/transactions/transactions.service.ts TransactionsService.filters": [
-          84
         ],
         "apps/api/src/year-review/year-review.service.ts YearReviewService.review": [
           130
@@ -1074,7 +1071,7 @@
       }
     },
     "complex": {
-      "count": 154,
+      "count": 152,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1181,12 +1178,6 @@
         ],
         "apps/api/src/transactions/manual-transactions.service.ts ManualTransactionsService.update › transaction callback": [
           47
-        ],
-        "apps/api/src/transactions/transactions.service.ts TransactionsService.filters": [
-          23
-        ],
-        "apps/api/src/transactions/transactions.service.ts TransactionsService.resolveChanges": [
-          21
         ],
         "apps/api/src/transactions/transfer-links/match-transfers.ts matchTransfers": [
           16
@@ -2821,5 +2812,5 @@
     }
   },
   "updatedOn": "2026-12-12",
-  "updatedAt": "7bccc07"
+  "updatedAt": "439d90b"
 }
