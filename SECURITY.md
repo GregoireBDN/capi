@@ -10,6 +10,7 @@ Moved word for word from `CLAUDE.md` by #626, which keeps a one-line summary of 
 
 - **Third parties in the page** (#845, #846, #898): no page loads anything from outside the origin, except `/drive`, the Google Drive Picker page, loaded only after a tap on « Drive » and framed by the app's own sheets: its CSP adds Google's script and frames and drops Trusted Types there alone ([`docs/domain/pwa.md`](docs/domain/pwa.md)). Capi reads only the Drive files the person picks (`drive.file`), with an access token kept in memory about an hour, never stored ([imports](docs/domain/imports.md#from-google-drive-898)).
 
+- **Uploaded files** (#820, #1026): pdf.js never runs in the API process; its child gets no environment, a memory and time cap, and Node's permission model: it may read only its own file and `pdfjs-dist`, never write, start a process or a worker, load an addon or turn a string into code ([import formats](docs/domain/import-formats.md)). Its outbound network is the container's rules.
 - **Monitoring and incidents** (#570, [`docs/runbooks/incident.md`](docs/runbooks/incident.md)): the API counts security events per kind (`apps/api/src/monitoring/security-signals.ts`, `recordSecuritySignal`) and alerts the owner's phone through ntfy past a threshold, counts and host name only; the runbook closes the public edge, ends every session and token (`dist/incident/revoke-all.js`) and rotates the secrets, then hands over to the [breach procedure](docs/gdpr/breach.md).
 
 ## Reporting a vulnerability
