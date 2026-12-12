@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Patch, UseGuards } from '@nestjs/common'
+import { Body, Controller, Get, Patch, Put, UseGuards } from '@nestjs/common'
 import {
   ApiBadRequestResponse,
   ApiBody,
@@ -11,7 +11,12 @@ import {
 } from '@nestjs/swagger'
 import { CurrentUser, JwtGuard } from '#/auth'
 import type { RequestUser } from '#/auth'
-import { ModulesDto, SwitchedModulesDto, SwitchModuleDto } from './modules.dto'
+import {
+  ChooseModulesDto,
+  ModulesDto,
+  SwitchedModulesDto,
+  SwitchModuleDto,
+} from './modules.dto'
 import { ModulesService } from './modules.service'
 
 /**
@@ -53,5 +58,22 @@ export class ModulesController {
     @Body() body: SwitchModuleDto,
   ): Promise<SwitchedModulesDto> {
     return this.modules.switch(user.sub, body.id, body.enabled)
+  }
+
+  @Put()
+  @ApiOperation({
+    summary: 'Choose the modules at once',
+    description:
+      'The welcome screen (#985): the modules listed and what they depend on are on, every other one off. Hides or shows, never deletes or recomputes anything.',
+  })
+  @ApiBody({ type: ChooseModulesDto })
+  @ApiOkResponse({ type: SwitchedModulesDto })
+  @ApiBadRequestResponse({ description: 'An unknown module.' })
+  @ApiNotFoundResponse({ description: 'An admin account (no modules).' })
+  choose(
+    @CurrentUser() user: RequestUser,
+    @Body() body: ChooseModulesDto,
+  ): Promise<SwitchedModulesDto> {
+    return this.modules.choose(user.sub, body.enabled)
   }
 }

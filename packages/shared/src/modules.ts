@@ -40,6 +40,12 @@ export interface ModuleManifest {
   /** What it is, in a few words, under its name (Réglages › Modules). */
   readonly explainer: string
   /**
+   * The need it answers, on the welcome screen's « De quoi as-tu besoin ? »
+   * (#985): a verb and its object, never the module's name alone; for a
+   * module offered there (no parent), one line at 320px, about 22 characters.
+   */
+  readonly need: string
+  /**
    * The modules it cannot work without: switching it on switches them on,
    * switching one of them off switches it off (ADR 0013 § 4).
    */
@@ -68,6 +74,7 @@ const subscriptions = defineModule({
   id: 'subscriptions',
   label: 'Abonnements',
   explainer: 'Ce qui revient.',
+  need: 'Voir mes abonnements',
   dependsOn: [],
   defaultOn: true,
   pages: ['/subscriptions'],
@@ -86,6 +93,7 @@ const sharedExpenses = defineModule({
   id: 'shared-expenses',
   label: 'Dépenses partagées',
   explainer: 'Qui te doit quoi.',
+  need: 'Partager des dépenses',
   dependsOn: [],
   defaultOn: false,
   pages: ['/owed', '/settings/contacts'],
@@ -109,6 +117,7 @@ const sharedBudget = defineModule({
   id: 'shared-budget',
   label: 'Budget partagé',
   explainer: 'Un budget à deux.',
+  need: 'Un budget à deux',
   dependsOn: ['shared-expenses'],
   defaultOn: false,
   pages: [],
@@ -121,6 +130,7 @@ const envelopes = defineModule({
   id: 'envelopes',
   label: 'Enveloppes',
   explainer: 'De côté pour un projet.',
+  need: 'Mettre de côté',
   dependsOn: [],
   defaultOn: false,
   pages: ['/envelopes'],
@@ -133,6 +143,7 @@ const investments = defineModule({
   id: 'investments',
   label: 'Placements',
   explainer: 'Ce que tu as placé.',
+  need: 'Suivre mes placements',
   dependsOn: [],
   defaultOn: false,
   pages: [],
@@ -156,6 +167,7 @@ const pea = defineModule({
   id: 'pea',
   label: 'PEA',
   explainer: 'Tes actions en PEA.',
+  need: 'Suivre mon PEA',
   dependsOn: ['investments'],
   defaultOn: false,
   pages: [],
@@ -168,6 +180,7 @@ const lifeInsurance = defineModule({
   id: 'life-insurance',
   label: 'Assurance vie',
   explainer: 'Tes contrats.',
+  need: 'Suivre mon assurance vie',
   dependsOn: ['investments'],
   defaultOn: false,
   pages: [],
@@ -180,6 +193,7 @@ const securities = defineModule({
   id: 'securities',
   label: 'Compte-titres',
   explainer: 'Tes titres hors PEA.',
+  need: 'Suivre mes titres',
   dependsOn: ['investments'],
   defaultOn: false,
   pages: [],
@@ -192,6 +206,7 @@ const crypto = defineModule({
   id: 'crypto',
   label: 'Crypto',
   explainer: 'Au cours du jour.',
+  need: 'Suivre ma crypto',
   dependsOn: ['investments'],
   defaultOn: false,
   pages: ['/crypto'],
@@ -204,6 +219,7 @@ const documents = defineModule({
   id: 'documents',
   label: 'Documents',
   explainer: 'Ton coffre chiffré.',
+  need: 'Ranger mes papiers',
   dependsOn: [],
   defaultOn: false,
   pages: ['/documents'],
@@ -216,6 +232,7 @@ const salary = defineModule({
   id: 'salary',
   label: 'Salaire',
   explainer: 'Tes fiches de paie lues.',
+  need: 'Comprendre ma paie',
   dependsOn: [],
   defaultOn: false,
   pages: ['/salary'],
@@ -228,6 +245,7 @@ const forecast = defineModule({
   id: 'forecast',
   label: 'Prévision',
   explainer: 'Ta fin de mois.',
+  need: 'Prévoir ma fin de mois',
   dependsOn: [],
   defaultOn: true,
   pages: ['/forecast'],
@@ -240,6 +258,7 @@ const monthClose = defineModule({
   id: 'month-close',
   label: 'Clôture du mois',
   explainer: 'Chaque mois figé.',
+  need: 'Clore chaque mois',
   dependsOn: [],
   defaultOn: false,
   pages: ['/month-review'],
@@ -252,6 +271,7 @@ const yearReview = defineModule({
   id: 'year-review',
   label: 'Bilan de l’année',
   explainer: 'L’année d’un coup d’œil.',
+  need: 'Revoir mon année',
   dependsOn: [],
   defaultOn: true,
   pages: ['/year-review'],
@@ -346,6 +366,18 @@ export function switchModule(
   const carried = on ? dependenciesOf(id) : dependentsOf(id)
   for (const other of carried) next[other] = on
   return next
+}
+
+/**
+ * The states of a user who chose `chosen` (the welcome screen, #985): those
+ * and what they depend on on, every other module off.
+ */
+export function chooseModules(chosen: readonly ModuleId[]): ModuleStates {
+  let states = moduleStates(
+    Object.fromEntries(MODULE_IDS.map((id) => [id, false])),
+  )
+  for (const id of chosen) states = switchModule(states, id, true)
+  return states
 }
 
 /** The module whose page `path` is, if any. */

@@ -1,0 +1,3 @@
+// Public surface of components/welcome: what the rest of the app uses.
+// Import it through this file only; its other files are internal (#971).
+export { ModulesChoice } from './ModulesChoice'
