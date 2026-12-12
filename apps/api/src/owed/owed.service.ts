@@ -58,11 +58,7 @@ import type {
   LinkPendingDto,
   PendingClaimDto,
 } from './linked/linked.dto'
-import {
-  LinkedService,
-  SHARED_FORGIVE_MESSAGE,
-  SHARED_SHARE_MESSAGE,
-} from './linked/linked.service'
+import { LinkedService, SHARED_FORGIVE_MESSAGE } from './linked/linked.service'
 import { OffsetsService, toOffset } from './offsets.service'
 import {
   type Db,
@@ -82,7 +78,7 @@ import {
 import { applyRecurringShares } from './recurring-shares'
 import { sharedItemsOf } from './shared-items'
 import { RepaymentsService } from './repayments.service'
-import { SETTLED_SHARE_MESSAGE } from './settled'
+import { SETTLED_SHARE_MESSAGE, SHARED_SHARE_MESSAGE } from './settled'
 import { leftCents } from './state'
 
 export { OFFSET_PAYMENT_MESSAGE } from './offsets.service'

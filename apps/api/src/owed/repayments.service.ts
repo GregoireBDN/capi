@@ -32,10 +32,10 @@ import type {
   RepaymentSuggestionDto,
 } from './dto/owed.dto'
 import {
-  giveWayToRepayment,
   LinkedService,
   MIRRORED_PAYMENT_MESSAGE,
 } from './linked/linked.service'
+import { giveWayToRepayment } from './linked/linked-settled'
 import { OFFSET_PAYMENT_MESSAGE } from './offsets.service'
 import {
   type Db,

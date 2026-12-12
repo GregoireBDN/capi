@@ -21,7 +21,8 @@ import {
 } from '#/database/schema'
 import { restoreAbsorbedManual } from '#/imports/undo/import-undo'
 import { bankRows } from '#/transactions/testing/bank-rows'
-import { EnvelopesService, envelopePlan, splitByKey } from './envelopes.service'
+import { splitByKey } from './envelope-store'
+import { EnvelopesService, envelopePlan } from './envelopes.service'
 import { attributeSpend } from './paid'
 
 /**

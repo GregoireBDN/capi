@@ -309,7 +309,10 @@ describe.skipIf(!process.env.DATABASE_URL)(
           .returning({ id: transactionsTable.id })
         await reattach(tx, f.deposit, bank.id)
         const [link] = await tx.select().from(envelopeLinePaymentsTable)
-        expect(link).toMatchObject({ lineId: f.hutLine, transactionId: bank.id })
+        expect(link).toMatchObject({
+          lineId: f.hutLine,
+          transactionId: bank.id,
+        })
       })
     })
   },
