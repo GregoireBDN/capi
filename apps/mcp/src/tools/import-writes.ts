@@ -562,7 +562,7 @@ export const commitBankImportTool = defineTool({
       .boolean()
       .optional()
       .describe(
-        'true imports the conflicting rows too, as separate transactions (only when the owner says they are not duplicates). Default: conflicts are left out.',
+        'true also imports conflicting rows, only when the owner says they are not duplicates.',
       ),
     confirm: confirmSchema,
   },

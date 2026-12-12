@@ -25,7 +25,7 @@ const kindInput = z
   .enum(['expense', 'income', 'savings'])
   .optional()
   .describe(
-    'expense (default), income, or savings: « Mis de côté » per savings account or investment.',
+    'expense (default), income, or savings (« Mis de côté » per account).',
   )
 
 /** What each part is called in the output (#520). */
@@ -64,9 +64,7 @@ const monthInput = z
   .string()
   .regex(MONTH_PATTERN)
   .optional()
-  .describe(
-    'Month YYYY-MM. Default: the current month if it has data, else the last month with data.',
-  )
+  .describe('YYYY-MM. Default: the latest month with data.')
 const includeOneOffsInput = z
   .boolean()
   .optional()

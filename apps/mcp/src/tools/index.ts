@@ -27,6 +27,7 @@ import { monthReviewTool } from './review.js'
 import { yearReviewTool } from './year-review.js'
 import { owedToMeTool } from './owed.js'
 import { linkRepaymentTool, shareExpenseTool } from './owed-writes.js'
+import { paidForMeTool } from './paid-for-me.js'
 import { cancelSubscriptionTool, forgiveDebtTool } from './sensitive-writes.js'
 import { createRuleTool } from './rule-writes.js'
 import { addToEnvelopeTool, createEnvelopeTool } from './envelope-writes.js'
@@ -107,6 +108,7 @@ export const writeTools = [
   splitTransactionTool,
   // #359: share an expense, link a repayment (letting go stays in the app).
   shareExpenseTool,
+  paidForMeTool,
   linkRepaymentTool,
   // #597: cancel a subscription, let a debt go; re-approved by the owner on
   // every call (destructiveHint), undone in the app.

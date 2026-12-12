@@ -6,6 +6,8 @@ The tools describe their own arguments; this file says when to use which, and wh
 
 `add_transaction` for an expense, an income or a transfer the statement does not have yet (« 12,50 € à la boulangerie hier »).
 
+- Someone else paid (« Camille a payé l'essence, 80 €, je lui dois 30 % »): never `add_transaction`, it would record a plain expense with no debt. Use `paid_for_me`, see « Shared expenses ».
+
 - The category decides the kind (expense, income, transfer): pick the category, not the kind. Without a category the transaction goes to « À revoir ».
 - Paid with the meal-voucher card: the meal-voucher account (« Titres-restaurant »), and its monthly credit too (income).
 - The date is today in Europe/Paris unless the owner says otherwise, never in the future.
@@ -39,6 +41,7 @@ Read the rules first: `list_rules` (with `category` to narrow it) gives each rul
 ## Shared expenses
 
 - **I paid for someone**: `share_expense` (half, equal parts or an amount each). The owner's spending then counts only their part; each share shows in `owed_to_me` until it is repaid. A new name becomes a contact.
+- **Someone paid for me** (« Quelqu'un a payé pour moi »): `paid_for_me` with who paid, the whole bill, the owner's part (euros, « 30 % », « moitié » or « 1/3 » for equal parts), an expense category and the day (today by default, never in the future). His part becomes his spending, with no account, and what he owes them shows in `owed_to_me` (« Je dois ») and on their page in the app, where an offset is offered if they also owe him. Never `add_transaction` for this. A charge they pay every month (a shared gym membership): `monthly: true`, the same debt then comes back on that day each month until « Arrêter » in the app. Changing or deleting a debt is done in the app.
 - **A shared subscription**: `review_subscriptions` with `share` on the confirmed debit (contact, `percent` or `amount` per charge, optional `from` month): each charge from then on gets their part, in `owed_to_me`. Works in the same call that confirms a detection. Stopping a share is done in the app.
 - **A shared income** (#950, e.g. the housing benefit that is half the partner's): `review_subscriptions` with `share` on the confirmed recurring credit, the same way. Each credit from then on gets their part as what the owner owes them (`owed_to_me` lists it under « Ce que je dois », « sa part du revenu de … »), his income counts only his part, and with « Toujours compenser » (set in the app) it is offset at once against what they owe him. A single credit is shared in the app (« Partager ce revenu » in its editor).
 - **Someone repays me / I repay someone**: `link_repayment` on the transfer. The linked part is neither income nor an expense; the rest of the transfer keeps its category.
