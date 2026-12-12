@@ -25,8 +25,8 @@ import type {
   SalaryDto,
 } from '#/api/types.gen'
 import { afterBudgetsChanged, saveBudget } from '#/components/budget/queries'
-import { AmountField } from '#/components/amount'
-import { centsToInput, parseEurosToCents } from '#/components/amount'
+import { AmountField, centsToInput } from '#/components/amount'
+import { parseEurosToCents } from '#/components/amount'
 import { EnvelopeSheet } from '#/components/envelopes'
 import { FormSheetMoreActions } from '#/components/sheets'
 import { formatCents } from '#/lib/money'

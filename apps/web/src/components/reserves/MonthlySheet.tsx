@@ -4,9 +4,17 @@ import { MinusIcon, PlusIcon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { ReservesDto } from '#/api/types.gen'
-import { AmountField, LARGE_AMOUNT_CENTS  } from '#/components/amount'
-import { centsToInput, parseEurosToCents } from '#/components/amount'
-import { EnvelopeSheet, RoundKey , envelopeErrorMessage  } from '#/components/envelopes'
+import {
+  AmountField,
+  LARGE_AMOUNT_CENTS,
+  centsToInput,
+  parseEurosToCents,
+} from '#/components/amount'
+import {
+  EnvelopeSheet,
+  RoundKey,
+  envelopeErrorMessage,
+} from '#/components/envelopes'
 import { FormSheetMoreActions } from '#/components/sheets'
 import { saveTarget } from '#/components/savings'
 import { formatWholeEuros } from '#/lib/money'

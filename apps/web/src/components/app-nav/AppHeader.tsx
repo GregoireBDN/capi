@@ -6,9 +6,8 @@ import { useAppEnvironment } from '#/lib/app-environment'
 import { useReviewCount } from '#/lib/review-count'
 import { AccountMenu } from './AccountMenu'
 import { DiscreetToggle } from './DiscreetToggle'
-import { useSetPageActionsSlot } from '#/components/app-shell'
+import { useSetPageActionsSlot, EnvironmentBadge } from '#/components/app-shell'
 import { CapiWordmark } from '#/components/brand'
-import { EnvironmentBadge } from '#/components/app-shell'
 
 /**
  * Header of the authenticated layout, on every width (#386, the owner's

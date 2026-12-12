@@ -8,7 +8,6 @@ import {
   EmptyState,
   NativeSelect,
   NativeSelectOption,
-  Skeleton,
 } from '@capi/ui'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
@@ -23,10 +22,11 @@ import {
   SearchXIcon,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
 import { PageHeader } from '#/components/app-shell'
 import { TransactionEditor } from './editor-slot'
+import { ListSkeleton } from './ListSkeleton'
 import { RepaymentSuggestionsIfOn } from '#/components/owed'
-import { StaleValuesReminder } from '#/components/review'
 import { OffersCardIfOn } from '#/components/envelopes'
 import { currentMonth, formatMonth } from '#/lib/calendar'
 import { accountsQuery, categoriesQuery, isTransactional } from '#/lib/queries'
@@ -37,7 +37,13 @@ import type { BulkChanges, TransactionChanges } from './changes'
 import { transactionListQuery, transactionSummaryQuery } from './queries'
 import { RuleFromCorrectionDialog } from './RuleFromCorrectionDialog'
 import { RuleOfferBanner } from './RuleOfferBanner'
-import { activeFilterCount, compactSearch, SORT_LABELS, SORTS, toFilters } from './search'
+import {
+  activeFilterCount,
+  compactSearch,
+  SORT_LABELS,
+  SORTS,
+  toFilters,
+} from './search'
 import { ALL_MONTHS } from '#/components/shared'
 import { coverageQuery, nearestMonthWithData } from '#/components/month'
 import type {
@@ -62,24 +68,8 @@ interface TransactionsPageProps {
     next: TransactionsSearch,
     options?: SearchChangeOptions,
   ) => void
-}
-
-/** Rows being loaded, inside the list's card. */
-function ListSkeleton() {
-  return (
-    <div className="space-y-1" aria-busy="true" aria-label="Chargement">
-      {[0, 1, 2, 3, 4].map((i) => (
-        <div key={i} className="flex items-center gap-3 px-3 py-2.5">
-          <Skeleton className="size-8 shrink-0 rounded-full" />
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <Skeleton className="h-3.5 w-2/3" />
-            <Skeleton className="h-3 w-1/3" />
-          </div>
-          <Skeleton className="h-3.5 w-16" />
-        </div>
-      ))}
-    </div>
-  )
+  /** In « À revoir », the investment values to update (from the route). */
+  staleValues?: ReactNode
 }
 
 /** An empty state inside the list's card: the card is its frame. */
@@ -220,6 +210,7 @@ function leavesReview(changes: TransactionChanges | BulkChanges): boolean {
 export function TransactionsPage({
   search,
   onSearchChange,
+  staleValues,
 }: TransactionsPageProps) {
   // Without a month in the URL, the month the data stops in when the
   // current one has none yet (the coverage rule); the current month if the
@@ -579,8 +570,7 @@ export function TransactionsPage({
         />
       )}
 
-      {/* The investment values to update, as the review queue had them. */}
-      {reviewing && <StaleValuesReminder />}
+      {reviewing && staleValues}
       {/* What the imports brought for the envelopes (#430). */}
       {reviewing && <OffersCardIfOn />}
 

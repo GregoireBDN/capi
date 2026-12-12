@@ -2,8 +2,12 @@ import { Button, Field, FieldError, FieldLabel, Input } from '@capi/ui'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { CategoryIcon, EnvelopeDetailDto } from '#/api/types.gen'
-import { AmountField, LARGE_AMOUNT_CENTS } from '#/components/amount'
-import { centsToInput, parseEurosToCents } from '#/components/amount'
+import {
+  AmountField,
+  LARGE_AMOUNT_CENTS,
+  centsToInput,
+  parseEurosToCents,
+} from '#/components/amount'
 import { IconPicker } from '#/components/categories'
 import { FormSheetMoreActions } from '#/components/sheets'
 import { EnvelopeSheet } from './EnvelopeSheet'

@@ -26,26 +26,16 @@ import {
 } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { AmountField } from '#/components/amount'
-import { centsToInput, parseEurosToCents } from '#/components/amount'
-import {
-  DEFAULT_CATEGORY_ICON,
-  CategoryPicker,
-  categoryErrorMessage,
-  DEFAULT_CATEGORY_COLOR,
-  createCategory,
-} from '#/components/categories'
-import { typedAmount } from '#/components/amount'
+import { AmountField, centsToInput } from '#/components/amount'
+import { parseEurosToCents, typedAmount } from '#/components/amount'
+import { DEFAULT_CATEGORY_ICON, CategoryPicker } from '#/components/categories'
+import { categoryErrorMessage } from '#/components/categories'
+import { DEFAULT_CATEGORY_COLOR, createCategory } from '#/components/categories'
 import { CHIP_CLASS, CHIP_ON } from '#/components/shared'
 import { DayStrip } from '#/components/dates'
-import {
-  EDITOR_STEADY_HEIGHT,
-  editorSide,
-  FORM_SHEET_FORM,
-  FORM_SHEET_SCREEN,
-  FORM_SHEET_SIDE,
-  FormSheetBody,
-} from '#/components/sheets'
+import { EDITOR_STEADY_HEIGHT, editorSide } from '#/components/sheets'
+import { FORM_SHEET_FORM, FORM_SHEET_SCREEN } from '#/components/sheets'
+import { FORM_SHEET_SIDE, FormSheetBody } from '#/components/sheets'
 import { currentDay } from '#/lib/calendar'
 import { formatCalendarDate, formatCents } from '#/lib/money'
 import { categoriesQuery } from '#/lib/queries'

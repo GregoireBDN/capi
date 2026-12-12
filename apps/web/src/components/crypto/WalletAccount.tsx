@@ -46,7 +46,13 @@ import type {
   ValuedHoldingDto,
   WalletKeyDto,
 } from '#/api/types.gen'
-import { InvestmentSummary, AccountDetails, useMovementsDetail, accountKeys, historyPoints } from '#/components/account-core'
+import {
+  InvestmentSummary,
+  AccountDetails,
+  useMovementsDetail,
+  accountKeys,
+  historyPoints,
+} from '#/components/account-core'
 import type { AccountDetail } from '#/components/account-core'
 import { DashboardCardHeader } from '#/components/shared'
 import { formatCalendarDate, formatCents } from '#/lib/money'

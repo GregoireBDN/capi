@@ -9,7 +9,7 @@ import { Link } from '@tanstack/react-router'
 import { LandmarkIcon, TrendingUpIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { AccountType } from '#/api/types.gen'
-import { ACCOUNT_TYPE_LABELS } from '#/components/shared'
+import { ACCOUNT_TYPE_LABELS, ACCOUNT_TYPE_ICONS } from '#/components/shared'
 import { formatCents } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
 import { accountLinkSearch } from '#/components/account-core'
@@ -17,7 +17,6 @@ import type { AccountOrigin } from '#/components/account-core'
 import { NewAccountButton } from './AccountEditor'
 import { AddInvestmentButton } from './AddInvestmentSheet'
 import { todayInParis } from '#/components/dates'
-import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
 
 export interface AccountListItem {
   id: string

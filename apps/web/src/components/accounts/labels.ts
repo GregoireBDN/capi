@@ -1,4 +1,3 @@
-
 import type { AccountDto, AccountType } from '#/api/types.gen'
 import { ACCOUNT_TYPE_LABELS } from '#/components/shared'
 import { formatCalendarDate } from '#/lib/money'

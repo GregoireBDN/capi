@@ -8,8 +8,11 @@ import {
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { EnvelopeDetailDto } from '#/api/types.gen'
-import { AmountField } from '#/components/amount'
-import { centsToInput, parseEurosToCents } from '#/components/amount'
+import {
+  AmountField,
+  centsToInput,
+  parseEurosToCents,
+} from '#/components/amount'
 import { formatCents } from '#/lib/money'
 import { accountsQuery, isBankAccount } from '#/lib/queries'
 import { AccountChoice } from './AccountChoice'

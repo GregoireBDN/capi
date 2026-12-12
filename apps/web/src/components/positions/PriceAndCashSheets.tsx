@@ -15,8 +15,12 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import type { PositionLineDto } from '#/api/types.gen'
-import { centsToInput, parseAmountToCents } from '#/components/amount'
-import { AmountField, LARGE_AMOUNT_CENTS } from '#/components/amount'
+import {
+  centsToInput,
+  parseAmountToCents,
+  AmountField,
+  LARGE_AMOUNT_CENTS,
+} from '#/components/amount'
 import {
   decimalToInput,
   formatPrice,

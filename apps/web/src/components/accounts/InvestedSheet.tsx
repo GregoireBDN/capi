@@ -23,7 +23,12 @@ import type {
   AccountPerformanceDto,
   InvestedBaseDto,
 } from '#/api/types.gen'
-import { AmountField, LARGE_AMOUNT_CENTS } from '#/components/amount'
+import {
+  AmountField,
+  LARGE_AMOUNT_CENTS,
+  centsToInput,
+  parseAmountToCents,
+} from '#/components/amount'
 import { afterHoldingsChanged } from '#/components/crypto'
 import {
   FORM_SHEET_FORM,
@@ -35,11 +40,14 @@ import {
 } from '#/components/sheets'
 import { formatCalendarDate, formatCents } from '#/lib/money'
 import { formatShortDay } from '#/lib/period'
-import { centsToInput, parseAmountToCents } from '#/components/amount'
 import { todayInParis } from '#/components/dates'
-import { accountErrorMessage } from '#/components/account-core'
-import { investedBaseOf, investedSourceText } from '#/components/account-core'
-import { clearInvestedBase, setInvestedBase } from '#/components/account-core'
+import {
+  accountErrorMessage,
+  investedBaseOf,
+  investedSourceText,
+  clearInvestedBase,
+  setInvestedBase,
+} from '#/components/account-core'
 
 type Step = 'amount' | 'day'
 type DayChoice = 'value' | 'today' | 'other'

@@ -35,7 +35,10 @@ import { AccountList, AccountListTotal } from './AccountList'
 import type { AccountListItem } from './AccountList'
 import { cryptoRow } from './crypto-row'
 import { isInvestmentType } from './labels'
-import { archivedAccountsQuery, investmentsSummaryQuery } from '#/components/account-core'
+import {
+  archivedAccountsQuery,
+  investmentsSummaryQuery,
+} from '#/components/account-core'
 
 /** A row of the lists: investments carry their value, gain and staleness. */
 function listItem(

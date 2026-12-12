@@ -16,13 +16,17 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
-import { AmountField } from '#/components/amount'
+import {
+  AmountField,
+  centsToInput,
+  parseEurosToCents,
+  targetError,
+} from '#/components/amount'
 import { CategoryField } from '#/components/categories'
 import { TRANSACTION_KINDS } from '#/components/shared'
 import type { CategoryDto } from '#/api/types.gen'
 import { formatMonth } from '#/lib/calendar'
 import { formatCents } from '#/lib/money'
-import { centsToInput, parseEurosToCents, targetError } from '#/components/amount'
 import { budgetErrorMessage } from './errors'
 import { afterBudgetsChanged, removeBudget, saveBudget } from './queries'
 import {

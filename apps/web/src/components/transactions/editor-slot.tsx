@@ -41,9 +41,8 @@ export interface TransactionEditorProps {
   startSharing?: boolean
 }
 
-const EditorContext = createContext<ComponentType<TransactionEditorProps> | null>(
-  null,
-)
+const EditorContext =
+  createContext<ComponentType<TransactionEditorProps> | null>(null)
 
 /** Gives the rows and pages below it the editor they open. */
 export const TransactionEditorProvider = EditorContext.Provider

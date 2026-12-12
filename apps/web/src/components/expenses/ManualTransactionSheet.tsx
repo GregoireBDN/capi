@@ -16,7 +16,12 @@ import type {
   TransactionDto,
   TransactionKind,
 } from '#/api/types.gen'
-import { parseEurosToCents } from '#/components/amount'
+import {
+  parseEurosToCents,
+  amountKeyOf,
+  pressAmountKey,
+  expenseAmountError,
+} from '#/components/amount'
 import type { CategoryHabit } from '#/components/categories'
 import {
   myPartCents,
@@ -27,7 +32,11 @@ import {
   shareValid,
 } from '#/components/owed'
 import type { Person, ShareDraft } from '#/components/owed'
-import { displayLabel, KIND_LABELS, TRANSACTION_KINDS } from '#/components/shared'
+import {
+  displayLabel,
+  KIND_LABELS,
+  TRANSACTION_KINDS,
+} from '#/components/shared'
 import {
   detourTitle,
   EditDetourScreen,
@@ -63,18 +72,40 @@ import {
   categoriesQuery,
   isTransactional,
 } from '#/lib/queries'
-import { afterManualExpenseChanged, createManualExpense, deleteManualExpense, voucherDayQuery } from './queries'
-import { manualBody, manualExpenseErrorMessage } from '#/components/transactions'
+import {
+  afterManualExpenseChanged,
+  createManualExpense,
+  deleteManualExpense,
+  voucherDayQuery,
+} from './queries'
+import {
+  manualBody,
+  manualExpenseErrorMessage,
+} from '#/components/transactions'
 import type { TransactionEditorProps } from '#/components/transactions'
 import { manualSuggestionsQuery } from '#/components/categories'
 import { useShareable } from './shareable'
-import { amountKeyOf, pressAmountKey } from '#/components/amount'
 import type { AmountKey } from '#/components/amount'
 import { VoucherDayGauge } from './manual-fields'
 import { addManual, announceAdded, undoToast } from './manual-create'
 import type { ManualAdd } from './manual-create'
-import { accountTitleOf, ADD_DETOUR_TITLES, dateErrorOf, defaultDirection, isAddDetour, MEAL_VOUCHER_CATEGORY_SLUG, MEAL_VOUCHER_DAILY_CAP_CENTS, openingStep, sheetTitle, signHintOf, STEP_NAMES, STEPS, TAP_BLUR_MS, voucherFitsCategory, voucherWhenOf } from './manual-steps'
-import { expenseAmountError } from '#/components/amount'
+import {
+  accountTitleOf,
+  ADD_DETOUR_TITLES,
+  dateErrorOf,
+  defaultDirection,
+  isAddDetour,
+  MEAL_VOUCHER_CATEGORY_SLUG,
+  MEAL_VOUCHER_DAILY_CAP_CENTS,
+  openingStep,
+  sheetTitle,
+  signHintOf,
+  STEP_NAMES,
+  STEPS,
+  TAP_BLUR_MS,
+  voucherFitsCategory,
+  voucherWhenOf,
+} from './manual-steps'
 import type { AddDetour, Step } from './manual-steps'
 import { ManualAddDetour } from './ManualAddDetour'
 import { ManualAmountStep } from './ManualAmountStep'

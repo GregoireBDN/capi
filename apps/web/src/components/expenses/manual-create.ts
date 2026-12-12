@@ -16,7 +16,11 @@ import {
 import type { Person, ShareDraft } from '#/components/owed'
 import { formatCents } from '#/lib/money'
 import { UNDO_TOAST_MS } from './manual-steps'
-import { afterManualExpenseChanged, createManualExpense, deleteManualExpense } from './queries'
+import {
+  afterManualExpenseChanged,
+  createManualExpense,
+  deleteManualExpense,
+} from './queries'
 import { updateManualExpense } from '#/components/transactions'
 
 /**

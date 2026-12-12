@@ -1,21 +1,19 @@
 import { Button, cn } from '@capi/ui'
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, TagIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { AmountField } from '#/components/amount'
+import { AmountField, centsToInput } from '#/components/amount'
+import { parseEurosToCents, expenseAmountError } from '#/components/amount'
 import type { CategoryDto, TransactionDto } from '#/api/types.gen'
-import { centsToInput, parseEurosToCents } from '#/components/amount'
 import { CategoryAvatar } from '#/components/categories'
 import { TransactionEditor } from './editor-slot'
-import { expenseAmountError } from '#/components/amount'
 import { formatCalendarDate } from '#/lib/money'
 import { Amount } from './Amount'
 import { CategoryMenu } from './CategoryMenu'
 import type { TransactionChanges } from './changes'
-import { accountLabel, counterpartLabel, displayLabel, secondaryLabel } from '#/components/shared'
-import {
-  PrepaidSuggestionButtonIfOn,
-  prepaidSuggestionText,
-} from '#/components/subscriptions'
+import { accountLabel, counterpartLabel } from '#/components/shared'
+import { displayLabel, secondaryLabel } from '#/components/shared'
+import { PrepaidSuggestionButtonIfOn } from '#/components/subscriptions'
+import { prepaidSuggestionText } from '#/components/subscriptions'
 import type { TransactionEditActions } from './edit-options'
 import { AccountCornerBadge, RowFlags, useAccountTypes } from './row-flags'
 

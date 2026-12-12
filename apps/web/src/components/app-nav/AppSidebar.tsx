@@ -33,7 +33,15 @@ import { ROUTES } from '#/lib/routes'
 import { isAdminAccount } from '#/lib/admin-account'
 import { useAuth } from '#/lib/auth-context'
 import { useModules } from '#/lib/modules'
-import { ADMIN_NAV_GROUPS, NAV_GROUPS, shownNavGroups, carriedMonth, isNavEntryActive, isNavItemActive, isSettingsPage } from './nav-items'
+import {
+  ADMIN_NAV_GROUPS,
+  NAV_GROUPS,
+  shownNavGroups,
+  carriedMonth,
+  isNavEntryActive,
+  isNavItemActive,
+  isSettingsPage,
+} from './nav-items'
 import type { NavItem } from './nav-items'
 
 /**

@@ -22,8 +22,12 @@ import { toast } from 'sonner'
 import type { DividendDto, DividendsDto } from '#/api/types.gen'
 import type { AccountDetail } from '#/components/account-core'
 import { todayInParis } from '#/components/dates'
-import { centsToInput, parseAmountToCents } from '#/components/amount'
-import { AmountField, LARGE_AMOUNT_CENTS } from '#/components/amount'
+import {
+  centsToInput,
+  parseAmountToCents,
+  AmountField,
+  LARGE_AMOUNT_CENTS,
+} from '#/components/amount'
 import {
   editorSide,
   FORM_SHEET_FORM,

@@ -30,7 +30,7 @@ import {
   LIST_FILTERS,
 } from './filter-options'
 import type { ListFilter } from './filter-options'
-import { compactSearch } from './search'
+import { chipFilterCount, compactSearch } from './search'
 import { ALL_MONTHS } from '#/components/shared'
 import type { TransactionsSearch } from './search'
 import { useContainerNarrow } from './use-container-narrow'
@@ -74,14 +74,6 @@ interface TransactionFiltersProps {
 
 /** The filters of the toolbar and the sheet, « À revoir » apart. */
 const LISTS: readonly ListFilter[] = ['account', 'category', 'kind']
-
-/** Filters set besides the search, the month, the sort and « À revoir ». */
-export function chipFilterCount(search: TransactionsSearch): number {
-  return [search.account, search.category, search.kind, search.oneOff].filter(
-    // An empty value (`?account=`) is no filter.
-    (value) => value !== undefined && value !== '',
-  ).length
-}
 
 /** The search without the toolbar's filters (« Effacer »). */
 function withoutChipFilters(search: TransactionsSearch): TransactionsSearch {

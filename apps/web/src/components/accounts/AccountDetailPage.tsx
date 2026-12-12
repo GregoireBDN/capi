@@ -36,50 +36,35 @@ import type {
 } from '#/api/types.gen'
 import { PageBack, PageHeader } from '#/components/app-shell'
 import type { PageBackLink, PageAction } from '#/components/app-shell'
-import {
-  cryptoSourceDetail,
-  ExchangeImportSheet,
-  HoldingsPanel,
-  PendingCard,
-  CryptoHistory,
-  useWalletRefresh,
-  WalletAccount,
-} from '#/components/crypto'
+import { cryptoSourceDetail, ExchangeImportSheet } from '#/components/crypto'
+import { HoldingsPanel, PendingCard, CryptoHistory } from '#/components/crypto'
+import { useWalletRefresh, WalletAccount } from '#/components/crypto'
 import { ManualTransactionSheet } from '#/components/expenses'
 import { formatShortDay } from '#/lib/period'
 import { ApiRequestError } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
-import { accountBackLink } from '#/components/account-core'
-import type { AccountSearch } from '#/components/account-core'
+import { accountBackLink, InvestmentSummary } from '#/components/account-core'
+import { historyPoints, useMovementsDetail } from '#/components/account-core'
+import { accountQuery, performanceQuery } from '#/components/account-core'
+import { AccountDetails } from '#/components/account-core'
+import type { AccountSearch, AccountDetail } from '#/components/account-core'
 import { AccountEditor } from './AccountEditor'
 import { BalanceOnlyAccount } from './BalanceOnlyAccount'
 import { CashAccount } from './CashAccount'
 import { todayInParis } from '#/components/dates'
 import { InvestedSheet } from './InvestedSheet'
-import { InvestmentSummary } from '#/components/account-core'
-import { historyPoints } from '#/components/account-core'
 import { isInvestmentType, valueAgeText } from './labels'
 import { useLinkedTransfersDetail } from './LinkedTransfers'
 import { MealVoucherAccount } from './MealVoucherAccount'
-import { useMovementsDetail } from '#/components/account-core'
 import { PasteHistorySheet } from './PasteHistorySheet'
-import { accountQuery, performanceQuery } from '#/components/account-core'
 import { SnapshotEditor } from './SnapshotEditor'
-import {
-  DividendSheet,
-  SecuritiesFacts,
-  useDividendsDetail,
-  LineEditor,
-  LinesCard,
-  useStatementsDetail,
-  PeaFacts,
-  CashSheet,
-  PriceSheet, usePositions 
-} from '#/components/positions'
+import { DividendSheet, SecuritiesFacts } from '#/components/positions'
+import { useDividendsDetail, LineEditor } from '#/components/positions'
+import { LinesCard, useStatementsDetail } from '#/components/positions'
+import { PeaFacts, CashSheet, PriceSheet } from '#/components/positions'
+import { usePositions } from '#/components/positions'
 import { ValueChart } from './ValueChart'
 import { valueHistoryDetail } from './ValueHistory'
-import { AccountDetails } from '#/components/account-core'
-import type { AccountDetail } from '#/components/account-core'
 
 type EditorState = { open: false } | { open: true; snapshot?: SnapshotDto }
 

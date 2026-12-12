@@ -38,8 +38,8 @@ import type {
   RecurringItemDto,
   UpdateRecurringItemDto,
 } from '#/api/types.gen'
-import { AmountField } from '#/components/amount'
-import { centsToInput, parseEurosToCents } from '#/components/amount'
+import { AmountField, centsToInput } from '#/components/amount'
+import { parseEurosToCents } from '#/components/amount'
 import { CategoryField } from '#/components/categories'
 import { CHIP_CLASS, CHIP_ON } from '#/components/shared'
 import { formatCents } from '#/lib/money'

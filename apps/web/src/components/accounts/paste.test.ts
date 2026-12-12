@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { centsToInput, parseAmountToCents } from '#/components/amount/statement-amount'
+import {
+  centsToInput,
+  parseAmountToCents,
+} from '#/components/amount/statement-amount'
 import { parseFrenchDate, todayInParis } from '#/components/dates/calendar-days'
 import { formatAge } from './labels'
 import { parseSnapshotHistory } from './paste'

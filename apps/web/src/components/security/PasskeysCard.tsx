@@ -13,10 +13,20 @@ import { toast } from 'sonner'
 import type { PasskeyDto } from '#/api/types.gen'
 import { FaceIdIcon, ReauthSheet } from '#/components/auth'
 import { DataKeyPasskeys } from '#/components/data-key'
-import { addPasskey, defaultPasskeyName, passkeysSupported } from '#/lib/passkeys'
+import {
+  addPasskey,
+  defaultPasskeyName,
+  passkeysSupported,
+} from '#/lib/passkeys'
 import { needsReauth } from '#/lib/reauth'
-import { PasskeySheet } from '#/components/passkeys'
-import { passkeyErrorMessage, passkeyKeys, passkeysQuery, renamePasskey, revokePasskey } from '#/components/passkeys'
+import {
+  PasskeySheet,
+  passkeyErrorMessage,
+  passkeyKeys,
+  passkeysQuery,
+  renamePasskey,
+  revokePasskey,
+} from '#/components/passkeys'
 
 const NAME_MAX = 100
 

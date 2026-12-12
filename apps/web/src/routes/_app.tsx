@@ -3,12 +3,18 @@ import type { CSSProperties } from 'react'
 import { Outlet, createFileRoute, redirect } from '@tanstack/react-router'
 import { SidebarInset, SidebarProvider } from '@capi/ui'
 import { loadDiscreet, useDiscreet } from '@capi/ui/lib/discreet'
-import { AddFromLink } from '#/components/app-nav'
-import { AppSidebar } from '#/components/app-nav'
-import { APP_SCROLL_ID, EnvironmentStrip, PageActionsSlotProvider } from '#/components/app-shell'
-import { AppHeader } from '#/components/app-nav'
-import { AppTabBar } from '#/components/app-nav'
-import { MonthBarSlot } from '#/components/app-nav'
+import {
+  AddFromLink,
+  AppSidebar,
+  AppHeader,
+  AppTabBar,
+  MonthBarSlot,
+} from '#/components/app-nav'
+import {
+  APP_SCROLL_ID,
+  EnvironmentStrip,
+  PageActionsSlotProvider,
+} from '#/components/app-shell'
 import { useAppEnvironment } from '#/lib/app-environment'
 import { useAuth } from '#/lib/auth-context'
 import { isAdminAccount, isAdminPage } from '#/lib/admin-account'
@@ -69,91 +75,91 @@ function AppLayout() {
     <ModulesProvider value={modules}>
       {/* The editor every transaction row opens (#975). */}
       <TransactionEditorProvider value={ManualTransactionSheet}>
-      <SidebarProvider
-        defaultOpen={sidebarOpen}
-        // The header across the whole width, then the sidebar and the page;
-        // from md up header, column and the frame around the page are one
-        // chrome surface, the page a rounded panel set into it (#932, after
-        // the owner's GitLab capture). The shell is as
-        // tall as the window and only the page's area scrolls (#418): the
-        // header never moves and the scrollbar starts under it
-        // (`body:has([data-app-shell])` in `globals.css`).
-        className="relative min-h-0 flex-1 flex-col"
-        // `--app-header` lives in `globals.css`.
-        data-app-shell
-        style={
-          {
-            // 34vw: « Dépenses partagées » whole on a small tablet (#409).
-            '--sidebar-width': 'min(16rem, 34vw)',
-            // The environment's strip above the header (#932), none on
-            // production (`EnvironmentStrip`).
-            '--env-strip': environment === 'production' ? '0px' : '1.5rem',
-            // Folded to its icons: a column centred under the header's logo
-            // (0.75rem of padding + 0.25rem + half its 1.5rem), with 44px
-            // square buttons around 1.1rem icons (`AppSidebar`, #386).
-            '--sidebar-width-icon': '3.5rem',
-            '--rail-button': '2rem',
-          } as CSSProperties
-        }
-      >
-        {/* The header hosts the page's way back, its actions and its month
+        <SidebarProvider
+          defaultOpen={sidebarOpen}
+          // The header across the whole width, then the sidebar and the page;
+          // from md up header, column and the frame around the page are one
+          // chrome surface, the page a rounded panel set into it (#932, after
+          // the owner's GitLab capture). The shell is as
+          // tall as the window and only the page's area scrolls (#418): the
+          // header never moves and the scrollbar starts under it
+          // (`body:has([data-app-shell])` in `globals.css`).
+          className="relative min-h-0 flex-1 flex-col"
+          // `--app-header` lives in `globals.css`.
+          data-app-shell
+          style={
+            {
+              // 34vw: « Dépenses partagées » whole on a small tablet (#409).
+              '--sidebar-width': 'min(16rem, 34vw)',
+              // The environment's strip above the header (#932), none on
+              // production (`EnvironmentStrip`).
+              '--env-strip': environment === 'production' ? '0px' : '1.5rem',
+              // Folded to its icons: a column centred under the header's logo
+              // (0.75rem of padding + 0.25rem + half its 1.5rem), with 44px
+              // square buttons around 1.1rem icons (`AppSidebar`, #386).
+              '--sidebar-width-icon': '3.5rem',
+              '--rail-button': '2rem',
+            } as CSSProperties
+          }
+        >
+          {/* The header hosts the page's way back, its actions and its month
           (`PageBack`, `PageHeader`, `MonthNavigator`). */}
-        {/* Redrawn whole when « Mode discret » changes (#888): every amount is
+          {/* Redrawn whole when « Mode discret » changes (#888): every amount is
           formatted again, hidden or in clear (`@capi/ui/lib/discreet`). */}
-        <PageActionsSlotProvider key={discreet ? 'discreet' : 'clear'}>
-          <ChromeSurface />
-          <EnvironmentStrip environment={environment} />
-          <AppHeader user={currentUser} />
-          <div className="flex min-h-0 min-w-0 flex-1">
-            <AppSidebar />
-            {/* Positioned: the phone's tab bar floats at its bottom (#709). */}
-            <SidebarInset className="relative min-h-0 min-w-0">
-              {/* The one area that scrolls (#418): sticky elements inside it
+          <PageActionsSlotProvider key={discreet ? 'discreet' : 'clear'}>
+            <ChromeSurface />
+            <EnvironmentStrip environment={environment} />
+            <AppHeader user={currentUser} />
+            <div className="flex min-h-0 min-w-0 flex-1">
+              <AppSidebar />
+              {/* Positioned: the phone's tab bar floats at its bottom (#709). */}
+              <SidebarInset className="relative min-h-0 min-w-0">
+                {/* The one area that scrolls (#418): sticky elements inside it
                 stick to its top (`top-0`), sticky bottom bars to the
                 window's bottom. `relative`: what a page positions absolutely
                 is clipped and scrolled with it, never left to stretch the
                 body. Its id lets the router restore its scroll
                 and reset it on a new page (`router.tsx`). */}
-              <div
-                id={APP_SCROLL_ID}
-                data-scroll-restoration-id={APP_SCROLL_ID}
-                className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain"
-              >
-                {/* A month page's toolbar, the first thing of the page, above
+                <div
+                  id={APP_SCROLL_ID}
+                  data-scroll-restoration-id={APP_SCROLL_ID}
+                  className="relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain"
+                >
+                  {/* A month page's toolbar, the first thing of the page, above
                   its title, scrolling with it (the owner, #505). */}
-                <MonthBarSlot />
-                {/* The skip link's target (`AppHeader`): focused, the keys
+                  <MonthBarSlot />
+                  {/* The skip link's target (`AppHeader`): focused, the keys
                   scroll this area. The same space above the page's title on
                   every page and width (#418); the end clears the home
                   indicator, and on phones the tab bar (#709), the body no
                   longer padding it. */}
-                <div
-                  id="main-content"
-                  tabIndex={-1}
-                  className="mx-auto w-full max-w-5xl px-4 pt-5 pb-[calc(2.5rem+var(--page-safe-bottom))] outline-none sm:px-6"
-                >
-                  <Outlet />
+                  <div
+                    id="main-content"
+                    tabIndex={-1}
+                    className="mx-auto w-full max-w-5xl px-4 pt-5 pb-[calc(2.5rem+var(--page-safe-bottom))] outline-none sm:px-6"
+                  >
+                    <Outlet />
+                  </div>
                 </div>
-              </div>
-              {/* The phone's navigation, a capsule floating over the end of
+                {/* The phone's navigation, a capsule floating over the end of
                 the page, which scrolls under it (#709). */}
-              <AppTabBar />
-            </SidebarInset>
-          </div>
-        </PageActionsSlotProvider>
-        {/* « Ajouter une dépense » from a link, e.g. the evening reminder
+                <AppTabBar />
+              </SidebarInset>
+            </div>
+          </PageActionsSlotProvider>
+          {/* « Ajouter une dépense » from a link, e.g. the evening reminder
           (#723); the admin account holds no money (#704). */}
-        {!isAdminAccount(currentUser) && <AddFromLink />}
-        {/* Install Capi, or open it in the installed app (#539). */}
-        <InstallPrompt />
-        {/* Once, when the terms changed since they were accepted (#761). */}
-        {currentUser.termsToAccept && <TermsUpdateNotice />}
-        {/* The recovery key of the data key, until it is kept (#745); not
+          {!isAdminAccount(currentUser) && <AddFromLink />}
+          {/* Install Capi, or open it in the installed app (#539). */}
+          <InstallPrompt />
+          {/* Once, when the terms changed since they were accepted (#761). */}
+          {currentUser.termsToAccept && <TermsUpdateNotice />}
+          {/* The recovery key of the data key, until it is kept (#745); not
           over the terms, and never for the admin account (no data). */}
-        {!currentUser.termsToAccept && !isAdminAccount(currentUser) && (
-          <RecoveryKeyPrompt email={currentUser.email} />
-        )}
-      </SidebarProvider>
+          {!currentUser.termsToAccept && !isAdminAccount(currentUser) && (
+            <RecoveryKeyPrompt email={currentUser.email} />
+          )}
+        </SidebarProvider>
       </TransactionEditorProvider>
     </ModulesProvider>
   )

@@ -14,7 +14,13 @@ import {
 import type { LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { EditorHeader, editorSide, FORM_SHEET_SCREEN, FORM_SHEET_SIDE, SheetScroll } from '#/components/sheets'
+import {
+  EditorHeader,
+  editorSide,
+  FORM_SHEET_SCREEN,
+  FORM_SHEET_SIDE,
+  SheetScroll,
+} from '#/components/sheets'
 
 /** One panel of an account that is read now and then (#447). */
 export interface AccountDetail {

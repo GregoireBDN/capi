@@ -116,3 +116,11 @@ export function activeFilterCount(search: TransactionsSearch): number {
 export function isDefaultSearch(search: TransactionsSearch): boolean {
   return Object.keys(compactSearch(search)).length === 0
 }
+
+/** Filters set besides the search, the month, the sort and « À revoir ». */
+export function chipFilterCount(search: TransactionsSearch): number {
+  return [search.account, search.category, search.kind, search.oneOff].filter(
+    // An empty value (`?account=`) is no filter.
+    (value) => value !== undefined && value !== '',
+  ).length
+}
