@@ -191,7 +191,7 @@ function BudgetLineRow({
           an expense in this category, then its target. */}
       <span className="flex gap-2 pt-0.5">
         <Button
-          className="pointer-events-auto relative min-w-0 flex-1 gap-1.5 px-2 whitespace-nowrap max-[360px]:text-[0.75rem]"
+          className="pointer-events-auto relative min-w-0 flex-1 gap-1.5 px-2 whitespace-nowrap max-[360px]:gap-1 max-[360px]:px-1 max-[360px]:text-[0.75rem]"
           iconStart={<PlusIcon />}
           aria-label={`Ajouter une dépense ${item.name}`}
           onClick={() => onAdd(item)}
@@ -200,7 +200,7 @@ function BudgetLineRow({
         </Button>
         <Button
           variant="secondary"
-          className="bg-primary/10 text-primary hover:bg-primary/15 pointer-events-auto relative min-w-0 flex-1 gap-1.5 px-2 whitespace-nowrap max-[360px]:text-[0.75rem]"
+          className="bg-primary/10 text-primary hover:bg-primary/15 pointer-events-auto relative min-w-0 flex-1 gap-1.5 px-2 whitespace-nowrap max-[360px]:gap-1 max-[360px]:px-1 max-[360px]:text-[0.75rem]"
           iconStart={<PencilIcon />}
           aria-label={`Modifier le budget ${item.name}`}
           onClick={() => onEdit(item)}
