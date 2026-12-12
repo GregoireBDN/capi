@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNotNull, isNull, type SQL, sql } from 'drizzle-orm'
 import { dayOfMonth, maxDate } from '#/common/calendar'
 import { currentTextKeys } from '#/common/encryption/user-text'
+import { applyRecurringShares } from '#/owed'
 import {
   accountsTable,
   recurringItemsTable,
@@ -34,7 +35,7 @@ interface DueCharge {
   cents: number
 }
 
-/** The confirmed debits on an open account that create their charges. */
+/** The confirmed items on an open account that create their charges (debits, and credits since #967). */
 async function expectingRows(tx: Executor): Promise<ExpectingRow[]> {
   const stored = await tx
     .select({
@@ -51,7 +52,6 @@ async function expectingRows(tx: Executor): Promise<ExpectingRow[]> {
     .where(
       and(
         eq(recurringItemsTable.status, 'confirmed'),
-        eq(recurringItemsTable.direction, 'debit'),
         eq(recurringItemsTable.createsExpected, true),
         isNull(recurringItemsTable.termMonths),
       ),
@@ -124,6 +124,8 @@ async function chargeItem(tx: Executor, run: ItemRun): Promise<number> {
   // The owner's amount when set (#767), else the latest charge.
   const price = item.amountOverrideCents ?? item.latestAmountCents
   const spent = spendCredit(price, item.creditCents ?? 0, due)
+  // An income (#967) is created as a credit, filed like its item.
+  const income = item.direction === 'credit'
   const inserted =
     spent.charges.length === 0
       ? []
@@ -133,9 +135,9 @@ async function chargeItem(tx: Executor, run: ItemRun): Promise<number> {
             spent.charges.map(({ on, cents }) => ({
               accountId: item.accountId,
               bookingDate: on,
-              amountCents: -cents,
+              amountCents: income ? cents : -cents,
               ...text,
-              kind: 'expense' as const,
+              kind: income ? ('income' as const) : ('expense' as const),
               categoryId: item.categoryId,
               needsReview: item.categoryId === null,
               manual: true,
@@ -210,5 +212,8 @@ export async function createDueCharges(
     const row = byId.get(item.id)!
     created += await chargeItem(tx, { item, row, text, today, dedupeHash })
   }
+  // Shared items' occurrences get their share at once (#967), also from
+  // the nightly job: a shared income shows its part the day it is expected.
+  if (created > 0) await applyRecurringShares(tx)
   return created
 }

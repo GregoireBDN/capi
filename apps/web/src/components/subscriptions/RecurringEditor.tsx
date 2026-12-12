@@ -6,13 +6,11 @@ import {
   FieldDescription,
   FieldError,
   FieldLabel,
-  Label,
   Input,
   Sheet,
   SheetBar,
   SheetBarAction,
   SheetContent,
-  Switch,
   Textarea,
   ToggleGroup,
   ToggleGroupItem,
@@ -73,6 +71,7 @@ import { SectionTiles, sectionOf } from './SectionTiles'
 import type { RecurringSection } from './SectionTiles'
 import { editorSide, FORM_SHEET_SCREEN, SheetScroll } from '#/components/sheets'
 import { usualCategoryIds } from './usual-categories'
+import { ExpectedSwitch } from './ExpectedSwitch'
 
 const NAME_MAX = 255
 const NOTES_MAX = 1000
@@ -501,27 +500,14 @@ export function RecurringEditor({
                     }}
                   />
                 </div>
-                {item.direction === 'debit' &&
-                  termMonths === null &&
+                {termMonths === null &&
                   (cadence === 'monthly' || cadence === 'weekly') && (
-                    <div className="flex items-start gap-3">
-                      <Switch
-                        id={`${id}-expected`}
-                        checked={createsExpected}
-                        onCheckedChange={setCreatesExpected}
-                      />
-                      <div className="space-y-0.5">
-                        <Label
-                          htmlFor={`${id}-expected`}
-                          className="font-normal"
-                        >
-                          Créer l’opération à l’avance
-                        </Label>
-                        <p className="text-muted-foreground text-xs">
-                          Le jour du prélèvement, remplacée au relevé.
-                        </p>
-                      </div>
-                    </div>
+                    <ExpectedSwitch
+                      id={`${id}-expected`}
+                      direction={item.direction}
+                      checked={createsExpected}
+                      onCheckedChange={setCreatesExpected}
+                    />
                   )}
                 {item.status === 'confirmed' && (
                   <RecurringShareSectionIfOn key={item.id} item={item} />
