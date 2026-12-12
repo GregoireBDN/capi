@@ -1,12 +1,13 @@
-import { CategoryIcon, cn, ProgressMeter } from '@capi/ui'
-import { useState } from 'react'
+import { Button, CategoryIcon, cn, ProgressMeter } from '@capi/ui'
+import { Link } from '@tanstack/react-router'
+import { PencilIcon, PlusIcon } from 'lucide-react'
 import type {
   BudgetCategoryFixedChargesDto,
   BudgetLineDto,
 } from '#/api/types.gen'
 import { formatCents, formatWholeEuros } from '#/lib/money'
 import { formatBudgetAmount } from './amount'
-import { BudgetLineSheet } from './BudgetLineSheet'
+import { ROUTES } from '#/lib/routes'
 import { WARNING_THRESHOLD } from './BudgetSummary'
 import { FixedChargeList } from './FixedChargeList'
 
@@ -25,40 +26,29 @@ interface BudgetListProps {
 }
 
 /**
- * One meter per budgeted category. Tapping a card opens its choices
- * (`BudgetLineSheet`, the owner's « B · Toucher la carte », 2026-12-12):
- * add an expense in it, its operations of the month, edit its target.
+ * One meter per budgeted category. Tapping a card opens its expenses of the
+ * month on the transactions page (same filters as the spent amount); its
+ * two buttons add an expense in it or edit its target (the owner's « A ·
+ * Deux boutons », 2026-12-12).
  */
 export function BudgetList({
   month,
   items,
   fixed,
-  onAdd,
-  onEdit,
+  ...actions
 }: BudgetListProps) {
-  const [chosen, setChosen] = useState<BudgetLineDto | null>(null)
   return (
-    <>
-      <ul className="space-y-2" aria-label="Budgets par catégorie">
-        {items.map((item) => (
-          <BudgetLineRow
-            key={item.categoryId}
-            item={item}
-            fixed={fixed?.get(item.categoryId)}
-            onOpen={setChosen}
-          />
-        ))}
-      </ul>
-      <BudgetLineSheet
-        month={month}
-        line={chosen}
-        onOpenChange={(open) => {
-          if (!open) setChosen(null)
-        }}
-        onAdd={onAdd}
-        onEdit={onEdit}
-      />
-    </>
+    <ul className="space-y-2" aria-label="Budgets par catégorie">
+      {items.map((item) => (
+        <BudgetLineRow
+          key={item.categoryId}
+          month={month}
+          item={item}
+          fixed={fixed?.get(item.categoryId)}
+          {...actions}
+        />
+      ))}
+    </ul>
   )
 }
 
@@ -124,17 +114,22 @@ function LeftToSpend({ item }: { item: BudgetLineDto }) {
 /**
  * One budget card (#999, the owner's « A · Liste dans la carte »): the
  * category, the bar (subscriptions to come hatched) with what is left of
- * the target beside it, then its subscriptions, one row each. The other facts
- * (envelopes, one-offs, note) share one short line under them.
+ * the target beside it, its subscriptions, one row each, the other facts
+ * (envelopes, one-offs, note) on one short line, then « + Dépense » and
+ * « Budget ».
  */
 function BudgetLineRow({
+  month,
   item,
   fixed,
-  onOpen,
+  onAdd,
+  onEdit,
 }: {
+  month: string
   item: BudgetLineDto
   fixed: BudgetCategoryFixedChargesDto | undefined
-  onOpen: (item: BudgetLineDto) => void
+  onAdd: (item: BudgetLineDto) => void
+  onEdit: (item: BudgetLineDto) => void
 }) {
   const notes = [
     ...item.envelopes.map(
@@ -145,15 +140,15 @@ function BudgetLineRow({
   return (
     <li
       data-status={item.status}
-      className="bg-card rounded-card hover:bg-muted/50 has-[button:focus-visible]:ring-ring/50 relative space-y-2.5 p-3.5 shadow-[var(--glass-edge),var(--glass-shadow-md)] has-[button:focus-visible]:ring-[3px]"
+      className="bg-card rounded-card hover:bg-muted/50 has-[a:focus-visible]:ring-ring/50 relative space-y-2.5 p-3.5 shadow-[var(--glass-edge),var(--glass-shadow-md)] has-[a:focus-visible]:ring-[3px]"
     >
-      {/* The whole card is one button: its choices in a sheet. */}
-      <button
-        type="button"
-        onClick={() => onOpen(item)}
-        aria-label={item.name}
-        aria-haspopup="dialog"
-        className="rounded-card absolute inset-0 cursor-pointer outline-none"
+      {/* The whole card opens the category's operations; its two buttons
+          sit above that link. */}
+      <Link
+        to={ROUTES.transactions}
+        search={{ month, category: item.categoryId, kind: 'expense' }}
+        aria-label={`Opérations ${item.name}`}
+        className="rounded-card absolute inset-0 outline-none"
       />
       <span className="pointer-events-none flex items-center gap-2.5">
         <CategoryIcon icon={item.icon} color={item.color} />
@@ -192,6 +187,27 @@ function BudgetLineRow({
           {notes.join(' · ')}
         </span>
       )}
+      {/* Two wide buttons, easy to hit (the owner's « A · Deux boutons »):
+          an expense in this category, then its target. */}
+      <span className="flex gap-2 pt-0.5">
+        <Button
+          className="pointer-events-auto relative min-w-0 flex-1 gap-1.5 px-2 whitespace-nowrap max-[360px]:text-[0.75rem]"
+          iconStart={<PlusIcon />}
+          aria-label={`Ajouter une dépense ${item.name}`}
+          onClick={() => onAdd(item)}
+        >
+          Dépense
+        </Button>
+        <Button
+          variant="secondary"
+          className="bg-primary/10 text-primary hover:bg-primary/15 pointer-events-auto relative min-w-0 flex-1 gap-1.5 px-2 whitespace-nowrap max-[360px]:text-[0.75rem]"
+          iconStart={<PencilIcon />}
+          aria-label={`Modifier le budget ${item.name}`}
+          onClick={() => onEdit(item)}
+        >
+          Budget
+        </Button>
+      </span>
     </li>
   )
 }
