@@ -284,8 +284,11 @@ export type CryptoImportFormat = (typeof CRYPTO_IMPORT_FORMATS)[number]
 export const RECEIVABLE_DIRECTIONS = ['owed_to_me', 'i_owe'] as const
 export type ReceivableDirection = (typeof RECEIVABLE_DIRECTIONS)[number]
 
-/** How a receivable was made: by hand, or from a shared recurring item. */
-export const RECEIVABLE_ORIGINS = ['manual', 'recurring'] as const
+/**
+ * How a receivable was made: by hand, from a shared recurring item, or by
+ * a fuel share's month end (#963).
+ */
+export const RECEIVABLE_ORIGINS = ['manual', 'recurring', 'fuel'] as const
 export type ReceivableOrigin = (typeof RECEIVABLE_ORIGINS)[number]
 
 /**
@@ -369,3 +372,14 @@ export const FRIEND_NOTICE_KINDS = [
   'shared_budget_left',
 ] as const
 export type FriendNoticeKind = (typeof FRIEND_NOTICE_KINDS)[number]
+
+/**
+ * How a fuel share splits the pot (#963): half each, the contact's
+ * percentage, or each car's fills to its usual driver.
+ */
+export const FUEL_SHARE_MODES = ['half', 'percent', 'own_car'] as const
+export type FuelShareMode = (typeof FUEL_SHARE_MODES)[number]
+
+/** Who usually drives a car of a fuel share (#963). */
+export const FUEL_DRIVERS = ['me', 'contact'] as const
+export type FuelDriver = (typeof FUEL_DRIVERS)[number]

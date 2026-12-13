@@ -27,6 +27,7 @@ import { MonitoringModule } from '#/monitoring'
 import { MonthCloseModule } from '#/month-close/month-close.module'
 import { NotificationsModule, AlertsModule } from '#/notifications'
 import { OwedModule } from '#/owed/owed.module'
+import { FuelModule } from '#/fuel'
 import { InvestmentsModule } from '#/investments/investments.module'
 import { PositionsModule } from '#/positions'
 import { RecurringModule } from '#/recurring'
@@ -77,6 +78,7 @@ import { ModulesModule } from '#/modules'
     TransactionsModule,
     TransactionEditModule,
     OwedModule,
+    FuelModule,
     BudgetsModule,
     SharedBudgetsModule,
     DashboardModule,

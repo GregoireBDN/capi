@@ -1,6 +1,7 @@
 import type { PgColumn, PgTable } from 'drizzle-orm/pg-core'
 import {
   accountsTable,
+  carsTable,
   categoriesTable,
   categorizationRulesTable,
   contactChargesTable,
@@ -13,6 +14,8 @@ import {
   dividendsTable,
   documentsTable,
   envelopesTable,
+  fuelSharesTable,
+  fuelTripsTable,
   importProfilesTable,
   importsTable,
   payslipsTable,
@@ -75,6 +78,9 @@ const ID_BY_ROUTE: [RegExp, OwnedTable][] = [
   [/^\/api\/crypto-movements\//, cryptoMovementsTable],
   [/^\/api\/crypto-imports\//, cryptoImportsTable],
   [/^\/api\/envelopes\//, envelopesTable],
+  [/^\/api\/fuel\/shares\//, fuelSharesTable],
+  [/^\/api\/fuel\/cars\//, carsTable],
+  [/^\/api\/fuel\/trips\//, fuelTripsTable],
   [/^\/api\/payslips\//, payslipsTable],
   [/^\/api\/documents\//, documentsTable],
   [/^\/api\/notifications\/devices\//, pushSubscriptionsTable],

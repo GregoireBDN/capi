@@ -1,6 +1,7 @@
 import {
   BellIcon,
   BlocksIcon,
+  CarFrontIcon,
   DatabaseIcon,
   DownloadIcon,
   EyeIcon,
@@ -16,6 +17,7 @@ import { useEffect, useState } from 'react'
 import type { UserDto } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell'
 import { isAdminAccount } from '#/lib/admin-account'
+import { useModuleOn } from '#/lib/modules'
 import { isStandalone } from '#/lib/pwa/browser'
 import { ROUTES } from '#/lib/routes'
 import { PhoneSignOut } from './PhoneAccountSettings'
@@ -32,6 +34,7 @@ export function SettingsPage({ user }: { user: UserDto }) {
   // The admin account holds no money (#704): its account, its security and
   // the users, nothing that reads data.
   const admin = isAdminAccount(user)
+  const fuel = useModuleOn('fuel')
   // Read after hydration: the server cannot tell.
   const [standalone, setStandalone] = useState(true)
   useEffect(() => setStandalone(isStandalone()), [])
@@ -105,6 +108,15 @@ export function SettingsPage({ user }: { user: UserDto }) {
               tone="warning"
               title="Contacts"
             />
+            {/* The fuel shared with someone (#963), when its module is on. */}
+            {fuel && (
+              <SettingsLinkRow
+                to={ROUTES.settingsCars}
+                icon={CarFrontIcon}
+                tone="warning"
+                title="Voitures"
+              />
+            )}
           </SettingsSection>
         )}
 
