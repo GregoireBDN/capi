@@ -7,33 +7,25 @@ import {
   NotFoundException,
   Optional,
 } from '@nestjs/common'
-import { and, asc, eq, inArray, isNull, lt, notInArray, sql } from 'drizzle-orm'
-import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
-import { createHash } from 'node:crypto'
+import { and, eq, isNull, sql } from 'drizzle-orm'
 import { AccountsService } from '#/accounts'
 import { CryptoCostBasisService } from '#/crypto/cost-basis.service'
 import { CryptoPricesService } from '#/crypto/crypto-prices.service'
 import { CryptoService } from '#/crypto/crypto.service'
 import { CryptoDailyCloseService } from '#/crypto/daily-close/crypto-daily-close.service'
 import { DatabaseService } from '#/database/database.service'
-import * as schema from '#/database/schema'
 import {
   accountsTable,
-  cryptoAssetAliasesTable,
-  cryptoHoldingsTable,
   cryptoImportsTable,
   cryptoMovementsTable,
   type SelectCryptoImport,
 } from '#/database/schema'
-import type { CryptoImportFormat } from '#/database/schema/domain-enums'
 import { FIAT_TICKERS, knownAsset } from './assets'
 import {
-  type AssetMapping,
   CRYPTO_PREVIEW_VERSION,
   type CryptoImportPreviewData,
   type CryptoPreviewRow,
   type PurchaseCost,
-  type UnknownOperation,
 } from './crypto-import.types'
 import { computeMovementHashes } from './dedupe'
 import type {
@@ -41,51 +33,42 @@ import type {
   CryptoImportDto,
   DeleteCryptoImportResultDto,
 } from './dto/crypto-import.dto'
-import { computeHoldings, type HoldingMovement } from './holdings'
+import { computeHoldings } from './holdings'
 import { linkNewCryptoTransfers } from './movement-links'
-import { formatQuantity, parseQuantity } from './quantity'
 import type { PurchaseHistory } from './parsers/binance-purchases.parser'
-import {
-  parseCryptoExport,
-  parsePurchaseHistoryExport,
-  UnsupportedCryptoExportError,
-} from './parsers/detect'
-import {
-  matchCardPurchases,
-  matchRecurringPlans,
-  type StoredPurchase,
-} from './purchase-costs'
+import { parsePurchaseHistoryExport } from './parsers/detect'
+import { matchCardPurchases, matchRecurringPlans } from './purchase-costs'
 import { assertImportLineCap } from '#/imports'
+import {
+  type Db,
+  type Executor,
+  knownMappings,
+  insertMovements,
+  loadMovements,
+  recomputeHoldings,
+  resolveTickers,
+  resolverOf,
+  saveAliases,
+  storedHashes,
+  storedPurchases,
+  type Tx,
+  unmappedTickers,
+} from './import-store'
+import {
+  EMPTY_PREVIEW,
+  FORMATS_BY_PROVIDER,
+  parseExport,
+  savePreview,
+  toDto,
+  unknownOperations,
+  WALLET_FORMATS,
+} from './import-records'
 
-type Db = PostgresJsDatabase<typeof schema>
-type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
-type Executor = Db | Tx
+export { MAX_ASSET_SEARCHES } from './import-store'
+export { PENDING_CRYPTO_PREVIEW_TTL_MS } from './import-records'
 
 const m = cryptoMovementsTable
 const ci = cryptoImportsTable
-const aliases = cryptoAssetAliasesTable
-const h = cryptoHoldingsTable
-
-/** Pending previews older than this are discarded when the next one is made. */
-export const PENDING_CRYPTO_PREVIEW_TTL_MS = 24 * 60 * 60 * 1000
-/** Unknown tickers looked up with the asset search per preview, at most. */
-export const MAX_ASSET_SEARCHES = 10
-const CHUNK_SIZE = 500
-const FILE_NAME_MAX = 255
-
-/** Which formats each exchange account accepts. */
-const FORMATS_BY_PROVIDER: Record<string, readonly CryptoImportFormat[]> = {
-  binance: ['binance_csv'],
-  coinbase: ['coinbase_csv'],
-  other: ['binance_csv', 'coinbase_csv'],
-}
-/** What a wallet account accepts (#426). */
-const WALLET_FORMATS: readonly CryptoImportFormat[] = ['ledger_live_csv']
-const FORMAT_LABELS: Record<CryptoImportFormat, string> = {
-  binance_csv: 'Binance',
-  coinbase_csv: 'Coinbase',
-  ledger_live_csv: 'Ledger Live',
-}
 
 export interface CryptoPreviewInput {
   accountId: string
@@ -152,30 +135,10 @@ export class CryptoImportsService {
       }
       return this.previewCosts(account.id, input, history, now)
     }
-    let parsed
-    try {
-      parsed = parseCryptoExport(input.buffer)
-    } catch (error) {
-      if (error instanceof UnsupportedCryptoExportError) {
-        throw new BadRequestException(
-          wallet
-            ? 'Not a Ledger Live operations export'
-            : 'Not a Binance or Coinbase transactions export',
-        )
-      }
-      throw error
-    }
-    const accepted = wallet
-      ? WALLET_FORMATS
-      : FORMATS_BY_PROVIDER[account.cryptoProvider ?? 'other']
-    if (!accepted.includes(parsed.format)) {
-      throw new BadRequestException(
-        `This is a ${FORMAT_LABELS[parsed.format]} export; the account is not`,
-      )
-    }
+    const parsed = parseExport(account, input.buffer)
 
     const hashes = computeMovementHashes(parsed.format, parsed.movements)
-    const stored = await this.storedHashes(account.id, hashes)
+    const stored = await storedHashes(this.db, account.id, hashes)
     const rows: CryptoPreviewRow[] = parsed.movements.map((movement, i) => ({
       ...movement,
       index: i,
@@ -183,13 +146,13 @@ export class CryptoImportsService {
       status: stored.has(hashes[i]) ? 'duplicate' : 'new',
     }))
 
-    const existing = await this.loadMovements(this.db, account.id)
+    const existing = await loadMovements(this.db, account.id)
     const tickers = new Set(
       [...rows, ...existing]
         .map((row) => row.asset)
         .filter((ticker) => !FIAT_TICKERS.has(ticker)),
     )
-    const mappings = await this.resolveTickers([...tickers])
+    const mappings = await resolveTickers(this.db, this.prices, [...tickers])
     const resolver = resolverOf(mappings)
     // A wallet's holdings are what the chain says, not its movements.
     const holdings = wallet
@@ -209,7 +172,8 @@ export class CryptoImportsService {
     }
     const newCount = rows.filter((row) => row.status === 'new').length
 
-    return this.savePreview(
+    return savePreview(
+      this.db,
       {
         accountId: account.id,
         format: parsed.format,
@@ -218,9 +182,9 @@ export class CryptoImportsService {
         times: rows.map((row) => row.occurredAt),
         newCount,
         rowCount: rows.length,
+        now,
       },
       preview,
-      now,
     )
   }
 
@@ -236,7 +200,7 @@ export class CryptoImportsService {
     history: PurchaseHistory,
     now: Date,
   ): Promise<CryptoImportDto> {
-    const stored = await this.storedPurchases(accountId)
+    const stored = await storedPurchases(this.db, accountId)
     const match =
       history.format === 'binance_card'
         ? matchCardPurchases(history.purchases, stored)
@@ -265,7 +229,7 @@ export class CryptoImportsService {
 
     // The holdings once the costs are written.
     const filled = new Map(costs.map((cost) => [cost.movementId, cost]))
-    const existing = (await this.loadMovements(this.db, accountId)).map(
+    const existing = (await loadMovements(this.db, accountId)).map(
       (movement) => ({
         ...movement,
         eurCents: filled.get(movement.id!)?.eurCents ?? movement.eurCents,
@@ -274,7 +238,7 @@ export class CryptoImportsService {
     const tickers = [
       ...new Set(existing.map((movement) => movement.asset)),
     ].filter((ticker) => !FIAT_TICKERS.has(ticker))
-    const mappings = await this.knownMappings(this.db, tickers)
+    const mappings = await knownMappings(this.db, tickers)
     const issues = [...history.issues, ...match.issues].sort(
       (a, b) => a.lineNumber - b.lineNumber,
     )
@@ -288,7 +252,8 @@ export class CryptoImportsService {
       holdings: computeHoldings(existing, resolverOf(mappings)),
       costs,
     }
-    return this.savePreview(
+    return savePreview(
+      this.db,
       {
         accountId,
         format: 'binance_csv',
@@ -297,58 +262,10 @@ export class CryptoImportsService {
         times: rows.map((row) => row.occurredAt),
         newCount: costs.length,
         rowCount: rows.length,
+        now,
       },
       preview,
-      now,
     )
-  }
-
-  /** Stores a pending import (and drops the stale ones). */
-  private async savePreview(
-    meta: {
-      accountId: string
-      format: CryptoImportFormat
-      fileName: string
-      buffer: Buffer
-      times: string[]
-      rowCount: number
-      newCount: number
-    },
-    preview: CryptoImportPreviewData,
-    now: Date,
-  ): Promise<CryptoImportDto> {
-    const times = [...meta.times].sort()
-    const created = await this.db.transaction(async (tx) => {
-      await tx
-        .delete(ci)
-        .where(
-          and(
-            isNull(ci.committedAt),
-            lt(
-              ci.createdAt,
-              new Date(now.getTime() - PENDING_CRYPTO_PREVIEW_TTL_MS),
-            ),
-          ),
-        )
-      const [row] = await tx
-        .insert(ci)
-        .values({
-          accountId: meta.accountId,
-          format: meta.format,
-          fileName: cleanFileName(meta.fileName),
-          fileHash: createHash('sha256').update(meta.buffer).digest('hex'),
-          periodStart: times.length > 0 ? new Date(times[0]) : null,
-          periodEnd: times.length > 0 ? new Date(times.at(-1)!) : null,
-          rowCount: meta.rowCount,
-          newCount: meta.newCount,
-          duplicateCount: meta.rowCount - meta.newCount,
-          issueCount: preview.issues.length,
-          preview,
-        })
-        .returning()
-      return row
-    })
-    return toDto(created)
   }
 
   async findOne(id: string): Promise<CryptoImportDto> {
@@ -402,7 +319,7 @@ export class CryptoImportsService {
           )
         }
       }
-      await this.saveAliases(tx, [
+      await saveAliases(tx, [
         ...preview.mappings.filter((mapping) => !knownAsset(mapping.ticker)),
         ...choices.map((choice) => ({
           ...choice,
@@ -410,33 +327,12 @@ export class CryptoImportsService {
         })),
       ])
 
-      const fresh = preview.rows.filter((row) => row.status === 'new')
-      let inserted = 0
-      const insertedIds: string[] = []
-      for (let i = 0; i < fresh.length; i += CHUNK_SIZE) {
-        const written = await tx
-          .insert(m)
-          .values(
-            fresh.slice(i, i + CHUNK_SIZE).map((row) => ({
-              accountId: current.accountId,
-              importId: current.id,
-              occurredAt: new Date(row.occurredAt),
-              wallet: row.wallet,
-              operation: row.operation,
-              kind: row.kind,
-              asset: row.asset,
-              quantity: row.quantity,
-              eurCents: row.eurCents,
-              sourceRef: row.sourceRef,
-              txHashDigest: row.txHashDigest ?? null,
-              dedupeHash: row.dedupeHash,
-            })),
-          )
-          .onConflictDoNothing({ target: [m.accountId, m.dedupeHash] })
-          .returning({ id: m.id })
-        inserted += written.length
-        insertedIds.push(...written.map((row) => row.id))
-      }
+      const insertedIds = await insertMovements(
+        tx,
+        current,
+        preview.rows.filter((row) => row.status === 'new'),
+      )
+      const inserted = insertedIds.length
 
       let holdings = preview.holdings
       let unmapped = preview.unmappedTickers
@@ -450,13 +346,9 @@ export class CryptoImportsService {
             now,
           )
         }
-        unmapped = await this.unmappedTickers(tx, current.accountId)
+        unmapped = await unmappedTickers(tx, current.accountId)
       } else {
-        const recomputed = await this.recomputeHoldings(
-          tx,
-          current.accountId,
-          now,
-        )
+        const recomputed = await recomputeHoldings(tx, current.accountId, now)
         holdings = recomputed.holdings
         unmapped = recomputed.unmapped
         // Withdrawals to the Ledger, deposits from it (#296).
@@ -553,7 +445,7 @@ export class CryptoImportsService {
           await this.costBasis.match(tx)
         }
       } else if (current.committedAt) {
-        await this.recomputeHoldings(tx, current.accountId, now)
+        await recomputeHoldings(tx, current.accountId, now)
       }
       return {
         accountId: current.accountId,
@@ -592,7 +484,7 @@ export class CryptoImportsService {
         .returning({ id: m.id })
       if (updated.length > 0) written.push(cost)
     }
-    const recomputed = await this.recomputeHoldings(tx, current.accountId, now)
+    const recomputed = await recomputeHoldings(tx, current.accountId, now)
     const [updated] = await tx
       .update(ci)
       .set({
@@ -615,84 +507,6 @@ export class CryptoImportsService {
     }
   }
 
-  /** The account's `buy` movements, for a purchase history (#904). */
-  private async storedPurchases(accountId: string): Promise<StoredPurchase[]> {
-    const rows = await this.db
-      .select({
-        id: m.id,
-        occurredAt: m.occurredAt,
-        wallet: m.wallet,
-        operation: m.operation,
-        asset: m.asset,
-        quantity: m.quantity,
-        eurCents: m.eurCents,
-      })
-      .from(m)
-      .where(and(eq(m.accountId, accountId), eq(m.kind, 'buy')))
-    return rows.map((row) => ({
-      ...row,
-      occurredAt: row.occurredAt.toISOString().replace('.000Z', 'Z'),
-      quantity: formatQuantity(parseQuantity(row.quantity) ?? 0n),
-    }))
-  }
-
-  /**
-   * Replaces the account's `import` holdings with the sum of its movements.
-   * Negative and unmapped assets get no holding; manual and synced lines are
-   * left alone.
-   */
-  private async recomputeHoldings(tx: Tx, accountId: string, now: Date) {
-    const movements = await this.loadMovements(tx, accountId)
-    const tickers = [...new Set(movements.map((row) => row.asset))].filter(
-      (ticker) => !FIAT_TICKERS.has(ticker),
-    )
-    const mappings = await this.knownMappings(tx, tickers)
-    const holdings = computeHoldings(movements, resolverOf(mappings))
-    const kept = holdings.filter((holding) => holding.status === 'ok')
-
-    await tx.delete(h).where(
-      and(
-        eq(h.accountId, accountId),
-        eq(h.origin, 'import'),
-        kept.length > 0
-          ? notInArray(
-              h.assetId,
-              kept.map((holding) => holding.assetId!),
-            )
-          : undefined,
-      ),
-    )
-    for (const holding of kept) {
-      await tx
-        .insert(h)
-        .values({
-          accountId,
-          assetId: holding.assetId!,
-          symbol: holding.symbol,
-          name: holding.name ?? holding.symbol,
-          quantity: holding.quantity,
-          location: '',
-          investedCents: holding.investedCents,
-          origin: 'import',
-        })
-        .onConflictDoUpdate({
-          target: [h.accountId, h.assetId, h.location, h.origin],
-          set: {
-            symbol: holding.symbol,
-            name: holding.name ?? holding.symbol,
-            quantity: holding.quantity,
-            investedCents: holding.investedCents,
-            updatedAt: now,
-          },
-        })
-    }
-    return {
-      holdings,
-      mappings,
-      unmapped: tickers.filter((ticker) => !mappings.has(ticker)).sort(),
-    }
-  }
-
   /**
    * Rebuilds the account's daily values from its movements (#366, in the
    * background), then fetches today's prices of its assets; a failure never
@@ -712,145 +526,6 @@ export class CryptoImportsService {
     }
   }
 
-  private async loadMovements(
-    executor: Executor,
-    accountId: string,
-  ): Promise<HoldingMovement[]> {
-    const rows = await executor
-      .select({
-        id: m.id,
-        occurredAt: m.occurredAt,
-        kind: m.kind,
-        asset: m.asset,
-        quantity: m.quantity,
-        eurCents: m.eurCents,
-      })
-      .from(m)
-      .where(eq(m.accountId, accountId))
-      .orderBy(asc(m.occurredAt), asc(m.createdAt), asc(m.dedupeHash))
-    return rows.map((row) => ({
-      ...row,
-      occurredAt: row.occurredAt.toISOString().replace('.000Z', 'Z'),
-    }))
-  }
-
-  private async storedHashes(
-    accountId: string,
-    hashes: string[],
-  ): Promise<Set<string>> {
-    const stored = new Set<string>()
-    for (let i = 0; i < hashes.length; i += CHUNK_SIZE) {
-      const rows = await this.db
-        .select({ hash: m.dedupeHash })
-        .from(m)
-        .where(
-          and(
-            eq(m.accountId, accountId),
-            inArray(m.dedupeHash, hashes.slice(i, i + CHUNK_SIZE)),
-          ),
-        )
-      for (const row of rows) stored.add(row.hash)
-    }
-    return stored
-  }
-
-  /** Built-in table, then saved aliases. */
-  private async knownMappings(
-    executor: Executor,
-    tickers: string[],
-  ): Promise<Map<string, AssetMapping>> {
-    const mappings = new Map<string, AssetMapping>()
-    const rest: string[] = []
-    for (const ticker of tickers) {
-      const known = knownAsset(ticker)
-      if (known) mappings.set(ticker, known)
-      else rest.push(ticker)
-    }
-    if (rest.length > 0) {
-      const rows = await executor
-        .select()
-        .from(aliases)
-        .where(inArray(aliases.ticker, rest))
-      for (const row of rows) {
-        mappings.set(row.ticker, {
-          ticker: row.ticker,
-          assetId: row.assetId,
-          symbol: row.symbol,
-          name: row.name,
-        })
-      }
-    }
-    return mappings
-  }
-
-  /**
-   * Built-in table, saved aliases, then the asset search for the remaining
-   * tickers (at most `MAX_ASSET_SEARCHES`; only the ticker is sent): the
-   * best-ranked asset whose symbol is exactly the ticker.
-   */
-  private async resolveTickers(
-    tickers: string[],
-  ): Promise<Map<string, AssetMapping>> {
-    const mappings = await this.knownMappings(this.db, tickers)
-    const missing = tickers
-      .filter((ticker) => !mappings.has(ticker))
-      .sort()
-      .slice(0, MAX_ASSET_SEARCHES)
-    for (const ticker of missing) {
-      const results = await this.prices.search(ticker)
-      const best = results
-        .filter((asset) => asset.symbol.toUpperCase() === ticker)
-        .sort(
-          (a, b) =>
-            (a.rank ?? Number.MAX_SAFE_INTEGER) -
-            (b.rank ?? Number.MAX_SAFE_INTEGER),
-        )[0]
-      if (best) {
-        mappings.set(ticker, {
-          ticker,
-          assetId: best.id,
-          symbol: best.symbol.toUpperCase().slice(0, 20),
-          name: best.name.slice(0, 100),
-        })
-      }
-    }
-    return mappings
-  }
-
-  private async saveAliases(tx: Tx, mappings: AssetMapping[]) {
-    for (const mapping of mappings) {
-      await tx
-        .insert(aliases)
-        .values(mapping)
-        // The user's own (#821): never another user's ticker.
-        .onConflictDoUpdate({
-          target: [aliases.userId, aliases.ticker],
-          set: {
-            assetId: mapping.assetId,
-            symbol: mapping.symbol,
-            name: mapping.name,
-            updatedAt: new Date(),
-          },
-        })
-    }
-  }
-
-  /** Tickers of the account's movements without a price id. */
-  private async unmappedTickers(
-    executor: Executor,
-    accountId: string,
-  ): Promise<string[]> {
-    const rows = await executor
-      .selectDistinct({ asset: m.asset })
-      .from(m)
-      .where(and(eq(m.accountId, accountId), isNull(m.assetId)))
-    const tickers = rows
-      .map((row) => row.asset)
-      .filter((ticker) => !FIAT_TICKERS.has(ticker))
-    const mappings = await this.knownMappings(executor, tickers)
-    return tickers.filter((ticker) => !mappings.has(ticker)).sort()
-  }
-
   /** An exchange account (its exports) or a wallet (Ledger Live, #426). */
   private async importAccount(accountId: string, executor?: Executor) {
     const account = await this.accounts.findOne(accountId, executor ?? this.db)
@@ -866,75 +541,5 @@ export class CryptoImportsService {
       throw new BadRequestException('Cannot change an archived account')
     }
     return account
-  }
-}
-
-function resolverOf(mappings: Map<string, AssetMapping>) {
-  return (ticker: string) => mappings.get(ticker) ?? null
-}
-
-function unknownOperations(rows: CryptoPreviewRow[]): UnknownOperation[] {
-  const counts = new Map<string, number>()
-  for (const row of rows) {
-    if (!row.known)
-      counts.set(row.operation, (counts.get(row.operation) ?? 0) + 1)
-  }
-  return [...counts]
-    .map(([operation, count]) => ({ operation, count }))
-    .sort((a, b) => b.count - a.count || a.operation.localeCompare(b.operation))
-}
-
-function cleanFileName(fileName: string): string {
-  const base = fileName.split(/[\\/]/).pop()?.trim() ?? ''
-  return (base === '' ? 'export.csv' : base).slice(0, FILE_NAME_MAX)
-}
-
-const EMPTY_PREVIEW: CryptoImportPreviewData = {
-  version: CRYPTO_PREVIEW_VERSION,
-  issues: [],
-  rows: [],
-  mappings: [],
-  unmappedTickers: [],
-  unknownOperations: [],
-  holdings: [],
-}
-
-function toDto(record: SelectCryptoImport): CryptoImportDto {
-  // A committed import keeps no preview (its movements are the record).
-  const preview = record.preview ?? EMPTY_PREVIEW
-  return {
-    id: record.id,
-    accountId: record.accountId,
-    format: record.format,
-    fileName: record.fileName,
-    status: record.committedAt ? 'committed' : 'pending',
-    createdAt: record.createdAt.toISOString(),
-    committedAt: record.committedAt?.toISOString() ?? null,
-    periodStart: record.periodStart?.toISOString() ?? null,
-    periodEnd: record.periodEnd?.toISOString() ?? null,
-    counts: {
-      rows: record.rowCount,
-      new: record.newCount,
-      duplicates: record.duplicateCount,
-      issues: record.issueCount,
-      inserted: record.insertedCount,
-    },
-    issues: preview.issues,
-    unknownOperations: preview.unknownOperations,
-    unmappedTickers: preview.unmappedTickers,
-    holdings: preview.holdings,
-    rows: preview.rows.map((row) => ({
-      index: row.index,
-      lineNumber: row.lineNumber,
-      occurredAt: row.occurredAt,
-      wallet: row.wallet,
-      operation: row.operation,
-      kind: row.kind,
-      known: row.known,
-      asset: row.asset,
-      quantity: row.quantity,
-      eurCents: row.eurCents,
-      status: row.status,
-    })),
   }
 }

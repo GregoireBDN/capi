@@ -95,6 +95,20 @@ export class ReserveDto {
   })
   monthlyCents!: number | null
 
+  @ApiProperty({
+    type: Boolean,
+    description:
+      'The share is one the owner set; false = none, or the default share of a dated reserve (what it needs each month to be full by its due month).',
+  })
+  shareIsOwn!: boolean
+
+  @ApiProperty({
+    type: 'integer',
+    description:
+      'What the plan gives it next month: its share, then what flows down to it.',
+  })
+  plannedCents!: number
+
   @ApiProperty({ type: 'integer', nullable: true })
   targetCents!: number | null
 
@@ -153,12 +167,34 @@ export class ReservesMonthDto {
   throughDay!: number | null
 }
 
+export class ReservesMovedDto {
+  @ApiProperty({ type: String, example: '2026-11' })
+  month!: string
+
+  @ApiProperty({
+    type: 'integer',
+    description:
+      'Net amount moved to savings and investment accounts that month (« mis de côté »).',
+  })
+  movedCents!: number
+}
+
+export const MONTHLY_SOURCES = ['target', 'lastMonth', 'average'] as const
+export type MonthlySource = (typeof MONTHLY_SOURCES)[number]
+
 export class ReservesHistoryMonthDto {
   @ApiProperty({ type: String, example: '2026-11' })
   month!: string
 
   @ApiProperty({ type: 'integer' })
   savedCents!: number
+
+  @ApiProperty({
+    type: 'integer',
+    description:
+      'Net amount moved to savings and investment accounts (« mis de côté »), what the plan is measured against (#1075).',
+  })
+  movedCents!: number
 
   @ApiProperty({ type: Boolean, description: 'The data covers the month.' })
   complete!: boolean
@@ -172,7 +208,7 @@ export class ReservesDto {
     type: 'integer',
     nullable: true,
     description:
-      'What the plan puts aside each month: the monthly savings target, else the average savings (one-offs excluded) of the last full months; null when neither is known.',
+      'What the plan puts aside each month: the owner’s amount, else what was moved to savings in the last complete month, else the average savings (one-offs excluded) of the last full months, each only when positive; null when none is.',
   })
   monthlyCents!: number | null
 
@@ -181,6 +217,21 @@ export class ReservesDto {
     description: 'The monthly amount is the target the owner set.',
   })
   monthlyIsTarget!: boolean
+
+  @ApiProperty({
+    enum: MONTHLY_SOURCES,
+    enumName: 'ReservesMonthlySource',
+    nullable: true,
+    description: 'Where the monthly amount comes from; null without one.',
+  })
+  monthlySource!: MonthlySource | null
+
+  @ApiProperty({
+    type: ReservesMovedDto,
+    nullable: true,
+    description: 'The last complete month’s « mis de côté »; null without one.',
+  })
+  lastMoved!: ReservesMovedDto | null
 
   @ApiProperty({
     type: 'integer',
@@ -224,7 +275,7 @@ export class ReservesDto {
   @ApiProperty({
     type: 'integer',
     description:
-      'Complete months in a row, back from the last one, that saved at least the monthly amount.',
+      'Complete months in a row, back from the last one, that moved at least the monthly amount to savings.',
   })
   streak!: number
 
