@@ -1,5 +1,6 @@
 import { divideIntHalfEven } from '#/common/decimal'
 import type { FuelDriver, FuelShareMode } from '#/database/schema'
+import { perKmContactPart } from './per-km'
 
 /**
  * A fuel share's month (#963): what the contact owes for the pot, in
@@ -45,7 +46,8 @@ export function potCents(fills: readonly PotFill[]): number {
 
 /**
  * What the contact owes for the month (negative: what the owner owes
- * them). Half and percent read the pot only; « Chacun sa voiture » gives
+ * them). Half and percent read the pot only; « Au km » (#964) its share
+ * of the km × cost `weight`s (`per-km.ts`); « Chacun sa voiture » gives
  * each car's fills to its usual driver, then moves each borrowed trip's
  * cost to its borrower. The contact never owes more than the pot.
  */
@@ -53,8 +55,10 @@ export function contactPart(
   rule: SplitRule,
   fills: readonly PotFill[],
   trips: readonly BorrowedTrip[] = [],
+  weight: Record<FuelDriver, bigint> = { me: 0n, contact: 0n },
 ): number {
   const pot = potCents(fills)
+  if (rule.mode === 'per_km') return perKmContactPart(pot, weight)
   if (rule.mode === 'half') return divideIntHalfEven(pot, 2)
   if (rule.mode === 'percent') {
     return divideIntHalfEven(pot * (rule.contactBps ?? 0), 10_000)

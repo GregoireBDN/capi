@@ -41,6 +41,13 @@ import {
   type Executor,
   writeDueFuelMonths,
 } from './month-end'
+import { shareHabits } from './per-km-month'
+import {
+  costsNow,
+  perKmContactCents,
+  perKmView,
+  withCostNow,
+} from './per-km-views'
 import { tripCents } from './split'
 
 type Tx = Parameters<Parameters<DatabaseService['db']['transaction']>[0]>[0]
@@ -118,14 +125,20 @@ export class FuelService {
     ])
     return {
       shares: await Promise.all(
-        shares.map(async (share) => ({
-          ...share,
-          categoryIds: categories
-            .filter((row) => row.shareId === share.id)
-            .map((row) => row.categoryId),
-          cars: cars.filter((car) => car.shareId === share.id).map(toCarDto),
-          lastPot: await this.lastPot(db, share.id, now),
-        })),
+        shares.map(async (share) => {
+          const costs = await costsNow(db, share.id, now)
+          return {
+            ...share,
+            categoryIds: categories
+              .filter((row) => row.shareId === share.id)
+              .map((row) => row.categoryId),
+            cars: cars
+              .filter((car) => car.shareId === share.id)
+              .map((car) => withCostNow(toCarDto(car), costs)),
+            habits: await shareHabits(db, share.id),
+            lastPot: await this.lastPot(db, share.id, now),
+          }
+        }),
       ),
     }
   }
@@ -160,6 +173,7 @@ export class FuelService {
           .reduce((sum, fill) => sum + fill.amountCents, 0),
         contactTripsCents: trips('contact'),
         ownerTripsCents: trips('me'),
+        perKmContactCents: await perKmContactCents(executor, shareId, month),
       }
     }
     return null
@@ -309,7 +323,7 @@ export class FuelService {
   }
 
   async addCar(shareId: string, dto: CarInputDto): Promise<CarDto> {
-    return this.write(async (tx) => {
+    const car = await this.write(async (tx) => {
       const [share] = await tx
         .select({ id: fuelSharesTable.id })
         .from(fuelSharesTable)
@@ -324,12 +338,19 @@ export class FuelService {
           costPerKm: dto.costPerKm ?? null,
         })
         .returning()
-      return toCarDto(car)
+      return car
     })
+    return this.carNow(car)
+  }
+
+  /** A car with the cost « Au km » uses now. */
+  private async carNow(car: typeof carsTable.$inferSelect): Promise<CarDto> {
+    const costs = await costsNow(this.database.db, car.shareId, new Date())
+    return withCostNow(toCarDto(car), costs)
   }
 
   async updateCar(id: string, dto: UpdateCarDto): Promise<CarDto> {
-    return this.write(async (tx) => {
+    const car = await this.write(async (tx) => {
       const [car] = await tx
         .update(carsTable)
         .set({
@@ -340,8 +361,9 @@ export class FuelService {
         .where(eq(carsTable.id, id))
         .returning()
       if (!car) throw new NotFoundException('Car not found')
-      return toCarDto(car)
+      return car
     })
+    return this.carNow(car)
   }
 
   /** Removes a car: its picked fills are guessed again, its trips go. */
@@ -525,6 +547,7 @@ export class FuelService {
           cents: tripCents(trip),
           borrower: trip.borrower,
         })),
+        perKm: perKmView(computed.perKm),
       })
     }
     return months
@@ -536,7 +559,9 @@ function bpsFor(mode: FuelShareMode, bps: number | null | undefined) {
   return mode === 'percent' ? (bps ?? 5_000) : null
 }
 
-function toCarDto(row: typeof carsTable.$inferSelect): CarDto {
+function toCarDto(
+  row: typeof carsTable.$inferSelect,
+): Omit<CarDto, 'costNow' | 'costMeasured'> {
   return {
     id: row.id,
     name: row.name,

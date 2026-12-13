@@ -21,6 +21,7 @@ import {
 import { FUEL_DRIVERS, FUEL_SHARE_MODES } from '#/database/schema'
 import type { FuelDriver, FuelShareMode } from '#/database/schema'
 import { CAR_NAME_MAX, COST_PER_KM_MAX, TRIP_KM_MAX } from '../fuel.schema'
+import { HabitDto, PerKmDto } from './per-km.dto'
 
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value
@@ -32,7 +33,7 @@ const MODE = {
   enum: FUEL_SHARE_MODES,
   enumName: 'FuelShareMode',
   description:
-    '`half`: half each; `percent`: the contact’s `contactBps`; `own_car`: each car’s fills to its usual driver, trips in the other’s car moved to the borrower.',
+    '`half`: half each; `percent`: the contact’s `contactBps`; `own_car`: each car’s fills to its usual driver, trips in the other’s car moved to the borrower; `per_km`: in proportion to each one’s habitual km × their car’s cost per km.',
 }
 const DRIVER = {
   enum: FUEL_DRIVERS,
@@ -197,6 +198,16 @@ export class CarDto {
 
   @ApiProperty(COST)
   costPerKm!: number | null
+
+  @ApiProperty({
+    ...COST,
+    description:
+      'The cost « Au km » uses now: measured (fills ÷ declared km of the last 3 months) once there are enough fills, else `costPerKm`.',
+  })
+  costNow!: number | null
+
+  @ApiProperty({ type: Boolean, description: '`costNow` is measured.' })
+  costMeasured!: boolean
 }
 
 /**
@@ -227,6 +238,12 @@ export class FuelPotDto {
     description: 'Trips the owner made in the contact’s car, cents.',
   })
   ownerTripsCents!: number
+
+  @ApiProperty({
+    type: 'integer',
+    description: 'The contact’s part « Au km », cents.',
+  })
+  perKmContactCents!: number
 }
 
 export class FuelShareDto {
@@ -253,6 +270,9 @@ export class FuelShareDto {
 
   @ApiProperty({ type: [CarDto] })
   cars!: CarDto[]
+
+  @ApiProperty({ type: [HabitDto], description: 'Habitual trips (« Au km »).' })
+  habits!: HabitDto[]
 
   @ApiProperty({
     type: FuelPotDto,
@@ -336,6 +356,13 @@ export class FuelMonthDto {
 
   @ApiProperty({ type: [FuelTripDto] })
   trips!: FuelTripDto[]
+
+  @ApiProperty({
+    type: PerKmDto,
+    nullable: true,
+    description: 'Its km and exceptions, « Au km » months only.',
+  })
+  perKm!: PerKmDto | null
 }
 
 export class FuelMonthsDto {
