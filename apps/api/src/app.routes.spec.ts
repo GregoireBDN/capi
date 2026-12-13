@@ -20,6 +20,7 @@ import type { RouteOptions } from 'fastify'
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { AppModule } from './app.module'
+import { JOURNAL_ROUTES } from './assistant-journal'
 import { AccessTokensService } from './auth/access-tokens/access-tokens.service'
 import {
   TOKEN_ACCESS_KEY,
@@ -428,6 +429,15 @@ describe('API route audit', () => {
       for (const route of scoped) {
         expect(route.tokenAccess, route.key).toBe('none')
       }
+    })
+
+    it('leave a journal entry on every write route they reach (#1058)', () => {
+      const writes = Object.entries(TOKEN_MUTATING_ROUTES)
+        .filter(([, level]) => level === 'write')
+        .map(([key]) => key)
+        .sort()
+      // Describe the new route's entry in `assistant-journal/journal-routes.ts`.
+      expect(Object.keys(JOURNAL_ROUTES).sort()).toEqual(writes)
     })
 
     it('reach only the bank import preview and commit under /api/imports', () => {
