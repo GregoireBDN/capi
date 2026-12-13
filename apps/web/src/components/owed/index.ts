@@ -48,6 +48,8 @@ export { CarBadge, PotBar } from './FuelMonthSheet'
 export {
   addCar,
   addHabit,
+  roadKm,
+  searchPlaces,
   afterFuelChanged,
   contactPartOf,
   createFuelShare,

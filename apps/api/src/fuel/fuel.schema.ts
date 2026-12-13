@@ -29,6 +29,10 @@ export const HABIT_NAME_MAX = 60
 export const HABIT_TIMES_MAX = 200
 /** Dearest cost per km, in tenths of a cent (10 €/km). */
 export const COST_PER_KM_MAX = 10_000
+/** Dearest wear per km, in tenths of a cent (10 €/km), #1125. */
+export const WEAR_PER_KM_MAX = 10_000
+/** Dearest toll of one trip, in cents (1 000 €), #1125. */
+export const TOLL_CENTS_MAX = 100_000
 
 export const fuelShareModeEnum = pgEnum('fuel_share_mode', FUEL_SHARE_MODES)
 export const fuelDriverEnum = pgEnum('fuel_driver', FUEL_DRIVERS)
@@ -117,12 +121,21 @@ export const carsTable = pgTable(
      * price of a trip in the other's car. Null until typed.
      */
     costPerKm: integer('cost_per_km'),
+    /**
+     * What a km wears the car (tyres, servicing), in tenths of a cent,
+     * typed (#1125): added to its cost in the « Au km » weight. Null: none.
+     */
+    wearPerKm: integer('wear_per_km'),
   },
   (t) => [
     index().on(t.shareId),
     check(
       'cars_cost_per_km_range',
       sql`${t.costPerKm} is null or (${t.costPerKm} > 0 and ${t.costPerKm} <= ${sql.raw(String(COST_PER_KM_MAX))})`,
+    ),
+    check(
+      'cars_wear_per_km_range',
+      sql`${t.wearPerKm} is null or (${t.wearPerKm} >= 0 and ${t.wearPerKm} <= ${sql.raw(String(WEAR_PER_KM_MAX))})`,
     ),
   ],
 )
@@ -227,6 +240,11 @@ export const fuelHabitsTable = pgTable(
     /** km of one trip (there and back counts as one when typed so). */
     km: integer('km').notNull(),
     timesPerMonth: integer('times_per_month').notNull(),
+    /**
+     * The toll of one trip, in cents, typed (#1125): added to its maker's
+     * « Au km » weight each time it is made. Null: none.
+     */
+    tollCents: integer('toll_cents'),
   },
   (t) => [
     index().on(t.shareId),
@@ -238,6 +256,10 @@ export const fuelHabitsTable = pgTable(
     check(
       'fuel_habits_times_range',
       sql`${t.timesPerMonth} >= 0 and ${t.timesPerMonth} <= ${sql.raw(String(HABIT_TIMES_MAX))}`,
+    ),
+    check(
+      'fuel_habits_toll_range',
+      sql`${t.tollCents} is null or (${t.tollCents} >= 0 and ${t.tollCents} <= ${sql.raw(String(TOLL_CENTS_MAX))})`,
     ),
   ],
 )

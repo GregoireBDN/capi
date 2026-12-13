@@ -6,6 +6,10 @@ import { FuelMonthsJob } from './fuel.job'
 import { FuelService } from './fuel.service'
 import { PerKmController } from './per-km.controller'
 import { PerKmService } from './per-km.service'
+import { GeoplateformeProvider } from './routing/geoplateforme'
+import { routingConfig } from './routing/routing.config'
+import { RoutingController } from './routing/routing.controller'
+import { ROUTING_PROVIDER, RoutingService } from './routing/routing.service'
 
 /**
  * « Essence » (#963): fuel shared with a contact, month by month. Its own
@@ -14,8 +18,24 @@ import { PerKmService } from './per-km.service'
  */
 @Module({
   imports: [AuthModule],
-  controllers: [FuelController, PerKmController],
-  providers: [FuelService, PerKmService, FuelMonthsJob, LinkedService],
+  controllers: [FuelController, PerKmController, RoutingController],
+  providers: [
+    FuelService,
+    PerKmService,
+    FuelMonthsJob,
+    LinkedService,
+    {
+      // Off: nothing is ever sent, the km stay to type (#1125).
+      provide: ROUTING_PROVIDER,
+      useFactory: () => {
+        const config = routingConfig()
+        return config.ROUTING_API_ENABLED
+          ? new GeoplateformeProvider({ baseUrl: config.ROUTING_API_URL })
+          : null
+      },
+    },
+    RoutingService,
+  ],
   exports: [FuelMonthsJob],
 })
 export class FuelModule {}

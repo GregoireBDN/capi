@@ -107,6 +107,41 @@ describe.skipIf(!process.env.DATABASE_URL)('Fuel « Au km » (#964)', () => {
     })
   })
 
+  it('counts typed tolls and wear in the split (#1125)', async () => {
+    await withFuelFixture(db, async (f) => {
+      const { share, scenic, clio } = await perKmShare(f)
+      await f.perKm.addHabit(share.id, {
+        name: 'Boulot',
+        driver: 'me',
+        carId: scenic.id,
+        km: 20,
+        timesPerMonth: 10,
+      })
+      const weekEnd = await f.perKm.addHabit(share.id, {
+        name: 'Week-end',
+        driver: 'contact',
+        carId: clio.id,
+        km: 100,
+        timesPerMonth: 2,
+        tollCents: 500,
+      })
+      expect(weekEnd.tollCents).toBe(500)
+      const car = await f.fuel.updateCar(clio.id, { wearPerKm: 50 })
+      expect(car.wearPerKm).toBe(50)
+      await f.row('2026-11-04', -10_000, f.fuelCategory)
+      const months = await f.fuel.months(share.id, NOW)
+      const november = months.find((m) => m.month === '2026-11')
+      // Him 200 × 100 = 20 000; her 200 × (50 + 50) + 2 × 500 × 10 = 30 000.
+      expect(november?.contactCents).toBe(6_000)
+      // Without the toll: 20 000 against 20 000.
+      await f.perKm.updateHabit(weekEnd.id, { tollCents: null })
+      const halved = await f.fuel.months(share.id, NOW)
+      expect(halved.find((m) => m.month === '2026-11')?.contactCents).toBe(
+        5_000,
+      )
+    })
+  })
+
   it('gives the whole pot to the one who drove when the other was away', async () => {
     await withFuelFixture(db, async (f) => {
       const { share, scenic, clio } = await perKmShare(f)
@@ -193,6 +228,20 @@ describe.skipIf(!process.env.DATABASE_URL)('Fuel « Au km » (#964)', () => {
           f.tx.insert(fuelHabitsTable).values({ ...habit, timesPerMonth: -1 }),
         ),
       ).toContain('fuel_habits_times_range')
+      // #1125: a toll and a wear are never negative.
+      expect(
+        await f.refused(() =>
+          f.tx.insert(fuelHabitsTable).values({ ...habit, tollCents: -1 }),
+        ),
+      ).toContain('fuel_habits_toll_range')
+      expect(
+        await f.refused(() =>
+          f.tx
+            .update(carsTable)
+            .set({ wearPerKm: -1 })
+            .where(eq(carsTable.id, car.id)),
+        ),
+      ).toContain('cars_wear_per_km_range')
       // A habit, an extra and their cars belong to one share.
       const [other] = await f.tx
         .insert(contactsTable)

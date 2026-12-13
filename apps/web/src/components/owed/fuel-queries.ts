@@ -19,6 +19,8 @@ import {
   perKmControllerRemoveExtra,
   perKmControllerRemoveHabit,
   perKmControllerUpdateHabit,
+  routingControllerPlaces,
+  routingControllerRoadKm,
 } from '#/api'
 import type {
   AwayInputDto,
@@ -30,6 +32,7 @@ import type {
   FuelMonthDto,
   FuelShareDto,
   FuelShareMode,
+  PointDto,
   TripInputDto,
   UpdateCarDto,
   UpdateFuelShareDto,
@@ -199,3 +202,13 @@ export function contactPartOf(
     pot.contactCarCents + pot.contactTripsCents - pot.ownerTripsCents,
   )
 }
+
+/** Address suggestions for a trip (#1125), asked of IGN by the API. */
+export const searchPlaces = (text: string, signal?: AbortSignal) =>
+  unwrap(
+    routingControllerPlaces({ body: { text }, signal, throwOnError: false }),
+  )
+
+/** Road km between two addresses, one way; `km` null when IGN gave none. */
+export const roadKm = (from: PointDto, to: PointDto) =>
+  unwrap(routingControllerRoadKm({ body: { from, to }, throwOnError: false }))

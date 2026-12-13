@@ -9,7 +9,14 @@ import {
   fuelTripExtrasTable,
 } from '#/database/schema'
 import type { FuelDriver } from '#/database/schema'
-import { costPerKm, type Habit, type KmByCar, monthKm, weights } from './per-km'
+import {
+  costPerKm,
+  type Habit,
+  type KmByCar,
+  monthKm,
+  monthTolls,
+  weights,
+} from './per-km'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -40,7 +47,7 @@ export interface MonthExceptionRows {
 export async function shareHabits(
   executor: Executor,
   shareId: string,
-): Promise<(Habit & { name: string })[]> {
+): Promise<(Habit & { name: string; tollCents: number | null })[]> {
   const h = fuelHabitsTable
   return executor
     .select({
@@ -50,6 +57,7 @@ export async function shareHabits(
       carId: h.carId,
       km: h.km,
       timesPerMonth: h.timesPerMonth,
+      tollCents: h.tollCents,
     })
     .from(h)
     .where(eq(h.shareId, shareId))
@@ -149,18 +157,20 @@ export async function perKmMonth(
     shareHabits(executor, shareId),
     monthExceptions(executor, shareId, months),
     executor
-      .select({ id: carsTable.id, costPerKm: carsTable.costPerKm })
+      .select({
+        id: carsTable.id,
+        costPerKm: carsTable.costPerKm,
+        wearPerKm: carsTable.wearPerKm,
+      })
       .from(carsTable)
       .where(eq(carsTable.shareId, shareId)),
   ])
   const empty: MonthExceptionRows = { extras: [], away: [] }
-  const kmOf = (first: string) => {
+  const exceptionsOf = (first: string) => {
     const rows = exceptions.get(first) ?? empty
-    return monthKm(habits, {
-      extras: rows.extras,
-      away: rows.away.map((row) => row.driver),
-    })
+    return { extras: rows.extras, away: rows.away.map((row) => row.driver) }
   }
+  const kmOf = (first: string) => monthKm(habits, exceptionsOf(first))
   const windowKm = new Map<string, number>()
   for (const first of months) sumKm(windowKm, kmOf(first))
   const costs = new Map(
@@ -184,6 +194,10 @@ export async function perKmMonth(
     weight: weights(
       km,
       new Map([...costs].map(([id, cost]) => [id, cost.value])),
+      {
+        wear: new Map(cars.map((car) => [car.id, car.wearPerKm])),
+        tolls: monthTolls(habits, exceptionsOf(`${month}-01`)),
+      },
     ),
     exceptions: exceptions.get(`${month}-01`) ?? empty,
   }
