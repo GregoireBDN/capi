@@ -17,7 +17,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator'
-import { CalendarDate } from '#/investments'
+import { CalendarDate } from '#/common/calendar-date'
 import { PAYSLIP_EMPLOYER_MAX } from '../payslips.schema'
 import {
   PAYSLIP_LINE_GROUPS,

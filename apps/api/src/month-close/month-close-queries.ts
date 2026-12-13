@@ -12,7 +12,7 @@ import {
 } from '#/database/schema'
 import { labelColumns, withShownLabel } from '#/transactions'
 import { REPORT_ONE_OFFS } from './dto/month-close.dto'
-import { storedContinuityGaps, type StoredRow } from './stored-continuity'
+import { storedContinuityGaps, type StoredRow } from '#/accounts'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
