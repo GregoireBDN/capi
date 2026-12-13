@@ -101,7 +101,6 @@ export function securityMessage(event: SecurityEvent): NotificationMessage {
     case 'access_token_created':
       return {
         title: 'Un jeton d’accès a été créé',
-        // Script keys live in Sécurité whatever « Assistant IA » says (#1053).
         body: NOT_YOU,
         url: SECURITY_URL,
       }

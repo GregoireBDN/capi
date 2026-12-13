@@ -3,9 +3,10 @@ import { BanIcon, CheckIcon } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { moduleColour } from '#/components/modules-settings'
 import { useModules } from '#/lib/modules'
-import { CAPABILITIES } from './capabilities'
+import { CAPABILITY_PANELS } from './capabilities'
+import type { Capability } from './capabilities'
 
-const ROW = 'flex min-h-12 items-center gap-3 px-3 py-1.5'
+const ROW = 'flex min-h-14 items-center gap-3 px-3 py-2'
 
 /** A row's icon on its colour's tint (greyed when `colour` is absent). */
 function Tinted({ icon: Icon, colour }: { icon: LucideIcon; colour?: string }) {
@@ -30,73 +31,106 @@ function Tinted({ icon: Icon, colour }: { icon: LucideIcon; colour?: string }) {
   )
 }
 
+/** Its two lines: what it does, then how in a few words. */
+function Words({
+  title,
+  detail,
+  off,
+}: {
+  title: string
+  detail: string
+  off?: boolean
+}) {
+  return (
+    <span className="block min-w-0 flex-1">
+      <span
+        className={cn(
+          'block text-[15px] font-medium',
+          off && 'text-muted-foreground',
+        )}
+      >
+        {title}
+      </span>
+      <span className="text-muted-foreground block text-[13px] leading-snug">
+        {detail}
+      </span>
+    </span>
+  )
+}
+
+function CapabilityRow({
+  capability: { key, does, detail, icon, module },
+  on,
+}: {
+  capability: Capability
+  on: boolean
+}) {
+  const colour = module ? moduleColour(module) : 'var(--primary)'
+  return (
+    <li data-testid={`capability-${key}`} data-on={on} className={ROW}>
+      <Tinted icon={icon} colour={on ? colour : undefined} />
+      <Words title={does} detail={detail} off={!on} />
+      {!on && (
+        <span className="bg-muted text-muted-foreground shrink-0 rounded-full px-2.5 py-0.5 text-[13px]">
+          Coupé
+        </span>
+      )}
+    </li>
+  )
+}
+
 /**
  * « Ce que Claude peut faire » (#1054; the owner wanted words he reads at
- * once): one row per part of Capi an assistant reaches, saying what it does
- * there, in its module's colour (Réglages › Modules), greyed with « Coupé »
- * while the module is off; then its two rules, each a full short line.
+ * once, then « mieux ranger » in panels): its two rules first, then one
+ * titled panel per theme (« L’essentiel », then the sections of Réglages ›
+ * Modules), a row per part saying what Claude does there and how, in the
+ * module's colour, greyed with « Coupé » while the module is off.
  */
 export function CapabilityGrid() {
   const isOn = useModules()
   return (
-    <section className="space-y-2" aria-labelledby="claude-can-do">
+    <section className="space-y-3" aria-labelledby="claude-can-do">
       <h2
         id="claude-can-do"
         className="text-muted-foreground px-1 text-sm font-medium"
       >
         Ce que Claude peut faire
       </h2>
-      <ul className="glass-card rounded-card py-1.5">
-        {CAPABILITIES.map(({ key, does, icon, module }) => {
-          const on = module === undefined || isOn(module)
-          return (
-            <li
-              key={key}
-              data-testid={`capability-${key}`}
-              data-on={on}
-              className={ROW}
-            >
-              <Tinted
-                icon={icon}
-                colour={
-                  !on
-                    ? undefined
-                    : module
-                      ? moduleColour(module)
-                      : 'var(--primary)'
-                }
-              />
-              <span
-                className={cn(
-                  'min-w-0 flex-1 text-[15px] font-medium',
-                  !on && 'text-muted-foreground',
-                )}
-              >
-                {does}
-              </span>
-              {!on && (
-                <span className="bg-muted text-muted-foreground shrink-0 rounded-full px-2.5 py-0.5 text-[13px]">
-                  Coupé
-                </span>
-              )}
-            </li>
-          )
-        })}
-      </ul>
-      <ul aria-label="Ses règles" className="glass-card rounded-card py-1.5">
+      <ul aria-label="Ses règles" className="glass-card rounded-card py-1">
         <li className={ROW}>
           <Tinted icon={CheckIcon} colour="var(--success)" />
-          <span className="text-[15px] font-medium">
-            Vous demande avant de modifier
-          </span>
+          <Words
+            title="Vous demande avant de modifier"
+            detail="Il montre un aperçu, vous dites oui"
+          />
         </li>
         <li className={ROW}>
           <Tinted icon={BanIcon} colour="var(--destructive)" />
-          <span className="text-[15px] font-medium">
-            Ne supprime jamais rien
-          </span>
+          <Words
+            title="Ne supprime jamais rien"
+            detail="Ni opération, ni compte, ni accès"
+          />
         </li>
       </ul>
+      {CAPABILITY_PANELS.map((panel) => (
+        <div
+          key={panel.label}
+          role="group"
+          aria-label={panel.label}
+          className="glass-card rounded-card pt-3 pb-1"
+        >
+          <p className="px-3 text-[15px] font-semibold">{panel.label}</p>
+          <ul>
+            {panel.items.map((capability) => (
+              <CapabilityRow
+                key={capability.key}
+                capability={capability}
+                on={capability.module === undefined || isOn(capability.module)}
+              />
+            ))}
+          </ul>
+        </div>
+      ))}
     </section>
   )
 }

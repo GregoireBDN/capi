@@ -148,7 +148,7 @@ describe('AssistantsPage', () => {
     ] as ModuleStateDto[])
     const crypto = await screen.findByTestId('capability-crypto')
     expect(crypto).toHaveAttribute('data-on', 'false')
-    expect(crypto).toHaveTextContent('Suivre la cryptoCoupé')
+    expect(crypto).toHaveTextContent(/^Suivre la crypto.*Coupé$/)
     expect(screen.getByTestId('capability-salary')).toHaveAttribute(
       'data-on',
       'true',
