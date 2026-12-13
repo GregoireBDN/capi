@@ -5,7 +5,6 @@ import { Cell, Pie, PieChart } from 'recharts'
 
 import {
   ChartContainer,
-  ChartDataTable,
   ChartEmpty,
   ChartTooltip,
   ChartTooltipContent,
@@ -15,6 +14,7 @@ import {
   type ChartConfig,
   type ChartDataTableMode,
 } from './chart-container'
+import { ChartDataTable } from './data-table'
 import {
   formatEuros,
   formatPercent,

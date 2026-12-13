@@ -1,0 +1,274 @@
+'use client'
+
+import { CheckIcon, ChevronLeftIcon, XIcon } from 'lucide-react'
+import { Dialog as SheetPrimitive } from 'radix-ui'
+import * as React from 'react'
+
+import { Button } from './button'
+import { cn } from '../lib/utils'
+import { PANEL_CLOSE, useRegisterPanelBar } from './panel-close'
+import {
+  isFullScreenPanel,
+  SheetStepNav,
+  SheetStepRail,
+} from './sheet-step-nav'
+type SheetTitleProps = React.ComponentProps<typeof SheetPrimitive.Title>
+type SheetDescriptionProps = React.ComponentProps<
+  typeof SheetPrimitive.Description
+>
+type SheetBarProps = Omit<React.ComponentProps<'div'>, 'title'> & {
+  title: React.ReactNode
+  description?: React.ReactNode
+  /** A step back (‹) in place of closing (✕). */
+  onBack?: () => void
+  backLabel?: string
+  closeLabel?: string
+  /** The main action, round, at the end of the bar (`SheetBarAction`). */
+  action?: React.ReactNode
+  /**
+   * A stepped editor's steps (`SheetSteps`), under the title; the
+   * description is then read by screen readers only.
+   */
+  steps?: React.ReactNode
+  /**
+   * The title, focusable: a stepped editor focuses it on each step, so
+   * keyboards and screen readers start from the top (never a field).
+   */
+  titleRef?: React.Ref<HTMLHeadingElement>
+}
+type SheetBarActionProps = Omit<
+  React.ComponentProps<typeof Button>,
+  'children' | 'iconOnly'
+> & {
+  /** What the action does (« Enregistrer »): its accessible name. */
+  label: string
+  /** Default: a check mark. */
+  icon?: React.ReactNode
+}
+/**
+ * A round button of the bar: an exact 40px circle (the buttons' default
+ * minimum height would make it an oval).
+ */
+const ROUND =
+  'size-[40px] min-h-0 shrink-0 aspect-square rounded-full p-0 [&_svg]:size-[18px]'
+
+/**
+ * Sheet Bar
+ * The top bar of a full-screen editor (`side="screen"`, #385, the owner's
+ * « Ronds »): a round ✕ (or ‹ for a step back), the title in the middle,
+ * the main action as a round button (`SheetBarAction`), then the
+ * description under it.
+ */
+function SheetBar({
+  title,
+  description,
+  onBack,
+  backLabel = 'Retour',
+  closeLabel = 'Fermer',
+  action,
+  steps,
+  titleRef,
+  className,
+  ...props
+}: SheetBarProps) {
+  // A stepped editor: ‹ and the action move to the bottom (#891).
+  const stepped = steps !== undefined
+  const [bar, setBar] = React.useState<HTMLDivElement | null>(null)
+  // Where a stepped editor's ‹ and action go (the owner, 2026-12-12, #1041): a
+  // full-screen panel (phone) keeps the bottom pill, hidden while the
+  // keyboard is open; a modal puts them around the steps, up here, so
+  // nothing floats over its end (« Supprimer »).
+  const inPill = stepped && isFullScreenPanel(bar)
+  useRegisterPanelBar()
+  // `type="button"`: the bar sits inside the editor's form, where a button
+  // without a type would submit it (a step back moved forward again).
+  const leave = (
+    <Button
+      type="button"
+      variant="secondary"
+      iconOnly
+      className={PANEL_CLOSE}
+      aria-label={backLabel}
+      onClick={onBack}
+    >
+      <ChevronLeftIcon aria-hidden />
+    </Button>
+  )
+  const close = (
+    <Button
+      type="button"
+      variant="secondary"
+      iconOnly
+      className={PANEL_CLOSE}
+      aria-label={closeLabel}
+    >
+      <XIcon aria-hidden />
+    </Button>
+  )
+  return (
+    <div
+      ref={setBar}
+      data-slot="sheet-bar"
+      className={cn(
+        'relative z-10 shrink-0',
+        // On a full-screen editor the bar is the app's chrome (#509): its
+        // colour and the soft shadow below, no line.
+        'group-data-[side=screen]/sheet:bg-glass-chrome',
+        'group-data-[side=screen]/sheet:shadow-glass-chrome',
+        // Under the notch, the bar's colour reaches the top of the screen.
+        'group-data-[side=screen]/sheet:-mt-[env(safe-area-inset-top)]',
+        'group-data-[side=screen]/sheet:pt-[env(safe-area-inset-top)]',
+        className,
+      )}
+      {...props}
+    >
+      {/* #891 (the owner's choice): the title on the left, in full; the
+          main action, then the ✕ on the right. A step back (‹) stays on
+          the left, in place of the ✕. A stepped editor keeps only its
+          title and ✕ up here: ‹ and its action go to `SheetStepNav` (phones)
+          or around the steps (`SheetStepRail`, a modal, #1041). */}
+      <div
+        className={cn(
+          'flex min-h-[56px] items-start gap-2 py-2 pr-3',
+          onBack && !stepped ? 'pl-3' : 'pl-4',
+          // Room between the title and a stepped editor's steps (#891).
+          stepped && 'pb-4',
+        )}
+      >
+        {onBack && !stepped && leave}
+        <SheetTitle
+          ref={titleRef}
+          tabIndex={titleRef ? -1 : undefined}
+          className={cn(
+            'outline-none',
+            // Sized in px (the app's root is 22px); never cut, never centred.
+            'min-w-0 flex-1 text-left text-[17px] leading-[20px] font-semibold break-normal',
+            // Two lines at most, never three (the owner, #891): a size
+            // smaller on the narrowest phones, cut beyond that.
+            'max-[359px]:text-[15px] max-[359px]:leading-[19px]',
+            // As tall as the round buttons: one line sits level with their
+            // middle, two lines span them exactly (the owner, #891).
+            'flex min-h-[40px] items-center',
+            // Clear of the buttons.
+            'mr-2',
+          )}
+        >
+          <span className="line-clamp-2 min-w-0">{title}</span>
+        </SheetTitle>
+        {!stepped && action}
+        {(stepped || !onBack) && (
+          <SheetPrimitive.Close asChild>{close}</SheetPrimitive.Close>
+        )}
+      </div>
+      {inPill ? (
+        steps
+      ) : (
+        <SheetStepRail
+          steps={steps}
+          onBack={onBack}
+          backLabel={backLabel}
+          action={action}
+        />
+      )}
+      {description && (
+        <SheetDescription
+          className={cn(
+            'px-4 pb-3 text-[15px] leading-snug',
+            steps !== undefined && 'sr-only',
+          )}
+        >
+          {description}
+        </SheetDescription>
+      )}
+      {inPill && (
+        <SheetStepNav
+          anchor={bar}
+          onBack={onBack}
+          backLabel={backLabel}
+          action={action}
+          steps={steps}
+        />
+      )}
+    </div>
+  )
+}
+
+/**
+ * Sheet Bar Action
+ * The round main action of a `SheetBar` (a check mark by default): filled
+ * once it can be used, greyed out before (`disabled`).
+ */
+function SheetBarAction({
+  label,
+  icon,
+  loading,
+  className,
+  ...props
+}: SheetBarActionProps) {
+  return (
+    <Button
+      // A plain button unless the caller makes it the form's submit.
+      type="button"
+      iconOnly
+      loading={loading}
+      aria-label={label}
+      title={label}
+      className={cn(
+        ROUND,
+        '[&_svg]:size-[20px]',
+        'disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100',
+        className,
+      )}
+      {...props}
+    >
+      {/* While loading, the spinner alone */}
+      {!loading && (icon ?? <CheckIcon aria-hidden strokeWidth={2.6} />)}
+    </Button>
+  )
+}
+
+/**
+ * Sheet Title
+ * Heading for the sheet content
+ * Uses heading font with medium weight
+ */
+function SheetTitle({ className, ...props }: SheetTitleProps) {
+  return (
+    <SheetPrimitive.Title
+      data-slot="sheet-title"
+      className={cn(
+        [
+          // Typography
+          'font-heading text-base font-medium text-foreground',
+        ].join(' '),
+        className,
+      )}
+      {...props}
+    />
+  )
+}
+
+/**
+ * Sheet Description
+ * Explanatory text below the title
+ */
+function SheetDescription({ className, ...props }: SheetDescriptionProps) {
+  return (
+    <SheetPrimitive.Description
+      data-slot="sheet-description"
+      className={cn('text-sm text-glass-muted-foreground', className)}
+      {...props}
+    />
+  )
+}
+
+export {
+  SheetBar,
+  SheetBarAction,
+  SheetDescription,
+  SheetTitle,
+  type SheetBarActionProps,
+  type SheetBarProps,
+  type SheetDescriptionProps,
+  type SheetTitleProps,
+}

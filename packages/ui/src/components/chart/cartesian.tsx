@@ -9,226 +9,27 @@ import {
   type YAxisProps,
 } from 'recharts'
 
+import { type ChartDatum } from './chart-container'
 import {
-  ChartDataTable,
-  ChartLegendContent,
-  type ChartConfig,
-  type ChartDataTableMode,
-  type ChartDatum,
-} from './chart-container'
+  CartesianFooter,
+  buildChartSummary,
+  useCartesianDefaults,
+} from './cartesian-footer'
+import type {
+  CartesianChartProps,
+  ChartIndexReferenceLine,
+  ChartIndexScale,
+  ChartReferenceLine,
+  TimeSeriesChartProps,
+} from './cartesian-types'
 import {
   calendarToTime,
-  formatCompactEuros,
-  formatEuros,
   timeToCalendar,
   type IndexFormatter,
   type ValueFormatter,
 } from './format'
 import { HIDDEN_AMOUNT } from '../../lib/discreet'
 import { timeDomain, timeTicks } from './time-axis'
-
-/* ============================================================================
- * TYPES
- * ========================================================================= */
-
-/** A horizontal reference line (target, average, threshold). */
-type ChartReferenceLine = {
-  /** Value on the value axis (cents for monetary charts). */
-  value: number
-  /** Short label printed on the line, e.g. `Objectif`. */
-  label?: string
-}
-
-/** A vertical reference line at an index value (e.g. a "today" marker). */
-type ChartIndexReferenceLine = {
-  /** Index value, e.g. the `YYYY-MM-DD` date of today. */
-  value: string
-  /** Short label printed above the line, e.g. `Aujourd’hui`. */
-  label?: string
-}
-
-/**
- * How the index axis is scaled: `category` spaces rows evenly (default);
- * `time` reads the index as `YYYY-MM-DD` / `YYYY-MM` calendar dates (UTC)
- * and spaces rows by the time between them.
- */
-type ChartIndexScale = 'category' | 'time'
-
-/** Index-axis options of the time-series charts (line, area). */
-type TimeSeriesChartProps = {
-  /**
-   * `time`: numeric time axis, rows sorted by date and spaced by time, ticks
-   * on calendar boundaries labelled in French (`14 mars`, `mars 26`,
-   * `2026`); `indexFormatter` is then only the tooltip default. Rows whose
-   * index is not a calendar date are left out. Default `category`.
-   */
-  indexScale?: ChartIndexScale
-  /** Vertical reference lines at index values (e.g. today). */
-  indexReferenceLines?: ReadonlyArray<ChartIndexReferenceLine>
-}
-
-/** Props shared by the ready-made cartesian charts (bar, line, area). */
-type CartesianChartProps<TDatum extends ChartDatum> = {
-  /** Rows, in display order (e.g. one per month). */
-  data: ReadonlyArray<TDatum>
-  /** Field holding the category / period of each row (e.g. `month`). */
-  index: keyof TDatum & string
-  /** Series to plot: data key → label + colour. Key order is series order. */
-  config: ChartConfig
-  /**
-   * Accessible summary (aria-label of the graphic, caption of the data
-   * table). Defaults to a generated description; prefer a meaningful one,
-   * e.g. "Revenus et dépenses par mois, janvier à juin 2026".
-   */
-  label?: string
-  /** Plot height in px, axes included (default `240`). */
-  height?: number
-  /**
-   * Formats values in the tooltip and the data table.
-   * Default: integer **cents** → `1 234,56 €`.
-   */
-  valueFormatter?: ValueFormatter
-  /** Formats value-axis ticks. Default: cents → compact euros (`1,2 k€`). */
-  axisFormatter?: ValueFormatter
-  /** Formats index-axis ticks, e.g. `formatMonthShort` (`janv.`). */
-  indexFormatter?: IndexFormatter
-  /** Formats the index in the tooltip and data table, e.g. `formatMonthLong`. Defaults to `indexFormatter`. */
-  tooltipIndexFormatter?: IndexFormatter
-  /** Header of the index column in the data table (default `Période`). */
-  indexLabel?: string
-  /** Shows the legend. Default: only when there are 2+ series. */
-  showLegend?: boolean
-  /** Shows horizontal gridlines (default `true`). */
-  showGrid?: boolean
-  /** Data-table twin: `sr-only` (default), `details` (visible toggle) or `none`. */
-  dataTable?: ChartDataTableMode
-  /** Horizontal reference lines (targets, averages). */
-  referenceLines?: ReadonlyArray<ChartReferenceLine>
-  /**
-   * Extra values of each row, not drawn: field → label (e.g.
-   * `{ oneOff: 'Dont exceptionnel' }`). Listed under the series in the tooltip
-   * when not zero, and as columns of the data table.
-   */
-  details?: Readonly<Record<string, string>>
-  /** Content shown instead of the chart when `data` is empty. */
-  emptyMessage?: React.ReactNode
-  className?: string
-}
-
-/* ============================================================================
- * HELPERS
- * ========================================================================= */
-
-const identity: IndexFormatter = (value) => value
-
-/** Builds a French aria summary such as "Graphique en barres : Revenus, Dépenses, de janvier 2026 à juin 2026". */
-function buildChartSummary({
-  kind,
-  config,
-  data,
-  index,
-  indexFormatter = identity,
-}: {
-  kind: string
-  config: ChartConfig
-  data: ReadonlyArray<ChartDatum>
-  index: string
-  indexFormatter?: IndexFormatter
-}): string {
-  const series = Object.values(config)
-    .map((item) => item.label)
-    .join(', ')
-  const first = data[0]?.[index]
-  const last = data[data.length - 1]?.[index]
-  const range =
-    first !== undefined && last !== undefined && data.length > 1
-      ? `, de ${indexFormatter(String(first))} à ${indexFormatter(String(last))}`
-      : ''
-  return `${kind} : ${series}${range}`
-}
-
-/** Resolves the formatter defaults shared by every cartesian chart. */
-function useCartesianDefaults<TDatum extends ChartDatum>(
-  props: CartesianChartProps<TDatum>,
-  kind: string,
-) {
-  const valueFormatter = props.valueFormatter ?? formatEuros
-  const axisFormatter = props.axisFormatter ?? formatCompactEuros
-  const indexFormatter = props.indexFormatter ?? identity
-  const tooltipIndexFormatter = props.tooltipIndexFormatter ?? indexFormatter
-  const keys = Object.keys(props.config)
-  const label =
-    props.label ??
-    buildChartSummary({
-      kind,
-      config: props.config,
-      data: props.data,
-      index: props.index,
-      indexFormatter: tooltipIndexFormatter,
-    })
-
-  return {
-    valueFormatter,
-    axisFormatter,
-    indexFormatter,
-    tooltipIndexFormatter,
-    keys,
-    label,
-    height: props.height ?? 240,
-    showLegend: props.showLegend ?? keys.length > 1,
-    showGrid: props.showGrid ?? true,
-    dataTable: props.dataTable ?? 'sr-only',
-    details: props.details,
-  }
-}
-
-/** Legend + data table rendered under a cartesian chart. */
-function CartesianFooter({
-  showLegend,
-  marker,
-  dataTable,
-  data,
-  index,
-  indexLabel,
-  label,
-  valueFormatter,
-  tooltipIndexFormatter,
-  keys,
-  details,
-}: {
-  showLegend: boolean
-  marker: 'square' | 'line'
-  dataTable: ChartDataTableMode
-  data: ReadonlyArray<ChartDatum>
-  index: string
-  indexLabel?: string
-  label: string
-  valueFormatter: ValueFormatter
-  tooltipIndexFormatter: IndexFormatter
-  /** The plotted series, in order. */
-  keys: string[]
-  /** Extra columns of the data table (field → header). */
-  details?: Readonly<Record<string, string>>
-}) {
-  return (
-    <>
-      {showLegend ? <ChartLegendContent marker={marker} /> : null}
-      {dataTable !== 'none' ? (
-        <ChartDataTable
-          data={data}
-          index={index}
-          indexLabel={indexLabel}
-          caption={label}
-          keys={details ? [...keys, ...Object.keys(details)] : undefined}
-          columnLabels={details}
-          valueFormatter={valueFormatter}
-          indexFormatter={tooltipIndexFormatter}
-          variant={dataTable}
-        />
-      ) : null}
-    </>
-  )
-}
 
 /** Average advance of a 12 px tick character, rounded up so labels never touch. */
 const TICK_CHAR_WIDTH = 7

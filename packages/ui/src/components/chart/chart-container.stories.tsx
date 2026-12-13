@@ -12,12 +12,12 @@ import { expect } from 'storybook/test'
 
 import {
   ChartContainer,
-  ChartDataTable,
   ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
   chartSeriesColor,
 } from './chart-container'
+import { ChartDataTable } from './data-table'
 import { cashflow2026, cashflowConfig } from './chart.fixtures'
 import { ChartFrame, DARK, findChartGraphic, MOBILE } from './chart.story-utils'
 import {
