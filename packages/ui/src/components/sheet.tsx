@@ -1,6 +1,6 @@
 'use client'
 
-import { CheckIcon, ChevronLeftIcon, XIcon } from 'lucide-react'
+import { XIcon } from 'lucide-react'
 import { Dialog as SheetPrimitive } from 'radix-ui'
 import * as React from 'react'
 
@@ -16,17 +16,18 @@ import {
   scrollParentWithin,
 } from './sheet-keyboard'
 import { cn } from '../lib/utils'
+import { usePageLock } from './page-lock'
+import { PANEL_CLOSE, PANEL_CLOSE_CORNER, PanelBarContext } from './panel-close'
 import {
-  PANEL_CLOSE,
-  PANEL_CLOSE_CORNER,
-  PanelBarContext,
-  useRegisterPanelBar,
-} from './panel-close'
-import {
-  isFullScreenPanel,
-  SheetStepNav,
-  SheetStepRail,
-} from './sheet-step-nav'
+  SheetBar,
+  SheetBarAction,
+  SheetDescription,
+  SheetTitle,
+  type SheetBarActionProps,
+  type SheetBarProps,
+  type SheetDescriptionProps,
+  type SheetTitleProps,
+} from './sheet-bar'
 
 /* ============================================================================
  * TYPES
@@ -54,40 +55,7 @@ type SheetContentProps = React.ComponentProps<typeof SheetPrimitive.Content> & {
   showCloseButton?: boolean
 }
 type SheetHeaderProps = React.ComponentProps<'div'>
-type SheetBarProps = Omit<React.ComponentProps<'div'>, 'title'> & {
-  title: React.ReactNode
-  description?: React.ReactNode
-  /** A step back (‹) in place of closing (✕). */
-  onBack?: () => void
-  backLabel?: string
-  closeLabel?: string
-  /** The main action, round, at the end of the bar (`SheetBarAction`). */
-  action?: React.ReactNode
-  /**
-   * A stepped editor's steps (`SheetSteps`), under the title; the
-   * description is then read by screen readers only.
-   */
-  steps?: React.ReactNode
-  /**
-   * The title, focusable: a stepped editor focuses it on each step, so
-   * keyboards and screen readers start from the top (never a field).
-   */
-  titleRef?: React.Ref<HTMLHeadingElement>
-}
-type SheetBarActionProps = Omit<
-  React.ComponentProps<typeof Button>,
-  'children' | 'iconOnly'
-> & {
-  /** What the action does (« Enregistrer »): its accessible name. */
-  label: string
-  /** Default: a check mark. */
-  icon?: React.ReactNode
-}
 type SheetFooterProps = React.ComponentProps<'div'>
-type SheetTitleProps = React.ComponentProps<typeof SheetPrimitive.Title>
-type SheetDescriptionProps = React.ComponentProps<
-  typeof SheetPrimitive.Description
->
 
 /* ============================================================================
  * COMPONENTS
@@ -182,43 +150,6 @@ function SheetOverlay({ className, ...props }: SheetOverlayProps) {
  * sheet, or a body inside it with the actions in a footer) so the field stays
  * in view and, as far as it allows, the end too.
  */
-/**
- * While a full-screen editor is open, the page behind it cannot scroll, not
- * even when iOS scrolls the document to reveal a focused field (the classic
- * `position: fixed` body lock; `overflow: hidden` alone does not stop iOS):
- * only the visual viewport can still pan, and the editor follows it.
- */
-function usePageLock(enabled: boolean) {
-  React.useEffect(() => {
-    if (!enabled || typeof window === 'undefined') return
-    const body = document.body
-    const scrollY = window.scrollY
-    const before = {
-      position: body.style.position,
-      top: body.style.top,
-      left: body.style.left,
-      right: body.style.right,
-      width: body.style.width,
-    }
-    Object.assign(body.style, {
-      position: 'fixed',
-      top: `-${scrollY}px`,
-      left: '0',
-      right: '0',
-      width: '100%',
-    })
-    const keepTop = () => {
-      if (window.scrollY !== 0) window.scrollTo(0, 0)
-    }
-    window.addEventListener('scroll', keepTop)
-    return () => {
-      window.removeEventListener('scroll', keepTop)
-      Object.assign(body.style, before)
-      window.scrollTo(0, scrollY)
-    }
-  }, [enabled])
-}
-
 function useKeyboardInset(
   node: HTMLElement | null,
   mode: 'sheet' | 'screen' | null,
@@ -601,188 +532,6 @@ function SheetHeader({ className, ...props }: SheetHeaderProps) {
 }
 
 /**
- * A round button of the bar: an exact 40px circle (the buttons' default
- * minimum height would make it an oval).
- */
-const ROUND =
-  'size-[40px] min-h-0 shrink-0 aspect-square rounded-full p-0 [&_svg]:size-[18px]'
-
-/**
- * Sheet Bar
- * The top bar of a full-screen editor (`side="screen"`, #385, the owner's
- * « Ronds »): a round ✕ (or ‹ for a step back), the title in the middle,
- * the main action as a round button (`SheetBarAction`), then the
- * description under it.
- */
-function SheetBar({
-  title,
-  description,
-  onBack,
-  backLabel = 'Retour',
-  closeLabel = 'Fermer',
-  action,
-  steps,
-  titleRef,
-  className,
-  ...props
-}: SheetBarProps) {
-  // A stepped editor: ‹ and the action move to the bottom (#891).
-  const stepped = steps !== undefined
-  const [bar, setBar] = React.useState<HTMLDivElement | null>(null)
-  // Where a stepped editor's ‹ and action go (the owner, 2026-12-12, #1041): a
-  // full-screen panel (phone) keeps the bottom pill, hidden while the
-  // keyboard is open; a modal puts them around the steps, up here, so
-  // nothing floats over its end (« Supprimer »).
-  const inPill = stepped && isFullScreenPanel(bar)
-  useRegisterPanelBar()
-  // `type="button"`: the bar sits inside the editor's form, where a button
-  // without a type would submit it (a step back moved forward again).
-  const leave = (
-    <Button
-      type="button"
-      variant="secondary"
-      iconOnly
-      className={PANEL_CLOSE}
-      aria-label={backLabel}
-      onClick={onBack}
-    >
-      <ChevronLeftIcon aria-hidden />
-    </Button>
-  )
-  const close = (
-    <Button
-      type="button"
-      variant="secondary"
-      iconOnly
-      className={PANEL_CLOSE}
-      aria-label={closeLabel}
-    >
-      <XIcon aria-hidden />
-    </Button>
-  )
-  return (
-    <div
-      ref={setBar}
-      data-slot="sheet-bar"
-      className={cn(
-        'relative z-10 shrink-0',
-        // On a full-screen editor the bar is the app's chrome (#509): its
-        // colour and the soft shadow below, no line.
-        'group-data-[side=screen]/sheet:bg-glass-chrome',
-        'group-data-[side=screen]/sheet:shadow-glass-chrome',
-        // Under the notch, the bar's colour reaches the top of the screen.
-        'group-data-[side=screen]/sheet:-mt-[env(safe-area-inset-top)]',
-        'group-data-[side=screen]/sheet:pt-[env(safe-area-inset-top)]',
-        className,
-      )}
-      {...props}
-    >
-      {/* #891 (the owner's choice): the title on the left, in full; the
-          main action, then the ✕ on the right. A step back (‹) stays on
-          the left, in place of the ✕. A stepped editor keeps only its
-          title and ✕ up here: ‹ and its action go to `SheetStepNav` (phones)
-          or around the steps (`SheetStepRail`, a modal, #1041). */}
-      <div
-        className={cn(
-          'flex min-h-[56px] items-start gap-2 py-2 pr-3',
-          onBack && !stepped ? 'pl-3' : 'pl-4',
-          // Room between the title and a stepped editor's steps (#891).
-          stepped && 'pb-4',
-        )}
-      >
-        {onBack && !stepped && leave}
-        <SheetTitle
-          ref={titleRef}
-          tabIndex={titleRef ? -1 : undefined}
-          className={cn(
-            'outline-none',
-            // Sized in px (the app's root is 22px); never cut, never centred.
-            'min-w-0 flex-1 text-left text-[17px] leading-[20px] font-semibold break-normal',
-            // Two lines at most, never three (the owner, #891): a size
-            // smaller on the narrowest phones, cut beyond that.
-            'max-[359px]:text-[15px] max-[359px]:leading-[19px]',
-            // As tall as the round buttons: one line sits level with their
-            // middle, two lines span them exactly (the owner, #891).
-            'flex min-h-[40px] items-center',
-            // Clear of the buttons.
-            'mr-2',
-          )}
-        >
-          <span className="line-clamp-2 min-w-0">{title}</span>
-        </SheetTitle>
-        {!stepped && action}
-        {(stepped || !onBack) && (
-          <SheetPrimitive.Close asChild>{close}</SheetPrimitive.Close>
-        )}
-      </div>
-      {inPill ? (
-        steps
-      ) : (
-        <SheetStepRail
-          steps={steps}
-          onBack={onBack}
-          backLabel={backLabel}
-          action={action}
-        />
-      )}
-      {description && (
-        <SheetDescription
-          className={cn(
-            'px-4 pb-3 text-[15px] leading-snug',
-            steps !== undefined && 'sr-only',
-          )}
-        >
-          {description}
-        </SheetDescription>
-      )}
-      {inPill && (
-        <SheetStepNav
-          anchor={bar}
-          onBack={onBack}
-          backLabel={backLabel}
-          action={action}
-          steps={steps}
-        />
-      )}
-    </div>
-  )
-}
-
-/**
- * Sheet Bar Action
- * The round main action of a `SheetBar` (a check mark by default): filled
- * once it can be used, greyed out before (`disabled`).
- */
-function SheetBarAction({
-  label,
-  icon,
-  loading,
-  className,
-  ...props
-}: SheetBarActionProps) {
-  return (
-    <Button
-      // A plain button unless the caller makes it the form's submit.
-      type="button"
-      iconOnly
-      loading={loading}
-      aria-label={label}
-      title={label}
-      className={cn(
-        ROUND,
-        '[&_svg]:size-[20px]',
-        'disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100',
-        className,
-      )}
-      {...props}
-    >
-      {/* While loading, the spinner alone */}
-      {!loading && (icon ?? <CheckIcon aria-hidden strokeWidth={2.6} />)}
-    </Button>
-  )
-}
-
-/**
  * Sheet Footer
  * Container for sheet actions (buttons, etc.)
  * Automatically positioned at bottom with margin-top auto
@@ -801,41 +550,6 @@ function SheetFooter({ className, ...props }: SheetFooterProps) {
         ].join(' '),
         className,
       )}
-      {...props}
-    />
-  )
-}
-
-/**
- * Sheet Title
- * Heading for the sheet content
- * Uses heading font with medium weight
- */
-function SheetTitle({ className, ...props }: SheetTitleProps) {
-  return (
-    <SheetPrimitive.Title
-      data-slot="sheet-title"
-      className={cn(
-        [
-          // Typography
-          'font-heading text-base font-medium text-foreground',
-        ].join(' '),
-        className,
-      )}
-      {...props}
-    />
-  )
-}
-
-/**
- * Sheet Description
- * Explanatory text below the title
- */
-function SheetDescription({ className, ...props }: SheetDescriptionProps) {
-  return (
-    <SheetPrimitive.Description
-      data-slot="sheet-description"
-      className={cn('text-sm text-glass-muted-foreground', className)}
       {...props}
     />
   )
