@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1577, "lines": 249291 },
+  "sources": { "files": 1596, "lines": 251793 },
   "api": {
     "domains": 42,
     "mutualPairs": [
@@ -321,7 +321,7 @@
   },
   "files": {
     "over400": 128,
-    "over600": 15,
+    "over600": 8,
     "over800": 4,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2600,
@@ -338,7 +338,7 @@
       "apps/api/src/auth/auth.service.ts": 568,
       "apps/web/src/components/dashboard/layout/elements.tsx": 483,
       "apps/api/src/owed/dto/owed.dto.ts": 573,
-      "apps/api/src/auth/oauth/oauth.service.ts": 557,
+      "apps/api/src/auth/oauth/oauth.service.ts": 556,
       "apps/api/src/budgets/budgets.service.ts": 548,
       "apps/api/src/crypto/crypto.service.ts": 568,
       "apps/api/src/owed/owed.service.ts": 591,
@@ -364,9 +364,9 @@
       "apps/api/src/spending/spending.service.ts": 583,
       "apps/api/src/positions/positions.service.ts": 571,
       "apps/web/src/components/owed/PaidForMeSheet.tsx": 475,
-      "apps/web/src/components/accounts/AccountDetailPage.tsx": 714,
+      "apps/web/src/components/accounts/AccountDetailPage.tsx": 581,
       "apps/api/src/accounts/accounts.service.ts": 564,
-      "apps/web/src/components/owed/ReceivableSheet.tsx": 715,
+      "apps/web/src/components/owed/ReceivableSheet.tsx": 543,
       "apps/api/src/month-close/month-close.service.ts": 511,
       "apps/mcp/src/tools/import-writes.ts": 562,
       "apps/mcp/src/tools/transaction-writes.ts": 561,
@@ -377,17 +377,17 @@
       "apps/api/src/month-close/dto/month-close.dto.ts": 659,
       "packages/ui/src/components/chart/cartesian.tsx": 657,
       "apps/api/src/transactions/manual-transactions.service.ts": 490,
-      "apps/web/src/components/envelopes/CreateEnvelopeSheet.tsx": 622,
-      "apps/web/src/components/subscriptions/RecurringEditor.tsx": 603,
+      "apps/web/src/components/envelopes/CreateEnvelopeSheet.tsx": 595,
+      "apps/web/src/components/subscriptions/RecurringEditor.tsx": 586,
       "packages/ui/src/components/dropdown-menu.tsx": 642,
       "apps/api/src/payslips/payslips.service.ts": 592,
       "apps/api/src/imports/history/history-import.ts": 544,
-      "apps/web/src/components/import/ImportHistory.tsx": 617,
+      "apps/web/src/components/import/ImportHistory.tsx": 468,
       "apps/api/src/investments/dto/snapshot.dto.ts": 517,
       "apps/api/src/crypto/cost-basis.service.ts": 592,
       "apps/web/src/components/transactions/TransactionsPage.tsx": 588,
-      "apps/web/src/components/shared-budget/SharedLineSheet.tsx": 604,
-      "apps/web/src/components/crypto/HoldingEditor.tsx": 603,
+      "apps/web/src/components/shared-budget/SharedLineSheet.tsx": 416,
+      "apps/web/src/components/crypto/HoldingEditor.tsx": 502,
       "apps/api/src/crypto/daily-close/crypto-daily-close.service.ts": 556,
       "apps/web/src/components/crypto/HoldingsPanel.tsx": 582,
       "apps/web/src/components/year-review/YearReviewPage.tsx": 571,
@@ -451,7 +451,7 @@
   },
   "functions": {
     "long": {
-      "count": 118,
+      "count": 117,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           177
@@ -594,7 +594,6 @@
           130
         ],
         "apps/mcp/src/http/server.ts createHttpHandler": [295],
-        "apps/mcp/src/tools/accounts.ts run": [82],
         "apps/mcp/src/tools/budget-writes.ts run": [226],
         "apps/mcp/src/tools/document-writes.ts run": [102],
         "apps/mcp/src/tools/envelope-writes.ts attach": [86],
@@ -612,7 +611,7 @@
         "apps/mcp/src/tools/transaction-writes.ts editManualTransaction": [150],
         "apps/mcp/src/tools/transaction-writes.ts run": [128, 103],
         "apps/web/src/components/accounts/AccountDetailPage.tsx AccountDetailPage": [
-          511
+          487
         ],
         "apps/web/src/components/accounts/AccountEditor.tsx AccountEditor": [
           393
@@ -1155,7 +1154,7 @@
         "apps/mcp/src/tools/transaction-writes.ts run": [31, 28],
         "apps/mcp/src/tools/transactions.ts run": [25],
         "apps/web/src/components/accounts/AccountDetailPage.tsx AccountDetailPage": [
-          89
+          85
         ],
         "apps/web/src/components/accounts/AccountEditor.tsx AccountEditor": [
           31
@@ -2759,5 +2758,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "88c44f5f"
+  "updatedAt": "8bf8043"
 }

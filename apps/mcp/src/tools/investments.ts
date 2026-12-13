@@ -286,7 +286,7 @@ export const listInvestmentAccountsTool = defineTool({
   name: 'list_investment_accounts',
   title: 'Comptes de placement',
   description:
-    "Open investment accounts: last value and date, invested, result, rate, stale ones; PEA/CTO lines, dividends (info only); crypto assets, « À préciser » count. `account`: its year's dividends and questions. Call before importing values (after the last snapshot only).",
+    "Open investment accounts: last value and date, invested, result, rate, stale ones; PEA/CTO lines, dividends (info only); crypto assets, « À préciser » count. `account`: its year's dividends and questions. Call before importing values.",
   inputSchema: {
     account: z
       .string()

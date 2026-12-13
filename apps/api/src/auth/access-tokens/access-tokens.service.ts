@@ -93,6 +93,7 @@ export class AccessTokensService {
       expiresAt: row.expiresAt?.toISOString() ?? null,
       lastUsedAt: row.lastUsedAt?.toISOString() ?? null,
       expired: row.expiresAt !== null && row.expiresAt <= now,
+      skillVersion: row.skillVersion,
     }
   }
 

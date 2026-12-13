@@ -13,7 +13,8 @@ import { mergeAccesses } from './accesses'
 import { AskPhrases } from './AskPhrases'
 import { AssistantsCard } from './AssistantsCard'
 import type { ConnectWay } from './AssistantsCard'
-import { assistantStates } from './assistants'
+import { SKILL_VERSION } from '@capi/shared'
+import { assistantStates, skillStateOf } from './assistants'
 import { CapabilityGrid } from './CapabilityGrid'
 import { ConnectorSheet } from './ConnectorSheet'
 import { ConnectSheet } from './ConnectSheet'
@@ -50,12 +51,26 @@ export function AssistantsPage({ email }: { email: string }) {
     () => assistantStates(tokens.data ?? [], grants.data, now),
     [tokens.data, grants.data, now],
   )
+  const skill = useMemo(
+    () =>
+      skillStateOf(
+        { tokens: tokens.data ?? [], grants: grants.data },
+        SKILL_VERSION,
+        now,
+      ),
+    [tokens.data, grants.data, now],
+  )
   const opened = accesses.find((access) => access.key === openKey) ?? null
   const close = () => setWay(null)
 
   return (
     <>
-      <AssistantsCard states={states} remoteOn={remoteOn} onConnect={setWay} />
+      <AssistantsCard
+        states={states}
+        remoteOn={remoteOn}
+        skill={skill}
+        onConnect={setWay}
+      />
 
       <AskPhrases
         assistants={states
@@ -111,7 +126,7 @@ export function AssistantsPage({ email }: { email: string }) {
         assistant={CONNECTORS[way ?? ''] ?? null}
         onClose={close}
       />
-      <SkillSheet open={way === 'skill'} onClose={close} />
+      <SkillSheet open={way === 'skill'} skill={skill} onClose={close} />
       <AccessDetailSheet access={opened} onClose={() => setOpenKey(null)} />
     </>
   )

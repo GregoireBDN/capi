@@ -53,8 +53,19 @@ export const personalAccessTokensTable = pgTable(
      * a token made before #748 or by a user without a data key.
      */
     dataKey: text('data_key'),
+    /**
+     * The « Capi » Skill version the assistant last reported on this access
+     * (#1057, `2026-12-13.1a2b3c4`): « Menu › Assistants » says whether it is
+     * current. Never anything else about the assistant.
+     */
+    skillVersion: varchar('skill_version', { length: 18 }),
   },
   (table) => [
+    // A Skill version is the day it changed and a short hash (#1057).
+    check(
+      'personal_access_tokens_skill_version_format',
+      sql`${table.skillVersion} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}[.][0-9a-f]{7}$'`,
+    ),
     check(
       'personal_access_tokens_data_key_wrapped',
       sql`${table.dataKey} is null or (${table.revokedAt} is null and ${table.dataKey} like '%.uk:v1:%')`,

@@ -1,3 +1,4 @@
+import { SKILL_VERSION } from '@capi/shared'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   cleanup,
@@ -47,6 +48,7 @@ const TOKEN: AccessTokenDto = {
   expiresAt: '2099-01-01T08:00:00.000Z',
   lastUsedAt: null,
   expired: false,
+  skillVersion: null,
 }
 const GRANT: OAuthGrantDto = {
   id: '40000000-0000-4000-8000-000000000001',
@@ -56,6 +58,7 @@ const GRANT: OAuthGrantDto = {
   createdAt: '2026-11-01T08:00:00.000Z',
   lastUsedAt: '2026-11-14T08:00:00.000Z',
   expiresAt: '2099-01-30T08:00:00.000Z',
+  skillVersion: null,
 }
 const PLAIN_TOKEN = `fin_pat_${'Z'.repeat(43)}`
 
@@ -509,6 +512,40 @@ describe('AssistantsPage', () => {
     expect(link).toHaveAttribute('download', 'capi-skill.zip')
     expect(dialog).toHaveTextContent('Importer un skill')
     expect(dialog).toHaveTextContent('~/.claude/skills/')
+  })
+
+  it('says under « Le Skill » whether claude.ai holds the current one (#1057)', async () => {
+    const user = userEvent.setup()
+    api.oAuthConsentControllerGrants.mockImplementation(() =>
+      ok([{ ...GRANT, skillVersion: '2026-01-02.0000000' }]),
+    )
+    const { unmount } = renderPage()
+    const old = await screen.findByRole('button', {
+      name: 'Le Skill Capi, à mettre à jour',
+    })
+    expect(old).toHaveTextContent('À mettre à jour')
+    await user.click(old)
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog).toHaveTextContent(/Nouvelle version du \d+ \S+ \d{4}/)
+    expect(dialog).toHaveTextContent('Supprimer')
+    unmount()
+
+    api.oAuthConsentControllerGrants.mockImplementation(() =>
+      ok([{ ...GRANT, skillVersion: SKILL_VERSION }]),
+    )
+    renderPage()
+    expect(
+      await screen.findByRole('button', { name: 'Le Skill Capi, à jour' }),
+    ).toHaveTextContent('À jour')
+  })
+
+  it('says « Pas installé » when Claude never reported a Skill', async () => {
+    renderPage()
+    expect(
+      await screen.findByRole('button', {
+        name: 'Le Skill Capi, pas encore signalé par Claude',
+      }),
+    ).toHaveTextContent('Pas installé')
   })
 
   it('opens an access: its calls in plain words, then revokes it after confirmation', async () => {

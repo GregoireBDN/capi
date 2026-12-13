@@ -47,8 +47,21 @@ export const oauthGrantsTable = pgTable(
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
     revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    /**
+     * The « Capi » Skill version the assistant last reported on this access
+     * (#1057, `2026-12-13.1a2b3c4`): « Menu › Assistants » says whether it is
+     * current. Never anything else about the assistant.
+     */
+    skillVersion: varchar('skill_version', { length: 18 }),
   },
-  (table) => [index('oauth_grants_user_id_idx').on(table.userId)],
+  (table) => [
+    index('oauth_grants_user_id_idx').on(table.userId),
+    // A Skill version is the day it changed and a short hash (#1057).
+    check(
+      'oauth_grants_skill_version_format',
+      sql`${table.skillVersion} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}[.][0-9a-f]{7}$'`,
+    ),
+  ],
 )
 
 /**

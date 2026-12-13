@@ -238,14 +238,14 @@ function describePreview(
 export const previewBankImportTool = defineTool({
   name: 'preview_bank_import',
   title: 'Aperçu d’un import de relevé',
-  description: `Preview a statement for a checking or savings account: new, duplicate and conflicting rows, balance check, categories. File: the CIC CSV, a saved format, or a statement converted to the standard format (header \`${STANDARD_FORMAT.header}\`, signed euros, ${STANDARD_FORMAT.dateLayout}; method: Capi skill, « import de relevé »). ${NOTHING_WRITTEN}`,
+  description: `Preview a statement for a checking or savings account: new, duplicate and conflicting rows, balance check, categories. File: the CIC CSV, a saved format, or a statement converted to the standard format (header \`${STANDARD_FORMAT.header}\`, signed euros, ${STANDARD_FORMAT.dateLayout}; method: skill « import de relevé »). ${NOTHING_WRITTEN}`,
   write: { idempotent: true },
   inputSchema: {
     account: z
       .string()
       .max(100)
       .describe(
-        'Checking or savings account name (see accounts_overview), e.g. "Compte courant".',
+        'Checking or savings account name (accounts_overview), e.g. "Compte courant".',
       ),
     filePath: z
       .string()

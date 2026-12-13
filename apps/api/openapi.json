@@ -2118,6 +2118,43 @@
         ]
       }
     },
+    "/api/assistant/skill-version": {
+      "put": {
+        "description": "Called by the MCP server with an access token or a connected app’s token; kept on that access only.",
+        "operationId": "SkillVersionController_report",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkillVersionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "Not a version, or called with the session."
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Report the Skill version this assistant holds",
+        "tags": [
+          "Assistants"
+        ]
+      }
+    },
     "/api/admin/users": {
       "get": {
         "description": "Name, email, state, last sign-in and how many accounts: never an amount or any other data of the user.",
@@ -16561,6 +16598,11 @@
           "expired": {
             "type": "boolean",
             "description": "True once `expiresAt` is past."
+          },
+          "skillVersion": {
+            "type": "string",
+            "nullable": true,
+            "description": "The « Capi » Skill version last reported with it (#1057)."
           }
         },
         "required": [
@@ -16571,7 +16613,8 @@
           "createdAt",
           "expiresAt",
           "lastUsedAt",
-          "expired"
+          "expired",
+          "skillVersion"
         ]
       },
       "CreateAccessTokenDto": {
@@ -16643,6 +16686,11 @@
             "type": "boolean",
             "description": "True once `expiresAt` is past."
           },
+          "skillVersion": {
+            "type": "string",
+            "nullable": true,
+            "description": "The « Capi » Skill version last reported with it (#1057)."
+          },
           "token": {
             "type": "string",
             "description": "The token itself. Returned only once, never stored in clear."
@@ -16657,6 +16705,7 @@
           "expiresAt",
           "lastUsedAt",
           "expired",
+          "skillVersion",
           "token"
         ]
       },
@@ -17283,6 +17332,19 @@
           "provider",
           "linkedAt",
           "lastUsedAt"
+        ]
+      },
+      "SkillVersionDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "example": "2026-12-13.1a2b3c4",
+            "description": "The version written in the « Capi » Skill the assistant holds."
+          }
+        },
+        "required": [
+          "version"
         ]
       },
       "AdminUserDto": {
@@ -25841,6 +25903,11 @@
             "type": "string",
             "format": "date-time",
             "description": "The connection must be approved again after this."
+          },
+          "skillVersion": {
+            "type": "string",
+            "nullable": true,
+            "description": "The « Capi » Skill version last reported with it (#1057)."
           }
         },
         "required": [
@@ -25850,7 +25917,8 @@
           "scope",
           "createdAt",
           "lastUsedAt",
-          "expiresAt"
+          "expiresAt",
+          "skillVersion"
         ]
       },
       "OAuthAuditEntryDto": {

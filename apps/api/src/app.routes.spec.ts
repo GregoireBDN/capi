@@ -156,6 +156,8 @@ const TOKEN_MUTATING_ROUTES: Record<string, TokenAccessLevel> = {
   'POST /api/envelopes/:id/top-up': 'write',
   'POST /api/envelopes/:id/transactions': 'write',
   'PUT /api/envelopes/:id/estimate': 'write',
+  // #1057: Claude reports its Skill version on its own access row only.
+  'PUT /api/assistant/skill-version': 'read',
   // #794: file_document (MCP) files a PDF sealed to the public key; the
   // vault's lock, list, file, rename and delete stay session-only.
   'POST /api/documents': 'write',

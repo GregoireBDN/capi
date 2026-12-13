@@ -15,7 +15,7 @@ import { confirmSchema, PREVIEW_FOOTER, PREVIEW_HEADER } from './write.js'
 
 /** Said in both descriptions: the owner's own ask, never a routine's. */
 const ONLY_WHEN_ASKED =
-  'Only when the owner asked for it in this conversation, never on your own or in a review.'
+  'Only when the owner asked for it here, never on your own.'
 
 /** The confirmed recurring item named `input` (its id, or its name). */
 export function pickRecurring(
