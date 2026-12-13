@@ -162,7 +162,7 @@ export function AssistantsCard({
             </span>
             <span
               className={cn(
-                'text-[13px] whitespace-nowrap',
+                'text-[13px] leading-tight text-balance',
                 state.connected ? 'text-success' : 'text-muted-foreground',
               )}
             >
