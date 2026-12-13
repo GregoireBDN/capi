@@ -3,6 +3,7 @@ import {
   costPerKm,
   type Habit,
   monthKm,
+  monthTolls,
   perKmContactPart,
   weights,
 } from './per-km'
@@ -141,5 +142,61 @@ describe('weights and the split', () => {
   it('stays exact on large weights', () => {
     const w = { me: 2_000_000_000_000n, contact: 1_000_000_000_001n }
     expect(perKmContactPart(900_000_00, w)).toBe(30_000_000)
+  })
+})
+
+describe('tolls and wear (#1125)', () => {
+  // The contact's family trip has a 12,30 € toll; car B wears 3 cts/km.
+  const tolled: Habit[] = [habits[0], { ...habits[1], tollCents: 1_230 }]
+  const costs = new Map([
+    ['A', 60],
+    ['B', 140],
+  ])
+
+  it('adds each one’s tolls: habits × times, extras once, none when away', () => {
+    expect(monthTolls(tolled, none)).toEqual({ me: 0, contact: 1_230 })
+    expect(
+      monthTolls(tolled, {
+        extras: [{ habitId: 'family', carId: 'A' }],
+        away: [],
+      }),
+    ).toEqual({ me: 0, contact: 2_460 })
+    expect(
+      monthTolls(tolled, {
+        extras: [{ habitId: 'family', carId: null }],
+        away: ['contact'],
+      }),
+    ).toEqual({ me: 0, contact: 1_230 })
+  })
+
+  it('counts wear per km with the car’s cost and tolls in tenths of a cent', () => {
+    const km = monthKm(tolled, none)
+    const w = weights(km, costs, {
+      wear: new Map([['B', 30]]),
+      tolls: monthTolls(tolled, none),
+    })
+    // me: 600 × 60; contact: 120 × (140 + 30) + 1 230 × 10.
+    expect(w).toEqual({ me: 36_000n, contact: 32_700n })
+    // 10 000 × 32 700 / 68 700 = 4 759.82… → 4 760.
+    expect(perKmContactPart(10_000, w)).toBe(4_760)
+  })
+
+  it('rounds the split half to even with tolls', () => {
+    // Equal weights from a toll alone: 1 001 / 2 = 500.5 → 500.
+    const w = weights(new Map(), costs, { tolls: { me: 5, contact: 5 } })
+    expect(w).toEqual({ me: 50n, contact: 50n })
+    expect(perKmContactPart(1_001, w)).toBe(500)
+  })
+
+  it('leaves wear and tolls out when no car has a fuel cost', () => {
+    const w = weights(
+      monthKm(tolled, none),
+      new Map<string, number | null>([
+        ['A', null],
+        ['B', null],
+      ]),
+      { wear: new Map([['B', 30]]), tolls: { me: 0, contact: 1_230 } },
+    )
+    expect(w).toEqual({ me: 600n, contact: 120n })
   })
 })

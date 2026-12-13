@@ -20,7 +20,12 @@ import {
 } from 'class-validator'
 import { FUEL_DRIVERS, FUEL_SHARE_MODES } from '#/database/schema'
 import type { FuelDriver, FuelShareMode } from '#/database/schema'
-import { CAR_NAME_MAX, COST_PER_KM_MAX, TRIP_KM_MAX } from '../fuel.schema'
+import {
+  CAR_NAME_MAX,
+  COST_PER_KM_MAX,
+  TRIP_KM_MAX,
+  WEAR_PER_KM_MAX,
+} from '../fuel.schema'
 import { HabitDto, PerKmDto } from './per-km.dto'
 
 const trim = ({ value }: { value: unknown }) =>
@@ -52,6 +57,14 @@ const COST = {
   maximum: COST_PER_KM_MAX,
   nullable: true,
   description: 'Fuel per km, tenths of a cent (90 = 9 cts/km).',
+} as const
+const WEAR = {
+  type: 'integer',
+  minimum: 0,
+  maximum: WEAR_PER_KM_MAX,
+  nullable: true,
+  description:
+    'Wear per km (tyres, servicing), tenths of a cent, typed (#1125): added to the car’s cost « Au km ».',
 } as const
 
 /** The share's rule, as created or changed. */
@@ -132,6 +145,14 @@ export class CarInputDto {
   @Min(1)
   @Max(COST_PER_KM_MAX)
   costPerKm?: number | null
+
+  @ApiPropertyOptional(WEAR)
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsInt()
+  @Min(0)
+  @Max(WEAR_PER_KM_MAX)
+  wearPerKm?: number | null
 }
 
 export class UpdateCarDto {
@@ -155,6 +176,14 @@ export class UpdateCarDto {
   @Min(1)
   @Max(COST_PER_KM_MAX)
   costPerKm?: number | null
+
+  @ApiPropertyOptional(WEAR)
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsInt()
+  @Min(0)
+  @Max(WEAR_PER_KM_MAX)
+  wearPerKm?: number | null
 }
 
 export class TripInputDto {
@@ -198,6 +227,9 @@ export class CarDto {
 
   @ApiProperty(COST)
   costPerKm!: number | null
+
+  @ApiProperty(WEAR)
+  wearPerKm!: number | null
 
   @ApiProperty({
     ...COST,

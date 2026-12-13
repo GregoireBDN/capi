@@ -100,7 +100,14 @@ export async function seedFuel(db: DemoDb, dataUntil: string): Promise<void> {
     .insert(carsTable)
     .values([
       { shareId: share.id, name: 'Clio', driver: 'contact', costPerKm: 65 },
-      { shareId: share.id, name: 'Scénic', driver: 'me', costPerKm: 90 },
+      {
+        shareId: share.id,
+        name: 'Scénic',
+        driver: 'me',
+        costPerKm: 90,
+        // #1125: typed wear, tyres and servicing.
+        wearPerKm: 30,
+      },
     ])
     .returning({ id: carsTable.id })
 
@@ -178,6 +185,8 @@ async function seedHabits(
         carId: clio.id,
         km: 140,
         timesPerMonth: 2,
+        // #1125: the round trip's typed toll.
+        tollCents: 840,
       },
     ])
     .returning({ id: fuelHabitsTable.id })

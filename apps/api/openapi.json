@@ -11895,6 +11895,94 @@
         ]
       }
     },
+    "/api/fuel/places": {
+      "post": {
+        "description": "The typed text goes to IGN (Base Adresse Nationale); nothing is stored.",
+        "operationId": "RoutingController_places",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlacesInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacesDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "429": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Suggest addresses for a trip",
+        "tags": [
+          "Fuel"
+        ]
+      }
+    },
+    "/api/fuel/road-km": {
+      "post": {
+        "description": "By car, fastest route, one way (IGN Géoplateforme). Only the two points are sent; nothing is stored.",
+        "operationId": "RoutingController_roadKm",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoadKmInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadKmDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "429": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Road km between two addresses",
+        "tags": [
+          "Fuel"
+        ]
+      }
+    },
     "/api/dashboard/layout": {
       "get": {
         "description": "The elements in their order, hidden ones included, with their accounts, envelopes and settings. While nothing was saved, today’s default layout (`custom: false`).",
@@ -29033,6 +29121,13 @@
             "nullable": true,
             "description": "Fuel per km, tenths of a cent (90 = 9 cts/km)."
           },
+          "wearPerKm": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000,
+            "nullable": true,
+            "description": "Wear per km (tyres, servicing), tenths of a cent, typed (#1125): added to the car’s cost « Au km »."
+          },
           "costNow": {
             "type": "integer",
             "minimum": 1,
@@ -29050,6 +29145,7 @@
           "name",
           "driver",
           "costPerKm",
+          "wearPerKm",
           "costNow",
           "costMeasured"
         ]
@@ -29087,6 +29183,13 @@
             "minimum": 0,
             "maximum": 200,
             "description": "Times a month."
+          },
+          "tollCents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000,
+            "nullable": true,
+            "description": "The toll of one trip, in cents, typed (#1125). Null: none."
           }
         },
         "required": [
@@ -29095,7 +29198,8 @@
           "driver",
           "carId",
           "km",
-          "timesPerMonth"
+          "timesPerMonth",
+          "tollCents"
         ]
       },
       "FuelPotDto": {
@@ -29540,6 +29644,13 @@
             "maximum": 10000,
             "nullable": true,
             "description": "Fuel per km, tenths of a cent (90 = 9 cts/km)."
+          },
+          "wearPerKm": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000,
+            "nullable": true,
+            "description": "Wear per km (tyres, servicing), tenths of a cent, typed (#1125): added to the car’s cost « Au km »."
           }
         },
         "required": [
@@ -29568,6 +29679,13 @@
             "maximum": 10000,
             "nullable": true,
             "description": "Fuel per km, tenths of a cent (90 = 9 cts/km)."
+          },
+          "wearPerKm": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000,
+            "nullable": true,
+            "description": "Wear per km (tyres, servicing), tenths of a cent, typed (#1125): added to the car’s cost « Au km »."
           }
         }
       },
@@ -29638,6 +29756,13 @@
             "minimum": 0,
             "maximum": 200,
             "description": "Times a month."
+          },
+          "tollCents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000,
+            "nullable": true,
+            "description": "The toll of one trip, in cents, typed (#1125). Null: none."
           }
         },
         "required": [
@@ -29677,6 +29802,13 @@
             "minimum": 0,
             "maximum": 200,
             "description": "Times a month."
+          },
+          "tollCents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000,
+            "nullable": true,
+            "description": "The toll of one trip, in cents, typed (#1125). Null: none."
           }
         }
       },
@@ -29722,6 +29854,118 @@
         "required": [
           "month",
           "driver"
+        ]
+      },
+      "PlacesInputDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 200,
+            "description": "What was typed; sent to IGN as is, never stored or logged."
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "PlaceDto": {
+        "type": "object",
+        "properties": {
+          "lon": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "lat": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "label": {
+            "type": "string",
+            "example": "8 Rue de la Paix 75002 Paris"
+          }
+        },
+        "required": [
+          "lon",
+          "lat",
+          "label"
+        ]
+      },
+      "PlacesDto": {
+        "type": "object",
+        "properties": {
+          "places": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlaceDto"
+            }
+          },
+          "available": {
+            "type": "boolean",
+            "description": "False when IGN could not be asked: the km stay to type."
+          }
+        },
+        "required": [
+          "places",
+          "available"
+        ]
+      },
+      "PointDto": {
+        "type": "object",
+        "properties": {
+          "lon": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "lat": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          }
+        },
+        "required": [
+          "lon",
+          "lat"
+        ]
+      },
+      "RoadKmInputDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "$ref": "#/components/schemas/PointDto"
+          },
+          "to": {
+            "$ref": "#/components/schemas/PointDto"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      },
+      "RoadKmDto": {
+        "type": "object",
+        "properties": {
+          "km": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Road km by car, one way; null when IGN gave none."
+          },
+          "failure": {
+            "type": "string",
+            "enum": [
+              "unavailable",
+              "no_route"
+            ],
+            "description": "Why there is no km."
+          }
+        },
+        "required": [
+          "km"
         ]
       },
       "DashboardWidgetType": {

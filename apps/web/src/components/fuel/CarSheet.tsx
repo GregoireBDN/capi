@@ -38,6 +38,13 @@ export function parseCostPerKm(text: string): number | null {
   return value > 0 && value <= 10_000 ? value : null
 }
 
+/** « 3 » (cts/km of wear) → 30 tenths of a cent; 0 allowed (#1125). */
+export function parseWearPerKm(text: string): number | null {
+  const trimmed = text.trim()
+  if (trimmed === '0') return 0
+  return parseCostPerKm(trimmed)
+}
+
 function costText(costPerKm: number | null): string {
   if (costPerKm === null) return ''
   return (costPerKm / 10).toLocaleString('fr-FR', { maximumFractionDigits: 1 })
@@ -76,6 +83,16 @@ export function CarSheet({
   )
 }
 
+/** A per-km figure typed in cts/km: empty is none. */
+function usePerKmField(
+  initial: number | null,
+  parse: (text: string) => number | null,
+) {
+  const [text, setText] = useState(costText(initial))
+  const value = text.trim() === '' ? null : parse(text)
+  return { text, setText, value, valid: text.trim() === '' || value !== null }
+}
+
 function CarForm({
   share,
   car,
@@ -88,16 +105,21 @@ function CarForm({
   const queryClient = useQueryClient()
   const [name, setName] = useState(car?.name ?? '')
   const [driver, setDriver] = useState<FuelDriver>(car?.driver ?? 'me')
-  const [cost, setCost] = useState(costText(car?.costPerKm ?? null))
-  const costPerKm = cost.trim() === '' ? null : parseCostPerKm(cost)
-  const valid = name.trim() !== '' && (cost.trim() === '' || costPerKm !== null)
+  const cost = usePerKmField(car?.costPerKm ?? null, parseCostPerKm)
+  const wear = usePerKmField(car?.wearPerKm ?? null, parseWearPerKm)
+  const valid = name.trim() !== '' && cost.valid && wear.valid
   const done = async () => {
     await afterFuelChanged(queryClient)
     onDone()
   }
   const save = useMutation({
     mutationFn: () => {
-      const body = { name: name.trim(), driver, costPerKm }
+      const body = {
+        name: name.trim(),
+        driver,
+        costPerKm: cost.value,
+        wearPerKm: wear.value,
+      }
       return car ? updateCar(car.id, body) : addCar(share.id, body)
     },
     onSuccess: done,
@@ -148,16 +170,31 @@ function CarForm({
             value={driver}
             onValueChange={(value) => setDriver(value)}
           />
-          <Field>
-            <FieldLabel htmlFor="car-cost">cts/km</FieldLabel>
-            <Input
-              id="car-cost"
-              inputMode="decimal"
-              placeholder="9"
-              value={cost}
-              onChange={(event) => setCost(event.target.value)}
-            />
-          </Field>
+          <div className="flex gap-3">
+            <Field className="min-w-0 flex-1">
+              <FieldLabel htmlFor="car-cost">cts/km</FieldLabel>
+              <Input
+                id="car-cost"
+                inputMode="decimal"
+                placeholder="9"
+                value={cost.text}
+                onChange={(event) => cost.setText(event.target.value)}
+              />
+            </Field>
+            {share.mode === 'per_km' && (
+              <Field className="min-w-0 flex-1">
+                <FieldLabel htmlFor="car-wear">Usure cts/km</FieldLabel>
+                <Input
+                  id="car-wear"
+                  inputMode="decimal"
+                  placeholder="0"
+                  value={wear.text}
+                  aria-invalid={!wear.valid}
+                  onChange={(event) => wear.setText(event.target.value)}
+                />
+              </Field>
+            )}
+          </div>
           <Button
             type="submit"
             variant="primary"

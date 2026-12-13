@@ -336,6 +336,7 @@ export class FuelService {
           name: dto.name,
           driver: dto.driver,
           costPerKm: dto.costPerKm ?? null,
+          wearPerKm: dto.wearPerKm ?? null,
         })
         .returning()
       return car
@@ -357,6 +358,7 @@ export class FuelService {
           ...(dto.name === undefined ? {} : { name: dto.name }),
           ...(dto.driver === undefined ? {} : { driver: dto.driver }),
           ...(dto.costPerKm === undefined ? {} : { costPerKm: dto.costPerKm }),
+          ...(dto.wearPerKm === undefined ? {} : { wearPerKm: dto.wearPerKm }),
         })
         .where(eq(carsTable.id, id))
         .returning()
@@ -573,5 +575,6 @@ function toCarDto(
     name: row.name,
     driver: row.driver,
     costPerKm: row.costPerKm,
+    wearPerKm: row.wearPerKm,
   }
 }

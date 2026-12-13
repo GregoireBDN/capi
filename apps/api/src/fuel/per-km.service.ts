@@ -207,5 +207,6 @@ function toHabitDto(row: typeof fuelHabitsTable.$inferSelect): HabitDto {
     carId: row.carId,
     km: row.km,
     timesPerMonth: row.timesPerMonth,
+    tollCents: row.tollCents,
   }
 }

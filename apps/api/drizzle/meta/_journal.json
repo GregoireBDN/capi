@@ -820,6 +820,13 @@
       "when": 1797160793779,
       "tag": "0116_skill_version",
       "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "7",
+      "when": 1797162837906,
+      "tag": "0117_fuel_tolls_wear",
+      "breakpoints": true
     }
   ]
 }

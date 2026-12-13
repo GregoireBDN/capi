@@ -68,6 +68,12 @@ export const ACCOUNT_LIMITS = {
   valuation: 20,
   /** « Télécharger mes données »: like `THROTTLE_LIMITS.dataExport`. */
   dataExport: 5,
+  /**
+   * Asks IGN's Géoplateforme (#1125): address suggestions as one types
+   * (paced by the screen) and a road distance. IGN serves 5 a second per
+   * server address, for every user together.
+   */
+  routing: 40,
 } as const
 
 /**

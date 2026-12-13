@@ -15,7 +15,12 @@ import {
 } from 'class-validator'
 import { FUEL_DRIVERS } from '#/database/schema'
 import type { FuelDriver } from '#/database/schema'
-import { HABIT_NAME_MAX, HABIT_TIMES_MAX, TRIP_KM_MAX } from '../fuel.schema'
+import {
+  HABIT_NAME_MAX,
+  HABIT_TIMES_MAX,
+  TOLL_CENTS_MAX,
+  TRIP_KM_MAX,
+} from '../fuel.schema'
 
 /** « Au km » (#964): habitual trips and the month's exceptions. */
 
@@ -33,6 +38,13 @@ const TIMES = {
   minimum: 0,
   maximum: HABIT_TIMES_MAX,
   description: 'Times a month.',
+} as const
+const TOLL = {
+  type: 'integer',
+  minimum: 0,
+  maximum: TOLL_CENTS_MAX,
+  nullable: true,
+  description: 'The toll of one trip, in cents, typed (#1125). Null: none.',
 } as const
 const MONTH = { type: String, example: '2026-11' } as const
 
@@ -54,6 +66,9 @@ export class HabitDto {
 
   @ApiProperty(TIMES)
   timesPerMonth!: number
+
+  @ApiProperty(TOLL)
+  tollCents!: number | null
 }
 
 export class HabitInputDto {
@@ -83,6 +98,14 @@ export class HabitInputDto {
   @Min(0)
   @Max(HABIT_TIMES_MAX)
   timesPerMonth!: number
+
+  @ApiPropertyOptional(TOLL)
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsInt()
+  @Min(0)
+  @Max(TOLL_CENTS_MAX)
+  tollCents?: number | null
 }
 
 export class UpdateHabitDto {
@@ -117,6 +140,14 @@ export class UpdateHabitDto {
   @Min(0)
   @Max(HABIT_TIMES_MAX)
   timesPerMonth?: number
+
+  @ApiPropertyOptional(TOLL)
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsInt()
+  @Min(0)
+  @Max(TOLL_CENTS_MAX)
+  tollCents?: number | null
 }
 
 export class ExtraTripInputDto {

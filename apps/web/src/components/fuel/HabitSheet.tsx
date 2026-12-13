@@ -15,6 +15,7 @@ import { CarIcon, MinusIcon, PlusIcon, UserIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type { FuelDriver, FuelShareDto, HabitDto } from '#/api/types.gen'
+import { centsToInput, parseEurosToCents } from '#/components/amount'
 import {
   addHabit,
   afterFuelChanged,
@@ -29,9 +30,12 @@ import {
   FORM_SHEET_SIDE,
   FormSheetBody,
 } from '#/components/sheets'
+import { RouteKm } from './RouteKm'
 
 /** Most times a month (the API's bound). */
 const TIMES_MAX = 200
+/** Dearest toll of one trip (the API's bound, 1 000 €). */
+const TOLL_MAX = 100_000
 
 /**
  * A habitual trip (#964): its name, who makes it, in which car, how far
@@ -73,6 +77,26 @@ function usualCar(share: FuelShareDto, driver: FuelDriver): string {
   return car?.id ?? ''
 }
 
+/** A trip's toll typed in euros (#1125): empty is none. */
+function useTollField(initial: number | null) {
+  const [text, setText] = useState(initial ? centsToInput(initial) : '')
+  const cents = text.trim() === '' ? null : parseEurosToCents(text)
+  const valid = text.trim() === '' || (cents !== null && cents <= TOLL_MAX)
+  return { text, setText, cents, valid }
+}
+
+function habitValid({
+  name,
+  carId,
+  km,
+}: {
+  name: string
+  carId: string
+  km: number
+}): boolean {
+  return name.trim() !== '' && carId !== '' && km > 0 && km <= 5000
+}
+
 function HabitForm({
   share,
   habit,
@@ -88,9 +112,9 @@ function HabitForm({
   const [carId, setCarId] = useState(habit?.carId ?? usualCar(share, 'me'))
   const [km, setKm] = useState(habit ? String(habit.km) : '')
   const [times, setTimes] = useState(habit?.timesPerMonth ?? 4)
+  const toll = useTollField(habit?.tollCents ?? null)
   const kmValue = Number.parseInt(km, 10)
-  const valid =
-    name.trim() !== '' && carId !== '' && kmValue > 0 && kmValue <= 5000
+  const valid = habitValid({ name, carId, km: kmValue }) && toll.valid
   const done = async () => {
     await afterFuelChanged(queryClient)
     onDone()
@@ -103,6 +127,7 @@ function HabitForm({
         carId,
         km: kmValue,
         timesPerMonth: times,
+        tollCents: toll.cents || null,
       }
       return habit ? updateHabit(habit.id, body) : addHabit(share.id, body)
     },
@@ -162,18 +187,17 @@ function HabitForm({
             value={carId}
             onValueChange={setCarId}
           />
+          <RouteKm km={km} onKm={setKm} />
           <div className="flex items-end gap-3">
             <Field className="min-w-0 flex-1">
-              <FieldLabel htmlFor="habit-km">km</FieldLabel>
+              <FieldLabel htmlFor="habit-toll">Péage €</FieldLabel>
               <Input
-                id="habit-km"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                placeholder="30"
-                value={km}
-                onChange={(event) =>
-                  setKm(event.target.value.replace(/\D/g, ''))
-                }
+                id="habit-toll"
+                inputMode="decimal"
+                placeholder="0"
+                value={toll.text}
+                aria-invalid={!toll.valid}
+                onChange={(event) => toll.setText(event.target.value)}
               />
             </Field>
             <TimesStepper value={times} onChange={setTimes} />
