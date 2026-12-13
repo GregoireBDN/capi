@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1537, "lines": 247823 },
+  "sources": { "files": 1539, "lines": 248107 },
   "api": {
     "domains": 42,
     "mutualPairs": [
@@ -321,8 +321,8 @@
   },
   "files": {
     "over400": 128,
-    "over600": 39,
-    "over800": 13,
+    "over600": 38,
+    "over800": 12,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2600,
       "apps/api/src/recurring/recurring.service.ts": 463,
@@ -355,7 +355,7 @@
       "apps/api/src/envelopes/dto/envelope.dto.ts": 729,
       "apps/api/src/crypto/dto/crypto.dto.ts": 557,
       "apps/web/src/components/accounts/AccountEditor.tsx": 840,
-      "apps/api/src/investments/investments.service.ts": 834,
+      "apps/api/src/investments/investments.service.ts": 599,
       "apps/api/src/crypto/cost-basis.ts": 802,
       "apps/api/src/transactions/dto/transaction.dto.ts": 412,
       "apps/web/src/components/rules/RuleEditorSheet.tsx": 806,
@@ -697,7 +697,7 @@
       }
     },
     "manyParams": {
-      "count": 177,
+      "count": 176,
       "items": {
         "apps/api/src/accounts/balance-history.ts balanceHistory": [4],
         "apps/api/src/admin/admin-audit.ts recordAdminAction": [4],
@@ -890,7 +890,6 @@
         "apps/api/src/investments/investments.service.ts InvestmentsService.upsert": [
           4
         ],
-        "apps/api/src/investments/investments.service.ts investedFigures": [5],
         "apps/api/src/investments/performance.ts computePerformance": [6],
         "apps/api/src/investments/performance.ts investedAt": [4],
         "apps/api/src/notifications/alerts/alerts.service.ts AlertsService.remember": [
@@ -2761,5 +2760,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "dac515fc"
+  "updatedAt": "2b599b84"
 }
