@@ -204,21 +204,24 @@ function HabitForm({
   )
 }
 
-/** « × 20 / mois », − and + around it; `compact` drops « /mois » (in a row). */
+/** « × 20 / mois », − and + around it; `wide` spans its line (in a trip card). */
 export function TimesStepper({
   value,
   onChange,
-  compact = false,
+  wide = false,
 }: {
   value: number
   onChange: (value: number) => void
-  compact?: boolean
+  wide?: boolean
 }) {
   return (
     <div
       role="group"
       aria-label="Fois par mois"
-      className="glass-bar flex h-[2.6rem] shrink-0 items-center gap-0.5 rounded-full px-1"
+      className={cn(
+        'glass-bar flex h-[2.6rem] shrink-0 items-center gap-1 rounded-full px-1',
+        wide && 'w-full justify-between',
+      )}
     >
       <Button
         type="button"
@@ -231,16 +234,9 @@ export function TimesStepper({
       >
         <MinusIcon />
       </Button>
-      <span
-        className={cn(
-          'text-center whitespace-nowrap tabular-nums',
-          compact ? 'min-w-[2.2rem]' : 'min-w-[3.2rem]',
-        )}
-      >
+      <span className="min-w-[3.2rem] text-center whitespace-nowrap tabular-nums">
         × {value}
-        {!compact && (
-          <span className="text-muted-foreground text-xs"> /mois</span>
-        )}
+        <span className="text-muted-foreground text-xs"> /mois</span>
       </span>
       <Button
         type="button"

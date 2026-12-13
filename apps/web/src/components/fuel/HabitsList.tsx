@@ -20,8 +20,9 @@ function kmText(km: number): string {
 /**
  * « Au km » (#964): no bar (the owner, 2026-12-13). For each of the two,
  * their disc and their km a month as one figure, then their habitual
- * trips as white cards: name, km of one trip and the car when it is not
- * theirs; « × N » a month changed in place with − and +. A tap on the
+ * trips as white cards: name, then km of one trip and the car when it is
+ * not theirs on the same line; under it, « × N » a month on its own line,
+ * changed in place with − and +. A tap on the
  * name opens the trip.
  */
 export function HabitsList({ share }: { share: FuelShareDto }) {
@@ -37,9 +38,9 @@ export function HabitsList({ share }: { share: FuelShareDto }) {
   })
   return (
     <>
-      <div className="space-y-4">
+      <div className="space-y-6">
         {people.map((person) => (
-          <div key={person.driver} className="space-y-2">
+          <div key={person.driver} className="space-y-3">
             <div className="flex items-center gap-3">
               <Who driver={person.driver} contactName={name} />
               <span className="min-w-0 flex-1 truncate">
@@ -124,25 +125,25 @@ function TripCard({
   const car = share.cars.find((row) => row.id === habit.carId)
   const otherCar = car && car.driver !== habit.driver ? car : null
   return (
-    <div className="glass-card flex min-h-14 items-center gap-2 rounded-2xl py-1.5 pr-1.5 pl-3">
+    <div className="glass-card space-y-2 rounded-2xl p-2.5">
       <button
         type="button"
         onClick={onOpen}
-        className="min-w-0 flex-1 overflow-hidden text-left"
+        className="flex min-h-11 w-full min-w-0 items-center gap-2 px-1.5 text-left"
       >
-        <span className="block truncate">{habit.name}</span>
-        <span className="text-muted-foreground flex items-center gap-1.5 text-sm whitespace-nowrap tabular-nums">
-          {kmText(habit.km)}
+        <span className="min-w-0 flex-1 truncate">{habit.name}</span>
+        <span className="text-muted-foreground flex shrink-0 items-center gap-1.5 text-sm whitespace-nowrap tabular-nums">
           {otherCar && (
             <>
               <CarIcon aria-hidden className="size-[0.6rem]" />
-              <span className="truncate">{otherCar.name}</span>
+              <span className="max-w-[6rem] truncate">{otherCar.name}</span>
             </>
           )}
+          {kmText(habit.km)}
         </span>
       </button>
       <TimesStepper
-        compact
+        wide
         value={times}
         onChange={(value) => {
           setTimes(value)
