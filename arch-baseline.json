@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1547, "lines": 248757 },
+  "sources": { "files": 1549, "lines": 248847 },
   "api": {
     "domains": 42,
     "mutualPairs": [
@@ -321,7 +321,7 @@
   },
   "files": {
     "over400": 128,
-    "over600": 34,
+    "over600": 33,
     "over800": 11,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2600,
@@ -362,7 +362,7 @@
       "apps/api/src/imports/dto/import.dto.ts": 482,
       "apps/web/src/components/accounts/CashAccount.tsx": 759,
       "apps/api/src/spending/spending.service.ts": 583,
-      "apps/api/src/positions/positions.service.ts": 743,
+      "apps/api/src/positions/positions.service.ts": 571,
       "apps/web/src/components/owed/PaidForMeSheet.tsx": 475,
       "apps/web/src/components/accounts/AccountDetailPage.tsx": 714,
       "apps/api/src/accounts/accounts.service.ts": 722,
@@ -564,7 +564,7 @@
         ],
         "apps/api/src/payslips/pdf/payslip-pdf.parser.ts payLinesOf": [93],
         "apps/api/src/positions/positions.service.ts PositionsService.preview": [
-          167
+          93
         ],
         "apps/api/src/recurring/prepaid-suggestions.ts prepaidSuggestions": [
           89
@@ -1111,7 +1111,7 @@
         ],
         "apps/api/src/payslips/pdf/payslip-pdf.parser.ts payLinesOf": [25],
         "apps/api/src/positions/positions.service.ts PositionsService.preview": [
-          38
+          23
         ],
         "apps/api/src/spending/spending.service.ts SpendingService.byCategory": [
           24
@@ -2759,5 +2759,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "a7a6512"
+  "updatedAt": "285c211"
 }
