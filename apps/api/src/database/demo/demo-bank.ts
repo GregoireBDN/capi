@@ -9,7 +9,8 @@ import {
   transactionsTable,
 } from '#/database/schema'
 import type { TransactionKind } from '#/database/schema/domain-enums'
-import { computeDedupeHashes, normalizeLabel } from '#/imports'
+import { normalizeLabel } from '#/common/labels/label'
+import { computeDedupeHashes } from '#/imports'
 import { lastDayOf, monthStart } from './demo-calendar'
 import { type DraftRow, HAND_FILED, REVIEW_WINDOW_DAYS } from './demo-catalogue'
 import { CHECKING_OPENING_CENTS } from './demo-constants'

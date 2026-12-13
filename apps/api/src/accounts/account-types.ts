@@ -1,10 +1,12 @@
 import {
   BANK_ACCOUNT_TYPES,
+  INVESTED_BASE_ACCOUNT_TYPES,
   type SelectAccount,
   TRANSACTIONAL_ACCOUNT_TYPES,
 } from '#/database/schema'
 
-/** Balance from transactions: bank accounts, meal-voucher and gift cards. */
+export const INVESTED_BASE: readonly string[] = INVESTED_BASE_ACCOUNT_TYPES
+
 export function isTransactionalAccount(account: Pick<SelectAccount, 'type'>) {
   return (TRANSACTIONAL_ACCOUNT_TYPES as readonly string[]).includes(
     account.type,

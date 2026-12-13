@@ -6,8 +6,8 @@ import {
   bankBookingDate,
   transactionsTable,
 } from '#/database/schema'
-import { normalizeLabel } from '#/imports/normalize/label'
-import { endOfDayBalance } from './continuity'
+import { normalizeLabel } from '#/common/labels/label'
+import { endOfDayBalance } from '#/common/end-of-day-balance'
 import {
   type ClassifyOptions,
   DEFAULT_DATE_TOLERANCE_DAYS,

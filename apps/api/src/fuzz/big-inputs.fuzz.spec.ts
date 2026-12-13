@@ -6,7 +6,7 @@ import {
   parseHistoryBalancesCsv,
   parseHistoryTransactionsCsv,
 } from '#/imports/history/history-csv.parser'
-import { normalizeLabel } from '#/imports/normalize/label'
+import { normalizeLabel } from '#/common/labels/label'
 import { parseCicCsv } from '#/imports/parsers/cic-csv.parser'
 import { detectFormat } from '#/imports/profiles/detect-format'
 import { parseCashCsv } from '#/imports/profiles/parse-with-profile'

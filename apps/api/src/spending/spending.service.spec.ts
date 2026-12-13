@@ -15,7 +15,7 @@ import {
   recurringItemsTable,
   transactionsTable,
 } from '#/database/schema'
-import { normalizeLabel } from '#/imports/normalize/label'
+import { normalizeLabel } from '#/common/labels/label'
 import { RecurringService } from '#/recurring/recurring.service'
 import type { CategorySpendingDto } from './dto/spending.dto'
 import { SpendingService } from './spending.service'

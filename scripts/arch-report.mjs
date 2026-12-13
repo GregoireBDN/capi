@@ -84,6 +84,11 @@ export function summary(report, baseline) {
       b.api?.kernelPairs.length,
     ),
     row(
+      'API domains whose tables reference each other (pairs)',
+      report.api.tablePairs.length,
+      b.api?.tablePairs?.length,
+    ),
+    row(
       'Web component folders importing each other (pairs)',
       report.web.mutualPairs.length,
       b.web?.mutualPairs.length,

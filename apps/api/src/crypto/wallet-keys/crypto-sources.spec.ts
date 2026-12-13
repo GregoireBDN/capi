@@ -1,3 +1,4 @@
+import { withWalletKeys } from './wallet-keys-setup'
 import { asSpecOwner } from '#/database/testing/spec-owner'
 import '#/load-env'
 import {
@@ -65,7 +66,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
         .transaction(async (tx) => {
           await asSpecOwner(tx)
           const database = { db: tx } as never
-          const accounts = new AccountsService(database)
+          const accounts = new AccountsService(database, withWalletKeys())
           const keys = new WalletKeysService(database, accounts, {
             invalidate: () => {},
             scanSummaries: () => Promise.resolve(new Map()),

@@ -1,4 +1,4 @@
-import { endOfDayBalance } from '#/imports'
+import { endOfDayBalance } from '#/common/end-of-day-balance'
 
 /** A bank row of one account, with the bank's values (#74). */
 export interface ChainRow {

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { UpdateEnvelopeDto } from '#/envelopes/dto/envelope.dto'
 import { UpdateMonthCloseDto } from '#/month-close/dto/month-close.dto'
 import { CreateOffsetDto } from '#/owed/dto/owed.dto'
-import { SaveTransactionEditDto } from '#/transactions/edit/transaction-edit.dto'
+import { SaveTransactionEditDto } from '#/transaction-edit/transaction-edit.dto'
 
 /**
  * `null` or the wrong shape where a body expects an object or an array

@@ -29,11 +29,11 @@ import {
   FOLLOW_CADENCES,
   type FollowCadence,
 } from '#/recurring'
-import { UpdateManualTransactionDto } from '../dto/manual-transaction.dto'
 import {
   SplitTransactionDto,
+  UpdateManualTransactionDto,
   UpdateTransactionDto,
-} from '../dto/transaction.dto'
+} from '#/transactions'
 
 /** What a transfer repays, linked when the edit is saved (#359). */
 export class EditRepaymentLinkDto {

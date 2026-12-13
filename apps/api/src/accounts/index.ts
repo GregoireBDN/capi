@@ -13,3 +13,5 @@ export {
   type StoredRow,
   storedContinuityGaps,
 } from './stored-continuity'
+export { WalletKeyInputDto } from './dto/wallet-key-input.dto'
+export { AccountExtensions, type WalletKeysSetup } from './account-extensions'

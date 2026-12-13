@@ -46,6 +46,18 @@ export const INVESTMENT_ACCOUNT_TYPES = [
   'crypto',
 ] as const satisfies readonly AccountType[]
 
+/**
+ * Invested amount typed as a base (#360): a PEA, a compte-titres, a life
+ * insurance or employee savings. Not a crypto account (#373: the replay of
+ * its coins and the owner's answers per movement), nor a cash account.
+ */
+export const INVESTED_BASE_ACCOUNT_TYPES = [
+  'brokerage',
+  'securities',
+  'life_insurance',
+  'employee_savings',
+] as const satisfies readonly AccountType[]
+
 /** `transfer` = move between the user's own accounts, never counted as income or expense. */
 export const TRANSACTION_KINDS = ['expense', 'income', 'transfer'] as const
 export type TransactionKind = (typeof TRANSACTION_KINDS)[number]
@@ -196,6 +208,17 @@ export const DERIVABLE_ADDRESS_TYPES = [
   'native_segwit',
 ] as const satisfies readonly BitcoinAddressType[]
 export type DerivableAddressType = (typeof DERIVABLE_ADDRESS_TYPES)[number]
+
+/**
+ * Address type of an `xpub` (Ledger exports `xpub` for every account type),
+ * or `detect` to find it on the first sync.
+ */
+export const WALLET_KEY_ADDRESS_TYPE_CHOICES = [
+  ...DERIVABLE_ADDRESS_TYPES,
+  'detect',
+] as const
+export type WalletKeyAddressTypeChoice =
+  (typeof WALLET_KEY_ADDRESS_TYPE_CHOICES)[number]
 
 /** Chains a wallet key can be read on. */
 export const CRYPTO_CHAINS = [

@@ -1,47 +1,23 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { Transform } from 'class-transformer'
-import {
-  ArrayMaxSize,
-  ArrayMinSize,
-  ArrayUnique,
-  IsArray,
-  IsBoolean,
-  IsIn,
-  IsOptional,
-  IsString,
-  MaxLength,
-  MinLength,
-} from 'class-validator'
+import { IsBoolean, IsIn, IsOptional } from 'class-validator'
 import {
   BITCOIN_ADDRESS_TYPES,
   type BitcoinAddressType,
-  CRYPTO_CHAINS,
   CRYPTO_KEY_FAMILIES,
   type CryptoChain,
   type CryptoKeyFamily,
-  DERIVABLE_ADDRESS_TYPES,
+  CRYPTO_CHAINS,
+  WALLET_KEY_ADDRESS_TYPE_CHOICES,
+  type WalletKeyAddressTypeChoice,
 } from '#/database/schema/domain-enums'
 
-const LABEL_MAX = 100
-/** Long enough to recognize (and refuse) a pasted recovery phrase. */
-const PUBLIC_KEY_INPUT_MAX = 500
+export { WALLET_KEY_ADDRESS_TYPE_CHOICES, type WalletKeyAddressTypeChoice }
 
 const CHAINS_DOC = {
   enum: CRYPTO_CHAINS,
   enumName: 'CryptoChain',
   isArray: true,
 } as const
-
-/**
- * Address type of an `xpub` (Ledger exports `xpub` for every account type),
- * or `detect` to find it on the first sync.
- */
-export const WALLET_KEY_ADDRESS_TYPE_CHOICES = [
-  ...DERIVABLE_ADDRESS_TYPES,
-  'detect',
-] as const
-export type WalletKeyAddressTypeChoice =
-  (typeof WALLET_KEY_ADDRESS_TYPE_CHOICES)[number]
 
 const ADDRESS_TYPE_CHOICE_DOC = {
   enum: WALLET_KEY_ADDRESS_TYPE_CHOICES,
@@ -51,58 +27,6 @@ const ADDRESS_TYPE_CHOICE_DOC = {
 /** Kind of key as pasted: an extended public key, or a single address. */
 export const WALLET_KEY_FORMATS = ['xpub', 'ypub', 'zpub', 'address'] as const
 export type WalletKeyFormat = (typeof WALLET_KEY_FORMATS)[number]
-
-/** A public key to read a wallet from (validated and normalized by the API). */
-export class WalletKeyInputDto {
-  @ApiProperty({
-    type: String,
-    maxLength: PUBLIC_KEY_INPUT_MAX,
-    description:
-      'Bitcoin extended public key (xpub, ypub, zpub), Bitcoin mainnet address (1…, 3…, bc1q…, bc1p…) or EVM address (0x…). Format and checksum are checked; private keys and recovery phrases are refused.',
-  })
-  @IsString()
-  @MinLength(1)
-  @MaxLength(PUBLIC_KEY_INPUT_MAX)
-  publicKey!: string
-
-  @ApiPropertyOptional({
-    ...CHAINS_DOC,
-    description:
-      'Chains to read the key on. Bitcoin keys: `bitcoin` only (default). EVM addresses: one or more EVM chains (default `ethereum`).',
-  })
-  @IsOptional()
-  @IsArray()
-  @ArrayMinSize(1)
-  @ArrayMaxSize(CRYPTO_CHAINS.length)
-  @ArrayUnique()
-  @IsIn(CRYPTO_CHAINS, { each: true })
-  chains?: CryptoChain[]
-
-  @ApiPropertyOptional({
-    ...ADDRESS_TYPE_CHOICE_DOC,
-    description:
-      'Extended keys only. `xpub`: the address type to derive (default `native_segwit`) or `detect` (first sync). `ypub` / `zpub`: their own type only.',
-  })
-  @IsOptional()
-  @IsIn(WALLET_KEY_ADDRESS_TYPE_CHOICES)
-  addressType?: WalletKeyAddressTypeChoice
-
-  @ApiPropertyOptional({
-    type: String,
-    nullable: true,
-    maxLength: LABEL_MAX,
-    example: 'Compte principal',
-  })
-  @IsOptional()
-  @Transform(({ value }: { value: unknown }) => {
-    if (typeof value !== 'string') return value
-    const trimmed = value.trim()
-    return trimmed === '' ? null : trimmed
-  })
-  @IsString()
-  @MaxLength(LABEL_MAX)
-  label?: string | null
-}
 
 /** What the last complete scan of a Bitcoin key found in one type (#268). */
 export class WalletKeyScanDto {

@@ -26,9 +26,8 @@ import {
 } from '#/database/schema'
 import { OwedService } from '#/owed/owed.service'
 import { RecurringService } from '#/recurring/recurring.service'
-import { ManualTransactionsService } from '../manual-transactions.service'
-import { bankRows } from '../testing/bank-rows'
-import { TransactionsService } from '../transactions.service'
+import { ManualTransactionsService, TransactionsService } from '#/transactions'
+import { bankRows } from '#/transactions/testing/bank-rows'
 import { TransactionEditService } from './transaction-edit.service'
 
 /**

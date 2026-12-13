@@ -1,4 +1,4 @@
-import { endOfDayBalance } from '#/imports'
+import { endOfDayBalance } from '#/common/end-of-day-balance'
 
 /** A stored transaction of one account, as needed by the check. */
 export interface StoredRow {

@@ -10,7 +10,7 @@ import {
   transactionsTable,
 } from '#/database/schema'
 import type { RecurringStatus } from '#/database/schema/domain-enums'
-import { normalizeLabel } from '#/imports'
+import { normalizeLabel } from '#/common/labels/label'
 import { intermediaryName, nextExpectedDate, seriesMerchantKey } from './detect'
 import { SUBSCRIPTIONS_SLUG } from './detection'
 import type {

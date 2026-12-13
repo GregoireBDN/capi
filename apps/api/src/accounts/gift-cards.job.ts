@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common'
 import { asc, eq } from 'drizzle-orm'
 import { parisToday } from '#/common/calendar'
-import { msUntilNextClose } from '#/crypto'
+import { msUntilNextClose } from '#/common/paris-time'
 import { DatabaseService, outsideOwnerScope } from '#/database/database.service'
 import { usersTable } from '#/database/schema'
 import { closeExpiredGiftCards } from './gift-cards'
