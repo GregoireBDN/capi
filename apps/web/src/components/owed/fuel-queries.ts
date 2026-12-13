@@ -12,6 +12,8 @@ import {
   fuelControllerSetFillCar,
   fuelControllerUpdate,
   fuelControllerUpdateCar,
+  odometerControllerGet,
+  odometerControllerSet,
   perKmControllerAddAway,
   perKmControllerAddExtra,
   perKmControllerAddHabit,
@@ -51,6 +53,33 @@ export const fuelKeys = {
   all: ['fuel'] as const,
   shares: ['fuel', 'shares'] as const,
   months: (shareId: string) => ['fuel', 'months', shareId] as const,
+  odometer: (transactionId: string) =>
+    ['fuel', 'odometer', transactionId] as const,
+}
+
+/** « Compteur » of a fill (#965) and its car's reading before it. */
+export function odometerQuery(transactionId: string) {
+  return queryOptions({
+    queryKey: fuelKeys.odometer(transactionId),
+    queryFn: () =>
+      unwrap(
+        odometerControllerGet({
+          path: { transactionId },
+          throwOnError: false,
+        }),
+      ),
+  })
+}
+
+/** Types (or takes away, null) the odometer read at a fill (#965). */
+export function setOdometer(transactionId: string, km: number | null) {
+  return unwrap(
+    odometerControllerSet({
+      path: { transactionId },
+      body: { km },
+      throwOnError: false,
+    }),
+  )
 }
 
 export const fuelSharesQuery = queryOptions({

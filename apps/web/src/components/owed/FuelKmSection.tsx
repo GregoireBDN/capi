@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   CarIcon,
   CarFrontIcon,
+  GaugeIcon,
   PlusIcon,
   RouteIcon,
   UserIcon,
@@ -47,20 +48,32 @@ export function KmLine({
   contactName: string
 }) {
   return (
-    <p
-      aria-label={`Vous ${km(perKm.ownerKm)}, ${contactName} ${km(perKm.contactKm)}`}
-      className="flex items-center justify-between gap-3 text-sm font-medium whitespace-nowrap tabular-nums"
-    >
-      <span className="flex items-center gap-2">
-        <Who driver="me" name={contactName} />
-        {km(perKm.ownerKm)}
-      </span>
-      <RouteIcon aria-hidden className="text-muted-foreground size-[0.7rem]" />
-      <span className="flex items-center gap-2">
-        {km(perKm.contactKm)}
-        <Who driver="contact" name={contactName} />
-      </span>
-    </p>
+    <div className="space-y-1.5">
+      <p
+        aria-label={`Vous ${km(perKm.ownerKm)}, ${contactName} ${km(perKm.contactKm)}`}
+        className="flex items-center justify-between gap-3 text-sm font-medium whitespace-nowrap tabular-nums"
+      >
+        <span className="flex items-center gap-2">
+          <Who driver="me" name={contactName} />
+          {km(perKm.ownerKm)}
+        </span>
+        <RouteIcon
+          aria-hidden
+          className="text-muted-foreground size-[0.7rem]"
+        />
+        <span className="flex items-center gap-2">
+          {km(perKm.contactKm)}
+          <Who driver="contact" name={contactName} />
+        </span>
+      </p>
+      {perKm.undeclaredKm > 0 && (
+        // « Vérifier au compteur » (#965): read, not declared, half each.
+        <p className="text-muted-foreground flex items-center justify-center gap-1.5 text-xs tabular-nums">
+          <GaugeIcon aria-hidden className="size-[0.6rem]" />
+          {`+${km(perKm.undeclaredKm)} au compteur, moitié chacun`}
+        </p>
+      )}
+    </div>
   )
 }
 

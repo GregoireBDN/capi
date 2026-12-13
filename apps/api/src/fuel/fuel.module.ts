@@ -4,6 +4,8 @@ import { LinkedService } from '#/owed'
 import { FuelController } from './fuel.controller'
 import { FuelMonthsJob } from './fuel.job'
 import { FuelService } from './fuel.service'
+import { OdometerController } from './odometer/odometer.controller'
+import { OdometerService } from './odometer/odometer.service'
 import { PerKmController } from './per-km.controller'
 import { PerKmService } from './per-km.service'
 import { GeoplateformeProvider } from './routing/geoplateforme'
@@ -18,10 +20,16 @@ import { ROUTING_PROVIDER, RoutingService } from './routing/routing.service'
  */
 @Module({
   imports: [AuthModule],
-  controllers: [FuelController, PerKmController, RoutingController],
+  controllers: [
+    FuelController,
+    PerKmController,
+    RoutingController,
+    OdometerController,
+  ],
   providers: [
     FuelService,
     PerKmService,
+    OdometerService,
     FuelMonthsJob,
     LinkedService,
     {

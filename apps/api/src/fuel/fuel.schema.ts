@@ -2,6 +2,7 @@ import { ownerColumn } from '#/database/schema/owner'
 import { sql } from 'drizzle-orm'
 import {
   bigint,
+  boolean,
   check,
   date,
   index,
@@ -33,6 +34,8 @@ export const COST_PER_KM_MAX = 10_000
 export const WEAR_PER_KM_MAX = 10_000
 /** Dearest toll of one trip, in cents (1 000 €), #1125. */
 export const TOLL_CENTS_MAX = 100_000
+/** Highest odometer reading, in km (#965). */
+export const ODOMETER_KM_MAX = 9_999_999
 
 export const fuelShareModeEnum = pgEnum('fuel_share_mode', FUEL_SHARE_MODES)
 export const fuelDriverEnum = pgEnum('fuel_driver', FUEL_DRIVERS)
@@ -65,6 +68,12 @@ export const fuelSharesTable = pgTable(
      */
     debtRawLabel: text('debt_raw_label'),
     debtMerchant: text('debt_merchant'),
+    /**
+     * « Vérifier au compteur » (#965, `per_km` only): the km a car's
+     * odometer shows over a month but nobody declared are split half and
+     * half. Off: the declared km alone.
+     */
+    odometerCheck: boolean('odometer_check').notNull().default(false),
   },
   (t) => [
     unique('fuel_shares_contact_unique').on(t.userId, t.contactId),
@@ -203,6 +212,8 @@ export const fuelMonthsTable = pgTable(
     /** The month's first day. */
     month: date('month', { mode: 'string' }).notNull(),
     mode: fuelShareModeEnum('mode').notNull(),
+    /** « Vérifier au compteur » was on when it was written (#965). */
+    odometerCheck: boolean('odometer_check').notNull().default(false),
     potCents: bigint('pot_cents', { mode: 'number' }).notNull(),
     /** Positive: the contact owes it; negative: the owner owes it. */
     contactCents: bigint('contact_cents', { mode: 'number' }).notNull(),
@@ -318,6 +329,39 @@ export const fuelAwayMonthsTable = pgTable(
       t.driver,
     ),
     check('fuel_away_months_first_day', sql`extract(day from ${t.month}) = 1`),
+  ],
+)
+
+/**
+ * « Compteur » (#965): the odometer read at a fill, typed in the editor,
+ * never asked. One per fill; its date is the fill's (set by the database).
+ * A car's readings never go down with time (database rule).
+ */
+export const fuelOdometerReadingsTable = pgTable(
+  'fuel_odometer_readings',
+  {
+    ...coreColumns,
+    userId: ownerColumn(),
+    transactionId: uuid('transaction_id')
+      .notNull()
+      .references(() => transactionsTable.id, { onDelete: 'cascade' }),
+    carId: uuid('car_id')
+      .notNull()
+      .references(() => carsTable.id, { onDelete: 'cascade' }),
+    /** The fill's booking date, copied by the database. */
+    readOn: date('read_on', { mode: 'string' }).notNull(),
+    km: integer('km').notNull(),
+  },
+  (t) => [
+    unique('fuel_odometer_readings_transaction_unique').on(
+      t.userId,
+      t.transactionId,
+    ),
+    index().on(t.carId, t.readOn),
+    check(
+      'fuel_odometer_readings_km_range',
+      sql`${t.km} >= 0 and ${t.km} <= ${sql.raw(String(ODOMETER_KM_MAX))}`,
+    ),
   ],
 )
 
