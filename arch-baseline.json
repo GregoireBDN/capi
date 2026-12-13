@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1575, "lines": 249242 },
+  "sources": { "files": 1576, "lines": 249276 },
   "api": {
     "domains": 42,
     "mutualPairs": [
@@ -321,8 +321,8 @@
   },
   "files": {
     "over400": 128,
-    "over600": 17,
-    "over800": 5,
+    "over600": 16,
+    "over800": 4,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2600,
       "apps/api/src/recurring/recurring.service.ts": 463,
@@ -358,7 +358,7 @@
       "apps/api/src/investments/investments.service.ts": 599,
       "apps/api/src/crypto/cost-basis.ts": 569,
       "apps/api/src/transactions/dto/transaction.dto.ts": 412,
-      "apps/web/src/components/rules/RuleEditorSheet.tsx": 806,
+      "apps/web/src/components/rules/RuleEditorSheet.tsx": 512,
       "apps/api/src/imports/dto/import.dto.ts": 482,
       "apps/web/src/components/accounts/CashAccount.tsx": 759,
       "apps/api/src/spending/spending.service.ts": 583,
@@ -656,7 +656,7 @@
           84
         ],
         "apps/web/src/components/rules/RuleEditorSheet.tsx RuleEditorSheet": [
-          609
+          390
         ],
         "apps/web/src/components/rules/use-drag-order.ts useDragOrder": [120],
         "apps/web/src/components/rules/use-rule-actions.ts useRuleActions": [
@@ -1261,7 +1261,7 @@
         "apps/web/src/components/positions/LineEditor.tsx LineEditor": [17],
         "apps/web/src/components/positions/LinesCard.tsx LineRow": [24],
         "apps/web/src/components/rules/RuleEditorSheet.tsx RuleEditorSheet": [
-          56
+          47
         ],
         "apps/web/src/components/rules/RulesPage.tsx RulesPage": [16],
         "apps/web/src/components/rules/rule-form.ts amountFieldsOf": [20],
@@ -2759,5 +2759,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "00616a3a"
+  "updatedAt": "0176f144"
 }
