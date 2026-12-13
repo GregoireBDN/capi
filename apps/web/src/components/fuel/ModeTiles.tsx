@@ -1,13 +1,14 @@
 import { cn } from '@capi/ui'
-import { CarIcon, CheckIcon, PercentIcon } from 'lucide-react'
+import { CarIcon, CheckIcon, PercentIcon, RouteIcon } from 'lucide-react'
 import type { FuelShareMode } from '#/api/types.gen'
 
 /**
- * The fuel share's mode as two tiles (#963, 2026-12-13: « Moitié » folded
+ * The fuel share's mode as tiles (#963, 2026-12-13: « Moitié » folded
  * into the % tile, half is 50 %; then simple icons; then no ring: depth and
  * a check). The other tile sits hollow (`glass-bar`), the chosen one rises
  * (`glass-card`) on a pale primary tint, its icon on a primary disc and a
- * check on that disc; one colour for both (the owner, no colour per choice). A tap picks.
+ * check on that disc; one colour for all (the owner, no colour per choice).
+ * « Au km » (#964) is the third. A tap picks.
  */
 export function ModeTiles({
   mode,
@@ -29,6 +30,11 @@ export function ModeTiles({
       label: 'Voiture',
       Icon: CarIcon,
     },
+    {
+      value: 'per_km',
+      label: 'Au km',
+      Icon: RouteIcon,
+    },
   ] as const
   return (
     <div role="radiogroup" aria-label="Partage" className="flex gap-1.5">
@@ -43,7 +49,9 @@ export function ModeTiles({
             aria-label={
               value === 'own_car'
                 ? 'Chacun sa voiture'
-                : `Partagé, ${100 - bps / 100} %`
+                : value === 'per_km'
+                  ? 'Au km, selon les trajets'
+                  : `Partagé, ${100 - bps / 100} %`
             }
             onClick={() => onPick(value)}
             className={cn(

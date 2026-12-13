@@ -810,8 +810,15 @@
     {
       "idx": 115,
       "version": "7",
-      "when": 1797157752871,
-      "tag": "0115_skill_version",
+      "when": 1797155492914,
+      "tag": "0115_fuel_per_km",
+      "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "7",
+      "when": 1797160793779,
+      "tag": "0116_skill_version",
       "breakpoints": true
     }
   ]

@@ -28,6 +28,7 @@ import {
   transactionsTable,
 } from '#/database/schema'
 import type { FuelDriver, FuelShareMode } from '#/database/schema'
+import { type PerKmMonth, perKmMonth, windowMonths } from './per-km-month'
 import {
   type BorrowedTrip,
   contactPart,
@@ -225,18 +226,31 @@ export async function computeMonth(
   share: Pick<ShareForMonths, 'id' | 'mode' | 'contactBps'>,
   month: string,
 ) {
-  const range = { from: `${month}-01`, to: addMonths(`${month}-01`, 1) }
-  const [fills, trips] = await Promise.all([
-    potFills(executor, share.id, range),
+  const first = `${month}-01`
+  const range = { from: first, to: addMonths(first, 1) }
+  const perKm = share.mode === 'per_km'
+  // « Au km » measures each car's cost on the months before too (#964).
+  const read = perKm ? { ...range, from: windowMonths(month)[0] } : range
+  const [readFills, trips] = await Promise.all([
+    potFills(executor, share.id, read),
     share.mode === 'own_car'
       ? borrowedTrips(executor, share.id, range)
       : Promise.resolve([]),
   ])
+  const fills = readFills.filter((fill) => fill.bookingDate >= first)
+  const km: PerKmMonth | null = perKm
+    ? await perKmMonth(executor, {
+        shareId: share.id,
+        month,
+        windowFills: readFills,
+      })
+    : null
   return {
     fills,
     trips,
+    perKm: km,
     potCents: potCents(fills),
-    contactCents: contactPart(share, fills, trips),
+    contactCents: contactPart({ ...share, weight: km?.weight }, fills, trips),
   }
 }
 

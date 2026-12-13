@@ -23,6 +23,10 @@ import { transactionsTable } from '#/transactions/transactions.schema'
 export const CAR_NAME_MAX = 60
 /** Most km of one trip noted by hand. */
 export const TRIP_KM_MAX = 5000
+/** Longest name of a habitual trip. */
+export const HABIT_NAME_MAX = 60
+/** Most times a month a habitual trip is made. */
+export const HABIT_TIMES_MAX = 200
 /** Dearest cost per km, in tenths of a cent (10 €/km). */
 export const COST_PER_KM_MAX = 10_000
 
@@ -194,6 +198,104 @@ export const fuelMonthsTable = pgTable(
     unique('fuel_months_month_unique').on(t.userId, t.shareId, t.month),
     check('fuel_months_pot_positive', sql`${t.potCents} >= 0`),
     check('fuel_months_first_day', sql`extract(day from ${t.month}) = 1`),
+  ],
+)
+
+/**
+ * A habitual trip (#964, `per_km`): declared once, made `timesPerMonth`
+ * times a month by one of the two, in its usual car. Only the month's
+ * exceptions are noted (`fuel_trip_extras`, `fuel_away_months`).
+ */
+export const fuelHabitsTable = pgTable(
+  'fuel_habits',
+  {
+    ...coreColumns,
+    userId: ownerColumn(),
+    shareId: uuid('share_id')
+      .notNull()
+      .references(() => fuelSharesTable.id, { onDelete: 'cascade' }),
+    /** Under the user's key (« Boulot », « Week-end chez ses parents »). */
+    name: userText('fuel_habits', 'name', {
+      maxLength: HABIT_NAME_MAX,
+    }).notNull(),
+    /** Who makes it. */
+    driver: fuelDriverEnum('driver').notNull(),
+    /** The car it is made in, a car of the same share. */
+    carId: uuid('car_id')
+      .notNull()
+      .references(() => carsTable.id, { onDelete: 'cascade' }),
+    /** km of one trip (there and back counts as one when typed so). */
+    km: integer('km').notNull(),
+    timesPerMonth: integer('times_per_month').notNull(),
+  },
+  (t) => [
+    index().on(t.shareId),
+    index().on(t.carId),
+    check(
+      'fuel_habits_km_range',
+      sql`${t.km} > 0 and ${t.km} <= ${sql.raw(String(TRIP_KM_MAX))}`,
+    ),
+    check(
+      'fuel_habits_times_range',
+      sql`${t.timesPerMonth} >= 0 and ${t.timesPerMonth} <= ${sql.raw(String(HABIT_TIMES_MAX))}`,
+    ),
+  ],
+)
+
+/**
+ * « + trajet » (#964): a habitual trip made once more in a month, in its
+ * car or (`carId`) the other one.
+ */
+export const fuelTripExtrasTable = pgTable(
+  'fuel_trip_extras',
+  {
+    ...coreColumns,
+    userId: ownerColumn(),
+    shareId: uuid('share_id')
+      .notNull()
+      .references(() => fuelSharesTable.id, { onDelete: 'cascade' }),
+    habitId: uuid('habit_id')
+      .notNull()
+      .references(() => fuelHabitsTable.id, { onDelete: 'cascade' }),
+    /** The month's first day. */
+    month: date('month', { mode: 'string' }).notNull(),
+    /** Another car than the habit's; null: the habit's own. */
+    carId: uuid('car_id').references(() => carsTable.id, {
+      onDelete: 'cascade',
+    }),
+  },
+  (t) => [
+    index().on(t.shareId, t.month),
+    index().on(t.habitId),
+    index().on(t.carId),
+    check('fuel_trip_extras_first_day', sql`extract(day from ${t.month}) = 1`),
+  ],
+)
+
+/**
+ * « Pas de voiture ce mois » (#964): one of the two made none of their
+ * habitual trips that month.
+ */
+export const fuelAwayMonthsTable = pgTable(
+  'fuel_away_months',
+  {
+    ...coreColumns,
+    userId: ownerColumn(),
+    shareId: uuid('share_id')
+      .notNull()
+      .references(() => fuelSharesTable.id, { onDelete: 'cascade' }),
+    /** The month's first day. */
+    month: date('month', { mode: 'string' }).notNull(),
+    driver: fuelDriverEnum('driver').notNull(),
+  },
+  (t) => [
+    unique('fuel_away_months_unique').on(
+      t.userId,
+      t.shareId,
+      t.month,
+      t.driver,
+    ),
+    check('fuel_away_months_first_day', sql`extract(day from ${t.month}) = 1`),
   ],
 )
 

@@ -23,6 +23,7 @@ import { ROUTES } from '#/lib/routes'
 import { CarSheet } from './CarSheet'
 import { CategoriesSheet } from './CategoriesSheet'
 import { FuelStart } from './FuelStart'
+import { HabitsList } from './HabitsList'
 import { ModeTiles } from './ModeTiles'
 
 /** « 9 cts/km » from tenths of a cent. */
@@ -35,7 +36,9 @@ export function costPerKmText(costPerKm: number | null): string | null {
 /**
  * Réglages › Voitures (#963, the owner's « B · Cagnotte »): the latest
  * month's pot drawn on top, cut in two by the mode chosen under it (three
- * tiles with two-colour pictures; saved at once, the bar redraws), then the cars, then who and which
+ * tiles; saved at once, the bar redraws; « Au km », #964, lists the
+ * habitual trips under them), then the cars (with the cost per km « Au km »
+ * uses: measured from the fills once there are enough), then who and which
  * categories. Only the months not shared out yet follow a change.
  */
 export function CarsSettings() {
@@ -117,7 +120,8 @@ function ShareSettings({ share }: { share: FuelShareDto }) {
             )
           }}
         />
-        {mode !== 'own_car' && (
+        {mode === 'per_km' && <HabitsList share={share} />}
+        {(mode === 'half' || mode === 'percent') && (
           <Slider
             aria-label={`Part de ${name}`}
             min={0}
@@ -143,9 +147,9 @@ function ShareSettings({ share }: { share: FuelShareDto }) {
               <CarBadge car={row} contactName={name} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate">{row.name}</span>
-                {row.costPerKm !== null && (
+                {row.costNow !== null && (
                   <span className="text-muted-foreground text-sm">
-                    {costPerKmText(row.costPerKm)}
+                    {costPerKmText(row.costNow)}
                   </span>
                 )}
               </span>

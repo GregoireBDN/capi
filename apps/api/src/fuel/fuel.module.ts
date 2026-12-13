@@ -4,6 +4,8 @@ import { LinkedService } from '#/owed'
 import { FuelController } from './fuel.controller'
 import { FuelMonthsJob } from './fuel.job'
 import { FuelService } from './fuel.service'
+import { PerKmController } from './per-km.controller'
+import { PerKmService } from './per-km.service'
 
 /**
  * « Essence » (#963): fuel shared with a contact, month by month. Its own
@@ -12,8 +14,8 @@ import { FuelService } from './fuel.service'
  */
 @Module({
   imports: [AuthModule],
-  controllers: [FuelController],
-  providers: [FuelService, FuelMonthsJob, LinkedService],
+  controllers: [FuelController, PerKmController],
+  providers: [FuelService, PerKmService, FuelMonthsJob, LinkedService],
   exports: [FuelMonthsJob],
 })
 export class FuelModule {}
