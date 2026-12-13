@@ -112,3 +112,38 @@ export function comparisonLabel(
   const days = comparedDays(period)
   return days === null ? fallback : `vs ${days}`
 }
+
+/** What the big figure's pill says (#1089): its words, its dot, its sentence. */
+export type PeriodPillText = {
+  /** « au 13 déc. · mois en cours », « au 13 nov. », « aucune donnée ». */
+  text: string
+  /** Share of the month the data covers, 0 to 1. */
+  fill: number
+  /** The whole `describePeriod` sentence, for screen readers. */
+  sentence: string
+}
+
+/**
+ * The pill under a month's big figure: how far its figures go, while the
+ * month is partial or empty (`docs/domain/months-and-dashboard.md`); null
+ * for a complete month or no data at all.
+ */
+export function periodPill(
+  period: MonthPeriodDto,
+  currentMonth: string,
+): PeriodPillText | null {
+  const words = describePeriod(period, currentMonth)
+  if (words === null || period.dataUntil === null) return null
+  if (period.status === 'complete') return null
+  if (period.status === 'empty')
+    return { text: 'aucune donnée', fill: 0, sentence: words }
+  const [year, month] = period.month.split('-').map(Number)
+  const days = new Date(Date.UTC(year, month, 0)).getUTCDate()
+  const through = period.throughDay ?? Number(period.dataUntil.slice(8, 10))
+  const until = `au ${formatShortDay(period.dataUntil, period.month.slice(0, 4))}`
+  return {
+    text: period.month === currentMonth ? `${until} · mois en cours` : until,
+    fill: through / days,
+    sentence: words,
+  }
+}

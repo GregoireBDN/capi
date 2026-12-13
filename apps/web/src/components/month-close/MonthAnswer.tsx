@@ -1,4 +1,5 @@
 import {
+  AnswerFigure,
   Button,
   CategoryIcon,
   cn,
@@ -10,11 +11,15 @@ import {
   ArrowUpIcon,
   CircleHelpIcon,
   LockIcon,
-  PiggyBankIcon,
   TargetIcon,
   WalletIcon,
 } from 'lucide-react'
-import type { MonthReportDto, ReportCategoryDto } from '#/api/types.gen'
+import type {
+  MonthPeriodDto,
+  MonthReportDto,
+  ReportCategoryDto,
+} from '#/api/types.gen'
+import { PeriodPill } from '#/components/month'
 
 /** Categories listed under the answer. */
 const TOP_CATEGORIES = 5
@@ -120,9 +125,12 @@ function Bar({
 export function MonthAnswer({
   report,
   closed,
+  period,
 }: {
   report: MonthReportDto
   closed: boolean
+  /** How far the month goes: the pill under the figure (#1089). */
+  period?: MonthPeriodDto
 }) {
   const { flow } = report
   const expenseCents = -flow.expenseCents
@@ -132,62 +140,41 @@ export function MonthAnswer({
   const saved = flow.netCents
   const target = report.savingsTargetCents
   return (
-    <section
+    <AnswerFigure
       aria-label="Le mois en bref"
-      className="glass-card rounded-card space-y-4 p-4"
-    >
-      <div className="flex items-center gap-3">
-        <span
-          className={cn(
-            'grid size-12 shrink-0 place-items-center rounded-full',
-            // A pale disc when the month cost more than it brought (#959).
-            saved >= 0
-              ? 'bg-chart-delta-good text-white'
-              : 'text-chart-delta-bad bg-[color-mix(in_oklch,var(--chart-delta-bad)_16%,transparent)]',
-          )}
-        >
-          <PiggyBankIcon aria-hidden className="size-[1rem]" />
-        </span>
-        {/* The figure is sized on its column (`cqi`) under `text-3xl`: at
-            320px « −1 318 € » was wider than it (#684). */}
-        <div className="@container min-w-0 flex-1">
-          <p
-            className={cn(
-              'text-[min(var(--text-3xl),18cqi)] leading-none font-bold whitespace-nowrap tabular-nums',
-              saved >= 0 ? 'text-chart-delta-good' : 'text-chart-delta-bad',
-            )}
-          >
-            {saved > 0 && '+'}
-            {formatWholeEuros(saved)}
-          </p>
-          <p className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-2 text-sm">
-            <span>
-              {saved >= 0 ? 'épargnés' : 'dépensés en plus'}
-              {flow.savingsRate !== null &&
-                saved > 0 &&
-                ` · ${formatPercent(flow.savingsRate)}`}
-            </span>
-            {target !== null && (
-              <span
-                className={cn(
-                  'inline-flex items-center gap-1 whitespace-nowrap',
-                  saved >= target && 'text-chart-delta-good',
-                )}
-              >
-                <TargetIcon aria-hidden className="size-[0.75rem]" />
-                <span className="sr-only">objectif </span>
-                {formatWholeEuros(target)}
-              </span>
-            )}
-          </p>
-        </div>
-        {closed && (
-          <span className="bg-primary/10 text-primary inline-flex shrink-0 items-center gap-1 self-start rounded-full px-2.5 py-1 text-xs font-semibold">
+      label={saved >= 0 ? 'Épargné' : 'Dépensé en plus'}
+      value={`${saved > 0 ? '+' : ''}${formatWholeEuros(saved)}`}
+      tone={saved >= 0 ? 'good' : 'bad'}
+      pill={<PeriodPill period={period} className="md:hidden" />}
+      aside={
+        closed && (
+          <span className="bg-primary/10 text-primary inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold">
             <LockIcon aria-hidden className="size-[0.65rem]" />
             Clôturé
           </span>
-        )}
-      </div>
+        )
+      }
+      className="space-y-4"
+    >
+      {((flow.savingsRate !== null && saved > 0) || target !== null) && (
+        <p className="text-muted-foreground -mt-2 flex flex-wrap items-center gap-x-2 text-sm">
+          {flow.savingsRate !== null && saved > 0 && (
+            <span>{formatPercent(flow.savingsRate)} des revenus</span>
+          )}
+          {target !== null && (
+            <span
+              className={cn(
+                'inline-flex items-center gap-1 whitespace-nowrap',
+                saved >= target && 'text-chart-delta-good',
+              )}
+            >
+              <TargetIcon aria-hidden className="size-[0.75rem]" />
+              <span className="sr-only">objectif </span>
+              {formatWholeEuros(target)}
+            </span>
+          )}
+        </p>
+      )}
 
       <Bar
         label="Revenus"
@@ -234,7 +221,7 @@ export function MonthAnswer({
           </span>
         </div>
       )}
-    </section>
+    </AnswerFigure>
   )
 }
 

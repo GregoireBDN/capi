@@ -6,6 +6,7 @@ import {
   describePeriod,
   formatShortDay,
   isComparable,
+  periodPill,
 } from './period'
 
 function period(overrides: Partial<MonthPeriodDto> = {}): MonthPeriodDto {
@@ -83,5 +84,47 @@ describe('period labels', () => {
   it('compares only a month with data', () => {
     expect(isComparable(period())).toBe(true)
     expect(isComparable(period({ status: 'empty' }))).toBe(false)
+  })
+})
+
+describe('the big figure’s pill (#1089)', () => {
+  it('says how far the current month goes, its dot filled as much', () => {
+    const pill = periodPill(
+      period({ month: '2026-12', dataUntil: '2026-12-13', throughDay: 13 }),
+      '2026-12',
+    )
+    expect(pill?.text).toBe('au 13 déc. · mois en cours')
+    expect(pill?.fill).toBeCloseTo(13 / 31)
+    expect(pill?.sentence).toMatch(/^Mois en cours/)
+  })
+
+  it('says only the day for a past partial month', () => {
+    expect(periodPill(period(), '2026-12')?.text).toBe('au 3 nov.')
+  })
+
+  it('says there is no data yet for an empty month, its dot empty', () => {
+    const pill = periodPill(
+      period({
+        month: '2026-12',
+        dataUntil: '2026-11-28',
+        status: 'empty',
+        throughDay: null,
+        previousUntil: null,
+      }),
+      '2026-12',
+    )
+    expect(pill).toMatchObject({ text: 'aucune donnée', fill: 0 })
+  })
+
+  it('shows nothing for a complete month or no data at all', () => {
+    expect(
+      periodPill(
+        period({ status: 'complete', dataUntil: '2026-11-30' }),
+        '2026-12',
+      ),
+    ).toBeNull()
+    expect(
+      periodPill(period({ dataUntil: null, status: 'empty' }), '2026-12'),
+    ).toBeNull()
   })
 })

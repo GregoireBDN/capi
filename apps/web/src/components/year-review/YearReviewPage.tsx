@@ -21,7 +21,6 @@ import { Link } from '@tanstack/react-router'
 import {
   CalendarRangeIcon,
   LandmarkIcon,
-  PiggyBankIcon,
   RepeatIcon,
   TargetIcon,
   TrendingUpIcon,
@@ -177,7 +176,6 @@ function SavedAnswer({ data }: { data: YearReviewDto }) {
   return (
     <AnswerFigure
       data-slot="year-saved"
-      icon={<PiggyBankIcon />}
       label={
         saved >= 0
           ? `Économisé en ${period.year}${partial ? ' à ce jour' : ''}`

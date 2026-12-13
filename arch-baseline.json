@@ -2,9 +2,9 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1643, "lines": 255301 },
+  "sources": { "files": 1665, "lines": 257817 },
   "api": {
-    "domains": 42,
+    "domains": 43,
     "mutualPairs": [
       "accounts ↔ crypto",
       "accounts ↔ imports",
@@ -58,7 +58,8 @@
     "fan": {
       "accounts": { "in": 16, "out": 9 },
       "admin": { "in": 3, "out": 6 },
-      "auth": { "in": 36, "out": 11 },
+      "assistant-journal": { "in": 0, "out": 2 },
+      "auth": { "in": 37, "out": 11 },
       "budgets": { "in": 5, "out": 9 },
       "categories": { "in": 17, "out": 4 },
       "common": { "in": 31, "out": 3 },
@@ -67,7 +68,7 @@
       "crypto": { "in": 10, "out": 7 },
       "dashboard": { "in": 3, "out": 13 },
       "data-export": { "in": 0, "out": 4 },
-      "database": { "in": 35, "out": 25 },
+      "database": { "in": 36, "out": 25 },
       "documents": { "in": 5, "out": 5 },
       "drive": { "in": 0, "out": 4 },
       "email": { "in": 3, "out": 5 },
@@ -229,7 +230,7 @@
     "mutualPairs": [],
     "kernelPairs": [],
     "fan": {
-      "access": { "in": 4, "out": 6 },
+      "access": { "in": 4, "out": 7 },
       "access-tokens": { "in": 3, "out": 0 },
       "account-core": { "in": 7, "out": 5 },
       "accounts": { "in": 3, "out": 16 },
@@ -278,7 +279,7 @@
       "security": { "in": 0, "out": 12 },
       "sessions": { "in": 1, "out": 1 },
       "settings": { "in": 6, "out": 1 },
-      "shared": { "in": 22, "out": 0 },
+      "shared": { "in": 23, "out": 0 },
       "shared-budget": { "in": 3, "out": 5 },
       "sheets": { "in": 23, "out": 0 },
       "spending": { "in": 1, "out": 0 },
@@ -390,7 +391,7 @@
       "apps/web/src/components/crypto/HoldingEditor.tsx": 502,
       "apps/api/src/crypto/daily-close/crypto-daily-close.service.ts": 556,
       "apps/web/src/components/crypto/HoldingsPanel.tsx": 582,
-      "apps/web/src/components/year-review/YearReviewPage.tsx": 571,
+      "apps/web/src/components/year-review/YearReviewPage.tsx": 569,
       "apps/web/src/components/net-worth/NetWorthPage.tsx": 569,
       "apps/web/src/components/positions/LinesCard.tsx": 566,
       "apps/api/src/auth/second-factor/second-factor.service.ts": 545,
@@ -418,7 +419,7 @@
       "apps/api/src/imports/history/history-csv.parser.ts": 470,
       "apps/api/src/auth/invitations/invitations.service.ts": 468,
       "apps/web/src/components/import/ProfileMappingForm.tsx": 465,
-      "apps/web/src/components/payslips/SalaryPage.tsx": 464,
+      "apps/web/src/components/payslips/SalaryPage.tsx": 453,
       "apps/mcp/src/http/server.ts": 463,
       "apps/web/src/components/import/PreviewRows.tsx": 463,
       "apps/api/src/imports/profiles/parse-with-profile.ts": 460,
@@ -2748,5 +2749,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "e4bf135b"
+  "updatedAt": "7ead0c1"
 }

@@ -24,6 +24,7 @@ import { toast } from 'sonner'
 import type {
   AcknowledgeableStep,
   MonthCloseDto,
+  MonthPeriodDto,
   UpdateMonthCloseDto,
 } from '#/api/types.gen'
 import { AskButton } from '#/components/access'
@@ -154,7 +155,7 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
         navigator={
           <MonthNavigator month={month} onMonthChange={onMonthChange} />
         }
-        period={data?.period}
+        period={toolbarPeriod(data, report)}
       />
 
       {review.isPending && <PageSkeleton />}
@@ -172,7 +173,11 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
 
       {data && report && (
         <>
-          <MonthAnswer report={report} closed={data.status === 'closed'} />
+          <MonthAnswer
+            report={report}
+            closed={data.status === 'closed'}
+            period={data.period}
+          />
 
           {data.status === 'open' ? (
             <MonthFixes
@@ -301,4 +306,12 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
       )}
     </div>
   )
+}
+
+/** The period note, until the pill under the month's figure says it. */
+function toolbarPeriod(
+  data: { period: MonthPeriodDto } | undefined,
+  report: unknown,
+): MonthPeriodDto | undefined {
+  return report ? undefined : data?.period
 }

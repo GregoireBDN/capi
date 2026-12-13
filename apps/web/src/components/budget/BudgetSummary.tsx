@@ -1,43 +1,17 @@
 import { AnswerFigure, cn, ProgressMeter } from '@capi/ui'
-import { CalendarClockIcon, ChevronRightIcon, TargetIcon } from 'lucide-react'
+import { ChevronRightIcon } from 'lucide-react'
 import type {
   BudgetMonthDto,
   MonthPeriodDto,
   SharedBudgetMonthDto,
 } from '#/api/types.gen'
 import { MemberPair } from '#/components/shared-budget'
-import { currentMonth } from '#/lib/calendar'
+import { PeriodPill } from '#/components/month'
 import { formatWholeEuros } from '#/lib/money'
-import { describePeriod, formatShortDay } from '#/lib/period'
 import { formatBudgetAmount } from './amount'
 
 /** Share of a target from which a budget is flagged (same rule as the API). */
 export const WARNING_THRESHOLD = 0.8
-
-/**
- * How far the month's figures go, as a small chip (« au 16 nov. ») in the
- * answer card: the page's sentence was too much (owner, 2026-12-11). The
- * full sentence stays its accessible name and tooltip. On a computer the
- * month bar already says it (`MonthNavigator`), so the chip is phone only.
- */
-function PeriodChip({ period }: { period: MonthPeriodDto }) {
-  const sentence = describePeriod(period, currentMonth())
-  if (period.status === 'complete' || period.dataUntil === null || !sentence)
-    return null
-  return (
-    <span
-      data-slot="period-note"
-      title={sentence}
-      className="text-muted-foreground inline-flex w-fit items-center gap-1 rounded-full md:hidden bg-[color-mix(in_oklab,var(--primary)_8%,var(--card))] px-2.5 py-1 text-xs"
-    >
-      <CalendarClockIcon aria-hidden className="size-3.5 shrink-0" />
-      <span aria-hidden>
-        au {formatShortDay(period.dataUntil, period.month.slice(0, 4))}
-      </span>
-      <span className="sr-only">{sentence}</span>
-    </span>
-  )
-}
 
 /**
  * Budget's big figure (#434, the owner's « A. Le chiffre réponse »): what
@@ -88,15 +62,13 @@ export function BudgetSummary({
     targetCents: own.targetCents + sum((s) => s.totals.targetCents),
   }
   const over = totals.remainingCents < 0
-  const near =
-    !over && totals.spentCents >= totals.targetCents * WARNING_THRESHOLD
   return (
     <AnswerFigure
       data-slot="budget-answer"
-      icon={<TargetIcon />}
       label={over ? 'Dépassement' : 'Reste à dépenser'}
       value={formatWholeEuros(Math.abs(totals.remainingCents))}
-      tone={over ? 'bad' : near ? 'warning' : 'good'}
+      tone={over ? 'bad' : 'neutral'}
+      pill={<PeriodPill period={period} className="md:hidden" />}
     >
       <ProgressMeter
         label="Total"
@@ -137,7 +109,6 @@ export function BudgetSummary({
           </button>
         )
       })}
-      {period && <PeriodChip period={period} />}
     </AnswerFigure>
   )
 }

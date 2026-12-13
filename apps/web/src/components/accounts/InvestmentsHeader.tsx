@@ -1,4 +1,5 @@
 import {
+  AnswerFigure,
   CardTitle,
   cn,
   formatSignedPercent,
@@ -22,9 +23,9 @@ function signedCents(cents: number): string {
 }
 
 /**
- * The Investissements card's header (#944, the owner's « C · Anneau »):
- * the result's rate as a ring beside the total, the result in one coloured
- * line under it. The accounts left out of the result are a dashed disc and
+ * The Investissements card's header (#944, the owner's « C · Anneau »; the
+ * big figure since #1089): the total, the result's rate as a ring beside
+ * it, the result in one coloured line under it. The accounts left out of the result are a dashed disc and
  * their count, the words a tap away; the amount paid in is on each account.
  */
 export function InvestmentsHeader({
@@ -50,37 +51,35 @@ export function InvestmentsHeader({
           <AskButton phrase="investments" compact />
         </div>
       </div>
-      <div className="@container">
-        <div className="flex items-center gap-4">
-          {rate !== null && (
+      <AnswerFigure
+        size="card"
+        value={formatCents(totalCents)}
+        aside={
+          rate !== null && (
             <RingFigure
               value={Math.abs(rate)}
               label={formatSignedPercent(rate)}
               name="Résultat"
               tone={tone}
             />
-          )}
-          <div className="@container/total min-w-0 flex-1 space-y-1">
-            <p className="text-[min(1.5rem,17cqi)] leading-none font-semibold whitespace-nowrap tabular-nums">
-              {formatCents(totalCents)}
-            </p>
-            {gain !== null && (
-              <p
-                className={cn(
-                  'inline-flex items-center gap-1 text-sm font-semibold whitespace-nowrap tabular-nums',
-                  tone === 'good' && 'text-chart-delta-good',
-                  tone === 'bad' && 'text-chart-delta-bad',
-                  tone === 'neutral' && 'text-muted-foreground',
-                )}
-              >
-                <Trend aria-hidden className="size-[1.1em]" />
-                <span className="sr-only">Résultat </span>
-                {signedCents(gain)}
-              </p>
+          )
+        }
+      >
+        {gain !== null && (
+          <p
+            className={cn(
+              '-mt-2 inline-flex items-center gap-1 text-sm font-semibold whitespace-nowrap tabular-nums',
+              tone === 'good' && 'text-chart-delta-good',
+              tone === 'bad' && 'text-chart-delta-bad',
+              tone === 'neutral' && 'text-muted-foreground',
             )}
-          </div>
-        </div>
-      </div>
+          >
+            <Trend aria-hidden className="size-[1.1em]" />
+            <span className="sr-only">Résultat </span>
+            {signedCents(gain)}
+          </p>
+        )}
+      </AnswerFigure>
     </>
   )
 }

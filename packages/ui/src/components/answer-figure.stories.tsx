@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { InboxIcon, TargetIcon, WalletIcon } from 'lucide-react'
 
-import { AnswerFigure } from './answer-figure'
+import { HIDDEN_AMOUNT } from '../lib/discreet'
+import { AnswerFigure, FigurePill } from './answer-figure'
 import { Button } from './button'
+import { RingFigure } from './ring-figure'
 
 const meta = {
   title: 'Display/AnswerFigure',
@@ -13,18 +14,24 @@ const meta = {
     docs: {
       description: {
         component:
-          'The one big figure at the top of a page that answers its question (#434): Mouvements’ « Gardé ce mois », Opérations’ « À revoir », Budget’s « Reste à dépenser ». What explains it goes inside, under the figure.',
+          'The one big figure of a screen (#434, direction E #1089): a few muted words, the figure in Instrument Serif italic (60px on a page, 54px in a card, cents at 60 %), how far the month goes in a small pill, then what explains it. It sits on the page, never in a card of its own. Synthetic amounts only.',
       },
     },
   },
   args: {
-    icon: <WalletIcon />,
-    label: 'Gardé ce mois',
-    value: '430 €',
-    tone: 'good',
+    label: 'Reste à dépenser',
+    value: '1 727 €',
+    pill: (
+      <FigurePill
+        fill={13 / 31}
+        sentence="Mois en cours : données jusqu’au 13 déc."
+      >
+        au 13 déc. · mois en cours
+      </FigurePill>
+    ),
   },
   render: (args) => (
-    <div className="w-[min(24rem,90vw)]">
+    <div className="bg-background w-[min(24rem,90vw)] p-4">
       <AnswerFigure {...args} />
     </div>
   ),
@@ -33,27 +40,77 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const Good: Story = {}
+/** Budget's « Reste à dépenser », the month still running. */
+export const PartialMonth: Story = {}
 
-export const Bad: Story = {
-  args: { label: 'Pris sur le compte courant', value: '−120 €', tone: 'bad' },
+/** Cents at 60 %: the euros read first. */
+export const WithCents: Story = {
+  args: { label: 'Chaque mois', value: '1 248,60 €', pill: undefined },
 }
 
-export const Warning: Story = {
+export const Good: Story = {
+  args: { label: 'Épargné', value: '+430 €', tone: 'good' },
+}
+
+/** A calm red, never an alarm (#959). */
+export const Bad: Story = {
+  args: { label: 'Dépensé en plus', value: '−120 €', tone: 'bad' },
+}
+
+/** The month has no data yet: an empty dot, no figure compared. */
+export const EmptyMonth: Story = {
   args: {
-    icon: <InboxIcon />,
-    label: 'À revoir',
-    value: '5',
-    tone: 'warning',
-    children: <Button className="w-full">Revoir</Button>,
+    value: '0 €',
+    pill: (
+      <FigurePill fill={0} sentence="Pas encore de données en décembre.">
+        aucune donnée
+      </FigurePill>
+    ),
   },
 }
 
-export const Neutral: Story = {
+/** « Mode discret »: the formatters print the hidden amount. */
+export const Discreet: Story = {
+  args: { value: HIDDEN_AMOUNT },
+}
+
+/** Opens what the figure is made of: label and figure are one button. */
+export const Opens: Story = {
   args: {
-    icon: <TargetIcon />,
-    label: 'Reste à dépenser',
-    value: '218 €',
-    tone: 'neutral',
+    label: 'Novembre · net payé',
+    value: '2 140 €',
+    tone: 'good',
+    pill: undefined,
+    onOpen: () => {},
+    openLabel: 'Novembre : net payé 2 140 €, ouvrir la fiche',
+  },
+}
+
+/** Inside a card (Accueil, Investissements): 54px, a ring beside it. */
+export const InACard: Story = {
+  args: {
+    label: undefined,
+    size: 'card',
+    value: '18 204,35 €',
+    pill: undefined,
+    aside: (
+      <RingFigure value={0.12} label="+12 %" name="Résultat" tone="good" />
+    ),
+  },
+  render: (args) => (
+    <div className="bg-background w-[min(24rem,90vw)] p-4">
+      <div className="glass-card rounded-card p-4">
+        <AnswerFigure {...args} />
+      </div>
+    </div>
+  ),
+}
+
+export const WithAction: Story = {
+  args: {
+    label: 'À revoir',
+    value: '5',
+    pill: undefined,
+    children: <Button className="w-full">Revoir</Button>,
   },
 }
