@@ -30,7 +30,7 @@ import {
   transactionsTable,
 } from '#/database/schema'
 import { parseQuantity, formatQuantity } from '#/crypto'
-import { MANUAL_MATCH_TOLERANCE_DAYS } from '#/imports'
+import { MANUAL_MATCH_TOLERANCE_DAYS } from '#/common/match-tolerance'
 import { OwedService } from '#/owed/owed.service'
 import { TransactionsService } from '#/transactions'
 import { balanceChainGaps, type ChainRow } from './balance-chain'

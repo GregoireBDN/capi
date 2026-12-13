@@ -6,7 +6,7 @@ import {
   computeDedupeHashes,
   type ExistingTransaction,
 } from '#/imports/dedupe/dedupe'
-import { normalizeLabel } from '#/imports/normalize/label'
+import { normalizeLabel } from '#/common/labels/label'
 import type { ParsedRow } from '#/imports/parsers/parsed-row'
 import {
   matchManualExpenses,

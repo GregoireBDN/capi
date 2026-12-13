@@ -2,7 +2,7 @@ import type { RecurringCadence,
   RecurringDirection,
 } from '#/database/schema/domain-enums'
 import { RECURRING_CADENCES } from '#/database/schema/domain-enums'
-import { normalizeLabel } from '#/imports'
+import { normalizeLabel } from '#/common/labels/label'
 import {
   addDays,
   addMonths,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { MANUAL_MATCH_TOLERANCE_DAYS } from '#/common/match-tolerance'
 import {
-  MANUAL_MATCH_TOLERANCE_DAYS,
   type ManualExpense,
   manualLookupRange,
   matchManualExpenses,

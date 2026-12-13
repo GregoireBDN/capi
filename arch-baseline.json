@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1670, "lines": 257838 },
+  "sources": { "files": 1671, "lines": 257843 },
   "api": {
     "domains": 44,
     "mutualPairs": [
@@ -18,7 +18,6 @@
       "common ↔ config",
       "config ↔ crypto",
       "email ↔ notifications",
-      "imports ↔ recurring",
       "imports ↔ transactions",
       "notifications ↔ owed",
       "owed ↔ recurring",
@@ -56,7 +55,7 @@
       "auth": { "in": 38, "out": 11 },
       "budgets": { "in": 5, "out": 9 },
       "categories": { "in": 17, "out": 4 },
-      "common": { "in": 32, "out": 3 },
+      "common": { "in": 33, "out": 3 },
       "config": { "in": 9, "out": 3 },
       "coverage": { "in": 14, "out": 3 },
       "crypto": { "in": 9, "out": 7 },
@@ -69,11 +68,11 @@
       "envelopes": { "in": 8, "out": 7 },
       "forecast": { "in": 3, "out": 8 },
       "fuel": { "in": 1, "out": 8 },
-      "fuzz": { "in": 0, "out": 2 },
+      "fuzz": { "in": 0, "out": 3 },
       "health": { "in": 0, "out": 2 },
-      "imports": { "in": 8, "out": 10 },
+      "imports": { "in": 6, "out": 10 },
       "incident": { "in": 0, "out": 1 },
-      "integrity": { "in": 0, "out": 9 },
+      "integrity": { "in": 0, "out": 8 },
       "investments": { "in": 2, "out": 6 },
       "legal": { "in": 1, "out": 0 },
       "modules": { "in": 0, "out": 2 },
@@ -84,7 +83,7 @@
       "owed": { "in": 13, "out": 9 },
       "payslips": { "in": 1, "out": 5 },
       "positions": { "in": 3, "out": 4 },
-      "recurring": { "in": 13, "out": 9 },
+      "recurring": { "in": 13, "out": 8 },
       "reserves": { "in": 0, "out": 6 },
       "savings": { "in": 6, "out": 8 },
       "shared-budgets": { "in": 4, "out": 7 },
@@ -434,7 +433,7 @@
       "apps/mcp/src/tools/investments.ts": 428,
       "apps/web/src/components/subscriptions/AddPrepaidSheet.tsx": 423,
       "apps/api/src/auth/auth.controller.ts": 422,
-      "apps/api/src/imports/normalize/label.ts": 422,
+      "apps/api/src/common/labels/label.ts": 422,
       "apps/web/src/components/month-close/MonthReport.tsx": 420,
       "apps/api/src/accounts/dto/account.dto.ts": 416,
       "apps/web/src/components/second-factor/SecondStepCard.tsx": 413,
@@ -860,7 +859,7 @@
         "apps/api/src/imports/history/history-csv.parser.ts matchColumns": [5],
         "apps/api/src/imports/history/history-import.ts upsertSnapshots": [5],
         "apps/api/src/imports/imports.service.ts ImportsService.classify": [4],
-        "apps/api/src/imports/normalize/label.ts result": [4],
+        "apps/api/src/common/labels/label.ts result": [4],
         "apps/api/src/imports/profiles/parse-with-profile.ts debitCredit": [4],
         "apps/api/src/imports/profiles/read-table.ts tableOf": [4],
         "apps/api/src/imports/reconcile/manual-match.repository.ts loadManualExpenses": [
@@ -1057,7 +1056,7 @@
         "apps/api/src/common/files/read-csv.ts readCsv": [29],
         "apps/api/src/imports/history/history-import.ts importHistory": [26],
         "apps/api/src/imports/history/mapping.ts mapCategory": [22],
-        "apps/api/src/imports/normalize/label.ts normalizeLabel": [22],
+        "apps/api/src/common/labels/label.ts normalizeLabel": [22],
         "apps/api/src/imports/parsers/cic-csv.parser.ts parseRow": [20],
         "apps/api/src/imports/parsers/cic-pdf.parser.ts parseCicPdfStatements": [
           35
@@ -1386,7 +1385,7 @@
       "apps/api/src/dashboard/dto/dashboard.dto.ts:107-117 = apps/api/src/month-close/dto/month-close.dto.ts:305-316 (12)",
       "apps/api/src/dashboard/dto/review.dto.ts:88-99 = apps/api/src/month-close/dto/month-close.dto.ts:515-526 (12)",
       "apps/api/src/crypto/imports/asset-mappings.ts:32-43 = apps/api/src/crypto/imports/crypto-imports.service.ts:773-784 (12)",
-      "apps/api/src/imports/dedupe/dedupe.ts:435-446 = apps/api/src/imports/normalize/label.ts:403-414 (12)",
+      "apps/api/src/imports/dedupe/dedupe.ts:435-446 = apps/api/src/common/labels/label.ts:403-414 (12)",
       "apps/api/src/imports/dto/import.dto.ts:557-567 = apps/api/src/payslips/dto/payslip.dto.ts:312-323 (12)",
       "apps/api/src/owed/dto/owed.dto.ts:137-148 = apps/api/src/owed/dto/owed.dto.ts:168-179 (12)",
       "apps/api/src/recurring/recurring.service.ts:1861-1872 = apps/api/src/recurring/recurring.service.ts:1960-1971 (12)",
@@ -2342,7 +2341,7 @@
       "apps/api/src/envelopes/envelopes.schema.ts": 5,
       "apps/api/src/crypto/imports/parsers/binance-purchases.parser.ts": 5,
       "apps/api/src/imports/imports.service.ts": 5,
-      "apps/api/src/imports/normalize/label.ts": 5,
+      "apps/api/src/common/labels/label.ts": 5,
       "apps/api/src/imports/parsers/cic-pdf.parser.ts": 5,
       "apps/api/src/imports/upload/multipart.ts": 5,
       "apps/api/src/monitoring/security-signals.ts": 5,
@@ -2743,5 +2742,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "a9b23e9"
+  "updatedAt": "3f965c8"
 }
