@@ -70,14 +70,26 @@ export function BudgetSummary({
       tone={over ? 'bad' : 'neutral'}
       pill={<PeriodPill period={period} className="md:hidden" />}
     >
-      <ProgressMeter
-        label="Total"
-        value={totals.spentCents}
-        target={totals.targetCents}
-        valueFormatter={formatBudgetAmount}
-        warningThreshold={WARNING_THRESHOLD}
-        hideStatus
-      />
+      {/* One bar and one line under the figure (owner, 2026-12-13: too
+          much under it): what was paid out of the budget, in whole euros. */}
+      <div className="space-y-1.5">
+        <ProgressMeter
+          label="Total"
+          value={totals.spentCents}
+          target={totals.targetCents}
+          valueFormatter={formatBudgetAmount}
+          warningThreshold={WARNING_THRESHOLD}
+          hideStatus
+          hideHeader
+        />
+        <p className="text-muted-foreground text-sm whitespace-nowrap">
+          payé{' '}
+          <b className="text-foreground font-semibold tabular-nums">
+            {formatWholeEuros(totals.spentCents)}
+          </b>{' '}
+          sur {formatWholeEuros(totals.targetCents)}
+        </p>
+      </div>
       {shared.map((s) => {
         const me = s.members.find((m) => m.member === 'me')
         const left = s.totals.remainingCents
@@ -86,7 +98,7 @@ export function BudgetSummary({
             key={s.id}
             type="button"
             onClick={() => onOpenShared?.(s.id)}
-            className="glass-card focus-visible:ring-ring/50 inline-flex min-h-11 max-w-full items-center gap-2 rounded-[1.25rem] py-1.5 pr-2 pl-2.5 text-sm outline-none focus-visible:ring-[3px]"
+            className="focus-visible:ring-ring/50 inline-flex min-h-11 max-w-full items-center gap-2 rounded-[1.25rem] py-1 text-sm outline-none focus-visible:ring-[3px]"
           >
             <MemberPair me={me?.name ?? '·'} partner={s.partnerName} />
             <span className="min-w-0 text-left">

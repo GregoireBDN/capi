@@ -6,6 +6,11 @@ import type { ReactNode } from 'react'
 
 /** The card, rows and empty states every dashboard element shares (#495). */
 
+/**
+ * An element: its title on the page, a link with ›, then its content in a
+ * card under it (owner, 2026-12-13, #1089: titles out of the cards read
+ * better, as in E's « Sans cartes en haut »).
+ */
 export function ElementCard({
   title,
   to,
@@ -20,19 +25,24 @@ export function ElementCard({
   className?: string
 }) {
   return (
-    <Card className={cn('min-w-0 gap-0.5 px-2 pt-1.5 pb-2', className)}>
-      <h2 className="text-sm font-normal">
+    <section className="min-w-0 space-y-1.5">
+      <h2 className="font-semibold">
         <Link
           to={to}
           search={search as never}
-          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring flex min-h-9 items-center justify-between gap-3 rounded-md px-2 text-xs outline-none focus-visible:ring-2"
+          className="hover:text-primary focus-visible:ring-ring flex min-h-11 items-center justify-between gap-3 rounded-md px-1 outline-none focus-visible:ring-2"
         >
           {title}
-          <ChevronRightIcon aria-hidden className="size-4 shrink-0" />
+          <ChevronRightIcon
+            aria-hidden
+            className="text-muted-foreground size-5 shrink-0"
+          />
         </Link>
       </h2>
-      {children}
-    </Card>
+      <Card className={cn('min-w-0 gap-0.5 px-2 py-2', className)}>
+        {children}
+      </Card>
+    </section>
   )
 }
 
