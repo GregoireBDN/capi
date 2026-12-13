@@ -114,30 +114,46 @@ function domainOf(file, prefix) {
   return slash === -1 ? null : rest.slice(0, slash)
 }
 
+/** A foreign key between two tables: one `*.schema.ts` importing another. */
+const isTableEdge = (from, to) =>
+  from.endsWith('.schema.ts') && to.endsWith('.schema.ts')
+
 /**
  * Domain-level graph from file edges: the pairs that import each other, and
  * each domain's fan-in (domains that import it) and fan-out (domains it
- * imports).
+ * imports). A pair that imports each other only through foreign keys
+ * between their tables (`*.schema.ts` → `*.schema.ts`) is listed apart
+ * (`tablePairs`, owner's choice on #972): it follows the data model, all
+ * tables meeting in `database/schema`, not a dependency of the code.
  */
 export function domainGraph(edges, prefix, kernel = []) {
   const out = new Map()
+  const codeOut = new Map()
   const domains = new Set()
+  const add = (map, a, b) => {
+    if (!map.has(a)) map.set(a, new Set())
+    map.get(a).add(b)
+  }
   for (const [from, to] of edges) {
     const a = domainOf(from, prefix)
     const b = domainOf(to, prefix)
     if (a) domains.add(a)
     if (b) domains.add(b)
     if (!a || !b || a === b) continue
-    if (!out.has(a)) out.set(a, new Set())
-    out.get(a).add(b)
+    add(out, a, b)
+    if (!isTableEdge(from, to)) add(codeOut, a, b)
   }
   const mutualPairs = []
   const kernelPairs = []
+  const tablePairs = []
   for (const [a, targets] of out) {
     for (const b of targets) {
       if (a > b || !out.get(b)?.has(a)) continue
-      const inKernel = kernel.includes(a) || kernel.includes(b)
-      ;(inKernel ? kernelPairs : mutualPairs).push(`${a} ↔ ${b}`)
+      const pair = `${a} ↔ ${b}`
+      if (kernel.includes(a) || kernel.includes(b)) kernelPairs.push(pair)
+      else if (codeOut.get(a)?.has(b) && codeOut.get(b)?.has(a))
+        mutualPairs.push(pair)
+      else tablePairs.push(pair)
     }
   }
   const fan = {}
@@ -151,6 +167,7 @@ export function domainGraph(edges, prefix, kernel = []) {
     domains: domains.size,
     mutualPairs: mutualPairs.sort(),
     kernelPairs: kernelPairs.sort(),
+    tablePairs: tablePairs.sort(),
     fan,
   }
 }

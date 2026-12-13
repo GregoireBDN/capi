@@ -3,7 +3,7 @@
 // (scripts/arch/measure.mjs), so they are tested without running the tools.
 //
 // Guarded (a regression fails): mutual imports between API domains and web
-// component folders, imports past a facade (#971), file cycles, file length, function length, parameters
+// component folders, API domains whose tables reference each other (#972), imports past a facade (#971), file cycles, file length, function length, parameters
 // and complexity. Watched (a rise only warns, until C9 of #968 cleans them):
 // duplication, unused code, loose number literals.
 import {
@@ -30,6 +30,12 @@ const NAME_LISTS = [
     get: (m) => m.api.kernelPairs,
     set: (m, v) => (m.api.kernelPairs = v),
     hint: 'The `database` folder may import a domain schema, never a domain service',
+  },
+  {
+    label: 'API domains whose tables reference each other',
+    get: (m) => m.api.tablePairs ?? [],
+    set: (m, v) => (m.api.tablePairs = v),
+    hint: 'A foreign key one way only: the table that is referenced must not reference back (capi-propre › Breaking a cycle)',
   },
   {
     label: 'Web component folders importing each other',
