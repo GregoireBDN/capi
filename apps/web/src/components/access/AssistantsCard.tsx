@@ -1,8 +1,10 @@
 import { cn } from '@capi/ui/lib/utils'
+import { useState } from 'react'
 import {
   BookOpenIcon,
   CheckIcon,
   GemIcon,
+  GlobeIcon,
   LaptopIcon,
   MessageCircleIcon,
   SmartphoneIcon,
@@ -14,6 +16,9 @@ import type { AssistantId, AssistantState } from './assistants'
 
 /** How Claude connects: this Mac, the phone and claude.ai, the Skill. */
 export type ClaudeWay = 'mac' | 'connector' | 'skill'
+
+/** A way in: Claude's, or ChatGPT's connector on chatgpt.com (#1055). */
+export type ConnectWay = ClaudeWay | 'chatgpt'
 
 /** Each assistant's mark: an icon on its own colour, never its logo. */
 const MARKS: Record<AssistantId, { icon: LucideIcon; colour: string }> = {
@@ -73,13 +78,15 @@ export function stateLabel(state: AssistantState, now: Date): string {
     : 'Connecté'
 }
 
-const WAYS: readonly {
-  way: ClaudeWay
+interface Way {
+  way: ConnectWay
   icon: LucideIcon
   label: string
   /** Its full name, for screen readers. */
   name: string
-}[] = [
+}
+
+const CLAUDE_WAYS: readonly Way[] = [
   { way: 'mac', icon: LaptopIcon, label: 'Sur Mac', name: 'Claude sur ce Mac' },
   {
     way: 'connector',
@@ -95,30 +102,124 @@ const WAYS: readonly {
   },
 ]
 
-/** Claude's ways in, as three keys (the connector's only while remote access is on). */
-function ClaudeWays({
-  remoteOn,
+const CHATGPT_WAYS: readonly Way[] = [
+  {
+    way: 'chatgpt',
+    icon: GlobeIcon,
+    label: 'Sur chatgpt.com',
+    name: 'ChatGPT sur chatgpt.com',
+  },
+]
+
+/** Each assistant's ways in; the connectors' only while remote access is on. */
+export function waysOf(id: AssistantId, remoteOn: boolean): readonly Way[] {
+  if (id === 'claude') {
+    return CLAUDE_WAYS.filter(({ way }) => way !== 'connector' || remoteOn)
+  }
+  if (id === 'chatgpt' && remoteOn) return CHATGPT_WAYS
+  return []
+}
+
+/** An assistant's ways in, as tall keys side by side. */
+function Ways({
+  ways,
   onConnect,
 }: {
-  remoteOn: boolean
-  onConnect: (way: ClaudeWay) => void
+  ways: readonly Way[]
+  onConnect: (way: ConnectWay) => void
 }) {
   return (
     <div className="flex gap-2">
-      {WAYS.filter(({ way }) => way !== 'connector' || remoteOn).map(
-        ({ way, icon: Icon, label, name }) => (
-          <button
-            key={way}
-            type="button"
-            aria-label={name}
-            onClick={() => onConnect(way)}
-            className="glass-bar text-foreground focus-visible:ring-ring/50 flex min-h-[76px] flex-1 flex-col items-center justify-center gap-1.5 rounded-[14px] px-1 text-[15px] font-semibold whitespace-nowrap outline-none focus-visible:ring-3"
-          >
-            <Icon aria-hidden className="text-primary size-[24px]" />
-            {label}
-          </button>
-        ),
-      )}
+      {ways.map(({ way, icon: Icon, label, name }) => (
+        <button
+          key={way}
+          type="button"
+          aria-label={name}
+          onClick={() => onConnect(way)}
+          className="glass-bar text-foreground focus-visible:ring-ring/50 flex min-h-[76px] flex-1 flex-col items-center justify-center gap-1.5 rounded-[14px] px-1 text-[15px] font-semibold whitespace-nowrap outline-none focus-visible:ring-3"
+        >
+          <Icon aria-hidden className="text-primary size-[24px]" />
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** One assistant's mark, name and state: a button that shows its ways in. */
+function AssistantTile({
+  state,
+  now,
+  muted,
+  selected,
+  onSelect,
+}: {
+  state: AssistantState
+  now: Date
+  /** Greyed and not selectable: it has no way in on this server. */
+  muted: boolean
+  selected: boolean
+  onSelect: () => void
+}) {
+  const { assistant } = state
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      disabled={muted}
+      onClick={onSelect}
+      className="focus-visible:ring-ring/50 flex w-full flex-col items-center gap-1 rounded-[14px] py-1 text-center outline-none focus-visible:ring-3"
+    >
+      <span
+        className={cn(
+          'rounded-full p-[3px] ring-2 ring-transparent transition-shadow',
+          selected && 'ring-primary',
+        )}
+      >
+        <AssistantMark
+          id={assistant.id}
+          size={56}
+          muted={muted}
+          connected={state.connected}
+        />
+      </span>
+      <span
+        className={cn(
+          'text-[15px] font-semibold whitespace-nowrap',
+          muted && 'text-muted-foreground',
+        )}
+      >
+        {assistant.name}
+      </span>
+      <span
+        className={cn(
+          'text-[13px] leading-tight text-balance',
+          state.connected ? 'text-success' : 'text-muted-foreground',
+        )}
+      >
+        {stateLabel(state, now).replace(/^Connecté · /, '')}
+      </span>
+    </button>
+  )
+}
+
+/** « Connecter X » and its ways in. */
+function ConnectBlock({
+  name,
+  ways,
+  onConnect,
+}: {
+  name: string
+  ways: readonly Way[]
+  onConnect: (way: ConnectWay) => void
+}) {
+  if (ways.length === 0) return null
+  return (
+    <div className="space-y-2">
+      <p className="text-muted-foreground px-1 text-sm font-medium">
+        Connecter {name}
+      </p>
+      <Ways ways={ways} onConnect={onConnect} />
     </div>
   )
 }
@@ -126,7 +227,8 @@ function ClaudeWays({
 /**
  * The assistants (#1054, the owner's « B · Trois pastilles »): one card,
  * each assistant's mark side by side, a ✓ on the connected ones, its name
- * and its last use (or « Bientôt »); then Claude's ways in, titled.
+ * and its last use (or « Bientôt »); touching a mark shows that
+ * assistant’s ways in below (#1055, « Pastilles-onglets »).
  */
 export function AssistantsCard({
   states,
@@ -135,48 +237,34 @@ export function AssistantsCard({
 }: {
   states: readonly AssistantState[]
   remoteOn: boolean
-  onConnect: (way: ClaudeWay) => void
+  onConnect: (way: ConnectWay) => void
 }) {
   const now = new Date()
+  const [chosen, setChosen] = useState<AssistantId>('claude')
+  const shown = states.filter((state) => state.assistant.id === chosen)
   return (
     <div className="glass-card rounded-card space-y-4 p-3">
       <ul aria-label="Assistants" className="grid grid-cols-3 gap-2">
         {states.map((state) => (
-          <li
-            key={state.assistant.id}
-            className="flex flex-col items-center gap-1.5 text-center"
-          >
-            <AssistantMark
-              id={state.assistant.id}
-              size={56}
-              muted={!state.assistant.available}
-              connected={state.connected}
+          <li key={state.assistant.id}>
+            <AssistantTile
+              state={state}
+              now={now}
+              muted={waysOf(state.assistant.id, remoteOn).length === 0}
+              selected={state.assistant.id === chosen}
+              onSelect={() => setChosen(state.assistant.id)}
             />
-            <span
-              className={cn(
-                'text-[15px] font-semibold whitespace-nowrap',
-                !state.assistant.available && 'text-muted-foreground',
-              )}
-            >
-              {state.assistant.name}
-            </span>
-            <span
-              className={cn(
-                'text-[13px] leading-tight text-balance',
-                state.connected ? 'text-success' : 'text-muted-foreground',
-              )}
-            >
-              {stateLabel(state, now).replace(/^Connecté · /, '')}
-            </span>
           </li>
         ))}
       </ul>
-      <div className="space-y-2">
-        <p className="text-muted-foreground px-1 text-sm font-medium">
-          Connecter Claude
-        </p>
-        <ClaudeWays remoteOn={remoteOn} onConnect={onConnect} />
-      </div>
+      {shown.map(({ assistant }) => (
+        <ConnectBlock
+          key={assistant.id}
+          name={assistant.name}
+          ways={waysOf(assistant.id, remoteOn)}
+          onConnect={onConnect}
+        />
+      ))}
     </div>
   )
 }

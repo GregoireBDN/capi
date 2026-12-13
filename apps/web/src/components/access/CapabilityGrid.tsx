@@ -152,7 +152,7 @@ const colourOf = (capability: Capability) =>
   capability.module ? moduleColour(capability.module) : 'var(--primary)'
 
 /**
- * « Ce que Claude peut faire » (#1054; the owner: words he reads at once,
+ * « Ce que l’assistant peut faire » (#1054, any assistant since #1055; the owner: words he reads at once,
  * « mieux ranger », then panels that unfold): its rules, then one panel per
  * theme (« L’essentiel », then the sections of Réglages › Modules), each
  * closed on its title and icons, open on a row per part with what Claude
@@ -169,7 +169,7 @@ export function CapabilityGrid() {
         id="claude-can-do"
         className="text-muted-foreground px-1 text-sm font-medium"
       >
-        Ce que Claude peut faire
+        Ce que l’assistant peut faire
       </h2>
       <Panel
         label="Ses règles"

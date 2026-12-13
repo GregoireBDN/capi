@@ -8,7 +8,7 @@ export interface Assistant {
   name: string
   /** Where its connector sends the sign-in back (a grant's `redirectHost`). */
   hosts: readonly string[]
-  /** Whether it can connect today; the others say « Bientôt » (#1055, #1056). */
+  /** Whether it can connect today; the others say « Bientôt » (#1056). */
   available: boolean
 }
 
@@ -23,7 +23,7 @@ export const ASSISTANTS: readonly Assistant[] = [
     id: 'chatgpt',
     name: 'ChatGPT',
     hosts: ['chatgpt.com', 'chat.openai.com'],
-    available: false,
+    available: true,
   },
   {
     id: 'gemini',

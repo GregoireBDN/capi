@@ -281,7 +281,7 @@ function MainScreen({
         }
         description={
           isApp
-            ? 'L’application perd l’accès immédiatement. Pour la reconnecter, ajoutez à nouveau le connecteur depuis Claude.'
+            ? 'L’application perd l’accès immédiatement. Pour la reconnecter, ajoutez à nouveau le connecteur depuis l’assistant.'
             : 'Ce qui l’utilise perd l’accès immédiatement. C’est définitif : pour reconnecter, créez un nouvel accès.'
         }
         confirmLabel={isApp ? 'Déconnecter' : 'Révoquer'}

@@ -131,14 +131,51 @@ const createdToken = (overrides: Partial<AccessTokenDto> = {}) =>
   )
 
 describe('AssistantsPage', () => {
-  it('shows each assistant, Claude connected, the others to come', async () => {
+  it('shows each assistant, Claude connected, ChatGPT not yet, Gemini to come', async () => {
     renderPage()
     const assistants = await screen.findByRole('list', { name: 'Assistants' })
     const [claude, chatgpt, gemini] =
       within(assistants).getAllByRole('listitem')
     await waitFor(() => expect(claude).toHaveTextContent(/Claude.*il y a/))
-    expect(chatgpt).toHaveTextContent('ChatGPTBientôt')
+    expect(chatgpt).toHaveTextContent('ChatGPTPas connecté')
     expect(gemini).toHaveTextContent('GeminiBientôt')
+    expect(within(gemini).getByRole('button')).toBeDisabled()
+  })
+
+  it('shows ChatGPT connected from a chatgpt.com grant (#1055)', async () => {
+    api.oAuthConsentControllerGrants.mockImplementation(() =>
+      ok([{ ...GRANT, clientName: 'ChatGPT', redirectHost: 'chatgpt.com' }]),
+    )
+    renderPage()
+    const assistants = await screen.findByRole('list', { name: 'Assistants' })
+    const [, chatgpt] = within(assistants).getAllByRole('listitem')
+    await waitFor(() => expect(chatgpt).toHaveTextContent(/ChatGPT.*il y a/))
+  })
+
+  it('connects ChatGPT from its mark, with the address to paste (#1055)', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    const chatgpt = await screen.findByRole('button', { name: /^ChatGPT/ })
+    expect(
+      screen.queryByRole('button', { name: 'ChatGPT sur chatgpt.com' }),
+    ).toBeNull()
+
+    await user.click(chatgpt)
+    expect(chatgpt).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('Connecter ChatGPT')).toBeInTheDocument()
+    // Claude's ways give way to ChatGPT's.
+    expect(
+      screen.queryByRole('button', { name: /Claude sur ce Mac/ }),
+    ).toBeNull()
+
+    await user.click(
+      screen.getByRole('button', { name: 'ChatGPT sur chatgpt.com' }),
+    )
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog).toHaveTextContent('Add custom MCP server')
+    expect(
+      await within(dialog).findByText('https://mcp.example.test/mcp'),
+    ).toBeInTheDocument()
   })
 
   it('opens each panel on its words, greying a switched-off module (#1054)', async () => {
@@ -208,6 +245,8 @@ describe('AssistantsPage', () => {
     expect(
       screen.queryByRole('button', { name: /téléphone et claude\.ai/ }),
     ).toBeNull()
+    // ChatGPT has no way in without remote access.
+    expect(screen.getByRole('button', { name: /^ChatGPT/ })).toBeDisabled()
   })
 
   it('connects Claude on this Mac in steps, then shows the setup with the token once', async () => {
