@@ -37,7 +37,7 @@ import {
   importsTable,
 } from '#/database/schema'
 import { insertWalletKeys } from '#/crypto'
-import { endOfDayBalance } from '#/imports'
+import { endOfDayBalance } from '#/common/end-of-day-balance'
 import type {
   ChangeCryptoSourceDto,
   CreateAccountDto,

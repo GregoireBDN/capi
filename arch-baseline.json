@@ -2,12 +2,11 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1668, "lines": 257965 },
+  "sources": { "files": 1669, "lines": 257963 },
   "api": {
     "domains": 43,
     "mutualPairs": [
       "accounts ↔ crypto",
-      "accounts ↔ imports",
       "admin ↔ auth",
       "auth ↔ categories",
       "auth ↔ common",
@@ -53,7 +52,7 @@
       "database ↔ user"
     ],
     "fan": {
-      "accounts": { "in": 16, "out": 7 },
+      "accounts": { "in": 16, "out": 6 },
       "admin": { "in": 3, "out": 6 },
       "assistant-journal": { "in": 0, "out": 2 },
       "auth": { "in": 37, "out": 11 },
@@ -74,7 +73,7 @@
       "fuel": { "in": 1, "out": 8 },
       "fuzz": { "in": 0, "out": 2 },
       "health": { "in": 0, "out": 2 },
-      "imports": { "in": 9, "out": 10 },
+      "imports": { "in": 8, "out": 10 },
       "incident": { "in": 0, "out": 1 },
       "integrity": { "in": 0, "out": 9 },
       "investments": { "in": 2, "out": 6 },
@@ -2742,5 +2741,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "e920ada"
+  "updatedAt": "5e4b72b"
 }
