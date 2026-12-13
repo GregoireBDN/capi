@@ -11,20 +11,15 @@ import {
   desc,
   eq,
   inArray,
-  isNull,
   type SQL,
   sql,
 } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import type { CategoryIcon } from '#/categories/category-icons'
-import type { RecurringCadence } from '#/database/schema/domain-enums'
-import { seriesMerchantKey } from '#/recurring/detect'
-import { prepaidSuggestions } from '#/recurring/prepaid-suggestions'
 import { DatabaseService } from '#/database/database.service'
 import {
   accountsTable,
   categoriesTable,
-  recurringItemsTable,
   transactionLinesView,
   transactionSplitsTable,
   transactionsTable,
@@ -52,6 +47,8 @@ import {
   owedOf,
 } from './owed-guards'
 import { resolveChanges, type TransactionSet } from './transaction-changes'
+import { TransactionExtensions } from './transaction-extensions'
+import { followedItems } from './followed-items'
 import { filters } from './transaction-filters'
 import { selectTransactions } from './transaction-select'
 
@@ -110,63 +107,6 @@ function toDto(
   }
 }
 
-/**
- * The confirmed item (not prepaid) following each expense's series (#784),
- * by transaction id: its account + `seriesMerchantKey`, or the item an
- * expected charge stands for.
- */
-async function followedItems(
-  executor: Executor,
-  rows: TransactionRow[],
-): Promise<Map<string, TransactionRecurringItemDto>> {
-  const debits = rows.filter(
-    (row) =>
-      row.kind === 'expense' &&
-      row.amountCents < 0 &&
-      row.accountId !== null &&
-      row.prepaidItemId === null,
-  )
-  const result = new Map<string, TransactionRecurringItemDto>()
-  if (debits.length === 0) return result
-  const r = recurringItemsTable
-  const items = await executor
-    .select({
-      id: r.id,
-      accountId: r.accountId,
-      merchantKey: r.merchantKey,
-      name: r.name,
-      cadence: sql<RecurringCadence>`coalesce(${r.cadenceOverride}, ${r.cadence})`,
-    })
-    .from(r)
-    .where(
-      and(
-        eq(r.status, 'confirmed'),
-        eq(r.direction, 'debit'),
-        isNull(r.termMonths),
-        inArray(r.accountId, [...new Set(debits.map((d) => d.accountId!))]),
-      ),
-    )
-  const byId = new Map(items.map((item) => [item.id, item]))
-  const byKey = new Map(
-    items.map((item) => [`${item.accountId}|${item.merchantKey}`, item]),
-  )
-  for (const row of debits) {
-    const key = seriesMerchantKey(row.rawLabel, row.amountCents)
-    const item =
-      (row.expectedRecurringItemId !== null
-        ? byId.get(row.expectedRecurringItemId)
-        : undefined) ?? (key ? byKey.get(`${row.accountId}|${key}`) : undefined)
-    if (item) {
-      result.set(row.id, {
-        id: item.id,
-        name: item.name,
-        cadence: item.cadence,
-      })
-    }
-  }
-  return result
-}
-
 /** ORDER BY of each sort; ties end on id so pages never overlap. */
 function orderBy(sort: TransactionSort): SQL[] {
   const t = transactionsTable
@@ -200,7 +140,15 @@ function sumWhere(condition: SQL) {
  */
 @Injectable()
 export class TransactionsService {
-  constructor(private readonly database: DatabaseService) {}
+  /**
+   * `extensions` adds what the domains built on transactions read on a
+   * listed page (the recurring domain's prepaid suggestions, #1150);
+   * without it a page has none.
+   */
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly extensions: TransactionExtensions = new TransactionExtensions(),
+  ) {}
 
   private get db(): Db {
     return this.database.db
@@ -231,7 +179,8 @@ export class TransactionsService {
     const toReview = items.filter(
       (item) => item.needsReview && !item.splits.length,
     )
-    if (toReview.length > 0) {
+    const prepaidSuggestions = this.extensions.prepaidSuggestions()
+    if (toReview.length > 0 && prepaidSuggestions) {
       const suggestions = await prepaidSuggestions(executor, toReview)
       for (const item of toReview) {
         item.prepaidSuggestion = suggestions.get(item.id) ?? null

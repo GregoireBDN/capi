@@ -18,7 +18,6 @@ import {
   transactionsTable,
 } from '#/database/schema'
 import type { TransactionKind } from '#/database/schema/domain-enums'
-import { assertNoSettledShare } from '#/owed'
 import {
   type CreateManualTransactionDto,
   MANUAL_CATEGORIES_MAX,
@@ -36,7 +35,7 @@ import {
   assertNotShared,
   checkDate,
   checkCardLimits,
-  giftCardKept,
+  checkRemovable,
   defaultAccount,
   groupLabels,
   requireCategory,
@@ -374,7 +373,7 @@ export class ManualTransactionsService {
         )
         .for('update')
       if (!row) throw new NotFoundException('Manual transaction not found')
-      await Promise.all([assertNoSettledShare(tx, [id]), giftCardKept(tx, id)])
+      await checkRemovable(tx, id)
       await tx.delete(transactionsTable).where(eq(transactionsTable.id, id))
     })
   }

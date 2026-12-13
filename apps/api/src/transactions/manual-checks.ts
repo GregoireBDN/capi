@@ -10,6 +10,7 @@ import {
   transactionsTable,
 } from '#/database/schema'
 import type { TransactionKind } from '#/database/schema/domain-enums'
+import { assertNoSettledShare } from './settled-shares'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -91,8 +92,9 @@ export async function checkCardLimits(
   await checkGiftCardLeft(tx, entry)
 }
 
-/** Removing a row never leaves a gift card spent beyond what was on it. */
-export async function giftCardKept(tx: Tx, id: string): Promise<void> {
+/** A row is removed only if no settled share hangs on it and no gift card goes under zero. */
+export async function checkRemovable(tx: Tx, id: string): Promise<void> {
+  await assertNoSettledShare(tx, [id])
   const [row] = await tx
     .select({ accountId: transactionsTable.accountId })
     .from(transactionsTable)
