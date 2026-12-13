@@ -49,11 +49,19 @@ export function readPayslipPdf(file: File) {
   return unwrap(payslipsControllerRead({ body: { file }, throwOnError: false }))
 }
 
-/** A French message for a payslip PDF that could not be read. */
-export function payslipPdfErrorMessage(error: unknown): string {
+/**
+ * A French message for a payslip PDF that could not be read; `assistant`:
+ * « Assistant IA » is on (#1053), so an unknown layout points to Claude.
+ */
+export function payslipPdfErrorMessage(
+  error: unknown,
+  assistant = false,
+): string {
   if (error instanceof ApiRequestError && error.status === 400) {
     if (error.apiMessage?.startsWith('Unrecognised payslip format')) {
-      return 'Fiche pas encore reconnue : donnez-la à Claude.'
+      return assistant
+        ? 'Fiche pas encore reconnue : donnez-la à Claude.'
+        : 'Fiche pas encore reconnue.'
     }
     return 'PDF illisible.'
   }

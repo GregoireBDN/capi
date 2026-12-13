@@ -134,6 +134,8 @@ export function authorizationErrorMessage(error: unknown): string {
   if (error.status === 423)
     return 'Vos données sont verrouillées sur cet appareil. Déverrouillez-les dans Réglages › Sécurité › Clé de secours, puis réessayez.'
   if (error.status === 401) return 'Votre session a expiré. Reconnectez-vous.'
+  if (isAssistantOff(error))
+    return 'L’assistant IA est éteint dans Capi : allumez-le, puis relancez la connexion.'
   if (error.status === 404)
     return 'L’accès à distance n’est pas activé sur ce serveur.'
   if (error.status === 429)
@@ -151,6 +153,15 @@ export function authorizationErrorMessage(error: unknown): string {
     }
   }
   return 'Une erreur est survenue. Réessayez.'
+}
+
+/** The user has « Assistant IA » off (#1053): no assistant connects. */
+export function isAssistantOff(error: unknown): boolean {
+  return (
+    error instanceof ApiRequestError &&
+    error.status === 403 &&
+    error.apiMessage === 'The Assistant IA module is off'
+  )
 }
 
 export function grantErrorMessage(error: unknown): string {

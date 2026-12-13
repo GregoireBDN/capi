@@ -217,6 +217,24 @@ describe('remote MCP adapter', () => {
     await client.close()
   })
 
+  it('lists no tool at all while « Assistant IA » is off (#1053)', async () => {
+    const { base } = await start({
+      'GET /api/modules': { modules: [], mcpToolsOff: [], mcpOff: true },
+      'GET /api/categories': jsonError(404),
+    })
+    const client = await connectClient(base, OAUTH_TOKEN)
+    expect((await client.listTools()).tools).toEqual([])
+    const result = await client.callTool({
+      name: 'list_categories',
+      arguments: {},
+    })
+    expect(result.isError).toBe(true)
+    expect((result.content as { text: string }[])[0]!.text).toContain(
+      'module coupé',
+    )
+    await client.close()
+  })
+
   it('takes a preview id across connections, from the same token (#834)', async () => {
     const tx = {
       ...transaction,

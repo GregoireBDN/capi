@@ -3,7 +3,6 @@ import { cn } from '@capi/ui/lib/utils'
 import { useQuery } from '@tanstack/react-query'
 import {
   AsteriskIcon,
-  ChevronRightIcon,
   KeyRoundIcon,
   RectangleEllipsisIcon,
   LockKeyholeIcon,
@@ -11,7 +10,7 @@ import {
   MonitorSmartphoneIcon,
   ShieldCheckIcon,
 } from 'lucide-react'
-import type { ComponentType, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { PageHeader } from '#/components/app-shell'
 import { FaceIdIcon, GoogleIcon } from '#/components/auth'
@@ -23,12 +22,13 @@ import {
 } from '#/components/data-key'
 import { PasskeySheet, passkeysQuery } from '#/components/passkeys'
 import { PasskeysCard } from './PasskeysCard'
+import { ScriptsRow } from './ScriptsRow'
+import { Row } from './SecurityRow'
 import { ChangePasswordCard } from '#/components/profile'
 import { SecondStepCard, secondFactorQuery } from '#/components/second-factor'
 import { SessionsCard, sessionsQuery } from '#/components/sessions'
-import { SettingsIcon, SettingsSection } from '#/components/settings'
+import { SettingsSection } from '#/components/settings'
 import { StateDisc } from '#/components/shared'
-import type { DiscState } from '#/components/shared'
 
 type Sheet =
   | 'unlock'
@@ -193,6 +193,7 @@ export function SecurityPage({
           }
           onClick={() => show('devices')}
         />
+        <ScriptsRow email={email} />
       </SettingsSection>
 
       <PasskeySheet
@@ -283,37 +284,6 @@ function Hero({
         </Button>
       )}
     </section>
-  )
-}
-
-/** One topic: its icon, its name, its state as a disc, a chevron. */
-function Row({
-  icon,
-  title,
-  state,
-  onClick,
-}: {
-  icon: ComponentType
-  title: string
-  state?: DiscState
-  onClick: () => void
-}) {
-  return (
-    <li>
-      <button
-        type="button"
-        onClick={onClick}
-        className="hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-ring/50 flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left text-sm transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-inset"
-      >
-        <SettingsIcon icon={icon} tone="primary" />
-        <span className="min-w-0 flex-1 truncate font-medium">{title}</span>
-        {state && <StateDisc state={state} />}
-        <ChevronRightIcon
-          aria-hidden
-          className="text-muted-foreground size-4 shrink-0"
-        />
-      </button>
-    </li>
   )
 }
 

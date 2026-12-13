@@ -334,7 +334,7 @@ function RenameScreen({
       <EditorHeader
         className="pt-0"
         title="Renommer"
-        description="Un nom pour le reconnaître : « Claude Desktop », « Claude Code », « Script d’export »."
+        description="Un nom pour le reconnaître : « Mac du salon », « Script d’export »."
         onBack={onBack}
         action={{
           type: 'submit',

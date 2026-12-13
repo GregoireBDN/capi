@@ -24,6 +24,7 @@ import { accessTokenKeys } from '#/components/access-tokens'
 import { changePasswordSchema, ReauthSheet } from '#/components/auth'
 import type { ChangePasswordValues } from '#/components/auth'
 import { ApiRequestError, unwrap } from '#/lib/queries'
+import { useModuleOn } from '#/lib/modules'
 import { needsReauth } from '#/lib/reauth'
 import { useHydrated } from '#/lib/use-hydrated'
 
@@ -56,6 +57,8 @@ export function ChangePasswordCard({
   const [reauthOpen, setReauthOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const hydrated = useHydrated()
+  // No trace of AI while « Assistant IA » is off (#1053).
+  const assistant = useModuleOn('assistant')
   const form = useForm<ChangePasswordValues>({
     resolver: zodResolver(changePasswordSchema),
     defaultValues: emptyValues,
@@ -181,7 +184,7 @@ export function ChangePasswordCard({
             }
           />
           <Label htmlFor={`${id}-tokens`} className="cap-trim font-normal">
-            Couper aussi Claude
+            {assistant ? 'Couper aussi Claude' : 'Couper aussi les scripts'}
           </Label>
         </div>
         {error && (

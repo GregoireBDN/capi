@@ -17,11 +17,13 @@ import { createFastifyAdapter } from '#/config/fastify-adapter'
 import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
 import { acceptedTerms, usersTable } from '#/user/user.schema'
+import { userModulesTable } from '#/database/schema/user-modules.schema'
 import {
   oauthAuditTable,
   oauthGrantsTable,
   oauthTokensTable,
 } from './oauth.schema'
+import { OAUTH_ERRORS } from './oauth.constants'
 
 /**
  * The whole remote MCP OAuth flow (#78) through the real Nest + Fastify stack
@@ -186,6 +188,10 @@ describe.skipIf(!process.env.DATABASE_URL)('Remote MCP OAuth (HTTP)', () => {
             emailVerifiedAt: new Date(),
           })
           .returning({ id: usersTable.id })
+        // Connecting an assistant needs « Assistant IA » on (#1053).
+        await tx
+          .insert(userModulesTable)
+          .values({ userId: user.id, module: 'assistant', enabled: true })
         const sign = (authTime: number) =>
           `token=${jwt.sign({ sub: user.id, auth_time: authTime })}`
         await fn({
@@ -382,6 +388,31 @@ describe.skipIf(!process.env.DATABASE_URL)('Remote MCP OAuth (HTTP)', () => {
         // Anonymous visitors are not told anything.
         const anonymous = await call('GET', `/api/oauth/authorize?${query}`)
         expect(anonymous.statusCode).toBe(401)
+      })
+    })
+
+    it('connects no assistant while « Assistant IA » is off (#1053)', async () => {
+      await asOwner(async (owner) => {
+        await owner.tx
+          .update(userModulesTable)
+          .set({ enabled: false })
+          .where(eq(userModulesTable.userId, owner.id))
+        const clientId = await registerClient()
+        const params = authorizeParams(clientId, pkce().challenge)
+        const query = new URLSearchParams(params)
+        const details = await call('GET', `/api/oauth/authorize?${query}`, {
+          cookie: owner.stale,
+        })
+        expect(details.statusCode).toBe(403)
+        expect(details.body).toContain(OAUTH_ERRORS.ASSISTANT_OFF)
+        const approved = await call('POST', '/api/oauth/authorize', {
+          cookie: owner.fresh,
+          payload: { ...params, allowWrite: true },
+        })
+        expect(approved.statusCode).toBe(403)
+        expect(
+          await owner.tx.select().from(schema.oauthAuthorizationCodesTable),
+        ).toEqual([])
       })
     })
 

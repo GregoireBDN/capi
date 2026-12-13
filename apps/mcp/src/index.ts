@@ -11,11 +11,10 @@
  */
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { ApiClient } from './api/client.js'
-import { toolsOff } from './api/modules.js'
 import { ConfigError, loadConfig } from './config.js'
 import { loadHttpConfig } from './http/config.js'
 import { startHttpServer } from './http/server.js'
-import { createServer } from './server.js'
+import { createServer, hiddenTools } from './server.js'
 
 const httpMode =
   process.argv.includes('--http') || process.env.MCP_TRANSPORT === 'http'
@@ -23,10 +22,11 @@ const httpMode =
 async function startStdio(): Promise<void> {
   const config = loadConfig()
   const api = new ApiClient({ baseUrl: config.apiUrl, token: config.token })
-  // The tools of the modules switched off (#982), as the server starts.
+  // The tools of the modules switched off (#982), as the server starts;
+  // every one while « Assistant IA » is off (#1053).
   const server = createServer(
     { api, now: () => new Date() },
-    await toolsOff(api),
+    await hiddenTools(api),
   )
   await server.connect(new StdioServerTransport())
   console.error(`[capi-mcp] ready (API ${new URL(config.apiUrl).origin})`)
