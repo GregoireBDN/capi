@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1573, "lines": 249156 },
+  "sources": { "files": 1575, "lines": 249242 },
   "api": {
     "domains": 42,
     "mutualPairs": [
@@ -321,8 +321,8 @@
   },
   "files": {
     "over400": 128,
-    "over600": 18,
-    "over800": 6,
+    "over600": 17,
+    "over800": 5,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2600,
       "apps/api/src/recurring/recurring.service.ts": 463,
@@ -354,7 +354,7 @@
       "apps/web/src/components/dashboard/layout/DashboardEditor.tsx": 411,
       "apps/api/src/envelopes/dto/envelope.dto.ts": 527,
       "apps/api/src/crypto/dto/crypto.dto.ts": 557,
-      "apps/web/src/components/accounts/AccountEditor.tsx": 840,
+      "apps/web/src/components/accounts/AccountEditor.tsx": 587,
       "apps/api/src/investments/investments.service.ts": 599,
       "apps/api/src/crypto/cost-basis.ts": 569,
       "apps/api/src/transactions/dto/transaction.dto.ts": 412,
@@ -615,7 +615,7 @@
           511
         ],
         "apps/web/src/components/accounts/AccountEditor.tsx AccountEditor": [
-          529
+          393
         ],
         "apps/web/src/components/accounts/CashAccount.tsx useImportsDetail": [
           143
@@ -1158,7 +1158,7 @@
           89
         ],
         "apps/web/src/components/accounts/AccountEditor.tsx AccountEditor": [
-          46
+          31
         ],
         "apps/web/src/components/accounts/AccountEditor.tsx validate": [24],
         "apps/web/src/components/accounts/AccountsPage.tsx AccountsPage": [16],
@@ -2759,5 +2759,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "aa37839f"
+  "updatedAt": "00616a3a"
 }
