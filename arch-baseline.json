@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1499, "lines": 244174 },
+  "sources": { "files": 1501, "lines": 243201 },
   "api": {
     "domains": 41,
     "mutualPairs": [
@@ -211,7 +211,6 @@
       "apps/api/src/shared-budgets/shared-budget-math.ts → apps/api/src/coverage/period.ts",
       "apps/api/src/shared-budgets/shared-budgets.dto.ts → apps/api/src/categories/category-icons.ts",
       "apps/api/src/shared-budgets/shared-budgets.dto.ts → apps/api/src/coverage/period.ts",
-      "apps/api/src/shared-budgets/shared-budgets.service.ts → apps/api/src/categories/category-icons.ts",
       "apps/api/src/shared-budgets/shared-budgets.service.ts → apps/api/src/coverage/coverage.ts",
       "apps/api/src/shared-budgets/shared-budgets.service.ts → apps/api/src/transactions/shown-label.ts",
       "apps/api/src/transactions/dto/transaction.dto.ts → apps/api/src/categories/category-icons.ts",
@@ -319,8 +318,8 @@
   },
   "files": {
     "over400": 128,
-    "over600": 47,
-    "over800": 20,
+    "over600": 46,
+    "over800": 19,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2627,
       "apps/api/src/recurring/recurring.service.ts": 463,
@@ -340,7 +339,7 @@
       "apps/api/src/budgets/budgets.service.ts": 548,
       "apps/api/src/crypto/crypto.service.ts": 568,
       "apps/api/src/owed/owed.service.ts": 932,
-      "apps/api/src/shared-budgets/shared-budgets.service.ts": 960,
+      "apps/api/src/shared-budgets/shared-budgets.service.ts": 585,
       "apps/api/src/crypto/imports/crypto-imports.service.ts": 940,
       "packages/ui/src/components/sheet.tsx": 872,
       "apps/api/src/budgets/dto/budget.dto.ts": 457,
@@ -450,7 +449,7 @@
   },
   "functions": {
     "long": {
-      "count": 121,
+      "count": 119,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           177
@@ -573,12 +572,6 @@
         ],
         "apps/api/src/savings/savings.service.ts SavingsService.overview": [
           105
-        ],
-        "apps/api/src/shared-budgets/shared-budgets.service.ts SharedBudgetsService.read": [
-          183
-        ],
-        "apps/api/src/shared-budgets/shared-budgets.service.ts SharedBudgetsService.sync": [
-          114
         ],
         "apps/api/src/spending/spending.service.ts SpendingService.byCategory": [
           150
@@ -704,7 +697,7 @@
       }
     },
     "manyParams": {
-      "count": 178,
+      "count": 177,
       "items": {
         "apps/api/src/accounts/balance-history.ts balanceHistory": [4],
         "apps/api/src/admin/admin-audit.ts recordAdminAction": [4],
@@ -963,7 +956,6 @@
         "apps/api/src/savings/savings-math.ts averageOver": [4],
         "apps/api/src/shared-budgets/shared-budget-math.ts lineFigures": [4],
         "apps/api/src/shared-budgets/shared-budget-math.ts lineStatus": [4],
-        "apps/api/src/shared-budgets/shared-budgets.service.ts setTarget": [4],
         "apps/api/src/spending/expected.ts expectedByCategory": [4],
         "apps/api/src/spending/spending.service.ts SpendingService.monthly": [
           5
@@ -2769,5 +2761,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "9a2fecf"
+  "updatedAt": "8a76075"
 }
