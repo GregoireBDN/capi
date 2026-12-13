@@ -137,6 +137,48 @@ describe('ledger (« Les comptes »)', () => {
     ])
   })
 
+  it('shows a fuel month as one « Essence » row, the next one pale', () => {
+    const data = owed([
+      receivable({
+        amountCents: 2900,
+        bookingDate: '2026-11-04',
+        origin: 'fuel',
+      }),
+      receivable({
+        amountCents: 5200,
+        bookingDate: '2026-11-18',
+        origin: 'fuel',
+      }),
+      receivable({ amountCents: 1000, bookingDate: '2026-11-20' }),
+    ])
+    const entries = ledgerEntries(data, [
+      {
+        month: '2026-12',
+        written: false,
+        mode: 'half',
+        potCents: 5600,
+        contactCents: 2800,
+        fills: [],
+        trips: [],
+      },
+      {
+        month: '2026-11',
+        written: true,
+        mode: 'half',
+        potCents: 16200,
+        contactCents: 8100,
+        fills: [],
+        trips: [],
+      },
+    ])
+    expect(entries.map((e) => [e.kind, e.on, e.cents])).toEqual([
+      ['fuelPending', '2026-12-31', 2800],
+      ['fuel', '2026-11-30', 8100],
+      ['expense', '2026-11-20', 1000],
+    ])
+    expect(ledgerTotal(entries)).toBe(9100)
+  })
+
   it('leaves out a charge to come, shows one paid ahead without counting it', () => {
     const data = owed([receivable({ amountCents: 1000 })])
     data.expected = [

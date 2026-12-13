@@ -73,6 +73,7 @@ describe('ModulesChoice (#985)', () => {
     expect(modulesOf(new Set(['shared-expenses']))).toEqual([
       'shared-expenses',
       'shared-budget',
+      'fuel',
     ])
   })
 })

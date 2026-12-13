@@ -13,7 +13,7 @@ The core everyone has and the modules each user switches on (decision: [ADR 0013
 
 - `GET /api/modules`: every module, on or off (tokens may read). `PATCH /api/modules` `{ id, enabled }`: switches it with what it carries and returns `changed` (session only).
 - `@RequiresModule('<id>')` on a module's controllers: while it is off, every route answers **404** for that user only, checked by `OwnerScopeInterceptor` before the path ids. A convenience, never a security boundary: row-level security stays the lock.
-- Controllers by module: subscriptions `recurring`; shared-expenses `owed` (contacts, receivables, shares) and `owed/linked`; shared-budget `shared-budgets`; envelopes `envelopes`; investments `investments`, `positions`, `dividends`; crypto `crypto`, its holdings, pending movements, wallet keys and tokens, `crypto-imports`, `crypto-movements`; documents `documents`, `drive`; salary `payslips`; forecast `forecast`; month-close `month-close`; year-review `year-review`. `accounts/:id/snapshots` stays core (a balance-only account, #775).
+- Controllers by module: subscriptions `recurring`; shared-expenses `owed` (contacts, receivables, shares) and `owed/linked`; shared-budget `shared-budgets`; fuel `fuel` (#963); envelopes `envelopes`; investments `investments`, `positions`, `dividends`; crypto `crypto`, its holdings, pending movements, wallet keys and tokens, `crypto-imports`, `crypto-movements`; documents `documents`, `drive`; salary `payslips`; forecast `forecast`; month-close `month-close`; year-review `year-review`. `accounts/:id/snapshots` stays core (a balance-only account, #775).
 - `modules.figures.spec.ts`: on the demo's data set, every row and `transaction_lines` are the same with every module off and on.
 
 ## Web
