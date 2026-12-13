@@ -26,6 +26,7 @@ const CLAUDE_KEY: AccessTokenDto = {
   expiresAt: '2099-01-01T08:00:00.000Z',
   lastUsedAt: null,
   expired: false,
+  skillVersion: null,
 }
 
 const ok = <T,>(data: T) =>
