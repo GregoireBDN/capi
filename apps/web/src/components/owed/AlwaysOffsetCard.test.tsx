@@ -53,9 +53,9 @@ describe('AlwaysOffsetCard (#1070)', () => {
     const user = userEvent.setup()
     renderWithClient(<AlwaysOffsetCard data={data} />)
     // Never owed both ways: no « Toujours compenser ».
-    expect(screen.queryByText('Toujours compenser')).not.toBeInTheDocument()
+    expect(screen.queryByText('Compenser')).not.toBeInTheDocument()
     await user.click(
-      screen.getByRole('switch', { name: 'Toujours régler d’avance' }),
+      screen.getByRole('button', { name: 'Régler d’avance', pressed: false }),
     )
     expect(api.contactsControllerUpdate).toHaveBeenCalledWith(
       expect.objectContaining({

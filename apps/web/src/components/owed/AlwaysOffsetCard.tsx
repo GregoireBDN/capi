@@ -1,13 +1,14 @@
-import { Card, CardContent, SettingSwitchRow } from '@capi/ui'
+import { cn } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeftRightIcon, HandCoinsIcon } from 'lucide-react'
+import { ArrowLeftRightIcon, CheckIcon, HandCoinsIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { toast } from 'sonner'
 import type { ContactOwedDto } from '#/api/types.gen'
 import { afterOwedChanged, owedErrorMessage, updateContact } from './queries'
 
 /**
- * The standing choices with someone, in one card at the bottom of their
- * page: « Toujours régler d'avance » (#1070) once something is shared with
+ * The standing choices with someone, « Automatique » at the bottom of their
+ * page, as pills to tick (the owner's ask, 2026-12-13, no switches): « Toujours régler d'avance » (#1070) once something is shared with
  * them each month, or while on: their money in repays what they owe, then
  * pays their charges to come ahead; « Toujours compenser » (#484) once they
  * were owed both ways, or while on. The offsets made are in « Les comptes »
@@ -50,25 +51,89 @@ export function AlwaysOffsetCard({ data }: { data: ContactOwedDto }) {
     data.sharedItems.some((item) => item.direction === 'debit')
   if (!showOffset && !showAhead) return null
   return (
-    <Card size="sm">
-      <CardContent className="space-y-1">
-        {showAhead && (
-          <SettingSwitchRow
-            icon={HandCoinsIcon}
-            label="Toujours régler d’avance"
-            checked={ahead.isPending ? ahead.variables : contact.alwaysPayAhead}
-            onCheckedChange={(checked) => ahead.mutate(checked)}
-          />
-        )}
-        {showOffset && (
-          <SettingSwitchRow
-            icon={ArrowLeftRightIcon}
-            label="Toujours compenser"
-            checked={always.isPending ? always.variables : contact.alwaysOffset}
-            onCheckedChange={(checked) => always.mutate(checked)}
-          />
-        )}
-      </CardContent>
-    </Card>
+    <section aria-label="Automatique" className="space-y-2">
+      <h2 className="text-muted-foreground px-3 text-sm font-medium">
+        Automatique
+      </h2>
+      {showAhead && (
+        <ChoicePill
+          icon={<HandCoinsIcon />}
+          label="Régler d’avance"
+          colour="var(--chart-income)"
+          on={ahead.isPending ? ahead.variables : contact.alwaysPayAhead}
+          onFlip={(next) => ahead.mutate(next)}
+        />
+      )}
+      {showOffset && (
+        <ChoicePill
+          icon={<ArrowLeftRightIcon />}
+          label="Compenser"
+          colour="var(--primary)"
+          on={always.isPending ? always.variables : contact.alwaysOffset}
+          onFlip={(next) => always.mutate(next)}
+        />
+      )}
+    </section>
+  )
+}
+
+/**
+ * One standing choice as a pill to tick, like « De quoi as-tu besoin ? »
+ * (#985, the owner's ask, 2026-12-13): its icon on a disc of its colour and
+ * a few words on one line; ticked, a wash of the colour, its edge and a
+ * check disc at the right end; not ticked, raised.
+ */
+function ChoicePill({
+  icon,
+  label,
+  colour,
+  on,
+  onFlip,
+}: {
+  icon: ReactNode
+  label: string
+  colour: string
+  on: boolean
+  onFlip: (next: boolean) => void
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={() => onFlip(!on)}
+      style={
+        on
+          ? {
+              background: `color-mix(in oklab, ${colour} 22%, var(--card))`,
+              boxShadow: `inset 0 0 0 2px ${colour}`,
+            }
+          : undefined
+      }
+      className={cn(
+        'flex min-h-14 w-full items-center gap-3 rounded-full py-2 pr-4 pl-2.5 text-left text-sm font-medium transition',
+        !on && 'glass-card text-muted-foreground',
+      )}
+    >
+      <span
+        aria-hidden
+        style={{
+          background: `color-mix(in oklab, ${colour} 18%, var(--card))`,
+          color: colour,
+        }}
+        className="ring-card grid h-[30px] w-[44px] shrink-0 place-items-center rounded-full ring-2 [&_svg]:size-4"
+      >
+        {icon}
+      </span>
+      <span className="cap-trim min-w-0 flex-1 whitespace-nowrap">{label}</span>
+      {on && (
+        <span
+          aria-hidden
+          style={{ background: colour }}
+          className="grid size-5 shrink-0 place-items-center rounded-full text-white [&_svg]:size-3"
+        >
+          <CheckIcon strokeWidth={3.5} />
+        </span>
+      )}
+    </button>
   )
 }
