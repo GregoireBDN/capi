@@ -28,9 +28,12 @@ function countText(value: number): string {
  * to the capitals (`cap-trim`), proportional (a tabular « 1 » sits right of
  * its cell's centre), the disc kept on whole pixels (`useWholePixel`). Its text stays white whatever the parent does on
  * hover or focus (a menu item recolours every child: `focus:**:text-…`).
+ * Bold in dark (#1087): dark ink on E's blue is drawn thinner by Chrome, and
+ * the thin end of « 99+ »'s « + » then faded, pulling its ink half a pixel
+ * left of the disc's centre.
  */
 export const COUNT_PILL =
-  'bg-primary text-primary-foreground! **:text-primary-foreground! flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full px-1 text-[11px] leading-none font-semibold'
+  'bg-primary text-primary-foreground! **:text-primary-foreground! flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full px-1 text-[11px] leading-none font-semibold dark:font-bold'
 
 interface CountProps {
   /** Hidden at 0 by the caller: render it only when something waits. */
