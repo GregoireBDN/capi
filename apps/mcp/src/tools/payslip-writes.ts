@@ -79,7 +79,7 @@ export const addPayslipTool = defineTool({
   name: 'add_payslip',
   title: 'Ajouter une fiche de paie',
   description:
-    'Add a payslip read from its PDF (method: Capi skill, « document »), linked to its salary bank row. Never income, never replaces one.',
+    'Add a payslip read from its PDF (method: skill « document »), linked to its salary bank row. Never income, never replaces one.',
   write: { idempotent: true },
   inputSchema: {
     month: z.string().regex(MONTH_PATTERN).describe('Pay month'),

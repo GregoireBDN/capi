@@ -465,13 +465,12 @@ export class OAuthService {
     return rows.map(({ grant, client }) => ({
       id: grant.id,
       clientName: client.clientName,
-      redirectHost: client.redirectUris[0]
-        ? new URL(client.redirectUris[0]).host
-        : '',
+      redirectHost: new URL(client.redirectUris[0] || 'x:').host,
       scope: grant.scope,
       createdAt: grant.createdAt.toISOString(),
       lastUsedAt: grant.lastUsedAt?.toISOString() ?? null,
       expiresAt: grant.expiresAt.toISOString(),
+      skillVersion: grant.skillVersion,
     }))
   }
 

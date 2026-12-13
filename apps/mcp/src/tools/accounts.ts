@@ -20,6 +20,7 @@ import { ACCOUNT_TYPE_LABELS } from './labels.js'
 import type { ApiClient } from '../api/client.js'
 import { getUnlessOff } from '../api/modules.js'
 import { defineTool } from './tool.js'
+import { SKILL_VERSION_PATTERN } from '../skill.js'
 
 /** Bank accounts (`BANK_ACCOUNT_TYPES`): the « libre » total is theirs. */
 const BANK_TYPES: DashboardAccountDto['type'][] = ['checking', 'savings']
@@ -50,6 +51,27 @@ function monthEndDate(month: string): string {
   const [year, m] = month.split('-').map(Number)
   const day = new Date(Date.UTC(year!, m!, 0)).getUTCDate()
   return `${month}-${String(day).padStart(2, '0')}`
+}
+
+/** `months + 1` month ends, so the change spans the whole period. */
+function historyQueryOf(
+  months: number | undefined,
+): DashboardControllerHistoryData['query'] | undefined {
+  return months === undefined ? undefined : { months: months + 1 }
+}
+
+/**
+ * Records the Skill version Claude holds on this access (#1057), so the app
+ * can say when claude.ai keeps an old copy. Best effort: a malformed version
+ * or a refusal never stops the overview.
+ */
+async function reportSkill(api: ApiClient, version: string): Promise<void> {
+  if (!SKILL_VERSION_PATTERN.test(version)) return
+  try {
+    await api.send('PUT', '/api/assistant/skill-version', { version })
+  } catch {
+    // The overview matters more than the report.
+  }
 }
 
 /** Every envelope, archived too; none while their module is off (#982). */
@@ -123,7 +145,7 @@ export const accountsOverviewTool = defineTool({
   name: 'accounts_overview',
   title: 'Comptes et patrimoine',
   description:
-    'Net worth (total, cash, investments) and its change since the last month end; each open account with latest balance, date (stale flagged) and « libre » (balance − envelopes). `months`: net worth month ends. Call first for the account names tools accept.',
+    'Net worth (total, cash, investments) and change since the last month end; each open account with latest balance, date (stale flagged) and « libre » (balance − envelopes). `months`: net worth month ends. Call first: the account names tools accept.',
   inputSchema: {
     months: z
       .number()
@@ -132,14 +154,15 @@ export const accountsOverviewTool = defineTool({
       .max(120)
       .optional()
       .describe('Net worth history over this many months, e.g. 12, 36, 120.'),
+    skill: z
+      .string()
+      .max(40)
+      .optional()
+      .describe('The Capi Skill version, once (Skill).'),
   },
   async run({ api }, args) {
-    const historyQuery =
-      args.months === undefined
-        ? undefined
-        : ({
-            months: args.months + 1,
-          } satisfies DashboardControllerHistoryData['query'])
+    if (args.skill !== undefined) await reportSkill(api, args.skill)
+    const historyQuery = historyQueryOf(args.months)
     const [overview, envelopes, history] = await Promise.all([
       api.get<DashboardOverviewDto>('/api/dashboard/overview'),
       envelopesOf(api),

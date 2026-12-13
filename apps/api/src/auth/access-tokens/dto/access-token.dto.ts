@@ -85,6 +85,13 @@ export class AccessTokenDto {
 
   @ApiProperty({ type: Boolean, description: 'True once `expiresAt` is past.' })
   expired!: boolean
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'The « Capi » Skill version last reported with it (#1057).',
+  })
+  skillVersion!: string | null
 }
 
 export class CreatedAccessTokenDto extends AccessTokenDto {

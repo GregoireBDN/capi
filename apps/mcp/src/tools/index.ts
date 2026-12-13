@@ -47,6 +47,7 @@ import { addPayslipTool } from './payslip-writes.js'
 import { fileDocumentTool } from './document-writes.js'
 import { searchTransactionsTool } from './transactions.js'
 import { todoListTool } from './todos.js'
+import { capiMethodsTool } from './methods.js'
 
 export const readTools = [
   accountsOverviewTool,
@@ -77,6 +78,8 @@ export const readTools = [
   owedToMeTool,
   // #531: the rules, their matches and conflicts, before create_rule.
   listRulesTool,
+  // #1057: the Skill's methods for assistants without it.
+  capiMethodsTool,
 ]
 
 /**

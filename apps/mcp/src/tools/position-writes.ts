@@ -107,14 +107,14 @@ export const syncSecurityPositionsTool = defineTool({
   name: 'sync_security_positions',
   title: 'Synchroniser les lignes d’un PEA ou d’un compte-titres',
   description:
-    "Record every line of a PEA or compte-titres from a broker's statement on its day: ISIN, quantity, PRU, price, and the cash. The statement is the whole account: a line left out was sold. Copy the digits; never compute or round. Method: Capi skill, « placements ».",
+    "Record every line of a PEA or compte-titres from a broker's statement: ISIN, quantity, PRU, price, cash. A line left out was sold. Copy the digits, never round. Method: skill « placements ».",
   write: { idempotent: true },
   inputSchema: {
     account: z
       .string()
       .max(100)
       .describe(
-        'PEA or compte-titres account name (see list_investment_accounts).',
+        'PEA or compte-titres account name (list_investment_accounts).',
       ),
     asOf: z
       .string()
@@ -131,9 +131,7 @@ export const syncSecurityPositionsTool = defineTool({
             .string()
             .max(200)
             .optional()
-            .describe(
-              'Name of the security as printed; required the first time the app sees this ISIN.',
-            ),
+            .describe('Name as printed; needed the first time for an ISIN.'),
           quantity: z
             .string()
             .max(40)
@@ -147,9 +145,7 @@ export const syncSecurityPositionsTool = defineTool({
             .string()
             .max(40)
             .optional()
-            .describe(
-              'The statement\'s price per unit in euros, e.g. "498,32".',
-            ),
+            .describe('Price per unit in euros, e.g. "498,32".'),
         }),
       )
       .max(MAX_LINES)
@@ -160,9 +156,7 @@ export const syncSecurityPositionsTool = defineTool({
       .string()
       .max(20)
       .optional()
-      .describe(
-        'Cash on the account (« liquidités ») in euros, e.g. "482,24"; 0 when left out.',
-      ),
+      .describe('Cash (« liquidités ») in euros, e.g. "482,24"; else 0.'),
     confirm: confirmSchema,
   },
   async run({ api, now }, args) {

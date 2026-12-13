@@ -116,7 +116,7 @@ export const fileDocumentTool = defineTool({
   name: 'file_document',
   title: 'Ranger un PDF dans le coffre-fort',
   description:
-    'Keep a PDF in Capi’s vault, sealed for the owner: no tool reads it. Method: Capi skill, « document ».',
+    'Keep a PDF in Capi’s vault, sealed for the owner: no tool reads it. Method: skill « document ».',
   write: { idempotent: true },
   inputSchema: {
     kind: z.enum(KINDS),

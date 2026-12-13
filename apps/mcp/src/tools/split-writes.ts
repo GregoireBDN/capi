@@ -145,7 +145,7 @@ export const splitTransactionTool = defineTool({
           category: z
             .string()
             .max(100)
-            .describe('Category name or slug (see list_categories).'),
+            .describe('Category name or slug (list_categories).'),
           amount: z
             .string()
             .max(20)
