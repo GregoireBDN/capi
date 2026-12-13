@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1664, "lines": 257701 },
+  "sources": { "files": 1664, "lines": 257700 },
   "api": {
     "domains": 43,
     "mutualPairs": [
@@ -24,7 +24,6 @@
       "envelopes ↔ transactions",
       "imports ↔ recurring",
       "imports ↔ transactions",
-      "investments ↔ positions",
       "notifications ↔ owed",
       "owed ↔ recurring",
       "owed ↔ transactions",
@@ -71,15 +70,15 @@
       "documents": { "in": 5, "out": 5 },
       "drive": { "in": 0, "out": 4 },
       "email": { "in": 3, "out": 5 },
-      "envelopes": { "in": 8, "out": 8 },
+      "envelopes": { "in": 8, "out": 7 },
       "forecast": { "in": 3, "out": 8 },
       "fuel": { "in": 1, "out": 8 },
       "fuzz": { "in": 0, "out": 2 },
       "health": { "in": 0, "out": 2 },
-      "imports": { "in": 9, "out": 11 },
+      "imports": { "in": 9, "out": 10 },
       "incident": { "in": 0, "out": 1 },
       "integrity": { "in": 0, "out": 9 },
-      "investments": { "in": 7, "out": 6 },
+      "investments": { "in": 3, "out": 6 },
       "legal": { "in": 1, "out": 0 },
       "modules": { "in": 0, "out": 2 },
       "money-flow": { "in": 0, "out": 8 },
@@ -87,8 +86,8 @@
       "month-close": { "in": 1, "out": 12 },
       "notifications": { "in": 6, "out": 15 },
       "owed": { "in": 12, "out": 9 },
-      "payslips": { "in": 1, "out": 6 },
-      "positions": { "in": 3, "out": 5 },
+      "payslips": { "in": 1, "out": 5 },
+      "positions": { "in": 3, "out": 4 },
       "recurring": { "in": 12, "out": 9 },
       "reserves": { "in": 0, "out": 6 },
       "savings": { "in": 6, "out": 8 },
@@ -2747,5 +2746,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "7ead0c1"
+  "updatedAt": "1f9d70c"
 }

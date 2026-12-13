@@ -11,7 +11,7 @@ import {
   type ValidatorConstraintInterface,
 } from 'class-validator'
 
-import { DAY_PATTERN, isCalendarDate } from '#/common/calendar'
+import { DAY_PATTERN, isCalendarDate } from './calendar'
 
 export { isCalendarDate }
 

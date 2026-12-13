@@ -19,7 +19,7 @@ import {
   type SnapshotSource,
 } from '#/database/schema/domain-enums'
 import { RealisedGainsDto, UnknownCostDto } from '#/crypto'
-import { CalendarDate } from '../calendar-date'
+import { CalendarDate } from '#/common/calendar-date'
 import { Cents, InvestedBaseDto } from './invested-base.dto'
 
 export * from './invested-base.dto'
