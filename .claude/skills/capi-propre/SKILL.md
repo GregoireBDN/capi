@@ -70,4 +70,7 @@ No pattern for its own sake: if the problem isn't there, don't add it.
 ## Pitfalls
 
 - Renaming a function or moving it to another file changes its key: the old one counts as gone, the new one as new. A function over a limit can't be renamed or moved without being brought under it.
+- An import moved past a facade into a new file counts as a new facade bypass: keep that import in the old file and pass the value in.
+- ESLint `import/no-duplicates` forbids splitting an import to keep a baseline file from growing: move the helper to a sibling file instead.
+- `arch:check` measures untracked files too (not ignored ones, #1072): delete a scratch `.ts` under `apps/` or `packages/` before running it.
 - The baseline is never raised to get a PR through. A real need for an exception is a question for the owner.
