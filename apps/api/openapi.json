@@ -20790,7 +20790,7 @@
           },
           "alwaysPayAhead": {
             "type": "boolean",
-            "description": "« Toujours régler d’avance » (#1070)."
+            "description": "« Toujours régler d’avance »."
           },
           "link": {
             "nullable": true,

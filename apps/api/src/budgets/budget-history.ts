@@ -1,5 +1,5 @@
 import { type BudgetRow, budgetStatus, targetsInEffect } from './budget-math'
-import type { BudgetHistoryDto } from './dto/budget.dto'
+import type { BudgetHistoryDto } from './dto/budget-pages.dto'
 import {
   type CategoryInfo,
   type IncomeRow,

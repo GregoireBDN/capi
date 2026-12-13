@@ -43,14 +43,12 @@ import {
   OffsetProposalDto,
   OwedSummaryDto,
   ReceivableDto,
+  RepaymentOptionsQueryDto,
   RepaymentSuggestionDto,
   UpdateContactDto,
   UpdateReceivableDto,
 } from './dto/owed.dto'
-import {
-  RepaymentOptionsDto,
-  RepaymentOptionsQueryDto,
-} from './dto/repayment-options.dto'
+import { RepaymentOptionsDto } from './dto/repayment-options.dto'
 import { LinkAdvanceDto, LinkAdvanceResultDto } from './dto/advance.dto'
 import { PayAheadOptionsDto } from './dto/expected.dto'
 import { PayAheadService } from './pay-ahead.service'

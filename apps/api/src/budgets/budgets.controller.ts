@@ -37,19 +37,23 @@ import {
   BUDGET_HISTORY_MONTHS_DEFAULT,
   BUDGET_SUGGEST_MONTHS_DEFAULT,
   BudgetDto,
-  BudgetHistoryDto,
-  BudgetHistoryQueryDto,
   BudgetMonthDto,
+} from './dto/budget.dto'
+import {
+  BudgetHistoryQueryDto,
   BudgetMonthQueryDto,
   BudgetRemoveQueryDto,
-  BudgetSuggestionsDto,
   BudgetSuggestQueryDto,
-  EnvelopesDto,
   EnvelopesQueryDto,
-  IncomeSuggestionsDto,
   IncomeSuggestQueryDto,
   UpsertBudgetDto,
-} from './dto/budget.dto'
+} from './dto/budget-requests.dto'
+import {
+  BudgetHistoryDto,
+  BudgetSuggestionsDto,
+  EnvelopesDto,
+  IncomeSuggestionsDto,
+} from './dto/budget-pages.dto'
 import { parisMonth } from '#/common/calendar'
 
 const CATEGORY_PARAM = {

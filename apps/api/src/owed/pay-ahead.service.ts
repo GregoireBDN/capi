@@ -88,16 +88,14 @@ export class PayAheadService {
     for (const row of moneyIn) {
       const contact = contacts.find((c) => labelMatches(row.rawLabel, c.words))
       if (!contact) continue
-      linked += await this.linkOne(row, contact.id, today, now)
+      linked += await this.linkOne(row, { contactId: contact.id, today, now })
     }
     return linked
   }
 
   private async linkOne(
     row: { id: string; amountCents: number },
-    contactId: string,
-    today: string,
-    now: Date,
+    { contactId, today, now }: { contactId: string; today: string; now: Date },
   ): Promise<number> {
     const open = (
       await receivableRows(

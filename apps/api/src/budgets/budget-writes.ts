@@ -3,7 +3,8 @@ import { and, asc, eq, inArray, lte, sql } from 'drizzle-orm'
 import { budgetsTable } from '#/database/schema'
 import { monthStart } from '#/common/calendar'
 import { budgetColumns, type Executor, toMonth } from './budget-queries'
-import type { BudgetDto, UpsertBudgetDto } from './dto/budget.dto'
+import type { BudgetDto } from './dto/budget.dto'
+import type { UpsertBudgetDto } from './dto/budget-requests.dto'
 
 /**
  * The writes of a budget line, inside the caller's transaction (#973: split
