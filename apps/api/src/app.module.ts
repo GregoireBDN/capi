@@ -43,6 +43,7 @@ import { PayslipsModule } from '#/payslips'
 import { SpendingModule } from '#/spending'
 import { MoneyFlowModule } from '#/money-flow'
 import { TransactionsModule, TransactionEditModule } from '#/transactions'
+import { CaptureModule } from '#/capture'
 import { TransparencyModule } from '#/transparency'
 import { UserModule } from '#/user'
 import { DataExportModule } from '#/data-export'
@@ -82,6 +83,7 @@ import { ModulesModule } from '#/modules'
     AccountsModule,
     ImportsModule,
     TransactionsModule,
+    CaptureModule,
     TransactionEditModule,
     OwedModule,
     FuelModule,

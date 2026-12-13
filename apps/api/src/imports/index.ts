@@ -37,6 +37,7 @@ export {
 export { detectFormat } from './profiles/detect-format'
 export { inspectCsv } from './profiles/inspect'
 export { parseCashCsv } from './profiles/parse-with-profile'
+export { parseAmountToCents } from './profiles/values'
 export { standardProfileFor } from './profiles/standard-format'
 export { DocumentReaders, type PdfDocument } from './readers/document-readers'
 export { FileReadersModule } from './readers/readers.module'

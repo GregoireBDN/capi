@@ -56,6 +56,11 @@ export const oauthGrantsTable = pgTable(
   },
   (table) => [
     index('oauth_grants_user_id_idx').on(table.userId),
+    // An assistant reads or writes; a capture key is never an OAuth grant (#1017).
+    check(
+      'oauth_grants_scope_read_or_write',
+      sql`${table.scope}::text in ('read', 'write')`,
+    ),
     // A Skill version is the day it changed and a short hash (#1057).
     check(
       'oauth_grants_skill_version_format',
@@ -96,6 +101,11 @@ export const oauthAuthorizationCodesTable = pgTable(
     dataKey: text('data_key'),
   },
   (table) => [
+    // An assistant reads or writes; a capture key is never an OAuth grant (#1017).
+    check(
+      'oauth_authorization_codes_scope_read_or_write',
+      sql`${table.scope}::text in ('read', 'write')`,
+    ),
     check(
       'oauth_authorization_codes_data_key_wrapped',
       sql`${table.dataKey} is null or (${table.usedAt} is null and ${table.dataKey} like '%.uk:v1:%')`,

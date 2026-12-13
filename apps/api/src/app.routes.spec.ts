@@ -144,6 +144,9 @@ const TOKEN_MUTATING_ROUTES: Record<string, TokenAccessLevel> = {
   'POST /api/accounts/:id/positions/statements/:asOf/preview': 'read',
   'POST /api/accounts/:id/snapshots/bulk': 'write',
   'POST /api/budgets/suggest': 'read',
+  // #1017: the phone's capture key (and Claude's write token) sends payments
+  // « à confirmer »; reading and confirming the inbox stays session-only.
+  'POST /api/capture': 'capture',
   'POST /api/categorization-rules': 'write',
   'POST /api/categorization-rules/apply': 'write',
   'POST /api/categorization-rules/matches': 'read',

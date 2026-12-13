@@ -410,6 +410,11 @@ describe.skipIf(!process.env.DATABASE_URL).each([
             notifications: 'push_subscriptions',
             invitations: 'invitations',
           }
+          // A captured line (#1017) is a manual transaction.
+          if (prefix === 'capture') {
+            return firstOf('transactions', (row) => row.manual === true)
+              ?.id as string
+          }
           if (prefix === 'transactions') {
             return firstOf('transactions', (row) =>
               path.includes('/manual/') ? row.manual === true : !row.manual,

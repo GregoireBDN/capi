@@ -20,6 +20,7 @@ export const ACCESS_TOKEN_ERRORS = {
   INVALID: 'Invalid or expired access token',
   NOT_ALLOWED: 'This endpoint is not available with an access token',
   INSUFFICIENT_SCOPE: 'This access token does not have the write scope',
+  CAPTURE_ONLY: 'A capture key can only send captured payments',
   TOO_MANY: `At most ${MAX_ACTIVE_ACCESS_TOKENS} active access tokens`,
   NOT_FOUND: 'Access token not found',
 } as const

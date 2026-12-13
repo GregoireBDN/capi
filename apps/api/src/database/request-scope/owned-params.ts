@@ -72,6 +72,8 @@ const ID_BY_ROUTE: [RegExp, OwnedTable][] = [
   [/^\/api\/import-profiles\//, importProfilesTable],
   [/^\/api\/recurring\//, recurringItemsTable],
   [/^\/api\/transactions\//, transactionsTable],
+  // A captured line (#1017) is a transaction.
+  [/^\/api\/capture\//, transactionsTable],
   [/^\/api\/contacts\//, contactsTable],
   [/^\/api\/contact-charges\//, contactChargesTable],
   [/^\/api\/receivables\/offsets\//, receivableOffsetsTable],

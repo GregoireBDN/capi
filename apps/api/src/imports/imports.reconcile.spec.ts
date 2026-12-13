@@ -23,6 +23,7 @@ import {
 import { ManualTransactionsService } from '#/transactions/manual-transactions.service'
 import { TransactionsService } from '#/transactions/transactions.service'
 import { ImportsService } from './imports.service'
+import { CaptureService } from '#/capture/capture.service'
 import { ImportProfilesService } from '#/imports/profiles/import-profiles.service'
 
 /**
@@ -494,6 +495,46 @@ describe.skipIf(!process.env.DATABASE_URL)(
           )
         },
       )
+    })
+
+    it('absorbs a payment captured on the phone (#1017) into its bank row', async () => {
+      await withFixture(async ({ tx, importRows, stored, groceries }) => {
+        const database = { db: tx } as never
+        const capture = new CaptureService(
+          database,
+          new CategorizationRulesService(database),
+        )
+        const { lines } = await capture.capture(
+          {
+            lines: [
+              {
+                amount: '3,50',
+                merchant: 'Boulangerie',
+                source: 'apple_pay',
+                day: '2026-10-09',
+                key: 'shortcut-reconcile-1',
+              },
+            ],
+          },
+          NOW,
+        )
+        expect(lines[0].created).toBe(true)
+
+        await importRows([
+          { date: '2026-10-01', amountCents: 200_000, label: SALARY },
+          { date: '2026-10-10', amountCents: -350, label: BAKERY },
+        ])
+
+        const rows = await stored()
+        expect(rows).toHaveLength(2)
+        expect(rows.filter((row) => row.manual || row.toConfirm)).toEqual([])
+        expect(rows.find((row) => row.amountCents === -350)).toMatchObject({
+          rawLabel: BAKERY,
+          bookingDate: '2026-10-10',
+          categoryId: groceries,
+          captureSource: null,
+        })
+      })
     })
   },
 )

@@ -4,6 +4,7 @@ import {
   EyeIcon,
   KeyRoundIcon,
   PencilIcon,
+  ReceiptIcon,
   SmartphoneIcon,
 } from 'lucide-react'
 import { SETTINGS_TONES } from '#/components/settings'
@@ -16,6 +17,7 @@ import { AssistantMark } from './AssistantsCard'
 const SCOPE_PILLS = {
   read: { icon: EyeIcon, label: 'Lecture' },
   write: { icon: PencilIcon, label: 'Classe' },
+  capture: { icon: ReceiptIcon, label: 'Note' },
 } as const
 
 /** « il y a 2 h », « Jamais utilisé » or, in red, « Expiré ». */

@@ -8,12 +8,15 @@ import type { AccessTokenScope } from '#/api/types.gen'
 export const SCOPE_LABELS: Record<AccessTokenScope, string> = {
   read: 'Lire seulement',
   write: 'Lire et classer',
+  capture: 'Noter des paiements',
 }
 
 export const SCOPE_DESCRIPTIONS: Record<AccessTokenScope, string> = {
   read: 'Répondre à vos questions sur vos comptes, opérations, budgets et prévisions.',
   write:
     'Aussi classer des opérations, ajouter des notes et des règles, fixer des budgets, importer un relevé CIC. Toujours après votre accord, jamais de suppression.',
+  capture:
+    'Envoyer les paiements notés sur le téléphone, « à confirmer ». Ne lit rien.',
 }
 
 const dayFormat = new Intl.DateTimeFormat('fr-FR', {

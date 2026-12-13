@@ -33,6 +33,7 @@ import { TokenAccess } from './token-access.decorator'
 
 const READ_TOKEN = `fin_pat_${'r'.repeat(43)}`
 const WRITE_TOKEN = `fin_pat_${'w'.repeat(43)}`
+const CAPTURE_TOKEN = `fin_pat_${'c'.repeat(43)}`
 
 @UseGuards(JwtGuard)
 @Controller('things')
@@ -58,6 +59,12 @@ class ThingsController {
   remove() {
     return { ok: true }
   }
+
+  @Post('capture')
+  @TokenAccess('capture')
+  capture() {
+    return { ok: true }
+  }
 }
 
 /**
@@ -74,7 +81,9 @@ describe('Personal access tokens (HTTP)', () => {
           ? { id: 'tok-read', userId: 'user-1', scope: 'read' }
           : token === WRITE_TOKEN
             ? { id: 'tok-write', userId: 'user-1', scope: 'write' }
-            : null,
+            : token === CAPTURE_TOKEN
+              ? { id: 'tok-capture', userId: 'user-1', scope: 'capture' }
+              : null,
       ),
     ),
     recordUse: vi.fn(() => Promise.resolve()),
@@ -136,6 +145,16 @@ describe('Personal access tokens (HTTP)', () => {
     ['GET', '/api/access-tokens', 403, WRITE_TOKEN],
     ['POST', '/api/access-tokens', 403, WRITE_TOKEN],
     ['GET', '/api/things', 401, `fin_pat_${'x'.repeat(43)}`],
+    // A capture key (#1017) sends payments and reaches nothing else, not
+    // even a read; a write token may capture too, a read token may not.
+    ['POST', '/api/things/capture', 201, CAPTURE_TOKEN],
+    ['POST', '/api/things/capture', 201, WRITE_TOKEN],
+    ['POST', '/api/things/capture', 403, READ_TOKEN],
+    ['GET', '/api/things', 403, CAPTURE_TOKEN],
+    ['POST', '/api/things/preview', 403, CAPTURE_TOKEN],
+    ['PATCH', '/api/things/1', 403, CAPTURE_TOKEN],
+    ['DELETE', '/api/things/1', 403, CAPTURE_TOKEN],
+    ['GET', '/api/access-tokens', 403, CAPTURE_TOKEN],
   ] as const)('%s %s with a token → %i', async (method, url, status, token) => {
     const response = await call(method, url, token)
     expect(response.statusCode).toBe(status)

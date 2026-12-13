@@ -1,0 +1,103 @@
+import { sql } from 'drizzle-orm'
+import {
+  boolean,
+  check,
+  index,
+  numeric,
+  type PgColumn,
+  pgEnum,
+  unique,
+  varchar,
+} from 'drizzle-orm/pg-core'
+import { userText } from '#/database/schema/encrypted'
+
+/**
+ * How a payment was captured on the phone (#1017): the Apple Pay shortcut,
+ * dictation (Siri), a screenshot or a photo read by the app, or Claude.
+ */
+export const CAPTURE_SOURCES = [
+  'apple_pay',
+  'dictation',
+  'screenshot',
+  'photo',
+  'claude',
+] as const
+export type CaptureSource = (typeof CAPTURE_SOURCES)[number]
+
+export const captureSourceEnum = pgEnum('capture_source', CAPTURE_SOURCES)
+
+/**
+ * Columns of a payment captured on the phone (#1017, « À confirmer »): a
+ * manual row the statement import absorbs like any other (`imports/reconcile/`).
+ */
+export function captureColumns() {
+  return {
+    /** How it was captured; null on every other row. */
+    captureSource: captureSourceEnum('capture_source'),
+    /** Waits in the « À confirmer » inbox until the owner files it. */
+    toConfirm: boolean('to_confirm').notNull().default(false),
+    /**
+     * The sender's key for this capture (a Shortcut may send twice): one
+     * row per key and user.
+     */
+    captureKey: varchar('capture_key', { length: 100 }),
+    /** Card or pass name the shortcut gave, under the user's key. */
+    captureCard: userText('transactions', 'capture_card', { maxLength: 100 }),
+    /**
+     * A capture in another currency, kept as typed (exact decimal, ISO
+     * code): its euro amount is unknown until the statement, so the row
+     * holds 0 € and waits to be confirmed (#1019 matches it later).
+     */
+    capturedAmount: numeric('captured_amount', { precision: 14, scale: 3 }),
+    capturedCurrency: varchar('captured_currency', { length: 3 }),
+  }
+}
+
+interface CaptureRuleColumns {
+  userId: PgColumn
+  manual: PgColumn
+  amountCents: PgColumn
+  captureSource: PgColumn
+  toConfirm: PgColumn
+  captureKey: PgColumn
+  capturedAmount: PgColumn
+  capturedCurrency: PgColumn
+  bookingDate: PgColumn
+}
+
+/** Database rules of a captured payment (#1017). */
+export function captureRules(t: CaptureRuleColumns) {
+  return [
+    // The « À confirmer » inbox and its count.
+    index('transactions_to_confirm_idx')
+      .on(t.bookingDate)
+      .where(sql`${t.toConfirm}`),
+    // A Shortcut that sends twice creates one line.
+    unique('transactions_capture_key_unique').on(t.userId, t.captureKey),
+    // Captured lines are entered by hand, never imported.
+    check(
+      'transactions_capture_only_manual',
+      sql`${t.captureSource} is null or ${t.manual}`,
+    ),
+    // « À confirmer » is a captured line's state only.
+    check(
+      'transactions_to_confirm_only_captured',
+      sql`not ${t.toConfirm} or ${t.captureSource} is not null`,
+    ),
+    // A capture key is a captured line's, made of safe characters.
+    check(
+      'transactions_capture_key_form',
+      sql`${t.captureKey} is null or (${t.captureSource} is not null and ${t.captureKey} ~ '^[A-Za-z0-9_.:-]{8,100}$')`,
+    ),
+    // A foreign capture: amount and currency together, not euros, on a
+    // captured line.
+    check(
+      'transactions_captured_foreign_complete',
+      sql`(${t.capturedAmount} is null) = (${t.capturedCurrency} is null)`,
+    ),
+    check(
+      'transactions_captured_foreign_form',
+      sql`${t.capturedCurrency} is null or (${t.captureSource} is not null and ${t.capturedCurrency} ~ '^[A-Z]{3}$' and ${t.capturedCurrency} <> 'EUR' and ${t.capturedAmount} <> 0)`,
+    ),
+  ]
+}
