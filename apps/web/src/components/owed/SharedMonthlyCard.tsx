@@ -8,7 +8,12 @@ import {
 } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { CalendarClockIcon, CalendarIcon, CheckIcon } from 'lucide-react'
+import {
+  CalendarClockIcon,
+  CalendarIcon,
+  CheckIcon,
+  HourglassIcon,
+} from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type {
@@ -241,17 +246,33 @@ function ChargePill({
           <PillContent
             item={item}
             badge={
-              <span className="text-muted-foreground flex shrink-0 items-center gap-1 text-xs tabular-nums">
-                <CalendarIcon aria-hidden className="size-3.5" />
-                <span className="sr-only">Chaque mois </span>
-                {day >= 31 ? 'fin' : day}
-              </span>
+              item.startsOn ? (
+                // Not started yet (#1036): an hourglass and its first day,
+                // the icon alone where the name would be cut.
+                <span className="text-muted-foreground flex shrink-0 items-center gap-1 text-xs whitespace-nowrap tabular-nums">
+                  <HourglassIcon aria-hidden className="size-3.5" />
+                  <span className="sr-only">À partir du </span>
+                  <span className="sr-only @min-[14rem]:not-sr-only">
+                    {shortDay(item.startsOn)}
+                  </span>
+                </span>
+              ) : (
+                <span className="text-muted-foreground flex shrink-0 items-center gap-1 text-xs tabular-nums">
+                  <CalendarIcon aria-hidden className="size-3.5" />
+                  <span className="sr-only">Chaque mois </span>
+                  {day >= 31 ? 'fin' : day}
+                </span>
+              )
             }
           />
         </button>
       }
       title={`Arrêter ${item.name} ?`}
-      description={`Plus de ${shortCents(item.monthlyCents)} noté ${monthDayLabel(day)} du mois. Ce qui est déjà noté reste.`}
+      description={
+        item.startsOn
+          ? `Rien n’est encore noté : ${item.name} ne commencera pas.`
+          : `Plus de ${shortCents(item.monthlyCents)} noté ${monthDayLabel(day)} du mois. Ce qui est déjà noté reste.`
+      }
       confirmLabel="Arrêter"
       variant="danger"
       loading={stop.isPending}

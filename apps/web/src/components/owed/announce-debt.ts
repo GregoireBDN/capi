@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import type { OffsetProposalDto, TransactionDto } from '#/api/types.gen'
 import { formatCents } from '#/lib/money'
+import { shortDay } from './format'
 import { offsetOutcome } from './OffsetOffer'
 import {
   afterOwedChanged,
@@ -21,6 +22,8 @@ interface Saved {
   transaction: TransactionDto | null
   name: string
   mine: number
+  /** « Chaque mois » from next month on (#1036): its first day. */
+  later?: string | undefined
 }
 
 /**
@@ -30,9 +33,13 @@ interface Saved {
  * debts, stopped from their page.
  */
 export async function announceDebt(saved: Saved): Promise<void> {
-  const { queryClient, transaction, name, mine } = saved
+  const { queryClient, transaction, name, mine, later } = saved
   if (transaction === null) {
-    toast.success(`Vous devez ${formatCents(mine)} à ${name}, chaque mois`)
+    toast.success(
+      later
+        ? `Vous devrez ${formatCents(mine)} à ${name} chaque mois, dès le ${shortDay(later)}`
+        : `Vous devez ${formatCents(mine)} à ${name}, chaque mois`,
+    )
     return
   }
   const debt = transaction.shares.find((s) => s.direction === 'i_owe')

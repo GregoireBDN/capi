@@ -34,6 +34,7 @@ function item(
   return {
     recurringItemId: `id-${name}`,
     contactChargeId: null,
+    startsOn: null,
     dayOfMonth: null,
     name,
     direction,
@@ -149,5 +150,25 @@ describe('SharedMonthlyCard', () => {
         expect.objectContaining({ path: { id: 'charge-1' } }),
       ),
     )
+  })
+
+  it('shows a charge not started yet with its first day (#1036)', () => {
+    renderWithClient(
+      <SharedMonthlyCard
+        name="Camille"
+        items={[
+          {
+            ...item('Salle de sport', 'credit', 1_500),
+            recurringItemId: null,
+            contactChargeId: 'charge-1',
+            dayOfMonth: 1,
+            startsOn: '2027-01-01',
+            share: null,
+          },
+        ]}
+      />,
+    )
+    const pill = screen.getByRole('button', { name: /Salle de sport/ })
+    expect(text(pill)).toContain('À partir du 1 janv.')
   })
 })

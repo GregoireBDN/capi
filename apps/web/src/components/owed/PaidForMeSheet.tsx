@@ -50,7 +50,7 @@ import { categoriesQuery } from '#/lib/queries'
 import { announceDebt } from './announce-debt'
 import { owedText, saveDebt } from './contact-charges'
 import { PeoplePicker, personRef } from './PeoplePicker'
-import { RepeatChoice } from './RepeatChoice'
+import { RepeatChoice, useRepeat } from './RepeatChoice'
 import type { Person } from './PeoplePicker'
 import { afterOwedChanged, contactsQuery, owedErrorMessage } from './queries'
 import { myPartCents } from './shares'
@@ -170,8 +170,7 @@ function PaidForMeForm({
   /** How many shared the bill, me included; null once I typed my part. */
   const [people, setPeople] = useState<number | null>(2)
   const [typed, setTyped] = useState('')
-  /** « Chaque mois » (#1027): the same again on this day every month. */
-  const [monthly, setMonthly] = useState(false)
+  const repeat = useRepeat(date)
   /** The day strip's month is open: the step is all of it. */
   const [pickingDay, setPickingDay] = useState(false)
 
@@ -241,15 +240,16 @@ function PaidForMeForm({
         billCents,
         partCents: mine,
         categoryId,
-        bookingDate: date,
+        bookingDate: repeat.firstDay,
         ...(label.trim() ? { label: label.trim() } : {}),
       }
-      return saveDebt(body, monthly)
+      return saveDebt(body, repeat.monthly)
     },
     onSuccess: async (transaction) => {
       onDone()
       await afterOwedChanged(queryClient)
-      await announceDebt({ queryClient, transaction, name, mine })
+      const { later } = repeat
+      await announceDebt({ queryClient, transaction, name, mine, later })
     },
     onError: (error) => toast.error(owedErrorMessage(error)),
   })
@@ -292,7 +292,7 @@ function PaidForMeForm({
           over && 'text-destructive',
         )}
       >
-        {over ? 'plus que l’addition' : owedText(mine, monthly)}
+        {over ? 'plus que l’addition' : owedText(mine, repeat.monthly)}
       </span>
     </div>
   )
@@ -457,11 +457,7 @@ function PaidForMeForm({
               typed={typed}
               onTypedChange={setTyped}
             />
-            <RepeatChoice
-              monthly={monthly}
-              onMonthlyChange={setMonthly}
-              date={date}
-            />
+            <RepeatChoice repeat={repeat} date={date} />
           </FormSheetBody>
           {/* « Je dois à … », live: on a phone it stays at the bottom, the
               keyboard covering it while a field is typed (#385). */}

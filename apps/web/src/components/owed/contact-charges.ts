@@ -44,3 +44,17 @@ export function saveDebt(
 export function owedText(cents: number, monthly: boolean): string {
   return monthly ? `${formatCents(cents)} / mois` : formatCents(cents)
 }
+
+/**
+ * The charge's day next month (#1036, « Le mois prochain »): the same day,
+ * the last one when `date` is a month's last day or the day is missing.
+ */
+export function nextMonthDay(date: string): string {
+  const [year, month] = date.split('-').map(Number)
+  const index = year * 12 + month // next month, 0-based from year 0
+  const nextYear = Math.floor(index / 12)
+  const nextMonth = (index % 12) + 1
+  const last = new Date(Date.UTC(nextYear, nextMonth, 0)).getUTCDate()
+  const day = Math.min(repeatDayOf(date), last)
+  return `${nextYear}-${String(nextMonth).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+}

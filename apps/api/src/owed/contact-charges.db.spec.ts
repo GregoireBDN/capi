@@ -290,7 +290,10 @@ describe.skipIf(!process.env.DATABASE_URL)(
           new Date('2026-11-01T10:00:00Z'),
         )
         expect(after.sharedItems).toEqual([
-          expect.objectContaining({ contactChargeId: charge.id, startsOn: null }),
+          expect.objectContaining({
+            contactChargeId: charge.id,
+            startsOn: null,
+          }),
         ])
       }))
 
