@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1533, "lines": 247757 },
+  "sources": { "files": 1533, "lines": 247914 },
   "api": {
     "domains": 42,
     "mutualPairs": [
@@ -338,7 +338,7 @@
       "apps/api/src/auth/auth.service.ts": 568,
       "apps/web/src/components/dashboard/layout/elements.tsx": 971,
       "apps/api/src/owed/dto/owed.dto.ts": 573,
-      "apps/api/src/auth/oauth/oauth.service.ts": 560,
+      "apps/api/src/auth/oauth/oauth.service.ts": 557,
       "apps/api/src/budgets/budgets.service.ts": 548,
       "apps/api/src/crypto/crypto.service.ts": 568,
       "apps/api/src/owed/owed.service.ts": 591,
@@ -2761,5 +2761,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "858d536"
+  "updatedAt": "cd563fd"
 }

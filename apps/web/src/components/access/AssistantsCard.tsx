@@ -9,6 +9,7 @@ import {
   MessageCircleIcon,
   SmartphoneIcon,
   SparklesIcon,
+  TerminalIcon,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { formatAge } from './access-labels'
@@ -17,8 +18,11 @@ import type { AssistantId, AssistantState } from './assistants'
 /** How Claude connects: this Mac, the phone and claude.ai, the Skill. */
 export type ClaudeWay = 'mac' | 'connector' | 'skill'
 
-/** A way in: Claude's, or ChatGPT's connector on chatgpt.com (#1055). */
-export type ConnectWay = ClaudeWay | 'chatgpt'
+/** How Gemini connects (#1056): its CLI on this Mac, the app's connector. */
+export type GeminiWay = 'gemini-cli' | 'gemini-app'
+
+/** A way in: Claude's, ChatGPT's connector on chatgpt.com (#1055), Gemini's. */
+export type ConnectWay = ClaudeWay | 'chatgpt' | GeminiWay
 
 /** Each assistant's mark: an icon on its own colour, never its logo. */
 const MARKS: Record<AssistantId, { icon: LucideIcon; colour: string }> = {
@@ -84,6 +88,8 @@ interface Way {
   label: string
   /** Its full name, for screen readers. */
   name: string
+  /** A short limit shown under its label (« Pas en France »). */
+  note?: string
 }
 
 const CLAUDE_WAYS: readonly Way[] = [
@@ -111,13 +117,38 @@ const CHATGPT_WAYS: readonly Way[] = [
   },
 ]
 
+const GEMINI_WAYS: readonly Way[] = [
+  {
+    way: 'gemini-cli',
+    icon: TerminalIcon,
+    label: 'Gemini CLI',
+    name: 'Gemini CLI sur ce Mac',
+  },
+  {
+    way: 'gemini-app',
+    icon: GlobeIcon,
+    label: 'Appli Gemini',
+    name: 'L’appli Gemini, pas encore disponible en France',
+    note: 'Pas en France',
+  },
+]
+
+/** The ways that go through the remote connector. */
+const REMOTE_WAYS: ReadonlySet<ConnectWay> = new Set([
+  'connector',
+  'chatgpt',
+  'gemini-app',
+])
+
+const WAYS: Record<AssistantId, readonly Way[]> = {
+  claude: CLAUDE_WAYS,
+  chatgpt: CHATGPT_WAYS,
+  gemini: GEMINI_WAYS,
+}
+
 /** Each assistant's ways in; the connectors' only while remote access is on. */
 export function waysOf(id: AssistantId, remoteOn: boolean): readonly Way[] {
-  if (id === 'claude') {
-    return CLAUDE_WAYS.filter(({ way }) => way !== 'connector' || remoteOn)
-  }
-  if (id === 'chatgpt' && remoteOn) return CHATGPT_WAYS
-  return []
+  return WAYS[id].filter(({ way }) => remoteOn || !REMOTE_WAYS.has(way))
 }
 
 /** An assistant's ways in, as tall keys side by side. */
@@ -130,7 +161,7 @@ function Ways({
 }) {
   return (
     <div className="flex gap-2">
-      {ways.map(({ way, icon: Icon, label, name }) => (
+      {ways.map(({ way, icon: Icon, label, name, note }) => (
         <button
           key={way}
           type="button"
@@ -140,6 +171,11 @@ function Ways({
         >
           <Icon aria-hidden className="text-primary size-[24px]" />
           {label}
+          {note && (
+            <span className="text-muted-foreground -mt-1 text-[12px] font-normal">
+              {note}
+            </span>
+          )}
         </button>
       ))}
     </div>

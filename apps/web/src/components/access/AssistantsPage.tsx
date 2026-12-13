@@ -18,6 +18,13 @@ import { ConnectorSheet } from './ConnectorSheet'
 import { ConnectSheet } from './ConnectSheet'
 import { SkillSheet } from './SkillSheet'
 
+/** The ways in that open a connector's sheet, and whose. */
+const CONNECTORS: Partial<Record<string, 'claude' | 'chatgpt' | 'gemini'>> = {
+  connector: 'claude',
+  chatgpt: 'chatgpt',
+  'gemini-app': 'gemini',
+}
+
 /**
  * « Assistants » (#1054, out of Réglages › « Claude et accès », #329): one
  * card per assistant, connected or not, Claude's ways in (this Mac, the
@@ -88,15 +95,13 @@ export function AssistantsPage({ email }: { email: string }) {
       </section>
 
       <ConnectSheet
-        target={way === 'mac' ? 'mac' : null}
+        target={way === 'mac' ? 'mac' : way === 'gemini-cli' ? 'gemini' : null}
         onClose={close}
         email={email}
         takenNames={(tokens.data ?? []).map((token) => token.name)}
       />
       <ConnectorSheet
-        assistant={
-          way === 'connector' ? 'claude' : way === 'chatgpt' ? 'chatgpt' : null
-        }
+        assistant={CONNECTORS[way ?? ''] ?? null}
         onClose={close}
       />
       <SkillSheet open={way === 'skill'} onClose={close} />

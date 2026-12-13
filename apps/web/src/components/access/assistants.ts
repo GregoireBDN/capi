@@ -8,8 +8,10 @@ export interface Assistant {
   name: string
   /** Where its connector sends the sign-in back (a grant's `redirectHost`). */
   hosts: readonly string[]
-  /** Whether it can connect today; the others say « Bientôt » (#1056). */
+  /** Whether it can connect today; the others say « Bientôt ». */
   available: boolean
+  /** A key made for it on a Mac is named after it (« Claude sur Mac »). */
+  keyName?: RegExp
 }
 
 export const ASSISTANTS: readonly Assistant[] = [
@@ -18,6 +20,7 @@ export const ASSISTANTS: readonly Assistant[] = [
     name: 'Claude',
     hosts: ['claude.ai', 'claude.com'],
     available: true,
+    keyName: /\bclaude\b/i,
   },
   {
     id: 'chatgpt',
@@ -28,8 +31,10 @@ export const ASSISTANTS: readonly Assistant[] = [
   {
     id: 'gemini',
     name: 'Gemini',
-    hosts: ['gemini.google.com'],
-    available: false,
+    // The Gemini app's connected apps return to Google's OAuth host (#1056).
+    hosts: ['oauth-redirect.googleusercontent.com'],
+    available: true,
+    keyName: /\bgemini\b/i,
   },
 ]
 
@@ -62,7 +67,8 @@ const latest = (dates: readonly (string | null)[]) =>
 /**
  * Each assistant's state (#1054): connected while one of its accesses still
  * works, a connector approved from its site (the grant's host tells which
- * assistant) or, for Claude, a key made by « Claude sur ce Mac ».
+ * assistant) or a key made for it on a Mac (« Claude sur Mac », « Gemini
+ * CLI », #1056).
  */
 export function assistantStates(
   tokens: readonly AccessTokenDto[],
@@ -75,12 +81,9 @@ export function assistantStates(
         assistantOfHost(grant.redirectHost) === assistant.id &&
         isLive(grant.expiresAt, now),
     )
-    const keys =
-      assistant.id === 'claude'
-        ? tokens.filter(
-            (token) => !token.expired && /\bclaude\b/i.test(token.name),
-          )
-        : []
+    const keys = tokens.filter(
+      (token) => !token.expired && !!assistant.keyName?.test(token.name),
+    )
     const all = [...apps, ...keys]
     return {
       assistant,

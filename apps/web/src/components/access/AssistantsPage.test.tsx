@@ -131,15 +131,79 @@ const createdToken = (overrides: Partial<AccessTokenDto> = {}) =>
   )
 
 describe('AssistantsPage', () => {
-  it('shows each assistant, Claude connected, ChatGPT not yet, Gemini to come', async () => {
+  it('shows each assistant, Claude connected, ChatGPT and Gemini not yet', async () => {
     renderPage()
     const assistants = await screen.findByRole('list', { name: 'Assistants' })
     const [claude, chatgpt, gemini] =
       within(assistants).getAllByRole('listitem')
     await waitFor(() => expect(claude).toHaveTextContent(/Claude.*il y a/))
     expect(chatgpt).toHaveTextContent('ChatGPTPas connecté')
-    expect(gemini).toHaveTextContent('GeminiBientôt')
-    expect(within(gemini).getByRole('button')).toBeDisabled()
+    expect(gemini).toHaveTextContent('GeminiPas connecté')
+    expect(within(gemini).getByRole('button')).toBeEnabled()
+  })
+
+  it('shows Gemini connected from the Gemini app or a Gemini CLI key (#1056)', async () => {
+    api.oAuthConsentControllerGrants.mockImplementation(() =>
+      ok([
+        {
+          ...GRANT,
+          clientName: 'Gemini',
+          redirectHost: 'oauth-redirect.googleusercontent.com',
+        },
+      ]),
+    )
+    renderPage()
+    const assistants = await screen.findByRole('list', { name: 'Assistants' })
+    const [, , gemini] = within(assistants).getAllByRole('listitem')
+    await waitFor(() => expect(gemini).toHaveTextContent(/Gemini.*il y a/))
+  })
+
+  it('connects Gemini CLI on this Mac with its own command (#1056)', async () => {
+    const user = userEvent.setup()
+    api.accessTokensControllerCreate.mockImplementation(() =>
+      createdToken({ name: 'Gemini CLI' }),
+    )
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: /^Gemini/ }))
+    expect(screen.getByText('Connecter Gemini')).toBeInTheDocument()
+    await user.click(
+      screen.getByRole('button', { name: 'Gemini CLI sur ce Mac' }),
+    )
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog).toHaveTextContent('Que peut faire Gemini ?')
+    await user.click(
+      within(dialog).getByRole('button', { name: /Lire seulement/ }),
+    )
+    await user.click(within(dialog).getByRole('button', { name: /30 jours/ }))
+    await waitFor(() =>
+      expect(api.accessTokensControllerCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          body: { name: 'Gemini CLI', scope: 'read', expiresInDays: 30 },
+        }),
+      ),
+    )
+    const command = await within(dialog).findByRole('figure', {
+      name: 'Commande',
+    })
+    expect(command).toHaveTextContent('gemini mcp add --scope user')
+    expect(command).toHaveTextContent(`CAPI_API_TOKEN=${PLAIN_TOKEN}`)
+    expect(command).toHaveTextContent(/capi node \S+index\.js/)
+    expect(within(dialog).queryByRole('radio')).toBeNull()
+  })
+
+  it('says the Gemini app is not open in France yet, with the address (#1056)', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: /^Gemini/ }))
+    const app = screen.getByRole('button', { name: /L’appli Gemini/ })
+    expect(app).toHaveTextContent('Pas en France')
+    await user.click(app)
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog).toHaveTextContent('Pas encore disponible en France')
+    expect(dialog).toHaveTextContent('Add a custom app')
+    expect(
+      await within(dialog).findByText('https://mcp.example.test/mcp'),
+    ).toBeInTheDocument()
   })
 
   it('shows ChatGPT connected from a chatgpt.com grant (#1055)', async () => {
@@ -245,8 +309,14 @@ describe('AssistantsPage', () => {
     expect(
       screen.queryByRole('button', { name: /téléphone et claude\.ai/ }),
     ).toBeNull()
-    // ChatGPT has no way in without remote access.
+    // ChatGPT has no way in without remote access; Gemini keeps its CLI.
     expect(screen.getByRole('button', { name: /^ChatGPT/ })).toBeDisabled()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: /^Gemini/ }))
+    expect(
+      screen.getByRole('button', { name: 'Gemini CLI sur ce Mac' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /L’appli Gemini/ })).toBeNull()
   })
 
   it('connects Claude on this Mac in steps, then shows the setup with the token once', async () => {

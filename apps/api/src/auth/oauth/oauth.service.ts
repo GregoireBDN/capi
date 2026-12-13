@@ -40,6 +40,7 @@ import {
 } from './oauth.schema'
 import {
   canonicalResource,
+  mayRedirectTo,
   REMOTE_MCP_CONFIG,
   type RemoteMcpConfig,
 } from './remote-mcp.config'
@@ -195,11 +196,7 @@ export class OAuthService {
       : []
     if (!client) throw new BadRequestException(OAUTH_ERRORS.UNKNOWN_CLIENT)
     const redirectUri = params.redirect_uri
-    if (
-      !redirectUri ||
-      !client.redirectUris.includes(redirectUri) ||
-      !this.config.redirectUris.includes(redirectUri)
-    ) {
+    if (!redirectUri || !mayRedirectTo(client, redirectUri, this.config)) {
       throw new BadRequestException(OAUTH_ERRORS.INVALID_REDIRECT_URI)
     }
     if (params.response_type !== 'code') {
