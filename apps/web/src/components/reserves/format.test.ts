@@ -10,6 +10,8 @@ const reserve = (over: Partial<ReserveDto>): ReserveDto => ({
   rank: 1,
   totalCents: 0,
   monthlyCents: null,
+  shareIsOwn: false,
+  plannedCents: 0,
   targetCents: 1_000_00,
   dueDate: null,
   remainingCents: 1_000_00,

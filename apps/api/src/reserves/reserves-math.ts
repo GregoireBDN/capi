@@ -19,6 +19,8 @@ export interface ReserveFill {
   monthsToFull: number | null
   /** `YYYY-MM` it will be full by, null = never or past the horizon. */
   fullMonth: string | null
+  /** What it gets in the plan's first month (its share + the waterfall). */
+  firstMonthCents: number
 }
 
 /**
@@ -43,6 +45,7 @@ export function waterfall(
     left === 0 ? 0 : null,
   )
   const left = remaining.map((r) => r ?? 0)
+  const first = reserves.map(() => 0)
   const open = () => remaining.some((r, i) => r !== null && months[i] === null)
 
   if (monthlyCents !== null && monthlyCents > 0) {
@@ -58,6 +61,7 @@ export function waterfall(
             : Math.min(share, pool, left[i])
         pool -= give
         if (remaining[i] !== null) left[i] -= give
+        if (k === 1) first[i] += give
       })
       // The rest down the waterfall.
       reserves.forEach((_, i) => {
@@ -65,6 +69,7 @@ export function waterfall(
         const give = Math.min(pool, left[i])
         pool -= give
         left[i] -= give
+        if (k === 1) first[i] += give
       })
       reserves.forEach((_, i) => {
         if (remaining[i] !== null && months[i] === null && left[i] === 0) {
@@ -79,7 +84,54 @@ export function waterfall(
     remainingCents: remaining[i],
     monthsToFull: months[i],
     fullMonth: months[i] === null ? null : shiftMonth(currentMonth, months[i]!),
+    firstMonthCents: first[i],
   }))
+}
+
+/**
+ * What a dated reserve needs each month to be full by its due month
+ * (#1075), in whole euros rounded up: the default share of a reserve with a
+ * target and a due date the owner gave no share. The plan's months start
+ * after `currentMonth`, so a reserve due in March from December has three
+ * (january, february, march). Past or this month: all that is missing.
+ * Null without a target, a due date, or anything missing.
+ */
+export function dueShare(
+  remainingCents: number | null,
+  dueDate: string | null,
+  currentMonth: string,
+): number | null {
+  if (remainingCents === null || remainingCents <= 0 || dueDate === null) {
+    return null
+  }
+  const [y1, m1] = currentMonth.split('-').map(Number)
+  const [y2, m2] = dueDate.slice(0, 7).split('-').map(Number)
+  const months = (y2 - y1) * 12 + (m2 - m1)
+  if (months < 1) return remainingCents
+  return Math.ceil(remainingCents / months / 100) * 100
+}
+
+/**
+ * What the plan puts aside each month (#1075): the owner's own amount, else
+ * what he actually moved to savings in the last complete month, else his
+ * average savings; only a positive amount counts (a month that took money
+ * out is no plan). Null when none is known.
+ */
+export function planMonthly(
+  targetCents: number | null,
+  lastMovedCents: number | null,
+  averageSavingsCents: number | null,
+): { cents: number | null; source: 'target' | 'lastMonth' | 'average' | null } {
+  if (targetCents !== null && targetCents > 0) {
+    return { cents: targetCents, source: 'target' }
+  }
+  if (lastMovedCents !== null && lastMovedCents > 0) {
+    return { cents: lastMovedCents, source: 'lastMonth' }
+  }
+  if (averageSavingsCents !== null && averageSavingsCents > 0) {
+    return { cents: averageSavingsCents, source: 'average' }
+  }
+  return { cents: null, source: null }
 }
 
 /** One past month of savings against the plan's monthly amount. */
