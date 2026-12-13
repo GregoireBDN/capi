@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1514, "lines": 246907 },
+  "sources": { "files": 1516, "lines": 246544 },
   "api": {
     "domains": 42,
     "mutualPairs": [
@@ -322,8 +322,8 @@
   },
   "files": {
     "over400": 128,
-    "over600": 49,
-    "over800": 22,
+    "over600": 47,
+    "over800": 20,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2600,
       "apps/api/src/recurring/recurring.service.ts": 463,
@@ -338,15 +338,15 @@
       "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts": 595,
       "apps/api/src/auth/auth.service.ts": 568,
       "apps/web/src/components/dashboard/layout/elements.tsx": 971,
-      "apps/api/src/owed/dto/owed.dto.ts": 996,
+      "apps/api/src/owed/dto/owed.dto.ts": 573,
       "apps/api/src/auth/oauth/oauth.service.ts": 561,
-      "apps/api/src/budgets/budgets.service.ts": 553,
+      "apps/api/src/budgets/budgets.service.ts": 548,
       "apps/api/src/crypto/crypto.service.ts": 568,
       "apps/api/src/owed/owed.service.ts": 932,
       "apps/api/src/shared-budgets/shared-budgets.service.ts": 960,
       "apps/api/src/crypto/imports/crypto-imports.service.ts": 940,
       "packages/ui/src/components/sheet.tsx": 872,
-      "apps/api/src/budgets/dto/budget.dto.ts": 911,
+      "apps/api/src/budgets/dto/budget.dto.ts": 457,
       "apps/api/src/recurring/dto/recurring.dto.ts": 883,
       "apps/web/src/components/crypto/CryptoPage.tsx": 877,
       "apps/api/src/categories/categorization-rules.service.ts": 886,
@@ -2772,5 +2772,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "dd8f068"
+  "updatedAt": "954a6ee"
 }

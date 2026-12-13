@@ -17,17 +17,12 @@ import {
 import {
   type BudgetDto,
   type BudgetEnvelopePaidDto,
-  type BudgetHistoryDto,
   type BudgetIncomeDto,
   type BudgetIncomeLineDto,
-  type IncomeSuggestionDto,
-  type IncomeSuggestionsDto,
   type BudgetMonthDto,
-  type BudgetSuggestionsDto,
-  type EnvelopeDto,
-  type EnvelopesDto,
-  type UpsertBudgetDto,
 } from './dto/budget.dto'
+import { type UpsertBudgetDto } from './dto/budget-requests.dto'
+import type * as pages from './dto/budget-pages.dto'
 import { monthlyEquivalentCents } from '#/recurring/detect'
 import type { MonthPeriod } from '#/coverage/period'
 import {
@@ -195,7 +190,7 @@ export class BudgetsService {
     executor: Executor = this.db,
     now: Date = new Date(),
     { all = false }: { all?: boolean } = {},
-  ): Promise<EnvelopesDto> {
+  ): Promise<pages.EnvelopesDto> {
     const today = parisToday(now)
     const current = today.slice(0, 7)
     const month = requested ?? current
@@ -219,7 +214,7 @@ export class BudgetsService {
     const spentBy = new Map(spentRows.map((row) => [row.categoryId, row]))
     const paidBy = envelopePaidByCategory(paid)
 
-    const items: EnvelopeDto[] = []
+    const items: pages.EnvelopeDto[] = []
     for (const [categoryId, target] of targetsInEffect(rows, month)) {
       const category = categories.get(categoryId)
       if ((!all && !target.tracked) || category?.kind !== 'expense') continue
@@ -266,7 +261,7 @@ export class BudgetsService {
     last: string,
     count: number,
     executor: Executor = this.db,
-  ): Promise<BudgetHistoryDto> {
+  ): Promise<pages.BudgetHistoryDto> {
     const months = monthsUntil(last, count)
     const [rows, spent, categories, incomeRows] = await Promise.all([
       q.budgetRows(executor, last),
@@ -294,7 +289,7 @@ export class BudgetsService {
     month: string,
     count: number,
     executor: Executor = this.db,
-  ): Promise<BudgetSuggestionsDto> {
+  ): Promise<pages.BudgetSuggestionsDto> {
     const months = monthsUntil(shiftMonth(month, -1), count)
     const start = monthStart(months[0])
     const next = monthStart(month)
@@ -424,18 +419,18 @@ export class BudgetsService {
   async suggestIncome(
     month: string,
     executor: Executor = this.db,
-  ): Promise<IncomeSuggestionsDto> {
+  ): Promise<pages.IncomeSuggestionsDto> {
     const [rows, categories, credits] = await Promise.all([
       q.budgetRows(executor, month),
       q.categories(executor),
       q.incomeCredits(executor),
     ])
     const planned = ofKind(targetsInEffect(rows, month), categories, 'income')
-    const byCategory = new Map<string, IncomeSuggestionDto>()
-    const entry = (category: CategoryInfo): IncomeSuggestionDto => {
+    const byCategory = new Map<string, pages.IncomeSuggestionDto>()
+    const entry = (category: CategoryInfo): pages.IncomeSuggestionDto => {
       const existing = byCategory.get(category.id)
       if (existing) return existing
-      const created: IncomeSuggestionDto = {
+      const created: pages.IncomeSuggestionDto = {
         categoryId: category.id,
         slug: category.slug,
         name: category.name,
