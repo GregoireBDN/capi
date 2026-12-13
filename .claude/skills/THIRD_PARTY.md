@@ -1,0 +1,17 @@
+# Third-party skills
+
+Design skills copied from outside the repository, verbatim, at a fixed commit (the owner's choice, 2026-12-13): never edited here, so they can be compared with their source and updated as a whole. Each folder keeps its licence. Our rules win over theirs: `DESIGN.md`, the `capi-design` skill and the owner's choices come first (`capi-design` says when to call them).
+
+| Skills                                                                                                                                                                                                                                                                                                                              | Source                                                                                                    | Commit                                     | Licence    |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------ | ---------- |
+| `impeccable` (`SKILL.md` and `reference/` only)                                                                                                                                                                                                                                                                                     | [pbakaus/impeccable](https://github.com/pbakaus/impeccable), `.claude/skills/impeccable/`, version 4.13.8 | `6a5c946804d4429fbc04662917b5f1d1cd276be9` | Apache 2.0 |
+| `emil-design-eng`, `apple-design`, `mobile-native`, `gestures`, `animate`, `choreograph`, `review-animations`, `improve-animations`, `find-animation-opportunities`, `remove-animations`, `interrupt-ui`, `animation-performance`, `animation-vocabulary`, `fix-layout-shift`, `break-ui`, `prototype`, `learn-taste`, `ask-sonner` | [emilkowalski/skills](https://github.com/emilkowalski/skills), `skills/`                                  | `8191efe18fc813cc77854c0b7dc10960d18130fa` | MIT        |
+
+## Left out on purpose
+
+- **Impeccable's `scripts/`**: its launcher downloads and runs a prebuilt engine binary (the slop detector, `shot`, `live`, hooks). No downloaded executable runs in this repository's sessions ([`SECURITY.md`](../../SECURITY.md)). Without it the skill says « Context loading did not run » and reads `DESIGN.md` directly: critique, audit, bolder, quieter, distill, colorize, typeset, layout, polish, harden and the other playbooks work; the detector, live mode and screenshots by the engine do not (use the `capi-verif` skill for screenshots). Its `init` and `hooks` are not used: no `PRODUCT.md`, no hook.
+- **Emil Kowalski's** `animate-expo` and `write-swift` (React Native and Swift, not our stack), `pick-ui-library` (libraries are chosen by our own rules) and `ask-emil` (a router over the skills left out).
+
+## Update
+
+From a clone of the source at its latest commit, replace each folder above by its new copy (same file list, the licence beside it), update the commit here, run `pnpm ai:inventory`, and read the diff for anything that contradicts `DESIGN.md` or asks to run a downloaded program.
