@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  dueShare,
   orderReserves,
+  planMonthly,
   RESERVES_HORIZON_MONTHS,
   savingStreak,
   waterfall,
@@ -25,6 +27,7 @@ describe('waterfall (#996)', () => {
         remainingCents: 900_00,
         monthsToFull: 3,
         fullMonth: '2027-03',
+        firstMonthCents: 300_00,
       },
       // 900 + 600 = 1 500 at 300 a month: 5 months.
       {
@@ -32,6 +35,7 @@ describe('waterfall (#996)', () => {
         remainingCents: 600_00,
         monthsToFull: 5,
         fullMonth: '2027-05',
+        firstMonthCents: 0,
       },
     ])
   })
@@ -165,5 +169,62 @@ describe('savingStreak', () => {
   it('is none without a positive amount', () => {
     expect(savingStreak([m('2026-11', 900_00)], null)).toBe(0)
     expect(savingStreak([m('2026-11', 900_00)], 0)).toBe(0)
+  })
+})
+
+describe('dueShare (#1075)', () => {
+  it('spreads what is missing over the months up to the due month, rounded up to whole euros', () => {
+    // January to July: 7 months.
+    expect(dueShare(900_00, '2027-07-01', '2026-12')).toBe(128_58 + 42)
+    expect(dueShare(600_00, '2027-03-31', '2026-12')).toBe(200_00)
+  })
+
+  it('asks for all that is missing when the due month is this one or past', () => {
+    expect(dueShare(300_00, '2026-12-20', '2026-12')).toBe(300_00)
+    expect(dueShare(300_00, '2026-10-01', '2026-12')).toBe(300_00)
+  })
+
+  it('is none without a target, a date or anything missing', () => {
+    expect(dueShare(null, '2027-07-01', '2026-12')).toBeNull()
+    expect(dueShare(300_00, null, '2026-12')).toBeNull()
+    expect(dueShare(0, '2027-07-01', '2026-12')).toBeNull()
+  })
+})
+
+describe('planMonthly (#1075)', () => {
+  it('takes the owner’s amount first', () => {
+    expect(planMonthly(500_00, 900_00, 100_00)).toEqual({
+      cents: 500_00,
+      source: 'target',
+    })
+  })
+
+  it('else what was moved to savings last month, even when the average is negative', () => {
+    expect(planMonthly(null, 930_00, -72_00)).toEqual({
+      cents: 930_00,
+      source: 'lastMonth',
+    })
+  })
+
+  it('else the average, only when positive', () => {
+    expect(planMonthly(null, -40_00, 120_00)).toEqual({
+      cents: 120_00,
+      source: 'average',
+    })
+    expect(planMonthly(null, 0, -72_00)).toEqual({ cents: null, source: null })
+  })
+})
+
+describe('waterfall first month (#1075)', () => {
+  it('says what each reserve gets in the first month, share then waterfall', () => {
+    const fills = waterfall(
+      [
+        r('cushion', 0, 9_000_00),
+        { ...r('trip', 600_00, 1_500_00), monthlyCents: 130_00 },
+      ],
+      900_00,
+      '2026-12',
+    )
+    expect(fills.map((f) => f.firstMonthCents)).toEqual([770_00, 130_00])
   })
 })

@@ -3,7 +3,13 @@ import { ChevronDownIcon, ChevronUpIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import type { ReserveDto } from '#/api/types.gen'
-import { EnvelopeAvatar, EnvelopeSheet , RoundKey , envelopeColor , envelopeErrorMessage  } from '#/components/envelopes'
+import {
+  EnvelopeAvatar,
+  EnvelopeSheet,
+  RoundKey,
+  envelopeColor,
+  envelopeErrorMessage,
+} from '#/components/envelopes'
 import { afterReservesChanged, setReservesOrder } from './queries'
 
 /**

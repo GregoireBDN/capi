@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1501, "lines": 243201 },
+  "sources": { "files": 1504, "lines": 243539 },
   "api": {
     "domains": 41,
     "mutualPairs": [
@@ -238,7 +238,7 @@
       "auth": { "in": 14, "out": 4 },
       "brand": { "in": 2, "out": 0 },
       "budget": { "in": 5, "out": 9 },
-      "categories": { "in": 12, "out": 3 },
+      "categories": { "in": 11, "out": 3 },
       "crypto": { "in": 3, "out": 8 },
       "dashboard": { "in": 2, "out": 13 },
       "data-export": { "in": 0, "out": 2 },
@@ -267,7 +267,7 @@
       "privacy": { "in": 3, "out": 1 },
       "profile": { "in": 1, "out": 3 },
       "pwa": { "in": 0, "out": 0 },
-      "reserves": { "in": 0, "out": 6 },
+      "reserves": { "in": 0, "out": 5 },
       "review": { "in": 0, "out": 2 },
       "rules": { "in": 0, "out": 6 },
       "savings": { "in": 2, "out": 0 },
@@ -318,8 +318,8 @@
   },
   "files": {
     "over400": 128,
-    "over600": 46,
-    "over800": 19,
+    "over600": 45,
+    "over800": 18,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2627,
       "apps/api/src/recurring/recurring.service.ts": 463,
@@ -340,7 +340,7 @@
       "apps/api/src/crypto/crypto.service.ts": 568,
       "apps/api/src/owed/owed.service.ts": 932,
       "apps/api/src/shared-budgets/shared-budgets.service.ts": 585,
-      "apps/api/src/crypto/imports/crypto-imports.service.ts": 940,
+      "apps/api/src/crypto/imports/crypto-imports.service.ts": 545,
       "packages/ui/src/components/sheet.tsx": 872,
       "apps/api/src/budgets/dto/budget.dto.ts": 457,
       "apps/api/src/recurring/dto/recurring.dto.ts": 883,
@@ -449,7 +449,7 @@
   },
   "functions": {
     "long": {
-      "count": 119,
+      "count": 118,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           177
@@ -493,13 +493,10 @@
           167
         ],
         "apps/api/src/crypto/imports/crypto-imports.service.ts CryptoImportsService.commit": [
-          131
+          106
         ],
         "apps/api/src/crypto/imports/crypto-imports.service.ts CryptoImportsService.commit › transaction callback": [
-          123
-        ],
-        "apps/api/src/crypto/imports/crypto-imports.service.ts CryptoImportsService.preview": [
-          92
+          98
         ],
         "apps/api/src/crypto/imports/holdings.ts applyGroup": [93],
         "apps/api/src/crypto/imports/parsers/ledger-live.parser.ts parseLedgerLiveCsv": [
@@ -2761,5 +2758,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "8a76075"
+  "updatedAt": "60c26a6"
 }

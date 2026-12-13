@@ -6,3 +6,24 @@ dist
 .output
 .turbo
 __snapshots__
+
+# Third-party skills, kept verbatim (.claude/skills/THIRD_PARTY.md)
+.claude/skills/impeccable
+.claude/skills/emil-design-eng
+.claude/skills/apple-design
+.claude/skills/mobile-native
+.claude/skills/gestures
+.claude/skills/animate
+.claude/skills/choreograph
+.claude/skills/review-animations
+.claude/skills/improve-animations
+.claude/skills/find-animation-opportunities
+.claude/skills/remove-animations
+.claude/skills/interrupt-ui
+.claude/skills/animation-performance
+.claude/skills/animation-vocabulary
+.claude/skills/fix-layout-shift
+.claude/skills/break-ui
+.claude/skills/prototype
+.claude/skills/learn-taste
+.claude/skills/ask-sonner

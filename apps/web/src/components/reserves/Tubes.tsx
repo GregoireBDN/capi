@@ -1,117 +1,159 @@
-import { cn } from '@capi/ui/lib/utils'
-import { Link } from '@tanstack/react-router'
-import { CheckIcon } from 'lucide-react'
-import type { CSSProperties } from 'react'
+import { CheckIcon, ChevronRightIcon, PlusIcon } from 'lucide-react'
 import type { ReserveDto } from '#/api/types.gen'
-import { categoryIconComponent } from '#/components/categories'
-import { HATCHED, envelopeColor  } from '#/components/envelopes'
+import { EnvelopeAvatar, envelopeColor } from '#/components/envelopes'
 import { formatWholeEuros } from '#/lib/money'
-import { ROUTES } from '#/lib/routes'
+import { cn } from '@capi/ui/lib/utils'
 import { fillRatio, fullText } from './format'
 
 /**
- * The tubes (#996, the owner's « B · Tubes », after jars broke past three
- * envelopes): one row per reserve in the plan's order, its rank on a disc
- * in its colour (the order they fill in), the tube
- * filled flat in its colour as far as it holds, with an edge where it
- * stops; the name inside, the month it will be full on the right. Hatched
- * without a target. A tap opens the envelope. Any number of reserves.
+ * The reserves (#1075, the owner's « A · Lignes »): one row per reserve in
+ * the plan's order: its avatar, its name, a thin bar in its colour as far
+ * as it holds, « held / target » under it; its part of the month
+ * « +102 € » right of the name (the head says « Chaque mois ») and the
+ * month it will be full right of the amounts (late in `chart-over`); « — »
+ * when it gets nothing, a check when full; a chevron.
+ * A tap on the row sets its part. Then « Nouvelle réserve ».
  */
 export function Tubes({
   reserves,
   currentMonth,
+  onShare,
+  onCreate,
 }: {
   reserves: readonly ReserveDto[]
   currentMonth: string
+  onShare: (reserve: ReserveDto) => void
+  onCreate: () => void
 }) {
   return (
-    <div>
-      <ol className="space-y-2" aria-label="Réserves">
+    <div className="space-y-3">
+      <ol className="space-y-1" aria-label="Réserves">
         {reserves.map((reserve) => (
           <li key={reserve.envelopeId}>
-            <Tube reserve={reserve} currentMonth={currentMonth} />
+            <ReserveRow
+              reserve={reserve}
+              currentMonth={currentMonth}
+              onClick={() => onShare(reserve)}
+            />
           </li>
         ))}
       </ol>
+      <button
+        type="button"
+        onClick={onCreate}
+        className="bg-primary/10 text-primary focus-visible:ring-ring flex h-[2.2rem] w-full items-center justify-center gap-1.5 rounded-2xl px-2.5 text-sm font-semibold outline-none focus-visible:ring-2 [&_svg]:size-4"
+      >
+        <PlusIcon aria-hidden />
+        Nouvelle réserve
+      </button>
     </div>
   )
 }
 
-function Tube({
+function ReserveRow({
   reserve,
   currentMonth,
+  onClick,
 }: {
   reserve: ReserveDto
   currentMonth: string
+  onClick: () => void
 }) {
   const color = envelopeColor(reserve)
-  const Icon = categoryIconComponent(reserve.icon ?? 'piggy-bank')
   const ratio = fillRatio(reserve)
-  const noTarget = reserve.targetCents === null
   const full = reserve.monthsToFull === 0
-  const when = fullText(reserve, currentMonth)
-  const label = [
-    `${reserve.rank}. ${reserve.name}`,
-    noTarget
-      ? formatWholeEuros(reserve.totalCents)
-      : `${formatWholeEuros(reserve.totalCents)} sur ${formatWholeEuros(reserve.targetCents!)}`,
-    full ? 'plein' : reserve.fullMonth ? `plein en ${when}` : null,
+  const when = reserve.fullMonth ? fullText(reserve, currentMonth) : null
+  const gets = reserve.plannedCents > 0
+  const held = formatWholeEuros(reserve.totalCents)
+  const target =
+    reserve.targetCents === null ? null : formatWholeEuros(reserve.targetCents)
+  const label = rowLabel(reserve, when)
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={`${label}. Régler`}
+      className="focus-visible:ring-ring hover:bg-muted/40 flex w-full items-center gap-2.5 rounded-2xl py-2 text-left outline-none focus-visible:ring-2"
+    >
+      <EnvelopeAvatar envelope={reserve} className="max-[352px]:hidden" />
+      <span aria-hidden="true" className="min-w-0 flex-1 space-y-1">
+        <span className="flex items-baseline gap-2">
+          <span className="min-w-0 flex-1 truncate text-sm font-semibold">
+            {reserve.name}
+          </span>
+          <MonthPart reserve={reserve} color={color} />
+        </span>
+        {target !== null && (
+          <span className="bg-muted block h-1.5 overflow-hidden rounded-full">
+            <span
+              className="block h-full rounded-full"
+              style={{ width: `${ratio * 100}%`, background: color }}
+            />
+          </span>
+        )}
+        <span className="flex items-baseline gap-2 text-xs whitespace-nowrap tabular-nums">
+          <span className="min-w-0 flex-1 truncate">
+            <span className="font-bold">{held}</span>
+            {target !== null && (
+              <span className="text-muted-foreground"> / {target}</span>
+            )}
+          </span>
+          {when && !full && gets && (
+            <span
+              className={cn(
+                'shrink-0',
+                reserve.late
+                  ? 'text-chart-over font-semibold'
+                  : 'text-muted-foreground',
+              )}
+            >
+              {when}
+            </span>
+          )}
+        </span>
+      </span>
+      <ChevronRightIcon
+        aria-hidden
+        className="text-muted-foreground size-5 shrink-0"
+      />
+    </button>
+  )
+}
+
+/** « +102 € », « — » for nothing, a check when full. */
+function MonthPart({ reserve, color }: { reserve: ReserveDto; color: string }) {
+  if (reserve.monthsToFull === 0) {
+    return <CheckIcon className="size-4 shrink-0" style={{ color }} />
+  }
+  if (reserve.plannedCents <= 0) {
+    return <span className="text-muted-foreground shrink-0 text-sm">—</span>
+  }
+  return (
+    <span
+      className="shrink-0 text-sm font-bold whitespace-nowrap tabular-nums"
+      style={{ color }}
+    >
+      +{formatWholeEuros(reserve.plannedCents)}
+    </span>
+  )
+}
+
+/** What a screen reader hears for a row. */
+function rowLabel(reserve: ReserveDto, when: string | null): string {
+  const full = reserve.monthsToFull === 0
+  const held = formatWholeEuros(reserve.totalCents)
+  const target =
+    reserve.targetCents === null ? null : formatWholeEuros(reserve.targetCents)
+  return [
+    reserve.name,
+    target ? `${held} sur ${target}` : held,
+    full
+      ? 'plein'
+      : reserve.plannedCents > 0
+        ? `${formatWholeEuros(reserve.plannedCents)} par mois`
+        : 'rien par mois',
+    when && !full ? `plein en ${when}` : null,
   ]
     .filter(Boolean)
     .join(', ')
-  return (
-    <Link
-      to={ROUTES.envelope}
-      params={{ envelopeId: reserve.envelopeId }}
-      aria-label={label}
-      className="focus-visible:ring-ring flex items-center gap-2 rounded-2xl outline-none focus-visible:ring-2"
-    >
-      <span
-        aria-hidden="true"
-        className="grid size-[1.4rem] shrink-0 place-items-center rounded-full text-[0.68rem] font-bold text-white tabular-nums"
-        style={{ backgroundColor: color }}
-      >
-        {full ? <CheckIcon className="size-3.5" /> : reserve.rank}
-      </span>
-      <span
-        className="glass-card relative flex h-[2.2rem] min-w-0 flex-1 items-center gap-1.5 overflow-hidden rounded-2xl px-2.5"
-        style={noTarget ? { backgroundImage: HATCHED } : undefined}
-      >
-        <span
-          aria-hidden="true"
-          className="flat-fill absolute inset-y-0 left-0 transition-[width]"
-          style={
-            {
-              '--fill': color,
-              width: `${ratio * 100}%`,
-              boxShadow:
-                ratio > 0 && ratio < 1 ? `inset -3px 0 ${color}` : undefined,
-            } as CSSProperties
-          }
-        />
-        <Icon
-          aria-hidden
-          className="relative size-4 shrink-0"
-          style={{ color }}
-        />
-        <span
-          aria-hidden="true"
-          className="relative min-w-0 flex-1 truncate text-sm font-semibold"
-        >
-          {reserve.name}
-        </span>
-        <span
-          aria-hidden="true"
-          className={cn(
-            'relative shrink-0 text-xs whitespace-nowrap tabular-nums',
-            reserve.late
-              ? 'text-chart-over font-medium'
-              : 'text-muted-foreground',
-          )}
-        >
-          {when}
-        </span>
-      </span>
-    </Link>
-  )
 }

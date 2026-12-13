@@ -11,7 +11,9 @@ import type {
   ReservesMonthDto,
 } from './dto/reserves.dto'
 import {
+  dueShare,
   orderReserves,
+  planMonthly,
   type ReserveFill,
   savingStreak,
   waterfall,
@@ -69,20 +71,30 @@ export class ReservesService {
     // The cushion comes first until the owner orders the reserves himself.
     const firstOrder =
       savedOrder.length === 0 && cushionId ? [cushionId] : savedOrder
-    const ordered = orderReserves(envelopes, firstOrder).map((envelope) => ({
-      ...envelope,
-      monthlyCents: shares.get(envelope.id) ?? null,
-    }))
-
-    const averageSavings = averages.netExcludingOneOffsCents
-    const monthlyCents = target ?? averageSavings
-    const fills = waterfall(ordered, monthlyCents, currentMonth)
+    const ordered = withShares(
+      orderReserves(envelopes, firstOrder),
+      shares,
+      currentMonth,
+    )
 
     const history = overview.months.map((m) => ({
       month: m.month,
       savedCents: m.netCents,
+      movedCents: m.movedCents,
       complete: m.complete,
     }))
+    const lastComplete = overview.months.filter((m) => m.complete).at(-1)
+    const lastMoved = lastComplete
+      ? { month: lastComplete.month, movedCents: lastComplete.movedCents }
+      : null
+    const averageSavings = averages.netExcludingOneOffsCents
+    const monthly = planMonthly(
+      target,
+      lastMoved?.movedCents ?? null,
+      averageSavings,
+    )
+    const monthlyCents = monthly.cents
+    const fills = waterfall(ordered, monthlyCents, currentMonth)
 
     return {
       currentMonth,
@@ -95,31 +107,21 @@ export class ReservesService {
         0,
       ),
       thisMonth: thisMonthOf(history, overview),
-      streak: savingStreak(history, monthlyCents),
+      streak: savingStreak(
+        history.map((m) => ({ ...m, savedCents: m.movedCents })),
+        monthlyCents,
+      ),
       history,
       monthlyIsTarget: target !== null,
+      monthlySource: monthly.source,
+      lastMoved,
       averageSavingsCents: averageSavings,
       averageExpenseCents:
         averages.expenseCents === null ? null : -averages.expenseCents,
       cushionEnvelopeId: cushionId,
-      reserves: ordered.map((envelope, index) => {
-        const fill = fills[index]
-        return {
-          envelopeId: envelope.id,
-          name: envelope.name,
-          icon: envelope.icon,
-          color: envelope.color,
-          rank: index + 1,
-          totalCents: envelope.totalCents,
-          monthlyCents: envelope.monthlyCents,
-          targetCents: envelope.targetCents,
-          dueDate: envelope.dueDate,
-          remainingCents: fill.remainingCents,
-          monthsToFull: fill.monthsToFull,
-          fullMonth: fill.fullMonth,
-          late: isLate(envelope.dueDate, fill),
-        }
-      }),
+      reserves: ordered.map((envelope, index) =>
+        reserveOf(envelope, index, fills[index]),
+      ),
     }
   }
 
@@ -195,6 +197,57 @@ export class ReservesService {
         target: [appSettingsTable.userId, appSettingsTable.key],
         set: { value, updatedAt: new Date() },
       })
+  }
+}
+
+type Envelope = Awaited<ReturnType<EnvelopesService['list']>>[number]
+type Shared = Envelope & {
+  ownShare: number | null
+  monthlyCents: number | null
+}
+
+/**
+ * Each reserve's share: the owner's own, else (#1075) the pace a dated
+ * reserve needs to be full by its due month.
+ */
+function withShares(
+  envelopes: readonly Envelope[],
+  shares: ReadonlyMap<string, number>,
+  currentMonth: string,
+): Shared[] {
+  return envelopes.map((envelope) => {
+    const own = shares.get(envelope.id) ?? null
+    const auto =
+      own === null
+        ? dueShare(
+            envelope.targetCents === null
+              ? null
+              : envelope.targetCents - envelope.totalCents,
+            envelope.dueDate,
+            currentMonth,
+          )
+        : null
+    return { ...envelope, ownShare: own, monthlyCents: own ?? auto }
+  })
+}
+
+function reserveOf(envelope: Shared, index: number, fill: ReserveFill) {
+  return {
+    envelopeId: envelope.id,
+    name: envelope.name,
+    icon: envelope.icon,
+    color: envelope.color,
+    rank: index + 1,
+    totalCents: envelope.totalCents,
+    monthlyCents: envelope.monthlyCents,
+    shareIsOwn: envelope.ownShare !== null,
+    plannedCents: fill.firstMonthCents,
+    targetCents: envelope.targetCents,
+    dueDate: envelope.dueDate,
+    remainingCents: fill.remainingCents,
+    monthsToFull: fill.monthsToFull,
+    fullMonth: fill.fullMonth,
+    late: isLate(envelope.dueDate, fill),
   }
 }
 
