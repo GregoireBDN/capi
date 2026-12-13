@@ -242,7 +242,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
         expect(page.sharedItems).toEqual([])
       }))
 
-    it('refuses a part above the bill, an income category, a future day', () =>
+    it('refuses a part above the bill, an income category, a day over a year ahead', () =>
       withFixture(async (f) => {
         const base = {
           contactId: f.contactId,
@@ -257,8 +257,52 @@ describe.skipIf(!process.env.DATABASE_URL)(
           f.charges.create({ ...base, categoryId: f.salary }, NOW),
         ).rejects.toThrow(BadRequestException)
         await expect(
-          f.charges.create({ ...base, bookingDate: '2026-10-06' }, NOW),
+          f.charges.create({ ...base, bookingDate: '2027-10-06' }, NOW),
         ).rejects.toThrow(BadRequestException)
+        // One-off « payé pour moi » stays today or earlier.
+        await expect(
+          f.owed.createDebt({ ...base, bookingDate: '2026-10-06' }, NOW),
+        ).rejects.toThrow(BadRequestException)
+      }))
+
+    it('starts next month: nothing now, the first debt on its day (#1036)', () =>
+      withFixture(async (f) => {
+        const charge = await gym(f, '2026-11-01')
+        expect(charge.startsOn).toBe('2026-11-01')
+        expect(charge.dayOfMonth).toBe(1)
+        expect(await f.debts(charge.id)).toEqual([])
+        const before = await f.owed.contactOwed(f.contactId, NOW)
+        expect(before.iOwe.totals.openCents).toBe(0)
+        expect(before.sharedItems).toEqual([
+          expect.objectContaining({
+            contactChargeId: charge.id,
+            startsOn: '2026-11-01',
+            dayOfMonth: 1,
+          }),
+        ])
+        expect(await f.job.runForOwner('2026-10-31')).toBe(0)
+        expect(await f.job.runForOwner('2026-11-01')).toBe(1)
+        expect((await f.debts(charge.id)).map((d) => d.on)).toEqual([
+          '2026-11-01',
+        ])
+        const after = await f.owed.contactOwed(
+          f.contactId,
+          new Date('2026-11-01T10:00:00Z'),
+        )
+        expect(after.sharedItems).toEqual([
+          expect.objectContaining({ contactChargeId: charge.id, startsOn: null }),
+        ])
+      }))
+
+    it('stopped before it starts, it goes away without a debt (#1036)', () =>
+      withFixture(async (f) => {
+        const charge = await gym(f, '2026-11-01')
+        const stopped = await f.charges.stop(charge.id, NOW)
+        expect(stopped.endedOn).toBe('2026-11-01')
+        expect(await f.job.runForOwner('2027-02-01')).toBe(0)
+        expect(await f.debts(charge.id)).toEqual([])
+        const page = await f.owed.contactOwed(f.contactId, NOW)
+        expect(page.sharedItems).toEqual([])
       }))
 
     it('keeps the charge deleted as plain « payé pour moi »', () =>

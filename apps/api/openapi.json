@@ -6490,7 +6490,7 @@
     },
     "/api/contact-charges": {
       "post": {
-        "description": "« Quelqu’un a payé pour moi » « Chaque mois » (#1027): the debt of `bookingDate` now, then the same on that day every month (the last day when it is one), written by Capi until stopped. Open to write tokens (MCP `paid_for_me`); stopping stays session-only.",
+        "description": "« Quelqu’un a payé pour moi » « Chaque mois » (#1027): the debt of `bookingDate` now, then the same on that day every month (the last day when it is one), written by Capi until stopped. A `bookingDate` ahead (up to 12 months, #1036) writes nothing now: the first debt comes on that day. Open to write tokens (MCP `paid_for_me`); stopping stays session-only.",
         "operationId": "ContactChargesController_create",
         "parameters": [],
         "requestBody": {
@@ -6515,7 +6515,7 @@
             }
           },
           "400": {
-            "description": "A part above the bill, a category that is not an expense, or a day in the future."
+            "description": "A part above the bill, a category that is not an expense, or a day more than 12 months ahead."
           },
           "401": {
             "description": ""
@@ -6534,7 +6534,7 @@
     },
     "/api/contact-charges/{id}/stop": {
       "post": {
-        "description": "« Arrêter »: no debt after today; those already written stay.",
+        "description": "« Arrêter »: no debt after today; those already written stay. A charge not started yet is removed (`endedOn` = its start).",
         "operationId": "ContactChargesController_stop",
         "parameters": [
           {
@@ -22501,6 +22501,12 @@
             "maximum": 31,
             "description": "Day of the month of a charge she pays (31: the last day)."
           },
+          "startsOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "First debt day of a charge she pays that has not started yet (#1036: « à partir du 01/01 »); null once started, and for a shared recurring item."
+          },
           "name": {
             "type": "string"
           },
@@ -22534,6 +22540,7 @@
           "recurringItemId",
           "contactChargeId",
           "dayOfMonth",
+          "startsOn",
           "name",
           "direction",
           "categoryColor",

@@ -4,7 +4,8 @@ import { CreateDebtDto } from './owed.dto'
 /**
  * « Quelqu’un a payé pour moi » every month (#1027): the debt of
  * `bookingDate`, then the same each month on that day (the 31st: the last
- * day of every month).
+ * day of every month). Unlike a one-off, `bookingDate` may be up to 12
+ * months ahead (#1036): nothing is written before it.
  */
 export class CreateContactChargeDto extends CreateDebtDto {}
 
