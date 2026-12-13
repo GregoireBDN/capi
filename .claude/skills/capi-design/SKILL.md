@@ -32,6 +32,16 @@ The owner judges every screen on his phone, at a glance. He chooses the directio
 6. **Check it** with the `capi-verif` skill (screenshots at 320, 390 and 1280, the phone audit), then open the PR with the `capi-pr` skill: it is labelled `visuel` and waits for his test on the preview.
 7. **Prototypes** written only to choose (#351) live in `apps/ui-docs/src/prototypes/` until he chooses; the PR that builds the choice deletes them and keeps the screenshots in the PR.
 
+## Skills for taste
+
+Third-party design skills sit beside this one ([`THIRD_PARTY.md`](../THIRD_PARTY.md)). Call them for their eye, never for a new look: `DESIGN.md` and his choices win wherever they disagree (Impeccable, for one, dislikes the tinted icon tiles he chose).
+
+- **Before showing directions**: `impeccable` `critique` on each one, and fix what it ranks first; `bolder`, `quieter`, `distill` or `colorize` to make two directions really differ.
+- **Before the PR**: `impeccable` `polish` on the screen; `break-ui` with long names and huge amounts.
+- **Motion, sheets, gestures**: `apple-design` and `gestures` (springs, finger tracking, interruptible sheets), `animate` for a new animation, `review-animations` on the diff.
+- **Feeling installed on the phone**: `mobile-native` (tap highlight, 100vh, zooming inputs, safe areas).
+- **After his correction**: `learn-taste` to turn it into a rule in `DESIGN.md`.
+
 ## After his choice
 
 Record a lasting choice where the next thread will find it: the rule in the `docs/domain/web-*.md` file and in `DESIGN.md`, not in a code comment.
