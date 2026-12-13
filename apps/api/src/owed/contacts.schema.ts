@@ -54,6 +54,12 @@ export const contactsTable = pgTable(
      * asking.
      */
     alwaysOffset: boolean('always_offset').notNull().default(false),
+    /**
+     * « Toujours régler d'avance » (#1070): money in from them, linked to
+     * nothing, repays what they owe, then pays their shared charges to come
+     * ahead, without asking.
+     */
+    alwaysPayAhead: boolean('always_pay_ahead').notNull().default(false),
     /** Left out of the pickers; history kept. */
     archivedAt: timestamp('archived_at', { withTimezone: true }),
   },

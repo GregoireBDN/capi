@@ -43,14 +43,17 @@ import {
   OffsetProposalDto,
   OwedSummaryDto,
   ReceivableDto,
-  RepaymentOptionsQueryDto,
   RepaymentSuggestionDto,
   UpdateContactDto,
   UpdateReceivableDto,
 } from './dto/owed.dto'
-import { RepaymentOptionsDto } from './dto/repayment-options.dto'
+import {
+  RepaymentOptionsDto,
+  RepaymentOptionsQueryDto,
+} from './dto/repayment-options.dto'
 import { LinkAdvanceDto, LinkAdvanceResultDto } from './dto/advance.dto'
 import { PayAheadOptionsDto } from './dto/expected.dto'
+import { PayAheadService } from './pay-ahead.service'
 import { OwedService } from './owed.service'
 
 const ID_PARAM = { name: 'id', type: String, format: 'uuid' } as const
@@ -62,7 +65,10 @@ const ID_PARAM = { name: 'id', type: String, format: 'uuid' } as const
 @RequiresModule('shared-expenses')
 @Controller('contacts')
 export class ContactsController {
-  constructor(private readonly owed: OwedService) {}
+  constructor(
+    private readonly owed: OwedService,
+    private readonly autoPayAhead: PayAheadService,
+  ) {}
 
   @Get()
   @ApiOperation({
@@ -156,18 +162,21 @@ export class ContactsController {
   @ApiOperation({
     summary: 'Edit a contact',
     description:
-      'Name, bank words, usual repayment day, « Toujours compenser », archive. Session only.',
+      'Name, bank words, usual repayment day, « Toujours compenser », « Toujours régler d’avance » (links their recent money in at once), archive. Session only.',
   })
   @ApiParam(ID_PARAM)
   @ApiBody({ type: UpdateContactDto })
   @ApiOkResponse({ type: ContactDto })
   @ApiConflictResponse({ description: 'A contact already has this name.' })
   @ApiNotFoundResponse({ description: 'Unknown contact.' })
-  update(
+  async update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateContactDto,
   ): Promise<ContactDto> {
-    return this.owed.updateContact(id, dto)
+    const contact = await this.owed.updateContact(id, dto)
+    // « Toujours régler d'avance » turned on: their recent money in at once.
+    if (dto.alwaysPayAhead) await this.autoPayAhead.run(new Date(), [id])
+    return contact
   }
 
   @Delete(':id')

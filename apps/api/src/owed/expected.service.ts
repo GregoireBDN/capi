@@ -327,7 +327,7 @@ export class ExpectedService {
   }
 
   /** Money in of the last `days` days, linked to nothing, newest first. */
-  private unlinkedMoneyIn(days: number, today: string) {
+  unlinkedMoneyIn(days: number, today: string) {
     const t = transactionsTable
     return this.db
       .select({

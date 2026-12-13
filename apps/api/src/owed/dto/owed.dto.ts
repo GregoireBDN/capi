@@ -205,6 +205,15 @@ export class UpdateContactDto {
 
   @ApiPropertyOptional({
     type: Boolean,
+    description:
+      '« Toujours régler d’avance » (#1070): their money in, linked to nothing and matching their bank words, repays what they owe, then pays their shared charges to come ahead (this month, then next), without asking. Turning it on links their recent money in at once.',
+  })
+  @ValidateIf((_o: object, value: unknown) => value !== undefined)
+  @IsBoolean()
+  alwaysPayAhead?: boolean
+
+  @ApiPropertyOptional({
+    type: Boolean,
     description: 'Archive (left out of the pickers) or bring back.',
   })
   @ValidateIf((_o: object, value: unknown) => value !== undefined)
@@ -439,31 +448,6 @@ export class SetRecurringShareDto extends ContactRefDto {
   from?: string
 }
 
-export class RepaymentOptionsQueryDto {
-  @ApiProperty({ type: String, format: 'uuid' })
-  @IsUUID()
-  transactionId!: string
-
-  @ApiPropertyOptional({
-    type: String,
-    format: 'uuid',
-    description:
-      'Whose open items to list; by default the contact whose bank words match the label, else the one owed the most.',
-  })
-  @IsOptional()
-  @IsUUID()
-  contactId?: string
-
-  @ApiPropertyOptional({
-    type: String,
-    format: 'uuid',
-    description: 'The part of a split transfer.',
-  })
-  @IsOptional()
-  @IsUUID()
-  splitId?: string
-}
-
 export class ContactsQueryDto {
   @ApiPropertyOptional({
     type: Boolean,
@@ -506,6 +490,12 @@ export class ContactDto {
     description: '« Toujours compenser » (#484).',
   })
   alwaysOffset!: boolean
+
+  @ApiProperty({
+    type: Boolean,
+    description: '« Toujours régler d’avance » (#1070).',
+  })
+  alwaysPayAhead!: boolean
 
   @ApiProperty({
     type: ContactLinkInfoDto,

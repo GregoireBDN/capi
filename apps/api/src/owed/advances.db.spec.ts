@@ -22,6 +22,7 @@ import { RecurringService } from '#/recurring/recurring.service'
 import { TransactionEditService } from '#/transactions/edit/transaction-edit.service'
 import { TransactionsService } from '#/transactions/transactions.service'
 import { OwedService } from './owed.service'
+import { PayAheadService } from './pay-ahead.service'
 import { applyRecurringShares } from './recurring-shares'
 
 /**
@@ -338,6 +339,41 @@ describe.skipIf(!process.env.DATABASE_URL)('Paid ahead (#1038)', () => {
         expect(page.heldAdvances).toMatchObject([
           { name: 'Fibre', month: '2026-09', amountCents: 700 },
         ])
+      },
+    )
+  })
+
+  it('« Toujours régler d’avance »: links her money in ahead on its own, the rest stays income (#1070)', async () => {
+    await withFixture(
+      async ({ tx, owed, itemId, contactId, row, refunds, income }) => {
+        const payAhead = new PayAheadService({ db: tx } as never, owed)
+        const before = await income()
+        const transfer = await row(
+          '2026-10-30',
+          2_000,
+          'VIR SEPA CAMILLE FICTIVE',
+          refunds,
+        )
+        // Off: nothing is linked without asking.
+        expect(await payAhead.run(NOW)).toBe(0)
+        expect(await income()).toBe(before + 2_000)
+
+        // Turned on: her transfer pays November's 15 € ahead.
+        const contact = await owed.updateContact(contactId, {
+          alwaysPayAhead: true,
+        })
+        expect(contact.alwaysPayAhead).toBe(true)
+        expect(await payAhead.run(NOW, [contactId])).toBe(1_500)
+        expect(await income()).toBe(before + 500)
+        expect(await owed.expected('2026-11', TODAY)).toMatchObject([
+          { recurringItemId: itemId, receivedCents: 1_500 },
+        ])
+        expect(
+          (await owed.repaymentSuggestions(NOW)).map((s) => s.transactionId),
+        ).not.toContain(transfer)
+
+        // Nothing left to pay ahead: a second run changes nothing.
+        expect(await payAhead.run(NOW)).toBe(0)
       },
     )
   })

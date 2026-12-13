@@ -33,6 +33,7 @@ const contact = (id: string, name: string, owed = 0): ContactDto => ({
   owedToMeCents: owed,
   iOweCents: 0,
   alwaysOffset: false,
+  alwaysPayAhead: false,
   link: null,
 })
 

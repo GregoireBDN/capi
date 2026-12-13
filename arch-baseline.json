@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1490, "lines": 242465 },
+  "sources": { "files": 1491, "lines": 242754 },
   "api": {
     "domains": 41,
     "mutualPairs": [
@@ -326,7 +326,7 @@
       "apps/api/src/recurring/recurring.service.ts": 463,
       "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 1276,
       "packages/ui/src/components/sidebar.tsx": 1542,
-      "apps/api/src/imports/imports.service.ts": 570,
+      "apps/api/src/imports/imports.service.ts": 569,
       "apps/api/src/owed/linked/linked.service.ts": 600,
       "apps/api/src/envelopes/envelopes.service.ts": 571,
       "apps/web/src/components/crypto/AddCryptoSheet.tsx": 591,
@@ -335,7 +335,7 @@
       "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts": 595,
       "apps/api/src/auth/auth.service.ts": 568,
       "apps/web/src/components/dashboard/layout/elements.tsx": 971,
-      "apps/api/src/owed/dto/owed.dto.ts": 996,
+      "apps/api/src/owed/dto/owed.dto.ts": 986,
       "apps/api/src/auth/oauth/oauth.service.ts": 561,
       "apps/api/src/budgets/budgets.service.ts": 553,
       "apps/api/src/crypto/crypto.service.ts": 568,
@@ -2769,5 +2769,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "99957ddc"
+  "updatedAt": "97974a0"
 }

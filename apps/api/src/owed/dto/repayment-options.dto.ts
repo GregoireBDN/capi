@@ -1,4 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger'
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
+import { IsOptional, IsUUID } from 'class-validator'
 import {
   RECEIVABLE_DIRECTIONS,
   type ReceivableDirection,
@@ -80,4 +81,30 @@ export class RepaymentOptionsDto {
       'What this transfer already paid ahead (#1038), each with its charge.',
   })
   advances!: ChargeAdvanceDto[]
+}
+
+/** « C’est un remboursement › »: the transfer, and whose items to list. */
+export class RepaymentOptionsQueryDto {
+  @ApiProperty({ type: String, format: 'uuid' })
+  @IsUUID()
+  transactionId!: string
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    description:
+      'Whose open items to list; by default the contact whose bank words match the label, else the one owed the most.',
+  })
+  @IsOptional()
+  @IsUUID()
+  contactId?: string
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    description: 'The part of a split transfer.',
+  })
+  @IsOptional()
+  @IsUUID()
+  splitId?: string
 }
