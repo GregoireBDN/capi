@@ -512,7 +512,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
                 merchant: 'Boulangerie',
                 source: 'apple_pay',
                 day: '2026-10-09',
-                key: 'shortcut-reconcile-1',
+                key: 'shortcut-0001',
               },
             ],
           },
