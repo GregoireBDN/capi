@@ -19,7 +19,7 @@ import type { TransactionDto } from '#/transactions/dto/transaction.dto'
 import { labelColumns, withShownLabel } from '#/transactions/shown-label'
 import type { ReceivableDto, ReceivablePaymentDto } from './dto/owed.dto'
 import type { LinkedService } from './linked/linked.service'
-import { leftCents, receivableState } from './state'
+import { leftCents, receivableState } from '#/common/receivable-state'
 
 /**
  * What the money-owed services (`OwedService`, `ContactsService`,

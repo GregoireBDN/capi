@@ -39,8 +39,11 @@ import {
 } from './owed-store'
 import { usedOnLine } from './line-usage'
 import { applyRecurringShares } from './recurring-shares'
-import { SETTLED_SHARE_MESSAGE, SHARED_SHARE_MESSAGE } from './settled'
-import { leftCents } from './state'
+import {
+  SETTLED_SHARE_MESSAGE,
+  SHARED_SHARE_MESSAGE,
+} from '#/common/share-messages'
+import { leftCents } from '#/common/receivable-state'
 
 /**
  * The writes of « Argent dû » on shares and debts (#359), each inside the
