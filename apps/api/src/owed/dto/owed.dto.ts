@@ -78,11 +78,11 @@ export class ContactDto {
   @ApiProperty(CENTS('What the owner owes them now (open items).'))
   iOweCents!: number
 
-  @ApiProperty({
-    type: Boolean,
-    description: '« Toujours compenser » (#484).',
-  })
+  @ApiProperty({ type: Boolean, description: '« Toujours compenser » (#484).' })
   alwaysOffset!: boolean
+
+  @ApiProperty({ type: Boolean, description: '« Toujours régler d’avance ».' })
+  alwaysPayAhead!: boolean
 
   @ApiProperty({
     type: ContactLinkInfoDto,

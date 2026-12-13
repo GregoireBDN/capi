@@ -141,6 +141,15 @@ export class UpdateContactDto {
 
   @ApiPropertyOptional({
     type: Boolean,
+    description:
+      '« Toujours régler d’avance » (#1070): their money in, linked to nothing and matching their bank words, repays what they owe, then pays their shared charges to come ahead (this month, then next), without asking. Turning it on links their recent money in at once.',
+  })
+  @ValidateIf((_o: object, value: unknown) => value !== undefined)
+  @IsBoolean()
+  alwaysPayAhead?: boolean
+
+  @ApiPropertyOptional({
+    type: Boolean,
     description: 'Archive (left out of the pickers) or bring back.',
   })
   @ValidateIf((_o: object, value: unknown) => value !== undefined)
