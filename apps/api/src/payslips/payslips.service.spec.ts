@@ -574,15 +574,13 @@ describe.skipIf(!process.env.DATABASE_URL)('payslips (#791)', () => {
             .insert(payslipsTable)
             .values(row())
             .returning()
-          await tx
-            .insert(payslipLinesTable)
-            .values(
-              lineRow(slip.id, {
-                group: 'relief',
-                employeeCents: null,
-                employerCents: -500,
-              }) as never,
-            )
+          await tx.insert(payslipLinesTable).values(
+            lineRow(slip.id, {
+              group: 'relief',
+              employeeCents: null,
+              employerCents: -500,
+            }) as never,
+          )
         })
       })
 
