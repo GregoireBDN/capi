@@ -7,6 +7,7 @@ import {
   SheetContent,
   Skeleton,
   useIsMobile,
+  IconDisc,
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -83,9 +84,9 @@ export function SharedInvitations({
           key={invitation.id}
           className="glass-card rounded-card flex items-center gap-3 p-3"
         >
-          <span className="bg-primary grid size-10 shrink-0 place-items-center rounded-full text-white">
-            <UsersIcon aria-hidden className="size-5" />
-          </span>
+          <IconDisc color="var(--primary)" size="xl">
+            <UsersIcon aria-hidden />
+          </IconDisc>
           <span className="min-w-0 flex-1 text-sm">
             <b>{invitation.partnerName}</b> · budget commun
           </span>

@@ -1,3 +1,4 @@
+import { IconDisc } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { assetColor, isHexColor, textOn } from './asset-colors'
 
@@ -24,11 +25,11 @@ export function AssetBadge({
   const shown = color ?? assetColor(symbol)
   const text = symbol.slice(0, 4)
   return (
-    <span
-      aria-hidden
+    <IconDisc
+      size={size === 'md' ? 'md' : 'sm'}
       className={cn(
-        'bg-muted text-muted-foreground shrink-0 items-center justify-center overflow-hidden rounded-full leading-none font-semibold',
-        size === 'md' ? 'hidden size-[32px] @[12rem]:flex' : 'flex size-[24px]',
+        'overflow-hidden',
+        size === 'md' ? 'hidden @[12rem]:grid' : 'size-[24px]',
         // Four letters (USDT, LINK) still fit the disc.
         size === 'md'
           ? text.length > 3
@@ -51,6 +52,6 @@ export function AssetBadge({
       }
     >
       {text}
-    </span>
+    </IconDisc>
   )
 }

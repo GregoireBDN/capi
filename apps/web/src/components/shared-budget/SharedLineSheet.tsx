@@ -11,11 +11,12 @@ import {
   SheetContent,
   Switch,
   useIsMobile,
+  IconDisc,
+  ItemRow,
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   CheckIcon,
-  ChevronDownIcon,
   Clock3Icon,
   EyeOffIcon,
   PencilIcon,
@@ -37,7 +38,7 @@ import {
 } from '#/components/sheets'
 import { formatMonth } from '#/lib/calendar'
 import { formatWholeEuros } from '#/lib/money'
-import { DuoBar } from './DuoBar'
+import { DuoBar, MEMBER_COLOR } from './DuoBar'
 import {
   afterSharedBudgetChanged,
   endSharedLine,
@@ -48,7 +49,7 @@ import {
 } from './queries'
 
 import type { LineValues } from './SharedLineForm'
-import { LineForm, Monogram, Operations } from './SharedLineForm'
+import { LineForm, Operations } from './SharedLineForm'
 
 export { SharedLineEditor } from './SharedLineForm'
 type Screen = 'main' | 'categories' | 'edit'
@@ -324,40 +325,38 @@ function LineContent({
             const expanded = open === row.member
             return (
               <li key={row.member} className="glass-card rounded-card">
-                <button
-                  type="button"
+                <ItemRow
                   disabled={!expandable}
-                  aria-expanded={expandable ? expanded : undefined}
+                  open={expandable ? expanded : undefined}
                   onClick={() => setOpen(expanded ? null : row.member)}
-                  className="flex w-full items-center gap-3 p-3 text-left disabled:cursor-default"
-                >
-                  <Monogram member={row.member} name={row.name} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate">{row.name}</span>
-                    {row.until && (
-                      <span className="text-muted-foreground flex items-center gap-1 text-xs">
-                        <Clock3Icon aria-hidden className="size-3" />
+                  className="rounded-card p-3 disabled:cursor-default disabled:hover:bg-transparent"
+                  leading={
+                    <IconDisc
+                      color={MEMBER_COLOR[row.member]}
+                      monogram={row.name}
+                    />
+                  }
+                  title={row.name}
+                  subtitle={
+                    row.until && (
+                      <>
+                        <Clock3Icon aria-hidden />
                         jusqu’au {Number(row.until.slice(8, 10))}
-                      </span>
-                    )}
-                  </span>
-                  <b className="tabular-nums">{formatWholeEuros(row.cents)}</b>
-                  {row.hidden ? (
-                    <EyeOffIcon
-                      role="img"
-                      aria-label="Détail non partagé"
-                      className="text-muted-foreground size-5"
-                    />
-                  ) : (
-                    <ChevronDownIcon
-                      aria-hidden
-                      className={cn(
-                        'text-muted-foreground size-5 transition-transform',
-                        expanded && 'rotate-180',
-                      )}
-                    />
-                  )}
-                </button>
+                      </>
+                    )
+                  }
+                  amount={formatWholeEuros(row.cents)}
+                  chevron={row.hidden ? 'none' : undefined}
+                  trailing={
+                    row.hidden && (
+                      <EyeOffIcon
+                        role="img"
+                        aria-label="Détail non partagé"
+                        className="text-muted-foreground size-5"
+                      />
+                    )
+                  }
+                />
                 {expanded && row.operations && (
                   <Operations operations={row.operations} />
                 )}

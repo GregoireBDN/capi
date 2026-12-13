@@ -6,7 +6,7 @@ import { accessTokensQuery } from '#/components/access-tokens'
 import { PasskeySheet } from '#/components/passkeys'
 import { isAdminAccount } from '#/lib/admin-account'
 import { useAuth } from '#/lib/auth-context'
-import { Row } from './SecurityRow'
+import { SecurityRow } from './SecurityRow'
 
 /**
  * « Scripts » (#1053): the keys a script reads Capi with, here so they
@@ -22,7 +22,7 @@ export function ScriptsRow({ email }: { email: string }) {
   if (admin) return null
   return (
     <>
-      <Row
+      <SecurityRow
         icon={TerminalIcon}
         title="Scripts"
         state={

@@ -2,7 +2,6 @@ import {
   Alert,
   AlertDescription,
   AlertTitle,
-  Badge,
   Button,
   Sheet,
   SheetContent,
@@ -12,15 +11,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CircleAlertIcon, PencilIcon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
-import type {
-  CryptoAssetChoiceDto,
-  CryptoImportDto,
-  CryptoImportHoldingDto,
-} from '#/api/types.gen'
+import type { CryptoAssetChoiceDto, CryptoImportDto } from '#/api/types.gen'
 import { accountKeys } from '#/components/account-core'
 import { useDriveReturn } from '#/components/drive'
 import { FileDropzone } from '#/components/import'
-import { formatCents } from '#/lib/money'
 import {
   commitExport,
   discardExport,
@@ -34,6 +28,7 @@ import {
   previewExport,
 } from './exchange-import'
 import { formatQuantity } from './format'
+import { HoldingLine } from './ExchangeHoldingLine'
 import { AssetPicker } from './HoldingEditor'
 import type { Asset } from './HoldingEditor'
 import { afterHoldingsChanged } from './queries'
@@ -101,37 +96,6 @@ function UnmappedTicker({
           />
         </div>
       )}
-    </li>
-  )
-}
-
-function HoldingRow({ holding }: { holding: CryptoImportHoldingDto }) {
-  return (
-    <li className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-2 text-sm">
-      <div className="min-w-[7rem] flex-1">
-        <span className="font-medium">{holding.symbol}</span>
-        {holding.name && (
-          <span className="text-muted-foreground"> · {holding.name}</span>
-        )}
-        {holding.status === 'negative' && (
-          <Badge variant="warning" outline className="ml-2">
-            Historique incomplet
-          </Badge>
-        )}
-        {holding.status === 'unmapped' && (
-          <Badge variant="warning" outline className="ml-2">
-            Sans cours
-          </Badge>
-        )}
-      </div>
-      <div className="ml-auto text-right whitespace-nowrap tabular-nums">
-        <div>{formatQuantity(holding.quantity)}</div>
-        <div className="text-muted-foreground text-xs">
-          {holding.investedCents === null
-            ? 'Investi inconnu'
-            : `Investi ${formatCents(holding.investedCents)}`}
-        </div>
-      </div>
     </li>
   )
 }
@@ -258,7 +222,7 @@ export function Preview({
           ) : (
             <ul className="space-y-1" aria-label="Avoirs après l’import">
               {holdings.map((holding) => (
-                <HoldingRow
+                <HoldingLine
                   key={holding.assetId ?? holding.symbol}
                   holding={holding}
                 />

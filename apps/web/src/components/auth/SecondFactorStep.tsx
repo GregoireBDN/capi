@@ -6,6 +6,7 @@ import {
   InputOTP,
   InputOTPGroup,
   InputOTPSlot,
+  IconDisc,
 } from '@capi/ui'
 import { KeyRoundIcon, MailIcon, SmartphoneIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -159,7 +160,9 @@ export function SecondFactorStep({
                 onClick={() => void choose(each)}
                 className="bg-muted/60 hover:bg-muted focus-visible:ring-ring/50 rounded-control flex min-h-14 w-full items-center gap-2.5 px-2.5 text-left outline-none focus-visible:ring-[3px] disabled:opacity-60"
               >
-                <Disc method={each} />
+                <IconDisc color={METHODS[each].colour} size="xl">
+                  {METHODS[each].icon}
+                </IconDisc>
                 <span className="flex-1 text-sm leading-tight font-medium">
                   {METHODS[each].label}
                 </span>
@@ -178,7 +181,13 @@ export function SecondFactorStep({
   return (
     <div className="space-y-4">
       <div className="flex flex-col items-center gap-2 pt-1">
-        <Disc method={method} large />
+        <IconDisc
+          color={METHODS[method].colour}
+          size="xl"
+          className="size-14 shadow-sm [&_svg]:size-7"
+        >
+          {METHODS[method].icon}
+        </IconDisc>
         <p className="font-heading text-lg font-semibold">
           {METHODS[method].label}
         </p>
@@ -217,23 +226,6 @@ export function SecondFactorStep({
         </Button>
       </div>
     </div>
-  )
-}
-
-/** A method's round disc in its colour. */
-function Disc({ method, large = false }: { method: Method; large?: boolean }) {
-  return (
-    <span
-      aria-hidden
-      className={
-        large
-          ? 'grid size-14 shrink-0 place-items-center rounded-full text-white shadow-sm [&_svg]:size-7'
-          : 'grid size-10 shrink-0 place-items-center rounded-full text-white'
-      }
-      style={{ background: METHODS[method].colour }}
-    >
-      {METHODS[method].icon}
-    </span>
   )
 }
 

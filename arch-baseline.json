@@ -2,9 +2,9 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1626, "lines": 254524 },
+  "sources": { "files": 1642, "lines": 256129 },
   "api": {
-    "domains": 42,
+    "domains": 43,
     "mutualPairs": [
       "accounts ↔ crypto",
       "accounts ↔ imports",
@@ -58,7 +58,8 @@
     "fan": {
       "accounts": { "in": 16, "out": 9 },
       "admin": { "in": 3, "out": 6 },
-      "auth": { "in": 36, "out": 11 },
+      "assistant-journal": { "in": 0, "out": 2 },
+      "auth": { "in": 37, "out": 11 },
       "budgets": { "in": 5, "out": 9 },
       "categories": { "in": 17, "out": 4 },
       "common": { "in": 31, "out": 3 },
@@ -67,7 +68,7 @@
       "crypto": { "in": 10, "out": 7 },
       "dashboard": { "in": 3, "out": 13 },
       "data-export": { "in": 0, "out": 4 },
-      "database": { "in": 35, "out": 25 },
+      "database": { "in": 36, "out": 25 },
       "documents": { "in": 5, "out": 5 },
       "drive": { "in": 0, "out": 4 },
       "email": { "in": 3, "out": 5 },
@@ -229,7 +230,7 @@
     "mutualPairs": [],
     "kernelPairs": [],
     "fan": {
-      "access": { "in": 4, "out": 6 },
+      "access": { "in": 4, "out": 7 },
       "access-tokens": { "in": 3, "out": 0 },
       "account-core": { "in": 7, "out": 5 },
       "accounts": { "in": 3, "out": 16 },
@@ -278,7 +279,7 @@
       "security": { "in": 0, "out": 12 },
       "sessions": { "in": 1, "out": 1 },
       "settings": { "in": 6, "out": 1 },
-      "shared": { "in": 22, "out": 0 },
+      "shared": { "in": 23, "out": 0 },
       "shared-budget": { "in": 3, "out": 5 },
       "sheets": { "in": 23, "out": 0 },
       "spending": { "in": 1, "out": 0 },
@@ -347,7 +348,6 @@
       "packages/ui/src/components/sheet.tsx": 586,
       "apps/api/src/budgets/dto/budget.dto.ts": 457,
       "apps/api/src/recurring/dto/recurring.dto.ts": 466,
-      "apps/web/src/components/crypto/CryptoPage.tsx": 535,
       "apps/api/src/categories/categorization-rules.service.ts": 546,
       "apps/web/src/components/crypto/CryptoSourceCard.tsx": 516,
       "apps/mcp/src/tools/investment-writes.ts": 566,
@@ -370,7 +370,7 @@
       "apps/api/src/month-close/month-close.service.ts": 511,
       "apps/mcp/src/tools/import-writes.ts": 562,
       "apps/mcp/src/tools/transaction-writes.ts": 561,
-      "apps/web/src/components/payslips/PayslipSheet.tsx": 488,
+      "apps/web/src/components/payslips/PayslipSheet.tsx": 445,
       "apps/api/src/auth/keys/user-keys.service.ts": 585,
       "apps/api/src/recurring/detect.ts": 521,
       "packages/ui/src/components/chart/chart-container.tsx": 538,
@@ -386,13 +386,13 @@
       "apps/api/src/investments/dto/snapshot.dto.ts": 517,
       "apps/api/src/crypto/cost-basis.service.ts": 592,
       "apps/web/src/components/transactions/TransactionsPage.tsx": 588,
-      "apps/web/src/components/shared-budget/SharedLineSheet.tsx": 416,
+      "apps/web/src/components/shared-budget/SharedLineSheet.tsx": 415,
       "apps/web/src/components/crypto/HoldingEditor.tsx": 502,
       "apps/api/src/crypto/daily-close/crypto-daily-close.service.ts": 556,
-      "apps/web/src/components/crypto/HoldingsPanel.tsx": 582,
-      "apps/web/src/components/year-review/YearReviewPage.tsx": 571,
-      "apps/web/src/components/net-worth/NetWorthPage.tsx": 569,
-      "apps/web/src/components/positions/LinesCard.tsx": 566,
+      "apps/web/src/components/crypto/HoldingsPanel.tsx": 552,
+      "apps/web/src/components/year-review/YearReviewPage.tsx": 569,
+      "apps/web/src/components/net-worth/NetWorthPage.tsx": 563,
+      "apps/web/src/components/positions/LinesCard.tsx": 528,
       "apps/api/src/auth/second-factor/second-factor.service.ts": 545,
       "apps/api/src/payslips/dto/payslip.dto.ts": 546,
       "apps/api/src/integrity/integrity.service.ts": 542,
@@ -405,7 +405,7 @@
       "apps/mcp/src/tools/envelope-writes.ts": 487,
       "apps/web/src/components/documents/DocumentsPage.tsx": 506,
       "apps/api/src/payslips/pdf/payslip-pdf.parser.ts": 505,
-      "apps/web/src/components/crypto/ExchangeImportSheet.tsx": 501,
+      "apps/web/src/components/crypto/ExchangeImportSheet.tsx": 465,
       "apps/api/src/auth/oidc/oidc.service.ts": 497,
       "packages/ui/src/components/chart/line-chart.tsx": 497,
       "apps/web/src/components/transactions/edit-options.tsx": 423,
@@ -440,7 +440,7 @@
       "apps/web/src/components/subscriptions/AddPrepaidSheet.tsx": 423,
       "apps/api/src/auth/auth.controller.ts": 422,
       "apps/api/src/imports/normalize/label.ts": 422,
-      "apps/web/src/components/month-close/MonthReport.tsx": 420,
+      "apps/web/src/components/month-close/MonthReport.tsx": 419,
       "apps/api/src/accounts/dto/account.dto.ts": 416,
       "apps/web/src/components/second-factor/SecondStepCard.tsx": 413,
       "apps/web/src/components/dates/DayStrip.tsx": 412,
@@ -662,7 +662,7 @@
           123
         ],
         "apps/web/src/components/shared-budget/SharedLineSheet.tsx LineContent": [
-          323
+          321
         ],
         "apps/web/src/components/subscriptions/AddPrepaidSheet.tsx AddPrepaidSheet": [
           314
@@ -1018,7 +1018,7 @@
       }
     },
     "complex": {
-      "count": 151,
+      "count": 149,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1189,7 +1189,6 @@
         "apps/web/src/components/crypto/AddCryptoSheet.tsx AddCryptoSheet": [
           27
         ],
-        "apps/web/src/components/crypto/CryptoPage.tsx AssetRow": [26],
         "apps/web/src/components/crypto/CryptoPage.tsx CryptoPage": [17],
         "apps/web/src/components/crypto/CryptoSourceFields.tsx CryptoSourceFields": [
           17
@@ -1258,7 +1257,6 @@
           44
         ],
         "apps/web/src/components/positions/LineEditor.tsx LineEditor": [17],
-        "apps/web/src/components/positions/LinesCard.tsx LineRow": [24],
         "apps/web/src/components/rules/RuleEditorSheet.tsx RuleEditorSheet": [
           47
         ],
@@ -2758,5 +2756,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "b6e66e8"
+  "updatedAt": "b04cf14"
 }

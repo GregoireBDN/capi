@@ -5,6 +5,7 @@ import {
   CardTitle,
   ConfirmDialog,
   cn,
+  IconDisc,
 } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
@@ -20,7 +21,7 @@ import type {
   ContactSharedItemDto,
   ExpectedRepaymentDto,
 } from '#/api/types.gen'
-import { Monogram } from '#/components/categories'
+import { NO_CATEGORY } from '#/components/categories'
 import { ROUTES } from '#/lib/routes'
 import { monthDayLabel, stopContactCharge } from './contact-charges'
 import { OWE_TONE, OWED_TONE, shortCents } from './DebtArrows'
@@ -197,7 +198,11 @@ function PillContent({
   const inbound = item.direction === 'debit'
   return (
     <>
-      <Monogram item={item} />
+      <IconDisc
+        color={item.categoryColor ?? NO_CATEGORY}
+        monogram={item.name}
+        size="lg"
+      />
       <span className="min-w-0 flex-1 truncate">{item.name}</span>
       {badge}
       <span

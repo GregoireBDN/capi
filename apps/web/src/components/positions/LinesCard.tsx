@@ -7,11 +7,14 @@ import {
   ConfirmDialog,
   EmptyState,
   formatSignedPercent,
+  Fact,
+  FactList,
+  IconDisc,
+  ItemRow,
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   BanknoteIcon,
-  ChevronDownIcon,
   FileTextIcon,
   ListPlusIcon,
   PencilIcon,
@@ -47,48 +50,68 @@ const signed = (cents: number) => `${cents > 0 ? '+' : ''}${formatCents(cents)}`
 /** The ticker on a disc of the line's colour; hidden on the narrowest cards. */
 function LineBadge({ line, index }: { line: PositionLineDto; index: number }) {
   return (
-    <span
-      aria-hidden
-      className="grid size-8 shrink-0 place-items-center rounded-full text-[0.5rem] font-bold tracking-tighter text-white @max-[18rem]:hidden"
-      style={{ background: lineColor(index) }}
+    <IconDisc
+      color={lineColor(index)}
+      size="lg"
+      className="text-[0.5rem] font-bold tracking-tighter @max-[18rem]:hidden"
     >
       {tickerOf(line)}
-    </span>
+    </IconDisc>
   )
 }
 
-/** A figure of the unfolded line: a tile, its figure sized on its width. */
-function Fact({
-  label,
-  children,
-  note,
-  toneClass,
+/** More figures once unfolded (#413, the owner). */
+function LineFacts({
+  line,
+  rate,
+  share,
+  year,
 }: {
-  label: string
-  children: React.ReactNode
-  note?: React.ReactNode
-  toneClass?: string
+  line: PositionLineDto
+  rate: number | null
+  share: string | null
+  year: string
 }) {
+  const gain = line.gainCents
+  const priceNote = line.priceDay
+    ? `${formatShortDay(line.priceDay, year)}${line.priceSource === 'manual' ? ' · manuel' : ''}`
+    : 'à saisir'
   return (
-    <div className="bg-muted/50 @container min-w-0 rounded-lg px-3 py-2">
-      <p className="text-muted-foreground truncate">{label}</p>
-      <p
-        className={cn(
-          'text-[clamp(0.7rem,11cqi,0.95rem)] font-semibold whitespace-nowrap tabular-nums',
-          toneClass,
-        )}
+    // A line each on a phone, three tiles a row from 400px of card (#1101).
+    <FactList layout="tiles">
+      <Fact label="Investi">
+        {line.costCents === null ? '—' : formatCents(line.costCents)}
+      </Fact>
+      <Fact
+        label="Résultat"
+        valueClassName={gain === null ? undefined : tone(gain)}
+        note={
+          rate !== null &&
+          gain !== null && (
+            <span className={tone(gain)}>{formatSignedPercent(rate)}</span>
+          )
+        }
       >
-        {children}
-      </p>
-      {note && (
-        <p className="text-muted-foreground truncate tabular-nums">{note}</p>
-      )}
-    </div>
+        {gain === null ? '—' : signed(gain)}
+      </Fact>
+      <Fact
+        label="Cours"
+        // Its day only; « manuel » when typed by hand.
+        note={priceNote}
+      >
+        {line.priceEur ? formatPrice(line.priceEur) : '—'}
+      </Fact>
+      <Fact label="PRU">
+        {line.unitCostEur ? formatPrice(line.unitCostEur) : '—'}
+      </Fact>
+      <Fact label="Part">{share ?? '—'}</Fact>
+      <Fact label="Quantité">{formatQuantity(line.quantity)}</Fact>
+    </FactList>
   )
 }
 
 /** One ETF; tapping it unfolds its ISIN, cost, result and price (#413, A). */
-function LineRow({
+function PositionLine({
   line,
   index,
   totalCents,
@@ -124,11 +147,7 @@ function LineRow({
       rowAmount(line.valueCents)
     )
   const rateText = rate !== null && line.gainCents !== null && (
-    <span
-      className={cn('ml-2 text-xs @min-[24rem]:ml-0', tone(line.gainCents))}
-    >
-      {formatSignedPercent(rate)}
-    </span>
+    <span className={tone(line.gainCents)}>{formatSignedPercent(rate)}</span>
   )
   const label = [
     line.name,
@@ -140,42 +159,24 @@ function LineRow({
     .join(', ')
   return (
     <li>
-      <button
-        type="button"
+      {/* Two lines on every width (#413, the owner): the name and the
+          value, then the parts and the result; the rest unfolds. */}
+      <ItemRow
         aria-label={label}
-        aria-expanded={open}
         aria-controls={id}
+        open={open}
         onClick={() => setOpen(!open)}
-        className={cn(
-          'hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-ring flex min-h-11 w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm outline-none focus-visible:ring-2 @min-[400px]:gap-3',
-          open && 'bg-muted/40',
-        )}
-      >
-        <LineBadge line={line} index={index} />
-        {/* Two lines on every width (#413, the owner): the name and the
-            value, then the parts and the result; the rest unfolds. */}
-        <span className="grid min-w-0 flex-1 grid-cols-[1fr_auto] items-baseline gap-x-3 gap-y-0.5">
-          <span className="min-w-0 truncate font-medium">
-            {shortName(line.name)}
-          </span>
-          <span className="text-right font-medium whitespace-nowrap tabular-nums">
-            {value}
-          </span>
-          <span className="text-muted-foreground min-w-0 truncate text-xs tabular-nums">
+        className="gap-2 @min-[400px]:gap-3"
+        leading={<LineBadge line={line} index={index} />}
+        title={shortName(line.name)}
+        subtitle={
+          <span className="tabular-nums">
             {formatQuantity(line.quantity)} parts
           </span>
-          <span className="text-right text-xs whitespace-nowrap tabular-nums">
-            {rateText}
-          </span>
-        </span>
-        <ChevronDownIcon
-          aria-hidden
-          className={cn(
-            'text-muted-foreground size-4 shrink-0 transition-transform',
-            open && 'rotate-180',
-          )}
-        />
-      </button>
+        }
+        amount={value}
+        amountNote={rateText}
+      />
       <div
         id={id}
         hidden={!open}
@@ -184,46 +185,7 @@ function LineRow({
         <p className="text-muted-foreground">
           ISIN <span className="text-foreground font-mono">{line.isin}</span>
         </p>
-        {/* More figures once unfolded (#413, the owner): two tiles a row
-            on a phone, three from 560px of card, one on a 320px phone
-            (« +1 359,24 € » wider than half of it, #684). */}
-        <div className="grid grid-cols-1 gap-1.5 @min-[260px]:grid-cols-2 @min-[560px]:grid-cols-3 @min-[560px]:gap-2">
-          <Fact label="Investi">
-            {line.costCents === null ? '—' : formatCents(line.costCents)}
-          </Fact>
-          <Fact
-            label="Résultat"
-            toneClass={
-              line.gainCents === null ? undefined : tone(line.gainCents)
-            }
-            note={
-              rate !== null &&
-              line.gainCents !== null && (
-                <span className={tone(line.gainCents)}>
-                  {formatSignedPercent(rate)}
-                </span>
-              )
-            }
-          >
-            {line.gainCents === null ? '—' : signed(line.gainCents)}
-          </Fact>
-          <Fact
-            label="Cours"
-            // Its day only; « manuel » when typed by hand.
-            note={
-              line.priceDay
-                ? `${formatShortDay(line.priceDay, year)}${line.priceSource === 'manual' ? ' · manuel' : ''}`
-                : 'à saisir'
-            }
-          >
-            {line.priceEur ? formatPrice(line.priceEur) : '—'}
-          </Fact>
-          <Fact label="PRU">
-            {line.unitCostEur ? formatPrice(line.unitCostEur) : '—'}
-          </Fact>
-          <Fact label="Part">{share ?? '—'}</Fact>
-          <Fact label="Quantité">{formatQuantity(line.quantity)}</Fact>
-        </div>
+        <LineFacts line={line} rate={rate} share={share} year={year} />
         {line.priceOlderThanStatement && (
           <p className="text-muted-foreground">
             Cours plus ancien que le relevé du {formatShortDay(asOf, year)}.
@@ -477,7 +439,7 @@ export function LinesCard({
             <SplitBar data={data} />
             <ul aria-label="Lignes" className="space-y-0.5">
               {data.lines.map((line, index) => (
-                <LineRow
+                <PositionLine
                   key={line.isin}
                   line={line}
                   index={index}

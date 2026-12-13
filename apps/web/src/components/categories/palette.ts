@@ -16,3 +16,6 @@ export const CATEGORY_PALETTE = [
 ] as const
 
 export const DEFAULT_CATEGORY_COLOR = CATEGORY_PALETTE[0].value
+
+/** Colour of an item without a category. */
+export const NO_CATEGORY = 'var(--muted-foreground)'
