@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1578, "lines": 249301 },
+  "sources": { "files": 1579, "lines": 249341 },
   "api": {
     "domains": 42,
     "mutualPairs": [
@@ -321,7 +321,7 @@
   },
   "files": {
     "over400": 128,
-    "over600": 14,
+    "over600": 13,
     "over800": 4,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2600,
@@ -364,7 +364,7 @@
       "apps/api/src/spending/spending.service.ts": 583,
       "apps/api/src/positions/positions.service.ts": 571,
       "apps/web/src/components/owed/PaidForMeSheet.tsx": 475,
-      "apps/web/src/components/accounts/AccountDetailPage.tsx": 714,
+      "apps/web/src/components/accounts/AccountDetailPage.tsx": 581,
       "apps/api/src/accounts/accounts.service.ts": 564,
       "apps/web/src/components/owed/ReceivableSheet.tsx": 543,
       "apps/api/src/month-close/month-close.service.ts": 511,
@@ -612,7 +612,7 @@
         "apps/mcp/src/tools/transaction-writes.ts editManualTransaction": [150],
         "apps/mcp/src/tools/transaction-writes.ts run": [128, 103],
         "apps/web/src/components/accounts/AccountDetailPage.tsx AccountDetailPage": [
-          511
+          487
         ],
         "apps/web/src/components/accounts/AccountEditor.tsx AccountEditor": [
           393
@@ -1155,7 +1155,7 @@
         "apps/mcp/src/tools/transaction-writes.ts run": [31, 28],
         "apps/mcp/src/tools/transactions.ts run": [25],
         "apps/web/src/components/accounts/AccountDetailPage.tsx AccountDetailPage": [
-          89
+          85
         ],
         "apps/web/src/components/accounts/AccountEditor.tsx AccountEditor": [
           31
@@ -2759,5 +2759,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "22e23e3e"
+  "updatedAt": "456ddb0d"
 }
