@@ -7,7 +7,7 @@ import {
   transactionsTable,
 } from '#/database/schema'
 import { normalizeLabel } from '#/imports/normalize/label'
-import { endOfDayBalance } from './continuity'
+import { endOfDayBalance } from '#/common/end-of-day-balance'
 import {
   type ClassifyOptions,
   DEFAULT_DATE_TOLERANCE_DAYS,

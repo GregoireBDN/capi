@@ -1,3 +1,4 @@
+import { withWalletKeys } from '#/crypto/wallet-keys/wallet-keys-setup'
 import { DatabaseService } from '#/database/database.service'
 import { asSpecOwner } from '#/database/testing/spec-owner'
 import '#/load-env'
@@ -240,7 +241,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
         .transaction(async (tx) => {
           await asSpecOwner(tx)
           const database = DatabaseService.within(tx)
-          const accounts = new AccountsService(database)
+          const accounts = new AccountsService(database, withWalletKeys())
           const priceAsks: string[] = []
           const prices = new CryptoPricesService(database, {
             provider: {

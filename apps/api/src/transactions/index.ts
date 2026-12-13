@@ -1,8 +1,15 @@
 // Public surface of the transactions domain: what other domains use.
 // Import it through this file only; its other files are internal (#971).
 export { TransactionDto } from './dto/transaction.dto'
-export { TransactionEditModule } from './edit/transaction-edit.module'
-export { manualDedupeHash } from './manual-transactions.service'
+export { UpdateManualTransactionDto } from './dto/manual-transaction.dto'
+export {
+  SplitTransactionDto,
+  UpdateTransactionDto,
+} from './dto/transaction.dto'
+export {
+  ManualTransactionsService,
+  manualDedupeHash,
+} from './manual-transactions.service'
 export { checkDate, defaultAccount } from './manual-checks'
 export { labelColumns, withShownLabel } from './shown-label'
 export { TransactionsModule } from './transactions.module'

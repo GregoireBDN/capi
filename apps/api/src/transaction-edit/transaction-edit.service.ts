@@ -7,9 +7,11 @@ import { EnvelopesService } from '#/envelopes'
 import type { ShareInputDto } from '#/owed'
 import { OwedService } from '#/owed/owed.service'
 import { RecurringService } from '#/recurring'
-import type { TransactionDto } from '../dto/transaction.dto'
-import { ManualTransactionsService } from '../manual-transactions.service'
-import { TransactionsService } from '../transactions.service'
+import {
+  ManualTransactionsService,
+  type TransactionDto,
+  TransactionsService,
+} from '#/transactions'
 import type { SaveTransactionEditDto } from './transaction-edit.dto'
 import { parisToday } from '#/common/calendar'
 

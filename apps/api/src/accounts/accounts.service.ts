@@ -25,21 +25,15 @@ import {
   accountsTable,
   balanceSnapshotsTable,
   cryptoHoldingsTable,
-  BANK_ACCOUNT_TYPES,
   type InsertAccount,
   INVESTMENT_ACCOUNT_TYPES,
   type SelectAccount,
-  TRANSACTIONAL_ACCOUNT_TYPES,
   transactionsTable,
   bankAmountCents,
   bankBookingDate,
   importsTable,
 } from '#/database/schema'
-import {
-  insertWalletKeys,
-} from '#/crypto'
-import { endOfDayBalance } from '#/imports'
-import { takesInvestedBase } from '#/investments'
+import { endOfDayBalance } from '#/common/end-of-day-balance'
 import type {
   ChangeCryptoSourceDto,
   CreateAccountDto,
@@ -51,6 +45,13 @@ import {
   countDeletion,
   deleteAccountRows,
 } from './account-deletion'
+import { AccountExtensions } from './account-extensions'
+import {
+  INVESTED_BASE,
+  isBankAccount,
+  isImportedAccount,
+  isTransactionalAccount,
+} from './account-types'
 import { cryptoSetup, sourceSetup } from './crypto-setup'
 
 export type { AccountDeletionPreview } from './account-deletion'
@@ -66,30 +67,9 @@ export interface AccountBalance {
 }
 
 export type AccountWithBalance = SelectAccount & AccountBalance
+export { isBankAccount, isImportedAccount, isTransactionalAccount }
 
 const NO_BALANCE: AccountBalance = { balanceCents: null, balanceDate: null }
-
-export function isTransactionalAccount(account: Pick<SelectAccount, 'type'>) {
-  return (TRANSACTIONAL_ACCOUNT_TYPES as readonly string[]).includes(
-    account.type,
-  )
-}
-
-/** Checking and savings (not a meal-voucher card). */
-export function isBankAccount(account: Pick<SelectAccount, 'type'>) {
-  return (BANK_ACCOUNT_TYPES as readonly string[]).includes(account.type)
-}
-
-/**
- * A bank account fed by statement imports: not one followed by its balance
- * alone (« Solde seul », #775). Only these take an import, are checked for
- * imports up to date and are projected by the forecast.
- */
-export function isImportedAccount(
-  account: Pick<SelectAccount, 'type' | 'balanceOnly'>,
-) {
-  return isBankAccount(account) && !account.balanceOnly
-}
 
 /** Sums come back from Postgres as `numeric` strings. */
 function toCents(value: string | number | null): number | null {
@@ -101,7 +81,10 @@ function toCents(value: string | number | null): number | null {
 
 @Injectable()
 export class AccountsService {
-  constructor(private readonly database: DatabaseService) {}
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly extensions: AccountExtensions = new AccountExtensions(),
+  ) {}
 
   private get db(): Db {
     return this.database.db
@@ -158,7 +141,7 @@ export class AccountsService {
     dto: CreateAccountDto,
     now: Date = new Date(),
   ): Promise<AccountWithBalance> {
-    const crypto = cryptoSetup(dto)
+    const crypto = cryptoSetup(dto, this.extensions)
     const balanceOnly = dto.balanceOnly ?? false
     if (balanceOnly && !isBankAccount(dto)) {
       throw new BadRequestException(
@@ -184,7 +167,10 @@ export class AccountsService {
           balanceOnly,
         })
         .returning()
-      if (crypto) await insertWalletKeys(tx, account.id, crypto.keys)
+      const keys = crypto?.keys ?? []
+      if (keys.length > 0) {
+        await this.extensions.walletKeys().insert(tx, account.id, keys)
+      }
       if (dto.balanceCents !== undefined) {
         // The first typed balance, at the end of today (#775).
         const date = parisToday(now)
@@ -212,7 +198,7 @@ export class AccountsService {
     id: string,
     dto: ChangeCryptoSourceDto,
   ): Promise<AccountWithBalance> {
-    const crypto = sourceSetup(dto.cryptoSource, dto)
+    const crypto = sourceSetup(dto.cryptoSource, dto, this.extensions)
     return this.db.transaction(async (tx) => {
       const [account] = await tx
         .select()
@@ -256,7 +242,9 @@ export class AccountsService {
           }),
         })
         .where(eq(accountsTable.id, id))
-      await insertWalletKeys(tx, id, crypto.keys)
+      if (crypto.keys.length > 0) {
+        await this.extensions.walletKeys().insert(tx, id, crypto.keys)
+      }
 
       const s = balanceSnapshotsTable
       const [{ nonZero }] = await tx
@@ -276,7 +264,7 @@ export class AccountsService {
       if (dto.institution !== undefined) changes.institution = dto.institution
       if (dto.position !== undefined) changes.position = dto.position
       if (dto.openedOn !== undefined) {
-        if (dto.openedOn !== null && !takesInvestedBase(existing)) {
+        if (dto.openedOn !== null && !INVESTED_BASE.includes(existing.type)) {
           throw new BadRequestException(
             'Only a PEA, a compte-titres, a life insurance or employee savings has an opening date',
           )

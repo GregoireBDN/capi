@@ -26,11 +26,8 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
 import { TokenAccess, JwtGuard } from '#/auth'
-import {
-  UpdateWalletKeyDto,
-  WalletKeyDto,
-  WalletKeyInputDto,
-} from './wallet-keys.dto'
+import { WalletKeyInputDto } from '#/accounts'
+import { UpdateWalletKeyDto, WalletKeyDto } from './wallet-keys.dto'
 import { WalletKeysService } from './wallet-keys.service'
 
 const ID_PARAM = { name: 'id', type: String, format: 'uuid' } as const
