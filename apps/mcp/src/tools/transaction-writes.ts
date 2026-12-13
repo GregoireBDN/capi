@@ -1,6 +1,5 @@
 import { z } from 'zod'
 import type {
-  AccountDto,
   CategoryDto,
   CreateManualTransactionDto,
   TransactionDto,
@@ -12,7 +11,6 @@ import {
   centsToText,
   frenchDate,
   parisToday,
-  parseEuros,
   signedEuros,
   thirdParty,
 } from '../format.js'
@@ -47,63 +45,21 @@ import {
   relinks,
 } from './transfer-link.js'
 
+import {
+  checkManualAccount,
+  checkPastDate,
+  defaultAccount,
+  parseAmount,
+} from './manual-entry.js'
+
+export { markOneOffTool, setTransactionNoteTool } from './transaction-flags.js'
+
 const LABEL_MAX = 255
 const NOTE_MAX = 2000
-const MANUAL_AMOUNT_MAX_CENTS = 100_000_000
 const KINDS = ['expense', 'income', 'transfer'] as const
 
 function categoryName(t: Pick<TransactionDto, 'category'>): string {
   return t.category ? t.category.name : 'sans catégorie'
-}
-
-/** The account the API picks when none is given: the oldest open checking one. */
-function defaultAccount(accounts: AccountDto[]): AccountDto {
-  const account = accounts
-    .filter((a) => a.type === 'checking' && !a.archivedAt)
-    .sort(
-      (a, b) =>
-        a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id),
-    )[0]
-  if (!account) {
-    throw new ToolInputError(
-      'Aucun compte courant ouvert : précisez le compte (account).',
-    )
-  }
-  return account
-}
-
-function parseAmount(amount: string) {
-  const parsed = parseEuros(amount)
-  if (!parsed || parsed.cents < 1 || parsed.cents > MANUAL_AMOUNT_MAX_CENTS) {
-    throw new ToolInputError(
-      `Montant « ${amount} » invalide : un montant en euros, au plus deux décimales (ex. 12,50), entre 0,01 € et 1 000 000 €.`,
-    )
-  }
-  return parsed
-}
-
-function checkPastDate(date: string, today: string): string {
-  if (date > today) {
-    throw new ToolInputError(
-      `Le ${frenchDate(date)} est dans le futur : une opération saisie à la main a une date passée ou aujourd'hui.`,
-    )
-  }
-  return date
-}
-
-/** Manual transactions go on open checking, savings or meal-voucher accounts. */
-function checkManualAccount(account: AccountDto): AccountDto {
-  if (
-    account.archivedAt ||
-    (account.type !== 'checking' &&
-      account.type !== 'savings' &&
-      account.type !== 'meal_voucher')
-  ) {
-    throw new ToolInputError(
-      `« ${account.name} » n'est pas un compte courant, d'épargne ou de titres-restaurant ouvert : les opérations saisies à la main vont sur ces comptes.`,
-    )
-  }
-  return account
 }
 
 /** Same day, same signed amount, same account (`except` left out). */
@@ -600,99 +556,6 @@ export const categorizeTransactionsTool = defineTool({
             "Les catégories posées par une règle reviennent alors classées à la main ; une ventilation supprimée se refait dans l'application.",
           ]
         : []),
-    ].join('\n')
-  },
-})
-
-export const markOneOffTool = defineTool({
-  name: 'mark_one_off',
-  title: 'Marquer comme exceptionnel',
-  description:
-    'Mark transactions (by id) as one-off (exceptional, left out of averages and recurring detection), or back to regular with oneOff: false. Only those not already in that state change.',
-  write: { idempotent: true },
-  inputSchema: {
-    ids: transactionIdsSchema,
-    oneOff: z
-      .boolean()
-      .optional()
-      .describe('Default true. false = back to a regular transaction.'),
-    confirm: confirmSchema,
-  },
-  async run({ api }, args) {
-    const value = args.oneOff ?? true
-    const transactions = await loadTransactions(api, args.ids)
-    const changing = transactions.filter((t) => t.isOneOff !== value)
-    const state = value ? 'exceptionnelle(s)' : 'régulière(s)'
-    const skipped = transactions.length - changing.length
-    const skippedLine =
-      skipped > 0 ? [`Déjà ${state}, rien à faire : ${skipped}.`] : []
-    if (changing.length === 0) {
-      return `Rien à modifier : déjà ${state}.`
-    }
-    const lines = changing.map((t) => `- ${transactionRef(t)}`)
-    if (args.confirm !== true) {
-      return [
-        PREVIEW_HEADER,
-        `${changing.length} opération(s) deviendraient ${state} :`,
-        ...lines,
-        ...skippedLine,
-        '',
-        PREVIEW_FOOTER,
-      ].join('\n')
-    }
-    const ids = changing.map((t) => t.id)
-    await updateTransactions(api, ids, { isOneOff: value })
-    return [
-      `${changing.length} opération(s) maintenant ${state} :`,
-      ...lines,
-      ...skippedLine,
-      '',
-      `Pour annuler : mark_one_off ids ${JSON.stringify(ids)}, oneOff ${!value}, confirm: true.`,
-    ].join('\n')
-  },
-})
-
-export const setTransactionNoteTool = defineTool({
-  name: 'set_transaction_note',
-  title: 'Annoter une opération',
-  description:
-    'Set (replace) the note of one transaction, or clear it with an empty note. The preview shows the current and new note; the same text changes nothing.',
-  write: { idempotent: true },
-  inputSchema: {
-    id: z
-      .string()
-      .regex(UUID_PATTERN)
-      .describe('Transaction id (from search_transactions or review_queue).'),
-    note: z
-      .string()
-      .trim()
-      .max(NOTE_MAX)
-      .describe('New note (replaces the current one); "" clears it.'),
-    confirm: confirmSchema,
-  },
-  async run({ api }, args) {
-    const [t] = await loadTransactions(api, [args.id])
-    if (!t) throw new ToolInputError('Opération introuvable.')
-    const next = args.note || null
-    const current = t.note ?? null
-    const show = (note: string | null) => (note ? thirdParty(note) : '(aucune)')
-    if (current === next) {
-      return `Rien à modifier : la note de ${transactionRef(t)} est déjà ${show(current)}.`
-    }
-    const lines = [
-      `- ${transactionRef(t)}`,
-      `- Note actuelle : ${show(current)}`,
-      `- Nouvelle note : ${show(next)}`,
-    ]
-    if (args.confirm !== true) {
-      return [PREVIEW_HEADER, ...lines, '', PREVIEW_FOOTER].join('\n')
-    }
-    await api.send('PATCH', `/api/transactions/${t.id}`, { note: next ?? '' })
-    return [
-      'Note modifiée :',
-      ...lines,
-      '',
-      `Pour annuler : set_transaction_note id "${t.id}", note ${JSON.stringify(current ?? '')}, confirm: true.`,
     ].join('\n')
   },
 })
