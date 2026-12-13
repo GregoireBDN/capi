@@ -8,7 +8,8 @@ import { isSafeNotificationText } from './notification-text'
 import { NotificationsService } from './notifications.service'
 
 const SECURITY_URL = '/settings/security'
-const ACCESS_URL = '/settings/access'
+/** The assistants' page (#1054), where a connection is listed and cut. */
+const ASSISTANTS_URL = '/assistants'
 /** What to do when it was not the owner. */
 const NOT_YOU = 'Pas toi ? Réglages › Sécurité'
 
@@ -100,14 +101,15 @@ export function securityMessage(event: SecurityEvent): NotificationMessage {
     case 'access_token_created':
       return {
         title: 'Un jeton d’accès a été créé',
-        body: 'Pas toi ? Réglages › Accès',
-        url: ACCESS_URL,
+        // Script keys live in Sécurité whatever « Assistant IA » says (#1053).
+        body: NOT_YOU,
+        url: SECURITY_URL,
       }
     case 'connection_approved':
       return {
         title: 'Une connexion MCP a été autorisée',
-        body: 'Pas toi ? Réglages › Accès',
-        url: ACCESS_URL,
+        body: 'Pas toi ? Menu › Assistants',
+        url: ASSISTANTS_URL,
       }
   }
 }

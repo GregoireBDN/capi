@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest'
+import type { AccessTokenDto, OAuthGrantDto } from '#/api/types.gen'
+import { assistantOfHost, assistantStates } from './assistants'
+
+const NOW = new Date('2026-12-13T10:00:00.000Z')
+
+/** Synthetic accesses only. */
+const grant = (over: Partial<OAuthGrantDto>): OAuthGrantDto => ({
+  id: '40000000-0000-4000-8000-000000000001',
+  clientName: 'Claude',
+  redirectHost: 'claude.ai',
+  scope: 'read',
+  createdAt: '2026-11-01T08:00:00.000Z',
+  lastUsedAt: '2026-12-13T08:00:00.000Z',
+  expiresAt: '2099-01-01T08:00:00.000Z',
+  ...over,
+})
+const token = (over: Partial<AccessTokenDto>): AccessTokenDto => ({
+  id: '30000000-0000-4000-8000-000000000001',
+  name: 'Claude sur Mac',
+  tokenPrefix: 'fin_pat_AbCd',
+  scope: 'write',
+  createdAt: '2026-10-01T08:00:00.000Z',
+  expiresAt: null,
+  lastUsedAt: null,
+  expired: false,
+  ...over,
+})
+
+const stateOf = (
+  id: string,
+  tokens: AccessTokenDto[],
+  grants: OAuthGrantDto[] | null,
+) => assistantStates(tokens, grants, NOW).find((s) => s.assistant.id === id)
+
+describe('assistants (#1054)', () => {
+  it('tells the assistant from where its sign-in comes back', () => {
+    expect(assistantOfHost('claude.ai')).toBe('claude')
+    expect(assistantOfHost('Claude.com')).toBe('claude')
+    expect(assistantOfHost('chatgpt.com')).toBe('chatgpt')
+    expect(assistantOfHost('gemini.google.com')).toBe('gemini')
+    expect(assistantOfHost('notclaude.ai')).toBeUndefined()
+    expect(assistantOfHost('example.test')).toBeUndefined()
+  })
+
+  it('says Claude is connected by its connector, with its last use', () => {
+    const claude = stateOf('claude', [], [grant({})])
+    expect(claude?.connected).toBe(true)
+    expect(claude?.lastSeen).toBe('2026-12-13T08:00:00.000Z')
+    expect(stateOf('chatgpt', [], [grant({})])?.connected).toBe(false)
+  })
+
+  it('counts a Mac key for Claude, never a script key', () => {
+    expect(stateOf('claude', [token({})], null)?.connected).toBe(true)
+    expect(
+      stateOf('claude', [token({ name: 'Mon script' })], null)?.connected,
+    ).toBe(false)
+  })
+
+  it('leaves out expired accesses', () => {
+    expect(
+      stateOf(
+        'claude',
+        [token({ expired: true })],
+        [grant({ expiresAt: '2026-12-01T00:00:00.000Z' })],
+      )?.connected,
+    ).toBe(false)
+  })
+})
