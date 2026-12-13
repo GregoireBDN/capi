@@ -16,3 +16,7 @@ __unconfig*
 # Local real bank exports — never commit
 data/
 arch-report.json
+
+# Impeccable's local state (live sessions, personal overrides)
+.impeccable/live/
+.impeccable/config.local.json
