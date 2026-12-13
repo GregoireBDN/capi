@@ -3,11 +3,33 @@
  * the MCP resource live. Pure (no `env` import) so specs build their own.
  */
 
-/** Claude's connector callbacks (claude.ai today, claude.com announced). */
-export const DEFAULT_REMOTE_MCP_REDIRECT_URIS = [
-  'https://claude.ai/api/mcp/auth_callback',
-  'https://claude.com/api/mcp/auth_callback',
-] as const
+/**
+ * The assistants' connector callbacks and the name the owner reads for each
+ * (#1055): Claude's (claude.ai today, claude.com announced) and ChatGPT's
+ * stable one, which it uses because the authorization responses carry `iss`
+ * (RFC 9207, `authorization_response_iss_parameter_supported`).
+ */
+export const ASSISTANT_CALLBACKS: Readonly<Record<string, string>> = {
+  'https://claude.ai/api/mcp/auth_callback': 'Claude',
+  'https://claude.com/api/mcp/auth_callback': 'Claude',
+  'https://chatgpt.com/connector_platform_oauth_redirect': 'ChatGPT',
+}
+
+/** Callbacks a client may register when `REMOTE_MCP_REDIRECT_URIS` is empty. */
+export const DEFAULT_REMOTE_MCP_REDIRECT_URIS = Object.keys(ASSISTANT_CALLBACKS)
+
+/**
+ * The assistant all these callbacks belong to, if one: its name replaces
+ * whatever `client_name` the registration asked, since the code can only
+ * reach that assistant.
+ */
+export function assistantOfCallbacks(
+  redirectUris: readonly string[],
+): string | undefined {
+  const names = new Set(redirectUris.map((uri) => ASSISTANT_CALLBACKS[uri]))
+  const [name] = names
+  return names.size === 1 ? name : undefined
+}
 
 /** Dev default: the MCP adapter (`apps/mcp --http`) on its default port. */
 export const DEV_REMOTE_MCP_PUBLIC_URL = 'http://localhost:4100'

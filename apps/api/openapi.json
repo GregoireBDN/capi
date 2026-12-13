@@ -4944,7 +4944,7 @@
     },
     "/api/contacts/{id}": {
       "patch": {
-        "description": "Name, bank words, usual repayment day, « Toujours compenser », archive. Session only.",
+        "description": "Name, bank words, usual repayment day, « Toujours compenser », « Toujours régler d’avance » (links their recent money in at once), archive. Session only.",
         "operationId": "ContactsController_update",
         "parameters": [
           {
@@ -21620,6 +21620,10 @@
             "type": "boolean",
             "description": "« Toujours compenser » (#484)."
           },
+          "alwaysPayAhead": {
+            "type": "boolean",
+            "description": "« Toujours régler d’avance »."
+          },
           "link": {
             "nullable": true,
             "description": "Their link to a Capi user (#561), null when none.",
@@ -21640,6 +21644,7 @@
           "owedToMeCents",
           "iOweCents",
           "alwaysOffset",
+          "alwaysPayAhead",
           "link"
         ]
       },
@@ -22642,6 +22647,10 @@
           "alwaysOffset": {
             "type": "boolean",
             "description": "« Toujours compenser » (#484): offset what they owe and what the owner owes them as soon as both are open, without asking. Turning it on offsets what is open now."
+          },
+          "alwaysPayAhead": {
+            "type": "boolean",
+            "description": "« Toujours régler d’avance » (#1070): their money in, linked to nothing and matching their bank words, repays what they owe, then pays their shared charges to come ahead (this month, then next), without asking. Turning it on links their recent money in at once."
           },
           "archived": {
             "type": "boolean",
@@ -34328,7 +34337,6 @@
           "subscriptions",
           "shared-expenses",
           "shared-budget",
-          "fuel",
           "envelopes",
           "investments",
           "pea",

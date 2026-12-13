@@ -64,6 +64,16 @@ export class ContactsService {
     )
   }
 
+  /** One contact, with what is open both ways. */
+  async getContact(id: string): Promise<ContactDto> {
+    const row = await requireContact(this.db, id)
+    return this.toContact(
+      row,
+      await this.balances(this.db),
+      await this.linked.linksOf(this.db),
+    )
+  }
+
   async createContact(dto: CreateContactDto): Promise<ContactDto> {
     return this.db.transaction(async (tx) => {
       await this.assertNameFree(tx, dto.name)
@@ -92,6 +102,9 @@ export class ContactsService {
       }
       if (dto.repaymentDay !== undefined) set.repaymentDay = dto.repaymentDay
       if (dto.alwaysOffset !== undefined) set.alwaysOffset = dto.alwaysOffset
+      if (dto.alwaysPayAhead !== undefined) {
+        set.alwaysPayAhead = dto.alwaysPayAhead
+      }
       if (dto.archived !== undefined) {
         set.archivedAt = dto.archived
           ? (current.archivedAt ?? new Date())
@@ -170,6 +183,7 @@ export class ContactsService {
       owedToMeCents: balance?.owedToMe ?? 0,
       iOweCents: balance?.iOwe ?? 0,
       alwaysOffset: row.alwaysOffset,
+      alwaysPayAhead: row.alwaysPayAhead,
       link: links.get(row.id) ?? null,
     }
   }

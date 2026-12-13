@@ -11,7 +11,7 @@ import { AccessDetailSheet } from './AccessDetailSheet'
 import { AccessRow } from './AccessRows'
 import { mergeAccesses } from './accesses'
 import { AssistantsCard } from './AssistantsCard'
-import type { ClaudeWay } from './AssistantsCard'
+import type { ConnectWay } from './AssistantsCard'
 import { assistantStates } from './assistants'
 import { CapabilityGrid } from './CapabilityGrid'
 import { ConnectorSheet } from './ConnectorSheet'
@@ -28,7 +28,7 @@ import { SkillSheet } from './SkillSheet'
 export function AssistantsPage({ email }: { email: string }) {
   const tokens = useQuery(accessTokensQuery)
   const grants = useQuery(grantsQuery)
-  const [way, setWay] = useState<ClaudeWay | null>(null)
+  const [way, setWay] = useState<ConnectWay | null>(null)
   const [openKey, setOpenKey] = useState<string | null>(null)
 
   // `null`: remote access is off on this server (the API answers 404).
@@ -93,7 +93,12 @@ export function AssistantsPage({ email }: { email: string }) {
         email={email}
         takenNames={(tokens.data ?? []).map((token) => token.name)}
       />
-      <ConnectorSheet open={way === 'connector'} onClose={close} />
+      <ConnectorSheet
+        assistant={
+          way === 'connector' ? 'claude' : way === 'chatgpt' ? 'chatgpt' : null
+        }
+        onClose={close}
+      />
       <SkillSheet open={way === 'skill'} onClose={close} />
       <AccessDetailSheet access={opened} onClose={() => setOpenKey(null)} />
     </>

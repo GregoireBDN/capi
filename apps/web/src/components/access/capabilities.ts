@@ -18,7 +18,7 @@ import type { LucideIcon } from 'lucide-react'
 import { MODULE_GROUPS, MODULES } from '@capi/shared/modules'
 import type { ModuleId } from '@capi/shared/modules'
 
-/** One row of « Ce que Claude peut faire ». */
+/** One row of « Ce que l’assistant peut faire ». */
 export interface Capability {
   key: string
   /** What Claude does there, in a few words. */

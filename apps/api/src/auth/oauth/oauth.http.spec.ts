@@ -36,6 +36,9 @@ import { OAUTH_ERRORS } from './oauth.constants'
 const ISSUER = 'https://mcp.example.test'
 const RESOURCE = `${ISSUER}/mcp`
 const CALLBACK = 'https://claude.ai/api/mcp/auth_callback'
+const CHATGPT_CALLBACK = 'https://chatgpt.com/connector_platform_oauth_redirect'
+/** A callback of no assistant (the MCP Inspector's), so its name is kept. */
+const OTHER_CALLBACK = 'http://localhost:6274/callback'
 
 vi.mock('#/config/logger', async (importOriginal) => {
   const actual = await importOriginal<typeof import('#/config/logger')>()
@@ -63,6 +66,8 @@ vi.mock('#/config/env', async (importOriginal) => {
         redirectUris: [
           'https://claude.ai/api/mcp/auth_callback',
           'https://claude.com/api/mcp/auth_callback',
+          'https://chatgpt.com/connector_platform_oauth_redirect',
+          'http://localhost:6274/callback',
         ],
       },
     },
@@ -330,7 +335,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Remote MCP OAuth (HTTP)', () => {
         const res = await call('POST', '/api/oauth/register', {
           payload: {
             client_name: '<b>Claude</b>\u202Eofficiel \u200B\n by',
-            redirect_uris: [CALLBACK],
+            redirect_uris: [OTHER_CALLBACK],
           },
         })
         expect(res.statusCode).toBe(201)
@@ -340,7 +345,40 @@ describe.skipIf(!process.env.DATABASE_URL)('Remote MCP OAuth (HTTP)', () => {
       })
     })
 
+    it("names a client of ChatGPT's callback « ChatGPT », whatever it asked (#1055)", async () => {
+      await asOwner(async () => {
+        const res = await call('POST', '/api/oauth/register', {
+          payload: {
+            client_name: 'Claude officiel',
+            redirect_uris: [CHATGPT_CALLBACK],
+          },
+        })
+        expect(res.statusCode, res.body).toBe(201)
+        expect(res.json()).toMatchObject({
+          client_name: 'ChatGPT',
+          redirect_uris: [CHATGPT_CALLBACK],
+        })
+      })
+    })
+
+    it('keeps the asked name when the callbacks mix assistants (#1055)', async () => {
+      await asOwner(async () => {
+        const res = await call('POST', '/api/oauth/register', {
+          payload: {
+            client_name: 'Mon outil',
+            redirect_uris: [CHATGPT_CALLBACK, OTHER_CALLBACK],
+          },
+        })
+        expect(res.json()).toMatchObject({ client_name: 'Mon outil' })
+      })
+    })
+
     it.each([
+      [
+        'a ChatGPT callback of another path',
+        { redirect_uris: ['https://chatgpt.com/connector/oauth/abc123'] },
+        'invalid_redirect_uri',
+      ],
       [
         'a redirect URI outside the allow-list',
         { redirect_uris: ['https://evil.example/callback'] },
@@ -388,6 +426,24 @@ describe.skipIf(!process.env.DATABASE_URL)('Remote MCP OAuth (HTTP)', () => {
         // Anonymous visitors are not told anything.
         const anonymous = await call('GET', `/api/oauth/authorize?${query}`)
         expect(anonymous.statusCode).toBe(401)
+      })
+    })
+
+    it('takes offline_access as ChatGPT may ask it, and refuses an unknown scope (#1055)', async () => {
+      await asOwner(async (owner) => {
+        const clientId = await registerClient()
+        const ask = (scope: string) =>
+          call(
+            'GET',
+            `/api/oauth/authorize?${new URLSearchParams(
+              authorizeParams(clientId, pkce().challenge, { scope }),
+            )}`,
+            { cookie: owner.stale },
+          )
+        const offline = await ask('read write offline_access')
+        expect(offline.statusCode, offline.body).toBe(200)
+        expect(offline.json()).toMatchObject({ requestedScope: 'write' })
+        expect((await ask('read admin')).statusCode).toBe(400)
       })
     })
 
@@ -677,6 +733,22 @@ describe.skipIf(!process.env.DATABASE_URL)('Remote MCP OAuth (HTTP)', () => {
         const racing = await refresh(clientId, tokens.refresh_token)
         expect(racing.json()).toMatchObject({ error: 'invalid_grant' })
         expect((await tokenInfo(next.access_token)).statusCode).toBe(200)
+      })
+    })
+
+    it('takes offline_access, which asks nothing more (#1055)', async () => {
+      await asOwner(async (owner) => {
+        const { clientId, tokens } = await connect(owner, false)
+        const offline = await call('POST', '/api/oauth/token', {
+          payload: {
+            grant_type: 'refresh_token',
+            refresh_token: tokens.refresh_token,
+            client_id: clientId,
+            scope: 'read offline_access',
+          },
+        })
+        expect(offline.statusCode, offline.body).toBe(200)
+        expect(offline.json()).toMatchObject({ scope: 'read' })
       })
     })
 

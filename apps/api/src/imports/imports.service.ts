@@ -9,6 +9,7 @@ import { and, desc, eq, getTableColumns, isNull, lt } from 'drizzle-orm'
 import { createHash } from 'node:crypto'
 import { currentDedupeKey } from '#/common/encryption/user-text'
 import { isImportedAccount } from '#/accounts'
+import { AfterImportHooks } from '#/common/hooks/after-import'
 import { CategorizationRulesService } from '#/categories'
 import { DatabaseService } from '#/database/database.service'
 import {
@@ -93,10 +94,8 @@ const { preview: _preview, ...importColumns } = getTableColumns(importsTable)
 
 /**
  * Import pipeline: upload → preview (nothing written but the pending import)
- * → commit (transactions written atomically) → optional undo.
- *
- * Never logs labels, amounts or balances: errors carry line numbers and
- * column names only.
+ * → commit (transactions written atomically) → optional undo. Never logs
+ * labels, amounts or balances: errors carry line numbers and column names.
  */
 @Injectable()
 export class ImportsService {
@@ -107,8 +106,10 @@ export class ImportsService {
     // Optional so the service can be built without it (tests, scripts).
     @Optional() private readonly recurringService?: RecurringService,
     @Optional() private readonly sharedBudgets?: SharedBudgetsService,
-    // Documents other domains read (a payslip): `identify` asks them.
+    // Documents other domains read (a payslip): `identify` asks them; what
+    // other domains do after a commit (« Toujours régler d'avance », #1070).
     @Optional() private readonly documents?: DocumentReaders,
+    @Optional() private readonly afterImport?: AfterImportHooks,
   ) {}
 
   private get db(): Db {
@@ -227,6 +228,7 @@ export class ImportsService {
         .returning()
       return toDetail(tx, committed, await accountName(tx, committed.accountId))
     })
+    await this.afterImport?.run()
     // New transactions may start, continue or end recurring series.
     this.recurringService?.detectInBackground()
     return detail
@@ -290,10 +292,7 @@ export class ImportsService {
     })
   }
 
-  /**
-   * Puts a line typed in the preview back as unreadable (#433): it is left
-   * out of the import again, and the file is checked again.
-   */
+  /** Puts a line typed in the preview back as unreadable (#433), re-checked. */
   async unfixLine(id: string, lineNumber: number): Promise<ImportDetailDto> {
     return this.reviseLines(id, (preview) => {
       const row = preview.rows.find((r) => r.lineNumber === lineNumber)
