@@ -182,6 +182,7 @@ EXECUTE FUNCTION "categories_clear_fuel_shares"();--> statement-breakpoint
 CREATE OR REPLACE FUNCTION module_registry() RETURNS TABLE (module text, depends_on text[], default_on boolean)
   LANGUAGE sql IMMUTABLE AS $$
   VALUES
+    ('assistant', '{}'::text[], false),
     ('subscriptions', '{}'::text[], true),
     ('shared-expenses', '{}'::text[], false),
     ('shared-budget', '{shared-expenses}'::text[], false),

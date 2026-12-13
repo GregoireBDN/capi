@@ -31,7 +31,7 @@ import { isPdfFile, queueLabel } from './document-queue'
 import type { QueueItem } from './document-queue'
 import { uploadErrorMessage } from './errors'
 import { accountLabel } from './UploadCard'
-import { useModuleOn } from '#/lib/modules'
+import { ModuleGate, useModuleOn } from '#/lib/modules'
 
 const ICONS: Record<QueueItem['kind'], ReactNode> = {
   statement: <LandmarkIcon />,
@@ -278,7 +278,9 @@ export function UnknownStep({
       next={onNext}
       extra={
         <>
-          <ClaudeSteps />
+          <ModuleGate id="assistant">
+            <ClaudeSteps />
+          </ModuleGate>
           {isPdfFile(item.file) && documentsOn && (
             <Button
               variant="secondary"

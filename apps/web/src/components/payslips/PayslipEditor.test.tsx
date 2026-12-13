@@ -84,7 +84,7 @@ describe('PayslipEditor › Lire le PDF (#792)', () => {
     await user.upload(input, pdf())
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
-        'Fiche pas encore reconnue : donnez-la à Claude.',
+        'Fiche pas encore reconnue.',
       ),
     )
   })

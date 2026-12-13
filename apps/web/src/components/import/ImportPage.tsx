@@ -18,6 +18,7 @@ import {
   offersFirstImportNotice,
 } from '#/components/privacy'
 import { useAuth } from '#/lib/auth-context'
+import { ModuleGate } from '#/lib/modules'
 import { accountsQuery, importsQuery, isImportedAccount } from './api'
 import { genericErrorMessage } from './errors'
 import { ImportHistory } from './ImportHistory'
@@ -201,7 +202,9 @@ function HowItWorks() {
           une fiche de paie, lus sur le serveur. Plusieurs à la fois, 5 Mo
           chacun.
         </p>
-        <p>Un PDF que Capi ne sait pas lire passe par Claude.</p>
+        <ModuleGate id="assistant">
+          <p>Un PDF que Capi ne sait pas lire passe par Claude.</p>
+        </ModuleGate>
         <p>
           Rien n’est enregistré avant « Valider » ; les doublons sont écartés.
         </p>

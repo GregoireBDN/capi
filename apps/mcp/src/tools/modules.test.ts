@@ -16,6 +16,16 @@ describe('switched-off modules (#982)', () => {
     expect(result.text).toContain('Réglages › Modules')
   })
 
+  it('says every tool is off while « Assistant IA » is (#1053)', async () => {
+    const { call } = await connect({
+      'GET /api/categories': jsonError(404),
+      'GET /api/modules': { modules: [], mcpToolsOff: [], mcpOff: true },
+    })
+    const result = await call('list_categories')
+    expect(result.isError).toBe(true)
+    expect(result.text).toContain('module coupé')
+  })
+
   it('keeps the API’s message for a 404 of a module that is on', async () => {
     const { call } = await connect({
       'GET /api/forecast': jsonError(404),
