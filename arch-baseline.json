@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1501, "lines": 242974 },
+  "sources": { "files": 1503, "lines": 243323 },
   "api": {
     "domains": 41,
     "mutualPairs": [
@@ -238,7 +238,7 @@
       "auth": { "in": 14, "out": 4 },
       "brand": { "in": 2, "out": 0 },
       "budget": { "in": 5, "out": 9 },
-      "categories": { "in": 12, "out": 3 },
+      "categories": { "in": 11, "out": 3 },
       "crypto": { "in": 3, "out": 8 },
       "dashboard": { "in": 2, "out": 13 },
       "data-export": { "in": 0, "out": 2 },
@@ -267,7 +267,7 @@
       "privacy": { "in": 3, "out": 1 },
       "profile": { "in": 1, "out": 3 },
       "pwa": { "in": 0, "out": 0 },
-      "reserves": { "in": 0, "out": 6 },
+      "reserves": { "in": 0, "out": 5 },
       "review": { "in": 0, "out": 2 },
       "rules": { "in": 0, "out": 6 },
       "savings": { "in": 2, "out": 0 },
@@ -318,8 +318,8 @@
   },
   "files": {
     "over400": 128,
-    "over600": 45,
-    "over800": 18,
+    "over600": 44,
+    "over800": 17,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2627,
       "apps/api/src/recurring/recurring.service.ts": 463,
@@ -338,7 +338,7 @@
       "apps/api/src/auth/oauth/oauth.service.ts": 561,
       "apps/api/src/budgets/budgets.service.ts": 548,
       "apps/api/src/crypto/crypto.service.ts": 568,
-      "apps/api/src/owed/owed.service.ts": 932,
+      "apps/api/src/owed/owed.service.ts": 591,
       "apps/api/src/shared-budgets/shared-budgets.service.ts": 585,
       "apps/api/src/crypto/imports/crypto-imports.service.ts": 545,
       "packages/ui/src/components/sheet.tsx": 872,
@@ -2758,5 +2758,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "d3e85ba9"
+  "updatedAt": "1ea4c37b"
 }

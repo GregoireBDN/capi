@@ -1,19 +1,14 @@
 import {
   BadRequestException,
-  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common'
-import { and, desc, eq, inArray } from 'drizzle-orm'
-import { randomUUID } from 'node:crypto'
+import { desc, eq, inArray } from 'drizzle-orm'
 import { DatabaseService } from '#/database/database.service'
 import {
-  categoriesTable,
   contactsTable,
   receivableOffsetsTable,
   receivablesTable,
-  recurringItemsTable,
-  transactionsTable,
 } from '#/database/schema'
 import type { ReceivableDirection } from '#/database/schema/domain-enums'
 import { daysBetween, parisToday } from '#/common/calendar'
@@ -43,12 +38,10 @@ import type {
   RepaymentSuggestionDto,
   ReplaceSharesDto,
   SetRecurringShareDto,
-  ShareInputDto,
   UpdateContactDto,
   UpdateReceivableDto,
 } from './dto/owed.dto'
 import { RepaymentOptionsDto } from './dto/repayment-options.dto'
-import {} from './expected'
 import type {
   ContactLinkInfoDto,
   LinkPendingDto,
@@ -59,8 +52,6 @@ import { OffsetsService, toOffset } from './offsets.service'
 import {
   type Db,
   type Executor,
-  expenseLine,
-  shareLine,
   receivableRows,
   type ReceivableRow,
   requireContact,
@@ -70,13 +61,11 @@ import {
   type Tx,
   writeOwed,
 } from './owed-store'
-import { usedOnLine } from './line-usage'
-import { applyRecurringShares } from './recurring-shares'
 import { sharedItemsOf } from './shared-items'
 import { RepaymentsService, SUGGESTION_DAYS } from './repayments.service'
 import { ExpectedService } from './expected.service'
-import { SETTLED_SHARE_MESSAGE, SHARED_SHARE_MESSAGE } from './settled'
 import { leftCents } from './state'
+import { clearRecurringShare, ShareWrites } from './share-writes'
 
 export { OFFSET_PAYMENT_MESSAGE } from './offsets.service'
 export { SUGGESTION_DAYS } from './repayments.service'
@@ -110,6 +99,7 @@ export class OwedService {
       recurring,
       this.linked,
     )
+    this.shareWrites = new ShareWrites(this.linked, this.offsets, this.contacts)
   }
 
   /** Contacts linked to Capi users and what is shared with them (#561). */
@@ -119,6 +109,7 @@ export class OwedService {
   private readonly repayments: RepaymentsService
   /** Expected repayments and shares paid ahead (#1038). */
   readonly expectedRepayments: ExpectedService
+  private readonly shareWrites: ShareWrites
 
   private get db(): Db {
     return this.database.db
@@ -232,37 +223,7 @@ export class OwedService {
    * would exceed the expense.
    */
   async createShares(dto: CreateSharesDto): Promise<TransactionDto> {
-    await this.write(async (tx) => {
-      const line = await shareLine(tx, dto.transactionId, dto.splitId)
-      const contacts = await this.resolveShareContacts(tx, dto.shares)
-      const existing = await this.sharesOn(tx, line.transactionId)
-      for (const { contactId } of contacts) {
-        if (existing.some((share) => share.contactId === contactId)) {
-          throw new ConflictException(
-            'This person already has a share of this expense',
-          )
-        }
-      }
-      const total = contacts.reduce((sum, share) => sum + share.amountCents, 0)
-      const used = await usedOnLine(tx, line)
-      if (used + total > Math.abs(line.amountCents)) {
-        throw new BadRequestException('The shares exceed the expense')
-      }
-      await tx.insert(receivablesTable).values(
-        contacts.map((share) => ({
-          direction: line.direction,
-          transactionId: line.transactionId,
-          splitId: line.splitId,
-          contactId: share.contactId,
-          amountCents: share.amountCents,
-          note: dto.note ?? null,
-        })),
-      )
-      await this.offsets.autoOffset(
-        tx,
-        contacts.map((c) => c.contactId),
-      )
-    })
+    await this.write((tx) => this.shareWrites.insertShares(tx, dto))
     return this.transactions.findOne(dto.transactionId)
   }
 
@@ -274,33 +235,7 @@ export class OwedService {
    * when it no longer fits.
    */
   async linkPending(dto: LinkPendingDto): Promise<ReceivableDto> {
-    const id = await this.write(async (tx) => {
-      const claim = await this.linked.pendingClaim(tx, dto.claimId, true)
-      const line = await expenseLine(tx, dto.transactionId, undefined)
-      const existing = await this.sharesOn(tx, line.transactionId)
-      if (existing.some((share) => share.contactId === claim.contactId)) {
-        throw new ConflictException(
-          'This person already has a share of this expense',
-        )
-      }
-      const used = await usedOnLine(tx, line)
-      if (used + claim.amountCents > Math.abs(line.amountCents)) {
-        throw new BadRequestException('The shares exceed the expense')
-      }
-      const [share] = await tx
-        .insert(receivablesTable)
-        .values({
-          direction: 'owed_to_me',
-          transactionId: line.transactionId,
-          splitId: line.splitId,
-          contactId: claim.contactId,
-          amountCents: claim.amountCents,
-        })
-        .returning({ id: receivablesTable.id })
-      await this.linked.linkShare(tx, claim.id, share.id, dto.agree ?? true)
-      await this.offsets.autoOffset(tx, [claim.contactId])
-      return share.id
-    })
+    const id = await this.write((tx) => this.shareWrites.linkPending(tx, dto))
     return this.findReceivable(id)
   }
 
@@ -316,71 +251,9 @@ export class OwedService {
     transactionId: string,
     dto: ReplaceSharesDto,
   ): Promise<TransactionDto> {
-    await this.write(async (tx) => {
-      const line = await shareLine(tx, transactionId, dto.splitId)
-      const contacts = await this.resolveShareContacts(tx, dto.shares)
-      const existing = await receivableRows(
-        tx,
-        and(
-          eq(receivablesTable.transactionId, transactionId),
-          eq(receivablesTable.direction, line.direction),
-        ),
-      )
-      const wanted = new Map(contacts.map((c) => [c.contactId, c.amountCents]))
-      for (const row of existing) {
-        const amount = wanted.get(row.contactId)
-        if (amount === undefined) {
-          if (row.repaidCents > 0 || row.forgivenCents > 0) {
-            throw new ConflictException(SETTLED_SHARE_MESSAGE)
-          }
-        } else if (amount < row.repaidCents + row.forgivenCents) {
-          throw new BadRequestException(
-            'A share cannot be less than what was repaid and let go on it',
-          )
-        }
-      }
-      const total = contacts.reduce((sum, c) => sum + c.amountCents, 0)
-      const otherUse = await usedOnLine(tx, line, { sharesToo: false })
-      if (otherUse + total > Math.abs(line.amountCents)) {
-        throw new BadRequestException('The shares exceed the expense')
-      }
-      const removed = existing.filter((row) => !wanted.has(row.contactId))
-      if (removed.length > 0) {
-        await tx.delete(receivablesTable).where(
-          inArray(
-            receivablesTable.id,
-            removed.map((row) => row.id),
-          ),
-        )
-      }
-      for (const row of existing) {
-        const amount = wanted.get(row.contactId)
-        if (amount !== undefined && amount !== row.amountCents) {
-          await tx
-            .update(receivablesTable)
-            .set({ amountCents: amount, splitId: line.splitId })
-            .where(eq(receivablesTable.id, row.id))
-        }
-      }
-      const added = contacts.filter(
-        (c) => !existing.some((row) => row.contactId === c.contactId),
-      )
-      if (added.length > 0) {
-        await tx.insert(receivablesTable).values(
-          added.map((share) => ({
-            direction: line.direction,
-            transactionId,
-            splitId: line.splitId,
-            contactId: share.contactId,
-            amountCents: share.amountCents,
-          })),
-        )
-      }
-      await this.offsets.autoOffset(
-        tx,
-        contacts.map((c) => c.contactId),
-      )
-    })
+    await this.write((tx) =>
+      this.shareWrites.replaceShares(tx, transactionId, dto),
+    )
     return this.transactions.findOne(transactionId)
   }
 
@@ -398,53 +271,9 @@ export class OwedService {
     if (dto.partCents > dto.billCents) {
       throw new BadRequestException('partCents cannot exceed billCents')
     }
-    const id = await this.write(async (tx) => {
-      const contactId = await this.contacts.resolveContact(tx, dto)
-      const [category] = await tx
-        .select({
-          id: categoriesTable.id,
-          name: categoriesTable.name,
-          kind: categoriesTable.kind,
-        })
-        .from(categoriesTable)
-        .where(eq(categoriesTable.id, dto.categoryId))
-      if (!category) {
-        throw new BadRequestException('categoryId does not match any category')
-      }
-      if (category.kind !== 'expense') {
-        throw new BadRequestException('categoryId must be an expense category')
-      }
-      const today = parisToday(now)
-      const bookingDate = dto.bookingDate ?? today
-      if (bookingDate > today) {
-        throw new BadRequestException('bookingDate cannot be in the future')
-      }
-      const [row] = await tx
-        .insert(transactionsTable)
-        .values({
-          accountId: null,
-          paidByContactId: contactId,
-          bookingDate,
-          amountCents: -dto.partCents,
-          rawLabel: dto.label ?? category.name,
-          kind: 'expense',
-          categoryId: category.id,
-          needsReview: false,
-          note: dto.note ?? null,
-          manual: true,
-          dedupeHash: `manual:${randomUUID()}`,
-        })
-        .returning({ id: transactionsTable.id })
-      await tx.insert(receivablesTable).values({
-        direction: 'i_owe',
-        transactionId: row.id,
-        contactId,
-        amountCents: dto.partCents,
-        billCents: dto.billCents,
-      })
-      await this.offsets.autoOffset(tx, [contactId], now)
-      return row.id
-    })
+    const id = await this.write((tx) =>
+      this.shareWrites.insertDebt(tx, dto, now),
+    )
     return this.transactions.findOne(id)
   }
 
@@ -454,54 +283,7 @@ export class OwedService {
     id: string,
     dto: UpdateReceivableDto,
   ): Promise<ReceivableDto> {
-    await this.write(async (tx) => {
-      const [row] = await receivableRows(tx, eq(receivablesTable.id, id), {
-        lock: true,
-      })
-      if (!row) throw new NotFoundException('Receivable not found')
-      const set: Partial<typeof receivablesTable.$inferInsert> = {}
-      if (dto.note !== undefined) set.note = dto.note
-      if (
-        dto.amountCents !== undefined &&
-        dto.amountCents !== row.amountCents
-      ) {
-        if (dto.amountCents < row.repaidCents + row.forgivenCents) {
-          throw new BadRequestException(
-            'A share cannot be less than what was repaid and let go on it',
-          )
-        }
-        if (row.direction === 'i_owe' && !row.income) {
-          if (row.billCents !== null && dto.amountCents > row.billCents) {
-            throw new BadRequestException('partCents cannot exceed billCents')
-          }
-          // The owner's part is the expense « Quelqu’un a payé pour moi » itself.
-          await tx
-            .update(transactionsTable)
-            .set({ amountCents: -dto.amountCents })
-            .where(eq(transactionsTable.id, row.transactionId))
-        } else {
-          const line = await shareLine(
-            tx,
-            row.transactionId,
-            row.splitId ?? undefined,
-          )
-          const used = await usedOnLine(tx, line)
-          if (
-            used - row.amountCents + dto.amountCents >
-            Math.abs(line.amountCents)
-          ) {
-            throw new BadRequestException('The shares exceed the expense')
-          }
-        }
-        set.amountCents = dto.amountCents
-      }
-      if (Object.keys(set).length > 0) {
-        await tx
-          .update(receivablesTable)
-          .set(set)
-          .where(eq(receivablesTable.id, id))
-      }
-    })
+    await this.write((tx) => this.shareWrites.updateReceivable(tx, id, dto))
     return this.findReceivable(id)
   }
 
@@ -513,25 +295,7 @@ export class OwedService {
    * repayments would silently count as income (or spending).
    */
   async deleteReceivable(id: string): Promise<void> {
-    await this.write(async (tx) => {
-      const [row] = await receivableRows(tx, eq(receivablesTable.id, id), {
-        lock: true,
-      })
-      if (!row) throw new NotFoundException('Receivable not found')
-      if (row.repaidCents > 0 || row.forgivenCents > 0) {
-        throw new ConflictException(SETTLED_SHARE_MESSAGE)
-      }
-      if (await this.linked.owesNotedClaimOn(tx, [id])) {
-        throw new ConflictException(SHARED_SHARE_MESSAGE)
-      }
-      if (row.direction === 'i_owe' && !row.income) {
-        await tx
-          .delete(transactionsTable)
-          .where(eq(transactionsTable.id, row.transactionId))
-      } else {
-        await tx.delete(receivablesTable).where(eq(receivablesTable.id, id))
-      }
-    })
+    await this.write((tx) => this.shareWrites.deleteReceivable(tx, id))
   }
 
   /**
@@ -546,36 +310,17 @@ export class OwedService {
     dto: ForgiveReceivableDto,
     now: Date = new Date(),
   ): Promise<ReceivableDto> {
-    await this.write(async (tx) => {
-      const [row] = await receivableRows(tx, eq(receivablesTable.id, id), {
-        lock: true,
-      })
-      if (!row) throw new NotFoundException('Receivable not found')
-      await this.assertNotOwedClaim(tx, id, SHARED_FORGIVE_MESSAGE)
-      const left = leftCents(row)
-      if (left === 0) {
-        throw new BadRequestException('Nothing left to let go')
-      }
-      const amount = dto.amountCents ?? left
-      if (amount > left) {
-        throw new BadRequestException('amountCents exceeds what is left')
-      }
-      await tx
-        .update(receivablesTable)
-        .set({
-          forgivenCents: row.forgivenCents + amount,
-          forgivenAt: now,
-          forgivenNote:
-            dto.note === undefined ? row.forgivenNote : (dto.note ?? null),
-        })
-        .where(eq(receivablesTable.id, id))
-    })
+    await this.write((tx) => this.shareWrites.forgive(tx, id, { dto, now }))
     return this.findReceivable(id)
   }
 
   /** « Réclamer à nouveau »: what was let go is owed again. */
   async unforgive(id: string): Promise<ReceivableDto> {
-    await this.assertNotOwedClaim(this.db, id, SHARED_FORGIVE_MESSAGE)
+    await this.shareWrites.assertNotOwedClaim(
+      this.db,
+      id,
+      SHARED_FORGIVE_MESSAGE,
+    )
     const [row] = await this.db
       .update(receivablesTable)
       .set({ forgivenCents: 0, forgivenAt: null, forgivenNote: null })
@@ -765,81 +510,17 @@ export class OwedService {
     dto: SetRecurringShareDto,
     now: Date = new Date(),
   ): Promise<RecurringShareInfoDto> {
-    return this.write(async (tx) => {
-      const [item] = await tx
-        .select()
-        .from(recurringItemsTable)
-        .where(eq(recurringItemsTable.id, itemId))
-        .for('update')
-      if (!item) throw new NotFoundException('Recurring item not found')
-      if (item.status !== 'confirmed') {
-        throw new BadRequestException(
-          'Only a confirmed recurring item can be shared',
-        )
-      }
-      if (dto.bps !== undefined && dto.amountCents !== undefined) {
-        throw new BadRequestException('Give bps or amountCents, not both')
-      }
-      const contactId = await this.contacts.resolveContact(tx, dto)
-      const from = dto.from ?? `${parisToday(now).slice(0, 7)}-01`
-      const sameContact = item.shareContactId === contactId
-      await tx
-        .update(recurringItemsTable)
-        .set({
-          shareContactId: contactId,
-          shareBps: dto.bps ?? null,
-          shareAmountCents: dto.amountCents ?? null,
-          shareFrom: from,
-          // Shared with someone new: every charge since `from` is looked at.
-          shareAppliedAt:
-            sameContact && item.shareFrom === from ? item.shareAppliedAt : null,
-        })
-        .where(eq(recurringItemsTable.id, itemId))
-      await applyRecurringShares(tx, itemId)
-      const [contact] = await tx
-        .select({ name: contactsTable.name })
-        .from(contactsTable)
-        .where(eq(contactsTable.id, contactId))
-      return {
-        contactId,
-        contactName: contact.name,
-        bps: dto.bps ?? null,
-        amountCents: dto.amountCents ?? null,
-        from,
-      }
-    })
+    return this.write((tx) =>
+      this.shareWrites.shareRecurring(tx, itemId, { dto, now }),
+    )
   }
 
   /** Stops sharing a recurring item; the shares already made stay. */
-  async clearRecurringShare(itemId: string): Promise<void> {
-    const updated = await this.db
-      .update(recurringItemsTable)
-      .set({
-        shareContactId: null,
-        shareBps: null,
-        shareAmountCents: null,
-        shareFrom: null,
-        shareAppliedAt: null,
-      })
-      .where(eq(recurringItemsTable.id, itemId))
-      .returning({ id: recurringItemsTable.id })
-    if (updated.length === 0) {
-      throw new NotFoundException('Recurring item not found')
-    }
+  clearRecurringShare(itemId: string): Promise<void> {
+    return clearRecurringShare(this.db, itemId)
   }
 
   // --- Helpers --------------------------------------------------------------
-
-  /** Refuses (409) to remove or let go the side of a claim the owner owes. */
-  private async assertNotOwedClaim(
-    executor: Executor,
-    receivableId: string,
-    message: string,
-  ): Promise<void> {
-    if (await this.linked.owesClaimOn(executor, [receivableId])) {
-      throw new ConflictException(message)
-    }
-  }
 
   private list(
     rows: ReceivableRow[],
@@ -906,27 +587,5 @@ export class OwedService {
       contacts,
       settled,
     }
-  }
-
-  private async sharesOn(tx: Tx, transactionId: string) {
-    return tx
-      .select({ contactId: receivablesTable.contactId })
-      .from(receivablesTable)
-      .where(eq(receivablesTable.transactionId, transactionId))
-  }
-
-  private async resolveShareContacts(
-    tx: Tx,
-    shares: ShareInputDto[],
-  ): Promise<{ contactId: string; amountCents: number }[]> {
-    const result: { contactId: string; amountCents: number }[] = []
-    for (const share of shares) {
-      const contactId = await this.contacts.resolveContact(tx, share)
-      if (result.some((r) => r.contactId === contactId)) {
-        throw new BadRequestException('A person is listed twice')
-      }
-      result.push({ contactId, amountCents: share.amountCents })
-    }
-    return result
   }
 }
