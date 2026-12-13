@@ -1,6 +1,10 @@
 import { Max, Min, IsInt } from 'class-validator'
 import { RECEIVABLE_DIRECTIONS } from '#/database/schema/domain-enums'
 import { DAY_PATTERN } from '#/common/calendar'
+import {
+  RECEIVABLE_STATES,
+  type ReceivableState,
+} from '#/common/receivable-state'
 
 /**
  * The owed DTOs' limits and shared OpenAPI docs (#973: split out of
@@ -17,9 +21,7 @@ export const LINKS_MAX = 50
 export const MATCH_LABELS_MAX = 10
 export const MATCH_LABEL_MAX = 60
 
-export const RECEIVABLE_STATES = ['open', 'repaid', 'forgiven'] as const
-/** « à rembourser », « remboursé », « abandonné »: computed, never stored. */
-export type ReceivableState = (typeof RECEIVABLE_STATES)[number]
+export { RECEIVABLE_STATES, type ReceivableState }
 
 export const DIRECTION_DOC = {
   enum: RECEIVABLE_DIRECTIONS,

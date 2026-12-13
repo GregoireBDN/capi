@@ -23,7 +23,7 @@ import {
   type Tx,
   writeOwed,
 } from './owed-store'
-import { leftCents } from './state'
+import { leftCents } from '#/common/receivable-state'
 
 export { toOffset }
 

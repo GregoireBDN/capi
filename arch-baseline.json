@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1675, "lines": 258082 },
+  "sources": { "files": 1677, "lines": 258103 },
   "api": {
     "domains": 44,
     "mutualPairs": [
@@ -17,8 +17,7 @@
       "config ↔ crypto",
       "email ↔ notifications",
       "notifications ↔ owed",
-      "owed ↔ recurring",
-      "owed ↔ transactions"
+      "owed ↔ recurring"
     ],
     "kernelPairs": [
       "accounts ↔ database",
@@ -48,6 +47,7 @@
       "auth ↔ owed",
       "auth ↔ shared-budgets",
       "imports ↔ transactions",
+      "owed ↔ transactions",
       "recurring ↔ transactions"
     ],
     "fan": {
@@ -212,7 +212,6 @@
       "apps/api/src/shared-budgets/shared-budgets.service.ts → apps/api/src/coverage/coverage.ts",
       "apps/api/src/shared-budgets/shared-budgets.service.ts → apps/api/src/transactions/shown-label.ts",
       "apps/api/src/transactions/dto/transaction.dto.ts → apps/api/src/categories/category-icons.ts",
-      "apps/api/src/transactions/dto/transaction.dto.ts → apps/api/src/owed/dto/owed.dto.ts",
       "apps/api/src/transaction-edit/transaction-edit.service.ts → apps/api/src/owed/owed.service.ts",
       "apps/api/src/transactions/manual-transactions.service.ts → apps/api/src/accounts/accounts.service.ts",
       "apps/api/src/transactions/transactions.service.ts → apps/api/src/categories/category-icons.ts"
@@ -351,7 +350,7 @@
       "apps/web/src/components/accounts/AccountEditor.tsx": 587,
       "apps/api/src/investments/investments.service.ts": 599,
       "apps/api/src/crypto/cost-basis.ts": 569,
-      "apps/api/src/transactions/dto/transaction.dto.ts": 412,
+      "apps/api/src/transactions/dto/transaction.dto.ts": 409,
       "apps/web/src/components/rules/RuleEditorSheet.tsx": 512,
       "apps/api/src/imports/dto/import.dto.ts": 482,
       "apps/web/src/components/accounts/CashAccount.tsx": 460,
@@ -370,7 +369,7 @@
       "packages/ui/src/components/chart/chart-container.tsx": 538,
       "apps/api/src/month-close/dto/month-close.dto.ts": 574,
       "packages/ui/src/components/chart/cartesian.tsx": 458,
-      "apps/api/src/transactions/manual-transactions.service.ts": 490,
+      "apps/api/src/transactions/manual-transactions.service.ts": 481,
       "apps/web/src/components/envelopes/CreateEnvelopeSheet.tsx": 595,
       "apps/web/src/components/subscriptions/RecurringEditor.tsx": 586,
       "packages/ui/src/components/dropdown-menu.tsx": 517,
@@ -2742,5 +2741,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "b096106"
+  "updatedAt": "39d5bd6"
 }
