@@ -14,7 +14,7 @@ import {
   importsTable,
   transactionsTable,
 } from '#/database/schema'
-import { storedContinuityGaps } from '#/month-close'
+import { storedContinuityGaps } from './stored-continuity'
 import { isTransactionalAccount } from './accounts.service'
 import { balanceHistory } from './balance-history'
 import type {

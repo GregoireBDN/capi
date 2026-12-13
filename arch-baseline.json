@@ -2,14 +2,13 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1643, "lines": 255301 },
+  "sources": { "files": 1664, "lines": 257701 },
   "api": {
-    "domains": 42,
+    "domains": 43,
     "mutualPairs": [
       "accounts ↔ crypto",
       "accounts ↔ imports",
       "accounts ↔ investments",
-      "accounts ↔ month-close",
       "admin ↔ auth",
       "auth ↔ categories",
       "auth ↔ common",
@@ -56,9 +55,10 @@
       "database ↔ user"
     ],
     "fan": {
-      "accounts": { "in": 16, "out": 9 },
+      "accounts": { "in": 16, "out": 8 },
       "admin": { "in": 3, "out": 6 },
-      "auth": { "in": 36, "out": 11 },
+      "assistant-journal": { "in": 0, "out": 2 },
+      "auth": { "in": 37, "out": 11 },
       "budgets": { "in": 5, "out": 9 },
       "categories": { "in": 17, "out": 4 },
       "common": { "in": 31, "out": 3 },
@@ -67,7 +67,7 @@
       "crypto": { "in": 10, "out": 7 },
       "dashboard": { "in": 3, "out": 13 },
       "data-export": { "in": 0, "out": 4 },
-      "database": { "in": 35, "out": 25 },
+      "database": { "in": 36, "out": 25 },
       "documents": { "in": 5, "out": 5 },
       "drive": { "in": 0, "out": 4 },
       "email": { "in": 3, "out": 5 },
@@ -76,7 +76,7 @@
       "fuel": { "in": 1, "out": 8 },
       "fuzz": { "in": 0, "out": 2 },
       "health": { "in": 0, "out": 2 },
-      "imports": { "in": 10, "out": 11 },
+      "imports": { "in": 9, "out": 11 },
       "incident": { "in": 0, "out": 1 },
       "integrity": { "in": 0, "out": 9 },
       "investments": { "in": 7, "out": 6 },
@@ -84,7 +84,7 @@
       "modules": { "in": 0, "out": 2 },
       "money-flow": { "in": 0, "out": 8 },
       "monitoring": { "in": 4, "out": 1 },
-      "month-close": { "in": 2, "out": 13 },
+      "month-close": { "in": 1, "out": 12 },
       "notifications": { "in": 6, "out": 15 },
       "owed": { "in": 12, "out": 9 },
       "payslips": { "in": 1, "out": 6 },
@@ -107,7 +107,6 @@
       "apps/api/src/app.module.ts → apps/api/src/crypto/imports/crypto-imports.module.ts",
       "apps/api/src/app.module.ts → apps/api/src/imports/imports.module.ts",
       "apps/api/src/app.module.ts → apps/api/src/investments/investments.module.ts",
-      "apps/api/src/app.module.ts → apps/api/src/month-close/month-close.module.ts",
       "apps/api/src/app.module.ts → apps/api/src/owed/owed.module.ts",
       "apps/api/src/auth/auth.controller.ts → apps/api/src/user/user.dto.ts",
       "apps/api/src/auth/auth.service.ts → apps/api/src/categories/seed-default-categories.ts",
@@ -229,7 +228,7 @@
     "mutualPairs": [],
     "kernelPairs": [],
     "fan": {
-      "access": { "in": 4, "out": 6 },
+      "access": { "in": 4, "out": 7 },
       "access-tokens": { "in": 3, "out": 0 },
       "account-core": { "in": 7, "out": 5 },
       "accounts": { "in": 3, "out": 16 },
@@ -278,7 +277,7 @@
       "security": { "in": 0, "out": 12 },
       "sessions": { "in": 1, "out": 1 },
       "settings": { "in": 6, "out": 1 },
-      "shared": { "in": 22, "out": 0 },
+      "shared": { "in": 23, "out": 0 },
       "shared-budget": { "in": 3, "out": 5 },
       "sheets": { "in": 23, "out": 0 },
       "spending": { "in": 1, "out": 0 },
@@ -2748,5 +2747,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "e4bf135b"
+  "updatedAt": "7ead0c1"
 }
