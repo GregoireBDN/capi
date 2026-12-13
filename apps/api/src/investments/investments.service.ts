@@ -5,11 +5,9 @@ import {
   NotFoundException,
   Optional,
 } from '@nestjs/common'
-import { and, asc, eq, gte, inArray, isNull, lte, ne, sql } from 'drizzle-orm'
-import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
+import { and, asc, eq, gte, inArray, isNull, lte, ne } from 'drizzle-orm'
 import {
   AccountsService,
-  type AccountWithBalance,
   isTransactionalAccount,
 } from '#/accounts/accounts.service'
 import {
@@ -20,12 +18,9 @@ import {
 import { CryptoService, realisedGains } from '#/crypto/crypto.service'
 import type { AccountHoldingsDto } from '#/crypto'
 import { DatabaseService } from '#/database/database.service'
-import * as schema from '#/database/schema'
 import {
   accountsTable,
-  balanceSnapshotsTable,
   INVESTMENT_ACCOUNT_TYPES,
-  type SelectBalanceSnapshot,
   transactionsTable,
 } from '#/database/schema'
 import type { AccountType } from '#/database/schema/domain-enums'
@@ -50,7 +45,6 @@ import type {
 } from './dto/snapshot.dto'
 import {
   computePerformance,
-  type InvestedBase,
   investedBaseOf,
   type InvestedOn,
   investedOn,
@@ -58,50 +52,26 @@ import {
   orElse,
   type Performance,
   simpleReturn,
-  takesInvestedBase,
   withInvested,
 } from './performance'
 import { parisToday } from '#/common/calendar'
+import { InvestedBases } from './invested-base'
+import {
+  assertNotFuture,
+  COMPUTED_VALUE_MESSAGE,
+  type Db,
+  typedAccount,
+  upsertStatementRows,
+  LINES_VALUE_MESSAGE,
+  linkedFlows,
+  s,
+  SNAPSHOT_COLUMNS,
+  snapshotsOf,
+  toDto,
+  writableAccount,
+} from './snapshot-store'
 
-type Db = PostgresJsDatabase<typeof schema>
-type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
-type Executor = Db | Tx
-
-const s = balanceSnapshotsTable
-
-const SNAPSHOT_COLUMNS = {
-  id: s.id,
-  accountId: s.accountId,
-  date: s.date,
-  valueCents: s.valueCents,
-  source: s.source,
-  contributionsCents: s.contributionsCents,
-  note: s.note,
-}
-
-function toDto(
-  snapshot: Pick<
-    SelectBalanceSnapshot,
-    'id' | 'date' | 'valueCents' | 'contributionsCents' | 'note' | 'source'
-  >,
-): SnapshotDto {
-  return {
-    id: snapshot.id,
-    date: snapshot.date,
-    valueCents: snapshot.valueCents,
-    contributionsCents: snapshot.contributionsCents,
-    note: snapshot.note,
-    source: snapshot.source,
-  }
-}
-
-/** A crypto account's value is computed from its holdings, never typed (#366). */
-export const COMPUTED_VALUE_MESSAGE =
-  'A crypto account’s values are computed from its holdings and prices'
-
-/** A PEA's value computed from its lines is replaced, never deleted (ADR 0006). */
-export const LINES_VALUE_MESSAGE =
-  'This value is computed from the account’s lines: type a value of that day to replace it'
+export { COMPUTED_VALUE_MESSAGE, LINES_VALUE_MESSAGE } from './snapshot-store'
 
 /**
  * Dated value snapshots of an account (statements of investment accounts,
@@ -113,6 +83,7 @@ export const LINES_VALUE_MESSAGE =
 export class InvestmentsService {
   // Explicit tokens: the spec generator runs without decorator metadata.
   private readonly costBasis: CryptoCostBasisService
+  private readonly investedBases: InvestedBases
 
   constructor(
     @Inject(DatabaseService) private readonly database: DatabaseService,
@@ -126,6 +97,7 @@ export class InvestmentsService {
     costBasis?: CryptoCostBasisService,
   ) {
     this.costBasis = costBasis ?? new CryptoCostBasisService(database)
+    this.investedBases = new InvestedBases(database, accounts)
   }
 
   private get db(): Db {
@@ -135,7 +107,7 @@ export class InvestmentsService {
   /** Snapshots of an account, oldest first. 404 for an unknown account. */
   async list(accountId: string): Promise<SnapshotDto[]> {
     await this.accounts.findOne(accountId, this.db)
-    return this.snapshotsOf(this.db, accountId)
+    return snapshotsOf(this.db, accountId)
   }
 
   /** Creates or replaces the snapshot of `date`. */
@@ -145,7 +117,7 @@ export class InvestmentsService {
     dto: UpsertSnapshotDto,
     now: Date = new Date(),
   ): Promise<SnapshotDto> {
-    const account = await this.typedAccount(accountId)
+    const account = await typedAccount(this.accounts, accountId, this.db)
     // Only a cash balance goes below zero (an overdraft, #775).
     if (dto.valueCents < 0 && !isTransactionalAccount(account)) {
       throw new BadRequestException('A value is never below zero')
@@ -174,7 +146,7 @@ export class InvestmentsService {
     date: string,
     now: Date = new Date(),
   ): Promise<void> {
-    const account = await this.writableAccount(accountId)
+    const account = await writableAccount(this.accounts, accountId, this.db)
     const [existing] = await this.db
       .select({ source: s.source })
       .from(s)
@@ -222,31 +194,8 @@ export class InvestmentsService {
     assertNotFuture(dates, now)
 
     return this.db.transaction(async (tx) => {
-      await this.typedAccount(accountId, tx)
-      const written = await tx
-        .insert(s)
-        .values(
-          rows.map((row) => ({
-            accountId,
-            date: row.date,
-            valueCents: row.valueCents,
-            contributionsCents: row.contributionsCents ?? null,
-          })),
-        )
-        .onConflictDoUpdate({
-          target: [s.accountId, s.date],
-          // A typed value wins its day over a PEA's computed one (ADR 0006).
-          set: {
-            valueCents: sql`excluded.value_cents`,
-            contributionsCents: sql`coalesce(excluded.contributions_cents, ${s.contributionsCents})`,
-            source: 'typed',
-            updatedAt: now,
-          },
-        })
-        // `xmax` is 0 on a freshly inserted row version.
-        .returning({ inserted: sql<boolean>`(xmax = 0)` })
-      const created = written.filter((row) => row.inserted).length
-      return { created, updated: written.length - created }
+      await typedAccount(this.accounts, accountId, tx)
+      return upsertStatementRows(tx, accountId, { rows, now })
     })
   }
 
@@ -257,8 +206,8 @@ export class InvestmentsService {
     const account = await this.accounts.findOne(accountId, this.db)
     const crypto = account.type === 'crypto'
     const [stored, flows, live, basis, statements] = await Promise.all([
-      this.snapshotsOf(this.db, accountId),
-      this.linkedFlows(this.db, [account]),
+      snapshotsOf(this.db, accountId),
+      linkedFlows(this.db, [account]),
       crypto && this.crypto
         ? this.crypto.live([accountId], now)
         : Promise.resolve(new Map<string, AccountHoldingsDto>()),
@@ -407,52 +356,21 @@ export class InvestmentsService {
    * What an account's invested amount, gain and rate are now and would be
    * with `dto` as its invested base (#360). Saves nothing.
    */
-  async previewInvestedBase(
+  previewInvestedBase(
     accountId: string,
     dto: SetInvestedBaseDto,
     now: Date = new Date(),
   ): Promise<InvestedBasePreviewDto> {
-    const today = parisToday(now)
-    assertNotFuture([dto.on], now)
-    const account = await this.baseAccount(accountId, this.db)
-    const [snapshots, flows] = await Promise.all([
-      this.snapshotsOf(this.db, accountId),
-      this.linkedFlows(this.db, [account]),
-    ])
-    const accountFlows = flows.get(accountId) ?? []
-    return {
-      current: investedFigures(
-        account.type,
-        snapshots,
-        accountFlows,
-        investedBaseOf(account),
-        today,
-      ),
-      next: investedFigures(
-        account.type,
-        snapshots,
-        accountFlows,
-        { cents: dto.amountCents, on: dto.on },
-        today,
-      ),
-    }
+    return this.investedBases.preview(accountId, dto, now)
   }
 
-  /**
-   * Sets an account's invested base (#360): it wins from its day, the
-   * contributions typed on its values staying as typed.
-   */
-  async setInvestedBase(
+  /** Sets an account's invested base (#360). */
+  setInvestedBase(
     accountId: string,
     dto: SetInvestedBaseDto,
     now: Date = new Date(),
   ): Promise<InvestedFiguresDto> {
-    assertNotFuture([dto.on], now)
-    return this.writeInvestedBase(
-      accountId,
-      { cents: dto.amountCents, on: dto.on },
-      now,
-    )
+    return this.investedBases.set(accountId, dto, now)
   }
 
   /** Removes the invested base: what was typed and linked counts again. */
@@ -460,46 +378,7 @@ export class InvestmentsService {
     accountId: string,
     now: Date = new Date(),
   ): Promise<InvestedFiguresDto> {
-    return this.writeInvestedBase(accountId, null, now)
-  }
-
-  private async writeInvestedBase(
-    accountId: string,
-    base: InvestedBase | null,
-    now: Date,
-  ): Promise<InvestedFiguresDto> {
-    const today = parisToday(now)
-    return this.db.transaction(async (tx) => {
-      const account = await this.baseAccount(accountId, tx)
-      await tx
-        .update(accountsTable)
-        .set({
-          investedBaseCents: base?.cents ?? null,
-          investedBaseOn: base?.on ?? null,
-          updatedAt: now,
-        })
-        .where(eq(accountsTable.id, accountId))
-      const flows = (await this.linkedFlows(tx, [account])).get(accountId) ?? []
-      const snapshots = await this.snapshotsOf(tx, accountId)
-      return investedFigures(account.type, snapshots, flows, base, today)
-    })
-  }
-
-  /**
-   * A writable account that takes an invested base: a PEA, a life insurance
-   * or employee savings. A crypto account's cost follows its coins (#373).
-   */
-  private async baseAccount(
-    accountId: string,
-    executor: Executor,
-  ): Promise<AccountWithBalance> {
-    const account = await this.writableAccount(accountId, executor)
-    if (!takesInvestedBase(account)) {
-      throw new BadRequestException(
-        'Only a PEA, a compte-titres, a life insurance or employee savings take an invested base',
-      )
-    }
-    return account
+    return this.investedBases.clear(accountId, now)
   }
 
   /** Totals and per-account figures over the non-archived investment accounts. */
@@ -532,7 +411,7 @@ export class InvestmentsService {
               ),
             )
             .orderBy(asc(s.date))
-    const flows = await this.linkedFlows(this.db, accounts)
+    const flows = await linkedFlows(this.db, accounts)
     const cryptoIds = accounts
       .filter((account) => account.type === 'crypto')
       .map((account) => account.id)
@@ -716,119 +595,5 @@ export class InvestmentsService {
           })),
         })),
     }
-  }
-
-  /**
-   * The bank transfers linked to each non-crypto account (#296), oldest
-   * first: money paid into it (positive) or taken out of it (negative).
-   */
-  private async linkedFlows(
-    executor: Executor,
-    accounts: readonly { id: string; type: AccountType }[],
-  ): Promise<Map<string, LinkedFlow[]>> {
-    const byAccount = new Map<string, LinkedFlow[]>()
-    const accountIds = accounts
-      .filter((account) => account.type !== 'crypto')
-      .map((account) => account.id)
-    if (accountIds.length === 0) return byAccount
-    const t = transactionsTable
-    const rows = await executor
-      .select({
-        accountId: t.counterpartAccountId,
-        date: t.bookingDate,
-        amountCents: t.amountCents,
-      })
-      .from(t)
-      .where(
-        and(
-          inArray(t.counterpartAccountId, accountIds),
-          eq(t.kind, 'transfer'),
-          ne(t.accountId, t.counterpartAccountId),
-        ),
-      )
-      .orderBy(asc(t.bookingDate), asc(t.id))
-    for (const row of rows) {
-      const list = byAccount.get(row.accountId!) ?? []
-      list.push({ date: row.date, amountCents: -row.amountCents })
-      byAccount.set(row.accountId!, list)
-    }
-    return byAccount
-  }
-
-  private async snapshotsOf(
-    executor: Executor,
-    accountId: string,
-  ): Promise<SnapshotDto[]> {
-    const rows = await executor
-      .select(SNAPSHOT_COLUMNS)
-      .from(s)
-      .where(eq(s.accountId, accountId))
-      .orderBy(asc(s.date))
-    return rows.map(toDto)
-  }
-
-  /**
-   * A writable account whose values are typed: never a crypto account,
-   * whose values are computed (#366).
-   */
-  private async typedAccount(
-    accountId: string,
-    executor: Executor = this.db,
-  ): Promise<AccountWithBalance> {
-    const account = await this.writableAccount(accountId, executor)
-    if (account.type === 'crypto') {
-      throw new BadRequestException(COMPUTED_VALUE_MESSAGE)
-    }
-    return account
-  }
-
-  /** The account, refused when it is archived (its history is frozen). */
-  private async writableAccount(
-    accountId: string,
-    executor: Executor = this.db,
-  ): Promise<AccountWithBalance> {
-    const account = await this.accounts.findOne(accountId, executor)
-    if (account.archivedAt) {
-      throw new BadRequestException('Cannot change an archived account')
-    }
-    return account
-  }
-}
-
-/** The invested figures of an account with `base`. */
-function investedFigures(
-  type: AccountType,
-  snapshots: readonly SnapshotDto[],
-  flows: readonly LinkedFlow[],
-  base: InvestedBase | null,
-  today: string,
-): InvestedFiguresDto {
-  const typed = snapshots.filter((snapshot) => snapshot.source === 'typed')
-  const figures = computePerformance(
-    snapshots,
-    type,
-    today,
-    investedOn(typed, base, flows),
-    flows,
-    base,
-  )
-  return {
-    investedBase: base && { amountCents: base.cents, on: base.on },
-    valueCents: figures.valueCents,
-    valueDate: figures.valueDate,
-    contributionsCents: figures.contributionsCents,
-    contributionsSource: figures.contributionsSource,
-    gainCents: figures.gainCents,
-    returnRate: figures.returnRate,
-    linkedTransfersCount: figures.linkedTransfersCount,
-    unknownCostCount: figures.unknownCostCount,
-  }
-}
-
-function assertNotFuture(dates: string[], now: Date) {
-  const today = parisToday(now)
-  const future = dates.find((date) => date > today)
-  if (future !== undefined) {
-    throw new BadRequestException(`Date ${future} is in the future`)
   }
 }
