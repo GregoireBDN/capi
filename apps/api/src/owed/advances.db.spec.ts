@@ -19,7 +19,7 @@ import {
 } from '#/database/schema'
 import { normalizeLabel } from '#/imports/normalize/label'
 import { RecurringService } from '#/recurring/recurring.service'
-import { TransactionEditService } from '#/transactions/edit/transaction-edit.service'
+import { TransactionEditService } from '#/transaction-edit/transaction-edit.service'
 import { TransactionsService } from '#/transactions/transactions.service'
 import { OwedService } from './owed.service'
 import { PayAheadService } from './pay-ahead.service'
