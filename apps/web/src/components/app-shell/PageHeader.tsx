@@ -13,6 +13,7 @@ import {
   cn,
 } from '@capi/ui'
 import { EllipsisVerticalIcon } from 'lucide-react'
+import { CHROME_DISC } from './chrome-disc'
 import { PageBack, useDefaultPageBack } from './PageBack'
 import type { PageBackLink } from './PageBack'
 import {
@@ -192,12 +193,15 @@ function PageActionsMenu({ actions }: { actions: readonly PageAction[] }) {
           variant="secondary"
           // A light filled disc, neither outlined nor tinted like a chosen
           // item, so its dot shows (#393, the owner); round like the
-          // avatar and the month's arrows (#434), on the glass fill (#505).
+          // avatar and the month's arrows (#434); white and raised in E (#1088).
           iconOnly
           aria-label="Actions de la page"
           aria-describedby={waiting ? countId : undefined}
           title="Actions de la page"
-          className="bg-glass-fill hover:bg-foreground/10 text-foreground relative rounded-full bg-clip-border [&_svg]:size-[24px]"
+          className={cn(
+            CHROME_DISC,
+            'relative rounded-full bg-clip-border [&_svg]:size-[24px]',
+          )}
         >
           {busy ? <Spinner /> : <EllipsisVerticalIcon />}
           {waiting && (

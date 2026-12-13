@@ -6,7 +6,7 @@ import { useModules } from '#/lib/modules'
 
 /**
  * Where a month page's month goes (#401, the owner's « B. Barre du mois »,
- * then « barre d'outils + état », #505): white bars at the top of the page,
+ * then « barre d'outils + état », #505, flat in E, #1088): at the top of the page,
  * above its title, scrolling with it, not part of the header (the owner,
  * #505). `MonthNavigator` renders into it through a portal. A month
  * page's route declares `staticData.monthBar`, so the bar's room is kept
@@ -52,12 +52,12 @@ export function MonthBarSlot() {
       // scroll with it.
       className="relative z-10 hidden shrink-0 has-[[data-month-placeholder]]:block has-[[data-page-month]:not(:empty)]:block has-[[data-slot=page-tabs]]:block"
     >
-      {/* The month's toolbar (#505, the owner's « barre d'outils + état »),
-          as wide as the page's content: two white bars, the page's tabs then
-          ‹ · the month · ›, side by side on a computer (the month with its
-          state), one under the other on a phone (without it: too much room,
-          the owner). A gap tells « which page » from « which month », not a
-          line. */}
+      {/* The month's toolbar (#505, the owner's « barre d'outils + état »,
+          flat in E, #1088), as wide as the page's content: the page's tabs
+          on their track, then ‹ · the month · › on the page, side by side
+          on a computer (the month with its state), one under the other on
+          a phone (without it: too much room, the owner). A gap tells
+          « which page » from « which month », not a line. */}
       <div className="mx-auto w-full max-w-5xl px-4 pt-4 sm:px-6">
         <div
           data-slot="month-toolbar-bar"
@@ -67,7 +67,7 @@ export function MonthBarSlot() {
           className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center md:gap-3"
         >
           {tabs && (
-            <div className={cn(BAR, 'md:w-[15rem] md:shrink-0')}>
+            <div className={cn(TRACK, 'md:w-[15rem] md:shrink-0')}>
               <ReviewTabs
                 current={tabs.tab}
                 month={tabs.month}
@@ -77,7 +77,6 @@ export function MonthBarSlot() {
           )}
           <div
             className={cn(
-              BAR,
               'md:min-w-[12rem] md:flex-1',
               // No empty bar beside a tab without a month (Comptes, #711).
               'has-[[data-page-month]:empty]:not-has-[[data-month-placeholder]]:hidden',
@@ -86,13 +85,13 @@ export function MonthBarSlot() {
             <div
               ref={setMonthSlot}
               data-page-month
-              className="@container flex h-[calc(2rem+4px)] items-center empty:hidden md:h-[calc(2rem-8px)]"
+              className="@container flex h-[2rem] items-center empty:hidden md:h-[calc(2rem-8px)]"
             />
             {monthPage && (
               <div
                 data-month-placeholder
                 aria-hidden
-                className="h-[calc(2rem+4px)] md:h-[calc(2rem-8px)]"
+                className="h-[2rem] md:h-[calc(2rem-8px)]"
               />
             )}
           </div>
@@ -102,6 +101,7 @@ export function MonthBarSlot() {
   )
 }
 
-/** A white bar, slightly hollow (`glass-bar`), 56px high with its 48px keys on a phone, 44px with 36px
- * keys on a computer (the owner's « piste 4 », #505). */
-const BAR = 'glass-bar rounded-full p-[4px]'
+/** The page tabs' track (E, #1088): the faint fill of a segmented control
+ * (`glass-bar`), the current tab a white thumb on it. The month has none:
+ * its ‹ › discs and its name sit on the page. */
+const TRACK = 'glass-bar rounded-full p-[3px]'

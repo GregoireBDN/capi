@@ -182,7 +182,7 @@ describe('MonthNavigator', () => {
   it('has a short label for narrow containers', () => {
     setup({ initial: '2026-11' })
     const button = trigger('Novembre 2026')
-    // Both forms are rendered; a container query picks one (< 420px: short).
+    // Both forms are rendered; a container query picks one (< 330px: short).
     expect(within(button).getByText('Novembre 2026')).toBeInTheDocument()
     expect(within(button).getByText('Nov. 2026')).toBeInTheDocument()
   })
