@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1543, "lines": 248200 },
+  "sources": { "files": 1544, "lines": 248239 },
   "api": {
     "domains": 42,
     "mutualPairs": [
@@ -321,7 +321,7 @@
   },
   "files": {
     "over400": 128,
-    "over600": 35,
+    "over600": 34,
     "over800": 11,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2600,
@@ -361,7 +361,7 @@
       "apps/web/src/components/rules/RuleEditorSheet.tsx": 806,
       "apps/api/src/imports/dto/import.dto.ts": 482,
       "apps/web/src/components/accounts/CashAccount.tsx": 759,
-      "apps/api/src/spending/spending.service.ts": 746,
+      "apps/api/src/spending/spending.service.ts": 583,
       "apps/api/src/positions/positions.service.ts": 743,
       "apps/web/src/components/owed/PaidForMeSheet.tsx": 475,
       "apps/web/src/components/accounts/AccountDetailPage.tsx": 714,
@@ -576,7 +576,7 @@
           150
         ],
         "apps/api/src/spending/spending.service.ts SpendingService.trend": [
-          169
+          167
         ],
         "apps/api/src/transactions/edit/transaction-edit.service.ts TransactionEditService.apply": [
           112
@@ -2759,5 +2759,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "05c45d75"
+  "updatedAt": "bdd6edf7"
 }
