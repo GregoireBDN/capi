@@ -1,21 +1,5 @@
-import type { ReceivableDirection, ReceivableDto } from '#/api/types.gen'
+import type { ReceivableDto } from '#/api/types.gen'
 import { formatCalendarDate, formatCents } from '#/lib/money'
-
-/** An open item older than this shows in the warning colour. */
-export const OLD_AFTER_DAYS = 30
-
-/** « depuis 39 j » */
-export function ageText(days: number | null): string | null {
-  if (days === null) return null
-  return days === 0 ? 'depuis aujourd’hui' : `depuis ${days} j`
-}
-
-/** The page's two lists. */
-export type OwedSide = 'owed' | 'owe'
-
-export function directionOf(side: OwedSide): ReceivableDirection {
-  return side === 'owed' ? 'owed_to_me' : 'i_owe'
-}
 
 /** « Remboursé », « Abandonné »… of a settled item, with its day. */
 export function stateText(item: ReceivableDto): string {

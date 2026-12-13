@@ -50,6 +50,7 @@ import {
 } from './dto/owed.dto'
 import { RepaymentOptionsDto } from './dto/repayment-options.dto'
 import { LinkAdvanceDto, LinkAdvanceResultDto } from './dto/advance.dto'
+import { PayAheadOptionsDto } from './dto/expected.dto'
 import { OwedService } from './owed.service'
 
 const ID_PARAM = { name: 'id', type: String, format: 'uuid' } as const
@@ -98,6 +99,21 @@ export class ContactsController {
   @ApiNotFoundResponse({ description: 'Unknown contact.' })
   contactOwed(@Param('id', ParseUUIDPipe) id: string): Promise<ContactOwedDto> {
     return this.owed.contactOwed(id)
+  }
+
+  @Get(':id/pay-ahead')
+  @ApiOperation({
+    summary: 'What can be paid ahead',
+    description:
+      '« Régler d’avance » on a contact’s page (#1070): their shared charges not booked yet, this month and next, and their recent money in linked to nothing (label matching their bank words) to link with `POST /receivables/advances`.',
+  })
+  @ApiParam(ID_PARAM)
+  @ApiOkResponse({ type: PayAheadOptionsDto })
+  @ApiNotFoundResponse({ description: 'Unknown contact.' })
+  payAhead(
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<PayAheadOptionsDto> {
+    return this.owed.expectedRepayments.payAheadOptions(id)
   }
 
   @Get(':id/offset')

@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1506, "lines": 246030 },
+  "sources": { "files": 1514, "lines": 246907 },
   "api": {
     "domains": 42,
     "mutualPairs": [
@@ -322,8 +322,8 @@
   },
   "files": {
     "over400": 128,
-    "over600": 50,
-    "over800": 23,
+    "over600": 49,
+    "over800": 22,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2600,
       "apps/api/src/recurring/recurring.service.ts": 463,
@@ -341,7 +341,7 @@
       "apps/api/src/owed/dto/owed.dto.ts": 996,
       "apps/api/src/auth/oauth/oauth.service.ts": 561,
       "apps/api/src/budgets/budgets.service.ts": 553,
-      "apps/api/src/crypto/crypto.service.ts": 1017,
+      "apps/api/src/crypto/crypto.service.ts": 568,
       "apps/api/src/owed/owed.service.ts": 932,
       "apps/api/src/shared-budgets/shared-budgets.service.ts": 960,
       "apps/api/src/crypto/imports/crypto-imports.service.ts": 940,
@@ -453,7 +453,7 @@
   },
   "functions": {
     "long": {
-      "count": 122,
+      "count": 121,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           177
@@ -472,7 +472,6 @@
         ],
         "apps/api/src/crypto/cost-basis.ts applyGroup": [218],
         "apps/api/src/crypto/cost-basis.ts replayCosts": [489],
-        "apps/api/src/crypto/crypto.service.ts CryptoService.valuate": [124],
         "apps/api/src/crypto/daily-close/crypto-daily-close.service.ts CryptoDailyCloseService.plan": [
           118
         ],
@@ -1033,7 +1032,7 @@
       }
     },
     "complex": {
-      "count": 152,
+      "count": 151,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1053,7 +1052,6 @@
         ],
         "apps/api/src/crypto/cost-basis.ts applyGroup": [64],
         "apps/api/src/crypto/cost-basis.ts replayCosts": [43],
-        "apps/api/src/crypto/crypto.service.ts CryptoService.valuate": [19],
         "apps/api/src/crypto/daily-close/crypto-price-history.service.ts CryptoPriceHistoryService.dayPrices": [
           19
         ],
@@ -2774,5 +2772,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "154a578"
+  "updatedAt": "dd8f068"
 }
