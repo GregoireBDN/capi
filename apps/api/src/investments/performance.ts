@@ -1,4 +1,7 @@
-import type { AccountType } from '#/database/schema/domain-enums'
+import {
+  type AccountType,
+  INVESTED_BASE_ACCOUNT_TYPES,
+} from '#/database/schema/domain-enums'
 import { daysBetween, oneYearBefore } from '#/common/calendar'
 
 /** One dated value of an account, as the performance needs it. */
@@ -50,21 +53,15 @@ export interface InvestedBase {
   on: string
 }
 
-/** Types whose invested amount is typed as a base (#360). */
-export const INVESTED_BASE_TYPES: readonly AccountType[] = [
-  'brokerage',
-  'securities',
-  'life_insurance',
-  'employee_savings',
-]
-
 /**
  * Whether the account takes an invested base: a PEA, a compte-titres, a life
  * insurance or employee savings. Not a crypto account (#373: the replay of its coins and
  * the owner's answers per movement), nor a cash account.
  */
 export function takesInvestedBase(account: { type: AccountType }): boolean {
-  return INVESTED_BASE_TYPES.includes(account.type)
+  return (INVESTED_BASE_ACCOUNT_TYPES as readonly AccountType[]).includes(
+    account.type,
+  )
 }
 
 /** The account's invested base, when it has one. */

@@ -1,5 +1,5 @@
 import { addDays } from '#/common/calendar'
-import { endOfDayBalance } from '#/imports'
+import { endOfDayBalance } from '#/common/end-of-day-balance'
 
 /** A stored transaction of one cash account, with its bank values. */
 export interface HistoryRow {

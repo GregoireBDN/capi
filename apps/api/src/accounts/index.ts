@@ -7,3 +7,8 @@ export {
   isImportedAccount,
   isTransactionalAccount,
 } from './accounts.service'
+export {
+  type StoredGap,
+  type StoredRow,
+  storedContinuityGaps,
+} from './stored-continuity'
