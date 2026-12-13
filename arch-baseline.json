@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1557, "lines": 248735 },
+  "sources": { "files": 1559, "lines": 248771 },
   "api": {
     "domains": 42,
     "mutualPairs": [
@@ -321,8 +321,8 @@
   },
   "files": {
     "over400": 128,
-    "over600": 27,
-    "over800": 11,
+    "over600": 26,
+    "over800": 10,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2600,
       "apps/api/src/recurring/recurring.service.ts": 463,
@@ -350,7 +350,7 @@
       "apps/web/src/components/crypto/CryptoPage.tsx": 877,
       "apps/api/src/categories/categorization-rules.service.ts": 546,
       "apps/web/src/components/crypto/CryptoSourceCard.tsx": 882,
-      "apps/mcp/src/tools/investment-writes.ts": 873,
+      "apps/mcp/src/tools/investment-writes.ts": 566,
       "apps/web/src/components/dashboard/layout/DashboardEditor.tsx": 855,
       "apps/api/src/envelopes/dto/envelope.dto.ts": 527,
       "apps/api/src/crypto/dto/crypto.dto.ts": 557,
@@ -2759,5 +2759,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "67ebfe15"
+  "updatedAt": "0055893d"
 }
