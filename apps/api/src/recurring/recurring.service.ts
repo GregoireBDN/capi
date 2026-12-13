@@ -1,29 +1,31 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common'
-import { and, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm'
+import {
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+  Optional,
+} from '@nestjs/common'
+import { and, eq, inArray, ne, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
 import {
-  categoriesTable,
   recurringItemsTable,
   type SelectRecurringItem,
   transactionsTable,
 } from '#/database/schema'
 import type { RecurringStatus } from '#/database/schema/domain-enums'
-import { applyRecurringShares } from '#/owed'
 import { manualDedupeHash } from '#/transactions/manual-transactions.service'
 import { parisToday } from '#/common/calendar'
 import { joinSeries, leaveSeries, removeFollowed } from './series-charges'
 import { unfollowedCharges } from './unfollowed'
-import { type Executor, seriesTransactions } from './series-transactions'
-import { detectRecurring } from './detect'
-import {
-  advanceFollowed,
-  refreshPrepaid,
-  removeStale,
-  storeDetected,
-} from './detection'
+import type { Executor } from './series-transactions'
 import { createDueCharges } from './due-charges'
+import { detectIn } from './detect-run'
+import {
+  type RecurringHooks,
+  RecurringExtensions,
+} from './recurring-extensions'
 import { declarePrepaidIn, followSeriesIn } from './follow'
 import { changePlanIn, insertPlanned, planStart } from './plan-writes'
 import {
@@ -63,9 +65,6 @@ import type {
 
 type Db = PostgresJsDatabase<typeof schema>
 
-/** Rows booked on one of the owner's accounts (#359). */
-const hasAccount = isNotNull(transactionsTable.accountId)
-
 /** An update decided (`update`), applied in one transaction. */
 interface ItemUpdate {
   item: SelectRecurringItem
@@ -91,7 +90,13 @@ interface ItemUpdate {
 export class RecurringService {
   private readonly logger = new Logger(RecurringService.name)
 
-  constructor(private readonly database: DatabaseService) {}
+  /** `hooks`: what money owed adds to the writes (#1150); none without it. */
+  constructor(
+    private readonly database: DatabaseService,
+    @Optional()
+    @Inject(RecurringExtensions)
+    private readonly hooks: RecurringHooks = new RecurringExtensions(),
+  ) {}
 
   private get db(): Db {
     return this.database.db
@@ -106,37 +111,13 @@ export class RecurringService {
    */
   detect(today: string = parisToday()): Promise<RecurringDetectResultDto> {
     return this.db.transaction(async (tx) => {
-      await tx.execute(
-        sql`select pg_advisory_xact_lock(hashtext('recurring_items_detect'))`,
-      )
-      const [transactions, existing, categories] = await Promise.all([
-        seriesTransactions(tx, hasAccount),
-        tx.select().from(recurringItemsTable),
-        tx
-          .select({ id: categoriesTable.id, slug: categoriesTable.slug })
-          .from(categoriesTable),
-      ])
-      const slugs = new Map(categories.map((c) => [c.id, c.slug]))
-      const detected = detectRecurring(transactions, today)
-      const run = await storeDetected(tx, detected, { existing, slugs })
-      const moved = await advanceFollowed(tx, existing, {
-        transactions,
-        detected,
-      })
-      const removedCount = await removeStale(tx, existing, run.keep)
-      await refreshPrepaid(tx, existing, today)
+      const counts = await detectIn(tx, today)
       // A detection run may move a series on: its charges due are created
       // (#661), before the shares so they get theirs.
       await this.createExpectedCharges(today, tx)
       // Charges of items shared with a contact get their share (#359).
-      await applyRecurringShares(tx)
-      return {
-        detectedCount: detected.length,
-        createdCount: run.createdCount,
-        updatedCount: run.updatedCount + moved,
-        removedCount,
-        suggestedCount: await this.suggestedCount(tx),
-      }
+      await this.hooks.applyShares(tx)
+      return { ...counts, suggestedCount: await this.suggestedCount(tx) }
     })
   }
 
@@ -158,6 +139,7 @@ export class RecurringService {
       const created = await createDueCharges(tx, {
         today,
         dedupeHash: manualDedupeHash,
+        applyShares: (executor) => this.hooks.applyShares(executor),
       })
       if (created > 0) {
         this.logger.log(`Expected charges: ${created} created`)
@@ -262,7 +244,7 @@ export class RecurringService {
       const followed = await followSeriesIn(tx, dto)
       if (dto.cadence !== null) {
         await this.createExpectedCharges(today, tx)
-        await applyRecurringShares(tx)
+        await this.hooks.applyShares(tx)
       }
       return followed
     })
@@ -287,7 +269,7 @@ export class RecurringService {
     const id = await this.db.transaction(async (tx) => {
       const inserted = await insertPlanned(tx, dto, plan)
       await this.createExpectedCharges(today, tx)
-      await applyRecurringShares(tx)
+      await this.hooks.applyShares(tx)
       return inserted
     })
     return this.item(id, today)
@@ -311,7 +293,7 @@ export class RecurringService {
     await this.db.transaction(async (tx) => {
       await changePlanIn(tx, { id, dto, plan, byToken })
       await this.createExpectedCharges(today, tx)
-      await applyRecurringShares(tx)
+      await this.hooks.applyShares(tx)
     })
     return this.item(id, today)
   }

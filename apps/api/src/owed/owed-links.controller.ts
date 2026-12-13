@@ -24,11 +24,8 @@ import {
 import { TokenAccess, JwtGuard } from '#/auth'
 import { RequiresModule } from '#/database/request-scope/requires-module.decorator'
 import { TransactionDto } from '#/transactions'
-import {
-  RecurringShareInfoDto,
-  ReplaceSharesDto,
-  SetRecurringShareDto,
-} from './dto/owed.dto'
+import { RecurringShareInfoDto } from '#/recurring'
+import { ReplaceSharesDto, SetRecurringShareDto } from './dto/owed.dto'
 import { OwedService } from './owed.service'
 
 const ID_PARAM = { name: 'id', type: String, format: 'uuid' } as const

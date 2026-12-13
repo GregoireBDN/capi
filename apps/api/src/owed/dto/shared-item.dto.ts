@@ -1,25 +1,20 @@
-import { ApiProperty } from '@nestjs/swagger'
+import { ApiProperty, getSchemaPath } from '@nestjs/swagger'
 import {
   RECURRING_DIRECTIONS,
   type RecurringDirection,
 } from '#/database/schema/domain-enums'
 
-/** Who a recurring item is shared with, and how (#359). */
-export class RecurringShareInfoDto {
-  @ApiProperty({ type: String, format: 'uuid' })
-  contactId!: string
-
-  @ApiProperty({ type: String })
-  contactName!: string
-
-  @ApiProperty({ type: 'integer', nullable: true })
-  bps!: number | null
-
-  @ApiProperty({ type: 'integer', nullable: true })
-  amountCents!: number | null
-
-  @ApiProperty({ type: String, format: 'date', example: '2026-11-13' })
-  from!: string
+/**
+ * Who a recurring item is shared with, and how (#359): the shape of the
+ * recurring domain's `RecurringShareInfoDto`, which money owed names by its
+ * schema (#1150).
+ */
+export interface RecurringShareInfo {
+  contactId: string
+  contactName: string
+  bps: number | null
+  amountCents: number | null
+  from: string
 }
 
 /**
@@ -84,6 +79,9 @@ export class ContactSharedItemDto {
   })
   monthlyCents!: number
 
-  @ApiProperty({ type: RecurringShareInfoDto, nullable: true })
-  share!: RecurringShareInfoDto | null
+  @ApiProperty({
+    nullable: true,
+    allOf: [{ $ref: getSchemaPath('RecurringShareInfoDto') }],
+  })
+  share!: RecurringShareInfo | null
 }

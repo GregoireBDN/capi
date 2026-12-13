@@ -26,7 +26,7 @@ import { ChargeAdvanceDto } from './advance.dto'
 import { ExpectedRepaymentDto } from './expected.dto'
 import { ContactSharedItemDto } from './shared-item.dto'
 
-export { RecurringShareInfoDto } from './shared-item.dto'
+export type { RecurringShareInfo } from './shared-item.dto'
 export {
   EXPECTED_REPAYMENT_STATUSES,
   ExpectedRepaymentDto,

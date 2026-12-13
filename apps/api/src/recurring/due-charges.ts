@@ -1,7 +1,7 @@
+import type { RecurringSharesApplier } from './recurring-extensions'
 import { and, eq, inArray, isNotNull, isNull, type SQL, sql } from 'drizzle-orm'
 import { dayOfMonth, maxDate } from '#/common/calendar'
 import { currentTextKeys } from '#/common/encryption/user-text'
-import { applyRecurringShares } from '#/owed'
 import {
   accountsTable,
   recurringItemsTable,
@@ -178,7 +178,15 @@ async function chargeItem(tx: Executor, run: ItemRun): Promise<number> {
  */
 export async function createDueCharges(
   tx: Executor,
-  { today, dedupeHash }: { today: string; dedupeHash: () => string },
+  {
+    today,
+    dedupeHash,
+    applyShares,
+  }: {
+    today: string
+    dedupeHash: () => string
+    applyShares: RecurringSharesApplier
+  },
 ): Promise<number> {
   await tx.execute(
     sql`select pg_advisory_xact_lock(hashtext('recurring_expected_charges'))`,
@@ -214,6 +222,6 @@ export async function createDueCharges(
   }
   // Shared items' occurrences get their share at once (#967), also from
   // the nightly job: a shared income shows its part the day it is expected.
-  if (created > 0) await applyRecurringShares(tx)
+  if (created > 0) await applyShares(tx)
   return created
 }

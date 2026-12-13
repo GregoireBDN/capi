@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1676, "lines": 257982 },
+  "sources": { "files": 1679, "lines": 258103 },
   "api": {
     "domains": 44,
     "mutualPairs": [
@@ -16,8 +16,7 @@
       "common ↔ config",
       "config ↔ crypto",
       "email ↔ notifications",
-      "notifications ↔ owed",
-      "owed ↔ recurring"
+      "notifications ↔ owed"
     ],
     "kernelPairs": [
       "accounts ↔ database",
@@ -47,6 +46,7 @@
       "auth ↔ owed",
       "auth ↔ shared-budgets",
       "imports ↔ transactions",
+      "owed ↔ recurring",
       "owed ↔ transactions",
       "recurring ↔ transactions"
     ],
@@ -55,7 +55,7 @@
       "admin": { "in": 3, "out": 6 },
       "assistant-journal": { "in": 0, "out": 2 },
       "auth": { "in": 38, "out": 11 },
-      "budgets": { "in": 5, "out": 9 },
+      "budgets": { "in": 5, "out": 8 },
       "categories": { "in": 17, "out": 4 },
       "common": { "in": 33, "out": 3 },
       "config": { "in": 9, "out": 3 },
@@ -82,7 +82,7 @@
       "monitoring": { "in": 4, "out": 1 },
       "month-close": { "in": 1, "out": 12 },
       "notifications": { "in": 6, "out": 15 },
-      "owed": { "in": 13, "out": 9 },
+      "owed": { "in": 12, "out": 9 },
       "payslips": { "in": 1, "out": 5 },
       "positions": { "in": 3, "out": 4 },
       "recurring": { "in": 13, "out": 8 },
@@ -318,7 +318,7 @@
     "over800": 0,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 586,
-      "apps/api/src/recurring/recurring.service.ts": 463,
+      "apps/api/src/recurring/recurring.service.ts": 445,
       "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 586,
       "packages/ui/src/components/sidebar.tsx": 590,
       "apps/api/src/imports/imports.service.ts": 569,
@@ -339,7 +339,7 @@
       "apps/api/src/crypto/imports/crypto-imports.service.ts": 545,
       "packages/ui/src/components/sheet.tsx": 586,
       "apps/api/src/budgets/dto/budget.dto.ts": 457,
-      "apps/api/src/recurring/dto/recurring.dto.ts": 466,
+      "apps/api/src/recurring/dto/recurring.dto.ts": 465,
       "apps/web/src/components/crypto/CryptoPage.tsx": 535,
       "apps/api/src/categories/categorization-rules.service.ts": 546,
       "apps/web/src/components/crypto/CryptoSourceCard.tsx": 516,
@@ -2741,5 +2741,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "90d0c8d"
+  "updatedAt": "bc664ef"
 }
