@@ -7,21 +7,14 @@ import {
   Logger,
 } from '@nestjs/common'
 import type { FastifyRequest } from 'fastify'
-import { and, eq, inArray, isNull } from 'drizzle-orm'
-import { createHash, randomBytes } from 'node:crypto'
-import { personalAccessTokensTable } from '#/auth/access-tokens/access-tokens.schema'
+import { and, eq, isNull } from 'drizzle-orm'
+import { randomBytes } from 'node:crypto'
 import { refreshTokensTable } from '#/auth/auth.schema'
-import {
-  oauthAuthorizationCodesTable,
-  oauthGrantsTable,
-  oauthTokensTable,
-} from '#/auth/oauth/oauth.schema'
 import { readKeyCookie, readRefreshCookie } from '#/auth/session-cookies'
 import { webauthnCredentialsTable } from '#/auth/passkeys/passkeys.schema'
 import {
   HKDF_KDF,
   newDataKey,
-  newKeyPair,
   newRecoveryKey,
   newSalt,
   parseRecoveryKey,
@@ -36,50 +29,23 @@ import {
 } from '#/common/encryption/user-keys'
 import { DatabaseService } from '#/database/database.service'
 import { usersTable } from '#/database/schema'
+import { userKeysTable, userKeyWrappersTable } from './user-keys.schema'
 import {
-  type UserKeyWrapper,
-  type UserKeyWrapperKind,
-  userKeysTable,
-  userKeyWrappersTable,
-} from './user-keys.schema'
+  createKeys,
+  dropTokenCopies,
+  type Executor,
+  findWrapper,
+  hashToken,
+  type SessionKeyGrant,
+  USER_KEY_ERRORS,
+  type UserKeyStatus,
+} from './key-store'
 
-export const USER_KEY_ERRORS = {
-  /** The session cannot open the data key: unlock first. */
-  LOCKED: 'Data key locked',
-  WRONG_RECOVERY_KEY: 'Wrong recovery key',
-  /**
-   * A reset without the recovery key would lose the encrypted text: the
-   * page must say so and ask again with `loseEncryptedText` (#745).
-   */
-  RECOVERY_KEY_NEEDED: 'Recovery key needed',
-  WRONG_PASSWORD: 'Wrong password',
-  NO_KEY: 'No data key',
-} as const
-
-/** The database, or a transaction of it. */
-type Executor = DatabaseService['db']
-
-/** What the app shows of a user's keys; never a key. */
-export interface UserKeyStatus {
-  /** The user has a data key (created at their first password or PRF sign-in). */
-  hasKey: boolean
-  /** This session holds it (wrapped by its cookie secret). */
-  unlocked: boolean
-  /** `none`: never made; `unconfirmed`: shown, not typed back yet. */
-  recoveryKey: 'none' | 'unconfirmed' | 'confirmed'
-  /** Passkeys that open the data key, of all the user's passkeys. */
-  passkeysProtected: number
-  passkeysTotal: number
-}
-
-/** Session secret (cookie) and its stored wrapped copy (refresh token row). */
-export interface SessionKeyGrant {
-  secret: string
-  stored: string
-}
-
-const hashToken = (token: string) =>
-  createHash('sha256').update(token).digest('hex')
+export {
+  type SessionKeyGrant,
+  USER_KEY_ERRORS,
+  type UserKeyStatus,
+} from './key-store'
 
 /**
  * Each user's data key (ADR 0011 B1, #745): created at their first sign-in
@@ -109,7 +75,7 @@ export class UserKeysService {
     password: string,
   ): Promise<Buffer | null> {
     if (user.role === 'admin') return null
-    const wrapper = await this.wrapper(user.id, 'password')
+    const wrapper = await findWrapper(this.db.db, user.id, 'password')
     if (wrapper) {
       try {
         const key = await passwordKey(password, wrapper.salt, wrapper.kdf)
@@ -125,7 +91,7 @@ export class UserKeysService {
     if (await this.hasKey(user.id)) return null
     const dataKey = newDataKey()
     await this.db.db.transaction(async (tx) => {
-      await this.createKeys(tx, user.id, dataKey)
+      await createKeys(tx, user.id, dataKey)
       await this.putWrapper(tx, user.id, dataKey, {
         kind: 'password',
         password,
@@ -172,7 +138,7 @@ export class UserKeysService {
     if (await this.hasKey(user.id)) return null
     const dataKey = newDataKey()
     await this.db.db.transaction(async (tx) => {
-      await this.createKeys(tx, user.id, dataKey)
+      await createKeys(tx, user.id, dataKey)
       await this.putWrapper(tx, user.id, dataKey, {
         kind: 'passkey',
         passkeyId,
@@ -227,7 +193,7 @@ export class UserKeysService {
   /** The data key from the recovery key, or a 400. */
   async openWithRecoveryKey(userId: string, text: string): Promise<Buffer> {
     const bytes = parseRecoveryKey(text)
-    const wrapper = await this.wrapper(userId, 'recovery')
+    const wrapper = await findWrapper(this.db.db, userId, 'recovery')
     if (!bytes || !wrapper) {
       throw new BadRequestException(USER_KEY_ERRORS.WRONG_RECOVERY_KEY)
     }
@@ -473,7 +439,7 @@ export class UserKeysService {
   ): Promise<void> {
     if (!(await this.hasKey(userId))) return
     let dataKey = sessionDataKey
-    const wrapper = await this.wrapper(userId, 'password')
+    const wrapper = await findWrapper(this.db.db, userId, 'password')
     if (wrapper) {
       try {
         dataKey = unwrap(
@@ -549,36 +515,12 @@ export class UserKeysService {
     await this.db.db
       .delete(userKeysTable)
       .where(eq(userKeysTable.userId, user.id))
-    await this.dropTokenCopies(user.id)
+    await dropTokenCopies(this.db.db, user.id)
     this.logger.warn('Data key replaced after a reset without recovery key')
     await this.openWithPassword(user, newPassword)
   }
 
   /* Internals ------------------------------------------------------------- */
-
-  /**
-   * The copies of the old data key held by the user's tokens (#748): a key
-   * made anew leaves them nothing to open, so they read « Verrouillé »
-   * until the owner makes a new token or connection.
-   */
-  private async dropTokenCopies(userId: string): Promise<void> {
-    await this.db.db
-      .update(personalAccessTokensTable)
-      .set({ dataKey: null })
-      .where(eq(personalAccessTokensTable.userId, userId))
-    const grants = this.db.db
-      .select({ id: oauthGrantsTable.id })
-      .from(oauthGrantsTable)
-      .where(eq(oauthGrantsTable.userId, userId))
-    await this.db.db
-      .update(oauthTokensTable)
-      .set({ dataKey: null })
-      .where(inArray(oauthTokensTable.grantId, grants))
-    await this.db.db
-      .update(oauthAuthorizationCodesTable)
-      .set({ dataKey: null })
-      .where(eq(oauthAuthorizationCodesTable.userId, userId))
-  }
 
   async hasKey(userId: string): Promise<boolean> {
     const [row] = await this.db.db
@@ -594,35 +536,6 @@ export class UserKeysService {
       .from(usersTable)
       .where(eq(usersTable.id, userId))
     return row?.role ?? null
-  }
-
-  private async wrapper(
-    userId: string,
-    kind: Exclude<UserKeyWrapperKind, 'passkey'>,
-  ): Promise<UserKeyWrapper | undefined> {
-    const [row] = await this.db.db
-      .select()
-      .from(userKeyWrappersTable)
-      .where(
-        and(
-          eq(userKeyWrappersTable.userId, userId),
-          eq(userKeyWrappersTable.kind, kind),
-        ),
-      )
-    return row
-  }
-
-  private async createKeys(
-    tx: Executor,
-    userId: string,
-    dataKey: Buffer,
-  ): Promise<void> {
-    const pair = newKeyPair()
-    await tx.insert(userKeysTable).values({
-      userId,
-      publicKey: pair.publicKey,
-      wrappedPrivateKey: wrap(dataKey, pair.privateKey, userId, 'private-key'),
-    })
   }
 
   /** Writes (or replaces) one wrapper of the data key. */

@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1565, "lines": 249057 },
+  "sources": { "files": 1566, "lines": 249081 },
   "api": {
     "domains": 42,
     "mutualPairs": [
@@ -321,7 +321,7 @@
   },
   "files": {
     "over400": 128,
-    "over600": 23,
+    "over600": 22,
     "over800": 10,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2600,
@@ -371,7 +371,7 @@
       "apps/mcp/src/tools/import-writes.ts": 562,
       "apps/mcp/src/tools/transaction-writes.ts": 561,
       "apps/web/src/components/payslips/PayslipSheet.tsx": 488,
-      "apps/api/src/auth/keys/user-keys.service.ts": 672,
+      "apps/api/src/auth/keys/user-keys.service.ts": 585,
       "apps/api/src/recurring/detect.ts": 521,
       "packages/ui/src/components/chart/chart-container.tsx": 661,
       "apps/api/src/month-close/dto/month-close.dto.ts": 659,
@@ -2759,5 +2759,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "fa38761"
+  "updatedAt": "d10d9135"
 }
