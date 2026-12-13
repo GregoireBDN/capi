@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1594, "lines": 251450 },
+  "sources": { "files": 1597, "lines": 251498 },
   "api": {
     "domains": 42,
     "mutualPairs": [
@@ -321,7 +321,7 @@
   },
   "files": {
     "over400": 128,
-    "over600": 7,
+    "over600": 5,
     "over800": 4,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2600,
@@ -373,9 +373,9 @@
       "apps/web/src/components/payslips/PayslipSheet.tsx": 488,
       "apps/api/src/auth/keys/user-keys.service.ts": 585,
       "apps/api/src/recurring/detect.ts": 521,
-      "packages/ui/src/components/chart/chart-container.tsx": 661,
+      "packages/ui/src/components/chart/chart-container.tsx": 538,
       "apps/api/src/month-close/dto/month-close.dto.ts": 659,
-      "packages/ui/src/components/chart/cartesian.tsx": 657,
+      "packages/ui/src/components/chart/cartesian.tsx": 458,
       "apps/api/src/transactions/manual-transactions.service.ts": 490,
       "apps/web/src/components/envelopes/CreateEnvelopeSheet.tsx": 595,
       "apps/web/src/components/subscriptions/RecurringEditor.tsx": 586,
@@ -2759,5 +2759,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "2e718758"
+  "updatedAt": "9786ad72"
 }

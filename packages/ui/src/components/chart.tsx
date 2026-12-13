@@ -24,6 +24,7 @@ export {
   type TimeSeriesChartProps,
 } from './chart/cartesian'
 export * from './chart/chart-container'
+export * from './chart/data-table'
 export * from './chart/donut-chart'
 export * from './chart/format'
 export * from './chart/line-chart'
