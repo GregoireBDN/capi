@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1626, "lines": 254524 },
+  "sources": { "files": 1642, "lines": 255284 },
   "api": {
     "domains": 42,
     "mutualPairs": [
@@ -321,10 +321,10 @@
   },
   "files": {
     "over400": 128,
-    "over600": 2,
-    "over800": 1,
+    "over600": 1,
+    "over800": 0,
     "lines": {
-      "apps/api/src/database/demo/demo-data.ts": 2600,
+      "apps/api/src/database/demo/demo-data.ts": 586,
       "apps/api/src/recurring/recurring.service.ts": 463,
       "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 586,
       "packages/ui/src/components/sidebar.tsx": 590,
@@ -451,7 +451,7 @@
   },
   "functions": {
     "long": {
-      "count": 117,
+      "count": 115,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           177
@@ -481,11 +481,9 @@
           127
         ],
         "apps/api/src/data-export/account-and-shared.ts extraFiles": [228],
-        "apps/api/src/database/demo/demo-data.ts checkingMonth": [372],
-        "apps/api/src/database/demo/demo-data.ts generateDemoData": [1047],
+        "apps/api/src/database/demo/demo-data.ts generateDemoData": [97],
         "apps/api/src/database/demo/demo-data.ts seedDemoLink": [123],
         "apps/api/src/database/demo/demo-data.ts seedMoneyOwed": [88],
-        "apps/api/src/database/demo/demo-data.ts seedPositions": [124],
         "apps/api/src/database/import-history.ts main": [81],
         "apps/api/src/database/seed-demo.ts main": [103],
         "apps/api/src/documents/documents.service.ts DocumentsService.file": [
@@ -695,7 +693,7 @@
       }
     },
     "manyParams": {
-      "count": 176,
+      "count": 173,
       "items": {
         "apps/api/src/accounts/balance-history.ts balanceHistory": [4],
         "apps/api/src/admin/admin-audit.ts recordAdminAction": [4],
@@ -823,10 +821,7 @@
         ],
         "apps/api/src/dashboard/todos/todo-reminders.ts grown": [4],
         "apps/api/src/database/database.service.ts within": [4],
-        "apps/api/src/database/demo/demo-data.ts card": [5],
-        "apps/api/src/database/demo/demo-data.ts checkingMonth": [4],
         "apps/api/src/database/demo/demo-data.ts line": [7],
-        "apps/api/src/database/demo/demo-data.ts move": [5],
         "apps/api/src/database/shared-keys.ts addCopy": [5],
         "apps/api/src/database/text-sweep.ts sweepColumn": [4],
         "apps/api/src/documents/document-crypto.ts decryptContent": [4],
@@ -1018,7 +1013,7 @@
       }
     },
     "complex": {
-      "count": 151,
+      "count": 148,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1050,11 +1045,6 @@
         ],
         "apps/api/src/dashboard/layout/dashboard-layout.service.ts validate": [
           17
-        ],
-        "apps/api/src/database/demo/demo-data.ts checkingMonth": [33],
-        "apps/api/src/database/demo/demo-data.ts generateDemoData": [66],
-        "apps/api/src/database/demo/demo-data.ts generateDemoData › map callback": [
-          16
         ],
         "apps/api/src/documents/documents.service.ts DocumentsService.file": [
           26
@@ -2758,5 +2748,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "b6e66e8"
+  "updatedAt": "21c02cdd"
 }
