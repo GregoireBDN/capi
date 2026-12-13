@@ -35,7 +35,7 @@ export function costPerKmText(costPerKm: number | null): string | null {
 /**
  * Réglages › Voitures (#963, the owner's « B · Cagnotte »): the latest
  * month's pot drawn on top, cut in two by the mode chosen under it (three
- * tiles, each with the split it would give; saved at once, the bar redraws), then the cars, then who and which
+ * tiles with two-colour pictures; saved at once, the bar redraws), then the cars, then who and which
  * categories. Only the months not shared out yet follow a change.
  */
 export function CarsSettings() {
@@ -108,7 +108,6 @@ function ShareSettings({ share }: { share: FuelShareDto }) {
         <ModeTiles
           mode={mode}
           bps={bps}
-          pot={pot}
           contactName={name}
           onPick={(value) => {
             setMode(value)
