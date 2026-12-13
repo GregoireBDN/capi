@@ -5,6 +5,7 @@ import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { AccountsService } from '#/accounts'
+import { parisMonth, shiftMonth } from '#/common/calendar'
 import * as schema from '#/database/schema'
 import { EnvelopesService } from '#/envelopes'
 import { InvestmentsService } from '#/investments/investments.service'
@@ -60,10 +61,10 @@ describe.skipIf(!process.env.DATABASE_URL)('ReservesService (database)', () => {
   it('fills the reserves at the target pace, the cushion first, no target last', async () => {
     await inRollback(async ({ reserves, envelopes, savings }) => {
       const open = await envelopes.create({ name: 'Imprévus test' })
+      // Undated: a dated reserve takes its own pace by default (#1075).
       const trip = await envelopes.create({
         name: 'Voyage test',
         targetCents: 600_00,
-        dueDate: '2027-02-28',
       })
       const cushion = await envelopes.create({
         name: 'Matelas test',
@@ -84,7 +85,7 @@ describe.skipIf(!process.env.DATABASE_URL)('ReservesService (database)', () => {
         ]),
       ).toEqual([
         [cushion.id, 1, 3, false],
-        [trip.id, 2, 5, true],
+        [trip.id, 2, 5, false],
         [open.id, 3, null, false],
       ])
 
@@ -125,6 +126,52 @@ describe.skipIf(!process.env.DATABASE_URL)('ReservesService (database)', () => {
       plan = await reserves.setAllocation(second.id, null)
       expect(plan.allocatedCents).toBe(0)
       expect(plan.reserves.map((r) => r.monthsToFull)).toEqual([3, 4])
+    })
+  })
+
+  it('gives a dated reserve the pace it needs by default, the rest to the others (#1075)', async () => {
+    await inRollback(async ({ reserves, envelopes, savings }) => {
+      const cushion = await envelopes.create({
+        name: 'Matelas test',
+        targetCents: 9_000_00,
+      })
+      const due = shiftMonth(parisMonth(new Date()), 3)
+      const trip = await envelopes.create({
+        name: 'Voyage test',
+        targetCents: 600_00,
+        dueDate: `${due}-15`,
+      })
+      await savings.setTarget(900_00)
+
+      let plan = await reserves.setCushion(cushion.id)
+      expect(plan.monthlySource).toBe('target')
+      expect(
+        plan.reserves.map((r) => [
+          r.envelopeId,
+          r.monthlyCents,
+          r.shareIsOwn,
+          r.plannedCents,
+          r.monthsToFull,
+          r.late,
+        ]),
+      ).toEqual([
+        [cushion.id, null, false, 700_00, 11, false],
+        [trip.id, 200_00, false, 200_00, 3, false],
+      ])
+
+      // His own share wins over the default.
+      plan = await reserves.setAllocation(trip.id, 100_00)
+      expect(
+        plan.reserves.map((r) => [
+          r.monthlyCents,
+          r.shareIsOwn,
+          r.plannedCents,
+        ]),
+      ).toEqual([
+        [null, false, 800_00],
+        [100_00, true, 100_00],
+      ])
+      expect(plan.reserves[1].late).toBe(true)
     })
   })
 

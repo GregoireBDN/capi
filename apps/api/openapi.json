@@ -33775,6 +33775,32 @@
           "deletedMovements"
         ]
       },
+      "ReservesMonthlySource": {
+        "type": "string",
+        "enum": [
+          "target",
+          "lastMonth",
+          "average"
+        ],
+        "description": "Where the monthly amount comes from; null without one."
+      },
+      "ReservesMovedDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-11"
+          },
+          "movedCents": {
+            "type": "integer",
+            "description": "Net amount moved to savings and investment accounts that month (« mis de côté »)."
+          }
+        },
+        "required": [
+          "month",
+          "movedCents"
+        ]
+      },
       "ReservesMonthDto": {
         "type": "object",
         "properties": {
@@ -33816,6 +33842,10 @@
           "savedCents": {
             "type": "integer"
           },
+          "movedCents": {
+            "type": "integer",
+            "description": "Net amount moved to savings and investment accounts (« mis de côté »), what the plan is measured against (#1075)."
+          },
           "complete": {
             "type": "boolean",
             "description": "The data covers the month."
@@ -33824,6 +33854,7 @@
         "required": [
           "month",
           "savedCents",
+          "movedCents",
           "complete"
         ]
       },
@@ -33857,6 +33888,14 @@
             "type": "integer",
             "nullable": true,
             "description": "Its own share of each month (« Répartition »), paid before the waterfall; null = none."
+          },
+          "shareIsOwn": {
+            "type": "boolean",
+            "description": "The share is one the owner set; false = none, or the default share of a dated reserve (what it needs each month to be full by its due month)."
+          },
+          "plannedCents": {
+            "type": "integer",
+            "description": "What the plan gives it next month: its share, then what flows down to it."
           },
           "targetCents": {
             "type": "integer",
@@ -33896,6 +33935,8 @@
           "rank",
           "totalCents",
           "monthlyCents",
+          "shareIsOwn",
+          "plannedCents",
           "targetCents",
           "dueDate",
           "remainingCents",
@@ -33914,11 +33955,30 @@
           "monthlyCents": {
             "type": "integer",
             "nullable": true,
-            "description": "What the plan puts aside each month: the monthly savings target, else the average savings (one-offs excluded) of the last full months; null when neither is known."
+            "description": "What the plan puts aside each month: the owner’s amount, else what was moved to savings in the last complete month, else the average savings (one-offs excluded) of the last full months, each only when positive; null when none is."
           },
           "monthlyIsTarget": {
             "type": "boolean",
             "description": "The monthly amount is the target the owner set."
+          },
+          "monthlySource": {
+            "nullable": true,
+            "description": "Where the monthly amount comes from; null without one.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReservesMonthlySource"
+              }
+            ]
+          },
+          "lastMoved": {
+            "nullable": true,
+            "description": "The last complete month’s « mis de côté »; null without one.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReservesMovedDto"
+              }
+            ]
           },
           "averageSavingsCents": {
             "type": "integer",
@@ -33954,7 +34014,7 @@
           },
           "streak": {
             "type": "integer",
-            "description": "Complete months in a row, back from the last one, that saved at least the monthly amount."
+            "description": "Complete months in a row, back from the last one, that moved at least the monthly amount to savings."
           },
           "history": {
             "description": "The last 12 months, the current one last.",
@@ -33974,6 +34034,8 @@
           "currentMonth",
           "monthlyCents",
           "monthlyIsTarget",
+          "monthlySource",
+          "lastMoved",
           "averageSavingsCents",
           "averageExpenseCents",
           "averageSavingsRate",

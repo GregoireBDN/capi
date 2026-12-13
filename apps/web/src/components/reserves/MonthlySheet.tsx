@@ -24,8 +24,9 @@ const STEP_CENTS = 50_00
 const KEY_COLOR = 'var(--primary)'
 
 /**
- * « Par mois » (#996): what the plan puts aside each month, − / + by 50 €;
- * « Ma moyenne » goes back to the average (clears the savings target).
+ * « Chaque mois » (#996, #1075): what the plan puts aside each month, − / +
+ * by 50 €; « Comme le mois dernier » clears the owner's amount, the plan
+ * then follows what was moved to savings in the last complete month.
  */
 export function MonthlySheet({
   open,
@@ -57,7 +58,7 @@ export function MonthlySheet({
     <EnvelopeSheet
       open={open}
       onOpenChange={(next) => !next && onClose()}
-      title="Par mois"
+      title="Chaque mois"
       actionLabel="Enregistrer"
       loading={save.isPending}
       disabled={cents === null || cents <= 0}
@@ -99,19 +100,22 @@ export function MonthlySheet({
           </RoundKey>
         </div>
       </Field>
-      {plan.monthlyIsTarget && plan.averageSavingsCents !== null && (
-        <FormSheetMoreActions>
-          <Button
-            type="button"
-            variant="secondary"
-            outline
-            disabled={save.isPending}
-            onClick={() => save.mutate(null)}
-          >
-            Ma moyenne · {formatWholeEuros(plan.averageSavingsCents)}
-          </Button>
-        </FormSheetMoreActions>
-      )}
+      {plan.monthlyIsTarget &&
+        plan.lastMoved !== null &&
+        plan.lastMoved.movedCents > 0 && (
+          <FormSheetMoreActions>
+            <Button
+              type="button"
+              variant="secondary"
+              outline
+              disabled={save.isPending}
+              onClick={() => save.mutate(null)}
+            >
+              Comme le mois dernier ·{' '}
+              {formatWholeEuros(plan.lastMoved.movedCents)}
+            </Button>
+          </FormSheetMoreActions>
+        )}
     </EnvelopeSheet>
   )
 }

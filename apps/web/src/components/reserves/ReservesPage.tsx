@@ -1,17 +1,28 @@
-import { Button, Card, CardContent, EmptyState, Skeleton } from '@capi/ui'
+import { Button, Card, CardContent, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ArrowDownUpIcon, MailPlusIcon, ShieldIcon } from 'lucide-react'
+import {
+  ArrowDownUpIcon,
+  ChevronRightIcon,
+  MailPlusIcon,
+  ShieldIcon,
+} from 'lucide-react'
 import { useState } from 'react'
-import type { ReservesDto } from '#/api/types.gen'
-import { PageHeader, useRegisterPageAction  } from '#/components/app-shell'
-import { CreateEnvelopeSheet, EnvelopeAvatar , OffersCard , envelopeColor  } from '#/components/envelopes'
+import type { ReserveDto, ReservesDto } from '#/api/types.gen'
+import { PageHeader, useRegisterPageAction } from '#/components/app-shell'
+import {
+  CreateEnvelopeSheet,
+  EnvelopeAvatar,
+  OffersCard,
+  envelopeColor,
+} from '#/components/envelopes'
 import { formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
-import { AllocationCard } from './AllocationCard'
 import { cushionMonths, cushionSpan } from './format'
 import { HistoryCard } from './HistoryCard'
-import { ThisMonthHead } from './ThisMonthHead'
+import { PlanHead } from './PlanHead'
+import { ReservesEmpty } from './ReservesEmpty'
+import { ShareSheet } from './ShareSheet'
 import { CushionSheet } from './CushionSheet'
 import { Tubes } from './Tubes'
 import { MonthlySheet } from './MonthlySheet'
@@ -19,10 +30,12 @@ import { OrderSheet } from './OrderSheet'
 import { reservesQuery } from './queries'
 
 /**
- * Réserves (#996, the owner's « B · Réserves »): the savings plan, out of
- * Patrimoine. What is put aside each month flows into the tubes in his
- * order, the cushion first; each says when it will be full. Few words: the
- * monthly pill, the tubes, the cushion's months, « À ranger ».
+ * Réserves (#996, the owner's « B · Réserves »; #1075 « B · Tout dans les
+ * tubes »): the savings plan, out of Patrimoine. One card: what is put
+ * aside each month, then the tubes in his order, each with what it holds
+ * and its part of the month, then « Nouvelle réserve ». « De côté » (what is
+ * set aside in all) comes first, the cushion's row after the plan, « À
+ * ranger », the history last (his order, #1075).
  */
 export function ReservesPage() {
   const plan = useQuery(reservesQuery)
@@ -30,6 +43,7 @@ export function ReservesPage() {
   const [ordering, setOrdering] = useState(false)
   const [monthly, setMonthly] = useState(false)
   const [cushion, setCushion] = useState(false)
+  const [sharing, setSharing] = useState<ReserveDto | null>(null)
   const data = plan.data
 
   useRegisterPageAction({
@@ -82,43 +96,33 @@ export function ReservesPage() {
       )}
 
       {data && data.reserves.length === 0 && (
-        <EmptyState
-          icon={<ShieldIcon />}
-          title="Rien de côté pour l’instant"
-          actions={
-            <>
-              <CushionButton onOpen={() => setCushion(true)} />
-              <Button
-                variant="secondary"
-                outline
-                iconStart={<MailPlusIcon />}
-                onClick={() => setCreating(true)}
-              >
-                Nouvelle réserve
-              </Button>
-            </>
-          }
+        <ReservesEmpty
+          onCushion={() => setCushion(true)}
+          onCreate={() => setCreating(true)}
         />
       )}
 
       {data && data.reserves.length > 0 && (
         <>
+          <SetAsideCard plan={data} />
           <Card>
             <CardContent className="space-y-4">
-              <ThisMonthHead plan={data} onMonthly={() => setMonthly(true)} />
+              <PlanHead plan={data} onMonthly={() => setMonthly(true)} />
               <Tubes
                 reserves={data.reserves}
                 currentMonth={data.currentMonth}
+                onShare={setSharing}
+                onCreate={() => setCreating(true)}
               />
             </CardContent>
           </Card>
-          <AllocationCard plan={data} onMonthly={() => setMonthly(true)} />
           <CushionCard plan={data} onOpen={() => setCushion(true)} />
-          <HistoryCard plan={data} />
         </>
       )}
 
       <OffersCard />
+
+      {data && data.reserves.length > 0 && <HistoryCard plan={data} />}
 
       <CreateEnvelopeSheet open={creating} onOpenChange={setCreating} />
       {data && (
@@ -133,6 +137,7 @@ export function ReservesPage() {
             onClose={() => setCushion(false)}
             plan={data}
           />
+          <ShareSheet reserve={sharing} onClose={() => setSharing(null)} />
           <OrderSheet
             open={ordering}
             onClose={() => setOrdering(false)}
@@ -140,6 +145,19 @@ export function ReservesPage() {
           />
         </>
       )}
+    </div>
+  )
+}
+
+/** « De côté » (#1075): what all the reserves hold, one figure. */
+function SetAsideCard({ plan }: { plan: ReservesDto }) {
+  const total = plan.reserves.reduce((sum, r) => sum + r.totalCents, 0)
+  return (
+    <div className="glass-card flex items-center justify-between gap-3 rounded-2xl p-4">
+      <span className="text-muted-foreground">De côté</span>
+      <span className="text-2xl font-bold whitespace-nowrap tabular-nums">
+        {formatWholeEuros(total)}
+      </span>
     </div>
   )
 }
@@ -160,9 +178,24 @@ function CushionCard({
   )
   if (!cushion) {
     return (
-      <div className="flex justify-center">
-        <CushionButton onOpen={onOpen} />
-      </div>
+      <button
+        type="button"
+        onClick={onOpen}
+        className="glass-card focus-visible:ring-ring flex w-full items-center gap-3 rounded-2xl p-4 text-left outline-none focus-visible:ring-2"
+      >
+        <span
+          aria-hidden="true"
+          className="bg-chart-3/15 text-chart-3 grid size-9 shrink-0 place-items-center rounded-full [&_svg]:size-4"
+        >
+          <ShieldIcon />
+        </span>
+        <span className="min-w-0 flex-1 font-semibold">Matelas</span>
+        <span className="text-primary text-sm font-semibold">Choisir</span>
+        <ChevronRightIcon
+          aria-hidden
+          className="text-muted-foreground size-5 shrink-0"
+        />
+      </button>
     )
   }
   const span = cushionSpan(
@@ -215,14 +248,5 @@ function CushionCard({
         </span>
       )}
     </Link>
-  )
-}
-
-/** « Mon matelas »: opens the cushion's sheet (an envelope, or a new one). */
-function CushionButton({ onOpen }: { onOpen: () => void }) {
-  return (
-    <Button iconStart={<ShieldIcon />} onClick={onOpen}>
-      Mon matelas
-    </Button>
   )
 }
