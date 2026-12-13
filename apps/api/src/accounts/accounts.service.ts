@@ -33,33 +33,27 @@ import {
   transactionsTable,
   bankAmountCents,
   bankBookingDate,
-  categorizationRulesTable,
-  cryptoImportsTable,
-  cryptoWalletKeysTable,
-  cryptoWalletTokensTable,
-  dividendsTable,
   importsTable,
-  monthClosesTable,
-  positionStatementsTable,
-  recurringItemsTable,
-  envelopeMovementsTable,
-  transactionSplitsTable,
 } from '#/database/schema'
-import type { AnyPgColumn, AnyPgTable } from 'drizzle-orm/pg-core'
 import {
   insertWalletKeys,
-  type PreparedWalletKey,
-  prepareWalletKeys,
 } from '#/crypto'
 import { endOfDayBalance } from '#/imports'
 import { takesInvestedBase } from '#/investments'
-import { deletePaymentsOfShares } from '#/owed'
 import type {
   ChangeCryptoSourceDto,
   CreateAccountDto,
   UpdateAccountDto,
 } from './dto/account.dto'
 import { parisToday } from '#/common/calendar'
+import {
+  type AccountDeletionPreview,
+  countDeletion,
+  deleteAccountRows,
+} from './account-deletion'
+import { cryptoSetup, sourceSetup } from './crypto-setup'
+
+export type { AccountDeletionPreview } from './account-deletion'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -72,20 +66,6 @@ export interface AccountBalance {
 }
 
 export type AccountWithBalance = SelectAccount & AccountBalance
-
-export interface AccountDeletionPreview {
-  transactions: number
-  imports: number
-  snapshots: number
-  cryptoHoldings: number
-  positionStatements: number
-  dividends: number
-  walletKeys: number
-  recurringItems: number
-  rules: number
-  envelopeMovements: number
-  closedMonths: number
-}
 
 const NO_BALANCE: AccountBalance = { balanceCents: null, balanceDate: null }
 
@@ -109,59 +89,6 @@ export function isImportedAccount(
   account: Pick<SelectAccount, 'type' | 'balanceOnly'>,
 ) {
   return isBankAccount(account) && !account.balanceOnly
-}
-
-/**
- * Source fields of a new account: none for other types, the source with its
- * provider (exchange) or validated keys (wallet) for a crypto account.
- */
-function cryptoSetup(dto: CreateAccountDto): {
-  source: NonNullable<SelectAccount['cryptoSource']>
-  provider: SelectAccount['cryptoProvider']
-  keys: PreparedWalletKey[]
-} | null {
-  if (dto.type !== 'crypto') {
-    if (
-      dto.cryptoSource !== undefined ||
-      dto.cryptoProvider !== undefined ||
-      dto.walletKeys !== undefined
-    ) {
-      throw new BadRequestException(
-        'Only crypto accounts have a source, a provider or wallet keys',
-      )
-    }
-    return null
-  }
-  return sourceSetup(dto.cryptoSource ?? 'manual', dto)
-}
-
-/** Checks the provider and keys that go with a crypto source. */
-function sourceSetup(
-  source: NonNullable<SelectAccount['cryptoSource']>,
-  dto: Pick<CreateAccountDto, 'cryptoProvider' | 'walletKeys'>,
-): {
-  source: NonNullable<SelectAccount['cryptoSource']>
-  provider: SelectAccount['cryptoProvider']
-  keys: PreparedWalletKey[]
-} {
-  const keys = dto.walletKeys ?? []
-  if (source === 'exchange' && dto.cryptoProvider === undefined) {
-    throw new BadRequestException('An exchange account needs a provider')
-  }
-  if (source !== 'exchange' && dto.cryptoProvider !== undefined) {
-    throw new BadRequestException('Only exchange accounts have a provider')
-  }
-  if (source === 'wallet' && keys.length === 0) {
-    throw new BadRequestException('A wallet account needs a public key')
-  }
-  if (source !== 'wallet' && keys.length > 0) {
-    throw new BadRequestException('Only wallet accounts have public keys')
-  }
-  return {
-    source,
-    provider: dto.cryptoProvider ?? null,
-    keys: prepareWalletKeys(keys),
-  }
 }
 
 /** Sums come back from Postgres as `numeric` strings. */
@@ -414,44 +341,7 @@ export class AccountsService {
     id: string,
     executor: Executor = this.db,
   ): Promise<AccountDeletionPreview> {
-    const [account] = await executor
-      .select({ id: accountsTable.id })
-      .from(accountsTable)
-      .where(eq(accountsTable.id, id))
-      .limit(1)
-    if (!account) throw new NotFoundException('Account not found')
-
-    const countOf = (table: AnyPgTable & { accountId: AnyPgColumn }) =>
-      sql<number>`(select count(*)::int from ${table} where ${table.accountId} = ${id})`
-    const t = transactionsTable
-    const s = balanceSnapshotsTable
-    const [row] = await executor
-      .select({
-        transactions: countOf(t),
-        imports: sql<number>`${countOf(importsTable)} + ${countOf(cryptoImportsTable)}`,
-        snapshots: countOf(s),
-        cryptoHoldings: countOf(cryptoHoldingsTable),
-        positionStatements: countOf(positionStatementsTable),
-        dividends: countOf(dividendsTable),
-        walletKeys: sql<number>`${countOf(cryptoWalletKeysTable)} + ${countOf(cryptoWalletTokensTable)}`,
-        recurringItems: countOf(recurringItemsTable),
-        rules: countOf(categorizationRulesTable),
-        envelopeMovements: countOf(envelopeMovementsTable),
-        closedMonths: sql<number>`(
-          select count(*)::int from ${monthClosesTable}
-          where ${monthClosesTable.closedAt} is not null
-            and ${monthClosesTable.month} in (
-              select to_char(${t.bookingDate}, 'YYYY-MM') from ${t}
-              where ${t.accountId} = ${id}
-              union
-              select to_char(${s.date}, 'YYYY-MM') from ${s}
-              where ${s.accountId} = ${id}
-            )
-        )`,
-      })
-      .from(accountsTable)
-      .where(eq(accountsTable.id, id))
-    return row
+    return countDeletion(executor, id)
   }
 
   /**
@@ -466,55 +356,7 @@ export class AccountsService {
    * report, so their `changes` show the difference.
    */
   async remove(id: string): Promise<void> {
-    await this.db.transaction(async (tx) => {
-      const [account] = await tx
-        .select({ id: accountsTable.id })
-        .from(accountsTable)
-        .where(eq(accountsTable.id, id))
-        .for('update')
-      if (!account) throw new NotFoundException('Account not found')
-
-      const t = transactionsTable
-      // Envelope transfers touching the account lose both legs (ADR 0008):
-      // a leg left on the other account would not balance.
-      const m = envelopeMovementsTable
-      await tx.delete(m).where(
-        inArray(
-          m.transactionId,
-          tx
-            .select({ id: m.transactionId })
-            .from(m)
-            .where(and(eq(m.accountId, id), eq(m.reason, 'transfer'))),
-        ),
-      )
-      // Shares on its expenses go with them, repayments included; the
-      // database refuses that anywhere else (#438).
-      await deletePaymentsOfShares(
-        tx,
-        tx.select({ id: t.id }).from(t).where(eq(t.accountId, id)),
-      )
-      await tx
-        .delete(transactionSplitsTable)
-        .where(
-          inArray(
-            transactionSplitsTable.transactionId,
-            tx.select({ id: t.id }).from(t).where(eq(t.accountId, id)),
-          ),
-        )
-      await tx.delete(t).where(eq(t.accountId, id))
-      await tx.delete(importsTable).where(eq(importsTable.accountId, id))
-      // Their movements go with them (cascade).
-      await tx
-        .delete(cryptoImportsTable)
-        .where(eq(cryptoImportsTable.accountId, id))
-      await tx
-        .delete(recurringItemsTable)
-        .where(eq(recurringItemsTable.accountId, id))
-      await tx
-        .delete(balanceSnapshotsTable)
-        .where(eq(balanceSnapshotsTable.accountId, id))
-      await tx.delete(accountsTable).where(eq(accountsTable.id, id))
-    })
+    await this.db.transaction((tx) => deleteAccountRows(tx, id))
   }
 
   /**
