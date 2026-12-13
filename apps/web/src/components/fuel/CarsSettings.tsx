@@ -213,10 +213,10 @@ function CategoriesRow({
   )
 }
 
-/** Mockups only (#965): `?proposition=b` draws the cars as cards. */
+/** Mockups only (#965): `?proposition=a` draws the cars as lines. */
 function carVariant(): 'line' | 'card' {
-  if (typeof window === 'undefined') return 'line'
-  return new URLSearchParams(window.location.search).get('proposition') === 'b'
-    ? 'card'
-    : 'line'
+  if (typeof window === 'undefined') return 'card'
+  return new URLSearchParams(window.location.search).get('proposition') === 'a'
+    ? 'line'
+    : 'card'
 }
