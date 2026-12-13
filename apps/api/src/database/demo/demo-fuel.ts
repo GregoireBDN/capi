@@ -89,6 +89,8 @@ export async function seedFuel(db: DemoDb, dataUntil: string): Promise<void> {
     .values({
       contactId: rent.contactId,
       mode: 'per_km',
+      // #965: the km read but not declared are split half and half.
+      odometerCheck: true,
       startsOn,
       debtRawLabel: copies.expectedRawLabel,
       debtMerchant: copies.expectedMerchant,
