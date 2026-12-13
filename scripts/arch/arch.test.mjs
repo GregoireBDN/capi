@@ -1,6 +1,10 @@
 // Tests of the code health measures and ratchet (#970): `node --test scripts/arch/`,
 // run by `pnpm lint`.
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, it } from 'node:test'
 import {
   cycleName,
@@ -8,6 +12,8 @@ import {
   facadeBypasses,
   isSourceFile,
   measureSource,
+  sourceFiles,
+  sourceFilesOf,
 } from './measure.mjs'
 import { compare, compareFigures, lower } from './ratchet.mjs'
 
@@ -161,6 +167,40 @@ describe('dependencies', () => {
     assert.equal(isSourceFile('apps/api/src/a/a.service.ts'), true)
     assert.equal(isSourceFile('apps/api/src/a/a.service.spec.ts'), false)
     assert.equal(isSourceFile('apps/web/src/routeTree.gen.ts'), false)
+  })
+})
+
+describe('source files (#1072)', () => {
+  it('measures a file not yet added to git, never an ignored one', () => {
+    const repo = mkdtempSync(join(tmpdir(), 'arch-files-'))
+    try {
+      const git = (...args) =>
+        spawnSync(
+          'git',
+          ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args],
+          {
+            cwd: repo,
+          },
+        )
+      git('init', '-q')
+      mkdirSync(join(repo, 'apps/api/src'), { recursive: true })
+      writeFileSync(join(repo, '.gitignore'), 'ignored.ts\n')
+      for (const name of ['tracked.ts', 'untracked.ts', 'ignored.ts']) {
+        writeFileSync(join(repo, 'apps/api/src', name), 'export {}\n')
+      }
+      git('add', '.gitignore', 'apps/api/src/tracked.ts')
+      assert.deepEqual(sourceFiles(repo), [
+        'apps/api/src/tracked.ts',
+        'apps/api/src/untracked.ts',
+      ])
+    } finally {
+      rmSync(repo, { recursive: true, force: true })
+    }
+  })
+
+  it('counts a path listed once per merge stage only once', () => {
+    const file = 'apps/api/src/a/a.service.ts'
+    assert.deepEqual(sourceFilesOf([file, file, file, ''].join('\n')), [file])
   })
 })
 
