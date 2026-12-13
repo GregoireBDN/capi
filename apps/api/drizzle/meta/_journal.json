@@ -799,13 +799,6 @@
       "when": 1797148102915,
       "tag": "0113_fuel_shares",
       "breakpoints": true
-    },
-    {
-      "idx": 114,
-      "version": "7",
-      "when": 1797153552086,
-      "tag": "0114_fuel_per_km",
-      "breakpoints": true
     }
   ]
 }
