@@ -215,6 +215,13 @@ describe.skipIf(!process.env.DATABASE_URL)('Paid ahead (#1038)', () => {
             ],
           },
         ])
+        // « Régler d'avance » on her page: the charge and the transfer.
+        expect(
+          await owed.expectedRepayments.payAheadOptions(contactId, NOW),
+        ).toMatchObject({
+          charges: [{ recurringItemId: itemId, month: '2026-11' }],
+          moneyIn: [{ transactionId: transfer, amountCents: 1_500 }],
+        })
         // « On me rembourse » lists the charge to come for her.
         const options = await owed.repaymentOptions(transfer, { now: NOW })
         expect(options.contactId).toBe(contactId)
