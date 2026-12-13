@@ -14,7 +14,7 @@ import {
   recurringItemsTable,
   transactionsTable,
 } from '#/database/schema'
-import { normalizeLabel } from '#/imports/normalize/label'
+import { normalizeLabel } from '#/common/labels/label'
 import { RecurringService } from '#/recurring/recurring.service'
 import { bankRows } from '#/transactions/testing/bank-rows'
 import { BudgetsService } from './budgets.service'
