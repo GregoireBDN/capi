@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1481, "lines": 242105 },
+  "sources": { "files": 1485, "lines": 242273 },
   "api": {
     "domains": 41,
     "mutualPairs": [
@@ -115,7 +115,6 @@
       "apps/api/src/auth/invitations/invitations.service.ts → apps/api/src/email/email.service.ts",
       "apps/api/src/auth/invitations/invitations.service.ts → apps/api/src/notifications/friend-notices.ts",
       "apps/api/src/auth/second-factor/second-factor.service.ts → apps/api/src/email/email.service.ts",
-      "apps/api/src/budgets/budgets.service.ts → apps/api/src/categories/category-icons.ts",
       "apps/api/src/budgets/budgets.service.ts → apps/api/src/coverage/coverage.ts",
       "apps/api/src/budgets/budgets.service.ts → apps/api/src/coverage/period.ts",
       "apps/api/src/budgets/budgets.service.ts → apps/api/src/envelopes/paid.ts",
@@ -320,8 +319,8 @@
   },
   "files": {
     "over400": 128,
-    "over600": 51,
-    "over800": 24,
+    "over600": 50,
+    "over800": 23,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2627,
       "apps/api/src/recurring/recurring.service.ts": 463,
@@ -338,7 +337,7 @@
       "apps/web/src/components/dashboard/layout/elements.tsx": 971,
       "apps/api/src/owed/dto/owed.dto.ts": 996,
       "apps/api/src/auth/oauth/oauth.service.ts": 561,
-      "apps/api/src/budgets/budgets.service.ts": 1055,
+      "apps/api/src/budgets/budgets.service.ts": 553,
       "apps/api/src/crypto/crypto.service.ts": 1017,
       "apps/api/src/owed/owed.service.ts": 932,
       "apps/api/src/shared-budgets/shared-budgets.service.ts": 960,
@@ -451,7 +450,7 @@
   },
   "functions": {
     "long": {
-      "count": 125,
+      "count": 122,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           177
@@ -459,11 +458,6 @@
         "apps/api/src/auth/invitations/invitations.service.ts InvitationsService.accept": [
           95
         ],
-        "apps/api/src/budgets/budgets.service.ts BudgetsService.envelopes": [
-          83
-        ],
-        "apps/api/src/budgets/budgets.service.ts BudgetsService.history": [121],
-        "apps/api/src/budgets/budgets.service.ts BudgetsService.month": [134],
         "apps/api/src/categories/categorization-rules.service.ts CategorizationRulesService.preview": [
           97
         ],
@@ -2777,5 +2771,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "3bc0161"
+  "updatedAt": "4534be9f"
 }
