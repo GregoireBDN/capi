@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Patch, Put, UseGuards } from '@nestjs/common'
+import { OpenWhileAssistantOff } from '#/database/request-scope/requires-module.decorator'
 import {
   ApiBadRequestResponse,
   ApiBody,
@@ -33,6 +34,8 @@ export class ModulesController {
   constructor(private readonly modules: ModulesService) {}
 
   @Get()
+  // The MCP server asks it to learn that « Assistant IA » is off (#1053).
+  @OpenWhileAssistantOff()
   @ApiOperation({
     summary: 'Which modules are on',
     description:

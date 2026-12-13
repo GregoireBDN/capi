@@ -68,4 +68,5 @@ export const OAUTH_ERRORS = {
   INVALID_STATE: 'Invalid state',
   GRANT_NOT_FOUND: 'Connection not found',
   NOT_AN_OAUTH_TOKEN: 'Only an OAuth access token can call this endpoint',
+  ASSISTANT_OFF: 'The Assistant IA module is off',
 } as const

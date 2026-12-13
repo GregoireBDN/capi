@@ -9,6 +9,7 @@ import type { ReactNode } from 'react'
  * per module); neighbouring sections differ. A child takes its parent's.
  */
 const SECTION_COLOURS: readonly string[] = [
+  'var(--chart-5)',
   'var(--primary)',
   'var(--warning)',
   'var(--success)',
@@ -27,6 +28,23 @@ export function colourOf(id: ModuleId): string {
 type Drawing = (c: string, p: string) => ReactNode
 
 const ROUND = { strokeLinecap: 'round', strokeLinejoin: 'round' } as const
+
+/** A four-pointed sparkle centred on (x, y), `r` from centre to tip. */
+const sparkle = (x: number, y: number, r: number) => {
+  const k = r * 0.28
+  return `M${x} ${y - r}Q${x + k} ${y - k} ${x + r} ${y}Q${x + k} ${y + k} ${x} ${y + r}Q${x - k} ${y + k} ${x - r} ${y}Q${x - k} ${y - k} ${x} ${y - r}z`
+}
+
+const assistant: Drawing = (c, p) => (
+  <>
+    <path
+      d="M12 9h32a5 5 0 0 1 5 5v13a5 5 0 0 1-5 5H24l-7 5v-5h-5a5 5 0 0 1-5-5V14a5 5 0 0 1 5-5z"
+      fill={p}
+    />
+    <path d={sparkle(28, 20.5, 8)} fill={c} />
+    <path d={sparkle(52, 12, 4.5)} fill={c} opacity=".6" />
+  </>
+)
 
 const subscriptions: Drawing = (c, p) =>
   [10, 20, 30].map((y, i) => (
@@ -271,6 +289,7 @@ const yearReview: Drawing = (c, p) =>
   ))
 
 const DRAWINGS: { readonly [Id in ModuleId]: Drawing } = {
+  assistant,
   subscriptions,
   'shared-expenses': sharedExpenses,
   'shared-budget': sharedBudget,

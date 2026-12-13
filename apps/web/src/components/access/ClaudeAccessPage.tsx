@@ -1,31 +1,22 @@
-import { Button, EmptyState, Skeleton } from '@capi/ui'
-import { cn } from '@capi/ui/lib/utils'
+import { EmptyState, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import {
   BanIcon,
   BookOpenIcon,
   CheckIcon,
-  ChevronRightIcon,
-  KeyRoundIcon,
   LaptopIcon,
   ShieldCheckIcon,
   SmartphoneIcon,
-  TerminalIcon,
 } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import type { ReactNode } from 'react'
 import {
   accessTokenErrorMessage,
   accessTokensQuery,
 } from '#/components/access-tokens'
 import { grantsQuery } from '#/components/oauth'
-import { SETTINGS_TONES } from '#/components/settings'
-import type { SettingsTone } from '#/components/settings'
 import { AccessDetailSheet } from './AccessDetailSheet'
-import { endLabel, lastUseLabel, SCOPE_LABELS } from './access-labels'
+import { AccessRow, RowButton } from './AccessRows'
 import { mergeAccesses } from './accesses'
-import type { AccessItem } from './accesses'
 import { ConnectorSheet } from './ConnectorSheet'
 import { ConnectSheet } from './ConnectSheet'
 import { SkillSheet } from './SkillSheet'
@@ -34,9 +25,9 @@ import type { TokenTarget } from './ConnectSheet'
 /**
  * « Claude et accès » (#329, the owner's direction « A. Choix d’abord »):
  * what Claude can and can't do, « Connecter Claude » (this Mac,
- * the phone and claude.ai while remote access is on, the Capi Skill (#497),
- * a script), then every
- * access in one list.
+ * the phone and claude.ai while remote access is on, the Capi Skill (#497)),
+ * then every access in one list. A script's key is made in Réglages ›
+ * Sécurité (#1053), where it stays while « Assistant IA » is off.
  */
 export function ClaudeAccessPage({ email }: { email: string }) {
   const tokens = useQuery(accessTokensQuery)
@@ -90,16 +81,6 @@ export function ClaudeAccessPage({ email }: { email: string }) {
             onClick={() => setSkillOpen(true)}
           />
         </ul>
-        <Button
-          type="button"
-          ghost
-          variant="secondary"
-          className="w-full"
-          iconStart={<TerminalIcon />}
-          onClick={() => setConnect('script')}
-        >
-          Script ou autre outil
-        </Button>
       </section>
 
       <section className="space-y-2" aria-labelledby="active-accesses">
@@ -181,104 +162,5 @@ export function ClaudeCanDo() {
         </span>
       </p>
     </div>
-  )
-}
-
-const ROW =
-  'flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px] focus-visible:ring-inset transition-colors'
-
-/** A settings-style row that opens a sheet. */
-function RowButton({
-  icon: Icon,
-  tone,
-  title,
-  state,
-  onClick,
-}: {
-  icon: LucideIcon
-  tone: SettingsTone
-  title: string
-  state: ReactNode
-  onClick: () => void
-}) {
-  return (
-    <li>
-      <button type="button" className={ROW} onClick={onClick}>
-        <span
-          aria-hidden
-          className={cn(
-            'flex size-[32px] shrink-0 items-center justify-center rounded-[8px] [&_svg]:size-[18px]',
-            SETTINGS_TONES[tone],
-          )}
-        >
-          <Icon />
-        </span>
-        <span className="block min-w-0 flex-1">
-          <span className="block font-medium break-words">{title}</span>
-          <span className="text-muted-foreground block text-xs text-pretty">
-            {state}
-          </span>
-        </span>
-        <ChevronRightIcon
-          aria-hidden
-          className="text-muted-foreground size-4 shrink-0"
-        />
-      </button>
-    </li>
-  )
-}
-
-function AccessRow({
-  access,
-  onOpen,
-}: {
-  access: AccessItem
-  onOpen: () => void
-}) {
-  const now = new Date()
-  const parts = [
-    SCOPE_LABELS[access.scope],
-    lastUseLabel(access.lastUsedAt, now),
-    endLabel(access.expiresAt, access.expired),
-  ]
-  return (
-    <RowButton
-      icon={access.kind === 'app' ? SmartphoneIcon : KeyRoundIcon}
-      tone={
-        access.expired ? 'muted' : access.kind === 'app' ? 'info' : 'primary'
-      }
-      title={access.name}
-      state={<StateParts parts={parts} danger={access.expired ? 2 : null} />}
-      onClick={onOpen}
-    />
-  )
-}
-
-/** « Lire seulement · utilisé il y a 2 h · jusqu’au … », each part kept whole. */
-function StateParts({
-  parts,
-  danger,
-}: {
-  parts: string[]
-  /** Index of the part to show in red (an expired end). */
-  danger: number | null
-}) {
-  return (
-    <>
-      {parts.map((part, index) => (
-        <span key={part}>
-          <span
-            className={cn(
-              'whitespace-nowrap',
-              index === danger && 'text-destructive',
-            )}
-          >
-            {part}
-            {index < parts.length - 1 && '\u00a0·'}
-          </span>
-          {index < parts.length - 1 && ' '}
-        </span>
-      ))}
-    </>
   )
 }

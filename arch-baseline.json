@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1474, "lines": 241714 },
+  "sources": { "files": 1481, "lines": 242105 },
   "api": {
     "domains": 41,
     "mutualPairs": [
@@ -229,8 +229,8 @@
     "mutualPairs": [],
     "kernelPairs": [],
     "fan": {
-      "access": { "in": 0, "out": 5 },
-      "access-tokens": { "in": 2, "out": 0 },
+      "access": { "in": 1, "out": 5 },
+      "access-tokens": { "in": 3, "out": 0 },
       "account-core": { "in": 7, "out": 5 },
       "accounts": { "in": 3, "out": 15 },
       "admin-users": { "in": 0, "out": 4 },
@@ -274,7 +274,7 @@
       "rules": { "in": 0, "out": 6 },
       "savings": { "in": 2, "out": 0 },
       "second-factor": { "in": 1, "out": 3 },
-      "security": { "in": 0, "out": 10 },
+      "security": { "in": 0, "out": 12 },
       "sessions": { "in": 1, "out": 1 },
       "settings": { "in": 6, "out": 1 },
       "shared": { "in": 22, "out": 0 },
@@ -2776,6 +2776,6 @@
       "packages/ui/src/components/tab-bar.tsx": 1
     }
   },
-  "updatedOn": "2026-12-12",
-  "updatedAt": "346bd381"
+  "updatedOn": "2026-12-13",
+  "updatedAt": "3bc0161"
 }

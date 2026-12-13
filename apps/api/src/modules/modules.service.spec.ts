@@ -167,13 +167,16 @@ describe.skipIf(!process.env.DATABASE_URL)('ModulesService (#980)', () => {
 
   it('gives a new user the defaults', async () => {
     await inRollback(async (modules, tx, owner) => {
-      const { modules: list, mcpToolsOff } = await modules.list(owner)
+      const { modules: list, mcpToolsOff, mcpOff } = await modules.list(owner)
       expect(list).toEqual(
         MODULE_IDS.map((id) => ({ id, enabled: MODULES[id].defaultOn })),
       )
       // The MCP hides the tools of the modules off (#982).
       expect(mcpToolsOff).toContain('create_envelope')
       expect(mcpToolsOff).not.toContain('subscriptions')
+      // No assistant for a new user (#1053): the MCP server answers none.
+      expect(mcpOff).toBe(true)
+      expect(await moduleIsOn(tx, owner, 'assistant')).toBe(false)
       expect(await moduleIsOn(tx, owner, 'subscriptions')).toBe(true)
       expect(await moduleIsOn(tx, owner, 'envelopes')).toBe(false)
     })
@@ -192,6 +195,9 @@ describe.skipIf(!process.env.DATABASE_URL)('ModulesService (#980)', () => {
       })
       const back = await modules.switch(owner, 'envelopes', true)
       expect(back.mcpToolsOff).not.toContain('create_envelope')
+      expect((await modules.switch(owner, 'assistant', true)).mcpOff).toBe(
+        false,
+      )
     })
   })
 
@@ -259,6 +265,7 @@ describe.skipIf(!process.env.DATABASE_URL)('ModulesService (#980)', () => {
       expect(await modules.list(admin)).toEqual({
         modules: [],
         mcpToolsOff: MODULE_IDS.flatMap((id) => MODULES[id].mcpTools),
+        mcpOff: true,
       })
       expect(await moduleIsOn(tx, admin, 'subscriptions')).toBe(false)
       await expect(modules.switch(admin, 'envelopes', true)).rejects.toThrow(
