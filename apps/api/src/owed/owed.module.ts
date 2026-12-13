@@ -42,6 +42,6 @@ import { PayAheadService } from './pay-ahead.service'
     ContactChargesJob,
     PayAheadService,
   ],
-  exports: [OwedService, ContactChargesJob],
+  exports: [OwedService, ContactChargesJob, LinkedService],
 })
 export class OwedModule {}

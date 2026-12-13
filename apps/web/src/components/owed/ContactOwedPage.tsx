@@ -7,6 +7,8 @@ import { PageHeader } from '#/components/app-shell'
 import { ROUTES } from '#/lib/routes'
 import { AlwaysOffsetCard } from './AlwaysOffsetCard'
 import { DebtArrow, DebtArrows } from './DebtArrows'
+import { FuelMonthSheet } from './FuelMonthSheet'
+import { useContactFuel } from './fuel-queries'
 import { LedgerCard } from './LedgerCard'
 import { AskLinkSheet, LinkStatus } from './LinkSheets'
 import { OffsetOfferCard } from './OffsetOffer'
@@ -33,6 +35,8 @@ export function ContactOwedPage({ contactId }: { contactId: string }) {
   const [pendingOpen, setPendingOpen] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
   const [linking, setLinking] = useState(false)
+  const [fuelOpen, setFuelOpen] = useState<string | null>(null)
+  const fuel = useContactFuel(contactId)
   const [payingAhead, setPayingAhead] = useState(false)
   const back = {
     label: 'Dépenses partagées',
@@ -118,8 +122,10 @@ export function ContactOwedPage({ contactId }: { contactId: string }) {
       )}
       <LedgerCard
         data={data}
+        fuelMonths={fuel.months}
         onOpen={setOpen}
         onOpenPending={(claim) => setPendingOpen(claim.claimId)}
+        onOpenFuel={fuel.share ? setFuelOpen : undefined}
       />
       {data.sharedItems.length > 0 && (
         <SharedMonthlyCard
@@ -130,6 +136,13 @@ export function ContactOwedPage({ contactId }: { contactId: string }) {
       )}
       <AlwaysOffsetCard data={data} />
 
+      <FuelMonthSheet
+        share={fuel.share}
+        month={fuel.months.find((month) => month.month === fuelOpen) ?? null}
+        onOpenChange={(next) => {
+          if (!next) setFuelOpen(null)
+        }}
+      />
       <PendingClaimSheet
         claim={pendingClaim}
         contactName={contact.name}

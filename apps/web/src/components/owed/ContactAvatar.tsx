@@ -13,7 +13,8 @@ const COLORS = [
   'bg-chart-8',
 ]
 
-function colorOf(name: string): string {
+/** A contact's disc colour (a `bg-chart-*` class), the same everywhere. */
+export function colorOfContact(name: string): string {
   let hash = 0
   for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
   return COLORS[hash % COLORS.length]
@@ -63,7 +64,7 @@ export function ContactAvatar({
       className={cn(
         'inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white',
         size === 'sm' ? 'size-7 text-[0.6rem]' : 'size-8 text-xs',
-        colorOf(name),
+        colorOfContact(name),
         className,
       )}
     >

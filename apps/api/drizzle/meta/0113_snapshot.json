@@ -1,5 +1,5 @@
 {
-  "id": "a4ee8bb6-1aa9-4c73-9120-2c860c7c5c4d",
+  "id": "8ab395e3-be46-4484-8337-888846b97f1d",
   "prevId": "8de4e153-7855-4716-9e59-2cb8fc0b970e",
   "version": "7",
   "dialect": "postgresql",
@@ -6757,13 +6757,6 @@
           "notNull": true,
           "default": false
         },
-        "always_pay_ahead": {
-          "name": "always_pay_ahead",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
         "archived_at": {
           "name": "archived_at",
           "type": "timestamp with time zone",
@@ -7783,6 +7776,743 @@
         "receivables_bill_covers_amount": {
           "name": "receivables_bill_covers_amount",
           "value": "\"receivables\".\"bill_cents\" is null or \"receivables\".\"bill_cents\" >= \"receivables\".\"amount_cents\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.cars": {
+      "name": "cars",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "app_user_id()"
+        },
+        "share_id": {
+          "name": "share_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "driver": {
+          "name": "driver",
+          "type": "fuel_driver",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cost_per_km": {
+          "name": "cost_per_km",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "cars_share_id_index": {
+          "name": "cars_share_id_index",
+          "columns": [
+            {
+              "expression": "share_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "cars_user_id_users_id_fk": {
+          "name": "cars_user_id_users_id_fk",
+          "tableFrom": "cars",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "cars_share_id_fuel_shares_id_fk": {
+          "name": "cars_share_id_fuel_shares_id_fk",
+          "tableFrom": "cars",
+          "tableTo": "fuel_shares",
+          "columnsFrom": [
+            "share_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "cars_cost_per_km_range": {
+          "name": "cars_cost_per_km_range",
+          "value": "\"cars\".\"cost_per_km\" is null or (\"cars\".\"cost_per_km\" > 0 and \"cars\".\"cost_per_km\" <= 10000)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.fuel_fill_cars": {
+      "name": "fuel_fill_cars",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "app_user_id()"
+        },
+        "transaction_id": {
+          "name": "transaction_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "car_id": {
+          "name": "car_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "fuel_fill_cars_car_id_index": {
+          "name": "fuel_fill_cars_car_id_index",
+          "columns": [
+            {
+              "expression": "car_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "fuel_fill_cars_user_id_users_id_fk": {
+          "name": "fuel_fill_cars_user_id_users_id_fk",
+          "tableFrom": "fuel_fill_cars",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "fuel_fill_cars_transaction_id_transactions_id_fk": {
+          "name": "fuel_fill_cars_transaction_id_transactions_id_fk",
+          "tableFrom": "fuel_fill_cars",
+          "tableTo": "transactions",
+          "columnsFrom": [
+            "transaction_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "fuel_fill_cars_car_id_cars_id_fk": {
+          "name": "fuel_fill_cars_car_id_cars_id_fk",
+          "tableFrom": "fuel_fill_cars",
+          "tableTo": "cars",
+          "columnsFrom": [
+            "car_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "fuel_fill_cars_transaction_unique": {
+          "name": "fuel_fill_cars_transaction_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "user_id",
+            "transaction_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.fuel_months": {
+      "name": "fuel_months",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "app_user_id()"
+        },
+        "share_id": {
+          "name": "share_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "month": {
+          "name": "month",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mode": {
+          "name": "mode",
+          "type": "fuel_share_mode",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "pot_cents": {
+          "name": "pot_cents",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "contact_cents": {
+          "name": "contact_cents",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "fuel_months_user_id_users_id_fk": {
+          "name": "fuel_months_user_id_users_id_fk",
+          "tableFrom": "fuel_months",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "fuel_months_share_id_fuel_shares_id_fk": {
+          "name": "fuel_months_share_id_fuel_shares_id_fk",
+          "tableFrom": "fuel_months",
+          "tableTo": "fuel_shares",
+          "columnsFrom": [
+            "share_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "fuel_months_month_unique": {
+          "name": "fuel_months_month_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "user_id",
+            "share_id",
+            "month"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "fuel_months_pot_positive": {
+          "name": "fuel_months_pot_positive",
+          "value": "\"fuel_months\".\"pot_cents\" >= 0"
+        },
+        "fuel_months_first_day": {
+          "name": "fuel_months_first_day",
+          "value": "extract(day from \"fuel_months\".\"month\") = 1"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.fuel_share_categories": {
+      "name": "fuel_share_categories",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "app_user_id()"
+        },
+        "share_id": {
+          "name": "share_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "category_id": {
+          "name": "category_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "fuel_share_categories_share_id_index": {
+          "name": "fuel_share_categories_share_id_index",
+          "columns": [
+            {
+              "expression": "share_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "fuel_share_categories_user_id_users_id_fk": {
+          "name": "fuel_share_categories_user_id_users_id_fk",
+          "tableFrom": "fuel_share_categories",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "fuel_share_categories_share_id_fuel_shares_id_fk": {
+          "name": "fuel_share_categories_share_id_fuel_shares_id_fk",
+          "tableFrom": "fuel_share_categories",
+          "tableTo": "fuel_shares",
+          "columnsFrom": [
+            "share_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "fuel_share_categories_category_id_categories_id_fk": {
+          "name": "fuel_share_categories_category_id_categories_id_fk",
+          "tableFrom": "fuel_share_categories",
+          "tableTo": "categories",
+          "columnsFrom": [
+            "category_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "fuel_share_categories_category_unique": {
+          "name": "fuel_share_categories_category_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "user_id",
+            "category_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.fuel_shares": {
+      "name": "fuel_shares",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "app_user_id()"
+        },
+        "contact_id": {
+          "name": "contact_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mode": {
+          "name": "mode",
+          "type": "fuel_share_mode",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'half'"
+        },
+        "contact_bps": {
+          "name": "contact_bps",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "starts_on": {
+          "name": "starts_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "debt_raw_label": {
+          "name": "debt_raw_label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "debt_merchant": {
+          "name": "debt_merchant",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "fuel_shares_user_id_users_id_fk": {
+          "name": "fuel_shares_user_id_users_id_fk",
+          "tableFrom": "fuel_shares",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "fuel_shares_contact_id_contacts_id_fk": {
+          "name": "fuel_shares_contact_id_contacts_id_fk",
+          "tableFrom": "fuel_shares",
+          "tableTo": "contacts",
+          "columnsFrom": [
+            "contact_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "fuel_shares_contact_unique": {
+          "name": "fuel_shares_contact_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "user_id",
+            "contact_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "fuel_shares_percent_set": {
+          "name": "fuel_shares_percent_set",
+          "value": "(\"fuel_shares\".\"mode\" = 'percent') = (\"fuel_shares\".\"contact_bps\" is not null)"
+        },
+        "fuel_shares_percent_range": {
+          "name": "fuel_shares_percent_range",
+          "value": "\"fuel_shares\".\"contact_bps\" is null or (\"fuel_shares\".\"contact_bps\" >= 0 and \"fuel_shares\".\"contact_bps\" <= 10000)"
+        },
+        "fuel_shares_starts_on_month": {
+          "name": "fuel_shares_starts_on_month",
+          "value": "extract(day from \"fuel_shares\".\"starts_on\") = 1"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.fuel_trips": {
+      "name": "fuel_trips",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "app_user_id()"
+        },
+        "share_id": {
+          "name": "share_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "car_id": {
+          "name": "car_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "trip_on": {
+          "name": "trip_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "km": {
+          "name": "km",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "fuel_trips_share_id_index": {
+          "name": "fuel_trips_share_id_index",
+          "columns": [
+            {
+              "expression": "share_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "fuel_trips_car_id_index": {
+          "name": "fuel_trips_car_id_index",
+          "columns": [
+            {
+              "expression": "car_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "fuel_trips_user_id_users_id_fk": {
+          "name": "fuel_trips_user_id_users_id_fk",
+          "tableFrom": "fuel_trips",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "fuel_trips_share_id_fuel_shares_id_fk": {
+          "name": "fuel_trips_share_id_fuel_shares_id_fk",
+          "tableFrom": "fuel_trips",
+          "tableTo": "fuel_shares",
+          "columnsFrom": [
+            "share_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "fuel_trips_car_id_cars_id_fk": {
+          "name": "fuel_trips_car_id_cars_id_fk",
+          "tableFrom": "fuel_trips",
+          "tableTo": "cars",
+          "columnsFrom": [
+            "car_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "fuel_trips_km_range": {
+          "name": "fuel_trips_km_range",
+          "value": "\"fuel_trips\".\"km\" > 0 and \"fuel_trips\".\"km\" <= 5000"
         }
       },
       "isRLSEnabled": false
@@ -13470,7 +14200,25 @@
       "schema": "public",
       "values": [
         "manual",
-        "recurring"
+        "recurring",
+        "fuel"
+      ]
+    },
+    "public.fuel_driver": {
+      "name": "fuel_driver",
+      "schema": "public",
+      "values": [
+        "me",
+        "contact"
+      ]
+    },
+    "public.fuel_share_mode": {
+      "name": "fuel_share_mode",
+      "schema": "public",
+      "values": [
+        "half",
+        "percent",
+        "own_car"
       ]
     },
     "public.position_statement_source": {

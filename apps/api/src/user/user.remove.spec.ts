@@ -35,6 +35,8 @@ const STILL_EMPTY: string[] = [
   // A document's row needs its file on disk (#789); the files themselves are
   // removed by `DocumentStorage.removeUser` (documents.http.spec.ts).
   'documents',
+  // Written by `FuelMonthsJob` only, never by the demo seed (#963).
+  'fuel_months',
   // A saved format's mapping is checked by the database against its headers;
   // its only link to the user is the cascading `user_id` that owner.spec checks.
   'import_profiles',
