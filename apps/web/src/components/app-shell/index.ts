@@ -7,6 +7,7 @@ export {
   scrollAppBy,
   scrollAppTo,
 } from './app-scroll'
+export { CHROME_DISC } from './chrome-disc'
 export { EnvironmentBadge, EnvironmentStrip } from './EnvironmentBadge'
 export { initials } from './initials'
 export { NavigationProgress } from './NavigationProgress'

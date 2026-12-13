@@ -52,7 +52,7 @@ const SPRING_EASE = SPRING.replaceAll(',', ', ')
  * refined after the App Store of iOS 26): a clear glass capsule
  * (`glass-lens`) floating near the bottom of the page, which scrolls under
  * it and shows through, blurred; five equal places, the current one on a
- * soft pill that slides there on a spring, the home indicator kept clear
+ * light blue pill (`--month-band`, E #1088) that slides there on a spring, the home indicator kept clear
  * (`env(safe-area-inset-bottom)`, the capsule sitting over its lower part
  * as Apple's does). Place it at the bottom of a positioned box over the
  * page's scrolling area; the page keeps its end clear of it. Give the
@@ -90,7 +90,7 @@ function TabBar({ className, children, ...props }: TabBarProps) {
               willChange: 'transform',
             }}
           >
-            <span className="bg-glass-fill block size-full rounded-full" />
+            <span className="bg-month-band block size-full rounded-full" />
           </span>
         )}
         {items.map((child, index) => (

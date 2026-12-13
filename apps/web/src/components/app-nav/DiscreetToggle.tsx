@@ -1,6 +1,7 @@
 import { EyeIcon, EyeOffIcon } from 'lucide-react'
 import { Button, cn } from '@capi/ui'
 import { setDiscreet, useDiscreet } from '@capi/ui/lib/discreet'
+import { CHROME_DISC } from '#/components/app-shell'
 
 /**
  * « Mode discret » (#888): the header's eye, on every page and width, hides
@@ -20,9 +21,10 @@ export function DiscreetToggle({ className }: { className?: string }) {
       aria-label={label}
       title={label}
       onClick={() => setDiscreet(!discreet)}
-      // The same light disc as the page's « ⋮ » (`PageHeader`).
+      // The same white disc as the page's « ⋮ » (`PageHeader`, E #1088).
       className={cn(
-        'bg-glass-fill hover:bg-foreground/10 text-foreground relative rounded-full bg-clip-border [&_svg]:size-[24px]',
+        CHROME_DISC,
+        'relative rounded-full bg-clip-border [&_svg]:size-[24px]',
         className,
       )}
     >

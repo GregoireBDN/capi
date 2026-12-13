@@ -202,13 +202,6 @@ function Specimens() {
           >
             <PeriodBarLabel text="MAI" />
           </Specimen>
-          <Specimen
-            name="PeriodBarLabel icône · libellé"
-            refInk="[aria-live] > span"
-            ink="svg"
-          >
-            <PeriodBarLabel text="MAI" />
-          </Specimen>
         </div>
       </Row>
 
