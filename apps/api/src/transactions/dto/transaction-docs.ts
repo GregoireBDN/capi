@@ -1,0 +1,46 @@
+import { applyDecorators } from '@nestjs/common'
+import { Transform } from 'class-transformer'
+import {
+  IsBoolean,
+  IsISO8601,
+  IsOptional,
+  Matches,
+  ValidateIf,
+} from 'class-validator'
+import { TRANSACTION_KINDS } from '#/database/schema/domain-enums'
+import { DAY_PATTERN } from '#/common/calendar'
+
+/** Same bounds as `paginationSchema` in `@capi/shared`. */
+export const TRANSACTIONS_PAGE_LIMIT_DEFAULT = 20
+export const TRANSACTIONS_PAGE_LIMIT_MAX = 100
+/** Most transactions one bulk update may touch. */
+export const BULK_UPDATE_MAX_IDS = 500
+
+export const NOTE_MAX = 2000
+export const SEARCH_MAX = 200
+/** Present and non-null when sent; may be omitted (PATCH semantics). */
+export const NotNullIfPresent = () =>
+  ValidateIf((_object: object, value: unknown) => value !== undefined)
+
+/** Query-string booleans: only the literal `true` / `false` are accepted. */
+export const QueryBoolean = () =>
+  applyDecorators(
+    IsOptional(),
+    Transform(({ value }: { value: unknown }) =>
+      value === 'true' ? true : value === 'false' ? false : value,
+    ),
+    IsBoolean(),
+  )
+
+/** A `YYYY-MM-DD` calendar date that exists. */
+export const CalendarDate = () =>
+  applyDecorators(
+    IsOptional(),
+    Matches(DAY_PATTERN, { message: '$property must be YYYY-MM-DD' }),
+    IsISO8601({ strict: true }),
+  )
+
+export const KIND_DOC = {
+  enum: TRANSACTION_KINDS,
+  enumName: 'TransactionKind',
+} as const

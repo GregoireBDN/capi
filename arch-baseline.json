@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1512, "lines": 243998 },
+  "sources": { "files": 1516, "lines": 244064 },
   "api": {
     "domains": 41,
     "mutualPairs": [
@@ -318,8 +318,8 @@
   },
   "files": {
     "over400": 128,
-    "over600": 41,
-    "over800": 14,
+    "over600": 39,
+    "over800": 13,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2627,
       "apps/api/src/recurring/recurring.service.ts": 463,
@@ -354,9 +354,9 @@
       "apps/web/src/components/accounts/AccountEditor.tsx": 840,
       "apps/api/src/investments/investments.service.ts": 834,
       "apps/api/src/crypto/cost-basis.ts": 802,
-      "apps/api/src/transactions/dto/transaction.dto.ts": 810,
+      "apps/api/src/transactions/dto/transaction.dto.ts": 412,
       "apps/web/src/components/rules/RuleEditorSheet.tsx": 806,
-      "apps/api/src/imports/dto/import.dto.ts": 799,
+      "apps/api/src/imports/dto/import.dto.ts": 482,
       "apps/web/src/components/accounts/CashAccount.tsx": 759,
       "apps/api/src/spending/spending.service.ts": 746,
       "apps/api/src/positions/positions.service.ts": 743,
@@ -2758,5 +2758,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "c90a0469"
+  "updatedAt": "bf3f18a4"
 }
