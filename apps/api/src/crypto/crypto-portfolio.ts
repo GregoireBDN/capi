@@ -6,11 +6,8 @@ import {
   type SelectAccount,
 } from '#/database/schema'
 import { sumRealised } from './crypto-costs'
-import type {
-  AccountHoldingsDto,
-  CryptoPortfolioDto,
-  HoldingsTotalsDto,
-} from './dto/crypto.dto'
+import type { AccountHoldingsDto, HoldingsTotalsDto } from './dto/crypto.dto'
+import type { CryptoPortfolioDto } from './dto/crypto-portfolio.dto'
 import { aggregatePortfolio } from './portfolio'
 
 /**
