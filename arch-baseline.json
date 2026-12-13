@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1581, "lines": 249345 },
+  "sources": { "files": 1584, "lines": 249381 },
   "api": {
     "domains": 42,
     "mutualPairs": [
@@ -321,7 +321,7 @@
   },
   "files": {
     "over400": 128,
-    "over600": 11,
+    "over600": 8,
     "over800": 4,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2600,
@@ -378,7 +378,7 @@
       "packages/ui/src/components/chart/cartesian.tsx": 657,
       "apps/api/src/transactions/manual-transactions.service.ts": 490,
       "apps/web/src/components/envelopes/CreateEnvelopeSheet.tsx": 595,
-      "apps/web/src/components/subscriptions/RecurringEditor.tsx": 603,
+      "apps/web/src/components/subscriptions/RecurringEditor.tsx": 586,
       "packages/ui/src/components/dropdown-menu.tsx": 642,
       "apps/api/src/payslips/payslips.service.ts": 592,
       "apps/api/src/imports/history/history-import.ts": 544,
@@ -386,8 +386,8 @@
       "apps/api/src/investments/dto/snapshot.dto.ts": 517,
       "apps/api/src/crypto/cost-basis.service.ts": 592,
       "apps/web/src/components/transactions/TransactionsPage.tsx": 588,
-      "apps/web/src/components/shared-budget/SharedLineSheet.tsx": 604,
-      "apps/web/src/components/crypto/HoldingEditor.tsx": 603,
+      "apps/web/src/components/shared-budget/SharedLineSheet.tsx": 416,
+      "apps/web/src/components/crypto/HoldingEditor.tsx": 502,
       "apps/api/src/crypto/daily-close/crypto-daily-close.service.ts": 556,
       "apps/web/src/components/crypto/HoldingsPanel.tsx": 582,
       "apps/web/src/components/year-review/YearReviewPage.tsx": 571,
@@ -2759,5 +2759,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "565106c7"
+  "updatedAt": "0b8fae7f"
 }
