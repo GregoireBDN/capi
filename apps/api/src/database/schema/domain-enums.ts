@@ -43,6 +43,18 @@ export const INVESTMENT_ACCOUNT_TYPES = [
   'crypto',
 ] as const satisfies readonly AccountType[]
 
+/**
+ * Invested amount typed as a base (#360): a PEA, a compte-titres, a life
+ * insurance or employee savings. Not a crypto account (#373: the replay of
+ * its coins and the owner's answers per movement), nor a cash account.
+ */
+export const INVESTED_BASE_ACCOUNT_TYPES = [
+  'brokerage',
+  'securities',
+  'life_insurance',
+  'employee_savings',
+] as const satisfies readonly AccountType[]
+
 /** `transfer` = move between the user's own accounts, never counted as income or expense. */
 export const TRANSACTION_KINDS = ['expense', 'income', 'transfer'] as const
 export type TransactionKind = (typeof TRANSACTION_KINDS)[number]

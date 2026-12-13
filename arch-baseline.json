@@ -2,13 +2,12 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1664, "lines": 257700 },
+  "sources": { "files": 1664, "lines": 257708 },
   "api": {
     "domains": 43,
     "mutualPairs": [
       "accounts ↔ crypto",
       "accounts ↔ imports",
-      "accounts ↔ investments",
       "admin ↔ auth",
       "auth ↔ categories",
       "auth ↔ common",
@@ -54,7 +53,7 @@
       "database ↔ user"
     ],
     "fan": {
-      "accounts": { "in": 16, "out": 8 },
+      "accounts": { "in": 16, "out": 7 },
       "admin": { "in": 3, "out": 6 },
       "assistant-journal": { "in": 0, "out": 2 },
       "auth": { "in": 37, "out": 11 },
@@ -78,7 +77,7 @@
       "imports": { "in": 9, "out": 10 },
       "incident": { "in": 0, "out": 1 },
       "integrity": { "in": 0, "out": 9 },
-      "investments": { "in": 3, "out": 6 },
+      "investments": { "in": 2, "out": 6 },
       "legal": { "in": 1, "out": 0 },
       "modules": { "in": 0, "out": 2 },
       "money-flow": { "in": 0, "out": 8 },
@@ -363,7 +362,7 @@
       "apps/api/src/positions/positions.service.ts": 571,
       "apps/web/src/components/owed/PaidForMeSheet.tsx": 471,
       "apps/web/src/components/accounts/AccountDetailPage.tsx": 581,
-      "apps/api/src/accounts/accounts.service.ts": 564,
+      "apps/api/src/accounts/accounts.service.ts": 563,
       "apps/web/src/components/owed/ReceivableSheet.tsx": 543,
       "apps/api/src/month-close/month-close.service.ts": 511,
       "apps/mcp/src/tools/import-writes.ts": 562,
@@ -2746,5 +2745,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "1f9d70c"
+  "updatedAt": "f4fe956"
 }

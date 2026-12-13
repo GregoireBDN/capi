@@ -27,6 +27,7 @@ import {
   cryptoHoldingsTable,
   BANK_ACCOUNT_TYPES,
   type InsertAccount,
+  INVESTED_BASE_ACCOUNT_TYPES,
   INVESTMENT_ACCOUNT_TYPES,
   type SelectAccount,
   TRANSACTIONAL_ACCOUNT_TYPES,
@@ -35,11 +36,8 @@ import {
   bankBookingDate,
   importsTable,
 } from '#/database/schema'
-import {
-  insertWalletKeys,
-} from '#/crypto'
+import { insertWalletKeys } from '#/crypto'
 import { endOfDayBalance } from '#/imports'
-import { takesInvestedBase } from '#/investments'
 import type {
   ChangeCryptoSourceDto,
   CreateAccountDto,
@@ -67,6 +65,7 @@ export interface AccountBalance {
 
 export type AccountWithBalance = SelectAccount & AccountBalance
 
+const INVESTED_BASE: readonly string[] = INVESTED_BASE_ACCOUNT_TYPES
 const NO_BALANCE: AccountBalance = { balanceCents: null, balanceDate: null }
 
 export function isTransactionalAccount(account: Pick<SelectAccount, 'type'>) {
@@ -276,7 +275,7 @@ export class AccountsService {
       if (dto.institution !== undefined) changes.institution = dto.institution
       if (dto.position !== undefined) changes.position = dto.position
       if (dto.openedOn !== undefined) {
-        if (dto.openedOn !== null && !takesInvestedBase(existing)) {
+        if (dto.openedOn !== null && !INVESTED_BASE.includes(existing.type)) {
           throw new BadRequestException(
             'Only a PEA, a compte-titres, a life insurance or employee savings has an opening date',
           )
