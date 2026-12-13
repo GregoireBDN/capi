@@ -10,7 +10,7 @@ import {
 import type { OffsetDto } from './dto/owed.dto'
 import { planOffset } from './offset'
 import { receivableRows, type Tx } from './owed-store'
-import { leftCents } from './state'
+import { leftCents } from '#/common/receivable-state'
 
 /**
  * « Toujours compenser » (#484): offsets what is open both ways for those

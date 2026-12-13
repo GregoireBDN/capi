@@ -28,7 +28,7 @@ import {
   type Tx,
   writeOwed,
 } from './owed-store'
-import { leftCents } from './state'
+import { leftCents } from '#/common/receivable-state'
 
 /**
  * The people the owner shares expenses with (#359): listed with what is

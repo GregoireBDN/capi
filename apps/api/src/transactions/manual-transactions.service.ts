@@ -3,16 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common'
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  gte,
-  isNotNull,
-  isNull,
-  sql,
-} from 'drizzle-orm'
+import { and, asc, desc, eq, gte, isNotNull, isNull, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { randomUUID } from 'node:crypto'
 import { isTransactionalAccount } from '#/accounts/accounts.service'
@@ -27,7 +18,6 @@ import {
   transactionsTable,
 } from '#/database/schema'
 import type { TransactionKind } from '#/database/schema/domain-enums'
-import { assertNoSettledShare } from '#/owed'
 import {
   type CreateManualTransactionDto,
   MANUAL_CATEGORIES_MAX,
@@ -39,6 +29,7 @@ import {
 import { assertKindOfCategory } from './category-kind'
 import { rankSuggestions, type SuggestionGroup } from './manual-suggestions'
 import type { TransactionDto } from './dto/transaction.dto'
+import { assertNoSettledShare } from './settled-shares'
 import { TransactionsService } from './transactions.service'
 import { parisToday } from '#/common/calendar'
 import {
