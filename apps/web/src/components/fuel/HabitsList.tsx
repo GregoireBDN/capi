@@ -1,9 +1,16 @@
-import { Button, cn } from '@capi/ui'
+import { Button } from '@capi/ui'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CarIcon, PlusIcon, UserIcon } from 'lucide-react'
 import { useState } from 'react'
-import type { FuelShareDto, HabitDto } from '#/api/types.gen'
-import { colorOfContact, initialsOf } from '#/components/owed'
-import { HabitSheet } from './HabitSheet'
+import { toast } from 'sonner'
+import type { FuelDriver, FuelShareDto, HabitDto } from '#/api/types.gen'
+import {
+  afterFuelChanged,
+  ContactAvatar,
+  owedErrorMessage,
+  updateHabit,
+} from '#/components/owed'
+import { HabitSheet, TimesStepper } from './HabitSheet'
 
 /** « 1 000 km », never broken. */
 function kmText(km: number): string {
@@ -11,11 +18,11 @@ function kmText(km: number): string {
 }
 
 /**
- * « Au km » (#964, the owner's « B · Barres par personne », drawn « B1 ·
- * Pilule »): for each of the two, a thick pill of their km a month in
- * their colour (the longer one full, like the pot's bar above), their
- * disc and km inside, and their habitual trips under it (`TripRows`). A
- * tap opens a trip.
+ * « Au km » (#964): no bar (the owner, 2026-12-13). For each of the two,
+ * their disc and their km a month as one figure, then their habitual
+ * trips as white cards: name, km of one trip and the car when it is not
+ * theirs; « × N » a month changed in place with − and +. A tap on the
+ * name opens the trip.
  */
 export function HabitsList({ share }: { share: FuelShareDto }) {
   const [open, setOpen] = useState<HabitDto | 'new' | null>(null)
@@ -28,51 +35,32 @@ export function HabitsList({ share }: { share: FuelShareDto }) {
       total: habits.reduce((sum, h) => sum + h.km * h.timesPerMonth, 0),
     }
   })
-  const longest = Math.max(1, ...people.map((person) => person.total))
-  const otherCar = (habit: HabitDto) => {
-    const car = share.cars.find((row) => row.id === habit.carId)
-    return car && car.driver !== habit.driver ? car : null
-  }
   return (
     <>
       <div className="space-y-4">
         {people.map((person) => (
-          <div key={person.driver} className="space-y-1">
-            <div
-              role="img"
-              aria-label={`${person.driver === 'me' ? 'Vous' : name} : ${kmText(person.total)} par mois`}
-              className="bg-muted/70 flex h-11 overflow-hidden rounded-full"
-            >
-              <span
-                className={cn(
-                  'flex min-w-fit items-center gap-2 rounded-full px-1.5 pr-4 text-sm font-semibold whitespace-nowrap text-white tabular-nums transition-[width] duration-500',
-                  person.driver === 'me' ? 'bg-primary' : colorOfContact(name),
-                )}
-                style={{ width: `${(person.total / longest) * 100}%` }}
-              >
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white/25 text-xs">
-                  {person.driver === 'me' ? (
-                    <UserIcon aria-hidden className="size-[0.7rem]" />
-                  ) : (
-                    initialsOf(name)
-                  )}
-                </span>
+          <div key={person.driver} className="space-y-2">
+            <div className="flex items-center gap-3">
+              <Who driver={person.driver} contactName={name} />
+              <span className="min-w-0 flex-1 truncate">
+                {person.driver === 'me' ? 'Moi' : name}
+              </span>
+              <span className="font-semibold whitespace-nowrap tabular-nums">
                 {kmText(person.total)}
+                <span className="text-muted-foreground text-xs font-normal">
+                  {' '}
+                  /mois
+                </span>
               </span>
             </div>
-            {person.habits.length > 0 && (
-              <TripRows
-                habits={person.habits}
-                total={person.total}
-                fill={
-                  person.driver === 'me'
-                    ? 'var(--primary)'
-                    : `var(--${colorOfContact(name).replace('bg-', '')})`
-                }
-                otherCar={otherCar}
-                onOpen={setOpen}
+            {person.habits.map((habit) => (
+              <TripCard
+                key={habit.id}
+                habit={habit}
+                share={share}
+                onOpen={() => setOpen(habit)}
               />
-            )}
+            ))}
           </div>
         ))}
         <Button
@@ -96,64 +84,71 @@ export function HabitsList({ share }: { share: FuelShareDto }) {
   )
 }
 
-/**
- * A person's trips (#964, the owner's « T1 · Cartes teintées »): each a
- * white card filled from the left with the person's pale tint as far as
- * its share of their km (as the budgets' « Teinte plate »), its name and
- * its km a month; the other car, when it is not theirs.
- */
-function TripRows({
-  habits,
-  total,
-  fill,
-  otherCar,
+function Who({
+  driver,
+  contactName,
+}: {
+  driver: FuelDriver
+  contactName: string
+}) {
+  return driver === 'me' ? (
+    <span className="bg-primary text-primary-foreground flex size-8 shrink-0 items-center justify-center rounded-full">
+      <UserIcon aria-hidden className="size-[0.7rem]" />
+    </span>
+  ) : (
+    <ContactAvatar name={contactName} />
+  )
+}
+
+/** A trip: its name and km (tap: the sheet), « × N » changed in place. */
+function TripCard({
+  habit,
+  share,
   onOpen,
 }: {
-  habits: HabitDto[]
-  total: number
-  fill: string
-  otherCar: (habit: HabitDto) => { name: string } | null
-  onOpen: (habit: HabitDto) => void
+  habit: HabitDto
+  share: FuelShareDto
+  onOpen: () => void
 }) {
-  const carChip = (habit: HabitDto) => {
-    const car = otherCar(habit)
-    return (
-      car && (
-        <span className="text-muted-foreground relative flex shrink-0 items-center gap-1 text-xs whitespace-nowrap">
-          <CarIcon aria-hidden className="size-[0.6rem]" />
-          {car.name}
-        </span>
-      )
-    )
-  }
+  const queryClient = useQueryClient()
+  const [times, setTimes] = useState(habit.timesPerMonth)
+  const save = useMutation({
+    mutationFn: (value: number) =>
+      updateHabit(habit.id, { timesPerMonth: value }),
+    onSuccess: () => afterFuelChanged(queryClient),
+    onError: (error) => {
+      setTimes(habit.timesPerMonth)
+      toast.error(owedErrorMessage(error))
+    },
+  })
+  const car = share.cars.find((row) => row.id === habit.carId)
+  const otherCar = car && car.driver !== habit.driver ? car : null
   return (
-    <ul className="space-y-1.5 pt-1.5">
-      {habits.map((habit) => {
-        const km = habit.km * habit.timesPerMonth
-        return (
-          <li key={habit.id}>
-            <button
-              type="button"
-              onClick={() => onOpen(habit)}
-              className="glass-card relative isolate flex min-h-12 w-full items-center gap-2 overflow-hidden rounded-2xl px-3 text-left"
-            >
-              <span
-                aria-hidden
-                className="flat-fill absolute inset-y-0 left-0 -z-10 block"
-                style={{
-                  width: `${(km / Math.max(1, total)) * 100}%`,
-                  ['--fill' as string]: fill,
-                }}
-              />
-              <span className="min-w-0 flex-1 truncate">{habit.name}</span>
-              {carChip(habit)}
-              <span className="font-semibold whitespace-nowrap tabular-nums">
-                {kmText(km)}
-              </span>
-            </button>
-          </li>
-        )
-      })}
-    </ul>
+    <div className="glass-card flex min-h-14 items-center gap-2 rounded-2xl py-1.5 pr-1.5 pl-3">
+      <button
+        type="button"
+        onClick={onOpen}
+        className="min-w-0 flex-1 overflow-hidden text-left"
+      >
+        <span className="block truncate">{habit.name}</span>
+        <span className="text-muted-foreground flex items-center gap-1.5 text-sm whitespace-nowrap tabular-nums">
+          {kmText(habit.km)}
+          {otherCar && (
+            <>
+              <CarIcon aria-hidden className="size-[0.6rem]" />
+              <span className="truncate">{otherCar.name}</span>
+            </>
+          )}
+        </span>
+      </button>
+      <TimesStepper
+        compact
+        value={times}
+        onChange={(value) => {
+          setTimes(value)
+          save.mutate(value)
+        }}
+      />
+    </div>
   )
 }

@@ -9,6 +9,7 @@ import {
   SheetContent,
   useIsMobile,
 } from '@capi/ui'
+import { cn } from '@capi/ui/lib/utils'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CarIcon, MinusIcon, PlusIcon, UserIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -203,19 +204,21 @@ function HabitForm({
   )
 }
 
-/** « × 20 / mois », − and + around it. */
-function TimesStepper({
+/** « × 20 / mois », − and + around it; `compact` drops « /mois » (in a row). */
+export function TimesStepper({
   value,
   onChange,
+  compact = false,
 }: {
   value: number
   onChange: (value: number) => void
+  compact?: boolean
 }) {
   return (
     <div
       role="group"
       aria-label="Fois par mois"
-      className="glass-bar flex h-[2.6rem] items-center gap-1 rounded-full px-1"
+      className="glass-bar flex h-[2.6rem] shrink-0 items-center gap-0.5 rounded-full px-1"
     >
       <Button
         type="button"
@@ -228,9 +231,16 @@ function TimesStepper({
       >
         <MinusIcon />
       </Button>
-      <span className="min-w-[3.2rem] text-center whitespace-nowrap tabular-nums">
+      <span
+        className={cn(
+          'text-center whitespace-nowrap tabular-nums',
+          compact ? 'min-w-[2.2rem]' : 'min-w-[3.2rem]',
+        )}
+      >
         × {value}
-        <span className="text-muted-foreground text-xs"> /mois</span>
+        {!compact && (
+          <span className="text-muted-foreground text-xs"> /mois</span>
+        )}
       </span>
       <Button
         type="button"
