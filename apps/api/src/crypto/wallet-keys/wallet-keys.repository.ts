@@ -20,7 +20,6 @@ import type {
   WalletKeyAddressTypeChoice,
   WalletKeyDto,
   WalletKeyFormat,
-  WalletKeyInputDto,
 } from './wallet-keys.dto'
 import { blindIndex } from '#/common/encryption/field-encryption'
 import { encryptedColumnName } from '#/database/schema/encrypted'
@@ -28,6 +27,14 @@ import { encryptedColumnName } from '#/database/schema/encrypted'
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 type Executor = Db | Tx
+
+/** A key as typed (the accounts domain's `WalletKeyInputDto`, by shape). */
+interface WalletKeyInput {
+  publicKey: string
+  chains?: CryptoChain[]
+  addressType?: WalletKeyAddressTypeChoice
+  label?: string | null
+}
 
 export interface PreparedWalletKey {
   family: CryptoKeyFamily
@@ -85,7 +92,7 @@ export const DUPLICATE_KEY_MESSAGE =
  * of the key's family). Error messages never contain the key.
  */
 export function prepareWalletKeys(
-  inputs: readonly WalletKeyInputDto[],
+  inputs: readonly WalletKeyInput[],
 ): PreparedWalletKey[] {
   const prepared = inputs.map((input): PreparedWalletKey => {
     const check = checkPublicKey(input.publicKey)
