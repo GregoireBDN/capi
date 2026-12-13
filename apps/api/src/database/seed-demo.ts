@@ -4,6 +4,7 @@ import { drizzle } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
 import { env } from '#/config/env'
 import { APP_ROLE, DEPLOY_APPLICATION_NAME, ensureAppRole } from './app-role'
+import { seedAssistantJournal } from './demo/demo-assistant'
 import { assertDemoTarget, DemoTargetError } from './demo/guard'
 import {
   DEMO_ADMIN_EMAIL,
@@ -110,9 +111,9 @@ async function main() {
         .from(schema.usersTable)
         .where(eq(schema.usersTable.email, DEMO_FRIEND.email))
       await seedDemoLink(tx, owner.id, friend.id)
-      // A budget the two share (#562).
+      // A budget the two share (#562), what « Claude sur Mac » wrote (#1058).
       await seedDemoSharedBudget(tx, owner.id, friend.id)
-      return main
+      return seedAssistantJournal(tx, owner.id).then(() => main)
     })
     if (!result && ifEmpty) {
       console.log(

@@ -46,6 +46,7 @@ export async function sharedItemsOf(
   const items: ContactSharedItemDto[] = shared.map((item) => ({
     recurringItemId: item.id,
     contactChargeId: null,
+    startsOn: null,
     dayOfMonth: null,
     name: item.name,
     direction: item.direction,
@@ -85,6 +86,7 @@ async function chargesPaidBy(
       name: c.name,
       partCents: c.partCents,
       dayOfMonth: c.dayOfMonth,
+      startsOn: c.startsOn,
       categoryColor: categoriesTable.color,
     })
     .from(c)
@@ -99,6 +101,7 @@ async function chargesPaidBy(
     recurringItemId: null,
     contactChargeId: row.id,
     dayOfMonth: row.dayOfMonth,
+    startsOn: row.startsOn > today ? row.startsOn : null,
     name: row.name,
     direction: 'credit' as const,
     categoryColor: row.categoryColor,

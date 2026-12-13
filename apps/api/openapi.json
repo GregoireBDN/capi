@@ -6490,7 +6490,7 @@
     },
     "/api/contact-charges": {
       "post": {
-        "description": "« Quelqu’un a payé pour moi » « Chaque mois » (#1027): the debt of `bookingDate` now, then the same on that day every month (the last day when it is one), written by Capi until stopped. Open to write tokens (MCP `paid_for_me`); stopping stays session-only.",
+        "description": "« Quelqu’un a payé pour moi » « Chaque mois » (#1027): the debt of `bookingDate` now, then the same on that day every month (the last day when it is one), written by Capi until stopped. A `bookingDate` ahead (up to 12 months, #1036) writes nothing now: the first debt comes on that day. Open to write tokens (MCP `paid_for_me`); stopping stays session-only.",
         "operationId": "ContactChargesController_create",
         "parameters": [],
         "requestBody": {
@@ -6515,7 +6515,7 @@
             }
           },
           "400": {
-            "description": "A part above the bill, a category that is not an expense, or a day in the future."
+            "description": "A part above the bill, a category that is not an expense, or a day more than 12 months ahead."
           },
           "401": {
             "description": ""
@@ -6534,7 +6534,7 @@
     },
     "/api/contact-charges/{id}/stop": {
       "post": {
-        "description": "« Arrêter »: no debt after today; those already written stay.",
+        "description": "« Arrêter »: no debt after today; those already written stay. A charge not started yet is removed (`endedOn` = its start).",
         "operationId": "ContactChargesController_stop",
         "parameters": [
           {
@@ -14654,6 +14654,58 @@
         ]
       }
     },
+    "/api/assistant/journal": {
+      "get": {
+        "description": "One entry per write an assistant made with a token or a connected app, newest first, over the last twelve months: what kind of rows, how many, their ids, which access. Never a label, an amount or a note.",
+        "operationId": "AssistantJournalController_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "description": "Only entries written before this instant (the next page).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssistantJournalEntryDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "What the assistants wrote",
+        "tags": [
+          "Assistants"
+        ]
+      }
+    },
     "/api/accounts/{id}/positions": {
       "get": {
         "description": "Each line with its quantity, PRU, cost, latest price, value and result; the cash; the totals; the statements, newest first.",
@@ -22599,6 +22651,12 @@
             "maximum": 31,
             "description": "Day of the month of a charge she pays (31: the last day)."
           },
+          "startsOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "First debt day of a charge she pays that has not started yet (#1036: « à partir du 01/01 »); null once started, and for a shared recurring item."
+          },
           "name": {
             "type": "string"
           },
@@ -22632,6 +22690,7 @@
           "recurringItemId",
           "contactChargeId",
           "dayOfMonth",
+          "startsOn",
           "name",
           "direction",
           "categoryColor",
@@ -34984,6 +35043,120 @@
         },
         "required": [
           "enabled"
+        ]
+      },
+      "AssistantJournalAccessDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "token",
+              "app"
+            ],
+            "description": "A personal access token (a key) or a connected app."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The key’s name, or the connected app’s."
+          },
+          "host": {
+            "type": "string",
+            "nullable": true,
+            "description": "Where a connected app’s sign-in returns (tells which assistant)."
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name",
+          "host"
+        ]
+      },
+      "AssistantJournalEntryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "subject": {
+            "type": "string",
+            "enum": [
+              "transactions",
+              "rules",
+              "subscriptions",
+              "accounts",
+              "envelopes",
+              "imports",
+              "months",
+              "budgets",
+              "owed",
+              "payslips",
+              "documents",
+              "savings"
+            ]
+          },
+          "verb": {
+            "type": "string",
+            "enum": [
+              "added",
+              "changed",
+              "categorized",
+              "split",
+              "confirmed",
+              "detected",
+              "valued",
+              "topped_up",
+              "attached",
+              "previewed",
+              "committed",
+              "closed",
+              "reviewed",
+              "shared",
+              "repaid",
+              "forgiven",
+              "filed"
+            ]
+          },
+          "rowCount": {
+            "type": "integer",
+            "description": "How many rows it touched."
+          },
+          "rowIds": {
+            "description": "Ids of the rows touched, of `subject`’s kind.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "month": {
+            "type": "string",
+            "nullable": true,
+            "example": "2026-11",
+            "description": "A month review’s month."
+          },
+          "access": {
+            "$ref": "#/components/schemas/AssistantJournalAccessDto"
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "subject",
+          "verb",
+          "rowCount",
+          "rowIds",
+          "month",
+          "access"
         ]
       },
       "PositionLineDto": {

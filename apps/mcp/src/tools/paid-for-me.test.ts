@@ -208,6 +208,20 @@ describe('paid_for_me', () => {
     })
   })
 
+  it('starts a monthly charge next month, nothing owed before (#1036)', async () => {
+    const { call, writes } = await connect(routes())
+    const args = { ...ARGS, part: 'moitié', monthly: true, date: '2026-12-10' }
+    const preview = await call('paid_for_me', args)
+    expect(preview.isError, preview.text).toBe(false)
+    expect(preview.text).toContain('rien avant le 10/12/2026, puis 40,00 €')
+    const saved = await call('paid_for_me', { ...args, confirm: true })
+    expect(saved.text).toContain('Rien dû à « Alex')
+    expect(writes()[0]?.body).toMatchObject({ bookingDate: '2026-12-10' })
+    const far = await call('paid_for_me', { ...args, date: '2028-01-10' })
+    expect(far.isError).toBe(true)
+    expect(far.text).toContain('à plus d’un an')
+  })
+
   it('changes nothing when the debt is already noted', async () => {
     const { call, writes } = await connect(
       routes(page({ iOwe: direction([noted]) })),

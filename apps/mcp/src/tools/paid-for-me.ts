@@ -118,6 +118,8 @@ interface Debt {
   partCents: number
   date: string
   monthly: boolean
+  /** A monthly charge starting after today: nothing owed before (#1036). */
+  ahead: boolean
 }
 
 function readDebt(
@@ -132,12 +134,21 @@ function readDebt(
     )
   }
   const date = args.date ?? today
-  if (date > today) {
+  const monthly = args.monthly === true
+  // A monthly charge may start ahead, up to a year (#1036); a one-off never.
+  if (date > (monthly ? oneYearAfter(today) : today)) {
     throw new ToolInputError(
-      `Le ${frenchDate(date)} est dans le futur : notez la dépense le jour où elle a été payée.`,
+      monthly
+        ? `Le ${frenchDate(date)} est à plus d’un an : choisissez un premier mois plus proche.`
+        : `Le ${frenchDate(date)} est dans le futur : notez la dépense le jour où elle a été payée.`,
     )
   }
-  return { billCents, partCents, date, monthly: args.monthly === true }
+  return { billCents, partCents, date, monthly, ahead: date > today }
+}
+
+/** The same day a year later (YYYY-MM-DD, compared as text). */
+function oneYearAfter(day: string): string {
+  return `${Number(day.slice(0, 4)) + 1}${day.slice(4)}`
 }
 
 function expenseCategory(categories: CategoryDto[], input: string) {
@@ -175,7 +186,9 @@ function previewText(plan: Plan): string {
     plan.monthly
       ? `Chaque mois : la même chose le ${Number(date.slice(8))}, jusqu’à « Arrêter » dans l’application.`
       : null,
-    `Je dois à ${thirdParty(name)} : ${euros(iOweBefore)} → ${euros(iOweBefore + partCents)}`,
+    plan.ahead
+      ? `Je dois à ${thirdParty(name)} : rien avant le ${frenchDate(date)}, puis ${euros(partCents)} par mois`
+      : `Je dois à ${thirdParty(name)} : ${euros(iOweBefore)} → ${euros(iOweBefore + partCents)}`,
     known && known.owedToMeCents > 0
       ? `${thirdParty(name)} me doit aussi ${euros(known.owedToMeCents)} : l’application proposera de compenser.`
       : null,
@@ -200,7 +213,9 @@ async function save(
     bookingDate: plan.date,
     ...(label ? { label } : {}),
   }
-  const owes = `- Je dois ${euros((known?.iOweCents ?? 0) + partCents)} à ${thirdParty(name)}.`
+  const owes = plan.ahead
+    ? `- Rien dû à ${thirdParty(name)} avant le ${frenchDate(plan.date)}.`
+    : `- Je dois ${euros((known?.iOweCents ?? 0) + partCents)} à ${thirdParty(name)}.`
   if (plan.monthly) {
     const charge = await api.send<ContactChargeDto>(
       'POST',
@@ -247,7 +262,7 @@ export const paidForMeTool = defineTool({
       .string()
       .regex(DATE_PATTERN)
       .optional()
-      .describe('YYYY-MM-DD, not future. Default today.'),
+      .describe('YYYY-MM-DD; ahead only if monthly. Default today.'),
     label: z.string().trim().min(1).max(255).optional(),
     monthly: z
       .boolean()

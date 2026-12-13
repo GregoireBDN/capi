@@ -7,6 +7,7 @@ import {
 import { eq } from 'drizzle-orm'
 import {
   addDays,
+  addMonths,
   dayOfMonth,
   isLastDayOfMonth,
   parisToday,
@@ -23,6 +24,9 @@ import type {
 import { LinkedService } from './linked/linked.service'
 import { OffsetsService } from './offsets.service'
 import { type Tx, writeOwed } from './owed-store'
+
+/** How far ahead a monthly charge may start (#1036). */
+export const CHARGE_START_MAX_MONTHS = 12
 
 /**
  * Charges a contact pays every month (#1027): « Quelqu’un a payé pour moi »
@@ -49,7 +53,9 @@ export class ContactChargesService {
 
   /**
    * Notes the debt of `bookingDate` and repeats it on that day every month
-   * (the last day when it is one), until stopped.
+   * (the last day when it is one), until stopped. A `bookingDate` ahead (at
+   * most `CHARGE_START_MAX_MONTHS` months, #1036) writes nothing now: the
+   * job writes the first debt on that day.
    */
   async create(
     dto: CreateContactChargeDto,
@@ -60,8 +66,10 @@ export class ContactChargesService {
     }
     const today = parisToday(now)
     const startsOn = dto.bookingDate ?? today
-    if (startsOn > today) {
-      throw new BadRequestException('bookingDate cannot be in the future')
+    if (startsOn > addMonths(today, CHARGE_START_MAX_MONTHS)) {
+      throw new BadRequestException(
+        `bookingDate cannot be more than ${CHARGE_START_MAX_MONTHS} months ahead`,
+      )
     }
     return this.write(async (tx) => {
       const contactId = await this.contacts.resolveContact(tx, dto)
@@ -101,7 +109,9 @@ export class ContactChargesService {
 
   /**
    * « Arrêter »: no debt after today. Those already written stay (#438),
-   * removed one by one like any « payé pour moi ».
+   * removed one by one like any « payé pour moi ». A charge that has not
+   * started yet (#1036) wrote nothing: it is deleted, and answers ending
+   * on its start day.
    */
   async stop(id: string, now: Date = new Date()): Promise<ContactChargeDto> {
     const endedOn = addDays(parisToday(now), 1)
@@ -112,6 +122,12 @@ export class ContactChargesService {
         .where(eq(contactChargesTable.id, id))
         .for('update')
       if (!row) throw new NotFoundException('Monthly charge not found')
+      if (row.startsOn >= endedOn && row.chargedThrough === null) {
+        await tx
+          .delete(contactChargesTable)
+          .where(eq(contactChargesTable.id, id))
+        return toDto({ ...row, endedOn: row.startsOn })
+      }
       if (row.endedOn !== null && row.endedOn <= endedOn) return toDto(row)
       const [stopped] = await tx
         .update(contactChargesTable)
