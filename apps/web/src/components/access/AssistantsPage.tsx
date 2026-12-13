@@ -10,6 +10,7 @@ import { grantsQuery } from '#/components/oauth'
 import { AccessDetailSheet } from './AccessDetailSheet'
 import { AccessRow } from './AccessRows'
 import { mergeAccesses } from './accesses'
+import { AskPhrases } from './AskPhrases'
 import { AssistantsCard } from './AssistantsCard'
 import type { ConnectWay } from './AssistantsCard'
 import { assistantStates } from './assistants'
@@ -55,6 +56,12 @@ export function AssistantsPage({ email }: { email: string }) {
   return (
     <>
       <AssistantsCard states={states} remoteOn={remoteOn} onConnect={setWay} />
+
+      <AskPhrases
+        assistants={states
+          .filter((state) => state.connected)
+          .map((state) => state.assistant.id)}
+      />
 
       <CapabilityGrid />
 
