@@ -14,9 +14,8 @@ function kmText(km: number): string {
  * « Au km » (#964, the owner's « B · Barres par personne », drawn « B1 ·
  * Pilule »): for each of the two, a thick pill of their km a month in
  * their colour (the longer one full, like the pot's bar above), their
- * disc and km inside, and their habitual trips under it, name and
- * km × times; the car shows only when it is not the one they usually
- * drive. A tap opens a trip.
+ * disc and km inside, and their habitual trips under it (`TripRows`). A
+ * tap opens a trip.
  */
 export function HabitsList({ share }: { share: FuelShareDto }) {
   const [open, setOpen] = useState<HabitDto | 'new' | null>(null)
@@ -62,33 +61,17 @@ export function HabitsList({ share }: { share: FuelShareDto }) {
               </span>
             </div>
             {person.habits.length > 0 && (
-              <ul className="-mr-2 pl-3">
-                {person.habits.map((habit) => {
-                  const car = otherCar(habit)
-                  return (
-                    <li key={habit.id}>
-                      <button
-                        type="button"
-                        className="hover:bg-muted/60 flex min-h-11 w-full items-center gap-2 rounded-2xl px-2 text-left"
-                        onClick={() => setOpen(habit)}
-                      >
-                        <span className="min-w-0 flex-1 truncate">
-                          {habit.name}
-                        </span>
-                        {car && (
-                          <span className="bg-muted text-muted-foreground flex h-7 shrink-0 items-center gap-1 rounded-full px-2 text-xs whitespace-nowrap">
-                            <CarIcon aria-hidden className="size-[0.6rem]" />
-                            {car.name}
-                          </span>
-                        )}
-                        <span className="text-muted-foreground text-sm whitespace-nowrap tabular-nums">
-                          {habit.km} × {habit.timesPerMonth}
-                        </span>
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
+              <TripRows
+                habits={person.habits}
+                total={person.total}
+                fill={
+                  person.driver === 'me'
+                    ? 'var(--primary)'
+                    : `var(--${colorOfContact(name).replace('bg-', '')})`
+                }
+                otherCar={otherCar}
+                onOpen={setOpen}
+              />
             )}
           </div>
         ))}
@@ -110,5 +93,67 @@ export function HabitsList({ share }: { share: FuelShareDto }) {
         }}
       />
     </>
+  )
+}
+
+/**
+ * A person's trips (#964, the owner's « T1 · Cartes teintées »): each a
+ * white card filled from the left with the person's pale tint as far as
+ * its share of their km (as the budgets' « Teinte plate »), its name and
+ * its km a month; the other car, when it is not theirs.
+ */
+function TripRows({
+  habits,
+  total,
+  fill,
+  otherCar,
+  onOpen,
+}: {
+  habits: HabitDto[]
+  total: number
+  fill: string
+  otherCar: (habit: HabitDto) => { name: string } | null
+  onOpen: (habit: HabitDto) => void
+}) {
+  const carChip = (habit: HabitDto) => {
+    const car = otherCar(habit)
+    return (
+      car && (
+        <span className="text-muted-foreground relative flex shrink-0 items-center gap-1 text-xs whitespace-nowrap">
+          <CarIcon aria-hidden className="size-[0.6rem]" />
+          {car.name}
+        </span>
+      )
+    )
+  }
+  return (
+    <ul className="space-y-1.5 pt-1.5">
+      {habits.map((habit) => {
+        const km = habit.km * habit.timesPerMonth
+        return (
+          <li key={habit.id}>
+            <button
+              type="button"
+              onClick={() => onOpen(habit)}
+              className="glass-card relative isolate flex min-h-12 w-full items-center gap-2 overflow-hidden rounded-2xl px-3 text-left"
+            >
+              <span
+                aria-hidden
+                className="flat-fill absolute inset-y-0 left-0 -z-10 block"
+                style={{
+                  width: `${(km / Math.max(1, total)) * 100}%`,
+                  ['--fill' as string]: fill,
+                }}
+              />
+              <span className="min-w-0 flex-1 truncate">{habit.name}</span>
+              {carChip(habit)}
+              <span className="font-semibold whitespace-nowrap tabular-nums">
+                {kmText(km)}
+              </span>
+            </button>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
