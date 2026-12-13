@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1504, "lines": 243539 },
+  "sources": { "files": 1510, "lines": 244198 },
   "api": {
     "domains": 41,
     "mutualPairs": [
@@ -227,7 +227,7 @@
     "mutualPairs": [],
     "kernelPairs": [],
     "fan": {
-      "access": { "in": 1, "out": 5 },
+      "access": { "in": 1, "out": 6 },
       "access-tokens": { "in": 3, "out": 0 },
       "account-core": { "in": 7, "out": 5 },
       "accounts": { "in": 3, "out": 15 },
@@ -252,7 +252,7 @@
       "import": { "in": 2, "out": 9 },
       "invitations": { "in": 1, "out": 0 },
       "legal": { "in": 0, "out": 2 },
-      "modules-settings": { "in": 1, "out": 0 },
+      "modules-settings": { "in": 2, "out": 0 },
       "money-flow": { "in": 1, "out": 3 },
       "month": { "in": 6, "out": 2 },
       "month-close": { "in": 1, "out": 9 },
@@ -318,8 +318,8 @@
   },
   "files": {
     "over400": 128,
-    "over600": 45,
-    "over800": 18,
+    "over600": 44,
+    "over800": 17,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2627,
       "apps/api/src/recurring/recurring.service.ts": 463,
@@ -338,7 +338,7 @@
       "apps/api/src/auth/oauth/oauth.service.ts": 561,
       "apps/api/src/budgets/budgets.service.ts": 548,
       "apps/api/src/crypto/crypto.service.ts": 568,
-      "apps/api/src/owed/owed.service.ts": 932,
+      "apps/api/src/owed/owed.service.ts": 591,
       "apps/api/src/shared-budgets/shared-budgets.service.ts": 585,
       "apps/api/src/crypto/imports/crypto-imports.service.ts": 545,
       "packages/ui/src/components/sheet.tsx": 872,
@@ -2758,5 +2758,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "60c26a6"
+  "updatedAt": "faaa369"
 }

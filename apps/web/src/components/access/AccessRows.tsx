@@ -1,57 +1,38 @@
 import { cn } from '@capi/ui/lib/utils'
-import { ChevronRightIcon, KeyRoundIcon, SmartphoneIcon } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
+import {
+  ChevronRightIcon,
+  EyeIcon,
+  KeyRoundIcon,
+  PencilIcon,
+  SmartphoneIcon,
+} from 'lucide-react'
 import { SETTINGS_TONES } from '#/components/settings'
-import type { SettingsTone } from '#/components/settings'
-import { endLabel, lastUseLabel, SCOPE_LABELS } from './access-labels'
+import { formatAge } from './access-labels'
 import type { AccessItem } from './accesses'
+import { assistantOfHost } from './assistants'
+import { AssistantMark } from './AssistantsCard'
 
-const ROW =
-  'flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px] focus-visible:ring-inset transition-colors'
+/** What it may do, as an icon and one word (the sentence is in its sheet). */
+const SCOPE_PILLS = {
+  read: { icon: EyeIcon, label: 'Lecture' },
+  write: { icon: PencilIcon, label: 'Classe' },
+} as const
 
-/** A settings-style row that opens a sheet. */
-export function RowButton({
-  icon: Icon,
-  tone,
-  title,
-  state,
-  onClick,
-}: {
-  icon: LucideIcon
-  tone: SettingsTone
-  title: string
-  state: ReactNode
-  onClick: () => void
-}) {
-  return (
-    <li>
-      <button type="button" className={ROW} onClick={onClick}>
-        <span
-          aria-hidden
-          className={cn(
-            'flex size-[32px] shrink-0 items-center justify-center rounded-[8px] [&_svg]:size-[18px]',
-            SETTINGS_TONES[tone],
-          )}
-        >
-          <Icon />
-        </span>
-        <span className="block min-w-0 flex-1">
-          <span className="block font-medium break-words">{title}</span>
-          <span className="text-muted-foreground block text-xs text-pretty">
-            {state}
-          </span>
-        </span>
-        <ChevronRightIcon
-          aria-hidden
-          className="text-muted-foreground size-4 shrink-0"
-        />
-      </button>
-    </li>
+/** « il y a 2 h », « Jamais utilisé » or, in red, « Expiré ». */
+function UseLine({ access, now }: { access: AccessItem; now: Date }) {
+  if (access.expired) return <span className="text-destructive">Expiré</span>
+  return access.lastUsedAt ? (
+    <>Utilisé {formatAge(access.lastUsedAt, now)}</>
+  ) : (
+    <>Jamais utilisé</>
   )
 }
 
-/** One access: its name, what it may do, its last use and its end. */
+/**
+ * One access (#1054, the owner found the sentence of four facts unreadable):
+ * its assistant's mark (or a key), its name, its last use on one short line
+ * and what it may do as a pill; the end date and the calls are in its sheet.
+ */
 export function AccessRow({
   access,
   onOpen,
@@ -60,49 +41,46 @@ export function AccessRow({
   onOpen: () => void
 }) {
   const now = new Date()
-  const parts = [
-    SCOPE_LABELS[access.scope],
-    lastUseLabel(access.lastUsedAt, now),
-    endLabel(access.expiresAt, access.expired),
-  ]
+  const assistant = access.host ? assistantOfHost(access.host) : undefined
+  const Fallback = access.kind === 'app' ? SmartphoneIcon : KeyRoundIcon
+  const scope = SCOPE_PILLS[access.scope]
   return (
-    <RowButton
-      icon={access.kind === 'app' ? SmartphoneIcon : KeyRoundIcon}
-      tone={
-        access.expired ? 'muted' : access.kind === 'app' ? 'info' : 'primary'
-      }
-      title={access.name}
-      state={<StateParts parts={parts} danger={access.expired ? 2 : null} />}
-      onClick={onOpen}
-    />
-  )
-}
-
-/** « Lire seulement · utilisé il y a 2 h · jusqu’au … », each part kept whole. */
-function StateParts({
-  parts,
-  danger,
-}: {
-  parts: string[]
-  /** Index of the part to show in red (an expired end). */
-  danger: number | null
-}) {
-  return (
-    <>
-      {parts.map((part, index) => (
-        <span key={part}>
+    <li>
+      <button
+        type="button"
+        onClick={onOpen}
+        className="hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-ring/50 flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-inset"
+      >
+        {assistant ? (
+          <AssistantMark id={assistant} muted={access.expired} />
+        ) : (
           <span
+            aria-hidden
             className={cn(
-              'whitespace-nowrap',
-              index === danger && 'text-destructive',
+              'grid size-[40px] shrink-0 place-items-center rounded-full [&_svg]:size-[20px]',
+              SETTINGS_TONES[access.expired ? 'muted' : 'primary'],
             )}
           >
-            {part}
-            {index < parts.length - 1 && '\u00a0·'}
+            <Fallback />
           </span>
-          {index < parts.length - 1 && ' '}
+        )}
+        <span className="block min-w-0 flex-1">
+          <span className="block truncate text-[15px] font-semibold">
+            {access.name}
+          </span>
+          <span className="text-muted-foreground block text-[13px] whitespace-nowrap">
+            <UseLine access={access} now={now} />
+          </span>
         </span>
-      ))}
-    </>
+        <span className="bg-muted text-foreground inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[13px] font-medium">
+          <scope.icon aria-hidden className="size-3.5" />
+          {scope.label}
+        </span>
+        <ChevronRightIcon
+          aria-hidden
+          className="text-muted-foreground size-4 shrink-0"
+        />
+      </button>
+    </li>
   )
 }
