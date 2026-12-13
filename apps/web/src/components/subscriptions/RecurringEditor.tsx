@@ -30,12 +30,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
-import type {
-  CategoryDto,
-  RecurringCadence,
-  RecurringItemDto,
-  UpdateRecurringItemDto,
-} from '#/api/types.gen'
+import type { RecurringCadence, UpdateRecurringItemDto } from '#/api/types.gen'
 import {
   AmountField,
   centsToInput,
@@ -73,20 +68,8 @@ import { editorSide, FORM_SHEET_SCREEN, SheetScroll } from '#/components/sheets'
 import { usualCategoryIds } from './usual-categories'
 import { ExpectedSwitch } from './ExpectedSwitch'
 
-const NAME_MAX = 255
-const NOTES_MAX = 1000
-
-interface RecurringEditorProps {
-  item: RecurringItemDto | null
-  onOpenChange: (open: boolean) => void
-  categories: readonly CategoryDto[]
-  today: string
-  /** Opens « Résilier » (or the end date of a cancelled item) for `item`. */
-  onEnd: (item: RecurringItemDto) => void
-  /** Opens « Changer d'offre » for `item` (#914). */
-  onChangePlan?: (item: RecurringItemDto) => void
-}
-
+import type { RecurringEditorProps } from './recurring-editor-props'
+import { NAME_MAX, NOTES_MAX } from './recurring-editor-props'
 /**
  * Edits a recurring item: its section (Abonnement · Charge fixe · Variable,
  * #767), name, amount (the owner's, else the detected one), category,
