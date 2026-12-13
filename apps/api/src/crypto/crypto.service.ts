@@ -24,13 +24,13 @@ import { CryptoCostBasisService, type Executor } from './cost-basis.service'
 import { CryptoPricesService, type RefreshMode } from './crypto-prices.service'
 import type {
   AccountHoldingsDto,
-  CryptoPortfolioDto,
   CryptoPriceDto,
   CryptoSettingsDto,
   CryptoSummaryDto,
   HoldingDto,
   SaveHoldingDto,
 } from './dto/crypto.dto'
+import type { CryptoPortfolioDto } from './dto/crypto-portfolio.dto'
 import { lastFed, portfolioDto, summaryTotals } from './crypto-portfolio'
 import { WalletSyncService } from './wallet-sync/wallet-sync.service'
 import {

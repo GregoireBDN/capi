@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1509, "lines": 243945 },
+  "sources": { "files": 1512, "lines": 243998 },
   "api": {
     "domains": 41,
     "mutualPairs": [
@@ -318,8 +318,8 @@
   },
   "files": {
     "over400": 128,
-    "over600": 43,
-    "over800": 16,
+    "over600": 41,
+    "over800": 14,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2627,
       "apps/api/src/recurring/recurring.service.ts": 463,
@@ -343,14 +343,14 @@
       "apps/api/src/crypto/imports/crypto-imports.service.ts": 545,
       "packages/ui/src/components/sheet.tsx": 872,
       "apps/api/src/budgets/dto/budget.dto.ts": 457,
-      "apps/api/src/recurring/dto/recurring.dto.ts": 883,
+      "apps/api/src/recurring/dto/recurring.dto.ts": 466,
       "apps/web/src/components/crypto/CryptoPage.tsx": 877,
       "apps/api/src/categories/categorization-rules.service.ts": 546,
       "apps/web/src/components/crypto/CryptoSourceCard.tsx": 882,
       "apps/mcp/src/tools/investment-writes.ts": 873,
       "apps/web/src/components/dashboard/layout/DashboardEditor.tsx": 855,
       "apps/api/src/envelopes/dto/envelope.dto.ts": 729,
-      "apps/api/src/crypto/dto/crypto.dto.ts": 847,
+      "apps/api/src/crypto/dto/crypto.dto.ts": 557,
       "apps/web/src/components/accounts/AccountEditor.tsx": 840,
       "apps/api/src/investments/investments.service.ts": 834,
       "apps/api/src/crypto/cost-basis.ts": 802,
@@ -2758,5 +2758,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "114b91b3"
+  "updatedAt": "c90a0469"
 }
