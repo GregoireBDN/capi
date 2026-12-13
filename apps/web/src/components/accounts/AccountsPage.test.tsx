@@ -48,6 +48,7 @@ function account(overrides: Partial<AccountDto>): AccountDto {
     investedBaseOn: null,
     openedOn: null,
     balanceOnly: false,
+    expiresOn: null,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
     ...overrides,

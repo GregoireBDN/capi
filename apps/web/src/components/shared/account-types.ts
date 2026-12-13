@@ -3,6 +3,7 @@ import {
   BriefcaseIcon,
   ChartCandlestickIcon,
   ChartLineIcon,
+  GiftIcon,
   PiggyBankIcon,
   UmbrellaIcon,
   UtensilsIcon,
@@ -21,6 +22,7 @@ export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
   employee_savings: 'Épargne salariale',
   crypto: 'Crypto',
   meal_voucher: 'Titres-restaurant',
+  gift_card: 'Carte cadeau',
 }
 
 /**
@@ -75,5 +77,10 @@ export const ACCOUNT_TYPE_ICONS: Record<
     icon: UtensilsIcon,
     className: 'bg-chart-6/15 text-chart-6',
     color: 'var(--chart-6)',
+  },
+  gift_card: {
+    icon: GiftIcon,
+    className: 'bg-chart-5/15 text-chart-5',
+    color: 'var(--chart-5)',
   },
 }

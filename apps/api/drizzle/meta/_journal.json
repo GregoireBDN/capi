@@ -841,6 +841,13 @@
       "when": 1797167777955,
       "tag": "0119_fuel_odometer",
       "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "7",
+      "when": 1797168784524,
+      "tag": "0120_gift_cards",
+      "breakpoints": true
     }
   ]
 }
