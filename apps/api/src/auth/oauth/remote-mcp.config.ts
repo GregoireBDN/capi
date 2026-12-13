@@ -5,14 +5,63 @@
 
 /**
  * The assistants' connector callbacks and the name the owner reads for each
- * (#1055): Claude's (claude.ai today, claude.com announced) and ChatGPT's
+ * (#1055): Claude's (claude.ai today, claude.com announced), ChatGPT's
  * stable one, which it uses because the authorization responses carry `iss`
- * (RFC 9207, `authorization_response_iss_parameter_supported`).
+ * (RFC 9207, `authorization_response_iss_parameter_supported`), and the
+ * Gemini app's (#1056): Google's connected apps return to
+ * `oauth-redirect.googleusercontent.com/r/…` or `/a/…`, the rest of the
+ * path chosen by Google, so those two end with `/*` (production host only,
+ * never Google's sandbox or test hosts).
  */
 export const ASSISTANT_CALLBACKS: Readonly<Record<string, string>> = {
   'https://claude.ai/api/mcp/auth_callback': 'Claude',
   'https://claude.com/api/mcp/auth_callback': 'Claude',
   'https://chatgpt.com/connector_platform_oauth_redirect': 'ChatGPT',
+  'https://oauth-redirect.googleusercontent.com/r/*': 'Gemini',
+  'https://oauth-redirect.googleusercontent.com/a/*': 'Gemini',
+}
+
+/**
+ * What a `/*` entry accepts after its prefix: path segments of unreserved
+ * characters, never `.` or `..` alone, no query, no fragment, no escape.
+ */
+const WILDCARD_REST = /^[\w~-][\w.~-]*(?:\/[\w~-][\w.~-]*)*$/
+
+/** Whether `uri` is the allow-list entry `entry` (exact, or under its `/*`). */
+function matchesEntry(entry: string, uri: string): boolean {
+  if (!entry.endsWith('/*')) return entry === uri
+  const prefix = entry.slice(0, -1)
+  return uri.startsWith(prefix) && WILDCARD_REST.test(uri.slice(prefix.length))
+}
+
+/** Whether a redirect URI is allowed by `allowed` (the server's allow-list). */
+export function redirectUriAllowed(
+  uri: string,
+  allowed: readonly string[],
+): boolean {
+  return allowed.some((entry) => matchesEntry(entry, uri))
+}
+
+/**
+ * Whether an authorization may return to `uri`: one the client registered,
+ * exactly, and still in the server's allow-list.
+ */
+export function mayRedirectTo(
+  client: { redirectUris: readonly string[] },
+  uri: string,
+  config: { redirectUris: readonly string[] },
+): boolean {
+  return (
+    client.redirectUris.includes(uri) &&
+    redirectUriAllowed(uri, config.redirectUris)
+  )
+}
+
+function assistantOfCallback(uri: string): string | undefined {
+  const entry = Object.keys(ASSISTANT_CALLBACKS).find((known) =>
+    matchesEntry(known, uri),
+  )
+  return entry === undefined ? undefined : ASSISTANT_CALLBACKS[entry]
 }
 
 /** Callbacks a client may register when `REMOTE_MCP_REDIRECT_URIS` is empty. */
@@ -26,7 +75,7 @@ export const DEFAULT_REMOTE_MCP_REDIRECT_URIS = Object.keys(ASSISTANT_CALLBACKS)
 export function assistantOfCallbacks(
   redirectUris: readonly string[],
 ): string | undefined {
-  const names = new Set(redirectUris.map((uri) => ASSISTANT_CALLBACKS[uri]))
+  const names = new Set(redirectUris.map(assistantOfCallback))
   const [name] = names
   return names.size === 1 ? name : undefined
 }
@@ -46,7 +95,7 @@ export interface RemoteMcpConfig {
   resource: string
   /** The consent page of the web app (on the tailnet). */
   authorizationEndpoint: string
-  /** Redirect URIs a client may register, matched exactly. */
+  /** Redirect URIs a client may register: exact, or a prefix ending with `/*`. */
   redirectUris: string[]
 }
 
@@ -69,7 +118,13 @@ function parseRedirectUris(raw: string | undefined): string[] {
     } catch {
       throw new Error(`REMOTE_MCP_REDIRECT_URIS: "${entry}" is not a URL`)
     }
+    const wildcard = entry.indexOf('*')
     if (
+      (wildcard !== -1 &&
+        (wildcard !== entry.length - 1 ||
+          !entry.endsWith('/*') ||
+          url.protocol !== 'https:')) ||
+      url.search ||
       url.hash ||
       url.username ||
       url.password ||
@@ -79,7 +134,7 @@ function parseRedirectUris(raw: string | undefined): string[] {
       )
     ) {
       throw new Error(
-        `REMOTE_MCP_REDIRECT_URIS: "${entry}" must be an https URL (or http on localhost) without credentials or fragment`,
+        `REMOTE_MCP_REDIRECT_URIS: "${entry}" must be an https URL (or http on localhost) without credentials, query or fragment, a "*" only as a final "/*" of an https URL`,
       )
     }
     return entry

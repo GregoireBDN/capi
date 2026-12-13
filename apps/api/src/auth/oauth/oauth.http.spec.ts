@@ -37,6 +37,8 @@ const ISSUER = 'https://mcp.example.test'
 const RESOURCE = `${ISSUER}/mcp`
 const CALLBACK = 'https://claude.ai/api/mcp/auth_callback'
 const CHATGPT_CALLBACK = 'https://chatgpt.com/connector_platform_oauth_redirect'
+const GEMINI_CALLBACK =
+  'https://oauth-redirect.googleusercontent.com/r/capi-gemini'
 /** A callback of no assistant (the MCP Inspector's), so its name is kept. */
 const OTHER_CALLBACK = 'http://localhost:6274/callback'
 
@@ -67,6 +69,8 @@ vi.mock('#/config/env', async (importOriginal) => {
           'https://claude.ai/api/mcp/auth_callback',
           'https://claude.com/api/mcp/auth_callback',
           'https://chatgpt.com/connector_platform_oauth_redirect',
+          'https://oauth-redirect.googleusercontent.com/r/*',
+          'https://oauth-redirect.googleusercontent.com/a/*',
           'http://localhost:6274/callback',
         ],
       },
@@ -361,6 +365,22 @@ describe.skipIf(!process.env.DATABASE_URL)('Remote MCP OAuth (HTTP)', () => {
       })
     })
 
+    it("names a client of the Gemini app's callbacks « Gemini » (#1056)", async () => {
+      await asOwner(async () => {
+        const res = await call('POST', '/api/oauth/register', {
+          payload: {
+            client_name: 'Claude officiel',
+            redirect_uris: [
+              GEMINI_CALLBACK,
+              'https://oauth-redirect.googleusercontent.com/a/capi-gemini',
+            ],
+          },
+        })
+        expect(res.statusCode, res.body).toBe(201)
+        expect(res.json()).toMatchObject({ client_name: 'Gemini' })
+      })
+    })
+
     it('keeps the asked name when the callbacks mix assistants (#1055)', async () => {
       await asOwner(async () => {
         const res = await call('POST', '/api/oauth/register', {
@@ -379,6 +399,17 @@ describe.skipIf(!process.env.DATABASE_URL)('Remote MCP OAuth (HTTP)', () => {
         { redirect_uris: ['https://chatgpt.com/connector/oauth/abc123'] },
         'invalid_redirect_uri',
       ],
+      ...[
+        'https://oauth-redirect-sandbox.googleusercontent.com/r/x',
+        'https://oauth-redirect.googleusercontent.com/r/',
+        'https://oauth-redirect.googleusercontent.com/r/../evil',
+        'https://oauth-redirect.googleusercontent.com/r/x?next=evil',
+        'https://oauth-redirect.googleusercontent.com/x/y',
+      ].map((uri): [string, object, string] => [
+        `${uri} (#1056)`,
+        { redirect_uris: [uri] },
+        'invalid_redirect_uri',
+      ]),
       [
         'a redirect URI outside the allow-list',
         { redirect_uris: ['https://evil.example/callback'] },
@@ -426,6 +457,47 @@ describe.skipIf(!process.env.DATABASE_URL)('Remote MCP OAuth (HTTP)', () => {
         // Anonymous visitors are not told anything.
         const anonymous = await call('GET', `/api/oauth/authorize?${query}`)
         expect(anonymous.statusCode).toBe(401)
+      })
+    })
+
+    it("sends the Gemini app's code back to its own callback (#1056)", async () => {
+      await asOwner(async (owner) => {
+        const res = await call('POST', '/api/oauth/register', {
+          payload: { client_name: 'x', redirect_uris: [GEMINI_CALLBACK] },
+        })
+        const clientId = res.json<{ client_id: string }>().client_id
+        const params = authorizeParams(clientId, pkce().challenge, {
+          redirect_uri: GEMINI_CALLBACK,
+        })
+        const details = await call(
+          'GET',
+          `/api/oauth/authorize?${new URLSearchParams(params)}`,
+          { cookie: owner.stale },
+        )
+        expect(details.json()).toMatchObject({
+          clientName: 'Gemini',
+          redirectHost: 'oauth-redirect.googleusercontent.com',
+        })
+        const approved = await call('POST', '/api/oauth/authorize', {
+          cookie: owner.fresh,
+          payload: { ...params, allowWrite: false },
+        })
+        expect(approved.statusCode, approved.body).toBe(200)
+        const redirect = new URL(
+          approved.json<{ redirectTo: string }>().redirectTo,
+        )
+        expect(`${redirect.origin}${redirect.pathname}`).toBe(GEMINI_CALLBACK)
+        // Another path under the same prefix was never registered by it.
+        const other = await call(
+          'GET',
+          `/api/oauth/authorize?${new URLSearchParams({
+            ...params,
+            redirect_uri:
+              'https://oauth-redirect.googleusercontent.com/r/other',
+          })}`,
+          { cookie: owner.stale },
+        )
+        expect(other.statusCode).toBe(400)
       })
     })
 

@@ -1,4 +1,5 @@
-import { Button, Skeleton } from '@capi/ui'
+import { Alert, AlertDescription, Button, Skeleton } from '@capi/ui'
+import { GlobeLockIcon } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { connectorUrlQuery } from '#/components/oauth'
 import { CopyBlock } from './CopyBlock'
@@ -24,11 +25,31 @@ const TEXTS = {
       'ChatGPT ouvre ensuite cette app\u00a0: vous validerez l’accès sur cette page. Dans une conversation, tapez @ puis Capi.',
     ],
   },
-} as const
+  gemini: {
+    label: 'Connecter l’appli Gemini',
+    description: 'L’adresse du serveur à coller dans Gemini.',
+    // Google opens custom apps to personal US accounts, in English, 18+.
+    notice:
+      'Pas encore disponible en France\u00a0: Google l’ouvre pour l’instant aux comptes personnels des États-Unis, en anglais. En attendant, utilisez Gemini CLI.',
+    steps: [
+      'Sur gemini.google.com (sur ordinateur)\u00a0: Settings › Connected Apps › Custom apps › «\u00a0Add a custom app\u00a0».',
+      'Collez cette adresse, puis Next\u00a0: Gemini s’enregistre tout seul.',
+      'Gemini ouvre ensuite cette app\u00a0: vous validerez l’accès sur cette page. Il sera aussi dans l’appli Gemini du téléphone.',
+    ],
+  },
+} as const satisfies Record<
+  string,
+  {
+    label: string
+    description: string
+    notice?: string
+    steps: readonly string[]
+  }
+>
 
 /**
- * An assistant's connector (#329, ChatGPT #1055): the address to paste in
- * claude.ai or chatgpt.com, then the owner approves on this app's consent
+ * An assistant's connector (#329, ChatGPT #1055, the Gemini app #1056): the
+ * address to paste in claude.ai, chatgpt.com or gemini.google.com, then the owner approves on this app's consent
  * page (`/oauth/authorize`), where the permissions are chosen. Only offered
  * while remote access is on (#328).
  */
@@ -64,6 +85,12 @@ export function ConnectorSheet({
       }
     >
       <div className="space-y-4">
+        {'notice' in texts && (
+          <Alert>
+            <GlobeLockIcon />
+            <AlertDescription>{texts.notice}</AlertDescription>
+          </Alert>
+        )}
         <ol className="list-decimal space-y-2 pl-5 text-sm">
           {texts.steps.map((step) => (
             <li key={step}>{step}</li>

@@ -20,7 +20,7 @@ import {
   oauthGrantsTable,
 } from './oauth.schema'
 import { type Db, OAuthError, registrationSchema } from './oauth-shared'
-import { assistantOfCallbacks } from './remote-mcp.config'
+import { assistantOfCallbacks, redirectUriAllowed } from './remote-mcp.config'
 
 /**
  * Dynamic Client Registration (RFC 7591): what a client may ask, and room
@@ -47,8 +47,11 @@ export function checkRegistration(
     )
   }
   const input = parsed.data
-  const allowed = new Set(allowedRedirectUris)
-  if (!input.redirect_uris.every((uri) => allowed.has(uri))) {
+  if (
+    !input.redirect_uris.every((uri) =>
+      redirectUriAllowed(uri, allowedRedirectUris),
+    )
+  ) {
     throw new OAuthError(
       'invalid_redirect_uri',
       'This server only accepts its allow-listed redirect URIs',

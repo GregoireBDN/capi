@@ -57,6 +57,8 @@ Anthropic publishes its ranges at [platform.claude.com/docs/en/api/ip-addresses]
 
 **ChatGPT** (#1055) calls from OpenAI's connector ranges, published at [openai.com/chatgpt-connectors.json](https://openai.com/chatgpt-connectors.json) (`prefixes`; OpenAI says they change and should be fetched regularly). Until the three layers also accept them (infra repo), ChatGPT gets 403 on every path. Its OAuth callback `https://chatgpt.com/connector_platform_oauth_redirect` is in the API's default allow-list; it is the stable one ChatGPT uses because the API's authorization responses carry `iss` (RFC 9207).
 
+**The Gemini app** (#1056) calls from Google's servers: the public host must accept Google's ranges too before it connects (to be added in the infra repo once the app is open in France; Google publishes its ranges at [gstatic.com/ipranges/goog.json](https://www.gstatic.com/ipranges/goog.json), to be confirmed for connected apps then). Its callbacks `https://oauth-redirect.googleusercontent.com/r/*` and `/a/*` are in the default allow-list as prefixes. Gemini CLI needs nothing here: it runs the local server on the Mac with a key.
+
 ### 4. Turn it on (`/srv/capi/.env`)
 
 ```bash
@@ -64,7 +66,7 @@ COMPOSE_PROFILES=remote-mcp
 REMOTE_MCP_ENABLED=true
 REMOTE_MCP_PUBLIC_URL=https://capi-mcp.gbodin.cloud
 # Optional, the defaults:
-# REMOTE_MCP_REDIRECT_URIS=        (claude.ai and claude.com callbacks)
+# REMOTE_MCP_REDIRECT_URIS=        (Claude's, ChatGPT's and the Gemini app's callbacks; an entry may end with /* on https)
 # MCP_TRUSTED_PROXIES=caddy
 # MCP_MEM_LIMIT=256m
 ```
@@ -94,6 +96,11 @@ Needs OpenAI's ranges on the public host (§ 3), and a computer: ChatGPT adds cu
 1. chatgpt.com → **Plugins** → **+** → **Add custom MCP server**: name `Capi`, URL `https://capi-mcp.gbodin.cloud/mcp`, authentication OAuth (ChatGPT registers itself), tick the warning, **Create as a plugin**.
 2. The consent page opens: check that the return host is **chatgpt.com** and the name « ChatGPT », then **Autoriser** (the write box only matters on a plan that writes: Pro reads only).
 3. In a new conversation, type `@`, pick Capi, ask « Quels sont mes comptes ? » (`accounts_overview`), then a write tool without `confirm` to see its preview.
+
+### 7. Connect Gemini (#1056)
+
+- **Gemini CLI** (any country): Menu › Assistants › Gemini › « Gemini CLI », choose what it may do and for how long, paste the command in a terminal, then `gemini` and `/mcp` lists Capi. No remote access needed: it is the local server with a key.
+- **The Gemini app** (for now personal US accounts, in English, 18+; « Pas en France » in the app): needs Google's ranges on the public host (§ 3). gemini.google.com → Settings → **Connected Apps** → Custom apps → **Add a custom app**, paste `https://capi-mcp.gbodin.cloud/mcp`, **Next** (Gemini registers itself). On the consent page, check the return host **oauth-redirect.googleusercontent.com** and the name « Gemini ». Google asks connectors not to rotate refresh tokens and Capi rotates them: if the connection drops after the first quarter of an hour, that is why (open an issue to keep Gemini's refresh token, as Google's « persistent linking » asks).
 
 ## Checks after enabling
 
