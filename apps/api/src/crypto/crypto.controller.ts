@@ -38,7 +38,6 @@ import {
   AccountHoldingsDto,
   ASSET_ID_PATTERN,
   CryptoAssetDto,
-  CryptoPortfolioDto,
   CryptoPriceDto,
   CryptoSettingsDto,
   CryptoSummaryDto,
@@ -46,6 +45,7 @@ import {
   ManualPriceDto,
   SaveHoldingDto,
 } from './dto/crypto.dto'
+import { CryptoPortfolioDto } from './dto/crypto-portfolio.dto'
 import { ThrottlePerAccount } from '#/common/throttle/throttle-per-account.decorator'
 import { ACCOUNT_LIMITS } from '#/throttle.config'
 
