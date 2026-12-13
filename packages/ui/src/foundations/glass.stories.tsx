@@ -15,28 +15,31 @@ import { useEffect, type ReactNode } from 'react'
 import { cn } from '../lib/utils'
 
 /**
- * The glass foundations (#504, recipe « A · Givré » chosen in #503), as the
- * redesign left them (#505–#510): each surface over a busy page (black,
- * white, mid-grey, colours and amounts scrolled under it), in the theme of
- * the toolbar.
+ * The glass foundations (#504, recipe « A · Givré » chosen in #503), flat on
+ * the page since direction E « Net chiffré » (#1087): each surface over a
+ * busy page (black, white, mid-grey, colours and amounts scrolled under it),
+ * in the theme of the toolbar.
  *
  * - `glass-chrome`: header, sidebar. Translucent (90 %), blurred, a soft
  *   shadow below, no line.
  * - `glass-bar` + `glass-key`: the month toolbar at the top of a month page
- *   (#505): white bars, slightly hollow, keys in the primary colour.
+ *   (#505): flat `glass-fill` tracks, flat keys in the one action colour.
  * - `glass-panel`: sheets, dialogs, popovers, menus, toasts. Translucent
- *   (94 %), blurred, sheen on top, large shadow.
- * - `glass-card`: cards on the page. Opaque, sheen, soft shadow, no blur, no
- *   ring; rows separated by space only (#508).
+ *   (94 %), blurred, the only sheen left, large shadow.
+ * - `glass-lens`: the phone's tab bar, frosted (what floats stays glass).
+ * - `glass-card`: cards on the page. White, one soft shadow, no sheen, no
+ *   blur, no ring; rows separated by space only (#508). Only what is tapped
+ *   is a card.
  * - `glass-well`: a segmented control's thumb.
- * - `glass-field` (`-filled`, `-focus`, `-invalid`): fields, hollow while
- *   empty, raised once filled (#507).
+ * - `glass-field` (`-filled`, `-focus`, `-invalid`): fields, a flat fill
+ *   while empty, a card once filled (#507).
  * - `glass-solid`: solid buttons; `bg-glass-fill`: secondary and icon
  *   buttons, a segmented track (#506).
  * - `glass-overlay`: behind a sheet or a dialog.
  *
  * One blurred layer at a time: nothing inside a panel blurs again. Muted text
- * on the chrome and on panels is `text-glass-muted-foreground`.
+ * on the chrome and on panels is `text-glass-muted-foreground`. The big
+ * figure: « Foundations/Grand chiffre ».
  */
 const meta: Meta = {
   title: 'Foundations/Verre',

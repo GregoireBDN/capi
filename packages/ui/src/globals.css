@@ -76,6 +76,56 @@
 }
 
 /**
+ * Instrument Serif italic (#1087, direction E « Net chiffré »): the one big
+ * figure of a screen (`font-figure`), nothing else. Served like Instrument
+ * Sans (#845), italic 400 only, Latin and Latin Extended, licence in
+ * `./fonts/OFL-instrument-serif.txt`. It has no tabular figures and no
+ * narrow no-break space: the thousands separator falls back on Instrument
+ * Sans, next in `--font-figure`.
+ */
+@font-face {
+  font-family: 'Instrument Serif';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/instrument-serif-italic-latin-ext.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+    U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
+    U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Instrument Serif';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/instrument-serif-italic-latin.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+
+/**
+ * The big figure (#1087, the owner's choice on #1086): Instrument Serif
+ * italic 400, lining figures, slightly tight; one per screen (a balance, a
+ * total, what is left). Size it where it is used (60px on a page, 54px in a
+ * card) and write its cents at 60 %. Lists and amounts in rows keep
+ * Instrument Sans, bold, tabular.
+ * Usage: font-figure text-[60px] (page) or text-[54px] (card)
+ */
+@utility font-figure {
+  font-family: var(--font-figure);
+  font-style: italic;
+  font-weight: 400;
+  font-variant-numeric: lining-nums;
+  font-feature-settings: normal;
+  letter-spacing: -0.015em;
+  line-height: 1.02;
+}
+
+/**
  * Touch Hit Area
  * Grows the hit area of a small control to at least 44×44 px (Apple HIG /
  * WCAG 2.5.5) with an invisible ::after, without changing its look or layout.
@@ -161,12 +211,16 @@
 }
 
 /* =============================================================================
- * GLASS (« verre », #503 recipe A · Givré, #504)
+ * GLASS (« verre », #503 recipe A · Givré, #504), FLAT SINCE DIRECTION E (#1087)
  * =============================================================================
- * One blurred layer at a time: the app chrome (header, month bar, sidebar)
- * and floating panels (sheets, dialogs, popovers, menus, toasts) are
- * translucent and blur what scrolls under them; cards, fields and buttons on
- * the page are opaque, with the sheen (`--glass-edge`) and a soft shadow. No
+ * Direction E « Net chiffré » (#1086, #1087): only what floats is glass, the
+ * phone's tab bar (`glass-lens`) and the panels (sheets, dialogs, popovers,
+ * menus: `glass-panel`, the only sheen left, `--glass-panel-edge`); the app
+ * chrome keeps its blur where it is translucent. Everything on the page is
+ * flat: white cards with one soft shadow (`--glass-shadow-md`), no sheen
+ * (`--glass-edge` draws nothing now), no hollow wells, tracks and quiet keys
+ * in `--glass-fill`, one action colour (`--primary`). The utilities keep
+ * their names until the clean-up issue renames them. No
  * lines between or around surfaces: depth comes from the shadow. Without
  * `backdrop-filter`, or with `prefers-reduced-transparency`, the chrome and
  * the panels turn opaque (same colours, see the end of the themes).
@@ -191,7 +245,7 @@
   background-color: var(--glass-panel);
   -webkit-backdrop-filter: blur(var(--glass-blur));
   backdrop-filter: blur(var(--glass-blur));
-  box-shadow: var(--glass-edge), var(--glass-shadow-lg);
+  box-shadow: var(--glass-panel-edge), var(--glass-shadow-lg);
 }
 
 /* The phone's tab bar (#709, refined after the App Store of iOS 26): a
@@ -204,74 +258,47 @@
   box-shadow: var(--glass-lens-edge), var(--glass-shadow-lg);
 }
 
-/* A card on the page: opaque, sheen and shadow, no blur, no ring. */
+/* A card on the page (E): opaque, one soft shadow, no sheen, no blur, no
+   ring. Only what is tapped is a card (#1086, « Sans cartes en haut »): the
+   top of a screen (big figure, its bar, its legend) sits on the page. */
 @utility glass-card {
   background-color: var(--card);
-  box-shadow: var(--glass-edge), var(--glass-shadow-md);
+  box-shadow: var(--glass-shadow-md);
 }
 
-/* A raised well: the segmented control's thumb. */
+/* A raised thumb: the segmented control's current choice, on a
+   `bg-glass-fill` track. */
 @utility glass-well {
   background-color: var(--card);
-  box-shadow: var(--glass-edge), var(--glass-shadow-sm);
+  box-shadow: var(--glass-shadow-sm);
 }
 
-/* The month toolbar (#505, the owner's « piste 4 »): a white bar, slightly
-   hollow, holding keys in the primary colour with white text, a sheen on
-   their top edge and a shadow of their colour (like the primary button). */
+/* A track (E): the month toolbar's bars (#505), the bars' and budgets'
+   tracks. Flat `--glass-fill`, no hollow, no border (it was a white hollow
+   bar before E). */
 @utility glass-bar {
-  background-color: var(--card);
-  box-shadow:
-    inset 0 1px 3px rgb(15 23 42 / 13%),
-    inset 0 0 0 1px rgb(15 23 42 / 5%);
-  @variant dark {
-    background-color: oklch(from var(--card) calc(l + 0.04) c h);
-    box-shadow:
-      inset 0 1px 3px rgb(0 0 0 / 45%),
-      inset 0 0 0 1px rgb(255 255 255 / 5%);
-  }
+  background-color: var(--glass-fill);
 }
+/* A key (E): the one action colour, flat, with its own text colour (white
+   in light, the page's ink in dark); no sheen, no coloured shadow. */
 @utility glass-key {
   background-color: var(--primary);
   color: var(--primary-foreground);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 22%),
-    0 3px 8px -2px oklch(from var(--primary) l c h / 45%);
   &:hover:not(:disabled) {
     background-color: oklch(from var(--primary) calc(l - 0.04) c h);
   }
   &:active:not(:disabled) {
-    box-shadow: inset 0 1px 2px rgb(0 0 0 / 20%);
-  }
-  &:disabled {
-    box-shadow: none;
+    background-color: oklch(from var(--primary) calc(l - 0.08) c h);
   }
 }
 
-/* A glass pill filled with a colour (the dashboard's tracked budgets, the
-   owner's « C · Pilule »): a domed pale tint of `--fill` (set inline), a
-   sheen on its top edge and a soft shadow of its colour; it sits in a
-   `glass-bar` hollow. */
+/* A pill filled with a colour (the owner's « C · Pilule », 2026-12-05):
+   flat since E, the same pale tint of `--fill` (set inline) as `flat-fill`,
+   no dome, no sheen, no shadow. */
 @utility glass-pill {
-  background: linear-gradient(
-    to bottom,
-    color-mix(in oklab, var(--fill) 22%, white),
-    color-mix(in oklab, var(--fill) 40%, var(--card))
-  );
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 85%),
-    inset 0 0 0 1px rgb(255 255 255 / 35%),
-    0 2px 8px -2px color-mix(in oklab, var(--fill) 55%, transparent);
+  background-color: color-mix(in oklab, var(--fill) 22%, var(--card));
   @variant dark {
-    background: linear-gradient(
-      to bottom,
-      color-mix(in oklab, var(--fill) 45%, var(--card)),
-      color-mix(in oklab, var(--fill) 25%, var(--card))
-    );
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 20%),
-      inset 0 0 0 1px rgb(255 255 255 / 8%),
-      0 2px 8px -2px color-mix(in oklab, var(--fill) 45%, transparent);
+    background-color: color-mix(in oklab, var(--fill) 28%, var(--card));
   }
 }
 
@@ -287,21 +314,13 @@
 
 /* A vivid bar of `--fill` (set inline): the dashboard's « Le mois » bars
    (the owner's « B · Barre », 2026-12-12, « un peu terne » before). The full
-   colour, a little lighter at the top, a sheen on its top edge; it sits in a
-   `glass-bar` hollow. With motion allowed it grows from its start once. */
+   colour, flat since E (no gradient, no sheen); it sits in a `glass-bar`
+   track. With motion allowed it grows from its start once. */
 @utility vivid-pill {
-  background: linear-gradient(
-    to bottom,
-    color-mix(in oklab, var(--fill) 75%, white),
-    var(--fill)
-  );
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 45%);
+  background-color: var(--fill);
   transform-origin: left;
   @media (prefers-reduced-motion: no-preference) {
     animation: vivid-pill-grow 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-  @variant dark {
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 25%);
   }
 }
 
@@ -311,7 +330,8 @@
   }
 }
 
-/* A field (#507, the owner's « B · Creusé »): a faint hollow, no border. On
+/* A field (#507, the owner's « B · Creusé », flat since E): a faint fill
+   (`--glass-fill`), no hollow (`--glass-field-inset` draws nothing), no border. On
    focus it turns the card's colour with a 1.5px primary edge (≥ 3:1) and a
    soft glow; invalid, a red tint, a 2px destructive edge and glow (beside an
    icon or a message, never colour alone). Box shadows only: nothing moves. */
@@ -319,23 +339,24 @@
   background-color: var(--glass-fill);
   box-shadow: var(--glass-field-inset);
 }
-/* A filled field rises out of its hollow: the card's colour, the sheen and
-   a soft shadow, so what has been typed in stands out from what has not
-   (the owner, #507). */
+/* A filled field rises out of its fill: the card's colour and a soft
+   shadow, so what has been typed in stands out from what has not (the
+   owner, #507). */
 @utility glass-field-filled {
   background-color: var(--card);
-  box-shadow: var(--glass-edge), var(--glass-shadow-sm);
+  box-shadow: var(--glass-shadow-sm);
 }
 @utility glass-field-focus {
   background-color: var(--card);
-  box-shadow: var(--glass-edge), var(--glass-focus);
+  box-shadow: var(--glass-focus);
 }
 @utility glass-field-invalid {
   background-color: color-mix(in srgb, var(--destructive) 10%, var(--card));
-  box-shadow: var(--glass-edge), var(--glass-invalid);
+  box-shadow: var(--glass-invalid);
 }
 
-/* A solid button (#506): the sheen on top, a soft shadow in its own colour
+/* A solid button (#506): no sheen since E (`--glass-solid-edge` draws
+   nothing), a soft shadow in its own colour
    (`--glass-tint`, the primary colour unless the button sets another).
    Written as Tailwind's shadow, so a focus ring and `shadow-none` (pressed)
    compose with it. */
@@ -384,6 +405,8 @@
   /* Typography */
   --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
   --font-heading: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-figure:
+    'Instrument Serif', 'Instrument Sans', ui-serif, Georgia, serif;
 
   /* Base Colors */
   --color-background: var(--background);
@@ -482,16 +505,18 @@
 /* =============================================================================
  * LIGHT THEME (DEFAULT)
  * =============================================================================
- * Warm cream surfaces + periwinkle/royal blue accents (from logo)
- * Cool-colored accents on warm backgrounds keep the feel soft and cozy
- * Format: oklch(lightness chroma hue)
+ * Direction E « Net chiffré » (#1086, #1087): a grey-blue page, white cards
+ * with one soft shadow, neutral ink, one royal blue for every action.
+ * Values from #1086's mockups, in hex; the rest derives from them.
  * ============================================================================= */
 
 :root {
-  --background: oklch(0.975 0.007 260); /* off-white with subtle blue tint */
-  --foreground: oklch(0.22 0.025 55); /* warm dark brown */
+  --background: oklch(
+    0.9573 0.0074 260.7
+  ); /* #eef1f6, grey-blue page; OKLCH so the colours made from it keep its hue (Chromium drops the hue of a hex base) */
+  --foreground: #14161c; /* neutral ink */
 
-  --primary: oklch(0.54 0.2 264); /* logo royal blue */
+  --primary: #2f63e1; /* royal blue, the one action colour */
   --primary-foreground: oklch(0.98 0 0);
 
   --secondary: oklch(
@@ -501,19 +526,15 @@
     0.3 0.03 260
   ); /* dark blue-grey, matches bg hue */
 
-  --card: oklch(
-    from var(--background) calc(l + 0.02) c h
-  ); /* background + lighter */
+  --card: #ffffff; /* white cards */
   --card-foreground: var(--foreground);
-  --popover: oklch(from var(--background) calc(l + 0.02) c h);
+  --popover: var(--card);
   --popover-foreground: var(--foreground);
 
   --muted: oklch(
     from var(--background) calc(l - 0.035) c h
   ); /* background - darker */
-  --muted-foreground: oklch(
-    from var(--foreground) calc(l + 0.33) c h
-  ); /* foreground + lighter */
+  --muted-foreground: #646a7a;
 
   --accent: oklch(0.93 0.05 270); /* soft periwinkle hover */
   --accent-foreground: oklch(0.22 0.04 265);
@@ -592,30 +613,34 @@
   --glass-chrome-alpha: 90%;
   --glass-panel-alpha: 94%;
   --glass-blur: 16px;
-  --glass-chrome: oklch(0.975 0.007 260 / var(--glass-chrome-alpha));
+  --glass-chrome: oklch(
+    from var(--background) l c h / var(--glass-chrome-alpha)
+  );
   --glass-panel: oklch(from var(--popover) l c h / var(--glass-panel-alpha));
   --glass-lens-alpha: 60%;
   --glass-lens-blur: 6px;
   --glass-lens: oklch(from var(--popover) l c h / var(--glass-lens-alpha));
   --glass-lens-edge:
     inset 0 1px 0 rgb(255 255 255 / 90%), inset 0 0 0 1px rgb(255 255 255 / 50%);
-  --glass-edge: inset 0 1px 0 rgb(255 255 255 / 70%);
-  --glass-solid-edge: inset 0 1px 0 rgb(255 255 255 / 25%);
+  /* No sheen on the page since E: only panels keep theirs. */
+  --glass-edge: 0 0 #0000;
+  --glass-panel-edge: inset 0 1px 0 rgb(255 255 255 / 70%);
+  --glass-solid-edge: 0 0 #0000;
   --glass-shadow: rgb(15 23 42 / 35%);
   --glass-shadow-chrome: 0 10px 24px -14px var(--glass-shadow);
-  --glass-shadow-sm:
-    0 0 0 1px rgb(15 23 42 / 6%), 0 4px 12px -8px rgb(15 23 42 / 25%);
-  --glass-shadow-md:
-    0 1px 2px rgb(15 23 42 / 4%), 0 10px 24px -14px rgb(15 23 42 / 30%);
+  /* E's one card shadow (#1086, « ombre douce »); `-sm` for a thumb or a
+     filled field. */
+  --glass-shadow-sm: 0 1px 2px #0f172a14, 0 3px 8px -4px #0f172a33;
+  --glass-shadow-md: 0 1px 2px #0f172a0d, 0 8px 20px -14px #0f172a40;
   /* The computer's chrome surface (#932, the owner's « 2 · Moyen »): header,
      column and frame a shade apart from the page, which sits below them,
      a soft shadow falling into it from their edge. */
-  --chrome-surface: oklch(0.943 0.011 260);
+  --chrome-surface: oklch(from var(--background) calc(l - 0.03) c h);
   --chrome-inset-shadow: inset 2px 2px 9px rgb(15 23 42 / 13%);
   --glass-shadow-lg: 0 16px 40px -12px rgb(15 23 42 / 30%);
   --glass-shadow-primary: 0 6px 14px -8px oklch(from var(--primary) l c h / 70%);
-  --glass-fill: oklch(from var(--foreground) l c h / 6%);
-  --glass-field-inset: inset 0 1px 2px rgb(15 23 42 / 10%);
+  --glass-fill: #14161c0d; /* ink at 5 %: tracks, quiet keys, empty fields */
+  --glass-field-inset: 0 0 #0000;
   --glass-focus:
     0 0 0 1.5px var(--ring), 0 0 0 5px oklch(from var(--ring) l c h / 16%);
   --glass-invalid:
@@ -648,48 +673,44 @@
 /* =============================================================================
  * DARK THEME
  * =============================================================================
- * Deep indigo surfaces + sky blue accents + warm cream text
- * Warm cream foreground is what keeps this dark palette cozy
+ * Direction E (#1086, #1087): neutral graphite surfaces, light neutral ink,
+ * the same blue as light (one action colour in both themes)
  * ============================================================================= */
 
 .dark {
-  --background: oklch(0.16 0.03 272); /* deep indigo */
-  --foreground: oklch(0.94 0.018 82); /* warm cream — key to warmth */
+  --background: oklch(
+    0.1604 0.0152 272.2
+  ); /* #0b0d14, graphite (OKLCH, see light) */
+  --foreground: #eef0f5; /* neutral light ink */
 
-  --primary: oklch(0.72 0.16 213); /* logo sky blue */
-  --primary-foreground: oklch(0.16 0.03 272);
+  --primary: #5b8cff; /* the same blue as light, lifted */
+  --primary-foreground: #0b0d14;
 
   --secondary: oklch(
     from var(--background) calc(l + 0.08) c h
   ); /* background + lighter */
   --secondary-foreground: var(--foreground);
 
-  --card: oklch(
-    from var(--background) calc(l + 0.05) c h
-  ); /* background + lighter */
+  --card: #171a26; /* graphite card */
   --card-foreground: var(--foreground);
-  --popover: oklch(from var(--background) calc(l + 0.05) c h);
+  --popover: var(--card);
   --popover-foreground: var(--foreground);
 
   --muted: oklch(
     from var(--background) calc(l + 0.08) c h
   ); /* background + lighter */
-  --muted-foreground: oklch(
-    from var(--foreground) calc(l - 0.26) c h
-  ); /* foreground - dimmer */
+  --muted-foreground: #9096a8;
 
   --accent: oklch(from var(--background) calc(l + 0.08) c h);
   --accent-foreground: var(--foreground);
 
   --destructive: oklch(0.7 0.19 22);
-  --destructive-foreground: oklch(
-    0.16 0.03 272
-  ); /* dark ink: cream on this red is 2.4:1 */
+  --destructive-foreground: #0b0d14; /* dark ink: light text on this red is 2.4:1 */
   --success: oklch(0.7 0.15 145);
   --success-foreground: oklch(
     from var(--success) calc(l - 0.5) calc(c + 0.08) h
   );
-  --warning: oklch(0.8 0.16 75); /* warm amber — keeps warmth */
+  --warning: #f5c25a; /* amber, read as text on graphite (#1086) */
   --warning-foreground: oklch(
     from var(--warning) calc(l - 0.45) calc(c + 0.06) h
   );
@@ -737,19 +758,21 @@
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
 
-  --glass-chrome: oklch(0.16 0.03 272 / var(--glass-chrome-alpha));
-  --glass-edge: inset 0 1px 0 rgb(255 255 255 / 6%);
+  --glass-chrome: oklch(
+    from var(--background) l c h / var(--glass-chrome-alpha)
+  );
+  --glass-panel-edge: inset 0 1px 0 rgb(255 255 255 / 6%);
   --glass-lens-edge:
     inset 0 1px 0 rgb(255 255 255 / 12%), inset 0 0 0 1px rgb(255 255 255 / 7%);
-  --glass-solid-edge: inset 0 1px 0 rgb(255 255 255 / 20%);
   --glass-shadow: rgb(0 0 0 / 60%);
-  --glass-shadow-sm: 0 0 0 1px rgb(255 255 255 / 7%);
-  --glass-shadow-md: 0 10px 24px -12px rgb(0 0 0 / 60%);
-  --chrome-surface: oklch(0.21 0.034 272);
+  --glass-shadow-sm: inset 0 1px 0 #ffffff0d, 0 3px 8px -4px #000a;
+  --glass-shadow-md: inset 0 1px 0 #ffffff0d, 0 10px 24px -14px #000c;
+  --glass-fill: #eef0f512;
+  --chrome-surface: oklch(from var(--background) calc(l + 0.035) c h);
   --chrome-inset-shadow: inset 2px 2px 9px rgb(0 0 0 / 55%);
   --glass-shadow-lg:
     0 0 0 1px rgb(255 255 255 / 8%), 0 16px 40px -12px rgb(0 0 0 / 70%);
-  --glass-field-inset: inset 0 1px 2px rgb(0 0 0 / 45%);
+  --glass-field-inset: 0 0 #0000;
   --glass-overlay: rgb(0 0 0 / 40%);
 
   /* Staging's header: a deeper yellow, dark text 9.7:1, muted 6:1 */
@@ -771,33 +794,33 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not(.light) {
-    --background: oklch(0.16 0.03 272);
-    --foreground: oklch(0.94 0.018 82);
+    --background: oklch(0.1604 0.0152 272.2);
+    --foreground: #eef0f5;
 
-    --primary: oklch(0.72 0.16 213);
-    --primary-foreground: oklch(0.16 0.03 272);
+    --primary: #5b8cff;
+    --primary-foreground: #0b0d14;
 
     --secondary: oklch(from var(--background) calc(l + 0.08) c h);
     --secondary-foreground: var(--foreground);
 
-    --card: oklch(from var(--background) calc(l + 0.05) c h);
+    --card: #171a26;
     --card-foreground: var(--foreground);
-    --popover: oklch(from var(--background) calc(l + 0.05) c h);
+    --popover: var(--card);
     --popover-foreground: var(--foreground);
 
     --muted: oklch(from var(--background) calc(l + 0.08) c h);
-    --muted-foreground: oklch(from var(--foreground) calc(l - 0.26) c h);
+    --muted-foreground: #9096a8;
 
     --accent: oklch(from var(--background) calc(l + 0.08) c h);
     --accent-foreground: var(--foreground);
 
     --destructive: oklch(0.7 0.19 22);
-    --destructive-foreground: oklch(0.16 0.03 272);
+    --destructive-foreground: #0b0d14;
     --success: oklch(0.7 0.15 145);
     --success-foreground: oklch(
       from var(--success) calc(l - 0.5) calc(c + 0.08) h
     );
-    --warning: oklch(0.8 0.16 75);
+    --warning: #f5c25a;
     --warning-foreground: oklch(
       from var(--warning) calc(l - 0.45) calc(c + 0.06) h
     );
@@ -840,20 +863,22 @@
     --sidebar-border: var(--border);
     --sidebar-ring: var(--ring);
 
-    --glass-chrome: oklch(0.16 0.03 272 / var(--glass-chrome-alpha));
-    --glass-edge: inset 0 1px 0 rgb(255 255 255 / 6%);
+    --glass-chrome: oklch(
+      from var(--background) l c h / var(--glass-chrome-alpha)
+    );
+    --glass-panel-edge: inset 0 1px 0 rgb(255 255 255 / 6%);
     --glass-lens-edge:
       inset 0 1px 0 rgb(255 255 255 / 12%),
       inset 0 0 0 1px rgb(255 255 255 / 7%);
-    --glass-solid-edge: inset 0 1px 0 rgb(255 255 255 / 20%);
     --glass-shadow: rgb(0 0 0 / 60%);
-    --glass-shadow-sm: 0 0 0 1px rgb(255 255 255 / 7%);
-    --glass-shadow-md: 0 10px 24px -12px rgb(0 0 0 / 60%);
-    --chrome-surface: oklch(0.21 0.034 272);
+    --glass-shadow-sm: inset 0 1px 0 #ffffff0d, 0 3px 8px -4px #000a;
+    --glass-shadow-md: inset 0 1px 0 #ffffff0d, 0 10px 24px -14px #000c;
+    --glass-fill: #eef0f512;
+    --chrome-surface: oklch(from var(--background) calc(l + 0.035) c h);
     --chrome-inset-shadow: inset 2px 2px 9px rgb(0 0 0 / 55%);
     --glass-shadow-lg:
       0 0 0 1px rgb(255 255 255 / 8%), 0 16px 40px -12px rgb(0 0 0 / 70%);
-    --glass-field-inset: inset 0 1px 2px rgb(0 0 0 / 45%);
+    --glass-field-inset: 0 0 #0000;
     --glass-overlay: rgb(0 0 0 / 40%);
 
     /* Staging's header: a deeper yellow, dark text 9.7:1, muted 6:1 */

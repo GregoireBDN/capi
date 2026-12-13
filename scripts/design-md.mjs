@@ -322,7 +322,30 @@ function typography(themes) {
       ...(spacing ? { letterSpacing: spacing } : {}),
       fontFeature: '"ss01", "ss03"',
     },
-  ])
+  ]).concat([figureRole(themes)])
+}
+
+/**
+ * The big figure of direction E (#1087): `font-figure`, Instrument Serif
+ * italic, one per screen, 60px on a page (54px in a card), in px because it
+ * is set in px where it is used.
+ */
+function figureRole(themes) {
+  const family = themes.theme
+    .get('--font-figure')
+    .split(',')[0]
+    .replace(/['"]/g, '')
+    .trim()
+  return [
+    'display-figure',
+    {
+      fontFamily: family, // italic: see the Typography prose
+      fontSize: '60px',
+      fontWeight: 400,
+      lineHeight: 1.02,
+      letterSpacing: '-0.015em',
+    },
+  ]
 }
 
 function motion(themes) {
@@ -352,7 +375,7 @@ function frontMatter() {
     '# apps/web/src/globals.css: never edit by hand, run `node scripts/design-md.mjs --write`.',
     'version: alpha',
     'name: Capi',
-    'description: Verre « Givré » on warm cream (light) and deep indigo (dark), royal and sky blue accents, phone first.',
+    'description: « Net chiffré » (direction E): flat white cards with one soft shadow on a grey-blue page (light) or graphite (dark), one serif italic figure per screen, one royal blue for action, glass only for what floats, phone first.',
     'colors:',
   ]
   for (const mode of ['light', 'dark']) {
