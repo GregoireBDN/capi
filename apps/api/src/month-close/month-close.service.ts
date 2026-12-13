@@ -3,18 +3,7 @@ import {
   ConflictException,
   Injectable,
 } from '@nestjs/common'
-import {
-  and,
-  asc,
-  count,
-  eq,
-  gte,
-  inArray,
-  isNotNull,
-  isNull,
-  lte,
-  sql,
-} from 'drizzle-orm'
+import { and, asc, eq, isNotNull, isNull } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { AccountsService, isImportedAccount } from '#/accounts'
 import { BudgetsService } from '#/budgets'
@@ -22,16 +11,7 @@ import type { BudgetMonthDto } from '#/budgets'
 import { dataUntilByAccount } from '#/coverage'
 import { DashboardService } from '#/dashboard'
 import { DatabaseService } from '#/database/database.service'
-import { labelColumns, withShownLabel } from '#/transactions'
 import * as schema from '#/database/schema'
-import {
-  bankAmountCents,
-  bankBookingDate,
-  categoriesTable,
-  recurringItemsTable,
-  transactionLinesView,
-  transactionsTable,
-} from '#/database/schema'
 import { RecurringService } from '#/recurring'
 import { EnvelopesService } from '#/envelopes'
 import { SavingsService } from '#/savings'
@@ -43,20 +23,27 @@ import {
   type MonthCloseListDto,
   type MonthCloseStepDto,
   type MonthReportDto,
-  REPORT_ONE_OFFS,
   type ReportCategoryDto,
-  type ReportChangeDto,
   type UpdateMonthCloseDto,
 } from './dto/month-close.dto'
 import { monthClosesTable, type SelectMonthClose } from './month-close.schema'
 import { REPORT_VERSION, upgradeReport } from './report-version'
-import { storedContinuityGaps, type StoredRow } from './stored-continuity'
+import {
+  categoryTotals,
+  continuityGaps,
+  oneOffsOf,
+  reviewCount,
+  suggestedCount,
+} from './month-close-queries'
+import { categoryKey, reportChanges } from './report-changes'
 import {
   daysBetween,
   monthEnd,
   parisMonth,
   shiftMonth,
 } from '#/common/calendar'
+
+export { reportChanges } from './report-changes'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -74,60 +61,6 @@ const CLOSED_MESSAGE = 'Ce mois est clôturé : rouvrez-le pour le modifier.'
 function cleanNotes(notes: string | null | undefined): string | null {
   const trimmed = notes?.trim() ?? ''
   return trimmed === '' ? null : trimmed
-}
-
-function categoryKey(row: { kind: string; categoryId: string | null }): string {
-  return `${row.kind}:${row.categoryId ?? ''}`
-}
-
-/**
- * Figures of a closed month's report that no longer match the data: income,
- * expenses, net, net worth at the month end, and every category total.
- */
-export function reportChanges(
-  closed: MonthReportDto,
-  current: MonthReportDto,
-): ReportChangeDto[] {
-  const changes: ReportChangeDto[] = []
-  const field = (
-    name: 'income' | 'expense' | 'net' | 'net_worth',
-    closedCents: number | null,
-    currentCents: number | null,
-  ) => {
-    if (closedCents === currentCents) return
-    changes.push({
-      field: name,
-      kind: null,
-      categoryId: null,
-      name: null,
-      closedCents,
-      currentCents,
-    })
-  }
-  field('income', closed.flow.incomeCents, current.flow.incomeCents)
-  field('expense', closed.flow.expenseCents, current.flow.expenseCents)
-  field('net', closed.flow.netCents, current.flow.netCents)
-  field('net_worth', closed.netWorthCents, current.netWorthCents)
-
-  const now = new Map(current.categories.map((c) => [categoryKey(c), c]))
-  const before = new Map(closed.categories.map((c) => [categoryKey(c), c]))
-  for (const key of new Set([...before.keys(), ...now.keys()])) {
-    const a = before.get(key)
-    const b = now.get(key)
-    const closedCents = a?.amountCents ?? 0
-    const currentCents = b?.amountCents ?? 0
-    if (closedCents === currentCents) continue
-    const category = (b ?? a)!
-    changes.push({
-      field: 'category',
-      kind: category.kind,
-      categoryId: category.categoryId,
-      name: category.name,
-      closedCents,
-      currentCents,
-    })
-  }
-  return changes
 }
 
 /**
@@ -175,8 +108,8 @@ export class MonthCloseService {
       this.dashboard.review(month, { now, executor }),
       this.accounts.list({}, executor),
       dataUntilByAccount(executor, now),
-      this.reviewCount(start, end, executor),
-      this.suggestedCount(executor),
+      reviewCount(start, end, executor),
+      suggestedCount(executor),
       this.recurring.list('confirmed'),
       this.savings.readTarget(executor),
       this.envelopes.list({}, { now, executor }),
@@ -202,7 +135,7 @@ export class MonthCloseService {
             : Math.min(daysInMonth, daysBetween(lastDate, end)),
       }
     })
-    const gaps = await this.continuityGaps(
+    const gaps = await continuityGaps(
       cash.map((account) => ({ id: account.id, name: account.name })),
       month,
       executor,
@@ -496,8 +429,8 @@ export class MonthCloseService {
         ? this.savings.readTarget(executor)
         : known.savingsTargetCents,
       known.budget ?? this.budgets.month(month, executor, now),
-      this.categoryTotals(month, executor),
-      this.oneOffs(month, executor),
+      categoryTotals(month, executor),
+      oneOffsOf(month, executor),
     ])
 
     const categories = new Map<string, ReportCategoryDto>()
@@ -574,133 +507,5 @@ export class MonthCloseService {
         actualSavingsCents: flow.netCents,
       },
     }
-  }
-
-  /** Income and expense sums per category of `month` and the month before. */
-  private async categoryTotals(month: string, executor: Executor) {
-    // Lines: a split transaction counts in each of its categories.
-    const t = transactionLinesView
-    const c = categoriesTable
-    const bucket = sql<string>`to_char(${t.bookingDate}, 'YYYY-MM')`
-    return executor
-      .select({
-        month: bucket,
-        categoryId: t.categoryId,
-        kind: sql<'income' | 'expense'>`${t.kind}`,
-        name: c.name,
-        color: c.color,
-        icon: c.icon,
-        totalCents: sql<number>`sum(${t.amountCents})::bigint`.mapWith(Number),
-      })
-      .from(t)
-      .leftJoin(c, eq(c.id, t.categoryId))
-      .where(
-        and(
-          inArray(t.kind, ['income', 'expense']),
-          gte(t.bookingDate, `${shiftMonth(month, -1)}-01`),
-          lte(t.bookingDate, monthEnd(month)),
-        ),
-      )
-      .groupBy(bucket, t.categoryId, t.kind, c.name, c.color, c.icon)
-  }
-
-  private async oneOffs(month: string, executor: Executor) {
-    const t = transactionsTable
-    const c = categoriesTable
-    const rows = await executor
-      .select({
-        transactionId: t.id,
-        date: t.bookingDate,
-        ...labelColumns,
-        amountCents: t.amountCents,
-        categoryName: c.name,
-      })
-      .from(t)
-      .leftJoin(c, eq(c.id, t.categoryId))
-      .where(
-        and(
-          eq(t.isOneOff, true),
-          inArray(t.kind, ['income', 'expense']),
-          gte(t.bookingDate, `${month}-01`),
-          lte(t.bookingDate, monthEnd(month)),
-        ),
-      )
-      .orderBy(sql`abs(${t.amountCents}) desc`, asc(t.bookingDate), asc(t.id))
-      .limit(REPORT_ONE_OFFS)
-    return rows.map(withShownLabel)
-  }
-
-  private async reviewCount(
-    start: string,
-    end: string,
-    executor: Executor,
-  ): Promise<number> {
-    const t = transactionsTable
-    const [{ value }] = await executor
-      .select({ value: count() })
-      .from(t)
-      .where(
-        and(
-          eq(t.needsReview, true),
-          gte(t.bookingDate, start),
-          lte(t.bookingDate, end),
-        ),
-      )
-    return value
-  }
-
-  private async suggestedCount(executor: Executor): Promise<number> {
-    const [{ value }] = await executor
-      .select({ value: count() })
-      .from(recurringItemsTable)
-      .where(eq(recurringItemsTable.status, 'suggested'))
-    return value
-  }
-
-  /**
-   * Running-balance gaps of the month on the cash accounts, from the stored
-   * bank rows (manual expenses left out); the month before gives the opening
-   * balance.
-   */
-  private async continuityGaps(
-    accounts: { id: string; name: string }[],
-    month: string,
-    executor: Executor,
-  ) {
-    if (accounts.length === 0) return []
-    const t = transactionsTable
-    const rows = await executor
-      .select({
-        // Filtered on the owner's accounts: never null.
-        accountId: sql<string>`${t.accountId}`.as('account_id'),
-        // Bank values: a row corrected by hand (#74) keeps the bank's chain.
-        bookingDate: bankBookingDate,
-        amountCents: bankAmountCents,
-        balanceAfterCents: t.balanceAfterCents,
-      })
-      .from(t)
-      .where(
-        and(
-          inArray(
-            t.accountId,
-            accounts.map((account) => account.id),
-          ),
-          eq(t.manual, false),
-          gte(bankBookingDate, `${shiftMonth(month, -1)}-01`),
-          lte(bankBookingDate, monthEnd(month)),
-        ),
-      )
-      .orderBy(asc(bankBookingDate), asc(t.id))
-    const byAccount = new Map<string, StoredRow[]>()
-    for (const row of rows) {
-      const list = byAccount.get(row.accountId) ?? []
-      list.push(row)
-      byAccount.set(row.accountId, list)
-    }
-    return accounts.flatMap((account) =>
-      storedContinuityGaps(byAccount.get(account.id) ?? [], `${month}-01`).map(
-        (gap) => ({ accountId: account.id, accountName: account.name, ...gap }),
-      ),
-    )
   }
 }
