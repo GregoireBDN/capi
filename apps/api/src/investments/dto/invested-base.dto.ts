@@ -1,7 +1,7 @@
 import { applyDecorators } from '@nestjs/common'
 import { ApiProperty } from '@nestjs/swagger'
 import { IsInt, Max, Min } from 'class-validator'
-import { CalendarDate } from '../calendar-date'
+import { CalendarDate } from '#/common/calendar-date'
 
 /** An integer amount of cents, at least `minimum`. */
 export const Cents = (minimum?: number) =>

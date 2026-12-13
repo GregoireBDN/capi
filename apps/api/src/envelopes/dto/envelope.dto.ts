@@ -21,7 +21,7 @@ import {
   ENVELOPE_MOVEMENT_REASONS,
   type EnvelopeMovementReason,
 } from '#/database/schema/domain-enums'
-import { CalendarDate } from '#/investments'
+import { CalendarDate } from '#/common/calendar-date'
 import { MONTH_PATTERN } from '#/common/calendar'
 import { EnvelopeEstimateDto, SetEstimateDto } from './estimate.dto'
 import {

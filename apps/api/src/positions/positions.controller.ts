@@ -27,7 +27,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
 import { TokenAccess, JwtGuard } from '#/auth'
-import { ParseCalendarDatePipe } from '#/investments'
+import { ParseCalendarDatePipe } from '#/common/calendar-date'
 import {
   PositionsDto,
   PutStatementDto,
