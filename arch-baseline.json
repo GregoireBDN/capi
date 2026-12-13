@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1576, "lines": 249276 },
+  "sources": { "files": 1577, "lines": 249291 },
   "api": {
     "domains": 42,
     "mutualPairs": [
@@ -321,7 +321,7 @@
   },
   "files": {
     "over400": 128,
-    "over600": 16,
+    "over600": 15,
     "over800": 4,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2600,
@@ -360,7 +360,7 @@
       "apps/api/src/transactions/dto/transaction.dto.ts": 412,
       "apps/web/src/components/rules/RuleEditorSheet.tsx": 512,
       "apps/api/src/imports/dto/import.dto.ts": 482,
-      "apps/web/src/components/accounts/CashAccount.tsx": 759,
+      "apps/web/src/components/accounts/CashAccount.tsx": 460,
       "apps/api/src/spending/spending.service.ts": 583,
       "apps/api/src/positions/positions.service.ts": 571,
       "apps/web/src/components/owed/PaidForMeSheet.tsx": 475,
@@ -2759,5 +2759,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "0176f144"
+  "updatedAt": "88c44f5f"
 }
