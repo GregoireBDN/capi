@@ -46,6 +46,7 @@ import {
 import { checkRegistration, makeRoomForClient } from './oauth-clients'
 import { OAuthGrants } from './oauth-grants'
 import {
+  askedScopes,
   type AuthenticatedOAuthToken,
   cleanClientName,
   OAuthError,
@@ -211,10 +212,8 @@ export class OAuthService {
     ) {
       throw new BadRequestException(OAUTH_ERRORS.INVALID_PKCE)
     }
-    const scopes = (params.scope ?? '').split(' ').filter(Boolean)
-    if (!scopes.every((scope) => scope === 'read' || scope === 'write')) {
-      throw new BadRequestException(OAUTH_ERRORS.INVALID_SCOPE)
-    }
+    const scopes = askedScopes(params.scope)
+    if (!scopes) throw new BadRequestException(OAUTH_ERRORS.INVALID_SCOPE)
     if (
       params.state !== undefined &&
       params.state.length > OAUTH_STATE_MAX_LENGTH

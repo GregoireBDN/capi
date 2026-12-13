@@ -20,6 +20,7 @@ import {
   oauthGrantsTable,
 } from './oauth.schema'
 import { type Db, OAuthError, registrationSchema } from './oauth-shared'
+import { assistantOfCallbacks } from './remote-mcp.config'
 
 /**
  * Dynamic Client Registration (RFC 7591): what a client may ask, and room
@@ -29,7 +30,11 @@ import { type Db, OAuthError, registrationSchema } from './oauth-shared'
 
 type Registration = z.infer<typeof registrationSchema>
 
-/** The registration asked, checked (RFC 7591 §3.2.2 errors otherwise). */
+/**
+ * The registration asked, checked (RFC 7591 §3.2.2 errors otherwise). A
+ * client whose callbacks all belong to one assistant is named after it
+ * (#1055), whatever name it asked.
+ */
 export function checkRegistration(
   body: unknown,
   allowedRedirectUris: readonly string[],
@@ -78,7 +83,10 @@ export function checkRegistration(
       'Supported response type: code',
     )
   }
-  return input
+  return {
+    ...input,
+    client_name: assistantOfCallbacks(input.redirect_uris) ?? input.client_name,
+  }
 }
 
 /**

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  assistantOfCallbacks,
   canonicalResource,
   DEFAULT_REMOTE_MCP_REDIRECT_URIS,
   resolveRemoteMcp,
@@ -11,8 +12,47 @@ const base = {
   isProduction: false,
 }
 
+describe('assistantOfCallbacks (#1055)', () => {
+  it.each([
+    [['https://claude.ai/api/mcp/auth_callback'], 'Claude'],
+    [
+      [
+        'https://claude.ai/api/mcp/auth_callback',
+        'https://claude.com/api/mcp/auth_callback',
+      ],
+      'Claude',
+    ],
+    [['https://chatgpt.com/connector_platform_oauth_redirect'], 'ChatGPT'],
+    [
+      [
+        'https://chatgpt.com/connector_platform_oauth_redirect',
+        'https://claude.ai/api/mcp/auth_callback',
+      ],
+      undefined,
+    ],
+    [['http://localhost:6274/callback'], undefined],
+    [
+      [
+        'https://chatgpt.com/connector_platform_oauth_redirect',
+        'http://localhost:6274/callback',
+      ],
+      undefined,
+    ],
+  ])('%j → %s', (uris, name) => {
+    expect(assistantOfCallbacks(uris)).toBe(name)
+  })
+})
+
 describe('resolveRemoteMcp', () => {
-  it('is off by default, with the dev adapter and the Claude callbacks', () => {
+  it("allows Claude's and ChatGPT's callbacks by default (#1055)", () => {
+    expect(DEFAULT_REMOTE_MCP_REDIRECT_URIS).toEqual([
+      'https://claude.ai/api/mcp/auth_callback',
+      'https://claude.com/api/mcp/auth_callback',
+      'https://chatgpt.com/connector_platform_oauth_redirect',
+    ])
+  })
+
+  it("is off by default, with the dev adapter and the assistants' callbacks", () => {
     expect(resolveRemoteMcp(base)).toEqual({
       enabled: false,
       issuer: 'http://localhost:4100',
