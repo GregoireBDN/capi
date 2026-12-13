@@ -1,4 +1,4 @@
-import { useInShell, PageHeader } from '#/components/app-shell'
+import { PageHeader } from '#/components/app-shell'
 import {
   Alert,
   AlertDescription,
@@ -14,46 +14,29 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
-  Building2Icon,
-  CheckIcon,
   ChevronDownIcon,
   ChevronRightIcon,
   CoinsIcon,
-  FileUpIcon,
-  LoaderCircleIcon,
-  PencilIcon,
-  PencilLineIcon,
   PlusIcon,
   RefreshCwIcon,
-  TriangleAlertIcon,
-  WalletIcon,
 } from 'lucide-react'
 import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import { toast } from 'sonner'
-import type {
-  CryptoPortfolioDto,
-  PortfolioAccountDto,
-  PortfolioAssetDto,
-} from '#/api/types.gen'
+import type { CryptoPortfolioDto, PortfolioAssetDto } from '#/api/types.gen'
 import { DashboardCardHeader } from '#/components/shared'
-import { InvestedBar, Tile, accountLinkSearch } from '#/components/account-core'
-import { todayInParis } from '#/components/dates'
+import { accountLinkSearch } from '#/components/account-core'
 import { formatCents } from '#/lib/money'
 import { plural } from '#/lib/plural'
 import { ROUTES } from '#/lib/routes'
 import { AddCryptoSheet } from './AddCryptoSheet'
 import { AssetBadge } from './AssetBadge'
 import { assetColor } from './asset-colors'
-import { coins, withoutCostText } from './pending-text'
+import { coins } from './pending-text'
 import { holdingErrorMessage } from './errors'
-import { pricesSettling, staleShown, useLiveRefresh } from './live-refresh'
+import { pricesSettling, useLiveRefresh } from './live-refresh'
 import { formatPrice, formatPriceAge, formatQuantity } from './format'
-import {
-  accountFreshness,
-  changePercentText,
-  deltaTone,
-} from './portfolio-view'
+import { changePercentText, deltaTone } from './portfolio-view'
 import {
   afterHoldingsChanged,
   cryptoKeys,
@@ -62,220 +45,9 @@ import {
 } from './queries'
 import { PortfolioSkeleton } from './skeletons'
 import { shareText, splitParts } from './wallet-assets'
-import { SplitBar, StatusLine } from './WalletAccount'
+import { AccountsCard } from './CryptoAccountsCard'
+import { PortfolioSummary } from './PortfolioSummary'
 
-const SOURCE_ICONS = {
-  exchange: <Building2Icon />,
-  wallet: <WalletIcon />,
-  manual: <PencilLineIcon />,
-}
-
-/** What happened on the day a narrow account row gives (owner, 20 Nov). */
-const EVENT_ICONS = {
-  export: <FileUpIcon />,
-  read: <RefreshCwIcon />,
-  edit: <PencilIcon />,
-}
-
-/** « +178,40 € », toned. */
-function SignedCents({ cents }: { cents: number }) {
-  return (
-    <span className={cn('whitespace-nowrap tabular-nums', deltaTone(cents))}>
-      {cents > 0 ? '+' : ''}
-      {formatCents(cents)}
-    </span>
-  )
-}
-
-/**
- * How fresh the portfolio is, in one line, then one line per thing that went
- * wrong: a wallet not read, prices not refreshed, an asset without a price.
- */
-function PortfolioStatus({
-  data,
-  refreshing,
-  live,
-  now,
-}: {
-  data: CryptoPortfolioDto
-  /** « Actualiser » is running. */
-  refreshing: boolean
-  /** The live step after the stored values is running (#381). */
-  live: boolean
-  now: Date
-}) {
-  const failedWallets = data.accounts.filter(
-    (account) => account.source === 'wallet' && account.sync?.failedAt,
-  )
-  const syncing = data.accounts.some((account) => account.sync?.syncing)
-  const { totals } = data
-  const busy = refreshing || live || syncing
-  return (
-    <div className="space-y-0.5">
-      {busy ? (
-        // In place of the freshness line: the same height, nothing jumps.
-        <StatusLine icon={<LoaderCircleIcon className="animate-spin" />}>
-          {refreshing &&
-          data.walletSyncEnabled &&
-          data.accounts.some((account) => account.source === 'wallet')
-            ? 'Lecture des wallets et des cours…'
-            : syncing && !live && !refreshing
-              ? 'Lecture des wallets…'
-              : 'Actualisation des cours…'}
-        </StatusLine>
-      ) : !data.priceApiEnabled ? (
-        <StatusLine icon={<PencilLineIcon />}>
-          Cours saisis à la main
-        </StatusLine>
-      ) : data.pricesAt ? (
-        <StatusLine
-          icon={
-            <CheckIcon className="text-success-foreground dark:text-success" />
-          }
-        >
-          {`Cours ${formatPriceAge(data.pricesAt, now)}`}
-        </StatusLine>
-      ) : null}
-      {failedWallets.map((account) => (
-        <StatusLine
-          key={account.accountId}
-          icon={<TriangleAlertIcon />}
-          warning
-        >
-          {`${account.name} non lu : soldes de la lecture précédente.`}
-        </StatusLine>
-      ))}
-      {staleShown(data, busy) && (
-        <StatusLine icon={<TriangleAlertIcon />} warning>
-          Cours non actualisés : les derniers connus sont utilisés.
-        </StatusLine>
-      )}
-      {totals.missingPriceCount > 0 && (
-        <StatusLine icon={<TriangleAlertIcon />} warning>
-          {totals.missingPriceCount === 1
-            ? 'Un actif sans cours connu : il ne compte pas dans le total.'
-            : `${totals.missingPriceCount} actifs sans cours connu : ils ne comptent pas dans le total.`}
-        </StatusLine>
-      )}
-    </div>
-  )
-}
-
-/**
- * Top of the page (#295): what every crypto is worth together, how much it
- * moved over 24 hours, the invested amount and gain where the cost is
- * known, how fresh it is, and the split by asset.
- */
-function PortfolioSummary({
-  data,
-  refreshing,
-  live,
-  now,
-}: {
-  data: CryptoPortfolioDto
-  refreshing: boolean
-  live: boolean
-  now: Date
-}) {
-  const id = useId()
-  const { totals } = data
-  // The euros waiting on the exchanges are a part of the split, never of
-  // « Investi » (the owner's « A. Comme un compte », #373): what the coins
-  // cost, what they are worth, what they gained.
-  const parts = [
-    ...splitParts(data.assets),
-    ...(totals.fiatCents > 0
-      ? [
-          {
-            key: 'fiat',
-            label: 'Euros',
-            valueCents: totals.fiatCents,
-            color: 'var(--chart-other)',
-          },
-        ]
-      : []),
-  ]
-  const splitTotal = parts.reduce((sum, part) => sum + part.valueCents, 0)
-  const without = withoutCostText(totals.unknown)
-  const coinsInvested =
-    totals.investedCents === null
-      ? null
-      : totals.investedCents - totals.fiatCents
-  const gain = totals.gainCents
-  const year = todayInParis(now).slice(0, 4)
-  const realised = totals.realised.count > 0
-  return (
-    <Card role="region" aria-labelledby={id} className="min-w-0">
-      <CardContent
-        className="@container space-y-4 pt-5"
-        aria-busy={refreshing || live}
-      >
-        <div className="space-y-1">
-          <h2 id={id} className="text-muted-foreground text-sm">
-            Valeur de vos cryptos
-          </h2>
-          <p className="text-[clamp(1.5rem,12cqi,2.25rem)] leading-tight font-semibold whitespace-nowrap tabular-nums">
-            {formatCents(totals.valueCents)}
-          </p>
-          {totals.change24hCents !== null && (
-            <p className="text-sm">
-              <SignedCents cents={totals.change24hCents} />{' '}
-              <span className="text-muted-foreground">sur 24 h</span>
-            </p>
-          )}
-        </div>
-        {coinsInvested !== null && coinsInvested > 0 && gain !== null ? (
-          <div className="space-y-2">
-            <InvestedBar
-              valueCents={coinsInvested + gain}
-              investedCents={coinsInvested}
-            />
-            <div className="grid grid-cols-2 gap-2">
-              <Tile
-                label="Résultat"
-                cents={gain}
-                rate={gain / coinsInvested}
-                className={realised ? undefined : 'col-span-2'}
-              />
-              {realised && (
-                <Tile
-                  label="Réalisé"
-                  cents={totals.realised.yearCents}
-                  rate={null}
-                  note={`en ${year}`}
-                />
-              )}
-            </div>
-            {without && (
-              <p className="text-muted-foreground text-xs">
-                {without[0].toUpperCase() + without.slice(1)} : à préciser sur
-                la page du compte.
-              </p>
-            )}
-          </div>
-        ) : (
-          data.assets.some((asset) => asset.valueCents !== null) && (
-            <p className="text-muted-foreground text-sm">
-              Le prix de revient de vos cryptos n’est pas encore connu :
-              précisez d’où elles viennent sur la page de chaque compte.
-            </p>
-          )
-        )}
-        <PortfolioStatus
-          data={data}
-          refreshing={refreshing}
-          live={live}
-          now={now}
-        />
-        {parts.length > 1 && splitTotal > 0 && (
-          <SplitBar parts={parts} totalCents={splitTotal} />
-        )}
-      </CardContent>
-    </Card>
-  )
-}
-
-/** A figure of an unfolded asset: its label, the figure, a note under it. */
 function Fact({
   label,
   children,
@@ -616,120 +388,6 @@ function AssetsCard({
 /**
  * One account: its name and value on one line, how fresh it is (and what
  * to do) on the next, at the card's full width so nothing is cut (#295).
- */
-function AccountRow({
-  account,
-  now,
-}: {
-  account: PortfolioAccountDto
-  now: Date
-}) {
-  const freshness = accountFreshness(account, now)
-  return (
-    <li>
-      <Link
-        to={ROUTES.account}
-        params={{ accountId: account.accountId }}
-        search={accountLinkSearch('crypto')}
-        className="hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-ring flex min-h-11 items-center gap-2 @min-[400px]:gap-3 rounded-lg px-2 py-2 text-sm transition-colors outline-none focus-visible:ring-2"
-      >
-        <span
-          aria-hidden
-          // 32px whatever the root size; left out on the narrowest cards.
-          className="bg-muted text-muted-foreground hidden size-[32px] shrink-0 items-center justify-center rounded-full @[12rem]:flex [&_svg]:size-[16px]"
-        >
-          {SOURCE_ICONS[account.source ?? 'manual']}
-        </span>
-        {/* The name and how it is fed on the left, the value (and what is
-            wrong) on the right, centred beside the chevron. */}
-        <span className="block min-w-0 flex-1 space-y-0.5">
-          <span className="block truncate font-medium">{account.name}</span>
-          {/* What happened as a small icon (owner, 20 Nov), then the full
-              sentence when the row has room, only when on a phone. */}
-          <span className="text-muted-foreground flex items-start gap-1 text-xs break-normal">
-            <span
-              aria-hidden
-              className="flex h-[1.4em] shrink-0 items-center [&_svg]:size-[0.85em]"
-            >
-              {EVENT_ICONS[freshness.event]}
-            </span>
-            <span className="hidden @min-[400px]:inline">{freshness.text}</span>
-            <span className="@min-[400px]:hidden">
-              <span aria-hidden>{freshness.short}</span>
-              <span className="sr-only">{freshness.text}</span>
-            </span>
-          </span>
-        </span>
-        <span className="shrink-0 space-y-0.5 text-right">
-          <span className="block font-medium whitespace-nowrap tabular-nums">
-            {account.holdingCount === 0 ? (
-              <span className="text-muted-foreground">—</span>
-            ) : (
-              formatCents(account.valueCents)
-            )}
-          </span>
-          {freshness.warning && (
-            <span className="text-warning-foreground dark:text-warning block text-xs whitespace-nowrap">
-              {freshness.warning}
-            </span>
-          )}
-        </span>
-        <ChevronRightIcon
-          aria-hidden
-          className="text-muted-foreground size-4 shrink-0"
-        />
-      </Link>
-    </li>
-  )
-}
-
-/**
- * « Où sont mes cryptos » (#295): the exchanges, wallets and manual accounts
- * as compact rows, how fresh each is, each opening its page.
- */
-function AccountsCard({
-  data,
-  now,
-  onAdd,
-}: {
-  data: CryptoPortfolioDto
-  now: Date
-  onAdd: () => void
-}) {
-  const inShell = useInShell()
-  return (
-    <Card role="region" aria-label="Où sont mes cryptos" className="min-w-0">
-      <DashboardCardHeader title="Où sont mes cryptos" />
-      <CardContent className="@container space-y-3">
-        <ul aria-label="Comptes crypto" className="space-y-0.5">
-          {data.accounts.map((account) => (
-            <AccountRow key={account.accountId} account={account} now={now} />
-          ))}
-        </ul>
-        {/* Inside the shell, « Ajouter des cryptos » of the page's « ⋮ »
-            does it (#386). */}
-        {!inShell && (
-          <Button
-            className="w-full"
-            variant="secondary"
-            outline
-            iconStart={<PlusIcon />}
-            onClick={onAdd}
-          >
-            Ajouter une plateforme ou un wallet
-          </Button>
-        )}
-      </CardContent>
-    </Card>
-  )
-}
-
-/**
- * Crypto (#295): the portfolio. What every crypto is worth together and how
- * it moved, the split by asset, one row per asset summed over every
- * exchange, wallet and manual account, then « Où sont mes cryptos ». One
- * « Actualiser » (the wallets' chains where the server reads them, then the
- * prices) and one « Ajouter » flow for every source.
  */
 export function CryptoPage() {
   const queryClient = useQueryClient()
