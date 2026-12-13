@@ -46,6 +46,7 @@ import { carOdometers, readingError } from './odometer/odometer.service'
 import { shareHabits } from './per-km-month'
 import {
   costsNow,
+  monthShare,
   perKmContactCents,
   perKmView,
   withCostNow,
@@ -529,11 +530,9 @@ export class FuelService {
       const month = first.slice(0, 7)
       const done = byMonth.get(month)
       const mode: FuelShareMode = done?.mode ?? share.mode
-      // A written month reads as it was written (#965).
-      const odometerCheck = done?.odometerCheck ?? share.odometerCheck
       const computed = await computeMonth(
         db,
-        { ...share, mode, odometerCheck },
+        monthShare(share, mode, done),
         month,
       )
       // « Au km » (#964) has no trip in the other's car: its extras say it.

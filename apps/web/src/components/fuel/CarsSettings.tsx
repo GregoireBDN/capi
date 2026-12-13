@@ -130,7 +130,7 @@ function ShareSettings({ share }: { share: FuelShareDto }) {
         )}
       </div>
 
-      <CarRows share={share} onOpen={setCar} variant={carVariant()} />
+      <CarRows share={share} onOpen={setCar} />
 
       <ul className="glass-card rounded-card p-2">
         <li>
@@ -211,12 +211,4 @@ function CategoriesRow({
       <ChevronRightIcon aria-hidden className="text-muted-foreground size-4" />
     </button>
   )
-}
-
-/** Mockups only (#965): `?proposition=a` draws the cars as lines. */
-function carVariant(): 'line' | 'card' {
-  if (typeof window === 'undefined') return 'card'
-  return new URLSearchParams(window.location.search).get('proposition') === 'a'
-    ? 'line'
-    : 'card'
 }

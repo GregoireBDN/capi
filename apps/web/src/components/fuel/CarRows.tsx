@@ -29,108 +29,61 @@ function Driver({ car, name }: { car: CarDto; name: string }) {
 }
 
 /**
- * The cars of Réglages › Voitures (#963): name, the cost per km « Au km »
- * uses, and, once the odometer was typed at two fills (#965), the real km
- * between them and the real cost per km.
+ * The cars of Réglages › Voitures (#963) as cards (the owner's « B ·
+ * Cartes », #965): name and driver, then in a hollow pill the km between
+ * the last two odometer readings and the cost per km (read there, else the
+ * one « Au km » uses).
  */
 export function CarRows({
   share,
   onOpen,
-  variant = 'line',
 }: {
   share: FuelShareDto
   onOpen: (car: CarDto | 'new') => void
-  variant?: 'line' | 'card'
 }) {
   const name = share.contactName
-  if (variant === 'card') {
-    return (
-      <div className="space-y-3">
-        {share.cars.map((car) => (
-          <button
-            key={car.id}
-            type="button"
-            onClick={() => onOpen(car)}
-            className="glass-card block w-full space-y-2 rounded-2xl p-2.5 text-left"
-          >
-            <span className="flex min-h-11 items-center gap-3 px-1.5">
-              <CarBadge car={car} contactName={name} />
-              <span className="min-w-0 flex-1 truncate">{car.name}</span>
-              <Driver car={car} name={name} />
-            </span>
-            <span className="glass-bar flex min-h-11 items-center justify-between gap-3 rounded-full px-4 text-sm tabular-nums">
-              <span className="flex items-center gap-1.5 whitespace-nowrap">
-                <GaugeIcon
-                  aria-hidden
-                  className="text-muted-foreground size-[0.65rem]"
-                />
-                {car.odometer ? kmText(car.odometer.km) : '—'}
-              </span>
-              <span
-                className={cn(
-                  'whitespace-nowrap',
-                  !car.costRead && 'text-muted-foreground',
-                )}
-              >
-                {costPerKmText(car.odometer?.costPerKm ?? car.costNow) ?? '—'}
-              </span>
-            </span>
-          </button>
-        ))}
-        <Button
-          variant="secondary"
-          ghost
-          className="w-full justify-start"
-          onClick={() => onOpen('new')}
-        >
-          <PlusIcon /> Ajouter une voiture
-        </Button>
-      </div>
-    )
-  }
   return (
-    <ul className="glass-card rounded-card p-2">
-      {share.cars.map((car) => {
-        const cost = costPerKmText(car.odometer?.costPerKm ?? car.costNow)
-        return (
-          <li key={car.id}>
-            <button
-              type="button"
-              className="hover:bg-muted/60 flex min-h-14 w-full items-center gap-3 rounded-2xl px-2 text-left"
-              onClick={() => onOpen(car)}
-            >
-              <CarBadge car={car} contactName={name} />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate">{car.name}</span>
-                {(cost !== null || car.odometer) && (
-                  <span className="text-muted-foreground flex items-center gap-1.5 text-sm whitespace-nowrap tabular-nums">
-                    {car.odometer && (
-                      <>
-                        <GaugeIcon aria-hidden className="size-[0.6rem]" />
-                        {kmText(car.odometer.km)}
-                        {cost !== null && ' · '}
-                      </>
-                    )}
-                    {cost}
-                  </span>
-                )}
-              </span>
-              <Driver car={car} name={name} />
-            </button>
-          </li>
-        )
-      })}
-      <li>
-        <Button
-          variant="secondary"
-          ghost
-          className="w-full justify-start"
-          onClick={() => onOpen('new')}
+    <div className="space-y-3">
+      {share.cars.map((car) => (
+        <button
+          key={car.id}
+          type="button"
+          onClick={() => onOpen(car)}
+          className="glass-card block w-full space-y-2 rounded-2xl p-2.5 text-left"
         >
-          <PlusIcon /> Ajouter une voiture
-        </Button>
-      </li>
-    </ul>
+          <span className="flex min-h-11 items-center gap-3 px-1.5">
+            <CarBadge car={car} contactName={name} />
+            <span className="min-w-0 flex-1 truncate">{car.name}</span>
+            <Driver car={car} name={name} />
+          </span>
+          <span className="glass-bar flex min-h-11 items-center justify-between gap-3 rounded-full px-4 text-sm tabular-nums">
+            <span className="flex items-center gap-1.5 whitespace-nowrap">
+              <GaugeIcon
+                aria-hidden
+                className="text-muted-foreground size-[0.65rem]"
+              />
+              {car.odometer ? kmText(car.odometer.km) : '—'}
+            </span>
+            <span
+              className={cn(
+                'whitespace-nowrap',
+                !car.costRead && 'text-muted-foreground',
+              )}
+            >
+              {costPerKmText(car.odometer?.costPerKm ?? car.costNow) ?? '—'}
+            </span>
+          </span>
+        </button>
+      ))}
+      <Button
+        variant="secondary"
+        ghost
+        className="w-full justify-start"
+        onClick={() => onOpen('new')}
+      >
+        <PlusIcon /> Ajouter une voiture
+      </Button>
+    </div>
   )
 }
 

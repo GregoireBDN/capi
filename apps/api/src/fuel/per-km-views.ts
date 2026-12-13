@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { addMonths, parisToday } from '#/common/calendar'
 import { fuelSharesTable } from '#/database/schema'
+import type { FuelShareMode } from '#/database/schema'
 import type { CarDto } from './dto/fuel.dto'
 import type { CarOdometerDto } from './odometer/odometer.dto'
 import type { PerKmDto } from './dto/per-km.dto'
@@ -84,4 +85,17 @@ export function perKmView(perKm: PerKmMonth | null): PerKmDto | null {
 /** The month before `month` (YYYY-MM). */
 export function previousMonth(month: string): string {
   return addMonths(`${month}-01`, -1).slice(0, 7)
+}
+
+/** A month's share as it was written, « Vérifier au compteur » included (#965). */
+export function monthShare<T extends { odometerCheck: boolean }>(
+  share: T,
+  mode: FuelShareMode,
+  written: { odometerCheck: boolean } | undefined,
+): T & { mode: FuelShareMode } {
+  return {
+    ...share,
+    mode,
+    odometerCheck: written?.odometerCheck ?? share.odometerCheck,
+  }
 }
