@@ -7,7 +7,11 @@ import {
   Matches,
   ValidateIf,
 } from 'class-validator'
-import { TRANSACTION_KINDS } from '#/database/schema/domain-enums'
+import { RECEIVABLE_STATES } from '#/common/receivable-state'
+import {
+  RECEIVABLE_DIRECTIONS,
+  TRANSACTION_KINDS,
+} from '#/database/schema/domain-enums'
 import { DAY_PATTERN } from '#/common/calendar'
 
 /** Same bounds as `paginationSchema` in `@capi/shared`. */
@@ -43,4 +47,14 @@ export const CalendarDate = () =>
 export const KIND_DOC = {
   enum: TRANSACTION_KINDS,
   enumName: 'TransactionKind',
+} as const
+
+export const RECEIVABLE_DIRECTION_DOC = {
+  enum: RECEIVABLE_DIRECTIONS,
+  enumName: 'ReceivableDirection',
+} as const
+
+export const RECEIVABLE_STATE_DOC = {
+  enum: RECEIVABLE_STATES,
+  enumName: 'ReceivableState',
 } as const

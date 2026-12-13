@@ -1,4 +1,12 @@
-import type { ReceivableState } from './dto/owed.dto'
+/**
+ * The state of a share of money owed (#437), computed from its amounts and
+ * never stored. Pure, shared by owed and by the transactions that show their
+ * shares (#1150).
+ */
+
+export const RECEIVABLE_STATES = ['open', 'repaid', 'forgiven'] as const
+/** « à rembourser », « remboursé », « abandonné »: computed, never stored. */
+export type ReceivableState = (typeof RECEIVABLE_STATES)[number]
 
 export type Settled = {
   amountCents: number

@@ -15,10 +15,5 @@ export { LinkedService } from './linked/linked.service'
 export { applyRecurringShares } from './recurring-shares'
 export { autoOffsetContacts } from './auto-offset'
 export { writeOwed } from './owed-store'
-export {
-  assertNoSettledShare,
-  deletePaymentsOfShares,
-  withSettledShares,
-} from './settled'
+export { deletePaymentsOfShares, withSettledShares } from './settled'
 export { recurringShareOf } from './shares'
-export { receivableState } from './state'
