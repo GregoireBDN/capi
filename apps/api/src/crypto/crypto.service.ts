@@ -7,7 +7,7 @@ import {
   NotFoundException,
   Optional,
 } from '@nestjs/common'
-import { and, asc, eq, inArray, isNull, max } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
 import {
   AccountsService,
   type AccountWithBalance,
@@ -17,105 +17,41 @@ import {
   accountsTable,
   balanceSnapshotsTable,
   cryptoHoldingsTable,
-  cryptoImportsTable,
   type SelectAccount,
-  type SelectCryptoHolding,
 } from '#/database/schema'
 import { formatQuantity } from '#/crypto/imports/quantity'
-import { toUnits } from './cost-basis'
-import {
-  CryptoCostBasisService,
-  cryptoInvestedNow,
-  type Executor,
-  type LoadedCostBasis,
-} from './cost-basis.service'
+import { CryptoCostBasisService, type Executor } from './cost-basis.service'
 import { CryptoPricesService, type RefreshMode } from './crypto-prices.service'
-import { divideHalfEven, formatDecimal, parseDecimal } from '#/common/decimal'
 import type {
   AccountHoldingsDto,
-  AssetCostDto,
   CryptoPortfolioDto,
   CryptoPriceDto,
   CryptoSettingsDto,
   CryptoSummaryDto,
   HoldingDto,
-  HoldingsTotalsDto,
-  RealisedGainsDto,
   SaveHoldingDto,
-  ValuationSnapshotDto,
-  WalletSyncStatusDto,
 } from './dto/crypto.dto'
-import { aggregatePortfolio, knownValue, sumDecimals } from './portfolio'
-import { valuateHoldings } from './valuation'
+import { lastFed, portfolioDto, summaryTotals } from './crypto-portfolio'
+import { WalletSyncService } from './wallet-sync/wallet-sync.service'
 import {
-  type WalletSyncStatus,
-  WalletSyncService,
-} from './wallet-sync/wallet-sync.service'
-import { parisToday } from '#/common/calendar'
+  type CryptoAccount,
+  type ValuationRead,
+  valueAccount,
+} from './account-valuation'
+import { boughtAnswers, manualLines } from './manual-lines'
+import { assertNotWallet, isUniqueViolation, toHoldingDto } from './crypto-dtos'
+
+export { hasKnownCost, realisedGains } from './crypto-costs'
+export { WALLET_HOLDINGS_MESSAGE } from './crypto-dtos'
 
 const h = cryptoHoldingsTable
 const s = balanceSnapshotsTable
-
-type CryptoAccount = Pick<
-  SelectAccount,
-  'id' | 'name' | 'institution' | 'archivedAt' | 'cryptoSource'
->
 
 /**
  * A live refresh (#381): `auto` does what is due (prices older than the TTL,
  * wallets not read within their interval), `force` everything (« Actualiser »).
  */
 export type LiveRefreshMode = 'auto' | 'force'
-
-function toHoldingDto(row: SelectCryptoHolding): HoldingDto {
-  return {
-    id: row.id,
-    accountId: row.accountId,
-    assetId: row.assetId,
-    symbol: row.symbol,
-    name: row.name,
-    quantity: formatDecimal(parseDecimal(row.quantity)!),
-    location: row.location,
-    investedCents: row.investedCents,
-    note: row.note,
-    origin: row.origin,
-  }
-}
-
-function syncStatusDto(
-  status: WalletSyncStatus | undefined,
-): WalletSyncStatusDto | null {
-  if (!status) return null
-  return {
-    enabled: status.enabled,
-    syncedAt: status.syncedAt?.toISOString() ?? null,
-    failedAt: status.failedAt?.toISOString() ?? null,
-    failedChains: status.failedChains.map((failure) => ({
-      chain: failure.chain,
-      reason: failure.reason,
-      retryAt: failure.retryAt?.toISOString() ?? null,
-    })),
-    retryAt: status.retryAt?.toISOString() ?? null,
-    syncing: status.syncing,
-  }
-}
-
-export const WALLET_HOLDINGS_MESSAGE = 'Wallet holdings come from the chain'
-
-/**
- * A wallet's holdings are read on chain (#269): no line is typed by hand
- * there, and the ones typed before can only be deleted.
- */
-function assertNotWallet(account: { cryptoSource: string | null }): void {
-  if (account.cryptoSource === 'wallet') {
-    throw new BadRequestException(WALLET_HOLDINGS_MESSAGE)
-  }
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  const e = error as { code?: string; cause?: { code?: string } } | null
-  return e?.code === '23505' || e?.cause?.code === '23505'
-}
 
 /**
  * Crypto holdings (quantity of an asset per wallet or exchange inside a
@@ -342,25 +278,10 @@ export class CryptoService {
     let observed = 0
     const result = await this.db.transaction(async (tx) => {
       if (account.cryptoSource !== 'manual') return write(tx)
-      const before = await this.manualLines(tx, account.id)
+      const before = await manualLines(tx, account.id)
       const written = await write(tx)
-      const after = await this.manualLines(tx, account.id)
-      const answers = new Map<string, number>()
-      for (const [assetId, line] of after) {
-        const was = before.get(assetId) ?? {
-          units: 0n,
-          invested: 0,
-          symbol: line.symbol,
-        }
-        if (
-          line.units > was.units &&
-          line.invested !== null &&
-          was.invested !== null &&
-          line.invested >= was.invested
-        ) {
-          answers.set(assetId, line.invested - was.invested)
-        }
-      }
+      const after = await manualLines(tx, account.id)
+      const answers = boughtAnswers(before, after)
       observed = await this.costBasis.observe(
         tx,
         account.id,
@@ -377,37 +298,6 @@ export class CryptoService {
     })
     if (observed > 0) await this.costBasis.match()
     return result
-  }
-
-  /** A manual account's lines per asset: quantity and typed invested sum. */
-  private async manualLines(executor: Executor, accountId: string) {
-    const rows = await executor
-      .select({
-        assetId: h.assetId,
-        symbol: h.symbol,
-        quantity: h.quantity,
-        investedCents: h.investedCents,
-      })
-      .from(h)
-      .where(and(eq(h.accountId, accountId), eq(h.origin, 'manual')))
-    const byAsset = new Map<
-      string,
-      { units: bigint; invested: number | null; symbol: string }
-    >()
-    for (const row of rows) {
-      const known = byAsset.get(row.assetId) ?? {
-        units: 0n,
-        invested: 0,
-        symbol: row.symbol,
-      }
-      known.units += toUnits(row.quantity)
-      known.invested =
-        known.invested === null || row.investedCents === null
-          ? null
-          : known.invested + row.investedCents
-      byAsset.set(row.assetId, known)
-    }
-    return byAsset
   }
 
   settings(): CryptoSettingsDto {
@@ -474,89 +364,11 @@ export class CryptoService {
     now: Date,
   ): Promise<CryptoPortfolioDto> {
     const { accounts, rows } = await this.valueOpenAccounts(mode, now)
-    const { assets, totals } = aggregatePortfolio(
-      rows.map((row, i) => ({
-        accountId: row.accountId,
-        name: accounts[i].name,
-        lines: row.holdings,
-        costs: new Map(row.costs.map((cost) => [cost.assetId, cost])),
-        fiatCents: row.totals.fiatCents,
-      })),
-    )
-    const realised = sumRealised(rows.map((row) => row.realised))
-    const updated = await this.lastFed(accounts)
-    let pricesAt: string | null = null
-    for (const row of rows) {
-      for (const holding of row.holdings) {
-        const at = holding.priceFetchedAt
-        if (at !== null && (pricesAt === null || at > pricesAt)) pricesAt = at
-      }
-    }
-    return {
-      assets,
-      totals: { ...totals, realised },
-      accounts: rows.map((row, i) => {
-        const account = accounts[i]
-        const source = account.cryptoSource
-        return {
-          accountId: row.accountId,
-          name: account.name,
-          institution: account.institution,
-          source,
-          provider: account.cryptoProvider,
-          valueCents: row.totals.valueCents,
-          holdingCount: row.holdings.length,
-          missingPriceCount: row.totals.missingPriceCount,
-          updatedAt:
-            source === 'wallet'
-              ? (row.sync?.syncedAt ?? null)
-              : (updated.get(account.id)?.toISOString() ?? null),
-          sync: row.sync,
-        }
-      }),
+    return portfolioDto(accounts, rows, {
+      updated: await lastFed(this.db, accounts),
       priceApiEnabled: this.prices.enabled,
       walletSyncEnabled: this.walletSync.enabled,
-      refreshFailed: rows.some((row) => row.refreshFailed),
-      pricesAt,
-      valued: rows.some((row) => row.snapshot !== null),
-      refreshDue: rows.some((row) => row.refreshDue),
-    }
-  }
-
-  /**
-   * When each exchange's last export was committed and each manual
-   * account's last line was edited (wallets: their sync, read elsewhere).
-   */
-  private async lastFed(
-    accounts: readonly Pick<SelectAccount, 'id' | 'cryptoSource'>[],
-  ): Promise<Map<string, Date>> {
-    const result = new Map<string, Date>()
-    const exchanges = accounts
-      .filter((account) => account.cryptoSource === 'exchange')
-      .map((account) => account.id)
-    const others = accounts
-      .filter((account) => account.cryptoSource !== 'exchange')
-      .map((account) => account.id)
-    if (exchanges.length > 0) {
-      const rows = await this.db
-        .select({
-          accountId: cryptoImportsTable.accountId,
-          at: max(cryptoImportsTable.committedAt),
-        })
-        .from(cryptoImportsTable)
-        .where(inArray(cryptoImportsTable.accountId, exchanges))
-        .groupBy(cryptoImportsTable.accountId)
-      for (const row of rows) if (row.at) result.set(row.accountId, row.at)
-    }
-    if (others.length > 0) {
-      const rows = await this.db
-        .select({ accountId: h.accountId, at: max(h.updatedAt) })
-        .from(h)
-        .where(and(inArray(h.accountId, others), eq(h.origin, 'manual')))
-        .groupBy(h.accountId)
-      for (const row of rows) if (row.at) result.set(row.accountId, row.at)
-    }
-    return result
+    })
   }
 
   private async valueOpenAccounts(mode: RefreshMode, now: Date) {
@@ -581,34 +393,7 @@ export class CryptoService {
   ): Promise<CryptoSummaryDto> {
     const { accounts, rows } = await this.valueOpenAccounts(mode, now)
 
-    let invested = 0
-    let investedKnown = rows.length > 0
-    const totals: HoldingsTotalsDto = {
-      valueCents: 0,
-      investedCents: null,
-      gainCents: null,
-      missingPriceCount: 0,
-      staleCount: 0,
-      withoutInvestedCount: 0,
-      unknown: [],
-      fiatCents: 0,
-    }
-    for (const row of rows) {
-      totals.valueCents += row.totals.valueCents
-      totals.missingPriceCount += row.totals.missingPriceCount
-      totals.staleCount += row.totals.staleCount
-      totals.withoutInvestedCount += row.totals.withoutInvestedCount
-      totals.unknown.push(...row.totals.unknown)
-      totals.fiatCents += row.totals.fiatCents
-      if (row.totals.investedCents === null) investedKnown = false
-      else invested += row.totals.investedCents
-    }
-    if (investedKnown) {
-      totals.investedCents = invested
-      if (totals.missingPriceCount === 0) {
-        totals.gainCents = totals.valueCents - invested
-      }
-    }
+    const totals = summaryTotals(rows)
     return {
       accounts: rows.map((row, i) => ({
         ...row,
@@ -670,102 +455,27 @@ export class CryptoService {
       mode,
       now,
     )
-    const today = parisToday(now)
-    const basis = await this.costBasis.load()
-    const valued = await this.valuedAccounts(ids)
-
-    const results: AccountHoldingsDto[] = []
-    for (const account of accounts) {
-      const holdings = rows.filter((row) => row.accountId === account.id)
-      const pools = new Map(
-        (basis.pools.get(account.id) ?? []).map((pool) => [pool.assetId, pool]),
-      )
-      // Lines read from an export or a chain take their share of their
-      // asset's cost; a line typed by hand keeps its own.
-      const lineCosts = allocateCosts(holdings, pools)
-      const lines = holdings.map((row) =>
-        row.origin === 'manual'
-          ? row
-          : { ...row, investedCents: lineCosts.get(row.id) ?? null },
-      )
-      const valuation = valuateHoldings(lines, quotes, now, this.prices.ttlMs)
-      const step = cryptoInvestedNow(basis, account.id, now)
-      const fiatCents = step?.fiatCents ?? 0
-      const costs = assetCosts(lines, valuation.holdings, pools)
-      const unknown = costs
-        .filter((cost) => toUnits(cost.unknownQuantity) > 0n)
-        .map(({ assetId, symbol, unknownQuantity }) => ({
-          assetId,
-          symbol,
-          quantity: unknownQuantity,
-        }))
-      const known = costs.filter(hasKnownCost)
-      const investedCents =
-        known.length === 0 && fiatCents === 0
-          ? null
-          : known.reduce((sum, cost) => sum + cost.costCents, 0) + fiatCents
-      const totals: HoldingsTotalsDto = {
-        valueCents: valuation.totals.valueCents + fiatCents,
-        investedCents,
-        gainCents:
-          investedCents === null || !valuation.complete
-            ? null
-            : known.reduce((sum, cost) => sum + (cost.gainCents ?? 0), 0),
-        missingPriceCount: valuation.totals.missingPriceCount,
-        staleCount: valuation.totals.staleCount,
-        withoutInvestedCount: unknown.length,
-        unknown,
-        fiatCents,
-      }
-      // A first value of 0 € (lines at 0, nothing synced yet) is no value:
-      // the account stays "not valued yet" until it holds some (#207).
-      const snapshot: ValuationSnapshotDto | null =
+    const read: ValuationRead = {
+      rows,
+      quotes,
+      refreshFailed,
+      basis: await this.costBasis.load(),
+      valued: await this.valuedAccounts(ids),
+      syncStatuses,
+      now,
+      ttlMs: this.prices.ttlMs,
+      priceApiEnabled: this.prices.enabled,
+      refreshDue: (account, holdings) =>
         account.archivedAt === null &&
-        (holdings.length > 0 || fiatCents > 0) &&
-        valuation.complete &&
-        (totals.valueCents !== 0 || valued.has(account.id))
-          ? {
-              date: today,
-              valueCents: totals.valueCents,
-              contributionsCents: totals.investedCents,
-            }
-          : null
-      results.push({
-        accountId: account.id,
-        holdings: lines.map((row, i) => {
-          const value = valuation.holdings[i]
-          return {
-            ...toHoldingDto(row),
-            priceEur: value.quote?.priceEur ?? null,
-            priceSource: value.quote?.source ?? null,
-            priceFetchedAt: value.quote?.fetchedAt.toISOString() ?? null,
-            priceChange24hPercent: value.quote?.change24hPercent ?? null,
-            priceStale: value.priceStale,
-            valueCents: value.valueCents,
-            gainCents: value.gainCents,
-          }
-        }),
-        totals,
-        complete: valuation.complete,
-        snapshot,
-        priceApiEnabled: this.prices.enabled,
-        refreshFailed,
-        sync: syncStatusDto(syncStatuses.get(account.id)),
-        // What a live refresh would do now (#381), known without asking.
-        refreshDue:
-          account.archivedAt === null &&
-          ((account.cryptoSource === 'wallet' &&
-            this.walletSync.syncDueFor(account.id, now)) ||
-            this.prices.refreshDue(
-              holdings.map((row) => row.assetId),
-              quotes,
-              now,
-            )),
-        costs,
-        realised: realisedGains(basis, account.id, today),
-      })
+        ((account.cryptoSource === 'wallet' &&
+          this.walletSync.syncDueFor(account.id, now)) ||
+          this.prices.refreshDue(
+            holdings.map((row) => row.assetId),
+            quotes,
+            now,
+          )),
     }
-    return results
+    return accounts.map((account) => valueAccount(account, read))
   }
 
   /** Prices of the assets a background sync found (the next load shows them). */
@@ -855,163 +565,4 @@ export class CryptoService {
     }
     return account
   }
-}
-
-/** Whether some of an asset's coins have a known cost. */
-export function hasKnownCost(
-  cost: Pick<AssetCostDto, 'costCents' | 'quantity' | 'unknownQuantity'>,
-): boolean {
-  return (
-    cost.costCents > 0 || toUnits(cost.unknownQuantity) < toUnits(cost.quantity)
-  )
-}
-
-type PoolOf = ReadonlyMap<
-  string,
-  { costCents: number; unknownQuantity: string }
->
-
-/**
- * Each line read from an export or a chain gets its asset's cost in
- * proportion to its quantity (the last one the remainder), when no coin of
- * the asset is of unknown cost; null otherwise. Lines typed by hand are left
- * out.
- */
-function allocateCosts(
-  holdings: readonly SelectCryptoHolding[],
-  pools: PoolOf,
-): Map<string, number | null> {
-  const result = new Map<string, number | null>()
-  const byAsset = new Map<string, SelectCryptoHolding[]>()
-  for (const row of holdings) {
-    if (row.origin === 'manual') continue
-    byAsset.set(row.assetId, [...(byAsset.get(row.assetId) ?? []), row])
-  }
-  for (const [assetId, rows] of byAsset) {
-    const pool = pools.get(assetId)
-    if (!pool || toUnits(pool.unknownQuantity) > 0n) {
-      for (const row of rows) result.set(row.id, null)
-      continue
-    }
-    const units = rows.map((row) => toUnits(row.quantity))
-    const total = units.reduce((sum, u) => sum + u, 0n)
-    let left = BigInt(pool.costCents)
-    rows.forEach((row, i) => {
-      const share =
-        i === rows.length - 1 || total === 0n
-          ? left
-          : divideHalfEven(BigInt(pool.costCents) * units[i], total)
-      left -= share
-      result.set(row.id, Number(share))
-    })
-  }
-  return result
-}
-
-/**
- * The cost of each asset an account holds (#373, « Prix de revient »): the
- * replay's when it has one, else its lines' typed invested amounts, its
- * coins of unknown cost when a line has none. Largest value first.
- */
-function assetCosts(
-  lines: readonly SelectCryptoHolding[],
-  values: readonly { valueCents: number | null }[],
-  pools: PoolOf,
-): AssetCostDto[] {
-  const byAsset = new Map<
-    string,
-    { symbol: string; rows: SelectCryptoHolding[]; values: (number | null)[] }
-  >()
-  lines.forEach((row, i) => {
-    const entry = byAsset.get(row.assetId) ?? {
-      symbol: row.symbol,
-      rows: [],
-      values: [],
-    }
-    entry.rows.push(row)
-    entry.values.push(values[i].valueCents)
-    byAsset.set(row.assetId, entry)
-  })
-  const costs: AssetCostDto[] = []
-  for (const [assetId, entry] of byAsset) {
-    const quantity = sumDecimals(
-      entry.rows.map((row) => formatDecimal(parseDecimal(row.quantity)!)),
-    )
-    const valueCents = entry.values.some((value) => value === null)
-      ? null
-      : entry.values.reduce<number>((sum, value) => sum + value!, 0)
-    const pool = pools.get(assetId)
-    let costCents: number
-    let unknownQuantity: string
-    if (pool) {
-      costCents = pool.costCents
-      const unknown = toUnits(pool.unknownQuantity)
-      const held = toUnits(quantity)
-      unknownQuantity = formatQuantity(unknown > held ? held : unknown)
-    } else if (entry.rows.every((row) => row.investedCents !== null)) {
-      costCents = entry.rows.reduce((sum, row) => sum + row.investedCents!, 0)
-      unknownQuantity = '0'
-    } else {
-      costCents = 0
-      unknownQuantity = quantity
-    }
-    const known = hasKnownCost({ costCents, quantity, unknownQuantity })
-    costs.push({
-      assetId,
-      symbol: entry.symbol,
-      quantity,
-      costCents,
-      unknownQuantity,
-      valueCents,
-      gainCents:
-        valueCents === null || !known
-          ? null
-          : knownValue(valueCents, quantity, unknownQuantity) - costCents,
-    })
-  }
-  return costs.sort(
-    (a, b) =>
-      (b.valueCents ?? -1) - (a.valueCents ?? -1) ||
-      a.symbol.localeCompare(b.symbol),
-  )
-}
-
-/** The account's realised gains (#373): this year (Europe/Paris) and in all. */
-export function realisedGains(
-  basis: Pick<LoadedCostBasis, 'gains'>,
-  accountId: string | null,
-  today: string,
-): RealisedGainsDto {
-  const year = today.slice(0, 4)
-  const result: RealisedGainsDto = {
-    yearCents: 0,
-    totalCents: 0,
-    count: 0,
-    unknownCount: 0,
-  }
-  for (const gain of basis.gains) {
-    if (accountId !== null && gain.accountId !== accountId) continue
-    result.count++
-    if (gain.gainCents === null) {
-      result.unknownCount++
-      continue
-    }
-    result.totalCents += gain.gainCents
-    if (parisToday(new Date(gain.at)).startsWith(year)) {
-      result.yearCents += gain.gainCents
-    }
-  }
-  return result
-}
-
-function sumRealised(list: readonly RealisedGainsDto[]): RealisedGainsDto {
-  return list.reduce(
-    (sum, gains) => ({
-      yearCents: sum.yearCents + gains.yearCents,
-      totalCents: sum.totalCents + gains.totalCents,
-      count: sum.count + gains.count,
-      unknownCount: sum.unknownCount + gains.unknownCount,
-    }),
-    { yearCents: 0, totalCents: 0, count: 0, unknownCount: 0 },
-  )
 }
