@@ -14556,6 +14556,58 @@
         ]
       }
     },
+    "/api/assistant/journal": {
+      "get": {
+        "description": "One entry per write an assistant made with a token or a connected app, newest first, over the last twelve months: what kind of rows, how many, their ids, which access. Never a label, an amount or a note.",
+        "operationId": "AssistantJournalController_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "description": "Only entries written before this instant (the next page).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssistantJournalEntryDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "What the assistants wrote",
+        "tags": [
+          "Assistants"
+        ]
+      }
+    },
     "/api/accounts/{id}/positions": {
       "get": {
         "description": "Each line with its quantity, PRU, cost, latest price, value and result; the cash; the totals; the statements, newest first.",
@@ -34779,6 +34831,120 @@
         },
         "required": [
           "enabled"
+        ]
+      },
+      "AssistantJournalAccessDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "token",
+              "app"
+            ],
+            "description": "A personal access token (a key) or a connected app."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The key’s name, or the connected app’s."
+          },
+          "host": {
+            "type": "string",
+            "nullable": true,
+            "description": "Where a connected app’s sign-in returns (tells which assistant)."
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name",
+          "host"
+        ]
+      },
+      "AssistantJournalEntryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "subject": {
+            "type": "string",
+            "enum": [
+              "transactions",
+              "rules",
+              "subscriptions",
+              "accounts",
+              "envelopes",
+              "imports",
+              "months",
+              "budgets",
+              "owed",
+              "payslips",
+              "documents",
+              "savings"
+            ]
+          },
+          "verb": {
+            "type": "string",
+            "enum": [
+              "added",
+              "changed",
+              "categorized",
+              "split",
+              "confirmed",
+              "detected",
+              "valued",
+              "topped_up",
+              "attached",
+              "previewed",
+              "committed",
+              "closed",
+              "reviewed",
+              "shared",
+              "repaid",
+              "forgiven",
+              "filed"
+            ]
+          },
+          "rowCount": {
+            "type": "integer",
+            "description": "How many rows it touched."
+          },
+          "rowIds": {
+            "description": "Ids of the rows touched, of `subject`’s kind.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "month": {
+            "type": "string",
+            "nullable": true,
+            "example": "2026-11",
+            "description": "A month review’s month."
+          },
+          "access": {
+            "$ref": "#/components/schemas/AssistantJournalAccessDto"
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "subject",
+          "verb",
+          "rowCount",
+          "rowIds",
+          "month",
+          "access"
         ]
       },
       "PositionLineDto": {

@@ -827,6 +827,13 @@
       "when": 1797162837906,
       "tag": "0117_fuel_tolls_wear",
       "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1797164126153,
+      "tag": "0118_assistant_journal",
+      "breakpoints": true
     }
   ]
 }

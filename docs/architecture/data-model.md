@@ -308,9 +308,11 @@ erDiagram
   oauth_grants |o--o{ oauth_authorization_codes : "cascade"
   oauth_grants ||--o{ oauth_tokens : "cascade"
   oauth_grants ||--o{ oauth_audit : "cascade"
+  personal_access_tokens |o--o{ assistant_actions : "cascade"
+  oauth_grants |o--o{ assistant_actions : "cascade"
 ```
 
-These 13 tables are covered by [`docs/domain/auth-and-sessions.md`](../domain/auth-and-sessions.md) (Auth, Passkeys, Personal access tokens) and ADR 0003; the audit found nothing to change in them beyond the hygiene points of § 6 (time zones).
+These 13 tables (and `assistant_actions`, #1058, the assistants' journal) are covered by [`docs/domain/auth-and-sessions.md`](../domain/auth-and-sessions.md) (Auth, Passkeys, Personal access tokens) and ADR 0003; the audit found nothing to change in them beyond the hygiene points of § 6 (time zones).
 
 ## 3. Tables
 
@@ -376,6 +378,10 @@ These 13 tables are covered by [`docs/domain/auth-and-sessions.md`](../domain/au
 ### Documents
 
 - **`documents`** (#789, [vault](../domain/documents.md)) — private: a PDF (or a receipt's photo, #889) kept in the vault, a receipt naming its operation (`transaction_id`, `ON DELETE SET NULL`, one per operation), a cancellation proof its subscription (`recurring_item_id`, `ON DELETE SET NULL`, one per subscription, #948), its file on disk encrypted by its own key; that key wrapped by the user's data key or sealed to their public key, the title encrypted, kind / account / import / period / size in clear; 10 MB each, 1 GB per user, the same PDF once (keyed hash). `refresh_tokens.vault_open_until` says until when a session's vault is open.
+
+### Assistants
+
+- **`assistant_actions`** (#1058, [MCP › Journal](../domain/mcp.md)) — private: one row per write an assistant made with a token (`token_id`) or a connected app (`grant_id`), exactly one of them (composite keys on the owner, `ON DELETE CASCADE`); `subject` and `verb` (enums), `row_count`, `row_ids` (`uuid[]`, at most 500), `month` (a month review's first day only). No text column; kept 12 months.
 
 ### Access
 

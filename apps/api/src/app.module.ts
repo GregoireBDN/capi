@@ -1,5 +1,9 @@
 import { Module } from '@nestjs/common'
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core'
+import {
+  AssistantJournalInterceptor,
+  AssistantJournalModule,
+} from '#/assistant-journal'
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler'
 import { LoggerModule } from 'nestjs-pino'
 import { loggerParams } from './config/logger'
@@ -89,6 +93,7 @@ import { ModulesModule } from '#/modules'
     MoneyFlowModule,
     YearReviewModule,
     ModulesModule,
+    AssistantJournalModule,
     InvestmentsModule,
     PositionsModule,
     RecurringModule,
@@ -107,6 +112,9 @@ import { ModulesModule } from '#/modules'
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     // Each authenticated request in its user's transaction (ADR 0009, #557).
     { provide: APP_INTERCEPTOR, useClass: OwnerScopeInterceptor },
+    // The assistants' journal (#1058), inside the user's transaction: after
+    // `OwnerScopeInterceptor`, so it runs within it.
+    { provide: APP_INTERCEPTOR, useClass: AssistantJournalInterceptor },
     // Normalises every unhandled exception into a uniform error envelope.
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
   ],
