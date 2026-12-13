@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1555, "lines": 248712 },
+  "sources": { "files": 1556, "lines": 248727 },
   "api": {
     "domains": 42,
     "mutualPairs": [
@@ -321,7 +321,7 @@
   },
   "files": {
     "over400": 128,
-    "over600": 29,
+    "over600": 28,
     "over800": 11,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2600,
@@ -381,7 +381,7 @@
       "apps/web/src/components/subscriptions/RecurringEditor.tsx": 603,
       "packages/ui/src/components/dropdown-menu.tsx": 642,
       "apps/api/src/payslips/payslips.service.ts": 627,
-      "apps/api/src/imports/history/history-import.ts": 632,
+      "apps/api/src/imports/history/history-import.ts": 544,
       "apps/web/src/components/import/ImportHistory.tsx": 617,
       "apps/api/src/investments/dto/snapshot.dto.ts": 613,
       "apps/api/src/crypto/cost-basis.service.ts": 592,
@@ -2759,5 +2759,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "1e4c965a"
+  "updatedAt": "d9cfe63f"
 }
