@@ -3,16 +3,11 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common'
-import { and, eq, gte, inArray, lt, lte, min, type SQL, sql } from 'drizzle-orm'
-import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
-import { targetsInEffect } from '#/budgets'
+import { and, eq, gte, lt, type SQL, sql } from 'drizzle-orm'
 import { dataUntilByAccount, resolvePeriod, monthPeriod } from '#/coverage'
 import { DatabaseService } from '#/database/database.service'
-import * as schema from '#/database/schema'
 import {
   accountsTable,
-  type AccountType,
-  budgetsTable,
   categoriesTable,
   transactionLinesView,
   transactionsTable,
@@ -34,75 +29,25 @@ import {
   TREND_TOP_CATEGORIES,
 } from './dto/spending.dto'
 import { expectedByCategory } from './expected'
-import type { CategoryIcon } from '#/categories'
+import {
+  type Db,
+  UNCATEGORIZED,
+  OTHER,
+  type MonthlyRow,
+  type Scope,
+  sumOver,
+  average,
+  seriesOf,
+  budgetTargets,
+  firstMonthOf,
+  rowInfos,
+} from './spending-rows'
 import {
   monthStart,
   monthsBetween,
   parisToday,
   shiftMonth,
 } from '#/common/calendar'
-
-type Db = PostgresJsDatabase<typeof schema>
-
-/** Key of the expenses without a category in the per-month aggregates. */
-const UNCATEGORIZED = 'uncategorized'
-const OTHER = 'other'
-
-/** One row's amount (a category, an account, the uncategorized bucket) in one month. */
-interface MonthlyRow {
-  month: string
-  /** Category id (account id for savings), or `UNCATEGORIZED`. */
-  key: string
-  spentCents: number
-  count: number
-  oneOffCents: number
-  oneOffCount: number
-  /** Savings: paid in and taken out (positive cents); 0 for the other kinds. */
-  inCents: number
-  outCents: number
-}
-
-/** What a row's key names: a category, or an account (savings). */
-interface RowInfo {
-  categoryId: string | null
-  accountId: string | null
-  accountType: AccountType | null
-  slug: string | null
-  name: string
-  color: string | null
-  icon: CategoryIcon | null
-}
-
-interface Scope {
-  accountId?: string
-  includeOneOffs: boolean
-}
-
-/**
- * An account's look in « Épargne » rows (#410): the Épargne page's colours
- * (#407, Livrets emerald, Placements violet) and an icon per type.
- */
-const SAVINGS_COLOR = '#10b981'
-const INVESTMENTS_COLOR = '#8b5cf6'
-const ACCOUNT_ICON: Partial<Record<AccountType, CategoryIcon>> = {
-  savings: 'piggy-bank',
-  brokerage: 'trending-up',
-  securities: 'trending-up',
-  life_insurance: 'shield',
-  employee_savings: 'briefcase',
-  crypto: 'coins',
-}
-
-/** Sum of values over the given months, missing months counting as 0. */
-function sumOver(values: Map<string, number> | undefined, months: string[]) {
-  if (!values) return 0
-  return months.reduce((sum, month) => sum + (values.get(month) ?? 0), 0)
-}
-
-/** Average in whole cents, or null over no month at all. */
-function average(total: number, months: number): number | null {
-  return months > 0 ? Math.round(total / months) : null
-}
 
 /**
  * Where the money goes: monthly spending per category, compared with the
@@ -164,7 +109,7 @@ export class SpendingService {
         scope.accountId,
         period.throughDay,
       ),
-      this.firstMonth(scope.accountId),
+      firstMonthOf(this.db, scope.accountId),
       kind === 'savings' ? new Map<string, number>() : this.targets(month),
       partial && kind !== 'savings'
         ? this.expected(kind, month, scope.accountId)
@@ -211,7 +156,7 @@ export class SpendingService {
         (period.status !== 'empty' &&
           (counts.get(key)?.get(previousMonth) ?? 0) > 0),
     )
-    const info = await this.infos(kind, shown)
+    const info = await rowInfos(this.db, kind, shown)
 
     let totalCents = 0
     let previousTotalCents = 0
@@ -310,7 +255,7 @@ export class SpendingService {
 
     const [rows, firstMonth] = await Promise.all([
       this.monthly(kind, start, end, query.accountId),
-      this.firstMonth(query.accountId),
+      firstMonthOf(this.db, query.accountId),
     ])
 
     const spent = new Map<string, Map<string, number>>()
@@ -344,13 +289,13 @@ export class SpendingService {
     let series: SpendingTrendSeriesDto[]
     if (single) {
       const key = filterKey
-      const info = await this.infos(kind, [key])
+      const info = await rowInfos(this.db, kind, [key])
       if (query.categoryId !== undefined && !info.has(key)) {
         throw new NotFoundException(
           kind === 'savings' ? 'Account not found' : 'Category not found',
         )
       }
-      series = [this.series(key, info.get(key), valuesOf([key]))]
+      series = [seriesOf(key, info.get(key), valuesOf([key]))]
     } else {
       const ranked = [...spent.keys()]
         .map((key) => ({ key, total: sumOver(spent.get(key), months) }))
@@ -358,10 +303,8 @@ export class SpendingService {
         .sort((a, b) => b.total - a.total)
       const top = ranked.slice(0, TREND_TOP_CATEGORIES).map((e) => e.key)
       const rest = [...spent.keys()].filter((key) => !top.includes(key))
-      const info = await this.infos(kind, top)
-      series = top.map((key) =>
-        this.series(key, info.get(key), valuesOf([key])),
-      )
+      const info = await rowInfos(this.db, kind, top)
+      series = top.map((key) => seriesOf(key, info.get(key), valuesOf([key])))
       const other = valuesOf(rest)
       if (other.some((value) => value !== 0)) {
         series.push({
@@ -428,7 +371,7 @@ export class SpendingService {
       sameDaysAverageCents = average(sum, complete.length)
     }
 
-    const topInfo = await this.infos(kind, [
+    const topInfo = await rowInfos(this.db, kind, [
       ...new Set(monthTops.flat().map((entry) => entry.key)),
     ])
     const details: SpendingTrendMonthDto[] = months.map((month, index) => ({
@@ -457,29 +400,6 @@ export class SpendingService {
       averageMonths: complete.length,
       details,
       sameDaysAverageCents,
-    }
-  }
-
-  private series(
-    key: string,
-    category: RowInfo | undefined,
-    valuesCents: number[],
-  ): SpendingTrendSeriesDto {
-    return {
-      key,
-      type: category?.accountId
-        ? 'account'
-        : category
-          ? 'category'
-          : 'uncategorized',
-      categoryId: category?.categoryId ?? null,
-      accountId: category?.accountId ?? null,
-      slug: category?.slug ?? null,
-      name: category?.name ?? null,
-      color: category?.color ?? null,
-      icon: category?.icon ?? null,
-      valuesCents,
-      totalCents: valuesCents.reduce((sum, value) => sum + value, 0),
     }
   }
 
@@ -627,26 +547,6 @@ export class SpendingService {
     }))
   }
 
-  /** Budget target of each category in `month`, positive cents. */
-  private async targets(month: string): Promise<Map<string, number>> {
-    const rows = await this.db
-      .select({
-        id: budgetsTable.id,
-        categoryId: budgetsTable.categoryId,
-        effectiveFrom: budgetsTable.effectiveFrom,
-        monthlyTargetCents: budgetsTable.monthlyTargetCents,
-        note: budgetsTable.note,
-      })
-      .from(budgetsTable)
-      .where(lte(budgetsTable.effectiveFrom, monthStart(month)))
-    return new Map(
-      [...targetsInEffect(rows, month)].map(([id, row]) => [
-        id,
-        row.monthlyTargetCents,
-      ]),
-    )
-  }
-
   /**
    * Recurring amounts still expected in `month` per category key (see
    * `expectedByCategory`), from the confirmed series of the accounts in
@@ -677,70 +577,7 @@ export class SpendingService {
     )
   }
 
-  /** Month of the earliest transaction (any kind) in scope, or null. */
-  private async firstMonth(accountId: string | undefined) {
-    const t = transactionsTable
-    const [row] = await this.db
-      .select({ first: min(t.bookingDate) })
-      .from(t)
-      .where(accountId === undefined ? undefined : eq(t.accountId, accountId))
-    return row?.first ? row.first.slice(0, 7) : null
-  }
-
-  /** What each key names: categories, or accounts for savings. */
-  private async infos(
-    kind: SpendingKind,
-    keys: string[],
-  ): Promise<Map<string, RowInfo>> {
-    const ids = keys.filter((key) => key !== UNCATEGORIZED && key !== OTHER)
-    if (ids.length === 0) return new Map()
-    if (kind === 'savings') {
-      const rows = await this.db
-        .select({
-          id: accountsTable.id,
-          name: accountsTable.name,
-          type: accountsTable.type,
-        })
-        .from(accountsTable)
-        .where(inArray(accountsTable.id, ids))
-      return new Map(
-        rows.map((row) => [
-          row.id,
-          {
-            categoryId: null,
-            accountId: row.id,
-            accountType: row.type,
-            slug: null,
-            name: row.name,
-            color: row.type === 'savings' ? SAVINGS_COLOR : INVESTMENTS_COLOR,
-            icon: ACCOUNT_ICON[row.type] ?? 'landmark',
-          },
-        ]),
-      )
-    }
-    const rows = await this.db
-      .select({
-        id: categoriesTable.id,
-        slug: categoriesTable.slug,
-        name: categoriesTable.name,
-        color: categoriesTable.color,
-        icon: categoriesTable.icon,
-      })
-      .from(categoriesTable)
-      .where(inArray(categoriesTable.id, ids))
-    return new Map(
-      rows.map((row) => [
-        row.id,
-        {
-          categoryId: row.id,
-          accountId: null,
-          accountType: null,
-          slug: row.slug,
-          name: row.name,
-          color: row.color,
-          icon: row.icon,
-        },
-      ]),
-    )
+  private targets(month: string) {
+    return budgetTargets(this.db, month)
   }
 }
