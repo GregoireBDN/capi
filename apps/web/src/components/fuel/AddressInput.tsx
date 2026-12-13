@@ -2,7 +2,6 @@ import { Input, Spinner } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { MapPinIcon } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
 import type { PlaceDto } from '#/api/types.gen'
 import { searchPlaces } from '#/components/owed'
 
@@ -12,24 +11,46 @@ const PACE_MS = 350
 const TEXT_MIN = 3
 
 /**
+ * « 8 Rue de la Paix 75002 Paris » → the street, then « 75002 Paris », so
+ * a whole address reads on a phone (the owner, #1125). A label without a
+ * postcode stays on one line.
+ */
+export function addressLines(label: string): [string, string | null] {
+  const match = /^(.*\S)\s+(\d{5}\s.*)$/.exec(label)
+  return match ? [match[1], match[2]] : [label, null]
+}
+
+/** An address on its two lines. */
+function AddressLines({ label }: { label: string }) {
+  const [street, city] = addressLines(label)
+  return (
+    <span className="min-w-0 text-left">
+      <span className="block break-words">{street}</span>
+      {city && (
+        <span className="text-muted-foreground block text-sm break-words">
+          {city}
+        </span>
+      )}
+    </span>
+  )
+}
+
+/**
  * An address typed with suggestions (#1125): the text goes to IGN through
- * the API, a picked suggestion gives its point. Nothing is kept: the
- * address only serves to compute the km.
+ * the API, a picked suggestion gives its point and shows in full, on two
+ * lines; a tap types it again. Nothing is kept: the address only serves
+ * to compute the km.
  */
 export function AddressInput({
-  id,
   placeholder,
   value,
   onPick,
-  icon,
   autoFocus = false,
   'aria-label': ariaLabel,
 }: {
-  id?: string
   placeholder: string
   value: PlaceDto | null
   onPick: (place: PlaceDto | null) => void
-  icon?: ReactNode
   autoFocus?: boolean
   'aria-label'?: string
 }) {
@@ -37,8 +58,10 @@ export function AddressInput({
   const [text, setText] = useState(value?.label ?? '')
   const [places, setPlaces] = useState<PlaceDto[]>([])
   const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState(value === null)
   const [loading, setLoading] = useState(false)
   const abort = useRef<AbortController | null>(null)
+  const input = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     const query = text.trim()
@@ -72,36 +95,54 @@ export function AddressInput({
     setText(place.label)
     setOpen(false)
     setPlaces([])
+    setEditing(false)
     onPick(place)
   }
+
+  if (value && !editing) {
+    return (
+      <button
+        type="button"
+        aria-label={`${ariaLabel ?? placeholder} : ${value.label}`}
+        className="glass-field-filled rounded-control flex min-h-9 w-full min-w-0 flex-1 items-center px-3 py-2"
+        onClick={() => {
+          setEditing(true)
+          requestAnimationFrame(() => input.current?.select())
+        }}
+      >
+        <AddressLines label={value.label} />
+      </button>
+    )
+  }
+
   const shown = open && places.length > 0
   return (
     <div className="relative min-w-0 flex-1">
       <div className="relative">
-        {icon && (
-          <span className="text-muted-foreground pointer-events-none absolute inset-y-0 left-3 flex items-center [&_svg]:size-[1.1rem]">
-            {icon}
-          </span>
-        )}
         <Input
-          id={id}
+          ref={input}
           value={text}
           placeholder={placeholder}
           aria-label={ariaLabel}
           autoComplete="off"
-          autoFocus={autoFocus}
+          autoFocus={autoFocus || value !== null}
           role="combobox"
           aria-expanded={shown}
           aria-controls={listId}
           aria-autocomplete="list"
-          className={cn(icon && 'pl-10', loading && 'pr-10')}
+          className={cn(loading && 'pr-10')}
           onChange={(event) => {
             setText(event.target.value)
             setOpen(true)
             if (value) onPick(null)
           }}
           onFocus={() => setOpen(true)}
-          onBlur={() => setTimeout(() => setOpen(false), 150)}
+          onBlur={() =>
+            setTimeout(() => {
+              setOpen(false)
+              if (value) setEditing(false)
+            }, 150)
+          }
           onKeyDown={(event) => {
             if (event.key === 'Enter' && shown) {
               event.preventDefault()
@@ -131,7 +172,7 @@ export function AddressInput({
               onClick={() => pick(place)}
             >
               <MapPinIcon className="text-muted-foreground size-4 shrink-0" />
-              <span className="min-w-0 truncate">{place.label}</span>
+              <AddressLines label={place.label} />
             </li>
           ))}
         </ul>

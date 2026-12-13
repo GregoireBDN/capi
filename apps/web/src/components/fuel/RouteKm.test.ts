@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { addressLines } from './AddressInput'
 import { parseWearPerKm } from './CarSheet'
 import { kmOf } from './RouteKm'
 
@@ -17,5 +18,18 @@ describe('parseWearPerKm (#1125)', () => {
     expect(parseWearPerKm('0')).toBe(0)
     expect(parseWearPerKm('-1')).toBeNull()
     expect(parseWearPerKm('abc')).toBeNull()
+  })
+})
+
+describe('addressLines (#1125)', () => {
+  it('puts the postcode and the town on a second line', () => {
+    expect(addressLines('8 Rue Exemple 75002 Paris')).toEqual([
+      '8 Rue Exemple',
+      '75002 Paris',
+    ])
+    expect(addressLines('Lieu-dit Sans Code')).toEqual([
+      'Lieu-dit Sans Code',
+      null,
+    ])
   })
 })

@@ -31,19 +31,11 @@ import {
   FormSheetBody,
 } from '#/components/sheets'
 import { RouteKm } from './RouteKm'
-import type { RouteVariant } from './RouteKm'
 
 /** Most times a month (the API's bound). */
 const TIMES_MAX = 200
 /** Dearest toll of one trip (the API's bound, 1 000 €). */
 const TOLL_MAX = 100_000
-
-/** Mockups of #1125 only: which layout of the addresses to draw. */
-function routeVariant(): RouteVariant {
-  if (typeof window === 'undefined') return 'B'
-  const value = window.localStorage.getItem('capi-mock-1125')
-  return value === 'A' || value === 'C' ? value : 'B'
-}
 
 /**
  * A habitual trip (#964): its name, who makes it, in which car, how far
@@ -195,7 +187,7 @@ function HabitForm({
             value={carId}
             onValueChange={setCarId}
           />
-          <RouteKm km={km} onKm={setKm} variant={routeVariant()} />
+          <RouteKm km={km} onKm={setKm} />
           <div className="flex items-end gap-3">
             <Field className="min-w-0 flex-1">
               <FieldLabel htmlFor="habit-toll">Péage €</FieldLabel>
