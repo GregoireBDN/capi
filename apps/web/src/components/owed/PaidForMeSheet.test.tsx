@@ -232,6 +232,38 @@ describe('PaidForMeSheet in four steps (#394)', () => {
     )
   })
 
+  it('« Chaque mois » can start next month, this one settled (#1036)', async () => {
+    const user = userEvent.setup()
+    api.contactChargesControllerCreate.mockResolvedValue(ok({ id: 'c1' }))
+    renderWithClient(
+      <PaidForMeSheet
+        open
+        onOpenChange={() => {}}
+        initial={{
+          person: { contactId: SAM.id, name: SAM.name },
+          categoryId: RESTAURANTS.id,
+          billCents: 3000,
+          bookingDate: '2026-12-01',
+          label: 'Salle de sport',
+        }}
+      />,
+    )
+    await user.click(screen.getByRole('radio', { name: /Chaque mois/ }))
+    await user.click(screen.getByRole('radio', { name: /1 janv\./ }))
+    await user.click(screen.getByRole('button', { name: 'Ajouter' }))
+    await waitFor(() =>
+      expect(api.contactChargesControllerCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          body: expect.objectContaining({ bookingDate: '2027-01-01' }),
+        }),
+      ),
+    )
+    await waitFor(() => expect(toast.success).toHaveBeenCalled())
+    expect(String(toast.success.mock.calls[0][0]).replace(/\s/g, ' ')).toBe(
+      'Vous devrez 15,00 € à Sam chaque mois, dès le 1 janv.',
+    )
+  })
+
   it('opens at the category from a person’s page', async () => {
     renderWithClient(
       <PaidForMeSheet

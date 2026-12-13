@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1614, "lines": 252898 },
+  "sources": { "files": 1626, "lines": 254524 },
   "api": {
     "domains": 42,
     "mutualPairs": [
@@ -229,12 +229,12 @@
     "mutualPairs": [],
     "kernelPairs": [],
     "fan": {
-      "access": { "in": 1, "out": 6 },
+      "access": { "in": 4, "out": 6 },
       "access-tokens": { "in": 3, "out": 0 },
       "account-core": { "in": 7, "out": 5 },
-      "accounts": { "in": 3, "out": 15 },
+      "accounts": { "in": 3, "out": 16 },
       "admin-users": { "in": 0, "out": 4 },
-      "amount": { "in": 16, "out": 0 },
+      "amount": { "in": 17, "out": 0 },
       "app-nav": { "in": 0, "out": 8 },
       "app-shell": { "in": 28, "out": 0 },
       "auth": { "in": 14, "out": 4 },
@@ -251,14 +251,14 @@
       "envelopes": { "in": 7, "out": 5 },
       "expenses": { "in": 4, "out": 9 },
       "forecast": { "in": 1, "out": 4 },
-      "fuel": { "in": 1, "out": 2 },
-      "import": { "in": 2, "out": 9 },
+      "fuel": { "in": 1, "out": 3 },
+      "import": { "in": 2, "out": 10 },
       "invitations": { "in": 1, "out": 0 },
       "legal": { "in": 0, "out": 2 },
       "modules-settings": { "in": 2, "out": 0 },
       "money-flow": { "in": 1, "out": 3 },
       "month": { "in": 6, "out": 2 },
-      "month-close": { "in": 1, "out": 9 },
+      "month-close": { "in": 1, "out": 10 },
       "net-worth": { "in": 0, "out": 4 },
       "notifications": { "in": 0, "out": 4 },
       "oauth": { "in": 1, "out": 1 },
@@ -363,7 +363,7 @@
       "apps/web/src/components/accounts/CashAccount.tsx": 460,
       "apps/api/src/spending/spending.service.ts": 583,
       "apps/api/src/positions/positions.service.ts": 571,
-      "apps/web/src/components/owed/PaidForMeSheet.tsx": 475,
+      "apps/web/src/components/owed/PaidForMeSheet.tsx": 471,
       "apps/web/src/components/accounts/AccountDetailPage.tsx": 581,
       "apps/api/src/accounts/accounts.service.ts": 564,
       "apps/web/src/components/owed/ReceivableSheet.tsx": 543,
@@ -643,7 +643,7 @@
         "apps/web/src/components/import/ProfileMappingForm.tsx ProfileMappingForm": [
           352
         ],
-        "apps/web/src/components/owed/PaidForMeSheet.tsx PaidForMeForm": [325],
+        "apps/web/src/components/owed/PaidForMeSheet.tsx PaidForMeForm": [321],
         "apps/web/src/components/owed/ReceivableSheet.tsx ReceivableContent": [
           375
         ],
@@ -2758,5 +2758,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "a7e3424a"
+  "updatedAt": "b6e66e8"
 }

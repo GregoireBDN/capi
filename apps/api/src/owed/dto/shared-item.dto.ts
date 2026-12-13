@@ -54,6 +54,15 @@ export class ContactSharedItemDto {
   })
   dayOfMonth!: number | null
 
+  @ApiProperty({
+    type: String,
+    format: 'date',
+    nullable: true,
+    description:
+      'First debt day of a charge she pays that has not started yet (#1036: « à partir du 01/01 »); null once started, and for a shared recurring item.',
+  })
+  startsOn!: string | null
+
   @ApiProperty({ type: String })
   name!: string
 
