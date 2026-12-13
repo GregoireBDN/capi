@@ -55,6 +55,19 @@ export interface OAuthUse {
   statusCode: number
 }
 
+/**
+ * Scopes a client may ask: `read`, `write`, and `offline_access`, which
+ * ChatGPT may add (#1055) and which changes nothing since every grant
+ * already gets a refresh token.
+ */
+const ASKABLE_SCOPES: readonly string[] = ['read', 'write', 'offline_access']
+
+/** The scopes a space-separated `scope` asks, or `null` when one is unknown. */
+export function askedScopes(raw: string | undefined): string[] | null {
+  const scopes = (raw ?? '').split(' ').filter(Boolean)
+  return scopes.every((scope) => ASKABLE_SCOPES.includes(scope)) ? scopes : null
+}
+
 /** Space-separated OAuth scope string of a grant scope (`write` includes `read`). */
 export const scopeString = (scope: AccessTokenScope) =>
   scope === 'write' ? 'read write' : 'read'

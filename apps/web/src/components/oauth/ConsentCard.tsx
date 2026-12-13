@@ -153,13 +153,14 @@ export function ConsentCard({
               <p className="text-muted-foreground text-xs">
                 Catégoriser, noter, ajouter une opération, régler le budget,
                 importer un relevé. Chaque modification est d’abord proposée
-                dans Claude et attend votre accord.
+                dans l’assistant et attend votre accord.
               </p>
             </div>
           </div>
         )}
         <p className="text-muted-foreground text-xs">
-          N’autorisez que si vous venez de lancer cette connexion depuis Claude.
+          N’autorisez que si vous venez de lancer cette connexion depuis votre
+          assistant (Claude, ChatGPT).
           Vous pourrez la couper à tout moment depuis votre profil.
         </p>
         {error && (

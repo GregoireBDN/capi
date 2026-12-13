@@ -26,6 +26,7 @@ import {
   type OAuthTokenResponse,
   s256,
   safeEqual,
+  askedScopes,
   scopeString,
   secret,
   type Tx,
@@ -254,11 +255,8 @@ export class OAuthGrants {
     ) {
       throw invalid()
     }
-    const asked = (input.scope ?? '').split(' ').filter(Boolean)
-    if (
-      asked.some((scope) => scope !== 'read' && scope !== 'write') ||
-      (asked.includes('write') && row.grant.scope !== 'write')
-    ) {
+    const asked = askedScopes(input.scope)
+    if (!asked || (asked.includes('write') && row.grant.scope !== 'write')) {
       throw new OAuthError('invalid_scope', 'Scope beyond the approved one')
     }
     this.deps.checkResource(input.resource, unknownResource)

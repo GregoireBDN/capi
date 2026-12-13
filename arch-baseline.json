@@ -338,7 +338,7 @@
       "apps/api/src/auth/auth.service.ts": 568,
       "apps/web/src/components/dashboard/layout/elements.tsx": 971,
       "apps/api/src/owed/dto/owed.dto.ts": 573,
-      "apps/api/src/auth/oauth/oauth.service.ts": 561,
+      "apps/api/src/auth/oauth/oauth.service.ts": 560,
       "apps/api/src/budgets/budgets.service.ts": 548,
       "apps/api/src/crypto/crypto.service.ts": 568,
       "apps/api/src/owed/owed.service.ts": 591,

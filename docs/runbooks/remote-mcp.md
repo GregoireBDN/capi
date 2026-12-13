@@ -55,6 +55,8 @@ Done in the `infra` repo (GregoireBDN/infra#7, its `docs/runbooks/caddy-portal.m
 
 Anthropic publishes its ranges at [platform.claude.com/docs/en/api/ip-addresses](https://platform.claude.com/docs/en/api/ip-addresses) (« Outbound IP addresses »; checked 2026-11-19, no outbound IPv6). If the connector's calls time out or get 403, check that page first and update the three layers together rather than dropping the filter.
 
+**ChatGPT** (#1055) calls from OpenAI's connector ranges, published at [openai.com/chatgpt-connectors.json](https://openai.com/chatgpt-connectors.json) (`prefixes`; OpenAI says they change and should be fetched regularly). Until the three layers also accept them (infra repo), ChatGPT gets 403 on every path. Its OAuth callback `https://chatgpt.com/connector_platform_oauth_redirect` is in the API's default allow-list; it is the stable one ChatGPT uses because the API's authorization responses carry `iss` (RFC 9207).
+
 ### 4. Turn it on (`/srv/capi/.env`)
 
 ```bash
@@ -84,6 +86,14 @@ From then on every deploy pulls, health-checks and rolls back the adapter with t
 2. Claude opens the consent page on the tailnet: sign in if asked (password or passkey; approving needs a sign-in in the last 5 minutes), check that the return host is **claude.ai**, tick "Autoriser les modifications" only if you want the write tools, then **Autoriser**.
 3. The connector appears in the Claude apps signed in with the same account (iPhone included). Your phone must be on the tailnet only when (re)connecting, for the consent page.
 4. From the iPhone app: « Quels sont mes comptes ? » (`accounts_overview`), then a write tool without `confirm` to see its preview.
+
+### 6. Connect ChatGPT (#1055)
+
+Needs OpenAI's ranges on the public host (§ 3), and a computer: ChatGPT adds custom servers on the web only.
+
+1. chatgpt.com → **Plugins** → **+** → **Add custom MCP server**: name `Capi`, URL `https://capi-mcp.gbodin.cloud/mcp`, authentication OAuth (ChatGPT registers itself), tick the warning, **Create as a plugin**.
+2. The consent page opens: check that the return host is **chatgpt.com** and the name « ChatGPT », then **Autoriser** (the write box only matters on a plan that writes: Pro reads only).
+3. In a new conversation, type `@`, pick Capi, ask « Quels sont mes comptes ? » (`accounts_overview`), then a write tool without `confirm` to see its preview.
 
 ## Checks after enabling
 
