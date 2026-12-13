@@ -2,11 +2,18 @@ import { getMovedItem } from '#/lib/legacy-storage'
 
 /**
  * The ready-to-paste setup of the local MCP server (#329): the Claude
- * Desktop config, the `claude mcp add` command and a script example, filled
+ * Desktop config, the `claude mcp add` and `gemini mcp add` (#1056)
+ * commands and a script example, filled
  * with the app's URL and the token just created (`apps/mcp/README.md`).
  * The token only lives in the strings returned here: never stored, never
  * logged.
  */
+
+/**
+ * What gets a token: Claude on this Mac (local MCP), Gemini CLI on this Mac
+ * (the same local server, #1056), or a script.
+ */
+export type TokenTarget = 'mac' | 'gemini' | 'script'
 
 export interface McpSetup {
   /** The app origin: the web server proxies `/api/*` with the bearer token. */
@@ -54,6 +61,19 @@ export function claudeCodeCommand({
     `  -e ${shellQuote(`CAPI_API_URL=${apiUrl}`)}`,
     `  -e ${shellQuote(`CAPI_API_TOKEN=${token}`)}`,
     `  -- node ${shellQuote(serverPath)}`,
+  ].join(' \\\n')
+}
+
+/**
+ * `gemini mcp add` for the user scope (#1056): Gemini CLI runs the same
+ * local server as Claude (`-e` takes one `KEY=value` each).
+ */
+export function geminiCommand({ apiUrl, token, serverPath }: McpSetup): string {
+  return [
+    'gemini mcp add --scope user',
+    `  -e ${shellQuote(`CAPI_API_URL=${apiUrl}`)}`,
+    `  -e ${shellQuote(`CAPI_API_TOKEN=${token}`)}`,
+    `  capi node ${shellQuote(serverPath)}`,
   ].join(' \\\n')
 }
 

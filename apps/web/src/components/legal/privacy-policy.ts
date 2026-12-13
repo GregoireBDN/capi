@@ -77,7 +77,7 @@ export const PRIVACY_POLICY: readonly LegalSection[] = [
           'Si vous choisissez un fichier dans Google Drive, Capi ne peut lire que les fichiers que vous choisissez, le temps de les importer ; l’accès est oublié au bout d’une heure au plus et n’est jamais enregistré.',
         ],
       },
-      'Si vous branchez Claude ou ChatGPT (Menu › Assistants), ce qu’il lit de vos comptes passe par Anthropic ou OpenAI, à votre demande et selon votre propre contrat avec eux. Sans ce branchement, rien de vos finances ne sort du serveur.',
+      'Si vous branchez Claude, ChatGPT ou Gemini (Menu › Assistants), ce qu’il lit de vos comptes passe par Anthropic, OpenAI ou Google, à votre demande et selon votre propre contrat avec eux. Sans ce branchement, rien de vos finances ne sort du serveur.',
     ],
   },
   {

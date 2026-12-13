@@ -38,7 +38,10 @@ describe('assistants (#1054)', () => {
     expect(assistantOfHost('claude.ai')).toBe('claude')
     expect(assistantOfHost('Claude.com')).toBe('claude')
     expect(assistantOfHost('chatgpt.com')).toBe('chatgpt')
-    expect(assistantOfHost('gemini.google.com')).toBe('gemini')
+    expect(assistantOfHost('oauth-redirect.googleusercontent.com')).toBe(
+      'gemini',
+    )
+    expect(assistantOfHost('googleusercontent.com')).toBeUndefined()
     expect(assistantOfHost('notclaude.ai')).toBeUndefined()
     expect(assistantOfHost('example.test')).toBeUndefined()
   })
@@ -55,6 +58,13 @@ describe('assistants (#1054)', () => {
     expect(
       stateOf('claude', [token({ name: 'Mon script' })], null)?.connected,
     ).toBe(false)
+  })
+
+  it('counts a Gemini CLI key for Gemini only (#1056)', () => {
+    const key = token({ name: 'Gemini CLI' })
+    expect(stateOf('gemini', [key], null)?.connected).toBe(true)
+    expect(stateOf('claude', [key], null)?.connected).toBe(false)
+    expect(stateOf('chatgpt', [key], null)?.connected).toBe(false)
   })
 
   it('leaves out expired accesses', () => {

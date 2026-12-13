@@ -16,6 +16,7 @@ Every outside service that stores or receives users' personal data on the contro
 - **Crypto price API** (CoinGecko): receives asset ids and the asset search text, from the server, never quantities or anything about a user. No personal data.
 - **Anthropic** (Claude connector): only when the user connects Claude, at their request, under their own agreement with Anthropic. Capi answers the user's own requests; it is not a transfer by the controller.
 - **OpenAI** (ChatGPT connector, #1055): the same, only when the user connects ChatGPT from chatgpt.com, under their own agreement with OpenAI. Not a processor; not a transfer by the controller.
+- **Google** (Gemini, #1056): the same, only when the user connects Gemini CLI (with a key, on their own computer) or the Gemini app (connected apps, from gemini.google.com), under their own agreement with Google. Not a processor; not a transfer by the controller.
 - **ntfy** (the owner's security alerts, #570, [incident runbook](../runbooks/incident.md)): self-hosted or ntfy.sh, it receives the server's host name and counts of security events per kind, never a user, an address, an email, a label or an amount. No personal data.
 - **GitHub**, **Tailscale**, **Cloudflare DNS**: no user data. Cloudflare only answers DNS for the domain; it is **not** a proxy (ADR 0010). Tailscale stops carrying users' traffic once the public edge is open (ADR 0010); until then a friend's device and its Tailscale account are known to Tailscale under the friend's own agreement.
 

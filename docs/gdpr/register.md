@@ -59,4 +59,4 @@ People concerned in every entry: **users** (invited adults with an account). Ent
 - No analytics, no tracking, no advertising, no profiling, no automated decision with legal or similar effect (automatic categorization is a suggestion the user corrects).
 - No cookie other than the session cookies, which are strictly necessary (no consent banner needed, Art. 82 of the French Data Protection Act).
 - The crypto price API receives asset ids and the asset search text only: no personal data.
-- Claude and ChatGPT (the MCP connectors, ChatGPT since #1055) receive data only when the user connects them, at the user's request, under the user's own agreement with Anthropic or OpenAI: neither is Capi's processor.
+- Claude, ChatGPT and Gemini (the MCP connectors, ChatGPT since #1055, Gemini since #1056) receive data only when the user connects them, at the user's request, under the user's own agreement with Anthropic, OpenAI or Google: none is Capi's processor.
