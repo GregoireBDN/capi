@@ -447,6 +447,9 @@ describe.skipIf(!process.env.DATABASE_URL).each([
         case 'categoryId':
           return firstOf('categories')?.id as string
         case 'transactionId':
+          // « Compteur » (#965) answers for a fill of a fuel pot only.
+          if (path.includes('/fuel/fills/'))
+            return firstOf('fuel_fill_cars')?.transaction_id as string
           return firstOf('transactions')?.id as string
         case 'holdingId':
           return firstOf('crypto_holdings')?.id as string

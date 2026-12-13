@@ -1,5 +1,4 @@
 import {
-  CalendarDaysIcon,
   CheckIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -32,7 +31,7 @@ type PeriodBarProps = Omit<React.ComponentProps<'div'>, 'children'> & {
 type PeriodBarLabelProps = Omit<React.ComponentProps<'button'>, 'children'> & {
   /** The period shown ("Novembre 2026"). */
   text: string
-  /** Shown instead of `text` in containers under 420px ("nov. 2026"): a phone. */
+  /** Shown instead of `text` in containers under 330px ("nov. 2026"): the narrowest phones. */
   shortText?: string
   /**
    * Every text the label can show ("Janvier 2026" … "Décembre 2026"): it
@@ -60,15 +59,12 @@ type PeriodBarStatusProps = Omit<React.ComponentProps<'div'>, 'children'> & {
  * STYLES
  * ========================================================================= */
 
-/** A key of the toolbar: the primary colour, white text, a shadow of its
- * colour (`glass-key`, the owner's « piste 4 », #505). */
-const PIECE = 'glass-key text-primary-foreground hover:text-primary-foreground'
-
-/** A round arrow, a key like the period, 44px to the touch; off, the same
- * key faded, so it keeps its shape (the owner). */
+/** A round arrow (E, #1088): a light blue disc with a primary chevron
+ * (`--month-band`), 44px on a phone, 36px with a 44px target on a computer;
+ * off, the same disc faded, so it keeps its shape (the owner). */
 const ARROW = cn(
-  PIECE,
-  'size-[calc(2rem+4px)] md:size-[calc(2rem-8px)] min-h-0 min-w-0 shrink-0 rounded-full pointer-coarse:touch-hitbox [&_svg]:size-[1.2rem]',
+  'bg-month-band text-primary hover:bg-primary/15 hover:text-primary',
+  'size-[2rem] md:size-[calc(2rem-8px)] min-h-0 min-w-0 shrink-0 rounded-full pointer-coarse:touch-hitbox [&_svg]:size-[1.2rem]',
   'disabled:opacity-40',
 )
 
@@ -78,15 +74,13 @@ const ARROW = cn(
 
 /**
  * The period of a page, part of the app's frame (#401, the owner's « B.
- * Barre du mois », then « barre d'outils + état », #505): ‹ · 📅 period ·
- * ›. The arrows and the period are keys in the primary colour on the
- * toolbar's white bar (the owner's « piste 4 », #505); the period opens a
- * picker. Between the period and › a `PeriodBarStatus` can say how far its
- * data goes (the app shows it on a computer only). The app lays it on a
- * white toolbar at the top of the page, fixed under its header.
+ * Barre du mois », then « barre d'outils + état », #505, flat in direction
+ * E, #1088): ‹ · period · ›. The arrows are light blue discs, the period
+ * plain text in between, on the page itself (no bar, no field); the period
+ * opens a picker. Between the period and › a `PeriodBarStatus` can say how
+ * far its data goes (the app shows it on a computer only).
  * `PeriodBarLabel` switches to its short text when its container (put the
- * bar in a `@container`) is under 420px: on a phone, where its keys are
- * 48px to be easy to tap (the owner, #505).
+ * bar in a `@container`) is under 330px: the narrowest phones.
  */
 function PeriodBar({
   previous,
@@ -100,8 +94,7 @@ function PeriodBar({
       data-slot="period-bar"
       role="group"
       className={cn(
-        // As wide as its container (#505): ‹ · the period (and its state) · ›,
-        // keys laid on the app's white toolbar.
+        // As wide as its container (#505): ‹ · the period (and its state) · ›.
         'flex w-full min-w-0 items-center gap-1.5',
         className,
       )}
@@ -137,10 +130,10 @@ function PeriodBar({
 }
 
 /**
- * The middle of a `PeriodBar`: a calendar, then the period's name, filling
- * the space between the arrows (the calendar says what a tap opens, #401;
- * no ⌄ beside the two arrows, the owner, #505). It is a button, so it can open a
- * picker (`PopoverTrigger asChild`).
+ * The middle of a `PeriodBar`: the period's name, plain text filling the
+ * space between the arrows (E, #1088; no ⌄ beside the two arrows, the
+ * owner, #505). It is a button, so it can open a picker
+ * (`PopoverTrigger asChild`).
  */
 function PeriodBarLabel({
   text,
@@ -157,8 +150,9 @@ function PeriodBarLabel({
       variant="secondary"
       ghost
       className={cn(
-        PIECE,
-        'h-[calc(2rem+4px)] md:h-[calc(2rem-8px)] min-h-0 min-w-0 flex-1 rounded-full px-3 text-base leading-none font-semibold tabular-nums',
+        // The month as plain text (E, #1088): no key, no field; a light
+        // fill only under the pointer or the finger, as it opens a picker.
+        'text-foreground hover:bg-glass-fill hover:text-foreground aria-expanded:bg-glass-fill h-[2rem] md:h-[calc(2rem-8px)] min-h-0 min-w-0 flex-1 rounded-full px-3 text-base leading-none font-semibold tabular-nums',
         className,
       )}
       {...props}
@@ -168,19 +162,11 @@ function PeriodBarLabel({
           so the arrows and the state stay put when it changes (#591). */}
       <span className="grid min-w-0 place-items-center">
         <span className="col-start-1 row-start-1 flex max-w-full min-w-0 items-center gap-1.5">
-          <CalendarDaysIcon
-            aria-hidden
-            // In the text's colour, a little higher than its capitals (the
-            // owner, #505), 1em so that it and the capitals land on whole
-            // pixels (#563); left out on the narrowest phones, so the month
-            // stays whole.
-            className="hidden size-[1em]! shrink-0 @[300px]:block"
-          />
           <span aria-live="polite" className="cap-trim-truncate min-w-0">
-            <span className={short ? 'hidden @[420px]:inline' : undefined}>
+            <span className={short ? 'hidden @[330px]:inline' : undefined}>
               {text}
             </span>
-            {short && <span className="@[420px]:hidden">{shortText}</span>}
+            {short && <span className="@[330px]:hidden">{shortText}</span>}
           </span>
         </span>
         {reserve.map((room) => (
@@ -206,11 +192,10 @@ function Room({ text, short }: { text: string; short?: 'long' | 'short' }) {
       aria-hidden
       className={cn(
         'invisible col-start-1 row-start-1 flex min-w-0 items-center gap-1.5 overflow-hidden',
-        short === 'long' && 'hidden @[420px]:flex',
-        short === 'short' && '@[420px]:hidden',
+        short === 'long' && 'hidden @[330px]:flex',
+        short === 'short' && '@[330px]:hidden',
       )}
     >
-      <span className="hidden size-[1em] shrink-0 @[300px]:block" />
       <span
         data-room={text}
         className="whitespace-pre after:content-[attr(data-room)]"

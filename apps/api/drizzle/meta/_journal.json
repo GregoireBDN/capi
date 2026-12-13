@@ -834,6 +834,13 @@
       "when": 1797164126153,
       "tag": "0118_assistant_journal",
       "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1797167777955,
+      "tag": "0119_fuel_odometer",
+      "breakpoints": true
     }
   ]
 }

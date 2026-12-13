@@ -22,7 +22,7 @@ import {
   repaymentTitle,
 } from '#/components/owed/RepaymentScreen'
 import { contactsQuery, owedSummaryQuery, ShareFields } from '#/components/owed'
-import { FillCarRow } from '#/components/fuel'
+import { FuelFillRows } from '#/components/fuel'
 import { EnvelopeScreen } from '#/components/envelopes/EnvelopeScreen'
 import { envelopesQuery } from '#/components/envelopes/queries'
 import { FollowScreen, followLabel } from '#/components/subscriptions'
@@ -184,7 +184,7 @@ export function EditOptionRows({
         onClick={() => onOpen('share')}
       />
     ),
-    <FillCarRow key="fillCar" item={item} />,
+    <FuelFillRows key="fuelFill" item={item} />,
     debt && (
       <button
         key="debt"

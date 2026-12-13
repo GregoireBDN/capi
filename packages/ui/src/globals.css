@@ -498,6 +498,8 @@
 
   /* Glass shadows (#503), from the themes' `--glass-shadow-*`. */
   --shadow-glass-chrome: var(--glass-shadow-chrome);
+  --shadow-glass-sm: var(--glass-shadow-sm);
+  --shadow-glass-md: var(--glass-shadow-md);
   --shadow-glass-lg: var(--glass-shadow-lg);
   --shadow-glass-primary: var(--glass-shadow-primary);
 }
