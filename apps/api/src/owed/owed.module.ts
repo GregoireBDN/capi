@@ -16,6 +16,7 @@ import { LinkedController } from './linked/linked.controller'
 import { LinkedService } from './linked/linked.service'
 import { RepaymentRequestsService } from './linked/repayment-requests.service'
 import { OwedService } from './owed.service'
+import { PayAheadService } from './pay-ahead.service'
 
 /** Money owed between the owner and the people around him (#359). */
 @Module({
@@ -39,6 +40,7 @@ import { OwedService } from './owed.service'
     RepaymentRequestsService,
     ContactChargesService,
     ContactChargesJob,
+    PayAheadService,
   ],
   exports: [OwedService, ContactChargesJob, LinkedService],
 })

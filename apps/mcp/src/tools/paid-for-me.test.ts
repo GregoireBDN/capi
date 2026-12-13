@@ -36,6 +36,7 @@ const alex: ContactDto = {
   owedToMeCents: 1500,
   iOweCents: 1000,
   alwaysOffset: false,
+  alwaysPayAhead: false,
   link: null,
 }
 

@@ -1,14 +1,18 @@
-import { Card, CardContent, SettingSwitchRow } from '@capi/ui'
+import { CategoryIcon, cn } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeftRightIcon } from 'lucide-react'
+import { ArrowLeftRightIcon, CheckIcon, HandCoinsIcon } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import type { ContactOwedDto } from '#/api/types.gen'
 import { afterOwedChanged, owedErrorMessage, updateContact } from './queries'
 
 /**
- * « Toujours compenser » with someone (#484), alone in its card at the
- * bottom of their page: shown once they were owed both ways, or while on.
- * The offsets made are in « Les comptes » (⇆ on what they settled).
+ * The standing choices with someone, « Automatique » at the bottom of their
+ * page, as pills to tick (the owner's ask, 2026-12-13, no switches): « Toujours régler d'avance » (#1070) once something is shared with
+ * them each month, or while on: their money in repays what they owe, then
+ * pays their charges to come ahead; « Toujours compenser » (#484) once they
+ * were owed both ways, or while on. The offsets made are in « Les comptes »
+ * (⇆ on what they settled).
  */
 export function AlwaysOffsetCard({ data }: { data: ContactOwedDto }) {
   const { contact } = data
@@ -26,19 +30,91 @@ export function AlwaysOffsetCard({ data }: { data: ContactOwedDto }) {
     },
     onError: (error) => toast.error(owedErrorMessage(error)),
   })
+  const ahead = useMutation({
+    mutationFn: (alwaysPayAhead: boolean) =>
+      updateContact(contact.id, { alwaysPayAhead }),
+    onSuccess: async (_, alwaysPayAhead) => {
+      await afterOwedChanged(queryClient)
+      toast.success(
+        alwaysPayAhead
+          ? `Virements de ${contact.name} réglés d’avance automatiquement`
+          : `Plus de règlement d’avance automatique avec ${contact.name}`,
+      )
+    },
+    onError: (error) => toast.error(owedErrorMessage(error)),
+  })
   const both =
     data.owedToMe.totals.totalCents > 0 && data.iOwe.totals.totalCents > 0
-  if (!both && !contact.alwaysOffset && data.offsets.length === 0) return null
+  const showOffset = both || contact.alwaysOffset || data.offsets.length > 0
+  const showAhead =
+    contact.alwaysPayAhead ||
+    data.sharedItems.some((item) => item.direction === 'debit')
+  if (!showOffset && !showAhead) return null
   return (
-    <Card size="sm">
-      <CardContent>
-        <SettingSwitchRow
-          icon={ArrowLeftRightIcon}
-          label="Toujours compenser"
-          checked={always.isPending ? always.variables : contact.alwaysOffset}
-          onCheckedChange={(checked) => always.mutate(checked)}
+    <section aria-label="Automatique" className="space-y-2">
+      <h2 className="text-muted-foreground px-3 text-sm font-medium">
+        Automatique
+      </h2>
+      {showAhead && (
+        <ChoicePill
+          icon={HandCoinsIcon}
+          label="Régler d’avance"
+          on={ahead.isPending ? ahead.variables : contact.alwaysPayAhead}
+          onFlip={(next) => ahead.mutate(next)}
         />
-      </CardContent>
-    </Card>
+      )}
+      {showOffset && (
+        <ChoicePill
+          icon={ArrowLeftRightIcon}
+          label="Compenser"
+          on={always.isPending ? always.variables : contact.alwaysOffset}
+          onFlip={(next) => always.mutate(next)}
+        />
+      )}
+    </section>
+  )
+}
+
+/** One colour for every choice (the owner's ask): the state is the depth. */
+const COLOUR = 'var(--primary)'
+
+/**
+ * One standing choice as a pill to tick, like « De quoi as-tu besoin ? »
+ * (#985, the owner's ask, 2026-12-13): its icon tinted like a category's and
+ * a few words on one line; ticked, raised with a check disc at the right
+ * end; not ticked, hollow.
+ */
+function ChoicePill({
+  icon,
+  label,
+  on,
+  onFlip,
+}: {
+  icon: LucideIcon
+  label: string
+  on: boolean
+  onFlip: (next: boolean) => void
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={() => onFlip(!on)}
+      className={cn(
+        'flex min-h-14 w-full items-center gap-3 rounded-full py-2 pr-4 pl-4 text-left text-sm font-medium transition',
+        on ? 'glass-card' : 'glass-bar text-muted-foreground',
+      )}
+    >
+      <CategoryIcon icon={null} color={COLOUR} fallback={icon} />
+      <span className="cap-trim min-w-0 flex-1 whitespace-nowrap">{label}</span>
+      {on && (
+        <span
+          aria-hidden
+          className="bg-primary grid size-5 shrink-0 place-items-center rounded-full text-white [&_svg]:size-3"
+        >
+          <CheckIcon strokeWidth={3.5} />
+        </span>
+      )}
+    </button>
   )
 }
