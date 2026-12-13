@@ -22,7 +22,6 @@ export {
 } from './history/history-csv.parser'
 export { runHistoryImport } from './history/history-import'
 export { parseAccountMapping, parseCategoryOverrides } from './history/mapping'
-export { normalizeLabel } from './normalize/label'
 export { parseCicCsv, parseFrenchDate } from './parsers/cic-csv.parser'
 export type { ParsedRow } from './parsers/parsed-row'
 export {
@@ -39,7 +38,6 @@ export { parseCashCsv } from './profiles/parse-with-profile'
 export { standardProfileFor } from './profiles/standard-format'
 export { DocumentReaders, type PdfDocument } from './readers/document-readers'
 export { FileReadersModule } from './readers/readers.module'
-export { MANUAL_MATCH_TOLERANCE_DAYS } from './reconcile/manual-match'
 export {
   assertImportLineCap,
   exceedsLineCap,
