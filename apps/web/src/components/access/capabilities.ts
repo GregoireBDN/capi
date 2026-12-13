@@ -25,6 +25,8 @@ export interface Capability {
   does: string
   /** How, in one short line. */
   detail: string
+  /** Something to ask it, word for word. */
+  ask: string
   icon: LucideIcon
   /** The module it belongs to; none for the core, always there. */
   module?: ModuleId
@@ -42,24 +44,28 @@ const CORE: readonly Capability[] = [
     key: 'accounts',
     does: 'Lire vos comptes',
     detail: 'Soldes, patrimoine et leur historique',
+    ask: '« Combien j’ai sur mes comptes ? »',
     icon: LandmarkIcon,
   },
   {
     key: 'transactions',
     does: 'Chercher et classer',
     detail: 'Retrouver, classer, créer une règle',
+    ask: '« Classe mes opérations du mois »',
     icon: ArrowRightLeftIcon,
   },
   {
     key: 'budget',
     does: 'Suivre le budget',
     detail: 'Dépenses par catégorie et cibles du mois',
+    ask: '« Où en est mon budget ? »',
     icon: ChartPieIcon,
   },
   {
     key: 'import',
     does: 'Importer un relevé',
     detail: 'Un CSV ou un PDF, après votre aperçu',
+    ask: '« Importe ce relevé »',
     icon: FileUpIcon,
   },
 ]
@@ -71,51 +77,61 @@ const MODULE_ROWS: Partial<
   subscriptions: {
     does: 'Revoir les abonnements',
     detail: 'Ce qui revient, les hausses, une résiliation',
+    ask: '« Quels abonnements ont augmenté ? »',
     icon: CalendarSyncIcon,
   },
   forecast: {
     does: 'Prévoir la fin du mois',
     detail: 'Le solde attendu au dernier jour',
+    ask: '« Combien il me restera fin du mois ? »',
     icon: TelescopeIcon,
   },
   'shared-expenses': {
     does: 'Partager une dépense',
     detail: 'Qui vous doit quoi, les remboursements',
+    ask: '« Qui me doit de l’argent ? »',
     icon: UsersRoundIcon,
   },
   envelopes: {
     does: 'Remplir une enveloppe',
     detail: 'Mettre de côté pour un projet',
+    ask: '« Mets 50 € dans l’enveloppe Vacances »',
     icon: MailIcon,
   },
   investments: {
     does: 'Mettre à jour les placements',
     detail: 'PEA, assurance vie, compte-titres',
+    ask: '« Mets à jour mon PEA »',
     icon: TrendingUpIcon,
   },
   crypto: {
     does: 'Suivre la crypto',
     detail: 'Les avoirs de vos portefeuilles',
+    ask: '« Synchronise ma crypto »',
     icon: BitcoinIcon,
   },
   documents: {
     does: 'Ranger un document',
     detail: 'Un PDF scellé dans votre coffre',
+    ask: '« Range ce PDF dans mes documents »',
     icon: FolderLockIcon,
   },
   salary: {
     does: 'Saisir une fiche de paie',
     detail: 'Brut, cotisations et net payé',
+    ask: '« Saisis ma fiche de paie »',
     icon: BanknoteIcon,
   },
   'month-close': {
     does: 'Faire le bilan du mois',
     detail: 'Revoir le mois, puis le clôturer',
+    ask: '« Fais le bilan du mois »',
     icon: NotebookPenIcon,
   },
   'year-review': {
     does: 'Faire le bilan de l’année',
     detail: 'L’année en un coup d’œil',
+    ask: '« Comment s’est passée mon année ? »',
     icon: CalendarCheckIcon,
   },
 }

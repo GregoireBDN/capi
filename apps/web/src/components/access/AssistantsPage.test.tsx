@@ -141,19 +141,33 @@ describe('AssistantsPage', () => {
     expect(gemini).toHaveTextContent('GeminiBientôt')
   })
 
-  it('greys what a switched-off module brings (#1054)', async () => {
+  it('opens each panel on its words, greying a switched-off module (#1054)', async () => {
+    const user = userEvent.setup()
     renderPage('claude', [
       { id: 'crypto', enabled: false },
       { id: 'salary', enabled: true },
     ] as ModuleStateDto[])
-    const crypto = await screen.findByTestId('capability-crypto')
+    // Closed at first: titles and icons only.
+    const savings = await screen.findByRole('button', { name: 'Épargne' })
+    expect(savings).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByTestId('capability-crypto')).toBeNull()
+
+    await user.click(savings)
+    expect(savings).toHaveAttribute('aria-expanded', 'true')
+    const crypto = screen.getByTestId('capability-crypto')
     expect(crypto).toHaveAttribute('data-on', 'false')
-    expect(crypto).toHaveTextContent(/^Suivre la crypto.*Coupé$/)
+    expect(crypto).toHaveTextContent(/^Suivre la cryptoCoupé/)
+    expect(screen.getByTestId('capability-envelopes')).toHaveTextContent(
+      'Mets 50 € dans l’enveloppe Vacances',
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Papiers' }))
     expect(screen.getByTestId('capability-salary')).toHaveAttribute(
       'data-on',
       'true',
     )
     // The core is always there.
+    await user.click(screen.getByRole('button', { name: 'L’essentiel' }))
     expect(screen.getByTestId('capability-accounts')).toHaveAttribute(
       'data-on',
       'true',
