@@ -4,7 +4,7 @@ import {
   REFRESH_TOKEN_TTL_SECONDS,
   SESSION_MAX_LIFETIME_MS,
 } from '#/auth/auth.constants'
-import type { SessionTokens } from '#/auth/auth.service'
+import type { SessionTokens } from '#/auth/refresh-tokens'
 import { env } from '#/config/env'
 
 /** Unprefixed names: every cookie before #217, and the names outside production. */
