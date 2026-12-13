@@ -1,7 +1,7 @@
-import { cn } from '@capi/ui'
+import { CategoryIcon, cn } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeftRightIcon, CheckIcon, HandCoinsIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
+import type { LucideIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import type { ContactOwedDto } from '#/api/types.gen'
 import { afterOwedChanged, owedErrorMessage, updateContact } from './queries'
@@ -57,7 +57,7 @@ export function AlwaysOffsetCard({ data }: { data: ContactOwedDto }) {
       </h2>
       {showAhead && (
         <ChoicePill
-          icon={<HandCoinsIcon />}
+          icon={HandCoinsIcon}
           label="Régler d’avance"
           colour="var(--chart-income)"
           on={ahead.isPending ? ahead.variables : contact.alwaysPayAhead}
@@ -66,7 +66,7 @@ export function AlwaysOffsetCard({ data }: { data: ContactOwedDto }) {
       )}
       {showOffset && (
         <ChoicePill
-          icon={<ArrowLeftRightIcon />}
+          icon={ArrowLeftRightIcon}
           label="Compenser"
           colour="var(--primary)"
           on={always.isPending ? always.variables : contact.alwaysOffset}
@@ -79,7 +79,7 @@ export function AlwaysOffsetCard({ data }: { data: ContactOwedDto }) {
 
 /**
  * One standing choice as a pill to tick, like « De quoi as-tu besoin ? »
- * (#985, the owner's ask, 2026-12-13): its icon on a disc of its colour and
+ * (#985, the owner's ask, 2026-12-13): its icon tinted like a category's and
  * a few words on one line; ticked, a wash of the colour, its edge and a
  * check disc at the right end; not ticked, raised.
  */
@@ -90,7 +90,7 @@ function ChoicePill({
   on,
   onFlip,
 }: {
-  icon: ReactNode
+  icon: LucideIcon
   label: string
   colour: string
   on: boolean
@@ -110,20 +110,11 @@ function ChoicePill({
           : undefined
       }
       className={cn(
-        'flex min-h-14 w-full items-center gap-3 rounded-full py-2 pr-4 pl-2.5 text-left text-sm font-medium transition',
+        'flex min-h-14 w-full items-center gap-3 rounded-full py-2 pr-4 pl-4 text-left text-sm font-medium transition',
         !on && 'glass-card text-muted-foreground',
       )}
     >
-      <span
-        aria-hidden
-        style={{
-          background: `color-mix(in oklab, ${colour} 18%, var(--card))`,
-          color: colour,
-        }}
-        className="ring-card grid h-[30px] w-[44px] shrink-0 place-items-center rounded-full ring-2 [&_svg]:size-4"
-      >
-        {icon}
-      </span>
+      <CategoryIcon icon={null} color={colour} fallback={icon} />
       <span className="cap-trim min-w-0 flex-1 whitespace-nowrap">{label}</span>
       {on && (
         <span
