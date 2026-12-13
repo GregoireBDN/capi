@@ -1,22 +1,7 @@
-import {
-  Button,
-  ConfirmDialog,
-  SegmentedControl,
-  SegmentedControlItem,
-  Skeleton,
-  Slider,
-} from '@capi/ui'
+import { Button, ConfirmDialog, Skeleton, Slider } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import {
-  CarFrontIcon,
-  ChevronRightIcon,
-  ContrastIcon,
-  FuelIcon,
-  PercentIcon,
-  PlusIcon,
-  UserIcon,
-} from 'lucide-react'
+import { ChevronRightIcon, FuelIcon, PlusIcon, UserIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type { CarDto, FuelShareDto, FuelShareMode } from '#/api/types.gen'
@@ -38,6 +23,7 @@ import { ROUTES } from '#/lib/routes'
 import { CarSheet } from './CarSheet'
 import { CategoriesSheet } from './CategoriesSheet'
 import { FuelStart } from './FuelStart'
+import { ModeTiles } from './ModeTiles'
 
 /** « 9 cts/km » from tenths of a cent. */
 export function costPerKmText(costPerKm: number | null): string | null {
@@ -46,17 +32,10 @@ export function costPerKmText(costPerKm: number | null): string | null {
   return `${cents.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} cts/km`
 }
 
-const MODES: { value: FuelShareMode; label: string; icon: typeof FuelIcon }[] =
-  [
-    { value: 'half', label: 'Moitié', icon: ContrastIcon },
-    { value: 'percent', label: 'Pourcentage', icon: PercentIcon },
-    { value: 'own_car', label: 'Chacun sa voiture', icon: CarFrontIcon },
-  ]
-
 /**
  * Réglages › Voitures (#963, the owner's « B · Cagnotte »): the latest
  * month's pot drawn on top, cut in two by the mode chosen under it (three
- * icons, saved at once; the bar redraws), then the cars, then who and which
+ * tiles, each with the split it would give; saved at once, the bar redraws), then the cars, then who and which
  * categories. Only the months not shared out yet follow a change.
  */
 export function CarsSettings() {
@@ -126,12 +105,12 @@ function ShareSettings({ share }: { share: FuelShareDto }) {
           contactCents={contactCents}
           contactName={name}
         />
-        <SegmentedControl
-          aria-label="Partage"
-          fullWidth
-          value={mode}
-          onValueChange={(next) => {
-            const value = next
+        <ModeTiles
+          mode={mode}
+          bps={bps}
+          pot={pot}
+          contactName={name}
+          onPick={(value) => {
             setMode(value)
             save.mutate(
               value === 'percent'
@@ -139,13 +118,7 @@ function ShareSettings({ share }: { share: FuelShareDto }) {
                 : { mode: value },
             )
           }}
-        >
-          {MODES.map(({ value, label, icon: Icon }) => (
-            <SegmentedControlItem key={value} value={value} aria-label={label}>
-              <Icon />
-            </SegmentedControlItem>
-          ))}
-        </SegmentedControl>
+        />
         {mode === 'percent' && (
           <Slider
             aria-label={`Part de ${name}`}
