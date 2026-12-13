@@ -18,6 +18,7 @@ import { CryptoPendingController } from './pending/crypto-pending.controller'
 import { CryptoPendingService } from './pending/crypto-pending.service'
 import { CRYPTO_PRICE_OPTIONS, type CryptoPriceOptions } from './price-provider'
 import { WalletKeysController } from './wallet-keys/wallet-keys.controller'
+import { WalletKeysRegistration } from './wallet-keys/wallet-keys-setup'
 import { WalletKeysService } from './wallet-keys/wallet-keys.service'
 import { EsploraProvider } from './wallet-sync/esplora.provider'
 import { EvmRpcProvider } from './wallet-sync/evm-rpc.provider'
@@ -82,6 +83,7 @@ import { WalletTokensService } from './wallet-sync/wallet-tokens.service'
     CryptoService,
     CryptoPriceHistoryService,
     CryptoDailyCloseService,
+    WalletKeysRegistration,
     WalletKeysService,
     WalletSyncService,
     WalletTokensService,

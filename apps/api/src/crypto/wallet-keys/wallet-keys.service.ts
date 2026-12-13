@@ -5,15 +5,11 @@ import {
   NotFoundException,
 } from '@nestjs/common'
 import { and, asc, eq } from 'drizzle-orm'
-import { AccountsService } from '#/accounts'
+import { AccountsService, type WalletKeyInputDto } from '#/accounts'
 import { DatabaseService } from '#/database/database.service'
 import { cryptoWalletKeysTable } from '#/database/schema'
 import { WalletSyncService } from '../wallet-sync/wallet-sync.service'
-import type {
-  UpdateWalletKeyDto,
-  WalletKeyDto,
-  WalletKeyInputDto,
-} from './wallet-keys.dto'
+import type { UpdateWalletKeyDto, WalletKeyDto } from './wallet-keys.dto'
 import {
   extendedKeyAddressTypes,
   insertWalletKeys,

@@ -1,3 +1,4 @@
+import { withWalletKeys } from '#/crypto/wallet-keys/wallet-keys-setup'
 import { asSpecOwner } from '#/database/testing/spec-owner'
 import '#/load-env'
 import { NotFoundException } from '@nestjs/common'
@@ -61,7 +62,10 @@ describe.skipIf(!process.env.DATABASE_URL)('AccountsService.remove', () => {
     await db
       .transaction(async (tx) => {
         await asSpecOwner(tx)
-        await fn({ tx, service: new AccountsService({ db: tx } as never) })
+        await fn({
+          tx,
+          service: new AccountsService({ db: tx } as never, withWalletKeys()),
+        })
         throw ROLLBACK
       })
       .catch((error: unknown) => {
