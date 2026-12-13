@@ -239,14 +239,18 @@ export async function computeMonth(
   ])
   const fills = readFills.filter((fill) => fill.bookingDate >= first)
   const km: PerKmMonth | null = perKm
-    ? await perKmMonth(executor, share.id, month, readFills)
+    ? await perKmMonth(executor, {
+        shareId: share.id,
+        month,
+        windowFills: readFills,
+      })
     : null
   return {
     fills,
     trips,
     perKm: km,
     potCents: potCents(fills),
-    contactCents: contactPart(share, fills, trips, km?.weight),
+    contactCents: contactPart({ ...share, weight: km?.weight }, fills, trips),
   }
 }
 

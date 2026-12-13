@@ -138,9 +138,11 @@ export interface PerKmMonth {
  */
 export async function perKmMonth(
   executor: Executor,
-  shareId: string,
-  month: string,
-  windowFills: readonly WindowFill[],
+  {
+    shareId,
+    month,
+    windowFills,
+  }: { shareId: string; month: string; windowFills: readonly WindowFill[] },
 ): Promise<PerKmMonth> {
   const months = windowMonths(month)
   const [habits, exceptions, cars] = await Promise.all([

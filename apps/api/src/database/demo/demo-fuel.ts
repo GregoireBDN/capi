@@ -128,11 +128,35 @@ export async function seedFuel(db: DemoDb, dataUntil: string): Promise<void> {
     tripOn: `${lastMonth.slice(0, 7)}-15`,
     km: 120,
   })
+  await seedHabits(db, { shareId: share.id, scenic, clio, dataUntil, startsOn })
+}
+
+/**
+ * « Au km » (#964): their habitual trips, one more week-end at her
+ * parents' in the Scénic the data's last month, a month without car for
+ * her three months before.
+ */
+async function seedHabits(
+  db: DemoDb,
+  {
+    shareId,
+    scenic,
+    clio,
+    dataUntil,
+    startsOn,
+  }: {
+    shareId: string
+    scenic: { id: string }
+    clio: { id: string }
+    dataUntil: string
+    startsOn: string
+  },
+): Promise<void> {
   const habits = await db
     .insert(fuelHabitsTable)
     .values([
       {
-        shareId: share.id,
+        shareId: shareId,
         name: 'Boulot',
         driver: 'me',
         carId: scenic.id,
@@ -140,7 +164,7 @@ export async function seedFuel(db: DemoDb, dataUntil: string): Promise<void> {
         timesPerMonth: 20,
       },
       {
-        shareId: share.id,
+        shareId: shareId,
         name: 'Boulot',
         driver: 'contact',
         carId: clio.id,
@@ -148,7 +172,7 @@ export async function seedFuel(db: DemoDb, dataUntil: string): Promise<void> {
         timesPerMonth: 18,
       },
       {
-        shareId: share.id,
+        shareId: shareId,
         name: 'Week-end chez ses parents',
         driver: 'contact',
         carId: clio.id,
@@ -159,7 +183,7 @@ export async function seedFuel(db: DemoDb, dataUntil: string): Promise<void> {
     .returning({ id: fuelHabitsTable.id })
   const dataMonth = `${dataUntil.slice(0, 7)}-01`
   await db.insert(fuelTripExtrasTable).values({
-    shareId: share.id,
+    shareId: shareId,
     habitId: habits[2].id,
     month: dataMonth,
     carId: scenic.id,
@@ -168,6 +192,6 @@ export async function seedFuel(db: DemoDb, dataUntil: string): Promise<void> {
   if (away >= startsOn) {
     await db
       .insert(fuelAwayMonthsTable)
-      .values({ shareId: share.id, month: away, driver: 'contact' })
+      .values({ shareId: shareId, month: away, driver: 'contact' })
   }
 }

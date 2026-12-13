@@ -47,6 +47,7 @@ export {
 export { CarBadge, PotBar } from './FuelMonthSheet'
 export {
   addCar,
+  addHabit,
   afterFuelChanged,
   contactPartOf,
   createFuelShare,
@@ -54,8 +55,10 @@ export {
   fuelMonthsQuery,
   removeCar,
   removeFuelShare,
+  removeHabit,
   setFillCar,
   updateCar,
   updateFuelShare,
+  updateHabit,
   useFuelShares,
 } from './fuel-queries'

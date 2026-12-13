@@ -81,12 +81,9 @@ describe('weights and the split', () => {
     // 10 000 × 16 800 / 52 800 = 3 181.8… → 3 182.
     expect(perKmContactPart(10_000, w)).toBe(3_182)
     expect(
-      contactPart(
-        { mode: 'per_km', contactBps: null },
-        [{ id: 'f', amountCents: 10_000, driver: null }],
-        [],
-        w,
-      ),
+      contactPart({ mode: 'per_km', contactBps: null, weight: w }, [
+        { id: 'f', amountCents: 10_000, driver: null },
+      ]),
     ).toBe(3_182)
   })
 

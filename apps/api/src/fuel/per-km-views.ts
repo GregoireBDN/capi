@@ -9,13 +9,16 @@ import { kmOf, type PerKmMonth } from './per-km-month'
  * month's km and exceptions. Never logs a km or an amount.
  */
 
-/** Each car's cost « Au km » uses this month (Europe/Paris). */
+/**
+ * Each car's cost « Au km » uses now: measured on the window ending last
+ * month (Europe/Paris), this one being partial.
+ */
 export async function costsNow(
   executor: Executor,
   shareId: string,
   now: Date,
 ): Promise<PerKmMonth['costs']> {
-  const month = parisToday(now).slice(0, 7)
+  const month = previousMonth(parisToday(now).slice(0, 7))
   const computed = await computeMonth(
     executor,
     { id: shareId, mode: 'per_km', contactBps: null },

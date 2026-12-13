@@ -517,14 +517,20 @@ export class FuelService {
         { id: shareId, mode, contactBps: share.contactBps },
         month,
       )
+      // « Au km » (#964) has no trip in the other's car: its extras say it.
       const trips =
-        mode === 'own_car'
+        mode === 'own_car' || mode === 'per_km'
           ? computed.trips
           : await borrowedTrips(db, shareId, {
               from: first,
               to: addMonths(first, 1),
             })
-      if (!done && computed.potCents === 0 && trips.length === 0) continue
+      // « Au km »: the current month shows from its first day, so its
+      // exceptions can be noted before its first fill.
+      const open = month === current && mode === 'per_km'
+      if (!done && !open && computed.potCents === 0 && trips.length === 0) {
+        continue
+      }
       if (months.length === MONTHS_SHOWN) break
       months.push({
         month,

@@ -378,7 +378,12 @@ export type FriendNoticeKind = (typeof FRIEND_NOTICE_KINDS)[number]
  * percentage, each car's fills to its usual driver, or (#964) each one's
  * habitual km at their car's cost per km.
  */
-export const FUEL_SHARE_MODES = ['half', 'percent', 'own_car', 'per_km'] as const
+export const FUEL_SHARE_MODES = [
+  'half',
+  'percent',
+  'own_car',
+  'per_km',
+] as const
 export type FuelShareMode = (typeof FUEL_SHARE_MODES)[number]
 
 /** Who usually drives a car of a fuel share (#963). */

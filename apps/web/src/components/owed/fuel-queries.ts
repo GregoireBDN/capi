@@ -12,9 +12,20 @@ import {
   fuelControllerSetFillCar,
   fuelControllerUpdate,
   fuelControllerUpdateCar,
+  perKmControllerAddAway,
+  perKmControllerAddExtra,
+  perKmControllerAddHabit,
+  perKmControllerRemoveAway,
+  perKmControllerRemoveExtra,
+  perKmControllerRemoveHabit,
+  perKmControllerUpdateHabit,
 } from '#/api'
 import type {
+  AwayInputDto,
   CarInputDto,
+  ExtraTripInputDto,
+  HabitInputDto,
+  UpdateHabitDto,
   CreateFuelShareDto,
   FuelMonthDto,
   FuelShareDto,
@@ -119,6 +130,47 @@ export const setFillCar = (transactionId: string, carId: string | null) =>
     }),
   )
 
+export const addHabit = (shareId: string, body: HabitInputDto) =>
+  unwrap(
+    perKmControllerAddHabit({
+      path: { id: shareId },
+      body,
+      throwOnError: false,
+    }),
+  )
+
+export const updateHabit = (id: string, body: UpdateHabitDto) =>
+  unwrap(
+    perKmControllerUpdateHabit({ path: { id }, body, throwOnError: false }),
+  )
+
+export const removeHabit = (id: string) =>
+  unwrap(perKmControllerRemoveHabit({ path: { id }, throwOnError: false }))
+
+export const addExtraTrip = (shareId: string, body: ExtraTripInputDto) =>
+  unwrap(
+    perKmControllerAddExtra({
+      path: { id: shareId },
+      body,
+      throwOnError: false,
+    }),
+  )
+
+export const removeExtraTrip = (id: string) =>
+  unwrap(perKmControllerRemoveExtra({ path: { id }, throwOnError: false }))
+
+export const addAway = (shareId: string, body: AwayInputDto) =>
+  unwrap(
+    perKmControllerAddAway({
+      path: { id: shareId },
+      body,
+      throwOnError: false,
+    }),
+  )
+
+export const removeAway = (id: string) =>
+  unwrap(perKmControllerRemoveAway({ path: { id }, throwOnError: false }))
+
 /** Half to even, as the API rounds. */
 function halfEven(numerator: number, denominator: number): number {
   const quotient = Math.floor(numerator / denominator)
@@ -138,6 +190,7 @@ export function contactPartOf(
   contactBps: number | null,
 ): number {
   if (mode === 'half') return halfEven(pot.potCents, 2)
+  if (mode === 'per_km') return pot.perKmContactCents
   if (mode === 'percent') {
     return halfEven(pot.potCents * (contactBps ?? 5_000), 10_000)
   }

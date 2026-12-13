@@ -130,8 +130,11 @@ describe.skipIf(!process.env.DATABASE_URL)('Fuel « Au km » (#964)', () => {
         { month: '2026-11', driver: 'me' },
         NOW,
       )
-      expect(months[0].contactCents).toBe(8_001)
-      expect(months[0].perKm?.away).toMatchObject([{ driver: 'me' }])
+      const november = months.find((m) => m.month === '2026-11')
+      expect(november?.contactCents).toBe(8_001)
+      expect(november?.perKm?.away).toMatchObject([{ driver: 'me' }])
+      // The current month shows « Au km » before its first fill.
+      expect(months[0]).toMatchObject({ month: '2026-12', potCents: 0 })
       // Twice is once.
       await f.perKm.addAway(share.id, { month: '2026-11', driver: 'me' }, NOW)
       const away = await f.tx.select().from(fuelAwayMonthsTable)
@@ -149,13 +152,13 @@ describe.skipIf(!process.env.DATABASE_URL)('Fuel « Au km » (#964)', () => {
         km: 50,
         timesPerMonth: 10,
       })
-      const a = await f.row('2026-12-03', -3_000, f.fuelCategory)
-      const b = await f.row('2026-12-08', -3_001, f.fuelCategory)
+      const a = await f.row('2026-11-03', -3_000, f.fuelCategory)
+      const b = await f.row('2026-11-08', -3_001, f.fuelCategory)
       await f.fuel.setFillCar(a, scenic.id)
       await f.fuel.setFillCar(b, scenic.id)
       const { shares } = await f.fuel.list(NOW)
       const car = shares[0].cars.find((row) => row.id === scenic.id)
-      // 60.01 € over the window's declared km (500 km × Oct, Nov, Dec):
+      // 60.01 € over the window's declared km (500 km × Sep, Oct, Nov; December is partial):
       // 4.0006 cts/km → 40 tenths of a cent.
       expect(car).toMatchObject({ costNow: 40, costMeasured: true })
       expect(shares[0].habits).toHaveLength(1)
