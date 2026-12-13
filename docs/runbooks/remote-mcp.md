@@ -27,7 +27,7 @@ The same as a personal access token of the same scope (deny-by-default, `@TokenA
 - **Lecture et écriture** (tick "Autoriser les modifications" on the consent page): also the write tools (each one previews first and needs `confirm: true` after you agree), and the bank import preview / commit with the CSV **text** (the remote server never reads a file path).
 - Never: delete anything, manage tokens, passkeys, connections or the account, close a month, create accounts.
 
-Tokens: access 15 minutes, refresh 30 days rotated on each use (a reused refresh token cuts the connection), connection at most 90 days. Every API call made by a connection is in its detail under Réglages › Claude et accès › Accès actifs, told in plain words (from the method, route and status; 90 days).
+Tokens: access 15 minutes, refresh 30 days rotated on each use (a reused refresh token cuts the connection), connection at most 90 days. Every API call made by a connection is in its detail under Menu › Assistants › Accès actifs, told in plain words (from the method, route and status; 90 days).
 
 ## Enabling
 
@@ -96,11 +96,11 @@ curl -si https://capi-mcp.gbodin.cloud/api/health | head -1       # 404: the API
 curl -si https://capi-mcp.gbodin.cloud/dashboard | head -1        # 404
 ```
 
-From a machine **outside** Anthropic's range the allowed paths answer 403 and the others 404 (so from your laptop, expect 403 on the first three: that is the allow-list working; run them from the server with `--resolve` to Caddy, or trust the connector's own calls). From a machine **outside** the tailnet, `capi.gbodin.cloud` must still not answer. Réglages › Claude et accès shows the connection under « Accès actifs », and its detail lists the calls.
+From a machine **outside** Anthropic's range the allowed paths answer 403 and the others 404 (so from your laptop, expect 403 on the first three: that is the allow-list working; run them from the server with `--resolve` to Caddy, or trust the connector's own calls). From a machine **outside** the tailnet, `capi.gbodin.cloud` must still not answer. Menu › Assistants shows the connection under « Accès actifs », and its detail lists the calls.
 
 ## Disconnecting, kill switch
 
-- **One connection**: Réglages → Claude et accès → its row in « Accès actifs » → **Déconnecter** (immediate: its access and refresh tokens are revoked).
+- **One connection**: Menu → Assistants → its row in « Accès actifs » → **Déconnecter** (immediate: its access and refresh tokens are revoked).
 - **Everything, now** (as `deploy` in `/srv/capi`):
 
   ```bash

@@ -1,29 +1,12 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { ClaudeAccessPage } from '#/components/access'
-import { PageHeader } from '#/components/app-shell'
-import { useAuth } from '#/lib/auth-context'
-
-export const Route = createFileRoute('/_app/_settings/settings/access')({
-  head: () => ({ meta: [{ title: 'Claude et accès · Capi' }] }),
-  component: AccessRoute,
-})
+import { createFileRoute, redirect } from '@tanstack/react-router'
+import { ROUTES } from '#/lib/routes'
 
 /**
- * Claude et accès (#300, reworked in #329): connect Claude (this Mac, the
- * phone and claude.ai, a script) and every access in one list.
+ * The former « Claude et accès » (#329): its page is « Assistants » since
+ * #1054, out of Réglages; old links and notifications land there.
  */
-function AccessRoute() {
-  const { user: guardUser } = Route.useRouteContext()
-  const { user } = useAuth()
-  const { email } = user ?? guardUser
-
-  return (
-    <div className="@container space-y-6">
-      <PageHeader
-        title="Claude et accès"
-        description="Qui peut lire vos finances sans votre mot de passe."
-      />
-      <ClaudeAccessPage email={email} />
-    </div>
-  )
-}
+export const Route = createFileRoute('/_app/_settings/settings/access')({
+  beforeLoad: () => {
+    throw redirect({ to: ROUTES.assistants, replace: true })
+  },
+})

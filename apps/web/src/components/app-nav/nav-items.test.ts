@@ -107,6 +107,7 @@ describe('shownNavGroups (#982)', () => {
       'salary',
       'shared-expenses',
       'documents',
+      'assistant',
     ]).flatMap(([, items]) => items)
     expect(shown).toEqual([
       'Tableau de bord /dashboard',

@@ -1,5 +1,5 @@
 // Packs the « Capi » Skill (`skills/capi/`, #497) into `public/capi-skill.zip`,
-// the file « Réglages › Claude et accès › Le Skill Capi » offers to download
+// the file « Menu › Assistants › Le Skill Capi » offers to download
 // and upload to claude.ai. Run before `vite dev` and `vite build`; the zip is
 // git-ignored. No dependency: a plain ZIP (deflate) with fixed timestamps, so
 // the same Skill always gives the same bytes.

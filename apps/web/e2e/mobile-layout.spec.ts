@@ -305,7 +305,7 @@ const SCENARIOS: Array<Scenario> = [
   { name: 'settings-install', path: '/settings/install' },
   { name: 'settings-modules', path: '/settings/modules' },
   { name: 'settings-security', path: '/settings/security' },
-  { name: 'settings-access', path: '/settings/access' },
+  { name: 'assistants', path: '/assistants' },
   { name: 'settings-danger', path: '/settings/danger' },
   ...[
     'checking',
