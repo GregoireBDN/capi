@@ -5,7 +5,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common'
-import { and, asc, eq, inArray, sql } from 'drizzle-orm'
+import { and, asc, eq} from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { AccountsService } from '#/accounts/accounts.service'
 import { normalizeDecimal, valueInCents } from '#/common/decimal'
@@ -31,7 +31,6 @@ import type {
   PutStatementDto,
   SecurityDto,
   SetCashDto,
-  StatementLineInputDto,
   StatementPreviewDto,
   UpsertLineDto,
 } from './dto/positions.dto'
@@ -43,21 +42,31 @@ import {
   loadStatements,
   revalue,
   securityIdsOf,
-  selectSecurities,
-  addSecurity,
-  nameSecurity,
   type StoredStatement,
 } from './positions.repository'
 import {
   lineCostCents,
   type PriceSeries,
   priceOn,
-  priceReplaces,
-  type Statement,
   statementOn,
-  valueOn,
 } from './valuation'
 import { parisToday } from '#/common/calendar'
+import {
+  afterStatement,
+  decimalOrNull,
+  pricesUnchanged,
+  pricesWithStatement,
+  removedLines,
+  valueAfterCents,
+} from './statement-preview'
+import {
+  assertNoDuplicate,
+  assertNotFuture,
+  resolveLines,
+  type ResolvedLine,
+  securitiesByIsin,
+  writeStatementPrices,
+} from './statement-writes'
 
 type Db = PostgresJsDatabase<typeof schema>
 
@@ -69,14 +78,6 @@ export function takesPositions(account: { type: AccountType }): boolean {
   return (POSITION_ACCOUNT_TYPES as readonly AccountType[]).includes(
     account.type,
   )
-}
-
-/** A line about to be written: its security resolved, decimals canonical. */
-interface ResolvedLine {
-  securityId: string
-  quantity: string
-  unitCostEur: string | null
-  priceEur: string | null
 }
 
 /**
@@ -143,7 +144,7 @@ export class PositionsService {
       (await loadStatements(this.db, [accountId])).get(accountId) ?? []
     const before = statementOn(statements, asOf)
     const isins = dto.lines.map((line) => line.isin)
-    const known = await this.securitiesByIsin(this.db, isins)
+    const known = await securitiesByIsin(this.db, isins)
     const beforeIds = before ? securityIdsOf([before]) : []
     const securities = await loadSecurities(this.db, [
       ...beforeIds,
@@ -151,40 +152,9 @@ export class PositionsService {
     ])
     const prices = await loadPrices(this.db, [...securities.keys()])
 
-    // The statement as it would be, prices of the day included.
-    const after: Statement = {
-      asOf,
-      cashCents: dto.cashCents,
-      lines: dto.lines.flatMap((line) => {
-        const security = known.get(line.isin)
-        return security
-          ? [
-              {
-                securityId: security.id,
-                quantity: normalizeDecimal(line.quantity),
-                unitCostEur: decimalOrNull(line.unitCostEur),
-              },
-            ]
-          : []
-      }),
-    }
-    const pricesAfter = new Map(prices)
-    const kept = new Set<string>()
-    for (const line of dto.lines) {
-      const security = known.get(line.isin)
-      const price = decimalOrNull(line.priceEur)
-      if (!security || price === null) continue
-      const series = [...(pricesAfter.get(security.id) ?? [])]
-      const existing = series.find((point) => point.day === asOf)
-      if (existing && !priceReplaces('statement', existing.source)) {
-        kept.add(line.isin)
-        continue
-      }
-      const others = series.filter((point) => point.day !== asOf)
-      others.push({ day: asOf, priceEur: price, source: 'statement' })
-      others.sort((a, b) => (a.day < b.day ? -1 : 1))
-      pricesAfter.set(security.id, others)
-    }
+    const preview = { asOf, lines: dto.lines, known }
+    const after = afterStatement(preview, dto.cashCents)
+    const { pricesAfter, kept } = pricesWithStatement(preview, prices)
 
     const lines: PreviewLineDto[] = []
     const beforeLines = new Map(
@@ -216,41 +186,8 @@ export class PositionsService {
         priceKept: kept.has(input.isin),
       })
     }
-    const sent = new Set(
-      [...known.values()]
-        .filter((security) => isins.includes(security.isin))
-        .map((security) => security.id),
-    )
-    for (const old of before?.lines ?? []) {
-      if (sent.has(old.securityId)) continue
-      const security = securities.get(old.securityId)
-      lines.push({
-        isin: security?.isin ?? '',
-        name: security?.name ?? null,
-        status: 'removed',
-        quantityBefore: old.quantity,
-        quantityAfter: null,
-        unitCostBefore: old.unitCostEur,
-        unitCostAfter: null,
-        priceEur: null,
-        priceKept: false,
-      })
-    }
-
+    lines.push(...removedLines(preview, before, securities))
     const unknown = dto.lines.filter((line) => !known.has(line.isin))
-    // New securities are valued from the price sent with them.
-    let valueAfterCents: number | null = null
-    const afterValue = valueOn([after], pricesAfter, asOf)
-    if (afterValue?.valueCents != null) {
-      let cents = BigInt(afterValue.valueCents)
-      let complete = true
-      for (const line of unknown) {
-        const price = decimalOrNull(line.priceEur)
-        if (price === null) complete = false
-        else cents += valueInCents(normalizeDecimal(line.quantity), price)
-      }
-      valueAfterCents = complete ? Number(cents) : null
-    }
 
     const [stored] = await this.db
       .select({
@@ -265,16 +202,6 @@ export class PositionsService {
         ),
       )
     const sameDay = before?.asOf === asOf
-    const pricesUnchanged = dto.lines.every((line) => {
-      const security = known.get(line.isin)
-      const price = decimalOrNull(line.priceEur)
-      if (price === null) return true
-      if (!security) return false
-      const existing = prices
-        .get(security.id)
-        ?.find((point) => point.day === asOf)
-      return kept.has(line.isin) || existing?.priceEur === price
-    })
     return {
       asOf,
       comparedWith: before?.asOf ?? null,
@@ -282,7 +209,7 @@ export class PositionsService {
       cashBeforeCents: before?.cashCents ?? null,
       cashAfterCents: dto.cashCents,
       valueBeforeCents: stored?.valueCents ?? null,
-      valueAfterCents,
+      valueAfterCents: valueAfterCents(preview, after, pricesAfter),
       typedValueCents: stored?.source === 'typed' ? stored.valueCents : null,
       unknownWithoutName: unknown
         .filter((line) => line.name === undefined)
@@ -291,7 +218,7 @@ export class PositionsService {
         sameDay &&
         before.cashCents === dto.cashCents &&
         lines.every((line) => line.status === 'unchanged') &&
-        pricesUnchanged,
+        pricesUnchanged(preview, prices, kept),
     }
   }
 
@@ -313,7 +240,7 @@ export class PositionsService {
     assertNoDuplicate(dto.lines)
     return this.db.transaction(async (tx) => {
       await this.writableAccount(tx, accountId)
-      const resolved = await this.resolveLines(tx, dto.lines)
+      const resolved = await resolveLines(tx, dto.lines)
       await this.writeStatement(
         tx,
         accountId,
@@ -322,7 +249,7 @@ export class PositionsService {
         resolved,
         source,
       )
-      await this.writeStatementPrices(tx, asOf, resolved)
+      await writeStatementPrices(tx, asOf, resolved)
       const written = await revalue(tx, accountId, asOf, today)
       this.logger.log(
         `Statement written: ${resolved.length} lines, ${written} values`,
@@ -340,7 +267,7 @@ export class PositionsService {
   ): Promise<PositionsDto> {
     const today = parisToday(now)
     return this.editToday(accountId, today, async (tx, lines) => {
-      const [resolved] = await this.resolveLines(tx, [
+      const [resolved] = await resolveLines(tx, [
         {
           isin,
           name: dto.name,
@@ -512,63 +439,6 @@ export class PositionsService {
     return account
   }
 
-  private async securitiesByIsin(executor: Executor, isins: readonly string[]) {
-    if (isins.length === 0) return new Map<string, schema.SelectSecurity>()
-    const rows = await selectSecurities(
-      executor,
-      inArray(securitiesTable.isin, [...isins]),
-    )
-    return new Map(rows.map((row) => [row.isin, row]))
-  }
-
-  /**
-   * The lines' securities, created when unknown (a name is then required).
-   * A name sent becomes the user's own name for it (#821): the shared
-   * security is never renamed, and the user's other figures only change.
-   */
-  private async resolveLines(
-    tx: Executor,
-    lines: readonly Pick<
-      StatementLineInputDto,
-      'isin' | 'name' | 'quantity' | 'unitCostEur' | 'priceEur'
-    >[],
-  ): Promise<ResolvedLine[]> {
-    const known = await this.securitiesByIsin(
-      tx,
-      lines.map((line) => line.isin),
-    )
-    const resolved: ResolvedLine[] = []
-    for (const line of lines) {
-      let security = known.get(line.isin)
-      if (!security) {
-        if (!line.name) {
-          throw new BadRequestException(
-            `Unknown security ${line.isin}: its name is required`,
-          )
-        }
-        const id = await addSecurity(tx, line.isin, line.name)
-        security = {
-          id,
-          isin: line.isin,
-          name: line.name,
-        } as schema.SelectSecurity
-      }
-      await nameSecurity(
-        tx,
-        security.id,
-        line.name ?? security.name,
-        !!line.name,
-      )
-      resolved.push({
-        securityId: security.id,
-        quantity: normalizeDecimal(line.quantity),
-        unitCostEur: decimalOrNull(line.unitCostEur),
-        priceEur: decimalOrNull(line.priceEur),
-      })
-    }
-    return resolved
-  }
-
   private async writeStatement(
     tx: Executor,
     accountId: string,
@@ -601,32 +471,6 @@ export class PositionsService {
         })),
       )
     }
-  }
-
-  /** The statement's prices of its day, never over a manual one. */
-  private async writeStatementPrices(
-    tx: Executor,
-    day: string,
-    lines: readonly ResolvedLine[],
-  ) {
-    const priced = lines.filter((line) => line.priceEur !== null)
-    if (priced.length === 0) return
-    const p = securityPricesTable
-    await tx
-      .insert(p)
-      .values(
-        priced.map((line) => ({
-          securityId: line.securityId,
-          day,
-          priceEur: line.priceEur!,
-          source: 'statement' as const,
-        })),
-      )
-      .onConflictDoUpdate({
-        target: [p.userId, p.securityId, p.day],
-        set: { priceEur: sql`excluded.price_eur`, source: 'statement' },
-        setWhere: sql`${p.source} <> 'manual'`,
-      })
   }
 
   /** The positions DTO of the statement in force on `today`. */
@@ -717,22 +561,6 @@ export function toPositionsDto(
       lineCount: statement.lines.length,
       cashCents: statement.cashCents,
     })),
-  }
-}
-
-function decimalOrNull(text: string | null | undefined): string | null {
-  return text === null || text === undefined ? null : normalizeDecimal(text)
-}
-
-function assertNotFuture(day: string, today: string) {
-  if (day > today) throw new BadRequestException(`Date ${day} is in the future`)
-}
-
-function assertNoDuplicate(lines: readonly { isin: string }[]) {
-  const isins = lines.map((line) => line.isin)
-  const duplicate = isins.find((isin, i) => isins.indexOf(isin) !== i)
-  if (duplicate !== undefined) {
-    throw new BadRequestException(`Duplicate line ${duplicate}`)
   }
 }
 
