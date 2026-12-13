@@ -108,7 +108,6 @@ function ShareSettings({ share }: { share: FuelShareDto }) {
         <ModeTiles
           mode={mode}
           bps={bps}
-          contactName={name}
           onPick={(value) => {
             setMode(value)
             save.mutate(

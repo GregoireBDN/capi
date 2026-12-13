@@ -1,84 +1,31 @@
 import { cn } from '@capi/ui'
+import { CarIcon, PercentIcon } from 'lucide-react'
 import type { FuelShareMode } from '#/api/types.gen'
-import { colorOfContact } from '#/components/owed'
-
-/** Fills of the two sides: the owner's primary, the contact's disc colour. */
-interface Sides {
-  me: string
-  them: string
-}
-
-/** Pourcentage: a pie, the contact's slice at their share. */
-function PercentPicture({ me, them, bps }: Sides & { bps: number }) {
-  const angle = (bps / 10_000) * 2 * Math.PI
-  const x = 24 - 18 * Math.sin(angle)
-  const y = 24 - 18 * Math.cos(angle)
-  const large = bps > 5_000 ? 1 : 0
-  return (
-    <svg viewBox="0 0 48 48" aria-hidden className="size-[2.1rem]">
-      <circle cx="24" cy="24" r="18" fill={me} />
-      {bps > 0 && bps < 10_000 && (
-        <path
-          d={`M24 24V6A18 18 0 ${large} 0 ${x.toFixed(2)} ${y.toFixed(2)}z`}
-          fill={them}
-        />
-      )}
-      {bps >= 10_000 && <circle cx="24" cy="24" r="18" fill={them} />}
-    </svg>
-  )
-}
-
-function Car({ fill, x, y }: { fill: string; x: number; y: number }) {
-  return (
-    <g transform={`translate(${x} ${y}) scale(1.15)`}>
-      <path d="M2 20h18v-7l-3-6H5l-3 6z" fill={fill} />
-      <circle cx="6" cy="20" r="2.5" className="fill-foreground" />
-      <circle cx="16" cy="20" r="2.5" className="fill-foreground" />
-    </g>
-  )
-}
-
-/** Chacun sa voiture: two cars, one in each colour. */
-function OwnCarPicture({ me, them }: Sides) {
-  return (
-    <svg viewBox="0 0 48 48" aria-hidden className="size-[2.1rem]">
-      <Car fill={me} x={0} y={2} />
-      <Car fill={them} x={20} y={16} />
-    </svg>
-  )
-}
 
 /**
- * The fuel share's mode as two tiles (#963, the owner's « B · Pictos
- * dessinés », 2026-12-13, then « Moitié » folded into the % tile: half is
- * 50 %): a two-colour picture each (the owner's colour and the contact's),
- * a short label, the chosen one ringed. A tap picks.
+ * The fuel share's mode as two tiles (#963, 2026-12-13: « Moitié » folded
+ * into the % tile, half is 50 %; the owner then asked for simple icons): a
+ * plain icon, a short label, the chosen one ringed. A tap picks.
  */
 export function ModeTiles({
   mode,
   bps,
-  contactName,
   onPick,
 }: {
   mode: FuelShareMode
   bps: number
-  contactName: string
   onPick: (mode: FuelShareMode) => void
 }) {
-  const sides: Sides = {
-    me: 'var(--primary)',
-    them: `var(--${colorOfContact(contactName).replace('bg-', '')})`,
-  }
   const tiles = [
     {
       value: 'percent',
-      label: `${100 - bps / 100} %`,
-      picture: <PercentPicture {...sides} bps={bps} />,
+      label: 'Partagé',
+      picture: <PercentIcon aria-hidden className="size-[1.4rem]" />,
     },
     {
       value: 'own_car',
       label: 'Chacun sa voiture',
-      picture: <OwnCarPicture {...sides} />,
+      picture: <CarIcon aria-hidden className="size-[1.4rem]" />,
     },
   ] as const
   return (
@@ -91,7 +38,7 @@ export function ModeTiles({
             type="button"
             role="radio"
             aria-checked={on}
-            aria-label={value === 'own_car' ? label : `Partagé, ${label}`}
+            aria-label={value === 'own_car' ? label : `Partagé, ${100 - bps / 100} %`}
             onClick={() => onPick(value)}
             className={cn(
               'flex min-w-0 flex-1 flex-col items-center gap-1.5 rounded-2xl px-0.5 py-2.5 text-xs transition-colors',
@@ -100,7 +47,7 @@ export function ModeTiles({
                 : 'bg-muted text-muted-foreground',
             )}
           >
-            {picture}
+            <span className={on ? 'text-primary' : undefined}>{picture}</span>
             <span className="w-full text-center leading-tight text-balance">
               {label}
             </span>
