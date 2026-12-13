@@ -206,6 +206,17 @@ export const DERIVABLE_ADDRESS_TYPES = [
 ] as const satisfies readonly BitcoinAddressType[]
 export type DerivableAddressType = (typeof DERIVABLE_ADDRESS_TYPES)[number]
 
+/**
+ * Address type of an `xpub` (Ledger exports `xpub` for every account type),
+ * or `detect` to find it on the first sync.
+ */
+export const WALLET_KEY_ADDRESS_TYPE_CHOICES = [
+  ...DERIVABLE_ADDRESS_TYPES,
+  'detect',
+] as const
+export type WalletKeyAddressTypeChoice =
+  (typeof WALLET_KEY_ADDRESS_TYPE_CHOICES)[number]
+
 /** Chains a wallet key can be read on. */
 export const CRYPTO_CHAINS = [
   'bitcoin',

@@ -1,16 +1,19 @@
 import { BadRequestException } from '@nestjs/common'
 import type { SelectAccount } from '#/database/schema'
-import { type PreparedWalletKey, prepareWalletKeys } from '#/crypto'
+import type { AccountExtensions } from './account-extensions'
 import type { CreateAccountDto } from './dto/account.dto'
 
 /**
  * Source fields of a new account: none for other types, the source with its
  * provider (exchange) or validated keys (wallet) for a crypto account.
  */
-export function cryptoSetup(dto: CreateAccountDto): {
+export function cryptoSetup(
+  dto: CreateAccountDto,
+  extensions: AccountExtensions,
+): {
   source: NonNullable<SelectAccount['cryptoSource']>
   provider: SelectAccount['cryptoProvider']
-  keys: PreparedWalletKey[]
+  keys: unknown[]
 } | null {
   if (dto.type !== 'crypto') {
     if (
@@ -24,17 +27,18 @@ export function cryptoSetup(dto: CreateAccountDto): {
     }
     return null
   }
-  return sourceSetup(dto.cryptoSource ?? 'manual', dto)
+  return sourceSetup(dto.cryptoSource ?? 'manual', dto, extensions)
 }
 
 /** Checks the provider and keys that go with a crypto source. */
 export function sourceSetup(
   source: NonNullable<SelectAccount['cryptoSource']>,
   dto: Pick<CreateAccountDto, 'cryptoProvider' | 'walletKeys'>,
+  extensions: AccountExtensions,
 ): {
   source: NonNullable<SelectAccount['cryptoSource']>
   provider: SelectAccount['cryptoProvider']
-  keys: PreparedWalletKey[]
+  keys: unknown[]
 } {
   const keys = dto.walletKeys ?? []
   if (source === 'exchange' && dto.cryptoProvider === undefined) {
@@ -52,6 +56,6 @@ export function sourceSetup(
   return {
     source,
     provider: dto.cryptoProvider ?? null,
-    keys: prepareWalletKeys(keys),
+    keys: keys.length === 0 ? [] : extensions.walletKeys().prepare(keys),
   }
 }
