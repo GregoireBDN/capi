@@ -1,37 +1,22 @@
 import { Button, cn } from '@capi/ui'
 import { CarIcon, PlusIcon, UserIcon } from 'lucide-react'
 import { useState } from 'react'
-import type { FuelDriver, FuelShareDto, HabitDto } from '#/api/types.gen'
-import { ContactAvatar, colorOfContact } from '#/components/owed'
+import type { FuelShareDto, HabitDto } from '#/api/types.gen'
+import { colorOfContact, initialsOf } from '#/components/owed'
 import { HabitSheet } from './HabitSheet'
 
-/** One of the two, as a small disc: the owner in blue, the contact. */
-export function WhoDisc({
-  driver,
-  contactName,
-}: {
-  driver: FuelDriver
-  contactName: string
-}) {
-  return driver === 'me' ? (
-    <span className="bg-primary text-primary-foreground flex size-8 shrink-0 items-center justify-center rounded-full">
-      <UserIcon aria-hidden className="size-[0.7rem]" />
-    </span>
-  ) : (
-    <ContactAvatar name={contactName} />
-  )
-}
-
 /** « 1 000 km », never broken. */
-export function kmText(km: number): string {
+function kmText(km: number): string {
   return `${km.toLocaleString('fr-FR')} km`
 }
 
 /**
- * « Au km » (#964, the owner's « B · Barres par personne »): for each of
- * the two, a bar of their km a month (their colour, the longer one full)
- * and their habitual trips under it, name and km × times; the car shows
- * only when it is not the one they usually drive. A tap opens a trip.
+ * « Au km » (#964, the owner's « B · Barres par personne », drawn « B1 ·
+ * Pilule »): for each of the two, a thick pill of their km a month in
+ * their colour (the longer one full, like the pot's bar above), their
+ * disc and km inside, and their habitual trips under it, name and
+ * km × times; the car shows only when it is not the one they usually
+ * drive. A tap opens a trip.
  */
 export function HabitsList({ share }: { share: FuelShareDto }) {
   const [open, setOpen] = useState<HabitDto | 'new' | null>(null)
@@ -57,26 +42,27 @@ export function HabitsList({ share }: { share: FuelShareDto }) {
             <div
               role="img"
               aria-label={`${person.driver === 'me' ? 'Vous' : name} : ${kmText(person.total)} par mois`}
-              className="flex items-center gap-3"
+              className="bg-muted/70 flex h-11 overflow-hidden rounded-full"
             >
-              <WhoDisc driver={person.driver} contactName={name} />
-              <span className="bg-muted h-2 flex-1 overflow-hidden rounded-full">
-                <span
-                  className={cn(
-                    'block h-full rounded-full transition-[width] duration-500',
-                    person.driver === 'me'
-                      ? 'bg-primary'
-                      : colorOfContact(name),
+              <span
+                className={cn(
+                  'flex min-w-fit items-center gap-2 rounded-full px-1.5 pr-4 text-sm font-semibold whitespace-nowrap text-white tabular-nums transition-[width] duration-500',
+                  person.driver === 'me' ? 'bg-primary' : colorOfContact(name),
+                )}
+                style={{ width: `${(person.total / longest) * 100}%` }}
+              >
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white/25 text-xs">
+                  {person.driver === 'me' ? (
+                    <UserIcon aria-hidden className="size-[0.7rem]" />
+                  ) : (
+                    initialsOf(name)
                   )}
-                  style={{ width: `${(person.total / longest) * 100}%` }}
-                />
-              </span>
-              <span className="text-sm font-semibold whitespace-nowrap tabular-nums">
+                </span>
                 {kmText(person.total)}
               </span>
             </div>
             {person.habits.length > 0 && (
-              <ul className="-mr-2 pl-9">
+              <ul className="-mr-2 pl-3">
                 {person.habits.map((habit) => {
                   const car = otherCar(habit)
                   return (
