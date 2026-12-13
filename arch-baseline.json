@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1542, "lines": 248152 },
+  "sources": { "files": 1543, "lines": 248200 },
   "api": {
     "domains": 42,
     "mutualPairs": [
@@ -321,8 +321,8 @@
   },
   "files": {
     "over400": 128,
-    "over600": 36,
-    "over800": 12,
+    "over600": 35,
+    "over800": 11,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2600,
       "apps/api/src/recurring/recurring.service.ts": 463,
@@ -356,7 +356,7 @@
       "apps/api/src/crypto/dto/crypto.dto.ts": 557,
       "apps/web/src/components/accounts/AccountEditor.tsx": 840,
       "apps/api/src/investments/investments.service.ts": 599,
-      "apps/api/src/crypto/cost-basis.ts": 802,
+      "apps/api/src/crypto/cost-basis.ts": 569,
       "apps/api/src/transactions/dto/transaction.dto.ts": 412,
       "apps/web/src/components/rules/RuleEditorSheet.tsx": 806,
       "apps/api/src/imports/dto/import.dto.ts": 482,
@@ -2759,5 +2759,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "db1c155d"
+  "updatedAt": "05c45d75"
 }
