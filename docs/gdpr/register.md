@@ -8,7 +8,7 @@ People concerned in every entry: **users** (invited adults with an account). Ent
 
 - **Purpose**: create and secure the user's account, sign in, keep sessions, recover access.
 - **Legal basis**: contract (Art. 6(1)(b), the terms of use).
-- **Data**: display name, email, which version of the terms they accepted and when (#761), password hash (bcrypt), passkeys (public key, device name), sessions (refresh token hash, device label, last use), email verification and password reset codes (hashes), the second step after the password (#566: an authenticator app's secret, encrypted; recovery codes and emailed sign-in codes as hashes; the count of wrong codes), personal access tokens and Claude connector grants (hashes, scope, last use), a linked Google account (#896: a keyed hash of its id, linked and last used dates; never its email or a token).
+- **Data**: display name, email, which version of the terms they accepted and when (#761), password hash (bcrypt), passkeys (public key, device name), sessions (refresh token hash, device label, last use), email verification and password reset codes (hashes), the second step after the password (#566: an authenticator app's secret, encrypted; recovery codes and emailed sign-in codes as hashes; the count of wrong codes), personal access tokens and assistant connector grants (Claude, ChatGPT: hashes, scope, last use), a linked Google account (#896: a keyed hash of its id, linked and last used dates; never its email or a token).
 - **Recipients**: none; emails go through the email processor ([`processors.md`](processors.md)).
 - **Retention**: while the account exists; sessions 30 days without use; email codes 24 h, reset codes 1 h. Deleted with the account (cascade, #547), then present in backups up to `BACKUP_RETENTION_MONTHS` (12).
 
@@ -59,4 +59,4 @@ People concerned in every entry: **users** (invited adults with an account). Ent
 - No analytics, no tracking, no advertising, no profiling, no automated decision with legal or similar effect (automatic categorization is a suggestion the user corrects).
 - No cookie other than the session cookies, which are strictly necessary (no consent banner needed, Art. 82 of the French Data Protection Act).
 - The crypto price API receives asset ids and the asset search text only: no personal data.
-- Claude (the MCP connector) receives data only when the user connects it, at the user's request, under the user's own agreement with Anthropic: Anthropic is not Capi's processor.
+- Claude and ChatGPT (the MCP connectors, ChatGPT since #1055) receive data only when the user connects them, at the user's request, under the user's own agreement with Anthropic or OpenAI: neither is Capi's processor.

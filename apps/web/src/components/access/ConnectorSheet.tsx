@@ -4,19 +4,44 @@ import { connectorUrlQuery } from '#/components/oauth'
 import { CopyBlock } from './CopyBlock'
 import { StepDialog } from './StepDialog'
 
+/** What each assistant's sheet says: its name and where to paste. */
+const TEXTS = {
+  claude: {
+    label: 'Connecter Claude sur le téléphone et claude.ai',
+    description: 'L’adresse du connecteur à coller dans Claude.',
+    steps: [
+      'Dans claude.ai (sur ordinateur)\u00a0: Paramètres › Connecteurs › «\u00a0Ajouter un connecteur personnalisé\u00a0». Il sera aussi dans l’app Claude du téléphone.',
+      'Nommez-le «\u00a0Capi\u00a0» et collez cette adresse.',
+      'Claude ouvre ensuite cette app\u00a0: vous validerez l’accès sur cette page, en lecture seule ou avec le droit de classer.',
+    ],
+  },
+  chatgpt: {
+    label: 'Connecter ChatGPT sur chatgpt.com',
+    description: 'L’adresse du serveur à coller dans ChatGPT.',
+    steps: [
+      'Sur chatgpt.com (sur ordinateur)\u00a0: Plugins › + › «\u00a0Add custom MCP server\u00a0».',
+      'Nommez-le «\u00a0Capi\u00a0», collez cette adresse, authentification OAuth, puis «\u00a0Create as a plugin\u00a0».',
+      'ChatGPT ouvre ensuite cette app\u00a0: vous validerez l’accès sur cette page. Dans une conversation, tapez @ puis Capi.',
+    ],
+  },
+} as const
+
 /**
- * « Claude sur le téléphone et claude.ai » (#329): the connector's address
- * to paste in claude.ai, then the owner approves on this app's consent page
- * (`/oauth/authorize`), where the permissions are chosen. Only offered while
- * remote access is on (#328).
+ * An assistant's connector (#329, ChatGPT #1055): the address to paste in
+ * claude.ai or chatgpt.com, then the owner approves on this app's consent
+ * page (`/oauth/authorize`), where the permissions are chosen. Only offered
+ * while remote access is on (#328).
  */
 export function ConnectorSheet({
-  open,
+  assistant,
   onClose,
 }: {
-  open: boolean
+  /** The assistant whose sheet is open, or `null` when closed. */
+  assistant: keyof typeof TEXTS | null
   onClose: () => void
 }) {
+  const open = assistant !== null
+  const texts = TEXTS[assistant ?? 'claude']
   const url = useQuery({ ...connectorUrlQuery, enabled: open })
 
   return (
@@ -25,8 +50,8 @@ export function ConnectorSheet({
       onOpenChange={(next) => {
         if (!next) onClose()
       }}
-      label="Connecter Claude sur le téléphone et claude.ai"
-      description="L’adresse du connecteur à coller dans Claude."
+      label={texts.label}
+      description={texts.description}
       title="Ajoutez Capi comme connecteur"
       action={
         <Button
@@ -40,16 +65,9 @@ export function ConnectorSheet({
     >
       <div className="space-y-4">
         <ol className="list-decimal space-y-2 pl-5 text-sm">
-          <li>
-            Dans claude.ai (sur ordinateur)&nbsp;: Paramètres › Connecteurs ›
-            «&nbsp;Ajouter un connecteur personnalisé&nbsp;». Il sera aussi dans
-            l’app Claude du téléphone.
-          </li>
-          <li>Nommez-le «&nbsp;Capi&nbsp;» et collez cette adresse.</li>
-          <li>
-            Claude ouvre ensuite cette app&nbsp;: vous validerez l’accès sur
-            cette page, en lecture seule ou avec le droit de classer.
-          </li>
+          {texts.steps.map((step) => (
+            <li key={step}>{step}</li>
+          ))}
         </ol>
         {url.isPending ? (
           <Skeleton className="h-24 w-full" />

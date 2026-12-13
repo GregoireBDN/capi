@@ -4801,7 +4801,7 @@
     },
     "/api/contacts/{id}/pay-ahead": {
       "get": {
-        "description": "« Régler d’avance » on a contact’s page (#1042): their shared charges not booked yet, this month and next, and their recent money in linked to nothing (label matching their bank words) to link with `POST /receivables/advances`.",
+        "description": "« Régler d’avance » on a contact’s page (#1070): their shared charges not booked yet, this month and next, and their recent money in linked to nothing (label matching their bank words) to link with `POST /receivables/advances`.",
         "operationId": "ContactsController_payAhead",
         "parameters": [
           {

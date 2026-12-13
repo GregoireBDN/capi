@@ -143,13 +143,13 @@ export function authorizationErrorMessage(error: unknown): string {
   if (error.status === 400) {
     switch (error.apiMessage) {
       case 'Unknown client':
-        return 'Application inconnue : relancez la connexion depuis Claude.'
+        return 'Application inconnue : relancez la connexion depuis votre assistant.'
       case 'Invalid redirect URI':
         return 'Adresse de retour non autorisée pour cette application.'
       case 'Invalid resource':
         return 'Cette demande vise un autre serveur.'
       default:
-        return 'Demande d’autorisation invalide : relancez la connexion depuis Claude.'
+        return 'Demande d’autorisation invalide : relancez la connexion depuis votre assistant.'
     }
   }
   return 'Une erreur est survenue. Réessayez.'
