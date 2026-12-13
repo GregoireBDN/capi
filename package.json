@@ -4,7 +4,7 @@
   "scripts": {
     "dev": "turbo dev",
     "build": "turbo build",
-    "lint": "node scripts/check-claude-md.mjs && node scripts/check-licenses.mjs && node scripts/check-compose-policy.mjs && node scripts/design-md.mjs --check && node scripts/ai-inventory.mjs --check && turbo lint && pnpm arch:check",
+    "lint": "node scripts/check-claude-md.mjs && node scripts/check-licenses.mjs && node scripts/check-compose-policy.mjs && node scripts/design-md.mjs --check && node scripts/ai-inventory.mjs --check && node scripts/skill-version.mjs --check && turbo lint && pnpm arch:check",
     "format": "turbo format",
     "test": "turbo test",
     "check-types": "turbo check-types",
@@ -14,7 +14,8 @@
     "db:studio": "pnpm --filter @capi/api db:studio",
     "db:seed": "pnpm --filter @capi/api db:seed",
     "db:demo": "pnpm --filter @capi/api db:demo",
-    "skill:zip": "node scripts/skill-zip.mjs",
+    "skill:zip": "node scripts/skill-version.mjs && node scripts/skill-zip.mjs",
+    "skill:version": "node scripts/skill-version.mjs",
     "ai:inventory": "node scripts/ai-inventory.mjs",
     "arch:report": "node scripts/arch-report.mjs",
     "arch:check": "node --test 'scripts/arch/*.test.mjs' && node scripts/arch-check.mjs"

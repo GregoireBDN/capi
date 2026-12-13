@@ -1,9 +1,34 @@
-import { Button } from '@capi/ui'
-import { DownloadIcon } from 'lucide-react'
+import { Button, cn } from '@capi/ui'
+import { SKILL_VERSION } from '@capi/shared'
+import { CircleCheckIcon, DownloadIcon, RefreshCwIcon } from 'lucide-react'
+import { formatCalendarDate } from '#/lib/money'
+import type { SkillState } from './assistants'
 import { StepDialog } from './StepDialog'
 
 /** Built from `skills/capi/` by `scripts/build-skill-zip.mjs` (#497). */
 export const SKILL_ZIP_URL = '/capi-skill.zip'
+
+/** Whether claude.ai holds Capi's methods (#1057), above the steps. */
+function SkillStatus({ skill }: { skill: SkillState }) {
+  if (skill === 'none') return null
+  const current = skill === 'current'
+  const Icon = current ? CircleCheckIcon : RefreshCwIcon
+  return (
+    <p
+      className={cn(
+        'flex items-center gap-2 rounded-[14px] px-3 py-2.5 font-medium',
+        current
+          ? 'bg-success/15 text-success'
+          : 'bg-warning/20 text-warning-foreground dark:text-warning',
+      )}
+    >
+      <Icon aria-hidden className="size-[20px] shrink-0" />
+      {current
+        ? 'Votre Skill est à jour'
+        : `Nouvelle version du ${formatCalendarDate(SKILL_VERSION.slice(0, 10))}`}
+    </p>
+  )
+}
 
 /**
  * « Le Skill Capi » (#497): the zip of the Skill (methods only, no access or
@@ -12,9 +37,12 @@ export const SKILL_ZIP_URL = '/capi-skill.zip'
  */
 export function SkillSheet({
   open,
+  skill,
   onClose,
 }: {
   open: boolean
+  /** The Skill Claude last reported (#1057). */
+  skill: SkillState
   onClose: () => void
 }) {
   return (
@@ -40,8 +68,10 @@ export function SkillSheet({
       }
     >
       <div className="space-y-4 text-sm">
+        <SkillStatus skill={skill} />
         <ol className="list-decimal space-y-1 pl-5">
           <li>claude.ai › Paramètres › Fonctionnalités</li>
+          {skill === 'old' && <li>Skills › «&nbsp;capi&nbsp;» › Supprimer</li>}
           <li>Skills › «&nbsp;Importer un skill&nbsp;» › ce fichier</li>
         </ol>
         <p className="text-muted-foreground">

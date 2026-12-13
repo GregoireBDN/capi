@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1565, "lines": 249057 },
+  "sources": { "files": 1565, "lines": 249257 },
   "api": {
     "domains": 42,
     "mutualPairs": [
@@ -338,7 +338,7 @@
       "apps/api/src/auth/auth.service.ts": 568,
       "apps/web/src/components/dashboard/layout/elements.tsx": 971,
       "apps/api/src/owed/dto/owed.dto.ts": 573,
-      "apps/api/src/auth/oauth/oauth.service.ts": 557,
+      "apps/api/src/auth/oauth/oauth.service.ts": 556,
       "apps/api/src/budgets/budgets.service.ts": 548,
       "apps/api/src/crypto/crypto.service.ts": 568,
       "apps/api/src/owed/owed.service.ts": 591,
@@ -451,7 +451,7 @@
   },
   "functions": {
     "long": {
-      "count": 118,
+      "count": 117,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           177
@@ -594,7 +594,6 @@
           130
         ],
         "apps/mcp/src/http/server.ts createHttpHandler": [295],
-        "apps/mcp/src/tools/accounts.ts run": [82],
         "apps/mcp/src/tools/budget-writes.ts run": [226],
         "apps/mcp/src/tools/document-writes.ts run": [102],
         "apps/mcp/src/tools/envelope-writes.ts attach": [86],
@@ -2759,5 +2758,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "fa38761"
+  "updatedAt": "a3aaaa6"
 }

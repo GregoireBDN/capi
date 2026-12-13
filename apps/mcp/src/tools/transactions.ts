@@ -108,14 +108,12 @@ export const searchTransactionsTool = defineTool({
       .string()
       .max(100)
       .optional()
-      .describe(
-        'Category name or slug (see list_categories), or "uncategorized".',
-      ),
+      .describe('Category name or slug (list_categories), or "uncategorized".'),
     account: z
       .string()
       .max(100)
       .optional()
-      .describe('Account name (see accounts_overview).'),
+      .describe('Account name (accounts_overview).'),
     text: z
       .string()
       .max(200)

@@ -33,6 +33,10 @@ import {
   OIDC_PROVIDERS_CONFIG,
   oidcProvidersFromEnv,
 } from '#/auth/oidc/providers'
+import {
+  SkillVersionController,
+  SkillVersionService,
+} from '#/auth/access-tokens/skill-version'
 import { SessionsController } from '#/auth/sessions/sessions.controller'
 import { SessionsService } from '#/auth/sessions/sessions.service'
 import { env } from '#/config/env'
@@ -53,11 +57,13 @@ import { env } from '#/config/env'
     InvitationSignUpController,
     UserKeysController,
     OidcController,
+    SkillVersionController,
   ],
   providers: [
     AuthService,
     JwtGuard,
     AccessTokensService,
+    SkillVersionService,
     AccessTokenAuditHook,
     PasskeysService,
     UserKeysService,

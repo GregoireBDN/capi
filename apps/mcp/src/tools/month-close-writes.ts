@@ -83,7 +83,7 @@ export const closeMonthsTool = defineTool({
   name: 'close_months',
   title: 'Clôturer des mois',
   description:
-    'Close past months of « Bilan du mois » (freezes each report). `month`: one; `allBefore: true`: every past month left open since the first one closed (`from` when none was). Open steps do not block it. Reopening: in the app.',
+    'Close past months of « Bilan du mois » (freezes each report). `month`: one; `allBefore: true`: every past month left open since the first one closed (`from` when none was). Open steps do not block it. Reopening: app.',
   write: { idempotent: true },
   inputSchema: {
     month: z

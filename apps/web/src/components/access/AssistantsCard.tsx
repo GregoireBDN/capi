@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { formatAge } from './access-labels'
-import type { AssistantId, AssistantState } from './assistants'
+import type { AssistantId, AssistantState, SkillState } from './assistants'
 
 /** How Claude connects: this Mac, the phone and claude.ai, the Skill. */
 export type ClaudeWay = 'mac' | 'connector' | 'skill'
@@ -90,6 +90,28 @@ interface Way {
   name: string
   /** A short limit shown under its label (« Pas en France »). */
   note?: string
+  /** Its note's colour: a state to act on, or done. */
+  tone?: 'warning' | 'success'
+}
+
+/** The Skill tile's note (#1057): whether claude.ai holds Capi's methods. */
+const SKILL_NOTES: Record<
+  SkillState,
+  { note: string; name: string; tone?: Way['tone'] }
+> = {
+  current: { note: 'À jour', name: 'à jour', tone: 'success' },
+  old: { note: 'À mettre à jour', name: 'à mettre à jour', tone: 'warning' },
+  none: { note: 'Pas installé', name: 'pas encore signalé par Claude' },
+}
+
+/** The Skill's way in, with its state under its label. */
+function withSkillState(ways: readonly Way[], skill: SkillState): Way[] {
+  const { note, name, tone } = SKILL_NOTES[skill]
+  return ways.map((way) =>
+    way.way === 'skill'
+      ? { ...way, note, tone, name: `${way.name}, ${name}` }
+      : way,
+  )
 }
 
 const CLAUDE_WAYS: readonly Way[] = [
@@ -161,7 +183,7 @@ function Ways({
 }) {
   return (
     <div className="flex gap-2">
-      {ways.map(({ way, icon: Icon, label, name, note }) => (
+      {ways.map(({ way, icon: Icon, label, name, note, tone }) => (
         <button
           key={way}
           type="button"
@@ -172,7 +194,16 @@ function Ways({
           <Icon aria-hidden className="text-primary size-[24px]" />
           {label}
           {note && (
-            <span className="text-muted-foreground -mt-1 text-[12px] font-normal">
+            <span
+              className={cn(
+                '-mt-1 text-[12px] font-normal',
+                tone === 'warning'
+                  ? 'text-warning-foreground dark:text-warning font-semibold'
+                  : tone === 'success'
+                    ? 'text-success'
+                    : 'text-muted-foreground',
+              )}
+            >
               {note}
             </span>
           )}
@@ -269,10 +300,13 @@ function ConnectBlock({
 export function AssistantsCard({
   states,
   remoteOn,
+  skill,
   onConnect,
 }: {
   states: readonly AssistantState[]
   remoteOn: boolean
+  /** The Skill Claude holds (#1057), told under « Le Skill ». */
+  skill: SkillState
   onConnect: (way: ConnectWay) => void
 }) {
   const now = new Date()
@@ -297,7 +331,7 @@ export function AssistantsCard({
         <ConnectBlock
           key={assistant.id}
           name={assistant.name}
-          ways={waysOf(assistant.id, remoteOn)}
+          ways={withSkillState(waysOf(assistant.id, remoteOn), skill)}
           onConnect={onConnect}
         />
       ))}

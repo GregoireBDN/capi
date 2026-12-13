@@ -52,7 +52,7 @@ export const createRuleTool = defineTool({
   name: 'create_rule',
   title: 'Créer une règle de catégorisation',
   description:
-    'Create a categorization rule: labels containing `pattern` (or matching it as a regex) get `category`. The most specific rule wins; hand-filed transactions are never overwritten. The preview shows matches, changes and conflicts with existing rules.',
+    'Create a categorization rule: labels containing `pattern` (or matching it as a regex) get `category`. The most specific rule wins; hand-filed transactions are never overwritten. Preview: matches, changes, conflicts.',
   write: { idempotent: true },
   inputSchema: {
     pattern: z
@@ -70,7 +70,7 @@ export const createRuleTool = defineTool({
     category: z
       .string()
       .max(100)
-      .describe('Category name or slug (see list_categories).'),
+      .describe('Category name or slug (list_categories).'),
     account: z
       .string()
       .max(100)

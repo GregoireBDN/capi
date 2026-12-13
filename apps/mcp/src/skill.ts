@@ -77,3 +77,13 @@ export function skillBundle(files: readonly SkillFile[] = SKILL_FILES): string {
   bundles.set(key, bundle)
   return bundle
 }
+
+/** A Skill version (#1057): `2026-12-13.1a2b3c4`, written by `pnpm skill:version`. */
+export const SKILL_VERSION_PATTERN = /^\d{4}-\d{2}-\d{2}\.[0-9a-f]{7}$/
+
+/** The version written in the Skill's `SKILL.md` (#1057), or null. */
+export function skillVersion(): string | null {
+  const text = readFileSync(join(skillDir(), 'SKILL.md'), 'utf8')
+  const version = /This Skill's version is `([^`]*)`/.exec(text)?.[1]
+  return version && SKILL_VERSION_PATTERN.test(version) ? version : null
+}
