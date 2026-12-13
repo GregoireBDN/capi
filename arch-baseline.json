@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1599, "lines": 251526 },
+  "sources": { "files": 1602, "lines": 251695 },
   "api": {
     "domains": 42,
     "mutualPairs": [
@@ -321,13 +321,13 @@
   },
   "files": {
     "over400": 128,
-    "over600": 4,
-    "over800": 3,
+    "over600": 3,
+    "over800": 2,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2600,
       "apps/api/src/recurring/recurring.service.ts": 463,
       "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 1276,
-      "packages/ui/src/components/sidebar.tsx": 1542,
+      "packages/ui/src/components/sidebar.tsx": 590,
       "apps/api/src/imports/imports.service.ts": 569,
       "apps/api/src/owed/linked/linked.service.ts": 600,
       "apps/api/src/envelopes/envelopes.service.ts": 571,
@@ -2759,5 +2759,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "e26a6db7"
+  "updatedAt": "5551d2c8"
 }
