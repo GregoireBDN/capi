@@ -2,7 +2,6 @@ import {
   Alert,
   AlertDescription,
   AlertTitle,
-  Badge,
   Button,
   EmptyState,
 } from '@capi/ui'
@@ -11,32 +10,25 @@ import { useNavigate } from '@tanstack/react-router'
 import {
   BanknoteIcon,
   ClipboardPasteIcon,
-  ClockAlertIcon,
   CoinsIcon,
   FileUpIcon,
   ListPlusIcon,
-  PencilIcon,
   PencilLineIcon,
-  PlusIcon,
   ReceiptIcon,
   RefreshCwIcon,
   ArrowDownUpIcon,
-  LineChartIcon,
   SearchXIcon,
 } from 'lucide-react'
 import { useState } from 'react'
 import type {
   DividendDto,
-  AccountDto,
-  AccountPerformanceDto,
   PositionLineDto,
   SnapshotDto,
   TransactionKind,
 } from '#/api/types.gen'
-import { PageBack, PageHeader } from '#/components/app-shell'
-import type { PageBackLink, PageAction } from '#/components/app-shell'
+import { PageBack } from '#/components/app-shell'
+import type { PageAction } from '#/components/app-shell'
 import {
-  cryptoSourceDetail,
   ExchangeImportSheet,
   HoldingsPanel,
   PendingCard,
@@ -52,29 +44,24 @@ import {
   accountBackLink,
   InvestmentSummary,
   historyPoints,
-  useMovementsDetail,
   accountQuery,
   performanceQuery,
   AccountDetails,
 } from '#/components/account-core'
-import type { AccountSearch, AccountDetail } from '#/components/account-core'
-import { AccountEditor } from './AccountEditor'
+import type { AccountSearch } from '#/components/account-core'
 import { BalanceOnlyAccount } from './BalanceOnlyAccount'
 import { CashAccount } from './CashAccount'
 import { todayInParis } from '#/components/dates'
 import { InvestedSheet } from './InvestedSheet'
-import { isInvestmentType, valueAgeText } from './labels'
-import { useLinkedTransfersDetail } from './LinkedTransfers'
+import { isInvestmentType } from './labels'
 import { MealVoucherAccount } from './MealVoucherAccount'
 import { PasteHistorySheet } from './PasteHistorySheet'
 import { SnapshotEditor } from './SnapshotEditor'
 import {
   DividendSheet,
   SecuritiesFacts,
-  useDividendsDetail,
   LineEditor,
   LinesCard,
-  useStatementsDetail,
   PeaFacts,
   CashSheet,
   PriceSheet,
@@ -83,52 +70,15 @@ import {
 import { ValueChart } from './ValueChart'
 import { valueHistoryDetail } from './ValueHistory'
 import { PageSkeleton } from './PageSkeleton'
+import {
+  AccountHeader,
+  CryptoDetails,
+  InvestmentDetails,
+  NoValueYet,
+  StaleValueAlert,
+} from './AccountDetailParts'
 
 type EditorState = { open: false } | { open: true; snapshot?: SnapshotDto }
-
-function AccountHeader({
-  account,
-  back,
-  actions = [],
-}: {
-  account: AccountDto
-  /** The page it was opened from (#324), « Comptes » by default. */
-  back: PageBackLink
-  /** Page actions before « Modifier » (import, add, update the value…). */
-  actions?: PageAction[]
-}) {
-  const [editing, setEditing] = useState(false)
-  return (
-    <>
-      <PageHeader
-        back={back}
-        title={account.name}
-        compactTitle
-        titleAddon={
-          account.archivedAt && (
-            <Badge variant="secondary" outline>
-              Archivé
-            </Badge>
-          )
-        }
-        description={account.institution ?? undefined}
-        actions={[
-          ...actions,
-          {
-            label: account.archivedAt ? 'Réactiver…' : 'Modifier',
-            icon: <PencilIcon />,
-            onSelect: () => setEditing(true),
-          },
-        ]}
-      />
-      <AccountEditor
-        open={editing}
-        onOpenChange={setEditing}
-        account={account}
-      />
-    </>
-  )
-}
 
 /**
  * One account, under one header (name, institution, archived badge) whose
@@ -417,19 +367,7 @@ export function AccountDetailPage({
     <div className="@container space-y-6">
       <AccountHeader account={current} back={back} actions={headerActions} />
 
-      {investment && data.stale && data.valueDate && (
-        <Alert variant="warning">
-          <ClockAlertIcon aria-hidden />
-          <AlertTitle>
-            {valueAgeText(data.valueDate, data.daysSinceLatest ?? 0)}
-          </AlertTitle>
-          <AlertDescription>
-            {crypto
-              ? 'Mettez à jour vos avoirs ou les cours pour garder votre patrimoine à jour.'
-              : 'Ajoutez la valeur de votre dernier relevé pour garder votre patrimoine à jour.'}
-          </AlertDescription>
-        </Alert>
-      )}
+      {investment && <StaleValueAlert performance={data} crypto={crypto} />}
 
       {/* The same summary on every investment account (#360), then what
           it holds, its evolution and its values. */}
@@ -497,19 +435,7 @@ export function AccountDetailPage({
         </>
       ) : investment ? (
         data.valueCents === null &&
-        !crypto && (
-          <EmptyState
-            icon={<LineChartIcon />}
-            title="Pas encore de valeur"
-            actions={
-              writable && (
-                <Button size="lg" iconStart={<PlusIcon />} onClick={openAdd}>
-                  Ajouter une valeur
-                </Button>
-              )
-            }
-          />
-        )
+        !crypto && <NoValueYet onAdd={writable ? openAdd : undefined} />
       ) : balanceOnly ? (
         <BalanceOnlyAccount
           account={current}
@@ -651,64 +577,5 @@ export function AccountDetailPage({
         </>
       )}
     </div>
-  )
-}
-
-/**
- * « Plus d’informations » of a PEA, a compte-titres, a life insurance or
- * employee savings (#447): the linked transfers, the statements of the lines
- * (#413), a compte-titres' dividends (#414), the typed values.
- */
-function InvestmentDetails({
-  account,
-  performance,
-  writable,
-  valueHistory,
-  onAddDividend,
-  onEditDividend,
-}: {
-  account: AccountDto
-  performance: AccountPerformanceDto
-  writable: boolean
-  valueHistory: AccountDetail | null
-  onAddDividend: () => void
-  onEditDividend: (dividend: DividendDto) => void
-}) {
-  const transfers = useLinkedTransfersDetail({
-    accountId: account.id,
-    performance,
-  })
-  const statements = useStatementsDetail({
-    accountId: account.id,
-    writable,
-    enabled: account.type === 'brokerage' || account.type === 'securities',
-  })
-  const dividends = useDividendsDetail({
-    accountId: account.id,
-    enabled: account.type === 'securities',
-    onAdd: writable ? onAddDividend : undefined,
-    onEdit: writable ? onEditDividend : undefined,
-  })
-  return (
-    <AccountDetails items={[transfers, statements, dividends, valueHistory]} />
-  )
-}
-
-/**
- * « Plus d’informations » of an exchange or a manual crypto account (#447):
- * its movements, then where its holdings come from.
- */
-function CryptoDetails({
-  account,
-  writable,
-}: {
-  account: AccountDto
-  writable: boolean
-}) {
-  const movements = useMovementsDetail(account.id)
-  return (
-    <AccountDetails
-      items={[movements, cryptoSourceDetail(account, writable)]}
-    />
   )
 }
