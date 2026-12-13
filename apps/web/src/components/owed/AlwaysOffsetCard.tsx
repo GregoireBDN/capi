@@ -59,7 +59,6 @@ export function AlwaysOffsetCard({ data }: { data: ContactOwedDto }) {
         <ChoicePill
           icon={HandCoinsIcon}
           label="Régler d’avance"
-          colour="var(--chart-income)"
           on={ahead.isPending ? ahead.variables : contact.alwaysPayAhead}
           onFlip={(next) => ahead.mutate(next)}
         />
@@ -68,7 +67,6 @@ export function AlwaysOffsetCard({ data }: { data: ContactOwedDto }) {
         <ChoicePill
           icon={ArrowLeftRightIcon}
           label="Compenser"
-          colour="var(--primary)"
           on={always.isPending ? always.variables : contact.alwaysOffset}
           onFlip={(next) => always.mutate(next)}
         />
@@ -77,22 +75,23 @@ export function AlwaysOffsetCard({ data }: { data: ContactOwedDto }) {
   )
 }
 
+/** One colour for every choice (the owner's ask): the state is the depth. */
+const COLOUR = 'var(--primary)'
+
 /**
  * One standing choice as a pill to tick, like « De quoi as-tu besoin ? »
  * (#985, the owner's ask, 2026-12-13): its icon tinted like a category's and
- * a few words on one line; ticked, a wash of the colour, its edge and a
- * check disc at the right end; not ticked, raised.
+ * a few words on one line; ticked, raised with a check disc at the right
+ * end; not ticked, hollow.
  */
 function ChoicePill({
   icon,
   label,
-  colour,
   on,
   onFlip,
 }: {
   icon: LucideIcon
   label: string
-  colour: string
   on: boolean
   onFlip: (next: boolean) => void
 }) {
@@ -101,26 +100,17 @@ function ChoicePill({
       type="button"
       aria-pressed={on}
       onClick={() => onFlip(!on)}
-      style={
-        on
-          ? {
-              background: `color-mix(in oklab, ${colour} 22%, var(--card))`,
-              boxShadow: `inset 0 0 0 2px ${colour}`,
-            }
-          : undefined
-      }
       className={cn(
         'flex min-h-14 w-full items-center gap-3 rounded-full py-2 pr-4 pl-4 text-left text-sm font-medium transition',
-        !on && 'glass-card text-muted-foreground',
+        on ? 'glass-card' : 'glass-bar text-muted-foreground',
       )}
     >
-      <CategoryIcon icon={null} color={colour} fallback={icon} />
+      <CategoryIcon icon={null} color={COLOUR} fallback={icon} />
       <span className="cap-trim min-w-0 flex-1 whitespace-nowrap">{label}</span>
       {on && (
         <span
           aria-hidden
-          style={{ background: colour }}
-          className="grid size-5 shrink-0 place-items-center rounded-full text-white [&_svg]:size-3"
+          className="bg-primary grid size-5 shrink-0 place-items-center rounded-full text-white [&_svg]:size-3"
         >
           <CheckIcon strokeWidth={3.5} />
         </span>
