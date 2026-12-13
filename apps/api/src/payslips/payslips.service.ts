@@ -18,8 +18,6 @@ import {
   sql,
 } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
-import { blindIndex } from '#/common/encryption/field-encryption'
-import { textIndexFor } from '#/common/encryption/user-text'
 import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
 import {
@@ -31,7 +29,6 @@ import {
   transactionsTable,
   type SelectPayslip,
 } from '#/database/schema'
-import { encryptedColumnName } from '#/database/schema/encrypted'
 import { isPdf, pdfReadHttpError, PdfReadError, readPdfText } from '#/imports'
 import {
   type CreatePayslipDto,
@@ -54,6 +51,13 @@ import { payslipReader } from './pdf/payslip.reader'
 import { PAYSLIP_EMPLOYER_MAX } from './payslips.schema'
 import { parisMonth } from '#/common/calendar'
 import { labelColumns, withShownLabel } from '#/transactions/shown-label'
+import {
+  employerHashes,
+  linesAddUp,
+  payslipEmployerHash,
+} from './payslip-checks'
+
+export { linesAddUp, payslipEmployerHash } from './payslip-checks'
 
 /** Start of the 400 message for a PDF no payslip reader knows (#792). */
 export const UNRECOGNISED_PAYSLIP_MESSAGE = 'Unrecognised payslip format'
@@ -64,45 +68,6 @@ type Executor = Db | Tx
 
 const p = payslipsTable
 const t = transactionsTable
-
-/**
- * Whether the gross and the lines printed under it give the net before tax
- * (#842): each contribution, the mutuelle, the meal vouchers deducted.
- */
-export function linesAddUp(input: {
-  grossCents: number
-  netBeforeTaxCents: number
-  lines?: PayslipLineDto[]
-}): boolean {
-  const after = (input.lines ?? [])
-    .filter((line) => line.group !== 'pay')
-    .reduce((sum, line) => sum + (line.employeeCents ?? 0), 0)
-  return input.grossCents + after === input.netBeforeTaxCents
-}
-
-const EMPLOYER_COLUMN = encryptedColumnName('payslips', 'employer')
-
-/**
- * Keyed hash of an employer, unique per month while encrypted: under the
- * user's key when the employer is written under it (#839, `textIndexFor`),
- * else the server's blind index (#569).
- */
-export function payslipEmployerHash(employer: string): string {
-  return (
-    textIndexFor(EMPLOYER_COLUMN, employer) ??
-    blindIndex(EMPLOYER_COLUMN, employer)
-  )
-}
-
-/** Both hashes an employer's payslips may carry (before and after the move). */
-function employerHashes(employer: string): string[] {
-  return [
-    ...new Set([
-      payslipEmployerHash(employer),
-      blindIndex(EMPLOYER_COLUMN, employer),
-    ]),
-  ]
-}
 
 const bankRow = {
   id: t.id,

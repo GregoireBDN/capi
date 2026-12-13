@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1554, "lines": 248694 },
+  "sources": { "files": 1559, "lines": 248771 },
   "api": {
     "domains": 42,
     "mutualPairs": [
@@ -321,8 +321,8 @@
   },
   "files": {
     "over400": 128,
-    "over600": 30,
-    "over800": 11,
+    "over600": 26,
+    "over800": 10,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2600,
       "apps/api/src/recurring/recurring.service.ts": 463,
@@ -350,7 +350,7 @@
       "apps/web/src/components/crypto/CryptoPage.tsx": 877,
       "apps/api/src/categories/categorization-rules.service.ts": 546,
       "apps/web/src/components/crypto/CryptoSourceCard.tsx": 882,
-      "apps/mcp/src/tools/investment-writes.ts": 873,
+      "apps/mcp/src/tools/investment-writes.ts": 566,
       "apps/web/src/components/dashboard/layout/DashboardEditor.tsx": 855,
       "apps/api/src/envelopes/dto/envelope.dto.ts": 527,
       "apps/api/src/crypto/dto/crypto.dto.ts": 557,
@@ -376,12 +376,12 @@
       "packages/ui/src/components/chart/chart-container.tsx": 661,
       "apps/api/src/month-close/dto/month-close.dto.ts": 659,
       "packages/ui/src/components/chart/cartesian.tsx": 657,
-      "apps/api/src/transactions/manual-transactions.service.ts": 650,
+      "apps/api/src/transactions/manual-transactions.service.ts": 490,
       "apps/web/src/components/envelopes/CreateEnvelopeSheet.tsx": 622,
       "apps/web/src/components/subscriptions/RecurringEditor.tsx": 603,
       "packages/ui/src/components/dropdown-menu.tsx": 642,
-      "apps/api/src/payslips/payslips.service.ts": 627,
-      "apps/api/src/imports/history/history-import.ts": 632,
+      "apps/api/src/payslips/payslips.service.ts": 592,
+      "apps/api/src/imports/history/history-import.ts": 544,
       "apps/web/src/components/import/ImportHistory.tsx": 617,
       "apps/api/src/investments/dto/snapshot.dto.ts": 613,
       "apps/api/src/crypto/cost-basis.service.ts": 592,
@@ -2759,5 +2759,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "185191b7"
+  "updatedAt": "0055893d"
 }
