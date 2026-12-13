@@ -1,4 +1,5 @@
-import type { RecurringCadence,
+import type {
+  RecurringCadence,
   RecurringDirection,
 } from '#/database/schema/domain-enums'
 import { RECURRING_CADENCES } from '#/database/schema/domain-enums'
@@ -12,6 +13,12 @@ import {
   maxDate,
   minDate,
 } from '#/common/calendar'
+import {
+  amountTag,
+  INTERMEDIARY_MERCHANT_KEYS,
+  seriesKey,
+  seriesMerchantKey,
+} from '#/common/labels/series-key'
 import { analyzeAmounts } from './detect-amounts'
 import type {
   DetectedSeries,
@@ -22,6 +29,11 @@ import type {
 } from './detect-types'
 
 export type * from './detect-types'
+export {
+  INTERMEDIARY_MERCHANT_KEYS,
+  seriesKey,
+  seriesMerchantKey,
+} from '#/common/labels/series-key'
 export { samePrice } from './detect-amounts'
 
 /**
@@ -94,47 +106,6 @@ export const MIN_CONFIDENCE = 0.3
 export const STALE_PERIODS = 1.5
 
 // --- Grouping ---------------------------------------------------------------
-
-export function seriesKey(
-  accountId: string,
-  merchantKey: string,
-  direction: RecurringDirection,
-): string {
-  return `${accountId}|${direction}|${merchantKey}`
-}
-
-/**
- * Payment intermediaries (#773): every charge through them carries their
- * name, whatever was bought (a monthly subscription and one-off purchases
- * alike). Their series are split by amount, so a fixed price charged every
- * month stands out as its own series.
- */
-export const INTERMEDIARY_MERCHANT_KEYS: ReadonlySet<string> = new Set([
-  'PAYPAL',
-])
-
-/** The amount part of an intermediary's series key: « 14,99 ». */
-function amountTag(amountCents: number): string {
-  const cents = Math.abs(amountCents)
-  return `${Math.trunc(cents / 100)},${String(cents % 100).padStart(2, '0')}`
-}
-
-/**
- * The merchant key of the series a transaction belongs to: its label's
- * (`normalizeLabel`), plus its amount for a payment intermediary (#773,
- * « PAYPAL 14,99 »). Every place that matches a transaction with a recurring
- * item goes through it. Null without a merchant.
- */
-export function seriesMerchantKey(
-  rawLabel: string,
-  amountCents: number,
-): string | null {
-  const { merchantKey } = normalizeLabel(rawLabel, amountCents)
-  if (!merchantKey) return null
-  return INTERMEDIARY_MERCHANT_KEYS.has(merchantKey)
-    ? `${merchantKey} ${amountTag(amountCents)}`
-    : merchantKey
-}
 
 /** Transfers between own accounts and one-offs never make a series. */
 export function isEligible(transaction: RecurringTransaction): boolean {
