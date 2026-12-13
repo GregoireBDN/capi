@@ -54,6 +54,8 @@ export interface ShareForMonths {
   contactId: string
   mode: FuelShareMode
   contactBps: number | null
+  /** « Vérifier au compteur » (#965). */
+  odometerCheck?: boolean
   startsOn: string
   debtRawLabel: string | null
   debtMerchant: string | null
@@ -223,7 +225,7 @@ export async function borrowedTrips(
 /** A month as computed now: its fills, trips, pot and the contact's part. */
 export async function computeMonth(
   executor: Executor,
-  share: Pick<ShareForMonths, 'id' | 'mode' | 'contactBps'>,
+  share: Pick<ShareForMonths, 'id' | 'mode' | 'contactBps' | 'odometerCheck'>,
   month: string,
 ) {
   const first = `${month}-01`
@@ -243,6 +245,7 @@ export async function computeMonth(
         shareId: share.id,
         month,
         windowFills: readFills,
+        odometerCheck: share.odometerCheck ?? false,
       })
     : null
   return {
@@ -397,6 +400,7 @@ export async function writeDueFuelMonths(
       contactId: s.contactId,
       mode: s.mode,
       contactBps: s.contactBps,
+      odometerCheck: s.odometerCheck,
       startsOn: s.startsOn,
       debtRawLabel: s.debtRawLabel,
       debtMerchant: s.debtMerchant,

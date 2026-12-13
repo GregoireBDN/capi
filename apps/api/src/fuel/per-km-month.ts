@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from 'drizzle-orm'
+import { and, asc, eq, gte, inArray, lt } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { addMonths } from '#/common/calendar'
 import type * as schema from '#/database/schema'
@@ -6,9 +6,18 @@ import {
   carsTable,
   fuelAwayMonthsTable,
   fuelHabitsTable,
+  fuelOdometerReadingsTable,
   fuelTripExtrasTable,
 } from '#/database/schema'
 import type { FuelDriver } from '#/database/schema'
+import {
+  monthSpan,
+  type ReadSpan,
+  type Reading,
+  spanCostPerKm,
+  undeclaredKm,
+  withUndeclaredKm,
+} from './odometer/odometer'
 import {
   costPerKm,
   type Habit,
@@ -130,12 +139,95 @@ function sumKm(into: Map<string, number>, km: KmByCar) {
   }
 }
 
+/** A car's cost: measured from the fills, read at the odometer, or typed. */
+export interface CarCost {
+  value: number | null
+  measured: boolean
+  /** Read at the odometer (#965, « Vérifier au compteur »). */
+  odometer?: boolean
+}
+
 /** What an « Au km » month reads. */
 export interface PerKmMonth {
+  /** Each one's km in each car, undeclared km included (#965). */
   km: KmByCar
-  costs: Map<string, { value: number | null; measured: boolean }>
+  costs: Map<string, CarCost>
   weight: Record<FuelDriver, bigint>
   exceptions: MonthExceptionRows
+  /** « Vérifier au compteur » (#965): each car's km read, not declared. */
+  undeclared: Map<string, number>
+}
+
+/** The readings of the share's cars from `from` to before `to` (#965). */
+export async function shareReadings(
+  executor: Executor,
+  shareId: string,
+  { from, to }: { from: string; to: string },
+): Promise<Reading[]> {
+  const r = fuelOdometerReadingsTable
+  return executor
+    .select({
+      transactionId: r.transactionId,
+      carId: r.carId,
+      readOn: r.readOn,
+      km: r.km,
+    })
+    .from(r)
+    .innerJoin(carsTable, eq(carsTable.id, r.carId))
+    .where(
+      and(
+        eq(carsTable.shareId, shareId),
+        gte(r.readOn, from),
+        lt(r.readOn, to),
+      ),
+    )
+    .orderBy(asc(r.readOn), asc(r.km))
+}
+
+/**
+ * « Vérifier au compteur » (#965): each car's span of the month, its km
+ * read but not declared over the months the span covers, and its cost
+ * read at the odometer.
+ */
+function checkAtOdometer({
+  readings,
+  months,
+  kmByMonth,
+  windowFills,
+}: {
+  readings: readonly Reading[]
+  months: readonly string[]
+  kmByMonth: ReadonlyMap<string, KmByCar>
+  windowFills: readonly WindowFill[]
+}) {
+  const first = months.at(-1) ?? ''
+  const range = { first, next: addMonths(first, 1), since: months[0] }
+  const spans = new Map<string, ReadSpan>()
+  for (const carId of new Set(readings.map((r) => r.carId))) {
+    const span = monthSpan(
+      readings.filter((r) => r.carId === carId),
+      range,
+    )
+    if (span) spans.set(carId, span)
+  }
+  const declared = new Map<string, number>()
+  for (const [carId, span] of spans) {
+    const fromMonth = `${span.from.readOn.slice(0, 7)}-01`
+    const covered = months.filter((m) => m > fromMonth)
+    let total = 0
+    for (const m of covered) {
+      const row = kmByMonth.get(m)?.get(carId)
+      total += (row?.me ?? 0) + (row?.contact ?? 0)
+    }
+    declared.set(carId, total)
+  }
+  const costs = new Map(
+    [...spans].map(([carId, span]) => [
+      carId,
+      spanCostPerKm(span, windowFills),
+    ]),
+  )
+  return { undeclared: undeclaredKm(spans, declared), costs }
 }
 
 /**
@@ -150,10 +242,16 @@ export async function perKmMonth(
     shareId,
     month,
     windowFills,
-  }: { shareId: string; month: string; windowFills: readonly WindowFill[] },
+    odometerCheck = false,
+  }: {
+    shareId: string
+    month: string
+    windowFills: readonly WindowFill[]
+    odometerCheck?: boolean
+  },
 ): Promise<PerKmMonth> {
   const months = windowMonths(month)
-  const [habits, exceptions, cars] = await Promise.all([
+  const [habits, exceptions, cars, readings] = await Promise.all([
     shareHabits(executor, shareId),
     monthExceptions(executor, shareId, months),
     executor
@@ -161,20 +259,39 @@ export async function perKmMonth(
         id: carsTable.id,
         costPerKm: carsTable.costPerKm,
         wearPerKm: carsTable.wearPerKm,
+        driver: carsTable.driver,
       })
       .from(carsTable)
       .where(eq(carsTable.shareId, shareId)),
+    odometerCheck
+      ? shareReadings(executor, shareId, {
+          from: months[0],
+          to: addMonths(`${month}-01`, 1),
+        })
+      : Promise.resolve([]),
   ])
   const empty: MonthExceptionRows = { extras: [], away: [] }
   const exceptionsOf = (first: string) => {
     const rows = exceptions.get(first) ?? empty
     return { extras: rows.extras, away: rows.away.map((row) => row.driver) }
   }
-  const kmOf = (first: string) => monthKm(habits, exceptionsOf(first))
+  const kmByMonth = new Map(
+    months.map((first) => [first, monthKm(habits, exceptionsOf(first))]),
+  )
   const windowKm = new Map<string, number>()
-  for (const first of months) sumKm(windowKm, kmOf(first))
-  const costs = new Map(
+  for (const first of months) sumKm(windowKm, kmByMonth.get(first) ?? new Map())
+  const odometer = checkAtOdometer({
+    readings,
+    months,
+    kmByMonth,
+    windowFills,
+  })
+  const costs = new Map<string, CarCost>(
     cars.map((car) => {
+      const read = odometer.costs.get(car.id) ?? null
+      if (read !== null) {
+        return [car.id, { value: read, measured: true, odometer: true }]
+      }
       const fills = windowFills.filter((fill) => fill.carId === car.id)
       return [
         car.id,
@@ -187,9 +304,14 @@ export async function perKmMonth(
       ]
     }),
   )
-  const km = kmOf(`${month}-01`)
+  const km = withUndeclaredKm(
+    kmByMonth.get(`${month}-01`) ?? new Map(),
+    odometer.undeclared,
+    new Map(cars.map((car) => [car.id, car.driver])),
+  )
   return {
     km,
+    undeclared: odometer.undeclared,
     costs,
     weight: weights(
       km,

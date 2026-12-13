@@ -15,6 +15,7 @@ import {
   categoriesTable,
   contactsTable,
   fuelFillCarsTable,
+  fuelOdometerReadingsTable,
   fuelMonthsTable,
   fuelShareCategoriesTable,
   fuelSharesTable,
@@ -41,6 +42,7 @@ import {
   type Executor,
   writeDueFuelMonths,
 } from './month-end'
+import { carOdometers, readingError } from './odometer/odometer.service'
 import { shareHabits } from './per-km-month'
 import {
   costsNow,
@@ -102,6 +104,7 @@ export class FuelService {
         mode: s.mode,
         contactBps: s.contactBps,
         startsOn: s.startsOn,
+        odometerCheck: s.odometerCheck,
       })
       .from(s)
       .innerJoin(contactsTable, eq(contactsTable.id, s.contactId))
@@ -127,16 +130,22 @@ export class FuelService {
       shares: await Promise.all(
         shares.map(async (share) => {
           const costs = await costsNow(db, share.id, now)
+          const own = cars.filter((car) => car.shareId === share.id)
+          const odometers = await carOdometers(
+            db,
+            share.id,
+            own.map((car) => car.id),
+          )
           return {
             ...share,
             categoryIds: categories
               .filter((row) => row.shareId === share.id)
               .map((row) => row.categoryId),
-            cars: cars
-              .filter((car) => car.shareId === share.id)
-              .map((car) => withCostNow(toCarDto(car), costs)),
+            cars: own.map((car) =>
+              withCostNow(toCarDto(car), costs, odometers),
+            ),
             habits: await shareHabits(db, share.id),
-            lastPot: await this.lastPot(db, share.id, now),
+            lastPot: await this.lastPot(db, share, now),
           }
         }),
       ),
@@ -149,9 +158,10 @@ export class FuelService {
    */
   private async lastPot(
     executor: Executor,
-    shareId: string,
+    share: { id: string; odometerCheck: boolean },
     now: Date,
   ): Promise<FuelPotDto | null> {
+    const shareId = share.id
     const current = parisToday(now).slice(0, 7)
     const previous = addMonths(`${current}-01`, -1).slice(0, 7)
     for (const month of [previous, current]) {
@@ -173,7 +183,7 @@ export class FuelService {
           .reduce((sum, fill) => sum + fill.amountCents, 0),
         contactTripsCents: trips('contact'),
         ownerTripsCents: trips('me'),
-        perKmContactCents: await perKmContactCents(executor, shareId, month),
+        perKmContactCents: await perKmContactCents(executor, share, month),
       }
     }
     return null
@@ -294,6 +304,7 @@ export class FuelService {
         .set({
           mode,
           contactBps: bpsFor(mode, bps),
+          odometerCheck: dto.odometerCheck ?? row.odometerCheck,
           ...(copies
             ? {
                 debtRawLabel: copies.expectedRawLabel,
@@ -346,8 +357,10 @@ export class FuelService {
 
   /** A car with the cost « Au km » uses now. */
   private async carNow(car: typeof carsTable.$inferSelect): Promise<CarDto> {
-    const costs = await costsNow(this.database.db, car.shareId, new Date())
-    return withCostNow(toCarDto(car), costs)
+    const db = this.database.db
+    const costs = await costsNow(db, car.shareId, new Date())
+    const odometers = await carOdometers(db, car.shareId, [car.id])
+    return withCostNow(toCarDto(car), costs, odometers)
   }
 
   async updateCar(id: string, dto: UpdateCarDto): Promise<CarDto> {
@@ -479,6 +492,12 @@ export class FuelService {
           target: [fuelFillCarsTable.userId, fuelFillCarsTable.transactionId],
           set: { carId },
         })
+      // Its « Compteur » (#965) follows: 409 when out of order there.
+      await tx
+        .update(fuelOdometerReadingsTable)
+        .set({ carId })
+        .where(eq(fuelOdometerReadingsTable.transactionId, transactionId))
+        .catch((error: unknown) => Promise.reject(readingError(error)))
     })
   }
 
@@ -514,11 +533,7 @@ export class FuelService {
       const month = first.slice(0, 7)
       const done = byMonth.get(month)
       const mode: FuelShareMode = done?.mode ?? share.mode
-      const computed = await computeMonth(
-        db,
-        { id: shareId, mode, contactBps: share.contactBps },
-        month,
-      )
+      const computed = await computeMonth(db, { ...share, mode }, month)
       // « Au km » (#964) has no trip in the other's car: its extras say it.
       const trips =
         mode === 'own_car' || mode === 'per_km'
@@ -569,7 +584,7 @@ function bpsFor(mode: FuelShareMode, bps: number | null | undefined) {
 
 function toCarDto(
   row: typeof carsTable.$inferSelect,
-): Omit<CarDto, 'costNow' | 'costMeasured'> {
+): Omit<CarDto, 'costNow' | 'costMeasured' | 'costRead' | 'odometer'> {
   return {
     id: row.id,
     name: row.name,

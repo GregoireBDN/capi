@@ -1,5 +1,8 @@
+import { eq } from 'drizzle-orm'
 import { addMonths, parisToday } from '#/common/calendar'
+import { fuelSharesTable } from '#/database/schema'
 import type { CarDto } from './dto/fuel.dto'
+import type { CarOdometerDto } from './odometer/odometer.dto'
 import type { PerKmDto } from './dto/per-km.dto'
 import { computeMonth, type Executor } from './month-end'
 import { kmOf, type PerKmMonth } from './per-km-month'
@@ -18,37 +21,48 @@ export async function costsNow(
   shareId: string,
   now: Date,
 ): Promise<PerKmMonth['costs']> {
+  const [share] = await executor
+    .select({
+      id: fuelSharesTable.id,
+      odometerCheck: fuelSharesTable.odometerCheck,
+    })
+    .from(fuelSharesTable)
+    .where(eq(fuelSharesTable.id, shareId))
+  if (!share) return new Map()
   const month = previousMonth(parisToday(now).slice(0, 7))
   const computed = await computeMonth(
     executor,
-    { id: shareId, mode: 'per_km', contactBps: null },
+    { ...share, mode: 'per_km', contactBps: null },
     month,
   )
   return computed.perKm?.costs ?? new Map()
 }
 
-/** A car with the cost « Au km » uses now. */
+/** A car with the cost « Au km » uses now and its readings (#965). */
 export function withCostNow(
-  car: Omit<CarDto, 'costNow' | 'costMeasured'>,
+  car: Omit<CarDto, 'costNow' | 'costMeasured' | 'costRead' | 'odometer'>,
   costs: PerKmMonth['costs'],
+  odometers: ReadonlyMap<string, CarOdometerDto> = new Map(),
 ): CarDto {
   const cost = costs.get(car.id)
   return {
     ...car,
     costNow: cost?.value ?? car.costPerKm,
     costMeasured: cost?.measured ?? false,
+    costRead: cost?.odometer ?? false,
+    odometer: odometers.get(car.id) ?? null,
   }
 }
 
 /** The contact's part of `month`'s pot « Au km ». */
 export async function perKmContactCents(
   executor: Executor,
-  shareId: string,
+  share: { id: string; odometerCheck: boolean },
   month: string,
 ): Promise<number> {
   const computed = await computeMonth(
     executor,
-    { id: shareId, mode: 'per_km', contactBps: null },
+    { ...share, mode: 'per_km', contactBps: null },
     month,
   )
   return computed.contactCents
@@ -61,6 +75,7 @@ export function perKmView(perKm: PerKmMonth | null): PerKmDto | null {
   return {
     ownerKm: km.me,
     contactKm: km.contact,
+    undeclaredKm: [...perKm.undeclared.values()].reduce((a, b) => a + b, 0),
     extras: perKm.exceptions.extras,
     away: perKm.exceptions.away,
   }

@@ -13,6 +13,7 @@ import {
 } from '#/database/schema'
 import { LinkedService } from '#/owed'
 import { FuelService } from '../fuel.service'
+import { OdometerService } from '../odometer/odometer.service'
 import { PerKmService } from '../per-km.service'
 
 /**
@@ -32,6 +33,7 @@ export interface Fixture {
   tx: Tx
   fuel: FuelService
   perKm: PerKmService
+  odometer: OdometerService
   /** The month ends due now, written; how many. */
   monthEnds: () => Promise<number>
   fuelCategory: string
@@ -116,6 +118,7 @@ export async function withFuelFixture(
         tx,
         fuel,
         perKm,
+        odometer: new OdometerService(database),
         monthEnds: () =>
           tx.transaction((inner) => fuel.writeMonthEnds(inner, NOW)),
         fuelCategory: fuelCategory.id,
