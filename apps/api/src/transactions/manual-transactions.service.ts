@@ -44,6 +44,7 @@ import { parisToday } from '#/common/calendar'
 import {
   assertNotShared,
   checkDate,
+  checkGiftCardLeft,
   checkVoucherCap,
   defaultAccount,
   groupLabels,
@@ -129,6 +130,7 @@ export class ManualTransactionsService {
         amountCents,
         kind,
       })
+      await checkGiftCardLeft(tx, { accountId, amountCents })
       const [row] = await tx
         .insert(transactionsTable)
         .values({
@@ -256,6 +258,11 @@ export class ManualTransactionsService {
         amountCents: set.amountCents ?? current.amountCents,
         kind: set.kind ?? current.kind,
       })
+      await checkGiftCardLeft(tx, {
+        id,
+        accountId: set.accountId ?? current.accountId,
+        amountCents: set.amountCents ?? current.amountCents,
+      })
       await tx
         .update(transactionsTable)
         .set(set)
@@ -375,7 +382,11 @@ export class ManualTransactionsService {
   async remove(id: string): Promise<void> {
     await this.db.transaction(async (tx) => {
       const [row] = await tx
-        .select({ id: transactionsTable.id })
+        .select({
+          id: transactionsTable.id,
+          accountId: transactionsTable.accountId,
+          amountCents: transactionsTable.amountCents,
+        })
         .from(transactionsTable)
         .where(
           and(eq(transactionsTable.id, id), eq(transactionsTable.manual, true)),
@@ -383,6 +394,12 @@ export class ManualTransactionsService {
         .for('update')
       if (!row) throw new NotFoundException('Manual transaction not found')
       await assertNoSettledShare(tx, [id])
+      // Removing a gift card's credit never leaves it spent beyond (#941).
+      await checkGiftCardLeft(tx, {
+        id,
+        accountId: row.accountId,
+        amountCents: 0,
+      })
       await tx.delete(transactionsTable).where(eq(transactionsTable.id, id))
     })
   }
@@ -482,7 +499,7 @@ export class ManualTransactionsService {
     }
     if (!isTransactionalAccount(account) || account.archivedAt) {
       throw new BadRequestException(
-        'accountId must be an open checking, savings or meal voucher account',
+        'accountId must be an open checking, savings, meal voucher or gift card account',
       )
     }
     return account.id

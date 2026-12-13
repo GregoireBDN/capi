@@ -52,6 +52,13 @@ import {
   deleteAccountRows,
 } from './account-deletion'
 import { cryptoSetup, sourceSetup } from './crypto-setup'
+import {
+  checkExpiry,
+  checkGiftCardSetup,
+  insertGiftCardCredit,
+  isGiftCard,
+  loadGiftCardCredits,
+} from './gift-cards'
 
 export type { AccountDeletionPreview } from './account-deletion'
 
@@ -63,6 +70,8 @@ type Executor = Db | Tx
 export interface AccountBalance {
   balanceCents: number | null
   balanceDate: string | null
+  /** A gift card's credits (#941); absent or null for other accounts. */
+  creditCents?: number | null
 }
 
 export type AccountWithBalance = SelectAccount & AccountBalance
@@ -128,10 +137,14 @@ export class AccountsService {
         asc(accountsTable.createdAt),
         asc(accountsTable.id),
       )
-    const balances = await this.loadBalances(executor, accounts, asOf)
+    const [balances, credits] = await Promise.all([
+      this.loadBalances(executor, accounts, asOf),
+      loadGiftCardCredits(executor, accounts),
+    ])
     return accounts.map((account) => ({
       ...account,
       ...(balances.get(account.id) ?? NO_BALANCE),
+      creditCents: credits.get(account.id) ?? null,
     }))
   }
 
@@ -145,8 +158,15 @@ export class AccountsService {
       .where(eq(accountsTable.id, id))
       .limit(1)
     if (!account) throw new NotFoundException('Account not found')
-    const balances = await this.loadBalances(executor, [account])
-    return { ...account, ...(balances.get(account.id) ?? NO_BALANCE) }
+    const [balances, credits] = await Promise.all([
+      this.loadBalances(executor, [account]),
+      loadGiftCardCredits(executor, [account]),
+    ])
+    return {
+      ...account,
+      ...(balances.get(account.id) ?? NO_BALANCE),
+      creditCents: credits.get(account.id) ?? null,
+    }
   }
 
   /**
@@ -165,8 +185,12 @@ export class AccountsService {
         'Only a checking or savings account is followed by its balance alone',
       )
     }
-    if (dto.balanceCents !== undefined && !balanceOnly) {
-      throw new BadRequestException('A balance is given with balanceOnly only')
+    const today = parisToday(now)
+    checkGiftCardSetup(dto, today)
+    if (dto.balanceCents !== undefined && !balanceOnly && !isGiftCard(dto)) {
+      throw new BadRequestException(
+        'A balance is given with balanceOnly or for a gift card only',
+      )
     }
     return this.db.transaction(async (tx) => {
       const [{ last }] = await tx
@@ -182,12 +206,18 @@ export class AccountsService {
           cryptoSource: crypto?.source ?? null,
           cryptoProvider: crypto?.provider ?? null,
           balanceOnly,
+          expiresOn: dto.expiresOn ?? null,
         })
         .returning()
       if (crypto) await insertWalletKeys(tx, account.id, crypto.keys)
+      if (isGiftCard(dto) && dto.balanceCents !== undefined) {
+        // Its amount is its credit, entered today (#941).
+        await insertGiftCardCredit(tx, account, dto.balanceCents, today)
+        return this.findOne(account.id, tx)
+      }
       if (dto.balanceCents !== undefined) {
         // The first typed balance, at the end of today (#775).
-        const date = parisToday(now)
+        const date = today
         await tx.insert(balanceSnapshotsTable).values({
           accountId: account.id,
           date,
@@ -285,6 +315,15 @@ export class AccountsService {
           throw new BadRequestException('The opening date is in the future')
         }
         changes.openedOn = dto.openedOn
+      }
+      if (dto.expiresOn !== undefined) {
+        if (!isGiftCard(existing)) {
+          throw new BadRequestException('Only a gift card expires')
+        }
+        if (dto.expiresOn !== null) {
+          checkExpiry(dto.expiresOn, parisToday(new Date()))
+        }
+        changes.expiresOn = dto.expiresOn
       }
       if (dto.balanceOnly !== undefined) {
         if (dto.balanceOnly && !isBankAccount(existing)) {

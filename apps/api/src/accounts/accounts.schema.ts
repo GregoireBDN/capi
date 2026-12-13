@@ -102,6 +102,11 @@ export const accountsTable = pgTable(
      * to it by itself. The number itself is never stored. Bank accounts only.
      */
     statementNumberHash: char('statement_number_hash', { length: 64 }),
+    /**
+     * A gift card's last day (#941), when it has one: the day after, what is
+     * left is written off (« perdu ») and the card closes. Gift cards only.
+     */
+    expiresOn: date('expires_on', { mode: 'string' }),
   },
   (t) => [
     check(
@@ -144,6 +149,11 @@ export const accountsTable = pgTable(
     check(
       'accounts_statement_number_hash_bank',
       sql`${t.statementNumberHash} IS NULL OR (${t.type}::text IN ('checking', 'savings') AND ${t.statementNumberHash} ~ '^[0-9a-f]{64}$')`,
+    ),
+    // Only a gift card expires (#941).
+    check(
+      'accounts_expires_on_gift_card',
+      sql`${t.expiresOn} IS NULL OR ${t.type}::text = 'gift_card'`,
     ),
     // One account per statement number and user (#793).
     uniqueIndex('accounts_user_statement_number_unique')

@@ -82,6 +82,36 @@ export async function checkVoucherCap(
   }
 }
 
+/**
+ * A gift card is never spent beyond what is left on it (#941; the database
+ * refuses it too, `transactions_gift_card_balance`): its other rows plus
+ * this one never go under zero.
+ */
+export async function checkGiftCardLeft(
+  tx: Tx,
+  entry: { id?: string; accountId: string | null; amountCents: number },
+): Promise<void> {
+  if (entry.accountId === null) return
+  const t = transactionsTable
+  const [account] = await tx
+    .select({ type: accountsTable.type })
+    .from(accountsTable)
+    .where(eq(accountsTable.id, entry.accountId))
+  if (account?.type !== 'gift_card') return
+  const [{ left }] = await tx
+    .select({ left: sql<string>`coalesce(sum(${t.amountCents}), 0)` })
+    .from(t)
+    .where(
+      and(
+        eq(t.accountId, entry.accountId),
+        entry.id === undefined ? undefined : ne(t.id, entry.id),
+      ),
+    )
+  if (Number(left) + entry.amountCents < 0) {
+    throw new BadRequestException('More than what is left on the gift card')
+  }
+}
+
 export async function requireCategory(tx: Tx, id: string) {
   const [category] = await tx
     .select({

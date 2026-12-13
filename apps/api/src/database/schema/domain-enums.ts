@@ -13,6 +13,8 @@ export const ACCOUNT_TYPES = [
   'meal_voucher',
   // A compte-titres ordinaire (#414): lines like a PEA's, none of its rules.
   'securities',
+  // A gift card or voucher (#941): credited once, spent by hand, then closed.
+  'gift_card',
 ] as const
 export type AccountType = (typeof ACCOUNT_TYPES)[number]
 
@@ -21,11 +23,12 @@ export const TRANSACTIONAL_ACCOUNT_TYPES = [
   'checking',
   'savings',
   'meal_voucher',
+  'gift_card',
 ] as const satisfies readonly AccountType[]
 
 /**
  * Bank accounts, fed by statement imports: the transactional accounts but
- * the meal-voucher card (#298), whose transactions are all entered by hand.
+ * the meal-voucher card (#298) and the gift cards (#941), whose transactions are all entered by hand.
  * Only they are checked for imports up to date and projected by the
  * end-of-month forecast.
  */
