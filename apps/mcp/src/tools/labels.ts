@@ -14,6 +14,7 @@ export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
   employee_savings: 'épargne salariale',
   crypto: 'crypto',
   meal_voucher: 'titres-restaurant',
+  gift_card: 'carte cadeau',
 }
 
 export const KIND_LABELS: Record<TransactionKind, string> = {

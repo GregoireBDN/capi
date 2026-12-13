@@ -1,6 +1,15 @@
 import { FileTextIcon, PencilLineIcon } from 'lucide-react'
-import type { AccountType } from '#/api/types.gen'
-import { cryptoProviderName, validateCryptoSource } from '#/components/crypto'
+import type {
+  AccountDto,
+  AccountType,
+  CreateAccountDto,
+  UpdateAccountDto,
+} from '#/api/types.gen'
+import {
+  cryptoProviderName,
+  cryptoSourceBody,
+  validateCryptoSource,
+} from '#/components/crypto'
 import type { CryptoSourceValues, WalletKeyErrors } from '#/components/crypto'
 import { ACCOUNT_TYPE_LABELS } from '#/components/shared'
 import { parseAmountToCents } from '#/components/amount'
@@ -251,5 +260,58 @@ export function validate(
     ...(picksCryptoProvider(values, creating) &&
       validateCryptoSource(values, { withSource: true })),
     ...typeErrors(values, today, creating),
+  }
+}
+
+/** Who issues it: a card's issuer, else a bank or an insurer. */
+export function institutionPlaceholder(type: AccountType): string {
+  return type === 'meal_voucher' || isGiftCardType(type)
+    ? 'Émetteur de la carte'
+    : 'Banque, assureur…'
+}
+
+/** What creating the account sends. */
+export function createBody(
+  values: FormValues,
+  followsBalance: boolean,
+): CreateAccountDto {
+  if (picksCryptoProvider(values, true))
+    return {
+      name: values.name.trim(),
+      type: 'crypto',
+      institution: cryptoProviderName(values) || null,
+      ...cryptoSourceBody(values),
+    }
+  return {
+    name: values.name.trim(),
+    type: values.type,
+    institution: values.institution.trim() || null,
+    // « Solde seul » (#775): its first balance as of today.
+    ...(followsBalance && {
+      balanceOnly: true,
+      ...(values.value.trim() !== '' && {
+        balanceCents: parseAmountToCents(values.value)!,
+      }),
+    }),
+    ...(isGiftCardType(values.type) && giftCardBody(values, true)),
+  }
+}
+
+/** What saving an account sends. */
+export function updateBody(
+  account: AccountDto,
+  values: FormValues,
+  followsBalance: boolean,
+): UpdateAccountDto {
+  // A crypto account's exchange or wallet is set when it is created.
+  if (account.type === 'crypto') return { name: values.name.trim() }
+  return {
+    name: values.name.trim(),
+    institution: values.institution.trim() || null,
+    ...(takesFollow(account.type) &&
+      followsBalance !== account.balanceOnly && {
+        balanceOnly: followsBalance,
+      }),
+    ...(isGiftCardType(account.type) && giftCardBody(values, false)),
   }
 }

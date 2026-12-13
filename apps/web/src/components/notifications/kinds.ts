@@ -1,6 +1,7 @@
 import { moduleOfNotificationKind } from '@capi/shared/modules'
 import type { ModuleId } from '@capi/shared/modules'
 import {
+  GiftIcon,
   BellIcon,
   BitcoinIcon,
   CalendarCheckIcon,
@@ -133,6 +134,12 @@ export const KINDS: Record<string, KindCopy> = {
     when: '15 jours avant',
     icon: CalendarClockIcon,
     example: 'Vacances : il reste 15 jours',
+  },
+  gift_card_expiring: {
+    title: 'Carte cadeau bientôt expirée',
+    when: '14 jours avant',
+    icon: GiftIcon,
+    example: 'Carte Noël expire dans 14 jours',
   },
   debit_tomorrow: {
     title: 'Prélèvement demain',

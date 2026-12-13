@@ -75,24 +75,29 @@ export function VoucherDayGauge({
   paidCents,
   amountCents,
   when,
+  title,
 }: {
   capCents: number
   paidCents: number
   amountCents: number
   /** « aujourd’hui », « hier », « le 12 nov. 2026 ». */
-  when: string
+  when?: string
+  /** Replaces « Plafond 25 € · when » (a gift card's « Sur la carte », #941). */
+  title?: string
 }) {
   const left = Math.max(0, capCents - paidCents)
   const over = amountCents > left
   const share = (cents: number) =>
-    `${(Math.min(Math.max(cents, 0), capCents) / capCents) * 100}%`
+    capCents <= 0
+      ? '0%'
+      : `${(Math.min(Math.max(cents, 0), capCents) / capCents) * 100}%`
   const euros = (cents: number) =>
     maskAmount(euroFormat.format(cents / 100).replace(/[,.]00(?=\s?€)/, ''))
   return (
     <div className="w-full space-y-1 text-xs">
       <div className="flex items-baseline justify-between gap-2">
         <span className="text-muted-foreground truncate">
-          Plafond {euros(capCents)} · {when}
+          {title ?? `Plafond ${euros(capCents)} · ${when}`}
         </span>
         <span
           className={cn(

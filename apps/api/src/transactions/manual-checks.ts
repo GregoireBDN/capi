@@ -82,12 +82,34 @@ export async function checkVoucherCap(
   }
 }
 
+/** The meal-voucher card's daily cap and a gift card's balance (#941). */
+export async function checkCardLimits(
+  tx: Tx,
+  entry: Parameters<typeof checkVoucherCap>[1],
+): Promise<void> {
+  await checkVoucherCap(tx, entry)
+  await checkGiftCardLeft(tx, entry)
+}
+
+/** Removing a row never leaves a gift card spent beyond what was on it. */
+export async function giftCardKept(tx: Tx, id: string): Promise<void> {
+  const [row] = await tx
+    .select({ accountId: transactionsTable.accountId })
+    .from(transactionsTable)
+    .where(eq(transactionsTable.id, id))
+  await checkGiftCardLeft(tx, {
+    id,
+    accountId: row?.accountId ?? null,
+    amountCents: 0,
+  })
+}
+
 /**
  * A gift card is never spent beyond what is left on it (#941; the database
  * refuses it too, `transactions_gift_card_balance`): its other rows plus
  * this one never go under zero.
  */
-export async function checkGiftCardLeft(
+async function checkGiftCardLeft(
   tx: Tx,
   entry: { id?: string; accountId: string | null; amountCents: number },
 ): Promise<void> {

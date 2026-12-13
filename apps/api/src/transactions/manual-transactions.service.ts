@@ -3,16 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common'
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  gte,
-  isNotNull,
-  isNull,
-  sql,
-} from 'drizzle-orm'
+import { and, asc, desc, eq, gte, isNotNull, isNull, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { randomUUID } from 'node:crypto'
 import { isTransactionalAccount } from '#/accounts/accounts.service'
@@ -44,8 +35,8 @@ import { parisToday } from '#/common/calendar'
 import {
   assertNotShared,
   checkDate,
-  checkGiftCardLeft,
-  checkVoucherCap,
+  checkCardLimits,
+  giftCardKept,
   defaultAccount,
   groupLabels,
   requireCategory,
@@ -124,13 +115,12 @@ export class ManualTransactionsService {
         dto.amountCents,
         dto.direction ?? defaultDirection(kind),
       )
-      await checkVoucherCap(tx, {
+      await checkCardLimits(tx, {
         accountId,
         bookingDate,
         amountCents,
         kind,
       })
-      await checkGiftCardLeft(tx, { accountId, amountCents })
       const [row] = await tx
         .insert(transactionsTable)
         .values({
@@ -251,17 +241,12 @@ export class ManualTransactionsService {
       ) {
         await assertNotShared(tx, id)
       }
-      await checkVoucherCap(tx, {
+      await checkCardLimits(tx, {
         id,
         accountId: set.accountId ?? current.accountId,
         bookingDate: set.bookingDate ?? current.bookingDate,
         amountCents: set.amountCents ?? current.amountCents,
         kind: set.kind ?? current.kind,
-      })
-      await checkGiftCardLeft(tx, {
-        id,
-        accountId: set.accountId ?? current.accountId,
-        amountCents: set.amountCents ?? current.amountCents,
       })
       await tx
         .update(transactionsTable)
@@ -382,24 +367,14 @@ export class ManualTransactionsService {
   async remove(id: string): Promise<void> {
     await this.db.transaction(async (tx) => {
       const [row] = await tx
-        .select({
-          id: transactionsTable.id,
-          accountId: transactionsTable.accountId,
-          amountCents: transactionsTable.amountCents,
-        })
+        .select({ id: transactionsTable.id })
         .from(transactionsTable)
         .where(
           and(eq(transactionsTable.id, id), eq(transactionsTable.manual, true)),
         )
         .for('update')
       if (!row) throw new NotFoundException('Manual transaction not found')
-      await assertNoSettledShare(tx, [id])
-      // Removing a gift card's credit never leaves it spent beyond (#941).
-      await checkGiftCardLeft(tx, {
-        id,
-        accountId: row.accountId,
-        amountCents: 0,
-      })
+      await Promise.all([assertNoSettledShare(tx, [id]), giftCardKept(tx, id)])
       await tx.delete(transactionsTable).where(eq(transactionsTable.id, id))
     })
   }

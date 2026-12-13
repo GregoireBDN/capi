@@ -27,8 +27,6 @@ import { useSignedText, parseAmountToCents } from '#/components/amount'
 import type { AccountDto, AccountType } from '#/api/types.gen'
 import {
   CryptoSourceFields,
-  cryptoProviderName,
-  cryptoSourceBody,
   EMPTY_CRYPTO_SOURCE,
   walletKeyErrorMessage,
 } from '#/components/crypto'
@@ -59,12 +57,14 @@ import {
   NAME_MAX,
   optionOf,
   picksCryptoProvider,
-  giftCardBody,
+  createBody,
+  institutionPlaceholder,
   isGiftCardType,
   startsWithBalance,
   startsWithValue,
   suggestedName,
   takesFollow,
+  updateBody,
   validate,
 } from './account-form'
 import type { FormErrors, FormValues } from './account-form'
@@ -176,28 +176,7 @@ export function AccountEditor({
 
   const create = useMutation({
     mutationFn: async () => {
-      const created = await createAccount(
-        picksCryptoProvider(values, true)
-          ? {
-              name: values.name.trim(),
-              type: 'crypto',
-              institution: cryptoProviderName(values) || null,
-              ...cryptoSourceBody(values),
-            }
-          : {
-              name: values.name.trim(),
-              type: values.type,
-              institution: values.institution.trim() || null,
-              // « Solde seul » (#775): its first balance as of today.
-              ...(followsBalance && {
-                balanceOnly: true,
-                ...(values.value.trim() !== '' && {
-                  balanceCents: parseAmountToCents(values.value)!,
-                }),
-              }),
-              ...(isGiftCardType(values.type) && giftCardBody(values, true)),
-            },
-      )
+      const created = await createAccount(createBody(values, followsBalance))
       let valueSaved = true
       if (startsWithValue(values.type) && values.value.trim() !== '') {
         try {
@@ -254,21 +233,7 @@ export function AccountEditor({
 
   const rename = useMutation({
     mutationFn: () =>
-      updateAccount(
-        account!.id,
-        // A crypto account's exchange or wallet is set when it is created.
-        account!.type === 'crypto'
-          ? { name: values.name.trim() }
-          : {
-              name: values.name.trim(),
-              institution: values.institution.trim() || null,
-              ...(takesFollow(account!.type) &&
-                followsBalance !== account!.balanceOnly && {
-                  balanceOnly: followsBalance,
-                }),
-              ...(isGiftCardType(account!.type) && giftCardBody(values, false)),
-            },
-      ),
+      updateAccount(account!.id, updateBody(account!, values, followsBalance)),
     onSuccess: async (saved) => {
       toast.success(`Compte « ${saved.name} » enregistré`)
       onOpenChange(false)
@@ -424,12 +389,7 @@ export function AccountEditor({
                       id={`${id}-institution`}
                       autoComplete="off"
                       maxLength={NAME_MAX}
-                      placeholder={
-                        values.type === 'meal_voucher' ||
-                        isGiftCardType(values.type)
-                          ? 'Émetteur de la carte'
-                          : 'Banque, assureur…'
-                      }
+                      placeholder={institutionPlaceholder(values.type)}
                       value={values.institution}
                       aria-invalid={shown.institution !== undefined}
                       onChange={(event) =>

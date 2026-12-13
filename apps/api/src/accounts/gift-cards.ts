@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { BadRequestException } from '@nestjs/common'
 import { and, eq, gt, inArray, isNull, lt, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
-import { addDays } from '#/common/calendar'
+import { addDays, parisToday } from '#/common/calendar'
 import type * as schema from '#/database/schema'
 import {
   accountsTable,
@@ -37,16 +37,24 @@ function manualHash(): string {
 }
 
 /**
- * What creating a gift card asks (#941): its amount, given as `balanceCents`,
- * and an expiry date neither past nor too far. Other accounts never expire.
+ * What creating an account asks of its amount and expiry (#941): a gift
+ * card comes with its amount (`balanceCents`, its credit) and maybe a last
+ * day neither past nor too far; a « Solde seul » account may come with its
+ * balance (#775); no other account takes either.
  */
 export function checkGiftCardSetup(
   dto: { type: string; balanceCents?: number; expiresOn?: string | null },
+  balanceOnly: boolean,
   today: string,
 ): void {
   if (dto.type !== 'gift_card') {
     if (dto.expiresOn != null) {
       throw new BadRequestException('Only a gift card expires')
+    }
+    if (dto.balanceCents !== undefined && !balanceOnly) {
+      throw new BadRequestException(
+        'A balance is given with balanceOnly or for a gift card only',
+      )
     }
     return
   }
@@ -54,6 +62,19 @@ export function checkGiftCardSetup(
     throw new BadRequestException('A gift card is created with its amount')
   }
   if (dto.expiresOn != null) checkExpiry(dto.expiresOn, today)
+}
+
+/** A change of last day (#941): gift cards only, today or later. */
+export function expiryChange(
+  account: Pick<SelectAccount, 'type'>,
+  dto: { expiresOn?: string | null },
+): { expiresOn?: string | null } {
+  if (dto.expiresOn === undefined) return {}
+  if (!isGiftCard(account)) {
+    throw new BadRequestException('Only a gift card expires')
+  }
+  if (dto.expiresOn !== null) checkExpiry(dto.expiresOn, parisToday())
+  return { expiresOn: dto.expiresOn }
 }
 
 /** An expiry date is today or later, within ten years. */
@@ -90,15 +111,21 @@ async function defaultCategory(
  */
 export async function insertGiftCardCredit(
   tx: Tx,
-  account: Pick<SelectAccount, 'id' | 'name' | 'institution'>,
-  amountCents: number,
-  bookingDate: string,
+  {
+    account,
+    dto,
+    today,
+  }: {
+    account: Pick<SelectAccount, 'id' | 'name' | 'institution'>
+    dto: { balanceCents?: number }
+    today: string
+  },
 ): Promise<void> {
   const categoryId = await defaultCategory(tx, GIFT_CARD_CREDIT_SLUG, 'income')
   await tx.insert(transactionsTable).values({
     accountId: account.id,
-    bookingDate,
-    amountCents,
+    bookingDate: today,
+    amountCents: dto.balanceCents ?? 0,
     rawLabel: `Carte cadeau ${account.institution ?? account.name}`,
     kind: 'income',
     categoryId,
@@ -110,10 +137,21 @@ export async function insertGiftCardCredit(
 }
 
 /**
- * What was put on each gift card (the sum of its credits), for « sur
- * 200 € ». Null for every other account.
+ * Adds to the balances what was put on each gift card (the sum of its
+ * credits, `creditCents`), for « sur 200 € » (#941).
  */
-export async function loadGiftCardCredits(
+export async function withGiftCardCredits<T extends object>(
+  executor: Executor,
+  accounts: Pick<SelectAccount, 'id' | 'type'>[],
+  balances: Map<string, T>,
+): Promise<Map<string, T>> {
+  for (const [id, creditCents] of await loadGiftCardCredits(executor, accounts))
+    balances.set(id, { ...(balances.get(id) as T), creditCents })
+  return balances
+}
+
+/** What was put on each gift card (the sum of its credits). */
+async function loadGiftCardCredits(
   executor: Executor,
   accounts: Pick<SelectAccount, 'id' | 'type'>[],
 ): Promise<Map<string, number>> {
@@ -172,7 +210,9 @@ export async function closeExpiredGiftCards(
             .from(t)
             .where(inArray(t.accountId, ids))
             .groupBy(t.accountId)
-    const leftOf = new Map(lefts.map((row) => [row.accountId, Number(row.left)]))
+    const leftOf = new Map(
+      lefts.map((row) => [row.accountId, Number(row.left)]),
+    )
     for (const card of due) {
       const left = leftOf.get(card.id) ?? 0
       if (left > 0) {
