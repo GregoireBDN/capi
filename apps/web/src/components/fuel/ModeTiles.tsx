@@ -8,21 +8,6 @@ interface Sides {
   them: string
 }
 
-/** Moitié: a fuel drop cut in two. */
-function HalfPicture({ me, them }: Sides) {
-  return (
-    <svg viewBox="0 0 48 48" aria-hidden className="size-[2.1rem]">
-      <clipPath id="fuel-drop">
-        <path d="M24 4S10 20 10 30a14 14 0 0 0 28 0C38 20 24 4 24 4z" />
-      </clipPath>
-      <g clipPath="url(#fuel-drop)">
-        <rect width="24" height="48" fill={me} />
-        <rect x="24" width="24" height="48" fill={them} />
-      </g>
-    </svg>
-  )
-}
-
 /** Pourcentage: a pie, the contact's slice at their share. */
 function PercentPicture({ me, them, bps }: Sides & { bps: number }) {
   const angle = (bps / 10_000) * 2 * Math.PI
@@ -64,9 +49,10 @@ function OwnCarPicture({ me, them }: Sides) {
 }
 
 /**
- * The fuel share's mode as three tiles (#963, the owner's « B · Pictos
- * dessinés », 2026-12-13): a two-colour picture each (the owner's colour
- * and the contact's), a short label, the chosen one ringed. A tap picks.
+ * The fuel share's mode as two tiles (#963, the owner's « B · Pictos
+ * dessinés », 2026-12-13, then « Moitié » folded into the % tile: half is
+ * 50 %): a two-colour picture each (the owner's colour and the contact's),
+ * a short label, the chosen one ringed. A tap picks.
  */
 export function ModeTiles({
   mode,
@@ -84,7 +70,6 @@ export function ModeTiles({
     them: `var(--${colorOfContact(contactName).replace('bg-', '')})`,
   }
   const tiles = [
-    { value: 'half', label: 'Moitié', picture: <HalfPicture {...sides} /> },
     {
       value: 'percent',
       label: `${100 - bps / 100} %`,
@@ -92,21 +77,21 @@ export function ModeTiles({
     },
     {
       value: 'own_car',
-      label: 'Chacun',
+      label: 'Chacun sa voiture',
       picture: <OwnCarPicture {...sides} />,
     },
   ] as const
   return (
     <div role="radiogroup" aria-label="Partage" className="flex gap-1.5">
       {tiles.map(({ value, label, picture }) => {
-        const on = value === mode
+        const on = value === (mode === 'half' ? 'percent' : mode)
         return (
           <button
             key={value}
             type="button"
             role="radio"
             aria-checked={on}
-            aria-label={value === 'own_car' ? 'Chacun sa voiture' : label}
+            aria-label={value === 'own_car' ? label : `Partagé, ${label}`}
             onClick={() => onPick(value)}
             className={cn(
               'flex min-w-0 flex-1 flex-col items-center gap-1.5 rounded-2xl px-0.5 py-2.5 text-xs transition-colors',
@@ -116,7 +101,7 @@ export function ModeTiles({
             )}
           >
             {picture}
-            <span className="w-full text-center tracking-tight whitespace-nowrap">
+            <span className="w-full text-center leading-tight text-balance">
               {label}
             </span>
           </button>

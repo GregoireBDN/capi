@@ -118,7 +118,7 @@ function ShareSettings({ share }: { share: FuelShareDto }) {
             )
           }}
         />
-        {mode === 'percent' && (
+        {mode !== 'own_car' && (
           <Slider
             aria-label={`Part de ${name}`}
             min={0}
