@@ -86,14 +86,3 @@ export function cushionSpan(
       : CUSHION_MONTHS
   return { covered: Math.max(0, totalCents / averageExpenseCents), aimed }
 }
-
-const monthAbbr = new Intl.DateTimeFormat('fr-FR', {
-  month: 'short',
-  timeZone: 'UTC',
-})
-
-/** `2026-11` → « nov. », the month of the last « mis de côté » pill. */
-export function monthShort(month: string): string {
-  const [year, number] = month.split('-').map(Number)
-  return monthAbbr.format(new Date(Date.UTC(year, number - 1, 1)))
-}

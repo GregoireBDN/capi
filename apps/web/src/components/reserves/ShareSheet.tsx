@@ -1,5 +1,6 @@
 import { Button, Field, FieldLabel } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { MinusIcon, PlusIcon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
@@ -17,6 +18,7 @@ import {
   envelopeErrorMessage,
 } from '#/components/envelopes'
 import { FormSheetMoreActions } from '#/components/sheets'
+import { ROUTES } from '#/lib/routes'
 import { reservesKey, setReserveAllocation } from './queries'
 
 const STEP_CENTS = 10_00
@@ -24,7 +26,8 @@ const STEP_CENTS = 10_00
 /**
  * A reserve's part of each month (#1075): the amount with − / + by 10 €,
  * starting from what it gets now. « Automatique » gives the choice back to
- * the plan (its pace to its date, or what flows down to it).
+ * the plan (its pace to its date, or what flows down to it); « Voir
+ * l’enveloppe » opens the envelope (the row's tap sets the part, #1075 A).
  */
 export function ShareSheet({
   reserve,
@@ -35,6 +38,7 @@ export function ShareSheet({
 }) {
   const id = useId()
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const [amount, setAmount] = useState('')
   useEffect(() => {
     if (reserve) setAmount(centsToInput(reserve.plannedCents))
@@ -93,17 +97,33 @@ export function ShareSheet({
           </RoundKey>
         </div>
       </Field>
-      {reserve?.shareIsOwn && (
+      {reserve && (
         <FormSheetMoreActions>
           <Button
             type="button"
             variant="secondary"
             outline
-            disabled={save.isPending}
-            onClick={() => save.mutate(null)}
+            onClick={() => {
+              onClose()
+              void navigate({
+                to: ROUTES.envelope,
+                params: { envelopeId: reserve.envelopeId },
+              })
+            }}
           >
-            Automatique
+            Voir l’enveloppe
           </Button>
+          {reserve.shareIsOwn && (
+            <Button
+              type="button"
+              variant="secondary"
+              outline
+              disabled={save.isPending}
+              onClick={() => save.mutate(null)}
+            >
+              Automatique
+            </Button>
+          )}
         </FormSheetMoreActions>
       )}
     </EnvelopeSheet>

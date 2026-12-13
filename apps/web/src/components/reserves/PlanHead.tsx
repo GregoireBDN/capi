@@ -1,15 +1,13 @@
-import { CheckIcon, PencilIcon } from 'lucide-react'
+import { ChevronRightIcon } from 'lucide-react'
 import type { ReservesDto } from '#/api/types.gen'
 import { envelopeColor } from '#/components/envelopes'
 import { formatWholeEuros } from '#/lib/money'
-import { monthShort } from './format'
 
 /**
- * The head of the plan (#1075, the owner's « B · Tout dans les tubes »):
- * « Chaque mois », the amount and a pencil key that changes it, what the
- * last complete month really moved to savings as a pill (green when it
- * reached the amount), then one bar split in each reserve's colour by what
- * it gets next month. The tubes follow in the same card.
+ * The head of the plan (#1075, the owner's « A · Lignes »): one row
+ * « Chaque mois  600 € › » that opens the amount's sheet (no pencil, no
+ * badge: his ask), then one bar split in each reserve's colour by what it
+ * gets next month. The reserves follow in the same card.
  */
 export function PlanHead({
   plan,
@@ -22,49 +20,29 @@ export function PlanHead({
   const parts = plan.reserves.filter((r) => r.plannedCents > 0)
   const given = parts.reduce((sum, r) => sum + r.plannedCents, 0)
   const rest = Math.max((plan.monthlyCents ?? 0) - given, 0)
-  const last = plan.lastMoved
-  const reached =
-    last !== null && monthly && last.movedCents >= plan.monthlyCents!
   return (
     <section aria-label="Chaque mois" className="space-y-3">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-muted-foreground text-sm whitespace-nowrap">
-            Chaque mois
-          </p>
-          <button
-            type="button"
-            onClick={onMonthly}
-            aria-label={
-              monthly
-                ? `${formatWholeEuros(plan.monthlyCents!)} par mois, changer`
-                : 'Choisir le montant par mois'
-            }
-            className="text-primary focus-visible:ring-ring touch-hitbox relative flex items-center gap-2 rounded-md text-3xl font-bold whitespace-nowrap tabular-nums outline-none focus-visible:ring-2"
-          >
-            {monthly ? formatWholeEuros(plan.monthlyCents!) : '— €'}
-            <span
-              aria-hidden="true"
-              className="bg-primary/12 grid size-8 place-items-center rounded-full [&_svg]:size-4"
-            >
-              <PencilIcon />
-            </span>
-          </button>
-        </div>
-        {last !== null && (
-          <span
-            className={
-              reached
-                ? 'bg-chart-3/15 text-chart-delta-good mt-1 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-sm font-semibold whitespace-nowrap tabular-nums'
-                : 'bg-muted text-muted-foreground mt-1 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-sm font-semibold whitespace-nowrap tabular-nums'
-            }
-            aria-label={`Mis de côté en ${monthShort(last.month)} : ${formatWholeEuros(last.movedCents)}`}
-          >
-            {reached && <CheckIcon aria-hidden className="size-4" />}
-            {monthShort(last.month)} {formatWholeEuros(last.movedCents)}
-          </span>
-        )}
-      </div>
+      <button
+        type="button"
+        onClick={onMonthly}
+        aria-label={
+          monthly
+            ? `Chaque mois ${formatWholeEuros(plan.monthlyCents!)}, régler`
+            : 'Choisir le montant par mois'
+        }
+        className="focus-visible:ring-ring flex w-full items-center gap-2 rounded-2xl py-1 text-left outline-none focus-visible:ring-2"
+      >
+        <span className="text-muted-foreground flex-1 whitespace-nowrap">
+          Chaque mois
+        </span>
+        <span className="text-3xl font-bold whitespace-nowrap tabular-nums max-[352px]:text-2xl">
+          {monthly ? formatWholeEuros(plan.monthlyCents!) : '—'}
+        </span>
+        <ChevronRightIcon
+          aria-hidden
+          className="text-muted-foreground size-5 shrink-0"
+        />
+      </button>
       {monthly && (
         <div
           aria-hidden="true"
