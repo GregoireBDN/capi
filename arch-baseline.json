@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1563, "lines": 248833 },
+  "sources": { "files": 1564, "lines": 248840 },
   "api": {
     "domains": 42,
     "mutualPairs": [
@@ -321,7 +321,7 @@
   },
   "files": {
     "over400": 128,
-    "over600": 24,
+    "over600": 23,
     "over800": 10,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2600,
@@ -383,7 +383,7 @@
       "apps/api/src/payslips/payslips.service.ts": 592,
       "apps/api/src/imports/history/history-import.ts": 544,
       "apps/web/src/components/import/ImportHistory.tsx": 617,
-      "apps/api/src/investments/dto/snapshot.dto.ts": 613,
+      "apps/api/src/investments/dto/snapshot.dto.ts": 517,
       "apps/api/src/crypto/cost-basis.service.ts": 592,
       "apps/web/src/components/transactions/TransactionsPage.tsx": 588,
       "apps/web/src/components/shared-budget/SharedLineSheet.tsx": 604,
@@ -2759,5 +2759,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "fc095895"
+  "updatedAt": "7727c3c4"
 }
