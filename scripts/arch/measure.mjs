@@ -2,7 +2,7 @@
 // report (`pnpm arch:report`, #969) prints them and the ratchet
 // (`pnpm arch:check`, #970) refuses a PR that makes one worse.
 //
-// Source files: tracked .ts / .tsx under apps/*/src and packages/*/src, minus
+// Source files: tracked or untracked (not ignored) .ts / .tsx under apps/*/src and packages/*/src, minus
 // tests, stories, test helpers and generated files. A measure holds paths,
 // names and counts only, never code. Each figure is explained in
 // docs/architecture/codebase.md › Code health report.
@@ -60,9 +60,9 @@ export const isSourceFile = (file) =>
   !TEST_HELPER.test(file) &&
   !GENERATED.some((pattern) => pattern.test(file))
 
-function run(command, args) {
+function run(command, args, cwd = root) {
   const result = spawnSync(command, args, {
-    cwd: root,
+    cwd,
     encoding: 'utf8',
     maxBuffer: 256 * 1024 * 1024,
   })
@@ -76,12 +76,32 @@ function run(command, args) {
 
 const pnpmExec = (args) => run('pnpm', ['exec', ...args])
 
-/** Tracked source files, sorted. */
-function sourceFiles() {
-  return run('git', ['ls-files', 'apps', 'packages'])
-    .split('\n')
-    .filter(isSourceFile)
-    .sort()
+/**
+ * The measured files of a `git ls-files` listing, each once, sorted: during a
+ * merge an unresolved file is listed once per index stage (#1072).
+ */
+export const sourceFilesOf = (listing) =>
+  [...new Set(listing.split('\n'))].filter(isSourceFile).sort()
+
+/**
+ * Source files, tracked or not yet added (but not ignored), so a file just
+ * created is measured locally as it will be in CI (#1072).
+ */
+export function sourceFiles(cwd = root) {
+  return sourceFilesOf(
+    run(
+      'git',
+      [
+        'ls-files',
+        '--cached',
+        '--others',
+        '--exclude-standard',
+        'apps',
+        'packages',
+      ],
+      cwd,
+    ),
+  )
 }
 
 // ─── Dependencies ──────────────────────────────────────────────────────────
