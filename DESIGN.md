@@ -3,21 +3,21 @@
 # apps/web/src/globals.css: never edit by hand, run `node scripts/design-md.mjs --write`.
 version: alpha
 name: Capi
-description: Verre « Givré » on warm cream (light) and deep indigo (dark), royal and sky blue accents, phone first.
+description: « Net chiffré » (direction E): flat white cards with one soft shadow on a grey-blue page (light) or graphite (dark), one serif italic figure per screen, one royal blue for action, glass only for what floats, phone first.
 colors:
   light:
-    background: '#f4f7fc'
-    foreground: '#24180f'
+    background: '#eef1f6'
+    foreground: '#14161c'
     primary: '#2f63e1'
     primary-foreground: '#f8f8f8'
-    secondary: '#e0e3e8'
+    secondary: '#dadde2'
     secondary-foreground: '#252e3d'
-    card: '#fbfeff'
-    card-foreground: '#24180f'
-    popover: '#fbfeff'
-    popover-foreground: '#24180f'
-    muted: '#e8ebf0'
-    muted-foreground: '#7e6e64'
+    card: '#ffffff'
+    card-foreground: '#14161c'
+    popover: '#ffffff'
+    popover-foreground: '#14161c'
+    muted: '#e2e5ea'
+    muted-foreground: '#646a7a'
     accent: '#dbe7ff'
     accent-foreground: '#111a2d'
     destructive: '#bd3748'
@@ -28,8 +28,8 @@ colors:
     warning-foreground: '#6c2400'
     info: '#29cdf2'
     info-foreground: '#003b6e'
-    border: '#d8dbdf'
-    input: '#d8dbdf'
+    border: '#d2d5da'
+    input: '#d2d5da'
     ring: '#2f63e1'
     chart-1: '#2a78d6'
     chart-2: '#eb6834'
@@ -48,24 +48,24 @@ colors:
     chart-over: '#d98a2b'
     chart-delta-good: '#006300'
     chart-delta-bad: '#5d6373'
-    chart-surface: '#fbfeff'
-    sidebar: '#f2f5fa'
-    sidebar-foreground: '#24180f'
+    chart-surface: '#ffffff'
+    sidebar: '#eceff4'
+    sidebar-foreground: '#14161c'
     sidebar-primary: '#2f63e1'
     sidebar-primary-foreground: '#f8f8f8'
     sidebar-accent: '#dbe7ff'
     sidebar-accent-foreground: '#111a2d'
-    sidebar-border: '#d8dbdf'
+    sidebar-border: '#d2d5da'
     sidebar-ring: '#2f63e1'
-    glass-chrome: '#f4f7fce6'
-    glass-panel: '#fbfefff0'
-    glass-lens: '#fbfeff99'
+    glass-chrome: '#eef1f6e6'
+    glass-panel: '#fffffff0'
+    glass-lens: '#ffffff99'
     glass-shadow: '#0f172a59'
-    chrome-surface: '#e8ecf4'
-    glass-fill: '#24180f0f'
+    chrome-surface: '#e4e7ec'
+    glass-fill: '#14161c0d'
     glass-overlay: '#0f172a2e'
     month-band: '#2f63e117'
-    glass-muted-foreground: '#24180fbf'
+    glass-muted-foreground: '#14161cbf'
     env-banner: '#f9d544'
     env-banner-foreground: '#2e1e01'
     env-banner-muted-foreground: '#61481b'
@@ -73,31 +73,31 @@ colors:
     env-banner-local-foreground: '#27183e'
     env-banner-local-muted-foreground: '#4f3b71'
   dark:
-    background: '#090c1a'
-    foreground: '#f1eade'
-    primary: '#00bce0'
-    primary-foreground: '#090c1a'
-    secondary: '#1a1e2e'
-    secondary-foreground: '#f1eade'
-    card: '#131726'
-    card-foreground: '#f1eade'
-    popover: '#131726'
-    popover-foreground: '#f1eade'
-    muted: '#1a1e2e'
-    muted-foreground: '#9e978c'
-    accent: '#1a1e2e'
-    accent-foreground: '#f1eade'
+    background: '#0b0d14'
+    foreground: '#eef0f5'
+    primary: '#5b8cff'
+    primary-foreground: '#0b0d14'
+    secondary: '#1d1f27'
+    secondary-foreground: '#eef0f5'
+    card: '#171a26'
+    card-foreground: '#eef0f5'
+    popover: '#171a26'
+    popover-foreground: '#eef0f5'
+    muted: '#1d1f27'
+    muted-foreground: '#9096a8'
+    accent: '#1d1f27'
+    accent-foreground: '#eef0f5'
     destructive: '#ff6367'
-    destructive-foreground: '#090c1a'
+    destructive-foreground: '#0b0d14'
     success: '#5bb661'
     success-foreground: '#002700'
-    warning: '#f9ad26'
-    warning-foreground: '#750400'
+    warning: '#f5c25a'
+    warning-foreground: '#742f00'
     info: '#51bfee'
     info-foreground: '#002c6e'
-    border: '#f1eade1a'
-    input: '#f1eade26'
-    ring: '#00bce0'
+    border: '#eef0f51a'
+    input: '#eef0f526'
+    ring: '#5b8cff'
     chart-1: '#3987e5'
     chart-2: '#d95926'
     chart-3: '#199e70'
@@ -115,24 +115,24 @@ colors:
     chart-over: '#e0973a'
     chart-delta-good: '#3fbf6a'
     chart-delta-bad: '#b9bfcc'
-    chart-surface: '#131726'
-    sidebar: '#131726'
-    sidebar-foreground: '#f1eade'
-    sidebar-primary: '#00bce0'
-    sidebar-primary-foreground: '#090c1a'
-    sidebar-accent: '#1a1e2e'
-    sidebar-accent-foreground: '#f1eade'
-    sidebar-border: '#f1eade1a'
-    sidebar-ring: '#00bce0'
-    glass-chrome: '#090c1ae6'
-    glass-panel: '#131726f0'
-    glass-lens: '#13172699'
+    chart-surface: '#171a26'
+    sidebar: '#161820'
+    sidebar-foreground: '#eef0f5'
+    sidebar-primary: '#5b8cff'
+    sidebar-primary-foreground: '#0b0d14'
+    sidebar-accent: '#1d1f27'
+    sidebar-accent-foreground: '#eef0f5'
+    sidebar-border: '#eef0f51a'
+    sidebar-ring: '#5b8cff'
+    glass-chrome: '#0b0d14e6'
+    glass-panel: '#171a26f0'
+    glass-lens: '#171a2699'
     glass-shadow: '#00000099'
-    chrome-surface: '#131728'
-    glass-fill: '#f1eade0f'
+    chrome-surface: '#13151c'
+    glass-fill: '#eef0f512'
     glass-overlay: '#00000066'
-    month-band: '#00bce017'
-    glass-muted-foreground: '#f1eadebf'
+    month-band: '#5b8cff17'
+    glass-muted-foreground: '#eef0f5bf'
     env-banner: '#e3b831'
     env-banner-foreground: '#1f1401'
     env-banner-muted-foreground: '#4b3711'
@@ -190,6 +190,12 @@ typography:
     fontWeight: 500
     lineHeight: 1.333
     fontFeature: '"ss01", "ss03"'
+  display-figure:
+    fontFamily: 'Instrument Serif'
+    fontSize: 60px
+    fontWeight: 400
+    lineHeight: 1.02
+    letterSpacing: -0.015em
 rounded:
   sm: 0.45rem
   md: 0.6rem
@@ -217,7 +223,7 @@ The look and the rules of Capi's interface, for people and for agents. The token
 
 Capi is one person's money, read mostly on a phone, a few seconds at a time. The interface is **graphic and quiet**: a number, a colour, an icon, a bar say it before any sentence does. Screens are understood without reading; words are few and go in the detail sheet a tap opens.
 
-The look is **« Verre », recipe « A · Givré »** (#503): Apple-like frosted glass for what floats (the header, the month bar, the sidebar, sheets, menus), opaque cards with a soft sheen and shadow for what sits on the page. Surfaces are told apart by **depth, never by lines**. Light mode is warm cream with royal blue; dark mode is deep indigo with sky blue and warm cream text: both should feel calm, soft and integrated, as if each screen were one block.
+The look is **direction E « Net chiffré »** (#1086, #1087, epic #1099), chosen on 2026-12-13 after « Verre » (#503): **flat white cards with one soft shadow** on a grey-blue page, **one big figure per screen in Instrument Serif italic**, one royal blue for every action, and frosted glass **only for what floats** (the phone's tab bar, sheets, menus). The top of a screen (the big figure, its bar, its legend) sits on the page; **only what is tapped is a card** (budget rows, category cards, actions). Surfaces are told apart by **depth, never by lines**. Dark mode is a neutral graphite with the same blue. Readability stays at today's sizes: 64px rows, amounts bold at 22px, lists at 19px, no extra small captions.
 
 It is a PWA installed on the home screen, designed phone first (320px wide and up) and opened on a computer too. Production shows only « Capi »; staging wears a thin emerald « STAGING » ribbon above the header, a local server a violet « DÉVELOPPEMENT » one, in the colours of the mark beside the name, so an environment is never mistaken for another.
 
@@ -225,10 +231,10 @@ It is a PWA installed on the home screen, designed phone first (320px wide and u
 
 The palette is small: neutrals that carry the brand's warmth, one blue for action, and status colours that always come with an icon or a word.
 
-- **Primary, royal blue (light) / sky blue (dark):** the logo's blue. The one colour of action: solid buttons, the month toolbar's keys, the chosen option, focus rings, links. Never decorative.
-- **Background and card:** an off-white with a hint of blue under near-white cards (light); deep indigo under slightly lighter indigo cards (dark). Cards are separated from the page by their shadow, not by a tint step alone.
-- **Foreground:** a warm dark brown (light) and a warm cream (dark), the warmth of the whole palette. `muted-foreground` for secondary text on the page; `glass-muted-foreground` (75 % foreground) for secondary text on glass, where `muted-foreground` drops under 4.5:1.
-- **Glass:** `glass-chrome` (the background at 90 %), `glass-panel` (the card at 94 %), `glass-lens` (the card at 60 %, the phone's tab bar), `glass-fill` (foreground at 6 %, the hollow of fields, secondary and icon buttons), `glass-overlay` (the veil behind a sheet), `month-band` (primary at 9 %, the month's folder tab and band).
+- **Primary, royal blue:** the one colour of action in both themes (`#2f63e1`, lifted to `#5b8cff` on graphite with dark text on it): solid buttons, the month toolbar's keys, the +, the chosen option, focus rings, links. No black keys, never decorative.
+- **Background and card:** a grey-blue page (`#eef1f6`) under white cards (light); graphite (`#0b0d14`) under a lighter graphite card (`#171a26`, dark). Cards are separated from the page by their one soft shadow.
+- **Foreground:** a neutral ink (`#14161c`, light) and a neutral light ink (`#eef0f5`, dark). `muted-foreground` for secondary text on the page and on cards; `glass-muted-foreground` (75 % foreground) for secondary text on glass, where `muted-foreground` drops under 4.5:1.
+- **Glass:** `glass-chrome` (the background at 90 %), `glass-panel` (the card at 94 %), `glass-lens` (the card at 60 %, the phone's tab bar), `glass-fill` (ink at 5 %: tracks, empty fields, secondary and icon buttons), `glass-overlay` (the veil behind a sheet), `month-band` (primary at 9 %, the month's folder tab and band).
 - **Status:** `success`, `warning`, `destructive`, `info`, each with a dark `-foreground` for text on it. Money owed to the owner is green, money the owner owes is orange.
 - **Charts:** eight categorical colours assigned in a fixed order (a 9th series folds into « Autres », `chart-other`), and finance meanings that never change: `chart-income` (aqua), `chart-expense` (orange), `chart-savings` (blue), `chart-target` (grey). Budget meters use `chart-warning` and `chart-over` (a deeper amber) with an icon and a label; KPI deltas `chart-delta-good` / `chart-delta-bad`. `chart-delta-bad` is **ink**, not red (#959, the owner's « A · Encre »): a loss is told by its « − » and an arrow, a tracking app never alarms.
 - **Environment:** a thin ribbon above the header naming it in the colours of the mark beside the name (emerald staging, violet local, #932), never the header or the column; `env-banner` / `env-banner-local` give the browser's `theme-color`.
@@ -237,12 +243,13 @@ Every text token is at least 4.5:1 on the page, cards and panels in both themes;
 
 ## Typography
 
-One family, **Instrument Sans** (variable, 400–700, stylistic sets `ss01` and `ss03`), for everything. The root is **22px** (`html { font-size: 22px }`): every `rem` is about 1.4× the usual, so the type scale is Tailwind's, larger. Breakpoints stay in 16px units.
+Two families. **Instrument Sans** (variable, 400–700, stylistic sets `ss01` and `ss03`) for everything but the big figure; **Instrument Serif italic** 400 (`font-figure`, `display-figure`) for the **one** big figure of a screen (a balance, a total, what is left): 60px on a page, 54px in a card, cents at 60 %. Both are served by the app (OFL). The root is **22px** (`html { font-size: 22px }`): every `rem` is about 1.4× the usual, so the type scale is Tailwind's, larger. Breakpoints stay in 16px units.
 
 - **Page titles:** `headline-md` on a phone, `headline-lg` from `md` up, semi-bold, slightly tight.
 - **Card titles:** `title-md`, medium.
 - **Text:** `body-md` for almost everything, `body-sm` for a second line, a day heading or a note; `body-lg` for an amount typed in a field.
 - **Labels:** `label-md` for buttons and the names in a row, `label-sm` for badges and counts.
+- **Rows stay readable** (#1086, the owner): 64px rows, amounts bold at 22px, lists at 19px; one « reste » in a card's header, not per row; no extra small captions.
 - **Numbers:** amounts are `tabular-nums` in columns and never break inside (`whitespace-nowrap`); a number alone in a disc uses proportional digits. Euros are written the French way (`1 234,56 €`, `Intl.NumberFormat('fr-FR')`), only at the display edge.
 - **Centred to the pixel** (#563): a label in a control is centred on its capitals (`cap-trim`), a count or an icon on its ink, within 0.5px.
 
@@ -271,12 +278,12 @@ spacing:
 
 Depth replaces every divider. There are four levels, from the page up:
 
-1. **Hollow:** fields when empty, the month toolbar's bars, a segmented track: `glass-fill` with a faint inner shadow (`glass-field`, `glass-bar`).
-2. **Raised:** cards, a filled field, the segmented thumb: opaque `card`, a 1px white sheen on the top edge (`--glass-edge`) and a soft shadow (`glass-card`, `glass-well`, `glass-field-filled`). No blur.
+1. **Flat fill:** fields when empty, the month toolbar's bars, a segmented track, a bar's track: `glass-fill`, no inner shadow since E (`glass-field`, `glass-bar`).
+2. **Card:** cards, a filled field, the segmented thumb: opaque `card` and one soft shadow (`--glass-shadow-md`, `glass-card`; `-sm` for `glass-well`, `glass-field-filled`). No sheen, no blur.
 3. **Chrome:** the month bar, the computer's header, column and frame: `glass-chrome`, 16px blur, one shadow below that ends the block (`glass-chrome`). No sheen, so two chrome blocks meet without a line; on a computer header, column and frame are one flat layer in front (`chrome-surface`, a shade apart from the page), the page's panel below it with a soft shadow falling in from their edge (#932).
-4. **Floating:** sheets, dialogs, popovers, menus, toasts, floating action bars: `glass-panel`, blur, sheen and the large shadow, over `glass-overlay` (a light veil, 2px blur).
+4. **Floating:** the phone's tab bar (`glass-lens`, frosted), sheets, dialogs, popovers, menus, toasts, floating action bars: `glass-panel`, blur, the only sheen left (`--glass-panel-edge`) and the large shadow, over `glass-overlay` (a light veil, 2px blur).
 
-Only one layer blurs at a time: nothing inside a panel blurs again, and cards, fields and buttons never blur. The one exception is drawn, not computed: a hidden amount in mode discret is a picture of a blurred pill, a glyph of the font, never a `backdrop-filter`. Solid buttons and keys cast a soft shadow **of their own colour** (`glass-solid`, `glass-key`). Without `backdrop-filter`, or with `prefers-reduced-transparency`, chrome and panels turn opaque in the same colours.
+Only one layer blurs at a time: nothing inside a panel blurs again, and cards, fields and buttons never blur. The one exception is drawn, not computed: a hidden amount in mode discret is a picture of a blurred pill, a glyph of the font, never a `backdrop-filter`. Keys are flat (`glass-key`); solid buttons keep a soft shadow of their own colour, without sheen (`glass-solid`). Without `backdrop-filter`, or with `prefers-reduced-transparency`, chrome and panels turn opaque in the same colours.
 
 ## Shapes
 
@@ -374,6 +381,9 @@ components:
 - Do keep **one row per item** on a computer too. Don't lay lists of accounts or cards out in two columns.
 - Do say it with **an icon, a colour, a number**. Don't write a second or third line in a list row: put it in the detail sheet.
 - Do use the **glass utilities** (`glass-card`, `glass-panel`, `glass-chrome`, `glass-field`, `glass-solid`…). Don't hand-roll a background, a shadow or `bg-popover`.
+- Do lay the **top of a screen on the page** (the big figure, its bar, its legend) and keep cards for **what is tapped** (#1086). Don't wrap a summary in a card, nor add a sheen, a gradient or a hollow to a surface on the page: glass is for what floats.
+- Do write **one big figure** per screen in `font-figure` (60px page, 54px card, cents at 60 %). Don't set a list, a row's amount or a title in the serif.
+- Do keep **one action colour**: every key, the + and the chosen option in `primary`. Don't make a black or grey solid key.
 - Do blur **one layer** at a time (chrome or panel). Don't put a `backdrop-filter` on a card, a field, a button, or anything inside a panel. Mode discret's hidden amount is not one: it is a picture of a blurred pill in the font, and may sit anywhere.
 - Do hide amounts in mode discret **through the money formatters** (`HIDDEN_AMOUNT`). Don't blur, mask or shorten an amount by hand, or print one outside them.
 - Do close every panel with **the one 40px disc** (`PANEL_CLOSE`, top right). Don't add a second ✕ in a corner or a bare icon without its disc.

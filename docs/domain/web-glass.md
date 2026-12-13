@@ -4,6 +4,20 @@ Part of [web conventions](web-conventions.md), split by #627. The domain rules, 
 
 The design system in short (tokens generated from `globals.css`, the look, the Do's and Don'ts) is [`DESIGN.md`](../../DESIGN.md) (#693); this file keeps the details and the owner's choices.
 
+## Direction E « Net chiffré » (#1087)
+
+Since 2026-12-13 (epic #1099; mockups and the owner's choices on #1086) the whole app flips by its tokens and by what the glass utilities mean, not page by page:
+
+- **Flat on the page**: white cards (`#fff`, graphite `#171a26` in dark) with one soft shadow (`--glass-shadow-md`), no sheen (`--glass-edge` and `--glass-solid-edge` draw nothing), no hollow (`--glass-field-inset` draws nothing, `glass-bar` is a flat `--glass-fill` track); `glass-pill` is a flat tint and `vivid-pill` a flat colour.
+- **Glass only for what floats**: the phone's tab bar keeps its frosted `glass-lens` (the owner's choice), sheets, dialogs, popovers and menus keep `glass-panel` with its blur and the only sheen left (`--glass-panel-edge`).
+- **No card around the top of a screen**: the big figure, its bar and its legend sit on the page; cards only for what is tapped (budget rows, category cards, actions). Pages move to it in their own issues.
+- **One big figure** per screen in Instrument Serif italic (`font-figure`, self-hosted like Instrument Sans): 60px on a page, 54px in a card, cents at 60 %. The font has no tabular figures; rows keep Instrument Sans bold.
+- **One action colour**: `--primary` (`#2f63e1`, `#5b8cff` with dark text in dark) for every key and the +; `glass-key` is flat.
+- **Dark is graphite** (`#0b0d14` page), neutral ink, the same blue; amber text `#f5c25a` (`--warning`).
+- **Readability kept**: 64px rows, amounts bold at 22px, lists at 19px, no extra small captions.
+
+The utilities keep their names until the clean-up issue renames them; the table below says what each draws now.
+
 ## Verre (glass)
 
 The look the owner chose for the whole app (#503, recipe « A · Givré », the month bar of #502 extended).
@@ -13,20 +27,21 @@ The redesign (#505–#509) moved every family onto them and #510 swept what was 
 | Utility                       | Where                                         | What                                                                                                                                            |
 | ----------------------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `glass-chrome`                | month bar, the chrome surface                 | `--glass-chrome` (90 %), blur `--glass-blur`, shadow below, no sheen, no line                                                                   |
-| `glass-panel`                 | sheets, dialogs, popovers, menus, toasts      | `--glass-panel` (`--popover` at 94 %), blur, sheen, `shadow-glass-lg`                                                                           |
+| `glass-panel`                 | sheets, dialogs, popovers, menus, toasts      | `--glass-panel` (`--popover` at 94 %), blur, sheen (`--glass-panel-edge`), `shadow-glass-lg`                                                    |
 | `glass-lens`                  | the phone's tab bar (#709)                    | `--glass-lens` (`--popover` at 60 %), 6px blur + 180 % saturation so the page shows through, white rim (`--glass-lens-edge`), `shadow-glass-lg` |
-| `glass-card`                  | cards on the page                             | opaque `--card`, sheen, `--glass-shadow-md`, no ring, rows separated by space                                                                   |
-| `glass-well`                  | a segmented control's thumb                   | opaque `--card`, sheen, `--glass-shadow-sm`                                                                                                     |
-| `glass-bar`                   | the month toolbar's bars (#505)               | opaque `--card`, slightly hollow (inner shadow), no border                                                                                      |
-| `glass-key`                   | the month toolbar's keys (#505)               | `--primary` with white text, sheen on top, a shadow of its colour; flat when disabled                                                           |
-| `glass-pill`                  | the dashboard's tracked budgets (2026-12-05)  | a domed pale tint of `--fill` (set inline), sheen on top, a soft shadow of its colour; sits in a `glass-bar` hollow                             |
+| `glass-card`                  | cards on the page                             | opaque `--card`, one soft shadow `--glass-shadow-md` (E), no sheen, no ring, rows separated by space                                            |
+| `glass-well`                  | a segmented control's thumb                   | opaque `--card`, `--glass-shadow-sm`, no sheen                                                                                                  |
+| `glass-bar`                   | the month toolbar's bars (#505), tracks       | flat `--glass-fill` since E (it was a white hollow bar), no border                                                                              |
+| `glass-key`                   | the month toolbar's keys (#505)               | flat `--primary` with `--primary-foreground` text since E, darker on hover and press                                                            |
+| `glass-pill`                  | the dashboard's tracked budgets (2026-12-05)  | since E a flat pale tint of `--fill` (set inline), like `flat-fill`                                                                             |
 | `flat-fill`                   | the dashboard's tracked budgets (2026-12-11)  | a flat pale tint of `--fill` (set inline), no sheen nor shadow, on a white `glass-card` row; replaced `glass-pill` there (« B · Teinte plate ») |
-| `vivid-pill`                  | the dashboard's « Le mois » bars (2026-12-12) | the full colour of `--fill` (set inline), lighter at the top, sheen; sits in a `glass-bar` hollow, grows once unless motion is reduced          |
-| `glass-field`                 | fields, search bars, pickers (#507)           | a faint hollow, no border; `-filled` raised once filled, `-focus` primary edge and glow, `-invalid` red tint and edge                           |
+| `vivid-pill`                  | the dashboard's « Le mois » bars (2026-12-12) | the full colour of `--fill` (set inline), flat since E; sits in a `glass-bar` track, grows once unless motion is reduced                        |
+| `glass-field`                 | fields, search bars, pickers (#507)           | a faint fill, no hollow since E, no border; `-filled` a card once filled, `-focus` primary edge and glow, `-invalid` red tint and edge          |
+| `font-figure`                 | the one big figure of a screen (#1087)        | Instrument Serif italic 400, lining figures, `-0.015em`; 60px on a page, 54px in a card, cents at 60 %                                          |
 | `glass-overlay`               | behind a sheet or a dialog                    | light veil, 2px blur                                                                                                                            |
-| `bg-glass-fill`               | secondary and icon buttons, a segmented track | `--foreground` at 6 %, no border                                                                                                                |
+| `bg-glass-fill`               | secondary and icon buttons, a segmented track | ink at 5 % (`#14161c0d`, `#eef0f512` in dark), no border                                                                                        |
 | `shadow-glass-primary`        | the solid primary button                      | a soft shadow in the primary colour                                                                                                             |
-| `glass-solid`                 | every solid button (#506)                     | sheen on top + a soft shadow in its own colour (`--glass-tint`), composes with focus rings                                                      |
+| `glass-solid`                 | every solid button (#506)                     | a soft shadow in its own colour (`--glass-tint`), no sheen since E, composes with focus rings                                                   |
 | `text-glass-muted-foreground` | muted text on the chrome and on panels        | `--foreground` at 75 % (`muted-foreground` drops to 3.7:1 when black content is under the chrome)                                               |
 
 **Fields** (#507, the owner's « B · Creusé »): every field of `@capi/ui` (`Input`, `SearchField`, `InputGroup`, `Textarea`, `PasswordInput`, `InputOTP`, `DateField`, `NativeSelect`, `FilterControl` / `FilterToggle`) is a `glass-field` hollow while empty and rises once filled (`glass-field-filled`;
