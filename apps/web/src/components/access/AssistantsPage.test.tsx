@@ -30,6 +30,7 @@ const api = vi.hoisted(() => ({
   oAuthControllerMetadata: vi.fn(),
   authControllerLogin: vi.fn(),
   passkeysControllerList: vi.fn(),
+  assistantJournalControllerList: vi.fn(),
 }))
 const toast = vi.hoisted(() =>
   Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
@@ -116,6 +117,7 @@ beforeEach(() => {
   api.accessTokensControllerAudit.mockImplementation(() => ok([]))
   api.oAuthConsentControllerGrants.mockImplementation(() => ok([GRANT]))
   api.oAuthConsentControllerAudit.mockImplementation(() => ok([]))
+  api.assistantJournalControllerList.mockImplementation(() => ok([]))
   api.oAuthControllerMetadata.mockImplementation(() =>
     ok({ issuer: 'https://mcp.example.test' }),
   )

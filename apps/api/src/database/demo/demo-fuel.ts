@@ -9,6 +9,7 @@ import {
   fuelAwayMonthsTable,
   fuelFillCarsTable,
   fuelHabitsTable,
+  fuelOdometerReadingsTable,
   fuelShareCategoriesTable,
   fuelSharesTable,
   fuelTripExtrasTable,
@@ -88,6 +89,8 @@ export async function seedFuel(db: DemoDb, dataUntil: string): Promise<void> {
     .values({
       contactId: rent.contactId,
       mode: 'per_km',
+      // #965: the km read but not declared are split half and half.
+      odometerCheck: true,
       startsOn,
       debtRawLabel: copies.expectedRawLabel,
       debtMerchant: copies.expectedMerchant,
@@ -112,7 +115,11 @@ export async function seedFuel(db: DemoDb, dataUntil: string): Promise<void> {
     .returning({ id: carsTable.id })
 
   const fills = await db
-    .select({ id: transactionsTable.id, rawLabel: transactionsTable.rawLabel })
+    .select({
+      id: transactionsTable.id,
+      rawLabel: transactionsTable.rawLabel,
+      bookingDate: transactionsTable.bookingDate,
+    })
     .from(transactionsTable)
     .where(
       and(
@@ -128,6 +135,7 @@ export async function seedFuel(db: DemoDb, dataUntil: string): Promise<void> {
       })),
     )
   }
+  await seedReadings(db, { fills, scenic, clio, dataUntil })
   const lastMonth = addMonths(`${dataUntil.slice(0, 7)}-01`, -1)
   await db.insert(fuelTripsTable).values({
     shareId: share.id,
@@ -203,4 +211,43 @@ async function seedHabits(
       .insert(fuelAwayMonthsTable)
       .values({ shareId: shareId, month: away, driver: 'contact' })
   }
+}
+
+/**
+ * « Compteur » (#965): odometers read at the fills of the last four
+ * months, a little above the declared km (trips nobody noted). Synthetic.
+ */
+async function seedReadings(
+  db: DemoDb,
+  {
+    fills,
+    scenic,
+    clio,
+    dataUntil,
+  }: {
+    fills: { id: string; rawLabel: string; bookingDate: string }[]
+    scenic: { id: string }
+    clio: { id: string }
+    dataUntil: string
+  },
+): Promise<void> {
+  const since = addMonths(`${dataUntil.slice(0, 7)}-01`, -3)
+  const read = fills
+    .filter((fill) => fill.bookingDate >= since)
+    .sort((a, b) => a.bookingDate.localeCompare(b.bookingDate))
+  const odometer = { scenic: 84_210, clio: 51_870 }
+  const rows = read.map((fill) => {
+    const big = fill.rawLabel.includes('ESSO')
+    // Declared: 1 000 km a month in the Scénic, 568 in the Clio.
+    if (big) odometer.scenic += 1_140
+    else odometer.clio += 610
+    return {
+      transactionId: fill.id,
+      carId: big ? scenic.id : clio.id,
+      km: big ? odometer.scenic : odometer.clio,
+      // The database sets the fill's date.
+      readOn: fill.bookingDate,
+    }
+  })
+  if (rows.length > 0) await db.insert(fuelOdometerReadingsTable).values(rows)
 }

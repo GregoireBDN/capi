@@ -24,7 +24,7 @@ export const PRIVACY_POLICY: readonly LegalSection[] = [
       {
         list: [
           'Votre compte : nom, adresse e-mail, mot de passe (jamais en clair), clés Face ID ou d’empreinte (la partie publique seulement), la clé de votre app d’authentification (chiffrée) et vos codes de récupération (jamais en clair), appareils connectés.',
-          'Vos finances : relevés importés, opérations, soldes, catégories, budgets, enveloppes, salaire et fiches de paie (montants, employeur chiffré), placements, cryptos (clé publique de portefeuille), contacts et sommes dues, essence partagée (noms des voitures chiffrés, km d’un trajet), bilans et notes.',
+          'Vos finances : relevés importés, opérations, soldes, catégories, budgets, enveloppes, salaire et fiches de paie (montants, employeur chiffré), placements, cryptos (clé publique de portefeuille), contacts et sommes dues, essence partagée (noms des voitures chiffrés, km d’un trajet, compteur kilométrique si vous le tapez), bilans et notes.',
           'Vos documents, si vous en rangez dans le coffre (relevés PDF, fiches de paie, photos de tickets jointes à une opération) : chiffrés avec votre propre clé, que le serveur n’a pas. Personne d’autre que vous ne peut les lire, ni l’hébergeur ni l’administrateur.',
           'Pour la sécurité : adresse IP et page demandée dans les journaux du serveur, jamais un montant ni un libellé ; le nombre de mauvais mots de passe par adresse e-mail, 24 heures au plus.',
         ],
@@ -90,6 +90,7 @@ export const PRIVACY_POLICY: readonly LegalSection[] = [
           'Vos données : tant que votre compte existe.',
           `Les copies de sauvegarde : jusqu’à ${BACKUP_RETENTION_MONTHS} mois après la suppression de votre compte, puis plus rien.`,
           'Les journaux du serveur : 90 jours au plus, puis effacés.',
+          'Le journal de ce que vos assistants ont modifié (Menu › Assistants) : 12 mois. Il ne garde que le genre de lignes, leur nombre et leurs identifiants, jamais un libellé ni un montant.',
           'Les e-mails chez Resend : 30 jours.',
           'Une session reste ouverte 30 jours sans utilisation. Un lien de vérification vaut 24 heures, un lien de mot de passe oublié 1 heure, un code de connexion envoyé par e-mail 10 minutes, une invitation 7 jours. Une invitation jamais acceptée est effacée, avec le nom et l’adresse de la personne invitée, 30 jours après son expiration.',
         ],

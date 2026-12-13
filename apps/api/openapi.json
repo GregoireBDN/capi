@@ -11983,6 +11983,104 @@
         ]
       }
     },
+    "/api/fuel/fills/{transactionId}/odometer": {
+      "get": {
+        "operationId": "OdometerController_get",
+        "parameters": [
+          {
+            "name": "transactionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OdometerDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Not a fill of a fuel pot."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "The odometer read at a fill",
+        "tags": [
+          "Fuel"
+        ]
+      },
+      "put": {
+        "description": "Optional, never asked; null takes it away.",
+        "operationId": "OdometerController_set",
+        "parameters": [
+          {
+            "name": "transactionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OdometerInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OdometerDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "Not a fill of a fuel pot."
+          },
+          "409": {
+            "description": "Lower than an earlier reading of the same car."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Type the odometer read at a fill",
+        "tags": [
+          "Fuel"
+        ]
+      }
+    },
     "/api/dashboard/layout": {
       "get": {
         "description": "The elements in their order, hidden ones included, with their accounts, envelopes and settings. While nothing was saved, today’s default layout (`custom: false`).",
@@ -14553,6 +14651,58 @@
         "summary": "Choose the modules at once",
         "tags": [
           "Modules"
+        ]
+      }
+    },
+    "/api/assistant/journal": {
+      "get": {
+        "description": "One entry per write an assistant made with a token or a connected app, newest first, over the last twelve months: what kind of rows, how many, their ids, which access. Never a label, an amount or a note.",
+        "operationId": "AssistantJournalController_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "description": "Only entries written before this instant (the next page).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssistantJournalEntryDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "What the assistants wrote",
+        "tags": [
+          "Assistants"
         ]
       }
     },
@@ -29103,6 +29253,34 @@
         ],
         "description": "Who usually drives it: the owner (`me`) or the contact."
       },
+      "CarOdometerDto": {
+        "type": "object",
+        "properties": {
+          "fromOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "toOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "km": {
+            "type": "integer",
+            "description": "km read between the two."
+          },
+          "costPerKm": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Fills after the first reading up to the second ÷ km, tenths of a cent."
+          }
+        },
+        "required": [
+          "fromOn",
+          "toOn",
+          "km",
+          "costPerKm"
+        ]
+      },
       "CarDto": {
         "type": "object",
         "properties": {
@@ -29145,6 +29323,20 @@
           "costMeasured": {
             "type": "boolean",
             "description": "`costNow` is measured."
+          },
+          "costRead": {
+            "type": "boolean",
+            "description": "`costNow` is read at the odometer (#965)."
+          },
+          "odometer": {
+            "nullable": true,
+            "description": "Its last two odometer readings (#965), if any.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CarOdometerDto"
+              }
+            ]
           }
         },
         "required": [
@@ -29154,7 +29346,9 @@
           "costPerKm",
           "wearPerKm",
           "costNow",
-          "costMeasured"
+          "costMeasured",
+          "costRead",
+          "odometer"
         ]
       },
       "HabitDto": {
@@ -29279,6 +29473,10 @@
             "type": "string",
             "format": "date"
           },
+          "odometerCheck": {
+            "type": "boolean",
+            "description": "« Vérifier au compteur » (#965)."
+          },
           "categoryIds": {
             "type": "array",
             "items": {
@@ -29317,6 +29515,7 @@
           "mode",
           "contactBps",
           "startsOn",
+          "odometerCheck",
           "categoryIds",
           "cars",
           "habits",
@@ -29363,6 +29562,10 @@
               "format": "uuid"
             }
           },
+          "odometerCheck": {
+            "type": "boolean",
+            "description": "« Vérifier au compteur » (#965, `per_km`): km read but not declared are split half and half."
+          },
           "contactId": {
             "type": "string",
             "format": "uuid"
@@ -29402,6 +29605,10 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "odometerCheck": {
+            "type": "boolean",
+            "description": "« Vérifier au compteur » (#965, `per_km`): km read but not declared are split half and half."
           }
         }
       },
@@ -29533,6 +29740,10 @@
             "type": "integer",
             "description": "The contact’s km."
           },
+          "undeclaredKm": {
+            "type": "integer",
+            "description": "« Vérifier au compteur » (#965): km read but not declared, split half and half (in `ownerKm` and `contactKm`)."
+          },
           "extras": {
             "description": "« + trajet ».",
             "type": "array",
@@ -29551,6 +29762,7 @@
         "required": [
           "ownerKm",
           "contactKm",
+          "undeclaredKm",
           "extras",
           "away"
         ]
@@ -29969,6 +30181,51 @@
               "no_route"
             ],
             "description": "Why there is no km."
+          }
+        },
+        "required": [
+          "km"
+        ]
+      },
+      "OdometerDto": {
+        "type": "object",
+        "properties": {
+          "km": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9999999,
+            "nullable": true,
+            "description": "The odometer read at this fill."
+          },
+          "carId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The fill’s car (picked, else guessed)."
+          },
+          "previousKm": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9999999,
+            "nullable": true,
+            "description": "The car’s reading before this fill: the lowest it may be."
+          }
+        },
+        "required": [
+          "km",
+          "carId",
+          "previousKm"
+        ]
+      },
+      "OdometerInputDto": {
+        "type": "object",
+        "properties": {
+          "km": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9999999,
+            "nullable": true,
+            "description": "The odometer, km; null: none."
           }
         },
         "required": [
@@ -34786,6 +35043,120 @@
         },
         "required": [
           "enabled"
+        ]
+      },
+      "AssistantJournalAccessDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "token",
+              "app"
+            ],
+            "description": "A personal access token (a key) or a connected app."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The key’s name, or the connected app’s."
+          },
+          "host": {
+            "type": "string",
+            "nullable": true,
+            "description": "Where a connected app’s sign-in returns (tells which assistant)."
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name",
+          "host"
+        ]
+      },
+      "AssistantJournalEntryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "subject": {
+            "type": "string",
+            "enum": [
+              "transactions",
+              "rules",
+              "subscriptions",
+              "accounts",
+              "envelopes",
+              "imports",
+              "months",
+              "budgets",
+              "owed",
+              "payslips",
+              "documents",
+              "savings"
+            ]
+          },
+          "verb": {
+            "type": "string",
+            "enum": [
+              "added",
+              "changed",
+              "categorized",
+              "split",
+              "confirmed",
+              "detected",
+              "valued",
+              "topped_up",
+              "attached",
+              "previewed",
+              "committed",
+              "closed",
+              "reviewed",
+              "shared",
+              "repaid",
+              "forgiven",
+              "filed"
+            ]
+          },
+          "rowCount": {
+            "type": "integer",
+            "description": "How many rows it touched."
+          },
+          "rowIds": {
+            "description": "Ids of the rows touched, of `subject`’s kind.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "month": {
+            "type": "string",
+            "nullable": true,
+            "example": "2026-11",
+            "description": "A month review’s month."
+          },
+          "access": {
+            "$ref": "#/components/schemas/AssistantJournalAccessDto"
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "subject",
+          "verb",
+          "rowCount",
+          "rowIds",
+          "month",
+          "access"
         ]
       },
       "PositionLineDto": {

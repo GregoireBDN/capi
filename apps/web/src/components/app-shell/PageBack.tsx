@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import type { LinkProps } from '@tanstack/react-router'
 import { cn } from '@capi/ui'
 import { ChevronLeftIcon } from 'lucide-react'
+import { CHROME_DISC } from './chrome-disc'
 import { createContext, useContext } from 'react'
 import type { ReactNode } from 'react'
 
@@ -46,7 +47,7 @@ function linkProps(back: PageBackLink) {
 
 /**
  * The way back from a sub-page, the one back link of the app (#293, #324):
- * a round grey key « ‹ » right before the page's title, the subtitle
+ * a round white key « ‹ » (E, #1088) right before the page's title, the subtitle
  * aligned under the title (#957, the owner's « D · Pastille »): the same
  * round key as the header's eye and « ⋮ », named « Retour à Comptes ». It
  * is the page's, never the header's: the header holds no page content
@@ -66,7 +67,8 @@ export function PageBack({
       aria-label={`Retour à ${back.label}`}
       title={back.label}
       className={cn(
-        'bg-glass-fill hover:bg-foreground/10 text-primary touch-hitbox relative flex size-9 shrink-0 items-center justify-center rounded-full no-underline',
+        CHROME_DISC,
+        'text-primary touch-hitbox relative flex size-9 shrink-0 items-center justify-center rounded-full no-underline',
         className,
       )}
     >

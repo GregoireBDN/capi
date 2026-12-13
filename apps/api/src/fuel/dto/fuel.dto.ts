@@ -5,6 +5,7 @@ import {
   ArrayMinSize,
   ArrayUnique,
   IsArray,
+  IsBoolean,
   IsIn,
   IsInt,
   IsISO8601,
@@ -26,6 +27,7 @@ import {
   TRIP_KM_MAX,
   WEAR_PER_KM_MAX,
 } from '../fuel.schema'
+import { CarOdometerDto } from '../odometer/odometer.dto'
 import { HabitDto, PerKmDto } from './per-km.dto'
 
 const trim = ({ value }: { value: unknown }) =>
@@ -94,6 +96,15 @@ class FuelRuleDto {
   @ArrayUnique()
   @IsUUID('all', { each: true })
   categoryIds?: string[]
+
+  @ApiPropertyOptional({
+    type: Boolean,
+    description:
+      '« Vérifier au compteur » (#965, `per_km`): km read but not declared are split half and half.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  odometerCheck?: boolean
 }
 
 export class CreateFuelShareDto extends FuelRuleDto {
@@ -240,6 +251,19 @@ export class CarDto {
 
   @ApiProperty({ type: Boolean, description: '`costNow` is measured.' })
   costMeasured!: boolean
+
+  @ApiProperty({
+    type: Boolean,
+    description: '`costNow` is read at the odometer (#965).',
+  })
+  costRead!: boolean
+
+  @ApiProperty({
+    type: CarOdometerDto,
+    nullable: true,
+    description: 'Its last two odometer readings (#965), if any.',
+  })
+  odometer!: CarOdometerDto | null
 }
 
 /**
@@ -296,6 +320,12 @@ export class FuelShareDto {
 
   @ApiProperty({ type: String, format: 'date' })
   startsOn!: string
+
+  @ApiProperty({
+    type: Boolean,
+    description: '« Vérifier au compteur » (#965).',
+  })
+  odometerCheck!: boolean
 
   @ApiProperty({ type: [String], format: 'uuid' })
   categoryIds!: string[]

@@ -208,6 +208,13 @@ export class PerKmDto {
   @ApiProperty({ type: 'integer', description: 'The contact’s km.' })
   contactKm!: number
 
+  @ApiProperty({
+    type: 'integer',
+    description:
+      '« Vérifier au compteur » (#965): km read but not declared, split half and half (in `ownerKm` and `contactKm`).',
+  })
+  undeclaredKm!: number
+
   @ApiProperty({ type: [ExtraTripDto], description: '« + trajet ».' })
   extras!: ExtraTripDto[]
 

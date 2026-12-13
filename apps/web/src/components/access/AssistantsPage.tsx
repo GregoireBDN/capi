@@ -11,6 +11,7 @@ import { AccessDetailSheet } from './AccessDetailSheet'
 import { AccessRow } from './AccessRows'
 import { mergeAccesses } from './accesses'
 import { AskPhrases } from './AskPhrases'
+import { AssistantJournal } from './AssistantJournal'
 import { AssistantsCard } from './AssistantsCard'
 import type { ConnectWay } from './AssistantsCard'
 import { SKILL_VERSION } from '@capi/shared'
@@ -115,6 +116,8 @@ export function AssistantsPage({ email }: { email: string }) {
           </ul>
         )}
       </section>
+
+      <AssistantJournal />
 
       <ConnectSheet
         target={way === 'mac' ? 'mac' : way === 'gemini-cli' ? 'gemini' : null}

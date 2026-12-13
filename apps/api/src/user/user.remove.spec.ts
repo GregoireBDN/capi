@@ -14,6 +14,7 @@ import {
   seedDemoLink,
   seedDemoSharedBudget,
 } from '#/database/demo/demo-data'
+import { seedAssistantJournal } from '#/database/demo/demo-assistant'
 import { setOwner } from '#/database/owner-scope'
 import * as schema from '#/database/schema'
 import {
@@ -321,6 +322,8 @@ describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
       await tx.execute(sql.raw(`set local role ${APP_ROLE}`))
       await seedDemoLink(tx, admin.id, friend.id)
       await seedDemoSharedBudget(tx, admin.id, friend.id)
+      // An assistant's key and its journal (#1058).
+      await seedAssistantJournal(tx, friend.id, today)
       await tx.execute(sql`reset role`)
 
       const friendBefore = await rowsPerTable(tx, friend.id)
