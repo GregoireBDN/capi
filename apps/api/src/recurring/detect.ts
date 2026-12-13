@@ -1,8 +1,5 @@
-import type {
-  RecurringAmountType,
-  RecurringCadence,
+import type { RecurringCadence,
   RecurringDirection,
-  TransactionKind,
 } from '#/database/schema/domain-enums'
 import { RECURRING_CADENCES } from '#/database/schema/domain-enums'
 import { normalizeLabel } from '#/imports'
@@ -15,6 +12,17 @@ import {
   maxDate,
   minDate,
 } from '#/common/calendar'
+import { analyzeAmounts } from './detect-amounts'
+import type {
+  DetectedSeries,
+  Occurrence,
+  RecurringTransaction,
+  SeriesStats,
+  TransactionGroup,
+} from './detect-types'
+
+export type * from './detect-types'
+export { samePrice } from './detect-amounts'
 
 /**
  * Detection of recurring transactions (subscriptions, rent, salary, ...).
@@ -84,85 +92,6 @@ export const CADENCE_SPECS: Record<RecurringCadence, CadenceSpec> = {
 export const MIN_CONFIDENCE = 0.3
 /** A series is inactive after this many periods without an occurrence. */
 export const STALE_PERIODS = 1.5
-
-/** The transaction fields the detector reads. */
-export interface RecurringTransaction {
-  id: string
-  accountId: string
-  bookingDate: string
-  /** Signed cents (negative = money out). */
-  amountCents: number
-  rawLabel: string
-  merchant: string | null
-  kind: TransactionKind
-  categoryId: string | null
-  isOneOff: boolean
-  /**
-   * The merchant key of the subscription an expected charge stands for
-   * (#661): the charge joins that series whatever its label. Absent (or
-   * null) on other rows.
-   */
-  expectedMerchantKey?: string | null
-}
-
-export interface Occurrence {
-  transactionId: string
-  date: string
-  /** Positive cents. */
-  amountCents: number
-  /** Stored merchant, or the one derived from the label. */
-  merchant: string | null
-  categoryId: string | null
-}
-
-export interface TransactionGroup {
-  key: string
-  accountId: string
-  merchantKey: string
-  direction: RecurringDirection
-  /** Oldest first. */
-  occurrences: Occurrence[]
-}
-
-export interface SeriesStats {
-  cadence: RecurringCadence
-  /** The occurrences of the series, oldest first. */
-  occurrences: Occurrence[]
-  firstDate: string
-  lastDate: string
-  nextExpectedDate: string
-  active: boolean
-  amountType: RecurringAmountType
-  /** Current price (fixed) or median of the recent amounts (variable). */
-  typicalAmountCents: number
-  latestAmountCents: number
-  minAmountCents: number
-  maxAmountCents: number
-  /** Price before the latest change (fixed amounts only). */
-  previousAmountCents: number | null
-  /** Current price − previous price, null without a change. */
-  priceChangeCents: number | null
-  /** First occurrence at the current price. */
-  priceChangedOn: string | null
-  missedCount: number
-  /** Median absolute deviation / median of the amounts. */
-  amountSpread: number
-  regularity: number
-  amountStability: number
-  recency: number
-  /** regularity × amount stability × recency, in [0, 1], two decimals. */
-  confidence: number
-}
-
-export interface DetectedSeries extends SeriesStats {
-  key: string
-  accountId: string
-  merchantKey: string
-  direction: RecurringDirection
-  displayName: string
-  /** Most frequent category of the occurrences. */
-  categoryId: string | null
-}
 
 // --- Grouping ---------------------------------------------------------------
 
@@ -366,83 +295,6 @@ function fitRun(
     reference = occurrence
   }
   return { run, errors, missed, extras }
-}
-
-// --- Amounts ----------------------------------------------------------------
-
-function median(values: readonly number[]): number {
-  const sorted = [...values].sort((a, b) => a - b)
-  const middle = Math.floor(sorted.length / 2)
-  return sorted.length % 2
-    ? sorted[middle]
-    : Math.round((sorted[middle - 1] + sorted[middle]) / 2)
-}
-
-/** Two amounts are the same price within ±1 % or ±1 €. */
-export function samePrice(a: number, b: number): boolean {
-  return Math.abs(a - b) <= Math.max(100, Math.round(Math.max(a, b) * 0.01))
-}
-
-interface AmountAnalysis {
-  amountType: RecurringAmountType
-  typicalAmountCents: number
-  previousAmountCents: number | null
-  priceChangedOn: string | null
-  spread: number
-  stability: number
-}
-
-/** Consecutive occurrences at the same price. */
-function priceSegments(run: readonly Occurrence[]): Occurrence[][] {
-  const segments: Occurrence[][] = []
-  for (const occurrence of run) {
-    const current = segments.at(-1)
-    if (current && samePrice(current[0].amountCents, occurrence.amountCents)) {
-      current.push(occurrence)
-    } else {
-      segments.push([occurrence])
-    }
-  }
-  return segments
-}
-
-/**
- * Fixed when every amount is the same price, or when the price changed at
- * most twice and each intermediate price was charged at least twice (a price
- * increase); variable otherwise.
- */
-function analyzeAmounts(run: readonly Occurrence[]): AmountAnalysis {
-  const amounts = run.map((o) => o.amountCents)
-  const all = median(amounts)
-  const spread =
-    all === 0 ? 0 : median(amounts.map((a) => Math.abs(a - all))) / all
-  const segments = priceSegments(run)
-  // The first segment may be cut short by the start of the history.
-  const steps =
-    segments.length <= 3 && segments.slice(1, -1).every((s) => s.length >= 2)
-  if (segments.length === 1 || steps) {
-    const current = segments.at(-1)!
-    const previous = segments.at(-2)
-    return {
-      amountType: 'fixed',
-      typicalAmountCents: median(current.map((o) => o.amountCents)),
-      previousAmountCents: previous
-        ? median(previous.map((o) => o.amountCents))
-        : null,
-      priceChangedOn: previous ? current[0].date : null,
-      spread,
-      stability: 1 - 0.05 * (segments.length - 1),
-    }
-  }
-  const recent = amounts.slice(-12)
-  return {
-    amountType: 'variable',
-    typicalAmountCents: median(recent),
-    previousAmountCents: null,
-    priceChangedOn: null,
-    spread,
-    stability: Math.max(0, Math.min(1, 0.95 - 1.5 * spread)),
-  }
 }
 
 // --- Next date --------------------------------------------------------------
