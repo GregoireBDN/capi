@@ -14,13 +14,7 @@ import type {
   BulkSnapshotsResultDto,
   CryptoAssetDto,
   HoldingDto,
-  InvestedBaseDto,
-  InvestedBasePreviewDto,
-  InvestedFiguresDto,
-  SaveHoldingDto,
-  SetInvestedBaseDto,
   SnapshotDto,
-  ValuedHoldingDto,
 } from '../api/types.js'
 import { ApiError } from '../api/client.js'
 import {
@@ -30,25 +24,29 @@ import {
   frenchDate,
   parisToday,
   parseEuros,
-  percent,
   signedEuros,
 } from '../format.js'
-import {
-  canonicalQuantity,
-  frenchQuantity,
-  parseQuantity,
-} from '../quantity.js'
+import { canonicalQuantity, parseQuantity } from '../quantity.js'
 import { ACCOUNT_TYPE_LABELS } from './labels.js'
-import { DATE_PATTERN, listAccounts, normalize } from './lookup.js'
-import {
-  findSameName,
-  INVESTMENT_TYPE_DESCRIPTION,
-  INVESTMENT_TYPES,
-  resolveInvestmentAccount,
-  typeHint,
-} from './investments.js'
+import { DATE_PATTERN, normalize } from './lookup.js'
+import { resolveInvestmentAccount } from './investments.js'
 import { defineTool, ToolInputError } from './tool.js'
 import { confirmSchema, PREVIEW_FOOTER, PREVIEW_HEADER } from './write.js'
+import {
+  type AccountHoldingsApi,
+  holdingBody,
+  ORIGIN_LABELS,
+  locationLabel,
+  type Planned,
+  plannedLine,
+  type RequestedHolding,
+  resolveAsset,
+} from './crypto-holdings-plan.js'
+
+export {
+  createInvestmentAccountTool,
+  setInvestedAmountTool,
+} from './investment-account-tools.js'
 
 /** Rows of one call: ten years of monthly statements and then some. */
 const MAX_SNAPSHOTS = 200
@@ -307,128 +305,6 @@ export const addInvestmentSnapshotsTool = defineTool({
 // sync_crypto_holdings
 // ---------------------------------------------------------------------------
 
-interface RequestedHolding {
-  input: string
-  asset: Pick<CryptoAssetDto, 'id' | 'symbol' | 'name'>
-  quantity: string
-  /** `undefined`: not given (kept on an existing line, unknown on a new one). */
-  investedCents: number | undefined
-}
-
-type Planned =
-  | { action: 'add'; wanted: RequestedHolding }
-  | { action: 'change'; wanted: RequestedHolding; current: ValuedHoldingDto }
-  | { action: 'unchanged'; wanted: RequestedHolding; current: ValuedHoldingDto }
-  | { action: 'zero'; current: ValuedHoldingDto }
-
-const ORIGIN_LABELS = {
-  import: 'importée',
-  sync: 'synchronisée',
-  manual: 'saisie',
-} as const
-
-function locationLabel(location: string): string {
-  return location ? `« ${location} »` : 'sans emplacement'
-}
-
-/**
- * The asset `input` names: an asset the account already holds (id or ticker),
- * else the price provider's search (only the text is sent): exact id, or the
- * only ranked asset with that ticker.
- */
-async function resolveAsset(
-  api: AccountHoldingsApi,
-  held: ValuedHoldingDto[],
-  input: string,
-): Promise<RequestedHolding['asset']> {
-  const wanted = input.trim().toLowerCase()
-  const known = held.find(
-    (h) => h.assetId === wanted || h.symbol.toLowerCase() === wanted,
-  )
-  if (known) {
-    return { id: known.assetId, symbol: known.symbol, name: known.name }
-  }
-  const found = await api.searchAssets(input.trim())
-  const byId = found.find((a) => a.id === wanted)
-  if (byId) return byId
-  const sameTicker = found.filter((a) => a.symbol.toLowerCase() === wanted)
-  const ranked = sameTicker.filter((a) => a.rank !== null)
-  const only =
-    ranked.length === 1
-      ? ranked[0]
-      : sameTicker.length === 1
-        ? sameTicker[0]
-        : undefined
-  if (only) return only
-  const candidates = (sameTicker.length > 0 ? sameTicker : found)
-    .slice(0, 8)
-    .map((a) => `${a.name} (${a.symbol}, id ${a.id})`)
-    .join(', ')
-  throw new ToolInputError(
-    candidates
-      ? `Actif « ${input} » ambigu ou inconnu. Passez l'id exact parmi : ${candidates}. Rien n'a été modifié.`
-      : `Actif « ${input} » introuvable : passez son id CoinGecko (ex. bitcoin). Rien n'a été modifié.`,
-  )
-}
-
-interface AccountHoldingsApi {
-  searchAssets(q: string): Promise<CryptoAssetDto[]>
-}
-
-function holdingBody(
-  current: Pick<HoldingDto, 'assetId' | 'symbol' | 'name' | 'location'> & {
-    note?: string | null
-  },
-  quantity: string,
-  investedCents: number | null,
-): SaveHoldingDto {
-  return {
-    assetId: current.assetId,
-    symbol: current.symbol,
-    name: current.name,
-    quantity,
-    location: current.location,
-    investedCents,
-    note: current.note ?? null,
-  }
-}
-
-function investedText(cents: number | null | undefined): string {
-  return cents === null || cents === undefined
-    ? 'investi inconnu'
-    : `investi ${euros(cents)}`
-}
-
-function plannedLine(p: Planned): string {
-  switch (p.action) {
-    case 'add':
-      return `- ${p.wanted.asset.symbol} (${p.wanted.asset.name}) : ${frenchQuantity(p.wanted.quantity)}, ${investedText(p.wanted.investedCents)}`
-    case 'change': {
-      const parts: string[] = []
-      if (canonicalQuantity(p.current.quantity) !== p.wanted.quantity) {
-        parts.push(
-          `${frenchQuantity(p.current.quantity)} → ${frenchQuantity(p.wanted.quantity)}`,
-        )
-      } else {
-        parts.push(`quantité inchangée ${frenchQuantity(p.wanted.quantity)}`)
-      }
-      if (
-        p.wanted.investedCents !== undefined &&
-        p.wanted.investedCents !== p.current.investedCents
-      ) {
-        parts.push(
-          `${investedText(p.current.investedCents)} → ${euros(p.wanted.investedCents)}`,
-        )
-      }
-      return `- ${p.current.symbol} : ${parts.join(', ')}`
-    }
-    case 'unchanged':
-      return `- ${p.current.symbol} : ${frenchQuantity(p.current.quantity)}`
-    case 'zero':
-      return `- ${p.current.symbol} : ${frenchQuantity(p.current.quantity)} → 0 (absent de l'export : la ligne reste, à 0, jusqu'à ce que le propriétaire la supprime dans l'application)`
-  }
-}
-
 export const syncCryptoHoldingsTool = defineTool({
   name: 'sync_crypto_holdings',
   title: 'Mettre à jour des avoirs crypto',
@@ -685,189 +561,6 @@ export const syncCryptoHoldingsTool = defineTool({
       `Valeur du compte : ${euros(before.totals.valueCents)} → ${euros(after.totals.valueCents)}${after.complete ? '' : ' (incomplète : des actifs sans prix ; fixez leur prix dans l’application)'}.`,
       '',
       `Pour revenir à l'état précédent : sync_crypto_holdings account "${account.name}", location ${JSON.stringify(location)}, holdings ${JSON.stringify(undo)}, confirm: true${added.length > 0 ? ' (les lignes ajoutées passeront à 0 ; supprimez-les dans l’application si besoin)' : ''}.`,
-    ].join('\n')
-  },
-})
-
-// ---------------------------------------------------------------------------
-// set_invested_amount
-// ---------------------------------------------------------------------------
-
-/** « investi 5 000,00 €, résultat -2 000,00 € (-40 %) ». */
-function investedFiguresText(figures: InvestedFiguresDto): string {
-  if (figures.contributionsCents === null) return 'investi inconnu'
-  const gain =
-    figures.gainCents === null
-      ? ''
-      : `, résultat ${signedEuros(figures.gainCents)}${
-          figures.returnRate === null ? '' : ` (${percent(figures.returnRate)})`
-        }`
-  return `investi ${euros(figures.contributionsCents)}${gain}`
-}
-
-/** « 5 000,00 € au 30/06/2026 », or « aucun ». */
-function baseText(base: InvestedBaseDto | null): string {
-  return base ? `${euros(base.amountCents)} au ${frenchDate(base.on)}` : 'aucun'
-}
-
-/** What else makes the invested amount: transfers linked, unknown amounts. */
-function linkedNote(figures: InvestedFiguresDto): string[] {
-  const lines: string[] = []
-  if (figures.investedBase && figures.linkedTransfersCount > 0) {
-    lines.push(
-      `S'y ajoutent ${figures.linkedTransfersCount} virement(s) lié(s) depuis le ${frenchDate(figures.investedBase.on)}.`,
-    )
-  }
-  if (figures.unknownCostCount > 0) {
-    lines.push(
-      `Dont ${figures.unknownCostCount} virement(s) de montant inconnu, non compté(s) dans l'investi.`,
-    )
-  }
-  return lines
-}
-
-export const setInvestedAmountTool = defineTool({
-  name: 'set_invested_amount',
-  title: 'Montant investi d’un placement',
-  description:
-    'Set what the owner invested in a non-crypto investment account up to a day (« Investi au … »), so its result and rate show; transfers linked to it after that day add on top.',
-  write: { idempotent: true },
-  inputSchema: {
-    account: z
-      .string()
-      .max(100)
-      .describe('Investment account name (list_investment_accounts).'),
-    amount: z
-      .string()
-      .max(20)
-      .describe(
-        'Total invested up to that day in euros as text, fees included, e.g. "5 000". Copy the owner\'s figure; never compute it.',
-      ),
-    until: z
-      .string()
-      .regex(DATE_PATTERN)
-      .describe(
-        "Day the amount was right, YYYY-MM-DD, not after today (a statement's date): transfers linked after it add on top.",
-      ),
-    confirm: confirmSchema,
-  },
-  async run({ api, now }, args) {
-    const account = await resolveInvestmentAccount(api, args.account)
-    // A crypto account's cost follows its coins (#373).
-    if (account.type === 'crypto') {
-      throw new ToolInputError(
-        `${account.name} est un compte crypto : son montant investi est le coût de ses cryptos, suivi d'une plateforme au wallet et retour, sans rien saisir. Le prix de revient des cryptos venues d'ailleurs se donne dans l'application, page du compte › « À préciser ». Rien n'a été modifié.`,
-      )
-    }
-    const parsed = parseEuros(args.amount)
-    if (!parsed || parsed.sign === '-') {
-      throw new ToolInputError(
-        `Montant « ${args.amount} » invalide : un montant en euros positif (ex. 5 000). Rien n'a été modifié.`,
-      )
-    }
-    const today = parisToday(now())
-    if (args.until > today) {
-      throw new ToolInputError(
-        `Le ${frenchDate(args.until)} est dans le futur : la date ne peut pas être après aujourd'hui (${frenchDate(today)}). Rien n'a été modifié.`,
-      )
-    }
-    const body: SetInvestedBaseDto = {
-      amountCents: parsed.cents,
-      on: args.until,
-    }
-    const preview = await api.send<InvestedBasePreviewDto>(
-      'POST',
-      `/api/accounts/${account.id}/invested-base/preview`,
-      body,
-    )
-    const previous = preview.current.investedBase
-    if (
-      previous &&
-      previous.amountCents === body.amountCents &&
-      previous.on === body.on
-    ) {
-      return [
-        `Rien à modifier : ${account.name} a déjà ${baseText(previous)} comme montant investi.`,
-        `Aujourd'hui : ${investedFiguresText(preview.current)}.`,
-        ...linkedNote(preview.current),
-      ].join('\n')
-    }
-    const details = [
-      `Montant investi de base : ${baseText(previous)} → ${baseText(preview.next.investedBase)}.`,
-      `Avant : ${investedFiguresText(preview.current)}.`,
-      `Après : ${investedFiguresText(preview.next)}.`,
-      ...linkedNote(preview.next),
-    ]
-    if (args.confirm !== true) {
-      return [
-        PREVIEW_HEADER,
-        account.name,
-        ...details,
-        '',
-        PREVIEW_FOOTER,
-      ].join('\n')
-    }
-    const saved = await api.send<InvestedFiguresDto>(
-      'PUT',
-      `/api/accounts/${account.id}/invested-base`,
-      body,
-    )
-    return [
-      `${account.name} : montant investi enregistré, ${investedFiguresText(saved)}.`,
-      ...linkedNote(saved),
-      '',
-      previous
-        ? `Pour revenir à l'ancien montant : set_invested_amount account "${account.name}", amount "${centsToText(previous.amountCents)}", until "${previous.on}", confirm: true.`
-        : "Pour le retirer : dans l'application, page du compte › « Modifier » le montant investi › « Retirer » ; aucun outil MCP ne supprime.",
-    ].join('\n')
-  },
-})
-
-// ---------------------------------------------------------------------------
-// create_investment_account
-// ---------------------------------------------------------------------------
-
-export const createInvestmentAccountTool = defineTool({
-  name: 'create_investment_account',
-  title: 'Préparer un compte de placement',
-  description: `Check a new investment account before the owner creates it in the app (Comptes → Ajouter un compte; writes nothing): whether the name exists and the fields to enter.`,
-  inputSchema: {
-    name: z
-      .string()
-      .min(1)
-      .max(100)
-      .describe('Account name, e.g. "PEA Banque Test".'),
-    type: z.enum(INVESTMENT_TYPES).describe(INVESTMENT_TYPE_DESCRIPTION),
-    institution: z
-      .string()
-      .max(100)
-      .optional()
-      .describe('Bank, insurer or platform, e.g. "Assureur Test".'),
-  },
-  async run({ api }, args) {
-    const name = args.name.trim()
-    const accounts = await listAccounts(api)
-    const same = findSameName(accounts, name)
-    if (same) {
-      const state = same.archivedAt
-        ? "archivé : restaurez-le dans l'application (Comptes) plutôt que d'en créer un autre"
-        : 'ouvert : utilisez-le'
-      return `Un compte « ${same.name} » existe déjà (${ACCOUNT_TYPE_LABELS[same.type]}${same.institution ? `, ${same.institution}` : ''}), ${state}. Rien n'a été créé.`
-    }
-    const institution = args.institution?.trim()
-    return [
-      `Aucun compte « ${name} » : à créer dans l'application (les jetons d'accès ne créent pas de compte).`,
-      "Dans l'application, Comptes → Ajouter un compte :",
-      `- Nom : ${name}`,
-      `- Type : ${typeHint(args.type)}`,
-      ...(institution ? [`- Établissement : ${institution}`] : []),
-      ...(args.type === 'crypto'
-        ? [
-            "- Pour un export Binance ou Coinbase, préférez une source « Plateforme » et l'import du fichier dans l'application ; pour un portefeuille, « Portefeuille » avec ses clés publiques. sync_crypto_holdings ne sert qu'aux comptes en « Saisie manuelle » (autres exports, relevés).",
-          ]
-        : []),
-      '',
-      "Demandez au propriétaire de le créer, puis relancez list_investment_accounts. Rien n'a été créé.",
     ].join('\n')
   },
 })
