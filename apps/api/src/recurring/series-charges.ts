@@ -14,7 +14,7 @@ import {
   transactionsTable,
 } from '#/database/schema'
 import { documentsTable } from '#/database/schema'
-import { MANUAL_MATCH_TOLERANCE_DAYS } from '#/imports'
+import { MANUAL_MATCH_TOLERANCE_DAYS } from '#/common/match-tolerance'
 import { manualDedupeHash } from '#/transactions/manual-transactions.service'
 import type { RecurringItemDto } from './dto/recurring.dto'
 import type {

@@ -6,7 +6,7 @@ import {
   bankBookingDate,
   transactionsTable,
 } from '#/database/schema'
-import { normalizeLabel } from '#/imports/normalize/label'
+import { normalizeLabel } from '#/common/labels/label'
 import { endOfDayBalance } from '#/common/end-of-day-balance'
 import {
   type ClassifyOptions,

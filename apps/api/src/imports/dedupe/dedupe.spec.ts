@@ -1,4 +1,4 @@
-import { normalizeLabel } from '#/imports/normalize/label'
+import { normalizeLabel } from '#/common/labels/label'
 import { describe, expect, it } from 'vitest'
 import {
   classifyRows,

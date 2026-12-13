@@ -9,7 +9,7 @@ import {
   type InsertTransaction,
   transactionsTable,
 } from '#/database/schema'
-import { normalizeLabel } from '#/imports/normalize/label'
+import { normalizeLabel } from '#/common/labels/label'
 import { checkContinuity } from './continuity'
 import { classifyRows, computeDedupeHashes, type DedupeInput } from './dedupe'
 import { loadExistingForRange, loadPreviousBalance } from './dedupe.repository'

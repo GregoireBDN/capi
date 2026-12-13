@@ -20,7 +20,7 @@ import {
   recurringItemsTable,
   transactionsTable,
 } from '#/database/schema'
-import { normalizeLabel } from '#/imports/normalize/label'
+import { normalizeLabel } from '#/common/labels/label'
 import { InvestmentsService } from '#/investments/investments.service'
 import { RecurringService } from '#/recurring/recurring.service'
 import { EnvelopesService } from '#/envelopes/envelopes.service'
