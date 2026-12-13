@@ -13,17 +13,14 @@ import {
   inArray,
   isNotNull,
   lt,
-  lte,
   or,
   sql,
 } from 'drizzle-orm'
-import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { resolvePeriod } from '#/coverage/coverage'
 import { DatabaseService } from '#/database/database.service'
 import { sealShared } from '#/common/encryption/shared-text'
 import { encryptedColumnName } from '#/database/schema/encrypted'
 import { lineLabelColumns, withShownLabel } from '#/transactions/shown-label'
-import * as schema from '#/database/schema'
 import {
   categoriesTable,
   contactLinksTable,
@@ -35,50 +32,34 @@ import {
   sharedBudgetTargetsTable,
   sharedBudgetsTable,
   transactionLinesView,
-  usersTable,
 } from '#/database/schema'
-import type { CategoryIcon } from '#/categories/category-icons'
-import {
-  comparedThrough,
-  lineFigures,
-  type MemberMonth,
-  type SpendingRow,
-} from './shared-budget-math'
 import type {
   CreateSharedLineDto,
   EndSharedLineDto,
   MapSharedLineDto,
   SharedBudgetMonthDto,
   SharedBudgetsDto,
-  SharedBudgetState,
   SharedBudgetSummaryDto,
   SharedLineDetailDto,
   SharedOperationDto,
   UpdateSharedLineDto,
 } from './shared-budgets.dto'
+import { monthStart, parisMonth, shiftMonth } from '#/common/calendar'
 import {
-  SHARED_LABEL_MAX,
-  type SelectSharedBudget,
-} from './shared-budgets.schema'
-import { monthEnd, monthStart, parisMonth, shiftMonth } from '#/common/calendar'
-
-type Db = PostgresJsDatabase<typeof schema>
-type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
-type Executor = Db | Tx
+  currentUser,
+  type Db,
+  type Executor,
+  linkedContact,
+  partnerName,
+  type Side,
+  sideOf,
+} from './shared-side'
+import { spendingLines, writeMonth } from './shared-spending'
+import { loadMonth, monthDto } from './shared-month'
+import { findLine, setTarget } from './shared-lines'
 
 /** The columns under the budget's key (#750). */
 const LINE_NAME = encryptedColumnName('shared_budget_lines', 'name')
-const SPENDING_LABEL = encryptedColumnName('shared_budget_spending', 'label')
-
-/** A budget row seen from the signed-in user's side. */
-interface Side {
-  budget: SelectSharedBudget
-  me: string
-  partner: string | null
-  state: SharedBudgetState
-  /** The user's own contact for the other, or null. */
-  contactId: string | null
-}
 
 /**
  * A budget two linked users share (#562, ADR 0009 § 5). Both read its lines
@@ -289,7 +270,7 @@ export class SharedBudgetsService {
 
   async updateLine(dto: UpdateSharedLineDto): Promise<void> {
     await this.db.transaction(async (tx) => {
-      const line = await this.line(tx, dto.lineId)
+      const line = await findLine(tx, dto.lineId)
       await this.side(tx, line.budgetId, { write: true })
       const changes = {
         ...(dto.name !== undefined && {
@@ -305,7 +286,10 @@ export class SharedBudgetsService {
           .where(eq(sharedBudgetLinesTable.id, dto.lineId))
       }
       if (dto.targetCents !== undefined) {
-        await setTarget(tx, line, dto.month, dto.targetCents)
+        await setTarget(tx, line, {
+          month: dto.month,
+          targetCents: dto.targetCents,
+        })
       }
     })
   }
@@ -313,9 +297,9 @@ export class SharedBudgetsService {
   /** Ends a line from a month on: earlier months keep it. */
   async endLine(dto: EndSharedLineDto): Promise<void> {
     await this.db.transaction(async (tx) => {
-      const line = await this.line(tx, dto.lineId)
+      const line = await findLine(tx, dto.lineId)
       await this.side(tx, line.budgetId, { write: true })
-      await setTarget(tx, line, dto.month, null)
+      await setTarget(tx, line, { month: dto.month, targetCents: null })
     })
   }
 
@@ -326,7 +310,7 @@ export class SharedBudgetsService {
    */
   async mapLine(dto: MapSharedLineDto): Promise<void> {
     await this.db.transaction(async (tx) => {
-      const line = await this.line(tx, dto.lineId)
+      const line = await findLine(tx, dto.lineId)
       const side = await this.side(tx, line.budgetId, { write: true })
       const ids = [...new Set(dto.categoryIds)]
       if (ids.length > 0) {
@@ -408,7 +392,7 @@ export class SharedBudgetsService {
     month: string,
   ): Promise<SharedLineDetailDto> {
     return this.db.transaction(async (tx) => {
-      const line = await this.line(tx, lineId)
+      const line = await findLine(tx, lineId)
       const side = await this.side(tx, line.budgetId)
       const mapped = await tx
         .select({ categoryId: sharedBudgetCategoriesTable.categoryId })
@@ -506,18 +490,6 @@ export class SharedBudgetsService {
     return side
   }
 
-  private async line(executor: Executor, lineId: string) {
-    const [line] = await executor
-      .select({
-        id: sharedBudgetLinesTable.id,
-        budgetId: sharedBudgetLinesTable.budgetId,
-      })
-      .from(sharedBudgetLinesTable)
-      .where(eq(sharedBudgetLinesTable.id, lineId))
-    if (!line) throw new NotFoundException('Shared line not found')
-    return line
-  }
-
   /**
    * Writes the user's month: its coverage, and their part per line from the
    * categories they mapped (per day, or per operation where shared).
@@ -563,78 +535,12 @@ export class SharedBudgetsService {
                 lt(t.bookingDate, monthStart(shiftMonth(month, 1))),
               ),
             )
-    const byCategory = new Map(mapped.map((m) => [m.categoryId, m]))
-    const perDay = new Map<
-      string,
-      { lineId: string; bookedOn: string; amountCents: number }
-    >()
-    const detail: {
-      lineId: string
-      bookedOn: string
-      amountCents: number
-      label: string
-    }[] = []
-    for (const op of operations.map(withShownLabel)) {
-      const mapping = byCategory.get(op.categoryId!)!
-      // The owner's part is negative when spent: positive here.
-      const amountCents = -op.amountCents
-      if (amountCents === 0) continue
-      if (mapping.shareDetail) {
-        detail.push({
-          lineId: mapping.lineId,
-          bookedOn: op.bookedOn,
-          amountCents,
-          label: op.label.slice(0, SHARED_LABEL_MAX),
-        })
-        continue
-      }
-      const key = `${mapping.lineId}|${op.bookedOn}`
-      const day = perDay.get(key)
-      if (day) day.amountCents += amountCents
-      else
-        perDay.set(key, {
-          lineId: mapping.lineId,
-          bookedOn: op.bookedOn,
-          amountCents,
-        })
+    const coverage = {
+      status: period.status,
+      dataUntil: period.status === 'partial' ? period.dataUntil : null,
     }
-    await executor
-      .delete(sharedBudgetMonthsTable)
-      .where(
-        and(
-          eq(sharedBudgetMonthsTable.budgetId, side.budget.id),
-          eq(sharedBudgetMonthsTable.memberUserId, side.me),
-          eq(sharedBudgetMonthsTable.month, monthStart(month)),
-        ),
-      )
-    const [row] = await executor
-      .insert(sharedBudgetMonthsTable)
-      .values({
-        budgetId: side.budget.id,
-        month: monthStart(month),
-        status: period.status,
-        dataUntil: period.status === 'partial' ? period.dataUntil : null,
-      })
-      .returning({ id: sharedBudgetMonthsTable.id })
-    const spending = [
-      ...[...perDay.values()]
-        .filter((d) => d.amountCents !== 0)
-        .map((d) => ({ ...d, label: null })),
-      ...detail,
-    ]
-    if (spending.length > 0) {
-      await executor.insert(sharedBudgetSpendingTable).values(
-        spending.map((s) => ({
-          budgetId: side.budget.id,
-          monthId: row.id,
-          ...s,
-          label:
-            s.label === null
-              ? null
-              : sealShared(side.budget.id, SPENDING_LABEL, s.label),
-        })),
-      )
-    }
+    const spending = spendingLines(operations.map(withShownLabel), mapped)
+    await writeMonth(executor, side, { month, coverage, spending })
   }
 
   private async read(
@@ -642,283 +548,10 @@ export class SharedBudgetsService {
     side: Side,
     month: string,
   ): Promise<SharedBudgetMonthDto> {
-    const budgetId = side.budget.id
-    const start = monthStart(month)
-    const [lines, targets, months, spending, mapped] = await Promise.all([
-      executor
-        .select()
-        .from(sharedBudgetLinesTable)
-        .where(eq(sharedBudgetLinesTable.budgetId, budgetId))
-        .orderBy(asc(sharedBudgetLinesTable.position)),
-      executor
-        .select({
-          lineId: sharedBudgetTargetsTable.lineId,
-          effectiveFrom: sharedBudgetTargetsTable.effectiveFrom,
-          targetCents: sharedBudgetTargetsTable.monthlyTargetCents,
-        })
-        .from(sharedBudgetTargetsTable)
-        .where(
-          and(
-            eq(sharedBudgetTargetsTable.budgetId, budgetId),
-            lte(sharedBudgetTargetsTable.effectiveFrom, start),
-          ),
-        )
-        .orderBy(desc(sharedBudgetTargetsTable.effectiveFrom)),
-      executor
-        .select()
-        .from(sharedBudgetMonthsTable)
-        .where(
-          and(
-            eq(sharedBudgetMonthsTable.budgetId, budgetId),
-            eq(sharedBudgetMonthsTable.month, start),
-          ),
-        ),
-      executor
-        .select({
-          memberUserId: sharedBudgetMonthsTable.memberUserId,
-          lineId: sharedBudgetSpendingTable.lineId,
-          bookedOn: sharedBudgetSpendingTable.bookedOn,
-          amountCents: sharedBudgetSpendingTable.amountCents,
-          labelled: sql<boolean>`${sharedBudgetSpendingTable.label} is not null`,
-        })
-        .from(sharedBudgetSpendingTable)
-        .innerJoin(
-          sharedBudgetMonthsTable,
-          eq(sharedBudgetMonthsTable.id, sharedBudgetSpendingTable.monthId),
-        )
-        .where(
-          and(
-            eq(sharedBudgetSpendingTable.budgetId, budgetId),
-            eq(sharedBudgetMonthsTable.month, start),
-          ),
-        ),
-      executor
-        .select()
-        .from(sharedBudgetCategoriesTable)
-        .where(
-          and(
-            eq(sharedBudgetCategoriesTable.budgetId, budgetId),
-            eq(sharedBudgetCategoriesTable.userId, side.me),
-          ),
-        ),
-    ])
-    // The latest target on or before the month; a null one ends the line.
-    const targetOf = new Map<
-      string,
-      { targetCents: number | null; effectiveFrom: string }
-    >()
-    for (const row of targets) {
-      if (!targetOf.has(row.lineId)) targetOf.set(row.lineId, row)
-    }
-    const active = lines.filter((l) => targetOf.get(l.id)?.targetCents != null)
-    // The other member: whoever wrote a month that is not the user's.
-    const partnerId =
-      side.partner ??
-      months.find((m) => m.memberUserId !== side.me)?.memberUserId ??
-      null
-    const memberOf = (userId: string) => (userId === side.me ? 'me' : 'partner')
-    const rows: SpendingRow[] = spending
-      .filter((s) => s.memberUserId === side.me || s.memberUserId === partnerId)
-      .map((s) => ({
-        member: memberOf(s.memberUserId),
-        lineId: s.lineId,
-        bookedOn: s.bookedOn,
-        amountCents: s.amountCents,
-      }))
-    const monthOf = (userId: string | null) =>
-      userId === null
-        ? undefined
-        : months.find((m) => m.memberUserId === userId)
-    const mineMonth = monthOf(side.me)
-    const partnerMonth = monthOf(partnerId)
-    const asMember = (m: typeof mineMonth): MemberMonth | null =>
-      m
-        ? { status: m.status as MemberMonth['status'], dataUntil: m.dataUntil }
-        : null
-    const through = comparedThrough([
-      asMember(mineMonth),
-      asMember(partnerMonth),
-    ])
-    const days = Number(monthEnd(month).slice(8, 10))
-    const figures = lineFigures(
-      active.map((l) => ({
-        lineId: l.id,
-        targetCents: targetOf.get(l.id)!.targetCents!,
-      })),
-      rows,
-      through,
-      days,
-    )
-    const partnerLabelled = new Set(
-      spending
-        .filter((s) => s.memberUserId === partnerId && s.labelled)
-        .map((s) => s.lineId),
-    )
+    const rows = await loadMonth(executor, side, month)
     const name = await partnerName(executor, side)
-    const spent = (member: 'me' | 'partner') =>
-      rows
-        .filter((r) => r.member === member)
-        .reduce((t, r) => t + r.amountCents, 0)
-    const totals = figures.reduce(
-      (acc, f) => ({
-        targetCents: acc.targetCents + f.targetCents,
-        spentCents: acc.spentCents + f.spentCents,
-      }),
-      { targetCents: 0, spentCents: 0 },
-    )
-    return {
-      id: budgetId,
-      month,
-      partnerName: name,
-      state: side.state,
-      members: [
-        {
-          member: 'me',
-          name: 'Vous',
-          status: (mineMonth?.status as MemberMonth['status']) ?? null,
-          dataUntil: mineMonth?.dataUntil ?? null,
-          syncedAt: mineMonth?.syncedAt ?? null,
-          spentCents: spent('me'),
-        },
-        {
-          member: 'partner',
-          name,
-          status: (partnerMonth?.status as MemberMonth['status']) ?? null,
-          dataUntil: partnerMonth?.dataUntil ?? null,
-          syncedAt: partnerMonth?.syncedAt ?? null,
-          spentCents: spent('partner'),
-        },
-      ],
-      comparedThrough: through,
-      lines: active.map((line, index) => {
-        const f = figures[index]
-        const mine = mapped.filter((m) => m.lineId === line.id)
-        return {
-          id: line.id,
-          name: line.name,
-          icon: line.icon as CategoryIcon | null,
-          color: line.color,
-          targetCents: f.targetCents,
-          effectiveFrom: targetOf.get(line.id)!.effectiveFrom.slice(0, 7),
-          meCents: f.meCents,
-          partnerCents: f.partnerCents,
-          spentCents: f.spentCents,
-          remainingCents: f.targetCents - f.spentCents,
-          comparedCents: f.comparedCents,
-          paceCents: f.paceCents,
-          status: f.status,
-          categoryIds: mine.map((m) => m.categoryId),
-          shareDetail: mine.some((m) => m.shareDetail),
-          partnerShares: partnerLabelled.has(line.id),
-        }
-      }),
-      totals: {
-        ...totals,
-        remainingCents: totals.targetCents - totals.spentCents,
-        overCount: figures.filter((f) => f.status === 'over').length,
-        warningCount: figures.filter((f) => f.status === 'warning').length,
-      },
-    }
+    return monthDto(side, { month, partnerName: name }, rows)
   }
-}
-
-function sideOf(budget: SelectSharedBudget, me: string): Side {
-  const first = budget.firstUserId === me
-  const partner = first ? budget.secondUserId : budget.firstUserId
-  const state: SharedBudgetState =
-    budget.joinedAt === null
-      ? first
-        ? 'waiting'
-        : 'invited'
-      : partner === null
-        ? 'alone'
-        : 'joined'
-  return {
-    budget,
-    me,
-    partner,
-    state,
-    contactId: first ? budget.firstContactId : budget.secondContactId,
-  }
-}
-
-/** The other member by the user's own contact, else their account name. */
-async function partnerName(executor: Executor, side: Side): Promise<string> {
-  // Before joining, the contact linked to them (#561).
-  const contactId =
-    side.contactId ??
-    (side.partner ? await linkedContact(executor, side.me, side.partner) : null)
-  if (contactId) {
-    const [contact] = await executor
-      .select({ name: contactsTable.name })
-      .from(contactsTable)
-      .where(eq(contactsTable.id, contactId))
-    if (contact) return contact.name
-  }
-  if (side.partner) {
-    const [user] = await executor
-      .select({ name: usersTable.name })
-      .from(usersTable)
-      .where(eq(usersTable.id, side.partner))
-    if (user?.name) return user.name
-  }
-  return 'Ancien membre'
-}
-
-/** The user's own contact linked to `other` (#561), or null. */
-async function linkedContact(
-  executor: Executor,
-  me: string,
-  other: string,
-): Promise<string | null> {
-  const [link] = await executor
-    .select({
-      fromUserId: contactLinksTable.fromUserId,
-      fromContactId: contactLinksTable.fromContactId,
-      toContactId: contactLinksTable.toContactId,
-    })
-    .from(contactLinksTable)
-    .where(
-      and(
-        isNotNull(contactLinksTable.acceptedAt),
-        or(
-          and(
-            eq(contactLinksTable.fromUserId, me),
-            eq(contactLinksTable.toUserId, other),
-          ),
-          and(
-            eq(contactLinksTable.fromUserId, other),
-            eq(contactLinksTable.toUserId, me),
-          ),
-        ),
-      ),
-    )
-  if (!link) return null
-  return link.fromUserId === me ? link.fromContactId : link.toContactId
-}
-
-/** Sets (or ends, with null) a line's target from a month on. */
-async function setTarget(
-  executor: Executor,
-  line: { id: string; budgetId: string },
-  month: string,
-  targetCents: number | null,
-) {
-  await executor
-    .insert(sharedBudgetTargetsTable)
-    .values({
-      budgetId: line.budgetId,
-      lineId: line.id,
-      effectiveFrom: monthStart(month),
-      monthlyTargetCents: targetCents,
-    })
-    .onConflictDoUpdate({
-      target: [
-        sharedBudgetTargetsTable.lineId,
-        sharedBudgetTargetsTable.effectiveFrom,
-      ],
-      set: { monthlyTargetCents: targetCents },
-    })
 }
 
 /** The user's own operations of a month in some of their categories. */
@@ -949,12 +582,4 @@ async function ownOperations(
     .map(withShownLabel)
     .filter((r) => r.amountCents !== 0)
     .map((r) => ({ ...r, amountCents: -r.amountCents }))
-}
-
-async function currentUser(executor: Executor): Promise<string> {
-  const [row] = await executor.execute<{ id: string | null }>(
-    sql`select app_user_id() as id`,
-  )
-  if (!row?.id) throw new Error('No user in this transaction')
-  return row.id
 }
