@@ -13,7 +13,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator'
-import { CalendarDate } from '#/investments'
+import { CalendarDate } from '#/common/calendar-date'
 
 import {
   UPLOAD_SOURCES,
