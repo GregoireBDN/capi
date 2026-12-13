@@ -1,7 +1,6 @@
 import { Injectable, type OnModuleInit } from '@nestjs/common'
 import { and, asc, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm'
 import { DatabaseService } from '#/database/database.service'
-import { claimsOf } from '#/owed'
 import { TextLockedError } from '#/common/encryption/user-text'
 import {
   contactLinksTable,
@@ -141,8 +140,9 @@ export class FriendNoticesService implements OnModuleInit {
     const claimIds = group
       .map((item) => item.claimId)
       .filter((id): id is string => id !== null)
+    const read = this.notifications.notices.claimsReader()
     const claims =
-      claimIds.length === 0 ? [] : await claimsOf(this.db, claimIds)
+      claimIds.length === 0 || !read ? [] : await read(this.db, claimIds)
     return { kind: notice.kind, name, contactId, claims }
   }
 

@@ -9,7 +9,6 @@ export {
 export { AdvanceItemDto } from './dto/advance.dto'
 export { ContactChargesJob } from './contact-charges.job'
 export { ContactChargesService } from './contact-charges.service'
-export { claimsOf } from './linked/claim-titles'
 export { LinkedService } from './linked/linked.service'
 export { applyRecurringShares, recurringShareHooks } from './recurring-shares'
 export { autoOffsetContacts } from './auto-offset'

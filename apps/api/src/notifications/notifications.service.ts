@@ -5,8 +5,7 @@ import { DatabaseService } from '#/database/database.service'
 import { notificationKindIsOn } from '#/database/request-scope/module-switches'
 import type { NotificationChannel } from '#/database/schema/domain-enums'
 import { EmailService, NotificationEmail } from '#/email'
-import { transactionsTable } from '#/database/schema'
-import { usersTable } from '#/database/schema'
+import { transactionsTable, usersTable } from '#/database/schema'
 import {
   DEFAULT_PREFERENCES,
   type DeliveryPreferences,
@@ -20,6 +19,11 @@ import {
   type NotificationKindDefinition,
   type NotificationMessage,
 } from './notification-kinds'
+import {
+  type InboxSource,
+  NoticeExtensions,
+  type ReminderMessage,
+} from './notification-hooks'
 import { assertSafeMessage } from './notification-text'
 import { unsubscribeUrl } from './unsubscribe'
 import {
@@ -35,43 +39,6 @@ import { type PushPayload, WebPushService } from './web-push.service'
  * to another day, dropped.
  */
 export type NotifyResult = 'off' | 'queued' | 'sent' | 'late'
-
-/** What a reminder's message is written from. */
-export interface ReminderContext {
-  /** Today, Europe/Paris, `YYYY-MM-DD`. */
-  today: string
-  now: Date
-  /** « Seulement si je n'ai rien noté » (#723), null if the kind has none. */
-  onlyIfNothingNoted: boolean | null
-  /** « Relevé à importer »'s delay in days (#724), null if none. */
-  staleAfterDays: number | null
-  /** « Opérations à revoir »'s threshold (#724), null if none. */
-  minCount: number | null
-  /** What the last reminder of the kind was about (#724); null = none. */
-  lastOccurrence: string | null
-}
-
-/**
- * A reminder's answer: a message (or null, nothing today), or with the
- * occurrence it is about (#724), remembered once sent (or at once when
- * `message` is null), so that the same one never goes twice.
- */
-export type ReminderOutcome =
-  | NotificationMessage
-  | null
-  | { occurrence: string; message: NotificationMessage | null }
-
-/** Writes a reminder's message when its time comes. */
-export type ReminderMessage = (
-  context: ReminderContext,
-) => Promise<ReminderOutcome>
-
-/**
- * Tells the current owner what another user asked of them (#580): reads the
- * shared rows addressed to them, notifies, and marks them told, in their own
- * session. Run by `NotificationsJob` for each user, before the reminders.
- */
-export type InboxSource = (now: Date) => Promise<void>
 
 /** The digest's notification when it groups several. */
 export const DIGEST_TITLE = 'Résumé du jour'
@@ -90,6 +57,8 @@ export class NotificationsService {
   private readonly logger = new Logger(NotificationsService.name)
   private readonly reminders = new Map<string, ReminderMessage>()
   private readonly inboxes: InboxSource[] = []
+  /** What the domains built on notifications add to its notices (#1150). */
+  readonly notices = new NoticeExtensions()
   private readonly kinds: Readonly<Record<string, NotificationKindDefinition>>
 
   constructor(
