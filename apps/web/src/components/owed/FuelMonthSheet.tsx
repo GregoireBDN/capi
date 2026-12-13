@@ -26,6 +26,13 @@ import { currentDay, formatMonth } from '#/lib/calendar'
 import { formatCents } from '#/lib/money'
 import { ContactAvatar, colorOfContact } from './ContactAvatar'
 import { shortCents } from './DebtArrows'
+import {
+  AwayForm,
+  ExtraTripForm,
+  KmActions,
+  KmExceptions,
+  KmLine,
+} from './FuelKmSection'
 import { addTrip, afterFuelChanged, removeTrip } from './fuel-queries'
 import { owedErrorMessage } from './queries'
 
@@ -83,7 +90,9 @@ export function PotBar({
 /**
  * A fuel month on the person's page (#963): the pot and its split, the
  * fills by car, the trips in the other's car; « J’ai pris l’autre voiture »
- * while the month is not shared out (« Chacun sa voiture » only).
+ * while the month is not shared out (« Chacun sa voiture » only); « Au km »
+ * (#964) each one's km and the month's exceptions, « + Trajet » and « Pas
+ * de voiture » while it is not shared out.
  */
 export function FuelMonthSheet({
   share,
@@ -116,25 +125,44 @@ function FuelMonthContent({
   share: FuelShareDto
   month: FuelMonthDto
 }) {
-  const [adding, setAdding] = useState(false)
+  const [adding, setAdding] = useState<'trip' | 'extra' | 'away' | null>(null)
   const name = share.contactName
   const carOf = (id: string | null) => share.cars.find((car) => car.id === id)
   const canAddTrip =
     !month.written && share.mode === 'own_car' && share.cars.length > 0
+  const canNoteKm = !month.written && share.mode === 'per_km'
   const title = `Essence · ${formatMonth(month.month).toLowerCase()}`
 
-  if (adding) {
+  if (adding === 'extra' || adding === 'away') {
+    const done = () => setAdding(null)
+    return (
+      <>
+        <SheetBar
+          title={adding === 'extra' ? 'Un trajet de plus' : 'Pas de voiture'}
+          onBack={done}
+        />
+        <FormSheetBody>
+          {adding === 'extra' ? (
+            <ExtraTripForm share={share} month={month.month} onDone={done} />
+          ) : (
+            <AwayForm share={share} month={month.month} onDone={done} />
+          )}
+        </FormSheetBody>
+      </>
+    )
+  }
+  if (adding === 'trip') {
     return (
       <>
         <SheetBar
           title="J’ai pris l’autre voiture"
-          onBack={() => setAdding(false)}
+          onBack={() => setAdding(null)}
         />
         <FormSheetBody>
           <TripForm
             share={share}
             month={month.month}
-            onDone={() => setAdding(false)}
+            onDone={() => setAdding(null)}
           />
         </FormSheetBody>
       </>
@@ -154,6 +182,7 @@ function FuelMonthContent({
             contactCents={month.contactCents}
             contactName={name}
           />
+          {month.perKm && <KmLine perKm={month.perKm} contactName={name} />}
           {month.contactCents < 0 && (
             <p className="text-center text-sm font-semibold text-orange-700 dark:text-orange-400">
               Vous lui devez {shortCents(-month.contactCents)}
@@ -190,12 +219,14 @@ function FuelMonthContent({
               />
             ))}
           </ul>
+          <KmExceptions month={month} share={share} />
+          {canNoteKm && <KmActions share={share} onPick={setAdding} />}
           {canAddTrip && (
             <Button
               variant="secondary"
               outline
               className="w-full"
-              onClick={() => setAdding(true)}
+              onClick={() => setAdding('trip')}
             >
               <RouteIcon /> J’ai pris l’autre voiture
             </Button>

@@ -6,9 +6,12 @@ import type * as schema from '#/database/schema'
 import {
   carsTable,
   categoriesTable,
+  fuelAwayMonthsTable,
   fuelFillCarsTable,
+  fuelHabitsTable,
   fuelShareCategoriesTable,
   fuelSharesTable,
+  fuelTripExtrasTable,
   fuelTripsTable,
   recurringItemsTable,
   transactionsTable,
@@ -54,10 +57,12 @@ export function fuelFills(month: string, index: number) {
 }
 
 /**
- * Fuel shared with Camille (the contact the rent is shared with), « Chacun
- * sa voiture », from the month that share starts: she drives the Clio
- * (TotalEnergies fills), the owner the Scénic (Esso fills), and he took her
- * car once last month. Rows only: the database folder never calls a domain
+ * Fuel shared with Camille (the contact the rent is shared with), « Au km »
+ * (#964), from the month that share starts: she drives the Clio
+ * (TotalEnergies fills), the owner the Scénic (Esso fills); their habitual
+ * trips, one more week-end at her parents' in the Scénic the last month,
+ * a month without car for her three months before, and a trip in her car
+ * last month (kept from « Chacun sa voiture »). Rows only: the database folder never calls a domain
  * service, so `FuelMonthsJob` writes the months over when the API starts
  * (until then her page shows them « en cours »). Synthetic names and amounts.
  */
@@ -82,7 +87,7 @@ export async function seedFuel(db: DemoDb, dataUntil: string): Promise<void> {
     .insert(fuelSharesTable)
     .values({
       contactId: rent.contactId,
-      mode: 'own_car',
+      mode: 'per_km',
       startsOn,
       debtRawLabel: copies.expectedRawLabel,
       debtMerchant: copies.expectedMerchant,
@@ -123,4 +128,70 @@ export async function seedFuel(db: DemoDb, dataUntil: string): Promise<void> {
     tripOn: `${lastMonth.slice(0, 7)}-15`,
     km: 120,
   })
+  await seedHabits(db, { shareId: share.id, scenic, clio, dataUntil, startsOn })
+}
+
+/**
+ * « Au km » (#964): their habitual trips, one more week-end at her
+ * parents' in the Scénic the data's last month, a month without car for
+ * her three months before.
+ */
+async function seedHabits(
+  db: DemoDb,
+  {
+    shareId,
+    scenic,
+    clio,
+    dataUntil,
+    startsOn,
+  }: {
+    shareId: string
+    scenic: { id: string }
+    clio: { id: string }
+    dataUntil: string
+    startsOn: string
+  },
+): Promise<void> {
+  const habits = await db
+    .insert(fuelHabitsTable)
+    .values([
+      {
+        shareId: shareId,
+        name: 'Boulot',
+        driver: 'me',
+        carId: scenic.id,
+        km: 50,
+        timesPerMonth: 20,
+      },
+      {
+        shareId: shareId,
+        name: 'Boulot',
+        driver: 'contact',
+        carId: clio.id,
+        km: 16,
+        timesPerMonth: 18,
+      },
+      {
+        shareId: shareId,
+        name: 'Week-end chez ses parents',
+        driver: 'contact',
+        carId: clio.id,
+        km: 140,
+        timesPerMonth: 2,
+      },
+    ])
+    .returning({ id: fuelHabitsTable.id })
+  const dataMonth = `${dataUntil.slice(0, 7)}-01`
+  await db.insert(fuelTripExtrasTable).values({
+    shareId: shareId,
+    habitId: habits[2].id,
+    month: dataMonth,
+    carId: scenic.id,
+  })
+  const away = addMonths(dataMonth, -3)
+  if (away >= startsOn) {
+    await db
+      .insert(fuelAwayMonthsTable)
+      .values({ shareId: shareId, month: away, driver: 'contact' })
+  }
 }

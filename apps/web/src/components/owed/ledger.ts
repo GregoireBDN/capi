@@ -208,7 +208,9 @@ export function ledgerEntries(
   )
   entries.push(...fuelEntries(items.filter((item) => item.origin === 'fuel')))
   for (const month of fuelMonths) {
-    if (month.written || month.contactCents === 0) continue
+    // « Au km » (#964): the month shows before its first fill, so its
+    // exceptions can be noted.
+    if (month.written || (month.contactCents === 0 && !month.perKm)) continue
     entries.push({
       kind: 'fuelPending',
       key: `fuelPending:${month.month}`,

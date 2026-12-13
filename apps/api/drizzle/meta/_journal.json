@@ -806,6 +806,13 @@
       "when": 1797153417072,
       "tag": "0114_always_pay_ahead",
       "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "7",
+      "when": 1797155492914,
+      "tag": "0115_fuel_per_km",
+      "breakpoints": true
     }
   ]
 }

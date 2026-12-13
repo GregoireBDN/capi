@@ -419,6 +419,12 @@ describe.skipIf(!process.env.DATABASE_URL).each([
             if (path.includes('/cars/')) return firstOf('cars')?.id as string
             if (path.includes('/trips/'))
               return firstOf('fuel_trips')?.id as string
+            if (path.includes('/habits/'))
+              return firstOf('fuel_habits')?.id as string
+            if (path.includes('/extras/'))
+              return firstOf('fuel_trip_extras')?.id as string
+            if (path.includes('/away/'))
+              return firstOf('fuel_away_months')?.id as string
             return firstOf('fuel_shares')?.id as string
           }
           if (prefix === 'receivables') {

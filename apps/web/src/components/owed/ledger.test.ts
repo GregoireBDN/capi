@@ -160,6 +160,7 @@ describe('ledger (« Les comptes »)', () => {
         contactCents: 2800,
         fills: [],
         trips: [],
+        perKm: null,
       },
       {
         month: '2026-11',
@@ -169,6 +170,7 @@ describe('ledger (« Les comptes »)', () => {
         contactCents: 8100,
         fills: [],
         trips: [],
+        perKm: null,
       },
     ])
     expect(entries.map((e) => [e.kind, e.on, e.cents])).toEqual([
