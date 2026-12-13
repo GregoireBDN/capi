@@ -172,7 +172,7 @@ export class AccountDto {
     format: 'date',
     nullable: true,
     description:
-      'A gift card\'s last day (#941), or null: the day after, what is left is written off and the card is archived. Gift cards only.',
+      "A gift card's last day (#941), or null: the day after, what is left is written off and the card is archived. Gift cards only.",
   })
   expiresOn!: string | null
 
@@ -180,7 +180,7 @@ export class AccountDto {
     type: 'integer',
     nullable: true,
     description:
-      'A gift card\'s credits in cents (what was put on it, #941); null for other accounts.',
+      "A gift card's credits in cents (what was put on it, #941); null for other accounts.",
   })
   creditCents?: number | null
 
@@ -288,7 +288,7 @@ export class CreateAccountDto {
     format: 'date',
     nullable: true,
     description:
-      'A gift card\'s last day (#941), today to ten years from now; refused for other accounts.',
+      "A gift card's last day (#941), today to ten years from now; refused for other accounts.",
   })
   @IsOptional()
   @CalendarDate()

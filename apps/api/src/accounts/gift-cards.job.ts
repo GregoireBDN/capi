@@ -82,7 +82,9 @@ export class GiftCardsJob implements OnModuleDestroy {
     try {
       await this.run()
     } catch (error) {
-      this.logger.warn(`Expired gift cards run failed (${(error as Error).name})`)
+      this.logger.warn(
+        `Expired gift cards run failed (${(error as Error).name})`,
+      )
     }
     if (!this.started) return
     this.schedule(
