@@ -5,9 +5,8 @@ import { DAY_PATTERN, MONTH_PATTERN } from '#/common/calendar'
 import {
   BUDGET_SUGGEST_MONTHS_DEFAULT,
   BUDGET_SUGGEST_MONTHS_MAX,
-  BudgetSuggestionDto,
-  BudgetSuggestionsDto,
 } from './budget.dto'
+import { BudgetSuggestionDto, BudgetSuggestionsDto } from './budget-pages.dto'
 
 /**
  * The subscriptions and fixed charges inside each budget line (#999): the
