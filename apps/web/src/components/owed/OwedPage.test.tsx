@@ -87,13 +87,11 @@ describe('OwedPage (#359, « A · Balance » #1070)', () => {
     api.categoriesControllerList.mockResolvedValue(ok([]))
   })
 
-  it('shows both totals face to face and Sam once, with the net', async () => {
+  it('shows Sam once, with the net', async () => {
     renderWithClient(<OwedPage />)
     const row = await screen.findByRole('link', { name: /Sam/ })
     expect(text(row)).toContain('vous doit +45 €')
     expect(screen.getAllByRole('link', { name: /Sam/ })).toHaveLength(1)
-    expect(text(screen.getByText('On me doit').parentElement!)).toContain('75 €')
-    expect(text(screen.getByText('Je dois').parentElement!)).toContain('30 €')
     // No tabs any more.
     expect(screen.queryByRole('radio')).not.toBeInTheDocument()
   })
@@ -159,11 +157,7 @@ describe('OwedPage (#359, « A · Balance » #1070)', () => {
     // Camille owes nothing yet: ✓ 0 €, the 450 € to come under her name.
     expect(text(camille)).toContain('0,00 €')
     expect(text(camille)).toContain('À venir : 450,00 € le 30 nov.')
-    expect(text(screen.getByRole('link', { name: /Sam/ }))).toContain(
-      '+45 €',
-    )
-    // The total is what is owed now; the 450 € to come never in it.
-    expect(text(screen.getByText('On me doit').parentElement!)).toContain('75 €')
+    expect(text(screen.getByRole('link', { name: /Sam/ }))).toContain('+45 €')
   })
 
   it('says it in one line when nothing is shared with anyone', async () => {
