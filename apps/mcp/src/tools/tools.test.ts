@@ -64,6 +64,7 @@ describe('tool list', () => {
       'budget_status',
       'budget_suggestions',
       'cancel_subscription',
+      'capi_methods',
       'categorize_transactions',
       'close_months',
       'commit_bank_import',
@@ -1667,5 +1668,78 @@ describe('transactionLine', () => {
     expect(transactionLine({ ...transfer, amountCents: 5000 })).toContain(
       '← PEA test',
     )
+  })
+})
+
+describe('accounts_overview with the Skill version (#1057)', () => {
+  const overview: DashboardOverviewDto = {
+    netWorth: {
+      totalCents: 100,
+      cashCents: 100,
+      investmentsCents: 0,
+      previousMonthEnd: '2026-10-31',
+      previousMonthEndCents: 100,
+      unknownBalanceCount: 0,
+    },
+    accounts: [
+      { ...checking, group: 'cash', dataUntil: '2026-11-10', stale: false },
+    ],
+    period: period(),
+    current: flow({ month: '2026-11' }),
+    previous: flow(),
+    reviewCount: 0,
+  }
+
+  it('reports it once to the API, then answers as usual', async () => {
+    const { call, calls } = await connect({
+      '/api/dashboard/overview': overview,
+      '/api/envelopes': [],
+      'PUT /api/assistant/skill-version': new Response(null, { status: 204 }),
+    })
+    const { text, isError } = await call('accounts_overview', {
+      skill: '2026-12-13.1a2b3c4',
+    })
+    expect(isError).toBe(false)
+    expect(text).toContain('Patrimoine net')
+    const reports = calls.filter((c) => c.method === 'PUT')
+    expect(reports).toHaveLength(1)
+    expect(reports[0]?.url.pathname).toBe('/api/assistant/skill-version')
+    expect(reports[0]?.body).toEqual({ version: '2026-12-13.1a2b3c4' })
+  })
+
+  it('sends nothing for a malformed version, and a refusal changes nothing', async () => {
+    const odd = await connect({
+      '/api/dashboard/overview': overview,
+      '/api/envelopes': [],
+    })
+    expect(
+      (await odd.call('accounts_overview', { skill: 'latest' })).isError,
+    ).toBe(false)
+    expect(odd.calls.filter((c) => c.method === 'PUT')).toHaveLength(0)
+
+    const refused = await connect({
+      '/api/dashboard/overview': overview,
+      '/api/envelopes': [],
+      'PUT /api/assistant/skill-version': new Response('{}', { status: 403 }),
+    })
+    const { isError, text } = await refused.call('accounts_overview', {
+      skill: '2026-12-13.1a2b3c4',
+    })
+    expect(isError).toBe(false)
+    expect(text).toContain('Patrimoine net')
+  })
+})
+
+describe('capi_methods (#1057)', () => {
+  it('serves the Skill’s rules and a topic’s method, without calling the API', async () => {
+    const { call, calls } = await connect({})
+    const rules = await call('capi_methods')
+    expect(rules.isError).toBe(false)
+    expect(rules.text).toContain('=== Fichier SKILL.md ===')
+    expect(rules.text).not.toContain('bilan-du-mois.md ===')
+    expect(rules.text).toMatch(/version \d{4}-\d{2}-\d{2}\.[0-9a-f]{7}/)
+    const review = await call('capi_methods', { topic: 'month_review' })
+    expect(review.text).toContain('=== Fichier references/bilan-du-mois.md ===')
+    expect(calls).toHaveLength(0)
   })
 })

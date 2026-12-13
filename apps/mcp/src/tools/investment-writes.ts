@@ -146,7 +146,7 @@ export const addInvestmentSnapshotsTool = defineTool({
   name: 'add_investment_snapshots',
   title: 'Ajouter des valeurs de placement',
   description:
-    "Record dated values of a non-crypto investment account from statements, one per day (upserted): the value at the end of the statement's valuation day, never after today. Method: Capi skill, « placements ».",
+    "Record dated values of a non-crypto investment account from statements, one per day (upserted): the value at the end of the statement's valuation day, never after today. Method: skill « placements ».",
   write: { idempotent: true },
   inputSchema: {
     account: z
@@ -309,7 +309,7 @@ export const syncCryptoHoldingsTool = defineTool({
   name: 'sync_crypto_holdings',
   title: 'Mettre à jour des avoirs crypto',
   description:
-    "Set the quantities held at one location (wallet or exchange) of a manual crypto account. The list becomes that location's hand-entered lines (imported or synced ones kept; those left out go to 0). Exact decimal strings, never rounded. Method: Capi skill, « placements ».",
+    'Set the quantities held at one wallet or exchange of a manual crypto account. The list becomes its hand-entered lines (imported or synced ones kept; others go to 0). Exact decimal strings, never rounded. Method: skill « placements ».',
   write: { idempotent: true },
   inputSchema: {
     account: z

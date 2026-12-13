@@ -3,14 +3,28 @@
  * descriptions no longer repeat. These checks keep it in step with the server:
  * every tool it names exists, its links resolve, and it carries no secret.
  */
-import { readdirSync, readFileSync } from 'node:fs'
+import {
+  cpSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it } from 'vitest'
 import { investmentsImportPrompt } from './investments-prompt.js'
 import { monthReviewPrompt } from './prompts.js'
 import { connect } from './test/mock-api.js'
-import { PROMPT_FILES, SKILL_FILES, skillBundle } from './skill.js'
+import {
+  PROMPT_FILES,
+  SKILL_FILES,
+  SKILL_VERSION_PATTERN,
+  skillBundle,
+  skillVersion,
+} from './skill.js'
 import { STANDARD_FORMAT, STANDARD_FORMAT_HELP } from './tools/import-writes.js'
 import { tools } from './tools/index.js'
 
@@ -291,8 +305,67 @@ describe('tool definitions size', () => {
   it(`stays under ${TOOL_DEFINITIONS_BUDGET} characters`, async () => {
     const { client } = await connect({})
     const { tools: listed } = await client.listTools()
-    expect(listed).toHaveLength(48)
+    expect(listed).toHaveLength(49)
     const size = listed.reduce((sum, t) => sum + JSON.stringify(t).length, 0)
     expect(size).toBeLessThanOrEqual(TOOL_DEFINITIONS_BUDGET)
+  })
+})
+
+interface SkillVersionScript {
+  skillHash(dir: string): string
+  currentVersion(dir: string, now?: Date): string
+  writtenVersion(dir: string): string | null
+  writeVersion(dir: string, shared: string | null): string
+  checkVersion(dir?: string, shared?: string): string | null
+}
+
+/** `scripts/skill-version.mjs`, by a path TypeScript does not follow. */
+async function versionScript(): Promise<SkillVersionScript> {
+  const path = join(SKILL_DIR, '../../scripts/skill-version.mjs')
+  return (await import(/* @vite-ignore */ path)) as SkillVersionScript
+}
+
+describe('the Skill version (#1057)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'skill-version-'))
+  afterAll(() => rmSync(dir, { recursive: true, force: true }))
+
+  it('is written in SKILL.md and @capi/shared, for the Skill as it is', async () => {
+    const script = await versionScript()
+    expect(script.checkVersion()).toBeNull()
+    const written = script.writtenVersion(SKILL_DIR)
+    expect(written).toMatch(SKILL_VERSION_PATTERN)
+    expect(skillVersion()).toBe(written)
+  })
+
+  it('changes when a file of the Skill changes, and only then', async () => {
+    const script = await versionScript()
+    const copy = join(dir, 'capi')
+    cpSync(SKILL_DIR, copy, { recursive: true })
+    const before = script.skillHash(copy)
+    // Writing the version again does not change it (it is left out).
+    script.writeVersion(copy, null)
+    expect(script.skillHash(copy)).toBe(before)
+
+    const sheet = join(copy, 'references/crypto.md')
+    writeFileSync(sheet, `${readFileSync(sheet, 'utf8')}\nOne more rule.\n`)
+    expect(script.skillHash(copy)).not.toBe(before)
+    expect(script.checkVersion(copy, join(dir, 'none.ts'))).toMatch(
+      /pnpm skill:version/,
+    )
+    const next = script.writeVersion(copy, null)
+    expect(next).toMatch(SKILL_VERSION_PATTERN)
+    expect(next.endsWith(`.${script.skillHash(copy)}`)).toBe(true)
+    expect(script.writtenVersion(copy)).toBe(next)
+  })
+
+  it('is dated in Europe/Paris on the day of the change', async () => {
+    const script = await versionScript()
+    const copy = join(dir, 'dated')
+    cpSync(SKILL_DIR, copy, { recursive: true })
+    writeFileSync(join(copy, 'references/new.md'), 'x')
+    // 23:30 UTC on 31 December is already 1 January in Paris.
+    expect(
+      script.currentVersion(copy, new Date('2026-12-31T23:30:00Z')),
+    ).toMatch(/^2027-01-01\./)
   })
 })

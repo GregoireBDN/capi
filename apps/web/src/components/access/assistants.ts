@@ -92,3 +92,49 @@ export function assistantStates(
     }
   })
 }
+
+/**
+ * The Skill Claude holds (#1057): `current` when the version it last
+ * reported is Capi's (or newer, a preview's), `old` when Capi's changed
+ * since, `none` when no Claude access ever reported one.
+ */
+export type SkillState = 'current' | 'old' | 'none'
+
+/** The day part of a Skill version, `2026-12-13`. */
+const skillDay = (version: string) => version.slice(0, 10)
+
+/**
+ * The Skill state of Claude's live accesses: the version the most recently
+ * used one reported, compared with Capi's own (`SKILL_VERSION`).
+ */
+export function skillStateOf(
+  accesses: {
+    tokens: readonly AccessTokenDto[]
+    grants: readonly OAuthGrantDto[] | null | undefined
+  },
+  capi: string,
+  now: Date,
+): SkillState {
+  const { tokens, grants } = accesses
+  const claude = ASSISTANTS[0]
+  const reports = [
+    ...(grants ?? []).filter(
+      (grant) =>
+        assistantOfHost(grant.redirectHost) === 'claude' &&
+        isLive(grant.expiresAt, now),
+    ),
+    ...tokens.filter(
+      (token) => !token.expired && !!claude.keyName?.test(token.name),
+    ),
+  ]
+    .filter((access) => access.skillVersion != null)
+    .sort(
+      (a, b) =>
+        Date.parse(b.lastUsedAt ?? b.createdAt) -
+        Date.parse(a.lastUsedAt ?? a.createdAt),
+    )
+  const held = reports[0]?.skillVersion
+  if (!held) return 'none'
+  if (held === capi || skillDay(held) > skillDay(capi)) return 'current'
+  return 'old'
+}

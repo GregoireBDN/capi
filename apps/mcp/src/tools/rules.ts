@@ -238,7 +238,7 @@ export const updateRuleTool = defineTool({
   name: 'update_rule',
   title: 'Modifier une règle de catégorisation',
   description:
-    'Edit a categorization rule (id from list_rules): its pattern, its category, or turn it off or on. The preview shows before → after, what re-applying the rules would change and the conflicts. Deleting a rule stays in the app.',
+    'Edit a categorization rule (id from list_rules): its pattern, its category, or turn it off or on. Preview: before → after, what re-applying would change, conflicts. Deleting: app.',
   write: { idempotent: true },
   inputSchema: {
     rule: z.string().regex(UUID_PATTERN).describe('Rule id (list_rules).'),

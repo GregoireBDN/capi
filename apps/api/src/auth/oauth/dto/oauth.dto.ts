@@ -130,6 +130,13 @@ export class OAuthGrantDto {
     description: 'The connection must be approved again after this.',
   })
   expiresAt!: string
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'The « Capi » Skill version last reported with it (#1057).',
+  })
+  skillVersion!: string | null
 }
 
 export class OAuthAuditEntryDto {
