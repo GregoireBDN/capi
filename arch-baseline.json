@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1617, "lines": 253690 },
+  "sources": { "files": 1626, "lines": 254524 },
   "api": {
     "domains": 42,
     "mutualPairs": [
@@ -321,12 +321,12 @@
   },
   "files": {
     "over400": 128,
-    "over600": 3,
-    "over800": 2,
+    "over600": 2,
+    "over800": 1,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2600,
       "apps/api/src/recurring/recurring.service.ts": 463,
-      "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 1276,
+      "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 586,
       "packages/ui/src/components/sidebar.tsx": 590,
       "apps/api/src/imports/imports.service.ts": 569,
       "apps/api/src/owed/linked/linked.service.ts": 600,
@@ -638,7 +638,7 @@
           521
         ],
         "apps/web/src/components/expenses/ManualTransactionSheet.tsx ManualTransactionSheet": [
-          1107
+          494
         ],
         "apps/web/src/components/import/ProfileMappingForm.tsx ProfileMappingForm": [
           352
@@ -1228,7 +1228,7 @@
         ],
         "apps/web/src/components/envelopes/MoveSheet.tsx MoveSheet": [25],
         "apps/web/src/components/expenses/ManualTransactionSheet.tsx ManualTransactionSheet": [
-          170
+          104
         ],
         "apps/web/src/components/expenses/ManualTransactionSheet.tsx submit": [
           16
@@ -2758,5 +2758,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "6752548"
+  "updatedAt": "b6e66e8"
 }
