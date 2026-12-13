@@ -7,7 +7,7 @@ import type { FuelShareMode } from '#/api/types.gen'
  * into the % tile, half is 50 %; then simple icons; then no ring: depth and
  * a check). The other tile sits hollow (`glass-bar`), the chosen one rises
  * (`glass-card`) on a pale primary tint, its icon on a primary disc and a
- * check in a corner; one colour for both (the owner, no colour per choice). A tap picks.
+ * check on that disc; one colour for both (the owner, no colour per choice). A tap picks.
  */
 export function ModeTiles({
   mode,
@@ -47,30 +47,27 @@ export function ModeTiles({
             }
             onClick={() => onPick(value)}
             className={cn(
-              'relative flex min-w-0 flex-1 flex-col items-center gap-1.5 rounded-2xl px-0.5 py-3 text-xs transition-shadow',
+              'flex min-w-0 flex-1 flex-col items-center gap-1.5 rounded-2xl px-0.5 py-3 text-xs transition-shadow',
               on
                 ? 'glass-card bg-primary/12 text-foreground font-medium'
                 : 'glass-bar text-muted-foreground',
             )}
           >
-            {on && (
-              <span
-                aria-hidden
-                className="bg-primary text-primary-foreground absolute top-1.5 right-1.5 flex size-[0.9rem] items-center justify-center rounded-full"
-              >
-                <CheckIcon strokeWidth={3} className="size-[0.6rem]" />
-              </span>
-            )}
             <span
               aria-hidden
               className={cn(
-                'flex size-[1.9rem] items-center justify-center rounded-full',
+                'relative flex size-[1.9rem] items-center justify-center rounded-full',
                 on
                   ? 'bg-primary text-primary-foreground'
                   : 'bg-muted-foreground/12 text-muted-foreground',
               )}
             >
               <Icon className="size-[1.1rem]" />
+              {on && (
+                <span className="bg-primary text-primary-foreground ring-card absolute -right-1 -bottom-1 flex size-[0.85rem] items-center justify-center rounded-full ring-2">
+                  <CheckIcon strokeWidth={3} className="size-[0.55rem]" />
+                </span>
+              )}
             </span>
             <span className="w-full text-center leading-tight text-balance">
               {label}
