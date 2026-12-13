@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1671, "lines": 257843 },
+  "sources": { "files": 1674, "lines": 257961 },
   "api": {
     "domains": 44,
     "mutualPairs": [
@@ -18,8 +18,7 @@
       "email ↔ notifications",
       "notifications ↔ owed",
       "owed ↔ recurring",
-      "owed ↔ transactions",
-      "recurring ↔ transactions"
+      "owed ↔ transactions"
     ],
     "kernelPairs": [
       "accounts ↔ database",
@@ -48,7 +47,8 @@
     "tablePairs": [
       "auth ↔ owed",
       "auth ↔ shared-budgets",
-      "imports ↔ transactions"
+      "imports ↔ transactions",
+      "recurring ↔ transactions"
     ],
     "fan": {
       "accounts": { "in": 17, "out": 5 },
@@ -215,9 +215,7 @@
       "apps/api/src/transactions/dto/transaction.dto.ts → apps/api/src/owed/dto/owed.dto.ts",
       "apps/api/src/transaction-edit/transaction-edit.service.ts → apps/api/src/owed/owed.service.ts",
       "apps/api/src/transactions/manual-transactions.service.ts → apps/api/src/accounts/accounts.service.ts",
-      "apps/api/src/transactions/transactions.service.ts → apps/api/src/categories/category-icons.ts",
-      "apps/api/src/transactions/transactions.service.ts → apps/api/src/recurring/detect.ts",
-      "apps/api/src/transactions/transactions.service.ts → apps/api/src/recurring/prepaid-suggestions.ts"
+      "apps/api/src/transactions/transactions.service.ts → apps/api/src/categories/category-icons.ts"
     ]
   },
   "web": {
@@ -329,7 +327,7 @@
       "apps/api/src/envelopes/envelopes.service.ts": 571,
       "apps/web/src/components/crypto/AddCryptoSheet.tsx": 591,
       "apps/web/src/components/crypto/WalletAccount.tsx": 529,
-      "apps/api/src/transactions/transactions.service.ts": 600,
+      "apps/api/src/transactions/transactions.service.ts": 549,
       "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts": 595,
       "apps/api/src/auth/auth.service.ts": 568,
       "apps/web/src/components/dashboard/layout/elements.tsx": 483,
@@ -368,7 +366,7 @@
       "apps/mcp/src/tools/transaction-writes.ts": 561,
       "apps/web/src/components/payslips/PayslipSheet.tsx": 488,
       "apps/api/src/auth/keys/user-keys.service.ts": 585,
-      "apps/api/src/recurring/detect.ts": 521,
+      "apps/api/src/recurring/detect.ts": 492,
       "packages/ui/src/components/chart/chart-container.tsx": 538,
       "apps/api/src/month-close/dto/month-close.dto.ts": 574,
       "packages/ui/src/components/chart/cartesian.tsx": 458,
@@ -2744,5 +2742,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "89b2792"
+  "updatedAt": "25b9983"
 }
