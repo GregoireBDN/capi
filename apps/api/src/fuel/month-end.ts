@@ -323,6 +323,7 @@ async function writeMonth(
       shareId: share.id,
       month: `${month}-01`,
       mode: share.mode,
+      odometerCheck: share.mode === 'per_km' && (share.odometerCheck ?? false),
       potCents: computed.potCents,
       contactCents: owed,
     })

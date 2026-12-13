@@ -131,11 +131,7 @@ export class FuelService {
         shares.map(async (share) => {
           const costs = await costsNow(db, share.id, now)
           const own = cars.filter((car) => car.shareId === share.id)
-          const odometers = await carOdometers(
-            db,
-            share.id,
-            own.map((car) => car.id),
-          )
+          const odometers = await carOdometers(db, share.id, own)
           return {
             ...share,
             categoryIds: categories
@@ -359,7 +355,7 @@ export class FuelService {
   private async carNow(car: typeof carsTable.$inferSelect): Promise<CarDto> {
     const db = this.database.db
     const costs = await costsNow(db, car.shareId, new Date())
-    const odometers = await carOdometers(db, car.shareId, [car.id])
+    const odometers = await carOdometers(db, car.shareId, [car])
     return withCostNow(toCarDto(car), costs, odometers)
   }
 
@@ -533,7 +529,13 @@ export class FuelService {
       const month = first.slice(0, 7)
       const done = byMonth.get(month)
       const mode: FuelShareMode = done?.mode ?? share.mode
-      const computed = await computeMonth(db, { ...share, mode }, month)
+      // A written month reads as it was written (#965).
+      const odometerCheck = done?.odometerCheck ?? share.odometerCheck
+      const computed = await computeMonth(
+        db,
+        { ...share, mode, odometerCheck },
+        month,
+      )
       // « Au km » (#964) has no trip in the other's car: its extras say it.
       const trips =
         mode === 'own_car' || mode === 'per_km'

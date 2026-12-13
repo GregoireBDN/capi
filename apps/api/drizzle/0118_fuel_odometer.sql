@@ -11,6 +11,7 @@ CREATE TABLE "fuel_odometer_readings" (
 	CONSTRAINT "fuel_odometer_readings_km_range" CHECK ("fuel_odometer_readings"."km" >= 0 and "fuel_odometer_readings"."km" <= 9999999)
 );
 --> statement-breakpoint
+ALTER TABLE "fuel_months" ADD COLUMN "odometer_check" boolean DEFAULT false NOT NULL;--> statement-breakpoint
 ALTER TABLE "fuel_shares" ADD COLUMN "odometer_check" boolean DEFAULT false NOT NULL;--> statement-breakpoint
 ALTER TABLE "fuel_odometer_readings" ADD CONSTRAINT "fuel_odometer_readings_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "fuel_odometer_readings" ADD CONSTRAINT "fuel_odometer_readings_transaction_id_transactions_id_fk" FOREIGN KEY ("transaction_id") REFERENCES "public"."transactions"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint

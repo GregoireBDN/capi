@@ -1,13 +1,12 @@
 import { Button, ConfirmDialog, Skeleton, Slider } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ChevronRightIcon, FuelIcon, PlusIcon, UserIcon } from 'lucide-react'
+import { ChevronRightIcon, FuelIcon, UserIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type { CarDto, FuelShareDto, FuelShareMode } from '#/api/types.gen'
 import {
   afterFuelChanged,
-  CarBadge,
   ContactAvatar,
   contactPartOf,
   owedErrorMessage,
@@ -20,18 +19,12 @@ import { formatShortMonth } from '#/lib/calendar'
 import { formatCents, formatWholeEuros } from '#/lib/money'
 import { categoriesQuery } from '#/lib/queries'
 import { ROUTES } from '#/lib/routes'
+import { CarRows, OdometerCheck } from './CarRows'
 import { CarSheet } from './CarSheet'
 import { CategoriesSheet } from './CategoriesSheet'
 import { FuelStart } from './FuelStart'
 import { HabitsList } from './HabitsList'
 import { ModeTiles } from './ModeTiles'
-
-/** « 9 cts/km » from tenths of a cent. */
-export function costPerKmText(costPerKm: number | null): string | null {
-  if (costPerKm === null) return null
-  const cents = costPerKm / 10
-  return `${cents.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} cts/km`
-}
 
 /**
  * Réglages › Voitures (#963, the owner's « B · Cagnotte »): the latest
@@ -121,6 +114,7 @@ function ShareSettings({ share }: { share: FuelShareDto }) {
           }}
         />
         {mode === 'per_km' && <HabitsList share={share} />}
+        {mode === 'per_km' && <OdometerCheck share={share} />}
         {(mode === 'half' || mode === 'percent') && (
           <Slider
             aria-label={`Part de ${name}`}
@@ -136,44 +130,7 @@ function ShareSettings({ share }: { share: FuelShareDto }) {
         )}
       </div>
 
-      <ul className="glass-card rounded-card p-2">
-        {share.cars.map((row) => (
-          <li key={row.id}>
-            <button
-              type="button"
-              className="hover:bg-muted/60 flex min-h-14 w-full items-center gap-3 rounded-2xl px-2 text-left"
-              onClick={() => setCar(row)}
-            >
-              <CarBadge car={row} contactName={name} />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate">{row.name}</span>
-                {row.costNow !== null && (
-                  <span className="text-muted-foreground text-sm">
-                    {costPerKmText(row.costNow)}
-                  </span>
-                )}
-              </span>
-              {row.driver === 'me' ? (
-                <span className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-full">
-                  <UserIcon aria-hidden className="size-[0.7rem]" />
-                </span>
-              ) : (
-                <ContactAvatar name={name} />
-              )}
-            </button>
-          </li>
-        ))}
-        <li>
-          <Button
-            variant="secondary"
-            ghost
-            className="w-full justify-start"
-            onClick={() => setCar('new')}
-          >
-            <PlusIcon /> Ajouter une voiture
-          </Button>
-        </li>
-      </ul>
+      <CarRows share={share} onOpen={setCar} variant={carVariant()} />
 
       <ul className="glass-card rounded-card p-2">
         <li>
@@ -254,4 +211,12 @@ function CategoriesRow({
       <ChevronRightIcon aria-hidden className="text-muted-foreground size-4" />
     </button>
   )
+}
+
+/** Mockups only (#965): `?proposition=b` draws the cars as cards. */
+function carVariant(): 'line' | 'card' {
+  if (typeof window === 'undefined') return 'line'
+  return new URLSearchParams(window.location.search).get('proposition') === 'b'
+    ? 'card'
+    : 'line'
 }

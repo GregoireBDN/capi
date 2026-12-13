@@ -148,9 +148,10 @@ export class OdometerService {
 export async function carOdometers(
   executor: Executor,
   shareId: string,
-  carIds: readonly string[],
+  cars: readonly { id: string }[],
 ): Promise<Map<string, CarOdometerDto>> {
   const out = new Map<string, CarOdometerDto>()
+  const carIds = cars.map((car) => car.id)
   if (carIds.length === 0) return out
   const readings = await shareReadings(executor, shareId, {
     from: '0001-01-01',

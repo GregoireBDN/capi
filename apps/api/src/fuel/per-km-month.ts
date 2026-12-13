@@ -231,6 +231,41 @@ function checkAtOdometer({
 }
 
 /**
+ * Each car's cost: read at the odometer (#965) when « Vérifier au
+ * compteur » has a span, else measured from the window's fills, else typed.
+ */
+function carCosts({
+  cars,
+  readCosts,
+  windowFills,
+  windowKm,
+}: {
+  cars: readonly { id: string; costPerKm: number | null }[]
+  readCosts: ReadonlyMap<string, number | null>
+  windowFills: readonly WindowFill[]
+  windowKm: ReadonlyMap<string, number>
+}): Map<string, CarCost> {
+  return new Map<string, CarCost>(
+    cars.map((car) => {
+      const read = readCosts.get(car.id) ?? null
+      if (read !== null) {
+        return [car.id, { value: read, measured: true, odometer: true }]
+      }
+      const fills = windowFills.filter((fill) => fill.carId === car.id)
+      return [
+        car.id,
+        costPerKm({
+          fillsCents: fills.reduce((sum, fill) => sum + fill.amountCents, 0),
+          fillCount: fills.length,
+          km: windowKm.get(car.id) ?? 0,
+          typed: car.costPerKm,
+        }),
+      ]
+    }),
+  )
+}
+
+/**
  * `month` (YYYY-MM) « Au km »: each one's km in each car, each car's cost
  * (its fills of the window ÷ the km declared in it over the window, else
  * the typed cost) and the weights. `windowFills` are the pot's fills of
@@ -286,24 +321,12 @@ export async function perKmMonth(
     kmByMonth,
     windowFills,
   })
-  const costs = new Map<string, CarCost>(
-    cars.map((car) => {
-      const read = odometer.costs.get(car.id) ?? null
-      if (read !== null) {
-        return [car.id, { value: read, measured: true, odometer: true }]
-      }
-      const fills = windowFills.filter((fill) => fill.carId === car.id)
-      return [
-        car.id,
-        costPerKm({
-          fillsCents: fills.reduce((sum, fill) => sum + fill.amountCents, 0),
-          fillCount: fills.length,
-          km: windowKm.get(car.id) ?? 0,
-          typed: car.costPerKm,
-        }),
-      ]
-    }),
-  )
+  const costs = carCosts({
+    cars,
+    readCosts: odometer.costs,
+    windowFills,
+    windowKm,
+  })
   const km = withUndeclaredKm(
     kmByMonth.get(`${month}-01`) ?? new Map(),
     odometer.undeclared,

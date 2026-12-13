@@ -212,6 +212,8 @@ export const fuelMonthsTable = pgTable(
     /** The month's first day. */
     month: date('month', { mode: 'string' }).notNull(),
     mode: fuelShareModeEnum('mode').notNull(),
+    /** « Vérifier au compteur » was on when it was written (#965). */
+    odometerCheck: boolean('odometer_check').notNull().default(false),
     potCents: bigint('pot_cents', { mode: 'number' }).notNull(),
     /** Positive: the contact owes it; negative: the owner owes it. */
     contactCents: bigint('contact_cents', { mode: 'number' }).notNull(),

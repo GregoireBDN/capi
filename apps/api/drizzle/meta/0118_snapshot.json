@@ -1,5 +1,5 @@
 {
-  "id": "f62e1f09-37d9-4b7b-a789-30e4ed163a2c",
+  "id": "b70e3aa5-c147-4afc-808b-4ed4cbecb374",
   "prevId": "ee3ba924-0e11-4a20-9a35-9c99da35e47b",
   "version": "7",
   "dialect": "postgresql",
@@ -8371,6 +8371,13 @@
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": true
+        },
+        "odometer_check": {
+          "name": "odometer_check",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "pot_cents": {
           "name": "pot_cents",
