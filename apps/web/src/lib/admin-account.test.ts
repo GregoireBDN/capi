@@ -20,6 +20,7 @@ describe('admin account (#704)', () => {
       '/settings/data',
       '/settings/danger',
       '/settings/access',
+      '/assistants',
       '/import',
     ]) {
       expect(isAdminPage(path), path).toBe(false)

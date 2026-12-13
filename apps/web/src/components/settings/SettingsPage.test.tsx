@@ -52,7 +52,6 @@ const SECTIONS = [
   ['Sécurité', '/settings/security'],
   ['Catégories', '/categories'],
   ['Règles', '/rules'],
-  ['Claude et accès', '/settings/access'],
 ] as const
 
 async function renderPage(user: UserDto = USER, { assistant = true } = {}) {
@@ -129,13 +128,7 @@ describe('SettingsPage', () => {
   it('puts each setting in its own card under a titled section', async () => {
     await renderPage()
 
-    for (const title of [
-      'Moi',
-      'Classement',
-      'Application',
-      'Accès',
-      'Données',
-    ]) {
+    for (const title of ['Moi', 'Classement', 'Application', 'Données']) {
       expect(screen.getByRole('region', { name: title })).toBeInTheDocument()
     }
     const moi = screen.getByRole('region', { name: 'Moi' })
@@ -208,9 +201,6 @@ describe('SettingsPage', () => {
 
   it('shows no trace of AI while « Assistant IA » is off (#1053)', async () => {
     await renderPage(USER, { assistant: false })
-    expect(
-      screen.queryByRole('link', { name: startsWith('Claude et accès') }),
-    ).not.toBeInTheDocument()
     expect(document.body.textContent).not.toMatch(AI_WORDS)
   })
 
@@ -225,13 +215,7 @@ describe('SettingsPage', () => {
         screen.getByRole('link', { name: startsWith(name) }),
       ).toBeInTheDocument()
     }
-    for (const name of [
-      'Catégories',
-      'Règles',
-      'Contacts',
-      'Claude et accès',
-      'Mes données',
-    ]) {
+    for (const name of ['Catégories', 'Règles', 'Contacts', 'Mes données']) {
       expect(
         screen.queryByRole('link', { name: startsWith(name) }),
       ).not.toBeInTheDocument()

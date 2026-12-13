@@ -76,7 +76,7 @@ export const PRIVACY_FACTS: PrivacyFact[] = [
     title: 'Claude, au choix',
     brief: 'Seulement si vous le branchez.',
     detail:
-      'Si vous branchez Claude (Réglages › Claude et accès), ce qu’il lit de vos comptes passe par Anthropic. Sans ce branchement, rien ne sort du serveur.',
+      'Si vous branchez Claude (Menu › Assistants), ce qu’il lit de vos comptes passe par Anthropic. Sans ce branchement, rien ne sort du serveur.',
   },
   {
     key: 'how-long',

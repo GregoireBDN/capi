@@ -22,6 +22,7 @@ import { Route as OpenRouteImport } from './routes/open'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as AppSettingsRouteImport } from './routes/_app/_settings'
+import { Route as AppAssistantsRouteImport } from './routes/_app/assistants'
 import { Route as AppBienvenueRouteImport } from './routes/_app/bienvenue'
 import { Route as AppBudgetRouteImport } from './routes/_app/budget'
 import { Route as AppCryptoRouteImport } from './routes/_app/crypto'
@@ -129,6 +130,11 @@ const VerifyEmailRoute = VerifyEmailRouteImport.update({
 } as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/_settings',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAssistantsRoute = AppAssistantsRouteImport.update({
+  id: '/assistants',
+  path: '/assistants',
   getParentRoute: () => AppRoute,
 } as any)
 const AppBienvenueRoute = AppBienvenueRouteImport.update({
@@ -381,6 +387,7 @@ export interface FileRoutesByFullPath {
   '/open': typeof OpenRoute
   '/reset-password': typeof ResetPasswordRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/assistants': typeof AppAssistantsRoute
   '/bienvenue': typeof AppBienvenueRoute
   '/budget': typeof AppBudgetRoute
   '/crypto': typeof AppCryptoRoute
@@ -439,6 +446,7 @@ export interface FileRoutesByTo {
   '/open': typeof OpenRoute
   '/reset-password': typeof ResetPasswordRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/assistants': typeof AppAssistantsRoute
   '/bienvenue': typeof AppBienvenueRoute
   '/budget': typeof AppBudgetRoute
   '/crypto': typeof AppCryptoRoute
@@ -500,6 +508,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/verify-email': typeof VerifyEmailRoute
   '/_app/_settings': typeof AppSettingsRouteWithChildren
+  '/_app/assistants': typeof AppAssistantsRoute
   '/_app/bienvenue': typeof AppBienvenueRoute
   '/_app/budget': typeof AppBudgetRoute
   '/_app/crypto': typeof AppCryptoRoute
@@ -560,6 +569,7 @@ export interface FileRouteTypes {
     | '/open'
     | '/reset-password'
     | '/verify-email'
+    | '/assistants'
     | '/bienvenue'
     | '/budget'
     | '/crypto'
@@ -618,6 +628,7 @@ export interface FileRouteTypes {
     | '/open'
     | '/reset-password'
     | '/verify-email'
+    | '/assistants'
     | '/bienvenue'
     | '/budget'
     | '/crypto'
@@ -678,6 +689,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/verify-email'
     | '/_app/_settings'
+    | '/_app/assistants'
     | '/_app/bienvenue'
     | '/_app/budget'
     | '/_app/crypto'
@@ -833,6 +845,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AppSettingsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/assistants': {
+      id: '/_app/assistants'
+      path: '/assistants'
+      fullPath: '/assistants'
+      preLoaderRoute: typeof AppAssistantsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/bienvenue': {
@@ -1199,6 +1218,7 @@ const AppSettingsRouteWithChildren = AppSettingsRoute._addFileChildren(
 
 interface AppRouteChildren {
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
+  AppAssistantsRoute: typeof AppAssistantsRoute
   AppBienvenueRoute: typeof AppBienvenueRoute
   AppBudgetRoute: typeof AppBudgetRoute
   AppCryptoRoute: typeof AppCryptoRoute
@@ -1229,6 +1249,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppSettingsRoute: AppSettingsRouteWithChildren,
+  AppAssistantsRoute: AppAssistantsRoute,
   AppBienvenueRoute: AppBienvenueRoute,
   AppBudgetRoute: AppBudgetRoute,
   AppCryptoRoute: AppCryptoRoute,

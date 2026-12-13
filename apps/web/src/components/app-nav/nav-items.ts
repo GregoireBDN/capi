@@ -10,6 +10,7 @@ import {
   LayoutDashboardIcon,
   NotebookPenIcon,
   PiggyBankIcon,
+  SparklesIcon,
   UsersRoundIcon,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -34,6 +35,7 @@ export interface NavItem {
     | 'reserves'
     | 'import'
     | 'documents'
+    | 'assistants'
     | 'settingsUsers']
   icon: LucideIcon
   /**
@@ -106,8 +108,7 @@ export function carriedMonth(
  * Main navigation of the authenticated app, in groups (#386, the owner's
  * direction « A »; #409): what the owner follows day to day (« Au quotidien »,
  * Abonnements a page of its own again since #942), what he holds and is owed
- * (« Avoirs », one « Patrimoine » entry since #713), then the tools. Navigation only: Réglages (and Catégories, Règles, Claude et
- * accès inside it) is reached from the account menu, the header's avatar.
+ * (« Avoirs », one « Patrimoine » entry since #713), then the tools. Navigation only: Réglages (and Catégories, Règles inside it) is reached from the account menu, the header's avatar.
  */
 export const NAV_GROUPS: readonly NavGroup[] = [
   {
@@ -209,6 +210,14 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         to: ROUTES.documents,
         icon: FolderLockIcon,
         tone: 'muted',
+      },
+      // Claude, ChatGPT, Gemini (#1054): a page of « Assistant IA » (#1053),
+      // out of Réglages.
+      {
+        label: 'Assistants',
+        to: ROUTES.assistants,
+        icon: SparklesIcon,
+        tone: 'amber',
       },
     ],
   },

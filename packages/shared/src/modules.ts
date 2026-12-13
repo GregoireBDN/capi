@@ -86,7 +86,7 @@ const assistant = defineModule({
   need: 'Demander à une IA',
   dependsOn: [],
   defaultOn: false,
-  pages: ['/settings/access'],
+  pages: ['/assistants', '/settings/access'],
   dashboardCards: [],
   notificationKinds: [],
   mcpTools: [],

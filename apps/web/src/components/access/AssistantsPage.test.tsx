@@ -8,8 +8,13 @@ import {
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AccessTokenDto, OAuthGrantDto } from '#/api/types.gen'
-import { ClaudeAccessPage } from './ClaudeAccessPage'
+import type {
+  AccessTokenDto,
+  ModuleStateDto,
+  OAuthGrantDto,
+} from '#/api/types.gen'
+import { ModulesProvider } from '#/lib/modules'
+import { AssistantsPage } from './AssistantsPage'
 import { ScriptKeys } from './ScriptKeys'
 
 const api = vi.hoisted(() => ({
@@ -62,17 +67,22 @@ const failure = (status: number, message = 'Not Found') =>
     response: new Response(null, { status }),
   })
 
-function renderPage(page: 'claude' | 'scripts' = 'claude') {
+function renderPage(
+  page: 'claude' | 'scripts' = 'claude',
+  modules: ModuleStateDto[] | null = null,
+) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
   return render(
     <QueryClientProvider client={queryClient}>
-      {page === 'claude' ? (
-        <ClaudeAccessPage email="owner@example.test" />
-      ) : (
-        <ScriptKeys email="owner@example.test" />
-      )}
+      <ModulesProvider value={modules}>
+        {page === 'claude' ? (
+          <AssistantsPage email="owner@example.test" />
+        ) : (
+          <ScriptKeys email="owner@example.test" />
+        )}
+      </ModulesProvider>
     </QueryClientProvider>,
   )
 }
@@ -120,7 +130,50 @@ const createdToken = (overrides: Partial<AccessTokenDto> = {}) =>
     201,
   )
 
-describe('ClaudeAccessPage', () => {
+describe('AssistantsPage', () => {
+  it('shows each assistant, Claude connected, the others to come', async () => {
+    renderPage()
+    const assistants = await screen.findByRole('list', { name: 'Assistants' })
+    const [claude, chatgpt, gemini] =
+      within(assistants).getAllByRole('listitem')
+    await waitFor(() => expect(claude).toHaveTextContent(/Claude.*il y a/))
+    expect(chatgpt).toHaveTextContent('ChatGPTBientôt')
+    expect(gemini).toHaveTextContent('GeminiBientôt')
+  })
+
+  it('opens each panel on its words, greying a switched-off module (#1054)', async () => {
+    const user = userEvent.setup()
+    renderPage('claude', [
+      { id: 'crypto', enabled: false },
+      { id: 'salary', enabled: true },
+    ] as ModuleStateDto[])
+    // Closed at first: titles and icons only.
+    const savings = await screen.findByRole('button', { name: 'Épargne' })
+    expect(savings).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByTestId('capability-crypto')).toBeNull()
+
+    await user.click(savings)
+    expect(savings).toHaveAttribute('aria-expanded', 'true')
+    const crypto = screen.getByTestId('capability-crypto')
+    expect(crypto).toHaveAttribute('data-on', 'false')
+    expect(crypto).toHaveTextContent(/^Suivre la cryptoCoupé/)
+    expect(screen.getByTestId('capability-envelopes')).toHaveTextContent(
+      'Mets 50 € dans l’enveloppe Vacances',
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Papiers' }))
+    expect(screen.getByTestId('capability-salary')).toHaveAttribute(
+      'data-on',
+      'true',
+    )
+    // The core is always there.
+    await user.click(screen.getByRole('button', { name: 'L’essentiel' }))
+    expect(screen.getByTestId('capability-accounts')).toHaveAttribute(
+      'data-on',
+      'true',
+    )
+  })
+
   it('lists tokens and connected apps together, in plain words', async () => {
     renderPage()
 
@@ -128,12 +181,11 @@ describe('ClaudeAccessPage', () => {
     const rows = within(list).getAllByRole('button')
     expect(rows).toHaveLength(2)
     // The last used first: the app, then the token never used.
-    expect(rows[0]).toHaveTextContent('Claude')
-    expect(rows[0]).toHaveTextContent(/Lire seulement · utilisé/)
-    expect(rows[1]).toHaveTextContent('Claude sur Mac')
-    expect(rows[1]).toHaveTextContent(
-      'Lire et classer · jamais utilisé · jusqu’au 1 janv. 2099',
-    )
+    // Name, last use, what it may do in one word (#1054): the end date
+    // is in its sheet.
+    expect(rows[0]).toHaveTextContent(/^ClaudeUtilisé .+Lecture$/)
+    expect(rows[1]).toHaveTextContent('Claude sur MacJamais utiliséClasse')
+    expect(rows[1]).not.toHaveTextContent('2099')
     // Never the token, nor its prefix.
     expect(list).not.toHaveTextContent('fin_pat_')
   })

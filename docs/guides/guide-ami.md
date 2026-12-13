@@ -30,7 +30,7 @@ Capi n'est pas sur Internet : on l'atteint par un réseau privé, Tailscale.
 
 ## 5. Brancher Claude (facultatif)
 
-Dans **Réglages › Claude et accès** : le serveur MCP local ou le connecteur, et le Skill « Capi » à télécharger. Ce que Claude lit de vos comptes passe alors par Anthropic ; sans ce branchement, rien ne sort du serveur.
+Dans **Menu › Assistants** : le serveur MCP local ou le connecteur, et le Skill « Capi » à télécharger. Ce que Claude lit de vos comptes passe alors par Anthropic ; sans ce branchement, rien ne sort du serveur.
 
 ## Partir
 

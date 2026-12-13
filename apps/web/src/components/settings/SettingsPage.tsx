@@ -1,7 +1,6 @@
 import {
   BellIcon,
   BlocksIcon,
-  BotIcon,
   CarFrontIcon,
   DatabaseIcon,
   DownloadIcon,
@@ -18,7 +17,7 @@ import { useEffect, useState } from 'react'
 import type { UserDto } from '#/api/types.gen'
 import { PageHeader } from '#/components/app-shell'
 import { isAdminAccount } from '#/lib/admin-account'
-import { ModuleGate, useModuleOn } from '#/lib/modules'
+import { useModuleOn } from '#/lib/modules'
 import { isStandalone } from '#/lib/pwa/browser'
 import { ROUTES } from '#/lib/routes'
 import { PhoneSignOut } from './PhoneAccountSettings'
@@ -143,20 +142,6 @@ export function SettingsPage({ user }: { user: UserDto }) {
               title="Installer l’app"
             />
           </SettingsSection>
-        )}
-
-        {!admin && (
-          // No trace of AI while « Assistant IA » is off (#1053).
-          <ModuleGate id="assistant">
-            <SettingsSection title="Accès">
-              <SettingsLinkRow
-                to={ROUTES.settingsAccess}
-                icon={BotIcon}
-                tone="success"
-                title="Claude et accès"
-              />
-            </SettingsSection>
-          </ModuleGate>
         )}
 
         {!admin && (

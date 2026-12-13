@@ -97,7 +97,7 @@ describe('securityMessage', () => {
       const message = securityMessage(event)
       expect(isSafeNotificationText(message.title)).toBe(true)
       expect(isSafeNotificationText(message.body ?? '')).toBe(true)
-      expect(message.url).toMatch(/^\/settings\//)
+      expect(message.url).toMatch(/^\/(settings\/|assistants$)/)
     },
   )
 

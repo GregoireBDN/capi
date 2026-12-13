@@ -11,7 +11,7 @@ The app is in French: its screens and labels are quoted here as they appear (« 
 
 ## Before anything
 
-If no Capi tool is available in this conversation, or a tool answers that the connection or the token was refused (expired, revoked, disconnected), say so and stop there: the owner reconnects the Capi connector (claude.ai) or updates the token (Claude Desktop, Claude Code) from « Réglages › Claude et accès » in the app. Never answer a question about their money without the tools.
+If no Capi tool is available in this conversation, or a tool answers that the connection or the token was refused (expired, revoked, disconnected), say so and stop there: the owner reconnects the Capi connector (claude.ai) or updates the token (Claude Desktop, Claude Code) from « Menu › Assistants » in the app. Never answer a question about their money without the tools.
 
 Other answers from a tool: too many requests (429), wait the time it gives, then go on, never a loop of retries; a conflict (409) or an expired import preview, nothing was changed, read the current state again and make a new preview; a write that timed out may or may not be applied, calling it again with the same arguments is safe.
 

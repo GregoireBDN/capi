@@ -138,6 +138,7 @@ describe('AppSidebar', () => {
     expect(group('Outils')).toEqual([
       ['Relevés', '/import'],
       ['Documents', '/documents'],
+      ['Assistants', '/assistants'],
     ])
     expect(nav.getAllByRole('link')).toHaveLength(
       NAV_GROUPS.flatMap((g) => g.items).length,

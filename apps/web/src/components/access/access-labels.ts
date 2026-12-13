@@ -1,7 +1,7 @@
 import type { AccessTokenScope } from '#/api/types.gen'
 
 /**
- * Plain French for « Claude et accès » (#329): what an access may do, when it
+ * Plain French for « Assistants » (#329, #1054): what an access may do, when it
  * ends, when it was last used, and its calls as sentences rather than routes.
  */
 
