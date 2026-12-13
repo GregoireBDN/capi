@@ -13,6 +13,7 @@ import {
   TrendingUpIcon,
 } from 'lucide-react'
 import type { InvestmentsTotalsDto } from '#/api/types.gen'
+import { AskButton } from '#/components/access'
 import { formatCents } from '#/lib/money'
 import { plural } from '#/lib/plural'
 
@@ -43,7 +44,11 @@ export function InvestmentsHeader({
     <>
       <div className="flex items-center justify-between gap-3">
         <CardTitle>Investissements</CardTitle>
-        {gain !== null && left > 0 && <LeftOut count={left} />}
+        <div className="flex items-center gap-2">
+          {gain !== null && left > 0 && <LeftOut count={left} />}
+          {/* « ✳ Demander » to update the investments (#1059). */}
+          <AskButton phrase="investments" compact />
+        </div>
       </div>
       <div className="@container">
         <div className="flex items-center gap-4">

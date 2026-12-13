@@ -24,6 +24,7 @@ import type { ReactNode } from 'react'
 import { toast } from 'sonner'
 import { importsControllerPreview } from '#/api'
 import type { AccountDto, ImportDetailDto } from '#/api'
+import { AskButton } from '#/components/access'
 import { documentErrorMessage, fileDocument } from '#/components/documents'
 import { PayslipEditor } from '#/components/payslips'
 import { unwrap } from './api'
@@ -278,8 +279,14 @@ export function UnknownStep({
       next={onNext}
       extra={
         <>
+          {/* The connected assistant with the question typed (#1059), else
+              the three steps. */}
           <ModuleGate id="assistant">
-            <ClaudeSteps />
+            <AskButton
+              phrase="import-pdf"
+              className="rounded-full"
+              fallback={<ClaudeSteps />}
+            />
           </ModuleGate>
           {isPdfFile(item.file) && documentsOn && (
             <Button
