@@ -65,6 +65,7 @@ No pattern for its own sake: if the problem isn't there, don't add it.
 - Move what both sides use (types, a pure helper) to the lower side or a shared folder (`common/`, `@capi/shared`).
 - When the core calls an optional domain, invert it: an extension point or a domain event, never a direct import.
 - A type-only import still counts.
+- API (#972): a process going through several domains in one transaction lives above them (`transaction-edit/`); a domain needing work from one built on it offers a registry the other fills in `onModuleInit` (`AccountExtensions`), since a Nest module can't see the providers of a module importing it; a moved file keeps its baseline figures by renaming its keys in `arch-baseline.json`. Foreign keys alone (`*.schema.ts` → `*.schema.ts`) are counted apart (`tablePairs`).
 - Web (#975): the folders are layers, zero cycles. A piece used by several folders goes down to `shared`, `amount`, `dates`, `account-core` or `app-shell` (page chrome); navigation that reads pages lives in `app-nav`, on top. A lower folder that must show a higher one gets it handed in: a context (`TransactionEditorProvider` for the transaction editor) or a prop from the route (`TransactionsPage`'s `staleValues`).
 
 ## Pitfalls

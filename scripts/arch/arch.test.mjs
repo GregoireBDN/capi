@@ -136,6 +136,24 @@ describe('dependencies', () => {
     assert.deepEqual(graph.mutualPairs, ['a ↔ b'])
   })
 
+  it('lists apart folders whose tables only reference each other (#972)', () => {
+    const graph = domainGraph(
+      [
+        // Foreign keys both ways, code one way: a table pair only.
+        ['src/a/a.schema.ts', 'src/b/b.schema.ts'],
+        ['src/b/b.schema.ts', 'src/a/a.schema.ts'],
+        ['src/b/b.service.ts', 'src/a/index.ts'],
+        // Code both ways: a domain pair, whatever the tables do.
+        ['src/c/c.service.ts', 'src/d/index.ts'],
+        ['src/d/d.schema.ts', 'src/c/c.schema.ts'],
+        ['src/d/d.service.ts', 'src/c/index.ts'],
+      ],
+      'src/',
+    )
+    assert.deepEqual(graph.mutualPairs, ['c ↔ d'])
+    assert.deepEqual(graph.tablePairs, ['a ↔ b'])
+  })
+
   it('finds imports past a facade (#971)', () => {
     const p = 'apps/api/src/'
     const found = facadeBypasses(
