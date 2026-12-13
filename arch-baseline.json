@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1642, "lines": 255284 },
+  "sources": { "files": 1643, "lines": 255301 },
   "api": {
     "domains": 42,
     "mutualPairs": [
@@ -321,7 +321,7 @@
   },
   "files": {
     "over400": 128,
-    "over600": 1,
+    "over600": 0,
     "over800": 0,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 586,
@@ -374,7 +374,7 @@
       "apps/api/src/auth/keys/user-keys.service.ts": 585,
       "apps/api/src/recurring/detect.ts": 521,
       "packages/ui/src/components/chart/chart-container.tsx": 538,
-      "apps/api/src/month-close/dto/month-close.dto.ts": 659,
+      "apps/api/src/month-close/dto/month-close.dto.ts": 574,
       "packages/ui/src/components/chart/cartesian.tsx": 458,
       "apps/api/src/transactions/manual-transactions.service.ts": 490,
       "apps/web/src/components/envelopes/CreateEnvelopeSheet.tsx": 595,
@@ -2748,5 +2748,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "21c02cdd"
+  "updatedAt": "e4bf135b"
 }
