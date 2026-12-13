@@ -3,7 +3,6 @@ import {
   Button,
   ChoiceTiles,
   ConfirmDialog,
-  DateField,
   Field,
   FieldDescription,
   FieldError,
@@ -20,16 +19,11 @@ import {
 } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { FileTextIcon, PencilLineIcon, PlusIcon } from 'lucide-react'
+import { PlusIcon } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import { toast } from 'sonner'
-import {
-  AmountField,
-  LARGE_AMOUNT_CENTS,
-  useSignedText,
-  parseAmountToCents,
-} from '#/components/amount'
+import { useSignedText, parseAmountToCents } from '#/components/amount'
 import type { AccountDto, AccountType } from '#/api/types.gen'
 import {
   CryptoSourceFields,
@@ -37,10 +31,8 @@ import {
   cryptoSourceBody,
   EMPTY_CRYPTO_SOURCE,
   validateCryptoSource,
-  CRYPTO_SOURCE_LABELS,
   walletKeyErrorMessage,
 } from '#/components/crypto'
-import type { CryptoSourceValues, WalletKeyErrors } from '#/components/crypto'
 import {
   editorSide,
   FORM_SHEET_SCREEN,
@@ -48,7 +40,6 @@ import {
   FORM_SHEET_SIDE,
   FormSheetBody,
 } from '#/components/sheets'
-import { ACCOUNT_TYPE_LABELS } from '#/components/shared'
 import { ROUTES } from '#/lib/routes'
 import {
   accountLinkSearch,
@@ -63,133 +54,25 @@ import {
 import type { AccountOrigin } from '#/components/account-core'
 import { previousDay, todayInParis } from '#/components/dates'
 import { DeleteAccountScreen } from './DeleteAccountScreen'
-import { isInvestmentType } from './labels'
+import {
+  ACCOUNT_TYPE_OPTIONS,
+  FOLLOW_OPTIONS,
+  NAME_MAX,
+  optionOf,
+  picksCryptoProvider,
+  startsWithBalance,
+  startsWithValue,
+  suggestedName,
+  takesFollow,
+} from './account-form'
+import type { FormErrors, FormValues } from './account-form'
+import {
+  CryptoSourceInfo,
+  EndSection,
+  StartingValueFields,
+} from './AccountEditorParts'
 
-const NAME_MAX = 100
-
-/** Every account type, in the order of the picker, with what feeds it. */
-export const ACCOUNT_TYPE_OPTIONS: readonly {
-  type: AccountType
-  label: string
-  /** Suggested name while the owner hasn't typed one. */
-  defaultName: string
-  hint: string
-}[] = [
-  {
-    type: 'checking',
-    label: ACCOUNT_TYPE_LABELS.checking,
-    defaultName: 'Compte courant',
-    hint: 'Le compte de tous les jours.',
-  },
-  {
-    type: 'savings',
-    label: ACCOUNT_TYPE_LABELS.savings,
-    defaultName: 'Livret A',
-    hint: 'Livret A, LDDS, livret jeune…',
-  },
-  {
-    type: 'meal_voucher',
-    label: ACCOUNT_TYPE_LABELS.meal_voucher,
-    defaultName: 'Titres-restaurant',
-    hint: 'Carte titres-restaurant : crédits et paiements saisis à la main.',
-  },
-  {
-    type: 'brokerage',
-    label: ACCOUNT_TYPE_LABELS.brokerage,
-    defaultName: 'PEA',
-    hint: 'Suivi par sa valeur à une date, d’après vos relevés.',
-  },
-  {
-    type: 'securities',
-    label: ACCOUNT_TYPE_LABELS.securities,
-    defaultName: 'Compte-titres',
-    hint: 'Compte-titres ordinaire : sa valeur à une date, ou ses lignes.',
-  },
-  {
-    type: 'life_insurance',
-    label: ACCOUNT_TYPE_LABELS.life_insurance,
-    defaultName: 'Assurance vie',
-    hint: 'Suivi par sa valeur à une date, d’après vos relevés.',
-  },
-  {
-    type: 'employee_savings',
-    label: ACCOUNT_TYPE_LABELS.employee_savings,
-    defaultName: 'Épargne salariale',
-    hint: 'PEE, PERCO… suivi par sa valeur à une date.',
-  },
-  {
-    type: 'crypto',
-    label: ACCOUNT_TYPE_LABELS.crypto,
-    defaultName: 'Crypto',
-    hint: 'Un compte par plateforme ou par wallet.',
-  },
-]
-
-/** How a checking or savings account is followed (#775). */
-type Follow = 'imports' | 'balance'
-
-const FOLLOW_OPTIONS = [
-  { value: 'imports', label: 'Relevés', icon: <FileTextIcon /> },
-  { value: 'balance', label: 'Solde seul', icon: <PencilLineIcon /> },
-] as const
-
-/** Checking and savings: by imports, or by their balance alone (#775). */
-function takesFollow(type: AccountType): boolean {
-  return type === 'checking' || type === 'savings'
-}
-
-function optionOf(type: AccountType) {
-  return ACCOUNT_TYPE_OPTIONS.find((option) => option.type === type)!
-}
-
-/** Investment accounts other than crypto start from a statement value. */
-function startsWithValue(type: AccountType): boolean {
-  return isInvestmentType(type) && type !== 'crypto'
-}
-
-/**
- * A meal-voucher card starts from the balance its app shows (#298), kept as
- * the balance at the end of yesterday: what is entered from today adds to it.
- */
-function startsWithBalance(type: AccountType): boolean {
-  return type === 'meal_voucher'
-}
-
-interface FormErrors {
-  name?: string
-  institution?: string
-  cryptoKind?: string
-  provider?: string
-  otherProvider?: string
-  walletKeys?: WalletKeyErrors[]
-  walletKeysError?: string
-  value?: string
-  date?: string
-  contributions?: string
-}
-
-interface FormValues extends CryptoSourceValues {
-  type: AccountType
-  /** Checking and savings: imports, or « Solde seul » (#775). */
-  follow: Follow
-  name: string
-  institution: string
-  value: string
-  date: string
-  contributions: string
-}
-
-/** A new crypto account is set up from where it is held, not a bank. */
-function picksCryptoProvider(values: FormValues, creating: boolean): boolean {
-  return creating && values.type === 'crypto'
-}
-
-/** Name proposed until the owner types one: the provider, or the type. */
-function suggestedName(values: FormValues): string {
-  if (values.type === 'crypto')
-    return cryptoProviderName(values) || optionOf('crypto').defaultName
-  return optionOf(values.type).defaultName
-}
+export { ACCOUNT_TYPE_OPTIONS } from './account-form'
 
 function validate(values: FormValues, today: string, creating: boolean) {
   const errors: FormErrors = {}
@@ -563,24 +446,7 @@ export function AccountEditor({
                 {values.type === 'crypto' ? (
                   // Set when the account is created (source, exchange or wallet);
                   // another one is another account.
-                  !creating && (
-                    <div className="space-y-1 text-sm">
-                      <p className="font-medium">Source</p>
-                      <p>
-                        {[
-                          account.cryptoSource &&
-                            CRYPTO_SOURCE_LABELS[account.cryptoSource],
-                          account.institution,
-                        ]
-                          .filter(Boolean)
-                          .join(' · ') || '—'}
-                      </p>
-                      <p className="text-muted-foreground">
-                        Fixée à la création. Pour une autre plateforme ou un
-                        autre wallet, créez un nouveau compte.
-                      </p>
-                    </div>
-                  )
+                  !creating && <CryptoSourceInfo account={account} />
                 ) : (
                   <Field data-invalid={shown.institution !== undefined}>
                     <FieldLabel htmlFor={`${id}-institution`}>
@@ -617,147 +483,28 @@ export function AccountEditor({
                     />
                   </Field>
                 )}
-                {creating && followsBalance && (
-                  <Field data-invalid={shown.value !== undefined}>
-                    <FieldLabel htmlFor={`${id}-balance-today`}>
-                      Solde aujourd’hui
-                    </FieldLabel>
-                    <AmountField
-                      maxCents={LARGE_AMOUNT_CENTS}
-                      id={`${id}-balance-today`}
-                      placeholder="0,00"
-                      aria-invalid={shown.value !== undefined}
-                      {...balanceField}
-                    />
-                    {shown.value && <FieldError>{shown.value}</FieldError>}
-                  </Field>
-                )}
-                {creating && startsWithBalance(values.type) && (
-                  <Field data-invalid={shown.value !== undefined}>
-                    <FieldLabel htmlFor={`${id}-balance`}>
-                      Solde actuel
-                    </FieldLabel>
-                    <AmountField
-                      maxCents={LARGE_AMOUNT_CENTS}
-                      id={`${id}-balance`}
-                      placeholder="0,00"
-                      value={values.value}
-                      aria-invalid={shown.value !== undefined}
-                      onValueChange={(typed) => set({ value: typed })}
-                    />
-                    {shown.value ? (
-                      <FieldError>{shown.value}</FieldError>
-                    ) : (
-                      <FieldDescription>
-                        Facultatif : le solde affiché par l’application de la
-                        carte. Les crédits et paiements saisis à partir
-                        d’aujourd’hui s’y ajoutent.
-                      </FieldDescription>
-                    )}
-                  </Field>
-                )}
-                {creating && startsWithValue(values.type) && (
-                  <>
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <Field data-invalid={shown.value !== undefined}>
-                        <FieldLabel htmlFor={`${id}-value`}>
-                          Valeur actuelle
-                        </FieldLabel>
-                        <AmountField
-                          maxCents={LARGE_AMOUNT_CENTS}
-                          id={`${id}-value`}
-                          placeholder="12 345,67"
-                          value={values.value}
-                          aria-invalid={shown.value !== undefined}
-                          onValueChange={(typed) => set({ value: typed })}
-                        />
-                        {shown.value && <FieldError>{shown.value}</FieldError>}
-                      </Field>
-                      <Field data-invalid={shown.date !== undefined}>
-                        <FieldLabel htmlFor={`${id}-date`}>
-                          À la date du
-                        </FieldLabel>
-                        <DateField
-                          id={`${id}-date`}
-                          title="À la date du"
-                          max={today}
-                          value={values.date}
-                          aria-invalid={shown.date !== undefined}
-                          onChange={(day) => set({ date: day })}
-                        />
-                        {shown.date && <FieldError>{shown.date}</FieldError>}
-                      </Field>
-                    </div>
-                    <Field data-invalid={shown.contributions !== undefined}>
-                      <FieldLabel htmlFor={`${id}-contributions`}>
-                        Investi
-                      </FieldLabel>
-                      <AmountField
-                        maxCents={LARGE_AMOUNT_CENTS}
-                        id={`${id}-contributions`}
-                        placeholder="10 000"
-                        aria-invalid={shown.contributions !== undefined}
-                        {...contributionsField}
-                      />
-                      {shown.contributions ? (
-                        <FieldError>{shown.contributions}</FieldError>
-                      ) : (
-                        <FieldDescription>
-                          Facultatif : le total versé moins les retraits, pour
-                          suivre le résultat. Il peut aussi être renseigné plus
-                          tard, depuis la page du compte.
-                        </FieldDescription>
-                      )}
-                    </Field>
-                  </>
+                {creating && (
+                  <StartingValueFields
+                    id={id}
+                    values={values}
+                    shown={shown}
+                    set={set}
+                    today={today}
+                    followsBalance={followsBalance}
+                    balanceField={balanceField}
+                    contributionsField={contributionsField}
+                  />
                 )}
                 {!creating && (
-                  <section
-                    aria-labelledby={`${id}-end`}
-                    className="space-y-3 pt-4"
-                  >
-                    <h3 id={`${id}-end`} className="text-sm font-medium">
-                      {archived
-                        ? 'Réactiver ou supprimer'
-                        : 'Archiver ou supprimer'}
-                    </h3>
-                    <div className="space-y-2">
-                      <p className="text-sm text-muted-foreground">
-                        {archived
-                          ? 'Archivé : il n’apparaît plus dans les listes ni les imports, son historique est conservé.'
-                          : 'Archiver le retire des listes et des imports en gardant son historique. Vous pourrez le réactiver.'}
-                      </p>
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        outline
-                        className="w-full"
-                        loading={archived && archive.isPending}
-                        onClick={() =>
-                          archived
-                            ? archive.mutate(false)
-                            : setConfirmArchive(true)
-                        }
-                      >
-                        {archived ? 'Réactiver' : 'Archiver'}
-                      </Button>
-                    </div>
-                    <div className="space-y-2">
-                      <p className="text-sm text-muted-foreground">
-                        Supprimer efface le compte et toutes ses données, pour
-                        un compte créé par erreur ou en double. C’est définitif.
-                      </p>
-                      <Button
-                        type="button"
-                        variant="danger"
-                        outline
-                        className="w-full"
-                        onClick={() => setScreen('delete')}
-                      >
-                        Supprimer le compte
-                      </Button>
-                    </div>
-                  </section>
+                  <EndSection
+                    id={id}
+                    archived={archived}
+                    restoring={archived && archive.isPending}
+                    onArchive={() =>
+                      archived ? archive.mutate(false) : setConfirmArchive(true)
+                    }
+                    onDelete={() => setScreen('delete')}
+                  />
                 )}
               </FormSheetBody>
             </form>
