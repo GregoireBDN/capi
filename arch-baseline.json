@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1566, "lines": 249081 },
+  "sources": { "files": 1569, "lines": 249105 },
   "api": {
     "domains": 42,
     "mutualPairs": [
@@ -321,8 +321,8 @@
   },
   "files": {
     "over400": 128,
-    "over600": 22,
-    "over800": 10,
+    "over600": 21,
+    "over800": 9,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2600,
       "apps/api/src/recurring/recurring.service.ts": 463,
@@ -336,7 +336,7 @@
       "apps/api/src/transactions/transactions.service.ts": 600,
       "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts": 595,
       "apps/api/src/auth/auth.service.ts": 568,
-      "apps/web/src/components/dashboard/layout/elements.tsx": 971,
+      "apps/web/src/components/dashboard/layout/elements.tsx": 483,
       "apps/api/src/owed/dto/owed.dto.ts": 573,
       "apps/api/src/auth/oauth/oauth.service.ts": 557,
       "apps/api/src/budgets/budgets.service.ts": 548,
@@ -2759,5 +2759,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "d10d9135"
+  "updatedAt": "7e47a5ca"
 }
