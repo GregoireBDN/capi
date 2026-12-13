@@ -9,6 +9,7 @@ __snapshots__
 
 # Third-party skills, kept verbatim (.claude/skills/THIRD_PARTY.md)
 .claude/skills/impeccable
+.claude/agents/impeccable-*.md
 .claude/skills/emil-design-eng
 .claude/skills/apple-design
 .claude/skills/mobile-native
