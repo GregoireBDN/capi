@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1546, "lines": 248329 },
+  "sources": { "files": 1554, "lines": 248694 },
   "api": {
     "domains": 42,
     "mutualPairs": [
@@ -321,7 +321,7 @@
   },
   "files": {
     "over400": 128,
-    "over600": 33,
+    "over600": 30,
     "over800": 11,
     "lines": {
       "apps/api/src/database/demo/demo-data.ts": 2600,
@@ -365,14 +365,14 @@
       "apps/api/src/positions/positions.service.ts": 571,
       "apps/web/src/components/owed/PaidForMeSheet.tsx": 475,
       "apps/web/src/components/accounts/AccountDetailPage.tsx": 714,
-      "apps/api/src/accounts/accounts.service.ts": 722,
+      "apps/api/src/accounts/accounts.service.ts": 564,
       "apps/web/src/components/owed/ReceivableSheet.tsx": 715,
-      "apps/api/src/month-close/month-close.service.ts": 706,
+      "apps/api/src/month-close/month-close.service.ts": 511,
       "apps/mcp/src/tools/import-writes.ts": 705,
       "apps/mcp/src/tools/transaction-writes.ts": 698,
       "apps/web/src/components/payslips/PayslipSheet.tsx": 488,
       "apps/api/src/auth/keys/user-keys.service.ts": 672,
-      "apps/api/src/recurring/detect.ts": 669,
+      "apps/api/src/recurring/detect.ts": 521,
       "packages/ui/src/components/chart/chart-container.tsx": 661,
       "apps/api/src/month-close/dto/month-close.dto.ts": 659,
       "packages/ui/src/components/chart/cartesian.tsx": 657,
@@ -2759,5 +2759,5 @@
     }
   },
   "updatedOn": "2026-12-13",
-  "updatedAt": "5817f3d6"
+  "updatedAt": "185191b7"
 }
