@@ -26,7 +26,8 @@ import type {
   MonthCloseDto,
   UpdateMonthCloseDto,
 } from '#/api/types.gen'
-import { PageHeader } from '#/components/app-shell'
+import { AskButton } from '#/components/access'
+import { PageHeader, PageTitleEnd } from '#/components/app-shell'
 import { MonthNavigator, MonthToolbar } from '#/components/month'
 import { EditorHeader, editorSide, SheetScroll } from '#/components/sheets'
 import { MoneyFlowLink } from '#/components/money-flow'
@@ -144,6 +145,10 @@ export function MonthClosePage({ month, onMonthChange }: MonthClosePageProps) {
     <div className="@container mx-auto max-w-2xl space-y-4 pb-4">
       {/* One « Bilans » page, « Mois · Année » on its toolbar (#712). */}
       <PageHeader title="Bilans" />
+      {/* « ✳ Demander » the month's review to the assistant (#1059). */}
+      <PageTitleEnd>
+        <AskButton phrase="month-review" context={{ month }} />
+      </PageTitleEnd>
 
       <MonthToolbar
         navigator={
