@@ -55,6 +55,8 @@ export class RepaymentRequestsService implements OnModuleInit {
 
   onModuleInit(): void {
     this.notifications.registerInbox((now) => this.deliver(now))
+    // A notice about shared claims names them (#561, #1150).
+    this.notifications.notices.registerClaims(claimsOf)
   }
 
   private get db() {

@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1694, "lines": 259653 },
+  "sources": { "files": 1695, "lines": 259691 },
   "api": {
     "domains": 44,
     "mutualPairs": [
@@ -15,8 +15,7 @@
       "auth ↔ user",
       "common ↔ config",
       "config ↔ crypto",
-      "email ↔ notifications",
-      "notifications ↔ owed"
+      "email ↔ notifications"
     ],
     "kernelPairs": [
       "accounts ↔ database",
@@ -46,6 +45,7 @@
       "auth ↔ owed",
       "auth ↔ shared-budgets",
       "imports ↔ transactions",
+      "notifications ↔ owed",
       "owed ↔ recurring",
       "owed ↔ transactions",
       "recurring ↔ transactions"
@@ -421,7 +421,7 @@
       "apps/api/src/config/env.ts": 447,
       "apps/api/src/notifications/notifications.dto.ts": 447,
       "apps/api/src/imports/dedupe/dedupe.ts": 446,
-      "apps/api/src/notifications/notifications.service.ts": 434,
+      "apps/api/src/notifications/notifications.service.ts": 403,
       "apps/api/src/dashboard/dashboard.service.ts": 439,
       "apps/web/src/lib/server-session.ts": 439,
       "apps/api/src/positions/dto/positions.dto.ts": 438,
@@ -2737,5 +2737,5 @@
     }
   },
   "updatedOn": "2026-12-14",
-  "updatedAt": "61db0aa"
+  "updatedAt": "bdfc125"
 }

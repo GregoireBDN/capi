@@ -17,11 +17,11 @@ import {
   isAppPath,
   isSafeNotificationText,
 } from '#/notifications/notification-text'
-import {
-  NotificationsService,
-  type ReminderContext,
-  type ReminderOutcome,
-} from '#/notifications/notifications.service'
+import type {
+  ReminderContext,
+  ReminderOutcome,
+} from '#/notifications/notification-hooks'
+import { NotificationsService } from '#/notifications/notifications.service'
 import {
   type PushSender,
   WebPushService,

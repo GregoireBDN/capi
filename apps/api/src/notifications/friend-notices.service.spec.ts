@@ -20,6 +20,8 @@ import {
   NOTICE_NOTIFICATION_KIND,
   noticeMessage,
 } from './friend-notices.service'
+import { claimsOf } from '#/owed/linked/claim-titles'
+import { NoticeExtensions } from './notification-hooks'
 import type { NotificationMessage } from './notification-kinds'
 import { NOTIFICATION_KINDS } from './notification-kinds'
 import { isSafeNotificationText } from './notification-text'
@@ -97,6 +99,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
           const sent: Sent[] = []
           const notifications = {
             registerInbox: () => undefined,
+            notices: new NoticeExtensions().registerClaims(claimsOf),
             notify: (kind: string, message: NotificationMessage) => {
               sent.push({ kind, message })
               return Promise.resolve('sent' as const)
