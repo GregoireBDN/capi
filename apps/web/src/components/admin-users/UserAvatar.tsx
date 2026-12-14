@@ -1,3 +1,4 @@
+import { IconDisc } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import type { AdminUserDto } from '#/api/types.gen'
 import { initials } from '#/components/app-shell'
@@ -18,13 +19,13 @@ export function UserAvatar({
         ? 'bg-warning'
         : null
   return (
-    <span
-      aria-hidden
+    <IconDisc
+      color={avatarColor(user)}
+      size="xl"
       className={cn(
-        'relative grid shrink-0 place-items-center rounded-full font-semibold text-white',
-        size === 'lg' ? 'size-13 text-base' : 'size-10 text-sm',
+        'relative',
+        size === 'lg' ? 'size-13 text-base' : 'text-sm',
       )}
-      style={{ backgroundColor: avatarColor(user) }}
     >
       {initials(user.name)}
       {dot && size === 'md' && (
@@ -35,6 +36,6 @@ export function UserAvatar({
           )}
         />
       )}
-    </span>
+    </IconDisc>
   )
 }

@@ -23,7 +23,7 @@ import {
 import { PasskeySheet, passkeysQuery } from '#/components/passkeys'
 import { PasskeysCard } from './PasskeysCard'
 import { ScriptsRow } from './ScriptsRow'
-import { Row } from './SecurityRow'
+import { SecurityRow } from './SecurityRow'
 import { ChangePasswordCard } from '#/components/profile'
 import { SecondStepCard, secondFactorQuery } from '#/components/second-factor'
 import { SessionsCard, sessionsQuery } from '#/components/sessions'
@@ -122,12 +122,12 @@ export function SecurityPage({
       )}
 
       <SettingsSection>
-        <Row
+        <SecurityRow
           icon={AsteriskIcon}
           title="Mot de passe"
           onClick={() => show('password')}
         />
-        <Row
+        <SecurityRow
           icon={FaceIdIcon}
           title="Face ID"
           state={
@@ -144,7 +144,7 @@ export function SecurityPage({
           onClick={() => show('faceid')}
         />
         {google && (
-          <Row
+          <SecurityRow
             icon={GoogleIcon}
             title="Google"
             state={
@@ -157,7 +157,7 @@ export function SecurityPage({
             onClick={() => show('google')}
           />
         )}
-        <Row
+        <SecurityRow
           icon={RectangleEllipsisIcon}
           title="Deuxième étape"
           state={
@@ -168,7 +168,7 @@ export function SecurityPage({
           onClick={() => show('second')}
         />
         {dataKey?.hasKey && (
-          <Row
+          <SecurityRow
             icon={KeyRoundIcon}
             title="Clé de secours"
             state={
@@ -179,7 +179,7 @@ export function SecurityPage({
             onClick={() => show('key')}
           />
         )}
-        <Row
+        <SecurityRow
           icon={MonitorSmartphoneIcon}
           title="Appareils"
           state={

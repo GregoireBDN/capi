@@ -1,11 +1,11 @@
 import {
   CATEGORY_ICON_NAMES,
   categoryIconComponent as sharedIconComponent,
+  IconDisc,
 } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { CheckIcon, CircleHelpIcon, SplitIcon } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import type { CSSProperties } from 'react'
 import type { CategoryIcon } from '#/api/types.gen'
 
 // The icons and their names live in `@capi/ui` (`category-icon.tsx`,
@@ -53,29 +53,20 @@ export function CategoryAvatar({
         : categoryIconComponent(category.icon)
   const color =
     category !== null && category !== 'split' ? category.color : null
-  const style: CSSProperties | undefined =
-    !selected && color
-      ? {
-          color,
-          backgroundColor: `color-mix(in srgb, ${color} 16%, transparent)`,
-        }
-      : undefined
   return (
-    <span
-      aria-hidden="true"
+    <IconDisc
+      color={selected ? null : color}
+      tone="tint"
       className={cn(
-        'relative flex size-7 shrink-0 items-center justify-center rounded-full',
-        selected
-          ? 'bg-primary text-primary-foreground'
-          : !color && 'bg-muted text-muted-foreground',
+        'relative size-7 [&_svg]:size-[0.85rem]',
+        selected && 'bg-primary text-primary-foreground',
         className,
       )}
-      style={style}
     >
-      <Icon className="size-[0.85rem]" />
+      <Icon />
       {review && !selected && (
         <span className="bg-warning ring-background absolute -top-0.5 -right-0.5 size-2 rounded-full ring-2" />
       )}
-    </span>
+    </IconDisc>
   )
 }

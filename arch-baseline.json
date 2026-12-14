@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1677, "lines": 258103 },
+  "sources": { "files": 1681, "lines": 258382 },
   "api": {
     "domains": 44,
     "mutualPairs": [
@@ -340,7 +340,6 @@
       "packages/ui/src/components/sheet.tsx": 586,
       "apps/api/src/budgets/dto/budget.dto.ts": 457,
       "apps/api/src/recurring/dto/recurring.dto.ts": 466,
-      "apps/web/src/components/crypto/CryptoPage.tsx": 535,
       "apps/api/src/categories/categorization-rules.service.ts": 546,
       "apps/web/src/components/crypto/CryptoSourceCard.tsx": 516,
       "apps/mcp/src/tools/investment-writes.ts": 566,
@@ -363,7 +362,7 @@
       "apps/api/src/month-close/month-close.service.ts": 511,
       "apps/mcp/src/tools/import-writes.ts": 562,
       "apps/mcp/src/tools/transaction-writes.ts": 561,
-      "apps/web/src/components/payslips/PayslipSheet.tsx": 488,
+      "apps/web/src/components/payslips/PayslipSheet.tsx": 445,
       "apps/api/src/auth/keys/user-keys.service.ts": 585,
       "apps/api/src/recurring/detect.ts": 492,
       "packages/ui/src/components/chart/chart-container.tsx": 538,
@@ -379,13 +378,13 @@
       "apps/api/src/investments/dto/snapshot.dto.ts": 517,
       "apps/api/src/crypto/cost-basis.service.ts": 592,
       "apps/web/src/components/transactions/TransactionsPage.tsx": 588,
-      "apps/web/src/components/shared-budget/SharedLineSheet.tsx": 416,
+      "apps/web/src/components/shared-budget/SharedLineSheet.tsx": 415,
       "apps/web/src/components/crypto/HoldingEditor.tsx": 502,
       "apps/api/src/crypto/daily-close/crypto-daily-close.service.ts": 556,
-      "apps/web/src/components/crypto/HoldingsPanel.tsx": 582,
-      "apps/web/src/components/year-review/YearReviewPage.tsx": 569,
-      "apps/web/src/components/net-worth/NetWorthPage.tsx": 569,
-      "apps/web/src/components/positions/LinesCard.tsx": 566,
+      "apps/web/src/components/crypto/HoldingsPanel.tsx": 552,
+      "apps/web/src/components/year-review/YearReviewPage.tsx": 567,
+      "apps/web/src/components/net-worth/NetWorthPage.tsx": 563,
+      "apps/web/src/components/positions/LinesCard.tsx": 528,
       "apps/api/src/auth/second-factor/second-factor.service.ts": 545,
       "apps/api/src/payslips/dto/payslip.dto.ts": 546,
       "apps/api/src/integrity/integrity.service.ts": 542,
@@ -398,7 +397,7 @@
       "apps/mcp/src/tools/envelope-writes.ts": 487,
       "apps/web/src/components/documents/DocumentsPage.tsx": 506,
       "apps/api/src/payslips/pdf/payslip-pdf.parser.ts": 505,
-      "apps/web/src/components/crypto/ExchangeImportSheet.tsx": 501,
+      "apps/web/src/components/crypto/ExchangeImportSheet.tsx": 465,
       "apps/api/src/auth/oidc/oidc.service.ts": 497,
       "packages/ui/src/components/chart/line-chart.tsx": 497,
       "apps/web/src/components/transactions/edit-options.tsx": 423,
@@ -433,7 +432,7 @@
       "apps/web/src/components/subscriptions/AddPrepaidSheet.tsx": 423,
       "apps/api/src/auth/auth.controller.ts": 422,
       "apps/api/src/common/labels/label.ts": 422,
-      "apps/web/src/components/month-close/MonthReport.tsx": 420,
+      "apps/web/src/components/month-close/MonthReport.tsx": 419,
       "apps/api/src/accounts/dto/account.dto.ts": 416,
       "apps/web/src/components/second-factor/SecondStepCard.tsx": 413,
       "apps/web/src/components/dates/DayStrip.tsx": 412,
@@ -653,7 +652,7 @@
           123
         ],
         "apps/web/src/components/shared-budget/SharedLineSheet.tsx LineContent": [
-          323
+          321
         ],
         "apps/web/src/components/subscriptions/AddPrepaidSheet.tsx AddPrepaidSheet": [
           314
@@ -1006,7 +1005,7 @@
       }
     },
     "complex": {
-      "count": 148,
+      "count": 146,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1172,7 +1171,6 @@
         "apps/web/src/components/crypto/AddCryptoSheet.tsx AddCryptoSheet": [
           27
         ],
-        "apps/web/src/components/crypto/CryptoPage.tsx AssetRow": [26],
         "apps/web/src/components/crypto/CryptoPage.tsx CryptoPage": [17],
         "apps/web/src/components/crypto/CryptoSourceFields.tsx CryptoSourceFields": [
           17
@@ -1241,7 +1239,6 @@
           44
         ],
         "apps/web/src/components/positions/LineEditor.tsx LineEditor": [17],
-        "apps/web/src/components/positions/LinesCard.tsx LineRow": [24],
         "apps/web/src/components/rules/RuleEditorSheet.tsx RuleEditorSheet": [
           47
         ],
@@ -2740,6 +2737,6 @@
       "packages/ui/src/components/tab-bar.tsx": 1
     }
   },
-  "updatedOn": "2026-12-13",
-  "updatedAt": "39d5bd6"
+  "updatedOn": "2026-12-14",
+  "updatedAt": "ca768fd"
 }

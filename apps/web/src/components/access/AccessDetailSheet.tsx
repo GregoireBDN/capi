@@ -10,6 +10,8 @@ import {
   SheetContent,
   Skeleton,
   useIsMobile,
+  Fact,
+  FactList,
 } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -130,15 +132,6 @@ function useCalls(access: AccessItem): {
   return { calls, pending: query.isPending, failed: query.isError }
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 px-3 py-2 text-sm">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="text-right">{value}</dd>
-    </div>
-  )
-}
-
 function MainScreen({
   access,
   onRename,
@@ -186,23 +179,17 @@ function MainScreen({
         }
       />
       <SheetScroll className="space-y-5 px-4 pb-6">
-        <dl className="bg-muted/40 rounded-control space-y-1 py-1">
-          <Fact label="Peut" value={SCOPE_LABELS[access.scope]} />
-          <Fact
-            label="Dernière utilisation"
-            value={
-              access.lastUsedAt ? formatAge(access.lastUsedAt, now) : 'jamais'
-            }
-          />
-          <Fact
-            label="Fin"
-            value={
-              isApp && !access.expired && access.expiresAt
-                ? `à renouveler le ${formatDay(access.expiresAt)}`
-                : endLabel(access.expiresAt, access.expired)
-            }
-          />
-        </dl>
+        <FactList>
+          <Fact label="Peut">{SCOPE_LABELS[access.scope]}</Fact>
+          <Fact label="Dernière utilisation">
+            {access.lastUsedAt ? formatAge(access.lastUsedAt, now) : 'jamais'}
+          </Fact>
+          <Fact label="Fin">
+            {isApp && !access.expired && access.expiresAt
+              ? `à renouveler le ${formatDay(access.expiresAt)}`
+              : endLabel(access.expiresAt, access.expired)}
+          </Fact>
+        </FactList>
 
         <section className="space-y-2" aria-labelledby="access-calls">
           <h4 id="access-calls" className="text-sm font-medium">

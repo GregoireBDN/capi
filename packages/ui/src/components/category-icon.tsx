@@ -1,4 +1,3 @@
-import * as React from 'react'
 import {
   ArrowLeftRightIcon,
   BabyIcon,
@@ -64,6 +63,7 @@ import {
 import type { LucideIcon } from 'lucide-react'
 
 import { cn } from '../lib/utils'
+import { IconDisc } from './icon-disc'
 
 /**
  * Every icon a category can take (#266, #287), keyed by its Lucide name, with
@@ -180,8 +180,8 @@ type CategoryIconProps = {
 }
 
 const SIZES = {
-  sm: { tile: 'size-[1.15rem] rounded-[0.3rem]', glyph: 'size-[0.7rem]' },
-  md: { tile: 'size-7 rounded-lg', glyph: 'size-[0.85rem]' },
+  sm: { tile: 'size-[1.15rem] rounded-[0.3rem] [&_svg]:size-[0.7rem]' },
+  md: { tile: 'size-7 rounded-lg [&_svg]:size-[0.85rem]' },
 } as const
 
 /**
@@ -203,29 +203,19 @@ function CategoryIcon({
   className,
 }: CategoryIconProps) {
   const Glyph = categoryIconComponent(icon, fallback)
-  const style: React.CSSProperties | undefined = color
-    ? {
-        color: `color-mix(in oklab, ${color} 82%, var(--foreground))`,
-        backgroundColor: `color-mix(in srgb, ${color} 14%, transparent)`,
-      }
-    : undefined
+  // The one disc of the library (#1101), as a tinted tile sized in rem.
   return (
-    <span
+    <IconDisc
       data-slot="category-icon"
       data-size={size}
-      role={label ? 'img' : undefined}
-      aria-label={label}
-      aria-hidden={label ? undefined : true}
-      className={cn(
-        'inline-flex shrink-0 items-center justify-center',
-        SIZES[size].tile,
-        !color && 'bg-muted text-muted-foreground',
-        className,
-      )}
-      style={style}
+      color={color}
+      tone="tint"
+      shape="tile"
+      label={label}
+      className={cn('font-normal', SIZES[size].tile, className)}
     >
-      <Glyph aria-hidden className={SIZES[size].glyph} />
-    </span>
+      <Glyph aria-hidden />
+    </IconDisc>
   )
 }
 

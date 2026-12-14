@@ -48,7 +48,7 @@ import {
 } from './queries'
 import { ChargesStrip, planCharges } from './ChargesStrip'
 import type { PlanCadence } from './ChargesStrip'
-import { Row } from './AddSubscriptionRow'
+import { FieldRow } from './AddSubscriptionRow'
 
 const NAME_MAX = 255
 /** A first charge may be up to a year back: a plan change dated back. */
@@ -299,11 +299,11 @@ export function AddSubscriptionSheet({
         </SegmentedControl>
 
         <div className="space-y-2">
-          <Row
+          <FieldRow
             icon={<CalendarIcon />}
             label="1er prélèvement"
             htmlFor={`${id}-start`}
-            tint="bg-chart-1"
+            color="var(--chart-1)"
           >
             <DateField
               id={`${id}-start`}
@@ -314,14 +314,14 @@ export function AddSubscriptionSheet({
               today={today}
               title="1er prélèvement"
             />
-          </Row>
+          </FieldRow>
           {!changing && (
             <>
-              <Row
+              <FieldRow
                 icon={<LandmarkIcon />}
                 label="Compte"
                 htmlFor={`${id}-account`}
-                tint="bg-chart-1"
+                color="var(--chart-1)"
               >
                 <NativeSelect
                   id={`${id}-account`}
@@ -334,12 +334,12 @@ export function AddSubscriptionSheet({
                     </NativeSelectOption>
                   ))}
                 </NativeSelect>
-              </Row>
-              <Row
+              </FieldRow>
+              <FieldRow
                 icon={<TagIcon />}
                 label="Catégorie"
                 htmlFor={`${id}-category`}
-                tint="bg-chart-1"
+                color="var(--chart-1)"
               >
                 <CategoryField
                   id={`${id}-category`}
@@ -354,14 +354,14 @@ export function AddSubscriptionSheet({
                     onPick: () => setCategoryId(''),
                   }}
                 />
-              </Row>
+              </FieldRow>
             </>
           )}
-          <Row
+          <FieldRow
             icon={<GiftIcon />}
             label="Crédit restant"
             htmlFor={`${id}-credit`}
-            tint="bg-chart-6"
+            color="var(--chart-6)"
           >
             <AmountField
               id={`${id}-credit`}
@@ -370,7 +370,7 @@ export function AddSubscriptionSheet({
               value={credit}
               onValueChange={setCredit}
             />
-          </Row>
+          </FieldRow>
           {!changing && (
             <ShareRows
               id={id}
@@ -436,11 +436,11 @@ function ShareRows({
   if (!on) return null
   return (
     <>
-      <Row
+      <FieldRow
         icon={<UsersIcon />}
         label="Partager"
         htmlFor={`${id}-contact`}
-        tint="bg-chart-6"
+        color="var(--chart-6)"
       >
         <NativeSelect
           id={`${id}-contact`}
@@ -454,13 +454,13 @@ function ShareRows({
             </NativeSelectOption>
           ))}
         </NativeSelect>
-      </Row>
+      </FieldRow>
       {contactId && (
-        <Row
+        <FieldRow
           icon={<UsersIcon />}
           label="Sa part"
           htmlFor={`${id}-share`}
-          tint="bg-chart-6"
+          color="var(--chart-6)"
         >
           <div className="space-y-2">
             <SegmentedControl
@@ -486,7 +486,7 @@ function ShareRows({
               />
             )}
           </div>
-        </Row>
+        </FieldRow>
       )}
     </>
   )

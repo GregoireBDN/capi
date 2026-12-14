@@ -27,7 +27,7 @@ import { MonthStrip } from './MonthStrip'
 import {
   AccountHeader,
   AccountIcon,
-  AccountRow,
+  ImportAccountCard,
   LastImport,
 } from './ImportAccountRow'
 import type { AccountImports } from './ImportAccountRow'
@@ -243,7 +243,7 @@ export function ImportHistory({
         <ul className="space-y-3">
           {groups.map((group) => (
             <li key={group.id}>
-              <AccountRow
+              <ImportAccountCard
                 group={group}
                 today={today}
                 activeId={activeId}

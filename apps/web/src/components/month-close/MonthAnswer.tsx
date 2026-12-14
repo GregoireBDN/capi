@@ -5,6 +5,7 @@ import {
   cn,
   formatPercent,
   formatWholeEuros,
+  ItemRow,
 } from '@capi/ui'
 import {
   ArrowDownIcon,
@@ -247,7 +248,7 @@ export function TopCategories({
     >
       <ul className="space-y-1">
         {expenses.slice(0, TOP_CATEGORIES).map((category) => (
-          <CategoryRow
+          <CategoryLine
             key={category.categoryId ?? 'none'}
             category={category}
           />
@@ -266,37 +267,33 @@ export function TopCategories({
   )
 }
 
-function CategoryRow({ category }: { category: ReportCategoryDto }) {
+function CategoryLine({ category }: { category: ReportCategoryDto }) {
   const over =
     category.targetCents !== null && category.amountCents > category.targetCents
   return (
-    <li className="flex min-h-12 items-center gap-2 px-1 py-1">
-      <CategoryIcon
-        icon={category.icon}
-        color={category.color}
-        fallback={category.categoryId === null ? CircleHelpIcon : undefined}
-      />
-      {/* The amounts go under the name when both don't fit (320px, #684):
-          the name keeps its words. */}
-      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
-        <span className="flex-1 basis-0 text-sm break-normal">
-          {categoryName(category)}
-        </span>
-        <span className="ml-auto flex shrink-0 flex-col items-end gap-0.5">
-          <span
-            className={cn(
-              'text-sm font-semibold whitespace-nowrap tabular-nums',
-              over && 'text-chart-delta-bad',
-            )}
-          >
+    <li>
+      <ItemRow
+        className="min-h-12 gap-2 px-1 py-1"
+        leading={
+          <CategoryIcon
+            icon={category.icon}
+            color={category.color}
+            fallback={category.categoryId === null ? CircleHelpIcon : undefined}
+          />
+        }
+        title={categoryName(category)}
+        amount={
+          <span className={cn(over && 'text-chart-delta-bad')}>
             {formatWholeEuros(category.amountCents)}
           </span>
+        }
+        amountNote={
           <Delta
             cents={category.amountCents - category.previousAmountCents}
             good={category.amountCents <= category.previousAmountCents}
           />
-        </span>
-      </span>
+        }
+      />
     </li>
   )
 }
