@@ -24,7 +24,7 @@ import {
 } from '#/database/schema'
 import { AccountsService } from '#/accounts/accounts.service'
 import { EnvelopesService } from '#/envelopes/envelopes.service'
-import { LinkedService } from '#/owed'
+import { LinkedService, recurringShareHooks as shares } from '#/owed'
 import { sharedClaimsTable } from '#/owed/linked/linked.schema'
 import { OwedService } from '#/owed/owed.service'
 import { PayslipsService } from '#/payslips/payslips.service'
@@ -173,7 +173,7 @@ export async function generateDemoData(
     new PayslipsService({ db } as never),
     demoPayslipLines,
   )
-  const recurringService = () => new RecurringService({ db } as never)
+  const recurringService = () => new RecurringService({ db } as never, shares)
   await seedRecurring(ctx, recurringService)
   const owedCounts = await seedMoneyOwed(db, recurringService(), {
     rentCategoryId: ctx.category('rent').id,
@@ -319,7 +319,7 @@ export async function seedDemoLink(
     new OwedService(
       database,
       new TransactionsService(database),
-      new RecurringService(database),
+      new RecurringService(database, shares),
       linked,
     )
 

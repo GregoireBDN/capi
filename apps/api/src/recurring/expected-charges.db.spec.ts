@@ -24,6 +24,7 @@ import {
   withBalances,
 } from '#/imports/testing/cic-csv-fixture'
 import { bankRows } from '#/transactions/testing/bank-rows'
+import { recurringShareHooks } from '#/owed'
 import { RecurringService } from './recurring.service'
 import { addMonths } from '#/common/calendar'
 
@@ -108,7 +109,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
             ),
           )
           const database = { db: tx } as never
-          const recurring = new RecurringService(database)
+          const recurring = new RecurringService(database, recurringShareHooks)
           await recurring.detect('2026-11-06')
           const [item] = await recurring.list('suggested', '2026-11-06')
           // Confirmed before its day: nothing to create yet.

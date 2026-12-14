@@ -18,7 +18,7 @@ import type {
   CreateDebtDto,
   CreateSharesDto,
   ForgiveReceivableDto,
-  RecurringShareInfoDto,
+  RecurringShareInfo,
   ReplaceSharesDto,
   SetRecurringShareDto,
   ShareInputDto,
@@ -372,7 +372,7 @@ export class ShareWrites {
     tx: Tx,
     itemId: string,
     { dto, now }: { dto: SetRecurringShareDto; now: Date },
-  ): Promise<RecurringShareInfoDto> {
+  ): Promise<RecurringShareInfo> {
     const [item] = await tx
       .select()
       .from(recurringItemsTable)

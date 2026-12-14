@@ -1,9 +1,10 @@
 import { divideIntHalfEven } from '#/common/decimal'
 
 /**
- * Share arithmetic for money owed (#359). Integer cents only, never a float:
- * a division is rounded half to even, and the remainder of « parts égales »
- * stays with the owner.
+ * Share arithmetic for money owed (#359), also read by recurring items for
+ * their own part of a shared charge (#1150). Integer cents only, never a
+ * float: a division is rounded half to even, and the remainder of « parts
+ * égales » stays with the owner.
  */
 
 /** A share of a non-negative amount, rounded half to even. */

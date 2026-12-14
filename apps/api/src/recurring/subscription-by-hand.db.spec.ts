@@ -24,6 +24,7 @@ import {
   withBalances,
 } from '#/imports/testing/cic-csv-fixture'
 import { bankRows } from '#/transactions/testing/bank-rows'
+import { recurringShareHooks } from '#/owed'
 import { RecurringService } from './recurring.service'
 import { addMonths } from '#/common/calendar'
 import { randomBytes } from 'node:crypto'
@@ -93,7 +94,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
             })
             .returning()
           const database = { db: tx } as never
-          const recurring = new RecurringService(database)
+          const recurring = new RecurringService(database, recurringShareHooks)
           const imports = new ImportsService(
             database,
             new CategorizationRulesService(database),

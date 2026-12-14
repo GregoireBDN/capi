@@ -9,7 +9,7 @@ import { monthlyEquivalentCents } from '#/recurring/detect'
 import { prepaidMonthlyCents } from '#/recurring/prepaid'
 import type { ContactSharedItemDto } from './dto/shared-item.dto'
 import type { Executor } from './owed-store'
-import { recurringShareOf } from './shares'
+import { recurringShareOf } from '#/common/shares'
 
 /**
  * The recurring items shared with a contact, and the charges she pays every

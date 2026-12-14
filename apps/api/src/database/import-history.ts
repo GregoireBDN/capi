@@ -22,6 +22,7 @@ import {
   parseCategoryOverrides,
 } from '#/imports'
 import { RecurringService } from '#/recurring'
+import { recurringShareHooks } from '#/owed'
 import { usersTable } from '#/user/user.schema'
 import * as schema from './schema'
 
@@ -93,10 +94,10 @@ async function main() {
 
     console.log(formatSummary(result, options))
     if (options.commit) {
-      // The history may hold years of rent, subscriptions and salaries: find
-      // the recurring series now, as a bank import does, so Abonnements isn't
-      // empty until a detection runs (#214).
-      const recurring = await new RecurringService({ db } as never).detect()
+      // Find the series in years of history now, as a bank import does, so
+      // Abonnements isn't empty until a detection runs (#214).
+      const service = new RecurringService({ db } as never, recurringShareHooks)
+      const recurring = await service.detect()
       console.log(
         `Recurring detection: ${recurring.createdCount} new suggestion(s)`,
       )
