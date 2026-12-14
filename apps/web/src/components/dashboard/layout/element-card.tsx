@@ -28,14 +28,14 @@ export function ElementTitle({
 }) {
   return (
     <h2 id={id}>
-      {/* The title larger and bold (« D · Plus d’air, titre plus grand »),
-          the « Voir » pill level with it, the subtitle under it (« B »). */}
+      {/* The title bold, a step under the page title (27.5px, 1.25×), with
+          air between sections (« D »), the « Voir » pill level with it. */}
       <Link
         to={to}
         search={search as never}
         className="group focus-visible:ring-ring grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 rounded-md px-1 outline-none focus-visible:ring-2"
       >
-        <span className="truncate text-[1.2em] leading-tight font-bold tracking-tight">
+        <span className="truncate leading-tight font-bold tracking-tight">
           {title}
         </span>
         <span
