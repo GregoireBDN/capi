@@ -9,8 +9,5 @@ export {
 export type { NotificationMessage } from './notification-kinds'
 export { NotificationsJob } from './notifications.job'
 export { NotificationsModule } from './notifications.module'
-export {
-  NotificationsService,
-  type ReminderContext,
-  type ReminderOutcome,
-} from './notifications.service'
+export type { ReminderContext, ReminderOutcome } from './notification-hooks'
+export { NotificationsService } from './notifications.service'
