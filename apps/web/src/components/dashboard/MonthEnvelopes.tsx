@@ -1,6 +1,6 @@
 import { maskAmount } from '@capi/ui/lib/discreet'
 import { useRegisterPageAction } from '#/components/app-shell'
-import { Button, Card, CategoryIcon, cn, Skeleton, EmptyState } from '@capi/ui'
+import { Button, CategoryIcon, cn, Skeleton, EmptyState } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { PlusIcon, ReceiptEuroIcon, WalletCardsIcon } from 'lucide-react'
@@ -62,12 +62,12 @@ export function MonthEnvelopes({
 
   return (
     <section aria-labelledby="month-envelopes-title" className="min-w-0">
-      {/* One card around, like every other element (owner, 2026-12-11:
-          « il faut que budget soit dans une card pour que tout soit
-          uniforme »), each budget still a white card of its own inside. */}
-      <Card className="flex min-w-0 flex-col gap-1 px-2 pt-2.5 pb-2">
-        <div className="flex items-baseline justify-between gap-3 px-2">
-          <h2 id="month-envelopes-title" className="text-sm font-semibold">
+      {/* The title on the page, each budget a card of its own under it
+          (owner, 2026-12-13, #1089: titles out of the cards; the outer card
+          of 2026-12-11 went with them, the rows are the cards). */}
+      <div className="flex min-w-0 flex-col gap-1">
+        <div className="flex items-baseline justify-between gap-3 px-1">
+          <h2 id="month-envelopes-title" className="font-semibold">
             Budgets suivis
           </h2>
           {/* Its own box a full 44px tall on a touch screen, padding and
@@ -114,14 +114,14 @@ export function MonthEnvelopes({
         {/* A budget shared with a linked user (#562). */}
         <SharedBudgetsGlanceIfOn />
         {!inMenu && (
-          <div className="px-2 pt-1">
+          <div className="pt-1">
             <Button className="w-full" onClick={() => setSheet({ open: true })}>
               <PlusIcon aria-hidden />
               Ajouter une dépense
             </Button>
           </div>
         )}
-      </Card>
+      </div>
       <ManualTransactionSheet
         open={sheet.open}
         onOpenChange={(open) => setSheet((state) => ({ ...state, open }))}

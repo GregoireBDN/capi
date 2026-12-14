@@ -1,43 +1,17 @@
 import { AnswerFigure, cn, ProgressMeter } from '@capi/ui'
-import { CalendarClockIcon, ChevronRightIcon, TargetIcon } from 'lucide-react'
+import { ChevronRightIcon } from 'lucide-react'
 import type {
   BudgetMonthDto,
   MonthPeriodDto,
   SharedBudgetMonthDto,
 } from '#/api/types.gen'
 import { MemberPair } from '#/components/shared-budget'
-import { currentMonth } from '#/lib/calendar'
+import { PeriodPill } from '#/components/month'
 import { formatWholeEuros } from '#/lib/money'
-import { describePeriod, formatShortDay } from '#/lib/period'
 import { formatBudgetAmount } from './amount'
 
 /** Share of a target from which a budget is flagged (same rule as the API). */
 export const WARNING_THRESHOLD = 0.8
-
-/**
- * How far the month's figures go, as a small chip (« au 16 nov. ») in the
- * answer card: the page's sentence was too much (owner, 2026-12-11). The
- * full sentence stays its accessible name and tooltip. On a computer the
- * month bar already says it (`MonthNavigator`), so the chip is phone only.
- */
-function PeriodChip({ period }: { period: MonthPeriodDto }) {
-  const sentence = describePeriod(period, currentMonth())
-  if (period.status === 'complete' || period.dataUntil === null || !sentence)
-    return null
-  return (
-    <span
-      data-slot="period-note"
-      title={sentence}
-      className="text-muted-foreground inline-flex w-fit items-center gap-1 rounded-full md:hidden bg-[color-mix(in_oklab,var(--primary)_8%,var(--card))] px-2.5 py-1 text-xs"
-    >
-      <CalendarClockIcon aria-hidden className="size-3.5 shrink-0" />
-      <span aria-hidden>
-        au {formatShortDay(period.dataUntil, period.month.slice(0, 4))}
-      </span>
-      <span className="sr-only">{sentence}</span>
-    </span>
-  )
-}
 
 /**
  * Budget's big figure (#434, the owner's « A. Le chiffre réponse »): what
@@ -88,24 +62,34 @@ export function BudgetSummary({
     targetCents: own.targetCents + sum((s) => s.totals.targetCents),
   }
   const over = totals.remainingCents < 0
-  const near =
-    !over && totals.spentCents >= totals.targetCents * WARNING_THRESHOLD
   return (
     <AnswerFigure
       data-slot="budget-answer"
-      icon={<TargetIcon />}
       label={over ? 'Dépassement' : 'Reste à dépenser'}
       value={formatWholeEuros(Math.abs(totals.remainingCents))}
-      tone={over ? 'bad' : near ? 'warning' : 'good'}
+      tone={over ? 'bad' : 'neutral'}
+      pill={<PeriodPill period={period} className="md:hidden" />}
     >
-      <ProgressMeter
-        label="Total"
-        value={totals.spentCents}
-        target={totals.targetCents}
-        valueFormatter={formatBudgetAmount}
-        warningThreshold={WARNING_THRESHOLD}
-        hideStatus
-      />
+      {/* One bar and one line under the figure (owner, 2026-12-13: too
+          much under it): what was paid out of the budget, in whole euros. */}
+      <div className="space-y-1.5">
+        <ProgressMeter
+          label="Total"
+          value={totals.spentCents}
+          target={totals.targetCents}
+          valueFormatter={formatBudgetAmount}
+          warningThreshold={WARNING_THRESHOLD}
+          hideStatus
+          hideHeader
+        />
+        <p className="text-muted-foreground text-sm whitespace-nowrap">
+          payé{' '}
+          <b className="text-foreground font-semibold tabular-nums">
+            {formatWholeEuros(totals.spentCents)}
+          </b>{' '}
+          sur {formatWholeEuros(totals.targetCents)}
+        </p>
+      </div>
       {shared.map((s) => {
         const me = s.members.find((m) => m.member === 'me')
         const left = s.totals.remainingCents
@@ -114,7 +98,7 @@ export function BudgetSummary({
             key={s.id}
             type="button"
             onClick={() => onOpenShared?.(s.id)}
-            className="glass-card focus-visible:ring-ring/50 inline-flex min-h-11 max-w-full items-center gap-2 rounded-[1.25rem] py-1.5 pr-2 pl-2.5 text-sm outline-none focus-visible:ring-[3px]"
+            className="focus-visible:ring-ring/50 inline-flex min-h-11 max-w-full items-center gap-2 rounded-[1.25rem] py-1 text-sm outline-none focus-visible:ring-[3px]"
           >
             <MemberPair me={me?.name ?? '·'} partner={s.partnerName} />
             <span className="min-w-0 text-left">
@@ -137,7 +121,6 @@ export function BudgetSummary({
           </button>
         )
       })}
-      {period && <PeriodChip period={period} />}
     </AnswerFigure>
   )
 }

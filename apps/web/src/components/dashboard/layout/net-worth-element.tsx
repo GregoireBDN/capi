@@ -1,4 +1,4 @@
-import { cn, Skeleton } from '@capi/ui'
+import { AnswerFigure, cn, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import type { DashboardOverviewDto, DashboardWidgetDto } from '#/api/types.gen'
@@ -97,10 +97,10 @@ function WorthCurve({ values }: { values: number[] }) {
 }
 
 /**
- * « Patrimoine » (#495, the owner's « A »): today's net worth in large and
- * what it gained over the period beside it, the month ends as a curve, and
- * « 1 an · 3 ans · 10 ans » under it, picked on the card (remembered on the
- * device), never a setting. A period the data does not reach is not
+ * « Patrimoine » (#495, the owner's « A »): today's net worth as the card's
+ * big figure (#1089) and what it gained over the period under it, the
+ * month ends as a curve, and « 1 an · 3 ans · 10 ans » under it, picked on
+ * the card (remembered on the device), never a setting. A period the data does not reach is not
  * offered. On chosen accounts it is titled « n comptes », never passed off
  * as the whole, and every figure is those accounts' own.
  */
@@ -166,25 +166,24 @@ export function NetWorthElement({
   return (
     <ElementCard title={title} to={ROUTES.accounts}>
       <div className="space-y-3 px-2 pb-1">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-          <span
-            data-testid="net-worth"
-            className="text-[2rem] leading-tight font-semibold tracking-tight whitespace-nowrap tabular-nums"
-          >
-            {formatWholeEuros(total)}
-          </span>
+        <AnswerFigure
+          size="card"
+          data-testid="net-worth"
+          value={formatWholeEuros(total)}
+          className="space-y-1"
+        >
           {gain !== null && (
-            <span
+            <p
               data-testid="net-worth-gain"
               className={cn(
-                'text-sm font-medium whitespace-nowrap tabular-nums',
+                'text-sm font-semibold whitespace-nowrap tabular-nums',
                 gain >= 0 ? 'text-chart-delta-good' : 'text-chart-delta-bad',
               )}
             >
               {formatSignedWholeEuros(gain)}
-            </span>
+            </p>
           )}
-        </div>
+        </AnswerFigure>
         {history.isPending ? (
           <Skeleton className="h-16 w-full" />
         ) : (

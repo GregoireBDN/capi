@@ -237,7 +237,8 @@ describe('MonthClosePage', () => {
       expect.objectContaining({ path: { month: '2026-10' } }),
     )
     expect(answer).toHaveTextContent(text('+2 100 €'))
-    expect(answer).toHaveTextContent('épargnés · 84 %')
+    expect(answer).toHaveTextContent('Épargné')
+    expect(answer).toHaveTextContent('84 % des revenus')
     expect(answer).toHaveTextContent(text('objectif 600 €'))
     expect(answer).toHaveTextContent(text('Revenus2 500 €'))
     expect(answer).toHaveTextContent(text('en hausse de 100 €400 €'))

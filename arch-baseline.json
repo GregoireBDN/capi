@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1695, "lines": 259691 },
+  "sources": { "files": 1696, "lines": 259834 },
   "api": {
     "domains": 44,
     "mutualPairs": [
@@ -382,7 +382,7 @@
       "apps/web/src/components/crypto/HoldingEditor.tsx": 502,
       "apps/api/src/crypto/daily-close/crypto-daily-close.service.ts": 556,
       "apps/web/src/components/crypto/HoldingsPanel.tsx": 552,
-      "apps/web/src/components/year-review/YearReviewPage.tsx": 569,
+      "apps/web/src/components/year-review/YearReviewPage.tsx": 567,
       "apps/web/src/components/net-worth/NetWorthPage.tsx": 563,
       "apps/web/src/components/positions/LinesCard.tsx": 528,
       "apps/api/src/auth/second-factor/second-factor.service.ts": 545,
@@ -410,7 +410,7 @@
       "apps/api/src/imports/history/history-csv.parser.ts": 470,
       "apps/api/src/auth/invitations/invitations.service.ts": 468,
       "apps/web/src/components/import/ProfileMappingForm.tsx": 465,
-      "apps/web/src/components/payslips/SalaryPage.tsx": 464,
+      "apps/web/src/components/payslips/SalaryPage.tsx": 453,
       "apps/mcp/src/http/server.ts": 463,
       "apps/web/src/components/import/PreviewRows.tsx": 463,
       "apps/api/src/imports/profiles/parse-with-profile.ts": 460,
@@ -2737,5 +2737,5 @@
     }
   },
   "updatedOn": "2026-12-14",
-  "updatedAt": "bdfc125"
+  "updatedAt": "c9a2229"
 }

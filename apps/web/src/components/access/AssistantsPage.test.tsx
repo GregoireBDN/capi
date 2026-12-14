@@ -57,7 +57,8 @@ const GRANT: OAuthGrantDto = {
   redirectHost: 'claude.ai',
   scope: 'read',
   createdAt: '2026-11-01T08:00:00.000Z',
-  lastUsedAt: '2026-11-14T08:00:00.000Z',
+  // Relative to today: a fixed date reads « le 14 nov. » once a month old.
+  lastUsedAt: new Date(Date.now() - 2 * 3_600_000).toISOString(),
   expiresAt: '2099-01-30T08:00:00.000Z',
   skillVersion: null,
 }

@@ -1,5 +1,6 @@
 import {
   Alert,
+  AnswerFigure,
   AlertTitle,
   Button,
   cn,
@@ -181,40 +182,28 @@ function Hero({
   if (!latest) {
     const { salary } = data
     return (
-      <section className="bg-chart-income/12 rounded-card relative space-y-1 p-5 text-center">
-        <p className="text-muted-foreground text-sm">Salaire prévu</p>
-        <p
-          className={cn(
-            'text-4xl font-semibold whitespace-nowrap tabular-nums',
-            salary.currentCents > 0
-              ? 'text-chart-delta-good'
-              : 'text-muted-foreground',
-          )}
-        >
-          {formatWholeEuros(salary.currentCents)}
-        </p>
+      <AnswerFigure
+        label="Salaire prévu"
+        value={formatWholeEuros(salary.currentCents)}
+        tone={salary.currentCents > 0 ? 'good' : 'neutral'}
+      >
         {salary.categoryId && (
           <Button size="sm" variant="secondary" outline onClick={onEditSalary}>
             <PencilIcon /> Modifier
           </Button>
         )}
-      </section>
+      </AnswerFigure>
     )
   }
   return (
-    <button
-      type="button"
-      onClick={() => onOpen(latest.id)}
-      className="bg-chart-income/12 rounded-card block w-full space-y-1 p-5 text-center outline-none"
-      aria-label={`${nameOf(latest.payMonth)} : net payé ${formatWholeEuros(latest.netPaidCents)}, ouvrir la fiche`}
+    <AnswerFigure
+      label={`${nameOf(latest.payMonth)} · net payé`}
+      value={formatWholeEuros(latest.netPaidCents)}
+      tone="good"
+      onOpen={() => onOpen(latest.id)}
+      openLabel={`${nameOf(latest.payMonth)} : net payé ${formatWholeEuros(latest.netPaidCents)}, ouvrir la fiche`}
     >
-      <span className="text-muted-foreground block text-sm">
-        {nameOf(latest.payMonth)} · net payé
-      </span>
-      <span className="text-chart-delta-good block text-4xl font-semibold whitespace-nowrap tabular-nums">
-        {formatWholeEuros(latest.netPaidCents)}
-      </span>
-      <span className="text-muted-foreground block text-sm whitespace-nowrap">
+      <p className="text-muted-foreground text-sm whitespace-nowrap">
         brut {formatWholeEuros(latest.grossCents)}
         {latest.transaction && (
           <>
@@ -226,8 +215,8 @@ function Hero({
             {formatShortDay(latest.transaction.bookingDate)}
           </>
         )}
-      </span>
-    </button>
+      </p>
+    </AnswerFigure>
   )
 }
 
