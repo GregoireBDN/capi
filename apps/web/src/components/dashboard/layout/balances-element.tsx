@@ -1,7 +1,5 @@
-import { cn } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import type { CSSProperties } from 'react'
 import { leftShare } from '#/components/accounts'
 import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
 import { accountsQuery } from '#/lib/queries'
@@ -134,7 +132,7 @@ export function AccountCard({
   cents: number | null
   /**
    * A temporary account (a gift card, #941): the share of it left, in %,
-   * drawn as the card's fill like a budget's (owner, 2026-12-14).
+   * drawn as a thin bar under its name (owner, 2026-12-14).
    */
   left?: number
 }) {
@@ -143,32 +141,33 @@ export function AccountCard({
       <Link
         to={ROUTES.account}
         params={{ accountId: account.id }}
-        className="glass-card focus-visible:ring-ring/50 relative isolate flex min-h-11 items-center gap-x-3 overflow-hidden rounded-2xl px-3 py-2.5 text-sm outline-none focus-visible:ring-[3px]"
+        className="glass-card focus-visible:ring-ring/50 flex min-h-11 items-center gap-x-3 rounded-2xl px-3 py-2.5 text-sm outline-none focus-visible:ring-[3px]"
       >
-        {left !== undefined && (
-          <span
-            role="meter"
-            aria-label={`${account.name} : reste`}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(left)}
-            aria-valuetext={`${Math.round(left)} % restant`}
-            className="vivid-fill absolute inset-y-0 left-0 -z-10 block rounded-2xl"
-            style={
-              {
-                // At least the badge's width, so an almost spent card still
-                // shows a round end.
-                width: `max(${left}%, 3.2rem)`,
-                '--fill': ACCOUNT_TYPE_ICONS[account.type].color,
-              } as CSSProperties
-            }
-          />
-        )}
-        <span className={cn(left !== undefined && 'bg-card rounded-full')}>
-          <AccountTypeBadge type={account.type} />
-        </span>
-        <span className="line-clamp-2 min-w-0 flex-1 leading-tight font-medium break-normal">
-          {account.name}
+        <AccountTypeBadge type={account.type} />
+        <span className="min-w-0 flex-1">
+          <span className="line-clamp-2 leading-tight font-medium break-normal">
+            {account.name}
+          </span>
+          {left !== undefined && (
+            // A thin bar of what is left under the name (owner, 2026-12-14).
+            <span
+              role="meter"
+              aria-label={`${account.name} : reste`}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(left)}
+              aria-valuetext={`${Math.round(left)} % restant`}
+              className="bg-glass-fill mt-1.5 block h-1.5 overflow-hidden rounded-full"
+            >
+              <span
+                className="block h-full rounded-full"
+                style={{
+                  width: `${left}%`,
+                  backgroundColor: ACCOUNT_TYPE_ICONS[account.type].color,
+                }}
+              />
+            </span>
+          )}
         </span>
         {stale && <StaleClock />}
         <span className="shrink-0 font-semibold whitespace-nowrap tabular-nums">
