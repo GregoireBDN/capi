@@ -1,7 +1,7 @@
-import { Module } from '@nestjs/common'
+import { Module, type OnModuleInit } from '@nestjs/common'
 import { AuthModule } from '#/auth'
 import { NotificationsModule } from '#/notifications/notifications.module'
-import { RecurringModule } from '#/recurring'
+import { RecurringExtensions, RecurringModule } from '#/recurring'
 import { TransactionsModule } from '#/transactions'
 import {
   ContactsController,
@@ -17,6 +17,7 @@ import { LinkedService } from './linked/linked.service'
 import { RepaymentRequestsService } from './linked/repayment-requests.service'
 import { OwedService } from './owed.service'
 import { PayAheadService } from './pay-ahead.service'
+import { applyRecurringShares } from './recurring-shares'
 
 /** Money owed between the owner and the people around him (#359). */
 @Module({
@@ -44,4 +45,11 @@ import { PayAheadService } from './pay-ahead.service'
   ],
   exports: [OwedService, ContactChargesJob, LinkedService],
 })
-export class OwedModule {}
+export class OwedModule implements OnModuleInit {
+  constructor(private readonly recurring: RecurringExtensions) {}
+
+  /** The charges of a shared recurring item get their share (#359, #1150). */
+  onModuleInit(): void {
+    this.recurring.registerShares(applyRecurringShares)
+  }
+}

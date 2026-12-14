@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { AppModule } from './app.module'
 import { createFastifyAdapter } from './config/fastify-adapter'
 import { DatabaseService } from './database/database.service'
+import { RecurringExtensions, RecurringService } from './recurring'
 import { TransactionExtensions } from './transactions'
 
 // The app's request logger is not needed here.
@@ -47,5 +48,13 @@ describe('extension points of the core domains', () => {
   it('a listed page of transactions gets the prepaid suggestions of recurring', () => {
     const extensions = app.get(TransactionExtensions)
     expect(extensions.prepaidSuggestions()).not.toBeNull()
+  })
+
+  it('the recurring items shared with a contact get their shares from owed', () => {
+    const extensions = app.get(RecurringExtensions)
+    expect(extensions.sharesRegistered).toBe(true)
+    expect(
+      (app.get(RecurringService) as unknown as { hooks: unknown }).hooks,
+    ).toBe(extensions)
   })
 })
