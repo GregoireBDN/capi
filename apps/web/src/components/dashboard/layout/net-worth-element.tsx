@@ -1,4 +1,4 @@
-import { AnswerFigure, cn, Skeleton } from '@capi/ui'
+import { AnswerFigure, Card, cn, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import type { DashboardOverviewDto, DashboardWidgetDto } from '#/api/types.gen'
@@ -28,7 +28,12 @@ function storedPeriod(): WorthPeriod {
   }
 }
 
-/** « 1 an · 3 ans · 10 ans » as a small segmented control. */
+/**
+ * « 1 an · 3 ans · 10 ans » as words at the top right of the curve's card,
+ * the picked one in ink and underlined in the action blue (owner,
+ * 2026-12-14, « B · Mots soulignés », larger: the segmented control read
+ * poorly).
+ */
 function PeriodSwitch({
   periods,
   value,
@@ -42,7 +47,7 @@ function PeriodSwitch({
     <div
       role="radiogroup"
       aria-label="Période"
-      className="bg-muted flex rounded-full p-0.5 text-xs font-medium"
+      className="flex justify-end gap-5 text-sm font-semibold"
     >
       {periods.map((period) => (
         <button
@@ -52,10 +57,10 @@ function PeriodSwitch({
           aria-checked={value === period}
           onClick={() => onChange(period)}
           className={cn(
-            'focus-visible:ring-ring min-h-8 flex-1 rounded-full px-2.5 whitespace-nowrap outline-none focus-visible:ring-2',
+            'focus-visible:ring-ring relative rounded-sm border-b-2 pb-0.5 whitespace-nowrap outline-none focus-visible:ring-2 pointer-coarse:touch-hitbox',
             value === period
-              ? 'glass-well text-foreground'
-              : 'text-muted-foreground hover:text-foreground',
+              ? 'text-foreground border-primary'
+              : 'text-muted-foreground hover:text-foreground border-transparent',
           )}
         >
           {period === 1 ? '1 an' : `${period} ans`}
@@ -175,14 +180,14 @@ export function NetWorthElement({
   return (
     // No card (owner, 2026-12-14, « A · Sur la page »): the figure and its
     // gain side by side on the page, as on « Le mois » and « Placements »,
-    // then the curve and its periods.
+    // then only the curve and its periods in a card.
     <section className="min-w-0 space-y-1.5">
       <ElementTitle
         title="Patrimoine"
         subtitle={subtitle}
         to={ROUTES.accounts}
       />
-      <div className="space-y-3 px-1">
+      <div className="px-1 pb-1.5">
         <AnswerFigure
           size="page"
           data-testid="net-worth"
@@ -201,23 +206,20 @@ export function NetWorthElement({
             )
           }
         />
-        {history.isPending ? (
-          <Skeleton className="h-20 w-full" />
-        ) : (
-          values.length > 2 && (
-            <>
-              <WorthCurve values={values} />
-              {periods.length > 1 && (
-                <PeriodSwitch
-                  periods={periods}
-                  value={period}
-                  onChange={pick}
-                />
-              )}
-            </>
-          )
-        )}
       </div>
+      {/* Only the curve in a card (owner, 2026-12-14). */}
+      {history.isPending ? (
+        <Skeleton className="h-20 w-full rounded-2xl" />
+      ) : (
+        values.length > 2 && (
+          <Card className="min-w-0 gap-3 px-3 py-3">
+            {periods.length > 1 && (
+              <PeriodSwitch periods={periods} value={period} onChange={pick} />
+            )}
+            <WorthCurve values={values} />
+          </Card>
+        )
+      )}
     </section>
   )
 }
