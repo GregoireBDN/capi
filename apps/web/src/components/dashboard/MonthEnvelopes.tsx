@@ -103,7 +103,7 @@ export function MonthEnvelopes({
           </div>
         )}
         {/* A budget shared with a linked user (#562). */}
-        <SharedBudgetsGlanceIfOn />
+        <SharedBudgetsGlanceIfOn vivid />
         {!inMenu && (
           <div className="pt-1">
             <Button className="w-full" onClick={() => setSheet({ open: true })}>

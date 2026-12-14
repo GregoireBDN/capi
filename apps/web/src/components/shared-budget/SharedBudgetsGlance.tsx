@@ -2,6 +2,7 @@ import { useQueries, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { UsersIcon } from 'lucide-react'
 import { Card, cn } from '@capi/ui'
+import type { CSSProperties } from 'react'
 import { withModule } from '#/lib/modules'
 import { currentMonth } from '#/lib/calendar'
 import { formatWholeEuros } from '#/lib/money'
@@ -16,8 +17,14 @@ import { sharedBudgetsShown } from './SharedBudgetSection'
  */
 export function SharedBudgetsGlance({
   month = currentMonth(),
+  vivid = false,
 }: {
   month?: string
+  /**
+   * The dashboard's look (owner, 2026-12-14): a card of its own like the
+   * tracked budgets (« B · Teinte vive »), filled as far as what is left.
+   */
+  vivid?: boolean
 } = {}) {
   const list = useQuery(sharedBudgetsQuery)
   const tabs = sharedBudgetsShown(list.data)
@@ -26,21 +33,34 @@ export function SharedBudgetsGlance({
   })
   if (tabs.length === 0) return null
   return (
-    <ul className="space-y-1 px-2 pt-1">
+    <ul className={vivid ? 'space-y-2' : 'space-y-1 px-2 pt-1'}>
       {tabs.map((tab, index) => {
         const data = months[index]?.data
         if (!data || data.lines.length === 0) return null
         const me = data.members.find((m) => m.member === 'me')!
         const partner = data.members.find((m) => m.member === 'partner')!
         const over = data.totals.remainingCents < 0
+        const search = {
+          avec: tab.id,
+          ...(month === currentMonth() ? {} : { month }),
+        }
+        if (vivid) {
+          return (
+            <li key={tab.id}>
+              <VividRow
+                name={`Avec ${tab.partnerName}`}
+                remainingCents={data.totals.remainingCents}
+                targetCents={data.totals.targetCents}
+                search={search}
+              />
+            </li>
+          )
+        }
         return (
           <li key={tab.id}>
             <Link
               to={ROUTES.budget}
-              search={{
-                avec: tab.id,
-                ...(month === currentMonth() ? {} : { month }),
-              }}
+              search={search}
               className="hover:bg-muted/50 focus-visible:ring-ring/50 flex min-h-11 items-center gap-2.5 rounded-lg p-2 outline-none focus-visible:ring-[3px]"
             >
               <UsersIcon
@@ -75,6 +95,55 @@ export function SharedBudgetsGlance({
   )
 }
 
+/** One shared budget as the dashboard's filled row. */
+function VividRow({
+  name,
+  remainingCents,
+  targetCents,
+  search,
+}: {
+  name: string
+  remainingCents: number
+  targetCents: number
+  search: { avec: string; month?: string }
+}) {
+  const over = remainingCents < 0
+  const left = targetCents > 0 ? Math.max(remainingCents, 0) / targetCents : 0
+  return (
+    <Link
+      to={ROUTES.budget}
+      search={search}
+      className="glass-card focus-visible:ring-ring/50 relative isolate flex min-h-11 items-center gap-2 overflow-hidden rounded-2xl py-3 pr-3 pl-2 text-sm outline-none focus-visible:ring-[3px]"
+    >
+      <span
+        aria-hidden
+        className="vivid-fill absolute inset-y-0 left-0 -z-10 block rounded-2xl"
+        style={
+          {
+            // At least the icon's width, so a nearly spent one still shows
+            // a round end.
+            width: `max(${(over ? 1 : left) * 100}%, 2.6rem)`,
+            '--fill': over ? 'var(--chart-over)' : 'var(--chart-7)',
+          } as CSSProperties
+        }
+      />
+      <span className="bg-card text-chart-7 grid size-[32px] shrink-0 place-items-center rounded-full">
+        <UsersIcon aria-hidden className="size-4" />
+      </span>
+      <span className="min-w-0 flex-1 truncate font-semibold">{name}</span>
+      <span
+        className={cn(
+          'shrink-0 font-bold whitespace-nowrap tabular-nums',
+          over && 'text-chart-delta-bad',
+        )}
+      >
+        {over ? '−' : ''}
+        {formatWholeEuros(Math.abs(remainingCents))}
+      </span>
+    </Link>
+  )
+}
+
 /**
  * The month review's card (#562): the month's shared budgets, one row each;
  * nothing when the user shares none.
@@ -91,10 +160,9 @@ export function SharedBudgetsCard({ month }: { month: string }) {
 }
 
 /** `SharedBudgetsGlance` while the shared-budget module is on (#982), for the core screens. */
-export const SharedBudgetsGlanceIfOn = withModule(
-  'shared-budget',
-  SharedBudgetsGlance,
-)
+export const SharedBudgetsGlanceIfOn = withModule<
+  NonNullable<Parameters<typeof SharedBudgetsGlance>[0]>
+>('shared-budget', SharedBudgetsGlance)
 
 /** `SharedBudgetsCard` while the shared-budget module is on (#982), for the core screens. */
 export const SharedBudgetsCardIfOn = withModule(

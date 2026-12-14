@@ -5,7 +5,12 @@ import type { DashboardOverviewDto, DashboardWidgetDto } from '#/api/types.gen'
 import { formatSignedWholeEuros, formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
 import { dashboardHistoryQuery } from '../queries'
-import { ElementCard, NoAccountLeft, pickAccounts } from './element-card'
+import {
+  ElementCard,
+  ElementTitle,
+  NoAccountLeft,
+  pickAccounts,
+} from './element-card'
 
 const WORTH_PERIODS = [1, 3, 10] as const
 type WorthPeriod = (typeof WORTH_PERIODS)[number]
@@ -63,7 +68,7 @@ function PeriodSwitch({
 /** The month ends as a line over a soft area. */
 function WorthCurve({ values }: { values: number[] }) {
   const w = 300
-  const h = 64
+  const h = 80
   const low = Math.min(...values)
   const high = Math.max(...values)
   const span = high - low || 1
@@ -77,7 +82,7 @@ function WorthCurve({ values }: { values: number[] }) {
       aria-hidden
       viewBox={`0 0 ${w} ${h}`}
       preserveAspectRatio="none"
-      className="block h-16 w-full overflow-visible"
+      className="block h-20 w-full overflow-visible"
     >
       <path
         d={`${line} L${w},${h} L0,${h} Z`}
@@ -168,28 +173,36 @@ export function NetWorthElement({
     }
   }
   return (
-    <ElementCard title="Patrimoine" subtitle={subtitle} to={ROUTES.accounts}>
-      <div className="space-y-3 px-2 pb-1">
+    // No card (owner, 2026-12-14, « A · Sur la page »): the figure and its
+    // gain side by side on the page, as on « Le mois » and « Placements »,
+    // then the curve and its periods.
+    <section className="min-w-0 space-y-1.5">
+      <ElementTitle
+        title="Patrimoine"
+        subtitle={subtitle}
+        to={ROUTES.accounts}
+      />
+      <div className="space-y-3 px-1">
         <AnswerFigure
-          size="card"
+          size="page"
           data-testid="net-worth"
           value={formatWholeEuros(total)}
-          className="space-y-1"
-        >
-          {gain !== null && (
-            <p
-              data-testid="net-worth-gain"
-              className={cn(
-                'text-sm font-semibold whitespace-nowrap tabular-nums',
-                gain >= 0 ? 'text-chart-delta-good' : 'text-chart-delta-bad',
-              )}
-            >
-              {formatSignedWholeEuros(gain)}
-            </p>
-          )}
-        </AnswerFigure>
+          aside={
+            gain !== null && (
+              <span
+                data-testid="net-worth-gain"
+                className={cn(
+                  'text-sm font-semibold whitespace-nowrap tabular-nums',
+                  gain >= 0 ? 'text-chart-delta-good' : 'text-chart-delta-bad',
+                )}
+              >
+                {formatSignedWholeEuros(gain)}
+              </span>
+            )
+          }
+        />
         {history.isPending ? (
-          <Skeleton className="h-16 w-full" />
+          <Skeleton className="h-20 w-full" />
         ) : (
           values.length > 2 && (
             <>
@@ -205,7 +218,7 @@ export function NetWorthElement({
           )
         )}
       </div>
-    </ElementCard>
+    </section>
   )
 }
 
