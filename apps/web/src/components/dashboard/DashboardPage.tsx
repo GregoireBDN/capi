@@ -17,7 +17,6 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { DashboardOverviewDto, DashboardWidgetDto } from '#/api/types.gen'
 import { NewAccountButton } from '#/components/accounts/AccountEditor'
-import { GiftCardsChip } from '#/components/accounts'
 import { PageHeader, useRegisterPageAction } from '#/components/app-shell'
 import { currentDay } from '#/lib/calendar'
 import { ROUTES } from '#/lib/routes'
@@ -170,8 +169,8 @@ export function DashboardPage({ banner }: { banner?: ReactNode }) {
         />
       )}
 
-      {/* Gift cards being spent (#941), above the elements. */}
-      <GiftCardsChip today={today} />
+      {/* Gift cards are read in « Soldes » with the other accounts, not
+          above the elements (owner, 2026-12-14). */}
 
       {data && !isEmpty && !layout.isPending && (
         <DashboardElements

@@ -4,15 +4,9 @@ import { Link } from '@tanstack/react-router'
 import { CheckIcon } from 'lucide-react'
 import { CategoryAvatar, categoryIconComponent } from '#/components/categories'
 import { envelopeColor, useEnvelopes } from '#/components/envelopes'
-import type {
-  AccountType,
-  DashboardOverviewDto,
-  DashboardWidgetDto,
-  EnvelopeSummaryDto,
-} from '#/api/types.gen'
+import type { DashboardWidgetDto, EnvelopeSummaryDto } from '#/api/types.gen'
 import { investmentsSummaryQuery } from '#/components/account-core'
 import { recurringListQuery } from '#/components/subscriptions'
-import { AccountTypeBadge } from '#/components/transactions'
 import { formatSignedWholeEuros, formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
 import {
@@ -23,12 +17,8 @@ import {
   NoAccountLeft,
   pickAccounts,
   Quiet,
-  StaleClock,
 } from './element-card'
-
-export { ElementCard, NoAccountLeft, pickAccounts, Quiet } from './element-card'
-export { NetWorthElement } from './net-worth-element'
-export { OwedElement } from './owed-element'
+import { AccountCard } from './balances-element'
 
 /**
  * The dashboard's elements added by #495, each answering one question in
@@ -36,116 +26,10 @@ export { OwedElement } from './owed-element'
  * that page's rules), the card's title opening the page.
  */
 
-/**
- * « Soldes »: in sections (Liquidités, Placements, Crypto), one line per
- * account, its name and its balance, a small clock
- * before an old one (owner, 2026-12-14: no « Pas d’enveloppe » / « libre »
- * line and no « au 31 oct. » under each name, they wrapped and hid the
- * figures; envelopes live on Réserves, the date on the account's page).
- */
-export function BalancesElement({
-  overview,
-  widget,
-  onEdit,
-}: {
-  overview: DashboardOverviewDto
-  widget: DashboardWidgetDto
-  onEdit?: () => void
-}) {
-  const picked = pickAccounts(overview.accounts, widget.accountIds)
-  // « Décroissant » / « Croissant »: by balance, an unknown one last.
-  const accounts =
-    widget.settings.balancesSort === 'desc' ||
-    widget.settings.balancesSort === 'asc'
-      ? sortByBalance(picked, widget.settings.balancesSort)
-      : picked
-  return (
-    <ElementCard title="Soldes" to={ROUTES.accounts}>
-      {accounts.length === 0 ? (
-        <NoAccountLeft onEdit={onEdit} />
-      ) : (
-        // In sections, a small muted name over each (owner, 2026-12-14,
-        // « 1 ligne avec des sections »), no line between them.
-        <div className="space-y-2">
-          {balanceSections(accounts).map((section) => (
-            <section key={section.id} aria-label={section.title}>
-              <h3 className="text-muted-foreground px-2 pt-1 text-xs font-medium">
-                {section.title}
-              </h3>
-              {/* One line each on every width: accounts are read line by
-                  line, never as tiles side by side (owner, #540). */}
-              <ul>
-                {section.accounts.map((account) => (
-                  <li key={account.id}>
-                    <Link
-                      to={ROUTES.account}
-                      params={{ accountId: account.id }}
-                      className="hover:bg-muted/60 focus-visible:ring-ring flex min-h-11 items-center gap-x-3 rounded-lg px-2 py-1 text-sm outline-none focus-visible:ring-2"
-                    >
-                      <AccountTypeBadge type={account.type} />
-                      <span className="line-clamp-2 min-w-0 flex-1 leading-tight font-medium break-normal">
-                        {account.name}
-                      </span>
-                      {account.stale && account.dataUntil && <StaleClock />}
-                      <span className="shrink-0 font-semibold whitespace-nowrap tabular-nums">
-                        {account.balanceCents === null
-                          ? '—'
-                          : formatWholeEuros(account.balanceCents)}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-        </div>
-      )}
-    </ElementCard>
-  )
-}
-
-const BALANCE_SECTIONS: readonly {
-  id: string
-  title: string
-  types: readonly AccountType[]
-}[] = [
-  {
-    id: 'cash',
-    title: 'Liquidités',
-    types: ['checking', 'savings', 'meal_voucher', 'gift_card'],
-  },
-  {
-    id: 'investments',
-    title: 'Placements',
-    types: ['brokerage', 'securities', 'life_insurance', 'employee_savings'],
-  },
-  { id: 'crypto', title: 'Crypto', types: ['crypto'] },
-]
-
-/** « Soldes »' sections, in their order, an empty one left out. */
-export function balanceSections<T extends { type: AccountType }>(
-  accounts: T[],
-) {
-  return BALANCE_SECTIONS.map((section) => ({
-    ...section,
-    accounts: accounts.filter((account) =>
-      section.types.includes(account.type),
-    ),
-  })).filter((section) => section.accounts.length > 0)
-}
-
-/** By balance, largest or smallest first; an unknown balance last. */
-function sortByBalance<T extends { balanceCents: number | null }>(
-  accounts: T[],
-  direction: 'desc' | 'asc',
-): T[] {
-  const sign = direction === 'desc' ? -1 : 1
-  return [...accounts].sort((a, b) => {
-    if (a.balanceCents === null) return b.balanceCents === null ? 0 : 1
-    if (b.balanceCents === null) return -1
-    return sign * (a.balanceCents - b.balanceCents)
-  })
-}
+export { ElementCard, NoAccountLeft, pickAccounts, Quiet } from './element-card'
+export { NetWorthElement } from './net-worth-element'
+export { OwedElement } from './owed-element'
+export { BalancesElement, balanceSections } from './balances-element'
 
 /* ---------------------------------------------------------------------------
  * Patrimoine, Fin de mois on their own
@@ -416,15 +300,16 @@ export function InvestmentsElement({
       ? gains.reduce((sum, account) => sum + account.gainCents!, 0)
       : null
   return (
-    <ElementCard title="Placements" to={ROUTES.accounts}>
-      {/* The total as the card's big figure, as on « Patrimoine », its gain
-          beside it (owner, 2026-12-14, « A · Grand chiffre » with the
-          gain or loss next to it). */}
+    // No card around it (owner, 2026-12-14): the total as the big figure
+    // on the page, as on « Patrimoine », its gain beside it, then each
+    // account a card of its own.
+    <section className="min-w-0 space-y-1.5">
+      <ElementTitle title="Placements" to={ROUTES.accounts} />
       <AnswerFigure
         size="card"
         data-testid="investments-total"
         value={formatWholeEuros(total)}
-        className="px-2 pt-1 pb-2"
+        className="px-1 pb-2"
         aside={
           gain !== null && (
             <span
@@ -439,26 +324,16 @@ export function InvestmentsElement({
           )
         }
       />
-      <ul>
+      <ul className="space-y-2">
         {accounts.map((account) => (
-          <ElementRow
+          <AccountCard
             key={account.id}
-            badge={<AccountTypeBadge type={account.type} />}
-            title={account.name}
-            value={
-              // An old value: a small clock before it, no words (the
-              // owner's « P1 · Petite horloge », 2026-12-11).
-              <span className="inline-flex items-center gap-1.5">
-                {account.stale && <StaleClock />}
-                {account.valueCents === null
-                  ? '—'
-                  : formatWholeEuros(account.valueCents)}
-              </span>
-            }
-            link={{ to: ROUTES.account, params: { accountId: account.id } }}
+            account={account}
+            stale={account.stale}
+            cents={account.valueCents}
           />
         ))}
       </ul>
-    </ElementCard>
+    </section>
   )
 }
