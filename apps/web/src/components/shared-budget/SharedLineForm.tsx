@@ -29,7 +29,6 @@ import {
 } from '#/components/sheets'
 import { formatMonth } from '#/lib/calendar'
 import { formatCalendarDate, formatCents } from '#/lib/money'
-import { MEMBER_COLOR } from './DuoBar'
 import {
   afterSharedBudgetChanged,
   createSharedLine,
@@ -44,25 +43,6 @@ export interface LineValues {
   name: string
   icon: CategoryIconName
   targetCents: number
-}
-
-/** A member's initial on their colour. */
-export function Monogram({
-  member,
-  name,
-}: {
-  member: 'me' | 'partner'
-  name: string
-}) {
-  return (
-    <span
-      aria-hidden
-      className="grid size-8 shrink-0 place-items-center rounded-full text-xs font-semibold text-white"
-      style={{ background: MEMBER_COLOR[member] }}
-    >
-      {name.slice(0, 1).toUpperCase()}
-    </span>
-  )
 }
 
 export function Operations({

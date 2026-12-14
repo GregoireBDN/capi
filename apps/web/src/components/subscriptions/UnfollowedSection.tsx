@@ -1,4 +1,4 @@
-import { Card, CardContent, cn } from '@capi/ui'
+import { Card, CardContent, cn, IconDisc } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronRightIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -6,7 +6,7 @@ import type { UnfollowedExpenseDto } from '#/api/types.gen'
 import { formatCents } from '#/lib/money'
 import { formatDayMonth } from './format'
 import { unfollowedQuery } from './queries'
-import { Monogram } from './RecurringAvatar'
+import { NO_CATEGORY } from '#/components/categories'
 import { SECTION_COLORS } from './SectionTiles'
 import { lookAlikeTint } from './look-alike'
 import { UnfollowedSheet } from './UnfollowedSheet'
@@ -55,9 +55,7 @@ export function UnfollowedSection({ today }: { today: string }) {
                     'focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]',
                   )}
                 >
-                  <Monogram
-                    item={{ name: expense.name, categoryColor: color }}
-                  />
+                  <IconDisc color={color} monogram={expense.name} size="lg" />
                   <span className="min-w-0 flex-1">
                     {/* The name gives way to the hint (« Musicly ? »). */}
                     <span className="flex min-w-0 items-center gap-2">
@@ -71,7 +69,13 @@ export function UnfollowedSection({ today }: { today: string }) {
                             background: lookAlikeTint(expense.looksLike),
                           }}
                         >
-                          <Monogram item={expense.looksLike} size="sm" />
+                          <IconDisc
+                            color={
+                              expense.looksLike.categoryColor ?? NO_CATEGORY
+                            }
+                            monogram={expense.looksLike.name}
+                            size="sm"
+                          />
                           <span className="truncate">
                             {expense.looksLike.name} ?
                           </span>

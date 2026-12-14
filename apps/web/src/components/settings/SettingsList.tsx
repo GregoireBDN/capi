@@ -5,7 +5,7 @@ import { ChevronRightIcon } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useId } from 'react'
 import type { ComponentType, ReactNode } from 'react'
-import { Switch } from '@capi/ui'
+import { Switch, IconDisc } from '@capi/ui'
 
 /**
  * The Réglages list (#300), iPhone style like the transaction editor
@@ -87,16 +87,12 @@ export function SettingsIcon({
   tone: SettingsTone
 }) {
   return (
-    <span
-      aria-hidden
-      className={cn(
-        // 32px whatever the root size (the app's rem is 22px).
-        'flex size-[32px] shrink-0 items-center justify-center rounded-[8px] [&_svg]:size-[18px]',
-        SETTINGS_TONES[tone],
-      )}
+    <IconDisc
+      shape="tile"
+      className={cn('rounded-[8px] [&_svg]:size-[18px]', SETTINGS_TONES[tone])}
     >
       <Icon />
-    </span>
+    </IconDisc>
   )
 }
 

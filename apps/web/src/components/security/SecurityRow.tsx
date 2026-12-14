@@ -1,11 +1,11 @@
-import { ChevronRightIcon } from 'lucide-react'
+import { ItemRow } from '@capi/ui'
 import type { ComponentType } from 'react'
 import { SettingsIcon } from '#/components/settings'
 import { StateDisc } from '#/components/shared'
 import type { DiscState } from '#/components/shared'
 
 /** One topic: its icon, its name, its state as a disc, a chevron. */
-export function Row({
+export function SecurityRow({
   icon,
   title,
   state,
@@ -18,19 +18,13 @@ export function Row({
 }) {
   return (
     <li>
-      <button
-        type="button"
+      <ItemRow
         onClick={onClick}
-        className="hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-ring/50 flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left text-sm transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-inset"
-      >
-        <SettingsIcon icon={icon} tone="primary" />
-        <span className="min-w-0 flex-1 truncate font-medium">{title}</span>
-        {state && <StateDisc state={state} />}
-        <ChevronRightIcon
-          aria-hidden
-          className="text-muted-foreground size-4 shrink-0"
-        />
-      </button>
+        className="min-h-14 rounded-none px-3"
+        leading={<SettingsIcon icon={icon} tone="primary" />}
+        title={title}
+        trailing={state && <StateDisc state={state} />}
+      />
     </li>
   )
 }

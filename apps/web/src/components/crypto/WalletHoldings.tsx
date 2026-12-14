@@ -3,9 +3,9 @@ import {
   Button,
   Card,
   CardContent,
-  cn,
   ConfirmDialog,
   EmptyState,
+  ItemRow,
 } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CoinsIcon, Trash2Icon } from 'lucide-react'
@@ -90,7 +90,7 @@ function priceText(line: ValuedHoldingDto, now: Date): string | null {
   }${formatPriceAge(line.priceFetchedAt, now)}`
 }
 
-function AssetRow({
+function AssetLine({
   asset,
   color,
   cost,
@@ -141,42 +141,28 @@ function AssetRow({
     .join(', ')
   return (
     <li>
-      <button
-        type="button"
+      <ItemRow
         aria-label={label}
-        aria-expanded={open}
         aria-controls={detailsId}
+        open={open}
+        chevron="none"
         onClick={() => setOpen(!open)}
-        className={cn(
-          'hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-ring flex min-h-11 w-full items-center gap-3 rounded-lg px-2 py-2 text-left text-sm outline-none focus-visible:ring-2',
-          open && 'bg-muted/40',
-        )}
-      >
-        <AssetBadge symbol={asset.symbol} color={color} />
-        {/* Name and value on one line, quantity and share on the next. */}
-        <span className="block min-w-0 flex-1 space-y-0.5">
-          <span className="flex items-baseline gap-3">
-            <span className="min-w-0 flex-1 truncate font-medium">
-              {asset.name}
+        leading={<AssetBadge symbol={asset.symbol} color={color} />}
+        title={asset.name}
+        subtitle={<span className="tabular-nums">{subtitle}</span>}
+        amount={
+          asset.valueCents === null ? (
+            <span className="text-muted-foreground text-xs font-normal">
+              sans cours
             </span>
-            {asset.valueCents === null ? (
-              <span className="text-muted-foreground shrink-0 text-xs">
-                sans cours
-              </span>
-            ) : (
-              <span className="shrink-0 font-medium whitespace-nowrap tabular-nums">
-                {formatCents(asset.valueCents)}
-              </span>
-            )}
-          </span>
-          <span className="text-muted-foreground flex items-baseline gap-3 text-xs tabular-nums">
-            <span className="min-w-0 flex-1">{subtitle}</span>
-            {share && (
-              <span className="shrink-0 whitespace-nowrap">{share}</span>
-            )}
-          </span>
-        </span>
-      </button>
+          ) : (
+            formatCents(asset.valueCents)
+          )
+        }
+        amountNote={
+          share && <span className="text-muted-foreground">{share}</span>
+        }
+      />
       <div
         id={detailsId}
         hidden={!open}
@@ -335,7 +321,7 @@ export function WalletHoldings({
             {priced.length > 0 && (
               <ul aria-label="Avoirs" className="space-y-0.5">
                 {priced.map((asset) => (
-                  <AssetRow
+                  <AssetLine
                     key={asset.assetId}
                     asset={asset}
                     color={colors.get(asset.assetId)}
@@ -352,7 +338,7 @@ export function WalletHoldings({
                 </h3>
                 <ul aria-label="Avoirs sans cours" className="space-y-0.5">
                   {unpriced.map((asset) => (
-                    <AssetRow
+                    <AssetLine
                       key={asset.assetId}
                       asset={asset}
                       cost={costs.get(asset.assetId)}
