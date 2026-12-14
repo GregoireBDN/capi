@@ -29,10 +29,9 @@ function storedPeriod(): WorthPeriod {
 }
 
 /**
- * « 1 an · 3 ans · 10 ans » as words at the top right of the curve's card,
- * the picked one in ink and underlined in the action blue (owner,
- * 2026-12-14, « B · Mots soulignés », larger: the segmented control read
- * poorly).
+ * « 1 an · 3 ans · 10 ans » centred under the curve, the picked one on a
+ * solid blue pill with white text, like the month bar's keys (owner,
+ * 2026-12-14, « C · Pastille bleue »; underlined words read poorly).
  */
 function PeriodSwitch({
   periods,
@@ -47,7 +46,7 @@ function PeriodSwitch({
     <div
       role="radiogroup"
       aria-label="Période"
-      className="flex justify-end gap-5 text-sm font-semibold"
+      className="flex justify-center gap-1.5 text-sm font-semibold"
     >
       {periods.map((period) => (
         <button
@@ -57,10 +56,10 @@ function PeriodSwitch({
           aria-checked={value === period}
           onClick={() => onChange(period)}
           className={cn(
-            'focus-visible:ring-ring relative border-b-2 pb-0.5 whitespace-nowrap outline-none focus-visible:ring-2 pointer-coarse:touch-hitbox',
+            'focus-visible:ring-ring relative rounded-full px-3.5 py-1.5 whitespace-nowrap outline-none focus-visible:ring-2 pointer-coarse:touch-hitbox',
             value === period
-              ? 'text-foreground border-primary'
-              : 'text-muted-foreground hover:text-foreground border-transparent',
+              ? 'bg-primary text-primary-foreground'
+              : 'text-muted-foreground hover:text-foreground',
           )}
         >
           {period === 1 ? '1 an' : `${period} ans`}
@@ -212,11 +211,11 @@ export function NetWorthElement({
         <Skeleton className="h-20 w-full rounded-2xl" />
       ) : (
         values.length > 2 && (
-          <Card className="min-w-0 gap-3 px-3 py-3">
+          <Card className="min-w-0 gap-3 px-3 pt-4 pb-3">
+            <WorthCurve values={values} />
             {periods.length > 1 && (
               <PeriodSwitch periods={periods} value={period} onChange={pick} />
             )}
-            <WorthCurve values={values} />
           </Card>
         )
       )}
