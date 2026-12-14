@@ -11,7 +11,7 @@ import { seriesMerchantKey } from '#/recurring/detect'
 import { applyAdvances } from './advances'
 import { autoOffsetContacts } from './auto-offset'
 import type { Tx } from './owed-store'
-import { recurringShareOf } from './shares'
+import { recurringShareOf } from '#/common/shares'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Executor = Db | Tx
@@ -157,3 +157,10 @@ export async function applyRecurringShares(
   await autoOffsetContacts(executor as Tx, incomeShared)
   return created
 }
+
+/**
+ * What money owed adds to the recurring items' writes (`RecurringHooks`,
+ * #1150), for a `RecurringService` made by hand; the app's is filled by
+ * `OwedModule`.
+ */
+export const recurringShareHooks = { applyShares: applyRecurringShares }

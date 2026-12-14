@@ -22678,7 +22678,6 @@
           },
           "share": {
             "nullable": true,
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/RecurringShareInfoDto"
