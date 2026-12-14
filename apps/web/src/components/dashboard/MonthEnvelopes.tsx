@@ -10,7 +10,7 @@ import { formatBudgetAmount, envelopesQuery } from '#/components/budget'
 import { ManualTransactionSheet } from '#/components/expenses'
 import { formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
-import { SeeLink } from '#/components/shared'
+import { ElementTitle } from './layout/element-card'
 import { SharedBudgetsGlanceIfOn } from '#/components/shared-budget'
 
 /** Same warning level as the budget page (80 % of the target). */
@@ -66,22 +66,13 @@ export function MonthEnvelopes({
           (owner, 2026-12-13, #1089: titles out of the cards; the outer card
           of 2026-12-11 went with them, the rows are the cards). */}
       <div className="flex min-w-0 flex-col gap-1">
-        <div className="flex items-baseline justify-between gap-3 px-1">
-          <h2 id="month-envelopes-title" className="font-semibold">
-            Budgets suivis
-          </h2>
-          {/* Its own box a full 44px tall on a touch screen, padding and
-              negative margin so nothing moves: the 44px ::after alone left
-              the audit's probes 1px inside it, and the run at 320px caught
-              it short (#684). That box reaches the first budget's row (or
-              its loading skeleton), drawn after it and so on top: `z-[1]`
-              keeps the link's lower edge its own (#953). */}
-          <SeeLink
-            label="Budget"
-            to={ROUTES.budget}
-            className="pointer-coarse:z-[1] pointer-coarse:-my-2 pointer-coarse:py-2"
-          />
-        </div>
+        {/* The same title line as every other section, « Voir › » pill on
+            the right (owner, 2026-12-14: no « Budget › » word of its own). */}
+        <ElementTitle
+          id="month-envelopes-title"
+          title="Budgets suivis"
+          to={ROUTES.budget}
+        />
         {data ? (
           <EnvelopeList
             data={data}
@@ -112,7 +103,7 @@ export function MonthEnvelopes({
           </div>
         )}
         {/* A budget shared with a linked user (#562). */}
-        <SharedBudgetsGlanceIfOn />
+        <SharedBudgetsGlanceIfOn vivid />
         {!inMenu && (
           <div className="pt-1">
             <Button className="w-full" onClick={() => setSheet({ open: true })}>
@@ -178,10 +169,8 @@ function EnvelopeList({
   }
   return (
     // One card a row per budget (owner, 2026-12-05): three tiles a row
-    // hyphenated long names over three lines on a phone. `pt-2`: the
-    // « Budget › » link's 44px box stops above the first card, which as a
-    // positioned box would otherwise take its lower edge (#684).
-    <ul className="space-y-2 pt-2" aria-label="Budgets suivis du mois">
+    // hyphenated long names over three lines on a phone.
+    <ul className="space-y-2 pt-0.5" aria-label="Budgets suivis du mois">
       {data.items.map((item) => (
         <EnvelopeRow
           key={item.categoryId}
@@ -196,12 +185,13 @@ function EnvelopeList({
 
 /**
  * One tracked budget as a card of its own, one a row (owner, 2026-12-05,
- * « C · Remplie », flat since « B · Teinte plate », 2026-12-11): a white
- * card of its own (`glass-card`, its shadow, no grey anywhere) filled from the left with a flat pale tint of its
- * category's colour (`flat-fill`) as far as what's left (amber from 80 % spent, red and full once over); on it the category icon, the name on
- * one line, what's left (« −12 € » once over, in the warning tone when ahead
- * of the pace) and a filled « + » on the right. The whole row is the button that notes an expense in it
- * (owner's « Appuyer = ajouter », #495).
+ * « C · Remplie »; « B · Teinte vive » since 2026-12-14: the pale tint melted
+ * into the grey page): a white card filled from the left with a franker tint
+ * of its category's colour (`vivid-fill`) as far as what's left (amber from
+ * 80 % spent, full once over); on it the category icon on a white disc, the
+ * name on one line, what's left (« −12 € » once over, in the warning tone
+ * when ahead of the pace) and a filled « + ». The whole row is the button
+ * that notes an expense in it (owner's « Appuyer = ajouter », #495).
  */
 function EnvelopeRow({
   item,
@@ -243,7 +233,7 @@ function EnvelopeRow({
           className="absolute inset-0 overflow-hidden rounded-2xl"
         >
           <span
-            className="flat-fill absolute inset-y-0 left-0 block rounded-2xl transition-[width]"
+            className="vivid-fill absolute inset-y-0 left-0 block rounded-2xl transition-[width]"
             style={{
               // At least the icon's width, so a nearly spent budget still
               // shows a round end.
@@ -252,14 +242,19 @@ function EnvelopeRow({
             }}
           />
         </span>
-        <CategoryIcon
-          icon={item.icon}
-          color={item.color}
-          className="relative size-[32px] shrink-0 rounded-full [&_svg]:size-[16px]"
-        />
+        {/* On the tint, the icon sits on a white disc of its own. */}
+        <span className="bg-card relative grid size-[32px] shrink-0 place-items-center rounded-full">
+          <CategoryIcon
+            icon={item.icon}
+            color={item.color}
+            className="size-[32px] rounded-full [&_svg]:size-[16px]"
+          />
+        </span>
         <span className="relative block min-w-0 flex-1">
           <span className="flex w-full items-baseline gap-2 text-sm">
-            <span className="min-w-0 flex-1 truncate">{item.name}</span>
+            <span className="min-w-0 flex-1 truncate font-semibold">
+              {item.name}
+            </span>
             <span
               className={cn(
                 'relative shrink-0 font-bold whitespace-nowrap tabular-nums',

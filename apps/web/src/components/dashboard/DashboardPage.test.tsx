@@ -558,7 +558,9 @@ describe('DashboardPage', () => {
     expect(screen.getByText(`+${euros(4_000)}`)).toBeInTheDocument()
     expect(screen.getByText(`−${euros(1_500)}`)).toBeInTheDocument()
     // On chosen accounts, never passed off as the whole net worth.
-    expect(await screen.findByText('Patrimoine · 1 compte')).toBeInTheDocument()
+    expect(
+      await screen.findByRole('link', { name: /^Patrimoine\s*1 compte$/ }),
+    ).toBeInTheDocument()
     expect(screen.getByText(euros(1_000_000))).toBeInTheDocument()
     expect(await screen.findByTestId('net-worth-gain')).toHaveTextContent(
       `+${euros(200_000)}`,
@@ -569,6 +571,25 @@ describe('DashboardPage', () => {
         element.getAttribute('data-element'),
       ),
     ).toEqual(['balances', 'owed', 'net_worth'])
+  })
+
+  it('draws no « Prélèvements » when nothing is planned', async () => {
+    api.dashboardLayoutControllerGet.mockImplementation(() =>
+      ok({
+        custom: true,
+        widgets: [widget('upcoming_debits'), widget('owed')],
+      }),
+    )
+    api.recurringControllerList.mockImplementation(() => ok([]))
+    renderPage()
+    await waitFor(() => expect(api.recurringControllerList).toHaveBeenCalled())
+    // Once the debits are in, the element is gone rather than « Rien de
+    // prévu » (owner, 2026-12-14).
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(
+      screen.queryByRole('link', { name: /Prélèvements/ }),
+    ).not.toBeInTheDocument()
+    expect(screen.queryByText('Rien de prévu')).not.toBeInTheDocument()
   })
 
   it('adds up the week’s debits, each with its day and no minus sign', async () => {
@@ -614,13 +635,23 @@ describe('DashboardPage', () => {
     expect(screen.queryByText('Plus tard test')).not.toBeInTheDocument()
   })
 
-  it('orders « Soldes » by balance when asked, the largest first', async () => {
+  it('orders « Soldes » by balance when asked, the largest first, in its sections', async () => {
+    const livret: DashboardAccountDto = {
+      ...checking,
+      id: '10000000-0000-4000-8000-000000000009',
+      name: 'Livret test',
+      type: 'savings',
+      balanceCents: 500_000,
+    }
+    api.dashboardControllerOverview.mockImplementation(() =>
+      ok({ ...overview, accounts: [checking, pea, livret] }),
+    )
     api.dashboardLayoutControllerGet.mockImplementation(() =>
       ok({
         custom: true,
         widgets: [
           widget('balances', {
-            accountIds: [checking.id, pea.id],
+            accountIds: [checking.id, pea.id, livret.id],
             settings: { balancesSort: 'desc' },
           }),
         ],
@@ -630,12 +661,20 @@ describe('DashboardPage', () => {
     const balances = (
       await screen.findByRole('link', { name: 'Soldes' })
     ).closest('[data-element]') as HTMLElement
-    const names = within(balances)
-      .getAllByRole('link')
-      .map((link) => link.textContent)
-      .filter((text) => text.includes('test'))
-    expect(names[0]).toContain('PEA test')
-    expect(names[1]).toContain('Compte test')
+    // Liquidités first, then Placements, each by balance (owner,
+    // 2026-12-14, « 1 ligne avec des sections »).
+    const cash = within(
+      within(balances).getByRole('region', { name: 'Liquidités' }),
+    ).getAllByRole('link')
+    expect(cash.map((link) => link.textContent)).toEqual([
+      expect.stringContaining('Livret test'),
+      expect.stringContaining('Compte test'),
+    ])
+    expect(
+      within(
+        within(balances).getByRole('region', { name: 'Placements' }),
+      ).getByRole('link'),
+    ).toHaveTextContent('PEA test')
   })
 
   it('says when every chosen account is gone and opens its settings, saved at once', async () => {

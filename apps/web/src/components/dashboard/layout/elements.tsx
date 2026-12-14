@@ -1,34 +1,24 @@
-import { cn } from '@capi/ui'
+import { AnswerFigure, cn } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { CheckIcon, ClockIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { CheckIcon } from 'lucide-react'
 import { CategoryAvatar, categoryIconComponent } from '#/components/categories'
 import { envelopeColor, useEnvelopes } from '#/components/envelopes'
-import type {
-  DashboardAccountDto,
-  DashboardOverviewDto,
-  DashboardWidgetDto,
-  EnvelopeSummaryDto,
-} from '#/api/types.gen'
+import type { DashboardWidgetDto, EnvelopeSummaryDto } from '#/api/types.gen'
 import { investmentsSummaryQuery } from '#/components/account-core'
 import { recurringListQuery } from '#/components/subscriptions'
-import { AccountTypeBadge } from '#/components/transactions'
 import { formatSignedWholeEuros, formatWholeEuros } from '#/lib/money'
-import { formatShortDay } from '#/lib/period'
 import { ROUTES } from '#/lib/routes'
 import {
   ElementCard,
   ElementRow,
+  ElementTitle,
   Loading,
   NoAccountLeft,
   pickAccounts,
   Quiet,
 } from './element-card'
-
-export { ElementCard, NoAccountLeft, pickAccounts, Quiet } from './element-card'
-export { NetWorthElement } from './net-worth-element'
-export { OwedElement } from './owed-element'
+import { AccountCard } from './balances-element'
 
 /**
  * The dashboard's elements added by #495, each answering one question in
@@ -36,123 +26,10 @@ export { OwedElement } from './owed-element'
  * that page's rules), the card's title opening the page.
  */
 
-function envelopeAmounts(envelopes: EnvelopeSummaryDto[] | undefined) {
-  const amounts = new Map<string, number>()
-  for (const envelope of envelopes ?? []) {
-    if (envelope.archived) continue
-    for (const part of envelope.accounts) {
-      amounts.set(
-        part.accountId,
-        (amounts.get(part.accountId) ?? 0) + part.amountCents,
-      )
-    }
-  }
-  return amounts
-}
-
-/**
- * « Soldes »: one row per account, its balance, « libre » under it when it
- * holds envelopes (balance − envelopes, never changing the balance), the
- * day its data goes to when it is stale.
- */
-export function BalancesElement({
-  overview,
-  widget,
-  year,
-  onEdit,
-}: {
-  overview: DashboardOverviewDto
-  widget: DashboardWidgetDto
-  year: string
-  onEdit?: () => void
-}) {
-  const envelopes = useEnvelopes()
-  const held = envelopeAmounts(envelopes.data)
-  const picked = pickAccounts(overview.accounts, widget.accountIds)
-  // « Décroissant » / « Croissant »: by balance, an unknown one last.
-  const accounts =
-    widget.settings.balancesSort === 'desc' ||
-    widget.settings.balancesSort === 'asc'
-      ? sortByBalance(picked, widget.settings.balancesSort)
-      : picked
-  return (
-    <ElementCard title="Soldes" to={ROUTES.accounts} className="@container">
-      {accounts.length === 0 ? (
-        <NoAccountLeft onEdit={onEdit} />
-      ) : (
-        // A row each on a phone; once the card is wide (« large » on a
-        // computer), a tile each, side by side (#495).
-        <ul className="grid grid-cols-1 @lg:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] @lg:gap-2 @lg:pt-1">
-          {accounts.map((account) => (
-            <li key={account.id}>
-              <Link
-                to={ROUTES.account}
-                params={{ accountId: account.id }}
-                className="hover:bg-muted/60 focus-visible:ring-ring @lg:bg-muted/40 @lg:hover:bg-muted/70 flex min-h-11 flex-wrap items-center gap-x-3 rounded-lg px-2 py-1 text-sm outline-none focus-visible:ring-2 @lg:h-full @lg:content-start @lg:items-start @lg:gap-y-2 @lg:rounded-xl @lg:p-3"
-              >
-                <AccountTypeBadge type={account.type} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">
-                    {account.name}
-                  </span>
-                  {balanceDetail(account, held.get(account.id), year) && (
-                    <span className="text-muted-foreground block text-xs">
-                      {balanceDetail(account, held.get(account.id), year)}
-                    </span>
-                  )}
-                </span>
-                <span className="shrink-0 font-semibold whitespace-nowrap tabular-nums @lg:basis-full @lg:text-lg">
-                  {account.balanceCents === null
-                    ? '—'
-                    : formatWholeEuros(account.balanceCents)}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </ElementCard>
-  )
-}
-
-/** By balance, largest or smallest first; an unknown balance last. */
-function sortByBalance<T extends { balanceCents: number | null }>(
-  accounts: T[],
-  direction: 'desc' | 'asc',
-): T[] {
-  const sign = direction === 'desc' ? -1 : 1
-  return [...accounts].sort((a, b) => {
-    if (a.balanceCents === null) return b.balanceCents === null ? 0 : 1
-    if (b.balanceCents === null) return -1
-    return sign * (a.balanceCents - b.balanceCents)
-  })
-}
-
-function balanceDetail(
-  account: DashboardAccountDto,
-  inEnvelopes: number | undefined,
-  year: string,
-): ReactNode {
-  const parts: ReactNode[] = []
-  // Always a line, so every account reads the same (#495).
-  if (inEnvelopes && account.balanceCents !== null) {
-    parts.push(`${formatWholeEuros(account.balanceCents - inEnvelopes)} libre`)
-  } else {
-    parts.push('Pas d’enveloppe')
-  }
-  if (account.stale && account.dataUntil) {
-    parts.push(
-      <span
-        key="stale"
-        className="text-warning-foreground dark:text-warning font-medium"
-      >
-        au {formatShortDay(account.dataUntil, year)}
-      </span>,
-    )
-  }
-  if (parts.length === 0) return undefined
-  return parts.flatMap((part, index) => (index === 0 ? [part] : [' · ', part]))
-}
+export { ElementCard, NoAccountLeft, pickAccounts, Quiet } from './element-card'
+export { NetWorthElement } from './net-worth-element'
+export { OwedElement } from './owed-element'
+export { BalancesElement, balanceSections } from './balances-element'
 
 /* ---------------------------------------------------------------------------
  * Patrimoine, Fin de mois on their own
@@ -239,50 +116,43 @@ export function UpcomingElement({
     (sum, item) => sum + Math.abs(item.typicalAmountCents),
     0,
   )
+  // Nothing planned: the section is not drawn at all (owner, 2026-12-14).
+  if (debits.length === 0) return null
   return (
     <ElementCard title={title} to={ROUTES.subscriptions}>
-      {debits.length === 0 ? (
-        <Quiet>
-          <CheckIcon aria-hidden className="size-4" />
-          Rien de prévu
-        </Quiet>
-      ) : (
-        <>
-          <p
-            data-testid="upcoming-total"
-            className="px-2 pb-2 text-[2rem] leading-tight font-semibold tracking-tight whitespace-nowrap tabular-nums"
-          >
-            {formatWholeEuros(total)}
-          </p>
-          <ul className="space-y-0.5">
-            {debits.slice(0, UPCOMING_ROWS).map((item) => (
-              <ElementRow
-                key={item.id}
-                badge={
-                  <CategoryAvatar
-                    category={
-                      item.categoryId === null
-                        ? null
-                        : { color: item.categoryColor, icon: item.categoryIcon }
-                    }
-                    className="size-[34px]"
-                  />
+      <p
+        data-testid="upcoming-total"
+        className="px-2 pb-2 text-[2rem] leading-tight font-semibold tracking-tight whitespace-nowrap tabular-nums"
+      >
+        {formatWholeEuros(total)}
+      </p>
+      <ul className="space-y-0.5">
+        {debits.slice(0, UPCOMING_ROWS).map((item) => (
+          <ElementRow
+            key={item.id}
+            badge={
+              <CategoryAvatar
+                category={
+                  item.categoryId === null
+                    ? null
+                    : { color: item.categoryColor, icon: item.categoryIcon }
                 }
-                title={item.name}
-                detail={debitDay(item.nextExpectedDate!, today)}
-                value={formatWholeEuros(Math.abs(item.typicalAmountCents))}
-                link={{ to: ROUTES.subscriptions }}
+                className="size-[34px]"
               />
-            ))}
-          </ul>
-          {debits.length > UPCOMING_ROWS && (
-            <p className="text-muted-foreground px-2 pt-1 text-xs">
-              {debits.length - UPCOMING_ROWS === 1
-                ? '1 autre'
-                : `${debits.length - UPCOMING_ROWS} autres`}
-            </p>
-          )}
-        </>
+            }
+            title={item.name}
+            detail={debitDay(item.nextExpectedDate!, today)}
+            value={formatWholeEuros(Math.abs(item.typicalAmountCents))}
+            link={{ to: ROUTES.subscriptions }}
+          />
+        ))}
+      </ul>
+      {debits.length > UPCOMING_ROWS && (
+        <p className="text-muted-foreground px-2 pt-1 text-xs">
+          {debits.length - UPCOMING_ROWS === 1
+            ? '1 autre'
+            : `${debits.length - UPCOMING_ROWS} autres`}
+        </p>
       )}
     </ElementCard>
   )
@@ -292,14 +162,15 @@ export function UpcomingElement({
  * Enveloppes
  * ------------------------------------------------------------------------- */
 
-const ENVELOPE_JARS = 6
+const ENVELOPE_ROWS = 6
 
 /**
- * « Enveloppes » (#429; #495, the owner's « C. Bocaux »): one jar each,
- * three a row, filled to the share of its target in its colour, its icon at
- * the top and that share at the bottom (no fill and no share without a
- * target); under it its name, readable on two lines, then what it holds.
- * Money set aside, never a balance.
+ * « Enveloppes » (#429): no card around them (owner, 2026-12-14,
+ * « B · Rangées vives »): one row each, a card of its own filled from the
+ * left in a franker tint of its colour as far as its share of its target
+ * (no fill without a target), its icon on a white disc, its name on one line
+ * and what it holds; the row opens the envelope. Money set aside, never a
+ * balance.
  */
 export function EnvelopesElement({ widget }: { widget: DashboardWidgetDto }) {
   const { data } = useEnvelopes()
@@ -316,75 +187,70 @@ export function EnvelopesElement({ widget }: { widget: DashboardWidgetDto }) {
     (envelope) =>
       !envelope.archived && (chosen === null || chosen.has(envelope.id)),
   )
-  return (
-    <ElementCard title="Enveloppes" to={ROUTES.reserves}>
-      {envelopes.length === 0 ? (
+  if (envelopes.length === 0) {
+    return (
+      <ElementCard title="Enveloppes" to={ROUTES.reserves}>
         <Quiet>Aucune enveloppe</Quiet>
-      ) : (
-        <ul className="grid grid-cols-3 gap-x-3 gap-y-4 px-2 pt-1 pb-2">
-          {envelopes.slice(0, ENVELOPE_JARS).map((envelope) => (
-            <EnvelopeJar key={envelope.id} envelope={envelope} />
-          ))}
-        </ul>
-      )}
-    </ElementCard>
+      </ElementCard>
+    )
+  }
+  return (
+    <section className="min-w-0 space-y-1.5">
+      <ElementTitle title="Enveloppes" to={ROUTES.reserves} />
+      <ul className="space-y-2" aria-label="Enveloppes">
+        {envelopes.slice(0, ENVELOPE_ROWS).map((envelope) => (
+          <EnvelopeRow key={envelope.id} envelope={envelope} />
+        ))}
+      </ul>
+    </section>
   )
 }
 
-function EnvelopeJar({ envelope }: { envelope: EnvelopeSummaryDto }) {
+function EnvelopeRow({ envelope }: { envelope: EnvelopeSummaryDto }) {
   const color = envelopeColor(envelope)
   const Icon = categoryIconComponent(envelope.icon ?? 'piggy-bank')
   const ratio = envelope.plan.progressRatio
   const share = ratio === null ? null : Math.round(Math.min(ratio, 1) * 100)
   return (
-    <li className="flex min-w-0 flex-col items-center gap-1 text-center">
-      <span
-        role={share === null ? undefined : 'meter'}
-        aria-label={share === null ? undefined : envelope.name}
-        aria-valuemin={share === null ? undefined : 0}
-        aria-valuemax={share === null ? undefined : 100}
-        aria-valuenow={share ?? undefined}
-        aria-valuetext={share === null ? undefined : `${share} %`}
-        className="relative block h-[84px] w-full overflow-hidden rounded-2xl"
-        style={{
-          backgroundColor: `color-mix(in srgb, ${color} 10%, transparent)`,
-        }}
+    <li className="min-w-0">
+      <Link
+        to={ROUTES.envelope}
+        params={{ envelopeId: envelope.id }}
+        className="glass-card focus-visible:ring-ring/50 relative isolate flex min-h-11 w-full min-w-0 items-center gap-2 overflow-hidden rounded-2xl py-3 pr-3 pl-2 text-sm outline-none focus-visible:ring-[3px]"
       >
         {share !== null && (
           <span
-            aria-hidden
-            className="absolute inset-x-0 bottom-0"
+            role="meter"
+            aria-label={envelope.name}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={share}
+            aria-valuetext={`${share} %`}
+            className="vivid-fill absolute inset-y-0 left-0 block rounded-2xl"
             style={{
-              // A sliver even near 0 %, so the jar reads as one.
-              height: `${Math.max(share, 6)}%`,
-              backgroundColor: `color-mix(in srgb, ${color} 55%, transparent)`,
+              // At least the icon's width, so a nearly empty one still shows
+              // a round end.
+              width: `max(${share}%, 2.6rem)`,
+              ['--fill' as string]: color,
             }}
           />
         )}
-        <Icon
-          aria-hidden
-          className="absolute top-2 left-1/2 size-5 -translate-x-1/2"
-          style={{ color }}
-        />
-        {share !== null && (
-          <span
-            aria-hidden
-            className="absolute inset-x-0 bottom-1.5 text-xs font-bold tabular-nums"
-          >
-            {envelope.plan.reached ? (
-              <CheckIcon className="mx-auto size-4" />
-            ) : (
-              `${share} %`
-            )}
-          </span>
-        )}
-      </span>
-      <span className="line-clamp-2 min-h-[2.5em] text-xs leading-tight font-semibold break-normal">
-        {envelope.name}
-      </span>
-      <span className="text-muted-foreground text-xs whitespace-nowrap tabular-nums">
-        {formatWholeEuros(envelope.totalCents)}
-      </span>
+        <span className="bg-card relative grid size-[32px] shrink-0 place-items-center rounded-full">
+          <Icon aria-hidden className="size-4" style={{ color }} />
+        </span>
+        <span className="relative min-w-0 flex-1 truncate font-semibold">
+          {envelope.name}
+        </span>
+        <span className="relative shrink-0 font-bold whitespace-nowrap tabular-nums">
+          {envelope.plan.reached && (
+            <CheckIcon
+              aria-label="Objectif atteint"
+              className="mr-1 inline size-4 align-[-0.15em]"
+            />
+          )}
+          {formatWholeEuros(envelope.totalCents)}
+        </span>
+      </Link>
     </li>
   )
 }
@@ -434,50 +300,40 @@ export function InvestmentsElement({
       ? gains.reduce((sum, account) => sum + account.gainCents!, 0)
       : null
   return (
-    <ElementCard title="Placements" to={ROUTES.accounts}>
-      <p className="flex flex-wrap items-baseline justify-between gap-x-3 px-2 pb-1">
-        <span className="text-[1.45rem] font-semibold tracking-tight whitespace-nowrap tabular-nums">
-          {formatWholeEuros(total)}
-        </span>
-        {gain !== null && (
-          <span
-            className={cn(
-              'text-sm font-medium whitespace-nowrap tabular-nums',
-              gain >= 0 ? 'text-chart-delta-good' : 'text-chart-delta-bad',
-            )}
-          >
-            {formatSignedWholeEuros(gain)}
-          </span>
-        )}
-      </p>
-      <ul>
+    // No card around it (owner, 2026-12-14): the total as the big figure
+    // on the page, as on « Patrimoine », its gain beside it, then each
+    // account a card of its own.
+    <section className="min-w-0 space-y-1.5">
+      <ElementTitle title="Placements" to={ROUTES.accounts} />
+      <AnswerFigure
+        size="card"
+        data-testid="investments-total"
+        value={formatWholeEuros(total)}
+        className="px-1 pb-2"
+        aside={
+          gain !== null && (
+            <span
+              data-testid="investments-gain"
+              className={cn(
+                'text-sm font-semibold whitespace-nowrap tabular-nums',
+                gain >= 0 ? 'text-chart-delta-good' : 'text-chart-delta-bad',
+              )}
+            >
+              {formatSignedWholeEuros(gain)}
+            </span>
+          )
+        }
+      />
+      <ul className="space-y-2">
         {accounts.map((account) => (
-          <ElementRow
+          <AccountCard
             key={account.id}
-            badge={<AccountTypeBadge type={account.type} />}
-            title={account.name}
-            value={
-              // An old value: a small clock before it, no words (the
-              // owner's « P1 · Petite horloge », 2026-12-11).
-              <span className="inline-flex items-center gap-1.5">
-                {account.stale && (
-                  <span
-                    role="img"
-                    aria-label="Valeur ancienne"
-                    className="bg-warning/20 text-warning-foreground dark:text-warning grid size-5 place-items-center rounded-full"
-                  >
-                    <ClockIcon aria-hidden className="size-3" />
-                  </span>
-                )}
-                {account.valueCents === null
-                  ? '—'
-                  : formatWholeEuros(account.valueCents)}
-              </span>
-            }
-            link={{ to: ROUTES.account, params: { accountId: account.id } }}
+            account={account}
+            stale={account.stale}
+            cents={account.valueCents}
           />
         ))}
       </ul>
-    </ElementCard>
+    </section>
   )
 }

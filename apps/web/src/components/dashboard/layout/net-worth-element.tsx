@@ -1,11 +1,16 @@
-import { AnswerFigure, cn, Skeleton } from '@capi/ui'
+import { AnswerFigure, Card, cn, Skeleton } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import type { DashboardOverviewDto, DashboardWidgetDto } from '#/api/types.gen'
 import { formatSignedWholeEuros, formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
 import { dashboardHistoryQuery } from '../queries'
-import { ElementCard, NoAccountLeft, pickAccounts } from './element-card'
+import {
+  ElementCard,
+  ElementTitle,
+  NoAccountLeft,
+  pickAccounts,
+} from './element-card'
 
 const WORTH_PERIODS = [1, 3, 10] as const
 type WorthPeriod = (typeof WORTH_PERIODS)[number]
@@ -23,7 +28,11 @@ function storedPeriod(): WorthPeriod {
   }
 }
 
-/** « 1 an · 3 ans · 10 ans » as a small segmented control. */
+/**
+ * « 1 an · 3 ans · 10 ans » centred under the curve, the picked one on a
+ * solid blue pill with white text, like the month bar's keys (owner,
+ * 2026-12-14, « C · Pastille bleue »; underlined words read poorly).
+ */
 function PeriodSwitch({
   periods,
   value,
@@ -37,7 +46,7 @@ function PeriodSwitch({
     <div
       role="radiogroup"
       aria-label="Période"
-      className="bg-muted flex rounded-full p-0.5 text-xs font-medium"
+      className="flex justify-center gap-1.5 text-sm font-semibold"
     >
       {periods.map((period) => (
         <button
@@ -47,9 +56,9 @@ function PeriodSwitch({
           aria-checked={value === period}
           onClick={() => onChange(period)}
           className={cn(
-            'focus-visible:ring-ring min-h-8 flex-1 rounded-full px-2.5 whitespace-nowrap outline-none focus-visible:ring-2',
+            'focus-visible:ring-ring relative rounded-full px-3.5 py-1.5 whitespace-nowrap outline-none focus-visible:ring-2 pointer-coarse:touch-hitbox',
             value === period
-              ? 'glass-well text-foreground'
+              ? 'bg-primary text-primary-foreground'
               : 'text-muted-foreground hover:text-foreground',
           )}
         >
@@ -63,7 +72,7 @@ function PeriodSwitch({
 /** The month ends as a line over a soft area. */
 function WorthCurve({ values }: { values: number[] }) {
   const w = 300
-  const h = 64
+  const h = 80
   const low = Math.min(...values)
   const high = Math.max(...values)
   const span = high - low || 1
@@ -77,7 +86,7 @@ function WorthCurve({ values }: { values: number[] }) {
       aria-hidden
       viewBox={`0 0 ${w} ${h}`}
       preserveAspectRatio="none"
-      className="block h-16 w-full overflow-visible"
+      className="block h-20 w-full overflow-visible"
     >
       <path
         d={`${line} L${w},${h} L0,${h} Z`}
@@ -101,7 +110,7 @@ function WorthCurve({ values }: { values: number[] }) {
  * big figure (#1089) and what it gained over the period under it, the
  * month ends as a curve, and « 1 an · 3 ans · 10 ans » under it, picked on
  * the card (remembered on the device), never a setting. A period the data does not reach is not
- * offered. On chosen accounts it is titled « n comptes », never passed off
+ * offered. On chosen accounts « n comptes » goes under the title, never passed off
  * as the whole, and every figure is those accounts' own.
  */
 export function NetWorthElement({
@@ -119,10 +128,14 @@ export function NetWorthElement({
   const chosen = widget.accountIds
   const accounts =
     chosen === null ? null : pickAccounts(overview.accounts, chosen)
-  const title =
+  // On chosen accounts, « n comptes » under the title, smaller and muted
+  // (owner, 2026-12-14), never passed off as the whole.
+  const subtitle =
     accounts === null
-      ? 'Patrimoine'
-      : `Patrimoine · ${accounts.length === 1 ? '1 compte' : `${accounts.length} comptes`}`
+      ? undefined
+      : accounts.length === 1
+        ? '1 compte'
+        : `${accounts.length} comptes`
   if (accounts?.length === 0) {
     return (
       <ElementCard title="Patrimoine" to={ROUTES.accounts}>
@@ -164,44 +177,49 @@ export function NetWorthElement({
     }
   }
   return (
-    <ElementCard title={title} to={ROUTES.accounts}>
-      <div className="space-y-3 px-2 pb-1">
+    // No card (owner, 2026-12-14, « A · Sur la page »): the figure and its
+    // gain side by side on the page, as on « Le mois » and « Placements »,
+    // then only the curve and its periods in a card.
+    <section className="min-w-0 space-y-1.5">
+      <ElementTitle
+        title="Patrimoine"
+        subtitle={subtitle}
+        to={ROUTES.accounts}
+      />
+      <div className="px-1 pb-1.5">
         <AnswerFigure
-          size="card"
+          size="page"
           data-testid="net-worth"
           value={formatWholeEuros(total)}
-          className="space-y-1"
-        >
-          {gain !== null && (
-            <p
-              data-testid="net-worth-gain"
-              className={cn(
-                'text-sm font-semibold whitespace-nowrap tabular-nums',
-                gain >= 0 ? 'text-chart-delta-good' : 'text-chart-delta-bad',
-              )}
-            >
-              {formatSignedWholeEuros(gain)}
-            </p>
-          )}
-        </AnswerFigure>
-        {history.isPending ? (
-          <Skeleton className="h-16 w-full" />
-        ) : (
-          values.length > 2 && (
-            <>
-              <WorthCurve values={values} />
-              {periods.length > 1 && (
-                <PeriodSwitch
-                  periods={periods}
-                  value={period}
-                  onChange={pick}
-                />
-              )}
-            </>
-          )
-        )}
+          aside={
+            gain !== null && (
+              <span
+                data-testid="net-worth-gain"
+                className={cn(
+                  'text-sm font-semibold whitespace-nowrap tabular-nums',
+                  gain >= 0 ? 'text-chart-delta-good' : 'text-chart-delta-bad',
+                )}
+              >
+                {formatSignedWholeEuros(gain)}
+              </span>
+            )
+          }
+        />
       </div>
-    </ElementCard>
+      {/* Only the curve in a card (owner, 2026-12-14). */}
+      {history.isPending ? (
+        <Skeleton className="h-20 w-full rounded-2xl" />
+      ) : (
+        values.length > 2 && (
+          <Card className="min-w-0 gap-3 px-3 pt-4 pb-3">
+            <WorthCurve values={values} />
+            {periods.length > 1 && (
+              <PeriodSwitch periods={periods} value={period} onChange={pick} />
+            )}
+          </Card>
+        )
+      )}
+    </section>
   )
 }
 

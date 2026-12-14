@@ -35,25 +35,28 @@ describe('MonthFlowsElement', () => {
       /^\+1\s112\s€$/,
     )
     const [income, expense] = parts()
-    expect(income.style.width).toMatch(/^59\.7\d*%$/)
-    expect(income.style.getPropertyValue('--fill')).toBe('var(--chart-income)')
-    expect(expense.style.getPropertyValue('--fill')).toBe(
-      'var(--chart-expense)',
-    )
+    expect(income.style.flexGrow).toMatch(/^0\.597\d*$/)
+    expect(income.style.backgroundColor).toBe('var(--chart-income)')
+    expect(expense.style.backgroundColor).toBe('var(--chart-expense)')
+    // Each amount written in its own part.
+    expect(income).toHaveTextContent(/3\s417\s€/)
+    expect(expense).toHaveTextContent(/2\s305\s€/)
   })
 
   it('gives the expenses the larger side when they win, the figure in ink', () => {
     render(<MonthFlowsElement overview={overview(186_000, -221_000)} />)
-    expect(screen.getByTestId('month-saved').className).toContain(
-      'text-foreground',
-    )
-    expect(parts()[0].style.width).toMatch(/^45\.7\d*%$/)
+    expect(
+      screen
+        .getByTestId('month-saved')
+        .querySelector('[data-slot="answer-figure-value"]')!.className,
+    ).toContain('text-foreground')
+    expect(parts()[0].style.flexGrow).toMatch(/^0\.457\d*$/)
   })
 
   it('is all green when nothing went out', () => {
     render(<MonthFlowsElement overview={overview(12_000, 0)} />)
     expect(parts()).toHaveLength(1)
-    expect(parts()[0].style.width).toBe('100%')
+    expect(parts()[0].style.flexGrow).toBe('1')
   })
 
   it('says so while the month is empty', () => {

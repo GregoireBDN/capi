@@ -17,7 +17,6 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { DashboardOverviewDto, DashboardWidgetDto } from '#/api/types.gen'
 import { NewAccountButton } from '#/components/accounts/AccountEditor'
-import { GiftCardsChip } from '#/components/accounts'
 import { PageHeader, useRegisterPageAction } from '#/components/app-shell'
 import { currentDay } from '#/lib/calendar'
 import { ROUTES } from '#/lib/routes'
@@ -170,8 +169,8 @@ export function DashboardPage({ banner }: { banner?: ReactNode }) {
         />
       )}
 
-      {/* Gift cards being spent (#941), above the elements. */}
-      <GiftCardsChip today={today} />
+      {/* Gift cards are read in « Soldes » with the other accounts, not
+          above the elements (owner, 2026-12-14). */}
 
       {data && !isEmpty && !layout.isPending && (
         <DashboardElements
@@ -232,7 +231,6 @@ function DashboardElements({
       !RETIRED.has(widget.type) &&
       isElementShown(widget.type, isOn),
   )
-  const year = today.slice(0, 4)
   const tracked = shown.some((widget) => widget.type === 'tracked_budgets')
 
   function render(widget: DashboardWidgetDto): ReactNode {
@@ -251,12 +249,7 @@ function DashboardElements({
         )
       case 'balances':
         return (
-          <BalancesElement
-            overview={overview}
-            widget={widget}
-            year={year}
-            onEdit={edit}
-          />
+          <BalancesElement overview={overview} widget={widget} onEdit={edit} />
         )
       case 'owed':
         return <OwedElement widget={widget} />
@@ -275,8 +268,10 @@ function DashboardElements({
 
   return (
     <>
-      {/* One column on every screen: each element takes the whole row. */}
-      <div className="grid grid-cols-1 gap-3">
+      {/* One column on every screen: each element takes the whole row,
+          with air between the sections (owner, 2026-12-14, « D · Plus
+          d’air, titre plus grand »). */}
+      <div className="grid grid-cols-1 gap-6">
         {shown.map((widget) => (
           <div
             key={widget.type}

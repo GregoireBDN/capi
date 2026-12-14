@@ -146,7 +146,13 @@ export async function withGiftCardCredits<T extends object>(
   balances: Map<string, T>,
 ): Promise<Map<string, T>> {
   for (const [id, creditCents] of await loadGiftCardCredits(executor, accounts))
-    balances.set(id, { ...(balances.get(id) as T), creditCents })
+    // A card with no balance yet (a month end before its first credit)
+    // keeps « no balance », never a row without `balanceCents` (a NaN net
+    // worth on the dashboard's curve).
+    balances.set(id, {
+      ...((balances.get(id) ?? { balanceCents: null, balanceDate: null }) as T),
+      creditCents,
+    })
   return balances
 }
 
