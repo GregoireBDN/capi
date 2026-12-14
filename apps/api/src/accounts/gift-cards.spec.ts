@@ -122,6 +122,16 @@ describe.skipIf(!process.env.DATABASE_URL)('Gift cards (database)', () => {
     })
   })
 
+  it('has no balance, never a missing one, at a day before its credit', async () => {
+    await inRollback(async ({ service }) => {
+      const created = await card(service)
+      const before = await service.list({ asOf: '2026-11-30' })
+      const listed = before.find((account) => account.id === created.id)
+      // `null`, so a month-end net worth skips it (a missing balance made it NaN).
+      expect(listed?.balanceCents).toBeNull()
+    })
+  })
+
   it('refuses a card without amount, a past expiry, or an expiry on another account', async () => {
     await inRollback(async ({ service }) => {
       await expect(

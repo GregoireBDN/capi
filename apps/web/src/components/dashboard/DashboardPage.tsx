@@ -232,7 +232,6 @@ function DashboardElements({
       !RETIRED.has(widget.type) &&
       isElementShown(widget.type, isOn),
   )
-  const year = today.slice(0, 4)
   const tracked = shown.some((widget) => widget.type === 'tracked_budgets')
 
   function render(widget: DashboardWidgetDto): ReactNode {
@@ -251,12 +250,7 @@ function DashboardElements({
         )
       case 'balances':
         return (
-          <BalancesElement
-            overview={overview}
-            widget={widget}
-            year={year}
-            onEdit={edit}
-          />
+          <BalancesElement overview={overview} widget={widget} onEdit={edit} />
         )
       case 'owed':
         return <OwedElement widget={widget} />

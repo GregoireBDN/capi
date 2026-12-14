@@ -1,24 +1,73 @@
 import { Card, cn, Skeleton } from '@capi/ui'
 import { Link } from '@tanstack/react-router'
 import type { LinkProps } from '@tanstack/react-router'
-import { ChevronRightIcon, Settings2Icon } from 'lucide-react'
+import { ChevronRightIcon, ClockIcon, Settings2Icon } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 /** The card, rows and empty states every dashboard element shares (#495). */
 
 /**
- * An element: its title on the page, a link with ›, then its content in a
+ * A dashboard section's title on the page, the whole line a link to its
+ * page: the title (and a short muted subtitle under it, e.g. « 9 comptes »)
+ * on the left, the same small « Voir › » pill on the right for every
+ * section (owner, 2026-12-14: the bare chevron read poorly and only
+ * « Budgets suivis » had a word).
+ */
+export function ElementTitle({
+  title,
+  subtitle,
+  to,
+  search,
+  id,
+}: {
+  title: ReactNode
+  subtitle?: ReactNode
+  to: LinkProps['to']
+  search?: LinkProps['search']
+  id?: string
+}) {
+  return (
+    <h2 id={id} className="font-semibold">
+      <Link
+        to={to}
+        search={search as never}
+        className="group focus-visible:ring-ring flex min-h-11 items-center justify-between gap-3 rounded-md px-1 outline-none focus-visible:ring-2"
+      >
+        <span className="min-w-0">
+          <span className="block truncate">{title}</span>
+          {subtitle && (
+            <span className="text-muted-foreground -mt-0.5 block text-xs font-normal">
+              {subtitle}
+            </span>
+          )}
+        </span>
+        <span
+          aria-hidden
+          className="bg-glass-fill group-hover:bg-muted inline-flex shrink-0 items-center gap-0.5 rounded-full py-1 pr-1.5 pl-2.5 text-xs font-semibold"
+        >
+          Voir
+          <ChevronRightIcon aria-hidden className="size-3.5" />
+        </span>
+      </Link>
+    </h2>
+  )
+}
+
+/**
+ * An element: its title on the page (`ElementTitle`), then its content in a
  * card under it (owner, 2026-12-13, #1089: titles out of the cards read
  * better, as in E's « Sans cartes en haut »).
  */
 export function ElementCard({
   title,
+  subtitle,
   to,
   search,
   children,
   className,
 }: {
   title: ReactNode
+  subtitle?: ReactNode
   to: LinkProps['to']
   search?: LinkProps['search']
   children: ReactNode
@@ -26,23 +75,27 @@ export function ElementCard({
 }) {
   return (
     <section className="min-w-0 space-y-1.5">
-      <h2 className="font-semibold">
-        <Link
-          to={to}
-          search={search as never}
-          className="hover:text-primary focus-visible:ring-ring flex min-h-11 items-center justify-between gap-3 rounded-md px-1 outline-none focus-visible:ring-2"
-        >
-          {title}
-          <ChevronRightIcon
-            aria-hidden
-            className="text-muted-foreground size-5 shrink-0"
-          />
-        </Link>
-      </h2>
+      <ElementTitle title={title} subtitle={subtitle} to={to} search={search} />
       <Card className={cn('min-w-0 gap-0.5 px-2 py-2', className)}>
         {children}
       </Card>
     </section>
+  )
+}
+
+/**
+ * A value that is old (the owner's « P1 · Petite horloge », 2026-12-11): a
+ * small amber clock before the amount, no words.
+ */
+export function StaleClock() {
+  return (
+    <span
+      role="img"
+      aria-label="Valeur ancienne"
+      className="bg-warning/20 text-warning-foreground dark:text-warning grid size-5 shrink-0 place-items-center rounded-full"
+    >
+      <ClockIcon aria-hidden className="size-3" />
+    </span>
   )
 }
 

@@ -2,9 +2,9 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1696, "lines": 259834 },
+  "sources": { "files": 1703, "lines": 260574 },
   "api": {
-    "domains": 44,
+    "domains": 45,
     "mutualPairs": [
       "admin ↔ auth",
       "auth ↔ categories",
@@ -54,16 +54,17 @@
       "accounts": { "in": 17, "out": 5 },
       "admin": { "in": 3, "out": 6 },
       "assistant-journal": { "in": 0, "out": 2 },
-      "auth": { "in": 38, "out": 11 },
+      "auth": { "in": 39, "out": 11 },
       "budgets": { "in": 5, "out": 8 },
-      "categories": { "in": 17, "out": 4 },
-      "common": { "in": 33, "out": 3 },
+      "capture": { "in": 0, "out": 6 },
+      "categories": { "in": 18, "out": 4 },
+      "common": { "in": 34, "out": 3 },
       "config": { "in": 9, "out": 3 },
       "coverage": { "in": 14, "out": 3 },
       "crypto": { "in": 9, "out": 7 },
       "dashboard": { "in": 3, "out": 13 },
       "data-export": { "in": 0, "out": 4 },
-      "database": { "in": 37, "out": 25 },
+      "database": { "in": 38, "out": 25 },
       "documents": { "in": 5, "out": 5 },
       "drive": { "in": 0, "out": 4 },
       "email": { "in": 3, "out": 5 },
@@ -72,7 +73,7 @@
       "fuel": { "in": 1, "out": 8 },
       "fuzz": { "in": 0, "out": 3 },
       "health": { "in": 0, "out": 2 },
-      "imports": { "in": 6, "out": 10 },
+      "imports": { "in": 7, "out": 10 },
       "incident": { "in": 0, "out": 1 },
       "integrity": { "in": 0, "out": 8 },
       "investments": { "in": 2, "out": 6 },
@@ -91,7 +92,7 @@
       "shared-budgets": { "in": 4, "out": 7 },
       "spending": { "in": 0, "out": 9 },
       "transaction-edit": { "in": 0, "out": 8 },
-      "transactions": { "in": 14, "out": 8 },
+      "transactions": { "in": 15, "out": 8 },
       "transparency": { "in": 1, "out": 2 },
       "user": { "in": 6, "out": 4 },
       "year-review": { "in": 0, "out": 8 }
@@ -329,7 +330,7 @@
       "apps/api/src/transactions/transactions.service.ts": 549,
       "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts": 595,
       "apps/api/src/auth/auth.service.ts": 568,
-      "apps/web/src/components/dashboard/layout/elements.tsx": 483,
+      "apps/web/src/components/dashboard/layout/elements.tsx": 464,
       "apps/api/src/owed/dto/owed.dto.ts": 573,
       "apps/api/src/auth/oauth/oauth.service.ts": 556,
       "apps/api/src/budgets/budgets.service.ts": 548,
@@ -2737,5 +2738,5 @@
     }
   },
   "updatedOn": "2026-12-14",
-  "updatedAt": "c9a2229"
+  "updatedAt": "619b33d"
 }

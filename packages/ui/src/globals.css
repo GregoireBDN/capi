@@ -312,6 +312,16 @@
   }
 }
 
+/* A franker tint of `--fill` (set inline) than `flat-fill`, so a filled
+   row stands out on the grey page: the dashboard's « Budgets suivis » (the
+   owner's « B · Teinte vive », 2026-12-14). */
+@utility vivid-fill {
+  background-color: color-mix(in oklab, var(--fill) 55%, var(--card));
+  @variant dark {
+    background-color: color-mix(in oklab, var(--fill) 50%, var(--card));
+  }
+}
+
 /* A vivid bar of `--fill` (set inline): the dashboard's « Le mois » bars
    (the owner's « B · Barre », 2026-12-12, « un peu terne » before). The full
    colour, flat since E (no gradient, no sheen); it sits in a `glass-bar`

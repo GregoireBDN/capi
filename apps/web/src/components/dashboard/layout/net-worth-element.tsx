@@ -101,7 +101,7 @@ function WorthCurve({ values }: { values: number[] }) {
  * big figure (#1089) and what it gained over the period under it, the
  * month ends as a curve, and « 1 an · 3 ans · 10 ans » under it, picked on
  * the card (remembered on the device), never a setting. A period the data does not reach is not
- * offered. On chosen accounts it is titled « n comptes », never passed off
+ * offered. On chosen accounts « n comptes » goes under the title, never passed off
  * as the whole, and every figure is those accounts' own.
  */
 export function NetWorthElement({
@@ -119,10 +119,14 @@ export function NetWorthElement({
   const chosen = widget.accountIds
   const accounts =
     chosen === null ? null : pickAccounts(overview.accounts, chosen)
-  const title =
+  // On chosen accounts, « n comptes » under the title, smaller and muted
+  // (owner, 2026-12-14), never passed off as the whole.
+  const subtitle =
     accounts === null
-      ? 'Patrimoine'
-      : `Patrimoine · ${accounts.length === 1 ? '1 compte' : `${accounts.length} comptes`}`
+      ? undefined
+      : accounts.length === 1
+        ? '1 compte'
+        : `${accounts.length} comptes`
   if (accounts?.length === 0) {
     return (
       <ElementCard title="Patrimoine" to={ROUTES.accounts}>
@@ -164,7 +168,7 @@ export function NetWorthElement({
     }
   }
   return (
-    <ElementCard title={title} to={ROUTES.accounts}>
+    <ElementCard title="Patrimoine" subtitle={subtitle} to={ROUTES.accounts}>
       <div className="space-y-3 px-2 pb-1">
         <AnswerFigure
           size="card"
