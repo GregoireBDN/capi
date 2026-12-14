@@ -1,4 +1,10 @@
+import { cn } from '@capi/ui'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import type { CSSProperties } from 'react'
+import { leftShare } from '#/components/accounts'
+import { ACCOUNT_TYPE_ICONS } from '#/components/shared'
+import { accountsQuery } from '#/lib/queries'
 import type {
   AccountType,
   DashboardOverviewDto,
@@ -31,6 +37,13 @@ export function BalancesElement({
   widget: DashboardWidgetDto
   onEdit?: () => void
 }) {
+  // What is left on each gift card, from the accounts list (its credit).
+  const all = useQuery(accountsQuery)
+  const giftLeft = new Map(
+    (all.data ?? [])
+      .filter((account) => account.type === 'gift_card')
+      .map((account) => [account.id, leftShare(account)]),
+  )
   const picked = pickAccounts(overview.accounts, widget.accountIds)
   // « Décroissant » / « Croissant »: by balance, an unknown one last.
   const accounts =
@@ -64,6 +77,7 @@ export function BalancesElement({
                   account={account}
                   stale={account.stale && account.dataUntil !== null}
                   cents={account.balanceCents}
+                  left={giftLeft.get(account.id)}
                 />
               ))}
             </ul>
@@ -113,19 +127,46 @@ export function AccountCard({
   account,
   stale,
   cents,
+  left,
 }: {
   account: { id: string; name: string; type: AccountType }
   stale: boolean
   cents: number | null
+  /**
+   * A temporary account (a gift card, #941): the share of it left, in %,
+   * drawn as the card's fill like a budget's (owner, 2026-12-14).
+   */
+  left?: number
 }) {
   return (
     <li>
       <Link
         to={ROUTES.account}
         params={{ accountId: account.id }}
-        className="glass-card focus-visible:ring-ring/50 flex min-h-11 items-center gap-x-3 rounded-2xl px-3 py-2.5 text-sm outline-none focus-visible:ring-[3px]"
+        className="glass-card focus-visible:ring-ring/50 relative isolate flex min-h-11 items-center gap-x-3 overflow-hidden rounded-2xl px-3 py-2.5 text-sm outline-none focus-visible:ring-[3px]"
       >
-        <AccountTypeBadge type={account.type} />
+        {left !== undefined && (
+          <span
+            role="meter"
+            aria-label={`${account.name} : reste`}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(left)}
+            aria-valuetext={`${Math.round(left)} % restant`}
+            className="vivid-fill absolute inset-y-0 left-0 -z-10 block rounded-2xl"
+            style={
+              {
+                // At least the badge's width, so an almost spent card still
+                // shows a round end.
+                width: `max(${left}%, 3.2rem)`,
+                '--fill': ACCOUNT_TYPE_ICONS[account.type].color,
+              } as CSSProperties
+            }
+          />
+        )}
+        <span className={cn(left !== undefined && 'bg-card rounded-full')}>
+          <AccountTypeBadge type={account.type} />
+        </span>
         <span className="line-clamp-2 min-w-0 flex-1 leading-tight font-medium break-normal">
           {account.name}
         </span>
