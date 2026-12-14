@@ -11003,6 +11003,135 @@
         ]
       }
     },
+    "/api/capture": {
+      "post": {
+        "description": "For the capture key (#1017) and Claude: each line becomes a manual transaction « à confirmer » on the first checking account, filed by the first matching rule or else left for review, and replaced by its bank row when the statement is imported. All lines or none; sending a key again creates nothing more.",
+        "operationId": "CaptureController_send",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaptureDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptureResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid amount, currency, day in the future, no checking account, or invalid body."
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": "A read-only token."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Send payments captured on the phone",
+        "tags": [
+          "Capture"
+        ]
+      },
+      "get": {
+        "description": "Oldest first. Never reachable with a capture key.",
+        "operationId": "CaptureController_inbox",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptureInboxDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Captured lines waiting in « À confirmer »",
+        "tags": [
+          "Capture"
+        ]
+      }
+    },
+    "/api/capture/{id}/confirm": {
+      "post": {
+        "description": "Optionally filed in a category (its kind follows). Deleting a wrong line is `DELETE /api/transactions/manual/:id`.",
+        "operationId": "CaptureController_confirm",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmCaptureDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "Unknown category."
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": "No captured line waiting with this id."
+          }
+        },
+        "security": [
+          {
+            "token": []
+          }
+        ],
+        "summary": "Take a captured line out of « À confirmer »",
+        "tags": [
+          "Capture"
+        ]
+      }
+    },
     "/api/transactions/{id}/edit": {
       "post": {
         "description": "Fields, kind, flags, note, a transfer’s other account, split, shares, prepaid term, repayments and the bank values of an old correction, each with the rules of its own route, applied in one database transaction: a refusal anywhere leaves the transaction as it was.",
@@ -16794,7 +16923,8 @@
         "type": "string",
         "enum": [
           "read",
-          "write"
+          "write",
+          "capture"
         ]
       },
       "AccessTokenDto": {
@@ -29090,6 +29220,202 @@
           "categoryIds",
           "shareDetail"
         ]
+      },
+      "CaptureSource": {
+        "type": "string",
+        "enum": [
+          "apple_pay",
+          "dictation",
+          "screenshot",
+          "photo",
+          "claude"
+        ]
+      },
+      "CaptureLineDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "string",
+            "maxLength": 32,
+            "example": "12,40",
+            "description": "What was paid, as typed: `12,40`, `12.40`, `1 234,56`. A leading `-` is money back (a refund)."
+          },
+          "currency": {
+            "type": "string",
+            "example": "EUR",
+            "description": "ISO code, EUR by default. Another currency is kept as typed and the line holds 0 € until it is confirmed."
+          },
+          "merchant": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "card": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Card or pass the payment used, as the phone names it."
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CaptureSource"
+              }
+            ]
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-13",
+            "description": "Day of the payment. Default: today in Europe/Paris."
+          },
+          "key": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 100,
+            "description": "The sender’s own key for this payment: sending it again creates nothing more."
+          }
+        },
+        "required": [
+          "amount",
+          "merchant",
+          "source",
+          "key"
+        ]
+      },
+      "CaptureDto": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "minItems": 1,
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CaptureLineDto"
+            }
+          }
+        },
+        "required": [
+          "lines"
+        ]
+      },
+      "CapturedLineDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created": {
+            "type": "boolean",
+            "description": "False when the key was already sent: nothing new was written."
+          }
+        },
+        "required": [
+          "id",
+          "created"
+        ]
+      },
+      "CaptureResultDto": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CapturedLineDto"
+            }
+          }
+        },
+        "required": [
+          "lines"
+        ]
+      },
+      "CaptureInboxLineDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "amountCents": {
+            "type": "number",
+            "description": "Signed cents: negative = paid. 0 for a foreign capture."
+          },
+          "merchant": {
+            "type": "string"
+          },
+          "card": {
+            "type": "string",
+            "nullable": true
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CaptureSource"
+              }
+            ]
+          },
+          "capturedAmount": {
+            "type": "string",
+            "nullable": true,
+            "example": "12.400",
+            "description": "A foreign capture’s amount as typed (exact decimal)."
+          },
+          "capturedCurrency": {
+            "type": "string",
+            "nullable": true,
+            "example": "USD"
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "day",
+          "amountCents",
+          "merchant",
+          "card",
+          "source",
+          "capturedAmount",
+          "capturedCurrency",
+          "categoryId",
+          "accountId"
+        ]
+      },
+      "CaptureInboxDto": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CaptureInboxLineDto"
+            }
+          }
+        },
+        "required": [
+          "lines"
+        ]
+      },
+      "ConfirmCaptureDto": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Category to file it in (its kind follows). Omitted: the line keeps its category, if any."
+          }
+        }
       },
       "EditEnvelopeDto": {
         "type": "object",

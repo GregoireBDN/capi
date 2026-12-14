@@ -44,6 +44,7 @@ import { SpendingModule } from '#/spending'
 import { MoneyFlowModule } from '#/money-flow'
 import { TransactionEditModule } from '#/transaction-edit'
 import { TransactionsModule } from '#/transactions'
+import { CaptureModule } from '#/capture'
 import { TransparencyModule } from '#/transparency'
 import { UserModule } from '#/user'
 import { DataExportModule } from '#/data-export'
@@ -83,6 +84,7 @@ import { ModulesModule } from '#/modules'
     AccountsModule,
     ImportsModule,
     TransactionsModule,
+    CaptureModule,
     TransactionEditModule,
     OwedModule,
     FuelModule,

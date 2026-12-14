@@ -15,10 +15,17 @@ import { usersTable } from '#/user/user.schema'
 
 /**
  * `read`: GET routes only. `write`: also the mutating routes that explicitly
- * allow tokens (`@TokenAccess('write')`); it includes `read`.
+ * allow tokens (`@TokenAccess('write')`); it includes `read`. `capture`
+ * (#1017): the phone's capture key, `POST /api/capture` only, reads nothing.
  */
-export const ACCESS_TOKEN_SCOPES = ['read', 'write'] as const
+export const ACCESS_TOKEN_SCOPES = ['read', 'write', 'capture'] as const
 export type AccessTokenScope = (typeof ACCESS_TOKEN_SCOPES)[number]
+
+/** What an assistant connected over OAuth may ask for: never a capture key. */
+export const OAUTH_SCOPES = [
+  'read',
+  'write',
+] as const satisfies readonly AccessTokenScope[]
 
 export const accessTokenScopeEnum = pgEnum(
   'access_token_scope',

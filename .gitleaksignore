@@ -5,3 +5,5 @@ ed1ff0b6b2461e18d5610a6a392f947110c8e493:apps/web/src/components/data-key/querie
 # False positive (#572): a synthetic wrong password in the sign-in pentest script, since built from its parts.
 6b9c3035737aa9e97c438882752a5c7b8f803dbc:docs/security/pentest/signin.mjs:generic-api-key:652
 6b9c3035737aa9e97c438882752a5c7b8f803dbc:docs/security/pentest/signin.mjs:generic-api-key:667
+# False positive (#1017): a synthetic capture key in a spec fixture, since made low-entropy.
+e89518757769282a9d7835c3ae812f4cd3ec0e3b:apps/api/src/imports/imports.reconcile.spec.ts:generic-api-key:515

@@ -27,6 +27,13 @@ import { recurringItemsTable } from '#/recurring/recurring.schema'
 import { contactsTable } from '#/owed/contacts.schema'
 import { contactChargesTable } from '#/owed/contact-charges.schema'
 import { userJson, userText, userTextOf } from '#/database/schema/encrypted'
+import { captureColumns, captureRules } from './capture-columns'
+
+export {
+  CAPTURE_SOURCES,
+  type CaptureSource,
+  captureSourceEnum,
+} from './capture-columns'
 
 /** Columns tying a row to a subscription (#661, #938). */
 interface RecurringLinkColumns {
@@ -245,6 +252,7 @@ export const transactionsTable = pgTable(
      * back as a manual transaction (`imports/undo/`). Null on other rows.
      */
     absorbedManual: userJson<AbsorbedManual>('transactions', 'absorbed_manual'),
+    ...captureColumns(),
   },
   (t) => [
     unique('transactions_account_dedupe_hash_unique').on(
@@ -315,6 +323,7 @@ export const transactionsTable = pgTable(
       sql`${t.paidByContactId} is null or (${t.manual} and ${t.kind} = 'expense')`,
     ),
     ...contactChargeRules(t),
+    ...captureRules(t),
   ],
 )
 

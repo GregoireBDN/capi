@@ -10,6 +10,7 @@ export {
   ManualTransactionsService,
   manualDedupeHash,
 } from './manual-transactions.service'
+export { checkDate, defaultAccount } from './manual-checks'
 export { labelColumns, withShownLabel } from './shown-label'
 export {
   type PrepaidSuggestionsReader,

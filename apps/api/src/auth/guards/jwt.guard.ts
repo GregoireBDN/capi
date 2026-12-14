@@ -207,6 +207,12 @@ export class JwtGuard implements CanActivate {
       declared ?? (READ_METHODS.has(request.method) ? 'read' : 'none')
     if (required === 'none')
       throw new ForbiddenException(ACCESS_TOKEN_ERRORS.NOT_ALLOWED)
+    // A capture key (#1017) reaches the capture route and nothing else, not
+    // even a read; the capture route also takes a write token (Claude).
+    if (token.scope === 'capture' && required !== 'capture')
+      throw new ForbiddenException(ACCESS_TOKEN_ERRORS.CAPTURE_ONLY)
+    if (required === 'capture' && token.scope === 'read')
+      throw new ForbiddenException(ACCESS_TOKEN_ERRORS.INSUFFICIENT_SCOPE)
     if (required === 'write' && token.scope !== 'write') {
       throw new ForbiddenException(ACCESS_TOKEN_ERRORS.INSUFFICIENT_SCOPE)
     }
