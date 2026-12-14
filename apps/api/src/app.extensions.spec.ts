@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { AppModule } from './app.module'
 import { createFastifyAdapter } from './config/fastify-adapter'
 import { DatabaseService } from './database/database.service'
+import { NotificationsService } from './notifications'
 import { RecurringExtensions, RecurringService } from './recurring'
 import { TransactionExtensions } from './transactions'
 
@@ -56,5 +57,9 @@ describe('extension points of the core domains', () => {
     expect(
       (app.get(RecurringService) as unknown as { hooks: unknown }).hooks,
     ).toBe(extensions)
+  })
+
+  it('a notice about shared claims names them from owed', () => {
+    expect(app.get(NotificationsService).notices.claimsReader()).not.toBeNull()
   })
 })
