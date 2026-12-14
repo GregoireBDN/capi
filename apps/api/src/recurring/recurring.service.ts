@@ -92,7 +92,7 @@ export class RecurringService {
 
   /** `hooks`: what money owed adds to the writes (#1150); none without it. */
   constructor(
-    private readonly database: DatabaseService,
+    @Inject(DatabaseService) private readonly database: DatabaseService,
     @Optional()
     @Inject(RecurringExtensions)
     private readonly hooks: RecurringHooks = new RecurringExtensions(),

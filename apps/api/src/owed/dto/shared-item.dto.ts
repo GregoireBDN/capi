@@ -1,4 +1,8 @@
-import { ApiProperty, getSchemaPath } from '@nestjs/swagger'
+import {
+  ApiProperty,
+  type ApiPropertyOptions,
+  getSchemaPath,
+} from '@nestjs/swagger'
 import {
   RECURRING_DIRECTIONS,
   type RecurringDirection,
@@ -16,6 +20,13 @@ export interface RecurringShareInfo {
   amountCents: number | null
   from: string
 }
+
+/** `RecurringShareInfoDto`, by its schema name (nullable, as an object). */
+const RECURRING_SHARE_DOC = {
+  type: 'object',
+  nullable: true,
+  allOf: [{ $ref: getSchemaPath('RecurringShareInfoDto') }],
+} as ApiPropertyOptions
 
 /**
  * A recurring item shared with a contact, on their page (#987), or a charge
@@ -79,9 +90,6 @@ export class ContactSharedItemDto {
   })
   monthlyCents!: number
 
-  @ApiProperty({
-    nullable: true,
-    allOf: [{ $ref: getSchemaPath('RecurringShareInfoDto') }],
-  })
+  @ApiProperty(RECURRING_SHARE_DOC)
   share!: RecurringShareInfo | null
 }
