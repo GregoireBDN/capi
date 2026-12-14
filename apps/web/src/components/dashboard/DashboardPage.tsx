@@ -268,8 +268,10 @@ function DashboardElements({
 
   return (
     <>
-      {/* One column on every screen: each element takes the whole row. */}
-      <div className="grid grid-cols-1 gap-3">
+      {/* One column on every screen: each element takes the whole row,
+          with air between the sections (owner, 2026-12-14, « D · Plus
+          d’air, titre plus grand »). */}
+      <div className="grid grid-cols-1 gap-6">
         {shown.map((widget) => (
           <div
             key={widget.type}

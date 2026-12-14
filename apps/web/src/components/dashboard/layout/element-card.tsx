@@ -27,27 +27,29 @@ export function ElementTitle({
   id?: string
 }) {
   return (
-    <h2 id={id} className="font-semibold">
+    <h2 id={id}>
+      {/* The title larger and bold (« D · Plus d’air, titre plus grand »),
+          the « Voir » pill level with it, the subtitle under it (« B »). */}
       <Link
         to={to}
         search={search as never}
-        className="group focus-visible:ring-ring flex min-h-11 items-center justify-between gap-3 rounded-md px-1 outline-none focus-visible:ring-2"
+        className="group focus-visible:ring-ring grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 rounded-md px-1 outline-none focus-visible:ring-2"
       >
-        <span className="min-w-0">
-          <span className="block truncate">{title}</span>
-          {subtitle && (
-            <span className="text-muted-foreground -mt-0.5 block text-xs font-normal">
-              {subtitle}
-            </span>
-          )}
+        <span className="truncate text-[1.2em] leading-tight font-bold tracking-tight">
+          {title}
         </span>
         <span
           aria-hidden
-          className="bg-glass-fill group-hover:bg-muted inline-flex shrink-0 items-center gap-0.5 rounded-full py-1 pr-1.5 pl-2.5 text-xs font-semibold"
+          className="bg-glass-fill group-hover:bg-muted inline-flex shrink-0 items-center gap-0.5 rounded-full py-0.5 pr-1.5 pl-2.5 text-xs font-semibold"
         >
           Voir
           <ChevronRightIcon aria-hidden className="size-3.5" />
         </span>
+        {subtitle && (
+          <span className="text-muted-foreground col-span-2 block text-xs font-normal">
+            {subtitle}
+          </span>
+        )}
       </Link>
     </h2>
   )
