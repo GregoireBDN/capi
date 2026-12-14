@@ -11,9 +11,9 @@ import {
   CardHeader,
   CardTitle,
   CategoryIcon,
-  cn,
   formatPercent,
   formatWholeEuros,
+  ItemRow,
 } from '@capi/ui'
 import { CircleHelpIcon, DownloadIcon, TriangleAlertIcon } from 'lucide-react'
 import type {
@@ -112,7 +112,7 @@ export function MonthReport({ review }: { review: MonthCloseDto }) {
           {incomeShort.length > 0 && (
             <Highlight title="Revenus en dessous du prévu">
               {incomeShort.map((c) => (
-                <Row
+                <CategoryLine
                   key={`${c.kind}-${c.categoryId}`}
                   category={c}
                   value={
@@ -129,7 +129,7 @@ export function MonthReport({ review }: { review: MonthCloseDto }) {
           {increases.length > 0 && (
             <Highlight title="Plus fortes hausses">
               {increases.map((c) => (
-                <Row
+                <CategoryLine
                   key={`${c.kind}-${c.categoryId}`}
                   category={c}
                   value={maskAmount(
@@ -143,7 +143,7 @@ export function MonthReport({ review }: { review: MonthCloseDto }) {
           {overBudget.length > 0 && (
             <Highlight title="Au-dessus du budget">
               {overBudget.map((c) => (
-                <Row
+                <CategoryLine
                   key={`${c.kind}-${c.categoryId}`}
                   category={c}
                   value={`${formatWholeEuros(c.amountCents - c.targetCents!)} de trop`}
@@ -292,7 +292,12 @@ function Highlight({
   )
 }
 
-function Row({
+const TONE_CLASS = {
+  bad: 'text-chart-delta-bad',
+  good: 'text-chart-delta-good',
+}
+
+function CategoryLine({
   category,
   value,
   tone,
@@ -302,19 +307,13 @@ function Row({
   tone: 'bad' | 'good'
 }) {
   return (
-    <li className="flex flex-wrap items-center justify-between gap-x-3">
-      <span className="flex min-w-[7rem] flex-1 items-center gap-2">
-        <ReportCategoryIcon category={category} />
-        <span className="min-w-0 break-words">{categoryName(category)}</span>
-      </span>
-      <span
-        className={cn(
-          'ml-auto font-medium whitespace-nowrap tabular-nums',
-          tone === 'bad' ? 'text-chart-delta-bad' : 'text-chart-delta-good',
-        )}
-      >
-        {value}
-      </span>
+    <li>
+      <ItemRow
+        density="compact"
+        leading={<ReportCategoryIcon category={category} />}
+        title={categoryName(category)}
+        amount={<span className={TONE_CLASS[tone]}>{value}</span>}
+      />
     </li>
   )
 }

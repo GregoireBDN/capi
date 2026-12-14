@@ -266,7 +266,7 @@ describe('SubscriptionsPage', () => {
     // readers, and in words in the editor (#545).
     expect(text(row.textContent)).toContain('dans 5 jours')
     // Its initial on its category's colour heads the row (#545).
-    const monogram = row.querySelector<HTMLElement>('[data-slot="monogram"]')!
+    const monogram = row.querySelector<HTMLElement>('[data-slot="icon-disc"]')!
     expect(monogram).toHaveTextContent('S')
     expect(monogram.style.backgroundColor).toBe('rgb(124, 58, 237)')
 

@@ -1,8 +1,7 @@
+import { IconDisc } from '@capi/ui'
 import type { RecurringItemDto } from '#/api/types.gen'
-import { Monogram, NO_CATEGORY } from '#/components/categories'
+import { NO_CATEGORY } from '#/components/categories'
 import { daysBetween } from './format'
-
-export { Monogram }
 
 type AvatarItem = Pick<
   RecurringItemDto,
@@ -38,7 +37,11 @@ export function RecurringAvatar({
   if (progress === null) {
     return (
       <span className="grid size-9 shrink-0 place-items-center">
-        <Monogram item={item} />
+        <IconDisc
+          color={item.categoryColor ?? NO_CATEGORY}
+          monogram={item.name}
+          size="lg"
+        />
       </span>
     )
   }
@@ -72,7 +75,11 @@ export function RecurringAvatar({
           strokeDasharray={`${CIRCUMFERENCE * progress} ${CIRCUMFERENCE}`}
         />
       </svg>
-      <Monogram item={item} size="sm" />
+      <IconDisc
+        color={item.categoryColor ?? NO_CATEGORY}
+        monogram={item.name}
+        size="sm"
+      />
     </span>
   )
 }

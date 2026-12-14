@@ -1,4 +1,4 @@
-import { cn, SheetDescription } from '@capi/ui'
+import { cn, IconDisc, SheetDescription } from '@capi/ui'
 import { CheckIcon, HourglassIcon } from 'lucide-react'
 import type { AccountType, ImportSummaryDto } from '#/api'
 import { currentDay } from '#/lib/calendar'
@@ -15,7 +15,7 @@ function lastDay(item: ImportSummaryDto, thisYear: string): string {
   )
 }
 
-interface AccountRowProps {
+interface AccountCardProps {
   group: AccountImports
   today: string
   activeId?: string
@@ -27,12 +27,12 @@ interface AccountRowProps {
  * icon, name, ✓ and the day of the last import (an hourglass while one
  * waits), its 12 months; the row opens its imports.
  */
-export function AccountRow({
+export function ImportAccountCard({
   group,
   today,
   activeId,
   onOpen,
-}: AccountRowProps) {
+}: AccountCardProps) {
   const icon = ACCOUNT_TYPE_ICONS[group.type]
   return (
     <button
@@ -45,15 +45,9 @@ export function AccountRow({
       )}
     >
       <span className="flex items-center gap-2">
-        <span
-          aria-hidden
-          className={cn(
-            'grid size-7 shrink-0 place-items-center rounded-full',
-            icon.className,
-          )}
-        >
-          <icon.icon className="size-3.5" />
-        </span>
+        <IconDisc className={cn('size-7 [&_svg]:size-3.5', icon.className)}>
+          <icon.icon />
+        </IconDisc>
         <span className="min-w-0 flex-1 truncate text-sm leading-tight font-medium">
           {group.name}
         </span>
@@ -114,15 +108,9 @@ export function LastImport({ group, today }: Omit<StatusProps, 'activeId'>) {
 export function AccountIcon({ type }: { type: AccountType }) {
   const icon = ACCOUNT_TYPE_ICONS[type]
   return (
-    <span
-      aria-hidden
-      className={cn(
-        'grid size-10 shrink-0 place-items-center rounded-full',
-        icon.className,
-      )}
-    >
-      <icon.icon className="size-4" />
-    </span>
+    <IconDisc size="xl" className={cn('[&_svg]:size-4', icon.className)}>
+      <icon.icon />
+    </IconDisc>
   )
 }
 

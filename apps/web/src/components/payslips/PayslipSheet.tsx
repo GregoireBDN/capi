@@ -1,4 +1,12 @@
-import { Button, cn, Sheet, SheetContent, useIsMobile } from '@capi/ui'
+import {
+  Button,
+  cn,
+  Sheet,
+  SheetContent,
+  useIsMobile,
+  IconDisc,
+  ItemRow,
+} from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   BuildingIcon,
@@ -186,12 +194,21 @@ function Body({ payslip }: { payslip: PayslipDto }) {
           aria-label="Part de l’employeur"
           className="glass-card rounded-card space-y-3 p-3"
         >
-          <Row
-            icon={<BuildingIcon />}
-            name="Employeur"
-            cents={c.employer}
-            open={c.employerGroups.length > 0 ? open === 'employer' : undefined}
-            onToggle={() => toggle('employer')}
+          <ItemRow
+            density="compact"
+            leading={
+              <IconDisc size="lg">
+                <BuildingIcon />
+              </IconDisc>
+            }
+            title="Employeur"
+            amount={`+ ${formatWholeEuros(c.employer)}`}
+            {...(c.employerGroups.length > 0
+              ? {
+                  open: open === 'employer',
+                  onClick: () => toggle('employer'),
+                }
+              : {})}
           />
           {open === 'employer' && (
             <Groups groups={c.employerGroups} side="employer" />
@@ -200,21 +217,6 @@ function Body({ payslip }: { payslip: PayslipDto }) {
       )}
       <BankLink payslip={payslip} />
     </>
-  )
-}
-
-function Disc({ colour, children }: { colour?: string; children: ReactNode }) {
-  return (
-    <span
-      aria-hidden
-      style={colour ? { background: colour } : undefined}
-      className={cn(
-        'grid size-8 shrink-0 place-items-center rounded-full [&_svg]:size-4',
-        colour ? 'text-white' : 'bg-muted text-muted-foreground',
-      )}
-    >
-      {children}
-    </span>
   )
 }
 
@@ -248,7 +250,9 @@ function Step({
   const amount = `${takes && cents > 0 ? '− ' : ''}${formatWholeEuros(cents)}`
   const head = (
     <>
-      <Disc colour={colour}>{icon}</Disc>
+      <IconDisc color={colour} size="lg">
+        {icon}
+      </IconDisc>
       <span className="cap-trim-truncate min-w-0 flex-1 font-medium">
         {name}
       </span>
@@ -281,7 +285,7 @@ function Step({
         </button>
       )}
       {/* A narrow card puts the amount after the bar (#842, 320px). */}
-      <div className="ml-11 flex items-center gap-2.5">
+      <div className="ml-[calc(40px+0.75rem)] flex items-center gap-2.5">
         <div
           aria-hidden
           className="bg-muted/60 h-2 min-w-0 flex-1 overflow-hidden rounded-full"
@@ -319,54 +323,6 @@ function Amount({
     >
       {children}
     </span>
-  )
-}
-
-/** A row with a grey disc that opens (the employer's part). */
-function Row({
-  icon,
-  name,
-  cents,
-  open,
-  onToggle,
-}: {
-  icon: ReactNode
-  name: string
-  cents: number
-  open?: boolean
-  onToggle: () => void
-}) {
-  const head = (
-    <>
-      <Disc>{icon}</Disc>
-      <span className="cap-trim-truncate min-w-0 flex-1 font-medium">
-        {name}
-      </span>
-      <span className="font-semibold whitespace-nowrap tabular-nums">
-        + {formatWholeEuros(cents)}
-      </span>
-      {open !== undefined && (
-        <ChevronDownIcon
-          aria-hidden
-          className={cn(
-            'text-muted-foreground size-4 shrink-0 transition-transform',
-            open && 'rotate-180',
-          )}
-        />
-      )}
-    </>
-  )
-  return open === undefined ? (
-    <div className="flex min-h-9 items-center gap-3">{head}</div>
-  ) : (
-    <button
-      type="button"
-      aria-expanded={open}
-      onClick={onToggle}
-      className="touch-hitbox relative flex min-h-9 w-full items-center gap-3 text-left outline-none"
-    >
-      {head}
-    </button>
   )
 }
 
@@ -408,7 +364,7 @@ function Groups({
           {open === group.group && (
             <ul className="text-muted-foreground space-y-1.5 px-1.5 pt-1 pb-2 text-xs">
               {group.lines.map((line, i) => (
-                <LineRow key={i} line={line} side={side} />
+                <PrintedLine key={i} line={line} side={side} />
               ))}
             </ul>
           )}
@@ -418,7 +374,8 @@ function Groups({
   )
 }
 
-function LineRow({
+/** A line as printed on the payslip, its rate after it. */
+function PrintedLine({
   line,
   side,
 }: {

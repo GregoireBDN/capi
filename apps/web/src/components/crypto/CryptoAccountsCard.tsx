@@ -1,9 +1,8 @@
 import { useInShell } from '#/components/app-shell'
-import { Button, Card, CardContent } from '@capi/ui'
+import { Button, Card, CardContent, IconDisc, ItemRow } from '@capi/ui'
 import { Link } from '@tanstack/react-router'
 import {
   Building2Icon,
-  ChevronRightIcon,
   FileUpIcon,
   PencilIcon,
   PencilLineIcon,
@@ -33,7 +32,7 @@ const EVENT_ICONS = {
 
 /** « +178,40 € », toned. */
 
-function AccountRow({
+function AccountLine({
   account,
   now,
 }: {
@@ -43,58 +42,49 @@ function AccountRow({
   const freshness = accountFreshness(account, now)
   return (
     <li>
-      <Link
-        to={ROUTES.account}
-        params={{ accountId: account.accountId }}
-        search={accountLinkSearch('crypto')}
-        className="hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-ring flex min-h-11 items-center gap-2 @min-[400px]:gap-3 rounded-lg px-2 py-2 text-sm transition-colors outline-none focus-visible:ring-2"
-      >
-        <span
-          aria-hidden
-          // 32px whatever the root size; left out on the narrowest cards.
-          className="bg-muted text-muted-foreground hidden size-[32px] shrink-0 items-center justify-center rounded-full @[12rem]:flex [&_svg]:size-[16px]"
-        >
-          {SOURCE_ICONS[account.source ?? 'manual']}
-        </span>
-        {/* The name and how it is fed on the left, the value (and what is
-            wrong) on the right, centred beside the chevron. */}
-        <span className="block min-w-0 flex-1 space-y-0.5">
-          <span className="block truncate font-medium">{account.name}</span>
-          {/* What happened as a small icon (owner, 20 Nov), then the full
-              sentence when the row has room, only when on a phone. */}
-          <span className="text-muted-foreground flex items-start gap-1 text-xs break-normal">
-            <span
-              aria-hidden
-              className="flex h-[1.4em] shrink-0 items-center [&_svg]:size-[0.85em]"
-            >
-              {EVENT_ICONS[freshness.event]}
-            </span>
+      <ItemRow
+        asChild
+        className="gap-2 @min-[400px]:gap-3"
+        leading={
+          // Left out on the narrowest cards.
+          <IconDisc className="hidden @[12rem]:grid">
+            {SOURCE_ICONS[account.source ?? 'manual']}
+          </IconDisc>
+        }
+        title={account.name}
+        // What happened as a small icon (owner, 20 Nov), then the full
+        // sentence when the row has room, only when on a phone.
+        subtitle={
+          <>
+            {EVENT_ICONS[freshness.event]}
             <span className="hidden @min-[400px]:inline">{freshness.text}</span>
             <span className="@min-[400px]:hidden">
               <span aria-hidden>{freshness.short}</span>
               <span className="sr-only">{freshness.text}</span>
             </span>
-          </span>
-        </span>
-        <span className="shrink-0 space-y-0.5 text-right">
-          <span className="block font-medium whitespace-nowrap tabular-nums">
-            {account.holdingCount === 0 ? (
-              <span className="text-muted-foreground">—</span>
-            ) : (
-              formatCents(account.valueCents)
-            )}
-          </span>
-          {freshness.warning && (
-            <span className="text-warning-foreground dark:text-warning block text-xs whitespace-nowrap">
+          </>
+        }
+        amount={
+          account.holdingCount === 0 ? (
+            <span className="text-muted-foreground">—</span>
+          ) : (
+            formatCents(account.valueCents)
+          )
+        }
+        amountNote={
+          freshness.warning && (
+            <span className="text-warning-foreground dark:text-warning">
               {freshness.warning}
             </span>
-          )}
-        </span>
-        <ChevronRightIcon
-          aria-hidden
-          className="text-muted-foreground size-4 shrink-0"
+          )
+        }
+      >
+        <Link
+          to={ROUTES.account}
+          params={{ accountId: account.accountId }}
+          search={accountLinkSearch('crypto')}
         />
-      </Link>
+      </ItemRow>
     </li>
   )
 }
@@ -119,7 +109,7 @@ export function AccountsCard({
       <CardContent className="@container space-y-3">
         <ul aria-label="Comptes crypto" className="space-y-0.5">
           {data.accounts.map((account) => (
-            <AccountRow key={account.accountId} account={account} now={now} />
+            <AccountLine key={account.accountId} account={account} now={now} />
           ))}
         </ul>
         {/* Inside the shell, « Ajouter des cryptos » of the page's « ⋮ »

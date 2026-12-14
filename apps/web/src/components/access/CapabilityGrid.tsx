@@ -1,3 +1,4 @@
+import { IconDisc } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { BanIcon, CheckIcon, ChevronDownIcon } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -21,31 +22,23 @@ function Tinted({
   small?: boolean
 }) {
   return (
-    <span
-      aria-hidden
+    <IconDisc
+      color={colour}
+      tone="tint"
+      shape="tile"
+      size={small ? 'sm' : 'md'}
       className={cn(
-        'grid shrink-0 place-items-center',
-        small
-          ? 'size-[28px] rounded-[8px] [&_svg]:size-[16px]'
-          : 'size-[36px] rounded-[10px] [&_svg]:size-[20px]',
-        !colour && 'bg-muted text-muted-foreground/60',
+        !small && 'size-[36px] rounded-[10px] [&_svg]:size-[20px]',
+        !colour && 'text-muted-foreground/60',
       )}
-      style={
-        colour
-          ? {
-              color: colour,
-              background: `color-mix(in oklab, ${colour} 14%, var(--card))`,
-            }
-          : undefined
-      }
     >
       <Icon />
-    </span>
+    </IconDisc>
   )
 }
 
 /** An open panel's row: what it does, how, and something to ask it. */
-function Row({
+function CapabilityLine({
   icon,
   colour,
   title,
@@ -178,13 +171,13 @@ export function CapabilityGrid() {
           { key: 'never', icon: BanIcon, colour: 'var(--destructive)' },
         ]}
       >
-        <Row
+        <CapabilityLine
           icon={CheckIcon}
           colour="var(--success)"
           title="Vous demande avant de modifier"
           detail="Il montre d’abord un aperçu ; rien ne change sans votre oui."
         />
-        <Row
+        <CapabilityLine
           icon={BanIcon}
           colour="var(--destructive)"
           title="Ne supprime jamais rien"
@@ -202,7 +195,7 @@ export function CapabilityGrid() {
           }))}
         >
           {panel.items.map((capability) => (
-            <Row
+            <CapabilityLine
               key={capability.key}
               testId={`capability-${capability.key}`}
               icon={capability.icon}
