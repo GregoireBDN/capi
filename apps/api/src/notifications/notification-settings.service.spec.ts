@@ -35,9 +35,9 @@ type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 const ROLLBACK = Symbol('rollback')
 
 describe('the catalogue', () => {
-  it('has the 29 notifications chosen on 2026-12-04, each in a family', () => {
+  it('has the 29 notifications chosen on 2026-12-04 and the gift card one (#941), each in a family', () => {
     const kinds = Object.entries(NOTIFICATION_KINDS)
-    expect(kinds).toHaveLength(29)
+    expect(kinds).toHaveLength(30)
     for (const [kind, definition] of kinds) {
       expect(kind).toMatch(/^[a-z][a-z0-9_]{0,39}$/)
       expect(NOTIFICATION_FAMILIES).toContain(definition.family)

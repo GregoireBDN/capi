@@ -45,9 +45,11 @@ export function manualAccounts({
   const voucherFits = voucherFitsCategory(kind, categorySlug)
   const accountChoices = cashAccounts.filter(
     (account) =>
-      account.type !== 'meal_voucher' ||
       account.id === accountId ||
-      voucherFits,
+      (account.type === 'meal_voucher'
+        ? voucherFits
+        : // A gift card pays for anything (#941), and takes nothing else.
+          account.type !== 'gift_card' || kind === 'expense'),
   )
   const transferAdd = !editing && kind === 'transfer'
   const toChoices = accounts.filter(
@@ -55,6 +57,7 @@ export function manualAccounts({
       !account.archivedAt &&
       account.type !== 'crypto' &&
       account.type !== 'meal_voucher' &&
+      account.type !== 'gift_card' &&
       account.id !== accountId,
   )
   return {
@@ -136,19 +139,49 @@ export function useVoucherDay({
     .filter((payment) => payment.id !== item?.id)
     .reduce((total, payment) => total + payment.cents, 0)
   const left = Math.max(0, MEAL_VOUCHER_DAILY_CAP_CENTS - paid)
-  const voucherGauge = onVoucher && voucherDay.isSuccess && (
-    <VoucherDayGauge
-      capCents={MEAL_VOUCHER_DAILY_CAP_CENTS}
-      paidCents={paid}
-      amountCents={typedCents}
-      when={voucherWhenOf(dayKey, today)}
-    />
-  )
+  const gift = giftCardLeft({ account, fields, item })
+  const voucherGauge = onVoucher
+    ? voucherDay.isSuccess && (
+        <VoucherDayGauge
+          capCents={MEAL_VOUCHER_DAILY_CAP_CENTS}
+          paidCents={paid}
+          amountCents={typedCents}
+          when={voucherWhenOf(dayKey, today)}
+        />
+      )
+    : gift !== null && (
+        <VoucherDayGauge
+          capCents={gift}
+          paidCents={0}
+          amountCents={typedCents}
+          title="Sur la carte"
+        />
+      )
   return {
     voucherDay,
-    voucherOver: onVoucher && typedCents > left,
+    voucherOver:
+      (onVoucher && typedCents > left) || (gift !== null && typedCents > gift),
     voucherGauge,
   }
+}
+
+/**
+ * What a payment with a gift card may take (#941): what is left on it, this
+ * payment's previous version given back. Null when it is not one.
+ */
+function giftCardLeft({
+  account,
+  fields,
+  item,
+}: {
+  account: AccountDto | undefined
+  fields: ManualFields
+  item?: TransactionDto
+}): number | null {
+  if (account?.type !== 'gift_card') return null
+  if (fields.kind !== 'expense' || fields.direction !== 'out') return null
+  const own = item?.accountId === account.id ? -item.amountCents : 0
+  return Math.max(0, (account.balanceCents ?? 0) + own)
 }
 
 /**

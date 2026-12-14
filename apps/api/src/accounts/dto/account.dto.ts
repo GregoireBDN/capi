@@ -57,7 +57,7 @@ const TYPE_DOC = {
   enum: ACCOUNT_TYPES,
   enumName: 'AccountType',
   description:
-    '`checking` and `savings` are bank accounts (fed by imports, balance from transactions); `meal_voucher` is the meal-voucher card (titres-restaurant): its transactions are entered by hand, its balance comes from them and it never takes an import; the others are investment accounts (balance from dated value snapshots).',
+    '`checking` and `savings` are bank accounts (fed by imports, balance from transactions); `meal_voucher` is the meal-voucher card (titres-restaurant) and `gift_card` a gift card or voucher (#941: created with its amount as a one-off credit, closed once spent or expired): their transactions are entered by hand, their balance comes from them and they never take an import; the others are investment accounts (balance from dated value snapshots).',
 } as const
 
 // `null` listed in the enums so the generated client types them as nullable.
@@ -167,6 +167,23 @@ export class AccountDto {
   })
   balanceOnly!: boolean
 
+  @ApiProperty({
+    type: String,
+    format: 'date',
+    nullable: true,
+    description:
+      "A gift card's last day (#941), or null: the day after, what is left is written off and the card is archived. Gift cards only.",
+  })
+  expiresOn!: string | null
+
+  @ApiPropertyOptional({
+    type: 'integer',
+    nullable: true,
+    description:
+      "A gift card's credits in cents (what was put on it, #941); null for other accounts.",
+  })
+  creditCents?: number | null
+
   @ApiProperty({ type: String, format: 'date-time' })
   createdAt!: Date
 
@@ -258,13 +275,24 @@ export class CreateAccountDto {
   @ApiPropertyOptional({
     type: 'integer',
     description:
-      'With `balanceOnly`: the balance today, in cents, recorded as the first typed balance.',
+      'With `balanceOnly`: the balance today, in cents, recorded as the first typed balance. Required for a `gift_card`: its amount (above 0), entered today as a one-off credit in « Cartes cadeaux » (#941).',
   })
   @IsOptional()
   @IsInt()
   @Min(-BALANCE_MAX)
   @Max(BALANCE_MAX)
   balanceCents?: number
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'date',
+    nullable: true,
+    description:
+      "A gift card's last day (#941), today to ten years from now; refused for other accounts.",
+  })
+  @IsOptional()
+  @CalendarDate()
+  expiresOn?: string | null
 }
 
 /** Sources a `manual` crypto account can be turned into. */
@@ -365,52 +393,15 @@ export class UpdateAccountDto {
   @NotNullIfPresent()
   @IsBoolean()
   balanceOnly?: boolean
-}
 
-const count = (description: string) =>
-  ApiProperty({ type: 'integer', minimum: 0, description })
-
-/**
- * What deleting an account takes with it (#297), for the confirmation. Budgets
- * and categories are never touched; closed months keep their frozen report.
- */
-export class AccountDeletionPreviewDto {
-  @count('Transactions of the account, imported or entered by hand.')
-  transactions!: number
-
-  @count('Bank imports and crypto exchange imports of the account.')
-  imports!: number
-
-  @count('Balance or value snapshots.')
-  snapshots!: number
-
-  @count('Crypto holding lines (imported, synced or typed by hand).')
-  cryptoHoldings!: number
-
-  @count(
-    'Position statements of a PEA or a compte-titres (ADR 0006), each with its lines.',
-  )
-  positionStatements!: number
-
-  @count('Dividends typed on a compte-titres (#414).')
-  dividends!: number
-
-  @count('Wallet public keys and tokens read for the account.')
-  walletKeys!: number
-
-  @count('Recurring items (subscriptions, fixed costs) found on the account.')
-  recurringItems!: number
-
-  @count('Categorization rules limited to this account.')
-  rules!: number
-
-  @count(
-    'Envelope movements on this account (the envelopes stay; their money here goes).',
-  )
-  envelopeMovements!: number
-
-  @count(
-    'Closed months with data of this account: their frozen report keeps its figures.',
-  )
-  closedMonths!: number
+  @ApiPropertyOptional({
+    type: String,
+    format: 'date',
+    nullable: true,
+    description:
+      'Gift cards only (#941): the last day, today to ten years from now; null removes it.',
+  })
+  @IsOptional()
+  @CalendarDate()
+  expiresOn?: string | null
 }

@@ -18,6 +18,7 @@ import { ExpiredInvitationsJob } from '#/admin'
 import { ExpectedChargesJob } from '#/recurring'
 import { ContactChargesJob } from '#/owed'
 import { FuelMonthsJob } from '#/fuel'
+import { GiftCardsJob } from '#/accounts'
 import { NotificationsJob } from '#/notifications'
 import { SecurityAlertsJob, registerSecuritySignals } from '#/monitoring'
 import { env } from './config/env'
@@ -30,9 +31,14 @@ import { registerMultipart } from '#/imports'
 
 /**
  * Daily jobs started with the server: charges (#661), a contact's monthly
- * debts (#1027), fuel month ends (#963).
+ * debts (#1027), fuel month ends (#963), expired gift cards (#941).
  */
-const DAILY_JOBS = [ExpectedChargesJob, ContactChargesJob, FuelMonthsJob]
+const DAILY_JOBS = [
+  ExpectedChargesJob,
+  ContactChargesJob,
+  FuelMonthsJob,
+  GiftCardsJob,
+]
 
 async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(
@@ -170,7 +176,7 @@ async function bootstrap() {
   // Crypto values, one per day (#366): only the running server closes days,
   // never the specs, the spec generator or the scripts.
   if (env.CRYPTO_DAILY_CLOSE_ENABLED) app.get(CryptoDailyCloseService).start()
-  // Charges, a contact's monthly debts and fuel months (DAILY_JOBS).
+  // Charges, a contact's monthly debts, fuel months, gift cards (DAILY_JOBS).
   for (const job of DAILY_JOBS) app.get(job).start()
   // Reminders and waiting notifications, every minute (#721).
   app.get(NotificationsJob).start()

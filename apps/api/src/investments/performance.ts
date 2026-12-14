@@ -26,6 +26,8 @@ export const STALE_AFTER_DAYS: Record<AccountType, number> = {
   crypto: 35,
   meal_voucher: 45,
   securities: 31,
+  // A gift card is spent then closed (#941): never « à mettre à jour ».
+  gift_card: Number.POSITIVE_INFINITY,
 }
 
 /**

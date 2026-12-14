@@ -58,6 +58,7 @@ function account(overrides: Partial<AccountDto> = {}): AccountDto {
     investedBaseOn: null,
     openedOn: null,
     balanceOnly: false,
+    expiresOn: null,
     createdAt: '2026-11-06T10:00:00.000Z',
     updatedAt: '2026-11-06T10:00:00.000Z',
     ...overrides,
@@ -140,6 +141,7 @@ describe('AccountEditor', () => {
       'checking',
       'savings',
       'meal_voucher',
+      'gift_card',
       'brokerage',
       'securities',
       'life_insurance',
@@ -217,6 +219,37 @@ describe('AccountEditor', () => {
         body: { valueCents: 4_560, contributionsCents: null, note: null },
       }),
     )
+  })
+
+  it('creates a gift card with its amount, required (#941)', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    renderWithClient(<NewAccountButton />)
+
+    await user.click(screen.getByRole('button', { name: 'Nouveau compte' }))
+    await user.selectOptions(await screen.findByLabelText('Type'), 'gift_card')
+    expect(screen.getByLabelText('Nom')).toHaveValue('Carte cadeau')
+    await user.click(screen.getByRole('button', { name: 'Créer le compte' }))
+    expect(await screen.findByText('Indiquez son montant')).toBeInTheDocument()
+    expect(api.accountsControllerCreate).not.toHaveBeenCalled()
+
+    await user.type(screen.getByLabelText('Établissement'), 'Émetteur test')
+    await user.type(screen.getByLabelText('Montant'), '200')
+    await user.click(screen.getByRole('button', { name: 'Créer le compte' }))
+
+    await waitFor(() => expect(navigate).toHaveBeenCalled())
+    expect(api.accountsControllerCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        body: {
+          name: 'Carte cadeau',
+          type: 'gift_card',
+          institution: 'Émetteur test',
+          balanceCents: 20_000,
+          expiresOn: null,
+        },
+      }),
+    )
+    // Its credit is made by the API, no typed balance.
+    expect(api.accountSnapshotsControllerUpsert).not.toHaveBeenCalled()
   })
 
   it('creates a « Solde seul » savings account with today’s balance (#775)', async () => {
