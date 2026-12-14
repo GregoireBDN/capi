@@ -18,7 +18,8 @@ const meta = {
   argTypes: {
     className: {
       control: 'text',
-      description: 'Tailwind utilities controlling shape and size (`h-4 w-48`, `rounded-full size-10`…).',
+      description:
+        'Tailwind utilities controlling shape and size (`h-4 w-48`, `rounded-full size-10`…).',
       table: { category: 'Appearance' },
     },
   },
@@ -31,7 +32,11 @@ type Story = StoryObj<typeof meta>
 export const Playground: Story = {}
 
 export const ProfilePlaceholder: Story = {
-  parameters: { docs: { description: { story: 'Avatar + name + body placeholder pattern.' } } },
+  parameters: {
+    docs: {
+      description: { story: 'Avatar + name + body placeholder pattern.' },
+    },
+  },
   render: () => (
     <div className="w-80 space-y-3">
       <div className="flex items-center gap-3">

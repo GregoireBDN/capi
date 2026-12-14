@@ -23,6 +23,7 @@ import {
   SegmentedControl,
   SegmentedControlItem,
   Skeleton,
+  ItemRow,
 } from '@capi/ui'
 import type { ChartConfig } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
@@ -111,10 +112,10 @@ function AccountLink({
   divided = false,
   children,
 }: Pick<TypeBreakdown['accounts'][number], 'accountId' | 'account'> & {
-  className: string
+  className?: string
   /** A row of a list split by rules: square, filling the space between them. */
   divided?: boolean
-  children: ReactNode
+  children?: ReactNode
 }) {
   const className = divided ? cn('px-2', rowClassName) : rowClassName
   if (!account) return <div className={className}>{children}</div>
@@ -150,30 +151,23 @@ function Chevron() {
   )
 }
 
-function AccountRow({
+function AccountLine({
   accountId,
   account,
   balanceCents,
 }: TypeBreakdown['accounts'][number]) {
   return (
-    <AccountLink
-      accountId={accountId}
-      account={account}
-      divided
-      className="flex min-w-0 flex-1 items-center gap-x-2 py-2 text-sm"
+    <ItemRow
+      asChild
+      chevron={account ? 'right' : 'none'}
+      className="gap-2 py-2"
+      title={account?.name ?? 'Compte'}
+      amount={
+        <span className="font-normal">{formatWholeEuros(balanceCents)}</span>
+      }
     >
-      {/* The amount goes under the name when both don't fit; the chevron
-          stays at the end of the row. */}
-      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
-        <span className="min-w-[7rem] flex-1 break-words">
-          {account?.name ?? 'Compte'}
-        </span>
-        <span className="ml-auto whitespace-nowrap tabular-nums">
-          {formatWholeEuros(balanceCents)}
-        </span>
-      </span>
-      {account && <Chevron />}
-    </AccountLink>
+      <AccountLink accountId={accountId} account={account} divided />
+    </ItemRow>
   )
 }
 
@@ -275,7 +269,7 @@ function Breakdown({
                   <ul className={cn('mt-1', DIVIDED_LIST)}>
                     {type.accounts.map((item) => (
                       <li key={item.accountId} className="flex">
-                        <AccountRow {...item} />
+                        <AccountLine {...item} />
                       </li>
                     ))}
                   </ul>

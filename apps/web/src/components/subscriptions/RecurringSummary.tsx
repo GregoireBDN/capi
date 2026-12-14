@@ -1,10 +1,10 @@
-import { AnswerFigure } from '@capi/ui'
+import { AnswerFigure, IconDisc } from '@capi/ui'
 import { RepeatIcon } from 'lucide-react'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { formatCents } from '#/lib/money'
 import type { RecurringGroups } from './format'
 import { formatDayMonth, upcomingDebits } from './format'
-import { Monogram } from './RecurringAvatar'
+import { NO_CATEGORY } from '#/components/categories'
 import { SECTION_COLORS } from './SectionTiles'
 
 export interface RecurringPart {
@@ -111,7 +111,11 @@ export function RecurringSummary({
               key={key}
               className="bg-muted/60 flex shrink-0 flex-col items-center gap-1 rounded-xl px-2 py-1.5"
             >
-              <Monogram item={item} size="sm" />
+              <IconDisc
+                color={item.categoryColor ?? NO_CATEGORY}
+                monogram={item.name}
+                size="sm"
+              />
               <span className="text-muted-foreground text-xs whitespace-nowrap tabular-nums">
                 {/* The year is never needed within 30 days. */}
                 {formatDayMonth(date, date)}

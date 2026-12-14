@@ -35,7 +35,10 @@ const meta = {
       options: ['default', 'outline'],
       table: { category: 'Appearance', defaultValue: { summary: 'default' } },
     },
-    spacing: { control: { type: 'number', min: 0 }, table: { category: 'Layout' } },
+    spacing: {
+      control: { type: 'number', min: 0 },
+      table: { category: 'Layout' },
+    },
     onValueChange: { table: { category: 'Events' } },
   },
   args: { variant: 'outline', onValueChange: fn() },
@@ -48,7 +51,9 @@ export const SingleSelection: Story = {
   args: { type: 'single' },
   render: (args) => (
     <div>
-      <p className="mb-2 text-sm text-muted-foreground">Single selection (segmented)</p>
+      <p className="mb-2 text-sm text-muted-foreground">
+        Single selection (segmented)
+      </p>
       <ToggleGroup {...args}>
         <ToggleGroupItem value="left" aria-label="Align left">
           <AlignLeftIcon />
@@ -68,7 +73,9 @@ export const MultipleWithSpacing: Story = {
   args: { type: 'multiple', spacing: 2 },
   render: (args) => (
     <div>
-      <p className="mb-2 text-sm text-muted-foreground">Multiple selection with spacing</p>
+      <p className="mb-2 text-sm text-muted-foreground">
+        Multiple selection with spacing
+      </p>
       <ToggleGroup {...args}>
         <ToggleGroupItem value="bold" aria-label="Bold">
           <BoldIcon />

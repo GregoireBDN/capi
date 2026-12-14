@@ -1,6 +1,6 @@
 import { Button, EmptyState, Skeleton, cn } from '@capi/ui'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { ArchiveIcon, ClockIcon, PlusIcon, ReceiptIcon } from 'lucide-react'
+import { PlusIcon, ReceiptIcon } from 'lucide-react'
 import { useState } from 'react'
 import type { AccountDto, TransactionDto } from '#/api/types.gen'
 import { CategoryAvatar } from '#/components/categories'
@@ -56,7 +56,8 @@ export function leftShare(account: AccountDto): number {
 }
 
 /** The card's last day as a pill, amber in its last month. */
-export function ExpiryPill({
+/** Its last day as a plain line (no badge, owner 2026-12-14), amber when near. */
+export function ExpiryLine({
   expiresOn,
   today,
 }: {
@@ -65,16 +66,13 @@ export function ExpiryPill({
 }) {
   const soon = daysBetween(today, expiresOn) <= GIFT_CARD_SOON_DAYS
   return (
-    <span
+    <p
       className={cn(
-        'inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium [&_svg]:size-4',
-        soon ? 'bg-warning/25 text-warning-foreground' : 'bg-glass-fill',
+        soon ? 'text-warning-foreground font-medium' : 'text-muted-foreground',
       )}
     >
-      <ClockIcon aria-hidden />
-      <span className="sr-only">Expire le </span>
-      {formatShortDay(expiresOn, today.slice(0, 4))}
-    </span>
+      Jusqu’au {formatShortDay(expiresOn, today.slice(0, 4))}
+    </p>
   )
 }
 
@@ -121,18 +119,13 @@ export function GiftCardAccount({
             style={{ width: `${leftShare(account)}%` }}
           />
         </div>
-        <div className="flex flex-wrap gap-2">
-          {closed ? (
-            <span className="bg-glass-fill inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium [&_svg]:size-4">
-              <ArchiveIcon aria-hidden />
-              Fermée
-            </span>
-          ) : (
-            account.expiresOn && (
-              <ExpiryPill expiresOn={account.expiresOn} today={today} />
-            )
-          )}
-        </div>
+        {closed ? (
+          <p className="text-muted-foreground">Fermée</p>
+        ) : (
+          account.expiresOn && (
+            <ExpiryLine expiresOn={account.expiresOn} today={today} />
+          )
+        )}
       </section>
 
       {writable && !closed && (

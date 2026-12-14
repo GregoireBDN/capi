@@ -524,7 +524,7 @@ describe('AccountDetailPage', () => {
       name: /^ETF Monde \(test\)/,
     })
     // Two lines: the name and the value, the parts and the result.
-    expect(text(row.textContent)).toContain('ETF Monde10 000 €20 parts+25 %')
+    expect(text(row.textContent)).toContain('ETF Monde20 parts10 000 €+25 %')
     expect(text(row.getAttribute('aria-label'))).toBe(
       'ETF Monde (test), 10 000,00 €, 20 parts, résultat +25 %',
     )

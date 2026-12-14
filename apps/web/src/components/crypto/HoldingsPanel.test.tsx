@@ -143,7 +143,7 @@ describe('HoldingsPanel', () => {
     const row = text(within(list).getAllByRole('listitem')[0].textContent)
     // Where it is held and its value, then the quantity and the gain; from
     // 1 000 € without cents, so the name keeps its room on a phone.
-    expect(row).toBe('BTCPortefeuille test12 958 €1 234,12345679 BTC+11 958 €')
+    expect(row).toBe('BTCPortefeuille test1 234,12345679 BTC12 958 €+11 958 €')
     // Price, age and amount invested left the row (#323): the age is said
     // once, the price and the invested amount are in the editor.
     expect(

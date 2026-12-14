@@ -1,4 +1,11 @@
-import { Button, Sheet, SheetBar, SheetContent, useIsMobile } from '@capi/ui'
+import {
+  Button,
+  Sheet,
+  SheetBar,
+  SheetContent,
+  useIsMobile,
+  IconDisc,
+} from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import type { RecurringStatus, UnfollowedExpenseDto } from '#/api/types.gen'
@@ -20,7 +27,7 @@ import {
   UNDO_TOAST_MS,
   updateRecurringItem,
 } from './queries'
-import { Monogram } from './RecurringAvatar'
+import { NO_CATEGORY } from '#/components/categories'
 import { lookAlikeTint } from './look-alike'
 
 /**
@@ -146,7 +153,11 @@ function UnfollowedContent({
             style={{ background: lookAlikeTint(lookAlike) }}
           >
             <div className="flex min-h-11 items-center gap-3">
-              <Monogram item={lookAlike} />
+              <IconDisc
+                color={lookAlike.categoryColor ?? NO_CATEGORY}
+                monogram={lookAlike.name}
+                size="lg"
+              />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">
                   {lookAlike.name}

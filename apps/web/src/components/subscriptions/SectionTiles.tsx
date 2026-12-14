@@ -1,4 +1,4 @@
-import { ChoiceTiles } from '@capi/ui'
+import { ChoiceTiles, IconDisc } from '@capi/ui'
 import type { ChoiceTileOption } from '@capi/ui'
 import type { RecurringItemDto } from '#/api/types.gen'
 
@@ -31,28 +31,20 @@ const SECTIONS: readonly RecurringSection[] = [
   'variable',
 ]
 
-/**
- * A disc of the section's colour with its initial, like the page's
- * monograms (#767).
- */
-function Disc({ section }: { section: RecurringSection }) {
-  return (
-    <span
-      className="grid size-7 place-items-center rounded-full text-[15px] font-bold text-white"
-      style={{ background: SECTION_COLORS[section] }}
-    >
-      {/* Centred on its ink (#563). */}
-      <span className="cap-trim">{LABELS[section][0]}</span>
-    </span>
-  )
-}
-
 const TILES: readonly ChoiceTileOption<RecurringSection>[] = SECTIONS.map(
   (section) => ({
     value: section,
     label: LABELS[section],
     color: SECTION_COLORS[section],
-    icon: <Disc section={section} />,
+    // A disc of the section's colour with its initial, like the page's
+    // monograms (#767).
+    icon: (
+      <IconDisc
+        color={SECTION_COLORS[section]}
+        monogram={LABELS[section]}
+        size="lg"
+      />
+    ),
   }),
 )
 

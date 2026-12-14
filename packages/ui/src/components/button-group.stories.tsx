@@ -43,11 +43,17 @@ export const Horizontal: Story = {
       </ButtonGroup>
 
       <ButtonGroup>
-        <Button variant="secondary" outline>Copy</Button>
+        <Button variant="secondary" outline>
+          Copy
+        </Button>
         <ButtonGroupSeparator />
-        <Button variant="secondary" outline>Paste</Button>
+        <Button variant="secondary" outline>
+          Paste
+        </Button>
         <ButtonGroupSeparator />
-        <Button variant="secondary" outline>Cut</Button>
+        <Button variant="secondary" outline>
+          Cut
+        </Button>
       </ButtonGroup>
 
       <ButtonGroup>

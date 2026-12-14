@@ -15,6 +15,7 @@ import {
   EmptyMedia,
   EmptyTitle,
   Skeleton,
+  ItemRow,
 } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
@@ -376,7 +377,7 @@ function Categories({ data }: { data: YearReviewDto }) {
     <Section title="Ce qui a coûté le plus">
       <ul className="space-y-1">
         {data.categories.map((category) => (
-          <CategoryRow
+          <CategoryLine
             key={category.categoryId ?? 'none'}
             category={category}
             max={max}
@@ -401,7 +402,7 @@ function Categories({ data }: { data: YearReviewDto }) {
   )
 }
 
-function CategoryRow({
+function CategoryLine({
   category,
   max,
 }: {
@@ -410,27 +411,24 @@ function CategoryRow({
 }) {
   const color = category.color ?? OTHER_COLOR
   return (
-    <li className="flex min-h-11 items-center gap-3 py-1.5">
-      <SpendingCategoryIcon item={category} />
-      <span className="min-w-0 flex-1 space-y-1.5">
-        <span className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm font-medium">
-          <span className="break-words">
-            {category.name ?? 'Sans catégorie'}
+    <li>
+      <ItemRow
+        className="px-0 py-1.5"
+        leading={<SpendingCategoryIcon item={category} />}
+        title={category.name ?? 'Sans catégorie'}
+        amount={formatWholeEuros(category.spentCents)}
+        meter={
+          <span aria-hidden className="bg-muted block h-1.5 rounded-full">
+            <span
+              className="block h-full rounded-full"
+              style={{
+                width: `${(category.spentCents / max) * 100}%`,
+                backgroundColor: color,
+              }}
+            />
           </span>
-          <span className="whitespace-nowrap tabular-nums">
-            {formatWholeEuros(category.spentCents)}
-          </span>
-        </span>
-        <span aria-hidden className="bg-muted block h-1.5 rounded-full">
-          <span
-            className="block h-full rounded-full"
-            style={{
-              width: `${(category.spentCents / max) * 100}%`,
-              backgroundColor: color,
-            }}
-          />
-        </span>
-      </span>
+        }
+      />
     </li>
   )
 }

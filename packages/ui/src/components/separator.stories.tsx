@@ -55,7 +55,9 @@ export const Horizontal: Story = {
 }
 
 export const Vertical: Story = {
-  parameters: { docs: { description: { story: 'Vertical separator inside a flex row.' } } },
+  parameters: {
+    docs: { description: { story: 'Vertical separator inside a flex row.' } },
+  },
   render: () => (
     <div className="flex h-8 items-center gap-4">
       <span className="text-sm">Left</span>
