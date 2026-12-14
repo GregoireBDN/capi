@@ -57,7 +57,7 @@ function PeriodSwitch({
           aria-checked={value === period}
           onClick={() => onChange(period)}
           className={cn(
-            'focus-visible:ring-ring relative rounded-sm border-b-2 pb-0.5 whitespace-nowrap outline-none focus-visible:ring-2 pointer-coarse:touch-hitbox',
+            'focus-visible:ring-ring relative border-b-2 pb-0.5 whitespace-nowrap outline-none focus-visible:ring-2 pointer-coarse:touch-hitbox',
             value === period
               ? 'text-foreground border-primary'
               : 'text-muted-foreground hover:text-foreground border-transparent',
