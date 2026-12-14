@@ -20,7 +20,7 @@ import {
   type DedupeExecutor,
   loadExistingForRange,
 } from '#/imports/dedupe/dedupe.repository'
-import { normalizeLabel } from '#/imports/normalize/label'
+import { normalizeLabel } from '#/common/labels/label'
 import { linkMatchingTransfers } from '#/transactions/transfer-links/link-transfers'
 import {
   createProposedRules,

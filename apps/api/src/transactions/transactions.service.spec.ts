@@ -14,6 +14,8 @@ import {
   type InsertTransaction,
   transactionsTable,
 } from '#/database/schema'
+import { prepaidSuggestions } from '#/recurring'
+import { TransactionExtensions } from './transaction-extensions'
 import { TransactionsService } from './transactions.service'
 import { bankRows } from '#/transactions/testing/bank-rows'
 
@@ -88,7 +90,12 @@ describe.skipIf(!process.env.DATABASE_URL)(
           const database = { db: tx } as never
           await fn({
             tx,
-            service: new TransactionsService(database),
+            service: new TransactionsService(
+              database,
+              new TransactionExtensions().registerPrepaidSuggestions(
+                prepaidSuggestions,
+              ),
+            ),
             rules: new CategorizationRulesService(database),
             checking: checking.id,
             savings: savings.id,

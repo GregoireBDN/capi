@@ -4,7 +4,7 @@ import { DatabaseService } from '#/database/database.service'
 import { documentsTable } from '#/database/schema'
 import { eq } from 'drizzle-orm'
 import { EnvelopesService } from '#/envelopes'
-import type { ShareInputDto } from '#/owed'
+import { recurringShareHooks, type ShareInputDto } from '#/owed'
 import { OwedService } from '#/owed/owed.service'
 import { RecurringService } from '#/recurring'
 import {
@@ -51,7 +51,7 @@ export class TransactionEditService {
     return this.database.db.transaction(async (tx) => {
       const database = DatabaseService.within(tx)
       const transactions = new TransactionsService(database)
-      const recurring = new RecurringService(database)
+      const recurring = new RecurringService(database, recurringShareHooks)
       const scoped: Scoped = {
         transactions,
         recurring,

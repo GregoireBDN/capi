@@ -7,7 +7,8 @@
  */
 import { computeDedupeHashes } from '#/imports'
 import { parseCryptoExport } from '#/crypto'
-import { normalizeLabel, parseCicCsv, detectFormat } from '#/imports'
+import { normalizeLabel } from '#/common/labels/label'
+import { parseCicCsv, detectFormat } from '#/imports'
 import { inspectCsv, parseCashCsv, standardProfileFor } from '#/imports'
 import { exceedsLineCap, IMPORT_MAX_LINES } from '#/imports'
 import { IMPORT_FILE_MAX_BYTES } from '#/imports'

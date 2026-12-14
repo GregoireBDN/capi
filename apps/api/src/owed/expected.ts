@@ -1,6 +1,6 @@
 import type { SelectCategory } from '#/database/schema'
 import type { ExpectedRepaymentStatus } from './dto/owed.dto'
-import { recurringShareOf } from './shares'
+import { recurringShareOf } from '#/common/shares'
 import { daysInMonth } from '#/common/calendar'
 
 /**

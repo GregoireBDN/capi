@@ -3,16 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common'
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  gte,
-  isNotNull,
-  isNull,
-  sql,
-} from 'drizzle-orm'
+import { and, asc, desc, eq, gte, isNotNull, isNull, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { randomUUID } from 'node:crypto'
 import { isTransactionalAccount } from '#/accounts/accounts.service'
@@ -27,7 +18,6 @@ import {
   transactionsTable,
 } from '#/database/schema'
 import type { TransactionKind } from '#/database/schema/domain-enums'
-import { assertNoSettledShare } from '#/owed'
 import {
   type CreateManualTransactionDto,
   MANUAL_CATEGORIES_MAX,
@@ -44,7 +34,8 @@ import { parisToday } from '#/common/calendar'
 import {
   assertNotShared,
   checkDate,
-  checkVoucherCap,
+  checkCardLimits,
+  checkRemovable,
   defaultAccount,
   groupLabels,
   requireCategory,
@@ -123,7 +114,7 @@ export class ManualTransactionsService {
         dto.amountCents,
         dto.direction ?? defaultDirection(kind),
       )
-      await checkVoucherCap(tx, {
+      await checkCardLimits(tx, {
         accountId,
         bookingDate,
         amountCents,
@@ -249,7 +240,7 @@ export class ManualTransactionsService {
       ) {
         await assertNotShared(tx, id)
       }
-      await checkVoucherCap(tx, {
+      await checkCardLimits(tx, {
         id,
         accountId: set.accountId ?? current.accountId,
         bookingDate: set.bookingDate ?? current.bookingDate,
@@ -382,7 +373,7 @@ export class ManualTransactionsService {
         )
         .for('update')
       if (!row) throw new NotFoundException('Manual transaction not found')
-      await assertNoSettledShare(tx, [id])
+      await checkRemovable(tx, id)
       await tx.delete(transactionsTable).where(eq(transactionsTable.id, id))
     })
   }
@@ -482,7 +473,7 @@ export class ManualTransactionsService {
     }
     if (!isTransactionalAccount(account) || account.archivedAt) {
       throw new BadRequestException(
-        'accountId must be an open checking, savings or meal voucher account',
+        'accountId must be an open checking, savings, meal voucher or gift card account',
       )
     }
     return account.id

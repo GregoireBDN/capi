@@ -71,6 +71,7 @@ const TYPE_WORDS: Record<AccountType, string[]> = {
     'ticket resto',
     'carte resto',
   ],
+  gift_card: ['carte cadeau', 'cheque cadeau', 'bon d achat', 'bon cadeau'],
 }
 
 function normalize(text: string): string {

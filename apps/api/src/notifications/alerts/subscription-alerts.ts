@@ -9,11 +9,8 @@ import { RecurringService } from '#/recurring'
 import { recurringItemsTable } from '#/database/schema'
 import { transactionsTable } from '#/database/schema'
 import type { NotificationMessage } from '../notification-kinds'
-import {
-  NotificationsService,
-  type ReminderContext,
-  type ReminderOutcome,
-} from '../notifications.service'
+import type { ReminderContext, ReminderOutcome } from '../notification-hooks'
+import { NotificationsService } from '../notifications.service'
 import {
   type AlertContext,
   type AlertItem,

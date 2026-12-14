@@ -1,5 +1,6 @@
 import { significantTokens, tokenOverlap } from '#/imports/dedupe/dedupe'
 import { addDays, toEpochDay } from '#/common/calendar'
+import { MANUAL_MATCH_TOLERANCE_DAYS } from '#/common/match-tolerance'
 
 /**
  * Reconciliation of expenses noted by hand during the month (#137) with the
@@ -20,9 +21,6 @@ import { addDays, toEpochDay } from '#/common/calendar'
  * last tie-break). So two identical expenses noted the same day pair with two
  * identical bank rows, and a third identical row stays unmatched.
  */
-
-/** Max distance in days between a manual expense and its bank row. */
-export const MANUAL_MATCH_TOLERANCE_DAYS = 5
 
 export interface ManualExpense {
   id: string

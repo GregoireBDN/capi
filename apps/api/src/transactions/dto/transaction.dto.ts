@@ -3,14 +3,16 @@ import {
   CATEGORY_ICON_DOC,
   type CategoryIcon,
 } from '#/categories/category-icons'
-import {
-  RECEIVABLE_DIRECTIONS,
-  type ReceivableDirection,
-  type TransactionKind,
+import type { ReceivableState } from '#/common/receivable-state'
+import type {
+  ReceivableDirection,
+  TransactionKind,
 } from '#/database/schema/domain-enums'
-import { RECEIVABLE_STATES, type ReceivableState } from '#/owed/dto/owed.dto'
-
-import { KIND_DOC } from './transaction-docs'
+import {
+  KIND_DOC,
+  RECEIVABLE_DIRECTION_DOC,
+  RECEIVABLE_STATE_DOC,
+} from './transaction-docs'
 
 export {
   TRANSACTIONS_PAGE_LIMIT_DEFAULT,
@@ -67,11 +69,6 @@ export class TransactionSplitDto {
   kind!: TransactionKind
 }
 
-const RECEIVABLE_DIRECTION_DOC = {
-  enum: RECEIVABLE_DIRECTIONS,
-  enumName: 'ReceivableDirection',
-} as const
-
 /** What a contact owes on this expense, or what the owner owes (#359). */
 export class TransactionShareDto {
   @ApiProperty({ type: String, format: 'uuid' })
@@ -108,7 +105,7 @@ export class TransactionShareDto {
   })
   billCents!: number | null
 
-  @ApiProperty({ enum: RECEIVABLE_STATES, enumName: 'ReceivableState' })
+  @ApiProperty(RECEIVABLE_STATE_DOC)
   state!: ReceivableState
 }
 

@@ -1,4 +1,3 @@
-import { RecurringShareInfoDto } from '#/owed'
 import { ApiProperty } from '@nestjs/swagger'
 import {
   CATEGORY_ICON_DOC,
@@ -10,7 +9,7 @@ import {
   type RecurringDirection,
   type RecurringStatus,
 } from '#/database/schema/domain-enums'
-
+import { RecurringShareInfoDto } from './recurring-share.dto'
 import {
   RECURRING_OCCURRENCES_SHOWN,
   RECURRING_AMOUNT_RUNS_SHOWN,

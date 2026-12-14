@@ -1,5 +1,5 @@
 {
-  "id": "edc57174-3876-4bce-921d-7e97342821c7",
+  "id": "3e370e1d-2fbc-48ad-a409-deec6905d661",
   "prevId": "4beefd70-8d48-4f1a-b09d-4c1f2b46566e",
   "version": "7",
   "dialect": "postgresql",
@@ -2093,10 +2093,6 @@
       },
       "policies": {},
       "checkConstraints": {
-        "oauth_authorization_codes_scope_read_or_write": {
-          "name": "oauth_authorization_codes_scope_read_or_write",
-          "value": "\"oauth_authorization_codes\".\"scope\"::text in ('read', 'write')"
-        },
         "oauth_authorization_codes_data_key_wrapped": {
           "name": "oauth_authorization_codes_data_key_wrapped",
           "value": "\"oauth_authorization_codes\".\"data_key\" is null or (\"oauth_authorization_codes\".\"used_at\" is null and \"oauth_authorization_codes\".\"data_key\" like '%.uk:v1:%')"
@@ -2288,10 +2284,6 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "oauth_grants_scope_read_or_write": {
-          "name": "oauth_grants_scope_read_or_write",
-          "value": "\"oauth_grants\".\"scope\"::text in ('read', 'write')"
-        },
         "oauth_grants_skill_version_format": {
           "name": "oauth_grants_skill_version_format",
           "value": "\"oauth_grants\".\"skill_version\" ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}[.][0-9a-f]{7}$'"
@@ -2681,6 +2673,12 @@
           "type": "char(64)",
           "primaryKey": false,
           "notNull": false
+        },
+        "expires_on": {
+          "name": "expires_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -2761,6 +2759,10 @@
         "accounts_statement_number_hash_bank": {
           "name": "accounts_statement_number_hash_bank",
           "value": "\"accounts\".\"statement_number_hash\" IS NULL OR (\"accounts\".\"type\"::text IN ('checking', 'savings') AND \"accounts\".\"statement_number_hash\" ~ '^[0-9a-f]{64}$')"
+        },
+        "accounts_expires_on_gift_card": {
+          "name": "accounts_expires_on_gift_card",
+          "value": "\"accounts\".\"expires_on\" IS NULL OR \"accounts\".\"type\"::text = 'gift_card'"
         }
       },
       "isRLSEnabled": false
@@ -3989,44 +3991,6 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false
-        },
-        "capture_source": {
-          "name": "capture_source",
-          "type": "capture_source",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "to_confirm": {
-          "name": "to_confirm",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "capture_key": {
-          "name": "capture_key",
-          "type": "varchar(100)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "capture_card": {
-          "name": "capture_card",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "captured_amount": {
-          "name": "captured_amount",
-          "type": "numeric(14, 3)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "captured_currency": {
-          "name": "captured_currency",
-          "type": "varchar(3)",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -4190,22 +4154,6 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "transactions_to_confirm_idx": {
-          "name": "transactions_to_confirm_idx",
-          "columns": [
-            {
-              "expression": "booking_date",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"transactions\".\"to_confirm\"",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -4383,14 +4331,6 @@
             "contact_charge_id",
             "contact_charge_on"
           ]
-        },
-        "transactions_capture_key_unique": {
-          "name": "transactions_capture_key_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "user_id",
-            "capture_key"
-          ]
         }
       },
       "policies": {},
@@ -4454,26 +4394,6 @@
         "transactions_contact_charge_paid_by": {
           "name": "transactions_contact_charge_paid_by",
           "value": "\"transactions\".\"contact_charge_id\" is null or \"transactions\".\"paid_by_contact_id\" is not null"
-        },
-        "transactions_capture_only_manual": {
-          "name": "transactions_capture_only_manual",
-          "value": "\"transactions\".\"capture_source\" is null or \"transactions\".\"manual\""
-        },
-        "transactions_to_confirm_only_captured": {
-          "name": "transactions_to_confirm_only_captured",
-          "value": "not \"transactions\".\"to_confirm\" or \"transactions\".\"capture_source\" is not null"
-        },
-        "transactions_capture_key_form": {
-          "name": "transactions_capture_key_form",
-          "value": "\"transactions\".\"capture_key\" is null or (\"transactions\".\"capture_source\" is not null and \"transactions\".\"capture_key\" ~ '^[A-Za-z0-9_.:-]{8,100}$')"
-        },
-        "transactions_captured_foreign_complete": {
-          "name": "transactions_captured_foreign_complete",
-          "value": "(\"transactions\".\"captured_amount\" is null) = (\"transactions\".\"captured_currency\" is null)"
-        },
-        "transactions_captured_foreign_form": {
-          "name": "transactions_captured_foreign_form",
-          "value": "\"transactions\".\"captured_currency\" is null or (\"transactions\".\"capture_source\" is not null and \"transactions\".\"captured_currency\" ~ '^[A-Z]{3}$' and \"transactions\".\"captured_currency\" <> 'EUR' and \"transactions\".\"captured_amount\" <> 0)"
         }
       },
       "isRLSEnabled": false
@@ -14851,8 +14771,7 @@
       "schema": "public",
       "values": [
         "read",
-        "write",
-        "capture"
+        "write"
       ]
     },
     "public.webauthn_challenge_purpose": {
@@ -14891,7 +14810,8 @@
         "employee_savings",
         "crypto",
         "meal_voucher",
-        "securities"
+        "securities",
+        "gift_card"
       ]
     },
     "public.crypto_account_source": {
@@ -14954,17 +14874,6 @@
         "standard_csv",
         "csv_profile",
         "cic_pdf"
-      ]
-    },
-    "public.capture_source": {
-      "name": "capture_source",
-      "schema": "public",
-      "values": [
-        "apple_pay",
-        "dictation",
-        "screenshot",
-        "photo",
-        "claude"
       ]
     },
     "public.recurring_amount_type": {

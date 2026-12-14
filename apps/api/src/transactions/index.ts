@@ -12,6 +12,10 @@ export {
 } from './manual-transactions.service'
 export { checkDate, defaultAccount } from './manual-checks'
 export { labelColumns, withShownLabel } from './shown-label'
+export {
+  type PrepaidSuggestionsReader,
+  TransactionExtensions,
+} from './transaction-extensions'
 export { TransactionsModule } from './transactions.module'
 export { TransactionsService } from './transactions.service'
 export { linkMatchingTransfers } from './transfer-links/link-transfers'

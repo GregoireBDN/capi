@@ -1,4 +1,4 @@
-import { Button, Card, CardContent } from '@capi/ui'
+import { Button, Card, CardContent, IconDisc } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   CheckCheckIcon,
@@ -19,7 +19,7 @@ import {
   recurringErrorMessage,
   updateRecurringItem,
 } from './queries'
-import { Monogram } from './RecurringAvatar'
+import { NO_CATEGORY } from '#/components/categories'
 import { RowAmount } from './RecurringList'
 
 /** Suggestions shown before « + N autres ». */
@@ -98,7 +98,11 @@ export function SuggestionsSection({
             <span aria-hidden="true" className="flex shrink-0 -space-x-2">
               {suggestions.slice(0, 3).map((item) => (
                 <span key={item.id} className="ring-card rounded-full ring-2">
-                  <Monogram item={item} size="sm" />
+                  <IconDisc
+                    color={item.categoryColor ?? NO_CATEGORY}
+                    monogram={item.name}
+                    size="sm"
+                  />
                 </span>
               ))}
             </span>
@@ -112,7 +116,11 @@ export function SuggestionsSection({
                   onClick={() => onEdit(item)}
                   aria-label={`Détails de ${item.name}`}
                 >
-                  <Monogram item={item} />
+                  <IconDisc
+                    color={item.categoryColor ?? NO_CATEGORY}
+                    monogram={item.name}
+                    size="lg"
+                  />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">
                       {item.name}

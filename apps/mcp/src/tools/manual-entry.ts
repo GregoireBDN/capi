@@ -40,16 +40,19 @@ export function checkPastDate(date: string, today: string): string {
   return date
 }
 
-/** Manual transactions go on open checking, savings or meal-voucher accounts. */
+/** Accounts that take a transaction typed by hand (a gift card: #941). */
+const MANUAL_ACCOUNT_TYPES: readonly string[] = [
+  'checking',
+  'savings',
+  'meal_voucher',
+  'gift_card',
+]
+
+/** Manual transactions go on open checking, savings, meal-voucher or gift card accounts. */
 export function checkManualAccount(account: AccountDto): AccountDto {
-  if (
-    account.archivedAt ||
-    (account.type !== 'checking' &&
-      account.type !== 'savings' &&
-      account.type !== 'meal_voucher')
-  ) {
+  if (account.archivedAt || !MANUAL_ACCOUNT_TYPES.includes(account.type)) {
     throw new ToolInputError(
-      `« ${account.name} » n'est pas un compte courant, d'épargne ou de titres-restaurant ouvert : les opérations saisies à la main vont sur ces comptes.`,
+      `« ${account.name} » n'est pas un compte courant, d'épargne, de titres-restaurant ou une carte cadeau ouverte : les opérations saisies à la main vont sur ces comptes.`,
     )
   }
   return account

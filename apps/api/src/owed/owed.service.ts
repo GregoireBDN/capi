@@ -34,7 +34,7 @@ import type {
   OwedListDto,
   OwedSummaryDto,
   ReceivableDto,
-  RecurringShareInfoDto,
+  RecurringShareInfo,
   RepaymentSuggestionDto,
   ReplaceSharesDto,
   SetRecurringShareDto,
@@ -64,7 +64,7 @@ import {
 import { sharedItemsOf } from './shared-items'
 import { RepaymentsService, SUGGESTION_DAYS } from './repayments.service'
 import { ExpectedService } from './expected.service'
-import { leftCents } from './state'
+import { leftCents } from '#/common/receivable-state'
 import { clearRecurringShare, ShareWrites } from './share-writes'
 
 export { OFFSET_PAYMENT_MESSAGE } from './offsets.service'
@@ -509,7 +509,7 @@ export class OwedService {
     itemId: string,
     dto: SetRecurringShareDto,
     now: Date = new Date(),
-  ): Promise<RecurringShareInfoDto> {
+  ): Promise<RecurringShareInfo> {
     return this.write((tx) =>
       this.shareWrites.shareRecurring(tx, itemId, { dto, now }),
     )

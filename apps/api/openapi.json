@@ -21067,7 +21067,8 @@
           "employee_savings",
           "crypto",
           "meal_voucher",
-          "securities"
+          "securities",
+          "gift_card"
         ]
       },
       "ForecastAccountDto": {
@@ -21450,7 +21451,7 @@
             "type": "string"
           },
           "type": {
-            "description": "`checking` and `savings` are bank accounts (fed by imports, balance from transactions); `meal_voucher` is the meal-voucher card (titres-restaurant): its transactions are entered by hand, its balance comes from them and it never takes an import; the others are investment accounts (balance from dated value snapshots).",
+            "description": "`checking` and `savings` are bank accounts (fed by imports, balance from transactions); `meal_voucher` is the meal-voucher card (titres-restaurant) and `gift_card` a gift card or voucher (#941: created with its amount as a one-off credit, closed once spent or expired): their transactions are entered by hand, their balance comes from them and they never take an import; the others are investment accounts (balance from dated value snapshots).",
             "allOf": [
               {
                 "$ref": "#/components/schemas/AccountType"
@@ -21527,6 +21528,17 @@
             "type": "boolean",
             "description": "« Solde seul » (#775): a checking or savings account followed by the balances typed by hand (`PUT /accounts/:id/snapshots/:date`) instead of imports. It takes no import and is not projected by the forecast."
           },
+          "expiresOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "A gift card's last day (#941), or null: the day after, what is left is written off and the card is archived. Gift cards only."
+          },
+          "creditCents": {
+            "type": "integer",
+            "nullable": true,
+            "description": "A gift card's credits in cents (what was put on it, #941); null for other accounts."
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -21552,6 +21564,7 @@
           "investedBaseOn",
           "openedOn",
           "balanceOnly",
+          "expiresOn",
           "createdAt",
           "updatedAt"
         ]
@@ -21787,7 +21800,7 @@
             "maxLength": 100
           },
           "type": {
-            "description": "`checking` and `savings` are bank accounts (fed by imports, balance from transactions); `meal_voucher` is the meal-voucher card (titres-restaurant): its transactions are entered by hand, its balance comes from them and it never takes an import; the others are investment accounts (balance from dated value snapshots).",
+            "description": "`checking` and `savings` are bank accounts (fed by imports, balance from transactions); `meal_voucher` is the meal-voucher card (titres-restaurant) and `gift_card` a gift card or voucher (#941: created with its amount as a one-off credit, closed once spent or expired): their transactions are entered by hand, their balance comes from them and they never take an import; the others are investment accounts (balance from dated value snapshots).",
             "allOf": [
               {
                 "$ref": "#/components/schemas/AccountType"
@@ -21831,7 +21844,13 @@
           },
           "balanceCents": {
             "type": "integer",
-            "description": "With `balanceOnly`: the balance today, in cents, recorded as the first typed balance."
+            "description": "With `balanceOnly`: the balance today, in cents, recorded as the first typed balance. Required for a `gift_card`: its amount (above 0), entered today as a one-off credit in « Cartes cadeaux » (#941)."
+          },
+          "expiresOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "A gift card's last day (#941), today to ten years from now; refused for other accounts."
           }
         },
         "required": [
@@ -21869,6 +21888,12 @@
           "balanceOnly": {
             "type": "boolean",
             "description": "Checking and savings accounts only: true follows it by its balance alone (« Solde seul », #775), refused (409) once it holds an import; false brings it back to imports."
+          },
+          "expiresOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Gift cards only (#941): the last day, today to ten years from now; null removes it."
           }
         }
       },
@@ -22808,7 +22833,6 @@
           },
           "share": {
             "nullable": true,
-            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/RecurringShareInfoDto"

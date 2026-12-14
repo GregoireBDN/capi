@@ -10,6 +10,7 @@ The tools describe their own arguments; this file says when to use which, and wh
 
 - The category decides the kind (expense, income, transfer): pick the category, not the kind. Without a category the transaction goes to « À revoir ».
 - Paid with the meal-voucher card: the meal-voucher account (« Titres-restaurant »), and its monthly credit too (income).
+- Paid with a gift card: its account (type « carte cadeau »), any category, never more than what is left on it. A gift card is created in the app, with its amount; it closes by itself once spent or expired.
 - The date is today in Europe/Paris unless the owner says otherwise, never in the future.
 - The preview shows transactions already there on the same day with the same amount: one blocks the entry until the owner confirms it is a different one.
 - When the statement is imported, the bank's line replaces the entered one and keeps its category and note.

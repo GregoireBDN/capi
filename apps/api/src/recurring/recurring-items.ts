@@ -17,7 +17,7 @@ import {
   recurringItemsTable,
   transactionsTable,
 } from '#/database/schema'
-import { recurringShareOf } from '#/owed'
+import { recurringShareOf } from '#/common/shares'
 import {
   accountHorizons,
   groupTransactions,

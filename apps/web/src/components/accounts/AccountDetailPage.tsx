@@ -54,6 +54,7 @@ import { CashAccount } from './CashAccount'
 import { todayInParis } from '#/components/dates'
 import { InvestedSheet } from './InvestedSheet'
 import { isInvestmentType } from './labels'
+import { GiftCardAccount } from './GiftCardAccount'
 import { MealVoucherAccount } from './MealVoucherAccount'
 import { PasteHistorySheet } from './PasteHistorySheet'
 import { SnapshotEditor } from './SnapshotEditor'
@@ -68,7 +69,7 @@ import {
   usePositions,
 } from '#/components/positions'
 import { ValueChart } from './ValueChart'
-import { valueHistoryDetail } from './ValueHistory'
+import { accountValueHistory } from './account-value-history'
 import { PageSkeleton } from './PageSkeleton'
 import {
   AccountHeader,
@@ -211,33 +212,18 @@ export function AccountDetailPage({
     icon: <ClipboardPasteIcon />,
     onSelect: () => setPasteOpen(true),
   })
-  // Its typed values, a row of « Plus d’informations » (#420, #447); a
-  // crypto account's are computed every day, never typed (#366).
-  const valueHistory = crypto
-    ? null
-    : valueHistoryDetail({
-        kind: balanceOnly
-          ? 'balances'
-          : investment || mealVoucher
-            ? 'values'
-            : 'statements',
-        snapshots: data.snapshots,
-        withContributions: investment,
-        invested: investment
-          ? new Map(
-              data.contributionsHistory.map((p) => [
-                p.date,
-                p.contributionsCents,
-              ]),
-            )
-          : undefined,
-        onEdit: writable
-          ? (snapshot) => setEditor({ open: true, snapshot })
-          : undefined,
-        onAdd: writable ? openAdd : undefined,
-        onPaste:
-          writable && !mealVoucher ? () => setPasteOpen(true) : undefined,
-      })
+  // Its typed values, a row of « Plus d’informations » (#420, #447).
+  const valueHistory = accountValueHistory(
+    current,
+    data,
+    writable
+      ? {
+          onEdit: (snapshot) => setEditor({ open: true, snapshot }),
+          onAdd: openAdd,
+          onPaste: () => setPasteOpen(true),
+        }
+      : {},
+  )
   const exchange = crypto && current.cryptoSource === 'exchange'
   const headerActions: PageAction[] = !writable
     ? []
@@ -336,6 +322,16 @@ export function AccountDetailPage({
                     onSelect: () => setAddKind('transfer'),
                   },
                 ]
+
+  // A gift card (#941): what is left, its bar and last day, its purchases.
+  if (current.type === 'gift_card') {
+    return (
+      <div className="@container space-y-6">
+        <AccountHeader account={current} back={back} actions={[]} />
+        <GiftCardAccount account={current} writable={writable} today={today} />
+      </div>
+    )
+  }
 
   // A wallet (#294): its value, holdings by asset, evolution, then its keys
   // and tokens; its values come from the chain, so none is added by hand.

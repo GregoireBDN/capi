@@ -14,10 +14,10 @@ import {
   ConfirmDialog,
   formatWholeEuros,
   EmptyState,
+  ItemRow,
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  ChevronRightIcon,
   CoinsIcon,
   LoaderCircleIcon,
   PlusIcon,
@@ -153,7 +153,7 @@ function HoldingStatus({
  * (or the coin's name) and its value, then the quantity and the gain. The
  * price, the amount invested and the note are in the line's editor.
  */
-function HoldingRow({
+function holdingRow({
   holding,
   mixed,
   settling,
@@ -176,25 +176,13 @@ function HoldingRow({
   ]
     .filter(Boolean)
     .join(' · ')
-  return (
-    <>
-      <AssetBadge symbol={holding.symbol} />
-      <span className="block min-w-0 flex-1 space-y-0.5">
-        <span className="flex items-baseline gap-3">
-          <span className="min-w-0 flex-1 truncate font-medium">{title}</span>
-          <span className="shrink-0 font-medium whitespace-nowrap tabular-nums">
-            {holding.valueCents === null ? '—' : rowAmount(holding.valueCents)}
-          </span>
-        </span>
-        <span className="text-muted-foreground flex items-baseline gap-3 text-xs">
-          <span className="min-w-0 flex-1 truncate tabular-nums">
-            {details}
-          </span>
-          <HoldingStatus holding={holding} settling={settling} />
-        </span>
-      </span>
-    </>
-  )
+  return {
+    leading: <AssetBadge symbol={holding.symbol} />,
+    title,
+    subtitle: <span className="tabular-nums">{details}</span>,
+    amount: holding.valueCents === null ? '—' : rowAmount(holding.valueCents),
+    amountNote: <HoldingStatus holding={holding} settling={settling} />,
+  }
 }
 
 /**
@@ -307,56 +295,38 @@ export function HoldingList({
     // A container: the badges step aside on the narrowest cards.
     <ul className={cn(DIVIDED_LIST, '@container')} aria-label={label}>
       {holdings.map((holding) => {
-        const row =
-          'flex min-h-11 items-center gap-3 px-2 py-2.5 text-left text-sm'
         const name = [holding.symbol, holding.location]
           .filter(Boolean)
           .join(' · ')
         return (
           <li key={holding.id}>
             {onEdit && holding.origin === 'manual' ? (
-              <button
-                type="button"
+              <ItemRow
+                {...holdingRow({ holding, mixed, settling })}
                 aria-label={`Modifier ${name}`}
                 onClick={() => onEdit(holding)}
-                className={cn(ROW_BUTTON, row)}
-              >
-                <HoldingRow
-                  holding={holding}
-                  mixed={mixed}
-                  settling={settling}
-                />
-                <ChevronRightIcon
-                  aria-hidden
-                  className="text-muted-foreground size-4 shrink-0"
-                />
-              </button>
-            ) : onDelete && holding.origin === 'manual' ? (
-              <div className={row}>
-                <HoldingRow
-                  holding={holding}
-                  mixed={mixed}
-                  settling={settling}
-                />
-                <Button
-                  size="sm"
-                  iconOnly
-                  variant="secondary"
-                  ghost
-                  aria-label={`Supprimer ${name}`}
-                  onClick={() => onDelete(holding)}
-                >
-                  <Trash2Icon />
-                </Button>
-              </div>
+                className={cn(ROW_BUTTON, 'py-2.5')}
+              />
             ) : (
-              <div className={row}>
-                <HoldingRow
-                  holding={holding}
-                  mixed={mixed}
-                  settling={settling}
-                />
-              </div>
+              <ItemRow
+                {...holdingRow({ holding, mixed, settling })}
+                className="py-2.5"
+                trailing={
+                  onDelete &&
+                  holding.origin === 'manual' && (
+                    <Button
+                      size="sm"
+                      iconOnly
+                      variant="secondary"
+                      ghost
+                      aria-label={`Supprimer ${name}`}
+                      onClick={() => onDelete(holding)}
+                    >
+                      <Trash2Icon />
+                    </Button>
+                  )
+                }
+              />
             )}
           </li>
         )
