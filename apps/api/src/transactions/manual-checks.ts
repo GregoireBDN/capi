@@ -10,6 +10,7 @@ import {
   transactionsTable,
 } from '#/database/schema'
 import type { TransactionKind } from '#/database/schema/domain-enums'
+import { assertNoSettledShare } from './settled-shares'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
@@ -79,6 +80,59 @@ export async function checkVoucherCap(
     throw new BadRequestException(
       'Meal-voucher payments are capped at 25 € a day',
     )
+  }
+}
+
+/** The meal-voucher card's daily cap and a gift card's balance (#941). */
+export async function checkCardLimits(
+  tx: Tx,
+  entry: Parameters<typeof checkVoucherCap>[1],
+): Promise<void> {
+  await checkVoucherCap(tx, entry)
+  await checkGiftCardLeft(tx, entry)
+}
+
+/** A row is removed only if no settled share hangs on it and no gift card goes under zero. */
+export async function checkRemovable(tx: Tx, id: string): Promise<void> {
+  await assertNoSettledShare(tx, [id])
+  const [row] = await tx
+    .select({ accountId: transactionsTable.accountId })
+    .from(transactionsTable)
+    .where(eq(transactionsTable.id, id))
+  await checkGiftCardLeft(tx, {
+    id,
+    accountId: row?.accountId ?? null,
+    amountCents: 0,
+  })
+}
+
+/**
+ * A gift card is never spent beyond what is left on it (#941; the database
+ * refuses it too, `transactions_gift_card_balance`): its other rows plus
+ * this one never go under zero.
+ */
+async function checkGiftCardLeft(
+  tx: Tx,
+  entry: { id?: string; accountId: string | null; amountCents: number },
+): Promise<void> {
+  if (entry.accountId === null) return
+  const t = transactionsTable
+  const [account] = await tx
+    .select({ type: accountsTable.type })
+    .from(accountsTable)
+    .where(eq(accountsTable.id, entry.accountId))
+  if (account?.type !== 'gift_card') return
+  const [{ left }] = await tx
+    .select({ left: sql<string>`coalesce(sum(${t.amountCents}), 0)` })
+    .from(t)
+    .where(
+      and(
+        eq(t.accountId, entry.accountId),
+        entry.id === undefined ? undefined : ne(t.id, entry.id),
+      ),
+    )
+  if (Number(left) + entry.amountCents < 0) {
+    throw new BadRequestException('More than what is left on the gift card')
   }
 }
 

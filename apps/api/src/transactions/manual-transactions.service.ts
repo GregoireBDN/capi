@@ -29,13 +29,13 @@ import {
 import { assertKindOfCategory } from './category-kind'
 import { rankSuggestions, type SuggestionGroup } from './manual-suggestions'
 import type { TransactionDto } from './dto/transaction.dto'
-import { assertNoSettledShare } from './settled-shares'
 import { TransactionsService } from './transactions.service'
 import { parisToday } from '#/common/calendar'
 import {
   assertNotShared,
   checkDate,
-  checkVoucherCap,
+  checkCardLimits,
+  checkRemovable,
   defaultAccount,
   groupLabels,
   requireCategory,
@@ -114,7 +114,7 @@ export class ManualTransactionsService {
         dto.amountCents,
         dto.direction ?? defaultDirection(kind),
       )
-      await checkVoucherCap(tx, {
+      await checkCardLimits(tx, {
         accountId,
         bookingDate,
         amountCents,
@@ -240,7 +240,7 @@ export class ManualTransactionsService {
       ) {
         await assertNotShared(tx, id)
       }
-      await checkVoucherCap(tx, {
+      await checkCardLimits(tx, {
         id,
         accountId: set.accountId ?? current.accountId,
         bookingDate: set.bookingDate ?? current.bookingDate,
@@ -373,7 +373,7 @@ export class ManualTransactionsService {
         )
         .for('update')
       if (!row) throw new NotFoundException('Manual transaction not found')
-      await assertNoSettledShare(tx, [id])
+      await checkRemovable(tx, id)
       await tx.delete(transactionsTable).where(eq(transactionsTable.id, id))
     })
   }
@@ -473,7 +473,7 @@ export class ManualTransactionsService {
     }
     if (!isTransactionalAccount(account) || account.archivedAt) {
       throw new BadRequestException(
-        'accountId must be an open checking, savings or meal voucher account',
+        'accountId must be an open checking, savings, meal voucher or gift card account',
       )
     }
     return account.id

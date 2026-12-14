@@ -37,13 +37,13 @@ import {
   BalanceHistoryDto,
 } from './dto/account-activity.dto'
 import {
-  AccountDeletionPreviewDto,
   AccountDto,
   ChangeCryptoSourceDto,
   CreateAccountDto,
   ListAccountsQueryDto,
   UpdateAccountDto,
 } from './dto/account.dto'
+import { AccountDeletionPreviewDto } from './dto/account-deletion.dto'
 
 const ID_PARAM = { name: 'id', type: String, format: 'uuid' } as const
 

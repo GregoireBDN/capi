@@ -154,6 +154,17 @@ export const DEFAULT_CATEGORIES = [
     color: '#a16207',
     icon: 'users',
   },
+  /**
+   * What was left on a gift card the day it expired (#941): written off by
+   * the card's closing, one-off like its credit.
+   */
+  {
+    slug: 'gift_card_lost',
+    name: 'Carte cadeau perdue',
+    kind: 'expense',
+    color: '#be185d',
+    icon: 'gift',
+  },
   {
     slug: 'other_expenses',
     name: 'Autres dépenses',
@@ -188,6 +199,18 @@ export const DEFAULT_CATEGORIES = [
     kind: 'income',
     color: '#0f766e',
     icon: 'utensils',
+  },
+  /**
+   * A gift card or voucher received (#941): the credit of a `gift_card`
+   * account, always one-off (database trigger), whose purchases are expenses
+   * in their real category.
+   */
+  {
+    slug: 'gift_cards',
+    name: 'Cartes cadeaux',
+    kind: 'income',
+    color: '#db2777',
+    icon: 'gift',
   },
   /** Public benefits, e.g. housing benefit (APL). */
   {

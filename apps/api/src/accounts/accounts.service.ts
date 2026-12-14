@@ -53,6 +53,8 @@ import {
   isTransactionalAccount,
 } from './account-types'
 import { cryptoSetup, sourceSetup } from './crypto-setup'
+import { checkOpening, insertOpening } from './account-opening'
+import { expiryChange, withGiftCardCredits } from './gift-cards'
 
 export type { AccountDeletionPreview } from './account-deletion'
 
@@ -64,6 +66,8 @@ type Executor = Db | Tx
 export interface AccountBalance {
   balanceCents: number | null
   balanceDate: string | null
+  /** A gift card's credits (#941); absent or null for other accounts. */
+  creditCents?: number | null
 }
 
 export type AccountWithBalance = SelectAccount & AccountBalance
@@ -142,15 +146,8 @@ export class AccountsService {
     now: Date = new Date(),
   ): Promise<AccountWithBalance> {
     const crypto = cryptoSetup(dto, this.extensions)
-    const balanceOnly = dto.balanceOnly ?? false
-    if (balanceOnly && !isBankAccount(dto)) {
-      throw new BadRequestException(
-        'Only a checking or savings account is followed by its balance alone',
-      )
-    }
-    if (dto.balanceCents !== undefined && !balanceOnly) {
-      throw new BadRequestException('A balance is given with balanceOnly only')
-    }
+    const today = parisToday(now)
+    const balanceOnly = checkOpening(dto, today)
     return this.db.transaction(async (tx) => {
       const [{ last }] = await tx
         .select({ last: max(accountsTable.position) })
@@ -165,23 +162,15 @@ export class AccountsService {
           cryptoSource: crypto?.source ?? null,
           cryptoProvider: crypto?.provider ?? null,
           balanceOnly,
+          expiresOn: dto.expiresOn ?? null,
         })
         .returning()
       const keys = crypto?.keys ?? []
       if (keys.length > 0) {
         await this.extensions.walletKeys().insert(tx, account.id, keys)
       }
-      if (dto.balanceCents !== undefined) {
-        // The first typed balance, at the end of today (#775).
-        const date = parisToday(now)
-        await tx.insert(balanceSnapshotsTable).values({
-          accountId: account.id,
-          date,
-          valueCents: dto.balanceCents,
-        })
-        return { ...account, balanceCents: dto.balanceCents, balanceDate: date }
-      }
-      return { ...account, ...NO_BALANCE }
+      const opening = await insertOpening(tx, { account, dto, today })
+      return opening ? { ...account, ...opening } : this.findOne(account.id, tx)
     })
   }
 
@@ -274,6 +263,7 @@ export class AccountsService {
         }
         changes.openedOn = dto.openedOn
       }
+      Object.assign(changes, expiryChange(existing, dto))
       if (dto.balanceOnly !== undefined) {
         if (dto.balanceOnly && !isBankAccount(existing)) {
           throw new BadRequestException(
@@ -546,7 +536,6 @@ export class AccountsService {
         balanceDate: snapshot.date,
       })
     }
-
-    return balances
+    return withGiftCardCredits(executor, accounts, balances)
   }
 }

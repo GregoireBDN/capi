@@ -7,7 +7,12 @@ import { formatCalendarDate } from '#/lib/money'
  * hand (all three by transactions); the rest by snapshots.
  */
 export function isInvestmentType(type: AccountType): boolean {
-  return type !== 'checking' && type !== 'savings' && type !== 'meal_voucher'
+  return (
+    type !== 'checking' &&
+    type !== 'savings' &&
+    type !== 'meal_voucher' &&
+    type !== 'gift_card'
+  )
 }
 
 /** `il y a 92 jours`, `hier`, `aujourd’hui`. */

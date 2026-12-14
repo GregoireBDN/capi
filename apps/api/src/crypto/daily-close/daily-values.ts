@@ -5,7 +5,10 @@ import {
 } from '#/crypto/imports/holdings'
 import type { PricePoint } from '../price-provider'
 import { valuateHoldings } from '../valuation'
-import { addDays, parisToday } from '#/common/calendar'
+import { addDays } from '#/common/calendar'
+import { parisDayStart } from '#/common/paris-time'
+
+export { msUntilNextClose, parisDayStart } from '#/common/paris-time'
 
 /**
  * Pure helpers of the daily close (#366): Europe/Paris day boundaries, the
@@ -24,22 +27,6 @@ const HOUR_MS = 3_600_000
  * close runs right after midnight.
  */
 export const CLOSE_PRICE_WINDOW_MS = 3 * HOUR_MS
-
-/** The instant a Europe/Paris calendar day starts. */
-export function parisDayStart(day: string): Date {
-  const utcMidnight = Date.parse(`${day}T00:00:00Z`)
-  // Paris is one or two hours ahead of UTC.
-  for (const hours of [1, 2]) {
-    const start = new Date(utcMidnight - hours * HOUR_MS)
-    if (
-      parisToday(start) === day &&
-      parisToday(new Date(start.getTime() - 1)) !== day
-    ) {
-      return start
-    }
-  }
-  throw new RangeError('Not a calendar day')
-}
 
 /** The instant a Europe/Paris calendar day ends (the next one starts). */
 export function parisDayEnd(day: string): Date {
@@ -166,12 +153,4 @@ export function exchangeLinesByDay(
     byDay.set(day, lines)
   }
   return byDay
-}
-
-/** Milliseconds from `now` to the next daily close, `minutes` after midnight. */
-export function msUntilNextClose(now: Date, minutes: number): number {
-  const tomorrow = addDays(parisToday(now), 1)
-  const at = parisDayStart(tomorrow).getTime() + minutes * 60_000
-  const today = parisDayStart(parisToday(now)).getTime() + minutes * 60_000
-  return (now.getTime() < today ? today : at) - now.getTime()
 }

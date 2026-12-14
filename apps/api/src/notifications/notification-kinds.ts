@@ -168,6 +168,8 @@ export const NOTIFICATION_KINDS: Readonly<
   }),
   envelope_filled: later('budget', false, { live: true }),
   envelope_due: later('budget', false, { live: true, delayDays: 15 }),
+  // #941: two weeks before a gift card's last day, once per card.
+  gift_card_expiring: later('budget', true, { live: true }),
   // Abonnements (#725)
   debit_tomorrow: later('subscriptions', false, {
     live: true,

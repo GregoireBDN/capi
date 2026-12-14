@@ -27,10 +27,7 @@ import { useSignedText, parseAmountToCents } from '#/components/amount'
 import type { AccountDto, AccountType } from '#/api/types.gen'
 import {
   CryptoSourceFields,
-  cryptoProviderName,
-  cryptoSourceBody,
   EMPTY_CRYPTO_SOURCE,
-  validateCryptoSource,
   walletKeyErrorMessage,
 } from '#/components/crypto'
 import {
@@ -60,10 +57,15 @@ import {
   NAME_MAX,
   optionOf,
   picksCryptoProvider,
+  createBody,
+  institutionPlaceholder,
+  isGiftCardType,
   startsWithBalance,
   startsWithValue,
   suggestedName,
   takesFollow,
+  updateBody,
+  validate,
 } from './account-form'
 import type { FormErrors, FormValues } from './account-form'
 import {
@@ -71,47 +73,9 @@ import {
   EndSection,
   StartingValueFields,
 } from './AccountEditorParts'
+import { GiftCardFields } from './GiftCardFields'
 
 export { ACCOUNT_TYPE_OPTIONS } from './account-form'
-
-function validate(values: FormValues, today: string, creating: boolean) {
-  const errors: FormErrors = {}
-  const name = values.name.trim()
-  if (name === '') errors.name = 'Indiquez un nom'
-  else if (name.length > NAME_MAX) errors.name = '100 caractères maximum'
-  if (values.institution.trim().length > NAME_MAX)
-    errors.institution = '100 caractères maximum'
-  if (picksCryptoProvider(values, creating))
-    Object.assign(errors, validateCryptoSource(values, { withSource: true }))
-  if (creating && takesFollow(values.type) && values.follow === 'balance') {
-    if (values.value.trim() !== '' && parseAmountToCents(values.value) === null)
-      errors.value = 'Montant invalide (ex. 1 234,56)'
-    return errors
-  }
-  if (creating && startsWithBalance(values.type)) {
-    const cents =
-      values.value.trim() === '' ? 0 : parseAmountToCents(values.value)
-    if (cents === null) errors.value = 'Montant invalide (ex. 45,60)'
-    else if (cents < 0) errors.value = 'Le solde ne peut pas être négatif'
-    return errors
-  }
-  if (!creating || !startsWithValue(values.type)) return errors
-  if (values.value.trim() !== '') {
-    const cents = parseAmountToCents(values.value)
-    if (cents === null) errors.value = 'Montant invalide (ex. 12 345,67)'
-    else if (cents < 0) errors.value = 'La valeur ne peut pas être négative'
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(values.date))
-      errors.date = 'Indiquez une date'
-    else if (values.date > today)
-      errors.date = 'La date ne peut pas être dans le futur'
-  }
-  if (
-    values.contributions.trim() !== '' &&
-    parseAmountToCents(values.contributions) === null
-  )
-    errors.contributions = 'Montant invalide (ex. 10 000)'
-  return errors
-}
 
 interface AccountEditorProps {
   open: boolean
@@ -156,6 +120,7 @@ export function AccountEditor({
     value: '',
     date: today,
     contributions: '',
+    expiresOn: '',
   })
   const [nameTouched, setNameTouched] = useState(false)
   const [submitted, setSubmitted] = useState(false)
@@ -176,6 +141,7 @@ export function AccountEditor({
       value: '',
       date: todayInParis(),
       contributions: '',
+      expiresOn: account?.expiresOn ?? '',
     })
     setNameTouched(false)
     setSubmitted(false)
@@ -210,27 +176,7 @@ export function AccountEditor({
 
   const create = useMutation({
     mutationFn: async () => {
-      const created = await createAccount(
-        picksCryptoProvider(values, true)
-          ? {
-              name: values.name.trim(),
-              type: 'crypto',
-              institution: cryptoProviderName(values) || null,
-              ...cryptoSourceBody(values),
-            }
-          : {
-              name: values.name.trim(),
-              type: values.type,
-              institution: values.institution.trim() || null,
-              // « Solde seul » (#775): its first balance as of today.
-              ...(followsBalance && {
-                balanceOnly: true,
-                ...(values.value.trim() !== '' && {
-                  balanceCents: parseAmountToCents(values.value)!,
-                }),
-              }),
-            },
-      )
+      const created = await createAccount(createBody(values, followsBalance))
       let valueSaved = true
       if (startsWithValue(values.type) && values.value.trim() !== '') {
         try {
@@ -287,20 +233,7 @@ export function AccountEditor({
 
   const rename = useMutation({
     mutationFn: () =>
-      updateAccount(
-        account!.id,
-        // A crypto account's exchange or wallet is set when it is created.
-        account!.type === 'crypto'
-          ? { name: values.name.trim() }
-          : {
-              name: values.name.trim(),
-              institution: values.institution.trim() || null,
-              ...(takesFollow(account!.type) &&
-                followsBalance !== account!.balanceOnly && {
-                  balanceOnly: followsBalance,
-                }),
-            },
-      ),
+      updateAccount(account!.id, updateBody(account!, values, followsBalance)),
     onSuccess: async (saved) => {
       toast.success(`Compte « ${saved.name} » enregistré`)
       onOpenChange(false)
@@ -350,7 +283,7 @@ export function AccountEditor({
       ? `Supprimer « ${account.name} » ?`
       : 'Modifier le compte'
   const description = creating
-    ? 'Compte bancaire, livret, titres-restaurant, placement ou crypto.'
+    ? 'Compte bancaire, livret, titres-restaurant, carte cadeau, placement ou crypto.'
     : deleting
       ? 'Le compte et toutes ses données.'
       : account.type === 'crypto'
@@ -456,11 +389,7 @@ export function AccountEditor({
                       id={`${id}-institution`}
                       autoComplete="off"
                       maxLength={NAME_MAX}
-                      placeholder={
-                        values.type === 'meal_voucher'
-                          ? 'Émetteur de la carte'
-                          : 'Banque, assureur…'
-                      }
+                      placeholder={institutionPlaceholder(values.type)}
                       value={values.institution}
                       aria-invalid={shown.institution !== undefined}
                       onChange={(event) =>
@@ -482,6 +411,16 @@ export function AccountEditor({
                       onValueChange={(follow) => set({ follow })}
                     />
                   </Field>
+                )}
+                {isGiftCardType(values.type) && (
+                  <GiftCardFields
+                    id={id}
+                    values={values}
+                    shown={shown}
+                    set={set}
+                    today={today}
+                    creating={creating}
+                  />
                 )}
                 {creating && (
                   <StartingValueFields

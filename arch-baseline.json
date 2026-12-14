@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1684, "lines": 258411 },
+  "sources": { "files": 1695, "lines": 259691 },
   "api": {
     "domains": 44,
     "mutualPairs": [
@@ -346,7 +346,7 @@
       "apps/web/src/components/dashboard/layout/DashboardEditor.tsx": 411,
       "apps/api/src/envelopes/dto/envelope.dto.ts": 527,
       "apps/api/src/crypto/dto/crypto.dto.ts": 557,
-      "apps/web/src/components/accounts/AccountEditor.tsx": 587,
+      "apps/web/src/components/accounts/AccountEditor.tsx": 526,
       "apps/api/src/investments/investments.service.ts": 599,
       "apps/api/src/crypto/cost-basis.ts": 569,
       "apps/api/src/transactions/dto/transaction.dto.ts": 409,
@@ -356,8 +356,8 @@
       "apps/api/src/spending/spending.service.ts": 583,
       "apps/api/src/positions/positions.service.ts": 571,
       "apps/web/src/components/owed/PaidForMeSheet.tsx": 471,
-      "apps/web/src/components/accounts/AccountDetailPage.tsx": 581,
-      "apps/api/src/accounts/accounts.service.ts": 552,
+      "apps/web/src/components/accounts/AccountDetailPage.tsx": 577,
+      "apps/api/src/accounts/accounts.service.ts": 541,
       "apps/web/src/components/owed/ReceivableSheet.tsx": 543,
       "apps/api/src/month-close/month-close.service.ts": 511,
       "apps/mcp/src/tools/import-writes.ts": 562,
@@ -433,7 +433,7 @@
       "apps/api/src/auth/auth.controller.ts": 422,
       "apps/api/src/common/labels/label.ts": 422,
       "apps/web/src/components/month-close/MonthReport.tsx": 419,
-      "apps/api/src/accounts/dto/account.dto.ts": 416,
+      "apps/api/src/accounts/dto/account.dto.ts": 407,
       "apps/web/src/components/second-factor/SecondStepCard.tsx": 413,
       "apps/web/src/components/dates/DayStrip.tsx": 412,
       "apps/mcp/src/tools/subscription-writes.ts": 405,
@@ -446,7 +446,7 @@
       "count": 115,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
-          177
+          176
         ],
         "apps/api/src/auth/invitations/invitations.service.ts InvitationsService.accept": [
           95
@@ -601,10 +601,10 @@
         "apps/mcp/src/tools/transaction-writes.ts editManualTransaction": [150],
         "apps/mcp/src/tools/transaction-writes.ts run": [128, 103],
         "apps/web/src/components/accounts/AccountDetailPage.tsx AccountDetailPage": [
-          487
+          482
         ],
         "apps/web/src/components/accounts/AccountEditor.tsx AccountEditor": [
-          393
+          368
         ],
         "apps/web/src/components/accounts/CashAccount.tsx useImportsDetail": [
           143
@@ -1005,7 +1005,7 @@
       }
     },
     "complex": {
-      "count": 146,
+      "count": 145,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1136,12 +1136,11 @@
         "apps/mcp/src/tools/transaction-writes.ts run": [31, 28],
         "apps/mcp/src/tools/transactions.ts run": [25],
         "apps/web/src/components/accounts/AccountDetailPage.tsx AccountDetailPage": [
-          85
+          78
         ],
         "apps/web/src/components/accounts/AccountEditor.tsx AccountEditor": [
           31
         ],
-        "apps/web/src/components/accounts/AccountEditor.tsx validate": [24],
         "apps/web/src/components/accounts/AccountsPage.tsx AccountsPage": [16],
         "apps/web/src/components/accounts/BalanceOnlyAccount.tsx BalanceOnlyAccount": [
           18
@@ -2738,5 +2737,5 @@
     }
   },
   "updatedOn": "2026-12-14",
-  "updatedAt": "924f941"
+  "updatedAt": "bdfc125"
 }
