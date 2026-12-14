@@ -1,4 +1,5 @@
 import {
+  AnswerFigure,
   Badge,
   Card,
   CardContent,
@@ -116,64 +117,60 @@ export function EnvelopePage({ envelopeId }: { envelopeId: string }) {
       />
 
       <div className="grid items-start gap-4 @3xl:grid-cols-2">
-        <Card className="@3xl:col-span-2">
-          <CardContent className="space-y-4">
-            <div className="flex items-center gap-3">
-              <EnvelopeAvatar envelope={envelope} size="lg" />
-              <p className="min-w-0">
-                <span className="block text-3xl font-semibold whitespace-nowrap tabular-nums">
-                  {formatWholeEuros(heroCents(envelope))}
-                </span>
-                {envelope.targetCents !== null && (
-                  <span className="text-muted-foreground text-sm whitespace-nowrap">
-                    sur {formatWholeEuros(envelope.targetCents)}
-                  </span>
-                )}
-              </p>
-            </div>
-            <EnvelopeProgress envelope={envelope} color={color} />
-            {plan && <p className="text-sm font-medium">{plan}</p>}
-            {envelope.accounts.length === 1 && (
-              <p className="text-muted-foreground flex items-center gap-1.5 text-sm">
-                <LandmarkIcon aria-hidden className="size-[0.8rem]" />
-                Sur {envelope.accounts[0].accountName}
-              </p>
-            )}
-            {!envelope.archived && (
-              <div className="flex justify-center gap-10 pt-1">
-                {/* The owner's « A. Ronds » (#430): + filled, − light. */}
-                {(
-                  [
-                    ['add', 'Ajouter', <PlusIcon key="i" />],
-                    ['withdraw', 'Retirer', <MinusIcon key="i" />],
-                  ] as const
-                ).map(([mode, label, icon]) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    disabled={mode === 'withdraw' && envelope.totalCents <= 0}
-                    onClick={() => setMoving(mode)}
-                    className="focus-visible:ring-ring flex flex-col items-center gap-1.5 rounded-xl text-xs font-medium outline-none focus-visible:ring-2 disabled:opacity-40"
+        {/* The top of the screen sits on the page (E, #1089). */}
+        <AnswerFigure
+          className="space-y-4 @3xl:col-span-2"
+          label={envelope.estimate ? 'Payé et de côté' : 'De côté'}
+          value={formatWholeEuros(heroCents(envelope))}
+          aside={<EnvelopeAvatar envelope={envelope} size="lg" />}
+        >
+          {envelope.targetCents !== null && (
+            <p className="text-muted-foreground -mt-2 text-sm whitespace-nowrap">
+              sur {formatWholeEuros(envelope.targetCents)}
+            </p>
+          )}
+          <EnvelopeProgress envelope={envelope} color={color} />
+          {plan && <p className="text-sm font-medium">{plan}</p>}
+          {envelope.accounts.length === 1 && (
+            <p className="text-muted-foreground flex items-center gap-1.5 text-sm">
+              <LandmarkIcon aria-hidden className="size-[0.8rem]" />
+              Sur {envelope.accounts[0].accountName}
+            </p>
+          )}
+          {!envelope.archived && (
+            <div className="flex justify-center gap-10 pt-1">
+              {/* The owner's « A. Ronds » (#430): + filled, − light. */}
+              {(
+                [
+                  ['add', 'Ajouter', <PlusIcon key="i" />],
+                  ['withdraw', 'Retirer', <MinusIcon key="i" />],
+                ] as const
+              ).map(([mode, label, icon]) => (
+                <button
+                  key={mode}
+                  type="button"
+                  disabled={mode === 'withdraw' && envelope.totalCents <= 0}
+                  onClick={() => setMoving(mode)}
+                  className="focus-visible:ring-ring flex flex-col items-center gap-1.5 rounded-xl text-xs font-medium outline-none focus-visible:ring-2 disabled:opacity-40"
+                >
+                  <span
+                    className="grid size-14 place-items-center rounded-full [&_svg]:size-6"
+                    style={{
+                      background:
+                        mode === 'add'
+                          ? color
+                          : `color-mix(in srgb, ${color} 14%, transparent)`,
+                      color: mode === 'add' ? 'white' : color,
+                    }}
                   >
-                    <span
-                      className="grid size-14 place-items-center rounded-full [&_svg]:size-6"
-                      style={{
-                        background:
-                          mode === 'add'
-                            ? color
-                            : `color-mix(in srgb, ${color} 14%, transparent)`,
-                        color: mode === 'add' ? 'white' : color,
-                      }}
-                    >
-                      {icon}
-                    </span>
-                    {label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                    {icon}
+                  </span>
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+        </AnswerFigure>
 
         {envelope.estimate !== null && (
           <EstimateCard

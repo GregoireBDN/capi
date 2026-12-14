@@ -1,5 +1,7 @@
+import { ChevronRightIcon } from 'lucide-react'
 import * as React from 'react'
 
+import { HIDDEN_AMOUNT } from '../lib/discreet'
 import { cn } from '../lib/utils'
 
 /* ============================================================================
@@ -9,27 +11,71 @@ import { cn } from '../lib/utils'
 type AnswerTone = 'good' | 'bad' | 'warning' | 'neutral'
 
 type AnswerFigureProps = Omit<React.ComponentProps<'section'>, 'children'> & {
-  /** A lucide icon, shown white on a disk of the tone's colour. */
-  icon: React.ReactNode
-  /** A few words naming the figure: « Gardé ce mois », « Reste ». */
-  label: React.ReactNode
-  /** The figure itself, already formatted. Never wraps. */
+  /**
+   * A few words naming the figure: « Reste à dépenser », « Épargné ».
+   * Left out only where a card's title already names it.
+   */
+  label?: React.ReactNode
+  /**
+   * The figure itself, already formatted (and masked by the money
+   * formatters in « Mode discret »). A string's cents are written at 60 %
+   * (« 1 248,60 € »). Never wraps.
+   */
   value: React.ReactNode
-  /** Its colour: green, red, amber, or the text's. */
+  /**
+   * Its colour: green, a calm red (#959), or the text's. Never amber: a
+   * warning is said by what sits under it, the figure stays ink.
+   */
   tone?: AnswerTone
-  /** What goes under the figure: a bar, chips, a button. */
+  /** 60px at the top of a page, 54px inside a card. */
+  size?: 'page' | 'card'
+  /** How far the month goes, under the figure: a `FigurePill`. */
+  pill?: React.ReactNode
+  /** Something beside the figure, at its end: a ring, an avatar. */
+  aside?: React.ReactNode
+  /**
+   * Makes the label and the figure one button with a chevron, opening
+   * what the figure is made of (a payslip, the monthly amount).
+   */
+  onOpen?: () => void
+  /** The button's accessible name, when `onOpen` is set. */
+  openLabel?: string
+  /** What goes under the figure: a bar, its legend, a button. */
   children?: React.ReactNode
 }
 
-const TONE: Record<AnswerTone, { disk: string; text: string }> = {
-  good: { disk: 'bg-chart-delta-good', text: 'text-chart-delta-good' },
-  // A pale disc, never a solid red one (#959): a loss is told, not shouted.
-  bad: {
-    disk: 'bg-[color-mix(in_oklch,var(--chart-delta-bad)_16%,transparent)] !text-chart-delta-bad',
-    text: 'text-chart-delta-bad',
-  },
-  warning: { disk: 'bg-warning', text: 'text-foreground' },
-  neutral: { disk: 'bg-primary', text: 'text-foreground' },
+const TONE: Record<AnswerTone, string> = {
+  good: 'text-chart-delta-good',
+  bad: 'text-chart-delta-bad',
+  warning: 'text-foreground',
+  neutral: 'text-foreground',
+}
+
+/* ============================================================================
+ * FIGURE
+ * ========================================================================= */
+
+/** « 1 248,60 € » → « 1 248 » and « ,60 € »; null without cents. */
+export function splitCents(text: string): [string, string] | null {
+  const match = /^(.*\d)(,\d{1,2}(?:[\s  ]*€)?)$/u.exec(text)
+  return match ? [match[1], match[2]] : null
+}
+
+/** The figure's text: its cents at 60 % (#1086). */
+function FigureText({ value }: { value: React.ReactNode }) {
+  if (typeof value !== 'string') return <>{value}</>
+  // « Mode discret »: the hidden amount's glyph lives in the upright sans
+  // only; asked for in italic, the browser would draw nothing.
+  if (value.includes(HIDDEN_AMOUNT))
+    return <span className="font-sans not-italic">{value}</span>
+  const parts = splitCents(value)
+  if (!parts) return <>{value}</>
+  return (
+    <>
+      {parts[0]}
+      <span className="text-[0.6em] tracking-normal">{parts[1]}</span>
+    </>
+  )
 }
 
 /* ============================================================================
@@ -38,56 +84,135 @@ const TONE: Record<AnswerTone, { disk: string; text: string }> = {
 
 /**
  * Answer Figure
- * The one big figure at the top of a page that answers its question
- * (#434, the owner's « A. Le chiffre réponse »): an icon, a few words, the
- * figure, then what explains it. One per page; the page's other figures
- * stay smaller below it.
+ * The one big figure of a screen that answers its question (#434, the
+ * owner's « A. Le chiffre réponse »; direction E #1089): a few muted words,
+ * the figure in Instrument Serif italic (`font-figure`), how far the month
+ * goes in a small pill, then what explains it. It sits on the page, never in
+ * a card of its own (« Sans cartes en haut », #1086); inside a card it is
+ * `size="card"`. One per screen; every other figure stays in the sans.
  */
 function AnswerFigure({
-  icon,
   label,
   value,
   tone = 'neutral',
+  size = 'page',
+  pill,
+  aside,
+  onOpen,
+  openLabel,
   className,
   children,
   ...props
 }: AnswerFigureProps) {
+  const head = (
+    <>
+      {label && (
+        <span className="text-muted-foreground block text-[0.75rem] leading-snug">
+          {label}
+        </span>
+      )}
+      <span
+        data-slot="answer-figure-value"
+        className={cn(
+          'font-figure block whitespace-nowrap',
+          // Sized on its column, so a long figure never leaves it at 320px.
+          size === 'page' ? 'text-[min(60px,19cqi)]' : 'text-[min(54px,17cqi)]',
+          TONE[tone],
+        )}
+      >
+        <FigureText value={value} />
+      </span>
+    </>
+  )
   return (
     <section
       data-slot="answer-figure"
-      className={cn(
-        'glass-card text-card-foreground @container rounded-card space-y-3 p-4',
-        className,
-      )}
+      data-size={size}
+      className={cn('@container space-y-3', className)}
       {...props}
     >
       <div className="flex items-center gap-3">
-        <span
-          aria-hidden
-          className={cn(
-            'grid size-11 shrink-0 place-items-center rounded-full text-white [&_svg]:size-5',
-            tone === 'warning' && 'text-warning-foreground',
-            TONE[tone].disk,
-          )}
-        >
-          {icon}
-        </span>
-        <div className="min-w-0">
-          <p className="text-muted-foreground text-sm break-normal">{label}</p>
-          <p
-            data-slot="answer-figure-value"
-            className={cn(
-              'text-[clamp(1.25rem,11cqi,1.875rem)] leading-tight font-semibold whitespace-nowrap tabular-nums',
-              TONE[tone].text,
-            )}
+        {onOpen ? (
+          <button
+            type="button"
+            onClick={onOpen}
+            aria-label={openLabel}
+            className="focus-visible:ring-ring/50 -m-1 flex min-w-0 flex-1 items-end gap-2 rounded-2xl p-1 text-left outline-none focus-visible:ring-[3px]"
           >
-            {value}
-          </p>
-        </div>
+            <span className="min-w-0">{head}</span>
+            <ChevronRightIcon
+              aria-hidden
+              className="text-muted-foreground mb-[0.6em] size-5 shrink-0"
+            />
+          </button>
+        ) : (
+          <div className="min-w-0 flex-1">{head}</div>
+        )}
+        {aside && <div className="shrink-0">{aside}</div>}
       </div>
+      {pill}
       {children}
     </section>
   )
 }
 
-export { AnswerFigure, type AnswerFigureProps, type AnswerTone }
+/* ============================================================================
+ * PILL
+ * ========================================================================= */
+
+type FigurePillProps = Omit<React.ComponentProps<'span'>, 'children'> & {
+  /** How much of the month the data covers, 0 to 1: the dot fills with it. */
+  fill: number
+  /** The pill's few words: « au 13 déc. · mois en cours ». */
+  children: React.ReactNode
+  /** The whole sentence, for screen readers and the tooltip. */
+  sentence?: string
+}
+
+/**
+ * Figure Pill
+ * How far a month's figures go, under the big figure (#1089, Impeccable's
+ * « partial month not shown »): a dot filling like a clock with the days
+ * known, and « au 13 déc. ». Shown only while the month is partial or empty.
+ */
+function FigurePill({
+  fill,
+  sentence,
+  className,
+  children,
+  ...props
+}: FigurePillProps) {
+  const share = Math.round(Math.min(Math.max(fill, 0), 1) * 100)
+  return (
+    <span
+      data-slot="figure-pill"
+      title={sentence}
+      className={cn(
+        'bg-month-band text-muted-foreground inline-flex w-fit max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.7rem] whitespace-nowrap',
+        className,
+      )}
+      {...props}
+    >
+      <span
+        aria-hidden
+        data-fill={share}
+        className="size-[0.6rem] shrink-0 rounded-full"
+        style={{
+          background: `conic-gradient(var(--primary) ${share}%, color-mix(in oklch, var(--primary) 22%, transparent) 0)`,
+        }}
+      />
+      <span aria-hidden={sentence ? true : undefined} className="truncate">
+        {children}
+      </span>
+      {sentence && <span className="sr-only">{sentence}</span>}
+    </span>
+  )
+}
+
+export {
+  AnswerFigure,
+  type AnswerFigureProps,
+  type AnswerTone,
+  FigurePill,
+  type FigurePillProps,
+}

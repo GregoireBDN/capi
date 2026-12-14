@@ -1,5 +1,4 @@
 import { AnswerFigure, Button, cn } from '@capi/ui'
-import { InboxIcon } from 'lucide-react'
 import type { TransactionSummaryDto } from '#/api/types.gen'
 import { formatCents } from '#/lib/money'
 import { plural } from '#/lib/plural'
@@ -20,7 +19,6 @@ export function ReviewAnswer({
   return (
     <AnswerFigure
       data-slot="review-answer"
-      icon={<InboxIcon />}
       label="À revoir"
       value={
         <>

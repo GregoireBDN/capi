@@ -1,5 +1,4 @@
 import { AnswerFigure, IconDisc } from '@capi/ui'
-import { RepeatIcon } from 'lucide-react'
 import type { RecurringItemDto } from '#/api/types.gen'
 import { formatCents } from '#/lib/money'
 import type { RecurringGroups } from './format'
@@ -75,11 +74,7 @@ export function RecurringSummary({
   const upcoming = upcomingDebits(items, today)
 
   return (
-    <AnswerFigure
-      icon={<RepeatIcon />}
-      label="Chaque mois"
-      value={formatCents(monthlyCents)}
-    >
+    <AnswerFigure label="Chaque mois" value={formatCents(monthlyCents)}>
       {parts.length > 1 && (
         // The three parts in their colours (#767), like the sections below.
         <div

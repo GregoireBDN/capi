@@ -1,5 +1,5 @@
 import { AnswerFigure, Button, CategoryIcon, cn, EmptyState } from '@capi/ui'
-import { Clock3Icon, HourglassIcon, PlusIcon, UsersIcon } from 'lucide-react'
+import { Clock3Icon, HourglassIcon, PlusIcon } from 'lucide-react'
 import type {
   SharedBudgetMonthDto,
   SharedLineDto,
@@ -124,7 +124,6 @@ export function SharedBudgetView({
   if (data.lines.length === 0) {
     return (
       <EmptyState
-        icon={<UsersIcon />}
         title="Pas encore de ligne"
         actions={
           <Button size="lg" iconStart={<PlusIcon />} onClick={onAddLine}>
@@ -138,7 +137,6 @@ export function SharedBudgetView({
     <div className="space-y-6">
       <AnswerFigure
         data-slot="shared-budget-answer"
-        icon={<UsersIcon />}
         label={over ? 'Dépassement à deux' : 'Reste à deux'}
         value={formatWholeEuros(Math.abs(totals.remainingCents))}
         tone={
