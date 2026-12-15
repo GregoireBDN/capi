@@ -1,11 +1,11 @@
 import { cn } from '@capi/ui/lib/utils'
-import { EyeIcon, LoaderCircleIcon } from 'lucide-react'
+import { LoaderCircleIcon, PinIcon } from 'lucide-react'
 
 /**
  * « A · Pastille « Suivi » » (the owner's sheet header, 2026-12-15): one
  * word says whether the budget is followed during the month: « Suivre »
- * outlined, « Suivi » in the action colour. It replaces the round pin, which
- * read as the sheets' « valider » key. Under 360px the eye alone, so the
+ * outlined, « Suivi » in the action colour. It replaces the round pin key, which
+ * read as the sheets' « valider » key. Under 360px the pin alone, so the
  * name keeps its room.
  */
 export function TrackChip({
@@ -37,7 +37,7 @@ export function TrackChip({
       {pending ? (
         <LoaderCircleIcon aria-hidden className="size-4 animate-spin" />
       ) : (
-        <EyeIcon aria-hidden className="size-4" />
+        <PinIcon aria-hidden className="size-4" />
       )}
       <span className="cap-trim max-[359px]:sr-only">
         {on ? 'Suivi' : 'Suivre'}

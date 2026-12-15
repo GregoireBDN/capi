@@ -1,5 +1,5 @@
 import { cn } from '@capi/ui'
-import { EyeIcon } from 'lucide-react'
+import { PinIcon } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -206,7 +206,7 @@ function BudgetLineRow({
       name={item.name}
       nameAside={
         item.tracked ? (
-          <EyeIcon
+          <PinIcon
             role="img"
             aria-label="suivi pendant le mois"
             className="text-muted-foreground size-3.5 shrink-0"
