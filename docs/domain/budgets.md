@@ -19,7 +19,7 @@ Expense targets and planned income in one `budgets` table (effective-dated, carr
 
 The owner's choices on the Budget page:
 
-- **Title and month together** (« C »): a primary tile with the tab bar's pie icon, « Budget », the month in primary under it (it opens the month picker), ‹ › keys at the end of the row (`MonthTitleLabel`, `MonthTitleKeys`); the page has no month bar.
+- **Title and month together** (« C »): a primary tile with the tab bar's pie icon, « Budget », the month in primary under it (it opens the month picker), ‹ › keys at the end of the row (`PageTile`, `MonthTitleLabel`, `MonthTitleKeys`, `PageHeader` `trailing`); the page has no month bar. Opérations follows the same header.
 - **Talking bar** (« A »): one thick bar under the big figure, « X € payés » written in its fill, the target at its end; amber from 80 % and once over (`BudgetTalkBar`).
 - **How far the data goes** sits as a few grey words beside the figure's label (« · aucune donnée », « · au 13 déc. »), never a pill (`PeriodLabelNote`).
 - **Dépenses prévues**: section titles on the page, « + Ajouter » level with the title; each budget one white block (« B2 · Tiroir »): a row filled with its category colour as far as what is left, its subscriptions under it in the same block. No buttons on the block: a tap opens a sheet (Dépense, Budget, Opérations).

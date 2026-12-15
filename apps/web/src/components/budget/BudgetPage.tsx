@@ -1,4 +1,4 @@
-import { PageHeader } from '#/components/app-shell'
+import { PageHeader, PageTile } from '#/components/app-shell'
 import {
   Alert,
   AlertDescription,
@@ -66,19 +66,6 @@ type EditorState =
       categoryId?: string
       tracked?: boolean
     }
-
-/** The page's picture before its title: the tab bar's icon on a primary tile. */
-function BudgetTile() {
-  return (
-    <span
-      aria-hidden
-      data-testid="budget-tile"
-      className="bg-primary text-primary-foreground mr-1 grid size-12 shrink-0 place-items-center rounded-2xl max-[360px]:mr-0 max-[360px]:size-10 max-[360px]:rounded-xl shadow-[0_8px_18px_-10px_var(--primary)] [&_svg]:size-6"
-    >
-      <ChartPieIcon />
-    </span>
-  )
-}
 
 function PageSkeleton() {
   return (
@@ -184,7 +171,7 @@ export function BudgetPage({
           icon, the month under the title, ‹ › at the end; no month bar. */}
       <PageHeader
         title="Budget"
-        leading={<BudgetTile />}
+        leading={<PageTile icon={<ChartPieIcon />} />}
         description={<MonthTitleLabel month={month} onMonthChange={go} />}
         trailing={<MonthTitleKeys month={month} onMonthChange={go} />}
       />
