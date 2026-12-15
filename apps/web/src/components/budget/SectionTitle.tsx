@@ -10,16 +10,23 @@ export function SectionTitle({
   id,
   title,
   end,
+  level = 2,
 }: {
   id?: string
   title: ReactNode
   end?: ReactNode
+  /** A title inside a section (« Fixes ») is an h3, drawn the same. */
+  level?: 2 | 3
 }) {
+  const Heading = level === 3 ? 'h3' : 'h2'
   return (
     <div className="flex min-h-11 items-center justify-between gap-3 px-1">
-      <h2 id={id} className="truncate leading-tight font-bold tracking-tight">
+      <Heading
+        id={id}
+        className="truncate leading-tight font-bold tracking-tight"
+      >
         {title}
-      </h2>
+      </Heading>
       {end}
     </div>
   )

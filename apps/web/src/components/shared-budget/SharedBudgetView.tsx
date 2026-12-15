@@ -56,10 +56,9 @@ const short = (cents: number) => formatWholeEuros(Math.abs(cents))
 
 /**
  * A shared line as a block (the owner's « B · Rangées + qui a payé »,
- * 2026-12-15): the row fills with what is left, like an own budget, and
- * under it, in the same white block, the two-colour bar of who paid with
- * « Toi 60 € · Alex 29 € ». Over its target, the row stays white with an
- * amber « ↑ 3 € » pill.
+ * 2026-12-15): like an own budget, its bar under the name in two colours,
+ * who paid what against the target, and « Toi 60 € · Alex 29 € » under
+ * it. Over its target, an amber « ↑ 3 € » pill.
  */
 export function SharedLineRow({
   line,
@@ -71,15 +70,21 @@ export function SharedLineRow({
   onOpen: () => void
 }) {
   const over = line.remainingCents < 0
-  const share =
-    over || line.targetCents <= 0 ? 0 : line.remainingCents / line.targetCents
   return (
     <VividBlock
       data-status={line.status}
       name={line.name}
       icon={line.icon}
       color={line.color}
-      share={share}
+      share={0}
+      bar={
+        <DuoBar
+          meCents={line.meCents}
+          partnerCents={line.partnerCents}
+          targetCents={line.targetCents}
+          className="h-1.5"
+        />
+      }
       openLabel={`${line.name} : ${formatWholeEuros(line.spentCents)} sur ${formatWholeEuros(line.targetCents)}`}
       meter={{
         label: `Reste sur ${line.name}`,
@@ -104,12 +109,6 @@ export function SharedLineRow({
       }
       onOpen={onOpen}
     >
-      <DuoBar
-        meCents={line.meCents}
-        partnerCents={line.partnerCents}
-        targetCents={Math.max(line.spentCents, 1)}
-        className="h-1.5"
-      />
       <p className="text-muted-foreground flex flex-wrap gap-x-3 text-xs tabular-nums">
         <span className="inline-flex items-center gap-1">
           <MemberDot member="me" />

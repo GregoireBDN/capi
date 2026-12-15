@@ -913,42 +913,52 @@ describe('BudgetPage', () => {
     )
   })
 
-  it('shows the history as a dot per month, overruns in amber and in words', async () => {
+  it('follows a budget during the month from its sheet', async () => {
+    const user = userEvent.setup()
     renderPage()
 
-    const card = await screen.findByRole('region', { name: 'Réel vs cible' })
-    const [loisirs, total] = within(card).getAllByRole('listitem')
-    // The category is its icon; a tap names it.
-    expect(
-      within(loisirs).getByRole('button', { name: 'Loisirs' }),
-    ).toBeInTheDocument()
-    const dots = within(loisirs).getAllByRole('button', { name: /2026/ })
-    expect(dots).toHaveLength(2)
-    expect(dots[0]).toHaveAttribute('data-status', 'warning')
-    expect(dots[1]).toHaveAttribute('data-status', 'over')
-    expect(dots[1]).toHaveAccessibleName(
-      /^octobre 2026 : 150,00\s€ sur 100,00\s€, dépassé$/i,
+    await user.click(
+      await screen.findByRole('button', { name: 'Loisirs, actions' }),
     )
-    // The category is its icon; a tap opens the row on the page's month.
+    const pin = await screen.findByRole('button', {
+      name: 'Suivre pendant le mois',
+    })
+    expect(pin).toHaveAttribute('aria-pressed', 'false')
+    await user.click(pin)
+    await waitFor(() =>
+      expect(api.budgetsControllerUpsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          path: { categoryId: leisure.id },
+          body: expect.objectContaining({
+            monthlyTargetCents: 10_000,
+            effectiveFrom: '2026-10',
+            tracked: true,
+          }),
+        }),
+      ),
+    )
+  })
+
+  it('shows a budget’s last months in its sheet, overruns in words', async () => {
     const user = userEvent.setup()
-    const key = within(loisirs).getByRole('button', { name: 'Loisirs' })
-    await user.click(key)
-    expect(key).toHaveAttribute('aria-expanded', 'true')
-    expect(loisirs).toHaveAttribute('data-open', 'true')
-    expect(text(loisirs.textContent)).toMatch(/Octobre150 € \/ 100 €/)
-    // Another tap brings the dots back; a dot opens its own month.
-    await user.click(
-      within(loisirs).getByRole('button', { name: /revoir les mois/ }),
-    )
-    await user.click(
-      within(loisirs).getAllByRole('button', { name: /2026/ })[0],
-    )
-    expect(text(loisirs.textContent)).toMatch(/Septembre90 € \/ 100 €/)
+    renderPage()
+
+    // « Réel vs cible » left the page (2026-12-15).
+    await screen.findByRole('list', { name: 'Budgets par catégorie' })
     expect(
-      within(total).getByRole('button', { name: 'Total' }),
+      screen.queryByRole('region', { name: 'Réel vs cible' }),
+    ).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Loisirs, actions' }))
+    const months = await screen.findByRole('region', { name: 'Derniers mois' })
+    // The month shown, then the months before it, newest first.
+    expect(
+      within(months).getByRole('group', {
+        name: /^octobre 2026 : 150,00\s€ sur 100,00\s€, dépassé$/i,
+      }),
     ).toBeInTheDocument()
-    expect(within(total).getAllByRole('button', { name: /2026/ })).toHaveLength(
-      2,
-    )
+    const before = within(months).getAllByRole('listitem')
+    expect(before).toHaveLength(1)
+    expect(before[0]).toHaveAttribute('data-status', 'warning')
+    expect(text(before[0].textContent)).toContain('Sept.')
   })
 })

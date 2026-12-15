@@ -1,7 +1,11 @@
 import { cn } from '@capi/ui'
+import { PinIcon } from 'lucide-react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { toast } from 'sonner'
 import type {
   BudgetCategoryFixedChargesDto,
+  BudgetHistoryCellDto,
   BudgetLineDto,
 } from '#/api/types.gen'
 import { OverPill, VividBlock } from '#/components/vivid-row'
@@ -9,6 +13,8 @@ import { formatCents, formatWholeEuros } from '#/lib/money'
 import { formatBudgetAmount } from './amount'
 import { BudgetLineSheet } from './BudgetLineSheet'
 import { FixedChargeList } from './FixedChargeList'
+import { afterBudgetsChanged, saveBudget } from './queries'
+import { FixedLines, isFixedLine } from './FixedLines'
 
 interface BudgetListProps {
   month: string
@@ -22,10 +28,13 @@ interface BudgetListProps {
   /** Adds an expense in the line's category. */
   onAdd: (item: BudgetLineDto) => void
   onEdit: (item: BudgetLineDto) => void
+  /** The last months of each category, for its sheet. */
+  history?: ReadonlyMap<string, readonly BudgetHistoryCellDto[]>
 }
 
 /**
- * One block per budgeted category (`BudgetLineRow`). Tapping a row opens
+ * One block per budgeted category (`BudgetLineRow`), the fixed ones apart
+ * at the end (`FixedLines`, the owner's « A · Fixes à part », 2026-12-15). Tapping a row opens
  * its actions in a sheet: add an expense in it, change its target, see its
  * operations of the month (same filters as the spent amount).
  */
@@ -35,20 +44,39 @@ export function BudgetList({
   fixed,
   onAdd,
   onEdit,
+  history,
 }: BudgetListProps) {
-  const [opened, setOpened] = useState<BudgetLineDto | null>(null)
+  // By id: once « Suivre » is saved, the sheet shows the refetched line.
+  const [openedId, setOpenedId] = useState<string | null>(null)
+  const opened = items.find((item) => item.categoryId === openedId) ?? null
+  const setOpened = (item: BudgetLineDto | null) =>
+    setOpenedId(item?.categoryId ?? null)
+  const track = useTrack(month)
+  const isFixed = (item: BudgetLineDto) =>
+    isFixedLine(item, fixed?.get(item.categoryId))
+  const variable = items.filter((item) => !isFixed(item))
+  const fixedLines = items.filter(isFixed)
   return (
     <>
-      <ul className="space-y-3" aria-label="Budgets par catégorie">
-        {items.map((item) => (
-          <BudgetLineRow
-            key={item.categoryId}
-            item={item}
-            fixed={fixed?.get(item.categoryId)}
-            onOpen={setOpened}
-          />
-        ))}
-      </ul>
+      {variable.length > 0 && (
+        <ul className="space-y-3" aria-label="Budgets par catégorie">
+          {variable.map((item) => (
+            <BudgetLineRow
+              key={item.categoryId}
+              item={item}
+              fixed={fixed?.get(item.categoryId)}
+              onOpen={setOpened}
+            />
+          ))}
+        </ul>
+      )}
+      {fixedLines.length > 0 && (
+        <FixedLines
+          items={fixedLines}
+          onOpen={setOpened}
+          spaced={variable.length > 0}
+        />
+      )}
       <BudgetLineSheet
         month={month}
         item={opened}
@@ -57,12 +85,49 @@ export function BudgetList({
         }}
         onAdd={onAdd}
         onEdit={onEdit}
+        months={opened ? history?.get(opened.categoryId) : undefined}
+        track={
+          opened
+            ? {
+                on: opened.tracked,
+                pending: track.isPending,
+                onToggle: () => track.mutate(opened),
+              }
+            : undefined
+        }
       />
     </>
   )
 }
 
-/** The short line under a meter: tracked, prepaid, one-offs, note. */
+/**
+ * « Suivre pendant le mois » from a budget's sheet (the owner, 2026-12-15):
+ * the same target and note from the month shown on, tracked or not.
+ */
+function useTrack(month: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (item: BudgetLineDto) =>
+      saveBudget(
+        item.categoryId,
+        month,
+        item.targetCents,
+        item.note,
+        !item.tracked,
+      ),
+    onSuccess: async (saved, item) => {
+      toast.success(
+        saved.tracked
+          ? `${item.name} suivi pendant le mois`
+          : `${item.name} n’est plus suivi`,
+      )
+      await afterBudgetsChanged(queryClient)
+    },
+    onError: () => toast.error('Le suivi n’a pas pu être changé.'),
+  })
+}
+
+/** The short line under a meter: prepaid, one-offs, note. */
 function lineNotes(item: BudgetLineDto): string[] {
   // Prepaid subscription payments (#314) are left out of averages like
   // one-offs, but named apart: why the month is over.
@@ -75,7 +140,6 @@ function lineNotes(item: BudgetLineDto): string[] {
     item.spentExcludingOneOffsCents -
     item.prepaid.reduce((sum, p) => sum + p.amountCents, 0)
   return [
-    item.tracked && 'Suivi pendant le mois',
     ...prepaid,
     oneOffs !== 0 && `dont exceptionnel ${formatCents(oneOffs)}`,
     item.note,
@@ -132,17 +196,27 @@ function BudgetLineRow({
   // target (#430, ADR 0008 §5).
   const spent = item.spentCents - item.envelopePaidCents
   const over = item.remainingCents < 0
-  const left =
-    item.targetCents > 0 && !over ? item.remainingCents / item.targetCents : 0
+  const paid =
+    over || item.targetCents <= 0 ? 1 : Math.max(spent, 0) / item.targetCents
   const charges = fixed?.charges ?? []
   const toCome = fixed && fixed.toComeCents > 0 ? fixed.toComeCents : 0
   return (
     <VividBlock
       data-status={item.status}
       name={item.name}
+      nameAside={
+        item.tracked ? (
+          <PinIcon
+            role="img"
+            aria-label="suivi pendant le mois"
+            className="text-muted-foreground size-3.5 shrink-0"
+          />
+        ) : undefined
+      }
       icon={item.icon}
       color={item.color}
-      share={left}
+      share={paid}
+      fill={over ? 'var(--chart-over)' : undefined}
       end={
         over ? (
           <OverPill amount={shortAmount(item.remainingCents)} />

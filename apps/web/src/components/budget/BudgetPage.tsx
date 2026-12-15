@@ -15,7 +15,6 @@ import { currentMonth } from '#/lib/calendar'
 import { categoriesQuery } from '#/lib/queries'
 import { BudgetEditor } from './BudgetEditor'
 import type { EditedBudget } from './BudgetEditor'
-import { BudgetHistory } from './BudgetHistory'
 import { useBudgetPageActions } from './page-actions'
 import { useAddExpenseSheet } from './AddExpenseSheet'
 import { EnvelopeMonthLinesIfOn } from '#/components/envelopes'
@@ -88,7 +87,7 @@ function PageSkeleton() {
  * the month's spending (transfers never count), overruns flagged, targets
  * edited from the month shown on, suggestions from past spending, then the
  * planned income vs what came in and what the plan leaves to save (#315),
- * and the last months' history.
+ * each budget's last months in its sheet.
  */
 export function BudgetPage({
   month: monthParam,
@@ -118,6 +117,15 @@ export function BudgetPage({
   )
   const [startOpen, setStartOpen] = useState(false)
   const history = useQuery(budgetHistoryQuery(month))
+  // Each budget's last months, in its sheet (2026-12-15: « Réel vs cible »
+  // left the page).
+  const historyByCategory = useMemo(
+    () =>
+      new Map(
+        (history.data?.categories ?? []).map((c) => [c.categoryId, c.months]),
+      ),
+    [history.data],
+  )
   const categories = useQuery(categoriesQuery)
   const fixed = useModuleQuery('subscriptions', budgetFixedChargesQuery(month))
   const [editor, setEditor] = useState<EditorState>({ open: false })
@@ -262,6 +270,7 @@ export function BudgetPage({
               (item) => !sharedCategoryIds.has(item.categoryId),
             )}
             fixed={fixed.data}
+            history={historyByCategory}
             onAdd={(item) => addExpense.open(item.categoryId)}
             onEdit={(item) =>
               setEditor({
@@ -331,8 +340,6 @@ export function BudgetPage({
           }
         />
       )}
-
-      {history.isSuccess && <BudgetHistory history={history.data} />}
 
       <BudgetEditor
         open={editor.open}

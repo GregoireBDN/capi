@@ -1,7 +1,5 @@
 import {
-  cn,
-  NavTile,
-  NavTiles,
+  CategoryIcon,
   Sheet,
   SheetBar,
   SheetContent,
@@ -9,12 +7,19 @@ import {
 } from '@capi/ui'
 import { Link } from '@tanstack/react-router'
 import { ListIcon, PencilIcon, PlusIcon } from 'lucide-react'
+import { cloneElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
+import type { BudgetHistoryCellDto } from '#/api/types.gen'
 import { ROUTES } from '#/lib/routes'
+import { LineMonths } from './LineMonths'
+import { TrackChip } from './TrackChip'
 
 /** What a line's sheet needs: its name and category. */
 interface SheetLine {
   name: string
   categoryId: string
+  color?: string | null
+  icon?: string | null
 }
 
 /** The words of each kind of line. */
@@ -35,9 +40,10 @@ const KIND = {
 
 /**
  * A budget line's actions, opened by tapping its row (2026-12-15: the
- * buttons left the cards): add an expense in its category, change its
- * target, see its operations of the month. Tiles in a bottom sheet, like
- * the tab bar's « + ». A planned income has no « Dépense » tile.
+ * buttons left the cards): its last months (`LineMonths`), then three
+ * pills: add an expense in its category, change its target, see its
+ * operations of the month (the owner's « B · Ce mois, puis un mois par
+ * ligne », 2026-12-15). A planned income has no « Dépense » pill.
  */
 export function BudgetLineSheet<T extends SheetLine>({
   month,
@@ -46,6 +52,8 @@ export function BudgetLineSheet<T extends SheetLine>({
   onOpenChange,
   onAdd,
   onEdit,
+  months,
+  track,
 }: {
   month: string
   item: T | null
@@ -53,6 +61,10 @@ export function BudgetLineSheet<T extends SheetLine>({
   onOpenChange: (open: boolean) => void
   onAdd?: (item: T) => void
   onEdit: (item: T) => void
+  /** The line's last months, shown under the tiles. */
+  months?: readonly BudgetHistoryCellDto[]
+  /** « Suivre pendant le mois »: the pin of the bar, when the line has one. */
+  track?: { on: boolean; pending: boolean; onToggle: () => void }
 }) {
   const words = KIND[kind]
   const close = (then: (line: T) => void) => () => {
@@ -66,63 +78,111 @@ export function BudgetLineSheet<T extends SheetLine>({
         side="bottom"
         className="data-[side=bottom]:pb-[max(1rem,env(safe-area-inset-bottom))]"
       >
-        <SheetBar title={item?.name ?? 'Budget'} />
+        <SheetBar
+          title={
+            <span className="flex min-w-0 items-center gap-3">
+              {item && (
+                <CategoryIcon
+                  icon={item.icon ?? null}
+                  color={item.color ?? null}
+                  className="size-[34px] rounded-[10px] [&_svg]:size-[18px]"
+                />
+              )}
+              <span className="truncate text-[20px] leading-[24px] max-[359px]:text-[18px] max-[359px]:leading-[22px]">
+                {item?.name ?? 'Budget'}
+              </span>
+            </span>
+          }
+          action={
+            track && (
+              <TrackChip
+                on={track.on}
+                pending={track.pending}
+                onToggle={track.onToggle}
+              />
+            )
+          }
+        />
         <SheetDescription className="sr-only">
           Ce que vous voulez faire de {words.what}.
         </SheetDescription>
+        {item && months && (
+          <LineMonths months={months} color={item.color ?? null} />
+        )}
         {item && (
-          <NavTiles
-            className={cn(
-              'gap-2.5 px-4',
-              onAdd
-                ? 'grid-cols-3 sm:grid-cols-3'
-                : 'grid-cols-2 sm:grid-cols-2',
-            )}
-          >
+          <div className="flex justify-around gap-2 px-4 pt-5">
             {onAdd && (
-              <NavTile
-                asChild
+              <RoundAction
                 icon={<PlusIcon />}
                 label="Dépense"
-                tone="blue"
-                className="min-h-[96px] px-1.5"
+                color="var(--chart-1)"
               >
                 <button
                   type="button"
                   aria-label={`Ajouter une dépense ${item.name}`}
                   onClick={close(onAdd)}
                 />
-              </NavTile>
+              </RoundAction>
             )}
-            <NavTile
-              asChild
+            <RoundAction
               icon={<PencilIcon />}
               label={words.edit}
-              tone="violet"
-              className="min-h-[96px] px-1.5"
+              color="var(--chart-7)"
             >
               <button
                 type="button"
                 aria-label={`${words.editLabel} ${item.name}`}
                 onClick={close(onEdit)}
               />
-            </NavTile>
-            <NavTile
-              asChild
+            </RoundAction>
+            <RoundAction
               icon={<ListIcon />}
               label={words.operations}
-              tone="green"
-              className="min-h-[96px] px-1.5"
+              color="var(--chart-3)"
             >
               <Link
                 to={ROUTES.transactions}
                 search={{ month, category: item.categoryId, kind }}
                 aria-label={`${words.operations} ${item.name}`}
               />
-            </NavTile>
-          </NavTiles>
+            </RoundAction>
+          </div>
         )}
       </SheetContent>
     </Sheet>
   )
+}
+
+/**
+ * One action of the sheet: a coloured disc with its icon and a word under
+ * it, like the tab bar's « + » (the owner's « E », 2026-12-15). The child
+ * (a button or a link) is the whole target.
+ */
+function RoundAction({
+  icon,
+  label,
+  color,
+  children,
+}: {
+  icon: ReactNode
+  label: string
+  color: string
+  children: ReactElement<{ className?: string; children?: ReactNode }>
+}) {
+  return cloneElement(children, {
+    className:
+      'focus-visible:ring-ring/50 flex min-w-0 flex-1 flex-col items-center gap-1.5 rounded-2xl py-1 text-sm font-semibold outline-none focus-visible:ring-[3px] transition-transform active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100',
+    children: (
+      <>
+        <span
+          aria-hidden
+          className="grid size-14 place-items-center rounded-full text-white shadow-[0_8px_18px_-10px_currentColor] [&_svg]:size-6"
+          style={{ background: color }}
+        >
+          {icon}
+        </span>
+        <span className="max-w-full truncate max-[360px]:text-xs">{label}</span>
+      </>
+    ),
+  })
 }
