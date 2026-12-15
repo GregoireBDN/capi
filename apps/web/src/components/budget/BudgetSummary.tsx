@@ -1,11 +1,9 @@
-import { AnswerFigure, cn } from '@capi/ui'
-import { ChevronRightIcon } from 'lucide-react'
+import { AnswerFigure } from '@capi/ui'
 import type {
   BudgetMonthDto,
   MonthPeriodDto,
   SharedBudgetMonthDto,
 } from '#/api/types.gen'
-import { MemberPair } from '#/components/shared-budget'
 import { PeriodLabelNote } from '#/components/month'
 import { formatWholeEuros } from '#/lib/money'
 import { BudgetTalkBar } from './BudgetTalkBar'
@@ -24,17 +22,16 @@ export function BudgetSummary({
   data,
   period,
   shared = [],
-  onOpenShared,
 }: {
   data: BudgetMonthDto
   /** How far the month's figures go: a few words beside the label. */
   period?: MonthPeriodDto
   /**
    * The month of each shared budget with lines (#562, « A · Section »):
-   * counted in the big figure, « dont … avec … » under it.
+   * counted in the big figure (the « dont … avec … » line under it left,
+   * the owner, 2026-12-15: its section says it).
    */
   shared?: readonly SharedBudgetMonthDto[]
-  onOpenShared?: (budgetId: string) => void
 }) {
   // A category of the user's that fills a shared line counts there, never
   // in their own budget too (#562, the owner's « A · Par catégorie »).
@@ -80,37 +77,6 @@ export function BudgetSummary({
         spentCents={totals.spentCents}
         targetCents={totals.targetCents}
       />
-      {shared.map((s) => {
-        const me = s.members.find((m) => m.member === 'me')
-        const left = s.totals.remainingCents
-        return (
-          <button
-            key={s.id}
-            type="button"
-            onClick={() => onOpenShared?.(s.id)}
-            className="focus-visible:ring-ring/50 inline-flex min-h-11 max-w-full items-center gap-2 rounded-[1.25rem] py-1 text-sm outline-none focus-visible:ring-[3px]"
-          >
-            <MemberPair me={me?.name ?? '·'} partner={s.partnerName} />
-            <span className="min-w-0 text-left">
-              dont{' '}
-              <b
-                className={cn(
-                  'tabular-nums',
-                  left < 0 && 'text-chart-delta-bad',
-                )}
-              >
-                {left < 0 ? '−' : ''}
-                {formatWholeEuros(Math.abs(left))}
-              </b>{' '}
-              avec {s.partnerName}
-            </span>
-            <ChevronRightIcon
-              aria-hidden
-              className="text-muted-foreground size-4 shrink-0"
-            />
-          </button>
-        )
-      })}
     </AnswerFigure>
   )
 }

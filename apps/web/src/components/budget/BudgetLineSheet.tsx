@@ -1,4 +1,5 @@
 import {
+  cn,
   NavTile,
   NavTiles,
   Sheet,
@@ -8,29 +9,53 @@ import {
 } from '@capi/ui'
 import { Link } from '@tanstack/react-router'
 import { ListIcon, PencilIcon, PlusIcon } from 'lucide-react'
-import type { BudgetLineDto } from '#/api/types.gen'
 import { ROUTES } from '#/lib/routes'
 
+/** What a line's sheet needs: its name and category. */
+interface SheetLine {
+  name: string
+  categoryId: string
+}
+
+/** The words of each kind of line. */
+const KIND = {
+  expense: {
+    edit: 'Budget',
+    editLabel: 'Modifier le budget',
+    operations: 'Opérations',
+    what: 'ce budget',
+  },
+  income: {
+    edit: 'Prévu',
+    editLabel: 'Modifier le revenu prévu',
+    operations: 'Revenus',
+    what: 'ce revenu',
+  },
+} as const
+
 /**
- * A budget line's actions, opened by tapping its row (2026-12-15: the two
+ * A budget line's actions, opened by tapping its row (2026-12-15: the
  * buttons left the cards): add an expense in its category, change its
- * target, see its operations of the month. Three tiles in a bottom sheet,
- * like the tab bar's « + ».
+ * target, see its operations of the month. Tiles in a bottom sheet, like
+ * the tab bar's « + ». A planned income has no « Dépense » tile.
  */
-export function BudgetLineSheet({
+export function BudgetLineSheet<T extends SheetLine>({
   month,
   item,
+  kind = 'expense',
   onOpenChange,
   onAdd,
   onEdit,
 }: {
   month: string
-  item: BudgetLineDto | null
+  item: T | null
+  kind?: 'expense' | 'income'
   onOpenChange: (open: boolean) => void
-  onAdd: (item: BudgetLineDto) => void
-  onEdit: (item: BudgetLineDto) => void
+  onAdd?: (item: T) => void
+  onEdit: (item: T) => void
 }) {
-  const close = (then: (line: BudgetLineDto) => void) => () => {
+  const words = KIND[kind]
+  const close = (then: (line: T) => void) => () => {
     if (!item) return
     onOpenChange(false)
     then(item)
@@ -43,47 +68,56 @@ export function BudgetLineSheet({
       >
         <SheetBar title={item?.name ?? 'Budget'} />
         <SheetDescription className="sr-only">
-          Ce que vous voulez faire de ce budget.
+          Ce que vous voulez faire de {words.what}.
         </SheetDescription>
         {item && (
-          <NavTiles className="grid-cols-3 gap-2.5 px-4 sm:grid-cols-3">
-            <NavTile
-              asChild
-              icon={<PlusIcon />}
-              label="Dépense"
-              tone="blue"
-              className="min-h-[96px] px-1.5"
-            >
-              <button
-                type="button"
-                aria-label={`Ajouter une dépense ${item.name}`}
-                onClick={close(onAdd)}
-              />
-            </NavTile>
+          <NavTiles
+            className={cn(
+              'gap-2.5 px-4',
+              onAdd
+                ? 'grid-cols-3 sm:grid-cols-3'
+                : 'grid-cols-2 sm:grid-cols-2',
+            )}
+          >
+            {onAdd && (
+              <NavTile
+                asChild
+                icon={<PlusIcon />}
+                label="Dépense"
+                tone="blue"
+                className="min-h-[96px] px-1.5"
+              >
+                <button
+                  type="button"
+                  aria-label={`Ajouter une dépense ${item.name}`}
+                  onClick={close(onAdd)}
+                />
+              </NavTile>
+            )}
             <NavTile
               asChild
               icon={<PencilIcon />}
-              label="Budget"
+              label={words.edit}
               tone="violet"
               className="min-h-[96px] px-1.5"
             >
               <button
                 type="button"
-                aria-label={`Modifier le budget ${item.name}`}
+                aria-label={`${words.editLabel} ${item.name}`}
                 onClick={close(onEdit)}
               />
             </NavTile>
             <NavTile
               asChild
               icon={<ListIcon />}
-              label="Opérations"
+              label={words.operations}
               tone="green"
               className="min-h-[96px] px-1.5"
             >
               <Link
                 to={ROUTES.transactions}
-                search={{ month, category: item.categoryId, kind: 'expense' }}
-                aria-label={`Opérations ${item.name}`}
+                search={{ month, category: item.categoryId, kind }}
+                aria-label={`${words.operations} ${item.name}`}
               />
             </NavTile>
           </NavTiles>

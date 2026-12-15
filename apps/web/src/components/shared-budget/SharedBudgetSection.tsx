@@ -1,6 +1,5 @@
 import {
   Button,
-  cn,
   ConfirmDialog,
   Sheet,
   SheetBar,
@@ -10,13 +9,7 @@ import {
   IconDisc,
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  ChevronRightIcon,
-  HourglassIcon,
-  PlusIcon,
-  UsersIcon,
-  XIcon,
-} from 'lucide-react'
+import { HourglassIcon, PlusIcon, UsersIcon, XIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type {
@@ -34,7 +27,6 @@ import {
   FormSheetBody,
   FormSheetMoreActions,
 } from '#/components/sheets'
-import { formatWholeEuros } from '#/lib/money'
 import { categoriesQuery } from '#/lib/queries'
 import { MemberPair } from './DuoBar'
 import { SharedBudgetView, SharedLineRow } from './SharedBudgetView'
@@ -191,35 +183,33 @@ export function SharedBudgetSection({
 
   return (
     <section aria-labelledby={headingId} className="space-y-3">
-      <h2 id={headingId} className="text-base font-semibold">
+      <div className="flex min-h-11 items-center justify-between gap-3 px-1">
+        <h2
+          id={headingId}
+          className="flex min-w-0 items-center gap-1.5 leading-tight font-bold tracking-tight"
+        >
+          <span className="truncate">Avec {budget.partnerName}</span>
+          {budget.state === 'waiting' && (
+            <HourglassIcon
+              role="img"
+              aria-label={`En attente de ${budget.partnerName}`}
+              className="text-muted-foreground size-4 shrink-0"
+            />
+          )}
+        </h2>
         <button
           type="button"
           onClick={() => onOpenChange(true)}
-          className="hover:bg-muted/50 focus-visible:ring-ring/50 -mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center gap-2 rounded-lg px-2 text-left outline-none focus-visible:ring-[3px]"
+          aria-label={`Voir le budget avec ${budget.partnerName}`}
+          className="bg-glass-fill hover:bg-muted focus-visible:ring-ring/50 touch-hitbox inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full pr-3 pl-1 text-xs font-semibold outline-none focus-visible:ring-[3px]"
         >
           <MemberPair
             me={data.data?.members.find((m) => m.member === 'me')?.name ?? '·'}
             partner={budget.partnerName}
           />
-          <span className="min-w-0 flex-1 truncate">
-            Avec {budget.partnerName}
-          </span>
-          {budget.state === 'waiting' && (
-            <HourglassIcon
-              role="img"
-              aria-label={`En attente de ${budget.partnerName}`}
-              className="text-muted-foreground size-4"
-            />
-          )}
-          {data.data && data.data.lines.length > 0 && (
-            <SharedLeft data={data.data} />
-          )}
-          <ChevronRightIcon
-            aria-hidden
-            className="text-muted-foreground size-5 shrink-0"
-          />
+          Voir
         </button>
-      </h2>
+      </div>
       {data.isPending && <Skeleton className="h-20 w-full rounded-xl" />}
       {data.isError && (
         <Button outline onClick={() => void data.refetch()}>
@@ -233,6 +223,7 @@ export function SharedBudgetSection({
               <SharedLineRow
                 key={l.id}
                 line={l}
+                partnerName={budget.partnerName}
                 onOpen={() => setLineId(l.id)}
               />
             ))}
@@ -274,21 +265,6 @@ export function SharedBudgetSection({
         onOpenChange={setAdding}
       />
     </section>
-  )
-}
-
-/** « 290 € restants », or the overrun in red. */
-function SharedLeft({ data }: { data: SharedBudgetMonthDto }) {
-  const over = data.totals.remainingCents < 0
-  return (
-    <span className="shrink-0 text-sm font-normal whitespace-nowrap tabular-nums">
-      <b className={cn(over && 'text-chart-delta-bad')}>
-        {formatWholeEuros(Math.abs(data.totals.remainingCents))}
-      </b>
-      <span className="text-muted-foreground">
-        {over ? ' de trop' : ' restants'}
-      </span>
-    </span>
   )
 }
 

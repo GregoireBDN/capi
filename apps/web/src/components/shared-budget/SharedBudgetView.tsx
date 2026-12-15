@@ -1,4 +1,4 @@
-import { AnswerFigure, Button, CategoryIcon, cn, EmptyState } from '@capi/ui'
+import { AnswerFigure, Button, EmptyState } from '@capi/ui'
 import { Clock3Icon, HourglassIcon, PlusIcon } from 'lucide-react'
 import type {
   SharedBudgetMonthDto,
@@ -6,6 +6,7 @@ import type {
   SharedMemberMonthDto,
 } from '#/api/types.gen'
 import { formatWholeEuros } from '#/lib/money'
+import { OverPill, VividBlock } from '#/components/vivid-row'
 import { DuoBar, MemberDot } from './DuoBar'
 
 const dayOf = (date: string) => Number(date.slice(8, 10))
@@ -50,56 +51,78 @@ function Legend({ members }: { members: readonly SharedMemberMonthDto[] }) {
   )
 }
 
-/** A shared line's row: its name, total against target, the two-colour bar. */
+/** Whole euros keep the row readable; under 1 € stays exact. */
+const short = (cents: number) => formatWholeEuros(Math.abs(cents))
+
+/**
+ * A shared line as a block (the owner's « B · Rangées + qui a payé »,
+ * 2026-12-15): the row fills with what is left, like an own budget, and
+ * under it, in the same white block, the two-colour bar of who paid with
+ * « Toi 60 € · Alex 29 € ». Over its target, the row stays white with an
+ * amber « ↑ 3 € » pill.
+ */
 export function SharedLineRow({
   line,
+  partnerName,
   onOpen,
 }: {
   line: SharedLineDto
+  partnerName: string
   onOpen: () => void
 }) {
+  const over = line.remainingCents < 0
+  const share =
+    over || line.targetCents <= 0 ? 0 : line.remainingCents / line.targetCents
   return (
-    <li>
-      <button
-        type="button"
-        onClick={onOpen}
-        data-status={line.status}
-        aria-label={`${line.name} : ${formatWholeEuros(line.spentCents)} sur ${formatWholeEuros(line.targetCents)}`}
-        className={cn(
-          'glass-card rounded-card hover:bg-muted/40 focus-visible:ring-ring/50 flex w-full items-center gap-2.5 p-3 text-left outline-none focus-visible:ring-[3px]',
-          line.status === 'over' &&
-            'bg-[color-mix(in_oklch,var(--chart-over)_6%,var(--card))]',
-        )}
-      >
-        <CategoryIcon icon={line.icon} color={line.color} />
-        <span className="min-w-0 flex-1 space-y-1.5">
-          <span className="flex flex-wrap items-baseline justify-between gap-x-2">
-            <span className="truncate font-medium">{line.name}</span>
-            <span className="ml-auto shrink-0 text-sm whitespace-nowrap tabular-nums">
-              <b
-                className={cn(
-                  line.status === 'over' && 'text-chart-delta-bad',
-                  line.status === 'warning' &&
-                    'text-warning-foreground dark:text-warning',
-                )}
-              >
-                {formatWholeEuros(line.spentCents)}
-              </b>
-              <span className="text-muted-foreground">
-                {' '}
-                / {formatWholeEuros(line.targetCents)}
-              </span>
+    <VividBlock
+      data-status={line.status}
+      name={line.name}
+      icon={line.icon}
+      color={line.color}
+      share={share}
+      fill={line.status === 'warning' ? 'var(--chart-warning)' : undefined}
+      openLabel={`${line.name} : ${formatWholeEuros(line.spentCents)} sur ${formatWholeEuros(line.targetCents)}`}
+      meter={{
+        label: `Reste sur ${line.name}`,
+        now: Math.max(0, line.remainingCents),
+        max: Math.max(0, line.targetCents),
+        text: over
+          ? `${short(line.remainingCents)} de trop`
+          : `${short(line.remainingCents)} restants sur ${short(line.targetCents)}`,
+      }}
+      end={
+        over ? (
+          <OverPill amount={short(line.remainingCents)} />
+        ) : (
+          <>
+            <b className="font-bold">{short(line.remainingCents)}</b>
+            <span className="text-muted-foreground text-xs max-[360px]:sr-only">
+              <span aria-hidden> / </span>
+              {short(line.targetCents)}
             </span>
-          </span>
-          <DuoBar
-            meCents={line.meCents}
-            partnerCents={line.partnerCents}
-            targetCents={line.targetCents}
-            paceCents={line.paceCents}
-          />
+          </>
+        )
+      }
+      onOpen={onOpen}
+    >
+      <DuoBar
+        meCents={line.meCents}
+        partnerCents={line.partnerCents}
+        targetCents={Math.max(line.spentCents, 1)}
+        className="h-1.5"
+      />
+      <p className="text-muted-foreground flex flex-wrap gap-x-3 text-xs tabular-nums">
+        <span className="inline-flex items-center gap-1">
+          <MemberDot member="me" />
+          Toi {formatWholeEuros(line.meCents)}
         </span>
-      </button>
-    </li>
+        <span className="inline-flex min-w-0 items-center gap-1">
+          <MemberDot member="partner" />
+          <span className="truncate">{partnerName}</span>{' '}
+          {formatWholeEuros(line.partnerCents)}
+        </span>
+      </p>
+    </VividBlock>
   )
 }
 
@@ -160,6 +183,7 @@ export function SharedBudgetView({
             <SharedLineRow
               key={line.id}
               line={line}
+              partnerName={partner.name}
               onOpen={() => onOpenLine(line)}
             />
           ))}

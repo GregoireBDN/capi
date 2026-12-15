@@ -443,7 +443,7 @@ describe('BudgetPage', () => {
     expect(rows[0]).toHaveAttribute('data-status', 'over')
     expect(within(rows[0]).getByText('Loisirs')).toBeInTheDocument()
     // One figure per card (#999): what is left, or what went over.
-    expect(text(rows[0].textContent)).toContain('+50 € dépassés')
+    expect(text(rows[0].textContent)).toContain('50 € dépassés')
     expect(text(rows[0].textContent)).toContain('dont exceptionnel 100,00 €')
     expect(rows[1]).toHaveAttribute('data-status', 'ok')
     expect(text(rows[1].textContent)).toContain('200 € restants')
@@ -476,8 +476,12 @@ describe('BudgetPage', () => {
     const answer = document.querySelector('[data-slot="budget-answer"]')
     expect(answer).toHaveTextContent(/Reste à dépenser|Dépassement/)
     expect(answer).not.toHaveTextContent('Hors budget')
-    // Spending outside the budgets, uncategorized included.
-    const outside = screen.getByRole('list', { name: 'Dépenses hors budget' })
+    // Spending outside the budgets, uncategorized included: one row,
+    // its list in a sheet.
+    await user.click(screen.getByRole('button', { name: /^Hors budget/ }))
+    const outside = await screen.findByRole('list', {
+      name: 'Dépenses hors budget',
+    })
     expect(within(outside).getByText('Sans catégorie')).toBeInTheDocument()
     const outsideRows = within(outside).getAllByRole('listitem')
     expect(glyph(outsideRows[0])).toContain('lucide-car')
@@ -546,21 +550,23 @@ describe('BudgetPage', () => {
     const rows = within(card).getAllByRole('listitem')
     expect(rows).toHaveLength(1)
     expect(rows[0]).toHaveAttribute('data-status', 'short')
-    // One short line under the bar (#684); the note is in the editor.
+    // The planned amount and the state as words for readers (E, 2026-12-15).
     expect(text(rows[0].textContent)).toContain('2 100 €')
     expect(text(rows[0].textContent)).toContain('Manque 50,00 €')
     expect(text(rows[0].textContent)).not.toContain('Estimation')
+
+    const balance = card.querySelector('[aria-label="Équilibre du budget"]')
+    expect(text(balance?.textContent ?? '')).toBe('À épargner1 600 €')
+
+    // A row opens its actions, the month's income among them.
+    await userEvent.click(
+      within(card).getByRole('button', { name: 'Salaire, actions' }),
+    )
     expect(
-      within(rows[0]).getByRole('link', { name: 'Revenus Salaire' }),
+      await screen.findByRole('link', { name: 'Revenus Salaire' }),
     ).toHaveAttribute(
       'href',
       `/transactions?month=2026-10&category=${salary.id}&kind=income`,
-    )
-    expect(text(card.textContent)).toContain('hors plan 15,00 €')
-
-    const balance = card.querySelector('[aria-label="Équilibre du budget"]')
-    expect(text(balance?.textContent ?? '')).toBe(
-      'Revenus prévus2 100,00 €Dépenses prévues500,00 €À épargner1 600,00 €',
     )
   })
 
@@ -568,6 +574,9 @@ describe('BudgetPage', () => {
     const user = userEvent.setup()
     renderPage()
 
+    await user.click(
+      await screen.findByRole('button', { name: 'Salaire, actions' }),
+    )
     await user.click(
       await screen.findByRole('button', {
         name: 'Modifier le revenu prévu Salaire',
@@ -750,6 +759,9 @@ describe('BudgetPage', () => {
     const user = userEvent.setup()
     renderPage()
 
+    await user.click(
+      await screen.findByRole('button', { name: /^Hors budget/ }),
+    )
     await user.click(
       await screen.findByRole('button', {
         name: 'Fixer un objectif pour Transport',

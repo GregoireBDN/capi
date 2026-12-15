@@ -30,7 +30,7 @@ import {
 import { IncomePlanCard } from './IncomePlanCard'
 import { IncomeSuggestionsSheet } from './IncomeSuggestionsSheet'
 import { SuggestionsSheet } from './SuggestionsSheet'
-import { SectionTitle } from './SectionTitle'
+import { AddPill, SectionTitle } from './SectionTitle'
 import { UnbudgetedCard } from './UnbudgetedCard'
 import {
   SharedBudgetSection,
@@ -236,7 +236,6 @@ export function BudgetPage({
           data={budget.data}
           period={budget.data.period}
           shared={sharedMonths}
-          onOpenShared={onSharedChange}
         />
       )}
 
@@ -248,17 +247,11 @@ export function BudgetPage({
             id="budget-expenses"
             title="Dépenses prévues"
             end={
-              <button
-                type="button"
+              <AddPill
+                label="Ajouter un budget"
                 disabled={available.expense.length === 0}
                 onClick={() => setEditor({ open: true, kind: 'expense' })}
-                aria-label="Ajouter un budget"
-                className="bg-glass-fill hover:bg-muted focus-visible:ring-ring/50 pointer-coarse:touch-hitbox relative inline-flex shrink-0 items-center gap-1 rounded-full py-0.5 pr-2.5 pl-2 text-xs font-semibold max-[360px]:size-[1.6rem] max-[360px]:justify-center max-[360px]:p-0 outline-none focus-visible:ring-[3px] disabled:opacity-40 [&_svg]:size-3.5"
-              >
-                <PlusIcon aria-hidden />
-                {/* The « + » alone on the narrowest phones. */}
-                <span className="max-[360px]:sr-only">Ajouter</span>
-              </button>
+              />
             }
           />
           {/* What envelopes paid this month (#430): a line each. */}
