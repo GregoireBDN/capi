@@ -4,8 +4,6 @@ import { StaleValuesReminder } from '#/components/review'
 import { parseTransactionsSearch } from '#/components/transactions'
 
 export const Route = createFileRoute('/_app/transactions')({
-  // Its month is in the app header (#401).
-  staticData: { monthBar: true },
   // Filters live in the URL: reload, back/forward and shared links keep them.
   validateSearch: parseTransactionsSearch,
   head: () => ({ meta: [{ title: 'Opérations · Capi' }] }),

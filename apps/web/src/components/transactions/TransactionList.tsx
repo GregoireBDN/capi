@@ -1,7 +1,7 @@
-import { Button } from '@capi/ui'
+import { Button, cn } from '@capi/ui'
 import { useEffect, useRef } from 'react'
 import type { CategoryDto, TransactionDto } from '#/api/types.gen'
-import { formatDay } from '#/lib/calendar'
+import { formatListDay } from '#/lib/calendar'
 import { formatCents } from '#/lib/money'
 import { groupByDay } from './changes'
 import { TransactionRow } from './TransactionRow'
@@ -14,6 +14,8 @@ interface TransactionListProps {
   groupByDate: boolean
   /** Show each row's account (several open accounts, not filtered to one). */
   showAccount: boolean
+  /** The list spans several months: day headings name their month. */
+  manyMonths?: boolean
   selected: ReadonlySet<string>
   onSelectedChange: (id: string, selected: boolean) => void
   /** Edits of one transaction (category, note, amount, split, ...). */
@@ -26,9 +28,13 @@ interface TransactionListProps {
   onLoadMore: () => void
 }
 
+/** A white card around a day's rows, or the whole list (E, 2026-12-15). */
+const LIST_CARD = 'glass-card rounded-card space-y-0.5 px-1 py-1'
+
 /**
  * The loaded transactions, grouped by day with the day's net (transfers
- * excluded) when sorted by date. More pages load when the end of the list
+ * excluded) when sorted by date: the day on the page, its rows in a card of
+ * their own (the owner's « A · Une carte par jour », 2026-12-15). More pages load when the end of the list
  * scrolls into view, or with "Charger plus". On wide pages the rows are
  * edited in place.
  */
@@ -37,6 +43,7 @@ export function TransactionList({
   categories,
   groupByDate,
   showAccount,
+  manyMonths = false,
   selected,
   onSelectedChange,
   actionsFor,
@@ -82,28 +89,35 @@ export function TransactionList({
   return (
     <div>
       {groupByDate ? (
-        groupByDay(items).map((group) => {
-          const heading = formatDay(group.date)
-          return (
-            <section key={group.date} aria-label={heading}>
-              {/* under the header (AppHeader, h-12) */}
-              <h2 className="bg-card text-muted-foreground sticky top-0 z-[1] flex items-baseline justify-between gap-3 px-3 pt-3 pb-1 text-xs font-medium">
-                <time dateTime={group.date}>{heading}</time>
-                {group.hasTotal && (
-                  <span
-                    className="text-muted-foreground whitespace-nowrap tabular-nums"
-                    title="Total du jour, mouvements internes exclus"
-                  >
-                    {formatCents(group.totalCents)}
-                  </span>
-                )}
-              </h2>
-              <ul className="space-y-0.5 px-1">{group.items.map(row)}</ul>
-            </section>
-          )
-        })
+        <div className="space-y-4">
+          {groupByDay(items).map((group) => {
+            const heading = formatListDay(group.date, manyMonths)
+            // One row: its amount already says the day's net.
+            const showTotal = group.hasTotal && group.items.length > 1
+            return (
+              <section key={group.date} aria-label={heading}>
+                <h2 className="text-muted-foreground flex items-baseline justify-between gap-3 px-2 pb-1.5 text-xs font-semibold">
+                  <time dateTime={group.date}>{heading}</time>
+                  {showTotal && (
+                    <span
+                      className={cn(
+                        'whitespace-nowrap tabular-nums',
+                        group.totalCents > 0 && 'text-chart-delta-good',
+                      )}
+                      title="Total du jour, mouvements internes exclus"
+                    >
+                      {group.totalCents > 0 ? '+' : ''}
+                      {formatCents(group.totalCents)}
+                    </span>
+                  )}
+                </h2>
+                <ul className={LIST_CARD}>{group.items.map(row)}</ul>
+              </section>
+            )
+          })}
+        </div>
       ) : (
-        <ul className="space-y-0.5 px-1" aria-label="Opérations">
+        <ul className={LIST_CARD} aria-label="Opérations">
           {items.map(row)}
         </ul>
       )}

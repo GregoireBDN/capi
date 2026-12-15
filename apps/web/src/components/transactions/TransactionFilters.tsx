@@ -10,8 +10,8 @@ import {
   Switch,
 } from '@capi/ui'
 import {
+  ArrowDownUpIcon,
   ChevronRightIcon,
-  InboxIcon,
   SearchIcon,
   SlidersHorizontalIcon,
   ZapIcon,
@@ -19,9 +19,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { AccountDto, CategoryDto, TransactionKind } from '#/api/types.gen'
-import { PageTitleEnd } from '#/components/app-shell'
-import { MonthNavigator, FiltersSheet, MonthToolbar } from '#/components/month'
-import { currentMonth } from '#/lib/calendar'
+import { FiltersSheet } from '#/components/month'
 import { plural } from '#/lib/plural'
 import {
   FilterBadge,
@@ -31,6 +29,7 @@ import {
 } from './filter-options'
 import type { ListFilter } from './filter-options'
 import { chipFilterCount, compactSearch } from './search'
+import { SortSelect } from './SortSelect'
 import { ALL_MONTHS } from '#/components/shared'
 import type { TransactionsSearch } from './search'
 import { useContainerNarrow } from './use-container-narrow'
@@ -55,21 +54,11 @@ interface TransactionFiltersProps {
   accounts: readonly AccountDto[]
   categories: readonly CategoryDto[]
   /**
-   * Month shown without a month in the URL (`YYYY-MM`): the current month
-   * when it has data, else the month the data stops in.
-   */
-  defaultMonth?: string
-  /**
    * The transactions to review over every date (null while unknown): while
    * some wait, « À revoir » shows their number and opens them over every
    * date; with none, it is offered nowhere unless already on (#393).
    */
   reviewCount?: number | null
-  /**
-   * The page shows the count as its big figure (#434): no « À revoir » at
-   * the end of the title then, the figure's button opens the queue.
-   */
-  reviewInAnswer?: boolean
 }
 
 /** The filters of the toolbar and the sheet, « À revoir » apart. */
@@ -86,10 +75,10 @@ function withoutChipFilters(search: TransactionsSearch): TransactionsSearch {
 }
 
 /**
- * « À revoir » at the end of the page title (#406, the owner's 1a): amber,
- * the colour of the rows to review, never one of the filters; its number
- * while some wait. A round pill with its word on a phone, a button with its
- * icon on a computer.
+ * « À revoir » at the end of the search's row (#406, Opérations in E,
+ * 2026-12-15: the big figure left, the owner wanted the pill to fill its
+ * row): amber, the colour of the rows to review, never one of the filters.
+ * Off, its number and › (the words from 480px); on, solid with ×.
  */
 function ReviewButton({
   on,
@@ -101,8 +90,6 @@ function ReviewButton({
   onToggle: () => void
 }) {
   const counted = !on && count !== null && count > 0
-  // The same size on and off (the owner): « À revoir » never moves the
-  // title's row; its slot holds the count, × once on.
   return (
     <button
       type="button"
@@ -110,30 +97,31 @@ function ReviewButton({
       aria-pressed={on}
       onClick={onToggle}
       className={cn(
-        // In glass (#506): no border; on, the solid warning button with its
-        // sheen and shadow, off, its tint
-        'inline-flex h-[44px] shrink-0 items-center justify-center gap-2 rounded-full pr-2 pl-3 text-[15px] font-semibold whitespace-nowrap transition-colors outline-none active:translate-y-px @[672px]:rounded-control @[672px]:pr-3',
+        'inline-flex h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full pr-2.5 pl-1.5 text-[16.5px] font-semibold whitespace-nowrap transition-colors outline-none active:translate-y-px',
         'focus-visible:ring-ring/85 focus-visible:ring-[3px]',
         on
-          ? 'bg-warning text-warning-foreground glass-solid [--glass-tint:var(--warning)]'
-          : 'text-warning-foreground bg-[color-mix(in_srgb,var(--warning)_20%,var(--card))] hover:bg-[color-mix(in_srgb,var(--warning)_30%,var(--card))] dark:text-foreground',
+          ? 'bg-warning text-warning-foreground glass-solid pl-3.5 [--glass-tint:var(--warning)]'
+          : 'text-warning-foreground bg-[color-mix(in_srgb,var(--warning)_20%,var(--card))] hover:bg-[color-mix(in_srgb,var(--warning)_30%,var(--card))] dark:text-warning',
       )}
     >
-      <InboxIcon aria-hidden className="hidden size-[18px] @[672px]:block" />À
-      revoir
-      {/* One slot for the count or ×: the same size on or off. */}
-      <span className="flex h-[22px] w-[32px] shrink-0 items-center justify-center">
-        {counted ? (
-          <span className="bg-warning text-warning-foreground flex h-[22px] min-w-[22px] items-center justify-center rounded-full px-1.5 text-[13px] font-bold tabular-nums">
-            <span aria-hidden>{count > 99 ? '99+' : count}</span>
-            <span className="sr-only">
-              , {plural(count, 'opération à revoir', 'opérations à revoir')}
-            </span>
-          </span>
-        ) : on ? (
-          <XIcon aria-hidden className="size-[16px]" />
-        ) : null}
+      {counted && (
+        <span className="bg-warning text-warning-foreground flex h-[30px] min-w-[30px] items-center justify-center rounded-full px-1.5 text-[15px] font-bold tabular-nums">
+          <span aria-hidden>{count > 99 ? '99+' : count}</span>
+          <span className="sr-only">{plural(count, 'opération')} </span>
+        </span>
+      )}
+      <span className={cn(!on && counted && 'sr-only @[480px]:not-sr-only')}>
+        {counted ? 'à revoir' : 'À revoir'}
       </span>
+      {on ? (
+        <XIcon aria-hidden className="size-[18px]" />
+      ) : (
+        // The search keeps its word on the narrowest phones.
+        <ChevronRightIcon
+          aria-hidden
+          className={cn('size-[18px]', counted && '@max-[330px]:hidden')}
+        />
+      )}
     </button>
   )
 }
@@ -155,6 +143,7 @@ function SheetFilters({
   onClear: () => void
 }) {
   const oneOffId = useId()
+  const sortId = useId()
   return (
     <>
       <div className="space-y-1">
@@ -206,6 +195,20 @@ function SheetFilters({
             </button>
           )
         })}
+        {/* The order, here on a phone (Opérations in E, 2026-12-15): the
+            list starts with its days. */}
+        <div className="flex min-h-[56px] items-center gap-3 px-4">
+          <FilterBadge icon={ArrowDownUpIcon} />
+          <label htmlFor={sortId} className="flex-1 text-[16px]">
+            Tri
+          </label>
+          <SortSelect
+            id={sortId}
+            value={search.sort}
+            onChange={(next) => set('sort', next)}
+            className="w-auto"
+          />
+        </div>
       </div>
       {chipFilterCount(search) > 0 && (
         <div className="p-4">
@@ -246,9 +249,7 @@ export function TransactionFilters({
   onSearchChange,
   accounts,
   categories,
-  defaultMonth = currentMonth(),
   reviewCount = null,
-  reviewInAnswer = false,
 }: TransactionFiltersProps) {
   const [text, setText] = useState(search.q ?? '')
   const latest = useRef({ search, onSearchChange })
@@ -278,16 +279,11 @@ export function TransactionFilters({
   const set: Setter = (key, value) =>
     onSearchChange(compactSearch({ ...search, [key]: value || undefined }))
 
-  const all = search.month === ALL_MONTHS
-  // The default month is kept out of the URL.
-  const goTo = (target: string) =>
-    set('month', target === defaultMonth ? undefined : target)
   const count = chipFilterCount(search)
   const clear = () => onSearchChange(withoutChipFilters(search))
   const reviewing = search.review === true
   // None at all: no « À revoir » to offer, unless it is on (#393).
-  const offerReview =
-    reviewing || (!reviewInAnswer && (reviewCount === null || reviewCount > 0))
+  const offerReview = reviewing || reviewCount === null || reviewCount > 0
   // The count is over every date, so is the queue it opens.
   const setReview = (on: boolean) =>
     onSearchChange(
@@ -308,42 +304,23 @@ export function TransactionFilters({
 
   return (
     <>
-      {offerReview && (
-        <PageTitleEnd>
-          <ReviewButton
-            on={reviewing}
-            count={reviewCount}
-            onToggle={() => setReview(!reviewing)}
-          />
-        </PageTitleEnd>
-      )}
-      <MonthToolbar
-        navigator={
-          <MonthNavigator
-            month={all ? defaultMonth : (search.month ?? defaultMonth)}
-            label={all ? 'Toutes les dates' : undefined}
-            allDates={{
-              selected: all,
-              onSelect: () => set('month', ALL_MONTHS),
-            }}
-            onMonthChange={goTo}
-          />
-        }
-      >
+      {/* The month is in the page title (Opérations in E, 2026-12-15). */}
+      <div data-slot="transactions-filters">
         <div
           ref={toolbarRef}
           data-slot="transactions-toolbar"
           className="flex flex-wrap items-center gap-2"
         >
-          {/* The search fills its row; the filters follow on the next. */}
-          <InputGroup className="h-[44px] min-w-0 flex-[1_1_320px]">
+          {/* The search fills its row, « À revoir » at its end; the
+              filters follow on the next. */}
+          <InputGroup className="h-[44px] min-w-0 flex-1">
             <InputGroupAddon>
               <SearchIcon />
             </InputGroupAddon>
             <InputGroupInput
               type="search"
               aria-label="Rechercher une opération"
-              placeholder="Rechercher un libellé, un marchand…"
+              placeholder="Rechercher"
               value={text}
               onChange={(event) => setText(event.target.value)}
               enterKeyHint="search"
@@ -364,13 +341,27 @@ export function TransactionFilters({
                 className="text-foreground bg-glass-fill hover:bg-foreground/10 focus-visible:ring-ring/50 pointer-coarse:touch-hitbox relative -mr-1 flex h-[36px] items-center gap-1.5 rounded-full px-3 text-[15px] font-medium outline-none focus-visible:ring-[3px]"
               >
                 <SlidersHorizontalIcon aria-hidden className="size-[18px]" />
-                <span className="hidden @[330px]:inline">Filtres</span>
+                <span
+                  className={cn(
+                    'hidden',
+                    offerReview ? '@[480px]:inline' : '@[330px]:inline',
+                  )}
+                >
+                  Filtres
+                </span>
                 {count > 0 && (
                   <CountPill value={count} label="filtres actifs" aria-hidden />
                 )}
               </button>
             </InputGroupAddon>
           </InputGroup>
+          {offerReview && (
+            <ReviewButton
+              on={reviewing}
+              count={reviewCount}
+              onToggle={() => setReview(!reviewing)}
+            />
+          )}
           {/* A computer: the four filters under the search, one size each
               (the owner: nothing moves as they are set), then
               « Effacer », greyed out while none is. Room above them for the
@@ -479,7 +470,7 @@ export function TransactionFilters({
             </Button>
           </div>
         )}
-      </MonthToolbar>
+      </div>
       <FiltersSheet
         open={sheetOpen}
         onOpenChange={setSheetOpen}

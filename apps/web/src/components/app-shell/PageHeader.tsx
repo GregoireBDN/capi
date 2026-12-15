@@ -64,7 +64,11 @@ interface PageHeaderProps {
  */
 function titleWrap(back: boolean, trailing: boolean): string {
   if (back) return 'truncate leading-tight'
-  return trailing ? 'whitespace-nowrap' : 'break-words'
+  // Beside the keys on the narrowest phones, a step smaller: « Opérations »
+  // fits at 320px (E, 2026-12-15).
+  return trailing
+    ? 'whitespace-nowrap max-[360px]:text-[1.05rem]'
+    : 'break-words'
 }
 
 /**

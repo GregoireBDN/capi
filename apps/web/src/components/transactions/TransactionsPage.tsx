@@ -4,26 +4,20 @@ import {
   AlertTitle,
   Button,
   Card,
-  Checkbox,
   EmptyState,
-  NativeSelect,
-  NativeSelectOption,
 } from '@capi/ui'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
-  ArrowDownUpIcon,
   ArrowLeftRightIcon,
-  BanknoteIcon,
-  CheckIcon,
   CircleCheckBigIcon,
   FileUpIcon,
-  ReceiptIcon,
   SearchXIcon,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { PageHeader } from '#/components/app-shell'
+import { TransactionsHeader } from './TransactionsHeader'
+import { ListHeader } from './ListHeader'
 import { TransactionEditor } from './editor-slot'
 import { ListSkeleton } from './ListSkeleton'
 import { RepaymentSuggestionsIfOn } from '#/components/owed'
@@ -37,27 +31,19 @@ import type { BulkChanges, TransactionChanges } from './changes'
 import { transactionListQuery, transactionSummaryQuery } from './queries'
 import { RuleFromCorrectionDialog } from './RuleFromCorrectionDialog'
 import { RuleOfferBanner } from './RuleOfferBanner'
-import {
-  activeFilterCount,
-  compactSearch,
-  SORT_LABELS,
-  SORTS,
-  toFilters,
-} from './search'
+import { activeFilterCount, compactSearch, toFilters } from './search'
 import { ALL_MONTHS } from '#/components/shared'
 import { coverageQuery, nearestMonthWithData } from '#/components/month'
 import type {
   CoverageDto,
   TransactionDto,
   TransactionKind,
-  TransactionSort,
 } from '#/api/types.gen'
-import { plural } from '#/lib/plural'
 import type { TransactionsSearch } from './search'
 import { TransactionFilters } from './TransactionFilters'
 import type { SearchChangeOptions } from './TransactionFilters'
 import { TransactionList } from './TransactionList'
-import { FilterSum, ReviewAnswer } from './TransactionSummary'
+import { FilterSum } from './TransactionSummary'
 import { useTransactionActions } from './use-transaction-actions'
 
 interface TransactionsPageProps {
@@ -196,9 +182,10 @@ function leavesReview(changes: TransactionChanges | BulkChanges): boolean {
 
 /**
  * Opérations answers « Quelle opération, et est-elle juste ? » (#434, one
- * question per page): find a transaction and fix it. Its big figure is what
- * is left to review; the month's income, expenses and what was kept are
- * Mouvements', never repeated here; a search or a filter shows its own sum.
+ * question per page): find a transaction and fix it. In E (2026-12-15, the
+ * owner's five choices): the title with its month, the search with « À
+ * revoir » at its end (no big figure), then a white card per day; a search
+ * or a filter shows its own sum.
  *
  * Browse and correct transactions: URL-synced filters, totals for the
  * filters, the list grouped by day, and corrections one by one or in bulk.
@@ -293,36 +280,16 @@ export function TransactionsPage({
 
   const visibleAccounts = (accounts.data ?? []).filter(isTransactional)
   const filtered = activeFilterCount(search) > 0
-  // The big « À revoir » figure: the whole month shown, some to review.
-  const reviewAnswer =
-    !reviewing && !filtered && reviewCount !== null && reviewCount > 0
+  const allMonths = search.month === ALL_MONTHS
   // Only « À revoir » is on (besides the month): its own empty state.
   const reviewOnly = reviewing && activeFilterCount(search) === 1
   return (
     <div className="@container space-y-6">
-      <PageHeader
-        // Mouvements' only page since its « Résumé » left (the owner,
-        // 2026-12-12): named after what it lists.
-        title="Opérations"
-        description="Trouver, corriger."
-        actions={[
-          {
-            label: 'Ajouter une dépense',
-            icon: <ReceiptIcon />,
-            primary: true,
-            onSelect: () => setAddKind('expense'),
-          },
-          {
-            label: 'Ajouter un revenu',
-            icon: <BanknoteIcon />,
-            onSelect: () => setAddKind('income'),
-          },
-          {
-            label: 'Ajouter un virement',
-            icon: <ArrowDownUpIcon />,
-            onSelect: () => setAddKind('transfer'),
-          },
-        ]}
+      <TransactionsHeader
+        search={search}
+        shownMonth={shownMonth}
+        onSearchChange={onSearchChange}
+        onAdd={setAddKind}
       />
       <TransactionEditor
         open={addKind !== null}
@@ -345,23 +312,8 @@ export function TransactionsPage({
         onSearchChange={onSearchChange}
         accounts={visibleAccounts}
         categories={categoryList}
-        defaultMonth={shownMonth}
         reviewCount={reviewCount}
-        reviewInAnswer={reviewAnswer}
       />
-
-      {/* The page's answer (#434): what is left to fix, while some wait
-          and the list isn't narrowed by a filter. */}
-      {reviewAnswer && (
-        <ReviewAnswer
-          count={reviewCount}
-          onReview={() =>
-            onSearchChange(
-              compactSearch({ ...search, review: true, month: ALL_MONTHS }),
-            )
-          }
-        />
-      )}
 
       {/* A search or filter's sum (#434): the month's totals are
           Mouvements'; transfers count in neither, so a list of them has no
@@ -377,188 +329,127 @@ export function TransactionsPage({
       {/* Transfers that look like someone's repayment (#359), first. */}
       {reviewing && <RepaymentSuggestionsIfOn />}
 
-      {/* The list in a card (#327): its header (count, selection, sort),
-          the days, « Charger plus » at its end; empty, loading and error
-          states inside it. `overflow-clip`, not `hidden`: the day headings
-          stay sticky under the header. */}
-      <Card data-slot="transactions-card" className="gap-0 overflow-clip py-0">
-        {list.isPending && <ListSkeleton />}
+      {/* Loading, failure and empty states in one card (#327); the list
+          itself is a card per day (E, 2026-12-15). */}
+      {!(list.isSuccess && items.length > 0) && (
+        <Card
+          data-slot="transactions-card"
+          className="gap-0 overflow-clip py-0"
+        >
+          {list.isPending && <ListSkeleton />}
 
-        {list.isError && (
-          <Alert variant="destructive" className="m-3 w-auto">
-            <AlertTitle>Impossible de charger les opérations.</AlertTitle>
-            <AlertDescription>
-              <Button size="sm" outline onClick={() => void list.refetch()}>
-                Réessayer
-              </Button>
-            </AlertDescription>
-          </Alert>
-        )}
+          {list.isError && (
+            <Alert variant="destructive" className="m-3 w-auto">
+              <AlertTitle>Impossible de charger les opérations.</AlertTitle>
+              <AlertDescription>
+                <Button size="sm" outline onClick={() => void list.refetch()}>
+                  Réessayer
+                </Button>
+              </AlertDescription>
+            </Alert>
+          )}
 
-        {list.isSuccess && items.length === 0 && reviewOnly && (
-          <ReviewDone
-            allMonths={search.month === ALL_MONTHS}
-            month={filters.month ?? shownMonth}
-            onAllDates={() => onSearchChange({ ...search, month: ALL_MONTHS })}
-            onLeave={() =>
-              onSearchChange(
-                compactSearch({
-                  month: search.month === ALL_MONTHS ? undefined : search.month,
-                  sort: search.sort,
-                }),
+          {list.isSuccess && items.length === 0 && reviewOnly && (
+            <ReviewDone
+              allMonths={search.month === ALL_MONTHS}
+              month={filters.month ?? shownMonth}
+              onAllDates={() =>
+                onSearchChange({ ...search, month: ALL_MONTHS })
+              }
+              onLeave={() =>
+                onSearchChange(
+                  compactSearch({
+                    month:
+                      search.month === ALL_MONTHS ? undefined : search.month,
+                    sort: search.sort,
+                  }),
+                )
+              }
+            />
+          )}
+
+          {list.isSuccess && items.length === 0 && !reviewOnly && (
+            <EmptyList
+              filtered={filtered}
+              allMonths={search.month === ALL_MONTHS}
+              month={filters.month ?? shownMonth}
+              coverage={coverage.data}
+              onReset={() => onSearchChange({ month: search.month })}
+              onMonthChange={(month) =>
+                onSearchChange({
+                  ...search,
+                  month: month === shownMonth ? undefined : month,
+                })
+              }
+            />
+          )}
+        </Card>
+      )}
+
+      {list.isSuccess && items.length > 0 && (
+        <div className="space-y-1">
+          <ListHeader
+            total={total}
+            reviewing={reviewing}
+            selection={
+              allSelected ? true : selectedItems.length > 0 && 'indeterminate'
+            }
+            onSelectAll={(on) =>
+              setSelected(
+                on ? new Set(items.map((item) => item.id)) : new Set(),
               )
             }
-          />
-        )}
-
-        {list.isSuccess && items.length === 0 && !reviewOnly && (
-          <EmptyList
-            filtered={filtered}
-            allMonths={search.month === ALL_MONTHS}
-            month={filters.month ?? shownMonth}
-            coverage={coverage.data}
-            onReset={() => onSearchChange({ month: search.month })}
-            onMonthChange={(month) =>
-              onSearchChange({
-                ...search,
-                month: month === shownMonth ? undefined : month,
-              })
+            updating={list.isFetching && !list.isFetchingNextPage}
+            onValidateAll={
+              canValidateAll
+                ? () => void applyBulk(toValidate, { needsReview: false })
+                : undefined
+            }
+            busy={bulkBusy}
+            sort={search.sort}
+            onSortChange={(next) =>
+              onSearchChange(compactSearch({ ...search, sort: next }))
             }
           />
-        )}
-
-        {list.isSuccess && items.length > 0 && (
-          <>
-            {/* The card's header (#327): the select-all box in the column of
-                the rows' icons, the count, then the sort filling the rest of
-                the row (a row of its own on phones when it doesn't fit);
-                « Tout sélectionner » is spelled out from 672px. */}
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1 @[672px]:gap-x-3">
-              <div className="flex min-w-0 items-center gap-2">
-                <span className="flex size-8 shrink-0 items-center justify-center">
-                  <Checkbox
-                    id="transactions-select-all"
-                    checked={
-                      allSelected
-                        ? true
-                        : selectedItems.length > 0
-                          ? 'indeterminate'
-                          : false
-                    }
-                    onCheckedChange={(checked) =>
-                      setSelected(
-                        checked === true
-                          ? new Set(items.map((item) => item.id))
-                          : new Set(),
-                      )
-                    }
-                  />
-                </span>
-                <label
-                  htmlFor="transactions-select-all"
-                  className="sr-only text-sm @[672px]:not-sr-only"
-                >
-                  Tout sélectionner
-                </label>
-                <span
-                  aria-hidden
-                  className="text-muted-foreground hidden @[672px]:inline"
-                >
-                  ·
-                </span>
-                <p
-                  className="flex min-h-11 items-center text-sm font-medium"
-                  aria-live="polite"
-                >
-                  {reviewing
-                    ? plural(total, 'opération à revoir', 'opérations à revoir')
-                    : plural(total, 'opération')}
-                </p>
-              </div>
-              {list.isFetching && !list.isFetchingNextPage && (
-                <span className="text-muted-foreground text-xs">
-                  Mise à jour…
-                </span>
-              )}
-              <div className="flex min-w-[min(100%,12rem)] flex-1 items-center justify-end gap-2">
-                {canValidateAll && (
-                  <Button
-                    size="sm"
-                    variant="success"
-                    outline
-                    iconStart={<CheckIcon />}
-                    disabled={bulkBusy}
-                    className="shrink-0"
-                    onClick={() =>
-                      void applyBulk(toValidate, { needsReview: false })
-                    }
-                  >
-                    Tout valider
-                  </Button>
-                )}
-                <NativeSelect
-                  aria-label="Tri"
-                  size="sm"
-                  value={sort}
-                  onChange={(event) => {
-                    const next = event.target.value as TransactionSort
-                    onSearchChange(
-                      compactSearch({
-                        ...search,
-                        sort: next === 'date_desc' ? undefined : next,
-                      }),
+          <TransactionList
+            items={items}
+            categories={categoryList}
+            groupByDate={sort === 'date_desc' || sort === 'date_asc'}
+            manyMonths={allMonths}
+            showAccount={
+              !search.account &&
+              visibleAccounts.filter((account) => account.archivedAt === null)
+                .length > 1
+            }
+            selected={selected}
+            onSelectedChange={toggle}
+            actionsFor={(item) => ({
+              onChange: (changes) =>
+                void actions.update(item, changes, {
+                  leaveReview: reviewing && leavesReview(changes),
+                }),
+              onUpdateManual: (changes) => actions.updateManual(item, changes),
+              onSave: (edit) => actions.saveEdit(item, edit),
+            })}
+            onValidate={
+              reviewing
+                ? (item) =>
+                    void actions.update(
+                      item,
+                      { needsReview: false },
+                      { leaveReview: true },
                     )
-                  }}
-                  className="w-auto min-w-0 flex-1 @[672px]:flex-none"
-                >
-                  {SORTS.map((option) => (
-                    <NativeSelectOption key={option} value={option}>
-                      {SORT_LABELS[option]}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
-              </div>
-            </div>
-            <TransactionList
-              items={items}
-              categories={categoryList}
-              groupByDate={sort === 'date_desc' || sort === 'date_asc'}
-              showAccount={
-                !search.account &&
-                visibleAccounts.filter((account) => account.archivedAt === null)
-                  .length > 1
-              }
-              selected={selected}
-              onSelectedChange={toggle}
-              actionsFor={(item) => ({
-                onChange: (changes) =>
-                  void actions.update(item, changes, {
-                    leaveReview: reviewing && leavesReview(changes),
-                  }),
-                onUpdateManual: (changes) =>
-                  actions.updateManual(item, changes),
-                onSave: (edit) => actions.saveEdit(item, edit),
-              })}
-              onValidate={
-                reviewing
-                  ? (item) =>
-                      void actions.update(
-                        item,
-                        { needsReview: false },
-                        { leaveReview: true },
-                      )
-                  : undefined
-              }
-              remaining={total - items.length}
-              hasMore={list.hasNextPage}
-              loadingMore={list.isFetchingNextPage}
-              onLoadMore={() => {
-                if (!list.isFetchingNextPage) void list.fetchNextPage()
-              }}
-            />
-          </>
-        )}
-      </Card>
+                : undefined
+            }
+            remaining={total - items.length}
+            hasMore={list.hasNextPage}
+            loadingMore={list.isFetchingNextPage}
+            onLoadMore={() => {
+              if (!list.isFetchingNextPage) void list.fetchNextPage()
+            }}
+          />
+        </div>
+      )}
 
       {selectedItems.length > 0 && (
         <BulkActionsBar
