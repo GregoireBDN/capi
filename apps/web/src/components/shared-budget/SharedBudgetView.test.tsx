@@ -89,7 +89,9 @@ describe('SharedBudgetView (#562)', () => {
     expect(screen.getByText(/340\s€/)).toBeInTheDocument()
     expect(screen.getByText('connu jusqu’au 18')).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: /^Sorties : 225\s€ sur 200\s€/ }),
+      screen
+        .getByRole('button', { name: /^Sorties : 225\s€ sur 200\s€/ })
+        .closest('li'),
     ).toHaveAttribute('data-status', 'over')
   })
 

@@ -234,11 +234,12 @@ const SCENARIOS: Array<Scenario> = [
     },
   },
   {
-    // A budget card's « + Dépense »: an expense in its category
-    // (« A · Deux boutons », 2026-12-12).
+    // A budget's « Dépense » tile: tap the row, then the tile of its sheet
+    // (E, 2026-12-15), an expense in its category.
     name: 'budget-add-expense',
     path: '/budget',
     step: async (page) => {
+      await clickFirst(/, actions$/)(page)
       await clickFirst(/^Ajouter une dépense /)(page)
       await page.getByRole('dialog').waitFor()
     },

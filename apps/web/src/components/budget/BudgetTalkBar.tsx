@@ -1,13 +1,13 @@
 import { cn } from '@capi/ui'
 import { formatWholeEuros } from '#/lib/money'
-import { formatBudgetAmount, WARNING_THRESHOLD } from './amount'
+import { formatBudgetAmount } from './amount'
 
 /**
  * The month's budget as one thick bar that says it (the owner's « A · Barre
  * parlante », 2026-12-15, after the dashboard's « Le mois »): a raised
  * white track, filled from the left as far as what was paid, « 1 108 €
  * payés » written in the fill, the target at the end. Never narrower than
- * its words. Primary while on track, amber from 80 % and once over (#959:
+ * its words. Primary while on track, amber only once over (#959:
  * no red), with dark ink on amber.
  */
 export function BudgetTalkBar({
@@ -19,7 +19,8 @@ export function BudgetTalkBar({
 }) {
   const ratio = targetCents > 0 ? Math.max(spentCents, 0) / targetCents : 0
   const over = spentCents > targetCents
-  const tone = over ? 'over' : ratio >= WARNING_THRESHOLD ? 'warning' : 'ok'
+  // No amber before it is over (the owner, 2026-12-15).
+  const tone = over ? 'over' : 'ok'
   const share = Math.min(ratio, 1)
   return (
     <div
@@ -45,12 +46,7 @@ export function BudgetTalkBar({
         )}
         style={{
           flex: `${share} 1 0%`,
-          backgroundColor:
-            tone === 'over'
-              ? 'var(--chart-over)'
-              : tone === 'warning'
-                ? 'var(--chart-warning)'
-                : undefined,
+          backgroundColor: tone === 'over' ? 'var(--chart-over)' : undefined,
         }}
       >
         {formatWholeEuros(spentCents)} payés

@@ -1,11 +1,12 @@
-import { CategoryIcon, cn } from '@capi/ui'
+import { cn } from '@capi/ui'
 import { useState } from 'react'
 import type {
   BudgetCategoryFixedChargesDto,
   BudgetLineDto,
 } from '#/api/types.gen'
+import { OverPill, VividBlock } from '#/components/vivid-row'
 import { formatCents, formatWholeEuros } from '#/lib/money'
-import { formatBudgetAmount, WARNING_THRESHOLD } from './amount'
+import { formatBudgetAmount } from './amount'
 import { BudgetLineSheet } from './BudgetLineSheet'
 import { FixedChargeList } from './FixedChargeList'
 
@@ -90,50 +91,27 @@ function shortAmount(cents: number) {
 
 /**
  * « 22 € / 50 € », what is left on the target (the owner, 2026-12-12: not
- * « restants » alone); « +45 € » once over (#959: amber, no red, the word
- * for screen readers only, 2026-12-15).
+ * « restants » alone). Once over, `OverPill` says it.
  */
 function LeftToSpend({ item }: { item: BudgetLineDto }) {
-  const over = item.remainingCents < 0
   return (
-    <span
-      className={cn(
-        'shrink-0 text-sm whitespace-nowrap tabular-nums',
-        // Dark amber ink on the amber fill (#959: no red).
-        over && 'text-amber-800 dark:text-amber-200',
-      )}
-    >
-      <b className="font-bold">
-        {over ? '+' : ''}
-        {shortAmount(item.remainingCents)}
-      </b>
-      {over ? (
-        <span className="sr-only"> dépassés</span>
-      ) : (
-        <>
-          <span className="sr-only"> restants sur</span>
-          <span className="text-muted-foreground text-xs">
-            <span aria-hidden> / </span>
-            {shortAmount(item.targetCents)}
-          </span>
-        </>
-      )}
-    </span>
+    <>
+      <b className="font-bold">{shortAmount(item.remainingCents)}</b>
+      <span className="sr-only"> restants sur</span>
+      <span className="text-muted-foreground text-xs max-[360px]:sr-only">
+        <span aria-hidden> / </span>
+        {shortAmount(item.targetCents)}
+      </span>
+    </>
   )
 }
 
-/** Colour of a category without one. */
-const NO_COLOR = 'var(--primary)'
-
 /**
- * One budget as a block of its own (the owner's « B · Rangées +
- * abonnements » then « B2 · Tiroir sous la rangée », 2026-12-15, like the
- * dashboard's « Budgets suivis »): a white card whose top row fills from
- * the left with its category's colour (`vivid-fill`) as far as what is
- * left (amber from 80 %, full once over), the icon on a white disc, the
- * name and « reste / cible » on it; under it, in the same card, its
- * subscriptions one row each and one short line of notes. The row opens
- * the line's actions (`BudgetLineSheet`): no buttons on the card.
+ * One budget as a block of its own (`VividBlock`, the owner's « B2 · Tiroir
+ * sous la rangée », 2026-12-15): filled with its category's colour as far
+ * as what is left (never amber before it is over, 2026-12-15), white with an amber « ↑ 3 € » once over
+ * (« A · Rangée vide, pastille »); its subscriptions and one short line of
+ * notes under it. The row opens the line's actions (`BudgetLineSheet`).
  */
 function BudgetLineRow({
   item,
@@ -155,61 +133,34 @@ function BudgetLineRow({
   const spent = item.spentCents - item.envelopePaidCents
   const over = item.remainingCents < 0
   const left =
-    item.targetCents > 0
-      ? Math.max(item.remainingCents, 0) / item.targetCents
-      : 0
-  const ratio = item.targetCents > 0 ? spent / item.targetCents : 0
-  const fill = over
-    ? 'var(--chart-over)'
-    : ratio >= WARNING_THRESHOLD
-      ? 'var(--chart-warning)'
-      : (item.color ?? NO_COLOR)
+    item.targetCents > 0 && !over ? item.remainingCents / item.targetCents : 0
   const charges = fixed?.charges ?? []
+  const toCome = fixed && fixed.toComeCents > 0 ? fixed.toComeCents : 0
   return (
-    <li
+    <VividBlock
       data-status={item.status}
-      className="glass-card min-w-0 overflow-hidden rounded-2xl"
+      name={item.name}
+      icon={item.icon}
+      color={item.color}
+      share={left}
+      end={
+        over ? (
+          <OverPill amount={shortAmount(item.remainingCents)} />
+        ) : (
+          <LeftToSpend item={item} />
+        )
+      }
+      meter={{
+        label: item.name,
+        now: Math.max(spent, 0),
+        max: item.targetCents,
+        text: `${formatBudgetAmount(spent)} sur ${formatBudgetAmount(item.targetCents)}${toCome > 0 ? `, dont ${formatBudgetAmount(toCome)} à venir` : ''}`,
+      }}
+      onOpen={() => onOpen(item)}
+      openLabel={`${item.name}, actions`}
     >
-      <button
-        type="button"
-        aria-label={`${item.name}, actions`}
-        onClick={() => onOpen(item)}
-        className="focus-visible:ring-ring/50 relative isolate flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-2xl py-3 pr-3.5 pl-2 text-left outline-none transition-transform duration-150 ease-out focus-visible:ring-[3px] focus-visible:ring-inset active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
-      >
-        <span
-          role="meter"
-          aria-label={item.name}
-          aria-valuemin={0}
-          aria-valuemax={item.targetCents}
-          aria-valuenow={Math.max(spent, 0)}
-          aria-valuetext={`${formatBudgetAmount(spent)} sur ${formatBudgetAmount(item.targetCents)}${fixed && fixed.toComeCents > 0 ? `, dont ${formatBudgetAmount(fixed.toComeCents)} à venir` : ''}`}
-          className="absolute inset-0 -z-10 overflow-hidden rounded-2xl"
-        >
-          <span
-            className="vivid-fill absolute inset-y-0 left-0 block rounded-2xl transition-[width] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-            style={{
-              // At least the icon's width, so a nearly spent budget still
-              // shows a round end.
-              width: `max(${(over ? 1 : left) * 100}%, 2.6rem)`,
-              ['--fill' as string]: fill,
-            }}
-          />
-        </span>
-        {/* On the tint, the icon sits on a white disc of its own. */}
-        <span className="bg-card grid size-[32px] shrink-0 place-items-center rounded-full">
-          <CategoryIcon
-            icon={item.icon}
-            color={item.color}
-            className="size-[32px] rounded-full [&_svg]:size-[16px]"
-          />
-        </span>
-        <span className="min-w-0 flex-1 truncate text-sm font-semibold">
-          {item.name}
-        </span>
-        <LeftToSpend item={item} />
-      </button>
       {(charges.length > 0 || notes.length > 0) && (
-        <div className="space-y-1.5 px-4 pt-1.5 pb-3">
+        <>
           <FixedChargeList charges={charges} color={item.color} />
           {notes.length > 0 && (
             <span
@@ -222,8 +173,8 @@ function BudgetLineRow({
               {notes.join(' · ')}
             </span>
           )}
-        </div>
+        </>
       )}
-    </li>
+    </VividBlock>
   )
 }

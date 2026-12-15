@@ -1,6 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import type {
   BudgetLineDto,
   BudgetMonthDto,
@@ -66,21 +65,6 @@ describe('BudgetSummary with a shared budget (#562)', () => {
     render(<BudgetSummary data={own} shared={[shared]} />)
     // Own without groceries (−50 €) + shared (365 €).
     expect(screen.getByText(/^315\s€$/)).toBeInTheDocument()
-    expect(
-      screen.getByRole('button', { name: /dont 365\s€ avec Sam/ }),
-    ).toBeInTheDocument()
-  })
-
-  it('opens the shared budget from « dont … avec … »', async () => {
-    const onOpenShared = vi.fn()
-    render(
-      <BudgetSummary
-        data={own}
-        shared={[shared]}
-        onOpenShared={onOpenShared}
-      />,
-    )
-    await userEvent.click(screen.getByRole('button', { name: /avec Sam/ }))
-    expect(onOpenShared).toHaveBeenCalledWith(shared.id)
+    expect(screen.queryByText(/avec Sam/)).not.toBeInTheDocument()
   })
 })
