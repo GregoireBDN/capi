@@ -1,20 +1,21 @@
 import {
-  cn,
-  NavTile,
-  NavTiles,
+  Button,
   Sheet,
   SheetBar,
   SheetContent,
   SheetDescription,
 } from '@capi/ui'
 import { Link } from '@tanstack/react-router'
-import { ListIcon, PencilIcon, PlusIcon } from 'lucide-react'
+import { PlusIcon } from 'lucide-react'
+import type { BudgetHistoryCellDto } from '#/api/types.gen'
 import { ROUTES } from '#/lib/routes'
+import { LineMonths } from './LineMonths'
 
 /** What a line's sheet needs: its name and category. */
 interface SheetLine {
   name: string
   categoryId: string
+  color?: string | null
 }
 
 /** The words of each kind of line. */
@@ -35,9 +36,10 @@ const KIND = {
 
 /**
  * A budget line's actions, opened by tapping its row (2026-12-15: the
- * buttons left the cards): add an expense in its category, change its
- * target, see its operations of the month. Tiles in a bottom sheet, like
- * the tab bar's « + ». A planned income has no « Dépense » tile.
+ * buttons left the cards): its last months (`LineMonths`), then three
+ * pills: add an expense in its category, change its target, see its
+ * operations of the month (the owner's « B · Ce mois, puis un mois par
+ * ligne », 2026-12-15). A planned income has no « Dépense » pill.
  */
 export function BudgetLineSheet<T extends SheetLine>({
   month,
@@ -46,6 +48,7 @@ export function BudgetLineSheet<T extends SheetLine>({
   onOpenChange,
   onAdd,
   onEdit,
+  months,
 }: {
   month: string
   item: T | null
@@ -53,6 +56,8 @@ export function BudgetLineSheet<T extends SheetLine>({
   onOpenChange: (open: boolean) => void
   onAdd?: (item: T) => void
   onEdit: (item: T) => void
+  /** The line's last months, shown under the tiles. */
+  months?: readonly BudgetHistoryCellDto[]
 }) {
   const words = KIND[kind]
   const close = (then: (line: T) => void) => () => {
@@ -70,57 +75,43 @@ export function BudgetLineSheet<T extends SheetLine>({
         <SheetDescription className="sr-only">
           Ce que vous voulez faire de {words.what}.
         </SheetDescription>
+        {item && months && (
+          <LineMonths months={months} color={item.color ?? null} />
+        )}
         {item && (
-          <NavTiles
-            className={cn(
-              'gap-2.5 px-4',
-              onAdd
-                ? 'grid-cols-3 sm:grid-cols-3'
-                : 'grid-cols-2 sm:grid-cols-2',
-            )}
-          >
+          <div className="flex gap-2 px-4 pt-4 max-[360px]:gap-1.5">
             {onAdd && (
-              <NavTile
-                asChild
-                icon={<PlusIcon />}
-                label="Dépense"
-                tone="blue"
-                className="min-h-[96px] px-1.5"
+              <Button
+                className="min-w-0 flex-1 px-1.5 text-sm whitespace-nowrap max-[360px]:px-1 max-[360px]:text-xs max-[360px]:[&_svg]:hidden"
+                iconStart={<PlusIcon />}
+                aria-label={`Ajouter une dépense ${item.name}`}
+                onClick={close(onAdd)}
               >
-                <button
-                  type="button"
-                  aria-label={`Ajouter une dépense ${item.name}`}
-                  onClick={close(onAdd)}
-                />
-              </NavTile>
+                Dépense
+              </Button>
             )}
-            <NavTile
-              asChild
-              icon={<PencilIcon />}
-              label={words.edit}
-              tone="violet"
-              className="min-h-[96px] px-1.5"
+            <Button
+              className="min-w-0 flex-1 px-1.5 text-sm whitespace-nowrap max-[360px]:px-1 max-[360px]:text-xs max-[360px]:[&_svg]:hidden"
+              variant="secondary"
+              aria-label={`${words.editLabel} ${item.name}`}
+              onClick={close(onEdit)}
             >
-              <button
-                type="button"
-                aria-label={`${words.editLabel} ${item.name}`}
-                onClick={close(onEdit)}
-              />
-            </NavTile>
-            <NavTile
+              {words.edit}
+            </Button>
+            <Button
+              className="min-w-0 flex-1 px-1.5 text-sm whitespace-nowrap max-[360px]:px-1 max-[360px]:text-xs max-[360px]:[&_svg]:hidden"
+              variant="secondary"
               asChild
-              icon={<ListIcon />}
-              label={words.operations}
-              tone="green"
-              className="min-h-[96px] px-1.5"
             >
               <Link
                 to={ROUTES.transactions}
                 search={{ month, category: item.categoryId, kind }}
                 aria-label={`${words.operations} ${item.name}`}
-              />
-            </NavTile>
-          </NavTiles>
+              >
+                {words.operations}
+              </Link>
+            </Button>
+          </div>
         )}
       </SheetContent>
     </Sheet>

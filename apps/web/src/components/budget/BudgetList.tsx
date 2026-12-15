@@ -2,6 +2,7 @@ import { cn } from '@capi/ui'
 import { useState } from 'react'
 import type {
   BudgetCategoryFixedChargesDto,
+  BudgetHistoryCellDto,
   BudgetLineDto,
 } from '#/api/types.gen'
 import { OverPill, VividBlock } from '#/components/vivid-row'
@@ -9,6 +10,7 @@ import { formatCents, formatWholeEuros } from '#/lib/money'
 import { formatBudgetAmount } from './amount'
 import { BudgetLineSheet } from './BudgetLineSheet'
 import { FixedChargeList } from './FixedChargeList'
+import { FixedLines, isFixedLine } from './FixedLines'
 
 interface BudgetListProps {
   month: string
@@ -22,10 +24,13 @@ interface BudgetListProps {
   /** Adds an expense in the line's category. */
   onAdd: (item: BudgetLineDto) => void
   onEdit: (item: BudgetLineDto) => void
+  /** The last months of each category, for its sheet. */
+  history?: ReadonlyMap<string, readonly BudgetHistoryCellDto[]>
 }
 
 /**
- * One block per budgeted category (`BudgetLineRow`). Tapping a row opens
+ * One block per budgeted category (`BudgetLineRow`), the fixed ones apart
+ * at the end (`FixedLines`, the owner's « A · Fixes à part », 2026-12-15). Tapping a row opens
  * its actions in a sheet: add an expense in it, change its target, see its
  * operations of the month (same filters as the spent amount).
  */
@@ -35,20 +40,35 @@ export function BudgetList({
   fixed,
   onAdd,
   onEdit,
+  history,
 }: BudgetListProps) {
   const [opened, setOpened] = useState<BudgetLineDto | null>(null)
+  const isFixed = (item: BudgetLineDto) =>
+    isFixedLine(item, fixed?.get(item.categoryId))
+  const variable = items.filter((item) => !isFixed(item))
+  const fixedLines = items.filter(isFixed)
   return (
     <>
-      <ul className="space-y-3" aria-label="Budgets par catégorie">
-        {items.map((item) => (
-          <BudgetLineRow
-            key={item.categoryId}
-            item={item}
-            fixed={fixed?.get(item.categoryId)}
-            onOpen={setOpened}
-          />
-        ))}
-      </ul>
+      {variable.length > 0 && (
+        <ul className="space-y-3" aria-label="Budgets par catégorie">
+          {variable.map((item) => (
+            <BudgetLineRow
+              key={item.categoryId}
+              item={item}
+              fixed={fixed?.get(item.categoryId)}
+              onOpen={setOpened}
+            />
+          ))}
+        </ul>
+      )}
+      {fixedLines.length > 0 && (
+        <FixedLines
+          items={fixedLines}
+          fixed={fixed}
+          onOpen={setOpened}
+          spaced={variable.length > 0}
+        />
+      )}
       <BudgetLineSheet
         month={month}
         item={opened}
@@ -57,6 +77,7 @@ export function BudgetList({
         }}
         onAdd={onAdd}
         onEdit={onEdit}
+        months={opened ? history?.get(opened.categoryId) : undefined}
       />
     </>
   )
@@ -132,8 +153,8 @@ function BudgetLineRow({
   // target (#430, ADR 0008 §5).
   const spent = item.spentCents - item.envelopePaidCents
   const over = item.remainingCents < 0
-  const left =
-    item.targetCents > 0 && !over ? item.remainingCents / item.targetCents : 0
+  const paid =
+    over || item.targetCents <= 0 ? 1 : Math.max(spent, 0) / item.targetCents
   const charges = fixed?.charges ?? []
   const toCome = fixed && fixed.toComeCents > 0 ? fixed.toComeCents : 0
   return (
@@ -142,7 +163,8 @@ function BudgetLineRow({
       name={item.name}
       icon={item.icon}
       color={item.color}
-      share={left}
+      share={paid}
+      fill={over ? 'var(--chart-over)' : undefined}
       end={
         over ? (
           <OverPill amount={shortAmount(item.remainingCents)} />

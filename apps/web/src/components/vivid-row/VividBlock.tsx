@@ -9,10 +9,12 @@ export interface VividBlockProps {
   name: string
   icon: string | null
   color: string | null
-  /** How far the row fills from the left, 0 to 1 (0: white). */
+  /** How far the bar under the name fills, 0 to 1 (what is paid, received). */
   share: number
-  /** The fill's colour; the row's colour by default. */
+  /** The bar's colour; the row's colour by default. */
   fill?: string
+  /** In place of the bar: another one (a shared line's two colours). */
+  bar?: ReactNode
   /** At the end of the row: « 138 € / 450 € », a pill. */
   end: ReactNode
   /** The row's meter, read by screen readers. */
@@ -27,11 +29,11 @@ export interface VividBlockProps {
 
 /**
  * One item of Budget as a block of its own (E, the owner's « B2 · Tiroir
- * sous la rangée », 2026-12-15, like the dashboard's « Budgets suivis »): a
- * white card whose top row fills from the left with a vivid tint
- * (`vivid-fill`) as far as `share`, the icon on a white disc, the name and
- * `end` on it; `children` under it in the same card. The row is one button
- * that sinks a little under the finger.
+ * sous la rangée », then « A · Barre sous le nom », 2026-12-15): a white
+ * card, the category's icon, the name and `end` on one line, a thin bar of
+ * what is paid in the row's colour under them; `children` under it in the
+ * same card. Nothing spills out of the row, however small the share. The
+ * row is one button that sinks a little under the finger.
  */
 export function VividBlock({
   name,
@@ -39,6 +41,7 @@ export function VividBlock({
   color,
   share,
   fill,
+  bar,
   end,
   meter,
   onOpen,
@@ -55,46 +58,43 @@ export function VividBlock({
         type="button"
         aria-label={openLabel}
         onClick={onOpen}
-        className="focus-visible:ring-ring/50 relative isolate flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-2xl py-3 pr-3.5 pl-2 text-left outline-none transition-transform duration-150 ease-out focus-visible:ring-[3px] focus-visible:ring-inset active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
+        className="focus-visible:ring-ring/50 flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-2xl py-3 pr-3.5 pl-3 text-left outline-none transition-transform duration-150 ease-out focus-visible:ring-[3px] focus-visible:ring-inset active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
       >
-        <span
-          role="meter"
-          aria-label={meter.label}
-          aria-valuemin={0}
-          aria-valuemax={meter.max}
-          aria-valuenow={meter.now}
-          aria-valuetext={meter.text}
-          className="absolute inset-0 -z-10 overflow-hidden rounded-2xl"
-        >
-          {share > 0 && (
-            <span
-              className="vivid-fill absolute inset-y-0 left-0 block rounded-2xl transition-[width] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-              style={{
-                // At least the icon's width, so a nearly empty row still
-                // shows a round end.
-                width: `max(${Math.min(share, 1) * 100}%, 2.6rem)`,
-                ['--fill' as string]: fill ?? color ?? NO_COLOR,
-              }}
-            />
-          )}
-        </span>
-        {/* On the tint, the icon sits on a white disc of its own. */}
-        <span className="bg-card grid size-[32px] shrink-0 place-items-center rounded-full">
-          <CategoryIcon
-            icon={icon}
-            color={color}
-            className="size-[32px] rounded-full [&_svg]:size-[16px]"
-          />
-        </span>
-        <span className="min-w-0 flex-1 truncate text-sm font-semibold">
-          {name}
-        </span>
-        <span className="shrink-0 text-sm whitespace-nowrap tabular-nums">
-          {end}
+        <CategoryIcon icon={icon} color={color} />
+        <span className="min-w-0 flex-1">
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="min-w-0 flex-1 truncate text-sm font-semibold">
+              {name}
+            </span>
+            <span className="shrink-0 text-sm whitespace-nowrap tabular-nums">
+              {end}
+            </span>
+          </span>
+          <span
+            role="meter"
+            aria-label={meter.label}
+            aria-valuemin={0}
+            aria-valuemax={meter.max}
+            aria-valuenow={meter.now}
+            aria-valuetext={meter.text}
+            className="mt-1.5 block"
+          >
+            {bar ?? (
+              <span className="bg-muted block h-1.5 overflow-hidden rounded-full">
+                <span
+                  className="block h-full rounded-full transition-[width] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+                  style={{
+                    width: `${Math.min(Math.max(share, 0), 1) * 100}%`,
+                    background: fill ?? color ?? NO_COLOR,
+                  }}
+                />
+              </span>
+            )}
+          </span>
         </span>
       </button>
       {children && (
-        <div className="space-y-1.5 px-4 pt-1.5 pb-3">{children}</div>
+        <div className="space-y-1.5 px-4 pt-0.5 pb-3">{children}</div>
       )}
     </li>
   )

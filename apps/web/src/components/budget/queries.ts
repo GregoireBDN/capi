@@ -12,7 +12,7 @@ import {
 import { envelopeKeys } from './budget-lines'
 import { unwrap } from '#/lib/queries'
 
-/** Months of the "Réel vs cible" table. */
+/** Months of each budget's history, shown in its sheet. */
 export const HISTORY_MONTHS = 6
 /** Full months averaged by "Proposer des budgets". */
 export const SUGGEST_MONTHS = 3
