@@ -1,6 +1,8 @@
 import { cn } from '@capi/ui'
 import { PinIcon } from 'lucide-react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { toast } from 'sonner'
 import type {
   BudgetCategoryFixedChargesDto,
   BudgetHistoryCellDto,
@@ -11,6 +13,7 @@ import { formatCents, formatWholeEuros } from '#/lib/money'
 import { formatBudgetAmount } from './amount'
 import { BudgetLineSheet } from './BudgetLineSheet'
 import { FixedChargeList } from './FixedChargeList'
+import { afterBudgetsChanged, saveBudget } from './queries'
 import { FixedLines, isFixedLine } from './FixedLines'
 
 interface BudgetListProps {
@@ -43,7 +46,12 @@ export function BudgetList({
   onEdit,
   history,
 }: BudgetListProps) {
-  const [opened, setOpened] = useState<BudgetLineDto | null>(null)
+  // By id: once « Suivre » is saved, the sheet shows the refetched line.
+  const [openedId, setOpenedId] = useState<string | null>(null)
+  const opened = items.find((item) => item.categoryId === openedId) ?? null
+  const setOpened = (item: BudgetLineDto | null) =>
+    setOpenedId(item?.categoryId ?? null)
+  const track = useTrack(month)
   const isFixed = (item: BudgetLineDto) =>
     isFixedLine(item, fixed?.get(item.categoryId))
   const variable = items.filter((item) => !isFixed(item))
@@ -79,9 +87,45 @@ export function BudgetList({
         onAdd={onAdd}
         onEdit={onEdit}
         months={opened ? history?.get(opened.categoryId) : undefined}
+        track={
+          opened
+            ? {
+                on: opened.tracked,
+                pending: track.isPending,
+                onToggle: () => track.mutate(opened),
+              }
+            : undefined
+        }
       />
     </>
   )
+}
+
+/**
+ * « Suivre pendant le mois » from a budget's sheet (the owner, 2026-12-15):
+ * the same target and note from the month shown on, tracked or not.
+ */
+function useTrack(month: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (item: BudgetLineDto) =>
+      saveBudget(
+        item.categoryId,
+        month,
+        item.targetCents,
+        item.note,
+        !item.tracked,
+      ),
+    onSuccess: async (saved, item) => {
+      toast.success(
+        saved.tracked
+          ? `${item.name} suivi pendant le mois`
+          : `${item.name} n’est plus suivi`,
+      )
+      await afterBudgetsChanged(queryClient)
+    },
+    onError: () => toast.error('Le suivi n’a pas pu être changé.'),
+  })
 }
 
 /** The short line under a meter: prepaid, one-offs, note. */

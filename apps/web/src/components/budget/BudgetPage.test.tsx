@@ -913,6 +913,32 @@ describe('BudgetPage', () => {
     )
   })
 
+  it('follows a budget during the month from its sheet', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Loisirs, actions' }),
+    )
+    const pin = await screen.findByRole('button', {
+      name: 'Suivre pendant le mois',
+    })
+    expect(pin).toHaveAttribute('aria-pressed', 'false')
+    await user.click(pin)
+    await waitFor(() =>
+      expect(api.budgetsControllerUpsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          path: { categoryId: leisure.id },
+          body: expect.objectContaining({
+            monthlyTargetCents: 10_000,
+            effectiveFrom: '2026-10',
+            tracked: true,
+          }),
+        }),
+      ),
+    )
+  })
+
   it('shows a budget’s last months in its sheet, overruns in words', async () => {
     const user = userEvent.setup()
     renderPage()

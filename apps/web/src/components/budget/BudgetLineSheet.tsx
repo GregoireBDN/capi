@@ -1,6 +1,19 @@
-import { Sheet, SheetBar, SheetContent, SheetDescription } from '@capi/ui'
+import {
+  CategoryIcon,
+  Sheet,
+  SheetBar,
+  SheetBarAction,
+  SheetContent,
+  SheetDescription,
+} from '@capi/ui'
 import { Link } from '@tanstack/react-router'
-import { ListIcon, PencilIcon, PlusIcon } from 'lucide-react'
+import {
+  ListIcon,
+  PencilIcon,
+  PinIcon,
+  PinOffIcon,
+  PlusIcon,
+} from 'lucide-react'
 import { cloneElement } from 'react'
 import type { ReactElement, ReactNode } from 'react'
 import type { BudgetHistoryCellDto } from '#/api/types.gen'
@@ -12,6 +25,7 @@ interface SheetLine {
   name: string
   categoryId: string
   color?: string | null
+  icon?: string | null
 }
 
 /** The words of each kind of line. */
@@ -45,6 +59,7 @@ export function BudgetLineSheet<T extends SheetLine>({
   onAdd,
   onEdit,
   months,
+  track,
 }: {
   month: string
   item: T | null
@@ -54,6 +69,8 @@ export function BudgetLineSheet<T extends SheetLine>({
   onEdit: (item: T) => void
   /** The line's last months, shown under the tiles. */
   months?: readonly BudgetHistoryCellDto[]
+  /** « Suivre pendant le mois »: the pin of the bar, when the line has one. */
+  track?: { on: boolean; pending: boolean; onToggle: () => void }
 }) {
   const words = KIND[kind]
   const close = (then: (line: T) => void) => () => {
@@ -67,7 +84,41 @@ export function BudgetLineSheet<T extends SheetLine>({
         side="bottom"
         className="data-[side=bottom]:pb-[max(1rem,env(safe-area-inset-bottom))]"
       >
-        <SheetBar title={item?.name ?? 'Budget'} />
+        <SheetBar
+          title={
+            <span className="flex min-w-0 items-center gap-2.5">
+              {item && (
+                <CategoryIcon
+                  icon={item.icon ?? null}
+                  color={item.color ?? null}
+                />
+              )}
+              <span className="truncate">{item?.name ?? 'Budget'}</span>
+            </span>
+          }
+          action={
+            track && (
+              <SheetBarAction
+                label={
+                  track.on
+                    ? 'Ne plus suivre pendant le mois'
+                    : 'Suivre pendant le mois'
+                }
+                aria-pressed={track.on}
+                variant={track.on ? 'primary' : 'secondary'}
+                loading={track.pending}
+                icon={
+                  track.on ? (
+                    <PinIcon aria-hidden />
+                  ) : (
+                    <PinOffIcon aria-hidden />
+                  )
+                }
+                onClick={track.onToggle}
+              />
+            )
+          }
+        />
         <SheetDescription className="sr-only">
           Ce que vous voulez faire de {words.what}.
         </SheetDescription>
