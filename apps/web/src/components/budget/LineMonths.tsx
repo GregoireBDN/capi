@@ -56,8 +56,9 @@ function Bar({
  * A budget's months in its sheet (the owner's « E · Grand chiffre, mois en
  * pastilles », 2026-12-15, in place of the page's « Réel vs cible »): what
  * the month shown paid, in big, with its bar; then the 4 months before it,
- * newest first, one pill each: its short name and what was spent, or « ↑
- * 45 € » on an amber pill once over (#959).
+ * newest first, one white pill each (« B · Blanc + mini barre »): its short
+ * name, what was spent or « ↑ 45 € » once over (#959), and a thin bar in the
+ * budget's colour.
  */
 export function LineMonths({
   months,
@@ -96,7 +97,7 @@ export function LineMonths({
               key={cell.month}
               aria-label={describe(cell)}
               data-status={cell.status ?? 'none'}
-              className={`flex min-w-0 flex-col ${cell.status === 'over' ? 'bg-[color-mix(in_oklab,var(--chart-over)_18%,var(--card))]' : 'bg-muted/70'} items-center gap-1 rounded-xl px-1 py-2`}
+              className="bg-card shadow-glass-sm flex min-w-0 flex-col items-center gap-1 rounded-xl px-1 pt-2 pb-2.5 dark:bg-[color-mix(in_oklab,var(--foreground)_7%,var(--card))]"
             >
               <span aria-hidden className="text-muted-foreground text-xs">
                 {shortName(cell.month)}
@@ -106,15 +107,19 @@ export function LineMonths({
                 className="text-sm font-bold whitespace-nowrap tabular-nums"
               >
                 {cell.status === 'over' && cell.targetCents !== null ? (
-                  // Amber ink with its arrow: a pill would not fit 4 abreast
-                  // at 320px.
-                  <span className="text-amber-800 dark:text-amber-200">
-                    ↑ {formatWholeEuros(cell.spentCents - cell.targetCents)}
-                  </span>
+                  // The overspend with an amber arrow, on the same white pill
+                  // (the owner disliked amber pills, 2026-12-15).
+                  <>
+                    <span className="text-amber-700 dark:text-amber-300">
+                      ↑
+                    </span>{' '}
+                    {formatWholeEuros(cell.spentCents - cell.targetCents)}
+                  </>
                 ) : (
                   formatWholeEuros(cell.spentCents)
                 )}
               </span>
+              <Bar cell={cell} color={ink} className="mt-0.5 h-1 w-[70%]" />
             </li>
           ))}
         </ul>
