@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1708, "lines": 261147 },
+  "sources": { "files": 1712, "lines": 261324 },
   "api": {
     "domains": 45,
     "mutualPairs": [
@@ -377,7 +377,7 @@
       "apps/web/src/components/import/ImportHistory.tsx": 468,
       "apps/api/src/investments/dto/snapshot.dto.ts": 517,
       "apps/api/src/crypto/cost-basis.service.ts": 592,
-      "apps/web/src/components/transactions/TransactionsPage.tsx": 588,
+      "apps/web/src/components/transactions/TransactionsPage.tsx": 479,
       "apps/web/src/components/shared-budget/SharedLineSheet.tsx": 415,
       "apps/web/src/components/crypto/HoldingEditor.tsx": 502,
       "apps/api/src/crypto/daily-close/crypto-daily-close.service.ts": 556,
@@ -390,7 +390,7 @@
       "apps/api/src/integrity/integrity.service.ts": 542,
       "apps/web/src/components/subscriptions/AddSubscriptionSheet.tsx": 493,
       "apps/api/src/documents/documents.service.ts": 533,
-      "apps/web/src/components/transactions/TransactionFilters.tsx": 518,
+      "apps/web/src/components/transactions/TransactionFilters.tsx": 509,
       "apps/web/src/components/payslips/PayslipEditor.tsx": 491,
       "apps/web/src/components/categories/CategoryPicker.tsx": 515,
       "apps/web/src/components/crypto/CryptoSourceFields.tsx": 509,
@@ -416,7 +416,7 @@
       "apps/api/src/imports/profiles/parse-with-profile.ts": 460,
       "apps/web/src/components/transactions/edit-draft.ts": 417,
       "apps/web/src/components/crypto/PendingCard.tsx": 447,
-      "apps/web/src/components/transactions/TransactionRow.tsx": 403,
+      "apps/web/src/components/transactions/TransactionRow.tsx": 402,
       "packages/ui/src/components/field.tsx": 454,
       "apps/api/src/config/env.ts": 447,
       "apps/api/src/notifications/notifications.dto.ts": 447,
@@ -443,7 +443,7 @@
   },
   "functions": {
     "long": {
-      "count": 115,
+      "count": 114,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           176
@@ -665,10 +665,7 @@
         ],
         "apps/web/src/components/todos/TodoList.tsx view": [95],
         "apps/web/src/components/transactions/TransactionRow.tsx TransactionRow": [
-          312
-        ],
-        "apps/web/src/components/transactions/TransactionsPage.tsx TransactionsPage": [
-          379
+          311
         ],
         "apps/web/src/components/transactions/edit-draft.ts editBody": [104],
         "apps/web/src/components/transactions/edit-draft.ts undoBody": [96],
@@ -1259,13 +1256,13 @@
           25
         ],
         "apps/web/src/components/transactions/TransactionFilters.tsx TransactionFilters": [
-          20
+          17
         ],
         "apps/web/src/components/transactions/TransactionRow.tsx TransactionRow": [
-          45
+          43
         ],
         "apps/web/src/components/transactions/TransactionsPage.tsx TransactionsPage": [
-          50
+          46
         ],
         "apps/web/src/components/transactions/changes.ts applyChanges": [19],
         "apps/web/src/components/transactions/edit-draft.ts editBody": [38],
@@ -2736,5 +2733,5 @@
     }
   },
   "updatedOn": "2026-12-15",
-  "updatedAt": "c80ed84"
+  "updatedAt": "9f1ae7c"
 }

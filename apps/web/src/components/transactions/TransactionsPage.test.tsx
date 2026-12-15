@@ -337,7 +337,10 @@ async function waitForRows() {
  * totals and rows) is slow enough to push long tests past Vitest's 5 s.
  */
 function monthBar() {
-  const bar = document.querySelector<HTMLElement>('[data-slot=month-toolbar]')
+  // The month is in the title, the filters under it (E, 2026-12-15).
+  const bar = document.querySelector<HTMLElement>(
+    '[data-slot=transactions-filters]',
+  )?.parentElement
   if (!bar) throw new Error('No month bar')
   return within(bar)
 }
@@ -464,7 +467,7 @@ describe('TransactionsPage', () => {
     setup()
     await waitForRows()
 
-    const nov3 = screen.getByRole('region', { name: 'Mardi 3 novembre 2026' })
+    const nov3 = screen.getByRole('region', { name: 'Mardi 3' })
     // -45,50 € for the purchase; the -500 € transfer is left out.
     expect(within(nov3).getByRole('heading')).toHaveTextContent(euros(-4_550))
     const shop = within(nov3).getByRole('listitem', { name: 'Fakemart' })
@@ -487,7 +490,7 @@ describe('TransactionsPage', () => {
     })
     expect(income).toHaveTextContent(`+${euros(250_000)}`)
     expect(
-      screen.getByRole('region', { name: 'Mercredi 4 novembre 2026' }),
+      screen.getByRole('region', { name: 'Mercredi 4' }),
     ).toBeInTheDocument()
   })
 
@@ -670,38 +673,22 @@ describe('TransactionsPage', () => {
     )
   })
 
-  it('shows what is left to review as the big figure while some wait (#434)', async () => {
+  it('puts « À revoir » with its count at the end of the search (#434)', async () => {
     setReviewCount(7)
     const { user, onChange } = setup({ month: '2026-10' })
     await waitForRows()
-    const answer = document.querySelector(
-      '[data-slot="review-answer"]',
-    ) as HTMLElement
-    expect(answer).toHaveTextContent(/À revoir7/)
-    // Not twice: no « À revoir » at the end of the title then.
+    // No big figure any more (E, 2026-12-15): one pill in the search's row.
     expect(
-      screen.queryByRole('button', { name: /^À revoir/ }),
+      document.querySelector('[data-slot="review-answer"]'),
     ).not.toBeInTheDocument()
-
-    await user.click(within(answer).getByRole('button', { name: 'Revoir' }))
+    const pill = screen.getByRole('button', {
+      name: /^7 opérations\s*à revoir$/,
+    })
+    await user.click(pill)
     expect(onChange).toHaveBeenLastCalledWith(
       { review: true, month: 'all' },
       undefined,
     )
-  })
-
-  it('puts « À revoir » at the end of the title once a filter is set (#393)', async () => {
-    setReviewCount(7)
-    setup({ month: '2026-10', q: 'fake' })
-    await waitForRows()
-    expect(
-      screen.getByRole('button', {
-        name: /^À revoir\s*, 7 opérations à revoir$/,
-      }),
-    ).toHaveTextContent(/^À revoir7/)
-    expect(
-      document.querySelector('[data-slot="review-answer"]'),
-    ).not.toBeInTheDocument()
   })
 
   it('shows the sum of a search, never of a list of transfers (#434)', async () => {

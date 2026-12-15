@@ -151,7 +151,7 @@ export function TransactionRow({
           transfer={transfer}
           icon={false}
           className={cn(
-            'shrink-0 text-sm @xl:hidden',
+            'shrink-0 text-sm font-semibold @xl:hidden',
             // A row to review keeps the label's room for its actions: its
             // amount goes to line 2 on a phone (#684).
             onValidate && '@max-[360px]:hidden',
@@ -159,9 +159,10 @@ export function TransactionRow({
         />
       </span>
       {/*
-       * Line 2: the account (« Compte courant → PEA » for a linked
-       * transfer), the category only when no account is shown (its icon
-       * says it otherwise), then the flags, right-aligned under the amount.
+       * Line 2: the category (the owner's « A · La catégorie », 2026-12-15:
+       * the account is the badge on the icon's corner), « Compte courant →
+       * PEA » for a linked transfer, then the flags, right-aligned under the
+       * amount. Wide pages have the category and account columns.
        */}
       <span className="text-muted-foreground mt-0.5 flex h-[1.1rem] min-w-0 items-center gap-x-1.5 text-xs">
         {showDate && (
@@ -175,22 +176,19 @@ export function TransactionRow({
         <span
           className={cn(
             'min-w-0 truncate @xl:hidden',
-            (showAccount || link) && 'sr-only',
+            link && 'sr-only',
             category === null && 'italic',
           )}
         >
           {category ?? 'Sans catégorie'}
         </span>
-        {(showAccount || link) && (
-          <span
-            className={cn(
-              'min-w-0 truncate',
-              // The other account of a transfer gets the room first.
-              link ? 'shrink-[3]' : 'shrink',
-              // Wide pages show the account in its column from 42rem.
-              !link && '@2xl:hidden',
-            )}
-          >
+        {showAccount && !link && (
+          <span className="sr-only @xl:not-sr-only @xl:min-w-0 @xl:truncate @2xl:hidden">
+            {accountLabel(item)}
+          </span>
+        )}
+        {link && (
+          <span className="min-w-0 shrink-[3] truncate">
             {accountLabel(item)}
           </span>
         )}
@@ -251,6 +249,7 @@ export function TransactionRow({
       }
       selected={selected}
       review={item.needsReview}
+      className="size-8 [&_svg]:size-[0.95rem]"
     />
   )
   // The account's type on the tile's corner (#512), when the row has one.
@@ -266,7 +265,7 @@ export function TransactionRow({
   return (
     <li
       className={cn(
-        'flex items-center gap-1 px-1 py-0.5',
+        'flex items-center gap-1.5 px-1 py-1',
         ROW_COLUMNS,
         showAccount && ROW_COLUMNS_WITH_ACCOUNT,
         onValidate && REVIEW_ROW_COLUMNS,

@@ -17,6 +17,13 @@ interface MonthTitleProps {
   max?: string
 }
 
+interface MonthTitleLabelProps extends MonthTitleProps {
+  /** Shown instead of the month (Opérations' « Toutes les dates »). */
+  label?: string
+  /** « Toutes les dates » in the picker, `onSelect` when it is picked. */
+  allDates?: { selected: boolean; onSelect: () => void }
+}
+
 /** « Déc. 2026 »: the short month, capitalised, for the narrowest phones. */
 function shortName(month: string): string {
   const text = formatShortMonth(month)
@@ -33,14 +40,16 @@ export function MonthTitleLabel({
   month,
   onMonthChange,
   max: maxProp,
-}: MonthTitleProps) {
+  label,
+  allDates,
+}: MonthTitleLabelProps) {
   const max = maxProp ?? currentMonth()
   const [open, setOpen] = useState(false)
   const select = (target: string) => {
     setOpen(false)
     if (target !== month) onMonthChange(target)
   }
-  const name = formatMonth(month)
+  const name = label ?? formatMonth(month)
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -52,7 +61,7 @@ export function MonthTitleLabel({
         >
           <span className="@max-[330px]:hidden">{name}</span>
           <span aria-hidden className="hidden @max-[330px]:inline">
-            {shortName(month)}
+            {label ?? shortName(month)}
           </span>
         </button>
       </PopoverTrigger>
@@ -66,6 +75,15 @@ export function MonthTitleLabel({
           max={max}
           open={open}
           onSelect={select}
+          allDates={
+            allDates && {
+              selected: allDates.selected,
+              onSelect: () => {
+                setOpen(false)
+                allDates.onSelect()
+              },
+            }
+          }
         />
       </PopoverContent>
     </Popover>
@@ -75,6 +93,8 @@ export function MonthTitleLabel({
 /** A round primary key, 44px, faded when off (it keeps its shape). */
 const KEY = cn(
   'bg-primary text-primary-foreground hover:bg-primary/90 size-[2rem] min-h-0 min-w-0 shrink-0 rounded-full [&_svg]:size-[1.2rem]',
+  // 38px on the narrowest phones, the touch area stays 44px (DESIGN.md).
+  'max-[360px]:size-[1.75rem] max-[360px]:[&_svg]:size-[1.05rem]',
   'disabled:bg-primary/40 disabled:opacity-100',
 )
 
@@ -86,20 +106,29 @@ export function MonthTitleKeys({
   month,
   onMonthChange,
   max: maxProp,
-}: MonthTitleProps) {
+  off = false,
+}: MonthTitleProps & {
+  /** Both keys off (Opérations over « Toutes les dates »). */
+  off?: boolean
+}) {
   const max = maxProp ?? currentMonth()
-  useMonthKeys({ month, max, onMonthChange })
+  useMonthKeys({
+    month,
+    max: off ? '0000-00' : max,
+    onMonthChange: off ? () => {} : onMonthChange,
+  })
   return (
     <div
       role="group"
       aria-label="Mois"
       data-slot="month-title-keys"
-      className="flex shrink-0 items-center gap-2 max-[360px]:gap-1.5"
+      className="flex shrink-0 items-center gap-2 max-[360px]:gap-1"
     >
       <Button
         iconOnly
         aria-label="Mois précédent"
         aria-keyshortcuts="ArrowLeft"
+        disabled={off}
         className={KEY}
         onClick={() => onMonthChange(shiftMonth(month, -1))}
       >
@@ -109,7 +138,7 @@ export function MonthTitleKeys({
         iconOnly
         aria-label="Mois suivant"
         aria-keyshortcuts="ArrowRight"
-        disabled={month >= max}
+        disabled={off || month >= max}
         className={KEY}
         onClick={() => onMonthChange(shiftMonth(month, 1))}
       >

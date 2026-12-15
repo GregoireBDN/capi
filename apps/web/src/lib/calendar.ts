@@ -90,6 +90,33 @@ export function formatDay(date: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
+const weekdayDay = new Intl.DateTimeFormat('fr-FR', {
+  weekday: 'long',
+  day: 'numeric',
+  timeZone: 'UTC',
+})
+const weekdayDayMonth = new Intl.DateTimeFormat('fr-FR', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+})
+
+/**
+ * A day heading of a list (Opérations in E, 2026-12-15): `2026-12-05` →
+ * "Samedi 5" inside one month, "Samedi 5 décembre" over several months,
+ * with the year only outside the current one.
+ */
+export function formatListDay(date: string, withMonth: boolean): string {
+  const [year, month, day] = date.split('-').map(Number)
+  const at = new Date(Date.UTC(year, month - 1, day))
+  const text =
+    withMonth && String(year) !== currentMonth().slice(0, 4)
+      ? dayLabel.format(at)
+      : (withMonth ? weekdayDayMonth : weekdayDay).format(at)
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
 /** "d’octobre", "de novembre" (lower case, no year). */
 export function ofMonth(month: string): string {
   const word = formatMonth(month)
