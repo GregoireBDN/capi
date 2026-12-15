@@ -1,30 +1,23 @@
-import {
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CategoryIcon,
-  cn,
-  EmptyState,
-} from '@capi/ui'
-import { Link } from '@tanstack/react-router'
+import { Button, Card, CardContent, cn, EmptyState, IconDisc } from '@capi/ui'
 import {
   CheckIcon,
   ClockIcon,
   HandCoinsIcon,
-  PencilIcon,
+  PiggyBankIcon,
   PlusIcon,
   SparklesIcon,
   TriangleAlertIcon,
 } from 'lucide-react'
+import { useState } from 'react'
 import type {
   BudgetIncomeDto,
   BudgetIncomeLineDto,
   BudgetPlanDto,
 } from '#/api/types.gen'
 import { formatCents, formatWholeEuros } from '#/lib/money'
-import { ROUTES } from '#/lib/routes'
+import { VividBlock } from '#/components/vivid-row'
+import { BudgetLineSheet } from './BudgetLineSheet'
+import { AddPill, SectionTitle } from './SectionTitle'
 
 interface IncomePlanCardProps {
   month: string
@@ -101,24 +94,60 @@ const TONE_ICONS = {
   muted: ClockIcon,
 } as const
 
-/** The bar's colour: what came in, in the line's tone. */
-const BAR_TONES = {
-  good: 'bg-chart-delta-good',
-  warning: 'bg-warning',
-  muted: 'bg-primary',
-} as const
-
 const TONES = {
   good: 'text-chart-delta-good',
   warning: 'text-warning-foreground dark:text-warning',
   muted: 'text-muted-foreground',
 } as const
 
+/** Share of the plan that came in, for the fill: 0 to 1. */
+function receivedShare(line: {
+  plannedCents: number
+  receivedCents?: number | null
+}): number {
+  return line.plannedCents > 0
+    ? Math.min((line.receivedCents ?? 0) / line.plannedCents, 1)
+    : 0
+}
+
 /**
- * « Revenus prévus » (#315): each planned income line with what came in,
- * the totals and the balance of the plan, « À épargner » = planned income −
- * budgeted expenses. Tapping a line opens its income of the month; the
- * pencil edits the planned amount.
+ * The end of an income's row: its state as an icon (« le 27 » for one still
+ * to come), then the planned amount. The words stay for readers.
+ */
+function IncomeEnd({ line }: { line: BudgetIncomeLineDto }) {
+  const state = incomeLineState(line)
+  const StateIcon = TONE_ICONS[state.tone]
+  const day =
+    line.status === 'pending' && line.expectedOn
+      ? `le ${Number(line.expectedOn.slice(8, 10))}`
+      : null
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <span
+        className={cn(
+          'inline-flex items-center gap-0.5 text-xs',
+          TONES[state.tone],
+        )}
+      >
+        <StateIcon aria-hidden className="size-3.5 shrink-0" />
+        {day && (
+          <span aria-hidden className="max-[360px]:hidden">
+            {day}
+          </span>
+        )}
+        <span className="sr-only">{state.text}</span>
+      </span>
+      <b className="font-bold">{formatWholeEuros(line.plannedCents)}</b>
+    </span>
+  )
+}
+
+/**
+ * « Revenus prévus » (#315) in E (the owner's « C · Rangées + ligne À
+ * épargner », 2026-12-15): each planned income as a row like Dépenses
+ * prévues, filled with its colour as far as what came in, its state an icon
+ * at the end; then « À épargner » (planned income − budgeted expenses). A
+ * row opens its actions: change the plan, see the month's income.
  */
 export function IncomePlanCard({
   month,
@@ -129,214 +158,113 @@ export function IncomePlanCard({
   addInPageMenu = false,
   onPrepare,
 }: IncomePlanCardProps) {
-  const { items, totals } = income
+  const { items } = income
+  const [opened, setOpened] = useState<BudgetIncomeLineDto | null>(null)
   return (
-    <Card size="sm" role="region" aria-label="Revenus prévus">
-      <CardHeader>
-        <CardTitle className="flex items-baseline justify-between gap-2">
-          <span>Revenus prévus</span>
-          {items.length > 0 && (
-            <span className="tabular-nums">
-              {formatCents(totals.plannedCents)}
-            </span>
-          )}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {items.length === 0 ? (
-          <EmptyState
-            variant="inline"
-            icon={<HandCoinsIcon />}
-            tone="var(--chart-6)"
-            title="Pas encore de revenu"
-            actions={
-              <>
-                <Button iconStart={<SparklesIcon />} onClick={onPrepare}>
-                  Proposer mes revenus
-                </Button>
-                {onAdd && (
-                  <Button
-                    ghost
-                    size="sm"
-                    iconStart={<PlusIcon />}
-                    onClick={onAdd}
-                  >
-                    À la main
+    <section role="region" aria-label="Revenus prévus" className="space-y-3">
+      <SectionTitle
+        title="Revenus prévus"
+        end={
+          items.length > 0 &&
+          onAdd &&
+          !addInPageMenu && (
+            <AddPill label="Ajouter un revenu" onClick={onAdd} />
+          )
+        }
+      />
+      {items.length === 0 ? (
+        <Card size="sm">
+          <CardContent>
+            <EmptyState
+              variant="inline"
+              icon={<HandCoinsIcon />}
+              tone="var(--chart-6)"
+              title="Pas encore de revenu"
+              actions={
+                <>
+                  <Button iconStart={<SparklesIcon />} onClick={onPrepare}>
+                    Proposer mes revenus
                   </Button>
-                )}
-              </>
-            }
-          />
-        ) : (
-          <>
-            <ul className="space-y-1" aria-label="Revenus prévus par catégorie">
-              {items.map((line) => {
-                const state = incomeLineState(line)
-                const StateIcon = TONE_ICONS[state.tone]
-                // Share of the plan that came in, for the bar.
-                const received =
-                  line.plannedCents > 0
-                    ? Math.min((line.receivedCents ?? 0) / line.plannedCents, 1)
-                    : 0
-                return (
-                  <li
-                    key={line.categoryId}
-                    data-status={line.status}
-                    className="flex items-center gap-1 py-1"
-                  >
-                    <Link
-                      to={ROUTES.transactions}
-                      search={{
-                        month,
-                        category: line.categoryId,
-                        kind: 'income',
-                      }}
-                      aria-label={`Revenus ${line.name}`}
-                      title={line.note ?? undefined}
-                      className="hover:bg-muted/50 focus-visible:ring-ring/50 flex min-w-0 flex-1 items-center gap-2 rounded-lg py-1.5 pr-1 outline-none focus-visible:ring-[3px]"
-                    >
-                      <CategoryIcon icon={line.icon} color={line.color} />
-                      {/* As Abonnements' rows (#684, the owner): the name
-                          and the amount, a bar of what came in, one short
-                          line. The note is in the editor. */}
-                      <span className="min-w-0 flex-1 space-y-1">
-                        <span className="flex items-baseline gap-2">
-                          <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                            {line.name}
-                          </span>
-                          <span className="shrink-0 text-sm font-semibold whitespace-nowrap tabular-nums">
-                            {formatWholeEuros(line.plannedCents)}
-                          </span>
-                        </span>
-                        <span
-                          aria-hidden
-                          className="bg-muted block h-1.5 overflow-hidden rounded-full"
-                        >
-                          <span
-                            className={cn(
-                              'block h-full rounded-full',
-                              BAR_TONES[state.tone],
-                            )}
-                            style={{ width: `${received * 100}%` }}
-                          />
-                        </span>
-                        <span
-                          className={cn(
-                            'flex min-w-0 items-center gap-1 text-xs',
-                            TONES[state.tone],
-                          )}
-                        >
-                          <StateIcon
-                            aria-hidden
-                            className="size-[0.7rem] shrink-0"
-                          />
-                          <span className="truncate">{state.text}</span>
-                        </span>
-                      </span>
-                    </Link>
+                  {onAdd && (
                     <Button
-                      variant="secondary"
                       ghost
-                      iconOnly
-                      aria-label={`Modifier le revenu prévu ${line.name}`}
-                      // 36px beside the row (its touch area stays 44px):
-                      // the name keeps its room at 320px (#684).
-                      className="size-[36px]"
-                      onClick={() => onEdit(line)}
+                      size="sm"
+                      iconStart={<PlusIcon />}
+                      onClick={onAdd}
                     >
-                      <PencilIcon />
+                      À la main
                     </Button>
-                  </li>
-                )
-              })}
-            </ul>
-
-            {totals.receivedCents !== null && (
-              <p className="text-muted-foreground text-sm">
-                Reçu{' '}
-                <span className="text-foreground font-medium tabular-nums">
-                  {formatCents(totals.receivedCents)}
-                </span>{' '}
-                sur {formatCents(totals.plannedCents)} prévus
-                {(totals.unplannedCents ?? 0) > 0 &&
-                  ` · hors plan ${formatCents(totals.unplannedCents!)}`}
-              </p>
-            )}
-
-            <PlanBalance plan={plan} />
-
-            <div className="flex flex-wrap gap-2 *:grow @[672px]:*:grow-0">
-              {onAdd && !addInPageMenu && (
-                <Button
-                  outline
-                  variant="secondary"
-                  iconStart={<PlusIcon />}
-                  onClick={onAdd}
-                >
-                  Ajouter un revenu
-                </Button>
-              )}
-            </div>
-          </>
-        )}
-      </CardContent>
-    </Card>
+                  )}
+                </>
+              }
+            />
+          </CardContent>
+        </Card>
+      ) : (
+        <>
+          <ul className="space-y-2" aria-label="Revenus prévus par catégorie">
+            {items.map((line) => (
+              <VividBlock
+                key={line.categoryId}
+                data-status={line.status}
+                name={line.name}
+                icon={line.icon}
+                color={line.color}
+                share={receivedShare(line)}
+                end={<IncomeEnd line={line} />}
+                meter={{
+                  label: `Reçu sur ${line.name}`,
+                  now: Math.max(line.receivedCents ?? 0, 0),
+                  max: line.plannedCents,
+                  text: `${formatCents(line.receivedCents ?? 0)} reçus sur ${formatCents(line.plannedCents)}`,
+                }}
+                onOpen={() => setOpened(line)}
+                openLabel={`${line.name}, actions`}
+              />
+            ))}
+          </ul>
+          <ToSave plan={plan} />
+        </>
+      )}
+      <BudgetLineSheet
+        month={month}
+        kind="income"
+        item={opened}
+        onOpenChange={(open) => {
+          if (!open) setOpened(null)
+        }}
+        onEdit={onEdit}
+      />
+    </section>
   )
 }
 
 /**
- * The balance of the plan: planned income − budgeted expenses = what it
- * leaves to save. Rows on a phone, one line of three from `@lg`.
+ * « À épargner »: planned income − budgeted expenses, one white row under
+ * the incomes; « Le plan dépense plus » when it is negative (amber, #959).
  */
-function PlanBalance({ plan }: { plan: BudgetPlanDto }) {
+function ToSave({ plan }: { plan: BudgetPlanDto }) {
   if (plan.toSaveCents === null) return null
   const short = plan.toSaveCents < 0
   return (
-    <dl
+    <div
       aria-label="Équilibre du budget"
-      className="bg-muted/50 grid gap-1 rounded-lg p-3 text-sm @lg:grid-cols-3 @lg:gap-3"
+      className="glass-card flex min-h-11 items-center gap-2.5 rounded-2xl py-3 pr-3.5 pl-2"
     >
-      <PlanFigure
-        label="Revenus prévus"
-        value={formatCents(plan.plannedIncomeCents)}
-      />
-      <PlanFigure
-        label="Dépenses prévues"
-        value={formatCents(plan.budgetedExpensesCents)}
-      />
-      <PlanFigure
-        label={short ? 'Le plan dépense plus' : 'À épargner'}
-        value={formatCents(Math.abs(plan.toSaveCents))}
-        strong
-        bad={short}
-      />
-    </dl>
-  )
-}
-
-function PlanFigure({
-  label,
-  value,
-  strong = false,
-  bad = false,
-}: {
-  label: string
-  value: string
-  strong?: boolean
-  bad?: boolean
-}) {
-  return (
-    <div className="flex items-baseline justify-between gap-2 @lg:block">
-      <dt className="text-muted-foreground @lg:text-xs">{label}</dt>
-      <dd
+      <IconDisc color={short ? 'var(--chart-over)' : 'var(--chart-6)'}>
+        <PiggyBankIcon aria-hidden />
+      </IconDisc>
+      <span className="min-w-0 flex-1 truncate text-sm font-semibold">
+        {short ? 'Le plan dépense plus' : 'À épargner'}
+      </span>
+      <b
         className={cn(
-          'whitespace-nowrap tabular-nums',
-          strong && 'font-semibold',
-          bad && 'text-chart-delta-bad',
+          'shrink-0 text-sm font-bold whitespace-nowrap tabular-nums',
+          short && 'text-amber-800 dark:text-amber-200',
         )}
       >
-        {value}
-      </dd>
+        {formatWholeEuros(Math.abs(plan.toSaveCents))}
+      </b>
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { PageHeader } from '#/components/app-shell'
+import { PageHeader, PageTile } from '#/components/app-shell'
 import {
   Alert,
   AlertDescription,
@@ -8,7 +8,7 @@ import {
   EmptyState,
 } from '@capi/ui'
 import { useQueries, useQuery } from '@tanstack/react-query'
-import { PlusIcon, SparklesIcon, TargetIcon } from 'lucide-react'
+import { ChartPieIcon, PlusIcon, SparklesIcon, TargetIcon } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useModuleQuery } from '#/lib/modules'
 import { currentMonth } from '#/lib/calendar'
@@ -21,7 +21,7 @@ import { useAddExpenseSheet } from './AddExpenseSheet'
 import { EnvelopeMonthLinesIfOn } from '#/components/envelopes'
 import { BudgetList } from './BudgetList'
 import { BudgetSummary } from './BudgetSummary'
-import { MonthNavigator, MonthToolbar } from '#/components/month'
+import { MonthTitleKeys, MonthTitleLabel } from '#/components/month'
 import {
   budgetFixedChargesQuery,
   budgetHistoryQuery,
@@ -30,6 +30,7 @@ import {
 import { IncomePlanCard } from './IncomePlanCard'
 import { IncomeSuggestionsSheet } from './IncomeSuggestionsSheet'
 import { SuggestionsSheet } from './SuggestionsSheet'
+import { AddPill, SectionTitle } from './SectionTitle'
 import { UnbudgetedCard } from './UnbudgetedCard'
 import {
   SharedBudgetSection,
@@ -165,25 +166,16 @@ export function BudgetPage({
 
   return (
     <div className="@container space-y-6">
-      <PageHeader title="Budget" />
-      {addExpense.sheet}
-
-      <MonthToolbar
-        navigator={<MonthNavigator month={month} onMonthChange={go} />}
-        actions={
-          budget.isSuccess &&
-          !empty &&
-          !inMenu && (
-            <Button
-              iconStart={<PlusIcon />}
-              disabled={available.expense.length === 0}
-              onClick={() => setEditor({ open: true, kind: 'expense' })}
-            >
-              Ajouter
-            </Button>
-          )
-        }
+      {/* The title and its month together (the owner's « C · Titre et
+          mois ensemble », 2026-12-15): a primary tile with the tab bar's
+          icon, the month under the title, ‹ › at the end; no month bar. */}
+      <PageHeader
+        title="Budget"
+        leading={<PageTile icon={<ChartPieIcon />} />}
+        description={<MonthTitleLabel month={month} onMonthChange={go} />}
+        trailing={<MonthTitleKeys month={month} onMonthChange={go} />}
       />
+      {addExpense.sheet}
 
       <SharedInvitations
         invitations={(shared.data?.budgets ?? []).filter(
@@ -244,15 +236,24 @@ export function BudgetPage({
           data={budget.data}
           period={budget.data.period}
           shared={sharedMonths}
-          onOpenShared={onSharedChange}
         />
       )}
 
       {budget.isSuccess && !empty && (
         <section aria-labelledby="budget-expenses" className="space-y-3">
-          <h2 id="budget-expenses" className="text-base font-semibold">
-            Dépenses prévues
-          </h2>
+          {/* The title on the page like the dashboard's sections, its
+              « + Ajouter » pill level with it (2026-12-15). */}
+          <SectionTitle
+            id="budget-expenses"
+            title="Dépenses prévues"
+            end={
+              <AddPill
+                label="Ajouter un budget"
+                disabled={available.expense.length === 0}
+                onClick={() => setEditor({ open: true, kind: 'expense' })}
+              />
+            }
+          />
           {/* What envelopes paid this month (#430): a line each. */}
           <EnvelopeMonthLinesIfOn month={month} />
           <BudgetList

@@ -24,3 +24,29 @@ export function PeriodPill({
     </FigurePill>
   )
 }
+
+/**
+ * The same note as a few grey words beside the big figure's label (Budget,
+ * the owner's « A · Dans le libellé », 2026-12-15: the pill took too much
+ * room): « · aucune donnée », « · au 13 déc. ». The month is in the title,
+ * so « mois en cours » is left out. Nothing for a complete month.
+ */
+export function PeriodLabelNote({
+  period,
+}: {
+  period: MonthPeriodDto | undefined
+}) {
+  const pill = period ? periodPill(period, currentMonth()) : null
+  if (!pill) return null
+  return (
+    <span
+      data-slot="period-label-note"
+      title={pill.sentence}
+      className="text-[0.65rem] whitespace-nowrap"
+    >
+      <span aria-hidden> · </span>
+      <span aria-hidden>{pill.text.split(' · ')[0]}</span>
+      <span className="sr-only">, {pill.sentence}</span>
+    </span>
+  )
+}

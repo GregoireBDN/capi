@@ -1,17 +1,14 @@
-import { AnswerFigure, cn, ProgressMeter } from '@capi/ui'
-import { ChevronRightIcon } from 'lucide-react'
+import { AnswerFigure } from '@capi/ui'
 import type {
   BudgetMonthDto,
   MonthPeriodDto,
   SharedBudgetMonthDto,
 } from '#/api/types.gen'
-import { MemberPair } from '#/components/shared-budget'
-import { PeriodPill } from '#/components/month'
+import { PeriodLabelNote } from '#/components/month'
 import { formatWholeEuros } from '#/lib/money'
-import { formatBudgetAmount } from './amount'
+import { BudgetTalkBar } from './BudgetTalkBar'
 
-/** Share of a target from which a budget is flagged (same rule as the API). */
-export const WARNING_THRESHOLD = 0.8
+export { WARNING_THRESHOLD } from './amount'
 
 /**
  * Budget's big figure (#434, the owner's « A. Le chiffre réponse »): what
@@ -25,17 +22,16 @@ export function BudgetSummary({
   data,
   period,
   shared = [],
-  onOpenShared,
 }: {
   data: BudgetMonthDto
-  /** How far the month's figures go: a chip under the meter. */
+  /** How far the month's figures go: a few words beside the label. */
   period?: MonthPeriodDto
   /**
    * The month of each shared budget with lines (#562, « A · Section »):
-   * counted in the big figure, « dont … avec … » under it.
+   * counted in the big figure (the « dont … avec … » line under it left,
+   * the owner, 2026-12-15: its section says it).
    */
   shared?: readonly SharedBudgetMonthDto[]
-  onOpenShared?: (budgetId: string) => void
 }) {
   // A category of the user's that fills a shared line counts there, never
   // in their own budget too (#562, the owner's « A · Par catégorie »).
@@ -65,62 +61,22 @@ export function BudgetSummary({
   return (
     <AnswerFigure
       data-slot="budget-answer"
-      label={over ? 'Dépassement' : 'Reste à dépenser'}
+      label={
+        <>
+          {over ? 'Dépassement' : 'Reste à dépenser'}
+          <PeriodLabelNote period={period} />
+        </>
+      }
       value={formatWholeEuros(Math.abs(totals.remainingCents))}
       tone={over ? 'bad' : 'neutral'}
-      pill={<PeriodPill period={period} className="md:hidden" />}
     >
-      {/* One bar and one line under the figure (owner, 2026-12-13: too
-          much under it): what was paid out of the budget, in whole euros. */}
-      <div className="space-y-1.5">
-        <ProgressMeter
-          label="Total"
-          value={totals.spentCents}
-          target={totals.targetCents}
-          valueFormatter={formatBudgetAmount}
-          warningThreshold={WARNING_THRESHOLD}
-          hideStatus
-          hideHeader
-        />
-        <p className="text-muted-foreground text-sm whitespace-nowrap">
-          payé{' '}
-          <b className="text-foreground font-semibold tabular-nums">
-            {formatWholeEuros(totals.spentCents)}
-          </b>{' '}
-          sur {formatWholeEuros(totals.targetCents)}
-        </p>
-      </div>
-      {shared.map((s) => {
-        const me = s.members.find((m) => m.member === 'me')
-        const left = s.totals.remainingCents
-        return (
-          <button
-            key={s.id}
-            type="button"
-            onClick={() => onOpenShared?.(s.id)}
-            className="focus-visible:ring-ring/50 inline-flex min-h-11 max-w-full items-center gap-2 rounded-[1.25rem] py-1 text-sm outline-none focus-visible:ring-[3px]"
-          >
-            <MemberPair me={me?.name ?? '·'} partner={s.partnerName} />
-            <span className="min-w-0 text-left">
-              dont{' '}
-              <b
-                className={cn(
-                  'tabular-nums',
-                  left < 0 && 'text-chart-delta-bad',
-                )}
-              >
-                {left < 0 ? '−' : ''}
-                {formatWholeEuros(Math.abs(left))}
-              </b>{' '}
-              avec {s.partnerName}
-            </span>
-            <ChevronRightIcon
-              aria-hidden
-              className="text-muted-foreground size-4 shrink-0"
-            />
-          </button>
-        )
-      })}
+      {/* One bar that says it all (the owner's « A · Barre parlante »,
+          2026-12-15, like the dashboard's « Le mois »): what was paid out
+          of the budget written in its fill, the target at its end. */}
+      <BudgetTalkBar
+        spentCents={totals.spentCents}
+        targetCents={totals.targetCents}
+      />
     </AnswerFigure>
   )
 }

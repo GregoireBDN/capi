@@ -182,6 +182,116 @@ function MonthGrid({
   )
 }
 
+/**
+ * ← / → on a keyboard move the month (one listener per page): to the
+ * month before, or after while not past `max`.
+ */
+export function useMonthKeys({
+  month,
+  max,
+  free = true,
+  onMonthChange,
+  enabled = true,
+}: {
+  month: string
+  max: string
+  free?: boolean
+  onMonthChange: (month: string) => void
+  enabled?: boolean
+}) {
+  const latest = useRef({ month, max, free, onMonthChange })
+  latest.current = { month, max, free, onMonthChange }
+  useEffect(() => {
+    if (!enabled) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      const direction = isMonthKey(event)
+      const state = latest.current
+      if (direction === null || !state.free) return
+      const target = shiftMonth(state.month, direction === 'next' ? 1 : -1)
+      if (target > state.max) return
+      event.preventDefault()
+      state.onMonthChange(target)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [enabled])
+}
+
+/**
+ * What the month picker shows (`MonthNavigator`, `MonthTitle`): a year of
+ * months, those with data marked, the shortcuts, « Toutes les dates » when
+ * the page offers it, and the legend.
+ */
+export function MonthPickerPanel({
+  month,
+  max,
+  open,
+  onSelect,
+  allDates,
+}: {
+  month: string
+  max: string
+  /** Reopening starts again from the month shown. */
+  open: boolean
+  onSelect: (month: string) => void
+  allDates?: { selected: boolean; onSelect: () => void }
+}) {
+  const coverage = useQuery(coverageQuery)
+  const monthsWithData = new Set(coverage.data?.months ?? [])
+  const firstData = coverage.data?.months[0]
+  const firstYear = firstData
+    ? Number(firstData.slice(0, 4))
+    : Number(max.slice(0, 4)) - YEARS_BACK
+  const shortcuts = monthShortcuts({
+    max,
+    current: currentMonth(),
+    defaultMonth: coverage.data?.defaultMonth,
+  })
+  return (
+    <>
+      <MonthGrid
+        key={String(open)}
+        month={month}
+        max={max}
+        monthsWithData={monthsWithData}
+        firstYear={firstYear}
+        onSelect={onSelect}
+      />
+      <div className="grid gap-1.5 pt-2.5">
+        {shortcuts.map((shortcut) => (
+          <Button
+            key={shortcut.label}
+            outline
+            variant="secondary"
+            iconStart={<CalendarIcon />}
+            onClick={() => onSelect(shortcut.month)}
+          >
+            {shortcut.label}
+          </Button>
+        ))}
+        {allDates && (
+          <Button
+            outline
+            variant="secondary"
+            iconStart={<CalendarRangeIcon />}
+            aria-pressed={allDates.selected}
+            className="aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary"
+            onClick={allDates.onSelect}
+          >
+            Toutes les dates
+          </Button>
+        )}
+      </div>
+      {monthsWithData.size > 0 && (
+        <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
+          <span aria-hidden className="bg-primary size-1 rounded-full" />
+          Mois avec des opérations
+        </p>
+      )}
+    </>
+  )
+}
+
 export interface MonthNavigatorProps {
   /** Month shown (`YYYY-MM`). */
   month: string
@@ -237,33 +347,7 @@ export function MonthNavigator({
   const canGoBack = free
   const canGoForward = free && month < max
 
-  const latest = useRef({ month, max, free, onMonthChange })
-  latest.current = { month, max, free, onMonthChange }
-  useEffect(() => {
-    if (!keyboard) return
-    const onKeyDown = (event: KeyboardEvent) => {
-      const direction = isMonthKey(event)
-      const state = latest.current
-      if (direction === null || !state.free) return
-      const target = shiftMonth(state.month, direction === 'next' ? 1 : -1)
-      if (target > state.max) return
-      event.preventDefault()
-      state.onMonthChange(target)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [keyboard])
-
-  const monthsWithData = new Set(coverage.data?.months ?? [])
-  const firstData = coverage.data?.months[0]
-  const firstYear = firstData
-    ? Number(firstData.slice(0, 4))
-    : Number(max.slice(0, 4)) - YEARS_BACK
-  const shortcuts = monthShortcuts({
-    max,
-    current,
-    defaultMonth: coverage.data?.defaultMonth,
-  })
+  useMonthKeys({ month, max, free, onMonthChange, enabled: keyboard })
 
   const select = (target: string) => {
     setOpen(false)
@@ -329,49 +413,21 @@ export function MonthNavigator({
           className="w-[min(15rem,calc(100vw-2rem))]"
           aria-label="Choisir un mois"
         >
-          <MonthGrid
-            // Reopening starts again from the month shown.
-            key={String(open)}
+          <MonthPickerPanel
             month={month}
             max={max}
-            monthsWithData={monthsWithData}
-            firstYear={firstYear}
+            open={open}
             onSelect={select}
-          />
-          <div className="grid gap-1.5 pt-2.5">
-            {shortcuts.map((shortcut) => (
-              <Button
-                key={shortcut.label}
-                outline
-                variant="secondary"
-                iconStart={<CalendarIcon />}
-                onClick={() => select(shortcut.month)}
-              >
-                {shortcut.label}
-              </Button>
-            ))}
-            {allDates && (
-              <Button
-                outline
-                variant="secondary"
-                iconStart={<CalendarRangeIcon />}
-                aria-pressed={allDates.selected}
-                className="aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary"
-                onClick={() => {
+            allDates={
+              allDates && {
+                selected: allDates.selected,
+                onSelect: () => {
                   setOpen(false)
                   if (!allDates.selected) allDates.onSelect()
-                }}
-              >
-                Toutes les dates
-              </Button>
-            )}
-          </div>
-          {monthsWithData.size > 0 && (
-            <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
-              <span aria-hidden className="bg-primary size-1 rounded-full" />
-              Mois avec des opérations
-            </p>
-          )}
+                },
+              }
+            }
+          />
         </PopoverContent>
       </Popover>
       {state ? (

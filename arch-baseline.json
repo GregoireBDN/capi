@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1704, "lines": 260579 },
+  "sources": { "files": 1708, "lines": 261147 },
   "api": {
     "domains": 45,
     "mutualPairs": [
@@ -1005,7 +1005,7 @@
       }
     },
     "complex": {
-      "count": 145,
+      "count": 144,
       "items": {
         "apps/api/src/accounts/accounts.service.ts AccountsService.loadBalances": [
           23
@@ -1161,9 +1161,9 @@
           27
         ],
         "apps/web/src/components/admin-users/UserSheet.tsx UserDetail": [16],
-        "apps/web/src/components/app-shell/PageHeader.tsx PageHeader": [17],
+        "apps/web/src/components/app-shell/PageHeader.tsx PageHeader": [16],
         "apps/web/src/components/budget/BudgetEditor.tsx BudgetEditor": [23],
-        "apps/web/src/components/budget/BudgetPage.tsx BudgetPage": [27],
+        "apps/web/src/components/budget/BudgetPage.tsx BudgetPage": [24],
         "apps/web/src/components/categories/CategoryPicker.tsx CategoryPicker": [
           19
         ],
@@ -1223,7 +1223,6 @@
         "apps/web/src/components/month-close/MonthClosePage.tsx MonthClosePage": [
           21
         ],
-        "apps/web/src/components/month/MonthNavigator.tsx MonthNavigator": [18],
         "apps/web/src/components/owed/PaidForMeSheet.tsx PaidForMeForm": [41],
         "apps/web/src/components/owed/ReceivableSheet.tsx ForgiveForm": [17],
         "apps/web/src/components/owed/ReceivableSheet.tsx ReceivableContent": [
@@ -2736,6 +2735,6 @@
       "packages/ui/src/components/tab-bar.tsx": 1
     }
   },
-  "updatedOn": "2026-12-14",
-  "updatedAt": "9d23b49"
+  "updatedOn": "2026-12-15",
+  "updatedAt": "c80ed84"
 }
