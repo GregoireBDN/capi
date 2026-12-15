@@ -191,11 +191,12 @@ typography:
     lineHeight: 1.333
     fontFeature: '"ss01", "ss03"'
   display-figure:
-    fontFamily: 'Instrument Serif'
-    fontSize: 60px
-    fontWeight: 400
+    fontFamily: 'Instrument Sans Figure'
+    fontSize: 56px
+    fontWeight: 640
     lineHeight: 1.02
-    letterSpacing: -0.015em
+    letterSpacing: -0.02em
+    fontFeature: '"tnum"'
 rounded:
   sm: 0.45rem
   md: 0.6rem
@@ -223,7 +224,7 @@ The look and the rules of Capi's interface, for people and for agents. The token
 
 Capi is one person's money, read mostly on a phone, a few seconds at a time. The interface is **graphic and quiet**: a number, a colour, an icon, a bar say it before any sentence does. Screens are understood without reading; words are few and go in the detail sheet a tap opens.
 
-The look is **direction E « Net chiffré »** (#1086, #1087, epic #1099), chosen on 2026-12-13 after « Verre » (#503): **flat white cards with one soft shadow** on a grey-blue page, **one big figure per screen in Instrument Serif italic**, one royal blue for every action, and frosted glass **only for what floats** (the phone's tab bar, sheets, menus). The top of a screen (the big figure, its bar, its legend) sits on the page; **only what is tapped is a card** (budget rows, category cards, actions). Surfaces are told apart by **depth, never by lines**. Dark mode is a neutral graphite with the same blue. Readability stays at today's sizes: 64px rows, amounts bold at 22px, lists at 19px, no extra small captions.
+The look is **direction E « Net chiffré »** (#1086, #1087, epic #1099), chosen on 2026-12-13 after « Verre » (#503): **flat white cards with one soft shadow** on a grey-blue page, **one big figure per screen in narrow Instrument Sans, whole euros** (#1162; Instrument Serif italic until 2026-12-15), one royal blue for every action, and frosted glass **only for what floats** (the phone's tab bar, sheets, menus). The top of a screen (the big figure, its bar, its legend) sits on the page; **only what is tapped is a card** (budget rows, category cards, actions). Surfaces are told apart by **depth, never by lines**. Dark mode is a neutral graphite with the same blue. Readability stays at today's sizes: 64px rows, amounts bold at 22px, lists at 19px, no extra small captions.
 
 It is a PWA installed on the home screen, designed phone first (320px wide and up) and opened on a computer too. Production shows only « Capi »; staging wears a thin emerald « STAGING » ribbon above the header, a local server a violet « DÉVELOPPEMENT » one, in the colours of the mark beside the name, so an environment is never mistaken for another.
 
@@ -243,7 +244,7 @@ Every text token is at least 4.5:1 on the page, cards and panels in both themes;
 
 ## Typography
 
-Two families. **Instrument Sans** (variable, 400–700, stylistic sets `ss01` and `ss03`) for everything but the big figure; **Instrument Serif italic** 400 (`font-figure`, `display-figure`) for the **one** big figure of a screen (a balance, a total, what is left): 60px on a page, 54px in a card, cents at 60 %. Both are served by the app (OFL). The root is **22px** (`html { font-size: 22px }`): every `rem` is about 1.4× the usual, so the type scale is Tailwind's, larger. Breakpoints stay in 16px units.
+One family, **Instrument Sans** (variable, 400–700, stylistic sets `ss01` and `ss03`), served by the app (OFL). The **one** big figure of a screen (a balance, a total, what is left) is the same face at its **narrow width** (`font-figure`, `display-figure`: `wdth` 75, weight 640, upright, tabular figures, from its own file with the width axis): 56px on a page, 50px in a card, **in whole euros**, rounded half up (owner's choice « G · Sans étroit, sans centimes », #1162, among 13 styles; he found the serif italic doubtful). The root is **22px** (`html { font-size: 22px }`): every `rem` is about 1.4× the usual, so the type scale is Tailwind's, larger. Breakpoints stay in 16px units.
 
 - **Page titles:** `headline-md` on a phone, `headline-lg` from `md` up, semi-bold, slightly tight.
 - **Card titles:** `title-md`, medium.
@@ -370,7 +371,7 @@ components:
 - **The close cross** (#891, « A · Givré », `PANEL_CLOSE` in `panel-close.ts`): the one ✕ of every panel, an exact **40px raised disc** in the card's colour with the ✕ in the text colour, top right, the title in full on the left; a step back (‹) is the same disc on the left. `SheetBar`, `SheetContent` and `DialogContent` draw it; a panel holding a `SheetBar` draws no second corner ✕.
 - **Navigation** (#709): `TabBar` on a phone (a floating capsule of clear glass, `glass-lens`, after the App Store of iOS 26: the page's edge blurs progressively behind it, 26px icons alone (names for screen readers only), the current place in primary on a grey pill sliding there on one soft spring transition, never a keyframe, the + a round solid key inside it), `NavTile` for the Menu screen's pages (opaque card, icon on a chart-hue tint, every tile the same: no figure under the name, at most a green dot on the icon), the `Sidebar` from `md` up.
 - **Month toolbar** (#505, flat in E #1088): `PeriodBar` ‹ month › on the page, light blue disc arrows (`month-band`) and the month as plain bold text; Bilans' « Mois · Année » a segmented control (`glass-bar` track, `glass-well` thumb).
-- **Figures:** a screen's one answer is its `AnswerFigure` (#434, « A. Le chiffre réponse »; E #1089): a few muted words, the figure in `font-figure` (Instrument Serif italic, 60px on a page, 54px in a card, cents at 60 %, ink or green, a calm red when negative, never amber), the month's `FigurePill` (« au 13 déc. · mois en cours », a dot filling with the days known; partial or empty months only, phone only on month pages since the month bar says it on a computer), then what explains it. It sits on the page, never in a card of its own; one per screen, every other figure stays in the sans. Under it, one bar and one short line at most. A card's title sits on the page above the card, never inside it (owner, 2026-12-13). A summary card leads with `RingFigure` (#944). Counts are `CountPill` / `NotificationCount`, something waiting on an icon button a `NotificationDot`.
+- **Figures:** a screen's one answer is its `AnswerFigure` (#434, « A. Le chiffre réponse »; E #1089): a few muted words, the figure in `font-figure` (narrow Instrument Sans, 56px on a page, 50px in a card, whole euros, ink or green, a calm red when negative, never amber), the month's `FigurePill` (« au 13 déc. · mois en cours », a dot filling with the days known; partial or empty months only, phone only on month pages since the month bar says it on a computer), then what explains it. It sits on the page, never in a card of its own; one per screen, every other figure stays in the sans. Under it, one bar and one short line at most. A card's title sits on the page above the card, never inside it (owner, 2026-12-13). A summary card leads with `RingFigure` (#944). Counts are `CountPill` / `NotificationCount`, something waiting on an icon button a `NotificationDot`.
 - **Mode discret** (#888, #946): the header's eye, on every page, hides **every amount** (open eye while they show, crossed while hidden), remembered on this device only. A hidden amount is « Brume douce »: a round translucent grey pill that looks blurred, always the same length, without « € », drawn by a glyph of the font (`HIDDEN_AMOUNT`, `@capi/ui/lib/discreet`), so it sits anywhere an amount is written, panels included. Every money formatter goes through it; the shell stays invisible until it is redrawn hidden, so an amount never flashes in clear.
 - **Charts:** always a legend and the numbers beside them; no chart that needs reading to be understood. `StatCard` (a KPI tile, its delta and sparkline), `ProgressMeter` (a value against its target), `AreaChart`, `LineChart`; list filters are `FilterControl`s, raised like a filled field once set (#544).
 - **Standard primitives**, used as they come and styled by the rules above: `Input`, `Textarea`, `PasswordInput`, `InputGroup`, `InputOTP`, `NativeSelect`, `Checkbox`, `Switch`, `RadioGroup`, `ToggleGroup`, `Badge`, `Alert`, `Skeleton`, `Spinner`, `Table`, `Tooltip`, `Toaster`.
@@ -382,7 +383,7 @@ components:
 - Do say it with **an icon, a colour, a number**. Don't write a second or third line in a list row: put it in the detail sheet.
 - Do use the **glass utilities** (`glass-card`, `glass-panel`, `glass-chrome`, `glass-field`, `glass-solid`…). Don't hand-roll a background, a shadow or `bg-popover`.
 - Do lay the **top of a screen on the page** (the big figure, its bar, its legend) and keep cards for **what is tapped** (#1086). Don't wrap a summary in a card, nor add a sheen, a gradient or a hollow to a surface on the page: glass is for what floats.
-- Do write **one big figure** per screen in `font-figure` (60px page, 54px card, cents at 60 %). Don't set a list, a row's amount or a title in the serif.
+- Do write **one big figure** per screen in `font-figure` (56px page, 50px card, whole euros). Don't set a list, a row's amount or a title in it, and don't bring back a serif or the cents on the figure.
 - Do keep **one action colour**: every key, the + and the chosen option in `primary`. Don't make a black or grey solid key.
 - Do blur **one layer** at a time (chrome or panel). Don't put a `backdrop-filter` on a card, a field, a button, or anything inside a panel. Mode discret's hidden amount is not one: it is a picture of a blurred pill in the font, and may sit anywhere.
 - Do hide amounts in mode discret **through the money formatters** (`HIDDEN_AMOUNT`). Don't blur, mask or shorten an amount by hand, or print one outside them.

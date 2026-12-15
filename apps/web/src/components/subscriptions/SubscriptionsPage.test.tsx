@@ -216,8 +216,9 @@ describe('SubscriptionsPage', () => {
       '[data-slot="answer-figure"]',
     )!
     // Streamflix (12,99 €) + Cotisation carte (48 € a year); the inactive
-    // item, the suggestions and the incomes are left out.
-    expect(text(answer.textContent)).toContain('16,99 €')
+    // item, the suggestions and the incomes are left out. The big figure
+    // shows whole euros (#1162): 16,99 € reads 17 €.
+    expect(text(answer.textContent)).toContain('17 €')
     expect(
       text(
         screen.getByRole('heading', { name: 'Abonnements', level: 3 })

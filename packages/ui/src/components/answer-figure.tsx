@@ -18,8 +18,9 @@ type AnswerFigureProps = Omit<React.ComponentProps<'section'>, 'children'> & {
   label?: React.ReactNode
   /**
    * The figure itself, already formatted (and masked by the money
-   * formatters in « Mode discret »). A string's cents are written at 60 %
-   * (« 1 248,60 € »). Never wraps.
+   * formatters in « Mode discret »). A string is shown in whole euros
+   * (« 1 248,60 € » reads « 1 249 € »); the rows under it keep the cents.
+   * Never wraps.
    */
   value: React.ReactNode
   /**
@@ -27,7 +28,7 @@ type AnswerFigureProps = Omit<React.ComponentProps<'section'>, 'children'> & {
    * warning is said by what sits under it, the figure stays ink.
    */
   tone?: AnswerTone
-  /** 60px at the top of a page, 54px inside a card. */
+  /** 56px at the top of a page, 50px inside a card. */
   size?: 'page' | 'card'
   /** How far the month goes, under the figure: a `FigurePill`. */
   pill?: React.ReactNode
@@ -55,27 +56,34 @@ const TONE: Record<AnswerTone, string> = {
  * FIGURE
  * ========================================================================= */
 
-/** « 1 248,60 € » → « 1 248 » and « ,60 € »; null without cents. */
-export function splitCents(text: string): [string, string] | null {
-  const match = /^(.*\d)(,\d{1,2}(?:[\s  ]*€)?)$/u.exec(text)
-  return match ? [match[1], match[2]] : null
+const AMOUNT = /^([^\d]*?)(\d[\d\s\u00a0\u202f]*)(?:,(\d{1,2}))?([\s\u00a0\u202f]*€)?$/u
+const GROUPS = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 })
+
+/**
+ * A formatted amount in whole euros, rounded half up (#1162):
+ * « 1 248,60 € » → « 1 249 € », « −0,40 € » → « 0 € ». The thousands gap is
+ * a no-break space, which the figure's face has (it lacks the narrow one).
+ * Anything else (a count, a percentage, a dash, a hidden amount) comes
+ * back as it is.
+ */
+export function wholeEuros(text: string): string {
+  const match = AMOUNT.exec(text)
+  if (!match?.[4]) return text
+  const [, sign, digits, cents] = match
+  let euros = Number(digits.replace(/\D/g, ''))
+  if (cents && Number(cents.padEnd(2, '0')) >= 50) euros += 1
+  const shown = GROUPS.format(euros).replace(/[\s\u202f]/gu, '\u00a0')
+  return `${euros === 0 ? '' : sign}${shown}\u00a0€`
 }
 
-/** The figure's text: its cents at 60 % (#1086). */
+/** The figure's text, in whole euros (#1162). */
 function FigureText({ value }: { value: React.ReactNode }) {
   if (typeof value !== 'string') return <>{value}</>
-  // « Mode discret »: the hidden amount's glyph lives in the upright sans
-  // only; asked for in italic, the browser would draw nothing.
+  // « Mode discret »: the hidden amount's glyph lives in the regular sans
+  // only, at its normal width.
   if (value.includes(HIDDEN_AMOUNT))
-    return <span className="font-sans not-italic">{value}</span>
-  const parts = splitCents(value)
-  if (!parts) return <>{value}</>
-  return (
-    <>
-      {parts[0]}
-      <span className="text-[0.6em] tracking-normal">{parts[1]}</span>
-    </>
-  )
+    return <span className="font-sans">{value}</span>
+  return <>{wholeEuros(value)}</>
 }
 
 /* ============================================================================
@@ -85,8 +93,9 @@ function FigureText({ value }: { value: React.ReactNode }) {
 /**
  * Answer Figure
  * The one big figure of a screen that answers its question (#434, the
- * owner's « A. Le chiffre réponse »; direction E #1089): a few muted words,
- * the figure in Instrument Serif italic (`font-figure`), how far the month
+ * owner's « A. Le chiffre réponse »; direction E #1089, #1162): a few muted
+ * words, the figure in narrow Instrument Sans (`font-figure`, whole euros),
+ * how far the month
  * goes in a small pill, then what explains it. It sits on the page, never in
  * a card of its own (« Sans cartes en haut », #1086); inside a card it is
  * `size="card"`. One per screen; every other figure stays in the sans.
@@ -116,7 +125,7 @@ function AnswerFigure({
         className={cn(
           'font-figure block whitespace-nowrap',
           // Sized on its column, so a long figure never leaves it at 320px.
-          size === 'page' ? 'text-[min(60px,19cqi)]' : 'text-[min(54px,17cqi)]',
+          size === 'page' ? 'text-[min(56px,18cqi)]' : 'text-[min(50px,16cqi)]',
           TONE[tone],
         )}
       >

@@ -232,7 +232,7 @@ describe('AccountsPage', () => {
     const ring = await screen.findByText(/Résultat :/)
     const header = ring.closest('[data-slot="card-header"]') as HTMLElement
     expect(header).toHaveTextContent(text('Résultat : +33 %'))
-    expect(header).toHaveTextContent(text('3 100,00 €'))
+    expect(header).toHaveTextContent(text('3 100 €'))
     expect(header).toHaveTextContent(text('Résultat +270,00 €'))
     // No sentence: the account left out is a count, its words a tap away.
     expect(header).not.toHaveTextContent('sans montant investi')

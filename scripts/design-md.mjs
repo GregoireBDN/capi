@@ -326,9 +326,9 @@ function typography(themes) {
 }
 
 /**
- * The big figure of direction E (#1087): `font-figure`, Instrument Serif
- * italic, one per screen, 60px on a page (54px in a card), in px because it
- * is set in px where it is used.
+ * The big figure of direction E (#1087, #1162): `font-figure`, Instrument
+ * Sans at its narrow width, one per screen, 56px on a page (50px in a
+ * card), in px because it is set in px where it is used.
  */
 function figureRole(themes) {
   const family = themes.theme
@@ -339,11 +339,12 @@ function figureRole(themes) {
   return [
     'display-figure',
     {
-      fontFamily: family, // italic: see the Typography prose
-      fontSize: '60px',
-      fontWeight: 400,
+      fontFamily: family, // narrow (wdth 75): see the Typography prose
+      fontSize: '56px',
+      fontWeight: 640,
       lineHeight: 1.02,
-      letterSpacing: '-0.015em',
+      letterSpacing: '-0.02em',
+      fontFeature: '"tnum"',
     },
   ]
 }
