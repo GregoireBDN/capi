@@ -190,8 +190,10 @@ function EnvelopeList({
  * of its category's colour (`vivid-fill`) as far as what's left (amber from
  * 80 % spent, full once over); on it the category icon on a white disc, the
  * name on one line, what's left (« −12 € » once over, in the warning tone
- * when ahead of the pace) and a filled « + ». The whole row is the button
- * that notes an expense in it (owner's « Appuyer = ajouter », #495).
+ * when ahead of the pace). The whole row is the button that notes an
+ * expense in it (owner's « Appuyer = ajouter », #495): no « + » since
+ * 2026-12-14 (« D · Sans +, ligne animée »), the row sinks a little under
+ * the finger and its fill glides to its new level after an expense.
  */
 function EnvelopeRow({
   item,
@@ -221,7 +223,7 @@ function EnvelopeRow({
         type="button"
         aria-label={`Ajouter une dépense ${item.name}`}
         onClick={onAdd}
-        className="glass-card focus-visible:ring-ring/50 relative isolate flex min-h-11 w-full min-w-0 items-center gap-2 rounded-2xl py-3 pr-2 pl-2 text-left outline-none focus-visible:ring-[3px]"
+        className="glass-card focus-visible:ring-ring/50 relative isolate flex min-h-11 w-full min-w-0 items-center gap-2 rounded-2xl py-3 pr-3.5 pl-2 text-left outline-none focus-visible:ring-[3px] transition-transform duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
       >
         <span
           role="meter"
@@ -233,7 +235,7 @@ function EnvelopeRow({
           className="absolute inset-0 overflow-hidden rounded-2xl"
         >
           <span
-            className="vivid-fill absolute inset-y-0 left-0 block rounded-2xl transition-[width]"
+            className="vivid-fill absolute inset-y-0 left-0 block rounded-2xl transition-[width] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
             style={{
               // At least the icon's width, so a nearly spent budget still
               // shows a round end.
@@ -267,12 +269,6 @@ function EnvelopeRow({
                 : formatWholeEuros(item.remainingCents)}
             </span>
           </span>
-        </span>
-        <span
-          aria-hidden
-          className="bg-primary text-primary-foreground relative ml-0.5 grid size-[22px] shrink-0 place-items-center rounded-full"
-        >
-          <PlusIcon className="size-[13px]" strokeWidth={3} />
         </span>
       </button>
     </li>
