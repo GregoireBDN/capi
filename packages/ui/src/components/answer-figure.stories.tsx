@@ -14,7 +14,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'The one big figure of a screen (#434, direction E #1089): a few muted words, the figure in Instrument Serif italic (60px on a page, 54px in a card, cents at 60 %), how far the month goes in a small pill, then what explains it. It sits on the page, never in a card of its own. Synthetic amounts only.',
+          'The one big figure of a screen (#434, direction E #1089): a few muted words, the figure in narrow Instrument Sans (#1162; 56px on a page, 50px in a card, whole euros), how far the month goes in a small pill, then what explains it. It sits on the page, never in a card of its own. Synthetic amounts only.',
       },
     },
   },
@@ -86,7 +86,7 @@ export const Opens: Story = {
   },
 }
 
-/** Inside a card (Accueil, Investissements): 54px, a ring beside it. */
+/** Inside a card (Accueil, Investissements): 50px, a ring beside it. */
 export const InACard: Story = {
   args: {
     label: undefined,

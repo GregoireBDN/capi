@@ -76,31 +76,20 @@
 }
 
 /**
- * Instrument Serif italic (#1087, direction E « Net chiffré »): the one big
- * figure of a screen (`font-figure`), nothing else. Served like Instrument
- * Sans (#845), italic 400 only, Latin and Latin Extended, licence in
- * `./fonts/OFL-instrument-serif.txt`. It has no tabular figures and no
- * narrow no-break space: the thousands separator falls back on Instrument
- * Sans, next in `--font-figure`.
+ * The big figure's face (#1162, the owner's choice « G · Sans étroit »):
+ * Instrument Sans again, from its variable file with the width axis
+ * (`wdth` 75–100, `wght` 400–700, Latin, OFL in `./fonts/OFL.txt`), under
+ * its own name so body text keeps the lighter file without the width axis.
+ * It has tabular figures but no narrow no-break space: `AnswerFigure` writes
+ * the thousands gap as a no-break space.
  */
 @font-face {
-  font-family: 'Instrument Serif';
-  font-style: italic;
-  font-weight: 400;
+  font-family: 'Instrument Sans Figure';
+  font-style: normal;
+  font-weight: 400 700;
+  font-stretch: 75% 100%;
   font-display: swap;
-  src: url('./fonts/instrument-serif-italic-latin-ext.woff2') format('woff2');
-  unicode-range:
-    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
-    U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
-    U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-
-@font-face {
-  font-family: 'Instrument Serif';
-  font-style: italic;
-  font-weight: 400;
-  font-display: swap;
-  src: url('./fonts/instrument-serif-italic-latin.woff2') format('woff2');
+  src: url('./fonts/instrument-sans-narrow-latin.woff2') format('woff2');
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
     U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
@@ -108,20 +97,22 @@
 }
 
 /**
- * The big figure (#1087, the owner's choice on #1086): Instrument Serif
- * italic 400, lining figures, slightly tight; one per screen (a balance, a
- * total, what is left). Size it where it is used (60px on a page, 54px in a
- * card) and write its cents at 60 %. Lists and amounts in rows keep
- * Instrument Sans, bold, tabular.
- * Usage: font-figure text-[60px] (page) or text-[54px] (card)
+ * The big figure (#1162, after #1087): Instrument Sans at its narrow width
+ * (75 %), weight 640, upright, tabular figures; one per screen (a balance,
+ * a total, what is left), in whole euros. Size it where it is used (56px on
+ * a page, 50px in a card). Lists and amounts in rows keep Instrument Sans
+ * bold at its normal width, with their cents.
+ * Usage: font-figure text-[56px] (page) or text-[50px] (card)
  */
 @utility font-figure {
   font-family: var(--font-figure);
-  font-style: italic;
-  font-weight: 400;
-  font-variant-numeric: lining-nums;
+  font-style: normal;
+  font-weight: 640;
+  font-stretch: 75%;
+  font-variation-settings: 'wdth' 75;
+  font-variant-numeric: tabular-nums;
   font-feature-settings: normal;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
   line-height: 1.02;
 }
 
@@ -416,7 +407,8 @@
   --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
   --font-heading: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
   --font-figure:
-    'Instrument Serif', 'Instrument Sans', ui-serif, Georgia, serif;
+    'Instrument Sans Figure', 'Instrument Sans', ui-sans-serif, system-ui,
+    sans-serif;
 
   /* Base Colors */
   --color-background: var(--background);

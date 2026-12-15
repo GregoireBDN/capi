@@ -1,4 +1,4 @@
-import { Button, EmptyState, Skeleton, cn } from '@capi/ui'
+import { Button, EmptyState, Skeleton, cn, wholeEuros } from '@capi/ui'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { PlusIcon, ReceiptIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -17,7 +17,7 @@ const ROWS = 20
 export const GIFT_CARD_SOON_DAYS = 30
 
 /**
- * The big figure (#1087): whole euros, or euros with the cents at 60 %.
+ * The big figure (#1162): whole euros.
  */
 export function GiftCardFigure({
   cents,
@@ -26,21 +26,9 @@ export function GiftCardFigure({
   cents: number
   className?: string
 }) {
-  const text = cents % 100 === 0 ? formatWholeEuros(cents) : formatCents(cents)
-  const match = /^(.*?)(,\d{2})(\s?€)$/.exec(text)
   return (
     <p className={cn('font-figure whitespace-nowrap', className)}>
-      {match ? (
-        <>
-          {match[1]}
-          <span className="text-[0.6em] tracking-normal">
-            {match[2]}
-            {match[3]}
-          </span>
-        </>
-      ) : (
-        text
-      )}
+      {wholeEuros(formatCents(cents))}
     </p>
   )
 }
@@ -102,7 +90,7 @@ export function GiftCardAccount({
         <div>
           <GiftCardFigure
             cents={account.balanceCents ?? 0}
-            className="text-[60px]"
+            className="text-[56px]"
           />
           {account.creditCents != null && (
             <p className="text-muted-foreground">

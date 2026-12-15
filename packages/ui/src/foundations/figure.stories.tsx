@@ -4,8 +4,8 @@ import { ChevronRightIcon, ShoppingCartIcon, UtensilsIcon } from 'lucide-react'
 /**
  * Direction E « Net chiffré » (#1086, #1087): the top of a screen sits on
  * the page (the big figure, its bar, its legend), cards only for what is
- * tapped. `font-figure` is Instrument Serif italic, one per screen: 60px on
- * a page, 54px in a card, cents at 60 %. Rows keep today's sizes (64px,
+ * tapped. `font-figure` is narrow Instrument Sans (#1162), one per screen:
+ * 56px on a page, 50px in a card, whole euros. Rows keep today's sizes (64px,
  * amounts bold 22px, lists 19px). Synthetic amounts only.
  */
 const meta: Meta = {
@@ -18,19 +18,10 @@ export default meta
 
 type Story = StoryObj
 
-function Figure({
-  euros,
-  cents,
-  size,
-}: {
-  euros: string
-  cents: string
-  size: 60 | 54
-}) {
+function Figure({ euros, size }: { euros: string; size: 56 | 50 }) {
   return (
     <p className="font-figure whitespace-nowrap" style={{ fontSize: size }}>
-      {euros}
-      <span className="text-[0.6em] tracking-normal">,{cents} €</span>
+      {euros}&nbsp;€
     </p>
   )
 }
@@ -58,7 +49,7 @@ function Screen() {
       {/* The top of the screen, on the page: no card. */}
       <div className="space-y-2 px-1">
         <p className="text-muted-foreground text-[16.5px]">Reste à dépenser</p>
-        <Figure euros="1 248" cents="60" size={60} />
+        <Figure euros="1 249" size={56} />
         <div className="flex h-3.5 gap-[3px] overflow-hidden rounded-full bg-glass-fill">
           <span className="bg-chart-7 h-full w-[18%]" />
           <span className="bg-chart-1 h-full w-[46%]" />
@@ -90,7 +81,7 @@ function Screen() {
       ))}
       <div className="glass-card rounded-card space-y-1 p-4">
         <p className="text-muted-foreground text-[16.5px]">Patrimoine</p>
-        <Figure euros="24 310" cents="05" size={54} />
+        <Figure euros="24 310" size={50} />
       </div>
       <div className="flex justify-center">
         <span className="glass-key grid size-[50px] place-items-center rounded-full text-2xl">

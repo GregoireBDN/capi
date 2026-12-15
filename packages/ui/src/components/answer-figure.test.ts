@@ -1,18 +1,39 @@
 import { describe, expect, it } from 'vitest'
 
-import { splitCents } from './answer-figure'
+import { HIDDEN_AMOUNT } from '../lib/discreet'
+import { wholeEuros } from './answer-figure'
 
-describe('AnswerFigure cents (#1089)', () => {
-  it('splits the cents off a formatted amount, to write them at 60 %', () => {
-    expect(splitCents('1 248,60 €')).toEqual(['1 248', ',60 €'])
-    expect(splitCents('−16,99 €')).toEqual(['−16', ',99 €'])
-    expect(splitCents('+3,5')).toEqual(['+3', ',5'])
+const nb = ' '
+
+describe('AnswerFigure whole euros (#1162)', () => {
+  it('rounds a formatted amount to the euro, half up', () => {
+    expect(wholeEuros('1 248,60 €')).toBe(`1${nb}249${nb}€`)
+    expect(wholeEuros('2 678,40 €')).toBe(`2${nb}678${nb}€`)
+    expect(wholeEuros('12,50 €')).toBe(`13${nb}€`)
+    expect(wholeEuros('12,49 €')).toBe(`12${nb}€`)
+    expect(wholeEuros('0,5 €')).toBe(`1${nb}€`)
   })
 
-  it('leaves whole euros, counts and hidden amounts alone', () => {
-    expect(splitCents('1 727 €')).toBeNull()
-    expect(splitCents('5')).toBeNull()
-    expect(splitCents('')).toBeNull()
-    expect(splitCents('—')).toBeNull()
+  it('carries into a new thousands group', () => {
+    expect(wholeEuros('999,60 €')).toBe(`1${nb}000${nb}€`)
+  })
+
+  it('keeps the sign, except on zero', () => {
+    expect(wholeEuros('−16,99 €')).toBe(`−17${nb}€`)
+    expect(wholeEuros('+17 158,20 €')).toBe(`+17${nb}158${nb}€`)
+    expect(wholeEuros('−0,40 €')).toBe(`0${nb}€`)
+  })
+
+  it('writes the thousands gap of a whole amount as a no-break space', () => {
+    expect(wholeEuros('58 020 €')).toBe(`58${nb}020${nb}€`)
+  })
+
+  it('leaves counts, percentages, dashes and hidden amounts alone', () => {
+    expect(wholeEuros('5')).toBe('5')
+    expect(wholeEuros('+3,5')).toBe('+3,5')
+    expect(wholeEuros('42 %')).toBe('42 %')
+    expect(wholeEuros('')).toBe('')
+    expect(wholeEuros('—')).toBe('—')
+    expect(wholeEuros(`${HIDDEN_AMOUNT} €`)).toBe(`${HIDDEN_AMOUNT} €`)
   })
 })
