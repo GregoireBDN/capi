@@ -2,23 +2,17 @@ import {
   CategoryIcon,
   Sheet,
   SheetBar,
-  SheetBarAction,
   SheetContent,
   SheetDescription,
 } from '@capi/ui'
 import { Link } from '@tanstack/react-router'
-import {
-  ListIcon,
-  PencilIcon,
-  PinIcon,
-  PinOffIcon,
-  PlusIcon,
-} from 'lucide-react'
+import { ListIcon, PencilIcon, PlusIcon } from 'lucide-react'
 import { cloneElement } from 'react'
 import type { ReactElement, ReactNode } from 'react'
 import type { BudgetHistoryCellDto } from '#/api/types.gen'
 import { ROUTES } from '#/lib/routes'
 import { LineMonths } from './LineMonths'
+import { TrackChip } from './TrackChip'
 
 /** What a line's sheet needs: its name and category. */
 interface SheetLine {
@@ -86,35 +80,25 @@ export function BudgetLineSheet<T extends SheetLine>({
       >
         <SheetBar
           title={
-            <span className="flex min-w-0 items-center gap-2.5">
+            <span className="flex min-w-0 items-center gap-3">
               {item && (
                 <CategoryIcon
                   icon={item.icon ?? null}
                   color={item.color ?? null}
+                  className="size-[34px] rounded-[10px] [&_svg]:size-[18px]"
                 />
               )}
-              <span className="truncate">{item?.name ?? 'Budget'}</span>
+              <span className="truncate text-[20px] leading-[24px] max-[359px]:text-[18px] max-[359px]:leading-[22px]">
+                {item?.name ?? 'Budget'}
+              </span>
             </span>
           }
           action={
             track && (
-              <SheetBarAction
-                label={
-                  track.on
-                    ? 'Ne plus suivre pendant le mois'
-                    : 'Suivre pendant le mois'
-                }
-                aria-pressed={track.on}
-                variant={track.on ? 'primary' : 'secondary'}
-                loading={track.pending}
-                icon={
-                  track.on ? (
-                    <PinIcon aria-hidden />
-                  ) : (
-                    <PinOffIcon aria-hidden />
-                  )
-                }
-                onClick={track.onToggle}
+              <TrackChip
+                on={track.on}
+                pending={track.pending}
+                onToggle={track.onToggle}
               />
             )
           }
