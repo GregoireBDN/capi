@@ -51,6 +51,20 @@ interface PageHeaderProps {
    * Not with `back`.
    */
   leading?: ReactNode
+  /**
+   * At the end of the title's row, centred like `leading` (Budget's month
+   * keys, the owner's « C · Titre et mois ensemble »), with `leading`.
+   */
+  trailing?: ReactNode
+}
+
+/**
+ * How the title wraps: beside « ‹ » one line cut with …, beside trailing
+ * keys one line whole, else on as many lines as it needs.
+ */
+function titleWrap(back: boolean, trailing: boolean): string {
+  if (back) return 'truncate leading-tight'
+  return trailing ? 'whitespace-nowrap' : 'break-words'
 }
 
 /**
@@ -70,6 +84,7 @@ export function PageHeader({
   back: ownBack,
   compactTitle = false,
   leading,
+  trailing,
 }: PageHeaderProps) {
   const defaultBack = useDefaultPageBack()
   const back = ownBack ?? defaultBack
@@ -111,7 +126,7 @@ export function PageHeader({
                   'min-w-0 text-xl font-semibold tracking-tight',
                   // Beside the « ‹ »: one line, cut with … (the full name
                   // is in the page's settings), the subtitle right under.
-                  back ? 'truncate leading-tight' : 'break-words',
+                  titleWrap(Boolean(back), Boolean(trailing)),
                   compactTitle ? !back && 'line-clamp-2' : 'md:text-2xl',
                 )}
               >
@@ -138,6 +153,7 @@ export function PageHeader({
               </p>
             )}
           </div>
+          {trailing}
         </div>
         {inShell
           ? // They need JavaScript anyway: the menu appears once the header

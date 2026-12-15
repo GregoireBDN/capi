@@ -1,8 +1,6 @@
 import {
   Card,
   CardContent,
-  CardHeader,
-  CardTitle,
   CategoryIcon,
   cn,
   formatMonthLong,
@@ -15,6 +13,7 @@ import type { CSSProperties } from 'react'
 import type { BudgetHistoryDto, BudgetStatus } from '#/api/types.gen'
 import { formatCents } from '#/lib/money'
 import { formatBudgetAmount } from './amount'
+import { SectionTitle } from './SectionTitle'
 
 /** One cell of the history: a category's or the total's month. */
 interface Cell {
@@ -253,56 +252,56 @@ export function BudgetHistory({ history }: { history: BudgetHistoryDto }) {
     targetCents: total.targetCents === 0 ? null : total.targetCents,
   }))
   return (
-    <Card size="sm" role="region" aria-label="Réel vs cible">
-      <CardHeader>
-        <CardTitle>Réel vs cible</CardTitle>
-      </CardHeader>
-      <CardContent className="@container space-y-3.5">
-        <div
-          aria-hidden
-          className="text-muted-foreground grid justify-items-center px-2 text-xs"
-          style={GRID}
-        >
-          <span className="w-7 @[672px]:w-56" />
-          {history.months.map((month, i) => {
-            const short = formatMonthShort(month)
-            return (
-              <span
-                key={month}
-                className={cn(
-                  i === last && 'text-foreground font-semibold',
-                  olderMonth(last - i, 'block'),
-                )}
-              >
-                <span className="@[672px]:hidden">
-                  {short.charAt(0).toUpperCase()}
+    <section role="region" aria-label="Réel vs cible" className="space-y-3">
+      <SectionTitle title="Réel vs cible" />
+      <Card size="sm">
+        <CardContent className="@container space-y-3.5">
+          <div
+            aria-hidden
+            className="text-muted-foreground grid justify-items-center px-2 text-xs"
+            style={GRID}
+          >
+            <span className="w-7 @[672px]:w-56" />
+            {history.months.map((month, i) => {
+              const short = formatMonthShort(month)
+              return (
+                <span
+                  key={month}
+                  className={cn(
+                    i === last && 'text-foreground font-semibold',
+                    olderMonth(last - i, 'block'),
+                  )}
+                >
+                  <span className="@[672px]:hidden">
+                    {short.charAt(0).toUpperCase()}
+                  </span>
+                  <span className="hidden @[672px]:inline">{short}</span>
                 </span>
-                <span className="hidden @[672px]:inline">{short}</span>
-              </span>
-            )
-          })}
-        </div>
-        <ul className="space-y-3.5" aria-label="Catégories">
-          {history.categories.map((category) => (
+              )
+            })}
+          </div>
+          <ul className="space-y-3.5" aria-label="Catégories">
+            {history.categories.map((category) => (
+              <DotRow
+                key={category.categoryId}
+                name={category.name}
+                icon={category.icon}
+                color={category.color}
+                cells={category.months}
+                {...showFor(category.categoryId)}
+              />
+            ))}
             <DotRow
-              key={category.categoryId}
-              name={category.name}
-              icon={category.icon}
-              color={category.color}
-              cells={category.months}
-              {...showFor(category.categoryId)}
+              name="Total"
+              icon={null}
+              color="var(--primary)"
+              fallback={SigmaIcon}
+              cells={totals}
+              {...showFor('total')}
             />
-          ))}
-          <DotRow
-            name="Total"
-            icon={null}
-            color="var(--primary)"
-            fallback={SigmaIcon}
-            cells={totals}
-            {...showFor('total')}
-          />
-        </ul>
-      </CardContent>
-    </Card>
+          </ul>
+        </CardContent>
+      </Card>
+    </section>
   )
 }

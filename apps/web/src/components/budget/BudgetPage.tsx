@@ -8,7 +8,7 @@ import {
   EmptyState,
 } from '@capi/ui'
 import { useQueries, useQuery } from '@tanstack/react-query'
-import { PlusIcon, SparklesIcon, TargetIcon } from 'lucide-react'
+import { ChartPieIcon, PlusIcon, SparklesIcon, TargetIcon } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useModuleQuery } from '#/lib/modules'
 import { currentMonth } from '#/lib/calendar'
@@ -21,7 +21,7 @@ import { useAddExpenseSheet } from './AddExpenseSheet'
 import { EnvelopeMonthLinesIfOn } from '#/components/envelopes'
 import { BudgetList } from './BudgetList'
 import { BudgetSummary } from './BudgetSummary'
-import { MonthNavigator, MonthToolbar } from '#/components/month'
+import { MonthTitleKeys, MonthTitleLabel } from '#/components/month'
 import {
   budgetFixedChargesQuery,
   budgetHistoryQuery,
@@ -30,6 +30,7 @@ import {
 import { IncomePlanCard } from './IncomePlanCard'
 import { IncomeSuggestionsSheet } from './IncomeSuggestionsSheet'
 import { SuggestionsSheet } from './SuggestionsSheet'
+import { SectionTitle } from './SectionTitle'
 import { UnbudgetedCard } from './UnbudgetedCard'
 import {
   SharedBudgetSection,
@@ -65,6 +66,19 @@ type EditorState =
       categoryId?: string
       tracked?: boolean
     }
+
+/** The page's picture before its title: the tab bar's icon on a primary tile. */
+function BudgetTile() {
+  return (
+    <span
+      aria-hidden
+      data-testid="budget-tile"
+      className="bg-primary text-primary-foreground mr-1 grid size-12 shrink-0 place-items-center rounded-2xl max-[360px]:mr-0 max-[360px]:size-10 max-[360px]:rounded-xl shadow-[0_8px_18px_-10px_var(--primary)] [&_svg]:size-6"
+    >
+      <ChartPieIcon />
+    </span>
+  )
+}
 
 function PageSkeleton() {
   return (
@@ -165,25 +179,16 @@ export function BudgetPage({
 
   return (
     <div className="@container space-y-6">
-      <PageHeader title="Budget" />
-      {addExpense.sheet}
-
-      <MonthToolbar
-        navigator={<MonthNavigator month={month} onMonthChange={go} />}
-        actions={
-          budget.isSuccess &&
-          !empty &&
-          !inMenu && (
-            <Button
-              iconStart={<PlusIcon />}
-              disabled={available.expense.length === 0}
-              onClick={() => setEditor({ open: true, kind: 'expense' })}
-            >
-              Ajouter
-            </Button>
-          )
-        }
+      {/* The title and its month together (the owner's « C · Titre et
+          mois ensemble », 2026-12-15): a primary tile with the tab bar's
+          icon, the month under the title, ‹ › at the end; no month bar. */}
+      <PageHeader
+        title="Budget"
+        leading={<BudgetTile />}
+        description={<MonthTitleLabel month={month} onMonthChange={go} />}
+        trailing={<MonthTitleKeys month={month} onMonthChange={go} />}
       />
+      {addExpense.sheet}
 
       <SharedInvitations
         invitations={(shared.data?.budgets ?? []).filter(
@@ -250,9 +255,25 @@ export function BudgetPage({
 
       {budget.isSuccess && !empty && (
         <section aria-labelledby="budget-expenses" className="space-y-3">
-          <h2 id="budget-expenses" className="text-base font-semibold">
-            Dépenses prévues
-          </h2>
+          {/* The title on the page like the dashboard's sections, its
+              « + Ajouter » pill level with it (2026-12-15). */}
+          <SectionTitle
+            id="budget-expenses"
+            title="Dépenses prévues"
+            end={
+              <button
+                type="button"
+                disabled={available.expense.length === 0}
+                onClick={() => setEditor({ open: true, kind: 'expense' })}
+                aria-label="Ajouter un budget"
+                className="bg-glass-fill hover:bg-muted focus-visible:ring-ring/50 pointer-coarse:touch-hitbox relative inline-flex shrink-0 items-center gap-1 rounded-full py-0.5 pr-2.5 pl-2 text-xs font-semibold max-[360px]:size-[1.6rem] max-[360px]:justify-center max-[360px]:p-0 outline-none focus-visible:ring-[3px] disabled:opacity-40 [&_svg]:size-3.5"
+              >
+                <PlusIcon aria-hidden />
+                {/* The « + » alone on the narrowest phones. */}
+                <span className="max-[360px]:sr-only">Ajouter</span>
+              </button>
+            }
+          />
           {/* What envelopes paid this month (#430): a line each. */}
           <EnvelopeMonthLinesIfOn month={month} />
           <BudgetList

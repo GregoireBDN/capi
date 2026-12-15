@@ -15,6 +15,16 @@ Expense targets and planned income in one `budgets` table (effective-dated, carr
 
 - **Subscriptions inside each line** (#999, the owner's « A · Dans chaque ligne »): `GET /api/budgets/fixed-charges?month=` gives, per expense category, the confirmed recurring debits of the month (`budgets/fixed-charges.ts`): each occurrence booked in the month (bank row or « Prévu », `charged`) and each still expected by the forecast's rules (`expectedOccurrences`: never one booked, missed, on or after `ended_on`, or covered by a credit), at the owner's part (a contact's share left out, like `transaction_lines`). A budget card (the owner's « A · Liste dans la carte », 2026-12-11) is the category, the bar with what is to come hatched (`ProgressMeter` `coming`, `hideHeader`) and « 22 € / 50 € » beside it (left / target; « +45 € dépassés » once over), and ends with two wide buttons (the owner's « A · Deux boutons », 2026-12-12: easy to hit): « + Dépense » (an expense already in its category, `budget/AddExpenseSheet.tsx`) and « Budget » (its target), then one row per charge (`FixedChargeList`: ✓ and the amount once charged, a clock, the day and the amount while to come); no percentage or status sentence. The rest of the card opens the category's operations. « Proposer les objectifs » (`GET /api/budgets/prepare`, `SuggestionsSheet` « Objectifs de <mois> »; « Préparer » for a while, which the owner did not dare tap: the verb now says what it does, and it lives in the page's « ⋮ » with the other actions, or « Proposer mes objectifs » on an empty month, 2026-12-11) suggests for each category the month's fixed charges plus the average of the rest (the past average less the owner's monthly part of the non-prepaid items it counts, never below zero), rounded to the euro, categories with only fixed charges included; each row shows the fixed part hatched and the rest solid. `POST /api/budgets/suggest` (the MCP's `budget_suggestions`) keeps the plain averages.
 
+## The page in E (2026-12-15, #1092)
+
+The owner's choices on the Budget page:
+
+- **Title and month together** (« C »): a primary tile with the tab bar's pie icon, « Budget », the month in primary under it (it opens the month picker), ‹ › keys at the end of the row (`MonthTitleLabel`, `MonthTitleKeys`); the page has no month bar.
+- **Talking bar** (« A »): one thick bar under the big figure, « X € payés » written in its fill, the target at its end; amber from 80 % and once over (`BudgetTalkBar`).
+- **How far the data goes** sits as a few grey words beside the figure's label (« · aucune donnée », « · au 13 déc. »), never a pill (`PeriodLabelNote`).
+- **Dépenses prévues**: section titles on the page, « + Ajouter » level with the title; each budget one white block (« B2 · Tiroir »): a row filled with its category colour as far as what is left, its subscriptions under it in the same block. No buttons on the block: a tap opens a sheet (Dépense, Budget, Opérations).
+- Revenus prévus, Hors budget and Réel vs cible keep their cards, their titles on the page above them.
+
 ## Shared budget (#562)
 
 A budget two linked users (#561) keep together, a couple's « Courses » or « Sorties ». Code: `apps/api/src/shared-budgets/`, migration `0070_shared_budgets` (#562).

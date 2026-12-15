@@ -1,14 +1,12 @@
-import { Button, CategoryIcon, cn, ProgressMeter } from '@capi/ui'
-import { Link } from '@tanstack/react-router'
-import { PencilIcon, PlusIcon } from 'lucide-react'
+import { CategoryIcon, cn } from '@capi/ui'
+import { useState } from 'react'
 import type {
   BudgetCategoryFixedChargesDto,
   BudgetLineDto,
 } from '#/api/types.gen'
 import { formatCents, formatWholeEuros } from '#/lib/money'
-import { formatBudgetAmount } from './amount'
-import { ROUTES } from '#/lib/routes'
-import { WARNING_THRESHOLD } from './BudgetSummary'
+import { formatBudgetAmount, WARNING_THRESHOLD } from './amount'
+import { BudgetLineSheet } from './BudgetLineSheet'
 import { FixedChargeList } from './FixedChargeList'
 
 interface BudgetListProps {
@@ -26,29 +24,40 @@ interface BudgetListProps {
 }
 
 /**
- * One meter per budgeted category. Tapping a card opens its expenses of the
- * month on the transactions page (same filters as the spent amount); its
- * two buttons add an expense in it or edit its target (the owner's « A ·
- * Deux boutons », 2026-12-12).
+ * One block per budgeted category (`BudgetLineRow`). Tapping a row opens
+ * its actions in a sheet: add an expense in it, change its target, see its
+ * operations of the month (same filters as the spent amount).
  */
 export function BudgetList({
   month,
   items,
   fixed,
-  ...actions
+  onAdd,
+  onEdit,
 }: BudgetListProps) {
+  const [opened, setOpened] = useState<BudgetLineDto | null>(null)
   return (
-    <ul className="space-y-2" aria-label="Budgets par catégorie">
-      {items.map((item) => (
-        <BudgetLineRow
-          key={item.categoryId}
-          month={month}
-          item={item}
-          fixed={fixed?.get(item.categoryId)}
-          {...actions}
-        />
-      ))}
-    </ul>
+    <>
+      <ul className="space-y-3" aria-label="Budgets par catégorie">
+        {items.map((item) => (
+          <BudgetLineRow
+            key={item.categoryId}
+            item={item}
+            fixed={fixed?.get(item.categoryId)}
+            onOpen={setOpened}
+          />
+        ))}
+      </ul>
+      <BudgetLineSheet
+        month={month}
+        item={opened}
+        onOpenChange={(open) => {
+          if (!open) setOpened(null)
+        }}
+        onAdd={onAdd}
+        onEdit={onEdit}
+      />
+    </>
   )
 }
 
@@ -81,23 +90,25 @@ function shortAmount(cents: number) {
 
 /**
  * « 22 € / 50 € », what is left on the target (the owner, 2026-12-12: not
- * « restants » alone); « +45 € dépassés » once over (#959: amber, no red).
+ * « restants » alone); « +45 € » once over (#959: amber, no red, the word
+ * for screen readers only, 2026-12-15).
  */
 function LeftToSpend({ item }: { item: BudgetLineDto }) {
   const over = item.remainingCents < 0
   return (
     <span
       className={cn(
-        'shrink-0 text-sm tabular-nums',
-        over && 'text-chart-warning',
+        'shrink-0 text-sm whitespace-nowrap tabular-nums',
+        // Dark amber ink on the amber fill (#959: no red).
+        over && 'text-amber-800 dark:text-amber-200',
       )}
     >
-      <b className="font-semibold">
+      <b className="font-bold">
         {over ? '+' : ''}
         {shortAmount(item.remainingCents)}
       </b>
       {over ? (
-        <span className="text-xs"> dépassés</span>
+        <span className="sr-only"> dépassés</span>
       ) : (
         <>
           <span className="sr-only"> restants sur</span>
@@ -111,25 +122,27 @@ function LeftToSpend({ item }: { item: BudgetLineDto }) {
   )
 }
 
+/** Colour of a category without one. */
+const NO_COLOR = 'var(--primary)'
+
 /**
- * One budget card (#999, the owner's « A · Liste dans la carte »): the
- * category, the bar (subscriptions to come hatched) with what is left of
- * the target beside it, its subscriptions, one row each, the other facts
- * (envelopes, one-offs, note) on one short line, then « + Dépense » and
- * « Budget ».
+ * One budget as a block of its own (the owner's « B · Rangées +
+ * abonnements » then « B2 · Tiroir sous la rangée », 2026-12-15, like the
+ * dashboard's « Budgets suivis »): a white card whose top row fills from
+ * the left with its category's colour (`vivid-fill`) as far as what is
+ * left (amber from 80 %, full once over), the icon on a white disc, the
+ * name and « reste / cible » on it; under it, in the same card, its
+ * subscriptions one row each and one short line of notes. The row opens
+ * the line's actions (`BudgetLineSheet`): no buttons on the card.
  */
 function BudgetLineRow({
-  month,
   item,
   fixed,
-  onAdd,
-  onEdit,
+  onOpen,
 }: {
-  month: string
   item: BudgetLineDto
   fixed: BudgetCategoryFixedChargesDto | undefined
-  onAdd: (item: BudgetLineDto) => void
-  onEdit: (item: BudgetLineDto) => void
+  onOpen: (item: BudgetLineDto) => void
 }) {
   const notes = [
     ...item.envelopes.map(
@@ -137,77 +150,80 @@ function BudgetLineRow({
     ),
     ...lineNotes(item),
   ]
+  // What the month's budget paid itself: what envelopes paid adds to the
+  // target (#430, ADR 0008 §5).
+  const spent = item.spentCents - item.envelopePaidCents
+  const over = item.remainingCents < 0
+  const left =
+    item.targetCents > 0
+      ? Math.max(item.remainingCents, 0) / item.targetCents
+      : 0
+  const ratio = item.targetCents > 0 ? spent / item.targetCents : 0
+  const fill = over
+    ? 'var(--chart-over)'
+    : ratio >= WARNING_THRESHOLD
+      ? 'var(--chart-warning)'
+      : (item.color ?? NO_COLOR)
+  const charges = fixed?.charges ?? []
   return (
     <li
       data-status={item.status}
-      className="bg-card rounded-card hover:bg-muted/50 has-[a:focus-visible]:ring-ring/50 relative space-y-2.5 p-3.5 shadow-[var(--glass-edge),var(--glass-shadow-md)] has-[a:focus-visible]:ring-[3px]"
+      className="glass-card min-w-0 overflow-hidden rounded-2xl"
     >
-      {/* The whole card opens the category's operations; its two buttons
-          sit above that link. */}
-      <Link
-        to={ROUTES.transactions}
-        search={{ month, category: item.categoryId, kind: 'expense' }}
-        aria-label={`Opérations ${item.name}`}
-        className="rounded-card absolute inset-0 outline-none"
-      />
-      <span className="pointer-events-none flex items-center gap-2.5">
-        <CategoryIcon icon={item.icon} color={item.color} />
-        <span className="min-w-0 flex-1 truncate font-medium">{item.name}</span>
-      </span>
-      <span className="pointer-events-none flex items-center gap-3">
-        <ProgressMeter
-          className="min-w-0 flex-1"
-          hideHeader
-          hideStatus
-          label={item.name}
-          // What the month's budget paid itself: what envelopes paid adds
-          // to the target (#430, ADR 0008 §5).
-          value={item.spentCents - item.envelopePaidCents}
-          target={item.targetCents}
-          // Subscriptions not charged yet, hatched (#999).
-          coming={fixed?.toComeCents}
-          valueFormatter={formatBudgetAmount}
-          warningThreshold={WARNING_THRESHOLD}
-        />
-        <LeftToSpend item={item} />
-      </span>
-      <FixedChargeList
-        className="pointer-events-none"
-        charges={fixed?.charges ?? []}
-        color={item.color}
-      />
-      {notes.length > 0 && (
+      <button
+        type="button"
+        aria-label={`${item.name}, actions`}
+        onClick={() => onOpen(item)}
+        className="focus-visible:ring-ring/50 relative isolate flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-2xl py-3 pr-3.5 pl-2 text-left outline-none transition-transform duration-150 ease-out focus-visible:ring-[3px] focus-visible:ring-inset active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
+      >
         <span
-          className={cn(
-            'text-muted-foreground pointer-events-none block text-xs',
-            // A prepaid line is the explanation: never cut it.
-            item.prepaid.length > 0 ? 'break-normal' : 'truncate',
-          )}
+          role="meter"
+          aria-label={item.name}
+          aria-valuemin={0}
+          aria-valuemax={item.targetCents}
+          aria-valuenow={Math.max(spent, 0)}
+          aria-valuetext={`${formatBudgetAmount(spent)} sur ${formatBudgetAmount(item.targetCents)}${fixed && fixed.toComeCents > 0 ? `, dont ${formatBudgetAmount(fixed.toComeCents)} à venir` : ''}`}
+          className="absolute inset-0 -z-10 overflow-hidden rounded-2xl"
         >
-          {notes.join(' · ')}
+          <span
+            className="vivid-fill absolute inset-y-0 left-0 block rounded-2xl transition-[width] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+            style={{
+              // At least the icon's width, so a nearly spent budget still
+              // shows a round end.
+              width: `max(${(over ? 1 : left) * 100}%, 2.6rem)`,
+              ['--fill' as string]: fill,
+            }}
+          />
         </span>
+        {/* On the tint, the icon sits on a white disc of its own. */}
+        <span className="bg-card grid size-[32px] shrink-0 place-items-center rounded-full">
+          <CategoryIcon
+            icon={item.icon}
+            color={item.color}
+            className="size-[32px] rounded-full [&_svg]:size-[16px]"
+          />
+        </span>
+        <span className="min-w-0 flex-1 truncate text-sm font-semibold">
+          {item.name}
+        </span>
+        <LeftToSpend item={item} />
+      </button>
+      {(charges.length > 0 || notes.length > 0) && (
+        <div className="space-y-1.5 px-4 pt-1.5 pb-3">
+          <FixedChargeList charges={charges} color={item.color} />
+          {notes.length > 0 && (
+            <span
+              className={cn(
+                'text-muted-foreground block text-xs',
+                // A prepaid line is the explanation: never cut it.
+                item.prepaid.length > 0 ? 'break-normal' : 'truncate',
+              )}
+            >
+              {notes.join(' · ')}
+            </span>
+          )}
+        </div>
       )}
-      {/* Two wide buttons, easy to hit (the owner's « A · Deux boutons »):
-          an expense in this category, then its target. */}
-      <span className="flex gap-2 pt-0.5">
-        <Button
-          className="pointer-events-auto relative min-w-0 flex-1 gap-1.5 px-2 whitespace-nowrap max-[360px]:gap-1 max-[360px]:px-1 max-[360px]:text-[0.75rem]"
-          iconStart={<PlusIcon />}
-          aria-label={`Ajouter une dépense ${item.name}`}
-          onClick={() => onAdd(item)}
-        >
-          Dépense
-        </Button>
-        <Button
-          variant="secondary"
-          className="bg-primary/10 text-primary hover:bg-primary/15 pointer-events-auto relative min-w-0 flex-1 gap-1.5 px-2 whitespace-nowrap max-[360px]:gap-1 max-[360px]:px-1 max-[360px]:text-[0.75rem]"
-          iconStart={<PencilIcon />}
-          aria-label={`Modifier le budget ${item.name}`}
-          onClick={() => onEdit(item)}
-        >
-          Budget
-        </Button>
-      </span>
     </li>
   )
 }

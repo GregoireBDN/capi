@@ -1,4 +1,4 @@
-import { AnswerFigure, cn, ProgressMeter } from '@capi/ui'
+import { AnswerFigure, cn } from '@capi/ui'
 import { ChevronRightIcon } from 'lucide-react'
 import type {
   BudgetMonthDto,
@@ -6,12 +6,11 @@ import type {
   SharedBudgetMonthDto,
 } from '#/api/types.gen'
 import { MemberPair } from '#/components/shared-budget'
-import { PeriodPill } from '#/components/month'
+import { PeriodLabelNote } from '#/components/month'
 import { formatWholeEuros } from '#/lib/money'
-import { formatBudgetAmount } from './amount'
+import { BudgetTalkBar } from './BudgetTalkBar'
 
-/** Share of a target from which a budget is flagged (same rule as the API). */
-export const WARNING_THRESHOLD = 0.8
+export { WARNING_THRESHOLD } from './amount'
 
 /**
  * Budget's big figure (#434, the owner's « A. Le chiffre réponse »): what
@@ -28,7 +27,7 @@ export function BudgetSummary({
   onOpenShared,
 }: {
   data: BudgetMonthDto
-  /** How far the month's figures go: a chip under the meter. */
+  /** How far the month's figures go: a few words beside the label. */
   period?: MonthPeriodDto
   /**
    * The month of each shared budget with lines (#562, « A · Section »):
@@ -65,31 +64,22 @@ export function BudgetSummary({
   return (
     <AnswerFigure
       data-slot="budget-answer"
-      label={over ? 'Dépassement' : 'Reste à dépenser'}
+      label={
+        <>
+          {over ? 'Dépassement' : 'Reste à dépenser'}
+          <PeriodLabelNote period={period} />
+        </>
+      }
       value={formatWholeEuros(Math.abs(totals.remainingCents))}
       tone={over ? 'bad' : 'neutral'}
-      pill={<PeriodPill period={period} className="md:hidden" />}
     >
-      {/* One bar and one line under the figure (owner, 2026-12-13: too
-          much under it): what was paid out of the budget, in whole euros. */}
-      <div className="space-y-1.5">
-        <ProgressMeter
-          label="Total"
-          value={totals.spentCents}
-          target={totals.targetCents}
-          valueFormatter={formatBudgetAmount}
-          warningThreshold={WARNING_THRESHOLD}
-          hideStatus
-          hideHeader
-        />
-        <p className="text-muted-foreground text-sm whitespace-nowrap">
-          payé{' '}
-          <b className="text-foreground font-semibold tabular-nums">
-            {formatWholeEuros(totals.spentCents)}
-          </b>{' '}
-          sur {formatWholeEuros(totals.targetCents)}
-        </p>
-      </div>
+      {/* One bar that says it all (the owner's « A · Barre parlante »,
+          2026-12-15, like the dashboard's « Le mois »): what was paid out
+          of the budget written in its fill, the target at its end. */}
+      <BudgetTalkBar
+        spentCents={totals.spentCents}
+        targetCents={totals.targetCents}
+      />
       {shared.map((s) => {
         const me = s.members.find((m) => m.member === 'me')
         const left = s.totals.remainingCents

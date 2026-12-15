@@ -429,6 +429,7 @@ describe('BudgetPage', () => {
   })
 
   it('shows the month totals and the budgets, overruns flagged', async () => {
+    const user = userEvent.setup()
     renderPage()
 
     const list = await screen.findByRole('list', {
@@ -450,15 +451,26 @@ describe('BudgetPage', () => {
     expect(glyph(rows[0])).toContain('lucide-ticket')
     expect(glyph(rows[1])).toContain('lucide-tag')
 
-    // Tapping a row opens the same expenses on the transactions page.
+    // Tapping a row opens its actions, the same expenses on the
+    // transactions page among them.
+    await user.click(
+      within(rows[0]).getByRole('button', { name: 'Loisirs, actions' }),
+    )
+    const actions = await screen.findByRole('dialog')
     expect(
-      within(rows[0]).getByRole('link', { name: 'Opérations Loisirs' }),
+      within(actions).getByRole('link', { name: 'Opérations Loisirs' }),
     ).toHaveAttribute(
       'href',
       `/transactions?month=2026-10&category=${leisure.id}&kind=expense`,
     )
+    await user.keyboard('{Escape}')
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    )
 
-    const total = screen.getByRole('meter', { name: 'Total' })
+    const total = screen.getByRole('meter', {
+      name: 'Payé sur le budget du mois',
+    })
     expect(total).toHaveAttribute('aria-valuenow', '35000')
     // The page's answer (#434): what is left, the lines over their target.
     const answer = document.querySelector('[data-slot="budget-answer"]')
@@ -684,6 +696,9 @@ describe('BudgetPage', () => {
     renderPage()
 
     await user.click(
+      await screen.findByRole('button', { name: 'Courses, actions' }),
+    )
+    await user.click(
       await screen.findByRole('button', { name: 'Modifier le budget Courses' }),
     )
     const dialog = await screen.findByRole('dialog')
@@ -771,6 +786,9 @@ describe('BudgetPage', () => {
     const user = userEvent.setup()
     renderPage()
 
+    await user.click(
+      await screen.findByRole('button', { name: 'Loisirs, actions' }),
+    )
     await user.click(
       await screen.findByRole('button', { name: 'Modifier le budget Loisirs' }),
     )

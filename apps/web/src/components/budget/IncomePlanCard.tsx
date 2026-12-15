@@ -2,8 +2,6 @@ import {
   Button,
   Card,
   CardContent,
-  CardHeader,
-  CardTitle,
   CategoryIcon,
   cn,
   EmptyState,
@@ -25,6 +23,7 @@ import type {
 } from '#/api/types.gen'
 import { formatCents, formatWholeEuros } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
+import { SectionTitle } from './SectionTitle'
 
 interface IncomePlanCardProps {
   month: string
@@ -114,6 +113,16 @@ const TONES = {
   muted: 'text-muted-foreground',
 } as const
 
+/** Share of the plan that came in, for the bar: 0 to 1. */
+function receivedShare(line: {
+  plannedCents: number
+  receivedCents?: number | null
+}): number {
+  return line.plannedCents > 0
+    ? Math.min((line.receivedCents ?? 0) / line.plannedCents, 1)
+    : 0
+}
+
 /**
  * « Revenus prévus » (#315): each planned income line with what came in,
  * the totals and the balance of the plan, « À épargner » = planned income −
@@ -131,156 +140,157 @@ export function IncomePlanCard({
 }: IncomePlanCardProps) {
   const { items, totals } = income
   return (
-    <Card size="sm" role="region" aria-label="Revenus prévus">
-      <CardHeader>
-        <CardTitle className="flex items-baseline justify-between gap-2">
-          <span>Revenus prévus</span>
-          {items.length > 0 && (
-            <span className="tabular-nums">
+    <section role="region" aria-label="Revenus prévus" className="space-y-3">
+      <SectionTitle
+        title="Revenus prévus"
+        end={
+          items.length > 0 && (
+            <span className="text-muted-foreground shrink-0 text-sm font-semibold tabular-nums">
               {formatCents(totals.plannedCents)}
             </span>
-          )}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {items.length === 0 ? (
-          <EmptyState
-            variant="inline"
-            icon={<HandCoinsIcon />}
-            tone="var(--chart-6)"
-            title="Pas encore de revenu"
-            actions={
-              <>
-                <Button iconStart={<SparklesIcon />} onClick={onPrepare}>
-                  Proposer mes revenus
-                </Button>
-                {onAdd && (
+          )
+        }
+      />
+      <Card size="sm">
+        <CardContent className="space-y-4">
+          {items.length === 0 ? (
+            <EmptyState
+              variant="inline"
+              icon={<HandCoinsIcon />}
+              tone="var(--chart-6)"
+              title="Pas encore de revenu"
+              actions={
+                <>
+                  <Button iconStart={<SparklesIcon />} onClick={onPrepare}>
+                    Proposer mes revenus
+                  </Button>
+                  {onAdd && (
+                    <Button
+                      ghost
+                      size="sm"
+                      iconStart={<PlusIcon />}
+                      onClick={onAdd}
+                    >
+                      À la main
+                    </Button>
+                  )}
+                </>
+              }
+            />
+          ) : (
+            <>
+              <ul
+                className="space-y-1"
+                aria-label="Revenus prévus par catégorie"
+              >
+                {items.map((line) => {
+                  const state = incomeLineState(line)
+                  const StateIcon = TONE_ICONS[state.tone]
+                  const received = receivedShare(line)
+                  return (
+                    <li
+                      key={line.categoryId}
+                      data-status={line.status}
+                      className="flex items-center gap-1 py-1"
+                    >
+                      <Link
+                        to={ROUTES.transactions}
+                        search={{
+                          month,
+                          category: line.categoryId,
+                          kind: 'income',
+                        }}
+                        aria-label={`Revenus ${line.name}`}
+                        title={line.note ?? undefined}
+                        className="hover:bg-muted/50 focus-visible:ring-ring/50 flex min-w-0 flex-1 items-center gap-2 rounded-lg py-1.5 pr-1 outline-none focus-visible:ring-[3px]"
+                      >
+                        <CategoryIcon icon={line.icon} color={line.color} />
+                        {/* As Abonnements' rows (#684, the owner): the name
+                          and the amount, a bar of what came in, one short
+                          line. The note is in the editor. */}
+                        <span className="min-w-0 flex-1 space-y-1">
+                          <span className="flex items-baseline gap-2">
+                            <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                              {line.name}
+                            </span>
+                            <span className="shrink-0 text-sm font-semibold whitespace-nowrap tabular-nums">
+                              {formatWholeEuros(line.plannedCents)}
+                            </span>
+                          </span>
+                          <span
+                            aria-hidden
+                            className="bg-muted block h-1.5 overflow-hidden rounded-full"
+                          >
+                            <span
+                              className={cn(
+                                'block h-full rounded-full',
+                                BAR_TONES[state.tone],
+                              )}
+                              style={{ width: `${received * 100}%` }}
+                            />
+                          </span>
+                          <span
+                            className={cn(
+                              'flex min-w-0 items-center gap-1 text-xs',
+                              TONES[state.tone],
+                            )}
+                          >
+                            <StateIcon
+                              aria-hidden
+                              className="size-[0.7rem] shrink-0"
+                            />
+                            <span className="truncate">{state.text}</span>
+                          </span>
+                        </span>
+                      </Link>
+                      <Button
+                        variant="secondary"
+                        ghost
+                        iconOnly
+                        aria-label={`Modifier le revenu prévu ${line.name}`}
+                        // 36px beside the row (its touch area stays 44px):
+                        // the name keeps its room at 320px (#684).
+                        className="size-[36px]"
+                        onClick={() => onEdit(line)}
+                      >
+                        <PencilIcon />
+                      </Button>
+                    </li>
+                  )
+                })}
+              </ul>
+
+              {totals.receivedCents !== null && (
+                <p className="text-muted-foreground text-sm">
+                  Reçu{' '}
+                  <span className="text-foreground font-medium tabular-nums">
+                    {formatCents(totals.receivedCents)}
+                  </span>{' '}
+                  sur {formatCents(totals.plannedCents)} prévus
+                  {(totals.unplannedCents ?? 0) > 0 &&
+                    ` · hors plan ${formatCents(totals.unplannedCents!)}`}
+                </p>
+              )}
+
+              <PlanBalance plan={plan} />
+
+              <div className="flex flex-wrap gap-2 *:grow @[672px]:*:grow-0">
+                {onAdd && !addInPageMenu && (
                   <Button
-                    ghost
-                    size="sm"
+                    outline
+                    variant="secondary"
                     iconStart={<PlusIcon />}
                     onClick={onAdd}
                   >
-                    À la main
+                    Ajouter un revenu
                   </Button>
                 )}
-              </>
-            }
-          />
-        ) : (
-          <>
-            <ul className="space-y-1" aria-label="Revenus prévus par catégorie">
-              {items.map((line) => {
-                const state = incomeLineState(line)
-                const StateIcon = TONE_ICONS[state.tone]
-                // Share of the plan that came in, for the bar.
-                const received =
-                  line.plannedCents > 0
-                    ? Math.min((line.receivedCents ?? 0) / line.plannedCents, 1)
-                    : 0
-                return (
-                  <li
-                    key={line.categoryId}
-                    data-status={line.status}
-                    className="flex items-center gap-1 py-1"
-                  >
-                    <Link
-                      to={ROUTES.transactions}
-                      search={{
-                        month,
-                        category: line.categoryId,
-                        kind: 'income',
-                      }}
-                      aria-label={`Revenus ${line.name}`}
-                      title={line.note ?? undefined}
-                      className="hover:bg-muted/50 focus-visible:ring-ring/50 flex min-w-0 flex-1 items-center gap-2 rounded-lg py-1.5 pr-1 outline-none focus-visible:ring-[3px]"
-                    >
-                      <CategoryIcon icon={line.icon} color={line.color} />
-                      {/* As Abonnements' rows (#684, the owner): the name
-                          and the amount, a bar of what came in, one short
-                          line. The note is in the editor. */}
-                      <span className="min-w-0 flex-1 space-y-1">
-                        <span className="flex items-baseline gap-2">
-                          <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                            {line.name}
-                          </span>
-                          <span className="shrink-0 text-sm font-semibold whitespace-nowrap tabular-nums">
-                            {formatWholeEuros(line.plannedCents)}
-                          </span>
-                        </span>
-                        <span
-                          aria-hidden
-                          className="bg-muted block h-1.5 overflow-hidden rounded-full"
-                        >
-                          <span
-                            className={cn(
-                              'block h-full rounded-full',
-                              BAR_TONES[state.tone],
-                            )}
-                            style={{ width: `${received * 100}%` }}
-                          />
-                        </span>
-                        <span
-                          className={cn(
-                            'flex min-w-0 items-center gap-1 text-xs',
-                            TONES[state.tone],
-                          )}
-                        >
-                          <StateIcon
-                            aria-hidden
-                            className="size-[0.7rem] shrink-0"
-                          />
-                          <span className="truncate">{state.text}</span>
-                        </span>
-                      </span>
-                    </Link>
-                    <Button
-                      variant="secondary"
-                      ghost
-                      iconOnly
-                      aria-label={`Modifier le revenu prévu ${line.name}`}
-                      // 36px beside the row (its touch area stays 44px):
-                      // the name keeps its room at 320px (#684).
-                      className="size-[36px]"
-                      onClick={() => onEdit(line)}
-                    >
-                      <PencilIcon />
-                    </Button>
-                  </li>
-                )
-              })}
-            </ul>
-
-            {totals.receivedCents !== null && (
-              <p className="text-muted-foreground text-sm">
-                Reçu{' '}
-                <span className="text-foreground font-medium tabular-nums">
-                  {formatCents(totals.receivedCents)}
-                </span>{' '}
-                sur {formatCents(totals.plannedCents)} prévus
-                {(totals.unplannedCents ?? 0) > 0 &&
-                  ` · hors plan ${formatCents(totals.unplannedCents!)}`}
-              </p>
-            )}
-
-            <PlanBalance plan={plan} />
-
-            <div className="flex flex-wrap gap-2 *:grow @[672px]:*:grow-0">
-              {onAdd && !addInPageMenu && (
-                <Button
-                  outline
-                  variant="secondary"
-                  iconStart={<PlusIcon />}
-                  onClick={onAdd}
-                >
-                  Ajouter un revenu
-                </Button>
-              )}
-            </div>
-          </>
-        )}
-      </CardContent>
-    </Card>
+              </div>
+            </>
+          )}
+        </CardContent>
+      </Card>
+    </section>
   )
 }
 
