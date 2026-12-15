@@ -201,7 +201,7 @@ export function SharedBudgetSection({
           type="button"
           onClick={() => onOpenChange(true)}
           aria-label={`Voir le budget avec ${budget.partnerName}`}
-          className="bg-glass-fill hover:bg-muted focus-visible:ring-ring/50 touch-hitbox inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full pr-3 pl-1 text-xs font-semibold outline-none focus-visible:ring-[3px]"
+          className="bg-glass-fill hover:bg-muted focus-visible:ring-ring/50 touch-hitbox relative inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full pr-3 pl-1 text-xs font-semibold outline-none focus-visible:ring-[3px]"
         >
           <MemberPair
             me={data.data?.members.find((m) => m.member === 'me')?.name ?? '·'}

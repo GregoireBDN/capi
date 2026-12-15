@@ -6,7 +6,7 @@ import type {
 } from '#/api/types.gen'
 import { OverPill, VividBlock } from '#/components/vivid-row'
 import { formatCents, formatWholeEuros } from '#/lib/money'
-import { formatBudgetAmount, WARNING_THRESHOLD } from './amount'
+import { formatBudgetAmount } from './amount'
 import { BudgetLineSheet } from './BudgetLineSheet'
 import { FixedChargeList } from './FixedChargeList'
 
@@ -109,7 +109,7 @@ function LeftToSpend({ item }: { item: BudgetLineDto }) {
 /**
  * One budget as a block of its own (`VividBlock`, the owner's « B2 · Tiroir
  * sous la rangée », 2026-12-15): filled with its category's colour as far
- * as what is left (amber from 80 %), white with an amber « ↑ 3 € » once over
+ * as what is left (never amber before it is over, 2026-12-15), white with an amber « ↑ 3 € » once over
  * (« A · Rangée vide, pastille »); its subscriptions and one short line of
  * notes under it. The row opens the line's actions (`BudgetLineSheet`).
  */
@@ -134,7 +134,6 @@ function BudgetLineRow({
   const over = item.remainingCents < 0
   const left =
     item.targetCents > 0 && !over ? item.remainingCents / item.targetCents : 0
-  const ratio = item.targetCents > 0 ? spent / item.targetCents : 0
   const charges = fixed?.charges ?? []
   const toCome = fixed && fixed.toComeCents > 0 ? fixed.toComeCents : 0
   return (
@@ -144,7 +143,6 @@ function BudgetLineRow({
       icon={item.icon}
       color={item.color}
       share={left}
-      fill={ratio >= WARNING_THRESHOLD ? 'var(--chart-warning)' : undefined}
       end={
         over ? (
           <OverPill amount={shortAmount(item.remainingCents)} />

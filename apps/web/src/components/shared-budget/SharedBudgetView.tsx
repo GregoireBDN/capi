@@ -80,7 +80,6 @@ export function SharedLineRow({
       icon={line.icon}
       color={line.color}
       share={share}
-      fill={line.status === 'warning' ? 'var(--chart-warning)' : undefined}
       openLabel={`${line.name} : ${formatWholeEuros(line.spentCents)} sur ${formatWholeEuros(line.targetCents)}`}
       meter={{
         label: `Reste sur ${line.name}`,
