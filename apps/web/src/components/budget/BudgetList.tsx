@@ -1,4 +1,5 @@
 import { cn } from '@capi/ui'
+import { PinIcon } from 'lucide-react'
 import { useState } from 'react'
 import type {
   BudgetCategoryFixedChargesDto,
@@ -83,7 +84,7 @@ export function BudgetList({
   )
 }
 
-/** The short line under a meter: tracked, prepaid, one-offs, note. */
+/** The short line under a meter: prepaid, one-offs, note. */
 function lineNotes(item: BudgetLineDto): string[] {
   // Prepaid subscription payments (#314) are left out of averages like
   // one-offs, but named apart: why the month is over.
@@ -96,7 +97,6 @@ function lineNotes(item: BudgetLineDto): string[] {
     item.spentExcludingOneOffsCents -
     item.prepaid.reduce((sum, p) => sum + p.amountCents, 0)
   return [
-    item.tracked && 'Suivi pendant le mois',
     ...prepaid,
     oneOffs !== 0 && `dont exceptionnel ${formatCents(oneOffs)}`,
     item.note,
@@ -161,6 +161,15 @@ function BudgetLineRow({
     <VividBlock
       data-status={item.status}
       name={item.name}
+      nameAside={
+        item.tracked ? (
+          <PinIcon
+            role="img"
+            aria-label="suivi pendant le mois"
+            className="text-muted-foreground size-3.5 shrink-0"
+          />
+        ) : undefined
+      }
       icon={item.icon}
       color={item.color}
       share={paid}

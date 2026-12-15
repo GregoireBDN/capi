@@ -7,6 +7,8 @@ const NO_COLOR = 'var(--primary)'
 export interface VividBlockProps {
   /** The row's name (category, income, shared line). */
   name: string
+  /** Right after the name: a small mark (« suivi pendant le mois »'s pin). */
+  nameAside?: ReactNode
   icon: string | null
   color: string | null
   /** How far the bar under the name fills, 0 to 1 (what is paid, received). */
@@ -37,6 +39,7 @@ export interface VividBlockProps {
  */
 export function VividBlock({
   name,
+  nameAside,
   icon,
   color,
   share,
@@ -63,8 +66,11 @@ export function VividBlock({
         <CategoryIcon icon={icon} color={color} />
         <span className="min-w-0 flex-1">
           <span className="flex min-w-0 items-center gap-2">
-            <span className="min-w-0 flex-1 truncate text-sm font-semibold">
-              {name}
+            <span className="flex min-w-0 flex-1 items-center gap-1">
+              <span className="min-w-0 truncate text-sm font-semibold">
+                {name}
+              </span>
+              {nameAside}
             </span>
             <span className="shrink-0 text-sm whitespace-nowrap tabular-nums">
               {end}

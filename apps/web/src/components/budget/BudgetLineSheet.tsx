@@ -1,12 +1,8 @@
-import {
-  Button,
-  Sheet,
-  SheetBar,
-  SheetContent,
-  SheetDescription,
-} from '@capi/ui'
+import { Sheet, SheetBar, SheetContent, SheetDescription } from '@capi/ui'
 import { Link } from '@tanstack/react-router'
-import { PlusIcon } from 'lucide-react'
+import { ListIcon, PencilIcon, PlusIcon } from 'lucide-react'
+import { cloneElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import type { BudgetHistoryCellDto } from '#/api/types.gen'
 import { ROUTES } from '#/lib/routes'
 import { LineMonths } from './LineMonths'
@@ -79,41 +75,79 @@ export function BudgetLineSheet<T extends SheetLine>({
           <LineMonths months={months} color={item.color ?? null} />
         )}
         {item && (
-          <div className="flex gap-2 px-4 pt-4 max-[360px]:gap-1.5">
+          <div className="flex justify-around gap-2 px-4 pt-5">
             {onAdd && (
-              <Button
-                className="min-w-0 flex-1 px-1.5 text-sm whitespace-nowrap max-[360px]:px-1 max-[360px]:text-xs max-[360px]:[&_svg]:hidden"
-                iconStart={<PlusIcon />}
-                aria-label={`Ajouter une dépense ${item.name}`}
-                onClick={close(onAdd)}
+              <RoundAction
+                icon={<PlusIcon />}
+                label="Dépense"
+                color="var(--chart-1)"
               >
-                Dépense
-              </Button>
+                <button
+                  type="button"
+                  aria-label={`Ajouter une dépense ${item.name}`}
+                  onClick={close(onAdd)}
+                />
+              </RoundAction>
             )}
-            <Button
-              className="min-w-0 flex-1 px-1.5 text-sm whitespace-nowrap max-[360px]:px-1 max-[360px]:text-xs max-[360px]:[&_svg]:hidden"
-              variant="secondary"
-              aria-label={`${words.editLabel} ${item.name}`}
-              onClick={close(onEdit)}
+            <RoundAction
+              icon={<PencilIcon />}
+              label={words.edit}
+              color="var(--chart-7)"
             >
-              {words.edit}
-            </Button>
-            <Button
-              className="min-w-0 flex-1 px-1.5 text-sm whitespace-nowrap max-[360px]:px-1 max-[360px]:text-xs max-[360px]:[&_svg]:hidden"
-              variant="secondary"
-              asChild
+              <button
+                type="button"
+                aria-label={`${words.editLabel} ${item.name}`}
+                onClick={close(onEdit)}
+              />
+            </RoundAction>
+            <RoundAction
+              icon={<ListIcon />}
+              label={words.operations}
+              color="var(--chart-3)"
             >
               <Link
                 to={ROUTES.transactions}
                 search={{ month, category: item.categoryId, kind }}
                 aria-label={`${words.operations} ${item.name}`}
-              >
-                {words.operations}
-              </Link>
-            </Button>
+              />
+            </RoundAction>
           </div>
         )}
       </SheetContent>
     </Sheet>
   )
+}
+
+/**
+ * One action of the sheet: a coloured disc with its icon and a word under
+ * it, like the tab bar's « + » (the owner's « E », 2026-12-15). The child
+ * (a button or a link) is the whole target.
+ */
+function RoundAction({
+  icon,
+  label,
+  color,
+  children,
+}: {
+  icon: ReactNode
+  label: string
+  color: string
+  children: ReactElement<{ className?: string; children?: ReactNode }>
+}) {
+  return cloneElement(children, {
+    className:
+      'focus-visible:ring-ring/50 flex min-w-0 flex-1 flex-col items-center gap-1.5 rounded-2xl py-1 text-sm font-semibold outline-none focus-visible:ring-[3px] transition-transform active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100',
+    children: (
+      <>
+        <span
+          aria-hidden
+          className="grid size-14 place-items-center rounded-full text-white shadow-[0_8px_18px_-10px_currentColor] [&_svg]:size-6"
+          style={{ background: color }}
+        >
+          {icon}
+        </span>
+        <span className="max-w-full truncate max-[360px]:text-xs">{label}</span>
+      </>
+    ),
+  })
 }

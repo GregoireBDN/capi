@@ -6,6 +6,9 @@ import type {
 } from '#/api/types.gen'
 import { FixedLines, isFixedLine } from './FixedLines'
 
+/** Text with its narrow spaces made plain. */
+const text = (s: string | null) => (s ?? '').replace(/\s/g, ' ')
+
 /** Synthetic figures only. */
 const line = (targetCents: number, spentCents: number) =>
   ({
@@ -64,6 +67,8 @@ describe('Fixes (2026-12-15)', () => {
         spaced={false}
       />,
     )
-    expect(screen.getByText(/475\s€ à venir/)).toBeInTheDocument()
+    expect(
+      text(screen.getByRole('list', { name: 'Budgets fixes' }).textContent),
+    ).toContain('475 € à venir')
   })
 })

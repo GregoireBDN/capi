@@ -1,5 +1,5 @@
 import { CategoryIcon } from '@capi/ui'
-import { CheckIcon, LockIcon } from 'lucide-react'
+import { CheckIcon, Clock3Icon, LockIcon } from 'lucide-react'
 import type {
   BudgetCategoryFixedChargesDto,
   BudgetLineDto,
@@ -100,8 +100,10 @@ function FixedRow({
           {over ? (
             <OverPill amount={formatWholeEuros(-item.remainingCents)} />
           ) : toComeCents > 0 ? (
-            <span className="text-muted-foreground text-xs max-[360px]:sr-only">
-              {formatWholeEuros(toComeCents)} à venir
+            <span className="text-muted-foreground inline-flex items-center gap-0.5 text-xs max-[360px]:sr-only">
+              <Clock3Icon aria-hidden className="size-3.5" />
+              {formatWholeEuros(toComeCents)}
+              <span className="sr-only"> à venir</span>
             </span>
           ) : (
             <CheckIcon

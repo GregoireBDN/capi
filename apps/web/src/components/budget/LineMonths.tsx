@@ -1,6 +1,5 @@
 import { formatMonthLong, formatMonthShort } from '@capi/ui'
 import type { BudgetHistoryCellDto } from '#/api/types.gen'
-import { OverPill } from '#/components/vivid-row'
 import { formatCents, formatWholeEuros } from '#/lib/money'
 
 /** The months before the current one that the sheet shows. */
@@ -16,13 +15,7 @@ function describe(cell: BudgetHistoryCellDto): string {
   return `${formatMonthLong(cell.month)} : ${formatCents(cell.spentCents)}${target}${over}`
 }
 
-/** « Novembre »: the month alone, capitalised. */
-function monthName(month: string): string {
-  const word = formatMonthLong(month).split(' ')[0]
-  return word.charAt(0).toUpperCase() + word.slice(1)
-}
-
-/** « Sept. », for the narrowest phones. */
+/** « Sept. », a month's short name. */
 function shortName(month: string): string {
   const word = formatMonthShort(month).split(' ')[0]
   return word.charAt(0).toUpperCase() + word.slice(1)
@@ -37,7 +30,7 @@ function used(cell: BudgetHistoryCellDto): number {
 function Bar({
   cell,
   color,
-  className,
+  className = 'h-1.5',
 }: {
   cell: BudgetHistoryCellDto
   color: string
@@ -46,7 +39,7 @@ function Bar({
   return (
     <span
       aria-hidden
-      className={`bg-muted block h-1.5 overflow-hidden rounded-full ${className ?? ''}`}
+      className={`bg-muted block overflow-hidden rounded-full ${className}`}
     >
       <span
         className="block h-full rounded-full"
@@ -60,11 +53,11 @@ function Bar({
 }
 
 /**
- * A budget's months in its sheet (the owner's « B · Ce mois, puis un mois
- * par ligne », 2026-12-15, in place of the page's « Réel vs cible »): the
- * month shown in big with its bar, then « Avant », one line per earlier
- * month: its name, a bar in the category's colour, what was spent or the
- * amber « ↑ 45 € » once over (#959).
+ * A budget's months in its sheet (the owner's « E · Grand chiffre, mois en
+ * pastilles », 2026-12-15, in place of the page's « Réel vs cible »): what
+ * the month shown paid, in big, with its bar; then the 4 months before it,
+ * newest first, one pill each: its short name and what was spent, or « ↑
+ * 45 € » on an amber pill once over (#959).
  */
 export function LineMonths({
   months,
@@ -83,63 +76,48 @@ export function LineMonths({
     .reverse()
   return (
     <section aria-label="Derniers mois" className="space-y-3 px-4">
-      <div aria-label={describe(now)} role="group" className="space-y-1.5">
-        <p className="flex items-baseline justify-between gap-3">
-          <span className="text-muted-foreground text-sm">
-            {monthName(now.month)}
-          </span>
-          <span className="whitespace-nowrap tabular-nums">
-            <b className="text-lg font-bold">
-              {formatWholeEuros(now.spentCents)}
-            </b>
-            {now.targetCents !== null && (
-              <span className="text-muted-foreground text-sm">
-                {' '}
-                / {formatWholeEuros(now.targetCents)}
-              </span>
-            )}
-          </span>
+      <div aria-label={describe(now)} role="group" className="space-y-2">
+        <p aria-hidden className="flex items-baseline gap-1.5 tabular-nums">
+          <b className="text-2xl font-bold tracking-tight">
+            {formatWholeEuros(now.spentCents)}
+          </b>
+          {now.targetCents !== null && (
+            <span className="text-muted-foreground text-sm">
+              / {formatWholeEuros(now.targetCents)}
+            </span>
+          )}
         </p>
-        <Bar cell={now} color={ink} />
+        <Bar cell={now} color={ink} className="h-2.5" />
       </div>
       {before.length > 0 && (
-        <div className="space-y-1">
-          <h3 className="text-sm font-bold">Avant</h3>
-          <ul>
-            {before.map((cell) => (
-              <li
-                key={cell.month}
-                aria-label={describe(cell)}
-                data-status={cell.status ?? 'none'}
-                className="flex min-h-9 items-center gap-3 text-sm"
+        <ul className="grid grid-cols-4 gap-1.5">
+          {before.map((cell) => (
+            <li
+              key={cell.month}
+              aria-label={describe(cell)}
+              data-status={cell.status ?? 'none'}
+              className={`flex min-w-0 flex-col ${cell.status === 'over' ? 'bg-[color-mix(in_oklab,var(--chart-over)_18%,var(--card))]' : 'bg-muted/70'} items-center gap-1 rounded-xl px-1 py-2`}
+            >
+              <span aria-hidden className="text-muted-foreground text-xs">
+                {shortName(cell.month)}
+              </span>
+              <span
+                aria-hidden
+                className="text-sm font-bold whitespace-nowrap tabular-nums"
               >
-                <span aria-hidden className="w-[4.5rem] shrink-0 truncate">
-                  <span className="max-[360px]:hidden">
-                    {monthName(cell.month)}
+                {cell.status === 'over' && cell.targetCents !== null ? (
+                  // Amber ink with its arrow: a pill would not fit 4 abreast
+                  // at 320px.
+                  <span className="text-amber-800 dark:text-amber-200">
+                    ↑ {formatWholeEuros(cell.spentCents - cell.targetCents)}
                   </span>
-                  <span className="min-[361px]:hidden">
-                    {shortName(cell.month)}
-                  </span>
-                </span>
-                <Bar cell={cell} color={ink} className="flex-1" />
-                <span
-                  aria-hidden
-                  className="shrink-0 text-right font-bold whitespace-nowrap tabular-nums"
-                >
-                  {cell.status === 'over' && cell.targetCents !== null ? (
-                    <OverPill
-                      amount={formatWholeEuros(
-                        cell.spentCents - cell.targetCents,
-                      )}
-                    />
-                  ) : (
-                    formatWholeEuros(cell.spentCents)
-                  )}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
+                ) : (
+                  formatWholeEuros(cell.spentCents)
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   )

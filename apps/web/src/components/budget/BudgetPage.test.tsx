@@ -933,6 +933,6 @@ describe('BudgetPage', () => {
     const before = within(months).getAllByRole('listitem')
     expect(before).toHaveLength(1)
     expect(before[0]).toHaveAttribute('data-status', 'warning')
-    expect(text(before[0].textContent)).toContain('Septembre')
+    expect(text(before[0].textContent)).toContain('Sept.')
   })
 })
