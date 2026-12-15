@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1712, "lines": 261324 },
+  "sources": { "files": 1714, "lines": 261390 },
   "api": {
     "domains": 45,
     "mutualPairs": [
@@ -219,7 +219,7 @@
     ]
   },
   "web": {
-    "domains": 58,
+    "domains": 59,
     "mutualPairs": [],
     "kernelPairs": [],
     "fan": {
@@ -233,7 +233,7 @@
       "app-shell": { "in": 28, "out": 0 },
       "auth": { "in": 14, "out": 4 },
       "brand": { "in": 2, "out": 0 },
-      "budget": { "in": 5, "out": 9 },
+      "budget": { "in": 5, "out": 10 },
       "categories": { "in": 11, "out": 3 },
       "crypto": { "in": 3, "out": 8 },
       "dashboard": { "in": 2, "out": 13 },
@@ -273,12 +273,13 @@
       "sessions": { "in": 1, "out": 1 },
       "settings": { "in": 6, "out": 1 },
       "shared": { "in": 23, "out": 0 },
-      "shared-budget": { "in": 3, "out": 5 },
+      "shared-budget": { "in": 3, "out": 6 },
       "sheets": { "in": 23, "out": 0 },
       "spending": { "in": 1, "out": 0 },
       "subscriptions": { "in": 6, "out": 7 },
       "todos": { "in": 1, "out": 3 },
       "transactions": { "in": 5, "out": 9 },
+      "vivid-row": { "in": 2, "out": 0 },
       "welcome": { "in": 0, "out": 1 },
       "year-review": { "in": 0, "out": 3 }
     },
@@ -2733,5 +2734,5 @@
     }
   },
   "updatedOn": "2026-12-15",
-  "updatedAt": "9f1ae7c"
+  "updatedAt": "0ee1759"
 }
