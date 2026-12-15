@@ -73,7 +73,6 @@ export function BudgetList({
       {fixedLines.length > 0 && (
         <FixedLines
           items={fixedLines}
-          fixed={fixed}
           onOpen={setOpened}
           spaced={variable.length > 0}
         />

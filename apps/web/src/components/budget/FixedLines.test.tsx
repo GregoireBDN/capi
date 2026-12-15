@@ -45,30 +45,29 @@ describe('Fixes (2026-12-15)', () => {
     expect(isFixedLine(line(45_000, 0), undefined)).toBe(false)
   })
 
-  it('shows ✓ once everything is booked, else what is still to come', () => {
-    const item = line(95_000, 95_000)
+  it('shows ✓ only once fully paid, else what is left to pay', () => {
     const { rerender } = render(
       <FixedLines
-        items={[item]}
-        fixed={new Map([[item.categoryId, charges(95_000)]])}
+        items={[line(95_000, 95_000)]}
         onOpen={vi.fn()}
         spaced={false}
       />,
     )
     const list = screen.getByRole('list', { name: 'Budgets fixes' })
     expect(
-      within(list).getByRole('img', { name: 'tout est passé' }),
+      within(list).getByRole('img', { name: 'tout est payé' }),
     ).toBeInTheDocument()
     rerender(
       <FixedLines
-        items={[item]}
-        fixed={new Map([[item.categoryId, charges(95_000, 47_500)]])}
+        items={[line(95_000, 47_500)]}
         onOpen={vi.fn()}
         spaced={false}
       />,
     )
+    const half = screen.getByRole('list', { name: 'Budgets fixes' })
     expect(
-      text(screen.getByRole('list', { name: 'Budgets fixes' }).textContent),
-    ).toContain('475 € à venir')
+      within(half).queryByRole('img', { name: 'tout est payé' }),
+    ).not.toBeInTheDocument()
+    expect(text(half.textContent)).toContain('475 € restants')
   })
 })

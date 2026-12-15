@@ -28,18 +28,16 @@ export function isFixedLine(
 
 /**
  * « Fixes »: the fixed budgets in one compact white block under the others,
- * a row each: icon, name, ✓ once every charge is booked or what is still to
- * come, the target. Over its target, the amber pill. A row opens the same
+ * a row each: icon, name, ✓ once the target is paid, else a clock with what
+ * is left on it, then the target. Over its target, the amber pill. A row opens the same
  * actions as the other budgets.
  */
 export function FixedLines({
   items,
-  fixed,
   onOpen,
   spaced,
 }: {
   items: readonly BudgetLineDto[]
-  fixed?: ReadonlyMap<string, BudgetCategoryFixedChargesDto>
   onOpen: (item: BudgetLineDto) => void
   /** Under other budgets: the title keeps its distance from them. */
   spaced: boolean
@@ -65,7 +63,6 @@ export function FixedLines({
           <FixedRow
             key={item.categoryId}
             item={item}
-            toComeCents={fixed?.get(item.categoryId)?.toComeCents ?? 0}
             onOpen={() => onOpen(item)}
           />
         ))}
@@ -76,14 +73,15 @@ export function FixedLines({
 
 function FixedRow({
   item,
-  toComeCents,
   onOpen,
 }: {
   item: BudgetLineDto
-  toComeCents: number
   onOpen: () => void
 }) {
   const over = item.remainingCents < 0
+  // What is left on the target, like the sheet's figure (the owner,
+  // 2026-12-15: a ✓ on « Loyer » with half of it paid did not add up).
+  const left = item.remainingCents
   return (
     <li data-status={item.status}>
       <button
@@ -99,16 +97,16 @@ function FixedRow({
         <span className="inline-flex shrink-0 items-center gap-1.5 text-sm whitespace-nowrap tabular-nums">
           {over ? (
             <OverPill amount={formatWholeEuros(-item.remainingCents)} />
-          ) : toComeCents > 0 ? (
+          ) : left > 0 ? (
             <span className="text-muted-foreground inline-flex items-center gap-0.5 text-xs max-[360px]:sr-only">
               <Clock3Icon aria-hidden className="size-3.5" />
-              {formatWholeEuros(toComeCents)}
-              <span className="sr-only"> à venir</span>
+              {formatWholeEuros(left)}
+              <span className="sr-only"> restants</span>
             </span>
           ) : (
             <CheckIcon
               role="img"
-              aria-label="tout est passé"
+              aria-label="tout est payé"
               className="text-chart-delta-good size-4"
             />
           )}
