@@ -1,4 +1,5 @@
 import {
+  Amount,
   Badge,
   Card,
   CardContent,
@@ -15,28 +16,6 @@ import {
 import { formatCents } from '#/lib/money'
 import { plural } from '#/lib/plural'
 
-function Amount({
-  cents,
-  approximate,
-}: {
-  cents: number
-  approximate: boolean
-}) {
-  return (
-    <span
-      className={
-        cents > 0
-          ? 'text-success-foreground dark:text-success ml-auto shrink-0 whitespace-nowrap tabular-nums'
-          : 'ml-auto shrink-0 whitespace-nowrap tabular-nums'
-      }
-    >
-      {approximate ? '~ ' : ''}
-      {cents > 0 ? '+' : ''}
-      {formatCents(cents)}
-    </span>
-  )
-}
-
 function ItemRow({ item }: { item: ForecastItemDto }) {
   const late = item.expectedDate !== item.date
   return (
@@ -51,6 +30,7 @@ function ItemRow({ item }: { item: ForecastItemDto }) {
         <Amount
           cents={item.amountCents}
           approximate={item.amountType === 'variable'}
+          className="ml-auto shrink-0 font-normal"
         />
         {late && (
           <span className="text-muted-foreground basis-full text-xs">
@@ -130,7 +110,11 @@ export function ForecastItems({ forecast }: { forecast: ForecastDto }) {
               </span>
             </span>
             <span className="ml-auto">
-              <Amount cents={estimate.totalCents} approximate />
+              <Amount
+                cents={estimate.totalCents}
+                approximate
+                className="font-normal"
+              />
             </span>
           </div>
         )}

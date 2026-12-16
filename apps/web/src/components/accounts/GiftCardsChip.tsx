@@ -1,4 +1,4 @@
-import { cn } from '@capi/ui'
+import { cn, Meter } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { GiftIcon } from 'lucide-react'
@@ -59,15 +59,12 @@ function GiftCardRow({ card, today }: { card: AccountDto; today: string }) {
         <span className="block truncate font-medium">
           {card.institution ?? card.name}
         </span>
-        <span
-          aria-hidden
-          className="bg-glass-fill block h-1.5 overflow-hidden rounded-full"
-        >
-          <span
-            className="bg-chart-5 block h-full rounded-full"
-            style={{ width: `${leftShare(card)}%` }}
-          />
-        </span>
+        <Meter
+          value={leftShare(card)}
+          max={100}
+          color="var(--chart-5)"
+          track="glass"
+        />
       </span>
       <span className="shrink-0 text-right">
         <span className="block font-semibold whitespace-nowrap tabular-nums">

@@ -23,7 +23,12 @@ import { withModule } from '#/lib/modules'
 import { formatCents } from '#/lib/money'
 import { ROUTES } from '#/lib/routes'
 import { CreateEnvelopeSheet } from './CreateEnvelopeSheet'
-import { EnvelopeAvatar, FreeAvatar, HATCHED, SplitBar } from './EnvelopeAvatar'
+import {
+  EnvelopeAvatar,
+  FreeAvatar,
+  HATCHED,
+  EnvelopeBar,
+} from './EnvelopeAvatar'
 import { envelopeColor, FREE_COLOR, formatBasisPoints } from './format'
 import { MoveSheet } from './MoveSheet'
 import { accountEnvelopesQuery, envelopesQuery } from './queries'
@@ -106,7 +111,7 @@ export function AccountEnvelopesCard({
         </CardHeader>
         <CardContent className="space-y-3">
           {envelopes.length > 0 && (
-            <SplitBar
+            <EnvelopeBar
               tall
               segments={[
                 ...envelopes.map((e) => ({

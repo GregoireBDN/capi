@@ -1,4 +1,4 @@
-import { AnswerFigure, Button, EmptyState } from '@capi/ui'
+import { AnswerFigure, Button, EmptyState, Legend } from '@capi/ui'
 import { Clock3Icon, HourglassIcon, PlusIcon } from 'lucide-react'
 import type {
   SharedBudgetMonthDto,
@@ -7,7 +7,7 @@ import type {
 } from '#/api/types.gen'
 import { formatWholeEuros } from '#/lib/money'
 import { OverPill, VividBlock } from '#/components/vivid-row'
-import { DuoBar, MemberDot } from './DuoBar'
+import { DuoBar, MEMBER_COLOR } from './DuoBar'
 
 const dayOf = (date: string) => Number(date.slice(8, 10))
 
@@ -36,18 +36,26 @@ function MemberState({ member }: { member: SharedMemberMonthDto }) {
 }
 
 /** Each member's colour, name and total of the month. */
-function Legend({ members }: { members: readonly SharedMemberMonthDto[] }) {
+function MembersLegend({
+  members,
+}: {
+  members: readonly SharedMemberMonthDto[]
+}) {
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-      {members.map((member) => (
-        <li key={member.member} className="inline-flex items-center gap-1.5">
-          <MemberDot member={member.member} />
-          <span className="truncate">{member.name}</span>
-          <b className="tabular-nums">{formatWholeEuros(member.spentCents)}</b>
-          <MemberState member={member} />
-        </li>
-      ))}
-    </ul>
+    <Legend
+      className="gap-x-4 text-sm"
+      items={members.map((member) => ({
+        key: member.member,
+        label: member.name,
+        color: MEMBER_COLOR[member.member],
+        amount: (
+          <span className="inline-flex items-center gap-1.5">
+            {formatWholeEuros(member.spentCents)}
+            <MemberState member={member} />
+          </span>
+        ),
+      }))}
+    />
   )
 }
 
@@ -109,17 +117,22 @@ export function SharedLineRow({
       }
       onOpen={onOpen}
     >
-      <p className="text-muted-foreground flex flex-wrap gap-x-3 text-xs tabular-nums">
-        <span className="inline-flex items-center gap-1">
-          <MemberDot member="me" />
-          Toi {formatWholeEuros(line.meCents)}
-        </span>
-        <span className="inline-flex min-w-0 items-center gap-1">
-          <MemberDot member="partner" />
-          <span className="truncate">{partnerName}</span>{' '}
-          {formatWholeEuros(line.partnerCents)}
-        </span>
-      </p>
+      <Legend
+        items={[
+          {
+            key: 'me',
+            label: 'Toi',
+            color: MEMBER_COLOR.me,
+            amount: formatWholeEuros(line.meCents),
+          },
+          {
+            key: 'partner',
+            label: partnerName,
+            color: MEMBER_COLOR.partner,
+            amount: formatWholeEuros(line.partnerCents),
+          },
+        ]}
+      />
     </VividBlock>
   )
 }
@@ -173,7 +186,7 @@ export function SharedBudgetView({
           partnerCents={partner.spentCents}
           targetCents={totals.targetCents}
         />
-        <Legend members={data.members} />
+        <MembersLegend members={data.members} />
       </AnswerFigure>
       <section aria-label="Lignes du budget commun" className="space-y-3">
         <ul className="space-y-2">

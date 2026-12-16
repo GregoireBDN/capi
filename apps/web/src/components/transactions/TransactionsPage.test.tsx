@@ -1686,7 +1686,7 @@ describe('TransactionsPage', () => {
       )
       expect(
         screen.getByRole('listitem', { name: 'Marché' }),
-      ).toHaveTextContent(euros(-3_000))
+      ).toHaveTextContent(euros(-3_000).replace('-', '−'))
 
       // Leaving the edit hands the focus back to the amount.
       expect(

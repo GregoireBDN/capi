@@ -1,5 +1,5 @@
 import { maskAmount } from '@capi/ui/lib/discreet'
-import { OptionRow, cn } from '@capi/ui'
+import { OptionRow, SplitBar, cn } from '@capi/ui'
 import { UserRoundIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { AccountDto, TransactionDto } from '#/api/types.gen'
@@ -87,10 +87,6 @@ export function VoucherDayGauge({
 }) {
   const left = Math.max(0, capCents - paidCents)
   const over = amountCents > left
-  const share = (cents: number) =>
-    capCents <= 0
-      ? '0%'
-      : `${(Math.min(Math.max(cents, 0), capCents) / capCents) * 100}%`
   const euros = (cents: number) =>
     maskAmount(euroFormat.format(cents / 100).replace(/[,.]00(?=\s?€)/, ''))
   return (
@@ -108,19 +104,24 @@ export function VoucherDayGauge({
           {over ? `${euros(left)} max` : `Reste ${euros(left - amountCents)}`}
         </span>
       </div>
-      <div
-        aria-hidden
-        className="bg-muted flex h-2 w-full overflow-hidden rounded-full"
-      >
-        <div
-          className="bg-muted-foreground/40"
-          style={{ width: share(paidCents) }}
-        />
-        <div
-          className={over ? 'bg-destructive' : 'bg-primary'}
-          style={{ width: share(over ? left : amountCents) }}
-        />
-      </div>
+      <SplitBar
+        gap={false}
+        total={Math.max(capCents, 0)}
+        parts={[
+          {
+            key: 'paid',
+            value: Math.min(Math.max(paidCents, 0), capCents),
+            color: 'var(--muted-foreground)',
+            fill: 'pale',
+          },
+          {
+            key: 'this',
+            value: Math.min(Math.max(over ? left : amountCents, 0), left),
+            // Red here is an error: the card cannot pay that much.
+            color: over ? 'var(--destructive)' : 'var(--primary)',
+          },
+        ]}
+      />
     </div>
   )
 }

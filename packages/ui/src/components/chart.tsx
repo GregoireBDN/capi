@@ -8,8 +8,8 @@
  *
  * Building blocks: `ChartContainer`, `ChartTooltip(Content)`,
  * `ChartLegend(Content)`, `ChartDataTable`. Ready-made: `BarChart`,
- * `LineChart`, `AreaChart`, `DonutChart`, `Sparkline`, `StatCard`,
- * `ProgressMeter`.
+ * `LineChart`, `AreaChart`, `DonutChart`, `Sparkline`, `StatCard`. A
+ * value against its target is a `Meter` (`components/meter`, #1102).
  */
 
 export * from './chart/bar-chart'
@@ -28,6 +28,5 @@ export * from './chart/data-table'
 export * from './chart/donut-chart'
 export * from './chart/format'
 export * from './chart/line-chart'
-export * from './chart/progress-meter'
 export * from './chart/sparkline'
 export * from './chart/stat-card'

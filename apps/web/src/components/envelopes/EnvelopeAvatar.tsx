@@ -1,3 +1,4 @@
+import { Meter, SplitBar } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { WalletIcon } from 'lucide-react'
 import { categoryIconComponent } from '#/components/categories'
@@ -78,9 +79,10 @@ export interface BarSegment {
 
 /**
  * One stacked bar (#428, « A. Barre et liste »): each envelope in its
- * colour, then « libre » hatched. Negative parts are left out.
+ * colour, then « libre » hatched (`@capi/ui` `SplitBar`, #1102). Negative
+ * parts are left out.
  */
-export function SplitBar({
+export function EnvelopeBar({
   segments,
   tall = false,
   className,
@@ -90,32 +92,19 @@ export function SplitBar({
   className?: string
 }) {
   const shown = segments.filter((segment) => segment.cents > 0)
-  const total = shown.reduce((sum, segment) => sum + segment.cents, 0)
   return (
-    <div
-      role="img"
-      aria-label={shown
+    <SplitBar
+      label={shown
         .map((s) => `${s.label} ${formatWholeEuros(s.cents)}`)
         .join(', ')}
-      className={cn(
-        'bg-muted flex w-full gap-0.5 overflow-hidden rounded-full',
-        tall ? 'h-4' : 'h-2.5',
-        className,
-      )}
-    >
-      {total > 0 &&
-        shown.map((segment) => (
-          <span
-            key={segment.id}
-            className="h-full min-w-1 first:rounded-l-full last:rounded-r-full"
-            style={{
-              flexGrow: segment.cents,
-              flexBasis: 0,
-              background: segment.hatched ? HATCHED : segment.color,
-            }}
-          />
-        ))}
-    </div>
+      className={cn(tall ? 'h-4' : 'h-2.5', className)}
+      parts={shown.map((segment) => ({
+        key: segment.id,
+        value: segment.cents,
+        color: segment.hatched ? FREE_COLOR : segment.color,
+        fill: segment.hatched ? 'hatch' : 'solid',
+      }))}
+    />
   )
 }
 
@@ -131,19 +120,13 @@ export function Gauge({
   color: string
   className?: string
 }) {
-  const ratio = max > 0 ? Math.min(Math.max(value / max, 0), 1) : 0
   return (
-    <div
-      aria-hidden="true"
-      className={cn(
-        'bg-muted h-2.5 w-full overflow-hidden rounded-full',
-        className,
-      )}
-    >
-      <span
-        className="block h-full rounded-full"
-        style={{ width: `${ratio * 100}%`, background: color }}
-      />
-    </div>
+    <Meter
+      value={value}
+      max={max}
+      color={color}
+      size="lg"
+      className={className}
+    />
   )
 }

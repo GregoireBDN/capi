@@ -6,6 +6,8 @@ import {
   ConfirmDialog,
   EmptyState,
   ItemRow,
+  Legend,
+  SplitBar,
 } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CoinsIcon, Trash2Icon } from 'lucide-react'
@@ -28,7 +30,8 @@ import { shareText, splitParts } from './wallet-assets'
 import { costLines } from './pending-text'
 import type { SplitPart, WalletAsset } from './wallet-assets'
 
-export function SplitBar({
+/** A wallet's split by asset: one bar and its legend (`@capi/ui`, #1102). */
+export function HoldingsSplit({
   parts,
   totalCents,
 }: {
@@ -40,36 +43,25 @@ export function SplitBar({
     .join(', ')
   return (
     <div className="space-y-2">
-      <div
-        role="img"
-        aria-label={`Répartition : ${summary}`}
-        className="bg-muted flex h-3 overflow-hidden rounded-full"
-      >
-        {parts.map((part) => (
-          <span
-            key={part.key}
-            className="border-card h-full border-r-2 last:border-r-0"
-            style={{
-              width: `${(part.valueCents / totalCents) * 100}%`,
-              background: part.color,
-            }}
-          />
-        ))}
-      </div>
-      <ul aria-hidden className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        {parts.map((part) => (
-          <li key={part.key} className="inline-flex items-center gap-1.5">
-            <span
-              className="size-2.5 shrink-0 rounded-full"
-              style={{ background: part.color }}
-            />
-            {part.label}
-            <span className="text-muted-foreground tabular-nums">
-              {shareText(part.valueCents, totalCents)}
-            </span>
-          </li>
-        ))}
-      </ul>
+      <SplitBar
+        label={`Répartition : ${summary}`}
+        size="lg"
+        parts={parts.map((part) => ({
+          key: part.key,
+          value: part.valueCents,
+          color: part.color,
+        }))}
+      />
+      <Legend
+        aria-hidden
+        className="text-sm"
+        items={parts.map((part) => ({
+          key: part.key,
+          label: part.label,
+          color: part.color,
+          amount: shareText(part.valueCents, totalCents),
+        }))}
+      />
     </div>
   )
 }
@@ -316,7 +308,7 @@ export function WalletHoldings({
         ) : (
           <>
             {parts.length > 1 && partsTotal > 0 && (
-              <SplitBar parts={parts} totalCents={partsTotal} />
+              <HoldingsSplit parts={parts} totalCents={partsTotal} />
             )}
             {priced.length > 0 && (
               <ul aria-label="Avoirs" className="space-y-0.5">

@@ -2,6 +2,7 @@ import { CheckIcon, ChevronRightIcon, PlusIcon } from 'lucide-react'
 import type { ReserveDto } from '#/api/types.gen'
 import { EnvelopeAvatar, envelopeColor } from '#/components/envelopes'
 import { formatWholeEuros } from '#/lib/money'
+import { Meter } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { fillRatio, fullText } from './format'
 
@@ -83,14 +84,7 @@ function ReserveRow({
           </span>
           <MonthPart reserve={reserve} color={color} />
         </span>
-        {target !== null && (
-          <span className="bg-muted block h-1.5 overflow-hidden rounded-full">
-            <span
-              className="block h-full rounded-full"
-              style={{ width: `${ratio * 100}%`, background: color }}
-            />
-          </span>
-        )}
+        {target !== null && <Meter value={ratio} max={1} color={color} />}
         <span className="flex items-baseline gap-2 text-xs whitespace-nowrap tabular-nums">
           <span className="min-w-0 flex-1 truncate">
             <span className="font-bold">{held}</span>

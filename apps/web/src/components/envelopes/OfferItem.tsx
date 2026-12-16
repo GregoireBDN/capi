@@ -1,4 +1,4 @@
-import { Button } from '@capi/ui'
+import { Button, SplitBar } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { XIcon } from 'lucide-react'
@@ -7,8 +7,8 @@ import { toast } from 'sonner'
 import type { EnvelopeOfferDto } from '#/api/types.gen'
 import { AmountField, parseEurosToCents } from '#/components/amount'
 import { formatWholeEuros } from '#/lib/money'
-import { EnvelopeAvatar, HATCHED } from './EnvelopeAvatar'
-import { envelopeColor } from './format'
+import { EnvelopeAvatar } from './EnvelopeAvatar'
+import { envelopeColor, FREE_COLOR } from './format'
 import {
   afterEnvelopesChanged,
   applySplit,
@@ -181,25 +181,26 @@ export function OfferItem({
           {DAY_MONTH.format(new Date(`${t.bookingDate}T00:00:00Z`))} · {where}
         </span>
       </p>
-      <div
-        role="img"
-        aria-label={segments
+      <SplitBar
+        label={segments
           .map(([id, c]) => `${look(id).name} ${formatWholeEuros(c)}`)
           .join(', ')}
-        className="flex h-2.5 gap-0.5 overflow-hidden rounded-full"
-        style={{ backgroundImage: HATCHED }}
-      >
-        {segments.map(([id, c]) => (
-          <span
-            key={id}
-            className="h-full first:rounded-l-full transition-[width]"
-            style={{
-              width: `${(c / amount) * 100}%`,
-              backgroundColor: envelopeColor(look(id)),
-            }}
-          />
-        ))}
-      </div>
+        className="h-2.5"
+        parts={[
+          ...segments.map(([id, c]) => ({
+            key: id,
+            value: c,
+            color: envelopeColor(look(id)),
+          })),
+          // What is not given to an envelope yet: « libre », hatched.
+          {
+            key: 'free',
+            value: amount - segments.reduce((sum, [, c]) => sum + c, 0),
+            color: FREE_COLOR,
+            fill: 'hatch' as const,
+          },
+        ]}
+      />
       <ul className="grid grid-cols-4 justify-items-center gap-y-2 pt-1">
         {shown.map((id) => {
           const e = look(id)

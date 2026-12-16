@@ -1,3 +1,4 @@
+import { Meter } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { leftShare } from '#/components/accounts'
@@ -150,23 +151,15 @@ export function AccountCard({
           </span>
           {left !== undefined && (
             // A thin bar of what is left under the name (owner, 2026-12-14).
-            <span
-              role="meter"
-              aria-label={`${account.name} : reste`}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(left)}
-              aria-valuetext={`${Math.round(left)} % restant`}
-              className="bg-glass-fill mt-1.5 block h-1.5 overflow-hidden rounded-full"
-            >
-              <span
-                className="block h-full rounded-full"
-                style={{
-                  width: `${left}%`,
-                  backgroundColor: ACCOUNT_TYPE_ICONS[account.type].color,
-                }}
-              />
-            </span>
+            <Meter
+              label={`${account.name} : reste`}
+              valueText={`${Math.round(left)} % restant`}
+              value={Math.round(left)}
+              max={100}
+              track="glass"
+              color={ACCOUNT_TYPE_ICONS[account.type].color}
+              className="mt-1.5"
+            />
           )}
         </span>
         {stale && <StaleClock />}

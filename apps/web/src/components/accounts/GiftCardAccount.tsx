@@ -1,4 +1,4 @@
-import { Button, EmptyState, Skeleton, cn, wholeEuros } from '@capi/ui'
+import { Button, EmptyState, Meter, Skeleton, cn, wholeEuros } from '@capi/ui'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { PlusIcon, ReceiptIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -98,15 +98,13 @@ export function GiftCardAccount({
             </p>
           )}
         </div>
-        <div
-          aria-hidden
-          className="bg-glass-fill h-2.5 overflow-hidden rounded-full"
-        >
-          <div
-            className="bg-chart-5 h-full rounded-full"
-            style={{ width: `${leftShare(account)}%` }}
-          />
-        </div>
+        <Meter
+          value={leftShare(account)}
+          max={100}
+          size="lg"
+          color="var(--chart-5)"
+          track="glass"
+        />
         {closed ? (
           <p className="text-muted-foreground">Fermée</p>
         ) : (

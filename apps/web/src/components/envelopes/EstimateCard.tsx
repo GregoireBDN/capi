@@ -1,3 +1,4 @@
+import { Meter } from '@capi/ui'
 import { cn } from '@capi/ui/lib/utils'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ChevronRightIcon, PlusIcon } from 'lucide-react'
@@ -210,13 +211,14 @@ function LineCard({
       className="glass-card focus-visible:ring-ring/50 relative isolate flex min-h-14 w-full items-center gap-3 overflow-hidden rounded-2xl px-3 py-2.5 text-left outline-none focus-visible:ring-[3px]"
     >
       {fill && (
-        <span
-          aria-hidden
-          className="flat-fill absolute inset-y-0 left-0 block"
-          style={{
-            width: `${fill.ratio * 100}%`,
-            ['--fill' as string]: fill.color,
-          }}
+        <Meter
+          variant="backdrop"
+          tint="flat"
+          minFill="0px"
+          value={fill.ratio}
+          max={1}
+          color={fill.color}
+          className="rounded-none"
         />
       )}
       {disc}

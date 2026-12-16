@@ -1,4 +1,4 @@
-import { cn } from '@capi/ui'
+import { cn, SplitBar } from '@capi/ui'
 import type { PayslipDto } from '#/api/types.gen'
 import { formatWholeEuros } from '#/lib/money'
 import { barOf } from './payslip-cascade'
@@ -20,30 +20,24 @@ export function PayBar({
 }) {
   const gross = payslip.grossCents
   const { paid, contributions, resto, tax } = barOf(payslip)
-  const share = (cents: number) => `${Math.max(0, (cents / gross) * 100)}%`
   return (
-    <div
-      role="img"
-      aria-label={`Brut ${formatWholeEuros(gross)} : net payé ${formatWholeEuros(paid)}, cotisations ${formatWholeEuros(contributions)}, titres-restaurant ${formatWholeEuros(resto)}, impôt ${formatWholeEuros(tax)}`}
-      className={cn('flex h-2.5 overflow-hidden rounded-full', className)}
-      style={{ width: `${Math.min(1, gross / Math.max(1, max)) * 100}%` }}
-    >
-      <span
-        className="h-full"
-        style={{ width: share(paid), background: PAY_COLOURS.paid }}
-      />
-      <span
-        className="h-full"
-        style={{
-          width: share(contributions),
-          background: PAY_COLOURS.contributions,
-        }}
-      />
-      <span
-        className="h-full"
-        style={{ width: share(resto), background: PAY_COLOURS.resto }}
-      />
-      <span className="h-full flex-1" style={{ background: PAY_COLOURS.tax }} />
-    </div>
+    <SplitBar
+      label={`Brut ${formatWholeEuros(gross)} : net payé ${formatWholeEuros(paid)}, cotisations ${formatWholeEuros(contributions)}, titres-restaurant ${formatWholeEuros(resto)}, impôt ${formatWholeEuros(tax)}`}
+      className={cn('h-2.5', className)}
+      gap={false}
+      track="none"
+      // Scaled against the year's largest gross: the rest stays empty.
+      total={Math.max(gross, max)}
+      parts={[
+        { key: 'paid', value: paid, color: PAY_COLOURS.paid },
+        {
+          key: 'contributions',
+          value: contributions,
+          color: PAY_COLOURS.contributions,
+        },
+        { key: 'resto', value: resto, color: PAY_COLOURS.resto },
+        { key: 'tax', value: tax, color: PAY_COLOURS.tax },
+      ]}
+    />
   )
 }
