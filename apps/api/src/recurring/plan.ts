@@ -1,6 +1,6 @@
 import type { RecurringCadence } from '#/database/schema/domain-enums'
 import { addDays, dayOfMonth, isLastDayOfMonth } from '#/common/calendar'
-import { CADENCE_SPECS, nextExpectedDate } from './detect'
+import { CADENCE_SPECS, nextExpectedDate } from './detect.rules'
 
 /**
  * A subscription's plan (#914): added by hand before its first charge, or

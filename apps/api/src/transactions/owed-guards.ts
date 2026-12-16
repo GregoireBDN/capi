@@ -2,7 +2,7 @@ import * as schema from '#/database/schema'
 import { BadRequestException } from '@nestjs/common'
 import { and, asc, eq, inArray, isNotNull, or, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
-import { receivableState } from '#/common/receivable-state'
+import { receivableState } from '#/common/receivable-state.rules'
 import {
   contactsTable,
   receivableAdvancesTable,

@@ -7,7 +7,7 @@ import {
   Matches,
   ValidateIf,
 } from 'class-validator'
-import { RECEIVABLE_STATES } from '#/common/receivable-state'
+import { RECEIVABLE_STATES } from '#/common/receivable-state.rules'
 import {
   RECEIVABLE_DIRECTIONS,
   TRANSACTION_KINDS,

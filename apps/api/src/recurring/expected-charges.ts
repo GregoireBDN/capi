@@ -1,5 +1,5 @@
 import type { RecurringCadence } from '#/database/schema/domain-enums'
-import { nextExpectedDate } from './detect'
+import { nextExpectedDate } from './detect.rules'
 import { addDays, dayOfMonth, isLastDayOfMonth } from '#/common/calendar'
 
 /**

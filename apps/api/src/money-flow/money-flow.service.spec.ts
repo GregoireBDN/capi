@@ -14,7 +14,7 @@ import {
   transactionsTable,
 } from '#/database/schema'
 import { InvestmentsService } from '#/investments/investments.service'
-import { seriesMerchantKey } from '#/recurring/detect'
+import { seriesMerchantKey } from '#/recurring/detect.rules'
 import { SavingsService } from '#/savings/savings.service'
 import { bankRows } from '#/transactions/testing/bank-rows'
 import { MoneyFlowService } from './money-flow.service'

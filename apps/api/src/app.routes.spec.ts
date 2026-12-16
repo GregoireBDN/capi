@@ -174,6 +174,12 @@ const TOKEN_MUTATING_ROUTES: Record<string, TokenAccessLevel> = {
   'POST /api/contact-charges': 'write',
   'POST /api/imports/:id/commit': 'write',
   'POST /api/imports/preview': 'write',
+  // #1155: note_fuel_trip (MCP): « J’ai pris l’autre voiture », « + trajet »
+  // and « Sans voiture »; removing them and the share's settings stay
+  // session-only.
+  'POST /api/fuel/shares/:id/away': 'write',
+  'POST /api/fuel/shares/:id/extras': 'write',
+  'POST /api/fuel/shares/:id/trips': 'write',
   // #342: close_months (MCP); reopen stays session-only.
   'POST /api/month-close/:month/close': 'write',
   // #359: share_expense and link_repayment (MCP), and « Quelqu’un a payé pour moi »;

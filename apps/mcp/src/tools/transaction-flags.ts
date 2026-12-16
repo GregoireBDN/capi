@@ -19,7 +19,7 @@ export const markOneOffTool = defineTool({
   name: 'mark_one_off',
   title: 'Marquer comme exceptionnel',
   description:
-    'Mark transactions (by id) as one-off (exceptional, left out of averages and recurring detection), or back to regular with oneOff: false. Only those not already in that state change.',
+    'Mark transactions (by id) as one-off (exceptional, left out of averages and recurring detection), or back to regular with oneOff: false.',
   write: { idempotent: true },
   inputSchema: {
     ids: transactionIdsSchema,
@@ -67,7 +67,7 @@ export const setTransactionNoteTool = defineTool({
   name: 'set_transaction_note',
   title: 'Annoter une opération',
   description:
-    'Set (replace) the note of one transaction, or clear it with an empty note. The preview shows the current and new note; the same text changes nothing.',
+    'Set (replace) the note of one transaction, or clear it with an empty note.',
   write: { idempotent: true },
   inputSchema: {
     id: z

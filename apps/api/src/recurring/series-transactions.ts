@@ -2,7 +2,7 @@ import { inArray, type SQL, sql } from 'drizzle-orm'
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import * as schema from '#/database/schema'
 import { recurringItemsTable, transactionsTable } from '#/database/schema'
-import type { RecurringTransaction } from './detect'
+import type { RecurringTransaction } from './detect.rules'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
