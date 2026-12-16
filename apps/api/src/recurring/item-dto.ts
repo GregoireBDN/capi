@@ -8,7 +8,7 @@ import {
   STALE_PERIODS,
   type TransactionGroup,
   yearlyCostCents,
-} from './detect'
+} from './detect.rules'
 import {
   RECURRING_AMOUNT_RUNS_SHOWN,
   RECURRING_OCCURRENCES_SHOWN,

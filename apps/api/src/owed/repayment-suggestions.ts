@@ -11,7 +11,7 @@ import {
 import type { ReceivableDirection } from '#/database/schema/domain-enums'
 import type { RepaymentSuggestionDto } from './dto/owed.dto'
 import { type Db, receivableRows } from './owed-store'
-import { leftCents } from '#/common/receivable-state'
+import { leftCents } from '#/common/receivable-state.rules'
 import { labelMatches, suggestRepayment } from './suggest'
 
 /** Days back the review queue looks for repayment transfers. */

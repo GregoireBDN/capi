@@ -9,7 +9,7 @@ import {
   nextExpectedDate,
   type RecurringTransaction,
   seriesKey,
-} from './detect'
+} from './detect.rules'
 import { attachRenewals, hasPayment, linkSeries } from './prepaid-links'
 import { merchantKeyColumns, nameColumns } from './recurring-text'
 import type { Executor } from './series-transactions'

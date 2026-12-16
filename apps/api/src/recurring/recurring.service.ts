@@ -74,7 +74,7 @@ interface ItemUpdate {
 }
 
 /**
- * Recurring items: detection over the transactions (`detect.ts`), review
+ * Recurring items: detection over the transactions (`detect.rules.ts`), review
  * (confirm / dismiss / edit) and costs.
  *
  * Transfers between own accounts and one-off transactions are never part of

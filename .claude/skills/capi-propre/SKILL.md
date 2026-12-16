@@ -18,6 +18,7 @@ The « Code propre » epic (#968) brings Capi to every clean code principle befo
 7. A function in the baseline may only shrink (lines, parameters, complexity). It is found by `file name` (`Class.method`, `Outer › map callback`), never by line number.
 8. Duplication (jscpd), unused code (knip) and loose numbers only warn for now (C9); don't add any.
 9. **Boy scout**: leave a file you touch a little smaller or simpler. When a figure goes down, `pnpm arch:check` fails until `pnpm arch:check --update` lowers the baseline in the same PR.
+10. **Pure rules** (#976): a business rule (recurring detection, a share's state, what an envelope pays, the forecast) is a pure function in a `*.rules.ts` beside the code that uses it: `readonly` inputs, a new value out, never an input changed in place; no database, clock, logger or random (today comes in as an argument); it may refuse with a 400. Its `*.rules.spec.ts` tests it without a database. The service around it reads, calls the rule, writes.
 
 ## The ratchet
 

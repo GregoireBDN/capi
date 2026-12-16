@@ -5,7 +5,7 @@ import {
   recurringItemsTable,
 } from '#/database/schema'
 import type { RecurringCadence } from '#/database/schema/domain-enums'
-import { monthlyEquivalentCents } from '#/recurring/detect'
+import { monthlyEquivalentCents } from '#/recurring/detect.rules'
 import { prepaidMonthlyCents } from '#/recurring/prepaid'
 import type { ContactSharedItemDto } from './dto/shared-item.dto'
 import type { Executor } from './owed-store'

@@ -4,7 +4,7 @@ import {
   recurringItemsTable,
   transactionsTable,
 } from '#/database/schema'
-import { detectRecurring } from './detect'
+import { detectRecurring } from './detect.rules'
 import {
   advanceFollowed,
   refreshPrepaid,
