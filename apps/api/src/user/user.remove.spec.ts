@@ -100,7 +100,6 @@ describe.skipIf(!process.env.DATABASE_URL)('deleting an account (#547)', () => {
     const owed = new OwedService(
       { db: tx } as unknown as DatabaseService,
       undefined as never,
-      undefined as never,
     )
     const contacts = await tx
       .select({ id: contactsTable.id })

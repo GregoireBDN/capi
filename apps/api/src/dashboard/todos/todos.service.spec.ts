@@ -63,7 +63,7 @@ describe.skipIf(!process.env.DATABASE_URL)('TodosService (database)', () => {
             transactions,
             new BudgetsService(database),
           ),
-          new OwedService(database, transactions, recurring),
+          new OwedService(database, recurring),
           recurring,
         )
         await fn({ tx, accounts, todos })

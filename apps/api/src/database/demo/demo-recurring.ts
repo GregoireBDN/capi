@@ -71,10 +71,10 @@ export async function seedPayslips<L>(
 interface RecurringWriter {
   detect(today: string): Promise<unknown>
   confirm(ids: string[], today: string): Promise<unknown>
-  declarePrepaid(
-    dto: { transactionId: string; termMonths: number },
-    today: string,
-  ): Promise<unknown>
+  declarePrepaid(dto: {
+    transactionId: string
+    termMonths: number
+  }): Promise<unknown>
 }
 
 /** Usual items confirmed: a quarterly or yearly debit becomes prepaid (#439). */
@@ -125,10 +125,7 @@ export async function seedRecurring(
       .where(sql`${transactionsTable.rawLabel} like ${`%${pattern}%`}`)
       .limit(1)
     if (payment) {
-      await prepaid.declarePrepaid(
-        { transactionId: payment.id, termMonths },
-        today,
-      )
+      await prepaid.declarePrepaid({ transactionId: payment.id, termMonths })
     }
   }
 }

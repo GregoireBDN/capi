@@ -42,6 +42,7 @@ describe('RecurringController (HTTP)', () => {
     declarePrepaid: vi.fn(),
     remove: vi.fn(),
     changePlan: vi.fn(),
+    findOne: vi.fn(),
   }
 
   beforeAll(async () => {
@@ -89,10 +90,11 @@ describe('RecurringController (HTTP)', () => {
     service.detect.mockResolvedValue({ createdCount: 0 })
     service.list.mockResolvedValue([])
     service.summary.mockResolvedValue({ suggestedCount: 0 })
-    service.update.mockResolvedValue({ id: ITEM_ID })
+    service.update.mockResolvedValue(undefined)
+    service.findOne.mockResolvedValue({ id: ITEM_ID })
     service.confirm.mockResolvedValue({ confirmedCount: 1 })
     service.declarePrepaid.mockResolvedValue({
-      item: { id: ITEM_ID },
+      itemId: ITEM_ID,
       previousStatus: null,
     })
     service.remove.mockResolvedValue(undefined)

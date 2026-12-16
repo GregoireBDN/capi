@@ -42,6 +42,8 @@ describe('EnvelopesController (HTTP, tokens)', () => {
     update: vi.fn(),
     remove: vi.fn(),
     move: vi.fn(),
+    detail: vi.fn(),
+    forAccount: vi.fn(),
   }
   const accessTokens = {
     authenticate: (token: string) =>
@@ -88,8 +90,10 @@ describe('EnvelopesController (HTTP, tokens)', () => {
 
   beforeEach(() => {
     for (const fn of Object.values(service)) fn.mockReset()
-    service.create.mockResolvedValue({ id: ID })
-    service.topUp.mockResolvedValue({ accountId: ACCOUNT_ID })
+    service.create.mockResolvedValue(ID)
+    service.detail.mockResolvedValue({ id: ID })
+    service.topUp.mockResolvedValue(undefined)
+    service.forAccount.mockResolvedValue({ accountId: ACCOUNT_ID })
   })
 
   function request(

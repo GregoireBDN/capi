@@ -44,9 +44,10 @@ interface DinnerOwed {
   createShares(dto: {
     transactionId: string
     shares: { contactName: string; amountCents: number }[]
-  }): Promise<{
-    shares: { id: string; contactId: string; contactName: string }[]
-  }>
+  }): Promise<unknown>
+  receivablesOf(
+    transactionIds: string[],
+  ): Promise<{ id: string; contactId: string; contactName: string }[]>
   updateContact(id: string, dto: { matchLabels: string[] }): Promise<unknown>
   linkRepayment(dto: {
     transactionId?: string
@@ -74,15 +75,16 @@ export async function seedDinner(
   const [dinner] = await byLabel('PIZZERIA NAPOLI')
   const [fromAlex] = await byLabel('ALEX DUPONT')
   if (dinner) {
-    const shared = await owed.createShares({
+    await owed.createShares({
       transactionId: dinner.id,
       shares: [
         { contactName: 'Alex', amountCents: 3_000 },
         { contactName: 'Sam', amountCents: 3_000 },
       ],
     })
-    const alex = shared.shares.find((s) => s.contactName === 'Alex')!
-    const sam = shared.shares.find((s) => s.contactName === 'Sam')!
+    const shares = await owed.receivablesOf([dinner.id])
+    const alex = shares.find((s) => s.contactName === 'Alex')!
+    const sam = shares.find((s) => s.contactName === 'Sam')!
     await owed.updateContact(alex.contactId, { matchLabels: ['ALEX DUPONT'] })
     if (fromAlex) {
       await owed.linkRepayment({
