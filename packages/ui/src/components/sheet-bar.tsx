@@ -6,7 +6,11 @@ import * as React from 'react'
 
 import { Button } from './button'
 import { cn } from '../lib/utils'
-import { PANEL_CLOSE, useRegisterPanelBar } from './panel-close'
+import {
+  PANEL_CLOSE,
+  SheetGrabbedContext,
+  useRegisterPanelBar,
+} from './panel-close'
 import {
   isFullScreenPanel,
   SheetStepNav,
@@ -52,6 +56,26 @@ type SheetBarActionProps = Omit<
 const ROUND =
   'size-[40px] min-h-0 shrink-0 aspect-square rounded-full p-0 [&_svg]:size-[18px]'
 
+type BarShape = { back: boolean; stepped: boolean; grabbed: boolean }
+
+/** The bar's row: its padding, by what it holds. */
+function barRowClass({ back, stepped, grabbed }: BarShape) {
+  return cn(
+    'flex min-h-[56px] items-start gap-2 py-2 pr-3',
+    back && !stepped ? 'pl-3' : 'pl-4',
+    // Room between the title and a stepped editor's steps (#891).
+    stepped && 'pb-4',
+    // « B · Aérée » (#1165): the grabber, then 18px of air above the
+    // title, the same side margins as the content.
+    grabbed && 'pt-[33px] pr-4',
+  )
+}
+
+/** A ✕ on the right: not beside a step back, never on a bottom sheet. */
+function showsClose({ back, stepped, grabbed }: BarShape) {
+  return !grabbed && (stepped || !back)
+}
+
 /**
  * Sheet Bar
  * The top bar of a full-screen editor (`side="screen"`, #385, the owner's
@@ -79,6 +103,8 @@ function SheetBar({
   // keyboard is open; a modal puts them around the steps, up here, so
   // nothing floats over its end (« Supprimer »).
   const inPill = stepped && isFullScreenPanel(bar)
+  // A bottom sheet: its grabber closes it, no ✕ here (#1165).
+  const grabbed = React.useContext(SheetGrabbedContext)
   useRegisterPanelBar()
   // `type="button"`: the bar sits inside the editor's form, where a button
   // without a type would submit it (a step back moved forward again).
@@ -118,6 +144,9 @@ function SheetBar({
         // Under the notch, the bar's colour reaches the top of the screen.
         'group-data-[side=screen]/sheet:-mt-[env(safe-area-inset-top)]',
         'group-data-[side=screen]/sheet:pt-[env(safe-area-inset-top)]',
+        // Under a bottom sheet's grabber, the bar is where a finger takes it
+        // down (#1165): no scrolling or selecting from here.
+        grabbed && 'touch-none select-none',
         className,
       )}
       {...props}
@@ -127,14 +156,7 @@ function SheetBar({
           the left, in place of the ✕. A stepped editor keeps only its
           title and ✕ up here: ‹ and its action go to `SheetStepNav` (phones)
           or around the steps (`SheetStepRail`, a modal, #1041). */}
-      <div
-        className={cn(
-          'flex min-h-[56px] items-start gap-2 py-2 pr-3',
-          onBack && !stepped ? 'pl-3' : 'pl-4',
-          // Room between the title and a stepped editor's steps (#891).
-          stepped && 'pb-4',
-        )}
-      >
+      <div className={barRowClass({ back: !!onBack, stepped, grabbed })}>
         {onBack && !stepped && leave}
         <SheetTitle
           ref={titleRef}
@@ -156,7 +178,7 @@ function SheetBar({
           <span className="line-clamp-2 min-w-0">{title}</span>
         </SheetTitle>
         {!stepped && action}
-        {(stepped || !onBack) && (
+        {showsClose({ back: !!onBack, stepped, grabbed }) && (
           <SheetPrimitive.Close asChild>{close}</SheetPrimitive.Close>
         )}
       </div>

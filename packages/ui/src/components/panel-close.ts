@@ -40,3 +40,9 @@ export function useRegisterPanelBar() {
     return () => register(false)
   }, [register])
 }
+
+/**
+ * Whether the panel is a bottom sheet closed by its grabber (#1165): its
+ * `SheetBar` then has no ✕ and more room at the top for the grabber.
+ */
+export const SheetGrabbedContext = createContext(false)

@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1715, "lines": 261370 },
+  "sources": { "files": 1718, "lines": 261811 },
   "api": {
     "domains": 45,
     "mutualPairs": [
@@ -338,7 +338,7 @@
       "apps/api/src/owed/owed.service.ts": 591,
       "apps/api/src/shared-budgets/shared-budgets.service.ts": 585,
       "apps/api/src/crypto/imports/crypto-imports.service.ts": 545,
-      "packages/ui/src/components/sheet.tsx": 586,
+      "packages/ui/src/components/sheet.tsx": 571,
       "apps/api/src/budgets/dto/budget.dto.ts": 457,
       "apps/api/src/recurring/dto/recurring.dto.ts": 465,
       "apps/api/src/categories/categorization-rules.service.ts": 546,
@@ -375,7 +375,7 @@
       "packages/ui/src/components/dropdown-menu.tsx": 517,
       "apps/api/src/payslips/payslips.service.ts": 592,
       "apps/api/src/imports/history/history-import.ts": 544,
-      "apps/web/src/components/import/ImportHistory.tsx": 468,
+      "apps/web/src/components/import/ImportHistory.tsx": 455,
       "apps/api/src/investments/dto/snapshot.dto.ts": 517,
       "apps/api/src/crypto/cost-basis.service.ts": 592,
       "apps/web/src/components/transactions/TransactionsPage.tsx": 479,
@@ -2733,6 +2733,6 @@
       "packages/ui/src/components/tab-bar.tsx": 1
     }
   },
-  "updatedOn": "2026-12-15",
-  "updatedAt": "e0c0109"
+  "updatedOn": "2026-12-16",
+  "updatedAt": "3aba261"
 }
