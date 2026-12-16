@@ -28,6 +28,8 @@ import { yearReviewTool } from './year-review.js'
 import { owedToMeTool } from './owed.js'
 import { linkRepaymentTool, shareExpenseTool } from './owed-writes.js'
 import { paidForMeTool } from './paid-for-me.js'
+import { fuelMonthTool } from './fuel.js'
+import { noteFuelTripTool } from './fuel-writes.js'
 import { cancelSubscriptionTool, forgiveDebtTool } from './sensitive-writes.js'
 import { createRuleTool } from './rule-writes.js'
 import { addToEnvelopeTool, createEnvelopeTool } from './envelope-writes.js'
@@ -76,6 +78,8 @@ export const readTools = [
   createInvestmentAccountTool,
   // #359: money owed, both ways.
   owedToMeTool,
+  // #1155: the « Essence » shares' months.
+  fuelMonthTool,
   // #531: the rules, their matches and conflicts, before create_rule.
   listRulesTool,
   // #1057: the Skill's methods for assistants without it.
@@ -113,6 +117,8 @@ export const writeTools = [
   shareExpenseTool,
   paidForMeTool,
   linkRepaymentTool,
+  // #1155: a trip in the other car, « + trajet », « Sans voiture ».
+  noteFuelTripTool,
   // #597: cancel a subscription, let a debt go; re-approved by the owner on
   // every call (destructiveHint), undone in the app.
   cancelSubscriptionTool,

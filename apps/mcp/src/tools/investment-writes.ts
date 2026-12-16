@@ -146,7 +146,7 @@ export const addInvestmentSnapshotsTool = defineTool({
   name: 'add_investment_snapshots',
   title: 'Ajouter des valeurs de placement',
   description:
-    "Record dated values of a non-crypto investment account from statements, one per day (upserted): the value at the end of the statement's valuation day, never after today. Method: skill « placements ».",
+    'Record dated values of a non-crypto investment account from statements, one per day (upserted), never after today. Method: skill « placements ».',
   write: { idempotent: true },
   inputSchema: {
     account: z
@@ -164,7 +164,7 @@ export const addInvestmentSnapshotsTool = defineTool({
             .string()
             .max(20)
             .describe(
-              'Account value that day in euros as text, e.g. "12 345,67". Copy the digits from the document; never compute or round them.',
+              'Value that day, euros as text, e.g. "12 345,67", digits as printed.',
             ),
           contributions: z
             .string()

@@ -79,14 +79,12 @@ export const setInvestedAmountTool = defineTool({
       .string()
       .max(20)
       .describe(
-        'Total invested up to that day in euros as text, fees included, e.g. "5 000". Copy the owner\'s figure; never compute it.',
+        'Total invested up to that day, euros as text, fees included, e.g. "5 000", as the owner gave it.',
       ),
     until: z
       .string()
       .regex(DATE_PATTERN)
-      .describe(
-        "Day the amount was right, YYYY-MM-DD, not after today (a statement's date): transfers linked after it add on top.",
-      ),
+      .describe('Day it was right, YYYY-MM-DD, not after today.'),
     confirm: confirmSchema,
   },
   async run({ api, now }, args) {
@@ -168,7 +166,7 @@ export const setInvestedAmountTool = defineTool({
 export const createInvestmentAccountTool = defineTool({
   name: 'create_investment_account',
   title: 'Préparer un compte de placement',
-  description: `Check a new investment account before the owner creates it in the app (Comptes → Ajouter un compte; writes nothing): whether the name exists and the fields to enter.`,
+  description: `Check a new investment account before the owner creates it in the app (writes nothing): whether the name exists, the fields to enter.`,
   inputSchema: {
     name: z
       .string()

@@ -156,9 +156,7 @@ export const splitTransactionTool = defineTool({
       )
       .min(MIN_PARTS)
       .max(MAX_PARTS)
-      .describe(
-        `The parts, ${MIN_PARTS} to ${MAX_PARTS}, in order; they add up exactly to the transaction's amount.`,
-      ),
+      .describe(`${MIN_PARTS} to ${MAX_PARTS}, in order.`),
     confirm: confirmSchema,
   },
   async run({ api }, args) {
