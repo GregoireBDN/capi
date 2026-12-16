@@ -145,11 +145,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Import undo (database)', () => {
           tx,
           imports,
           transactions,
-          owed: new OwedService(
-            database,
-            transactions,
-            new RecurringService(database),
-          ),
+          owed: new OwedService(database, new RecurringService(database)),
           manual: new ManualTransactionsService(database, transactions),
           accountId: account.id,
           savingsId: savings.id,
@@ -432,7 +428,16 @@ describe.skipIf(!process.env.DATABASE_URL)('Import undo (database)', () => {
 
   it('gives the restored entry back what is owed on it, and counts a row shared by hand (#359)', async () => {
     await withFixture(
-      async ({ tx, imports, manual, owed, importRows, stored, outings }) => {
+      async ({
+        transactions,
+        tx,
+        imports,
+        manual,
+        owed,
+        importRows,
+        stored,
+        outings,
+      }) => {
         const entry = await manual.create(
           {
             amountCents: 1_250,
@@ -458,10 +463,11 @@ describe.skipIf(!process.env.DATABASE_URL)('Import undo (database)', () => {
         expect(moved.transactionId).toBe(cinema.id)
         // A bank row shared by hand is an edit the undo loses, with the
         // repayments linked to its share (#438: only there, on purpose).
-        const sharedBar = await owed.createShares({
+        await owed.createShares({
           transactionId: bar.id,
           shares: [{ contactName: 'Sam', amountCents: 1_000 }],
         })
+        const sharedBar = await transactions.findOne(bar.id)
         const fromSam = await manual.create(
           {
             amountCents: 500,

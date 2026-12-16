@@ -107,7 +107,6 @@ describe.skipIf(!process.env.DATABASE_URL)('LinkedService (database)', () => {
             transactions,
             owed: new OwedService(
               database,
-              transactions,
               new RecurringService(database),
               linked,
             ),
@@ -756,10 +755,12 @@ describe.skipIf(!process.env.DATABASE_URL)('LinkedService (database)', () => {
           { name: 'Alex', owedCents: 1_200, newCount: 1, linked: true },
         ])
 
-        const share = await f.sam.owed.linkPending({
-          claimId,
-          transactionId: cinema,
-        })
+        const share = await f.sam.owed.findReceivable(
+          await f.sam.owed.linkPending({
+            claimId,
+            transactionId: cinema,
+          }),
+        )
         expect(share).toMatchObject({
           direction: 'owed_to_me',
           amountCents: 1_200,
@@ -787,10 +788,12 @@ describe.skipIf(!process.env.DATABASE_URL)('LinkedService (database)', () => {
         const cinema = await samRow(f.tx, -2_400)
         const alexItem = await alexOwes(f, 1_200)
         const { claimId } = (await samContactOwed(f)).pendingClaims[0]
-        const share = await f.sam.owed.linkPending({
-          claimId,
-          transactionId: cinema,
-        })
+        const share = await f.sam.owed.findReceivable(
+          await f.sam.owed.linkPending({
+            claimId,
+            transactionId: cinema,
+          }),
+        )
         // Alex can't let go what he owes.
         await f.alex.act()
         await expect(f.alex.owed.forgive(alexItem.id, {}, NOW)).rejects.toThrow(
@@ -831,10 +834,12 @@ describe.skipIf(!process.env.DATABASE_URL)('LinkedService (database)', () => {
         const cinema = await samRow(f.tx, -2_400)
         const alexItem = await alexOwes(f, 1_200, 5_000)
         const { claimId } = (await samContactOwed(f)).pendingClaims[0]
-        const share = await f.sam.owed.linkPending({
-          claimId,
-          transactionId: cinema,
-        })
+        const share = await f.sam.owed.findReceivable(
+          await f.sam.owed.linkPending({
+            claimId,
+            transactionId: cinema,
+          }),
+        )
         // A new amount: asked again, Sam's share follows.
         await f.alex.act()
         await f.alex.owed.updateReceivable(alexItem.id, { amountCents: 1_500 })
@@ -859,10 +864,12 @@ describe.skipIf(!process.env.DATABASE_URL)('LinkedService (database)', () => {
         await f.alex.owed.updateReceivable(alexItem.id, { amountCents: 1_200 })
         await f.alex.owed.summary(NOW)
         await f.sam.act()
-        const again = await f.sam.owed.linkPending({
-          claimId,
-          transactionId: cinema,
-        })
+        const again = await f.sam.owed.findReceivable(
+          await f.sam.owed.linkPending({
+            claimId,
+            transactionId: cinema,
+          }),
+        )
         await f.sam.owed.deleteReceivable(again.id)
         expect((await samContactOwed(f)).pendingClaims).toHaveLength(1)
         // Alex removes it: gone on Sam's side.
@@ -928,10 +935,12 @@ describe.skipIf(!process.env.DATABASE_URL)('LinkedService (database)', () => {
           }),
         )
         // Sam's share keeps the claim's amount.
-        const share = await f.sam.owed.linkPending({
-          claimId,
-          transactionId: cinema,
-        })
+        const share = await f.sam.owed.findReceivable(
+          await f.sam.owed.linkPending({
+            claimId,
+            transactionId: cinema,
+          }),
+        )
         await refused(f.tx, '23514', (t) =>
           t
             .update(receivablesTable)

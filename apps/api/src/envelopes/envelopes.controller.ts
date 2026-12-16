@@ -136,8 +136,8 @@ export class EnvelopesController {
     description:
       'Invalid body, unknown or non-expense category, unknown account, or more than « libre ».',
   })
-  create(@Body() dto: CreateEnvelopeDto): Promise<EnvelopeSummaryDto> {
-    return this.envelopes.create(dto)
+  async create(@Body() dto: CreateEnvelopeDto): Promise<EnvelopeSummaryDto> {
+    return this.envelopes.detail(await this.envelopes.create(dto))
   }
 
   @Patch('envelopes/:id')
@@ -151,11 +151,12 @@ export class EnvelopesController {
   @ApiOkResponse({ type: EnvelopeSummaryDto })
   @ApiBadRequestResponse()
   @ApiNotFoundResponse()
-  update(
+  async update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateEnvelopeDto,
   ): Promise<EnvelopeSummaryDto> {
-    return this.envelopes.update(id, dto)
+    await this.envelopes.update(id, dto)
+    return this.envelopes.detail(id)
   }
 
   @Put('envelopes/:id/estimate')
@@ -170,11 +171,12 @@ export class EnvelopesController {
   @ApiOkResponse({ type: EnvelopeDetailDto })
   @ApiBadRequestResponse()
   @ApiNotFoundResponse()
-  setEstimate(
+  async setEstimate(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: SetEstimateDto,
   ): Promise<EnvelopeDetailDto> {
-    return this.envelopes.setEstimate(id, dto)
+    await this.envelopes.setEstimate(id, dto)
+    return this.envelopes.detail(id)
   }
 
   @Delete('envelopes/:id')
@@ -201,8 +203,9 @@ export class EnvelopesController {
   @ApiOkResponse({ type: AccountEnvelopesDto })
   @ApiBadRequestResponse()
   @ApiNotFoundResponse()
-  move(@Body() dto: MoveEnvelopeMoneyDto): Promise<AccountEnvelopesDto> {
-    return this.envelopes.move(dto)
+  async move(@Body() dto: MoveEnvelopeMoneyDto): Promise<AccountEnvelopesDto> {
+    await this.envelopes.move(dto)
+    return this.envelopes.forAccount(dto.accountId)
   }
 
   @Post('envelopes/:id/top-up')
@@ -220,11 +223,12 @@ export class EnvelopesController {
     description: 'Invalid body, archived envelope, or more than « libre ».',
   })
   @ApiNotFoundResponse({ description: 'Unknown envelope or account.' })
-  topUp(
+  async topUp(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: TopUpEnvelopeDto,
   ): Promise<AccountEnvelopesDto> {
-    return this.envelopes.topUp(id, dto)
+    await this.envelopes.topUp(id, dto)
+    return this.envelopes.forAccount(dto.accountId)
   }
 
   @Post('envelopes/:id/transactions')
@@ -241,11 +245,12 @@ export class EnvelopesController {
   @ApiBadRequestResponse()
   @ApiNotFoundResponse()
   @ApiConflictResponse({ description: 'Already attached to an envelope.' })
-  attach(
+  async attach(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: AttachTransactionDto,
   ): Promise<EnvelopeDetailDto> {
-    return this.envelopes.attach(id, dto)
+    await this.envelopes.attach(id, dto)
+    return this.envelopes.detail(id)
   }
 
   @Delete('envelopes/:id/transactions/:transactionId')
@@ -259,11 +264,12 @@ export class EnvelopesController {
   @ApiConflictResponse({
     description: 'The envelope would fall below zero on an account.',
   })
-  detach(
+  async detach(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('transactionId', ParseUUIDPipe) transactionId: string,
   ): Promise<EnvelopeDetailDto> {
-    return this.envelopes.detach(id, transactionId)
+    await this.envelopes.detach(id, transactionId)
+    return this.envelopes.detail(id)
   }
 
   @Put('envelopes/:id/payments')
@@ -277,11 +283,12 @@ export class EnvelopesController {
   @ApiOkResponse({ type: EnvelopeDetailDto })
   @ApiBadRequestResponse({ description: 'Not an expense.' })
   @ApiNotFoundResponse()
-  linkPayment(
+  async linkPayment(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: LinkLinePaymentDto,
   ): Promise<EnvelopeDetailDto> {
-    return this.payments.link(id, dto)
+    await this.payments.link(id, dto)
+    return this.envelopes.detail(id)
   }
 
   @Delete('envelopes/:id/payments/:transactionId')
@@ -290,11 +297,12 @@ export class EnvelopesController {
   @ApiParam(TRANSACTION_PARAM)
   @ApiOkResponse({ type: EnvelopeDetailDto })
   @ApiNotFoundResponse()
-  unlinkPayment(
+  async unlinkPayment(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('transactionId', ParseUUIDPipe) transactionId: string,
   ): Promise<EnvelopeDetailDto> {
-    return this.payments.unlink(id, transactionId)
+    await this.payments.unlink(id, transactionId)
+    return this.envelopes.detail(id)
   }
 
   @Post('envelopes/splits/:transactionId')
@@ -310,11 +318,12 @@ export class EnvelopesController {
   @ApiBadRequestResponse()
   @ApiNotFoundResponse()
   @ApiConflictResponse({ description: 'Already split.' })
-  applySplit(
+  async applySplit(
     @Param('transactionId', ParseUUIDPipe) transactionId: string,
     @Body() dto: ApplySplitDto,
   ): Promise<AccountEnvelopesDto> {
-    return this.envelopes.applySplit(transactionId, dto)
+    const accountId = await this.envelopes.applySplit(transactionId, dto)
+    return this.envelopes.forAccount(accountId)
   }
 
   @Post('envelopes/offers/:transactionId/dismiss')
@@ -355,10 +364,11 @@ export class EnvelopesController {
   @ApiOkResponse({ type: AccountEnvelopesDto })
   @ApiBadRequestResponse()
   @ApiNotFoundResponse()
-  setSplitKey(
+  async setSplitKey(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: SetSplitKeyDto,
   ): Promise<AccountEnvelopesDto> {
-    return this.envelopes.setSplitKey(id, dto)
+    await this.envelopes.setSplitKey(id, dto)
+    return this.envelopes.forAccount(id)
   }
 }

@@ -20,6 +20,14 @@ import { EnvelopesService } from './envelopes.service'
 import { estimateOf } from './estimate'
 import { LinePaymentsService } from './line-payments.service'
 
+/** A new envelope as the API answers with it: the command, then the read (#976). */
+async function created(
+  envelopes: EnvelopesService,
+  ...args: Parameters<EnvelopesService['create']>
+) {
+  return envelopes.detail(await envelopes.create(...args), args[1])
+}
+
 /**
  * What is already paid for an estimate line (#940 follow-up), against the
  * test database: every test runs in a rolled-back transaction. Synthetic
@@ -97,7 +105,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
           const database = { db: tx } as never
           const accounts = new AccountsService(database)
           const envelopes = new EnvelopesService(database, accounts)
-          const payments = new LinePaymentsService(database, envelopes)
+          const payments = new LinePaymentsService(database)
           const [checking] = await tx
             .insert(accountsTable)
             .values({ name: 'Courant test', type: 'checking' })
@@ -134,7 +142,8 @@ describe.skipIf(!process.env.DATABASE_URL)(
               ]),
             )
             .returning({ id: transactionsTable.id })
-          const created = await envelopes.create(
+          const envelope = await created(
+            envelopes,
             {
               name: 'Montagne test',
               dueDate: '2027-07-01',
@@ -148,12 +157,12 @@ describe.skipIf(!process.env.DATABASE_URL)(
             },
             { now: NOW },
           )
-          const [hutLine, carLine] = created.estimate!.lines
+          const [hutLine, carLine] = envelope.estimate!.lines
           await fn({
             tx,
             envelopes,
             payments,
-            envelopeId: created.id,
+            envelopeId: envelope.id,
             hutLine: hutLine.id,
             carLine: carLine.id,
             deposit: deposit.id,
@@ -180,10 +189,11 @@ describe.skipIf(!process.env.DATABASE_URL)(
           amountCents: 14_050,
         })
         const before = await envelopes.detail(f.envelopeId, { now: NOW })
-        const detail = await payments.link(f.envelopeId, {
+        await payments.link(f.envelopeId, {
           lineId: f.hutLine,
           transactionId: f.deposit,
         })
+        const detail = await envelopes.detail(f.envelopeId)
         expect(detail.estimate).toMatchObject({
           paidCents: 14_050,
           paidOutsideCents: 14_050,
@@ -200,15 +210,18 @@ describe.skipIf(!process.env.DATABASE_URL)(
         )
 
         // It pays one line: linking it again moves it.
-        const moved = await payments.link(f.envelopeId, {
+        await payments.link(f.envelopeId, {
           lineId: f.carLine,
           transactionId: f.deposit,
         })
+        const moved = await envelopes.detail(f.envelopeId)
         expect(moved.estimate?.lines.map((l) => l.paidCents)).toEqual([
           0, 14_050,
         ])
 
-        const unlinked = await payments.unlink(f.envelopeId, f.deposit)
+        await payments.unlink(f.envelopeId, f.deposit)
+
+        const unlinked = await envelopes.detail(f.envelopeId)
         expect(unlinked.estimate?.paidCents).toBe(0)
       })
     })
@@ -220,21 +233,23 @@ describe.skipIf(!process.env.DATABASE_URL)(
           transactionId: f.deposit,
         })
         // The web app sends ids; the MCP sends names only.
-        const byId = await envelopes.setEstimate(f.envelopeId, {
+        await envelopes.setEstimate(f.envelopeId, {
           lines: [
             { id: f.carLine, label: 'Voiture', amountCents: 21_500 },
             { id: f.hutLine, label: 'Refuges et gîtes', amountCents: 40_000 },
           ],
           marginBp: 1_000,
         })
+        const byId = await envelopes.detail(f.envelopeId)
         expect(byId.estimate?.lines[1]).toMatchObject({
           id: f.hutLine,
           paidCents: 14_050 * 2,
         })
-        const byName = await envelopes.setEstimate(f.envelopeId, {
+        await envelopes.setEstimate(f.envelopeId, {
           lines: [{ label: 'Refuges et gîtes', amountCents: 40_000 }],
           marginBp: null,
         })
+        const byName = await envelopes.detail(f.envelopeId)
         expect(byName.estimate?.lines).toMatchObject([
           { id: f.hutLine, paidCents: 28_100 },
         ])

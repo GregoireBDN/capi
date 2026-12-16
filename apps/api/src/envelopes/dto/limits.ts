@@ -38,4 +38,3 @@ export const trimToNull = () =>
 
 export const HEX_COLOR = /^#[0-9a-fA-F]{6}$/
 export const ICON = /^[a-z0-9-]+$/
-

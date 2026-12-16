@@ -101,7 +101,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Income shares (#950)', () => {
         const database = { db: tx } as never
         const transactions = new TransactionsService(database)
         const recurring = new RecurringService(database)
-        const owed = new OwedService(database, transactions, recurring)
+        const owed = new OwedService(database, recurring)
         await fn({
           tx,
           owed,
@@ -147,9 +147,10 @@ describe.skipIf(!process.env.DATABASE_URL)('Income shares (#950)', () => {
   it('counts only the owner’s half of a shared income, his repayment as neither, and a part let go back in', async () => {
     await withFixture(async (f) => {
       const benefit = await f.row('2026-10-05', 37_300, AID_LABEL, f.aid)
-      const shared = await f.owed.replaceShares(benefit, {
+      await f.owed.replaceShares(benefit, {
         shares: [{ contactName: 'Maëlle', amountCents: 18_650 }],
       })
+      const shared = await f.transactions.findOne(benefit)
       await f.commit()
       expect(shared.shares).toMatchObject([
         { direction: 'i_owe', contactName: 'Maëlle', amountCents: 18_650 },

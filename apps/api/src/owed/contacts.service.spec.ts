@@ -90,7 +90,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Contacts (database)', () => {
         const database = { db: tx } as never
         const transactions = new TransactionsService(database)
         const recurring = new RecurringService(database)
-        const owed = new OwedService(database, transactions, recurring)
+        const owed = new OwedService(database, recurring)
         await fn({
           tx,
           owed,
@@ -166,15 +166,17 @@ describe.skipIf(!process.env.DATABASE_URL)('Contacts (database)', () => {
           transactionId: dinner,
           shares: [{ contactName: 'Alex', amountCents: 3_000 }],
         })
-        const debt = await owed.createDebt(
-          {
-            contactName: 'Sam',
-            billCents: 6_000,
-            partCents: 2_000,
-            categoryId: restaurants,
-            bookingDate: '2026-10-12',
-          },
-          NOW,
+        const debt = await transactions.findOne(
+          await owed.createDebt(
+            {
+              contactName: 'Sam',
+              billCents: 6_000,
+              partCents: 2_000,
+              categoryId: restaurants,
+              bookingDate: '2026-10-12',
+            },
+            NOW,
+          ),
         )
         const item = await rentItem()
         await row('2026-10-01', -80_000, RENT_LABEL, housing)
