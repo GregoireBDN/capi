@@ -7,7 +7,7 @@ import {
   recurringItemsTable,
   transactionsTable,
 } from '#/database/schema'
-import { nextExpectedDate } from './detect'
+import { nextExpectedDate } from './detect.rules'
 import { dueExpectedCharges } from './expected-charges'
 import type { BaseItemDto } from './item-dto'
 import { applyCredit } from './plan'

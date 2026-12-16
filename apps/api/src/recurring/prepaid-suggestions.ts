@@ -3,7 +3,7 @@ import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import type * as schema from '#/database/schema'
 import { recurringItemsTable, transactionsTable } from '#/database/schema'
 import type { TransactionKind } from '#/database/schema/domain-enums'
-import { seriesKey, seriesMerchantKey } from './detect'
+import { seriesKey, seriesMerchantKey } from './detect.rules'
 import {
   PREPAID_SUGGESTED_TERM,
   PREPAID_SUGGESTION_MIN_CENTS,

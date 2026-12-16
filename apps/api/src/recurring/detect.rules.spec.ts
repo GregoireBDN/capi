@@ -7,7 +7,7 @@ import {
   type RecurringTransaction,
   seriesMerchantKey,
   yearlyCostCents,
-} from './detect'
+} from './detect.rules'
 import { addDays, addMonths } from '#/common/calendar'
 
 /** Synthetic labels and amounts only. */

@@ -64,7 +64,7 @@ import {
 import { sharedItemsOf } from './shared-items'
 import { RepaymentsService, SUGGESTION_DAYS } from './repayments.service'
 import { ExpectedService } from './expected.service'
-import { leftCents } from '#/common/receivable-state'
+import { leftCents } from '#/common/receivable-state.rules'
 import { clearRecurringShare, ShareWrites } from './share-writes'
 
 export { OFFSET_PAYMENT_MESSAGE } from './offsets.service'

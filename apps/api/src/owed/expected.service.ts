@@ -43,7 +43,7 @@ import {
   type ChargeReceivable,
   expectedRepayments,
   type SharedRecurringItem,
-} from './expected'
+} from './expected.rules'
 import type { LinkedService } from './linked/linked.service'
 import {
   type Db,

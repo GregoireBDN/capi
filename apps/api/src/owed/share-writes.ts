@@ -43,7 +43,7 @@ import {
   SETTLED_SHARE_MESSAGE,
   SHARED_SHARE_MESSAGE,
 } from '#/common/share-messages'
-import { leftCents } from '#/common/receivable-state'
+import { leftCents } from '#/common/receivable-state.rules'
 
 /**
  * The writes of « Argent dû » on shares and debts (#359), each inside the
