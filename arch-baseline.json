@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1721, "lines": 262364 },
+  "sources": { "files": 1721, "lines": 262323 },
   "api": {
     "domains": 45,
     "mutualPairs": [
@@ -144,7 +144,6 @@
       "apps/api/src/database/demo/demo-data.ts → apps/api/src/savings/savings.service.ts",
       "apps/api/src/database/demo/demo-data.ts → apps/api/src/shared-budgets/shared-budgets.service.ts",
       "apps/api/src/database/demo/demo-data.ts → apps/api/src/transactions/manual-transactions.service.ts",
-      "apps/api/src/database/demo/demo-data.ts → apps/api/src/transactions/transactions.service.ts",
       "apps/api/src/database/demo/demo-data.ts → apps/api/src/transactions/transfer-links/link-transfers.ts",
       "apps/api/src/database/demo/demo-user-settings.ts → apps/api/src/categories/seed-default-categories.ts",
       "apps/api/src/database/request-scope/owner-scope.interceptor.ts → apps/api/src/auth/request-user.ts",
@@ -187,8 +186,6 @@
       "apps/api/src/owed/owed-store.ts → apps/api/src/transactions/shown-label.ts",
       "apps/api/src/owed/owed.module.ts → apps/api/src/notifications/notifications.module.ts",
       "apps/api/src/owed/owed.service.ts → apps/api/src/recurring/recurring.service.ts",
-      "apps/api/src/owed/owed.service.ts → apps/api/src/transactions/dto/transaction.dto.ts",
-      "apps/api/src/owed/owed.service.ts → apps/api/src/transactions/transactions.service.ts",
       "apps/api/src/owed/recurring-shares.ts → apps/api/src/recurring/detect.rules.ts",
       "apps/api/src/owed/shared-items.ts → apps/api/src/recurring/detect.rules.ts",
       "apps/api/src/owed/shared-items.ts → apps/api/src/recurring/prepaid.ts",
@@ -319,13 +316,13 @@
     "over600": 0,
     "over800": 0,
     "lines": {
-      "apps/api/src/database/demo/demo-data.ts": 586,
-      "apps/api/src/recurring/recurring.service.ts": 445,
+      "apps/api/src/database/demo/demo-data.ts": 576,
+      "apps/api/src/recurring/recurring.service.ts": 429,
       "apps/web/src/components/expenses/ManualTransactionSheet.tsx": 586,
       "packages/ui/src/components/sidebar.tsx": 590,
       "apps/api/src/imports/imports.service.ts": 569,
       "apps/api/src/owed/linked/linked.service.ts": 600,
-      "apps/api/src/envelopes/envelopes.service.ts": 571,
+      "apps/api/src/envelopes/envelopes.service.ts": 546,
       "apps/web/src/components/crypto/AddCryptoSheet.tsx": 591,
       "apps/web/src/components/crypto/WalletAccount.tsx": 529,
       "apps/api/src/transactions/transactions.service.ts": 549,
@@ -335,7 +332,7 @@
       "apps/api/src/auth/oauth/oauth.service.ts": 556,
       "apps/api/src/budgets/budgets.service.ts": 548,
       "apps/api/src/crypto/crypto.service.ts": 568,
-      "apps/api/src/owed/owed.service.ts": 591,
+      "apps/api/src/owed/owed.service.ts": 577,
       "apps/api/src/shared-budgets/shared-budgets.service.ts": 585,
       "apps/api/src/crypto/imports/crypto-imports.service.ts": 545,
       "packages/ui/src/components/sheet.tsx": 571,
@@ -475,8 +472,8 @@
         ],
         "apps/api/src/data-export/account-and-shared.ts extraFiles": [228],
         "apps/api/src/database/demo/demo-data.ts generateDemoData": [97],
-        "apps/api/src/database/demo/demo-data.ts seedDemoLink": [123],
-        "apps/api/src/database/demo/demo-data.ts seedMoneyOwed": [88],
+        "apps/api/src/database/demo/demo-data.ts seedDemoLink": [118],
+        "apps/api/src/database/demo/demo-data.ts seedMoneyOwed": [84],
         "apps/api/src/database/import-history.ts main": [81],
         "apps/api/src/database/seed-demo.ts main": [103],
         "apps/api/src/documents/documents.service.ts DocumentsService.file": [
@@ -570,7 +567,7 @@
           167
         ],
         "apps/api/src/transaction-edit/transaction-edit.service.ts TransactionEditService.apply": [
-          112
+          109
         ],
         "apps/api/src/transactions/manual-transactions.service.ts ManualTransactionsService.suggestions": [
           93
@@ -2734,5 +2731,5 @@
     }
   },
   "updatedOn": "2026-12-16",
-  "updatedAt": "b17ba58"
+  "updatedAt": "d7f5d76"
 }

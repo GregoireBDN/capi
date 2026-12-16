@@ -33,7 +33,6 @@ import { RecurringService } from '#/recurring/recurring.service'
 import { MONTHLY_TARGET_KEY } from '#/savings/savings.service'
 import { SharedBudgetsService } from '#/shared-budgets/shared-budgets.service'
 import { MEAL_VOUCHER_DAILY_CAP_CENTS } from '#/transactions/manual-transactions.service'
-import { TransactionsService } from '#/transactions/transactions.service'
 import { linkMatchingTransfers } from '#/transactions/transfer-links/link-transfers'
 import { seedBankFeeds } from './demo-bank'
 import { createRandom, monthStart } from './demo-calendar'
@@ -224,11 +223,7 @@ async function seedMoneyOwed(
     dataUntil: string
   },
 ): Promise<{ contacts: number; receivables: number }> {
-  const owed = new OwedService(
-    { db } as never,
-    new TransactionsService({ db } as never),
-    recurring,
-  )
+  const owed = new OwedService({ db } as never, recurring)
   const byLabel = async (pattern: string) =>
     db
       .select({
@@ -316,12 +311,7 @@ export async function seedDemoLink(
   const database = { db } as never
   const linked = new LinkedService(database)
   const owed = (): OwedService =>
-    new OwedService(
-      database,
-      new TransactionsService(database),
-      new RecurringService(database, shares),
-      linked,
-    )
+    new OwedService(database, new RecurringService(database, shares), linked)
 
   await setOwner(db, ownerId)
   const [alex] = await db

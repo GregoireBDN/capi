@@ -116,13 +116,11 @@ export async function seedAssistantJournal(
     })
     .returning({ id: personalAccessTokensTable.id })
   const rows = await entries(db, today)
-  await db
-    .insert(assistantActionsTable)
-    .values(
-      rows.map((row) => ({
-        ...row,
-        tokenId: key!.id,
-        updatedAt: row.createdAt,
-      })),
-    )
+  await db.insert(assistantActionsTable).values(
+    rows.map((row) => ({
+      ...row,
+      tokenId: key!.id,
+      updatedAt: row.createdAt,
+    })),
+  )
 }

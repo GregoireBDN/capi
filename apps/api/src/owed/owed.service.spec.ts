@@ -108,7 +108,7 @@ describe.skipIf(!process.env.DATABASE_URL)('OwedService (database)', () => {
         const database = { db: tx } as never
         const transactions = new TransactionsService(database)
         const recurring = new RecurringService(database)
-        const owed = new OwedService(database, transactions, recurring)
+        const owed = new OwedService(database, recurring)
         await fn({
           tx,
           owed,
@@ -157,7 +157,16 @@ describe.skipIf(!process.env.DATABASE_URL)('OwedService (database)', () => {
 
   it('counts the owner’s part, repayments as neither income nor spending, and a debt let go back in (the issue’s example)', async () => {
     await withFixture(
-      async ({ owed, row, spent, income, restaurants, housing, refunds }) => {
+      async ({
+        transactions,
+        owed,
+        row,
+        spent,
+        income,
+        restaurants,
+        housing,
+        refunds,
+      }) => {
         const dinner = await row(
           '2026-10-10',
           -9_000,
@@ -172,10 +181,11 @@ describe.skipIf(!process.env.DATABASE_URL)('OwedService (database)', () => {
             { contactName: 'Sam', amountCents: 3_000 },
           ],
         })
-        const shared = await owed.createShares({
+        await owed.createShares({
           transactionId: rent,
           shares: [{ contactName: 'Camille', amountCents: 40_000 }],
         })
+        const shared = await transactions.findOne(rent)
         expect(shared.shares).toMatchObject([
           { contactName: 'Camille', amountCents: 40_000, state: 'open' },
         ])
@@ -231,11 +241,8 @@ describe.skipIf(!process.env.DATABASE_URL)('OwedService (database)', () => {
 
         const samId = id('Sam').contactId
         const samItem = (await owed.contactOwed(samId, NOW)).owedToMe.open[0]
-        const forgiven = await owed.forgive(
-          samItem.id,
-          { note: 'tant pis' },
-          NOW,
-        )
+        await owed.forgive(samItem.id, { note: 'tant pis' }, NOW)
+        const forgiven = await owed.findReceivable(samItem.id)
         expect(forgiven).toMatchObject({ state: 'forgiven', leftCents: 0 })
         expect(await spent(restaurants)).toBe(6_000)
         expect((await owed.summary(NOW)).owedToMe.totalCents).toBe(0)
@@ -276,10 +283,11 @@ describe.skipIf(!process.env.DATABASE_URL)('OwedService (database)', () => {
           'CB RESTAURANT FICTIF',
           restaurants,
         )
-        const shared = await owed.createShares({
+        await owed.createShares({
           transactionId: dinner,
           shares: [{ contactName: 'Sam', amountCents: 6_000 }],
         })
+        const shared = await transactions.findOne(dinner)
         const itemId = shared.shares[0].id
         const first = await row('2026-10-10', 2_000, 'VIR SAM FICTIF', refunds)
         await owed.linkRepayment(
@@ -295,11 +303,12 @@ describe.skipIf(!process.env.DATABASE_URL)('OwedService (database)', () => {
           owed.forgive(itemId, { amountCents: 4_001 }, NOW),
         ).rejects.toThrow(BadRequestException)
         // He lets 20 € go and still claims 20 €.
-        const letGo = await owed.forgive(
+        await owed.forgive(
           itemId,
           { amountCents: 2_000, note: 'sa part du vin' },
           NOW,
         )
+        const letGo = await owed.findReceivable(itemId)
         expect(letGo).toMatchObject({
           state: 'open',
           repaidCents: 2_000,
@@ -361,7 +370,8 @@ describe.skipIf(!process.env.DATABASE_URL)('OwedService (database)', () => {
         ])
 
         // « Réclamer à nouveau » gives back what was let go: 20 € owed again.
-        const claimed = await owed.unforgive(itemId)
+        await owed.unforgive(itemId)
+        const claimed = await owed.findReceivable(itemId)
         expect(claimed).toMatchObject({
           state: 'open',
           forgivenCents: 0,
@@ -374,23 +384,22 @@ describe.skipIf(!process.env.DATABASE_URL)('OwedService (database)', () => {
   })
 
   it('lets go part of what the owner owes: only that part leaves his spending (#437)', async () => {
-    await withFixture(async ({ owed, spent, restaurants }) => {
-      const debt = await owed.createDebt(
-        {
-          contactName: 'Sam',
-          billCents: 9_000,
-          partCents: 3_000,
-          categoryId: restaurants,
-          bookingDate: '2026-10-12',
-        },
-        NOW,
+    await withFixture(async ({ transactions, owed, spent, restaurants }) => {
+      const debt = await transactions.findOne(
+        await owed.createDebt(
+          {
+            contactName: 'Sam',
+            billCents: 9_000,
+            partCents: 3_000,
+            categoryId: restaurants,
+            bookingDate: '2026-10-12',
+          },
+          NOW,
+        ),
       )
       expect(await spent(restaurants)).toBe(3_000)
-      const item = await owed.forgive(
-        debt.shares[0].id,
-        { amountCents: 1_000 },
-        NOW,
-      )
+      await owed.forgive(debt.shares[0].id, { amountCents: 1_000 }, NOW)
+      const item = await owed.findReceivable(debt.shares[0].id)
       expect(item).toMatchObject({ state: 'open', leftCents: 2_000 })
       expect(await spent(restaurants)).toBe(2_000)
       // Everything left by default.
@@ -556,16 +565,18 @@ describe.skipIf(!process.env.DATABASE_URL)('OwedService (database)', () => {
 
   it('« Quelqu’un a payé pour moi »: the owner’s part is his spending on the day, his repayment neither spending nor income, and a debt let go leaves his spending', async () => {
     await withFixture(
-      async ({ owed, row, spent, income, restaurants, misc }) => {
-        const debt = await owed.createDebt(
-          {
-            contactName: 'Sam',
-            billCents: 9_000,
-            partCents: 3_000,
-            categoryId: restaurants,
-            bookingDate: '2026-10-12',
-          },
-          NOW,
+      async ({ transactions, owed, row, spent, income, restaurants, misc }) => {
+        const debt = await transactions.findOne(
+          await owed.createDebt(
+            {
+              contactName: 'Sam',
+              billCents: 9_000,
+              partCents: 3_000,
+              categoryId: restaurants,
+              bookingDate: '2026-10-12',
+            },
+            NOW,
+          ),
         )
         expect(debt).toMatchObject({
           accountId: null,
@@ -594,15 +605,17 @@ describe.skipIf(!process.env.DATABASE_URL)('OwedService (database)', () => {
         expect((await owed.summary(NOW)).iOwe.totalCents).toBe(0)
 
         // Another one, which Sam lets go: it leaves the owner's spending.
-        const second = await owed.createDebt(
-          {
-            contactName: 'Sam',
-            billCents: 6_000,
-            partCents: 2_000,
-            categoryId: restaurants,
-            bookingDate: '2026-10-22',
-          },
-          NOW,
+        const second = await transactions.findOne(
+          await owed.createDebt(
+            {
+              contactName: 'Sam',
+              billCents: 6_000,
+              partCents: 2_000,
+              categoryId: restaurants,
+              bookingDate: '2026-10-22',
+            },
+            NOW,
+          ),
         )
         expect(await spent(restaurants)).toBe(5_000)
         await owed.forgive(second.shares[0].id, {}, NOW)
@@ -802,7 +815,8 @@ describe.skipIf(!process.env.DATABASE_URL)('OwedService (database)', () => {
           ]),
         ).rejects.toThrow('shared')
         // « J’ai payé pour quelqu’un » with nobody stops sharing it.
-        const after = await owed.replaceShares(dinner, { shares: [] })
+        await owed.replaceShares(dinner, { shares: [] })
+        const after = await transactions.findOne(dinner)
         expect(after.shares).toEqual([])
         expect(await spent(restaurants)).toBe(9_000)
       },
@@ -816,10 +830,11 @@ describe.skipIf(!process.env.DATABASE_URL)('OwedService (database)', () => {
       dinner: string,
       contactName = 'Sam',
     ) {
-      const shared = await f.owed.createShares({
+      await f.owed.createShares({
         transactionId: dinner,
         shares: [{ contactName, amountCents: 6_000 }],
       })
+      const shared = await f.transactions.findOne(dinner)
       const share = shared.shares[0]
       const transfer = await f.row(
         '2026-10-15',
@@ -872,13 +887,14 @@ describe.skipIf(!process.env.DATABASE_URL)('OwedService (database)', () => {
           'CB PIZZERIA FICTIVE',
           f.restaurants,
         )
-        const shared = await f.owed.createShares({
+        await f.owed.createShares({
           transactionId: dinner,
           shares: [
             { contactName: 'Alex', amountCents: 3_000 },
             { contactName: 'Sam', amountCents: 3_000 },
           ],
         })
+        const shared = await f.transactions.findOne(dinner)
         const [alex, sam] = ['Alex', 'Sam'].map(
           (name) => shared.shares.find((s) => s.contactName === name)!,
         )
@@ -896,15 +912,17 @@ describe.skipIf(!process.env.DATABASE_URL)('OwedService (database)', () => {
 
     it('refuses to delete a repaid debt « Quelqu’un a payé pour moi » with its expense', async () => {
       await withFixture(async (f) => {
-        const debt = await f.owed.createDebt(
-          {
-            contactName: 'Sam',
-            billCents: 9_000,
-            partCents: 3_000,
-            categoryId: f.restaurants,
-            bookingDate: '2026-10-12',
-          },
-          NOW,
+        const debt = await f.transactions.findOne(
+          await f.owed.createDebt(
+            {
+              contactName: 'Sam',
+              billCents: 9_000,
+              partCents: 3_000,
+              categoryId: f.restaurants,
+              bookingDate: '2026-10-12',
+            },
+            NOW,
+          ),
         )
         const toSam = await f.row('2026-10-20', -3_000, 'VIR SAM', f.misc)
         await f.owed.linkRepayment(
@@ -947,10 +965,11 @@ describe.skipIf(!process.env.DATABASE_URL)('OwedService (database)', () => {
         expect(await f.spent(f.restaurants)).toBe(3_000)
 
         const forgiven = await entry(4_000)
-        const shared = await f.owed.createShares({
+        await f.owed.createShares({
           transactionId: forgiven.id,
           shares: [{ contactName: 'Alex', amountCents: 2_000 }],
         })
+        const shared = await f.transactions.findOne(forgiven.id)
         await f.owed.forgive(shared.shares[0].id, {}, NOW)
         await expect(f.manual.remove(forgiven.id)).rejects.toBeInstanceOf(
           ConflictException,
