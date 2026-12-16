@@ -5,12 +5,12 @@ import {
 } from '@nestjs/common'
 import { JwtService } from '@nestjs/jwt'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { seedDefaultCategories } from '#/categories/seed-default-categories'
+import { seedDefaultCategories } from '#/database/default-categories/seed-default-categories'
 import { env } from '#/config/env'
 import { AuthService } from './auth.service'
 
 // Sign-up seeds the new owner's categories (ADR 0009); covered by its own spec.
-vi.mock('#/categories/seed-default-categories', () => ({
+vi.mock('#/database/default-categories/seed-default-categories', () => ({
   seedDefaultCategories: vi.fn(),
 }))
 vi.mock('#/database/owner-scope', () => ({ setOwner: vi.fn() }))

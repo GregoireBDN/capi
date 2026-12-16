@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common'
 import { and, eq } from 'drizzle-orm'
 import { DatabaseService } from '#/database/database.service'
 import { usersTable } from '#/database/schema'
-import { recordAdminAction } from './admin-audit'
+import { recordAdminAction } from '#/auth'
 import { EmailSendError, EmailService, smtpErrorClass } from '#/email'
 import type { EmailStatusDto, EmailTestResultDto } from './email-admin.dto'
 
