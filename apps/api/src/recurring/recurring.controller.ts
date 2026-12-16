@@ -146,10 +146,10 @@ export class RecurringController {
   @ApiConflictResponse({
     description: 'The transaction already pays a prepaid subscription.',
   })
-  declarePrepaid(
+  async declarePrepaid(
     @Body() dto: DeclarePrepaidDto,
   ): Promise<PrepaidDeclarationDto> {
-    return this.recurringService.declarePrepaid(dto)
+    return this.withItem(await this.recurringService.declarePrepaid(dto))
   }
 
   @Post('follow')
@@ -169,10 +169,10 @@ export class RecurringController {
   @ApiConflictResponse({
     description: 'The transaction or its series is a prepaid subscription.',
   })
-  follow(
+  async follow(
     @Body() dto: FollowTransactionDto,
   ): Promise<FollowTransactionResultDto> {
-    return this.recurringService.followTransaction(dto)
+    return this.withItem(await this.recurringService.followTransaction(dto))
   }
 
   @Post()
@@ -193,8 +193,10 @@ export class RecurringController {
     description:
       'The account already has an item of that merchant: change its plan instead.',
   })
-  create(@Body() dto: CreateRecurringItemDto): Promise<RecurringItemDto> {
-    return this.recurringService.create(dto)
+  async create(@Body() dto: CreateRecurringItemDto): Promise<RecurringItemDto> {
+    return this.recurringService.findOne(
+      await this.recurringService.create(dto),
+    )
   }
 
   @Post(':id/plan')
@@ -217,17 +219,18 @@ export class RecurringController {
       'Access token on a cancelled or prepaid item: reactivating it and ending its term stay in the app.',
   })
   @ApiNotFoundResponse({ description: 'Unknown item.' })
-  changePlan(
+  async changePlan(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ChangePlanDto,
     @Req() req: FastifyRequest,
   ): Promise<RecurringItemDto> {
-    return this.recurringService.changePlan(
+    await this.recurringService.changePlan(
       id,
       dto,
       undefined,
       req.accessToken !== undefined,
     )
+    return this.recurringService.findOne(id)
   }
 
   @Post(':id/charges')
@@ -246,11 +249,12 @@ export class RecurringController {
   })
   @ApiNotFoundResponse({ description: 'Unknown item or transaction.' })
   @ApiConflictResponse({ description: 'A row already has a subscription.' })
-  attachCharges(
+  async attachCharges(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: AttachChargesDto,
   ): Promise<AttachChargesResultDto> {
-    return this.recurringService.attachCharges(id, dto)
+    const absorbed = await this.recurringService.attachCharges(id, dto)
+    return { item: await this.recurringService.findOne(id), absorbed }
   }
 
   @Post(':id/charges/detach')
@@ -267,11 +271,12 @@ export class RecurringController {
   @ApiNotFoundResponse({
     description: 'Unknown item, or a row not joined to it.',
   })
-  detachCharges(
+  async detachCharges(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: DetachChargesDto,
   ): Promise<RecurringItemDto> {
-    return this.recurringService.detachCharges(id, dto)
+    await this.recurringService.detachCharges(id, dto)
+    return this.recurringService.findOne(id)
   }
 
   @Delete(':id')
@@ -311,7 +316,7 @@ export class RecurringController {
       'Access token with `endedOn: null`, `termMonths` or `keepRenewal`: reactivating, the prepaid term and renewals stay in the app (session only). Cancelling (`endedOn` a date) is open to write tokens (#597): `cancel_subscription`, re-approved by the owner each time.',
   })
   @ApiNotFoundResponse({ description: 'Unknown item.' })
-  update(
+  async update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateRecurringItemDto,
     @Req() req: FastifyRequest,
@@ -331,6 +336,18 @@ export class RecurringController {
         'The prepaid term and renewals of a recurring item need a session',
       )
     }
-    return this.recurringService.update(id, dto)
+    await this.recurringService.update(id, dto)
+    return this.recurringService.findOne(id)
+  }
+
+  /** The item a declaration or a follow wrote, as the API shows it. */
+  private async withItem({
+    itemId,
+    previousStatus,
+  }: {
+    itemId: string
+    previousStatus: PrepaidDeclarationDto['previousStatus']
+  }): Promise<PrepaidDeclarationDto> {
+    return { item: await this.recurringService.findOne(itemId), previousStatus }
   }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { expectedOccurrences } from '#/forecast/project'
+import { expectedOccurrences } from '#/forecast/project.rules'
 import { applyCredit, planPending, settlePastCharges } from './plan'
 
 describe('planPending (#914)', () => {

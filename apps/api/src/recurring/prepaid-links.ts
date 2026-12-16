@@ -11,7 +11,7 @@ import {
   groupTransactions,
   seriesKey,
   seriesMerchantKey,
-} from './detect'
+} from './detect.rules'
 import { cadenceTermMonths, matchRenewals, renewalDate } from './prepaid'
 import { type Executor, seriesTransactions } from './series-transactions'
 

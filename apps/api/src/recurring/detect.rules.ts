@@ -405,7 +405,7 @@ function mostFrequent<T>(values: readonly (T | null)[]): T | null {
  * longest run) among those that qualify; null when none does.
  */
 export function detectGroup(
-  group: TransactionGroup,
+  group: Readonly<TransactionGroup>,
   asOf: string,
 ): DetectedSeries | null {
   let best: SeriesStats | null = null

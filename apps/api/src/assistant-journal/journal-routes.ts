@@ -89,6 +89,19 @@ const month =
     }
   }
 
+/** Something noted in a fuel share's month (`:id` the share). */
+const fuelNoted: Describe = ({ params, body }) => {
+  const day = field(body, 'tripOn') ?? field(body, 'month')
+  const value = typeof day === 'string' ? day.slice(0, 7) : ''
+  return {
+    subject: 'owed',
+    verb: 'added',
+    rowCount: 1,
+    rowIds: ids(params.id),
+    ...(/^\d{4}-(0[1-9]|1[0-2])$/.test(value) ? { month: `${value}-01` } : {}),
+  }
+}
+
 /** An account's figures (holdings, snapshots, invested amount, positions). */
 const accountValued = onPath('accounts', 'valued')
 
@@ -191,6 +204,10 @@ export const JOURNAL_ROUTES: Readonly<Record<string, Describe>> = {
   },
   'POST /api/receivables/:id/forgive': onPath('owed', 'forgiven'),
   'POST /api/contact-charges': answered('owed', 'shared'),
+  // #1155: a trip, « + trajet » or « Sans voiture » in a fuel share's month.
+  'POST /api/fuel/shares/:id/trips': fuelNoted,
+  'POST /api/fuel/shares/:id/extras': fuelNoted,
+  'POST /api/fuel/shares/:id/away': fuelNoted,
   'POST /api/payslips': answered('payslips', 'added'),
   'POST /api/documents': answered('documents', 'filed'),
 }

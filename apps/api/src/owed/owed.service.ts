@@ -13,8 +13,6 @@ import {
 import type { ReceivableDirection } from '#/database/schema/domain-enums'
 import { daysBetween, parisToday } from '#/common/calendar'
 import { RecurringService } from '#/recurring/recurring.service'
-import type { TransactionDto } from '#/transactions/dto/transaction.dto'
-import { TransactionsService } from '#/transactions/transactions.service'
 import { ContactsService } from './contacts.service'
 import type {
   ContactDirectionDto,
@@ -64,7 +62,7 @@ import {
 import { sharedItemsOf } from './shared-items'
 import { RepaymentsService, SUGGESTION_DAYS } from './repayments.service'
 import { ExpectedService } from './expected.service'
-import { leftCents } from '#/common/receivable-state'
+import { leftCents } from '#/common/receivable-state.rules'
 import { clearRecurringShare, ShareWrites } from './share-writes'
 
 export { OFFSET_PAYMENT_MESSAGE } from './offsets.service'
@@ -86,7 +84,6 @@ export { SUGGESTION_DAYS } from './repayments.service'
 export class OwedService {
   constructor(
     private readonly database: DatabaseService,
-    private readonly transactions: TransactionsService,
     private readonly recurring: RecurringService,
     linked?: LinkedService,
   ) {
@@ -222,9 +219,8 @@ export class OwedService {
    * or their part of an income he received (`i_owe`, #950). 409 when one of them already has a share of it; 400 when the shares
    * would exceed the expense.
    */
-  async createShares(dto: CreateSharesDto): Promise<TransactionDto> {
+  async createShares(dto: CreateSharesDto): Promise<void> {
     await this.write((tx) => this.shareWrites.insertShares(tx, dto))
-    return this.transactions.findOne(dto.transactionId)
   }
 
   /**
@@ -232,11 +228,10 @@ export class OwedService {
    * moi », #705) to one of his expenses: a share of that expense for his
    * contact for them, of the claim's amount, and « D’accord » unless
    * `agree` is false. 409 when that person already has a share of it; 400
-   * when it no longer fits.
+   * when it no longer fits. Returns the new share's id.
    */
-  async linkPending(dto: LinkPendingDto): Promise<ReceivableDto> {
-    const id = await this.write((tx) => this.shareWrites.linkPending(tx, dto))
-    return this.findReceivable(id)
+  linkPending(dto: LinkPendingDto): Promise<string> {
+    return this.write((tx) => this.shareWrites.linkPending(tx, dto))
   }
 
   /**
@@ -250,11 +245,10 @@ export class OwedService {
   async replaceShares(
     transactionId: string,
     dto: ReplaceSharesDto,
-  ): Promise<TransactionDto> {
+  ): Promise<void> {
     await this.write((tx) =>
       this.shareWrites.replaceShares(tx, transactionId, dto),
     )
-    return this.transactions.findOne(transactionId)
   }
 
   // --- I owe: « Quelqu’un a payé pour moi » ---------------------------------------------
@@ -263,28 +257,22 @@ export class OwedService {
    * Notes an expense a contact paid for the owner (« Quelqu’un a payé pour moi »): a
    * manual expense without an account holding his part, in its category on
    * its day, and the `i_owe` receivable of that part (the bill kept beside).
+   * Returns the expense's id.
    */
   async createDebt(
     dto: CreateDebtDto,
     now: Date = new Date(),
-  ): Promise<TransactionDto> {
+  ): Promise<string> {
     if (dto.partCents > dto.billCents) {
       throw new BadRequestException('partCents cannot exceed billCents')
     }
-    const id = await this.write((tx) =>
-      this.shareWrites.insertDebt(tx, dto, now),
-    )
-    return this.transactions.findOne(id)
+    return this.write((tx) => this.shareWrites.insertDebt(tx, dto, now))
   }
 
   // --- One item -------------------------------------------------------------
 
-  async updateReceivable(
-    id: string,
-    dto: UpdateReceivableDto,
-  ): Promise<ReceivableDto> {
+  async updateReceivable(id: string, dto: UpdateReceivableDto): Promise<void> {
     await this.write((tx) => this.shareWrites.updateReceivable(tx, id, dto))
-    return this.findReceivable(id)
   }
 
   /**
@@ -309,13 +297,12 @@ export class OwedService {
     id: string,
     dto: ForgiveReceivableDto,
     now: Date = new Date(),
-  ): Promise<ReceivableDto> {
+  ): Promise<void> {
     await this.write((tx) => this.shareWrites.forgive(tx, id, { dto, now }))
-    return this.findReceivable(id)
   }
 
   /** « Réclamer à nouveau »: what was let go is owed again. */
-  async unforgive(id: string): Promise<ReceivableDto> {
+  async unforgive(id: string): Promise<void> {
     await this.shareWrites.assertNotOwedClaim(
       this.db,
       id,
@@ -328,7 +315,6 @@ export class OwedService {
       .returning({ id: receivablesTable.id })
     if (!row) throw new NotFoundException('Receivable not found')
     await syncLinked(this.database, this.linked, new Date())
-    return this.findReceivable(id)
   }
 
   /** « Dépenses partagées »: both lists, per person, and this month's expected. */

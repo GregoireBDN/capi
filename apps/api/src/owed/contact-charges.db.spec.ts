@@ -84,7 +84,6 @@ describe.skipIf(!process.env.DATABASE_URL)(
           const transactions = new TransactionsService(database)
           const owed = new OwedService(
             database,
-            transactions,
             new RecurringService(database),
             linked,
           )

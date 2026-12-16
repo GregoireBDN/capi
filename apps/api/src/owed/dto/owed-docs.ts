@@ -4,7 +4,7 @@ import { DAY_PATTERN } from '#/common/calendar'
 import {
   RECEIVABLE_STATES,
   type ReceivableState,
-} from '#/common/receivable-state'
+} from '#/common/receivable-state.rules'
 
 /**
  * The owed DTOs' limits and shared OpenAPI docs (#973: split out of

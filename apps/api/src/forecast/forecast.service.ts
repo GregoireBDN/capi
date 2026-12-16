@@ -34,7 +34,7 @@ import {
   type ProjectionWindow,
   projectionStart,
   spreadEstimate,
-} from './project'
+} from './project.rules'
 import {
   daysBetween,
   maxDate,

@@ -47,7 +47,7 @@ export const recurringStatusEnum = pgEnum(
 
 /**
  * Recurring series (subscriptions, rent, salary, ...) found by the detector
- * (`recurring/detect.ts`), one per account + merchant key + direction.
+ * (`recurring/detect.rules.ts`), one per account + merchant key + direction.
  *
  * The detection columns (`cadence`, amounts, dates, `confidence`) are a
  * snapshot refreshed by every detection run; the list endpoint recomputes

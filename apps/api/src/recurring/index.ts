@@ -5,7 +5,7 @@ export {
   nextExpectedDate,
   seriesKey,
   seriesMerchantKey,
-} from './detect'
+} from './detect.rules'
 export {
   FOLLOW_CADENCES,
   type FollowCadence,

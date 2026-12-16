@@ -8,7 +8,7 @@ import {
   type ForecastRecurringItem,
   projectionStart,
   spreadEstimate,
-} from './project'
+} from './project.rules'
 
 /** Synthetic data only. */
 function item(

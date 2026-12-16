@@ -237,8 +237,8 @@ export class EnvelopesService {
   async create(
     dto: CreateEnvelopeDto,
     { now = new Date() }: { now?: Date } = {},
-  ): Promise<EnvelopeSummaryDto> {
-    const id = await this.db.transaction(async (tx) => {
+  ): Promise<string> {
+    return this.db.transaction(async (tx) => {
       await assertCategories(dto.categoryIds ?? [], tx)
       const [envelope] = await tx
         .insert(e)
@@ -279,14 +279,13 @@ export class EnvelopesService {
       }
       return envelope.id
     })
-    return this.detail(id, { now })
   }
 
   async update(
     id: string,
     dto: UpdateEnvelopeDto,
     { now = new Date() }: { now?: Date } = {},
-  ): Promise<EnvelopeSummaryDto> {
+  ): Promise<void> {
     await this.db.transaction(async (tx) => {
       const existing = await findEnvelope(id, tx)
       const set: Partial<SelectEnvelope> = {}
@@ -309,7 +308,6 @@ export class EnvelopesService {
         await setCategories(id, dto.categoryIds, tx)
       }
     })
-    return this.detail(id, { now })
   }
 
   /**
@@ -317,16 +315,11 @@ export class EnvelopesService {
    * margin. The target follows by a trigger (sum + margin); with no line
    * left, the target stays as it was and the margin goes.
    */
-  async setEstimate(
-    id: string,
-    dto: SetEstimateDto,
-    { now = new Date() }: { now?: Date } = {},
-  ): Promise<EnvelopeDetailDto> {
+  async setEstimate(id: string, dto: SetEstimateDto): Promise<void> {
     await this.db.transaction(async (tx) => {
       await findEnvelope(id, tx)
       await writeEstimate(tx, id, dto)
     })
-    return this.detail(id, { now })
   }
 
   /** Deletes an envelope and its ledger: its money goes back to « libre ». */
@@ -345,7 +338,7 @@ export class EnvelopesService {
   async move(
     dto: MoveEnvelopeMoneyDto,
     { now = new Date() }: { now?: Date } = {},
-  ): Promise<AccountEnvelopesDto> {
+  ): Promise<void> {
     const from = dto.fromEnvelopeId ?? null
     const to = dto.toEnvelopeId ?? null
     if (from === to) {
@@ -402,7 +395,6 @@ export class EnvelopesService {
       }
       await tx.insert(m).values(rows)
     })
-    return this.forAccount(dto.accountId)
   }
 
   /**
@@ -413,7 +405,7 @@ export class EnvelopesService {
     id: string,
     dto: TopUpEnvelopeDto,
     options: { now?: Date } = {},
-  ): Promise<AccountEnvelopesDto> {
+  ): Promise<void> {
     return this.move(
       {
         accountId: dto.accountId,
@@ -427,10 +419,7 @@ export class EnvelopesService {
   }
 
   /** Replaces an account's split key. */
-  async setSplitKey(
-    accountId: string,
-    dto: SetSplitKeyDto,
-  ): Promise<AccountEnvelopesDto> {
+  async setSplitKey(accountId: string, dto: SetSplitKeyDto): Promise<void> {
     const ids = dto.shares.map((s) => s.envelopeId)
     if (new Set(ids).size !== ids.length) {
       throw new BadRequestException('shares: one entry per envelope')
@@ -439,19 +428,14 @@ export class EnvelopesService {
       throw new BadRequestException('shares: more than 100 % in all')
     }
     await this.db.transaction((tx) => writeSplitKey(tx, accountId, dto.shares))
-    return this.forAccount(accountId)
   }
 
   /**
    * Attaches an expense (the envelope pays it, or part of it) or a transfer
    * out (the envelope's money follows it to the other account).
    */
-  async attach(
-    envelopeId: string,
-    dto: AttachTransactionDto,
-  ): Promise<EnvelopeDetailDto> {
+  async attach(envelopeId: string, dto: AttachTransactionDto): Promise<void> {
     await this.db.transaction((tx) => attachIn(tx, envelopeId, dto))
-    return this.detail(envelopeId)
   }
 
   /**
@@ -459,10 +443,7 @@ export class EnvelopesService {
    * envelope. Refused (409) when the envelope would fall below zero on an
    * account: what came with the transaction was moved or spent since.
    */
-  async detach(
-    envelopeId: string,
-    transactionId: string,
-  ): Promise<EnvelopeDetailDto> {
+  async detach(envelopeId: string, transactionId: string): Promise<void> {
     await this.db.transaction(async (tx) => {
       await findEnvelope(envelopeId, tx)
       const rows = await tx
@@ -495,21 +476,15 @@ export class EnvelopesService {
           and(eq(m.envelopeId, envelopeId), eq(m.transactionId, transactionId)),
         )
     })
-    return this.detail(envelopeId)
   }
 
   /**
    * Confirms the split of a saving: the shares given, else the account's
-   * key (each share rounded down to the cent, the rest « libre »).
+   * key (each share rounded down to the cent, the rest « libre »). Returns
+   * the saving's account.
    */
-  async applySplit(
-    transactionId: string,
-    dto: ApplySplitDto,
-  ): Promise<AccountEnvelopesDto> {
-    const accountId = await this.db.transaction((tx) =>
-      splitSavingIn(tx, transactionId, dto),
-    )
-    return this.forAccount(accountId)
+  applySplit(transactionId: string, dto: ApplySplitDto): Promise<string> {
+    return this.db.transaction((tx) => splitSavingIn(tx, transactionId, dto))
   }
 
   /** « Non » to the envelope offers on a transaction. */

@@ -56,7 +56,7 @@ export class TransactionEditService {
         transactions,
         recurring,
         manual: new ManualTransactionsService(database, transactions),
-        owed: new OwedService(database, transactions, recurring),
+        owed: new OwedService(database, recurring),
         envelopes: new EnvelopesService(
           database,
           new AccountsService(database),
@@ -147,10 +147,7 @@ export class TransactionEditService {
     }
     if (term !== undefined && term !== null) {
       if (current.prepaidItemId === null) {
-        await recurring.declarePrepaid(
-          { transactionId: id, termMonths: term },
-          today,
-        )
+        await recurring.declarePrepaid({ transactionId: id, termMonths: term })
         applied = true
       } else if (term !== current.prepaidTermMonths) {
         await recurring.update(

@@ -68,7 +68,7 @@ const monthInput = z
 const includeOneOffsInput = z
   .boolean()
   .optional()
-  .describe('Count one-off expenses. Default false: left out of every figure.')
+  .describe('Count one-offs. Default false.')
 const accountInput = z
   .string()
   .max(100)
@@ -192,9 +192,7 @@ export const spendingHistoryTool = defineTool({
       .string()
       .max(100)
       .optional()
-      .describe(
-        'Only this category (name or slug), or "uncategorized". Default: every category.',
-      ),
+      .describe('Name or slug, or "uncategorized". Default: all.'),
     include_one_offs: includeOneOffsInput,
     account: accountInput,
   },

@@ -23,7 +23,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
-import { JwtGuard } from '#/auth'
+import { JwtGuard, TokenAccess } from '#/auth'
 import { FuelMonthsDto } from './dto/fuel.dto'
 import {
   AwayInputDto,
@@ -39,7 +39,8 @@ const CLOSED = { description: 'That month is already shared out.' }
 
 /**
  * « Au km » (#964): habitual trips and the month's exceptions. Session
- * only, like the rest of « Essence ».
+ * only, like the rest of « Essence », but for the two exceptions the MCP's
+ * `note_fuel_trip` notes (#1155).
  */
 @ApiTags('Fuel')
 @ApiCookieAuth('token')
@@ -92,6 +93,7 @@ export class PerKmController {
   }
 
   @Post('shares/:id/extras')
+  @TokenAccess('write')
   @ApiOperation({
     summary: 'Note a habitual trip made once more this month',
     description: '« + trajet », maybe in the other car. Returns the months.',
@@ -122,6 +124,7 @@ export class PerKmController {
   }
 
   @Post('shares/:id/away')
+  @TokenAccess('write')
   @ApiOperation({
     summary: 'Note a month without car for one of the two',
     description: '« Pas de voiture ce mois ». Returns the months.',

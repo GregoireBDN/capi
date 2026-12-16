@@ -253,7 +253,7 @@ export class LinkedController {
   @ApiConflictResponse({ description: 'They already have a share of it.' })
   @ApiNotFoundResponse({ description: 'Nothing to link here.' })
   async linkPending(@Body() dto: LinkPendingDto): Promise<ReceivableDto> {
-    return this.owed.linkPending(dto)
+    return this.owed.findReceivable(await this.owed.linkPending(dto))
   }
 
   @Post('shared-claims/agree')

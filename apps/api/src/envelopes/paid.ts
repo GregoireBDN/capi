@@ -8,49 +8,11 @@ import {
   transactionSplitsTable,
   transactionsTable,
 } from '#/database/schema'
+import { attributeSpend, type PaidLine } from './attribution.rules'
 
 type Db = PostgresJsDatabase<typeof schema>
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 type Executor = Db | Tx
-
-/** One expense line of a transaction: its category and the owner's part. */
-export interface PaidLine {
-  categoryId: string | null
-  /** Signed cents, the owner's part (`transaction_lines.amount_cents`). */
-  amountCents: number
-}
-
-export interface CategoryPaid {
-  categoryId: string | null
-  /** Positive cents: what the envelope paid in this category. */
-  paidCents: number
-}
-
-/**
- * What an envelope paid of a transaction (`spendCents`, the ledger row:
- * negative for an expense, positive for a refund), per category (ADR 0008
- * §5): its expense lines in their order, each at most its owner's part and
- * only lines of the same sign. What the lines cannot take is not attributed
- * (a share added after the envelope paid).
- */
-export function attributeSpend(
-  spendCents: number,
-  lines: readonly PaidLine[],
-): CategoryPaid[] {
-  const sign = Math.sign(spendCents)
-  let left = Math.abs(spendCents)
-  const paid: CategoryPaid[] = []
-  for (const line of lines) {
-    if (left === 0) break
-    if (Math.sign(line.amountCents) !== sign) continue
-    const take = Math.min(left, Math.abs(line.amountCents))
-    left -= take
-    const index = paid.findIndex((p) => p.categoryId === line.categoryId)
-    if (index >= 0) paid[index].paidCents += -sign * take
-    else paid.push({ categoryId: line.categoryId, paidCents: -sign * take })
-  }
-  return paid
-}
 
 export interface EnvelopePaidRow {
   /** `YYYY-MM` of the expense's booking day. */
