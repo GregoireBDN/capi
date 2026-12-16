@@ -3,7 +3,7 @@ import {
   CATEGORY_ICON_DOC,
   type CategoryIcon,
 } from '#/categories/category-icons'
-import type { ReceivableState } from '#/common/receivable-state'
+import type { ReceivableState } from '#/common/receivable-state.rules'
 import type {
   ReceivableDirection,
   TransactionKind,

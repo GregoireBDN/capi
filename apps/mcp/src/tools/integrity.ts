@@ -61,7 +61,7 @@ export const integrityChecksTool = defineTool({
       .string()
       .regex(MONTH_PATTERN)
       .optional()
-      .describe('Month YYYY-MM. Default: the previous calendar month.'),
+      .describe('YYYY-MM. Default: the previous month.'),
   },
   async run({ api, now }, args) {
     const month = args.month ?? addMonths(parisToday(now()).slice(0, 7), -1)

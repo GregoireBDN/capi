@@ -23,7 +23,6 @@ import { restoreAbsorbedManual } from '#/imports/undo/import-undo'
 import { bankRows } from '#/transactions/testing/bank-rows'
 import { splitByKey } from './envelope-store'
 import { EnvelopesService, envelopePlan } from './envelopes.service'
-import { attributeSpend } from './paid'
 
 /**
  * Envelopes (#429, ADR 0008) against the test database: every test runs in a
@@ -53,27 +52,6 @@ describe('envelope arithmetic', () => {
       { envelopeId: 'c', amountCents: 6_000 },
     ])
     expect(splitByKey(99, [{ envelopeId: 'a', basisPoints: 100 }])).toEqual([])
-  })
-
-  it('attributes what an envelope paid to the lines in order, each at most its part', () => {
-    expect(
-      attributeSpend(-12_000, [
-        { categoryId: 'food', amountCents: -5_000 },
-        { categoryId: 'refund', amountCents: 1_000 },
-        { categoryId: 'hotel', amountCents: -10_000 },
-      ]),
-    ).toEqual([
-      { categoryId: 'food', paidCents: 5_000 },
-      { categoryId: 'hotel', paidCents: 7_000 },
-    ])
-    // A share added since: the lines cap it.
-    expect(
-      attributeSpend(-10_000, [{ categoryId: 'food', amountCents: -6_000 }]),
-    ).toEqual([{ categoryId: 'food', paidCents: 6_000 }])
-    // A refund gives back.
-    expect(
-      attributeSpend(2_000, [{ categoryId: 'food', amountCents: 2_000 }]),
-    ).toEqual([{ categoryId: 'food', paidCents: -2_000 }])
   })
 
   it('spreads what is missing over the month ends left', () => {

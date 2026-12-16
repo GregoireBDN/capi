@@ -25,7 +25,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
-import { JwtGuard } from '#/auth'
+import { JwtGuard, TokenAccess } from '#/auth'
 import {
   CarDto,
   CarInputDto,
@@ -43,8 +43,9 @@ import { FuelService } from './fuel.service'
 const ID = { name: 'id', type: String, format: 'uuid' } as const
 
 /**
- * « Essence » (#963): fuel shared with a contact. Session only: no write
- * token reaches it (no MCP tool, the owner 2026-12-11).
+ * « Essence » (#963): fuel shared with a contact. Session only, but for
+ * reading and « J’ai pris l’autre voiture », open to a write token for the
+ * MCP's `note_fuel_trip` (#1155).
  */
 @ApiTags('Fuel')
 @ApiCookieAuth('token')
@@ -170,6 +171,7 @@ export class FuelController {
   }
 
   @Post('shares/:id/trips')
+  @TokenAccess('write')
   @ApiOperation({
     summary: 'Note a trip in the other’s car',
     description:

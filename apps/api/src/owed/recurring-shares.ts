@@ -7,7 +7,7 @@ import {
   transactionSplitsTable,
   transactionsTable,
 } from '#/database/schema'
-import { seriesMerchantKey } from '#/recurring/detect'
+import { seriesMerchantKey } from '#/recurring/detect.rules'
 import { applyAdvances } from './advances'
 import { autoOffsetContacts } from './auto-offset'
 import type { Tx } from './owed-store'

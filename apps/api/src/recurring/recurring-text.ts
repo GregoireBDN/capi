@@ -4,7 +4,7 @@ import type * as schema from '#/database/schema'
 import { textIndexFor } from '#/common/encryption/user-text'
 import { expectedNameCopies } from '#/database/name-copies'
 import { encryptedColumnName } from '#/database/schema/encrypted'
-import { seriesMerchantKey } from './detect'
+import { seriesMerchantKey } from './detect.rules'
 import { recurringItemsTable } from './recurring.schema'
 
 export { expectedNameCopies }

@@ -69,7 +69,7 @@ export const setBudgetTargetsTool = defineTool({
             .boolean()
             .optional()
             .describe(
-              'Expense categories only: follow it during the month on the dashboard ("suivre pendant le mois"). Default: unchanged.',
+              'Expense only: « suivre pendant le mois ». Default: unchanged.',
             ),
         }),
       )

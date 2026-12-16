@@ -23,7 +23,7 @@ import {
 } from './dto/budget.dto'
 import { type UpsertBudgetDto } from './dto/budget-requests.dto'
 import type * as pages from './dto/budget-pages.dto'
-import { monthlyEquivalentCents } from '#/recurring/detect'
+import { monthlyEquivalentCents } from '#/recurring/detect.rules'
 import type { MonthPeriod } from '#/coverage/period'
 import {
   creditRunsIn,

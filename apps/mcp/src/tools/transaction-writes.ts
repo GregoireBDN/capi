@@ -277,9 +277,7 @@ export const addTransactionTool = defineTool({
       .string()
       .regex(DATE_PATTERN)
       .optional()
-      .describe(
-        'Day YYYY-MM-DD, never in the future. Default: today (Europe/Paris).',
-      ),
+      .describe('YYYY-MM-DD, never ahead. Default: today.'),
     label: z
       .string()
       .trim()
@@ -291,9 +289,7 @@ export const addTransactionTool = defineTool({
       .string()
       .max(100)
       .optional()
-      .describe(
-        'Checking, savings or meal-voucher account. Default: the main checking account.',
-      ),
+      .describe('Default: the main checking account.'),
     note: z.string().trim().max(NOTE_MAX).optional().describe('Free note.'),
     allowDuplicate: z
       .boolean()
@@ -425,7 +421,7 @@ export const categorizeTransactionsTool = defineTool({
       .enum(KINDS)
       .optional()
       .describe(
-        'Only with category "uncategorized": the kind left without a category, e.g. transfer for a move between own accounts. Default: kept.',
+        'Only with "uncategorized": the kind left, e.g. transfer. Default: kept.',
       ),
     counterpart: counterpartSchema,
     confirm: confirmSchema,

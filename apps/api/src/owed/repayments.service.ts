@@ -41,7 +41,7 @@ import {
   writeOwed,
 } from './owed-store'
 import { linkedFromLine, usedOnLine } from './line-usage'
-import { leftCents } from '#/common/receivable-state'
+import { leftCents } from '#/common/receivable-state.rules'
 import { labelMatches, suggestRepayment } from './suggest'
 import { repaymentSuggestions } from './repayment-suggestions'
 
