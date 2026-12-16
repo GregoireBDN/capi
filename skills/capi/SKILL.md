@@ -13,7 +13,7 @@ The app is in French: its screens and labels are quoted here as they appear (« 
 
 If no Capi tool is available in this conversation, or a tool answers that the connection or the token was refused (expired, revoked, disconnected), say so and stop there: the owner reconnects the Capi connector (claude.ai) or updates the token (Claude Desktop, Claude Code) from « Menu › Assistants » in the app. Never answer a question about their money without the tools.
 
-This Skill's version is `2026-12-13.f1115da`. On your first Capi call of a conversation, call `accounts_overview` with `skill` set to it (as is): the app then tells the owner when this copy is out of date. Pass it once; no other tool takes it.
+This Skill's version is `2026-12-16.7ed1840`. On your first Capi call of a conversation, call `accounts_overview` with `skill` set to it (as is): the app then tells the owner when this copy is out of date. Pass it once; no other tool takes it.
 
 Other answers from a tool: too many requests (429), wait the time it gives, then go on, never a loop of retries; a conflict (409) or an expired import preview, nothing was changed, read the current state again and make a new preview; a write that timed out may or may not be applied, calling it again with the same arguments is safe.
 

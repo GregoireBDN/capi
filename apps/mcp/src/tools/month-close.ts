@@ -44,7 +44,7 @@ export const monthCloseStatusTool = defineTool({
       .string()
       .regex(MONTH_PATTERN)
       .optional()
-      .describe('Month YYYY-MM. Default: the previous calendar month.'),
+      .describe('YYYY-MM. Default: the previous month.'),
   },
   async run({ api, now }, args) {
     const month = args.month ?? addMonths(parisToday(now()).slice(0, 7), -1)
@@ -200,7 +200,7 @@ export const budgetSuggestionsTool = defineTool({
   name: 'budget_suggestions',
   title: 'Suggestions de budget',
   description:
-    'Suggested monthly target per expense category: average of the full months before, one-offs excluded, to the euro, beside the current target. Saves nothing (set_budget_targets does, once agreed).',
+    'Suggested monthly target per expense category: average of the full months before, one-offs excluded, to the euro, beside the current target. Saves nothing.',
   inputSchema: {
     month: z
       .string()

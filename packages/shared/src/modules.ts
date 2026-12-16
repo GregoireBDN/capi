@@ -163,7 +163,7 @@ const fuel = defineModule({
   pages: ['/settings/cars'],
   dashboardCards: [],
   notificationKinds: [],
-  mcpTools: [],
+  mcpTools: ['fuel_month', 'note_fuel_trip'],
 })
 
 const envelopes = defineModule({
