@@ -130,9 +130,9 @@ function bookedRepayments(
  * counted as received (#1038); null when none is expected.
  */
 function pendingRepayment(
-  item: SharedRecurringItem,
+  item: Readonly<SharedRecurringItem>,
   base: Base,
-  advances: Advance[],
+  advances: readonly Advance[],
 ): ExpectedRepayment | null {
   const next = item.nextExpectedDate
   if (
@@ -154,7 +154,7 @@ function pendingRepayment(
     receivedCents: received,
     status: statusOf(received, expectedCents),
     receivableId: null,
-    advances,
+    advances: [...advances],
   }
 }
 
@@ -178,7 +178,7 @@ export function expectedRepayments({
     transactionId: string,
     contactId: string,
   ) => ChargeReceivable | undefined
-  advancesOf?: (itemId: string, contactId: string) => Advance[]
+  advancesOf?: (itemId: string, contactId: string) => readonly Advance[]
 }): ExpectedRepayment[] {
   const result: ExpectedRepayment[] = []
   for (const item of items) {

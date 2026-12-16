@@ -12,6 +12,14 @@ import { InvestmentsService } from '#/investments/investments.service'
 import { SavingsService } from '#/savings'
 import { ReservesService } from './reserves.service'
 
+/** A new envelope as the API answers with it: the command, then the read (#976). */
+async function created(
+  envelopes: EnvelopesService,
+  ...args: Parameters<EnvelopesService['create']>
+) {
+  return envelopes.detail(await envelopes.create(...args), args[1])
+}
+
 /** Synthetic data only; every test is rolled back. */
 
 type Db = PostgresJsDatabase<typeof schema>
@@ -60,13 +68,13 @@ describe.skipIf(!process.env.DATABASE_URL)('ReservesService (database)', () => {
 
   it('fills the reserves at the target pace, the cushion first, no target last', async () => {
     await inRollback(async ({ reserves, envelopes, savings }) => {
-      const open = await envelopes.create({ name: 'Imprévus test' })
+      const open = await created(envelopes, { name: 'Imprévus test' })
       // Undated: a dated reserve takes its own pace by default (#1075).
-      const trip = await envelopes.create({
+      const trip = await created(envelopes, {
         name: 'Voyage test',
         targetCents: 600_00,
       })
-      const cushion = await envelopes.create({
+      const cushion = await created(envelopes, {
         name: 'Matelas test',
         targetCents: 900_00,
       })
@@ -101,11 +109,11 @@ describe.skipIf(!process.env.DATABASE_URL)('ReservesService (database)', () => {
 
   it('pays a reserve its own share before the waterfall, and takes it away', async () => {
     await inRollback(async ({ reserves, envelopes, savings }) => {
-      const first = await envelopes.create({
+      const first = await created(envelopes, {
         name: 'Premier test',
         targetCents: 900_00,
       })
-      const second = await envelopes.create({
+      const second = await created(envelopes, {
         name: 'Second test',
         targetCents: 300_00,
       })
@@ -131,12 +139,12 @@ describe.skipIf(!process.env.DATABASE_URL)('ReservesService (database)', () => {
 
   it('gives a dated reserve the pace it needs by default, the rest to the others (#1075)', async () => {
     await inRollback(async ({ reserves, envelopes, savings }) => {
-      const cushion = await envelopes.create({
+      const cushion = await created(envelopes, {
         name: 'Matelas test',
         targetCents: 9_000_00,
       })
       const due = shiftMonth(parisMonth(new Date()), 3)
-      const trip = await envelopes.create({
+      const trip = await created(envelopes, {
         name: 'Voyage test',
         targetCents: 600_00,
         dueDate: `${due}-15`,
@@ -177,7 +185,7 @@ describe.skipIf(!process.env.DATABASE_URL)('ReservesService (database)', () => {
 
   it('refuses an archived or unknown envelope with a 404', async () => {
     await inRollback(async ({ reserves, envelopes }) => {
-      const old = await envelopes.create({ name: 'Ancienne test' })
+      const old = await created(envelopes, { name: 'Ancienne test' })
       await envelopes.update(old.id, { archived: true })
       await expect(reserves.setCushion(old.id)).rejects.toBeInstanceOf(
         NotFoundException,
@@ -194,7 +202,7 @@ describe.skipIf(!process.env.DATABASE_URL)('ReservesService (database)', () => {
   it('leaves balances and net worth untouched', async () => {
     await inRollback(async ({ reserves, envelopes, accounts }) => {
       const before = await accounts.list({})
-      const e = await envelopes.create({ name: 'Test', targetCents: 100_00 })
+      const e = await created(envelopes, { name: 'Test', targetCents: 100_00 })
       await reserves.setCushion(e.id)
       await reserves.setOrder([e.id])
       expect(await accounts.list({})).toEqual(before)

@@ -139,11 +139,12 @@ describe.skipIf(!process.env.DATABASE_URL)(
         })
     }
 
-    const add = (
+    /** Adds one by hand, then reads it as the API answers (#976). */
+    const add = async (
       f: Fixture,
       over: Partial<Parameters<RecurringService['create']>[0]> = {},
-    ) =>
-      f.recurring.create(
+    ) => {
+      const id = await f.recurring.create(
         {
           name: 'FakeAI Max',
           accountId: f.accountId,
@@ -156,6 +157,8 @@ describe.skipIf(!process.env.DATABASE_URL)(
         },
         TODAY,
       )
+      return f.recurring.findOne(id, TODAY)
+    }
 
     it('expects its first charge, lowered by the credit, then the full price', async () => {
       await withFixture(async (f) => {
@@ -354,7 +357,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
             true,
           ),
         ).rejects.toBeInstanceOf(ForbiddenException)
-        const changed = await f.recurring.changePlan(
+        await f.recurring.changePlan(
           suggested.id,
           {
             amountCents: 1_349,
@@ -365,6 +368,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
           },
           TODAY,
         )
+        const changed = await f.recurring.findOne(suggested.id, TODAY)
         expect(changed).toMatchObject({
           name: 'Streamfake Plus',
           endedOn: null,
@@ -397,10 +401,11 @@ describe.skipIf(!process.env.DATABASE_URL)(
             ]),
           )
           .returning()
-        const { item } = await f.recurring.declarePrepaid(
-          { transactionId: payment.id, termMonths: 12 },
-          TODAY,
-        )
+        const { itemId } = await f.recurring.declarePrepaid({
+          transactionId: payment.id,
+          termMonths: 12,
+        })
+        const item = await f.recurring.findOne(itemId, TODAY)
         // Nor ends a prepaid term (#930).
         await expect(
           f.recurring.changePlan(
@@ -410,7 +415,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
             true,
           ),
         ).rejects.toBeInstanceOf(ForbiddenException)
-        const changed = await f.recurring.changePlan(
+        await f.recurring.changePlan(
           item.id,
           {
             amountCents: 10_800,
@@ -420,6 +425,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
           },
           TODAY,
         )
+        const changed = await f.recurring.findOne(item.id, TODAY)
         expect(changed).toMatchObject({
           termMonths: null,
           cadence: 'monthly',

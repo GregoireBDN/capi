@@ -23,7 +23,14 @@ import { restoreAbsorbedManual } from '#/imports/undo/import-undo'
 import { bankRows } from '#/transactions/testing/bank-rows'
 import { splitByKey } from './envelope-store'
 import { EnvelopesService, envelopePlan } from './envelopes.service'
-import { attributeSpend } from './paid'
+
+/** A new envelope as the API answers with it: the command, then the read (#976). */
+async function created(
+  envelopes: EnvelopesService,
+  ...args: Parameters<EnvelopesService['create']>
+) {
+  return envelopes.detail(await envelopes.create(...args), args[1])
+}
 
 /**
  * Envelopes (#429, ADR 0008) against the test database: every test runs in a
@@ -53,27 +60,6 @@ describe('envelope arithmetic', () => {
       { envelopeId: 'c', amountCents: 6_000 },
     ])
     expect(splitByKey(99, [{ envelopeId: 'a', basisPoints: 100 }])).toEqual([])
-  })
-
-  it('attributes what an envelope paid to the lines in order, each at most its part', () => {
-    expect(
-      attributeSpend(-12_000, [
-        { categoryId: 'food', amountCents: -5_000 },
-        { categoryId: 'refund', amountCents: 1_000 },
-        { categoryId: 'hotel', amountCents: -10_000 },
-      ]),
-    ).toEqual([
-      { categoryId: 'food', paidCents: 5_000 },
-      { categoryId: 'hotel', paidCents: 7_000 },
-    ])
-    // A share added since: the lines cap it.
-    expect(
-      attributeSpend(-10_000, [{ categoryId: 'food', amountCents: -6_000 }]),
-    ).toEqual([{ categoryId: 'food', paidCents: 6_000 }])
-    // A refund gives back.
-    expect(
-      attributeSpend(2_000, [{ categoryId: 'food', amountCents: 2_000 }]),
-    ).toEqual([{ categoryId: 'food', paidCents: -2_000 }])
   })
 
   it('spreads what is missing over the month ends left', () => {
@@ -220,7 +206,8 @@ describe.skipIf(!process.env.DATABASE_URL)(
     it('keeps the target at the estimate lines plus the margin (#940)', async () => {
       await inRollback(async ({ tx, envelopes, accounts }) => {
         const before = await netWorth(accounts)
-        const trip = await envelopes.create(
+        const trip = await created(
+          envelopes,
           {
             name: 'Montagne test',
             targetCents: 50_000,
@@ -268,15 +255,17 @@ describe.skipIf(!process.env.DATABASE_URL)(
         expect((await envelopes.detail(trip.id)).targetCents).toBe(68_200)
 
         // Replaced: new lines, no margin.
-        const replaced = await envelopes.setEstimate(trip.id, {
+        await envelopes.setEstimate(trip.id, {
           lines: [{ label: 'Train', amountCents: 6_000 }],
           marginBp: null,
         })
+        const replaced = await envelopes.detail(trip.id)
         expect(replaced.targetCents).toBe(6_000)
         expect(replaced.estimate?.lines).toHaveLength(1)
 
         // Removed: the target stays, typed by hand again.
-        const plain = await envelopes.setEstimate(trip.id, { lines: [] })
+        await envelopes.setEstimate(trip.id, { lines: [] })
+        const plain = await envelopes.detail(trip.id)
         expect(plain).toMatchObject({ targetCents: 6_000, estimate: null })
         await envelopes.update(trip.id, { targetCents: 9_000 })
         expect((await envelopes.detail(trip.id)).targetCents).toBe(9_000)
@@ -288,7 +277,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
 
     it('refuses an estimate line without a positive amount and a margin out of range', async () => {
       await inRollback(async ({ tx, envelopes }) => {
-        const trip = await envelopes.create({ name: 'Montagne test' })
+        const trip = await created(envelopes, { name: 'Montagne test' })
         await expect(
           tx.transaction((sp) =>
             sp.insert(envelopeBudgetLinesTable).values({
@@ -313,7 +302,8 @@ describe.skipIf(!process.env.DATABASE_URL)(
       await inRollback(
         async ({ envelopes, accounts, checking, livret, trip }) => {
           const before = await netWorth(accounts)
-          const lisbon = await envelopes.create(
+          const lisbon = await created(
+            envelopes,
             {
               name: 'Lisbonne',
               icon: 'plane',
@@ -365,13 +355,13 @@ describe.skipIf(!process.env.DATABASE_URL)(
 
     it('moves money between envelopes and « libre », keeping the history', async () => {
       await inRollback(async ({ envelopes, accounts, livret }) => {
-        const a = await envelopes.create({
+        const a = await created(envelopes, {
           name: 'Apport',
           start: [{ accountId: livret, amountCents: 50_000 }],
         })
-        const b = await envelopes.create({ name: 'Imprévus' })
+        const b = await created(envelopes, { name: 'Imprévus' })
         const before = await netWorth(accounts)
-        const after = await envelopes.move(
+        await envelopes.move(
           {
             accountId: livret,
             fromEnvelopeId: a.id,
@@ -380,6 +370,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
           },
           { now: NOW },
         )
+        const after = await envelopes.forAccount(livret)
         expect(after.envelopes.map((x) => [x.name, x.amountCents])).toEqual([
           ['Apport', 30_000],
           ['Imprévus', 20_000],
@@ -443,7 +434,8 @@ describe.skipIf(!process.env.DATABASE_URL)(
             balances(),
             netWorth(accounts),
           ])
-          const japan = await envelopes.create(
+          const japan = await created(
+            envelopes,
             {
               name: 'Voyage Japon',
               targetCents: 240_000,
@@ -452,11 +444,12 @@ describe.skipIf(!process.env.DATABASE_URL)(
             },
             { now: NOW },
           )
-          const after = await envelopes.topUp(
+          await envelopes.topUp(
             japan.id,
             { accountId: livret, amountCents: 20_000 },
             { now: NOW },
           )
+          const after = await envelopes.forAccount(livret)
           expect(after).toMatchObject({
             allocatedCents: 50_000,
             freeCents: 450_000,
@@ -489,7 +482,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
 
     it('reports the gap when the balance falls under its envelopes, reducing nothing', async () => {
       await inRollback(async ({ tx, envelopes, checking }) => {
-        const e = await envelopes.create({
+        const e = await created(envelopes, {
           name: 'Voiture',
           start: [{ accountId: checking, amountCents: 150_000 }],
         })
@@ -507,8 +500,8 @@ describe.skipIf(!process.env.DATABASE_URL)(
 
     it('offers each new saving by the split key and applies it once confirmed', async () => {
       await inRollback(async ({ tx, envelopes, livret, saving }) => {
-        const a = await envelopes.create({ name: 'Lisbonne' })
-        const b = await envelopes.create({ name: 'Imprévus' })
+        const a = await created(envelopes, { name: 'Lisbonne' })
+        const b = await created(envelopes, { name: 'Imprévus' })
         await expect(
           envelopes.setSplitKey(livret, {
             shares: [
@@ -517,12 +510,13 @@ describe.skipIf(!process.env.DATABASE_URL)(
             ],
           }),
         ).rejects.toThrow('100 %')
-        const keyed = await envelopes.setSplitKey(livret, {
+        await envelopes.setSplitKey(livret, {
           shares: [
             { envelopeId: a.id, basisPoints: 2_500 },
             { envelopeId: b.id, basisPoints: 1_000 },
           ],
         })
+        const keyed = await envelopes.forAccount(livret)
         expect(keyed.freeBasisPoints).toBe(6_500)
 
         const [deposit] = await insert(
@@ -540,7 +534,9 @@ describe.skipIf(!process.env.DATABASE_URL)(
         // The opening deposit came before the key: not offered.
         expect(offers.savings).toHaveLength(1)
 
-        const applied = await envelopes.applySplit(deposit.id, {})
+        const applied = await envelopes.forAccount(
+          await envelopes.applySplit(deposit.id, {}),
+        )
         expect(applied.allocatedCents).toBe(10_500)
         await expect(envelopes.applySplit(deposit.id, {})).rejects.toThrow(
           'already split',
@@ -560,7 +556,8 @@ describe.skipIf(!process.env.DATABASE_URL)(
     it('an attached expense keeps its category, counts once and adds to the budget', async () => {
       await inRollback(
         async ({ tx, envelopes, budgets, accounts, checking, trip }) => {
-          const lisbon = await envelopes.create(
+          const lisbon = await created(
+            envelopes,
             {
               name: 'Lisbonne',
               categoryIds: [trip],
@@ -591,9 +588,10 @@ describe.skipIf(!process.env.DATABASE_URL)(
           ).toMatchObject({ envelopeId: lisbon.id, amountCents: 80_000 })
 
           const before = await netWorth(accounts)
-          const after = await envelopes.attach(lisbon.id, {
+          await envelopes.attach(lisbon.id, {
             transactionId: hotel.id,
           })
+          const after = await envelopes.detail(lisbon.id)
           expect(after).toMatchObject({
             totalCents: 8_500,
             paidCents: 71_500,
@@ -654,7 +652,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
 
     it('pays at most what it holds on the expense’s account, and part of it on demand', async () => {
       await inRollback(async ({ tx, envelopes, checking, livret, trip }) => {
-        const laptop = await envelopes.create({
+        const laptop = await created(envelopes, {
           name: 'Ordinateur',
           start: [
             { accountId: checking, amountCents: 100_000 },
@@ -673,9 +671,10 @@ describe.skipIf(!process.env.DATABASE_URL)(
             amountCents: 110_000,
           }),
         ).rejects.toThrow('More than the envelope holds')
-        const after = await envelopes.attach(laptop.id, {
+        await envelopes.attach(laptop.id, {
           transactionId: buy.id,
         })
+        const after = await envelopes.detail(laptop.id)
         expect(after.accounts.map((a) => a.amountCents)).toEqual([50_000])
         expect(after.paidCents).toBe(100_000)
       })
@@ -684,7 +683,8 @@ describe.skipIf(!process.env.DATABASE_URL)(
     it('a transfer out to a checking account carries the envelope to it', async () => {
       await inRollback(
         async ({ tx, envelopes, accounts, checking, livret, move }) => {
-          const lisbon = await envelopes.create(
+          const lisbon = await created(
+            envelopes,
             {
               name: 'Lisbonne',
               start: [{ accountId: livret, amountCents: 30_000 }],
@@ -748,9 +748,10 @@ describe.skipIf(!process.env.DATABASE_URL)(
           ).toBe(false)
 
           const before = await netWorth(accounts)
-          const after = await envelopes.attach(lisbon.id, {
+          await envelopes.attach(lisbon.id, {
             transactionId: out.id,
           })
+          const after = await envelopes.detail(lisbon.id)
           expect(after.totalCents).toBe(30_000)
           expect(after.accounts).toEqual([
             expect.objectContaining({
@@ -770,7 +771,8 @@ describe.skipIf(!process.env.DATABASE_URL)(
             'below zero',
           )
           await envelopes.detach(lisbon.id, dinner.id)
-          const back = await envelopes.detach(lisbon.id, out.id)
+          await envelopes.detach(lisbon.id, out.id)
+          const back = await envelopes.detail(lisbon.id)
           expect(back.accounts).toEqual([
             expect.objectContaining({ accountId: livret, amountCents: 30_000 }),
           ])
@@ -780,7 +782,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
 
     it('undoing an import moves what an envelope paid back to the manual expense', async () => {
       await inRollback(async ({ tx, envelopes, checking, trip }) => {
-        const lisbon = await envelopes.create({
+        const lisbon = await created(envelopes, {
           name: 'Lisbonne',
           start: [{ accountId: checking, amountCents: 50_000 }],
         })

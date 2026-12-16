@@ -61,7 +61,7 @@ export const createRuleTool = defineTool({
       .min(2)
       .max(PATTERN_MAX)
       .describe(
-        'Text searched in the bank label, case-insensitive, e.g. "BOULANGERIE DUPONT" (prefer the stable merchant part, not dates or card numbers).',
+        'Text searched in the bank label, case-insensitive, e.g. "BOULANGERIE DUPONT".',
       ),
     matchType: z
       .enum(['contains', 'regex'])
@@ -80,7 +80,7 @@ export const createRuleTool = defineTool({
       .boolean()
       .optional()
       .describe(
-        'true: also re-run the rules on existing transactions (uncategorized or filed by a rule) once created. Default false: only future imports.',
+        'true: also re-run the rules on existing transactions. Default: next imports only.',
       ),
     confirm: confirmSchema,
   },

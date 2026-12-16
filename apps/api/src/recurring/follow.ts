@@ -11,7 +11,11 @@ import {
 } from '#/database/schema'
 import type { RecurringStatus } from '#/database/schema/domain-enums'
 import { normalizeLabel } from '#/common/labels/label'
-import { intermediaryName, nextExpectedDate, seriesMerchantKey } from './detect'
+import {
+  intermediaryName,
+  nextExpectedDate,
+  seriesMerchantKey,
+} from './detect.rules'
 import { SUBSCRIPTIONS_SLUG } from './detection'
 import type {
   DeclarePrepaidDto,

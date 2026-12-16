@@ -13,12 +13,11 @@ import { nameColumns } from './recurring-text'
  */
 
 export type ItemChanges = Partial<InsertRecurringItem>
+type Item = Readonly<SelectRecurringItem>
+type Dto = Readonly<UpdateRecurringItemDto>
 
 /** The prepaid term the item has once `dto` applies. */
-export function updatedTerm(
-  item: SelectRecurringItem,
-  dto: UpdateRecurringItemDto,
-): number | null {
+export function updatedTerm(item: Item, dto: Dto): number | null {
   return dto.termMonths === undefined ? item.termMonths : dto.termMonths
 }
 
@@ -26,10 +25,7 @@ export function updatedTerm(
  * 400 when a cancellation, a renewal or a prepaid term goes to an item
  * that cannot have one.
  */
-export function checkUpdate(
-  item: SelectRecurringItem,
-  dto: UpdateRecurringItemDto,
-): void {
+export function checkUpdate(item: Item, dto: Dto): void {
   if (
     dto.endedOn !== undefined &&
     (dto.status ?? item.status) !== 'confirmed'
@@ -58,10 +54,7 @@ export function checkUpdate(
  * (`recurring_items_ended_only_confirmed`,
  * `recurring_items_term_only_confirmed`).
  */
-function statusChanges(
-  item: SelectRecurringItem,
-  dto: UpdateRecurringItemDto,
-): ItemChanges {
+function statusChanges(item: Item, dto: Dto): ItemChanges {
   const changes: ItemChanges = {}
   if (dto.status !== undefined) changes.status = dto.status
   if (dto.termMonths != null && dto.status === undefined) {
@@ -81,7 +74,7 @@ function statusChanges(
  * Fixed cost or subscription. A subscription is a fixed cost (#767): one
  * choice in the editor, « Abonnement · Charge fixe · Variable ».
  */
-function kindChanges(dto: UpdateRecurringItemDto): ItemChanges {
+function kindChanges(dto: Dto): ItemChanges {
   const changes: ItemChanges = {}
   if (dto.isFixedCost !== undefined) changes.isFixedCost = dto.isFixedCost
   if (dto.isSubscription !== undefined) {
@@ -97,10 +90,7 @@ function kindChanges(dto: UpdateRecurringItemDto): ItemChanges {
 }
 
 /** Its name, category, cadence, notes, expected charges and cancellation. */
-function fieldChanges(
-  item: SelectRecurringItem,
-  dto: UpdateRecurringItemDto,
-): ItemChanges {
+function fieldChanges(item: Item, dto: Dto): ItemChanges {
   const changes: ItemChanges = {}
   if (dto.name !== undefined) Object.assign(changes, nameColumns(dto.name))
   if (dto.categoryId !== undefined) changes.categoryId = dto.categoryId
@@ -123,8 +113,8 @@ function fieldChanges(
  * them.
  */
 function priceChanges(
-  item: SelectRecurringItem,
-  dto: UpdateRecurringItemDto,
+  item: Item,
+  dto: Dto,
   prepaid: number | null,
 ): ItemChanges {
   const changes: ItemChanges = {}
@@ -154,10 +144,7 @@ function priceChanges(
 }
 
 /** The columns `dto` changes; 400 for a change that breaks a rule. */
-export function updateChanges(
-  item: SelectRecurringItem,
-  dto: UpdateRecurringItemDto,
-): ItemChanges {
+export function updateChanges(item: Item, dto: Dto): ItemChanges {
   const changes = statusChanges(item, dto)
   const leavesConfirmed = (changes.status ?? item.status) !== 'confirmed'
   Object.assign(changes, fieldChanges(item, dto), kindChanges(dto))
@@ -176,8 +163,8 @@ export function updateChanges(
  * unless the owner says otherwise in the same request.
  */
 export function prepaidByCadence(
-  item: SelectRecurringItem,
-  dto: UpdateRecurringItemDto,
+  item: Item,
+  dto: Dto,
   status: RecurringStatus,
 ): boolean {
   const cadence = dto.cadence ?? item.cadenceOverride ?? item.cadence

@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException } from '@nestjs/common'
 import { and, eq, inArray } from 'drizzle-orm'
 import type { AttachTransactionDto } from './dto/envelope.dto'
+import { expenseSpendCents, transferCarryCents } from './attribution.rules'
 import {
   findEnvelope,
   findTransaction,
@@ -20,40 +21,18 @@ type Attach = {
   held: number
 }
 
-/** Refuses an amount over the limit, over what the envelope holds, or none. */
-function checkAmount(
-  amount: number,
-  { limit, held, over }: { limit: number; held: number | null; over: string },
-) {
-  if (amount > limit) throw new BadRequestException(over)
-  if (held !== null && amount > held) {
-    throw new BadRequestException(
-      'More than the envelope holds on this account',
-    )
-  }
-  if (amount <= 0) {
-    throw new BadRequestException('The envelope holds nothing on this account')
-  }
-}
-
 /** The envelope pays an expense, or part of it (a refund gives back). */
 async function attachExpense(tx: Tx, { envelopeId, row, asked, held }: Attach) {
-  const own = await ownPart(row.id, tx)
-  if (own === 0 || Math.sign(own) !== Math.sign(row.amountCents)) {
-    throw new BadRequestException('Nothing of this expense is yours to pay')
-  }
-  const refund = own > 0
-  const limit = Math.abs(own)
-  const amount = asked ?? (refund ? limit : Math.min(limit, held))
-  checkAmount(amount, {
-    limit,
-    held: refund ? null : held,
-    over: 'More than your part of the expense',
+  const amountCents = expenseSpendCents({
+    amountCents: row.amountCents,
+    ownCents: await ownPart(row.id, tx),
+    askedCents: asked,
+    heldCents: held,
   })
   await tx.insert(m).values({
     envelopeId,
     accountId: row.accountId,
-    amountCents: refund ? amount : -amount,
+    amountCents,
     onDate: row.bookingDate,
     reason: 'spend',
     transactionId: row.id,
@@ -71,9 +50,11 @@ async function attachTransfer(
       'Link the transfer to its other account first',
     )
   }
-  const limit = -row.amountCents
-  const amount = asked ?? Math.min(limit, held)
-  checkAmount(amount, { limit, held, over: 'More than the transfer' })
+  const amount = transferCarryCents({
+    amountCents: row.amountCents,
+    askedCents: asked,
+    heldCents: held,
+  })
   const base = {
     envelopeId,
     onDate: row.bookingDate,

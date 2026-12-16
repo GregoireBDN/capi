@@ -120,7 +120,7 @@ export function projectionStart(
  * `PREPAID_RENEWAL_WINDOW_DAYS`, then one every term.
  */
 export function expectedOccurrences(
-  item: ForecastRecurringItem,
+  item: Readonly<ForecastRecurringItem>,
   { start, monthEnd }: ProjectionWindow,
   horizon: string | null,
 ): ExpectedItem[] {

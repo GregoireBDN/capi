@@ -106,9 +106,7 @@ export const subscriptionsTool = defineTool({
       .min(1)
       .max(92)
       .optional()
-      .describe(
-        'Window for the upcoming debits, in days from today. Default 31.',
-      ),
+      .describe('Days ahead for upcoming debits. Default 31.'),
   },
   async run({ api, now }, args) {
     const [summary, items, unfollowed] = await Promise.all([

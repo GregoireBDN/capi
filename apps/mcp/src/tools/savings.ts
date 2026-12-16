@@ -306,9 +306,7 @@ export const savingsTool = defineTool({
       .min(1)
       .max(60)
       .optional()
-      .describe(
-        'Calendar months in the month-by-month table, ending with the current one. Default 12.',
-      ),
+      .describe('Months shown, up to the current one. Default 12.'),
   },
   async run({ api }, args) {
     const [overview, [flows, movements, envelopes, offers], accounts] =

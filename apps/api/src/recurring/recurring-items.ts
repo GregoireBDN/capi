@@ -24,7 +24,7 @@ import {
   monthlyEquivalentCents,
   seriesKey,
   yearlyCostCents,
-} from './detect'
+} from './detect.rules'
 import type { RecurringItemDto } from './dto/recurring.dto'
 import {
   type BaseItemDto,

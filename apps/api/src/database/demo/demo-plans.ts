@@ -83,7 +83,10 @@ interface EnvelopeWriter {
     dueDate?: string
     categoryIds?: string[]
     start: EnvelopeStart[]
-  }): Promise<{ id: string; estimate: { lines: { id: string }[] } | null }>
+  }): Promise<string>
+  detail(
+    id: string,
+  ): Promise<{ id: string; estimate: { lines: { id: string }[] } | null }>
   setSplitKey(
     accountId: string,
     dto: { shares: { envelopeId: string; basisPoints: number }[] },
@@ -103,14 +106,14 @@ export async function seedEnvelopes(
 ): Promise<number> {
   const { db, category, today } = ctx
   const { livret, checking } = accounts
-  const precaution = await envelopes.create({
+  const precautionId = await envelopes.create({
     name: 'Imprévus',
     icon: 'shield',
     color: '#0284c7',
     targetCents: 600_000,
     start: [{ accountId: livret.id, amountCents: 350_000 }],
   })
-  const summer = await envelopes.create({
+  const summerId = await envelopes.create({
     name: 'Vacances d’été',
     icon: 'plane',
     color: '#db2777',
@@ -148,12 +151,12 @@ export async function seedEnvelopes(
   await db
     .update(envelopesTable)
     .set({ createdAt: new Date(`${setAsideOn}T12:00:00Z`) })
-  await payPlaneTickets(db, envelopes, summer)
+  await payPlaneTickets(db, envelopes, await envelopes.detail(summerId))
   // Each saving on the Livret A offers 30 % for the summer, 20 % for « Imprévus ».
   await envelopes.setSplitKey(livret.id, {
     shares: [
-      { envelopeId: summer.id, basisPoints: 3_000 },
-      { envelopeId: precaution.id, basisPoints: 2_000 },
+      { envelopeId: summerId, basisPoints: 3_000 },
+      { envelopeId: precautionId, basisPoints: 2_000 },
     ],
   })
   // The key dates from now: only the latest saving waits to be split, as

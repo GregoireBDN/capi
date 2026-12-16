@@ -22,7 +22,7 @@ import {
   intermediaryName,
   seriesKey,
   seriesMerchantKey,
-} from './detect'
+} from './detect.rules'
 import {
   RECURRING_OCCURRENCES_SHOWN,
   type RecurringItemDto,

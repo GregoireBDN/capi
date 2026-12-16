@@ -9,9 +9,9 @@ export const RECEIVABLE_STATES = ['open', 'repaid', 'forgiven'] as const
 export type ReceivableState = (typeof RECEIVABLE_STATES)[number]
 
 export type Settled = {
-  amountCents: number
-  repaidCents: number
-  forgivenCents: number
+  readonly amountCents: number
+  readonly repaidCents: number
+  readonly forgivenCents: number
 }
 
 /**

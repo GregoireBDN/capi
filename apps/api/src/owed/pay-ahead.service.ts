@@ -7,7 +7,7 @@ import { contactsTable, receivablesTable } from '#/database/schema'
 import { OwedService } from './owed.service'
 import { receivableRows } from './owed-store'
 import { SUGGESTION_DAYS } from './repayment-suggestions'
-import { leftCents } from '#/common/receivable-state'
+import { leftCents } from '#/common/receivable-state.rules'
 import { labelMatches } from './suggest'
 
 /** A part of money in: what it settles, at most what is left of it. */

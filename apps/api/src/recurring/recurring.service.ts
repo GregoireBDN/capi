@@ -26,7 +26,7 @@ import {
   type RecurringHooks,
   RecurringExtensions,
 } from './recurring-extensions'
-import { declarePrepaidIn, followSeriesIn } from './follow'
+import { declarePrepaidIn, followSeriesIn, type FollowedItem } from './follow'
 import { changePlanIn, insertPlanned, planStart } from './plan-writes'
 import {
   attachRenewals,
@@ -48,8 +48,6 @@ import type {
   CreateRecurringItemDto,
   DeclarePrepaidDto,
   FollowTransactionDto,
-  FollowTransactionResultDto,
-  PrepaidDeclarationDto,
   RecurringConfirmResultDto,
   RecurringDetectResultDto,
   RecurringItemDto,
@@ -58,8 +56,8 @@ import type {
 } from './dto/recurring.dto'
 import type {
   AttachChargesDto,
-  AttachChargesResultDto,
   DetachChargesDto,
+  SeriesChargeDto,
   UnfollowedExpenseDto,
 } from './dto/series-charges.dto'
 
@@ -74,7 +72,7 @@ interface ItemUpdate {
 }
 
 /**
- * Recurring items: detection over the transactions (`detect.ts`), review
+ * Recurring items: detection over the transactions (`detect.rules.ts`), review
  * (confirm / dismiss / edit) and costs.
  *
  * Transfers between own accounts and one-off transactions are never part of
@@ -162,6 +160,19 @@ export class RecurringService {
   }
 
   /** Items with their stats, by name; `ended` is judged against `today`. */
+  /** One item as the API shows it (after a write, for instance). */
+  async findOne(
+    id: string,
+    today: string = parisToday(),
+  ): Promise<RecurringItemDto> {
+    const [item] = await readItems(
+      this.db,
+      eq(recurringItemsTable.id, id),
+      today,
+    )
+    return item
+  }
+
   list(
     status?: RecurringStatus,
     today: string = parisToday(),
@@ -195,7 +206,7 @@ export class RecurringService {
     id: string,
     dto: UpdateRecurringItemDto,
     today: string = parisToday(),
-  ): Promise<RecurringItemDto> {
+  ): Promise<void> {
     const [item] = await this.db
       .select()
       .from(recurringItemsTable)
@@ -208,7 +219,6 @@ export class RecurringService {
     await this.db.transaction((tx) =>
       this.applyUpdate(tx, { item, dto, changes, byCadence }, today),
     )
-    return this.item(id, today)
   }
 
   /**
@@ -219,14 +229,8 @@ export class RecurringService {
    * renewal date are linked too. 400 for anything but an expense, 409 when
    * the transaction already pays a prepaid item.
    */
-  async declarePrepaid(
-    dto: DeclarePrepaidDto,
-    today: string = parisToday(),
-  ): Promise<PrepaidDeclarationDto> {
-    const { itemId, previousStatus } = await this.db.transaction((tx) =>
-      declarePrepaidIn(tx, dto),
-    )
-    return { item: await this.item(itemId, today), previousStatus }
+  declarePrepaid(dto: DeclarePrepaidDto): Promise<FollowedItem> {
+    return this.db.transaction((tx) => declarePrepaidIn(tx, dto))
   }
 
   /**
@@ -239,8 +243,8 @@ export class RecurringService {
   async followTransaction(
     dto: FollowTransactionDto,
     today: string = parisToday(),
-  ): Promise<FollowTransactionResultDto> {
-    const { itemId, previousStatus } = await this.db.transaction(async (tx) => {
+  ): Promise<FollowedItem> {
+    return this.db.transaction(async (tx) => {
       const followed = await followSeriesIn(tx, dto)
       if (dto.cadence !== null) {
         await this.createExpectedCharges(today, tx)
@@ -248,7 +252,6 @@ export class RecurringService {
       }
       return followed
     })
-    return { item: await this.item(itemId, today), previousStatus }
   }
 
   /**
@@ -264,15 +267,14 @@ export class RecurringService {
   async create(
     dto: CreateRecurringItemDto,
     today: string = parisToday(),
-  ): Promise<RecurringItemDto> {
+  ): Promise<string> {
     const plan = planStart(dto, today)
-    const id = await this.db.transaction(async (tx) => {
+    return this.db.transaction(async (tx) => {
       const inserted = await insertPlanned(tx, dto, plan)
       await this.createExpectedCharges(today, tx)
       await this.hooks.applyShares(tx)
       return inserted
     })
-    return this.item(id, today)
   }
 
   /**
@@ -288,14 +290,13 @@ export class RecurringService {
     dto: ChangePlanDto,
     today: string = parisToday(),
     byToken = false,
-  ): Promise<RecurringItemDto> {
+  ): Promise<void> {
     const plan = planStart(dto, today)
     await this.db.transaction(async (tx) => {
       await changePlanIn(tx, { id, dto, plan, byToken })
       await this.createExpectedCharges(today, tx)
       await this.hooks.applyShares(tx)
     })
-    return this.item(id, today)
   }
 
   /** « Catégorie Abonnements, pas suivis » (#784, #938): `unfollowedCharges`. */
@@ -305,24 +306,17 @@ export class RecurringService {
     )
   }
 
-  /** « C'est Musicly » (#938): `joinSeries`, then the item as it is now. */
-  async attachCharges(
-    id: string,
-    dto: AttachChargesDto,
-    today: string = parisToday(),
-  ): Promise<AttachChargesResultDto> {
-    const absorbed = await this.db.transaction((tx) => joinSeries(tx, id, dto))
-    return { item: await this.item(id, today), absorbed }
+  /**
+   * « C'est Musicly » (#938): `joinSeries`. Returns the charges the item
+   * absorbed.
+   */
+  attachCharges(id: string, dto: AttachChargesDto): Promise<SeriesChargeDto[]> {
+    return this.db.transaction((tx) => joinSeries(tx, id, dto))
   }
 
   /** The undo of `attachCharges` (`leaveSeries`). */
-  async detachCharges(
-    id: string,
-    dto: DetachChargesDto,
-    today: string = parisToday(),
-  ): Promise<RecurringItemDto> {
+  async detachCharges(id: string, dto: DetachChargesDto): Promise<void> {
     await this.db.transaction((tx) => leaveSeries(tx, id, dto))
-    return this.item(id, today)
   }
 
   /**
@@ -372,16 +366,6 @@ export class RecurringService {
   }
 
   // --- Helpers --------------------------------------------------------------
-
-  /** One item as the API shows it, after a write. */
-  private async item(id: string, today: string): Promise<RecurringItemDto> {
-    const [item] = await readItems(
-      this.db,
-      eq(recurringItemsTable.id, id),
-      today,
-    )
-    return item
-  }
 
   /** How many suggestions wait for a review. */
   private async suggestedCount(executor: Executor): Promise<number> {

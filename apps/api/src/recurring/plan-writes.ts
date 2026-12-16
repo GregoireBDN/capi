@@ -15,7 +15,7 @@ import {
   BANK_ACCOUNT_TYPES,
   type RecurringCadence,
 } from '#/database/schema/domain-enums'
-import { seriesMerchantKey } from './detect'
+import { seriesMerchantKey } from './detect.rules'
 import type { ChangePlanDto, CreateRecurringItemDto } from './dto/recurring.dto'
 import { EXPECTED_CATCH_UP_DAYS } from './expected-charges'
 import { settlePastCharges } from './plan'

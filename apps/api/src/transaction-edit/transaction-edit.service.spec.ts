@@ -102,7 +102,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
           const database = { db: tx } as never
           const transactions = new TransactionsService(database)
           const recurring = new RecurringService(database)
-          const owed = new OwedService(database, transactions, recurring)
+          const owed = new OwedService(database, recurring)
           const manual = new ManualTransactionsService(database, transactions)
           await fn({
             tx,
@@ -258,12 +258,21 @@ describe.skipIf(!process.env.DATABASE_URL)(
 
     it('rolls back everything when the last step fails (forced)', async () => {
       await withFixture(
-        async ({ edits, owed, bankRow, expense, moves, snapshot }) => {
+        async ({
+          transactions,
+          edits,
+          owed,
+          bankRow,
+          expense,
+          moves,
+          snapshot,
+        }) => {
           // Someone owes the owner on an expense; a transfer comes in.
           const expenseId = await expense(4_000)
-          const shared = await owed.replaceShares(expenseId, {
+          await owed.replaceShares(expenseId, {
             shares: [{ contactName: 'Camille Fictive', amountCents: 2_000 }],
           })
+          const shared = await transactions.findOne(expenseId)
           const transferId = await bankRow(
             2_000,
             'VIR SEPA RECU CAMILLE FICTIVE',
@@ -305,11 +314,12 @@ describe.skipIf(!process.env.DATABASE_URL)(
 
     it('links and unlinks repayments, then changes the fields', async () => {
       await withFixture(
-        async ({ tx, edits, owed, bankRow, expense, moves }) => {
+        async ({ transactions, tx, edits, owed, bankRow, expense, moves }) => {
           const expenseId = await expense(4_000)
-          const shared = await owed.replaceShares(expenseId, {
+          await owed.replaceShares(expenseId, {
             shares: [{ contactName: 'Camille Fictive', amountCents: 2_000 }],
           })
+          const shared = await transactions.findOne(expenseId)
           const receivableId = shared.shares[0].id
           const transferId = await bankRow(
             1_500,
@@ -350,11 +360,12 @@ describe.skipIf(!process.env.DATABASE_URL)(
     })
 
     it('lowers an amount together with its shares', async () => {
-      await withFixture(async ({ edits, owed, expense }) => {
+      await withFixture(async ({ transactions, edits, owed, expense }) => {
         const id = await expense(6_000)
-        const shared = await owed.replaceShares(id, {
+        await owed.replaceShares(id, {
           shares: [{ contactName: 'Camille Fictive', amountCents: 5_000 }],
         })
+        const shared = await transactions.findOne(id)
         const contactId = shared.shares[0].contactId
 
         const saved = await edits.save(
@@ -394,16 +405,25 @@ describe.skipIf(!process.env.DATABASE_URL)(
 
     it('refuses the manual fields of a bank row and a payment of another transaction', async () => {
       await withFixture(
-        async ({ edits, owed, bankRow, expense, moves, snapshot }) => {
+        async ({
+          transactions,
+          edits,
+          owed,
+          bankRow,
+          expense,
+          moves,
+          snapshot,
+        }) => {
           const bankId = await bankRow(-2_500, 'PAIEMENT CB FICTIF', 'expense')
           await expect(
             edits.save(bankId, { manual: { amountCents: 100 } }, NOW),
           ).rejects.toThrow(BadRequestException)
 
           const expenseId = await expense(4_000)
-          const shared = await owed.replaceShares(expenseId, {
+          await owed.replaceShares(expenseId, {
             shares: [{ contactName: 'Camille Fictive', amountCents: 2_000 }],
           })
+          const shared = await transactions.findOne(expenseId)
           const transferId = await bankRow(
             1_000,
             'VIR SEPA RECU CAMILLE FICTIVE',

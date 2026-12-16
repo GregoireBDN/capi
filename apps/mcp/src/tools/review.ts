@@ -29,9 +29,7 @@ export const monthReviewTool = defineTool({
       .string()
       .regex(MONTH_PATTERN)
       .optional()
-      .describe(
-        'Month to review, YYYY-MM. Default: the previous calendar month.',
-      ),
+      .describe('YYYY-MM. Default: the previous month.'),
   },
   async run({ api, now }, args) {
     // Named: the API's own default moves to the current month once the

@@ -99,11 +99,7 @@ describe.skipIf(!process.env.DATABASE_URL)('Paid ahead (#1038)', () => {
           .returning()
         const database = { db: tx } as never
         const transactions = new TransactionsService(database)
-        const owed = new OwedService(
-          database,
-          transactions,
-          new RecurringService(database),
-        )
+        const owed = new OwedService(database, new RecurringService(database))
         const row: Fixture['row'] = async (
           date,
           amountCents,

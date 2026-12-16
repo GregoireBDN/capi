@@ -23,22 +23,18 @@ export const monthEndForecastTool = defineTool({
       .array(z.string().max(100))
       .max(10)
       .optional()
-      .describe(
-        'Checking or savings account names. Default: every open checking account.',
-      ),
+      .describe('Default: open checking accounts.'),
     low_balance_threshold_euros: z
       .number()
       .int()
       .min(-1_000_000)
       .max(1_000_000)
       .optional()
-      .describe('Alert threshold in whole euros (may be negative). Default 0.'),
+      .describe('Whole euros, may be negative. Default 0.'),
     include_variable: z
       .boolean()
       .optional()
-      .describe(
-        'Add the average day-to-day spending estimate. Default true; false = recurring items only.',
-      ),
+      .describe('Day-to-day estimate. Default true.'),
   },
   async run({ api }, args) {
     const accounts = args.accounts?.length
