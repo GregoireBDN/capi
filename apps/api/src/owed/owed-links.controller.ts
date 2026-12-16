@@ -23,7 +23,7 @@ import {
 } from '@nestjs/swagger'
 import { TokenAccess, JwtGuard } from '#/auth'
 import { RequiresModule } from '#/database/request-scope/requires-module.decorator'
-import { TransactionDto } from '#/transactions'
+import { TransactionDto, TransactionsService } from '#/transactions'
 import { RecurringShareInfoDto } from '#/recurring'
 import { ReplaceSharesDto, SetRecurringShareDto } from './dto/owed.dto'
 import { OwedService } from './owed.service'
@@ -41,7 +41,10 @@ const ID_PARAM = { name: 'id', type: String, format: 'uuid' } as const
 @RequiresModule('shared-expenses')
 @Controller()
 export class OwedLinksController {
-  constructor(private readonly owed: OwedService) {}
+  constructor(
+    private readonly owed: OwedService,
+    private readonly transactions: TransactionsService,
+  ) {}
 
   @Put('transactions/:id/shares')
   @ApiOperation({
@@ -58,11 +61,12 @@ export class OwedLinksController {
   })
   @ApiConflictResponse({ description: 'Removing a share repaid or let go.' })
   @ApiNotFoundResponse({ description: 'Unknown transaction or contact.' })
-  replaceShares(
+  async replaceShares(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ReplaceSharesDto,
   ): Promise<TransactionDto> {
-    return this.owed.replaceShares(id, dto)
+    await this.owed.replaceShares(id, dto)
+    return this.transactions.findOne(id)
   }
 
   @Put('recurring/:id/share')

@@ -93,11 +93,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
             database,
             accounts,
             transactions,
-            new OwedService(
-              database,
-              transactions,
-              new RecurringService(database),
-            ),
+            new OwedService(database, new RecurringService(database)),
           )
           await fn({ tx, accounts, service })
           throw ROLLBACK

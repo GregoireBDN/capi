@@ -27,7 +27,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
 import { TokenAccess, JwtGuard } from '#/auth'
-import { TransactionDto } from '#/transactions'
+import { TransactionDto, TransactionsService } from '#/transactions'
 import {
   ContactDto,
   ContactOwedDto,
@@ -220,7 +220,10 @@ export class OwedController {
 @RequiresModule('shared-expenses')
 @Controller('receivables')
 export class ReceivablesController {
-  constructor(private readonly owed: OwedService) {}
+  constructor(
+    private readonly owed: OwedService,
+    private readonly transactions: TransactionsService,
+  ) {}
 
   @Post()
   @TokenAccess('write')
@@ -239,8 +242,9 @@ export class ReceivablesController {
     description: 'One of the people already has a share of it.',
   })
   @ApiNotFoundResponse({ description: 'Unknown transaction or contact.' })
-  create(@Body() dto: CreateSharesDto): Promise<TransactionDto> {
-    return this.owed.createShares(dto)
+  async create(@Body() dto: CreateSharesDto): Promise<TransactionDto> {
+    await this.owed.createShares(dto)
+    return this.transactions.findOne(dto.transactionId)
   }
 
   @Post('debts')
@@ -256,8 +260,8 @@ export class ReceivablesController {
     description:
       'A part above the bill, a category that is not an expense, or a day in the future.',
   })
-  createDebt(@Body() dto: CreateDebtDto): Promise<TransactionDto> {
-    return this.owed.createDebt(dto)
+  async createDebt(@Body() dto: CreateDebtDto): Promise<TransactionDto> {
+    return this.transactions.findOne(await this.owed.createDebt(dto))
   }
 
   @Get('suggestions')
@@ -393,11 +397,12 @@ export class ReceivablesController {
   @ApiBody({ type: UpdateReceivableDto })
   @ApiOkResponse({ type: ReceivableDto })
   @ApiNotFoundResponse({ description: 'Unknown item.' })
-  update(
+  async update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateReceivableDto,
   ): Promise<ReceivableDto> {
-    return this.owed.updateReceivable(id, dto)
+    await this.owed.updateReceivable(id, dto)
+    return this.owed.findReceivable(id)
   }
 
   @Delete(':id')
@@ -432,11 +437,12 @@ export class ReceivablesController {
   @ApiBadRequestResponse({ description: 'Already repaid.' })
   @ApiConflictResponse({ description: 'Already let go.' })
   @ApiNotFoundResponse({ description: 'Unknown item.' })
-  forgive(
+  async forgive(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ForgiveReceivableDto,
   ): Promise<ReceivableDto> {
-    return this.owed.forgive(id, dto)
+    await this.owed.forgive(id, dto)
+    return this.owed.findReceivable(id)
   }
 
   @Delete(':id/forgive')
@@ -447,7 +453,10 @@ export class ReceivablesController {
   @ApiParam(ID_PARAM)
   @ApiOkResponse({ type: ReceivableDto })
   @ApiNotFoundResponse({ description: 'Unknown item.' })
-  unforgive(@Param('id', ParseUUIDPipe) id: string): Promise<ReceivableDto> {
-    return this.owed.unforgive(id)
+  async unforgive(
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<ReceivableDto> {
+    await this.owed.unforgive(id)
+    return this.owed.findReceivable(id)
   }
 }

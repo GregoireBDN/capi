@@ -10,8 +10,7 @@ import {
   envelopeLinePaymentsTable,
   transactionsTable,
 } from '#/database/schema'
-import type { EnvelopeDetailDto, LinkLinePaymentDto } from './dto/envelope.dto'
-import { EnvelopesService } from './envelopes.service'
+import type { LinkLinePaymentDto } from './dto/envelope.dto'
 
 const lines = envelopeBudgetLinesTable
 const p = envelopeLinePaymentsTable
@@ -24,16 +23,10 @@ const p = envelopeLinePaymentsTable
  */
 @Injectable()
 export class LinePaymentsService {
-  constructor(
-    private readonly database: DatabaseService,
-    private readonly envelopes: EnvelopesService,
-  ) {}
+  constructor(private readonly database: DatabaseService) {}
 
   /** Links an expense to a line of the envelope (moving it from another). */
-  async link(
-    envelopeId: string,
-    dto: LinkLinePaymentDto,
-  ): Promise<EnvelopeDetailDto> {
+  async link(envelopeId: string, dto: LinkLinePaymentDto): Promise<void> {
     await this.database.db.transaction(async (tx) => {
       const [line] = await tx
         .select({ id: lines.id })
@@ -56,14 +49,10 @@ export class LinePaymentsService {
           set: { lineId: line.id },
         })
     })
-    return this.envelopes.detail(envelopeId)
   }
 
   /** Unlinks an expense from the envelope's estimate; the expense stays. */
-  async unlink(
-    envelopeId: string,
-    transactionId: string,
-  ): Promise<EnvelopeDetailDto> {
+  async unlink(envelopeId: string, transactionId: string): Promise<void> {
     const own = this.database.db
       .select({ id: lines.id })
       .from(lines)
@@ -75,6 +64,5 @@ export class LinePaymentsService {
     if (deleted.length === 0) {
       throw new NotFoundException('Not paid for this envelope')
     }
-    return this.envelopes.detail(envelopeId)
   }
 }

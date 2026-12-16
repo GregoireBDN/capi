@@ -370,7 +370,8 @@ describe.skipIf(!process.env.DATABASE_URL)(
         )
         await f.service.detect(TODAY)
         const [item] = await f.service.list()
-        const updated = await f.service.update(item.id, { cadence: 'yearly' })
+        await f.service.update(item.id, { cadence: 'yearly' })
+        const updated = await f.service.findOne(item.id)
         expect(updated).toMatchObject({
           cadence: 'yearly',
           detectedCadence: 'monthly',
@@ -378,7 +379,8 @@ describe.skipIf(!process.env.DATABASE_URL)(
           yearlyCostCents: 6_000,
           monthlyEquivalentCents: 500,
         })
-        const reset = await f.service.update(item.id, { cadence: 'monthly' })
+        await f.service.update(item.id, { cadence: 'monthly' })
+        const reset = await f.service.findOne(item.id)
         expect(reset.cadenceOverridden).toBe(false)
       })
     })
@@ -394,10 +396,11 @@ describe.skipIf(!process.env.DATABASE_URL)(
         await f.service.detect(TODAY)
         const [item] = await f.service.list()
         await f.service.confirm([item.id])
-        const moved = await f.service.update(item.id, {
+        await f.service.update(item.id, {
           categoryId: f.rent,
           isSubscription: true,
         })
+        const moved = await f.service.findOne(item.id)
         expect(moved).toMatchObject({
           categoryId: f.rent,
           isSubscription: true,
@@ -410,7 +413,8 @@ describe.skipIf(!process.env.DATABASE_URL)(
         await f.service.detect(TODAY)
         expect((await f.service.list())[0].isSubscription).toBe(true)
         // Not a fixed cost any more: not a subscription either.
-        const variable = await f.service.update(item.id, { isFixedCost: false })
+        await f.service.update(item.id, { isFixedCost: false })
+        const variable = await f.service.findOne(item.id)
         expect(variable).toMatchObject({
           isSubscription: false,
           isFixedCost: false,
@@ -435,11 +439,8 @@ describe.skipIf(!process.env.DATABASE_URL)(
         await f.service.detect(TODAY)
         const [item] = await f.service.list(undefined, TODAY)
         await f.service.confirm([item.id], TODAY)
-        const set = await f.service.update(
-          item.id,
-          { amountCents: 2_999 },
-          TODAY,
-        )
+        await f.service.update(item.id, { amountCents: 2_999 }, TODAY)
+        const set = await f.service.findOne(item.id, TODAY)
         expect(set).toMatchObject({
           amountOverrideCents: 2_999,
           detectedAmountCents: 3_261,
@@ -461,21 +462,15 @@ describe.skipIf(!process.env.DATABASE_URL)(
             TODAY,
           ),
         ).rejects.toBeInstanceOf(BadRequestException)
-        const cleared = await f.service.update(
-          item.id,
-          { amountCents: null },
-          TODAY,
-        )
+        await f.service.update(item.id, { amountCents: null }, TODAY)
+        const cleared = await f.service.findOne(item.id, TODAY)
         expect(cleared).toMatchObject({
           amountOverrideCents: null,
           typicalAmountCents: 3_261,
         })
         await f.service.update(item.id, { amountCents: 2_999 }, TODAY)
-        const prepaid = await f.service.update(
-          item.id,
-          { termMonths: 12 },
-          TODAY,
-        )
+        await f.service.update(item.id, { termMonths: 12 }, TODAY)
+        const prepaid = await f.service.findOne(item.id, TODAY)
         expect(prepaid.amountOverrideCents).toBeNull()
       })
     })
@@ -496,11 +491,12 @@ describe.skipIf(!process.env.DATABASE_URL)(
         await expect(
           f.service.update(item.id, { categoryId: UNKNOWN_ID }),
         ).rejects.toBeInstanceOf(BadRequestException)
-        const updated = await f.service.update(item.id, {
+        await f.service.update(item.id, {
           categoryId: f.rent,
           isFixedCost: true,
           notes: null,
         })
+        const updated = await f.service.findOne(item.id)
         expect(updated).toMatchObject({ categoryId: f.rent, isFixedCost: true })
       })
     })
@@ -526,11 +522,8 @@ describe.skipIf(!process.env.DATABASE_URL)(
           expect(full.debits.subscriptions.count).toBe(1)
 
           // Future: cancelled after the November charge, still counted.
-          const future = await f.service.update(
-            id,
-            { endedOn: '2026-11-13' },
-            TODAY,
-          )
+          await f.service.update(id, { endedOn: '2026-11-13' }, TODAY)
+          const future = await f.service.findOne(id, TODAY)
           expect(future).toMatchObject({
             endedOn: '2026-11-13',
             ended: false,
@@ -544,7 +537,8 @@ describe.skipIf(!process.env.DATABASE_URL)(
 
           // Today and past.
           for (const endedOn of [TODAY, '2026-10-13']) {
-            const item = await f.service.update(id, { endedOn }, TODAY)
+            await f.service.update(id, { endedOn }, TODAY)
+            const item = await f.service.findOne(id, TODAY)
             expect(item).toMatchObject({ endedOn, ended: true })
             const summary = await f.service.summary(TODAY)
             expect(summary.debits.subscriptions).toEqual({
@@ -563,7 +557,8 @@ describe.skipIf(!process.env.DATABASE_URL)(
           }
 
           // Reactivated: counted again.
-          const back = await f.service.update(id, { endedOn: null }, TODAY)
+          await f.service.update(id, { endedOn: null }, TODAY)
+          const back = await f.service.findOne(id, TODAY)
           expect(back).toMatchObject({
             endedOn: null,
             ended: false,
@@ -577,11 +572,14 @@ describe.skipIf(!process.env.DATABASE_URL)(
         await withFixture(async (f) => {
           const id = await confirmedHousehold(f)
           // Cancelled from October 12: the October 12 charge went through.
-          const onDay = await f.service.update(id, { endedOn: '2026-10-12' })
+          await f.service.update(id, { endedOn: '2026-10-12' })
+          const onDay = await f.service.findOne(id)
           expect(onDay.chargedAfterEnd).toBe('2026-10-12')
-          const before = await f.service.update(id, { endedOn: '2026-09-20' })
+          await f.service.update(id, { endedOn: '2026-09-20' })
+          const before = await f.service.findOne(id)
           expect(before.chargedAfterEnd).toBe('2026-10-12')
-          const after = await f.service.update(id, { endedOn: '2026-10-13' })
+          await f.service.update(id, { endedOn: '2026-10-13' })
+          const after = await f.service.findOne(id)
           expect(after.chargedAfterEnd).toBeNull()
           // The November charge after the end, as the next import brings it.
           await f.insert([
@@ -641,10 +639,11 @@ describe.skipIf(!process.env.DATABASE_URL)(
             f.service.update(item.id, { endedOn: null }),
           ).rejects.toBeInstanceOf(BadRequestException)
           // Confirmed and cancelled in one request.
-          const confirmed = await f.service.update(item.id, {
+          await f.service.update(item.id, {
             status: 'confirmed',
             endedOn: '2026-11-13',
           })
+          const confirmed = await f.service.findOne(item.id)
           expect(confirmed.endedOn).toBe('2026-11-13')
           // Dismissing it is not a cancellation.
           await expect(
@@ -654,9 +653,10 @@ describe.skipIf(!process.env.DATABASE_URL)(
             }),
           ).rejects.toBeInstanceOf(BadRequestException)
           // Dismissed, it loses its end date (a database rule since #367).
-          const dismissed = await f.service.update(item.id, {
+          await f.service.update(item.id, {
             status: 'dismissed',
           })
+          const dismissed = await f.service.findOne(item.id)
           expect(dismissed).toMatchObject({
             status: 'dismissed',
             endedOn: null,
@@ -724,10 +724,11 @@ describe.skipIf(!process.env.DATABASE_URL)(
               categoryId: f.subscriptions,
             },
           ])
-          const { item, previousStatus } = await f.service.declarePrepaid(
-            { transactionId: await paymentId(f, '2025-11-07'), termMonths: 24 },
-            TODAY,
-          )
+          const { itemId, previousStatus } = await f.service.declarePrepaid({
+            transactionId: await paymentId(f, '2025-11-07'),
+            termMonths: 24,
+          })
+          const item = await f.service.findOne(itemId, TODAY)
           expect(previousStatus).toBeNull()
           expect(item).toMatchObject({
             status: 'confirmed',
@@ -770,10 +771,11 @@ describe.skipIf(!process.env.DATABASE_URL)(
           await f.service.detect(TODAY)
           const [suggested] = await f.service.list('suggested', TODAY)
           expect(suggested.cadence).toBe('yearly')
-          const { item, previousStatus } = await f.service.declarePrepaid(
-            { transactionId: await paymentId(f, '2025-11-07'), termMonths: 12 },
-            TODAY,
-          )
+          const { itemId, previousStatus } = await f.service.declarePrepaid({
+            transactionId: await paymentId(f, '2025-11-07'),
+            termMonths: 12,
+          })
+          const item = await f.service.findOne(itemId, TODAY)
           expect(previousStatus).toBe('suggested')
           expect(item.id).toBe(suggested.id)
           await f.service.detect(TODAY)
@@ -795,10 +797,11 @@ describe.skipIf(!process.env.DATABASE_URL)(
             // Too early for the renewal (2025-11-29 ± 30 days).
             { rawLabel: VPS, bookingDate: '2025-06-03', amountCents: -1_500 },
           ])
-          const { item } = await f.service.declarePrepaid(
-            { transactionId: await paymentId(f, '2024-11-29'), termMonths: 12 },
-            TODAY,
-          )
+          const { itemId } = await f.service.declarePrepaid({
+            transactionId: await paymentId(f, '2024-11-29'),
+            termMonths: 12,
+          })
+          const item = await f.service.findOne(itemId, TODAY)
           expect(item.renewalDate).toBe('2025-11-29')
           await f.insert([
             { rawLabel: VPS, bookingDate: '2025-12-02', amountCents: -26_400 },
@@ -817,18 +820,16 @@ describe.skipIf(!process.env.DATABASE_URL)(
           })
           const early = await f.service.list('confirmed', '2026-11-01')
           expect(early[0].renewalReminder).toBe(false)
-          const kept = await f.service.update(
-            after.id,
-            { keepRenewal: true },
-            '2026-11-02',
-          )
+          await f.service.update(after.id, { keepRenewal: true }, '2026-11-02')
+          const kept = await f.service.findOne(after.id, '2026-11-02')
           expect(kept.renewalReminder).toBe(false)
           // Cancelled at the renewal: nothing expected on or after it.
-          const ended = await f.service.update(
+          await f.service.update(
             after.id,
             { endedOn: '2026-12-02', keepRenewal: false },
             '2026-11-02',
           )
+          const ended = await f.service.findOne(after.id, '2026-11-02')
           expect(ended).toMatchObject({ ended: false, renewalReminder: false })
         })
       })
@@ -845,27 +846,21 @@ describe.skipIf(!process.env.DATABASE_URL)(
             { rawLabel: VPS, bookingDate: '2026-10-07', amountCents: -18_000 },
           ])
           await expect(
-            f.service.declarePrepaid(
-              {
-                transactionId: await paymentId(f, '2026-10-28'),
-                termMonths: 12,
-              },
-              TODAY,
-            ),
+            f.service.declarePrepaid({
+              transactionId: await paymentId(f, '2026-10-28'),
+              termMonths: 12,
+            }),
           ).rejects.toBeInstanceOf(BadRequestException)
           const transactionId = await paymentId(f, '2026-10-07')
-          await f.service.declarePrepaid(
-            { transactionId, termMonths: 24 },
-            TODAY,
-          )
+          await f.service.declarePrepaid({ transactionId, termMonths: 24 })
           await expect(
-            f.service.declarePrepaid({ transactionId, termMonths: 12 }, TODAY),
+            f.service.declarePrepaid({ transactionId, termMonths: 12 }),
           ).rejects.toBeInstanceOf(ConflictException)
           await expect(
-            f.service.declarePrepaid(
-              { transactionId: UNKNOWN_ID, termMonths: 12 },
-              TODAY,
-            ),
+            f.service.declarePrepaid({
+              transactionId: UNKNOWN_ID,
+              termMonths: 12,
+            }),
           ).rejects.toBeInstanceOf(NotFoundException)
         })
       })
@@ -876,24 +871,19 @@ describe.skipIf(!process.env.DATABASE_URL)(
             { rawLabel: VPS, bookingDate: '2026-10-07', amountCents: -18_000 },
           ])
           const transactionId = await paymentId(f, '2026-10-07')
-          const { item } = await f.service.declarePrepaid(
-            { transactionId, termMonths: 24 },
-            TODAY,
-          )
-          const longer = await f.service.update(
-            item.id,
-            { termMonths: 36 },
-            TODAY,
-          )
+          const { itemId } = await f.service.declarePrepaid({
+            transactionId,
+            termMonths: 24,
+          })
+          const item = await f.service.findOne(itemId, TODAY)
+          await f.service.update(item.id, { termMonths: 36 }, TODAY)
+          const longer = await f.service.findOne(item.id, TODAY)
           expect(longer).toMatchObject({
             monthlyEquivalentCents: 500,
             renewalDate: '2029-10-07',
           })
-          const ordinary = await f.service.update(
-            item.id,
-            { termMonths: null },
-            TODAY,
-          )
+          await f.service.update(item.id, { termMonths: null }, TODAY)
+          const ordinary = await f.service.findOne(item.id, TODAY)
           expect(ordinary).toMatchObject({
             termMonths: null,
             renewalDate: null,
@@ -903,11 +893,8 @@ describe.skipIf(!process.env.DATABASE_URL)(
             .from(transactionsTable)
           expect(linked.prepaidItemId).toBeNull()
           // Setting a term again links the latest debit of the series.
-          const again = await f.service.update(
-            item.id,
-            { termMonths: 12 },
-            TODAY,
-          )
+          await f.service.update(item.id, { termMonths: 12 }, TODAY)
+          const again = await f.service.findOne(item.id, TODAY)
           expect(again).toMatchObject({
             occurrenceCount: 1,
             renewalDate: '2027-10-07',
@@ -949,10 +936,11 @@ describe.skipIf(!process.env.DATABASE_URL)(
           expect(await f.service.unfollowed(TODAY)).toMatchObject([
             { name: 'PayPal 14,99 €', amountCents: 1_499 },
           ])
-          const { item, previousStatus } = await f.service.followTransaction(
+          const { itemId, previousStatus } = await f.service.followTransaction(
             { transactionId: await idOn(f, '2026-10-14'), cadence: 'monthly' },
             TODAY,
           )
+          const item = await f.service.findOne(itemId, TODAY)
           expect(previousStatus).toBeNull()
           expect(item).toMatchObject({
             name: 'PayPal 14,99 €',
@@ -996,17 +984,15 @@ describe.skipIf(!process.env.DATABASE_URL)(
               amountCents: -9_000,
             },
           ])
-          const { item } = await f.service.followTransaction(
+          const { itemId } = await f.service.followTransaction(
             { transactionId: await idOn(f, '2026-10-14'), cadence: null },
             TODAY,
           )
+          const item = await f.service.findOne(itemId, TODAY)
           expect(item.status).toBe('dismissed')
           expect(await f.service.unfollowed(TODAY)).toEqual([])
           const vps = await idOn(f, '2026-01-08')
-          await f.service.declarePrepaid(
-            { transactionId: vps, termMonths: 12 },
-            TODAY,
-          )
+          await f.service.declarePrepaid({ transactionId: vps, termMonths: 12 })
           await expect(
             f.service.followTransaction(
               { transactionId: vps, cadence: 'monthly' },
@@ -1043,10 +1029,11 @@ describe.skipIf(!process.env.DATABASE_URL)(
           })
           .from(transactionsTable)
         const on = (date: string) => rows.find((r) => r.date === date)!.id
-        const { item } = await f.service.followTransaction(
+        const { itemId } = await f.service.followTransaction(
           { transactionId: on('2026-10-12'), cadence: 'monthly' },
           DAY,
         )
+        const item = await f.service.findOne(itemId, DAY)
         return { item, cut: on('2026-11-13') }
       }
 
@@ -1089,11 +1076,10 @@ describe.skipIf(!process.env.DATABASE_URL)(
       it('joins the series, replacing its expected charge, and undoes it', async () => {
         await withFixture(async (f) => {
           const { item, cut } = await seed(f)
-          const { item: after, absorbed } = await f.service.attachCharges(
-            item.id,
-            { transactionIds: [cut] },
-            DAY,
-          )
+          const absorbed = await f.service.attachCharges(item.id, {
+            transactionIds: [cut],
+          })
+          const after = await f.service.findOne(item.id, DAY)
           expect(absorbed).toEqual([{ on: '2026-11-12', amountCents: 799 }])
           expect(await expectedCharges(f, item.id)).toEqual([])
           expect(after.lastSeenDate).toBe('2026-11-13')
@@ -1107,11 +1093,10 @@ describe.skipIf(!process.env.DATABASE_URL)(
             lastSeenDate: '2026-11-13',
           })
 
-          await f.service.detachCharges(
-            item.id,
-            { transactionIds: [cut], restore: absorbed },
-            DAY,
-          )
+          await f.service.detachCharges(item.id, {
+            transactionIds: [cut],
+            restore: absorbed,
+          })
           expect(await expectedCharges(f, item.id)).toEqual([
             { on: '2026-11-12', amountCents: -799 },
           ])
@@ -1137,33 +1122,21 @@ describe.skipIf(!process.env.DATABASE_URL)(
             .from(transactionsTable)
             .where(eq(transactionsTable.accountId, f.savings))
           await expect(
-            f.service.attachCharges(
-              item.id,
-              { transactionIds: [other.id] },
-              DAY,
-            ),
+            f.service.attachCharges(item.id, { transactionIds: [other.id] }),
           ).rejects.toBeInstanceOf(BadRequestException)
           const [expected] = await f.tx
             .select({ id: transactionsTable.id })
             .from(transactionsTable)
             .where(eq(transactionsTable.expectedRecurringItemId, item.id))
           await expect(
-            f.service.attachCharges(
-              item.id,
-              { transactionIds: [expected.id] },
-              DAY,
-            ),
+            f.service.attachCharges(item.id, { transactionIds: [expected.id] }),
           ).rejects.toBeInstanceOf(BadRequestException)
-          await f.service.attachCharges(item.id, { transactionIds: [cut] }, DAY)
+          await f.service.attachCharges(item.id, { transactionIds: [cut] })
           await expect(
-            f.service.attachCharges(item.id, { transactionIds: [cut] }, DAY),
+            f.service.attachCharges(item.id, { transactionIds: [cut] }),
           ).rejects.toBeInstanceOf(ConflictException)
           await expect(
-            f.service.attachCharges(
-              item.id,
-              { transactionIds: [UNKNOWN_ID] },
-              DAY,
-            ),
+            f.service.attachCharges(item.id, { transactionIds: [UNKNOWN_ID] }),
           ).rejects.toBeInstanceOf(NotFoundException)
         })
       })
@@ -1319,11 +1292,12 @@ describe.skipIf(!process.env.DATABASE_URL)(
           await f.service.detect(TODAY)
           const [suggested] = await f.service.list('suggested', TODAY)
           expect(suggested.cadence).toBe('quarterly')
-          const item = await f.service.update(
+          await f.service.update(
             suggested.id,
             { name: 'Eau', status: 'confirmed' },
             TODAY,
           )
+          const item = await f.service.findOne(suggested.id, TODAY)
           expect(item).toMatchObject({
             status: 'confirmed',
             termMonths: 3,
@@ -1376,11 +1350,12 @@ describe.skipIf(!process.env.DATABASE_URL)(
           await f.service.detect(TODAY)
           const [suggested] = await f.service.list('suggested', TODAY)
           // Confirmed and made ordinary in one request.
-          const ordinary = await f.service.update(
+          await f.service.update(
             suggested.id,
             { status: 'confirmed', termMonths: null },
             TODAY,
           )
+          const ordinary = await f.service.findOne(suggested.id, TODAY)
           expect(ordinary).toMatchObject({
             status: 'confirmed',
             termMonths: null,
@@ -1412,11 +1387,8 @@ describe.skipIf(!process.env.DATABASE_URL)(
           await f.service.detect(TODAY)
           const [suggested] = await f.service.list('suggested', TODAY)
           await f.service.confirm([suggested.id], TODAY)
-          const back = await f.service.update(
-            suggested.id,
-            { status: 'suggested' },
-            TODAY,
-          )
+          await f.service.update(suggested.id, { status: 'suggested' }, TODAY)
+          const back = await f.service.findOne(suggested.id, TODAY)
           expect(back).toMatchObject({
             status: 'suggested',
             termMonths: null,
@@ -1433,11 +1405,8 @@ describe.skipIf(!process.env.DATABASE_URL)(
               TODAY,
             ),
           ).rejects.toBeInstanceOf(BadRequestException)
-          const prepaid = await f.service.update(
-            suggested.id,
-            { termMonths: 12 },
-            TODAY,
-          )
+          await f.service.update(suggested.id, { termMonths: 12 }, TODAY)
+          const prepaid = await f.service.findOne(suggested.id, TODAY)
           expect(prepaid).toMatchObject({ status: 'confirmed', termMonths: 12 })
         })
       })
