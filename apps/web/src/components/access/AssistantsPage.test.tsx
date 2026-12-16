@@ -178,9 +178,9 @@ describe('AssistantsPage', () => {
     const dialog = await screen.findByRole('dialog')
     expect(dialog).toHaveTextContent('Que peut faire Gemini ?')
     await user.click(
-      within(dialog).getByRole('button', { name: /Lire seulement/ }),
+      within(dialog).getByRole('radio', { name: /Lire seulement/ }),
     )
-    await user.click(within(dialog).getByRole('button', { name: /30 jours/ }))
+    await user.click(within(dialog).getByRole('radio', { name: /30 jours/ }))
     await waitFor(() =>
       expect(api.accessTokensControllerCreate).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -339,13 +339,13 @@ describe('AssistantsPage', () => {
     ).toHaveAttribute('aria-current', 'step')
     expect(dialog).toHaveTextContent('Que peut faire Claude ?')
     await user.click(
-      within(dialog).getByRole('button', { name: /Lire et classer/ }),
+      within(dialog).getByRole('radio', { name: /Lire et classer/ }),
     )
     expect(
       within(dialog).getByRole('button', { name: '2. Durée' }),
     ).toHaveAttribute('aria-current', 'step')
     expect(api.accessTokensControllerCreate).not.toHaveBeenCalled()
-    await user.click(within(dialog).getByRole('button', { name: /90 jours/ }))
+    await user.click(within(dialog).getByRole('radio', { name: /90 jours/ }))
 
     await waitFor(() =>
       expect(api.accessTokensControllerCreate).toHaveBeenCalledWith(
@@ -415,10 +415,10 @@ describe('AssistantsPage', () => {
     expect(dialog).toHaveTextContent('Que peut faire ce script')
     expect(dialog).not.toHaveTextContent('Claude')
     await user.click(
-      within(dialog).getByRole('button', { name: /Lire seulement/ }),
+      within(dialog).getByRole('radio', { name: /Lire seulement/ }),
     )
     await user.click(
-      within(dialog).getByRole('button', { name: /Sans limite/ }),
+      within(dialog).getByRole('radio', { name: /Sans limite/ }),
     )
 
     await waitFor(() =>
@@ -452,9 +452,9 @@ describe('AssistantsPage', () => {
     )
     const dialog = await screen.findByRole('dialog')
     await user.click(
-      within(dialog).getByRole('button', { name: /Lire seulement/ }),
+      within(dialog).getByRole('radio', { name: /Lire seulement/ }),
     )
-    await user.click(within(dialog).getByRole('button', { name: /30 jours/ }))
+    await user.click(within(dialog).getByRole('radio', { name: /30 jours/ }))
 
     const reauth = await screen.findByRole('dialog', {
       name: 'Confirmez votre identité',

@@ -2,7 +2,7 @@
   "version": 2,
   "measuredOn": "2026-12-11",
   "commit": "609ea1d",
-  "sources": { "files": 1715, "lines": 261370 },
+  "sources": { "files": 1713, "lines": 261138 },
   "api": {
     "domains": 45,
     "mutualPairs": [
@@ -326,7 +326,7 @@
       "apps/api/src/imports/imports.service.ts": 569,
       "apps/api/src/owed/linked/linked.service.ts": 600,
       "apps/api/src/envelopes/envelopes.service.ts": 571,
-      "apps/web/src/components/crypto/AddCryptoSheet.tsx": 591,
+      "apps/web/src/components/crypto/AddCryptoSheet.tsx": 587,
       "apps/web/src/components/crypto/WalletAccount.tsx": 529,
       "apps/api/src/transactions/transactions.service.ts": 549,
       "apps/api/src/crypto/wallet-sync/wallet-sync.service.ts": 595,
@@ -383,8 +383,8 @@
       "apps/web/src/components/crypto/HoldingEditor.tsx": 502,
       "apps/api/src/crypto/daily-close/crypto-daily-close.service.ts": 556,
       "apps/web/src/components/crypto/HoldingsPanel.tsx": 552,
-      "apps/web/src/components/year-review/YearReviewPage.tsx": 567,
-      "apps/web/src/components/net-worth/NetWorthPage.tsx": 563,
+      "apps/web/src/components/year-review/YearReviewPage.tsx": 561,
+      "apps/web/src/components/net-worth/NetWorthPage.tsx": 549,
       "apps/web/src/components/positions/LinesCard.tsx": 528,
       "apps/api/src/auth/second-factor/second-factor.service.ts": 545,
       "apps/api/src/payslips/dto/payslip.dto.ts": 546,
@@ -394,7 +394,7 @@
       "apps/web/src/components/transactions/TransactionFilters.tsx": 509,
       "apps/web/src/components/payslips/PayslipEditor.tsx": 491,
       "apps/web/src/components/categories/CategoryPicker.tsx": 515,
-      "apps/web/src/components/crypto/CryptoSourceFields.tsx": 509,
+      "apps/web/src/components/crypto/CryptoSourceFields.tsx": 484,
       "apps/mcp/src/tools/envelope-writes.ts": 487,
       "apps/web/src/components/documents/DocumentsPage.tsx": 506,
       "apps/api/src/payslips/pdf/payslip-pdf.parser.ts": 505,
@@ -426,7 +426,7 @@
       "apps/api/src/dashboard/dashboard.service.ts": 439,
       "apps/web/src/lib/server-session.ts": 439,
       "apps/api/src/positions/dto/positions.dto.ts": 438,
-      "apps/web/src/components/accounts/AddInvestmentSheet.tsx": 420,
+      "apps/web/src/components/accounts/AddInvestmentSheet.tsx": 410,
       "apps/web/src/components/transactions/use-transaction-actions.ts": 422,
       "packages/ui/src/components/button.tsx": 436,
       "apps/mcp/src/tools/investments.ts": 428,
@@ -614,7 +614,7 @@
           87
         ],
         "apps/web/src/components/crypto/AddCryptoSheet.tsx AddCryptoSheet": [
-          508
+          504
         ],
         "apps/web/src/components/crypto/HoldingEditor.tsx HoldingEditor": [405],
         "apps/web/src/components/crypto/WalletAccount.tsx useWalletKeysDetail": [
@@ -1488,12 +1488,8 @@
   },
   "unused": {
     "files": {
-      "count": 3,
-      "list": [
-        "apps/web/src/components/app-shell/PlaceholderPage.tsx",
-        "apps/web/src/hooks/use-mobile.ts",
-        "apps/web/src/lib/utils.ts"
-      ]
+      "count": 2,
+      "list": ["apps/web/src/hooks/use-mobile.ts", "apps/web/src/lib/utils.ts"]
     },
     "exports": {
       "count": 536,
@@ -2733,6 +2729,6 @@
       "packages/ui/src/components/tab-bar.tsx": 1
     }
   },
-  "updatedOn": "2026-12-15",
-  "updatedAt": "e0c0109"
+  "updatedOn": "2026-12-16",
+  "updatedAt": "3aba261"
 }

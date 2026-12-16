@@ -217,7 +217,7 @@ describe('AddCryptoSheet', () => {
     )
     // A tap is the choice; « Suivant » waits for one.
     expect(dialog.getByRole('button', { name: 'Suivant' })).toBeDisabled()
-    await user.click(dialog.getByRole('button', { name: /^Un wallet/ }))
+    await user.click(dialog.getByRole('radio', { name: /^Un wallet/ }))
     expect(
       dialog.getByRole('heading', { name: /Quel wallet \?/ }),
     ).toBeInTheDocument()
@@ -230,8 +230,8 @@ describe('AddCryptoSheet', () => {
       dialog.getByRole('heading', { name: /D’où viennent ces cryptos \?/ }),
     ).toBeInTheDocument()
     // Back, the choice made stays shown, and « Suivant » goes on with it.
-    expect(dialog.getByRole('button', { name: /^Un wallet/ })).toHaveAttribute(
-      'aria-current',
+    expect(dialog.getByRole('radio', { name: /^Un wallet/ })).toHaveAttribute(
+      'aria-checked',
       'true',
     )
     await user.click(dialog.getByRole('button', { name: 'Suivant' }))
@@ -243,8 +243,8 @@ describe('AddCryptoSheet', () => {
   it('sets up a new exchange from its export, then imports it', async () => {
     const user = userEvent.setup()
     const { dialog, onOpenChange } = renderFlow()
-    await user.click(dialog.getByRole('button', { name: /^Une plateforme/ }))
-    await user.click(dialog.getByRole('button', { name: 'Binance' }))
+    await user.click(dialog.getByRole('radio', { name: /^Une plateforme/ }))
+    await user.click(dialog.getByRole('radio', { name: 'Binance' }))
     expect(
       dialog.getByRole('heading', { name: /L’export de Binance/ }),
     ).toBeInTheDocument()
@@ -285,8 +285,8 @@ describe('AddCryptoSheet', () => {
   it('adds an export to an exchange already followed, creating nothing', async () => {
     const user = userEvent.setup()
     const { dialog } = renderFlow({ accounts: [followed({})] })
-    await user.click(dialog.getByRole('button', { name: /^Une plateforme/ }))
-    await user.click(dialog.getByRole('button', { name: /^Binance test/ }))
+    await user.click(dialog.getByRole('radio', { name: /^Une plateforme/ }))
+    await user.click(dialog.getByRole('radio', { name: /^Binance test/ }))
     await user.upload(dialog.getByLabelText('Fichier CSV'), csv())
     await dialog.findByRole('heading', { name: /Récapitulatif/ })
     expect(api.accountsControllerCreate).not.toHaveBeenCalled()
@@ -303,9 +303,9 @@ describe('AddCryptoSheet', () => {
   it('sends another platform to the manual entry', async () => {
     const user = userEvent.setup()
     const { dialog } = renderFlow()
-    await user.click(dialog.getByRole('button', { name: /^Une plateforme/ }))
+    await user.click(dialog.getByRole('radio', { name: /^Une plateforme/ }))
     await user.click(
-      dialog.getByRole('button', { name: /^Une autre plateforme/ }),
+      dialog.getByRole('radio', { name: /^Une autre plateforme/ }),
     )
     expect(
       dialog.getByRole('heading', { name: /Quel actif \?/ }),
@@ -315,8 +315,8 @@ describe('AddCryptoSheet', () => {
   it('sets up a wallet from its public keys, then opens its page', async () => {
     const user = userEvent.setup()
     const { dialog } = renderFlow()
-    await user.click(dialog.getByRole('button', { name: /^Un wallet/ }))
-    await user.click(dialog.getByRole('button', { name: 'Ledger' }))
+    await user.click(dialog.getByRole('radio', { name: /^Un wallet/ }))
+    await user.click(dialog.getByRole('radio', { name: 'Ledger' }))
     expect(
       dialog.getByRole('heading', { name: /Ses clés publiques/ }),
     ).toBeInTheDocument()
@@ -378,7 +378,7 @@ describe('AddCryptoSheet', () => {
   it('adds a line typed by hand, creating its account', async () => {
     const user = userEvent.setup()
     const { dialog, onOpenChange } = renderFlow({ priceApiEnabled: false })
-    await user.click(dialog.getByRole('button', { name: /^Saisie manuelle/ }))
+    await user.click(dialog.getByRole('radio', { name: /^Saisie manuelle/ }))
     await user.type(dialog.getByLabelText('Rechercher un actif'), 'eth')
     await user.click(await dialog.findByRole('button', { name: /^ETH/ }))
     expect(
@@ -449,7 +449,7 @@ describe('AddCryptoSheet', () => {
         }),
       ],
     })
-    await user.click(dialog.getByRole('button', { name: /^Saisie manuelle/ }))
+    await user.click(dialog.getByRole('radio', { name: /^Saisie manuelle/ }))
     await user.type(dialog.getByLabelText('Rechercher un actif'), 'eth')
     await user.click(await dialog.findByRole('button', { name: /^ETH/ }))
     // The exchange is fed by its exports: only the manual account is offered.

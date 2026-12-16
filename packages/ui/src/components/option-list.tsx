@@ -1,4 +1,4 @@
-import { CheckIcon } from 'lucide-react'
+import { CheckIcon, ChevronRightIcon } from 'lucide-react'
 import * as React from 'react'
 
 import { cn } from '../lib/utils'
@@ -20,6 +20,13 @@ type OptionRowProps = Omit<React.ComponentProps<'button'>, 'children'> & {
   label: React.ReactNode
   /** One line under the label. */
   detail?: React.ReactNode
+  /** After the label, before the mark: a figure (« +40,00 € »). */
+  trailing?: React.ReactNode
+  /**
+   * `check`: a check once chosen (default). `chevron`: a tap moves on, a
+   * chevron on every row.
+   */
+  mark?: 'check' | 'chevron'
 }
 
 /* ============================================================================
@@ -71,6 +78,8 @@ function OptionRow({
   leading,
   label,
   detail,
+  trailing,
+  mark = 'check',
   className,
   role = 'radio',
   ...props
@@ -118,13 +127,22 @@ function OptionRow({
           </span>
         )}
       </span>
-      {selected && (
+      {trailing}
+      {mark === 'chevron' ? (
+        <ChevronRightIcon
+          aria-hidden
+          className={cn(
+            'size-[18px] shrink-0',
+            selected ? 'text-primary-foreground' : 'text-muted-foreground',
+          )}
+        />
+      ) : selected ? (
         <CheckIcon
           aria-hidden
           strokeWidth={3}
           className="text-primary-foreground size-[20px] shrink-0"
         />
-      )}
+      ) : null}
     </button>
   )
 }

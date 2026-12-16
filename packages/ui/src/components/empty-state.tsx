@@ -1,13 +1,6 @@
 import * as React from 'react'
 
 import { cn } from '../lib/utils'
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from './empty'
 
 /* ============================================================================
  * TYPES
@@ -23,10 +16,11 @@ type EmptyStateProps = Omit<React.ComponentProps<'div'>, 'title'> & {
    */
   title: React.ReactNode
   /**
-   * @deprecated Never add one: the screen is understood without reading.
-   * Kept only for the Abonnements page until its redesign drops it.
+   * One short line of facts under the title (« 3 documents · 2 Mo »), never
+   * a sentence: what a sentence would say goes in the screen the action
+   * opens.
    */
-  description?: React.ReactNode
+  note?: React.ReactNode
   /**
    * The action that fixes it: one primary button, then at most one small
    * ghost button for the other way (« À la main »).
@@ -47,13 +41,14 @@ type EmptyStateProps = Omit<React.ComponentProps<'div'>, 'title'> & {
 
 /**
  * Empty State (« B · Grande pastille », the owner's choice of 2026-12-05):
- * a big tinted disc with the icon, a few words, one clear action. No
- * paragraph: what it would say goes in the screen the action opens.
+ * a big tinted disc with the icon, a few words, one clear action. The app's
+ * only empty state (#1103): no paragraph, what it would say goes in the
+ * screen the action opens.
  */
 function EmptyState({
   icon,
   title,
-  description,
+  note,
   actions,
   tone = 'var(--primary)',
   variant = 'page',
@@ -62,12 +57,20 @@ function EmptyState({
 }: EmptyStateProps) {
   const inline = variant === 'inline'
   return (
-    <Empty
+    <div
+      data-slot="empty"
       data-variant={variant}
-      className={cn(inline ? 'gap-3 p-3' : 'glass-card gap-4', className)}
+      className={cn(
+        'rounded-card flex w-full min-w-0 flex-1 flex-col items-center justify-center text-center text-balance',
+        inline ? 'gap-3 p-3' : 'glass-card gap-4 p-6',
+        className,
+      )}
       {...props}
     >
-      <EmptyHeader className="gap-3">
+      <div
+        data-slot="empty-header"
+        className="flex max-w-sm flex-col items-center gap-3"
+      >
         {icon && (
           <span
             aria-hidden
@@ -86,11 +89,30 @@ function EmptyState({
             {icon}
           </span>
         )}
-        <EmptyTitle className="text-base font-semibold">{title}</EmptyTitle>
-        {description && <EmptyDescription>{description}</EmptyDescription>}
-      </EmptyHeader>
-      {actions && <EmptyContent className="gap-1.5">{actions}</EmptyContent>}
-    </Empty>
+        <div
+          data-slot="empty-title"
+          className="font-heading text-base font-semibold tracking-tight"
+        >
+          {title}
+        </div>
+        {note && (
+          <p
+            data-slot="empty-note"
+            className="text-muted-foreground text-sm tabular-nums"
+          >
+            {note}
+          </p>
+        )}
+      </div>
+      {actions && (
+        <div
+          data-slot="empty-content"
+          className="flex w-full max-w-sm min-w-0 flex-col items-center gap-1.5 text-sm"
+        >
+          {actions}
+        </div>
+      )}
+    </div>
   )
 }
 
