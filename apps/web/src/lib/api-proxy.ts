@@ -195,7 +195,7 @@ const SAME_ORIGIN_FETCH_SITES = new Set(['same-origin', 'none'])
  * Whether a refresh may take the deduplicated shortcut (`refreshSession`),
  * which calls the API server-side without the browser's `Origin` and
  * `Sec-Fetch-Site`, so the API's same-origin check (#179,
- * `apps/api/src/config/same-origin.ts`) can't see where it came from
+ * `apps/api/src/common/http/same-origin.ts`) can't see where it came from
  * (#828). Only a request the API would let through whatever the app's origins
  * are takes it: `Sec-Fetch-Site` `same-origin` or `none` (the app's own
  * pages), or neither header (no page behind it: scripts, curl). Anything else
