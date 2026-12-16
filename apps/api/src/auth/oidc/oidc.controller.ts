@@ -42,7 +42,7 @@ import type { RequestUser } from '#/auth/request-user'
 import { SESSION_COOKIES, setSessionCookies } from '#/auth/session-cookies'
 import { addressBucket } from '#/common/http/address-bucket'
 import type { Edge } from '#/common/http/edge'
-import { RequestEdge } from '#/common/http/request-edge.decorator'
+import { RequestEdge } from '#/auth/request-edge.decorator'
 import { WithoutOwnerScope } from '#/database/request-scope/owner-scope.interceptor'
 import { THROTTLE_LIMITS, THROTTLE_TTL } from '#/throttle.config'
 import {

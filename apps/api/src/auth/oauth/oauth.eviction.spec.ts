@@ -16,7 +16,7 @@ import {
   oauthGrantsTable,
 } from './oauth.schema'
 import { OAuthError, OAuthService } from './oauth.service'
-import type { RemoteMcpConfig } from './remote-mcp.config'
+import type { RemoteMcpConfig } from '#/config/remote-mcp'
 
 type Db = PostgresJsDatabase<typeof schema>
 

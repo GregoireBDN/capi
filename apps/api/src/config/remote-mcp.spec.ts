@@ -5,7 +5,7 @@ import {
   DEFAULT_REMOTE_MCP_REDIRECT_URIS,
   redirectUriAllowed,
   resolveRemoteMcp,
-} from './remote-mcp.config'
+} from './remote-mcp'
 
 const base = {
   APP_URL: 'https://capi.tailnet.example',

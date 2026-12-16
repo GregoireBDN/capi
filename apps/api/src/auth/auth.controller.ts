@@ -69,7 +69,7 @@ import { SecondFactorService } from '#/auth/second-factor/second-factor.service'
 import { UserDto } from '#/user/user.dto'
 import { env } from '#/config/env'
 import { WithoutOwnerScope } from '#/database/request-scope/owner-scope.interceptor'
-import { requestEdge } from '#/common/http/request-edge.decorator'
+import { requestEdge } from '#/auth/request-edge.decorator'
 
 const demoSignInConfig = () => ({
   enabled: env.DEMO_AUTO_SIGN_IN,
