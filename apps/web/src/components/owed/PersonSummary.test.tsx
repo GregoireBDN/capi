@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { ContactOwedDto, ExpectedRepaymentDto } from '#/api/types.gen'
 import { renderWithClient } from '#/components/import/test-fixtures'
-import { PersonSummary, comingTotal } from './PersonSummary'
+import { PersonSummary } from './PersonSummary'
+import { comingOutTotal, comingTotal } from './coming'
 
 vi.mock('#/api', () => ({}))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
@@ -49,6 +50,7 @@ function person(
       archivedAt: null,
     },
     expected,
+    sharedItems: [],
     offer,
   } as unknown as ContactOwedDto
 }
@@ -84,7 +86,7 @@ describe('PersonSummary (#1179, #1175)', () => {
     expect(text(figure as HTMLElement)).toContain('au 31 déc.')
     expect(text(figure as HTMLElement)).toContain('46,82 €')
     expect(
-      screen.getByText(/Maelis vous doit 17,50.*29,32.*à venir le 31/),
+      screen.getByText(/Maelis vous doit 17,50.*29,32.*de plus le 31/),
     ).toBeInTheDocument()
     expect(screen.queryByText('Compenser')).not.toBeInTheDocument()
     await userEvent.setup().click(screen.getByText('Le virement'))
@@ -105,6 +107,29 @@ describe('PersonSummary (#1179, #1175)', () => {
     // The transfer sheet nets both ways, so it is there too (#1178).
     expect(screen.getByText('Le virement')).toBeInTheDocument()
     expect(screen.queryByText(/au /)).not.toBeInTheDocument()
+  })
+
+  it('counts the charges they pay for him still ahead this month (#1027)', () => {
+    const paidByThem = (dayOfMonth: number, startsOn: string | null = null) =>
+      ({
+        direction: 'credit',
+        contactChargeId: `c${dayOfMonth}`,
+        dayOfMonth,
+        startsOn,
+        monthlyCents: 1500,
+      }) as unknown as ContactOwedDto['sharedItems'][number]
+    expect(
+      comingOutTotal(
+        [
+          paidByThem(5),
+          paidByThem(20),
+          paidByThem(31),
+          paidByThem(28, '2027-01-28'),
+        ],
+        '2026-12-17',
+      ),
+    ).toEqual({ cents: 3000, date: '2026-12-31' })
+    expect(comingOutTotal([paidByThem(5)], '2026-12-17')).toBeNull()
   })
 
   it('says what he owes in ink, not green', () => {

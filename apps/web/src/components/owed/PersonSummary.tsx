@@ -6,37 +6,16 @@ import { OWED_TONE, shortCents } from './DebtArrows'
 import { shortDay } from './format'
 import { useOffset } from './OffsetOffer'
 import { OwedTalkBar } from './OwedTalkBar'
-import { Settled, paidAhead, toCome } from './PaidAhead'
+import { Settled, paidAhead } from './PaidAhead'
+import { comingOutTotal, comingTotal } from './coming'
 import { RepaymentRequest } from './RepaymentRequest'
-
-/**
- * What is still to come from them this month (#1175): the sum of their
- * charges not booked nor paid ahead, and the day of the last one.
- */
-export function comingTotal(
-  expected: ContactOwedDto['expected'],
-): { cents: number; date: string } | null {
-  const charges = toCome(expected)
-  if (charges.length === 0) return null
-  return {
-    cents: charges.reduce(
-      (sum, item) => sum + item.expectedCents - item.receivedCents,
-      0,
-    ),
-    date: charges
-      .map((item) => item.date)
-      .sort()
-      .at(-1) as string,
-  }
-}
 
 /**
  * The top of a person's page, on the page with no card (#1179, the owner's
  * « B · Grand chiffre + barre », like Budget and Opérations in E): who
  * owes whom as the big figure, what it comes to with their charges still
- * to come (« au 31 déc. »), both ways in one talk bar, the charges to
- * come in pale green at the end of what they owe (#1175, « A · Vert pâle
- * uni »), then « Compenser » and « Régler d'avance » side by
+ * to come (« au 31 déc. »), both ways in one talk bar with what comes
+ * later light beside what is owed today (#1175), then « Compenser » and « Régler d'avance » side by
  * side. Nothing open and nothing to come: « Tout est réglé ».
  */
 export function PersonSummary({
@@ -50,8 +29,9 @@ export function PersonSummary({
   const { name, owedToMeCents, iOweCents } = contact
   const offset = useOffset()
   const coming = comingTotal(expected)
+  const comingOut = comingOutTotal(data.sharedItems)
   const ahead = paidAhead(expected)
-  if (owedToMeCents === 0 && iOweCents === 0 && !coming) {
+  if (owedToMeCents === 0 && iOweCents === 0 && !coming && !comingOut) {
     return (
       <section aria-label="Où vous en êtes" className="space-y-3">
         <Settled name={name} ahead={ahead} coming={false} />
@@ -60,7 +40,9 @@ export function PersonSummary({
   }
   const net = owedToMeCents - iOweCents
   // Said the way the label says it: what they owe, or what he owes.
-  const atEnd = (net + (coming?.cents ?? 0)) * (net < 0 ? -1 : 1)
+  const atEnd =
+    (net + (coming?.cents ?? 0) - (comingOut?.cents ?? 0)) * (net < 0 ? -1 : 1)
+  const endDate = [coming?.date, comingOut?.date].filter(Boolean).sort().at(-1)
   const offer = data.offer
   return (
     <AnswerFigure
@@ -68,13 +50,14 @@ export function PersonSummary({
       label={net < 0 ? `Vous devez à ${name}` : `${name} vous doit`}
       value={formatCents(Math.abs(net))}
       tone={net > 0 ? 'good' : 'neutral'}
-      aside={coming && <AtMonthEnd date={coming.date} cents={atEnd} />}
+      aside={endDate && <AtMonthEnd date={endDate} cents={atEnd} />}
     >
       <OwedTalkBar
         name={name}
         owedToMeCents={owedToMeCents}
         iOweCents={iOweCents}
-        coming={coming}
+        comingIn={coming}
+        comingOut={comingOut}
       />
       {ahead && (
         <p
