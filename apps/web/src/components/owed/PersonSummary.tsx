@@ -6,6 +6,7 @@ import { OWED_TONE, shortCents } from './DebtArrows'
 import { shortDay } from './format'
 import { useOffset } from './OffsetOffer'
 import { OwedTalkBar } from './OwedTalkBar'
+import { ComingRow } from './ComingRow'
 import { Settled, paidAhead, toCome } from './PaidAhead'
 import { RepaymentRequest } from './RepaymentRequest'
 
@@ -34,8 +35,9 @@ export function comingTotal(
  * The top of a person's page, on the page with no card (#1179, the owner's
  * « B · Grand chiffre + barre », like Budget and Opérations in E): who
  * owes whom as the big figure, what it comes to with their charges still
- * to come (« au 31 déc. »), both ways in one talk bar with the part to
- * come hatched (#1175), then « Compenser » and « Régler d'avance » side by
+ * to come (« au 31 déc. »), both ways in one talk bar, the charges to
+ * come in a row of their own under it (#1175, « C · Ligne avec les
+ * icônes »), then « Compenser » and « Régler d'avance » side by
  * side. Nothing open and nothing to come: « Tout est réglé ».
  */
 export function PersonSummary({
@@ -73,8 +75,8 @@ export function PersonSummary({
         name={name}
         owedToMeCents={owedToMeCents}
         iOweCents={iOweCents}
-        coming={coming}
       />
+      <ComingRow charges={toCome(expected)} onOpen={onPayAhead} />
       {ahead && (
         <p
           className={cn(

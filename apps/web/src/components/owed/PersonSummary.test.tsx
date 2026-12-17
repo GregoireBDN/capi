@@ -84,7 +84,9 @@ describe('PersonSummary (#1179, #1175)', () => {
     expect(text(figure as HTMLElement)).toContain('au 31 déc.')
     expect(text(figure as HTMLElement)).toContain('46,82 €')
     expect(
-      screen.getByText(/Maelis vous doit 17,50 €, 29,32 € à venir le 31 déc/),
+      screen.getByRole('button', {
+        name: /À venir.*Netflix, 29,32/,
+      }),
     ).toBeInTheDocument()
     expect(screen.queryByText('Compenser')).not.toBeInTheDocument()
     await userEvent.setup().click(screen.getByText('Le virement'))
