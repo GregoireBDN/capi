@@ -86,17 +86,14 @@ export function ElementCard({
 }
 
 /**
- * A value that is old (the owner's « P1 · Petite horloge », 2026-12-11): a
- * small amber clock before the amount, no words.
+ * An old figure, said under the account's name (owner, 2026-12-17: the
+ * clock alone beside the amount was not telling enough): a small amber
+ * clock and « À mettre à jour ».
  */
-export function StaleClock() {
+export function StaleNote() {
   return (
-    <span
-      role="img"
-      aria-label="Valeur ancienne"
-      className="bg-warning/20 text-warning-foreground dark:text-warning grid size-5 shrink-0 place-items-center rounded-full"
-    >
-      <ClockIcon aria-hidden className="size-3" />
+    <span className="text-warning-foreground dark:text-warning mt-0.5 flex items-center gap-1 text-xs font-medium">
+      <ClockIcon aria-hidden className="size-3 shrink-0" />À mettre à jour
     </span>
   )
 }

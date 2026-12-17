@@ -30,23 +30,21 @@ export function FlowBar({
       data-testid={testId}
       className="mt-3 flex h-11 gap-1 text-sm font-bold [&_svg]:size-4 [&_svg]:shrink-0"
     >
-      {inCents > 0 && (
-        <FlowPart
-          label={inLabel}
-          cents={inCents}
-          share={inCents / total}
-          fill="var(--chart-income)"
-        />
-      )}
-      {outCents > 0 && (
-        <FlowPart
-          label={outLabel}
-          cents={outCents}
-          share={outCents / total}
-          fill="var(--chart-expense)"
-          end
-        />
-      )}
+      {/* A side at zero stays, as narrow as « ↙ 0 € », so one side alone
+          never reads as a bare coloured bar (owner, 2026-12-17). */}
+      <FlowPart
+        label={inLabel}
+        cents={inCents}
+        share={inCents / total}
+        fill="var(--chart-income)"
+      />
+      <FlowPart
+        label={outLabel}
+        cents={outCents}
+        share={outCents / total}
+        fill="var(--chart-expense)"
+        end
+      />
     </div>
   )
 }

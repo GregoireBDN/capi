@@ -17,7 +17,7 @@ import {
   ElementTitle,
   NoAccountLeft,
   pickAccounts,
-  StaleClock,
+  StaleNote,
 } from './element-card'
 
 /**
@@ -119,7 +119,8 @@ export function balanceSections<T extends { type: AccountType }>(
 
 /**
  * One account as a white card of its own (owner, 2026-12-14): its type
- * badge, its name on up to two lines, a small clock when its figure is old,
+ * badge, its name on up to two lines, « À mettre à jour » under it when its
+ * figure is old,
  * the figure; the card opens the account.
  */
 export function AccountCard({
@@ -149,6 +150,7 @@ export function AccountCard({
           <span className="line-clamp-2 leading-tight font-medium break-normal">
             {account.name}
           </span>
+          {stale && <StaleNote />}
           {left !== undefined && (
             // A thin bar of what is left under the name (owner, 2026-12-14).
             <Meter
@@ -162,7 +164,6 @@ export function AccountCard({
             />
           )}
         </span>
-        {stale && <StaleClock />}
         <span className="shrink-0 font-semibold whitespace-nowrap tabular-nums">
           {cents === null ? '—' : formatWholeEuros(cents)}
         </span>
