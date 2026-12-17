@@ -1,12 +1,4 @@
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  ConfirmDialog,
-  cn,
-  IconDisc,
-} from '@capi/ui'
+import { ConfirmDialog, cn, IconDisc } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
@@ -26,6 +18,7 @@ import { ROUTES } from '#/lib/routes'
 import { monthDayLabel, stopContactCharge } from './contact-charges'
 import { OWE_TONE, OWED_TONE, shortCents } from './DebtArrows'
 import { shortDay } from './format'
+import { SectionHeading } from './PageSection'
 import { afterOwedChanged, owedErrorMessage } from './queries'
 
 /**
@@ -40,7 +33,8 @@ import { afterOwedChanged, owedErrorMessage } from './queries'
  * on a charge they pay, it offers to stop it. This month's charge not
  * booked yet shows its day (« 📅 31 déc. », muted: nothing owed yet) or
  * « ✓ » once paid ahead (the owner's « C · Hors des comptes », 2026-12-12:
- * « Les comptes » keeps only what happened).
+ * « Les comptes » keeps only what happened). On the page in E (#1179):
+ * the title and the net on the page, each charge a white pill.
  */
 export function SharedMonthlyCard({
   name,
@@ -59,20 +53,31 @@ export function SharedMonthlyCard({
   const net = total(owed) - total(owe)
   const both = owed.length > 0 && owe.length > 0
   return (
-    <Card size="sm" data-slot="shared-monthly">
-      <CardHeader className="flex flex-row items-center gap-x-3">
-        <CardTitle className="flex-1 whitespace-nowrap">Chaque mois</CardTitle>
-        <span
-          className={cn(
-            'font-semibold whitespace-nowrap tabular-nums',
-            net > 0 ? OWED_TONE : net < 0 ? OWE_TONE : 'text-muted-foreground',
-          )}
-        >
-          {net < 0 ? '−' : '+'}
-          {shortCents(Math.abs(net))}
-        </span>
-      </CardHeader>
-      <CardContent className="space-y-4">
+    <section
+      data-slot="shared-monthly"
+      aria-labelledby="shared-monthly-title"
+      className="space-y-3"
+    >
+      <SectionHeading
+        id="shared-monthly-title"
+        title="Chaque mois"
+        end={
+          <span
+            className={cn(
+              'font-bold whitespace-nowrap tabular-nums',
+              net > 0
+                ? OWED_TONE
+                : net < 0
+                  ? OWE_TONE
+                  : 'text-muted-foreground',
+            )}
+          >
+            {net < 0 ? '−' : '+'}
+            {shortCents(Math.abs(net))}
+          </span>
+        }
+      />
+      <div className="space-y-4">
         {both ? (
           <>
             <Side
@@ -91,8 +96,8 @@ export function SharedMonthlyCard({
         ) : (
           <Pills items={items} due={due} />
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   )
 }
 
@@ -185,8 +190,9 @@ function Pills({ items, due }: { items: ContactSharedItemDto[]; due: Due }) {
   )
 }
 
+// White and raised: on the page (E, #1179) only what opens is a card.
 const PILL =
-  'glass-bar flex min-h-11 w-full items-center gap-3 rounded-full py-1.5 pr-4 pl-2 text-left'
+  'glass-card flex min-h-11 w-full items-center gap-3 rounded-full py-1.5 pr-4 pl-2 text-left'
 
 function PillContent({
   item,

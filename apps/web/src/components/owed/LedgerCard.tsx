@@ -1,12 +1,6 @@
 import {
   Amount as AmountText,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
   CategoryIcon,
-  ItemList,
-  ItemListGroup,
   ItemListRow,
   cn,
   formatAmount,
@@ -35,6 +29,7 @@ import { ledgerEntries, ledgerMonths, ledgerTotal, sinceEven } from './ledger'
 import type { LedgerEntry } from './ledger'
 import { shortDay } from './format'
 import { isNewForMe } from './LinkedClaim'
+import { MonthBlock, SectionHeading } from './PageSection'
 
 /** Rows without chevron: the amounts keep the room on a phone. */
 const ROW = 'rounded-2xl [&>svg:last-child]:hidden'
@@ -46,7 +41,8 @@ function signedCents(cents: number): string {
 
 /**
  * « Les comptes » on a person's page (the owner's « D · Les comptes »,
- * 2026-12-11): every flow between them since they were last even (his ask:
+ * 2026-12-11; on the page in E, #1179: the title and what is left on the
+ * page, one white block per month like Opérations' days): every flow between them since they were last even (his ask:
  * once all is repaid the list starts again), signed, by month with each
  * month's sum, newest first; the sum in the title is what is left to settle
  * (green they owe, orange he owes). Settled expenses stay, marked ✓
@@ -74,59 +70,58 @@ export function LedgerCard({
   const total = ledgerTotal(entries)
   const name = data.contact.name
   return (
-    <Card size="sm" data-slot="ledger">
-      <CardHeader className="flex flex-row items-center gap-x-3">
-        <CardTitle className="flex-1 whitespace-nowrap">Les comptes</CardTitle>
-        <span
-          className={cn(
-            'font-semibold whitespace-nowrap tabular-nums',
-            total > 0
-              ? OWED_TONE
-              : total < 0
-                ? OWE_TONE
-                : 'text-muted-foreground',
-          )}
-        >
-          {total === 0 ? (
-            <span className="inline-flex items-center gap-1">
-              <CheckIcon aria-hidden className="size-4" />
-              {formatCents(0)}
-            </span>
-          ) : (
-            signedCents(total)
-          )}
-        </span>
-      </CardHeader>
-      <CardContent className="space-y-2">
-        <ItemList>
-          {months.map((month) => (
-            <ItemListGroup
-              key={month.month}
-              // No chevron spacer: the rows have none.
-              className="[&>div>span:last-child]:hidden"
-              title={formatMonth(month.month)}
-              total={
-                <span className="text-muted-foreground">
-                  {signedCents(month.cents)}
-                </span>
-              }
-            >
-              {month.entries.map((entry) => (
-                <EntryRow
-                  key={entry.key}
-                  entry={entry}
-                  name={name}
-                  pots={fuelMonths}
-                  onOpen={onOpen}
-                  onOpenPending={onOpenPending}
-                  onOpenFuel={onOpenFuel}
-                />
-              ))}
-            </ItemListGroup>
-          ))}
-        </ItemList>
-      </CardContent>
-    </Card>
+    <section
+      data-slot="ledger"
+      aria-labelledby="ledger-title"
+      className="space-y-3"
+    >
+      <SectionHeading
+        id="ledger-title"
+        title="Les comptes"
+        end={
+          <span
+            className={cn(
+              'font-bold whitespace-nowrap tabular-nums',
+              total > 0
+                ? OWED_TONE
+                : total < 0
+                  ? OWE_TONE
+                  : 'text-muted-foreground',
+            )}
+          >
+            {total === 0 ? (
+              <span className="inline-flex items-center gap-1">
+                <CheckIcon aria-hidden className="size-4" />
+                {formatCents(0)}
+              </span>
+            ) : (
+              signedCents(total)
+            )}
+          </span>
+        }
+      />
+      <div className="space-y-4">
+        {months.map((month) => (
+          <MonthBlock
+            key={month.month}
+            title={formatMonth(month.month)}
+            total={signedCents(month.cents)}
+          >
+            {month.entries.map((entry) => (
+              <EntryRow
+                key={entry.key}
+                entry={entry}
+                name={name}
+                pots={fuelMonths}
+                onOpen={onOpen}
+                onOpenPending={onOpenPending}
+                onOpenFuel={onOpenFuel}
+              />
+            ))}
+          </MonthBlock>
+        ))}
+      </div>
+    </section>
   )
 }
 
