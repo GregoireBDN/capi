@@ -1,6 +1,7 @@
 import { useRegisterPageAction } from '#/components/app-shell'
 import {
   Button,
+  ChoiceTiles,
   cn,
   DateField,
   Field,
@@ -8,8 +9,6 @@ import {
   FieldError,
   FieldLabel,
   Input,
-  RadioCard,
-  RadioCardGroup,
   Sheet,
   SheetContent,
   useIsMobile,
@@ -256,32 +255,23 @@ export function AddInvestmentSheet({
                   >
                     Type
                   </legend>
-                  <RadioCardGroup
+                  <ChoiceTiles
                     aria-labelledby={`${id}-type-legend`}
-                    // Sized to their labels, wrapping: two short rows on a phone
-                    // keep the value field in view.
-                    className="flex flex-wrap"
+                    // Two short lines on a phone keep the value field in view.
+                    columns={2}
+                    options={INVESTMENT_TYPES.map(({ type, label }) => ({
+                      value: type,
+                      label,
+                    }))}
                     value={values.type}
-                    onValueChange={(value) => {
-                      const type = value as InvestmentType
+                    onValueChange={(type) =>
                       set(
                         nameTouched
                           ? { type }
                           : { type, name: defaultNameOf(type) },
                       )
-                    }}
-                  >
-                    {INVESTMENT_TYPES.map(({ type, label }) => (
-                      <RadioCard
-                        key={type}
-                        value={type}
-                        indicator={false}
-                        className="w-auto flex-auto items-center justify-center px-3 font-medium whitespace-nowrap"
-                      >
-                        {label}
-                      </RadioCard>
-                    ))}
-                  </RadioCardGroup>
+                    }
+                  />
                 </fieldset>
                 <Field data-invalid={shown.name !== undefined}>
                   <FieldLabel htmlFor={`${id}-name`}>Nom</FieldLabel>

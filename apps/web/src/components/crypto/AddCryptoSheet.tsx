@@ -1,3 +1,4 @@
+import { ChoiceTiles } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -16,7 +17,6 @@ import {
 import { useAddManualLine, useAddWallet } from './add-crypto-writes'
 import { AddCryptoFrame } from './AddCryptoFrame'
 import type { StepAction } from './AddCryptoFrame'
-import { ChoiceTile } from './AddCryptoParts'
 import {
   ExchangeFileBody,
   ExchangeProviderBody,
@@ -347,21 +347,17 @@ export function AddCryptoSheet({
     case 'source':
       title = 'D’où viennent ces cryptos ?'
       body = (
-        <ul className="space-y-2">
-          {SOURCES.map((source) => (
-            <ChoiceTile
-              key={source.value}
-              icon={source.icon}
-              label={source.label}
-              description={source.description}
-              selected={chosenSource === source.value}
-              onSelect={() => {
-                setChosenSource(source.value)
-                go(FIRST[source.value])
-              }}
-            />
-          ))}
-        </ul>
+        <ChoiceTiles
+          aria-label={title}
+          layout="rows"
+          advance
+          options={SOURCES}
+          value={chosenSource}
+          onValueChange={(source) => {
+            setChosenSource(source)
+            go(FIRST[source])
+          }}
+        />
       )
       // A choice made before (a step back): « Suivant » goes on with it.
       action = { label: NEXT_LABEL, disabled: chosenSource === null }

@@ -9,13 +9,7 @@ import {
   CardHeader,
   CardTitle,
   cn,
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
   EmptyState,
-  EmptyTitle,
   formatMonthLong,
   formatPercent,
   formatWholeEuros,
@@ -520,23 +514,15 @@ export function NetWorthPage({ period, onPeriodChange }: NetWorthPageProps) {
       ) : !overview.data || !months || !coverage ? (
         <PageSkeleton />
       ) : !selected ? (
-        <Empty className="glass-card">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <LandmarkIcon />
-            </EmptyMedia>
-            <EmptyTitle>Pas encore de solde connu</EmptyTitle>
-            <EmptyDescription>
-              Importez un relevé ou saisissez la valeur de vos placements :
-              l’évolution de votre patrimoine s’affichera ici.
-            </EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
+        <EmptyState
+          icon={<LandmarkIcon />}
+          title="Pas encore de solde connu"
+          actions={
             <Button asChild>
               <Link to={ROUTES.import}>Importer un relevé</Link>
             </Button>
-          </EmptyContent>
-        </Empty>
+          }
+        />
       ) : (
         <div className="grid items-start gap-4 @3xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <HistoryCard

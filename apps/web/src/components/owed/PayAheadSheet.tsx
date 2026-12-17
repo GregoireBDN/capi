@@ -2,8 +2,7 @@ import {
   Button,
   CategoryIcon,
   Checkbox,
-  RadioCard,
-  RadioCardGroup,
+  ChoiceTiles,
   Sheet,
   SheetBar,
   SheetContent,
@@ -214,36 +213,30 @@ function PayAheadForm({
         })}
       </ul>
 
-      <RadioCardGroup
+      <ChoiceTiles
         aria-label="Payé avec"
+        layout="rows"
+        options={[
+          ...moneyIn.map((row) => ({
+            value: row.transactionId,
+            label: row.label,
+            description: shortDay(row.bookingDate),
+            icon: <LandmarkIcon />,
+            trailing: (
+              <span className={`font-semibold tabular-nums ${OWED_TONE}`}>
+                +{formatCents(row.amountCents)}
+              </span>
+            ),
+          })),
+          {
+            value: OTHERWISE,
+            label: 'Réglé autrement',
+            icon: <HandCoinsIcon />,
+          },
+        ]}
         value={source}
         onValueChange={setSource}
-      >
-        {moneyIn.map((row) => (
-          <RadioCard
-            key={row.transactionId}
-            value={row.transactionId}
-            className="flex-row items-center gap-3"
-          >
-            <LandmarkIcon aria-hidden className="text-muted-foreground" />
-            <span className="min-w-0 flex-1">
-              <span className="block font-medium break-normal">
-                {row.label}
-              </span>
-              <span className="text-muted-foreground block text-xs">
-                {shortDay(row.bookingDate)}
-              </span>
-            </span>
-            <span className={`font-semibold tabular-nums ${OWED_TONE}`}>
-              +{formatCents(row.amountCents)}
-            </span>
-          </RadioCard>
-        ))}
-        <RadioCard value={OTHERWISE} className="flex-row items-center gap-3">
-          <HandCoinsIcon aria-hidden className="text-muted-foreground" />
-          <span className="font-medium">Réglé autrement</span>
-        </RadioCard>
-      </RadioCardGroup>
+      />
 
       <Button
         type="submit"
