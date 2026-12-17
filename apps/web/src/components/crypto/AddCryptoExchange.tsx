@@ -1,12 +1,16 @@
+import { ChoiceTiles } from '@capi/ui'
 import { Building2Icon, PencilLineIcon } from 'lucide-react'
 import type { CryptoImportDto, PortfolioAccountDto } from '#/api/types.gen'
 import { FileDropzone } from '#/components/import'
-import { ChoiceTile, ErrorAlert } from './AddCryptoParts'
+import { ErrorAlert } from './AddCryptoParts'
 import { IMPORTABLE } from './add-crypto-steps'
 import type { ExchangeTarget } from './add-crypto-steps'
 import { Preview } from './ExchangeImportSheet'
 import type { Asset } from './HoldingEditor'
 import { CRYPTO_EXCHANGE_PROVIDER_LABELS } from './sources'
+
+/** The « Une autre plateforme » row. */
+const OTHER = 'other'
 
 /** « Quelle plateforme ? »: one followed already, a new one, or another. */
 export function ExchangeProviderBody({
@@ -23,6 +27,13 @@ export function ExchangeProviderBody({
   onOther: () => void
 }) {
   const followed = exchanges.length > 0
+  const chosen = otherPlatform
+    ? OTHER
+    : exchange?.kind === 'existing'
+      ? `existing:${exchange.accountId}`
+      : exchange?.kind === 'new'
+        ? `new:${exchange.provider}`
+        : null
   return (
     <div className="space-y-4">
       {followed && (
@@ -30,28 +41,28 @@ export function ExchangeProviderBody({
           <h4 className="text-muted-foreground text-sm font-medium">
             Déjà suivies
           </h4>
-          <ul className="space-y-2">
-            {exchanges.map((account) => (
-              <ChoiceTile
-                key={account.accountId}
-                icon={<Building2Icon />}
-                label={account.name}
-                description="Importer un nouvel export"
-                selected={
-                  !otherPlatform &&
-                  exchange?.kind === 'existing' &&
-                  exchange.accountId === account.accountId
-                }
-                onSelect={() =>
-                  onPick({
-                    kind: 'existing',
-                    accountId: account.accountId,
-                    name: account.name,
-                  })
-                }
-              />
-            ))}
-          </ul>
+          <ChoiceTiles
+            aria-label="Déjà suivies"
+            layout="rows"
+            advance
+            options={exchanges.map((account) => ({
+              value: `existing:${account.accountId}`,
+              label: account.name,
+              description: 'Importer un nouvel export',
+              icon: <Building2Icon />,
+            }))}
+            value={chosen}
+            onValueChange={(value) => {
+              const account = exchanges.find(
+                (row) => `existing:${row.accountId}` === value,
+              )!
+              onPick({
+                kind: 'existing',
+                accountId: account.accountId,
+                name: account.name,
+              })
+            }}
+          />
         </section>
       )}
       <section className="space-y-2">
@@ -60,28 +71,36 @@ export function ExchangeProviderBody({
             Nouvelle plateforme
           </h4>
         )}
-        <ul className="space-y-2">
-          {IMPORTABLE.map((provider) => (
-            <ChoiceTile
-              key={provider}
-              icon={<Building2Icon />}
-              label={CRYPTO_EXCHANGE_PROVIDER_LABELS[provider]}
-              selected={
-                !otherPlatform &&
-                exchange?.kind === 'new' &&
-                exchange.provider === provider
-              }
-              onSelect={() => onPick({ kind: 'new', provider })}
-            />
-          ))}
-          <ChoiceTile
-            icon={<PencilLineIcon />}
-            label="Une autre plateforme"
-            description="Ses exports ne sont pas lus : saisissez ce que vous y détenez."
-            selected={otherPlatform}
-            onSelect={onOther}
-          />
-        </ul>
+        <ChoiceTiles
+          aria-label="Nouvelle plateforme"
+          layout="rows"
+          advance
+          options={[
+            ...IMPORTABLE.map((provider) => ({
+              value: `new:${provider}`,
+              label: CRYPTO_EXCHANGE_PROVIDER_LABELS[provider],
+              icon: <Building2Icon />,
+            })),
+            {
+              value: OTHER,
+              label: 'Une autre plateforme',
+              description:
+                'Ses exports ne sont pas lus : saisissez ce que vous y détenez.',
+              icon: <PencilLineIcon />,
+            },
+          ]}
+          value={chosen}
+          onValueChange={(value) => {
+            if (value === OTHER) onOther()
+            else
+              onPick({
+                kind: 'new',
+                provider: IMPORTABLE.find(
+                  (provider) => `new:${provider}` === value,
+                )!,
+              })
+          }}
+        />
       </section>
     </div>
   )
