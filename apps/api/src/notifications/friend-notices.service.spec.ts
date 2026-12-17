@@ -14,7 +14,7 @@ import {
   usersTable,
 } from '#/database/schema'
 import { asSpecOwner } from '#/database/testing/spec-owner'
-import { noticeInvitationAccepted } from './friend-notices'
+import { noticeInvitationAccepted } from '#/auth/invitations/invitation-notices'
 import {
   FriendNoticesService,
   NOTICE_NOTIFICATION_KIND,

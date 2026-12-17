@@ -7,7 +7,7 @@ import { and, asc, eq, inArray } from 'drizzle-orm'
 import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { seedDefaultCategories } from '#/categories/seed-default-categories'
+import { seedDefaultCategories } from '#/database/default-categories/seed-default-categories'
 import * as schema from '#/database/schema'
 import {
   accountsTable,

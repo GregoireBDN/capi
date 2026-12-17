@@ -6,8 +6,8 @@ import { DatabaseService } from '#/database/database.service'
 import * as schema from '#/database/schema'
 import { usersTable } from '#/database/schema'
 import { EmailAdminService } from './email-admin.service'
-import type { EmailService } from './email.service'
-import { EmailSendError } from './smtp-errors'
+import type { EmailService } from '#/email/email.service'
+import { EmailSendError } from '#/email/smtp-errors'
 import { acceptedTerms } from '#/user/user.schema'
 
 /**

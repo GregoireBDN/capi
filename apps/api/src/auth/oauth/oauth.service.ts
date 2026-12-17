@@ -43,7 +43,7 @@ import {
   mayRedirectTo,
   REMOTE_MCP_CONFIG,
   type RemoteMcpConfig,
-} from './remote-mcp.config'
+} from '#/config/remote-mcp'
 import { checkRegistration, makeRoomForClient } from './oauth-clients'
 import { OAuthGrants } from './oauth-grants'
 import {

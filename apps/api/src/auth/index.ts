@@ -1,5 +1,6 @@
 // Public surface of the auth domain: what other domains use.
 // Import it through this file only; its other files are internal (#971).
+export { recordAdminAction } from './admin-audit'
 export { accessTokenThrottler } from './access-tokens/access-token.throttler'
 export { TokenAccess } from './access-tokens/token-access.decorator'
 export {
@@ -9,6 +10,7 @@ export {
 export { AuthModule } from './auth.module'
 export { AllowUnverifiedEmail } from './decorators/allow-unverified-email.decorator'
 export { CurrentUser } from './decorators/current-user.decorator'
+export { UserDto } from './dto/user.dto'
 export { AdminGuard } from './guards/admin.guard'
 export { FreshAuthGuard } from './guards/fresh-auth.guard'
 export { JwtGuard, readBearerToken } from './guards/jwt.guard'

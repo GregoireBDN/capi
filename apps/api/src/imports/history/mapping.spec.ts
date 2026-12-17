@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_CATEGORIES } from '#/categories/default-categories'
+import { DEFAULT_CATEGORIES } from '#/database/default-categories/default-categories'
 import type { TransactionKind } from '#/database/schema/domain-enums'
 import {
   accountForBalanceColumn,

@@ -1,4 +1,4 @@
-import { seedDefaultCategories } from '#/categories/seed-default-categories'
+import { seedDefaultCategories } from '#/database/default-categories/seed-default-categories'
 import { switchEveryModuleOn } from '#/database/request-scope/module-switches'
 
 /**

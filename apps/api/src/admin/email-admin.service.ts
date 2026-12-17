@@ -2,10 +2,9 @@ import { Injectable } from '@nestjs/common'
 import { and, eq } from 'drizzle-orm'
 import { DatabaseService } from '#/database/database.service'
 import { usersTable } from '#/database/schema'
-import { recordAdminAction } from '#/admin'
-import { EmailService } from './email.service'
+import { recordAdminAction } from '#/auth'
+import { EmailSendError, EmailService, smtpErrorClass } from '#/email'
 import type { EmailStatusDto, EmailTestResultDto } from './email-admin.dto'
-import { EmailSendError, smtpErrorClass } from './smtp-errors'
 
 /**
  * The admin's test email (#677, its screen in the admin page #560): an

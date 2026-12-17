@@ -25,12 +25,12 @@ import {
 import { OAUTH_ACCESS_TOKEN_PREFIX } from '#/auth/oauth/oauth.constants'
 import { OAuthService } from '#/auth/oauth/oauth.service'
 import { readAccessCookie } from '#/auth/session-cookies'
-import { requestEdge } from '#/common/http/request-edge.decorator'
+import { requestEdge } from '#/auth/request-edge.decorator'
 import { DatabaseService } from '#/database/database.service'
 import { usersTable } from '#/database/schema'
 import type { RequestAccessToken } from '#/auth/request-user'
 import '#/auth/request-user'
-import { readBearerToken } from '#/auth/bearer'
+import { readBearerToken } from '#/common/http/bearer'
 
 export { readBearerToken }
 

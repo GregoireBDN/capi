@@ -50,7 +50,7 @@ import {
 } from './second-factor.dto'
 import { SecondFactorService } from './second-factor.service'
 import type { Edge } from '#/common/http/edge'
-import { RequestEdge } from '#/common/http/request-edge.decorator'
+import { RequestEdge } from '#/auth/request-edge.decorator'
 
 const FRESH =
   'Needs a fresh session: a password or passkey sign-in within the last 5 minutes.'
