@@ -1,6 +1,7 @@
 import { AnswerFigure, Card, cn } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { ArrowDownLeftIcon, ArrowUpRightIcon } from 'lucide-react'
 import type { DashboardWidgetDto, OwedContactRowDto } from '#/api/types.gen'
 import { owedSummaryQuery } from '#/components/owed'
 import { formatSignedWholeEuros, formatWholeEuros } from '#/lib/money'
@@ -157,7 +158,8 @@ function topPeople(
 /**
  * One card per person (owner, 2026-12-17): what is left between us once
  * both sides are counted, signed, green when they owe me, orange when I owe
- * them; both sides under the name when both are open. Only shown here: the
+ * them; both sides under the name when both are open, in grey with coloured
+ * arrows. Only shown here: the
  * receivables stay open until « Compenser » settles them (#484).
  */
 function PersonCard({ person }: { person: OwedPerson }) {
@@ -183,9 +185,26 @@ function PersonCard({ person }: { person: OwedPerson }) {
           <span className="min-w-0 flex-1">
             <span className="block truncate font-medium">{person.name}</span>
             {person.toMe > 0 && person.iOwe > 0 && (
-              <span className="text-muted-foreground block truncate text-xs whitespace-nowrap tabular-nums">
-                +{formatWholeEuros(person.toMe)} · −
-                {formatWholeEuros(person.iOwe)}
+              // Both sides in grey, only their arrows in colour (owner,
+              // 2026-12-17, « C · Flèches en texte »).
+              <span
+                data-testid="owed-person-sides"
+                className="text-muted-foreground flex flex-wrap gap-x-2 text-xs tabular-nums [&_svg]:size-3 [&_svg]:shrink-0 [&_svg]:stroke-[2.5]"
+              >
+                <span className="inline-flex items-center gap-0.5 whitespace-nowrap">
+                  <ArrowDownLeftIcon
+                    aria-label="On me doit"
+                    className={OWED_TONE.toMe.text}
+                  />
+                  {formatWholeEuros(person.toMe)}
+                </span>
+                <span className="inline-flex items-center gap-0.5 whitespace-nowrap">
+                  <ArrowUpRightIcon
+                    aria-label="Je dois"
+                    className={OWED_TONE.iOwe.text}
+                  />
+                  {formatWholeEuros(person.iOwe)}
+                </span>
               </span>
             )}
           </span>

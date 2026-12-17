@@ -617,9 +617,9 @@ describe('DashboardPage', () => {
     expect(within(balances).queryByText('PEA test')).not.toBeInTheDocument()
     // One card per person, both sides under the name.
     expect(await screen.findByText('Alex test')).toBeInTheDocument()
-    expect(
-      screen.getByText(`+${euros(4_000)} · −${euros(1_500)}`),
-    ).toBeInTheDocument()
+    expect(screen.getByTestId('owed-person-sides')).toHaveTextContent(
+      `${euros(4_000)}${euros(1_500)}`,
+    )
     // On chosen accounts, never passed off as the whole net worth.
     expect(
       await screen.findByRole('link', { name: /^Patrimoine\s*1 compte$/ }),
