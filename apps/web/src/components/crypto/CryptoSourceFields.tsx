@@ -2,12 +2,11 @@ import {
   Alert,
   AlertDescription,
   Button,
+  ChoiceTiles,
+  Field,
   FieldError,
   FieldLabel,
-  Field,
   Input,
-  RadioCard,
-  RadioCardGroup,
 } from '@capi/ui'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
@@ -385,51 +384,32 @@ export function CryptoSourceFields({
         <legend id={`${id}-kind-legend`} className="mb-2 text-sm font-medium">
           {withSource ? 'D’où viennent les avoirs ?' : 'Où sont ces cryptos ?'}
         </legend>
-        <RadioCardGroup
+        <ChoiceTiles
           aria-labelledby={`${id}-kind-legend`}
           aria-describedby={errors.cryptoKind ? `${id}-kind-error` : undefined}
-          className={
-            withSource && kinds.length > 2
-              ? 'grid-cols-1'
-              : 'grid-cols-1 sm:grid-cols-2'
-          }
-          value={values.cryptoKind}
+          layout="rows"
+          invalid={errors.cryptoKind !== undefined}
+          options={kinds.map((option) => {
+            const Icon = KIND_ICONS[option]
+            return {
+              value: option,
+              label: CRYPTO_KIND_TEXT[option].label,
+              description: withSource
+                ? CRYPTO_KIND_TEXT[option].sourceDescription
+                : CRYPTO_KIND_TEXT[option].description,
+              icon: <Icon />,
+            }
+          })}
+          value={values.cryptoKind || null}
           onValueChange={(value) =>
             onChange({
-              cryptoKind: value as CryptoKind,
+              cryptoKind: value,
               provider: '',
               otherProvider: '',
               walletKeys: [EMPTY_WALLET_KEY],
             })
           }
-        >
-          {kinds.map((option) => {
-            const Icon = KIND_ICONS[option]
-            return (
-              <RadioCard
-                key={option}
-                value={option}
-                aria-invalid={errors.cryptoKind !== undefined}
-                className="flex-row items-center gap-3"
-              >
-                <Icon
-                  aria-hidden
-                  className="text-muted-foreground shrink-0 group-data-[state=checked]/radio-card:text-primary"
-                />
-                <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className="font-medium">
-                    {CRYPTO_KIND_TEXT[option].label}
-                  </span>
-                  <span className="text-muted-foreground text-xs">
-                    {withSource
-                      ? CRYPTO_KIND_TEXT[option].sourceDescription
-                      : CRYPTO_KIND_TEXT[option].description}
-                  </span>
-                </span>
-              </RadioCard>
-            )
-          })}
-        </RadioCardGroup>
+        />
         {errors.cryptoKind && (
           <FieldError id={`${id}-kind-error`}>{errors.cryptoKind}</FieldError>
         )}
@@ -442,27 +422,22 @@ export function CryptoSourceFields({
           >
             {CRYPTO_KIND_TEXT[kind].field}
           </legend>
-          <RadioCardGroup
+          <ChoiceTiles
             aria-labelledby={`${id}-provider-legend`}
             aria-describedby={
               errors.provider ? `${id}-provider-error` : undefined
             }
-            className="grid-cols-2"
-            value={values.provider}
+            columns={2}
+            invalid={errors.provider !== undefined}
+            options={[...CRYPTO_PROVIDERS[kind], OTHER_PROVIDER].map(
+              (provider) => ({
+                value: provider,
+                label: provider === OTHER_PROVIDER ? 'Autre…' : provider,
+              }),
+            )}
+            value={values.provider || null}
             onValueChange={(provider) => onChange({ provider })}
-          >
-            {[...CRYPTO_PROVIDERS[kind], OTHER_PROVIDER].map((provider) => (
-              <RadioCard
-                key={provider}
-                value={provider}
-                aria-invalid={errors.provider !== undefined}
-                indicator={false}
-                className="items-center justify-center px-3 font-medium"
-              >
-                {provider === OTHER_PROVIDER ? 'Autre…' : provider}
-              </RadioCard>
-            ))}
-          </RadioCardGroup>
+          />
           {errors.provider && (
             <FieldError id={`${id}-provider-error`}>
               {errors.provider}

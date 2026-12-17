@@ -1,4 +1,4 @@
-import { Button } from '@capi/ui'
+import { Button, ChoiceTiles } from '@capi/ui'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ClockIcon, PlugIcon, ShieldIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -15,7 +15,7 @@ import { SCOPE_DESCRIPTIONS, SCOPE_LABELS } from './access-labels'
 import { uniqueName } from './mcp-setup'
 import type { TokenTarget } from './mcp-setup'
 import { Setup } from './LocalSetup'
-import { ChoiceTile, StepDialog } from './StepDialog'
+import { StepDialog } from './StepDialog'
 
 export type { TokenTarget }
 
@@ -179,33 +179,40 @@ export function ConnectSheet({
         }
       >
         {step === 'scope' && (
-          <ul className="space-y-2">
-            {(['read', 'write'] as const).map((value) => (
-              <ChoiceTile
-                key={value}
-                label={SCOPE_LABELS[value]}
-                description={SCOPE_DESCRIPTIONS[value]}
-                selected={scope === value}
-                onSelect={() => {
-                  setScope(value)
-                  setStep('duration')
-                }}
-              />
-            ))}
-          </ul>
+          <ChoiceTiles
+            aria-label="Ce qu’il peut faire"
+            layout="rows"
+            advance
+            options={(['read', 'write'] as const).map((value) => ({
+              value,
+              label: SCOPE_LABELS[value],
+              description: SCOPE_DESCRIPTIONS[value],
+            }))}
+            value={scope}
+            onValueChange={(value) => {
+              setScope(value)
+              setStep('duration')
+            }}
+          />
         )}
         {step === 'duration' && (
           <>
-            <ul className="space-y-2">
-              {DURATIONS.map((duration) => (
-                <ChoiceTile
-                  key={duration.label}
-                  label={duration.label}
-                  disabled={create.isPending}
-                  onSelect={() => create.mutate(duration.days)}
-                />
-              ))}
-            </ul>
+            <ChoiceTiles
+              aria-label="Durée"
+              layout="rows"
+              advance
+              disabled={create.isPending}
+              options={DURATIONS.map((duration) => ({
+                value: duration.label,
+                label: duration.label,
+              }))}
+              value={null}
+              onValueChange={(label) =>
+                create.mutate(
+                  DURATIONS.find((duration) => duration.label === label)!.days,
+                )
+              }
+            />
             <p
               className="text-muted-foreground pt-3 text-sm"
               aria-live="polite"

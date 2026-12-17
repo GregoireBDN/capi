@@ -57,7 +57,7 @@ export function VaultClosed({
         icon={<LockIcon />}
         tone="var(--chart-1)"
         title="Coffre fermé"
-        description={
+        note={
           status.count > 0
             ? `${status.count} document${status.count > 1 ? 's' : ''} · ${formatSize(status.usedBytes)}`
             : undefined

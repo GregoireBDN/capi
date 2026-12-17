@@ -1,5 +1,4 @@
 import {
-  cn,
   Dialog,
   DialogContent,
   Sheet,
@@ -117,66 +116,5 @@ export function StepDialog({
         {content}
       </DialogContent>
     </Dialog>
-  )
-}
-
-/** One choice of a list: a tap moves on. */
-export function ChoiceTile({
-  icon,
-  label,
-  description,
-  disabled,
-  selected = false,
-  onSelect,
-}: {
-  icon?: ReactNode
-  label: string
-  description?: string
-  disabled?: boolean
-  /** The choice made before (shown again after a step back). */
-  selected?: boolean
-  onSelect: () => void
-}) {
-  return (
-    <li>
-      <button
-        type="button"
-        onClick={onSelect}
-        disabled={disabled}
-        aria-current={selected ? 'true' : undefined}
-        className={cn(
-          'hover:bg-muted/60 focus-visible:ring-ring flex min-h-14 w-full items-center gap-3 rounded-control glass-well px-3 py-2.5 text-left outline-none focus-visible:ring-2 disabled:opacity-60',
-          selected &&
-            'ring-primary ring-2 bg-[color-mix(in_srgb,var(--primary)_8%,var(--popover))]',
-        )}
-      >
-        {icon && (
-          <span
-            aria-hidden
-            className={cn(
-              'bg-muted text-muted-foreground flex size-[32px] shrink-0 items-center justify-center rounded-full [&_svg]:size-[16px]',
-              selected && 'bg-primary/15 text-primary',
-            )}
-          >
-            {icon}
-          </span>
-        )}
-        <span className="min-w-0 flex-1">
-          <span className="block font-medium">{label}</span>
-          {description && (
-            <span className="text-muted-foreground block text-sm text-pretty">
-              {description}
-            </span>
-          )}
-        </span>
-        <ChevronRightIcon
-          aria-hidden
-          className={cn(
-            'size-4 shrink-0',
-            selected ? 'text-primary' : 'text-muted-foreground',
-          )}
-        />
-      </button>
-    </li>
   )
 }
