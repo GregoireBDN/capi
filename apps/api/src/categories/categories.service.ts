@@ -21,7 +21,7 @@ import {
   transactionsTable,
 } from '#/database/schema'
 import { generateCategorySlug } from './category-slug'
-import { DEFAULT_CATEGORIES } from './default-categories'
+import { DEFAULT_CATEGORIES } from '#/database/default-categories/default-categories'
 import type {
   CategoryUsageDto,
   CreateCategoryDto,

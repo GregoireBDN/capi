@@ -14,7 +14,7 @@ import {
 } from '#/database/schema'
 import { AccountsService } from './accounts.service'
 import { addDays, parisToday } from '#/common/calendar'
-import { seedDefaultCategories } from '#/categories'
+import { seedDefaultCategories } from '#/database/default-categories/seed-default-categories'
 import { closeExpiredGiftCards } from './gift-cards'
 
 /**

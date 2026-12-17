@@ -20,7 +20,7 @@ import {
   oauthGrantsTable,
 } from './oauth.schema'
 import { type Db, OAuthError, registrationSchema } from './oauth-shared'
-import { assistantOfCallbacks, redirectUriAllowed } from './remote-mcp.config'
+import { assistantOfCallbacks, redirectUriAllowed } from '#/config/remote-mcp'
 
 /**
  * Dynamic Client Registration (RFC 7591): what a client may ask, and room

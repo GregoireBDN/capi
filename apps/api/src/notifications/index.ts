@@ -6,6 +6,7 @@ export {
   type NoticeFacts,
   noticeMessage,
 } from './friend-notices.service'
+export { NOTICE_EMAIL_PREVIEWS } from './notice-email-previews'
 export type { NotificationMessage } from './notification-kinds'
 export { NotificationsJob } from './notifications.job'
 export { NotificationsModule } from './notifications.module'

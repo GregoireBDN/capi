@@ -1,5 +1,5 @@
 import type { TransactionKind } from '#/database/schema/domain-enums'
-import type { CategoryIcon } from './category-icons'
+import type { CategoryIcon } from '#/database/schema'
 
 export interface DefaultCategory {
   /** Stable English snake_case identifier, referenced by rules and imports. */

@@ -4,7 +4,7 @@ import type * as schema from '#/database/schema'
 import {
   categoriesTable,
   deletedDefaultCategoriesTable,
-} from './categories.schema'
+} from '#/database/schema'
 import { DEFAULT_CATEGORIES } from './default-categories'
 
 /** A Drizzle database or transaction. */

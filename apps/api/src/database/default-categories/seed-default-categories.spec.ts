@@ -8,7 +8,7 @@ import * as schema from '#/database/schema'
 import {
   categoriesTable,
   deletedDefaultCategoriesTable,
-} from './categories.schema'
+} from '#/database/schema'
 import { DEFAULT_CATEGORIES } from './default-categories'
 import { seedDefaultCategories } from './seed-default-categories'
 

@@ -15,7 +15,7 @@ import {
 } from '#/auth/invitations/invitations.controller'
 import { InvitationsService } from '#/auth/invitations/invitations.service'
 import { OAuthService } from '#/auth/oauth/oauth.service'
-import { REMOTE_MCP_CONFIG } from '#/auth/oauth/remote-mcp.config'
+import { REMOTE_MCP_CONFIG } from '#/config/remote-mcp'
 import { SecurityEvents } from '#/auth/security-events'
 import { UserKeysController } from '#/auth/keys/user-keys.controller'
 import { UserKeysService } from '#/auth/keys/user-keys.service'

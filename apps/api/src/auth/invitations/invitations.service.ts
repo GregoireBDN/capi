@@ -23,14 +23,14 @@ import {
   PasskeysService,
   type VerifiedPasskey,
 } from '#/auth/passkeys/passkeys.service'
-import { seedDefaultCategories } from '#/categories/seed-default-categories'
+import { seedDefaultCategories } from '#/database/default-categories/seed-default-categories'
 import { env } from '#/config/env'
 import { DatabaseService } from '#/database/database.service'
 import { setOwner } from '#/database/owner-scope'
 import { EmailService } from '#/email/email.service'
-import { noticeInvitationAccepted } from '#/notifications/friend-notices'
+import { noticeInvitationAccepted } from './invitation-notices'
 import { acceptedTerms, usersTable } from '#/database/schema'
-import { recordAdminAction } from '#/admin/admin-audit'
+import { recordAdminAction } from '#/auth/admin-audit'
 import { invitationsTable } from './invitations.schema'
 
 /** What the admin sees of a pending invitation: never the code or its hash. */

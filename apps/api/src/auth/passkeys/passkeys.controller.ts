@@ -56,7 +56,7 @@ import {
 import { PasskeysService } from './passkeys.service'
 import { WithoutOwnerScope } from '#/database/request-scope/owner-scope.interceptor'
 import type { Edge } from '#/common/http/edge'
-import { RequestEdge } from '#/common/http/request-edge.decorator'
+import { RequestEdge } from '#/auth/request-edge.decorator'
 
 const OPTIONS_THROTTLE = {
   default: { ttl: THROTTLE_TTL, limit: THROTTLE_LIMITS.passkeyOptions },

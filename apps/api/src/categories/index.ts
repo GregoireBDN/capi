@@ -7,4 +7,3 @@ export {
 } from './categorization-rules.service'
 export { CATEGORY_ICON_DOC, type CategoryIcon } from './category-icons'
 export { categorize, defaultKind } from './rules/categorize'
-export { seedDefaultCategories } from './seed-default-categories'

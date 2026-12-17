@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { TRANSACTION_KINDS } from '#/database/schema/domain-enums'
-import { insertCategorySchema } from './categories.schema'
-import { CATEGORY_ICONS } from './category-icons'
+import { insertCategorySchema } from '#/categories/categories.schema'
+import { CATEGORY_ICONS } from '#/categories/category-icons'
 import { DEFAULT_CATEGORIES } from './default-categories'
 
 describe('DEFAULT_CATEGORIES', () => {

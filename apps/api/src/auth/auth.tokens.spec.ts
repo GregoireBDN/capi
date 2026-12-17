@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthService } from './auth.service'
 
 // Sign-up seeds the new owner's categories (ADR 0009); covered by its own spec.
-vi.mock('#/categories/seed-default-categories', () => ({
+vi.mock('#/database/default-categories/seed-default-categories', () => ({
   seedDefaultCategories: vi.fn(),
 }))
 vi.mock('#/database/owner-scope', () => ({ setOwner: vi.fn() }))
