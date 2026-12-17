@@ -1,7 +1,5 @@
 import {
   Button,
-  CategoryIcon,
-  Checkbox,
   ChoiceTiles,
   Sheet,
   SheetBar,
@@ -11,10 +9,10 @@ import {
 } from '@capi/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckIcon, HandCoinsIcon, LandmarkIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { contactsControllerPayAhead } from '#/api'
-import type { ExpectedRepaymentDto, PayAheadOptionsDto } from '#/api/types.gen'
+import type { ContactOwedDto, PayAheadOptionsDto } from '#/api/types.gen'
 import {
   editorSide,
   FORM_SHEET_SCREEN,
@@ -28,18 +26,18 @@ import { OWED_TONE } from './DebtArrows'
 import { shortDay } from './format'
 import {
   afterOwedChanged,
+  contactOwedQuery,
   owedErrorMessage,
   owedKeys,
   UNDO_TOAST_MS,
 } from './queries'
+import { TransferLines } from './TransferLines'
+import { periodOf, ShareRecapButton, TransferFigure } from './TransferShare'
+import { comingLines, defaultTicks, transferRecap } from './transfer-recap'
+import type { ComingLine } from './transfer-recap'
 
 /** « Réglé autrement »: no transfer (cash, another app). */
 const OTHERWISE = 'otherwise'
-
-const keyOf = (charge: ExpectedRepaymentDto) =>
-  `${charge.recurringItemId}:${charge.month}`
-const leftOf = (charge: ExpectedRepaymentDto) =>
-  charge.expectedCents - charge.receivedCents
 
 function payAheadQuery(contactId: string) {
   return {
@@ -55,10 +53,13 @@ function payAheadQuery(contactId: string) {
 }
 
 /**
- * « Régler d'avance » from a person's page (#1070, the owner's « A ·
- * Balance »): their shared charges to come, this month's ticked, and what
- * paid them, one of their recent transfers or « Réglé autrement ». One tap
- * links it (undone from its toast).
+ * « Le virement » from a person's page (#1178, the owner's « A · La liste »,
+ * after #1070): the transfer to ask for, what it is made of (what each
+ * paid for the other), and their charges to come, this month's ticked so
+ * one transfer covers the month (« régler d'avance par défaut »); the owner
+ * unticks what waits. « Envoyer en image » hands the recap to the share
+ * sheet. Once they paid, « Déjà viré ? » links their transfer to the
+ * ticked charges (one tap, undone from its toast).
  */
 export function PayAheadSheet({
   contactId,
@@ -72,25 +73,28 @@ export function PayAheadSheet({
   onOpenChange: (open: boolean) => void
 }) {
   const isMobile = useIsMobile()
+  const detail = useQuery({ ...contactOwedQuery(contactId), enabled: open })
   const options = useQuery({ ...payAheadQuery(contactId), enabled: open })
+  const error = detail.error ?? options.error
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side={editorSide(isMobile)}
         className={isMobile ? FORM_SHEET_SCREEN : FORM_SHEET_SIDE}
       >
-        <SheetBar title="Régler d’avance" />
+        <SheetBar title="Le virement" />
         <FormSheetBody>
-          {options.data ? (
-            <PayAheadForm
+          {detail.data && options.data ? (
+            <TransferForm
               key={options.dataUpdatedAt}
               name={name}
+              detail={detail.data}
               options={options.data}
               onDone={() => onOpenChange(false)}
             />
-          ) : options.isError ? (
+          ) : error ? (
             <p className="text-destructive text-sm">
-              {owedErrorMessage(options.error)}
+              {owedErrorMessage(error)}
             </p>
           ) : (
             <Skeleton className="h-48 w-full rounded-xl" />
@@ -101,23 +105,93 @@ export function PayAheadSheet({
   )
 }
 
-function PayAheadForm({
+function TransferForm({
   name,
+  detail,
   options,
   onDone,
 }: {
   name: string
+  detail: ContactOwedDto
   options: PayAheadOptionsDto
   onDone: () => void
 }) {
-  const queryClient = useQueryClient()
-  const { charges, moneyIn } = options
-  const firstMonth = charges.map((c) => c.month).sort()[0]
-  const [checked, setChecked] = useState<Set<string>>(
-    () => new Set(charges.filter((c) => c.month === firstMonth).map(keyOf)),
+  const [ticks, setTicks] = useState<Set<string>>(() =>
+    defaultTicks(comingLines(options.charges)),
   )
-  const ticked = charges.filter((c) => checked.has(keyOf(c)))
-  const sum = ticked.reduce((total, c) => total + leftOf(c), 0)
+  const recap = useMemo(
+    () => transferRecap(detail, options.charges, ticks),
+    [detail, options.charges, ticks],
+  )
+  const period = useMemo(() => periodOf(), [])
+  const [paid, setPaid] = useState(false)
+  const nothing =
+    recap.theirs.length + recap.mine.length + recap.coming.length === 0
+  if (nothing) {
+    return (
+      <p className="text-muted-foreground flex items-center gap-2 text-sm">
+        <CheckIcon aria-hidden className="size-4" />
+        Rien à régler avec {name}.
+      </p>
+    )
+  }
+  return (
+    <div className="space-y-4">
+      <TransferFigure name={name} netCents={recap.netCents} />
+      <TransferLines
+        recap={recap}
+        name={name}
+        ticks={ticks}
+        onToggle={(key) =>
+          setTicks((before) => {
+            const next = new Set(before)
+            if (!next.delete(key)) next.add(key)
+            return next
+          })
+        }
+      />
+      <ShareRecapButton picture={{ recap, name, period }} />
+      {options.moneyIn.length > 0 && recap.ticked.length > 0 && (
+        <div>
+          <Button
+            type="button"
+            variant="secondary"
+            ghost
+            className="w-full"
+            iconStart={<LandmarkIcon />}
+            aria-expanded={paid}
+            onClick={() => setPaid(!paid)}
+          >
+            Déjà viré ?
+          </Button>
+          {paid && (
+            <AdvanceLink
+              name={name}
+              ticked={recap.ticked}
+              moneyIn={options.moneyIn}
+              onDone={onDone}
+            />
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Their transfer (or « Réglé autrement ») pays the ticked charges ahead. */
+function AdvanceLink({
+  name,
+  ticked,
+  moneyIn,
+  onDone,
+}: {
+  name: string
+  ticked: ComingLine[]
+  moneyIn: PayAheadOptionsDto['moneyIn']
+  onDone: () => void
+}) {
+  const queryClient = useQueryClient()
+  const sum = ticked.reduce((total, line) => total + line.cents, 0)
   const [source, setSource] = useState<string>(
     () =>
       moneyIn.find((row) => row.amountCents >= sum)?.transactionId ?? OTHERWISE,
@@ -129,10 +203,10 @@ function PayAheadForm({
     mutationFn: () =>
       linkAdvance({
         ...(transfer ? { transactionId: transfer.transactionId } : {}),
-        items: ticked.map((charge) => ({
+        items: ticked.map(({ charge, cents }) => ({
           recurringItemId: charge.recurringItemId,
           month: charge.month,
-          amountCents: leftOf(charge),
+          amountCents: cents,
         })),
       }),
     onSuccess: async (result) => {
@@ -159,60 +233,14 @@ function PayAheadForm({
     onError: (error) => toast.error(owedErrorMessage(error)),
   })
 
-  if (charges.length === 0) {
-    return (
-      <p className="text-muted-foreground flex items-center gap-2 text-sm">
-        <CheckIcon aria-hidden className="size-4" />
-        Rien à venir avec {name}.
-      </p>
-    )
-  }
   return (
     <form
-      className="space-y-5"
+      className="space-y-4 pt-3"
       onSubmit={(event) => {
         event.preventDefault()
         if (sum > 0 && over <= 0) link.mutate()
       }}
     >
-      <ul aria-label="À venir">
-        {charges.map((charge) => {
-          const id = `pay-ahead-${keyOf(charge)}`
-          return (
-            <li key={id}>
-              <label htmlFor={id} className="flex min-h-12 items-center gap-3">
-                <Checkbox
-                  id={id}
-                  checked={checked.has(keyOf(charge))}
-                  onCheckedChange={() =>
-                    setChecked((before) => {
-                      const next = new Set(before)
-                      if (!next.delete(keyOf(charge))) next.add(keyOf(charge))
-                      return next
-                    })
-                  }
-                />
-                <CategoryIcon
-                  icon={charge.categoryIcon ?? undefined}
-                  color={charge.categoryColor}
-                />
-                <span className="min-w-0 flex-1 text-sm">
-                  <span className="block font-medium break-normal">
-                    {charge.name}
-                  </span>
-                  <span className="text-muted-foreground block text-xs">
-                    {shortDay(charge.date)}
-                  </span>
-                </span>
-                <span className="text-sm font-semibold tabular-nums">
-                  {formatCents(leftOf(charge))}
-                </span>
-              </label>
-            </li>
-          )
-        })}
-      </ul>
-
       <ChoiceTiles
         aria-label="Payé avec"
         layout="rows"
@@ -237,9 +265,9 @@ function PayAheadForm({
         value={source}
         onValueChange={setSource}
       />
-
       <Button
         type="submit"
+        variant="secondary"
         className="w-full"
         iconStart={<CheckIcon />}
         disabled={sum === 0 || over > 0}
@@ -247,9 +275,7 @@ function PayAheadForm({
       >
         {over > 0
           ? `${formatCents(over)} de plus que le virement`
-          : sum === 0
-            ? 'Réglé d’avance'
-            : `Réglé d’avance ${formatCents(sum)}`}
+          : `Réglé d’avance ${formatCents(sum)}`}
       </Button>
     </form>
   )
