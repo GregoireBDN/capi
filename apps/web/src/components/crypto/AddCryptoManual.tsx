@@ -1,5 +1,6 @@
 import {
   Button,
+  ChoiceTiles,
   Field,
   FieldDescription,
   FieldError,
@@ -9,8 +10,6 @@ import {
   InputGroupAddon,
   InputGroupInput,
   InputGroupText,
-  RadioCard,
-  RadioCardGroup,
 } from '@capi/ui'
 import type { ReactNode } from 'react'
 import type { PortfolioAccountDto } from '#/api/types.gen'
@@ -167,25 +166,19 @@ function TargetFields({
         Où sont-elles ?
       </legend>
       {accounts.length > 0 && (
-        <RadioCardGroup
+        <ChoiceTiles
           aria-labelledby={`${id}-target-legend`}
-          className="grid-cols-1"
-          value={target}
+          layout="rows"
+          options={[
+            ...accounts.map((account) => ({
+              value: account.accountId,
+              label: account.name,
+            })),
+            { value: NEW_ACCOUNT, label: 'Ailleurs' },
+          ]}
+          value={target || null}
           onValueChange={onTarget}
-        >
-          {accounts.map((account) => (
-            <RadioCard
-              key={account.accountId}
-              value={account.accountId}
-              className="font-medium break-words"
-            >
-              {account.name}
-            </RadioCard>
-          ))}
-          <RadioCard value={NEW_ACCOUNT} className="font-medium">
-            Ailleurs
-          </RadioCard>
-        </RadioCardGroup>
+        />
       )}
       {target === NEW_ACCOUNT && (
         <Field data-invalid={error !== undefined}>

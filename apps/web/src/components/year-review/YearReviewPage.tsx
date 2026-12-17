@@ -9,11 +9,7 @@ import {
   CardHeader,
   CardTitle,
   cn,
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
+  EmptyState,
   Skeleton,
   ItemRow,
   Legend,
@@ -129,17 +125,15 @@ export function YearReviewPage({ year, onYearChange }: YearReviewPageProps) {
           <Skeleton className="h-72 rounded-[var(--radius-card)]" />
         </div>
       ) : data.period.status === 'empty' ? (
-        <Empty>
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <CalendarRangeIcon />
-            </EmptyMedia>
-            <EmptyTitle>Pas d’opérations en {data.period.year}</EmptyTitle>
-            <EmptyDescription>
-              Importe un relevé pour voir l’année.
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
+        <EmptyState
+          icon={<CalendarRangeIcon />}
+          title={`Pas d’opérations en ${data.period.year}`}
+          actions={
+            <Button asChild>
+              <Link to={ROUTES.import}>Importer un relevé</Link>
+            </Button>
+          }
+        />
       ) : (
         <div className="space-y-4">
           <SavedAnswer data={data} />

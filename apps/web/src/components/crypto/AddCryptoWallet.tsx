@@ -1,7 +1,7 @@
-import { Field, FieldError, FieldLabel, Input } from '@capi/ui'
+import { ChoiceTiles, Field, FieldError, FieldLabel, Input } from '@capi/ui'
 import { WalletIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { ChoiceTile, Recap } from './AddCryptoParts'
+import { Recap } from './AddCryptoParts'
 import { NAME_MAX } from './add-crypto-steps'
 import {
   CRYPTO_PROVIDERS,
@@ -23,17 +23,18 @@ export function WalletProviderBody({
   onPick: (provider: string) => void
 }) {
   return (
-    <ul className="space-y-2">
-      {[...CRYPTO_PROVIDERS.wallet, OTHER_PROVIDER].map((choice) => (
-        <ChoiceTile
-          key={choice}
-          icon={<WalletIcon />}
-          label={choice === OTHER_PROVIDER ? 'Un autre wallet' : choice}
-          selected={provider === choice}
-          onSelect={() => onPick(choice)}
-        />
-      ))}
-    </ul>
+    <ChoiceTiles
+      aria-label="Quel wallet ?"
+      layout="rows"
+      advance
+      options={[...CRYPTO_PROVIDERS.wallet, OTHER_PROVIDER].map((choice) => ({
+        value: choice,
+        label: choice === OTHER_PROVIDER ? 'Un autre wallet' : choice,
+        icon: <WalletIcon />,
+      }))}
+      value={provider || null}
+      onValueChange={onPick}
+    />
   )
 }
 
