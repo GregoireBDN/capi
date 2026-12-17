@@ -1,19 +1,15 @@
 /**
  * Every email template rendered with synthetic data (#678), to look at them
  * in a browser without sending anything: `pnpm --filter @capi/api
- * email:preview` writes `email-previews/*.html` (git-ignored) and an
+ * email:preview` (`src/email-preview.ts`) writes `email-previews/*.html` (git-ignored) and an
  * `index.html` listing them. The logo, sent as an inline attachment, is
  * shown here from a data URL. Never the `react-email` CLI.
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import type { ReactElement } from 'react'
 import { renderEmail } from './email.service'
 import { LOGO_CID, LOGO_PNG_BASE64 } from './logo'
-import {
-  NOTICE_NOTIFICATION_KIND,
-  noticeMessage,
-  type NoticeFacts,
-} from '#/notifications'
 import { InvitationEmail } from './templates/invitation'
 import { NotificationEmail } from './templates/notification'
 import { ResetPasswordEmail } from './templates/reset-password'
@@ -45,53 +41,19 @@ export const EMAIL_PREVIEWS = {
     openUrl: `${APP}/owed/exemple`,
     unsubscribeUrl: `${APP}/ne-plus-recevoir?u=exemple&k=repayment_requested&t=exemple`,
   }),
-  // #580: what a linked friend did, in the words the API writes.
-  'ami-lien-demande': friendEmail({ kind: 'link_requested', contactId: null }),
-  'ami-lien-accepte': friendEmail({ kind: 'link_accepted' }),
-  'ami-a-rejoint-capi': friendEmail({ kind: 'invitation_accepted' }),
-  'ami-depenses-ajoutees': friendEmail({
-    kind: 'shared_expense_added',
-    claims: [
-      { title: 'Restaurant', bookedOn: '2026-11-19' },
-      { title: 'Courses', bookedOn: '2026-11-21' },
-    ],
-  }),
-  'ami-depense-contestee': friendEmail({
-    kind: 'shared_expense_disputed',
-    claims: [{ title: 'Taxi', bookedOn: '2026-11-12' }],
-  }),
-  'ami-rembourse': friendEmail({
-    kind: 'friend_repaid',
-    claims: [{ title: 'Cinéma', bookedOn: '2026-11-02', fullyRepaid: true }],
-  }),
-  'ami-rembourse-partie': friendEmail({
-    kind: 'friend_repaid',
-    claims: [{ title: 'Dîner', bookedOn: '2026-11-14', fullyRepaid: false }],
-  }),
-  'ami-budget-invitation': friendEmail({ kind: 'shared_budget_invited' }),
-  'ami-budget-rejoint': friendEmail({ kind: 'shared_budget_joined' }),
-  'ami-budget-quitte': friendEmail({ kind: 'shared_budget_left' }),
 }
 
-function friendEmail(facts: Partial<NoticeFacts> & Pick<NoticeFacts, 'kind'>) {
-  const message = noticeMessage({
-    name: 'Alex',
-    contactId: 'exemple',
-    claims: [],
-    ...facts,
-  })
-  return NotificationEmail({
-    title: message.title,
-    lines: message.body ? message.body.split('\n') : [],
-    openUrl: `${APP}${message.url}`,
-    unsubscribeUrl: `${APP}/ne-plus-recevoir?u=exemple&k=${NOTICE_NOTIFICATION_KIND[facts.kind]}&t=exemple`,
-  })
-}
-
-async function main() {
+/**
+ * Writes every email of `EMAIL_PREVIEWS` and `more` (the notices of #580,
+ * given by notifications, #1151) to `email-previews/`.
+ */
+export async function writeEmailPreviews(
+  more: Readonly<Record<string, ReactElement>> = {},
+): Promise<void> {
+  const previews = { ...EMAIL_PREVIEWS, ...more }
   const dir = join(process.cwd(), 'email-previews')
   mkdirSync(dir, { recursive: true })
-  for (const [name, element] of Object.entries(EMAIL_PREVIEWS)) {
+  for (const [name, element] of Object.entries(previews)) {
     const { html, text } = await renderEmail(element)
     writeFileSync(
       join(dir, `${name}.html`),
@@ -102,7 +64,7 @@ async function main() {
     )
     writeFileSync(join(dir, `${name}.txt`), text)
   }
-  const links = Object.keys(EMAIL_PREVIEWS)
+  const links = Object.keys(previews)
     .map(
       (n) =>
         `<li><a href="${n}.html">${n}</a> · <a href="${n}.txt">texte</a></li>`,
@@ -114,5 +76,3 @@ async function main() {
   )
   process.stderr.write(`Emails written to ${dir}\n`)
 }
-
-void main()

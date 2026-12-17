@@ -1,8 +1,8 @@
 import type { IncomingHttpHeaders } from 'node:http'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
-import { readBearerToken } from '#/auth'
-import { env } from '#/config/env'
-import type { ErrorResponse } from '../filters/all-exceptions.filter'
+import { readBearerToken } from '#/common/http/bearer'
+import { env } from './env'
+import type { ErrorResponse } from '#/common/filters/all-exceptions.filter'
 
 /**
  * Same-site request forgery on `/api` writes (audit F7, #179).

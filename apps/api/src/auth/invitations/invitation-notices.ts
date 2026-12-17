@@ -1,12 +1,12 @@
 import { and, isNull, sql } from 'drizzle-orm'
 import type { DatabaseService } from '#/database/database.service'
-import { contactLinksTable } from '#/database/schema'
-import { friendNoticesTable } from './friend-notices.schema'
+import { contactLinksTable, friendNoticesTable } from '#/database/schema'
 
 /**
  * Tells the people who asked to link with `email` that its owner joined
  * Capi (`invitation_accepted`), written as the new user, in the
- * transaction that activates them.
+ * transaction that activates them. Here rather than in notifications, which
+ * imports `#/auth` (#1151); notifications reads the rows.
  */
 export async function noticeInvitationAccepted(
   tx: Pick<DatabaseService['db'], 'select' | 'insert'>,

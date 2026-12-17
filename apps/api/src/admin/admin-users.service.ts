@@ -11,7 +11,7 @@ import { DatabaseService } from '#/database/database.service'
 import { DocumentStorage } from '#/documents'
 import { setOwner } from '#/database/owner-scope'
 import { usersTable } from '#/database/schema'
-import { recordAdminAction } from './admin-audit'
+import { recordAdminAction } from '#/auth'
 import type { AdminUserDto } from './admin-users.dto'
 import { invitationRemovedAt } from './expired-invitations.job'
 

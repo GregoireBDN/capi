@@ -21,7 +21,8 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger'
-import { UpdateProfileDto, UserDto } from '#/user/user.dto'
+import { UserDto } from '#/auth'
+import { UpdateProfileDto } from '#/user/user.dto'
 import { type PublicUser } from '#/user/user.schema'
 import { UserService } from '#/user/user.service'
 

@@ -1,5 +1,5 @@
 import { DEMO_EMAIL } from '#/database/demo/demo-data'
-import { seedDefaultCategories } from '#/categories/seed-default-categories'
+import { seedDefaultCategories } from '#/database/default-categories/seed-default-categories'
 import { setOwner } from '#/database/owner-scope'
 import {
   BadRequestException,

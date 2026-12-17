@@ -21,7 +21,7 @@ import {
 } from '#/database/schema'
 import type { SelectCategory } from './categories.schema'
 import { CategoriesService, compareCategories } from './categories.service'
-import { seedDefaultCategories } from './seed-default-categories'
+import { seedDefaultCategories } from '#/database/default-categories/seed-default-categories'
 import { bankRows } from '#/transactions/testing/bank-rows'
 
 function category(kind: SelectCategory['kind'], name: string): SelectCategory {

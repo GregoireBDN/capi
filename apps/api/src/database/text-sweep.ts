@@ -5,7 +5,7 @@ import type { FastifyRequest } from 'fastify'
 import { refreshTokensTable } from '#/auth/auth.schema'
 import { userKeysTable } from '#/auth/keys/user-keys.schema'
 import { readKeyCookie, readRefreshCookie } from '#/auth/session-cookies'
-import { readBearerToken } from '#/auth/bearer'
+import { readBearerToken } from '#/common/http/bearer'
 import {
   openForToken,
   sessionKey,

@@ -20,6 +20,7 @@ import { accountsTable } from '#/accounts/accounts.schema'
 import { coreColumns } from '#/database/schema/core.schema'
 import { userText } from '#/database/schema/encrypted'
 import type { CategoryIcon } from './category-icons'
+export type { CategoryIcon }
 
 export const transactionKindEnum = pgEnum('transaction_kind', TRANSACTION_KINDS)
 export const ruleMatchTypeEnum = pgEnum('rule_match_type', RULE_MATCH_TYPES)

@@ -22,6 +22,7 @@ import { WalletKeysRegistration } from './wallet-keys/wallet-keys-setup'
 import { WalletKeysService } from './wallet-keys/wallet-keys.service'
 import { EsploraProvider } from './wallet-sync/esplora.provider'
 import { EvmRpcProvider } from './wallet-sync/evm-rpc.provider'
+import { evmRpcUrls } from './wallet-sync/chains'
 import {
   WALLET_SYNC_OPTIONS,
   type WalletSyncOptions,
@@ -55,7 +56,9 @@ import { WalletTokensService } from './wallet-sync/wallet-tokens.service'
     {
       provide: WALLET_SYNC_OPTIONS,
       // Off (the default): no provider at all, so nothing is ever sent.
+      // Read even when off, so that a malformed `EVM_RPC_URLS` stops the boot.
       useFactory: (): WalletSyncOptions => {
+        const urls = evmRpcUrls(env.EVM_RPC_URLS)
         const timeoutMs = env.WALLET_SYNC_TIMEOUT_MS
         const enabled = env.WALLET_SYNC_ENABLED
         return {
@@ -66,9 +69,7 @@ import { WalletTokensService } from './wallet-sync/wallet-tokens.service'
                 minIntervalMs: env.ESPLORA_MIN_INTERVAL_MS,
               })
             : null,
-          evm: enabled
-            ? new EvmRpcProvider({ urls: env.evmRpcUrls, timeoutMs })
-            : null,
+          evm: enabled ? new EvmRpcProvider({ urls, timeoutMs }) : null,
           tokens:
             enabled && env.PRICE_API_ENABLED
               ? new CoinGeckoPriceProvider({ baseUrl: env.PRICE_API_URL })

@@ -1,8 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { keyringFromEnv } from '#/common/encryption/field-encryption'
 import { z } from 'zod'
-import { evmRpcUrls } from '#/crypto'
-import { resolveRemoteMcp } from '#/auth/oauth/remote-mcp.config'
+import { resolveRemoteMcp } from './remote-mcp'
 import {
   compileTrustedProxies,
   DEFAULT_TRUSTED_PROXIES,
@@ -418,22 +417,12 @@ function loadEnv() {
       `Invalid environment configuration:\n  - ${(error as Error).message}`,
     )
   }
-  let rpcUrls: ReturnType<typeof evmRpcUrls>
-  try {
-    rpcUrls = evmRpcUrls(parsed.data.EVM_RPC_URLS)
-  } catch (error) {
-    throw new Error(
-      `Invalid environment configuration:\n  - ${(error as Error).message}`,
-    )
-  }
 
   return {
     ...parsed.data,
     webauthn,
     /** Remote MCP access (#78): OAuth issuer, MCP resource, consent page. */
     remoteMcp,
-    /** EVM JSON-RPC endpoint per chain (defaults + `EVM_RPC_URLS`). */
-    evmRpcUrls: rpcUrls,
     JWT_SECRET: parsed.data.JWT_SECRET ?? randomBytes(32).toString('hex'),
     isProduction,
     /** #566: never off in production, whatever the variable says. */
