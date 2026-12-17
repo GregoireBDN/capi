@@ -1,11 +1,17 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ExpectedRepaymentDto, PayAheadOptionsDto } from '#/api/types.gen'
+import type {
+  ContactOwedDto,
+  ExpectedRepaymentDto,
+  PayAheadOptionsDto,
+  ReceivableDto,
+} from '#/api/types.gen'
 import { ok, renderWithClient } from '#/components/import/test-fixtures'
 import { PayAheadSheet } from './PayAheadSheet'
 
 const api = vi.hoisted(() => ({
+  contactsControllerContactOwed: vi.fn(),
   contactsControllerPayAhead: vi.fn(),
   receivablesControllerLinkAdvance: vi.fn(),
   receivablesControllerUnlinkAdvance: vi.fn(),
@@ -14,6 +20,12 @@ vi.mock('#/api', () => api)
 
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 vi.mock('sonner', () => ({ toast }))
+
+const image = vi.hoisted(() => ({
+  drawRecap: vi.fn(() => Promise.resolve([new Blob(['png'])])),
+  shareFiles: vi.fn(() => Promise.resolve()),
+}))
+vi.mock('./recap-image', () => image)
 
 /** Synthetic data only. */
 const CAMILLE = 'a0000000-0000-4000-8000-000000000003'
@@ -56,7 +68,47 @@ const options: PayAheadOptionsDto = {
   ],
 }
 
-describe('PayAheadSheet (#1070)', () => {
+const item = (
+  id: string,
+  label: string,
+  date: string,
+  amountCents: number,
+  leftCents: number,
+) =>
+  ({
+    id,
+    label,
+    bookingDate: date,
+    amountCents,
+    leftCents,
+    repaidCents: amountCents - leftCents,
+    payments:
+      amountCents > leftCents
+        ? [
+            {
+              id: `${id}-p`,
+              transactionId: TRANSFER,
+              amountCents: amountCents - leftCents,
+              paidOn: '2026-12-09',
+              label: 'VIR CAMILLE FICTIVE',
+            },
+          ]
+        : [],
+    category: null,
+  }) as ReceivableDto
+/** She owes 60 € (loyer share, 10 € already repaid); I owe her 15 €. */
+const detail = {
+  owedToMe: {
+    open: [item('r1', 'Loyer', '2026-12-08', 7000, 6000)],
+    history: [],
+  },
+  iOwe: {
+    open: [item('r2', 'Salle de sport', '2026-12-01', 1500, 1500)],
+    history: [],
+  },
+} as unknown as ContactOwedDto
+
+describe('PayAheadSheet (#1070, #1178)', () => {
   beforeAll(() => {
     // Radix checkboxes and radios measure themselves.
     globalThis.ResizeObserver = class {
@@ -67,6 +119,7 @@ describe('PayAheadSheet (#1070)', () => {
   })
   beforeEach(() => {
     vi.clearAllMocks()
+    api.contactsControllerContactOwed.mockResolvedValue(ok(detail))
     api.contactsControllerPayAhead.mockResolvedValue(ok(options))
     api.receivablesControllerLinkAdvance.mockResolvedValue(
       ok({ advances: [], linkedCents: 1500 }),
@@ -84,7 +137,8 @@ describe('PayAheadSheet (#1070)', () => {
         onOpenChange={onOpenChange}
       />,
     )
-    const pay = await screen.findByRole('button', {
+    await user.click(await screen.findByRole('button', { name: 'Déjà viré ?' }))
+    const pay = screen.getByRole('button', {
       name: /^Réglé d’avance 15,00\s€$/,
     })
     expect(screen.getByRole('radio', { name: /VIR CAMILLE/ })).toBeChecked()
@@ -112,8 +166,8 @@ describe('PayAheadSheet (#1070)', () => {
         onOpenChange={vi.fn()}
       />,
     )
-    const checks = await screen.findAllByRole('checkbox')
-    await user.click(checks[1])
+    await user.click(await screen.findByRole('button', { name: 'Déjà viré ?' }))
+    await user.click(screen.getAllByRole('checkbox')[1])
     expect(
       screen.getByRole('button', {
         name: /^10,00\s€ de plus que le virement$/,
@@ -126,5 +180,35 @@ describe('PayAheadSheet (#1070)', () => {
     const body = api.receivablesControllerLinkAdvance.mock.calls[0][0].body
     expect(body.transactionId).toBeUndefined()
     expect(body.items).toHaveLength(2)
+  })
+
+  it('asks for what she owes, minus what I owe, plus this month’s charges, and shares it', async () => {
+    const user = userEvent.setup()
+    renderWithClient(
+      <PayAheadSheet
+        contactId={CAMILLE}
+        name="Camille"
+        open
+        onOpenChange={vi.fn()}
+      />,
+    )
+    // 60 − 15 + 15 (Fibre in December, ticked by default) = 60 €.
+    expect(await screen.findByText('Camille vous vire')).toBeInTheDocument()
+    expect(screen.getByText(/^60,00\s€$/)).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /Déjà viré.*−10,00/ }),
+    ).toBeInTheDocument()
+    const [december, january] = screen.getAllByRole('checkbox')
+    expect(december).toHaveAttribute('aria-checked', 'true')
+    expect(january).toHaveAttribute('aria-checked', 'false')
+    await user.click(december)
+    expect(screen.getByText(/^45,00\s€$/)).toBeInTheDocument()
+    const share = await vi.waitFor(() => {
+      const button = screen.getByRole('button', { name: /Envoyer en image/ })
+      expect(button).toBeEnabled()
+      return button
+    })
+    await user.click(share)
+    expect(image.shareFiles).toHaveBeenCalledWith([expect.any(File)])
   })
 })
